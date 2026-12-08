@@ -1,8 +1,7 @@
-import { useId, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { findCardDef } from '@/engine';
 import { useGameStore } from '@/store/useGameStore';
-import { getTargetCenter, stopAtCardEdge, type Point } from '@/vfx';
-import { CardFaceMask } from './CardFaceMask';
+import { getTargetCenter, type Point } from '@/vfx';
 import './strike-guide.css';
 
 interface Arc {
@@ -13,7 +12,6 @@ interface Arc {
 }
 
 export function StrikeGuide() {
-  const mask = useId();
   const active = useGameStore((s) => s.activeEvent);
   const quality = useGameStore((s) => s.settings.fxQuality);
   const [arc, setArc] = useState<Arc | null>(null);
@@ -23,7 +21,7 @@ export function StrikeGuide() {
     const from = getTargetCenter({kind: 'MINION', instanceId: active.attackerInstanceId});
     const end = getTargetCenter(active.target);
     if (!from || !end || Math.hypot(end.x-from.x,end.y-from.y) < 15) return;
-    const tip = stopAtCardEdge(from,end);
+    const tip = end;
     const state = useGameStore.getState().displayState;
     const minion = state && [...state.players.player.board, ...state.players.ai.board]
       .find((m) => m?.instanceId === active.attackerInstanceId);
@@ -42,8 +40,7 @@ export function StrikeGuide() {
   const d=`M ${from.x} ${from.y} Q ${mid.x} ${mid.y}, ${tip.x} ${tip.y}`;
   return (
     <svg data-tavern-gesture={fire ? 'ember-strike' : 'gold-strike'} className="fixed inset-0 h-screen w-screen pointer-events-none z-[39]" aria-hidden="true">
-      <defs><CardFaceMask id={mask} /></defs>
-      <g key={id} className="tavern-strike-life" mask={`url(#${mask})`} onAnimationEnd={(event) => { if (event.animationName === "tavern-strike-life") setArc((current) => current?.id === id ? null : current); }}>
+      <g key={id} className="tavern-strike-life" onAnimationEnd={(event) => { if (event.animationName === "tavern-strike-life") setArc((current) => current?.id === id ? null : current); }}>
         <path d={d} pathLength="1" className="tavern-strike-draw" fill="none" stroke={fire?'#ff713c':'#d4a45c'} strokeWidth={quality==='high'?7:4} opacity=".34" strokeLinecap="round" />
         <path d={d} pathLength="1" className="tavern-strike-draw" fill="none" stroke={fire?'#ffd18b':'#ffecaf'} strokeWidth="2.3" strokeLinecap="round" />
         {fire && quality==='high' && <path d={d} fill="none" stroke="#ff9c56" strokeWidth="3.3" strokeDasharray="1 13 2 23" strokeLinecap="round" className="tavern-ember-flow" />}
