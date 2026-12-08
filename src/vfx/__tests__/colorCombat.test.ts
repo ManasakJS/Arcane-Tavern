@@ -40,6 +40,7 @@ describe('color combat VFX', () => {
       ellipse: vi.fn(),
       stroke: vi.fn(),
       moveTo: vi.fn(),
+      lineTo: vi.fn(),
       quadraticCurveTo: vi.fn(),
       closePath: vi.fn(),
       fill: vi.fn(),
