@@ -137,7 +137,7 @@ export const RelicZone: React.FC<RelicZoneProps> = ({
                 : 'border-amber-500/75 cursor-default shadow-[0_4px_12px_rgba(0,0,0,0.65)]'
             }`}
           >
-            <CardArtSvg art={cardDef.art} className="w-full h-full" />
+            <CardArtSvg art={cardDef.art} cardId={cardDef.id} className="w-full h-full" />
 
             {/* Metallic Relic Frame Rim */}
             <div className="pointer-events-none absolute inset-0 border border-white/15 rounded-md" />

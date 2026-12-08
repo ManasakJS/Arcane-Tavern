@@ -86,7 +86,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
       >
         {topGraveDef ? (
           <>
-            <CardArtSvg art={topGraveDef.art} className="w-full h-full opacity-85 group-hover:opacity-100" />
+            <CardArtSvg art={topGraveDef.art} cardId={topGraveDef.id} className="w-full h-full opacity-85 group-hover:opacity-100" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/30" />
           </>
         ) : (

@@ -428,7 +428,7 @@ export const CardView: React.FC<CardViewProps> = ({
                 : 'rounded-md'
             } ${isLarge ? 'h-[112px]' : isSmall ? 'h-[58px]' : 'h-[72px]'}`}
           >
-            <CardArtSvg art={card.art} className="w-full h-full" />
+            <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
 
             {/* Bottom-left Daybreak / Nightfall / Position tags */}
             <div className="absolute bottom-1 left-1 z-20 flex flex-col gap-0.5">
@@ -790,7 +790,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                 isToken ? 'rounded-t-[31px] rounded-b-[9px]' : 'rounded-[9px]'
               }`}
             >
-              <CardArtSvg art={card.art} className="w-full h-full" />
+              <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
 
               {/* Subtle Flank / Center Badge */}
               {(isFlank || isCenter) && (

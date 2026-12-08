@@ -3,8 +3,15 @@ import type { ArtMeta } from '@/engine/types';
 
 interface CardArtSvgProps {
   art: ArtMeta;
+  cardId?: string;
   className?: string;
 }
+
+const CARD_ILLUSTRATIONS = import.meta.glob<string>('./card-art/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
 
 const THEME_GLOW: Record<ArtMeta['theme'], string> = {
   fire: 'rgba(249, 115, 22, 0.45)',
@@ -409,7 +416,25 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
   }
 }
 
-export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, className = '' }) => {
+export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className = '' }) => {
+  const src = cardId ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.webp`] : undefined;
+  const [failedSrc, setFailedSrc] = React.useState<string>();
+  if (src && failedSrc !== src) {
+    return (
+      <div className={`relative overflow-hidden select-none ${className}`} style={{ background: art.bgGradient }}>
+        <img
+          src={src}
+          alt=""
+          className="block w-full h-full object-cover pointer-events-none"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedSrc(src)}
+        />
+      </div>
+    );
+  }
+
   const glow = THEME_GLOW[art.theme] ?? 'rgba(212, 168, 79, 0.4)';
 
   return (

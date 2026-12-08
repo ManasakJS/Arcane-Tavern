@@ -349,7 +349,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         className="relative w-[82px] h-[102px] sm:w-[90px] sm:h-[110px] flex flex-col items-center justify-center flex-shrink-0 pointer-events-none"
       >
         <div className="relative w-[74px] h-[92px] sm:w-[80px] sm:h-[100px] rounded-[50%] overflow-hidden border-[3px] border-emerald-400 ring-4 ring-tavern-gold-bright/70 shadow-[0_0_24px_rgba(52,211,153,0.85)]">
-          <CardArtSvg art={card.art} className="w-full h-full" />
+          <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
           <div className="absolute inset-x-0 bottom-2.5 bg-black/80 px-1 py-0.5 text-center border-t border-emerald-400/60">
             <span className="block text-[9px] font-bold text-emerald-200 truncate">
               เลือกเป้า...
