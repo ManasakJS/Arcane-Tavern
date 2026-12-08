@@ -35,6 +35,7 @@ import {
   vfxBus,
 } from '@/vfx';
 import type { FxQuality, VfxElement } from '@/vfx';
+import { ATTACK_HIT_MS, attackStyle } from '@/vfx/combatAttack';
 
 export type ActionLogKind =
   | 'turn'
@@ -679,7 +680,7 @@ function applyVisualEventToDisplayState(
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
     case 'ATTACK_DECLARED':
-      return 230;
+      return ATTACK_HIT_MS;
     case 'DAMAGE_DEALT':
       return 220;
     case 'HEALING_DONE':
@@ -1188,27 +1189,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               instanceId: event.attackerInstanceId,
             });
             const to = getTargetCenter(event.target);
-            const attackerEl = resolveCardVfxElement(attacker?.cardId);
-            if (from && to) {
-              const angleRad = Math.atan2(to.y - from.y, to.x - from.x);
-              const isLightning =
-                Boolean(attacker?.keywords.includes('CHARGE')) ||
-                attackerEl === 'lightning';
-              if (isLightning) {
-                vfxBus.emit({ type: 'LIGHTNING_BOLT', from, to, branches: 2 });
-              }
+            if (to) {
+              const style = attackStyle(attacker ? findCardDef(attacker.cardId)?.cardClass : undefined);
               vfxBus.emit({
-                type: 'SLASH_ARC',
-                at: to,
-                angleRad,
-                element: attackerEl,
-              });
-            } else if (to) {
-              vfxBus.emit({
-                type: 'SLASH_ARC',
-                at: to,
-                angleRad: event.playerId === 'player' ? -Math.PI / 4 : Math.PI / 4,
-                element: attackerEl,
+                type: 'CLASS_ATTACK',
+                style,
+                from: from ?? {x: to.x, y: to.y + (event.playerId === 'player' ? 75 : -75)},
+                to,
               });
             }
             set({
