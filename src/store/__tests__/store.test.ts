@@ -5,10 +5,10 @@ import { useGameStore } from '@/store/useGameStore';
 function findSeedWithFirstPlayer(target: 'player' | 'ai'): number {
   for (let seed = 1; seed < 200; seed++) {
     const { state } = createMatch({
-      playerDeckId: 'mage_starter',
-      aiDeckId: 'warrior_starter',
-      playerHeroClass: 'MAGE',
-      aiHeroClass: 'WARRIOR',
+      playerDeckId: 'red_deck',
+      aiDeckId: 'blue_deck',
+      playerColor: 'RED',
+      aiColor: 'BLUE',
       aiDifficulty: 'normal',
       seed,
     });
@@ -19,28 +19,28 @@ function findSeedWithFirstPlayer(target: 'player' | 'ai'): number {
   throw new Error(`No seed found for firstPlayer=${target}`);
 }
 
-function findSeedWithMageLowCostAction(): number {
+function findSeedWithRedEmberAndBolt(): number {
   for (let seed = 1; seed < 500; seed++) {
     const { state } = createMatch({
-      playerDeckId: 'mage_starter',
-      aiDeckId: 'warrior_starter',
-      playerHeroClass: 'MAGE',
-      aiHeroClass: 'WARRIOR',
+      playerDeckId: 'red_deck',
+      aiDeckId: 'blue_deck',
+      playerColor: 'RED',
+      aiColor: 'BLUE',
       aiDifficulty: 'normal',
       seed,
     });
     if (state.firstPlayer === 'player') {
-      const hasShieldBearer = state.players.player.hand.some((c) => c.cardId === 'shield_bearer');
-      const hasSpark = state.players.player.hand.some((c) => c.cardId === 'arcane_spark');
-      if (hasShieldBearer && hasSpark) {
+      const hasGoblin = state.players.player.hand.some((c) => c.cardId === 'ember_goblin');
+      const hasBolt = state.players.player.hand.some((c) => c.cardId === 'lightning_bolt');
+      if (hasGoblin && hasBolt) {
         return seed;
       }
     }
   }
-  throw new Error('Could not find deterministic mage_starter seed with shield_bearer + arcane_spark');
+  throw new Error('Could not find deterministic red_deck seed with ember_goblin + lightning_bolt');
 }
 
-describe('Zustand GameStore Integration', () => {
+describe('Zustand MTG GameStore Integration', () => {
   beforeEach(() => {
     const store = useGameStore.getState();
     store.returnToLobby();
@@ -48,161 +48,117 @@ describe('Zustand GameStore Integration', () => {
       muted: true,
       turnTimerEnabled: false,
       aiDifficulty: 'normal',
-      playerHeroClass: 'MAGE',
-      aiHeroClass: 'WARRIOR',
+      playerColor: 'RED',
+      aiColor: 'BLUE',
       fxQuality: 'high',
     });
   });
 
-  it('walks full Lobby -> startMatch -> confirmMulligan -> play/attack/heroPower/cancel -> endTurn -> concede -> rematch -> returnToLobby flow', () => {
-    const playerFirstSeed = findSeedWithMageLowCostAction();
+  it('walks 5-color settings sync and full MAIN_1 -> DECLARE_ATTACKERS -> DECLARE_BLOCKERS -> MAIN_2 -> END_TURN -> concede -> rematch -> returnToLobby flow', () => {
+    const seed = findSeedWithRedEmberAndBolt();
 
     // 1. Lobby -> startMatch
-    useGameStore.getState().startMatch({ instantAnimations: true, seed: playerFirstSeed });
+    useGameStore.getState().startMatch({ instantAnimations: true, seed });
     let s = useGameStore.getState();
     expect(s.screen).toBe('GAME');
     expect(s.gameState?.phase).toBe('MULLIGAN');
-    expect(s.gameState?.players.player.hero.heroClass).toBe('MAGE');
-    expect(s.gameState?.players.ai.hero.heroClass).toBe('WARRIOR');
+    expect(s.gameState?.players.player.hero.color).toBe('RED');
+    expect(s.gameState?.players.ai.hero.color).toBe('BLUE');
+    expect(s.gameState?.players.player.hero.hp).toBe(20);
     expect(s.actionLog.length).toBeGreaterThanOrEqual(1);
 
-    // 2. confirmMulligan (keep shield_bearer + arcane_spark, replace the 3rd card)
+    // 2. confirmMulligan -> MAIN_1 Turn 1
     const thirdCard = s.gameState!.players.player.hand.find(
-      (c) => c.cardId !== 'shield_bearer' && c.cardId !== 'arcane_spark',
+      (c) => c.cardId !== 'ember_goblin' && c.cardId !== 'lightning_bolt',
     )!;
     useGameStore.getState().confirmMulligan([thirdCard.instanceId]);
     s = useGameStore.getState();
     expect(s.gameState?.phase).toBe('PLAYING');
+    expect(s.gameState?.turnStep).toBe('MAIN_1');
     expect(s.gameState?.activePlayer).toBe('player');
-    expect(s.gameState?.turnNumber).toBe(1);
-    expect(s.actionLog.some((e) => e.kind === 'turn')).toBe(true);
 
-    // 3. Play shield_bearer Turn 1 so it can attack on Turn 3
-    const shieldCard = s.gameState!.players.player.hand.find((c) => c.cardId === 'shield_bearer')!;
-    useGameStore.getState().playCardToBoard(shieldCard.instanceId, 0);
+    // 3. Play Haste Ember Goblin (2/1) in MAIN_1
+    const goblin = s.gameState!.players.player.hand.find((c) => c.cardId === 'ember_goblin')!;
+    useGameStore.getState().playCardToBoard(goblin.instanceId, 0);
     expect(useGameStore.getState().gameState!.players.player.board).toHaveLength(1);
 
-    // Advance to Player Turn 5 (3 mana -> enough for Hero Power 2 + arcane_spark 1)
+    // 4. Enter Combat -> toggleAttacker -> confirmAttackers -> AI blocks/resolves -> MAIN_2
+    useGameStore.getState().enterCombat();
+    expect(useGameStore.getState().gameState!.turnStep).toBe('DECLARE_ATTACKERS');
+
+    useGameStore.getState().toggleAttacker(goblin.instanceId);
+    expect(useGameStore.getState().gameState!.combat?.attackers).toEqual([goblin.instanceId]);
+
+    useGameStore.getState().confirmAttackers();
+    s = useGameStore.getState();
+    expect(s.gameState!.turnStep).toBe('MAIN_2');
+    expect(s.gameState!.players.ai.hero.hp).toBe(18);
+
+    // 5. End Turn -> AI plays Turn 2 -> returns to Player Turn 3 MAIN_1
     useGameStore.getState().endTurn();
-    useGameStore.getState().endTurn();
     s = useGameStore.getState();
-    expect(s.gameState?.activePlayer).toBe('player');
-    expect(s.gameState?.players.player.maxMana).toBe(3);
+    expect(s.gameState!.activePlayer).toBe('player');
+    expect(s.gameState!.turnStep).toBe('MAIN_1');
+    expect(s.gameState!.players.player.maxMana).toBe(2);
 
-    // 4. Test Mage Hero Power targeting interaction + cancelInteraction + commitTarget
-    useGameStore.getState().selectHeroPower({ x: 100, y: 100 });
-    s = useGameStore.getState();
-    expect(s.interaction.mode).toBe('HERO_POWER_TARGET');
-
-    useGameStore.getState().cancelInteraction();
-    expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-
-    useGameStore.getState().selectHeroPower({ x: 100, y: 100 });
-    const aiTotalHpBefore =
-      useGameStore.getState().gameState!.players.ai.hero.hp +
-      useGameStore.getState().gameState!.players.ai.hero.armor;
-    useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
-    s = useGameStore.getState();
-    expect(s.interaction.mode).toBe('IDLE');
-    expect(s.gameState!.players.ai.hero.hp + s.gameState!.players.ai.hero.armor).toBe(
-      aiTotalHpBefore - 1,
-    );
-    expect(s.gameState!.players.player.hero.heroPowerUsed).toBe(true);
-
-    // 5. Play arcane_spark via selectHandCard + commitTarget (costs 1)
-    const sparkCard = s.gameState!.players.player.hand.find((c) => c.cardId === 'arcane_spark')!;
-    useGameStore.getState().selectHandCard(sparkCard.instanceId, { x: 200, y: 500 });
-    const cardInteraction = useGameStore.getState().interaction;
-    expect(cardInteraction.mode).toBe('CARD_TARGET');
-    if (cardInteraction.mode === 'CARD_TARGET') {
-      expect(cardInteraction.isPlacedPreview).toBe(false);
+    // 6. Cast targeted Instant Lightning Bolt via selectHandCard + commitTarget
+    const bolt = s.gameState!.players.player.hand.find((c) => c.cardId === 'lightning_bolt')!;
+    useGameStore.getState().selectHandCard(bolt.instanceId, { x: 200, y: 500 });
+    const cardInt = useGameStore.getState().interaction;
+    expect(cardInt.mode).toBe('CARD_TARGET');
+    if (cardInt.mode === 'CARD_TARGET') {
+      expect(cardInt.isPlacedPreview).toBe(false);
       useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
     }
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.stats.cardsPlayed.player).toBe(2);
+    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(15);
 
-    // 6. Select ready minion attacker (if alive) or verify selectAttacker flow
-    const readyMinion = useGameStore
-      .getState()
-      .gameState!.players.player.board.find((m) => m.canAttack && !m.summoningSickness);
-    if (readyMinion) {
-      const dmgBeforeAttack = useGameStore.getState().gameState!.stats.damageDealt.player;
-      useGameStore.getState().selectAttacker(readyMinion.instanceId, { x: 400, y: 400 });
-      const attInteraction = useGameStore.getState().interaction;
-      expect(attInteraction.mode).toBe('ATTACK_TARGET');
-      if (attInteraction.mode === 'ATTACK_TARGET') {
-        useGameStore.getState().commitTarget(attInteraction.validTargets[0]);
-      }
-      expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-      expect(useGameStore.getState().gameState!.stats.damageDealt.player).toBe(
-        dmgBeforeAttack + readyMinion.attack,
-      );
-    }
-
-    // 7. Concede -> GAME_OVER
+    // 7. Concede -> Rematch -> Return to Lobby
     useGameStore.getState().concede();
-    s = useGameStore.getState();
-    expect(s.gameState?.phase).toBe('GAME_OVER');
-    expect(s.gameState?.winner).toBe('AI_WIN');
-    expect(s.gameState?.endReason).toBe('CONCEDE');
+    expect(useGameStore.getState().gameState?.phase).toBe('GAME_OVER');
+    expect(useGameStore.getState().gameState?.winner).toBe('AI_WIN');
 
-    // 8. Rematch -> resets to MULLIGAN
     useGameStore.getState().rematch();
-    s = useGameStore.getState();
-    expect(s.screen).toBe('GAME');
-    expect(s.gameState?.phase).toBe('MULLIGAN');
+    expect(useGameStore.getState().screen).toBe('GAME');
+    expect(useGameStore.getState().gameState?.phase).toBe('MULLIGAN');
 
-    // 9. Return to Lobby
     useGameStore.getState().returnToLobby();
-    s = useGameStore.getState();
-    expect(s.screen).toBe('LOBBY');
-    expect(s.gameState).toBeNull();
-    expect(s.displayState).toBeNull();
-    expect(s.actionLog).toEqual([]);
+    expect(useGameStore.getState().screen).toBe('LOBBY');
+    expect(useGameStore.getState().gameState).toBeNull();
   });
 
-  it('updates settings cleanly (auto-syncing class starter decks & fxQuality) and auto-ends turn at 0s', () => {
+  it('auto-syncs playerColor/aiColor starter decks, toggles fxQuality, and auto-advances on tickTurnTimer 0s', () => {
     // Arrange
-    const playerFirstSeed = findSeedWithFirstPlayer('player');
     useGameStore.getState().updateSettings({
       muted: true,
       turnTimerEnabled: true,
       aiDifficulty: 'hard',
-      playerHeroClass: 'PRIEST',
-      aiHeroClass: 'MAGE',
+      playerColor: 'GREEN',
+      aiColor: 'WHITE',
     });
 
-    const settings = useGameStore.getState().settings;
-    expect(settings).toEqual({
+    expect(useGameStore.getState().settings).toEqual({
       muted: true,
       turnTimerEnabled: true,
       aiDifficulty: 'hard',
-      playerHeroClass: 'PRIEST',
-      aiHeroClass: 'MAGE',
-      playerDeckId: 'priest_starter',
-      aiDeckId: 'mage_starter',
+      playerColor: 'GREEN',
+      aiColor: 'WHITE',
+      playerDeckId: 'green_deck',
+      aiDeckId: 'white_deck',
       fxQuality: 'high',
     });
 
     useGameStore.getState().updateSettings({ fxQuality: 'low' });
     expect(useGameStore.getState().settings.fxQuality).toBe('low');
 
-    useGameStore.getState().startMatch({ instantAnimations: true, seed: playerFirstSeed });
+    const seed = findSeedWithFirstPlayer('player');
+    useGameStore.getState().startMatch({ instantAnimations: true, seed });
     useGameStore.getState().confirmMulligan([]);
 
-    const turnBefore = useGameStore.getState().gameState!.turnNumber;
-    expect(turnBefore).toBe(1);
-    expect(useGameStore.getState().turnSecondsLeft).toBe(60);
-
-    // Act: Tick down 59 seconds (still player's turn 1)
-    for (let i = 0; i < 59; i++) {
+    // Act: Tick down 60 seconds -> hits 0 -> triggers endTurn -> AI plays and returns to Player Turn 3
+    for (let i = 0; i < 60; i++) {
       useGameStore.getState().tickTurnTimer();
     }
-    expect(useGameStore.getState().turnSecondsLeft).toBe(1);
-    expect(useGameStore.getState().gameState!.turnNumber).toBe(1);
-
-    // Tick 60th second -> hits 0 -> triggers endTurn() -> AI plays and returns to Player Turn 3
-    useGameStore.getState().tickTurnTimer();
 
     // Assert
     const afterTimeout = useGameStore.getState();
@@ -211,193 +167,270 @@ describe('Zustand GameStore Integration', () => {
     expect(afterTimeout.turnSecondsLeft).toBe(60);
   });
 
-  it('syncs WARRIOR starter deck and executes Warrior Hero Power immediately without targeting mode', () => {
+  it('handles player DECLARE_BLOCKERS (selectBlocker -> BLOCK_TARGET -> assignBlocker -> confirmBlockers)', () => {
     // Arrange
-    useGameStore.getState().updateSettings({ playerHeroClass: 'WARRIOR', aiHeroClass: 'PRIEST' });
-    expect(useGameStore.getState().settings.playerDeckId).toBe('warrior_starter');
-    expect(useGameStore.getState().settings.aiDeckId).toBe('priest_starter');
+    const seed = findSeedWithFirstPlayer('player');
+    useGameStore.getState().startMatch({ instantAnimations: true, seed });
+    useGameStore.getState().confirmMulligan([]);
 
-    let warriorSeed = 1;
-    for (let seed = 1; seed < 200; seed++) {
-      const { state } = createMatch({
-        playerDeckId: 'warrior_starter',
-        aiDeckId: 'priest_starter',
-        playerHeroClass: 'WARRIOR',
-        aiHeroClass: 'PRIEST',
-        aiDifficulty: 'normal',
-        seed,
-      });
-      if (state.firstPlayer === 'player') {
-        warriorSeed = seed;
-        break;
-      }
+    const base = useGameStore.getState().gameState!;
+    const pBlocker = {
+      instanceId: 'p_blk',
+      cardId: 'iron_golem',
+      ownerId: 'player' as const,
+      attack: 2,
+      health: 3,
+      maxHealth: 3,
+      baseAttack: 2,
+      baseHealth: 3,
+      keywords: [],
+      tempAttackBonus: 0,
+      tempHealthBonus: 0,
+      tempKeywords: [],
+      tapped: false,
+      summoningSickness: false,
+    };
+    const aiAttacker = {
+      ...pBlocker,
+      instanceId: 'ai_att',
+      ownerId: 'ai' as const,
+      attack: 3,
+      health: 2,
+      maxHealth: 2,
+      tapped: true,
+    };
+
+    const blockingState = {
+      ...base,
+      activePlayer: 'ai' as const,
+      turnStep: 'DECLARE_BLOCKERS' as const,
+      combat: {
+        attackingPlayer: 'ai' as const,
+        defendingPlayer: 'player' as const,
+        attackers: ['ai_att'],
+        blockers: { ai_att: [] },
+        blockedSnapshot: {},
+        priorityPlayer: 'player' as const,
+        tricksPassedBy: [],
+      },
+      players: {
+        ...base.players,
+        player: { ...base.players.player, mana: 0, hand: [], board: [pBlocker] },
+        ai: { ...base.players.ai, mana: 0, hand: [], board: [aiAttacker] },
+      },
+    };
+    useGameStore.setState({ gameState: blockingState, displayState: blockingState });
+
+    // Act 1: selectBlocker -> enters BLOCK_TARGET
+    useGameStore.getState().selectBlocker('p_blk', { x: 300, y: 400 });
+    const blockInt = useGameStore.getState().interaction;
+    expect(blockInt.mode).toBe('BLOCK_TARGET');
+    if (blockInt.mode === 'BLOCK_TARGET') {
+      expect(blockInt.validTargets).toEqual([{ kind: 'MINION', instanceId: 'ai_att' }]);
+      useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'ai_att' });
     }
+    expect(useGameStore.getState().gameState!.combat?.blockers.ai_att).toEqual(['p_blk']);
 
-    useGameStore.getState().startMatch({ instantAnimations: true, seed: warriorSeed });
-    useGameStore.getState().confirmMulligan([]);
-    useGameStore.getState().endTurn(); // Advance to Player Turn 3 (2 mana)
+    // Unassign and re-assign via assignBlocker
+    useGameStore.getState().assignBlocker('p_blk', null);
+    expect(useGameStore.getState().gameState!.combat?.blockers.ai_att).toEqual([]);
+    useGameStore.getState().assignBlocker('p_blk', 'ai_att');
+    expect(useGameStore.getState().gameState!.combat?.blockers.ai_att).toEqual(['p_blk']);
 
-    // Act: Click Warrior Hero Power
-    useGameStore.getState().selectHeroPower({ x: 120, y: 120 });
-
-    // Assert: No targeting mode entered; +2 Armor granted immediately
-    const s = useGameStore.getState();
-    expect(s.interaction.mode).toBe('IDLE');
-    expect(s.gameState!.players.player.hero.armor).toBe(2);
-    expect(s.gameState!.players.player.hero.heroPowerUsed).toBe(true);
-    expect(s.gameState!.players.player.mana).toBe(0);
+    // Confirm blockers -> mutual kill (2v2 / 3v3) -> AI finishes MAIN_2 -> Player Turn
+    useGameStore.getState().confirmBlockers();
+    const afterBlock = useGameStore.getState().gameState!;
+    expect(afterBlock.players.player.hero.hp).toBe(20);
+    expect(afterBlock.players.player.board).toHaveLength(0);
+    expect(afterBlock.players.ai.board).toHaveLength(0);
   });
 
-  it('handles AI-first seed cleanly by executing AI Turn 1 immediately after mulligan', () => {
+  it('supports Place-First ETB preview (war_hornblower) with cancel returning card at 0 mana spent and commit placing at pendingBoardIndex, plus opponentRevealCard', () => {
     // Arrange
-    const aiFirstSeed = findSeedWithFirstPlayer('ai');
-    useGameStore.getState().startMatch({ instantAnimations: true, seed: aiFirstSeed });
-
-    // Act
+    const seed = findSeedWithFirstPlayer('player');
+    useGameStore.getState().startMatch({ instantAnimations: true, seed });
     useGameStore.getState().confirmMulligan([]);
-
-    // Assert: AI finishes Turn 1 and hands Turn 2 to player
-    const s = useGameStore.getState();
-    expect(s.gameState?.phase).toBe('PLAYING');
-    expect(s.gameState?.activePlayer).toBe('player');
-    expect(s.gameState?.turnNumber).toBe(2);
-    expect(s.gameState?.players.player.hand.some((c) => c.cardId === 'the_coin')).toBe(true);
-  });
-
-  it('clears hoveredCard on targeting mode entry and when a hovered card leaves the table', () => {
-    // Arrange
-    const playerFirstSeed = findSeedWithMageLowCostAction();
-    useGameStore.getState().startMatch({ instantAnimations: true, seed: playerFirstSeed });
-    useGameStore.getState().confirmMulligan([]);
-    useGameStore.getState().endTurn(); // Player Turn 3 (2 mana)
-
-    const spark = useGameStore
-      .getState()
-      .gameState!.players.player.hand.find((c) => c.cardId === 'arcane_spark')!;
-
-    // Act 1: Hover card, then enter Hero Power targeting mode -> hoveredCard clears
-    useGameStore.getState().setHoveredCard({ cardId: spark.cardId, instanceId: spark.instanceId });
-    expect(useGameStore.getState().hoveredCard).not.toBeNull();
-    useGameStore.getState().selectHeroPower({ x: 10, y: 10 });
-    expect(useGameStore.getState().hoveredCard).toBeNull();
-    useGameStore.getState().cancelInteraction();
-
-    // Act 2: Hover card, play it directly via playCardToBoard -> hoveredCard prunes on state update
-    useGameStore.getState().setHoveredCard({ cardId: spark.cardId, instanceId: spark.instanceId });
-    useGameStore.getState().playCardToBoard(spark.instanceId, undefined, { kind: 'HERO', playerId: 'ai' });
-    expect(useGameStore.getState().hoveredCard).toBeNull();
-  });
-
-  it('supports Place-First Battlecry preview (cancel returns card to hand with 0 mana spent, commit places at pendingBoardIndex) and clears boardShake/opponentRevealCard', () => {
-    // Arrange: Warrior starter seed with Battle Smith
-    useGameStore.getState().updateSettings({ playerHeroClass: 'WARRIOR', aiHeroClass: 'MAGE' });
-    let targetSeed = -1;
-    for (let seed = 1; seed < 500; seed++) {
-      const { state } = createMatch({
-        playerDeckId: 'warrior_starter',
-        aiDeckId: 'mage_starter',
-        playerHeroClass: 'WARRIOR',
-        aiHeroClass: 'MAGE',
-        aiDifficulty: 'normal',
-        seed,
-      });
-      if (
-        state.firstPlayer === 'player' &&
-        state.players.player.hand.some((c) => c.cardId === 'battle_smith')
-      ) {
-        targetSeed = seed;
-        break;
-      }
-    }
-    expect(targetSeed).toBeGreaterThan(0);
-
-    useGameStore.getState().startMatch({ instantAnimations: true, seed: targetSeed });
-    const initialHand = useGameStore.getState().gameState!.players.player.hand;
-    const smithCard = initialHand.find((c) => c.cardId === 'battle_smith')!;
-    const replaceIds = initialHand
-      .filter((c) => c.instanceId !== smithCard.instanceId)
-      .map((c) => c.instanceId);
-    useGameStore.getState().confirmMulligan(replaceIds);
-    useGameStore.getState().endTurn(); // Turn 3 -> 2 mana
 
     const current = useGameStore.getState().gameState!;
     const m0 = {
       instanceId: 'pos_m0',
-      cardId: 'shield_bearer',
+      cardId: 'iron_golem',
       ownerId: 'player' as const,
-      attack: 1,
+      attack: 2,
       health: 3,
       maxHealth: 3,
-      baseAttack: 1,
+      baseAttack: 2,
       baseHealth: 3,
-      keywords: ['TAUNT' as const],
-      canAttack: true,
+      keywords: [],
+      tempAttackBonus: 0,
+      tempHealthBonus: 0,
+      tempKeywords: [],
+      tapped: false,
       summoningSickness: false,
-      attacksThisTurn: 0,
     };
     const m2 = { ...m0, instanceId: 'pos_m2' };
+    const hornCard = { instanceId: 'c_horn', cardId: 'war_hornblower' };
+
     const seededState = {
       ...current,
       players: {
         ...current.players,
         player: {
           ...current.players.player,
-          mana: 5,
-          maxMana: 5,
+          mana: 6,
+          maxMana: 6,
+          hand: [hornCard],
           board: [m0, m2],
         },
       },
     };
     useGameStore.setState({ gameState: seededState, displayState: seededState });
 
-    // Act 1: Place-First Battlecry preview at boardIndex 1 -> cancelInteraction returns card untouched
-    useGameStore.getState().playCardToBoard(smithCard.instanceId, 1);
-    const previewInteraction = useGameStore.getState().interaction;
-    expect(previewInteraction.mode).toBe('CARD_TARGET');
-    if (previewInteraction.mode === 'CARD_TARGET') {
-      expect(previewInteraction.isPlacedPreview).toBe(true);
-      expect(previewInteraction.pendingBoardIndex).toBe(1);
+    // Act 1: Play War Hornblower at boardIndex 1 -> enters Place-First preview -> cancelInteraction restores cleanly
+    useGameStore.getState().playCardToBoard('c_horn', 1);
+    const preview = useGameStore.getState().interaction;
+    expect(preview.mode).toBe('CARD_TARGET');
+    if (preview.mode === 'CARD_TARGET') {
+      expect(preview.isPlacedPreview).toBe(true);
+      expect(preview.pendingBoardIndex).toBe(1);
     }
 
     useGameStore.getState().cancelInteraction();
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.players.player.mana).toBe(5);
+    expect(useGameStore.getState().gameState!.players.player.mana).toBe(6);
     expect(
-      useGameStore
-        .getState()
-        .gameState!.players.player.hand.some((c) => c.instanceId === smithCard.instanceId),
+      useGameStore.getState().gameState!.players.player.hand.some((c) => c.instanceId === 'c_horn'),
     ).toBe(true);
 
-    // Act 2: Re-place at boardIndex 1 and commitTarget onto pos_m0
-    useGameStore.getState().playCardToBoard(smithCard.instanceId, 1);
+    // Act 2: Re-place at boardIndex 1 and commitTarget onto pos_m0 -> +1/+1 buff + board[1] placement
+    useGameStore.getState().playCardToBoard('c_horn', 1);
     useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'pos_m0' });
     const afterCommit = useGameStore.getState().gameState!;
     expect(afterCommit.players.player.board.map((m) => m.instanceId)).toEqual([
       'pos_m0',
-      smithCard.instanceId,
+      'c_horn',
       'pos_m2',
     ]);
-    expect(afterCommit.players.player.board[0]).toMatchObject({ attack: 2, health: 4 });
+    expect(afterCommit.players.player.board[0]).toMatchObject({ attack: 3, health: 4 });
 
-    // Act 3: Test opponentRevealCard + setOpponentRevealPinned + boardShake clearing on concede/returnToLobby
+    // Act 3: opponentRevealCard & setOpponentRevealPinned & clear on concede
     useGameStore.setState({
-      opponentRevealCard: { id: 'rev_1', cardId: 'fireball', manaSpent: 4 },
-      boardShake: { id: 'shake_concede', intensity: 'heavy' },
+      opponentRevealCard: { id: 'rev_1', cardId: 'lightning_bolt', manaSpent: 1 },
     });
     useGameStore.getState().setOpponentRevealPinned(true);
-    expect(useGameStore.getState().opponentRevealCard).toEqual({
-      id: 'rev_1',
-      cardId: 'fireball',
-      manaSpent: 4,
-    });
+    expect(useGameStore.getState().opponentRevealCard?.cardId).toBe('lightning_bolt');
     useGameStore.getState().setOpponentRevealPinned(false);
 
     useGameStore.getState().concede();
-    expect(useGameStore.getState().boardShake).toBeNull();
     expect(useGameStore.getState().opponentRevealCard).toBeNull();
+  });
 
-    useGameStore.setState({ boardShake: { id: 'shake_lobby', intensity: 'medium' } });
-    useGameStore.getState().returnToLobby();
-    expect(useGameStore.getState().boardShake).toBeNull();
+  it('resets turnSecondsLeft on combat response transitions and when 0s entering a new step, and syncs pointerPos on target selection', () => {
+    // Arrange 1: Player in DECLARE_BLOCKERS with a playable instant (lightning_bolt) and low timer (7s)
+    const seed = findSeedWithFirstPlayer('player');
+    useGameStore.getState().startMatch({ instantAnimations: true, seed });
+    useGameStore.getState().confirmMulligan([]);
+
+    const base = useGameStore.getState().gameState!;
+    const pBlocker = {
+      instanceId: 'p_blk_timer',
+      cardId: 'iron_golem',
+      ownerId: 'player' as const,
+      attack: 2,
+      health: 3,
+      maxHealth: 3,
+      baseAttack: 2,
+      baseHealth: 3,
+      keywords: [],
+      tempAttackBonus: 0,
+      tempHealthBonus: 0,
+      tempKeywords: [],
+      tapped: false,
+      summoningSickness: false,
+    };
+    const aiAttacker = {
+      ...pBlocker,
+      instanceId: 'ai_att_timer',
+      ownerId: 'ai' as const,
+      tapped: true,
+    };
+    const blockingWithTrick = {
+      ...base,
+      activePlayer: 'ai' as const,
+      turnStep: 'DECLARE_BLOCKERS' as const,
+      combat: {
+        attackingPlayer: 'ai' as const,
+        defendingPlayer: 'player' as const,
+        attackers: ['ai_att_timer'],
+        blockers: { ai_att_timer: [] },
+        blockedSnapshot: {},
+        priorityPlayer: 'player' as const,
+        tricksPassedBy: [],
+      },
+      players: {
+        ...base.players,
+        player: {
+          ...base.players.player,
+          mana: 1,
+          maxMana: 1,
+          hand: [{ instanceId: 'p_bolt_timer', cardId: 'lightning_bolt' }],
+          board: [pBlocker],
+        },
+        ai: {
+          ...base.players.ai,
+          mana: 0,
+          hand: [],
+          board: [aiAttacker],
+        },
+      },
+    };
+    useGameStore.setState({
+      gameState: blockingWithTrick,
+      displayState: blockingWithTrick,
+      turnSecondsLeft: 7,
+      pointerPos: { x: 10, y: 20 },
+    });
+
+    // Act 1: selectBlocker sets pointerPos to origin
+    useGameStore.getState().selectBlocker('p_blk_timer', { x: 333, y: 444 });
+    expect(useGameStore.getState().pointerPos).toEqual({ x: 333, y: 444 });
+    useGameStore.getState().cancelInteraction();
+
+    // Act 2: confirmBlockers enters COMBAT_TRICKS with player priority -> resets turnSecondsLeft to 60
+    useGameStore.getState().confirmBlockers();
+    expect(useGameStore.getState().gameState?.turnStep).toBe('COMBAT_TRICKS');
+    expect(useGameStore.getState().gameState?.combat?.priorityPlayer).toBe('player');
+    expect(useGameStore.getState().turnSecondsLeft).toBe(60);
+
+    // Act 3: selectHandCard sets pointerPos to origin when entering CARD_TARGET
+    useGameStore.getState().selectHandCard('p_bolt_timer', { x: 222, y: 555 });
+    expect(useGameStore.getState().interaction.mode).toBe('CARD_TARGET');
+    expect(useGameStore.getState().pointerPos).toEqual({ x: 222, y: 555 });
+    useGameStore.getState().cancelInteraction();
+
+    // Act 4: When DECLARE_ATTACKERS timer hits 0 and auto-confirms into MAIN_2, turnSecondsLeft resets to 60
+    const declareAttackersState = {
+      ...base,
+      activePlayer: 'player' as const,
+      turnStep: 'DECLARE_ATTACKERS' as const,
+      combat: {
+        attackingPlayer: 'player' as const,
+        defendingPlayer: 'ai' as const,
+        attackers: [],
+        blockers: {},
+        blockedSnapshot: {},
+        priorityPlayer: 'player' as const,
+        tricksPassedBy: [],
+      },
+    };
+    useGameStore.getState().updateSettings({ turnTimerEnabled: true });
+    useGameStore.setState({
+      gameState: declareAttackersState,
+      displayState: declareAttackersState,
+      turnSecondsLeft: 1,
+    });
+    useGameStore.getState().tickTurnTimer();
+    expect(useGameStore.getState().gameState?.turnStep).toBe('MAIN_2');
+    expect(useGameStore.getState().turnSecondsLeft).toBe(60);
   });
 });

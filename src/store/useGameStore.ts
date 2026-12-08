@@ -1,27 +1,25 @@
 import { create } from 'zustand';
 import {
-  canMinionAttack,
+  canAttackCreature,
   canPlayCard,
-  canUseHeroPower,
   computeAiMulligan,
   computeNextAiAction,
   createMatch,
   dispatchAction,
   findCardDef,
-  getAllHeroClasses,
+  getAllColors,
   getCardDef,
-  getHeroClassDef,
+  getColorDef,
   getOpponentId,
-  getValidAttackTargets,
+  getValidBlockTargets,
   getValidTargetsForCard,
-  getValidTargetsForHeroPower,
 } from '@/engine';
 import type {
   AiDifficulty,
   GameAction,
   GameEvent,
   GameState,
-  HeroClass,
+  ManaColor,
   MinionInstance,
   PlayerId,
   TargetRef,
@@ -29,13 +27,11 @@ import type {
 import { sfx } from '@/audio/sfx';
 import {
   getBoardSideCenter,
-  getHeroPowerCenter,
   getTargetCenter,
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
 import type { FxQuality, VfxElement } from '@/vfx';
-import { ATTACK_HIT_MS, attackStyle } from '@/vfx/combatAttack';
 
 export type ActionLogKind =
   | 'turn'
@@ -59,7 +55,7 @@ export interface FloatingIndicator {
   id: string;
   target: TargetRef;
   amount: number;
-  kind: 'damage' | 'heal' | 'armor';
+  kind: 'damage' | 'heal';
 }
 
 export type InteractionState =
@@ -74,13 +70,8 @@ export type InteractionState =
       isPlacedPreview?: boolean;
     }
   | {
-      mode: 'ATTACK_TARGET';
-      attackerInstanceId: string;
-      validTargets: TargetRef[];
-      origin: { x: number; y: number };
-    }
-  | {
-      mode: 'HERO_POWER_TARGET';
+      mode: 'BLOCK_TARGET';
+      blockerInstanceId: string;
       validTargets: TargetRef[];
       origin: { x: number; y: number };
     };
@@ -89,8 +80,8 @@ export interface GameSettings {
   muted: boolean;
   turnTimerEnabled: boolean;
   aiDifficulty: AiDifficulty;
-  playerHeroClass: HeroClass;
-  aiHeroClass: HeroClass | 'random';
+  playerColor: ManaColor;
+  aiColor: ManaColor | 'random';
   playerDeckId: string;
   aiDeckId: string;
   fxQuality: FxQuality;
@@ -155,8 +146,14 @@ export interface GameStoreState {
   confirmMulligan: (replaceInstanceIds: string[]) => void;
   selectHandCard: (instanceId: string, origin?: { x: number; y: number }) => void;
   playCardToBoard: (instanceId: string, boardIndex?: number, target?: TargetRef) => void;
-  selectAttacker: (attackerInstanceId: string, origin?: { x: number; y: number }) => void;
-  selectHeroPower: (origin?: { x: number; y: number }) => void;
+  enterCombat: () => void;
+  toggleAttacker: (attackerInstanceId: string) => void;
+  attackWithAll: () => void;
+  confirmAttackers: () => void;
+  selectBlocker: (blockerInstanceId: string, origin?: { x: number; y: number }) => void;
+  assignBlocker: (blockerInstanceId: string, attackerInstanceId: string | null) => void;
+  confirmBlockers: () => void;
+  passCombatTricks: () => void;
   commitTarget: (target: TargetRef) => void;
   cancelInteraction: () => void;
   endTurn: () => void;
@@ -174,6 +171,8 @@ let activeSessionId = 0;
 let instantAnimationsMode = false;
 let opponentRevealPinned = false;
 let opponentRevealExpired = false;
+let aoePulseSeq = 0;
+const buffedMinionSeq = new Map<string, number>();
 const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
 
 function scheduleTimeout(
@@ -208,6 +207,28 @@ function clearAllPendingTimers(): void {
     clearTimeout(timer);
   }
   pendingTimers.clear();
+}
+
+export function isAiPriority(state: GameState): boolean {
+  if (state.phase !== 'PLAYING') return false;
+  if (state.turnStep === 'DECLARE_BLOCKERS') {
+    return state.combat?.defendingPlayer === 'ai';
+  }
+  if (state.turnStep === 'COMBAT_TRICKS') {
+    return state.combat?.priorityPlayer === 'ai';
+  }
+  return state.activePlayer === 'ai';
+}
+
+export function isPlayerPriority(state: GameState): boolean {
+  if (state.phase !== 'PLAYING') return false;
+  if (state.turnStep === 'DECLARE_BLOCKERS') {
+    return state.combat?.defendingPlayer === 'player';
+  }
+  if (state.turnStep === 'COMBAT_TRICKS') {
+    return state.combat?.priorityPlayer === 'player';
+  }
+  return state.activePlayer === 'player';
 }
 
 function isInstanceVisibleOnTable(state: GameState, instanceId: string): boolean {
@@ -249,24 +270,32 @@ function actorLabel(playerId: PlayerId): string {
   return playerId === 'player' ? 'คุณ' : 'AI';
 }
 
+function findMinionOnAnyBoard(
+  state: GameState | null,
+  instanceId: string
+): MinionInstance | undefined {
+  if (!state) return undefined;
+  return (
+    state.players.player.board.find((m) => m.instanceId === instanceId) ??
+    state.players.ai.board.find((m) => m.instanceId === instanceId)
+  );
+}
+
 function findMinionName(state: GameState | null, instanceId: string): string {
-  if (!state) return 'มินเนียน';
-  for (const pid of ['player', 'ai'] as const) {
-    const found = state.players[pid].board.find((m) => m.instanceId === instanceId);
-    if (found) {
-      try {
-        return getCardDef(found.cardId).name;
-      } catch {
-        return found.cardId;
-      }
+  const found = findMinionOnAnyBoard(state, instanceId);
+  if (found) {
+    try {
+      return getCardDef(found.cardId).name;
+    } catch {
+      return found.cardId;
     }
   }
-  return 'มินเนียน';
+  return 'ครีเจอร์';
 }
 
 function formatTargetLabel(state: GameState | null, target: TargetRef): string {
   if (target.kind === 'HERO') {
-    return target.playerId === 'player' ? 'ฮีโร่ของคุณ' : 'ฮีโร่ AI';
+    return target.playerId === 'player' ? 'ผู้เล่น' : 'คู่ต่อสู้ (AI)';
   }
   return findMinionName(state, target.instanceId);
 }
@@ -291,11 +320,15 @@ function buildLogEntries(
   for (const event of events) {
     switch (event.type) {
       case 'GAME_STARTED': {
+        const pColor = getColorDef(event.playerColor).name;
+        const aColor = getColorDef(event.aiColor).name;
         entries.push({
           id: `log_${event.id}`,
           turn: 0,
           playerId: event.firstPlayer,
-          text: `เริ่มเกม (${event.firstPlayer === 'player' ? 'คุณเล่นก่อน / First' : 'AI เล่นก่อน / AI First'})`,
+          text: `เริ่มเกม [${pColor} vs ${aColor}] (${
+            event.firstPlayer === 'player' ? 'คุณเล่นก่อน / First' : 'AI เล่นก่อน / AI First'
+          })`,
           kind: 'system',
         });
         break;
@@ -325,6 +358,18 @@ function buildLogEntries(
         });
         break;
       }
+      case 'PHASE_CHANGED': {
+        if (event.to === 'COMBAT_TRICKS' && event.from !== 'COMBAT_TRICKS') {
+          entries.push({
+            id: `log_${event.id}`,
+            turn: event.turnNumber,
+            playerId: event.priorityPlayer,
+            text: `ช่วงร่าย Instant (${actorLabel(event.priorityPlayer)} ได้สิทธิ์)`,
+            kind: 'combat',
+          });
+        }
+        break;
+      }
       case 'CARD_BURNED': {
         const card = safeCardName(event.cardId);
         entries.push({
@@ -337,13 +382,11 @@ function buildLogEntries(
         break;
       }
       case 'FATIGUE_DAMAGE': {
-        const absorbed = event.armorAbsorbed ?? 0;
-        const armorNote = absorbed > 0 ? ` (ดูดซับเกราะ ${absorbed})` : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} การ์ดหมด! โดน Fatigue -${event.amount}${armorNote} (เหลือ ${event.remainingHp} HP)`,
+          text: `${actorLabel(event.playerId)} การ์ดหมด! โดน Fatigue -${event.amount} (เหลือ ${event.remainingHp} Life)`,
           kind: 'damage',
         });
         break;
@@ -359,16 +402,63 @@ function buildLogEntries(
         });
         break;
       }
-      case 'HERO_POWER_USED': {
-        const hpName = getHeroClassDef(event.heroClass).heroPower.name;
-        const targetLabel = event.target
-          ? ` ใส่ ${formatTargetLabel(beforeState ?? afterState, event.target)}`
-          : '';
+      case 'ATTACKERS_CONFIRMED': {
+        const count = event.attackerInstanceIds.length;
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
-          playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} ใช้ ${hpName}${targetLabel}`,
+          playerId: event.attackingPlayer,
+          text:
+            count > 0
+              ? `${actorLabel(event.attackingPlayer)} ประกาศโจมตีด้วยครีเจอร์ ${count} ตัว`
+              : `${actorLabel(event.attackingPlayer)} ข้ามการโจมตี`,
+          kind: 'combat',
+        });
+        break;
+      }
+      case 'BLOCKERS_CONFIRMED': {
+        const totalBlockers = Object.values(event.blockers).reduce(
+          (sum, list) => sum + list.length,
+          0
+        );
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.defendingPlayer,
+          text:
+            totalBlockers > 0
+              ? `${actorLabel(event.defendingPlayer)} ส่งครีเจอร์ ${totalBlockers} ตัวเข้าบล็อก`
+              : `${actorLabel(event.defendingPlayer)} ไม่บล็อก (รับดาเมจเต็ม)`,
+          kind: 'combat',
+        });
+        break;
+      }
+      case 'CREATURE_BOUNCED': {
+        const card = safeCardName(event.cardId);
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.ownerId,
+          text: event.burned
+            ? `${card.name} ถูกส่งกลับมือแต่มือเต็ม (เผาการ์ด)`
+            : `${card.name} ถูกส่งกลับขึ้นมือ ${actorLabel(event.ownerId)}`,
+          kind: 'card',
+        });
+        break;
+      }
+      case 'COMBAT_STRIKE': {
+        const strikerOwner =
+          findMinionOnAnyBoard(beforeState ?? afterState, event.attackerInstanceId)?.ownerId ??
+          afterState.activePlayer;
+        const attackerName = findMinionName(beforeState ?? afterState, event.attackerInstanceId);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target);
+        const stepTag = event.step === 'FIRST_STRIKE' ? '[First Strike] ' : '';
+        const trampleTag = event.isTrampleOverflow ? ' (Trample)' : '';
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: strikerOwner,
+          text: `${stepTag}${attackerName} โจมตี ${targetLabel} ${event.amount} ดาเมจ${trampleTag}`,
           kind: 'combat',
         });
         break;
@@ -387,27 +477,12 @@ function buildLogEntries(
       }
       case 'DAMAGE_DEALT': {
         const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target);
-        const absorbed = event.armorAbsorbed ?? 0;
-        const armorText =
-          absorbed > 0
-            ? ` (เกราะดูดซับ ${absorbed}, เหลือ ${event.remainingArmor ?? 0} เกราะ)`
-            : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.sourcePlayerId,
-          text: `${targetLabel} รับดาเมจ -${event.amount} (เหลือ ${event.remainingHp} HP)${armorText}`,
+          text: `${targetLabel} รับดาเมจ -${event.amount} (เหลือ ${event.remainingHp})`,
           kind: 'damage',
-        });
-        break;
-      }
-      case 'ARMOR_GAINED': {
-        entries.push({
-          id: `log_${event.id}`,
-          turn: currentTurn,
-          playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} ได้รับเกราะ +${event.amount} (รวม ${event.newArmor})`,
-          kind: 'buff',
         });
         break;
       }
@@ -417,18 +492,19 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.sourcePlayerId,
-          text: `${targetLabel} ฟื้นฟู +${event.amount} HP (เป็น ${event.newHp} HP)`,
+          text: `${targetLabel} ฟื้นฟู +${event.amount} Life (เป็น ${event.newHp})`,
           kind: 'heal',
         });
         break;
       }
       case 'MINION_BUFFED': {
         const minionName = findMinionName(afterState, event.targetInstanceId);
+        const tempNote = event.temporary ? ' (จบเทิร์น)' : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${minionName} ได้รับบัฟ +${event.attackDelta}/+${event.healthDelta} (${event.newAttack}/${event.newHealth})`,
+          text: `${minionName} ได้รับบัฟ +${event.attackDelta}/+${event.healthDelta}${tempNote} (${event.newAttack}/${event.newHealth})`,
           kind: 'buff',
         });
         break;
@@ -442,6 +518,18 @@ function buildLogEntries(
           text: `${card.name} (${actorLabel(event.ownerId)}) ถูกทำลาย`,
           kind: 'death',
         });
+        break;
+      }
+      case 'END_OF_TURN_CLEANUP': {
+        if (event.healedCount > 0 || event.clearedBuffCount > 0) {
+          entries.push({
+            id: `log_${event.id}`,
+            turn: event.turnNumber,
+            playerId: afterState.activePlayer,
+            text: `จบเทิร์น: ครีเจอร์ฟื้นเลือดเต็ม (${event.healedCount}) / ล้างบัฟชั่วคราว (${event.clearedBuffCount})`,
+            kind: 'system',
+          });
+        }
         break;
       }
       case 'GAME_OVER': {
@@ -480,24 +568,54 @@ function appendLogEntries(
   return combined;
 }
 
+function cloneCombatState(combat: GameState['combat']): GameState['combat'] {
+  if (!combat) return null;
+  const blockersCopy: Record<string, string[]> = {};
+  for (const [attId, list] of Object.entries(combat.blockers)) {
+    blockersCopy[attId] = [...list];
+  }
+  return {
+    ...combat,
+    attackers: [...combat.attackers],
+    blockers: blockersCopy,
+    blockedSnapshot: { ...combat.blockedSnapshot },
+    tricksPassedBy: [...combat.tricksPassedBy],
+  };
+}
+
 function clonePlayer(player: GameState['players'][PlayerId]): GameState['players'][PlayerId] {
   return {
     ...player,
     hero: { ...player.hero },
     deck: [...player.deck],
     hand: [...player.hand],
-    board: player.board.map((m) => ({ ...m, keywords: [...m.keywords] })),
+    board: player.board.map((m) => ({
+      ...m,
+      keywords: [...m.keywords],
+      tempKeywords: [...m.tempKeywords],
+    })),
   };
 }
 
 function cloneStateShallow(state: GameState): GameState {
   return {
     ...state,
+    combat: cloneCombatState(state.combat),
     players: {
       player: clonePlayer(state.players.player),
       ai: clonePlayer(state.players.ai),
     },
   };
+}
+
+function removeFromCombat(combat: GameState['combat'], instanceId: string): void {
+  if (!combat) return;
+  combat.attackers = combat.attackers.filter((id) => id !== instanceId);
+  delete combat.blockers[instanceId];
+  delete combat.blockedSnapshot[instanceId];
+  for (const attId of Object.keys(combat.blockers)) {
+    combat.blockers[attId] = combat.blockers[attId].filter((id) => id !== instanceId);
+  }
 }
 
 function applyVisualEventToDisplayState(
@@ -525,20 +643,86 @@ function applyVisualEventToDisplayState(
       next.phase = 'PLAYING';
       next.activePlayer = event.activePlayer;
       next.turnNumber = event.turnNumber;
+      next.turnStep = 'MAIN_1';
+      next.combat = null;
       const activeP = next.players[event.activePlayer];
-      activeP.hero.heroPowerUsed = false;
       activeP.board = activeP.board.map((m) => ({
         ...m,
-        canAttack: true,
         summoningSickness: false,
-        attacksThisTurn: 0,
+        tapped: false,
       }));
-      // Sync post-mulligan hands cleanly on Turn 1 start so replaced cards match final state
       if (event.turnNumber === 1) {
         next.players.player.hand = [...finalState.players.player.hand];
         next.players.player.deck = [...finalState.players.player.deck];
         next.players.ai.hand = [...finalState.players.ai.hand];
         next.players.ai.deck = [...finalState.players.ai.deck];
+      }
+      break;
+    }
+    case 'PHASE_CHANGED': {
+      next.turnStep = event.to;
+      if (event.to === 'MAIN_2' || event.to === 'MAIN_1') {
+        next.combat = null;
+      } else if (event.to === 'DECLARE_ATTACKERS') {
+        next.combat =
+          finalState.combat && finalState.turnStep === 'DECLARE_ATTACKERS'
+            ? cloneCombatState(finalState.combat)
+            : {
+                attackingPlayer: next.activePlayer,
+                defendingPlayer: getOpponentId(next.activePlayer),
+                attackers: [],
+                blockers: {},
+                blockedSnapshot: {},
+                priorityPlayer: event.priorityPlayer,
+                tricksPassedBy: [],
+              };
+      } else if (next.combat) {
+        next.combat.priorityPlayer = event.priorityPlayer;
+      } else if (finalState.combat) {
+        next.combat = cloneCombatState(finalState.combat);
+        if (next.combat) {
+          next.combat.priorityPlayer = event.priorityPlayer;
+        }
+      }
+      break;
+    }
+    case 'ATTACKERS_CONFIRMED': {
+      if (next.combat) {
+        next.combat.attackers = [...event.attackerInstanceIds];
+        const nextBlockers: Record<string, string[]> = {};
+        for (const id of event.attackerInstanceIds) {
+          nextBlockers[id] = next.combat.blockers[id] ? [...next.combat.blockers[id]] : [];
+        }
+        next.combat.blockers = nextBlockers;
+      }
+      break;
+    }
+    case 'BLOCKERS_CONFIRMED': {
+      if (next.combat) {
+        const copy: Record<string, string[]> = {};
+        for (const [attId, list] of Object.entries(event.blockers)) {
+          copy[attId] = [...list];
+          next.combat.blockedSnapshot[attId] = list.length > 0;
+        }
+        next.combat.blockers = copy;
+      }
+      break;
+    }
+    case 'CREATURE_TAPPED': {
+      const m = next.players[event.ownerId].board.find(
+        (item) => item.instanceId === event.instanceId
+      );
+      if (m) {
+        m.tapped = event.tapped;
+      }
+      break;
+    }
+    case 'CREATURE_BOUNCED': {
+      const p = next.players[event.ownerId];
+      p.board = p.board.filter((m) => m.instanceId !== event.instanceId);
+      removeFromCombat(next.combat, event.instanceId);
+      if (!event.burned && !p.hand.some((c) => c.instanceId === event.instanceId)) {
+        p.hand.push({ instanceId: event.instanceId, cardId: event.cardId });
       }
       break;
     }
@@ -568,9 +752,6 @@ function applyVisualEventToDisplayState(
       const p = next.players[event.playerId];
       p.fatigueCounter = event.fatigueCount;
       p.hero.hp = event.remainingHp;
-      if (typeof event.remainingArmor === 'number') {
-        p.hero.armor = event.remainingArmor;
-      }
       break;
     }
     case 'CARD_PLAYED': {
@@ -581,80 +762,69 @@ function applyVisualEventToDisplayState(
     case 'MINION_SUMMONED': {
       const p = next.players[event.playerId];
       if (!p.board.some((m) => m.instanceId === event.instanceId)) {
-        const finalMinion = finalState.players[event.playerId].board.find(
-          (m) => m.instanceId === event.instanceId
-        );
-        const hasCharge = event.keywords.includes('CHARGE');
-        const summoned: MinionInstance = finalMinion
-          ? { ...finalMinion, keywords: [...finalMinion.keywords] }
-          : {
-              instanceId: event.instanceId,
-              cardId: event.cardId,
-              ownerId: event.playerId,
-              attack: event.attack,
-              health: event.health,
-              maxHealth: event.health,
-              baseAttack: event.attack,
-              baseHealth: event.health,
-              keywords: [...event.keywords],
-              canAttack: hasCharge,
-              summoningSickness: !hasCharge,
-              attacksThisTurn: 0,
-            };
+        const hasHaste =
+          event.keywords.includes('HASTE') || event.keywords.includes('CHARGE');
+        const summoned: MinionInstance = {
+          instanceId: event.instanceId,
+          cardId: event.cardId,
+          ownerId: event.playerId,
+          attack: event.attack,
+          health: event.health,
+          maxHealth: event.health,
+          baseAttack: event.attack,
+          baseHealth: event.health,
+          keywords: [...event.keywords],
+          tempAttackBonus: 0,
+          tempHealthBonus: 0,
+          tempKeywords: [],
+          tapped: false,
+          summoningSickness: !hasHaste,
+        };
         const idx = Math.max(0, Math.min(event.boardIndex, p.board.length));
         p.board.splice(idx, 0, summoned);
       }
       break;
     }
-    case 'HERO_POWER_USED': {
-      next.players[event.playerId].hero.heroPowerUsed = true;
-      break;
-    }
     case 'DAMAGE_DEALT': {
       if (event.target.kind === 'HERO') {
-        const hero = next.players[event.target.playerId].hero;
-        hero.hp = event.remainingHp;
-        if (typeof event.remainingArmor === 'number') {
-          hero.armor = event.remainingArmor;
-        }
+        next.players[event.target.playerId].hero.hp = event.remainingHp;
       } else {
-        for (const pid of ['player', 'ai'] as const) {
-          const targetId = event.target.instanceId;
-          const m = next.players[pid].board.find((item) => item.instanceId === targetId);
-          if (m) {
-            m.health = event.remainingHp;
-          }
+        const targetId = event.target.instanceId;
+        const m = findMinionOnAnyBoard(next, targetId);
+        if (m) {
+          m.health = event.remainingHp;
         }
       }
-      break;
-    }
-    case 'ARMOR_GAINED': {
-      next.players[event.playerId].hero.armor = event.newArmor;
       break;
     }
     case 'HEALING_DONE': {
       if (event.target.kind === 'HERO') {
         next.players[event.target.playerId].hero.hp = event.newHp;
       } else {
-        for (const pid of ['player', 'ai'] as const) {
-          const targetId = event.target.instanceId;
-          const m = next.players[pid].board.find((item) => item.instanceId === targetId);
-          if (m) {
-            m.health = event.newHp;
-          }
+        const targetId = event.target.instanceId;
+        const m = findMinionOnAnyBoard(next, targetId);
+        if (m) {
+          m.health = event.newHp;
         }
       }
       break;
     }
     case 'MINION_BUFFED': {
-      for (const pid of ['player', 'ai'] as const) {
-        const m = next.players[pid].board.find(
-          (item) => item.instanceId === event.targetInstanceId
-        );
-        if (m) {
-          m.attack = event.newAttack;
-          m.health = event.newHealth;
-          m.maxHealth = event.newMaxHealth;
+      const m = findMinionOnAnyBoard(next, event.targetInstanceId);
+      if (m) {
+        m.attack = event.newAttack;
+        m.health = event.newHealth;
+        m.maxHealth = event.newMaxHealth;
+        if (event.temporary) {
+          m.tempAttackBonus += event.attackDelta;
+          m.tempHealthBonus += event.healthDelta;
+        }
+        if (event.grantedKeywords) {
+          for (const kw of event.grantedKeywords) {
+            if (!m.keywords.includes(kw) && !m.tempKeywords.includes(kw)) {
+              m.tempKeywords.push(kw);
+            }
+          }
         }
       }
       break;
@@ -662,12 +832,33 @@ function applyVisualEventToDisplayState(
     case 'MINION_DIED': {
       const p = next.players[event.ownerId];
       p.board = p.board.filter((m) => m.instanceId !== event.instanceId);
+      removeFromCombat(next.combat, event.instanceId);
+      break;
+    }
+    case 'END_OF_TURN_CLEANUP': {
+      for (const pid of ['player', 'ai'] as const) {
+        for (const m of next.players[pid].board) {
+          if (
+            m.tempAttackBonus !== 0 ||
+            m.tempHealthBonus !== 0 ||
+            m.tempKeywords.length > 0
+          ) {
+            m.attack = Math.max(0, m.attack - m.tempAttackBonus);
+            m.maxHealth = Math.max(1, m.maxHealth - m.tempHealthBonus);
+            m.tempAttackBonus = 0;
+            m.tempHealthBonus = 0;
+            m.tempKeywords = [];
+          }
+          m.health = m.maxHealth;
+        }
+      }
       break;
     }
     case 'GAME_OVER': {
       next.phase = 'GAME_OVER';
       next.winner = event.winner;
       next.endReason = event.reason;
+      next.combat = null;
       break;
     }
     default:
@@ -679,12 +870,14 @@ function applyVisualEventToDisplayState(
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'COMBAT_STRIKE':
+      return 210;
     case 'ATTACK_DECLARED':
-      return ATTACK_HIT_MS;
+      return 230;
     case 'DAMAGE_DEALT':
-      return 220;
+      return 200;
     case 'HEALING_DONE':
-      return 220;
+      return 200;
     case 'MINION_BUFFED':
       return 220;
     case 'MINION_SUMMONED':
@@ -692,11 +885,20 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SPELL_CAST':
       return 220;
     case 'BATTLECRY_TRIGGERED':
-      return event.cardId === 'inferno_dragon' ? 200 : 0;
+      return event.cardId === 'inferno_hellkite' ||
+        event.cardId === 'leviathan_tempest'
+        ? 220
+        : 0;
+    case 'CREATURE_BOUNCED':
+      return 220;
+    case 'CREATURE_TAPPED':
+      return 90;
+    case 'BLOCKERS_CONFIRMED':
+      return 220;
     case 'MINION_DIED':
       return 220;
     case 'TURN_STARTED':
-      return 520;
+      return 500;
     case 'CARD_BURNED':
       return 380;
     case 'FATIGUE_DAMAGE':
@@ -705,8 +907,6 @@ function getEventDurationMs(event: GameEvent): number {
       return 120;
     case 'COIN_GRANTED':
       return 220;
-    case 'HERO_POWER_USED':
-      return 160;
     case 'GAME_OVER':
       return 300;
     default:
@@ -717,6 +917,8 @@ function getEventDurationMs(event: GameEvent): number {
 export const useGameStore = create<GameStoreState>((set, get) => {
   const cancelSession = () => {
     activeSessionId += 1;
+    aoePulseSeq += 1;
+    buffedMinionSeq.clear();
     opponentRevealPinned = false;
     opponentRevealExpired = false;
     clearAllPendingTimers();
@@ -779,6 +981,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     events: GameEvent[]
   ): void => {
     const newLogs = buildLogEntries(events, beforeState, finalState);
+    aoePulseSeq += 1;
+    buffedMinionSeq.clear();
     opponentRevealPinned = false;
     opponentRevealExpired = false;
     set((state) => ({
@@ -828,8 +1032,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (sessionId !== activeSessionId) return;
 
         const prevVisualState = visualState;
-        const preDiedAt =
-          event.type === 'MINION_DIED'
+        const preTargetCenter =
+          event.type === 'MINION_DIED' || event.type === 'CREATURE_BOUNCED'
             ? getTargetCenter({ kind: 'MINION', instanceId: event.instanceId })
             : null;
 
@@ -901,12 +1105,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           case 'FATIGUE_DAMAGE': {
             sfx.play('damage');
             const fatigueAt = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
-            if ((event.armorAbsorbed ?? 0) > 0) {
-              sfx.play('armor');
-              if (fatigueAt) {
-                vfxBus.emit({ type: 'BUFF_RING', at: fatigueAt, element: 'iron' });
-              }
-            }
             if (fatigueAt) {
               vfxBus.emit({
                 type: 'IMPACT_BURST',
@@ -987,12 +1185,21 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (event.target) {
               const targetCenter = getTargetCenter(event.target);
               if (casterCenter && targetCenter) {
-                if (event.cardId === 'arcane_spark') {
+                if (event.cardId === 'lightning_bolt') {
                   vfxBus.emit({
                     type: 'LIGHTNING_BOLT',
                     from: casterCenter,
                     to: targetCenter,
                     branches: 3,
+                  });
+                } else if (
+                  event.cardId === 'valiant_stance' ||
+                  event.cardId === 'giant_growth'
+                ) {
+                  vfxBus.emit({
+                    type: 'BUFF_RING',
+                    at: targetCenter,
+                    element: spellElement,
                   });
                 } else {
                   vfxBus.emit({
@@ -1004,7 +1211,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   });
                 }
               }
-            } else if (event.cardId === 'arcane_tempest' || event.cardId === 'flame_wave') {
+            } else if (event.cardId === 'flame_sweep') {
               const targetSide = getOpponentId(event.playerId);
               const origin =
                 casterCenter ??
@@ -1016,7 +1223,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 type: 'AOE_WAVE',
                 origin,
                 side: targetSide,
-                element: spellElement,
+                element: 'fire',
               });
               for (const enemyMinion of prevVisualState.players[targetSide].board) {
                 const mCenter = getTargetCenter({
@@ -1024,40 +1231,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   instanceId: enemyMinion.instanceId,
                 });
                 if (mCenter) {
-                  if (event.cardId === 'arcane_tempest') {
-                    vfxBus.emit({
-                      type: 'LIGHTNING_BOLT',
-                      from: origin,
-                      to: mCenter,
-                      branches: 2,
-                    });
-                  }
                   vfxBus.emit({
                     type: 'IMPACT_BURST',
                     at: mCenter,
-                    element: spellElement,
+                    element: 'fire',
                     intensity: 'medium',
                   });
                 }
               }
+              const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: targetSide });
               scheduleTimeout(
                 () => {
-                  set({ aoePulseSide: null });
+                  if (aoePulseSeq === pulseSeq) {
+                    set({ aoePulseSide: null });
+                  }
                 },
                 420,
                 sessionId
               );
-            } else if (event.cardId === 'war_banner') {
-              for (const friendlyMinion of prevVisualState.players[event.playerId].board) {
-                const mCenter = getTargetCenter({
-                  kind: 'MINION',
-                  instanceId: friendlyMinion.instanceId,
-                });
-                if (mCenter) {
-                  vfxBus.emit({ type: 'BUFF_RING', at: mCenter, element: 'gold' });
-                }
-              }
             }
             break;
           }
@@ -1070,7 +1262,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (event.target) {
               const targetCenter = getTargetCenter(event.target);
               if (sourceCenter && targetCenter) {
-                if (event.cardId === 'battle_smith') {
+                if (event.cardId === 'war_hornblower') {
                   vfxBus.emit({ type: 'BUFF_RING', at: targetCenter, element: 'gold' });
                 } else {
                   vfxBus.emit({
@@ -1083,10 +1275,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 }
               }
             }
-            if (
-              event.cardId === 'inferno_dragon' ||
-              event.cardId === 'archmage_solaris'
-            ) {
+            if (event.cardId === 'inferno_hellkite') {
               const origin =
                 sourceCenter ??
                 getBoardSideCenter(event.playerId) ?? {
@@ -1100,15 +1289,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 element: 'fire',
               });
               triggerBoardShake(event.id, 'heavy', sessionId);
+              const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: 'ALL_ENEMIES' });
               scheduleTimeout(
                 () => {
-                  set({ aoePulseSide: null });
+                  if (aoePulseSeq === pulseSeq) {
+                    set({ aoePulseSide: null });
+                  }
                 },
                 450,
                 sessionId
               );
-            } else if (event.cardId === 'seraphina_dawn') {
+            } else if (event.cardId === 'leviathan_tempest') {
               const targetSide = getOpponentId(event.playerId);
               const origin =
                 sourceCenter ??
@@ -1120,13 +1312,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 type: 'AOE_WAVE',
                 origin,
                 side: targetSide,
-                element: 'holy',
+                element: 'frost',
               });
-              triggerBoardShake(event.id, 'medium', sessionId);
+              const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: targetSide });
               scheduleTimeout(
                 () => {
-                  set({ aoePulseSide: null });
+                  if (aoePulseSeq === pulseSeq) {
+                    set({ aoePulseSide: null });
+                  }
                 },
                 420,
                 sessionId
@@ -1134,74 +1328,42 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
-          case 'HERO_POWER_USED': {
-            const from =
-              getHeroPowerCenter(event.playerId) ??
-              getTargetCenter({ kind: 'HERO', playerId: event.playerId });
-            const to = event.target ? getTargetCenter(event.target) : null;
-
-            if (event.heroClass === 'MAGE' && event.target) {
-              if (from && to) {
-                vfxBus.emit({
-                  type: 'PROJECTILE',
-                  from,
-                  to,
-                  element: 'fire',
-                  durationMs: 200,
-                });
-              }
-              if (to) {
-                vfxBus.emit({
-                  type: 'IMPACT_BURST',
-                  at: to,
-                  element: 'fire',
-                  intensity: 'light',
-                });
-              }
-            } else if (event.heroClass === 'WARRIOR') {
-              const heroAt = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
-              if (heroAt) {
-                vfxBus.emit({ type: 'BUFF_RING', at: heroAt, element: 'iron' });
-              }
-            } else if (event.heroClass === 'PRIEST' && to) {
-              vfxBus.emit({ type: 'HEAL_MOTES', at: to, count: 12 });
-            } else if (event.target && to) {
-              const hpElement = getHeroClassDef(event.heroClass).heroPower.vfxElement;
-              if (from) {
-                vfxBus.emit({ type: 'LIGHTNING_BOLT', from, to, branches: 2 });
-              }
-              vfxBus.emit({
-                type: 'IMPACT_BURST',
-                at: to,
-                element: hpElement,
-                intensity: 'light',
-              });
+          case 'BLOCKERS_CONFIRMED': {
+            const hasAny = Object.values(event.blockers).some((list) => list.length > 0);
+            if (hasAny) {
+              sfx.play('block');
             }
             break;
           }
+          case 'CREATURE_TAPPED': {
+            sfx.play('tap');
+            break;
+          }
+          case 'CREATURE_BOUNCED': {
+            sfx.play('draw');
+            if (preTargetCenter) {
+              vfxBus.emit({ type: 'BUFF_RING', at: preTargetCenter, element: 'frost' });
+            }
+            break;
+          }
+          case 'COMBAT_STRIKE':
           case 'ATTACK_DECLARED': {
             sfx.play('attack');
-            const attacker = prevVisualState.players[event.playerId].board.find(
-              (m) => m.instanceId === event.attackerInstanceId
-            );
-            const from = getTargetCenter({
-              kind: 'MINION',
-              instanceId: event.attackerInstanceId,
-            });
+            const attacker = findMinionOnAnyBoard(prevVisualState, event.attackerInstanceId);
+            const card = attacker ? findCardDef(attacker.cardId) : undefined;
+            const from = getTargetCenter({kind: 'MINION', instanceId: event.attackerInstanceId});
             const to = getTargetCenter(event.target);
             if (to) {
-              const style = attackStyle(attacker ? findCardDef(attacker.cardId)?.cardClass : undefined);
+              const owner = attacker?.ownerId ?? ('playerId' in event ? event.playerId : undefined);
               vfxBus.emit({
-                type: 'CLASS_ATTACK',
-                style,
-                from: from ?? {x: to.x, y: to.y + (event.playerId === 'player' ? 75 : -75)},
+                type: 'COLOR_STRIKE',
+                color: card?.color ?? 'COLORLESS',
+                damage: event.type === 'COMBAT_STRIKE' ? event.amount : (attacker?.attack ?? 1),
+                from: from ?? {x: to.x, y: to.y + (owner === 'player' ? 45 : -45)},
                 to,
               });
             }
-            set({
-              attackingMinionId: event.attackerInstanceId,
-              attackTargetRef: event.target,
-            });
+            set({attackingMinionId: event.attackerInstanceId, attackTargetRef: event.target});
             break;
           }
           case 'DAMAGE_DEALT': {
@@ -1210,12 +1372,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const dmgElement = resolveCardVfxElement(event.sourceCardId);
             const intensity: 'light' | 'medium' | 'heavy' =
               event.amount >= 5 ? 'heavy' : event.amount >= 3 ? 'medium' : 'light';
-            if ((event.armorAbsorbed ?? 0) > 0) {
-              sfx.play('armor');
-              if (dmgAt) {
-                vfxBus.emit({ type: 'BUFF_RING', at: dmgAt, element: 'iron' });
-              }
-            }
             if (dmgAt) {
               vfxBus.emit({
                 type: 'IMPACT_BURST',
@@ -1231,23 +1387,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 target: event.target,
                 amount: event.amount,
                 kind: 'damage',
-              },
-              sessionId
-            );
-            break;
-          }
-          case 'ARMOR_GAINED': {
-            sfx.play('armor');
-            const armorAt = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
-            if (armorAt) {
-              vfxBus.emit({ type: 'BUFF_RING', at: armorAt, element: 'iron' });
-            }
-            pushFloatingIndicator(
-              {
-                id: `armor_${event.id}`,
-                target: { kind: 'HERO', playerId: event.playerId },
-                amount: event.amount,
-                kind: 'armor',
               },
               sessionId
             );
@@ -1281,6 +1420,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (buffAt) {
               vfxBus.emit({ type: 'BUFF_RING', at: buffAt, element: 'gold' });
             }
+            const buffSeq = (buffedMinionSeq.get(targetId) ?? 0) + 1;
+            buffedMinionSeq.set(targetId, buffSeq);
             set((state) => ({
               buffedMinionIds: state.buffedMinionIds.includes(targetId)
                 ? state.buffedMinionIds
@@ -1288,6 +1429,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }));
             scheduleTimeout(
               () => {
+                if (buffedMinionSeq.get(targetId) !== buffSeq) return;
+                buffedMinionSeq.delete(targetId);
                 set((state) => ({
                   buffedMinionIds: state.buffedMinionIds.filter((id) => id !== targetId),
                 }));
@@ -1299,10 +1442,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'MINION_DIED': {
             sfx.play('death');
-            if (preDiedAt) {
+            if (preTargetCenter) {
               vfxBus.emit({
                 type: 'DEATH_SHATTER',
-                at: preDiedAt,
+                at: preTargetCenter,
                 element: resolveCardVfxElement(event.cardId),
               });
             }
@@ -1329,10 +1472,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           activeEvent: null,
           attackingMinionId: null,
           attackTargetRef: null,
-          aoePulseSide: null,
           hoveredCard: pruneHoveredCard(state.hoveredCard, finalState),
         }));
       }
+    }
+  };
+
+  const buildSafeAiFallback = (state: GameState): GameAction => {
+    switch (state.turnStep) {
+      case 'DECLARE_BLOCKERS':
+        return { type: 'CONFIRM_BLOCKERS', playerId: 'ai' };
+      case 'COMBAT_TRICKS':
+        return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
+      case 'DECLARE_ATTACKERS':
+        return { type: 'CONFIRM_ATTACKERS', playerId: 'ai' };
+      default:
+        return { type: 'END_TURN', playerId: 'ai' };
     }
   };
 
@@ -1343,18 +1498,26 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     while (
       sessionId === activeSessionId &&
       current &&
-      current.phase === 'PLAYING' &&
-      current.activePlayer === 'ai' &&
-      safety < 50
+      isAiPriority(current) &&
+      safety < 60
     ) {
       safety += 1;
       const nextAction = computeNextAiAction(current, current.aiDifficulty);
-      const actionToRun: GameAction = nextAction ?? {
-        type: 'END_TURN',
-        playerId: 'ai',
-      };
+      const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(current);
 
-      const result = dispatchAction(current, actionToRun);
+      let result: ReturnType<typeof dispatchAction>;
+      try {
+        result = dispatchAction(current, actionToRun);
+      } catch (err) {
+        console.error('[AI] Sync action failed, falling back:', err);
+        try {
+          result = dispatchAction(current, buildSafeAiFallback(current));
+        } catch (fallbackErr) {
+          console.error('[AI] Sync fallback action failed:', fallbackErr);
+          break;
+        }
+      }
+
       const addedLogs = buildLogEntries(result.events, current, result.state);
       current = result.state;
       set((state) => ({
@@ -1364,18 +1527,30 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: pruneHoveredCard(state.hoveredCard, current),
         actionLog: appendLogEntries(state.actionLog, addedLogs),
       }));
+    }
 
-      if (actionToRun.type === 'END_TURN') {
-        break;
+    if (sessionId === activeSessionId && current && isAiPriority(current)) {
+      try {
+        const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
+        const addedLogs = buildLogEntries(
+          fallbackResult.events,
+          current,
+          fallbackResult.state
+        );
+        current = fallbackResult.state;
+        set((state) => ({
+          gameState: current,
+          displayState: current,
+          isAnimating: false,
+          hoveredCard: pruneHoveredCard(state.hoveredCard, current),
+          actionLog: appendLogEntries(state.actionLog, addedLogs),
+        }));
+      } catch (fallbackErr) {
+        console.error('[AI] Post-loop sync fallback failed:', fallbackErr);
       }
     }
 
-    if (
-      sessionId === activeSessionId &&
-      current &&
-      current.phase === 'PLAYING' &&
-      current.activePlayer === 'player'
-    ) {
+    if (sessionId === activeSessionId && current && isPlayerPriority(current)) {
       set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
     }
   };
@@ -1389,10 +1564,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
 
     let safety = 0;
-    while (sessionId === activeSessionId && safety < 50) {
+    while (sessionId === activeSessionId && safety < 60) {
       safety += 1;
       const current = get().gameState;
-      if (!current || current.phase !== 'PLAYING' || current.activePlayer !== 'ai') {
+      if (!current || !isAiPriority(current)) {
         break;
       }
 
@@ -1400,63 +1575,110 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!alive) return;
 
       const latest = get().gameState;
-      if (!latest || latest.phase !== 'PLAYING' || latest.activePlayer !== 'ai') {
+      if (!latest || !isAiPriority(latest)) {
         break;
       }
 
       const nextAction = computeNextAiAction(latest, latest.aiDifficulty);
-      const actionToRun: GameAction = nextAction ?? {
-        type: 'END_TURN',
-        playerId: 'ai',
-      };
+      const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
 
-      const result = dispatchAction(latest, actionToRun);
+      let result: ReturnType<typeof dispatchAction>;
+      try {
+        result = dispatchAction(latest, actionToRun);
+      } catch (err) {
+        console.error('[AI] Action failed, falling back:', err);
+        try {
+          result = dispatchAction(latest, buildSafeAiFallback(latest));
+        } catch (fallbackErr) {
+          console.error('[AI] Fallback action failed:', fallbackErr);
+          break;
+        }
+      }
+
       await runEventQueue(latest, result.state, result.events, sessionId);
 
       if (sessionId !== activeSessionId) return;
 
-      if (
-        result.state.phase === 'PLAYING' &&
-        result.state.activePlayer === 'player'
-      ) {
+      if (isPlayerPriority(result.state)) {
         set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
         break;
       }
 
-      if (result.state.phase === 'GAME_OVER' || actionToRun.type === 'END_TURN') {
+      if (result.state.phase === 'GAME_OVER' || !isAiPriority(result.state)) {
         break;
       }
     }
+
+    const current = get().gameState;
+    if (sessionId === activeSessionId && current && isAiPriority(current)) {
+      try {
+        const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
+        await runEventQueue(
+          current,
+          fallbackResult.state,
+          fallbackResult.events,
+          sessionId
+        );
+        if (sessionId !== activeSessionId) return;
+        if (isPlayerPriority(fallbackResult.state)) {
+          set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
+        }
+      } catch (fallbackErr) {
+        console.error('[AI] Post-loop fallback failed:', fallbackErr);
+      }
+    }
+  };
+
+  const commitPlayerTransition = (
+    beforeState: GameState,
+    finalState: GameState,
+    events: GameEvent[]
+  ): void => {
+    const sessionId = activeSessionId;
+    const stepChanged = beforeState.turnStep !== finalState.turnStep;
+    const shouldResetTimer =
+      isPlayerPriority(finalState) &&
+      stepChanged &&
+      (finalState.turnStep === 'DECLARE_BLOCKERS' ||
+        finalState.turnStep === 'COMBAT_TRICKS' ||
+        get().turnSecondsLeft <= 0);
+    set({
+      interaction: { mode: 'IDLE' },
+      hoveredCard: null,
+      ...(shouldResetTimer ? { turnSecondsLeft: DEFAULT_TURN_SECONDS } : {}),
+    });
+
+    if (events.length === 0 && !isAiPriority(finalState)) {
+      set({
+        gameState: finalState,
+        displayState: finalState,
+        isAnimating: false,
+      });
+      return;
+    }
+
+    if (instantAnimationsMode) {
+      commitInstantResult(beforeState, finalState, events);
+      if (isAiPriority(finalState)) {
+        runAiTurnSync(sessionId);
+      }
+      return;
+    }
+
+    void runEventQueue(beforeState, finalState, events, sessionId).then(() => {
+      if (sessionId !== activeSessionId) return;
+      if (isAiPriority(finalState)) {
+        void runAiTurn(sessionId);
+      }
+    });
   };
 
   const executePlayerAction = (action: GameAction): void => {
     const current = get().gameState;
     if (!current || get().isAnimating) return;
 
-    const sessionId = activeSessionId;
     const result = dispatchAction(current, action);
-    set({ interaction: { mode: 'IDLE' }, hoveredCard: null });
-
-    if (instantAnimationsMode) {
-      commitInstantResult(current, result.state, result.events);
-      if (
-        result.state.phase === 'PLAYING' &&
-        result.state.activePlayer === 'ai'
-      ) {
-        runAiTurnSync(sessionId);
-      }
-      return;
-    }
-
-    void runEventQueue(current, result.state, result.events, sessionId).then(() => {
-      if (sessionId !== activeSessionId) return;
-      if (
-        result.state.phase === 'PLAYING' &&
-        result.state.activePlayer === 'ai'
-      ) {
-        void runAiTurn(sessionId);
-      }
-    });
+    commitPlayerTransition(current, result.state, result.events);
   };
 
   return {
@@ -1482,9 +1704,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       muted: false,
       turnTimerEnabled: false,
       aiDifficulty: 'normal',
-      playerHeroClass: 'MAGE',
-      aiHeroClass: 'random',
-      playerDeckId: 'mage_starter',
+      playerColor: 'RED',
+      aiColor: 'random',
+      playerDeckId: 'red_deck',
       aiDeckId: 'random',
       fxQuality: 'high',
     },
@@ -1497,14 +1719,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       set((state) => {
         const synced: Partial<GameSettings> = { ...partial };
-        if (partial.playerHeroClass && partial.playerDeckId === undefined) {
-          synced.playerDeckId = getHeroClassDef(partial.playerHeroClass).starterDeckId;
+        if (partial.playerColor && partial.playerDeckId === undefined) {
+          synced.playerDeckId = getColorDef(partial.playerColor).starterDeckId;
         }
-        if (partial.aiHeroClass !== undefined && partial.aiDeckId === undefined) {
+        if (partial.aiColor !== undefined && partial.aiDeckId === undefined) {
           synced.aiDeckId =
-            partial.aiHeroClass === 'random'
+            partial.aiColor === 'random'
               ? 'random'
-              : getHeroClassDef(partial.aiHeroClass).starterDeckId;
+              : getColorDef(partial.aiColor).starterDeckId;
         }
         const nextSettings = { ...state.settings, ...synced };
         const shouldResetTimer =
@@ -1555,29 +1777,29 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       instantAnimationsMode = Boolean(options?.instantAnimations);
 
       const { settings } = get();
-      const playerHeroClass = settings.playerHeroClass;
-      const playerDeckId = getHeroClassDef(playerHeroClass).starterDeckId;
+      const playerColor = settings.playerColor;
+      const playerDeckId = getColorDef(playerColor).starterDeckId;
 
-      let resolvedAiHeroClass: HeroClass;
-      if (settings.aiHeroClass === 'random') {
-        const otherClasses = getAllHeroClasses()
+      let resolvedAiColor: ManaColor;
+      if (settings.aiColor === 'random') {
+        const otherColors = getAllColors()
           .map((c) => c.id)
-          .filter((id) => id !== playerHeroClass);
+          .filter((id) => id !== playerColor);
         const idx =
           options?.seed !== undefined
-            ? Math.abs(options.seed) % otherClasses.length
-            : Math.floor(Math.random() * otherClasses.length);
-        resolvedAiHeroClass = otherClasses[idx] ?? 'WARRIOR';
+            ? Math.abs(options.seed) % otherColors.length
+            : Math.floor(Math.random() * otherColors.length);
+        resolvedAiColor = otherColors[idx] ?? 'BLUE';
       } else {
-        resolvedAiHeroClass = settings.aiHeroClass;
+        resolvedAiColor = settings.aiColor;
       }
-      const aiDeckId = getHeroClassDef(resolvedAiHeroClass).starterDeckId;
+      const aiDeckId = getColorDef(resolvedAiColor).starterDeckId;
 
       const { state, events } = createMatch({
         playerDeckId,
         aiDeckId,
-        playerHeroClass,
-        aiHeroClass: resolvedAiHeroClass,
+        playerColor,
+        aiColor: resolvedAiColor,
         aiDifficulty: settings.aiDifficulty,
         seed: options?.seed,
       });
@@ -1630,10 +1852,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (instantAnimationsMode) {
         commitInstantResult(current, finalState, combinedEvents);
-        if (
-          finalState.phase === 'PLAYING' &&
-          finalState.activePlayer === 'ai'
-        ) {
+        if (isAiPriority(finalState)) {
           runAiTurnSync(sessionId);
         }
         return;
@@ -1641,10 +1860,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       void runEventQueue(current, finalState, combinedEvents, sessionId).then(() => {
         if (sessionId !== activeSessionId) return;
-        if (
-          finalState.phase === 'PLAYING' &&
-          finalState.activePlayer === 'ai'
-        ) {
+        if (isAiPriority(finalState)) {
           void runAiTurn(sessionId);
         }
       });
@@ -1652,12 +1868,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     selectHandCard: (instanceId, origin) => {
       const { gameState, isAnimating, pointerPos } = get();
-      if (
-        !gameState ||
-        gameState.phase !== 'PLAYING' ||
-        gameState.activePlayer !== 'player' ||
-        isAnimating
-      ) {
+      if (!gameState || !isPlayerPriority(gameState) || isAnimating) {
         return;
       }
 
@@ -1673,18 +1884,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         const validTargets = getValidTargetsForCard(gameState, 'player', instanceId);
         if (validTargets.length > 0) {
           const cardDef = getCardDef(card.cardId);
-          const isMinion = cardDef.type === 'MINION';
+          const isCreature = cardDef.type === 'CREATURE';
           sfx.play('click');
           set({
             hoveredCard: null,
+            ...(origin ? { pointerPos: origin } : {}),
             interaction: {
               mode: 'CARD_TARGET',
               instanceId,
               cardId: card.cardId,
               validTargets,
               origin: origin ?? pointerPos,
-              isPlacedPreview: isMinion,
-              pendingBoardIndex: isMinion
+              isPlacedPreview: isCreature,
+              pendingBoardIndex: isCreature
                 ? gameState.players.player.board.length
                 : undefined,
             },
@@ -1702,12 +1914,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     playCardToBoard: (instanceId, boardIndex, target) => {
       const { gameState, isAnimating, pointerPos } = get();
-      if (
-        !gameState ||
-        gameState.phase !== 'PLAYING' ||
-        gameState.activePlayer !== 'player' ||
-        isAnimating
-      ) {
+      if (!gameState || !isPlayerPriority(gameState) || isAnimating) {
         return;
       }
 
@@ -1734,7 +1941,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         if (validTargets.length > 0) {
           const cardDef = getCardDef(card.cardId);
-          const isMinion = cardDef.type === 'MINION';
+          const isCreature = cardDef.type === 'CREATURE';
           sfx.play('click');
           set({
             hoveredCard: null,
@@ -1744,10 +1951,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               cardId: card.cardId,
               validTargets,
               origin: pointerPos,
-              pendingBoardIndex: isMinion
+              pendingBoardIndex: isCreature
                 ? (boardIndex ?? gameState.players.player.board.length)
                 : undefined,
-              isPlacedPreview: isMinion,
+              isPlacedPreview: isCreature,
             },
           });
           return;
@@ -1762,8 +1969,50 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
     },
 
-    selectAttacker: (attackerInstanceId, origin) => {
-      const { gameState, isAnimating, pointerPos } = get();
+    enterCombat: () => {
+      const { gameState, isAnimating } = get();
+      if (
+        !gameState ||
+        gameState.phase !== 'PLAYING' ||
+        gameState.activePlayer !== 'player' ||
+        gameState.turnStep !== 'MAIN_1' ||
+        isAnimating
+      ) {
+        return;
+      }
+
+      sfx.play('click');
+      executePlayerAction({
+        type: 'ENTER_COMBAT',
+        playerId: 'player',
+      });
+    },
+
+    toggleAttacker: (attackerInstanceId) => {
+      const { gameState, isAnimating } = get();
+      if (
+        !gameState ||
+        gameState.phase !== 'PLAYING' ||
+        gameState.activePlayer !== 'player' ||
+        gameState.turnStep !== 'DECLARE_ATTACKERS' ||
+        isAnimating
+      ) {
+        return;
+      }
+
+      const check = canAttackCreature(gameState, 'player', attackerInstanceId);
+      if (!check.valid) return;
+
+      sfx.play('click');
+      executePlayerAction({
+        type: 'TOGGLE_ATTACKER',
+        playerId: 'player',
+        instanceId: attackerInstanceId,
+      });
+    },
+
+    attackWithAll: () => {
+      const { gameState, isAnimating } = get();
       if (
         !gameState ||
         gameState.phase !== 'PLAYING' ||
@@ -1773,59 +2022,142 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      const check = canMinionAttack(gameState, 'player', attackerInstanceId);
-      if (!check.valid) return;
+      const readyIds = gameState.players.player.board
+        .filter((m) => canAttackCreature(gameState, 'player', m.instanceId).valid)
+        .map((m) => m.instanceId);
 
-      const validTargets = getValidAttackTargets(gameState, attackerInstanceId);
+      if (gameState.turnStep === 'MAIN_1') {
+        if (readyIds.length === 0) return;
+        sfx.play('click');
+        const entered = dispatchAction(gameState, {
+          type: 'ENTER_COMBAT',
+          playerId: 'player',
+        });
+        const confirmed = dispatchAction(entered.state, {
+          type: 'CONFIRM_ATTACKERS',
+          playerId: 'player',
+          attackerInstanceIds: readyIds,
+        });
+        commitPlayerTransition(gameState, confirmed.state, [
+          ...entered.events,
+          ...confirmed.events,
+        ]);
+        return;
+      }
+
+      if (gameState.turnStep === 'DECLARE_ATTACKERS') {
+        sfx.play('click');
+        executePlayerAction({
+          type: 'CONFIRM_ATTACKERS',
+          playerId: 'player',
+          attackerInstanceIds: readyIds,
+        });
+      }
+    },
+
+    confirmAttackers: () => {
+      const { gameState, isAnimating } = get();
+      if (
+        !gameState ||
+        gameState.phase !== 'PLAYING' ||
+        gameState.activePlayer !== 'player' ||
+        gameState.turnStep !== 'DECLARE_ATTACKERS' ||
+        isAnimating
+      ) {
+        return;
+      }
+
+      sfx.play('click');
+      executePlayerAction({
+        type: 'CONFIRM_ATTACKERS',
+        playerId: 'player',
+      });
+    },
+
+    selectBlocker: (blockerInstanceId, origin) => {
+      const { gameState, isAnimating, pointerPos } = get();
+      if (
+        !gameState ||
+        gameState.phase !== 'PLAYING' ||
+        gameState.turnStep !== 'DECLARE_BLOCKERS' ||
+        gameState.combat?.defendingPlayer !== 'player' ||
+        isAnimating
+      ) {
+        return;
+      }
+
+      const validTargets = getValidBlockTargets(gameState, blockerInstanceId);
       if (validTargets.length === 0) return;
 
       sfx.play('click');
       set({
         hoveredCard: null,
+        ...(origin ? { pointerPos: origin } : {}),
         interaction: {
-          mode: 'ATTACK_TARGET',
-          attackerInstanceId,
+          mode: 'BLOCK_TARGET',
+          blockerInstanceId,
           validTargets,
           origin: origin ?? pointerPos,
         },
       });
     },
 
-    selectHeroPower: (origin) => {
-      const { gameState, isAnimating, pointerPos } = get();
+    assignBlocker: (blockerInstanceId, attackerInstanceId) => {
+      const { gameState, isAnimating } = get();
       if (
         !gameState ||
         gameState.phase !== 'PLAYING' ||
-        gameState.activePlayer !== 'player' ||
+        gameState.turnStep !== 'DECLARE_BLOCKERS' ||
+        gameState.combat?.defendingPlayer !== 'player' ||
         isAnimating
       ) {
         return;
       }
 
-      const check = canUseHeroPower(gameState, 'player');
-      if (!check.valid) return;
+      sfx.play('click');
+      executePlayerAction({
+        type: 'ASSIGN_BLOCKER',
+        playerId: 'player',
+        blockerInstanceId,
+        attackerInstanceId,
+      });
+    },
 
-      const hpDef = getHeroClassDef(gameState.players.player.hero.heroClass).heroPower;
-      if (hpDef.targetRequirement === 'NONE') {
-        sfx.play('click');
-        executePlayerAction({
-          type: 'USE_HERO_POWER',
-          playerId: 'player',
-        });
+    confirmBlockers: () => {
+      const { gameState, isAnimating } = get();
+      if (
+        !gameState ||
+        gameState.phase !== 'PLAYING' ||
+        gameState.turnStep !== 'DECLARE_BLOCKERS' ||
+        gameState.combat?.defendingPlayer !== 'player' ||
+        isAnimating
+      ) {
         return;
       }
 
-      const validTargets = getValidTargetsForHeroPower(gameState, 'player');
-      if (validTargets.length === 0) return;
+      sfx.play('click');
+      executePlayerAction({
+        type: 'CONFIRM_BLOCKERS',
+        playerId: 'player',
+      });
+    },
+
+    passCombatTricks: () => {
+      const { gameState, isAnimating } = get();
+      if (
+        !gameState ||
+        gameState.phase !== 'PLAYING' ||
+        gameState.turnStep !== 'COMBAT_TRICKS' ||
+        gameState.combat?.priorityPlayer !== 'player' ||
+        isAnimating
+      ) {
+        return;
+      }
 
       sfx.play('click');
-      set({
-        hoveredCard: null,
-        interaction: {
-          mode: 'HERO_POWER_TARGET',
-          validTargets,
-          origin: origin ?? pointerPos,
-        },
+      executePlayerAction({
+        type: 'PASS_COMBAT_TRICKS',
+        playerId: 'player',
       });
     },
 
@@ -1833,8 +2165,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const { gameState, isAnimating, interaction } = get();
       if (
         !gameState ||
-        gameState.phase !== 'PLAYING' ||
-        gameState.activePlayer !== 'player' ||
+        !isPlayerPriority(gameState) ||
         isAnimating ||
         interaction.mode === 'IDLE'
       ) {
@@ -1855,20 +2186,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             target,
           });
           break;
-        case 'ATTACK_TARGET':
-          executePlayerAction({
-            type: 'ATTACK',
-            playerId: 'player',
-            attackerInstanceId: interaction.attackerInstanceId,
-            target,
-          });
-          break;
-        case 'HERO_POWER_TARGET':
-          executePlayerAction({
-            type: 'USE_HERO_POWER',
-            playerId: 'player',
-            target,
-          });
+        case 'BLOCK_TARGET':
+          if (target.kind === 'MINION') {
+            executePlayerAction({
+              type: 'ASSIGN_BLOCKER',
+              playerId: 'player',
+              blockerInstanceId: interaction.blockerInstanceId,
+              attackerInstanceId: target.instanceId,
+            });
+          }
           break;
       }
     },
@@ -1883,6 +2209,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         !gameState ||
         gameState.phase !== 'PLAYING' ||
         gameState.activePlayer !== 'player' ||
+        (gameState.turnStep !== 'MAIN_1' && gameState.turnStep !== 'MAIN_2') ||
         isAnimating
       ) {
         return;
@@ -1934,7 +2261,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     tickTurnTimer: () => {
       const { gameState, settings, isAnimating, turnSecondsLeft } = get();
       if (!settings.turnTimerEnabled) return;
-      if (!gameState || gameState.phase !== 'PLAYING' || gameState.activePlayer !== 'player') {
+      if (!gameState || !isPlayerPriority(gameState)) {
         return;
       }
       if (isAnimating) return;
@@ -1946,7 +2273,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         sfx.play('rope_tick');
       }
       if (nextSeconds === 0) {
-        get().endTurn();
+        switch (gameState.turnStep) {
+          case 'DECLARE_ATTACKERS':
+            get().confirmAttackers();
+            break;
+          case 'DECLARE_BLOCKERS':
+            get().confirmBlockers();
+            break;
+          case 'COMBAT_TRICKS':
+            get().passCombatTricks();
+            break;
+          default:
+            get().endTurn();
+            break;
+        }
       }
     },
   };

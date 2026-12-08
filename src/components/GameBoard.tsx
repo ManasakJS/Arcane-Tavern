@@ -1,14 +1,25 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useAnimationControls } from 'framer-motion';
-import { BookOpen, Flag, Volume2, VolumeX, Hourglass, Sparkles } from 'lucide-react';
+import {
+  BookOpen,
+  Flag,
+  Volume2,
+  VolumeX,
+  Hourglass,
+  Sparkles,
+  Swords,
+  Shield,
+  Zap,
+} from 'lucide-react';
 import type { PlayerId, TargetRef } from '@/engine/types';
-import { canUseHeroPower } from '@/engine/index';
+import { canAttackCreature, hasPlayableInstant } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { HeroPortrait } from './HeroPortrait';
 import { ManaTray } from './ManaTray';
 import { Battlefield } from './Battlefield';
 import { HandFan, OpponentHandBar, type HandDragStatus } from './HandFan';
 import { TargetingArrow } from './TargetingArrow';
+import { CombatLinksOverlay } from './CombatLinksOverlay';
 import { FloatingEffects } from './FloatingEffects';
 import { TurnRope } from './TurnRope';
 import { ActionLog } from './ActionLog';
@@ -26,6 +37,7 @@ export const GameBoard: React.FC = () => {
   const displayState = useGameStore((s) => s.displayState);
   const gameState = useGameStore((s) => s.gameState);
   const isAnimating = useGameStore((s) => s.isAnimating);
+  const attackingMinionId = useGameStore((s) => s.attackingMinionId);
   const interaction = useGameStore((s) => s.interaction);
   const damagedTargets = useGameStore((s) => s.damagedTargets);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
@@ -33,9 +45,13 @@ export const GameBoard: React.FC = () => {
   const settings = useGameStore((s) => s.settings);
   const turnSecondsLeft = useGameStore((s) => s.turnSecondsLeft);
 
-  const selectHeroPower = useGameStore((s) => s.selectHeroPower);
   const commitTarget = useGameStore((s) => s.commitTarget);
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
+  const enterCombat = useGameStore((s) => s.enterCombat);
+  const attackWithAll = useGameStore((s) => s.attackWithAll);
+  const confirmAttackers = useGameStore((s) => s.confirmAttackers);
+  const confirmBlockers = useGameStore((s) => s.confirmBlockers);
+  const passCombatTricks = useGameStore((s) => s.passCombatTricks);
   const endTurn = useGameStore((s) => s.endTurn);
   const concede = useGameStore((s) => s.concede);
   const updateSettings = useGameStore((s) => s.updateSettings);
@@ -100,31 +116,20 @@ export const GameBoard: React.FC = () => {
 
   const isPlaying = state.phase === 'PLAYING';
   const isPlayerTurn = isPlaying && state.activePlayer === 'player';
-  const validTargets = interaction.mode !== 'IDLE' ? interaction.validTargets : [];
 
-  const heroPowerCheck =
-    isPlayerTurn && !isAnimating
-      ? canUseHeroPower(state, 'player')
-      : { valid: false };
+  const isHumanPriority =
+    isPlaying &&
+    (state.turnStep === 'DECLARE_BLOCKERS'
+      ? state.combat?.defendingPlayer === 'player'
+      : state.turnStep === 'COMBAT_TRICKS'
+      ? state.combat?.priorityPlayer === 'player'
+      : state.activePlayer === 'player');
+
+  const validTargets = interaction.mode !== 'IDLE' ? interaction.validTargets : [];
 
   const handleHeroClick = (playerId: PlayerId) => {
     if (interaction.mode !== 'IDLE' && isHeroTargetable(validTargets, playerId)) {
       commitTarget({ kind: 'HERO', playerId });
-    }
-  };
-
-  const handleHeroPowerClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    if (interaction.mode === 'HERO_POWER_TARGET') {
-      cancelInteraction();
-      return;
-    }
-    if (heroPowerCheck.valid) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      selectHeroPower({
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
-      });
     }
   };
 
@@ -134,6 +139,151 @@ export const GameBoard: React.FC = () => {
   const playerHeroIndicators = damagedTargets.filter(
     (d) => d.target.kind === 'HERO' && d.target.playerId === 'player',
   );
+
+  const hasAttackableCreature =
+    isPlayerTurn &&
+    state.turnStep === 'MAIN_1' &&
+    state.players.player.board.some(
+      (m) => canAttackCreature(state, 'player', m.instanceId).valid,
+    );
+
+  const declaredAttackersCount = state.combat?.attackers.length ?? 0;
+  const hasAnyBlockers = Object.values(state.combat?.blockers ?? {}).some(
+    (list) => list.length > 0,
+  );
+  const canCastTrickNow =
+    isPlaying &&
+    state.turnStep === 'COMBAT_TRICKS' &&
+    state.combat?.priorityPlayer === 'player' &&
+    hasPlayableInstant(state, 'player');
+
+  const renderActionButtons = () => {
+    if (!isPlaying || !isHumanPriority || isAnimating) {
+      return (
+        <button
+          type="button"
+          disabled
+          className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-tavern-wood border-tavern-gold/30 text-tavern-parchment/50 cursor-not-allowed flex items-center gap-1.5"
+        >
+          <Hourglass className="w-4 h-4" />
+          <span>
+            {isAnimating && isPlayerTurn
+              ? 'กำลังดำเนินการ...'
+              : isPlayerTurn
+              ? 'รอคู่ต่อสู้...'
+              : 'เทิร์น AI...'}
+          </span>
+        </button>
+      );
+    }
+
+    if (state.turnStep === 'MAIN_1') {
+      if (hasAttackableCreature) {
+        return (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => endTurn()}
+              className="px-3.5 py-2.5 rounded-2xl font-bold text-xs border border-tavern-gold/45 bg-tavern-wood-light hover:brightness-110 text-tavern-parchment transition-all"
+            >
+              จบเทิร์น
+            </button>
+            <button
+              type="button"
+              onClick={() => enterCombat()}
+              className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 border-amber-300 text-white hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(239,68,68,0.5)] flex items-center gap-1.5 transition-all"
+            >
+              <Swords className="w-4 h-4" />
+              <span>เข้าสู่การโจมตี</span>
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <button
+          type="button"
+          onClick={() => endTurn()}
+          className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-gradient-to-r from-amber-500 via-tavern-gold to-amber-500 border-tavern-gold-bright text-tavern-ink hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all"
+        >
+          <Hourglass className="w-4 h-4" />
+          <span>จบเทิร์น (End Turn)</span>
+        </button>
+      );
+    }
+
+    if (state.turnStep === 'DECLARE_ATTACKERS') {
+      return (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => attackWithAll()}
+            className="px-3.5 py-2.5 rounded-2xl font-bold text-xs border border-rose-400/70 bg-rose-950/90 hover:bg-rose-900 text-rose-100 transition-all flex items-center gap-1"
+          >
+            <Swords className="w-3.5 h-3.5" />
+            <span>โจมตีทั้งหมด</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => confirmAttackers()}
+            className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 border-amber-300 text-white hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(239,68,68,0.5)] flex items-center gap-1.5 transition-all"
+          >
+            <Swords className="w-4 h-4" />
+            <span>
+              {declaredAttackersCount > 0
+                ? `ยืนยันโจมตี (${declaredAttackersCount})`
+                : 'ข้ามการโจมตี'}
+            </span>
+          </button>
+        </div>
+      );
+    }
+
+    if (state.turnStep === 'DECLARE_BLOCKERS') {
+      return (
+        <button
+          type="button"
+          onClick={() => confirmBlockers()}
+          className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 border-sky-300 text-white hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(56,189,248,0.55)] flex items-center gap-1.5 transition-all"
+        >
+          <Shield className="w-4 h-4" />
+          <span>{hasAnyBlockers ? 'ยืนยันการบล็อก' : 'ไม่บล็อก (รับดาเมจ)'}</span>
+        </button>
+      );
+    }
+
+    if (state.turnStep === 'COMBAT_TRICKS') {
+      return (
+        <div className="flex items-center gap-2">
+          {canCastTrickNow && (
+            <span className="px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-400 text-sky-200 text-[11px] font-bold animate-pulse flex items-center gap-1">
+              <Zap className="w-3 h-3 text-sky-300" />
+              <span>ใช้ Instant บนมือได้!</span>
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => passCombatTricks()}
+            className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-gradient-to-r from-amber-500 via-tavern-gold to-amber-500 border-tavern-gold-bright text-tavern-ink hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.55)] flex items-center gap-1.5 transition-all"
+          >
+            <Zap className="w-4 h-4" />
+            <span>ผ่าน / คำนวณดาเมจ</span>
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        onClick={() => endTurn()}
+        className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-gradient-to-r from-amber-500 via-tavern-gold to-amber-500 border-tavern-gold-bright text-tavern-ink hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all"
+      >
+        <Hourglass className="w-4 h-4" />
+        <span>จบเทิร์น (End Turn)</span>
+      </button>
+    );
+  };
 
   return (
     <motion.div
@@ -231,7 +381,11 @@ export const GameBoard: React.FC = () => {
       </header>
 
       {/* Center Battlefield */}
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center py-1">
+      <main
+        className={`relative ${
+          attackingMinionId !== null ? 'z-30' : 'z-10'
+        } flex-1 min-h-0 flex items-center justify-center py-1`}
+      >
         <Battlefield
           gameState={state}
           isDraggingCard={dragStatus.isDragging}
@@ -244,7 +398,6 @@ export const GameBoard: React.FC = () => {
         className="relative z-20 flex flex-col items-center gap-1 max-w-6xl w-full mx-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Player Status & End Turn Row */}
         <div className="w-full flex flex-wrap items-center justify-between gap-2 px-1">
           <HeroPortrait
             playerId="player"
@@ -255,18 +408,15 @@ export const GameBoard: React.FC = () => {
             isTargetable={
               interaction.mode !== 'IDLE' && isHeroTargetable(validTargets, 'player')
             }
-            canUseHeroPower={heroPowerCheck.valid}
-            isHeroPowerActive={interaction.mode === 'HERO_POWER_TARGET'}
             floatingIndicators={playerHeroIndicators}
             onHeroClick={() => handleHeroClick('player')}
-            onHeroPowerClick={handleHeroPowerClick}
           />
 
           <div className="flex items-center gap-2.5">
             <TurnRope
               enabled={settings.turnTimerEnabled}
               secondsLeft={turnSecondsLeft}
-              isPlayerTurn={isPlayerTurn}
+              isPlayerTurn={isHumanPriority}
             />
 
             <ManaTray
@@ -277,19 +427,7 @@ export const GameBoard: React.FC = () => {
               fatigueCounter={state.players.player.fatigueCounter}
             />
 
-            <button
-              type="button"
-              onClick={() => endTurn()}
-              disabled={!isPlayerTurn || isAnimating}
-              className={`px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 transition-all shadow-lg flex items-center gap-1.5 ${
-                isPlayerTurn && !isAnimating
-                  ? 'bg-gradient-to-r from-amber-500 via-tavern-gold to-amber-500 border-tavern-gold-bright text-tavern-ink hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)]'
-                  : 'bg-tavern-wood border-tavern-gold/30 text-tavern-parchment/50 cursor-not-allowed'
-              }`}
-            >
-              <Hourglass className="w-4 h-4" />
-              <span>{isPlayerTurn ? 'จบเทิร์น (End Turn)' : 'เทิร์น AI...'}</span>
-            </button>
+            {renderActionButtons()}
           </div>
         </div>
 
@@ -297,12 +435,11 @@ export const GameBoard: React.FC = () => {
         <HandFan
           hand={state.players.player.hand}
           gameState={state}
-          isPlayerTurn={isPlayerTurn}
           onDragStatusChange={handleDragStatusChange}
         />
       </footer>
 
-      {/* Card Zoom Inspector (Hover - Middle Left so End Turn & Mana Tray are never covered) */}
+      {/* Card Zoom Inspector */}
       <AnimatePresence>
         {hoveredStillPresent &&
           hoveredCard &&
@@ -373,6 +510,7 @@ export const GameBoard: React.FC = () => {
       )}
 
       {/* Overlays & Modals */}
+      <CombatLinksOverlay />
       <VfxCanvas />
       <OpponentCardReveal />
       <TargetingArrow dragArrow={dragStatus.spellArrow} />

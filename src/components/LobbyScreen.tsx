@@ -5,30 +5,21 @@ import {
   Volume2,
   VolumeX,
   Clock,
-  Shield,
   Sparkles,
   Bot,
-  Flame,
-  Sun,
   Crown,
 } from 'lucide-react';
-import type { AiDifficulty, HeroClass, HeroClassDefinition } from '@/engine/types';
+import type { AiDifficulty, ColorIdentityDefinition, ManaColor } from '@/engine/types';
 import {
+  getAllColors,
   getAllDecks,
-  getAllHeroClasses,
   getCardDef,
+  getColorDef,
   getDeckPreset,
-  getHeroClassDef,
 } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { CardView } from './CardView';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
-
-const HERO_POWER_ICON: Record<HeroClass, React.ReactNode> = {
-  MAGE: <Flame className="w-3.5 h-3.5 text-orange-300" />,
-  WARRIOR: <Shield className="w-3.5 h-3.5 text-slate-200" />,
-  PRIEST: <Sun className="w-3.5 h-3.5 text-yellow-200" />,
-};
 
 export const LobbyScreen: React.FC = () => {
   const settings = useGameStore((s) => s.settings);
@@ -36,29 +27,28 @@ export const LobbyScreen: React.FC = () => {
   const startMatch = useGameStore((s) => s.startMatch);
   const setHowToPlayOpen = useGameStore((s) => s.setHowToPlayOpen);
 
-  const heroClasses = useMemo(() => getAllHeroClasses(), []);
+  const colors = useMemo(() => getAllColors(), []);
   const decks = useMemo(() => getAllDecks(), []);
 
-  const selectedHeroDef = useMemo(
-    () => getHeroClassDef(settings.playerHeroClass),
-    [settings.playerHeroClass],
+  const selectedColorDef = useMemo(
+    () => getColorDef(settings.playerColor),
+    [settings.playerColor],
   );
 
   const selectedDeck = useMemo(
     () =>
-      decks.find((d) => d.id === selectedHeroDef.starterDeckId) ??
-      getDeckPreset(selectedHeroDef.starterDeckId),
-    [decks, selectedHeroDef.starterDeckId],
+      decks.find((d) => d.id === selectedColorDef.starterDeckId) ??
+      getDeckPreset(selectedColorDef.starterDeckId),
+    [decks, selectedColorDef.starterDeckId],
   );
 
   const [previewCardId, setPreviewCardId] = useState<string>(
-    selectedDeck?.cardIds[selectedDeck.cardIds.length - 1] ?? 'archmage_solaris',
+    selectedDeck?.cardIds[0] ?? 'inferno_hellkite',
   );
 
-  // Aggregate unique cards with counts and compute Mana Curve (0..7+)
   const { cardEntries, manaCurve, maxBucket } = useMemo(() => {
     const counts = new Map<string, number>();
-    const buckets = [0, 0, 0, 0, 0, 0, 0, 0]; // 0..6, 7+
+    const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
 
     for (const id of selectedDeck.cardIds) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -81,9 +71,9 @@ export const LobbyScreen: React.FC = () => {
     };
   }, [selectedDeck]);
 
-  const handleSelectHeroClass = (hc: HeroClassDefinition) => {
-    updateSettings({ playerHeroClass: hc.id });
-    const deck = getDeckPreset(hc.starterDeckId);
+  const handleSelectColor = (c: ColorIdentityDefinition) => {
+    updateSettings({ playerColor: c.id });
+    const deck = getDeckPreset(c.starterDeckId);
     const legendary = deck.cardIds.find((cid) => getCardDef(cid).rarity === 'LEGENDARY');
     setPreviewCardId(legendary ?? deck.cardIds[0]);
   };
@@ -97,7 +87,7 @@ export const LobbyScreen: React.FC = () => {
             ARCANE TAVERN
           </h1>
           <p className="text-sm text-tavern-parchment/80 mt-0.5">
-            เกมการ์ดกลยุทธ์ 2D แฟนตาซี — เลือกฮีโร่ของคุณแล้วเข้าสู่สนามดวล
+            เกมการ์ดกลยุทธ์ 5 สีพลังสไตล์ MTG — ประกาศบุก ประกาศบล็อก และพลิกเกมด้วย Instant
           </p>
         </div>
 
@@ -124,66 +114,56 @@ export const LobbyScreen: React.FC = () => {
 
       {/* Main Content Grid */}
       <main className="max-w-6xl w-full mx-auto my-4 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-start">
-        {/* Left: Choose Your Hero + Mana Curve */}
+        {/* Left: Choose Your Color + Mana Curve */}
         <section className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3">
+          <div className="rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-2.5">
             <h2 className="font-display font-bold text-base text-tavern-gold-bright">
-              1. เลือกฮีโร่ของคุณ (Choose Your Hero)
+              1. เลือกสีพลังของคุณ (Choose Your Color)
             </h2>
 
-            <div className="space-y-2.5">
-              {heroClasses.map((hc) => {
-                const isSelected = hc.id === settings.playerHeroClass;
-                const classDeck = getDeckPreset(hc.starterDeckId);
-                const legendaryId = classDeck.cardIds.find(
+            <div className="space-y-2">
+              {colors.map((c) => {
+                const isSelected = c.id === settings.playerColor;
+                const colorDeck = getDeckPreset(c.starterDeckId);
+                const legendaryId = colorDeck.cardIds.find(
                   (cid) => getCardDef(cid).rarity === 'LEGENDARY',
                 );
                 const legendaryCard = legendaryId ? getCardDef(legendaryId) : null;
 
                 return (
                   <button
-                    key={hc.id}
+                    key={c.id}
                     type="button"
-                    onClick={() => handleSelectHeroClass(hc)}
-                    className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectColor(c)}
+                    className={`w-full text-left p-2.5 rounded-xl border-2 transition-all ${
                       isSelected
                         ? 'border-tavern-gold-bright bg-tavern-wood-light/95 shadow-tavern-glow'
                         : 'border-tavern-gold/25 bg-tavern-wood/70 hover:border-tavern-gold/60'
                     }`}
                   >
-                    <div className="flex items-start gap-3">
-                      <HeroAvatarSvg heroClass={hc.id} size="md" />
+                    <div className="flex items-center gap-3">
+                      <HeroAvatarSvg color={c.id} size="sm" />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <span className="font-bold text-base text-tavern-parchment">
-                              {hc.name}
+                            <span className="font-bold text-sm text-tavern-parchment">
+                              {c.name}
                             </span>
                             <span className="ml-2 text-xs font-display text-tavern-gold/85">
-                              {hc.nameEn}
+                              {c.nameEn}
                             </span>
                           </div>
                           {legendaryCard && (
-                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-400/55 text-[10px] font-bold text-amber-200 truncate">
+                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-400/55 text-[10px] font-bold text-amber-200 truncate max-w-[160px]">
                               <Crown className="w-3 h-3 text-amber-300 flex-shrink-0" />
                               <span className="truncate">{legendaryCard.name}</span>
                             </span>
                           )}
                         </div>
-
-                        <p className="text-[11px] text-tavern-parchment/75 mt-0.5">
-                          {hc.subtitle}
+                        <p className="text-[11px] text-tavern-parchment/75 truncate mt-0.5">
+                          {c.subtitle}
                         </p>
-
-                        <div className="mt-1.5 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/35 border border-tavern-gold/25 text-[11px]">
-                          {HERO_POWER_ICON[hc.id]}
-                          <span className="font-bold text-sky-200">
-                            {hc.heroPower.name} ({hc.heroPower.cost}):
-                          </span>
-                          <span className="text-tavern-parchment/80 truncate">
-                            {hc.heroPower.description}
-                          </span>
-                        </div>
                       </div>
                     </div>
                   </button>
@@ -202,7 +182,7 @@ export const LobbyScreen: React.FC = () => {
                 ทั้งหมด {selectedDeck.cardIds.length} ใบ
               </span>
             </div>
-            <div className="grid grid-cols-8 gap-1.5 items-end h-24 pt-2">
+            <div className="grid grid-cols-8 gap-1.5 items-end h-20 pt-2">
               {manaCurve.map((count, idx) => {
                 const pct = Math.round((count / maxBucket) * 100);
                 return (
@@ -229,11 +209,11 @@ export const LobbyScreen: React.FC = () => {
           </div>
         </section>
 
-        {/* Middle: Starter Deck Card List & Live Card Zoom Preview */}
+        {/* Middle: Deck Card List & Live Card Zoom Preview */}
         <section className="lg:col-span-4 rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display font-bold text-base text-tavern-gold-bright">
-              เด็คประจำคลาส ({selectedDeck.name})
+              เด็คประจำสี ({selectedDeck.name})
             </h2>
             <span className="text-[11px] text-tavern-parchment/70">Hover เพื่อดู</span>
           </div>
@@ -286,26 +266,26 @@ export const LobbyScreen: React.FC = () => {
               <span>2. ตั้งค่าคู่ต่อสู้ AI</span>
             </h2>
 
-            {/* AI Opponent Class Selector */}
+            {/* AI Opponent Color Selector */}
             <div className="space-y-1.5">
               <label
-                htmlFor="ai-class-select"
+                htmlFor="ai-color-select"
                 className="block text-xs font-semibold text-tavern-parchment/80"
               >
-                คลาสของคู่ต่อสู้ AI
+                สีพลังของคู่ต่อสู้ AI
               </label>
               <select
-                id="ai-class-select"
-                value={settings.aiHeroClass}
+                id="ai-color-select"
+                value={settings.aiColor}
                 onChange={(e) =>
-                  updateSettings({ aiHeroClass: e.target.value as HeroClass | 'random' })
+                  updateSettings({ aiColor: e.target.value as ManaColor | 'random' })
                 }
                 className="w-full rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-2 text-sm text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
               >
-                <option value="random">สุ่มต่างคลาส (Random)</option>
-                {heroClasses.map((hc) => (
-                  <option key={hc.id} value={hc.id}>
-                    {hc.aiTitle} ({hc.nameEn})
+                <option value="random">สุ่มต่างสี (Random)</option>
+                {colors.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.aiTitle} ({c.nameEn})
                   </option>
                 ))}
               </select>
@@ -317,20 +297,24 @@ export const LobbyScreen: React.FC = () => {
                 ระดับความยาก (Difficulty)
               </span>
               <div className="grid grid-cols-2 gap-2">
-                {(['normal', 'hard'] as AiDifficulty[]).map((diff) => (
-                  <button
-                    key={diff}
-                    type="button"
-                    onClick={() => updateSettings({ aiDifficulty: diff })}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                      settings.aiDifficulty === diff
-                        ? 'border-tavern-gold-bright bg-tavern-wood-light text-tavern-gold-bright shadow-tavern-glow'
-                        : 'border-tavern-gold/25 bg-tavern-wood/60 text-tavern-parchment/75 hover:border-tavern-gold/50'
-                    }`}
-                  >
-                    {diff === 'normal' ? 'ปกติ (Normal)' : 'ท้าทาย (Hard)'}
-                  </button>
-                ))}
+                {(['normal', 'hard'] as AiDifficulty[]).map((diff) => {
+                  const isSelected = settings.aiDifficulty === diff;
+                  return (
+                    <button
+                      key={diff}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => updateSettings({ aiDifficulty: diff })}
+                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
+                        isSelected
+                          ? 'border-tavern-gold-bright bg-tavern-wood-light text-tavern-gold-bright shadow-tavern-glow'
+                          : 'border-tavern-gold/25 bg-tavern-wood/60 text-tavern-parchment/75 hover:border-tavern-gold/50'
+                      }`}
+                    >
+                      {diff === 'normal' ? 'ปกติ (Normal)' : 'ท้าทาย (Hard)'}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

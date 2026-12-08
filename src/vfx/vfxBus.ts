@@ -32,6 +32,7 @@ const CARD_VFX_OVERRIDES: Record<string, VfxElement> = {
   pyro_apprentice: 'fire',
   archmage_solaris: 'fire',
   // Lightning
+  lightning_bolt: 'lightning',
   storm_lancer: 'lightning',
   swift_raider: 'lightning',
   arcane_spark: 'lightning',

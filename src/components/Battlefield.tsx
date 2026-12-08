@@ -1,7 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { GameState, MinionInstance, PlayerId, TargetRef } from '@/engine/types';
-import { canMinionAttack, getCardDef } from '@/engine/index';
+import type {
+  CombatState,
+  GameState,
+  MinionInstance,
+  PlayerId,
+  TargetRef,
+  TurnStep,
+} from '@/engine/types';
+import {
+  canAttackCreature,
+  getCardDef,
+  getValidBlockTargets,
+} from '@/engine/index';
 import { resolveCardVfxElement, vfxBus } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
 import { BoardMinionToken } from './CardView';
@@ -12,6 +23,14 @@ interface BattlefieldProps {
   isDraggingCard: boolean;
   dragInsertIndex?: number | null;
 }
+
+const PHASE_STEPS: Array<{ step: TurnStep; label: string }> = [
+  { step: 'MAIN_1', label: 'Main 1' },
+  { step: 'DECLARE_ATTACKERS', label: 'ประกาศบุก' },
+  { step: 'DECLARE_BLOCKERS', label: 'ประกาศบล็อก' },
+  { step: 'COMBAT_TRICKS', label: 'Instant' },
+  { step: 'MAIN_2', label: 'Main 2' },
+];
 
 function isTargetInList(validTargets: TargetRef[], minionId: string): boolean {
   return validTargets.some((t) => t.kind === 'MINION' && t.instanceId === minionId);
@@ -28,7 +47,22 @@ function isTargetRefInList(validTargets: TargetRef[], candidate: TargetRef): boo
   });
 }
 
-interface MinionDragState {
+function isBlockerAssigned(combat: CombatState | null, blockerId: string): boolean {
+  if (!combat) return false;
+  return Object.values(combat.blockers).some((list) => list.includes(blockerId));
+}
+
+function getPriorityOwner(state: GameState): PlayerId {
+  if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat) {
+    return state.combat.defendingPlayer;
+  }
+  if (state.turnStep === 'COMBAT_TRICKS' && state.combat) {
+    return state.combat.priorityPlayer;
+  }
+  return state.activePlayer;
+}
+
+interface BlockerDragState {
   instanceId: string;
   cardId: string;
   startX: number;
@@ -52,17 +86,28 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const damagedTargets = useGameStore((s) => s.damagedTargets);
   const buffedMinionIds = useGameStore((s) => s.buffedMinionIds);
   const aoePulseSide = useGameStore((s) => s.aoePulseSide);
-  const selectAttacker = useGameStore((s) => s.selectAttacker);
+  const toggleAttacker = useGameStore((s) => s.toggleAttacker);
+  const selectBlocker = useGameStore((s) => s.selectBlocker);
+  const assignBlocker = useGameStore((s) => s.assignBlocker);
   const commitTarget = useGameStore((s) => s.commitTarget);
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
   const setInteractionOrigin = useGameStore((s) => s.setInteractionOrigin);
 
-  const isPlayerTurn = gameState.phase === 'PLAYING' && gameState.activePlayer === 'player';
+  const isPlaying = gameState.phase === 'PLAYING';
+  const isAttackingStep =
+    isPlaying &&
+    gameState.activePlayer === 'player' &&
+    gameState.turnStep === 'DECLARE_ATTACKERS';
+  const isBlockingStep =
+    isPlaying &&
+    gameState.turnStep === 'DECLARE_BLOCKERS' &&
+    gameState.combat?.defendingPlayer === 'player';
+
   const validTargets = interaction.mode !== 'IDLE' ? interaction.validTargets : [];
 
-  const minionDragRef = useRef<MinionDragState | null>(null);
+  const blockerDragRef = useRef<BlockerDragState | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const suppressClickRef = useRef(false);
   const previewTokenRef = useRef<HTMLDivElement | null>(null);
@@ -108,10 +153,10 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     minion: MinionInstance,
     ownerId: PlayerId,
   ) => {
-    if (e.button !== 0) return;
-    if (ownerId !== 'player' || !isPlayerTurn || isAnimating) return;
-    if (interaction.mode !== 'IDLE') return;
-    if (!canMinionAttack(gameState, 'player', minion.instanceId).valid) return;
+    if (e.button !== 0 || ownerId !== 'player' || isAnimating) return;
+    if (!isBlockingStep || interaction.mode !== 'IDLE') return;
+    if (minion.tapped || isBlockerAssigned(gameState.combat, minion.instanceId)) return;
+    if (getValidBlockTargets(gameState, minion.instanceId).length === 0) return;
 
     e.stopPropagation();
     dragCleanupRef.current?.();
@@ -122,7 +167,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       y: rect.top + rect.height / 2,
     };
 
-    minionDragRef.current = {
+    blockerDragRef.current = {
       instanceId: minion.instanceId,
       cardId: minion.cardId,
       startX: e.clientX,
@@ -135,14 +180,14 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     };
 
     const handlePointerMove = (ev: PointerEvent) => {
-      const curr = minionDragRef.current;
+      const curr = blockerDragRef.current;
       if (!curr) return;
 
       const dist = Math.hypot(ev.clientX - curr.startX, ev.clientY - curr.startY);
       if (!curr.isDragging && dist >= 10) {
         curr.isDragging = true;
         setHoveredCard(null);
-        selectAttacker(curr.instanceId, curr.origin);
+        selectBlocker(curr.instanceId, curr.origin);
       }
 
       if (curr.isDragging) {
@@ -165,8 +210,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     };
 
     const handlePointerUp = (ev: PointerEvent) => {
-      const curr = minionDragRef.current;
-      minionDragRef.current = null;
+      const curr = blockerDragRef.current;
+      blockerDragRef.current = null;
       cleanup();
 
       if (!curr || !curr.isDragging) return;
@@ -178,20 +223,14 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 
       const currentInteraction = useGameStore.getState().interaction;
       const targets =
-        currentInteraction.mode === 'ATTACK_TARGET' ? currentInteraction.validTargets : [];
+        currentInteraction.mode === 'BLOCK_TARGET' ? currentInteraction.validTargets : [];
       const elements = document.elementsFromPoint(ev.clientX, ev.clientY);
 
       let matchedTarget: TargetRef | null = null;
       for (const el of elements) {
         const kind = el.getAttribute('data-target-kind');
         const targetId = el.getAttribute('data-target-id');
-        if (kind === 'HERO' && (targetId === 'player' || targetId === 'ai')) {
-          const candidate: TargetRef = { kind: 'HERO', playerId: targetId };
-          if (isTargetRefInList(targets, candidate)) {
-            matchedTarget = candidate;
-            break;
-          }
-        } else if (kind === 'MINION' && targetId) {
+        if (kind === 'MINION' && targetId) {
           const candidate: TargetRef = { kind: 'MINION', instanceId: targetId };
           if (isTargetRefInList(targets, candidate)) {
             matchedTarget = candidate;
@@ -207,17 +246,27 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       }
     };
 
+    const handlePointerCancel = () => {
+      const curr = blockerDragRef.current;
+      blockerDragRef.current = null;
+      cleanup();
+
+      if (curr?.isDragging) {
+        cancelInteraction();
+      }
+    };
+
     const cleanup = () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
       dragCleanupRef.current = null;
     };
 
     dragCleanupRef.current = cleanup;
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
   };
 
   const handleMinionClick = (
@@ -239,11 +288,23 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       return;
     }
 
-    if (ownerId === 'player' && isPlayerTurn && !isAnimating) {
-      const check = canMinionAttack(gameState, 'player', minion.instanceId);
-      if (check.valid) {
+    if (ownerId !== 'player' || isAnimating) return;
+
+    if (isAttackingStep) {
+      if (canAttackCreature(gameState, 'player', minion.instanceId).valid) {
+        toggleAttacker(minion.instanceId);
+      }
+      return;
+    }
+
+    if (isBlockingStep) {
+      if (isBlockerAssigned(gameState.combat, minion.instanceId)) {
+        assignBlocker(minion.instanceId, null);
+        return;
+      }
+      if (!minion.tapped && getValidBlockTargets(gameState, minion.instanceId).length > 0) {
         const rect = e.currentTarget.getBoundingClientRect();
-        selectAttacker(minion.instanceId, {
+        selectBlocker(minion.instanceId, {
           x: rect.left + rect.width / 2,
           y: rect.top + rect.height / 2,
         });
@@ -285,11 +346,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             </span>
           </div>
         </div>
-        <div className="absolute bottom-0 left-0 z-20 w-7 h-7 rounded-full bg-gradient-to-br from-amber-500 to-amber-800 border-2 border-tavern-gold-bright flex items-center justify-center font-display font-extrabold text-xs text-white shadow">
-          {card.attack ?? 0}
-        </div>
-        <div className="absolute bottom-0 right-0 z-20 w-7 h-7 rounded-full bg-gradient-to-br from-rose-600 to-red-900 border-2 border-tavern-gold-bright flex items-center justify-center font-display font-extrabold text-xs text-white shadow">
-          {card.health ?? 0}
+        <div className="absolute bottom-0 right-0 z-20 rounded-lg border-2 border-tavern-gold-bright px-2 py-0.5 font-display font-extrabold text-xs bg-stone-900 text-amber-100 shadow">
+          {card.attack ?? 0}/{card.health ?? 0}
         </div>
       </motion.div>
     );
@@ -316,15 +374,38 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 
       const isTargetable =
         interaction.mode !== 'IDLE' && isTargetInList(validTargets, minion.instanceId);
+      const isDeclaredAttacker =
+        gameState.combat?.attackers.includes(minion.instanceId) ?? false;
+      const isAssignedBlocker = isBlockerAssigned(gameState.combat, minion.instanceId);
+
       const isAttackable =
         isPlayerRow &&
         interaction.mode === 'IDLE' &&
-        isPlayerTurn &&
+        isAttackingStep &&
         !isAnimating &&
-        canMinionAttack(gameState, 'player', minion.instanceId).valid;
-      const isSelectedAttacker =
-        interaction.mode === 'ATTACK_TARGET' &&
-        interaction.attackerInstanceId === minion.instanceId;
+        !isDeclaredAttacker &&
+        canAttackCreature(gameState, 'player', minion.instanceId).valid;
+
+      const canUndeclareAttacker =
+        isPlayerRow &&
+        interaction.mode === 'IDLE' &&
+        isAttackingStep &&
+        !isAnimating &&
+        isDeclaredAttacker;
+
+      const isBlockable =
+        isPlayerRow &&
+        interaction.mode === 'IDLE' &&
+        isBlockingStep &&
+        !isAnimating &&
+        !minion.tapped &&
+        !isAssignedBlocker &&
+        getValidBlockTargets(gameState, minion.instanceId).length > 0;
+
+      const isSelectedBlocker =
+        interaction.mode === 'BLOCK_TARGET' &&
+        interaction.blockerInstanceId === minion.instanceId;
+
       const indicators = damagedTargets.filter(
         (d) => d.target.kind === 'MINION' && d.target.instanceId === minion.instanceId,
       );
@@ -337,8 +418,12 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           minion={minion}
           isPlayerMinion={isPlayerRow}
           isAttackable={isAttackable}
+          canUndeclareAttacker={canUndeclareAttacker}
+          isBlockable={isBlockable}
+          isDeclaredAttacker={isDeclaredAttacker}
+          isAssignedBlocker={isAssignedBlocker}
           isTargetable={isTargetable}
-          isSelectedAttacker={isSelectedAttacker}
+          isSelectedAttacker={isSelectedBlocker}
           isAttacking={attackingMinionId === minion.instanceId}
           attackTargetRef={attackingMinionId === minion.instanceId ? attackTargetRef : null}
           isTakingDamage={isTakingDamage}
@@ -382,7 +467,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             {isPlayerRow
               ? isDraggingCard
                 ? 'วางการ์ดที่นี่เพื่อลงสนาม'
-                : 'สนามฝั่งคุณว่าง (ลงมินเนียนสูงสุด 7 ตัว)'
+                : 'สนามฝั่งคุณว่าง (ลงครีเจอร์สูงสุด 7 ตัว)'
               : 'สนามคู่ต่อสู้ว่าง'}
           </div>
         )}
@@ -390,48 +475,76 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     );
   };
 
-  return (
-    <div className="relative flex-1 flex flex-col justify-center gap-1.5 mx-auto w-full max-w-5xl px-4 py-1.5 rounded-3xl tavern-felt-board border-2 border-tavern-gold/40 overflow-hidden">
-      {/* AoE Shockwave Overlay */}
-      <AnimatePresence>
-        {aoePulseSide && (
-          <motion.div
-            key={aoePulseSide}
-            initial={{ opacity: 0.7, scale: 0.6 }}
-            animate={{ opacity: 0, scale: 1.35 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.45 }}
-            className="pointer-events-none absolute inset-0 z-30 rounded-3xl"
-            style={{
-              background:
-                aoePulseSide === 'ai'
-                  ? 'radial-gradient(circle at 50% 28%, rgba(249, 115, 22, 0.42), rgba(220, 38, 38, 0.2) 55%, transparent 80%)'
-                  : 'linear-gradient(180deg, rgba(249, 115, 22, 0.35), rgba(245, 158, 11, 0.15), rgba(220, 38, 38, 0.3))',
-            }}
-          />
-        )}
-      </AnimatePresence>
+  const priorityOwner = getPriorityOwner(gameState);
 
-      {/* AI Minion Row */}
+  return (
+    <div className="relative flex-1 flex flex-col justify-center gap-1.5 mx-auto w-full max-w-5xl px-4 py-1.5 rounded-3xl tavern-felt-board border-2 border-tavern-gold/40">
+      {/* AoE Shockwave Overlay */}
+      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-3xl">
+        <AnimatePresence>
+          {aoePulseSide && (
+            <motion.div
+              key={aoePulseSide}
+              initial={{ opacity: 0.7, scale: 0.6 }}
+              animate={{ opacity: 0, scale: 1.35 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45 }}
+              className="pointer-events-none absolute inset-0 rounded-3xl"
+              style={{
+                background:
+                  aoePulseSide === 'ai'
+                    ? 'radial-gradient(circle at 50% 28%, rgba(249, 115, 22, 0.42), rgba(220, 38, 38, 0.2) 55%, transparent 80%)'
+                    : 'linear-gradient(180deg, rgba(249, 115, 22, 0.35), rgba(245, 158, 11, 0.15), rgba(220, 38, 38, 0.3))',
+              }}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* AI Creature Row */}
       <div className="relative rounded-2xl bg-black/15 border border-tavern-gold/15 py-0.5">
         {renderMinionRow(gameState.players.ai.board, 'ai')}
       </div>
 
-      {/* Tavern Center Divider / Targeting Hint */}
+      {/* Tavern Center Divider: 5-Step MTG Phase Stepper OR Targeting Hint */}
       <div className="relative flex items-center justify-center my-0.5">
         <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-tavern-gold/45 to-transparent" />
         {interaction.mode !== 'IDLE' ? (
           <span className="pointer-events-none absolute px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
-            เลือกเป้าหมายที่ไฮไลต์สีแดง (คลิกขวา หรือกด Esc เพื่อยกเลิก)
+            {interaction.mode === 'BLOCK_TARGET'
+              ? 'คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+              : 'เลือกเป้าหมายที่ไฮไลต์สีแดง (คลิกขวา หรือกด Esc เพื่อยกเลิก)'}
           </span>
         ) : (
-          <span className="absolute px-3 py-0.5 rounded-full bg-tavern-wood border border-tavern-gold/40 text-[10px] font-display tracking-widest text-tavern-gold/85 uppercase">
-            Arcane Tavern
-          </span>
+          <div className="pointer-events-none absolute flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tavern-wood/95 border border-tavern-gold/50 shadow-md">
+            {PHASE_STEPS.map((item, idx) => {
+              const active = gameState.turnStep === item.step;
+              return (
+                <React.Fragment key={item.step}>
+                  {idx > 0 && <span className="text-[9px] text-tavern-gold/40">→</span>}
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
+                      active
+                        ? 'bg-tavern-gold text-tavern-ink shadow-sm'
+                        : 'text-tavern-parchment/55'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+            <span className="ml-1 pl-1.5 border-l border-tavern-gold/30 text-[10px] font-bold">
+              สิทธิ์:{' '}
+              <span className={priorityOwner === 'player' ? 'text-emerald-300' : 'text-rose-300'}>
+                {priorityOwner === 'player' ? 'คุณ' : 'AI'}
+              </span>
+            </span>
+          </div>
         )}
       </div>
 
-      {/* Player Minion Row (Drop Zone) */}
+      {/* Player Creature Row (Drop Zone) */}
       <div
         data-drop-zone="player-board"
         className={`relative rounded-2xl border py-0.5 transition-colors duration-150 ${

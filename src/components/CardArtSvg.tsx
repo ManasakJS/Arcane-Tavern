@@ -105,13 +105,12 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
         </g>
       );
     case 'smith':
+    case 'horn':
       return (
         <g>
-          <path d="M26 58 H74 L66 74 H34 Z" fill="#451a03" stroke={accent} strokeWidth="2.5" />
-          <rect x="34" y="24" width="28" height="14" rx="3" fill={accent} stroke="#fef3c7" strokeWidth="2" transform="rotate(-20 48 31)" />
-          <path d="M46 34 L62 60" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="68" cy="28" r="2.5" fill="#fef08a" />
-          <circle cx="74" cy="36" r="2" fill="#fb923c" />
+          <path d="M24 56 C38 56 54 44 68 24 L78 36 C60 56 44 70 28 74 Z" fill="#b45309" stroke={accent} strokeWidth="2.5" />
+          <ellipse cx="73" cy="30" rx="6" ry="10" transform="rotate(-38 73 30)" fill="#fde68a" stroke="#fffbeb" strokeWidth="1.8" />
+          <path d="M22 36 Q32 28 40 34 M18 46 Q28 40 34 46" stroke="#fef08a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
         </g>
       );
     case 'raider':
@@ -175,11 +174,13 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
         </g>
       );
     case 'knight':
+    case 'clockwork':
       return (
         <g>
           <path d="M32 24 H68 V54 C68 68 50 78 50 78 C50 78 32 68 32 54 Z" fill="#1e293b" stroke={accent} strokeWidth="3" />
           <path d="M42 28 L50 18 L58 28" fill={accent} />
-          <path d="M38 44 H62 M50 32 V68" stroke="#cbd5e1" strokeWidth="3" />
+          <circle cx="50" cy="48" r="9" fill="none" stroke="#cbd5e1" strokeWidth="2.5" strokeDasharray="4 3" />
+          <circle cx="50" cy="48" r="3" fill="#fbbf24" />
         </g>
       );
     case 'tempest':
@@ -254,16 +255,6 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
           <path d="M44 64 L50 74 L56 64" fill="#fb923c" />
         </g>
       );
-    case 'pyro':
-      return (
-        <g>
-          <circle cx="50" cy="52" r="22" fill="#7c2d12" fillOpacity="0.6" stroke={accent} strokeWidth="2.5" />
-          <path d="M50 20 C62 34 68 46 62 60 C58 70 42 70 38 60 C32 46 38 34 50 20 Z" fill="#f97316" stroke="#fde047" strokeWidth="2" />
-          <circle cx="50" cy="54" r="7" fill="#fef08a" />
-          <circle cx="24" cy="34" r="3" fill="#60a5fa" />
-          <circle cx="76" cy="34" r="3" fill="#60a5fa" />
-        </g>
-      );
     case 'warlord_strike':
       return (
         <g>
@@ -271,32 +262,6 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
           <path d="M56 18 L82 44 L68 50 L50 32 Z" fill={accent} stroke="#fef2f2" strokeWidth="2" />
           <path d="M28 28 L46 46" stroke="#f87171" strokeWidth="3.5" strokeLinecap="round" />
           <circle cx="50" cy="50" r="8" fill="#991b1b" stroke="#fde047" strokeWidth="2" />
-        </g>
-      );
-    case 'bulwark':
-      return (
-        <g>
-          <path d="M24 24 H76 V56 C76 72 50 84 50 84 C50 84 24 72 24 56 Z" fill="#334155" stroke={accent} strokeWidth="3.2" />
-          <path d="M32 34 H68 V54 C68 65 50 74 50 74 C50 74 32 65 32 54 Z" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
-          <path d="M50 34 V74 M32 50 H68" stroke="#94a3b8" strokeWidth="2.5" />
-          <circle cx="50" cy="50" r="6" fill="#38bdf8" />
-        </g>
-      );
-    case 'shield_maiden':
-      return (
-        <g>
-          <path d="M34 26 L50 18 L66 26 L64 56 L50 76 L36 56 Z" fill="#374151" stroke={accent} strokeWidth="2.8" />
-          <path d="M20 32 L34 40 L24 48 Z M80 32 L66 40 L76 48 Z" fill="#fef3c7" stroke={accent} strokeWidth="1.5" />
-          <circle cx="50" cy="46" r="8" fill={accent} stroke="#ffffff" strokeWidth="1.5" />
-        </g>
-      );
-    case 'cleric':
-      return (
-        <g>
-          <circle cx="50" cy="34" r="14" fill="none" stroke={accent} strokeWidth="2.5" />
-          <path d="M34 44 H66 L58 64 H42 Z" fill="#fef08a" stroke="#ca8a04" strokeWidth="2" />
-          <path d="M46 64 V76 H38 V82 H62 V76 H54 V64" fill="#fbbf24" />
-          <path d="M50 24 V44 M40 34 H60" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
         </g>
       );
     case 'blessing':
@@ -312,17 +277,8 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
         <g>
           <circle cx="50" cy="50" r="28" fill="none" stroke={accent} strokeWidth="2" strokeDasharray="5 4" />
           <circle cx="50" cy="50" r="16" fill="#1d4ed8" stroke="#fef08a" strokeWidth="2.5" />
-          <path d="M50 14 L56 32 L74 28 L60 44 L82 50 L60 56 L74 72 L56 68 L50 86 L44 68 L26 72 L40 56 L18 50 L40 44 L26 28 L44 32 Z" fill="#f97316" fillOpacity="0.6" stroke="#fde047" strokeWidth="1.6" />
+          <path d="M50 14 L56 32 L74 28 L60 44 L82 50 L60 56 L74 72 L56 68 L50 86 L44 68 L26 72 L40 56 L18 50 L40 44 L26 28 L44 32 Z" fill="#38bdf8" fillOpacity="0.55" stroke="#e0f2fe" strokeWidth="1.6" />
           <circle cx="50" cy="50" r="7" fill="#ffffff" />
-        </g>
-      );
-    case 'colossus':
-      return (
-        <g>
-          <polygon points="24,36 36,18 50,30 64,18 76,36 68,78 32,78" fill="#451a03" stroke={accent} strokeWidth="3" />
-          <polygon points="50,36 64,52 50,70 36,52" fill="#f59e0b" stroke="#fef3c7" strokeWidth="2" />
-          <circle cx="41" cy="46" r="3" fill="#fef08a" />
-          <circle cx="59" cy="46" r="3" fill="#fef08a" />
         </g>
       );
     case 'seraphina':
@@ -331,6 +287,89 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
           <path d="M50 20 C70 22 84 34 84 52 C70 48 60 44 50 36 C40 44 30 48 16 52 C16 34 30 22 50 20 Z" fill="#fde68a" stroke={accent} strokeWidth="2" />
           <path d="M50 36 L58 54 L76 56 L62 66 L66 82 L50 74 L34 82 L38 66 L24 56 L42 54 Z" fill="#fef08a" stroke="#ffffff" strokeWidth="1.8" />
           <circle cx="50" cy="54" r="6" fill="#ffffff" />
+        </g>
+      );
+    case 'griffin':
+      return (
+        <g>
+          <path d="M18 46 Q34 22 50 34 Q66 22 82 46 Q68 54 56 48 L50 74 L44 48 Q32 54 18 46 Z" fill="#b45309" stroke={accent} strokeWidth="2.2" />
+          <polygon points="44,34 50,20 56,34" fill="#fef3c7" />
+          <circle cx="46" cy="36" r="2" fill="#0f172a" />
+          <circle cx="54" cy="36" r="2" fill="#0f172a" />
+        </g>
+      );
+    case 'hawk':
+    case 'drake':
+      return (
+        <g>
+          <path d="M16 48 Q32 24 50 40 Q68 24 84 48 Q66 56 50 72 Q34 56 16 48 Z" fill="#0369a1" stroke={accent} strokeWidth="2.4" />
+          <path d="M44 34 L50 20 L56 34" fill="#bae6fd" />
+          <circle cx="50" cy="46" r="4" fill="#ffffff" />
+        </g>
+      );
+    case 'viper':
+      return (
+        <g>
+          <path d="M30 74 C24 54 38 42 52 46 C66 50 68 32 54 24 C42 20 34 28 38 38" fill="none" stroke={accent} strokeWidth="4.5" strokeLinecap="round" />
+          <polygon points="38,38 30,30 44,28" fill="#c084fc" />
+          <circle cx="37" cy="31" r="2" fill="#fde047" />
+        </g>
+      );
+    case 'vampire':
+      return (
+        <g>
+          <path d="M22 36 C34 46 42 42 50 28 C58 42 66 46 78 36 C74 58 62 74 50 78 C38 74 26 58 22 36 Z" fill="#581c87" stroke={accent} strokeWidth="2.4" />
+          <circle cx="43" cy="48" r="2.5" fill="#f87171" />
+          <circle cx="57" cy="48" r="2.5" fill="#f87171" />
+          <path d="M44 60 L47 68 L50 60 L53 68 L56 60" fill="#ffffff" />
+        </g>
+      );
+    case 'drain':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="22" fill="#4c1d95" fillOpacity="0.6" stroke={accent} strokeWidth="2.4" />
+          <path d="M50 24 C60 38 66 48 60 60 C56 68 44 68 40 60 C34 48 40 38 50 24 Z" fill="#a855f7" stroke="#f3e8ff" strokeWidth="1.8" />
+          <circle cx="50" cy="52" r="5" fill="#f43f5e" />
+        </g>
+      );
+    case 'assassin':
+    case 'reaper':
+      return (
+        <g>
+          <path d="M28 74 L52 22 L72 74 C60 66 40 66 28 74 Z" fill="#2e1065" stroke={accent} strokeWidth="2.5" />
+          <path d="M24 30 Q54 16 80 34" fill="none" stroke="#e9d5ff" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="45" cy="46" r="2.3" fill="#e879f9" />
+          <circle cx="55" cy="46" r="2.3" fill="#e879f9" />
+        </g>
+      );
+    case 'growth':
+      return (
+        <g>
+          <path d="M50 78 V24 M50 24 L36 38 M50 24 L64 38" stroke="#bbf7d0" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="50" cy="52" r="20" fill="none" stroke={accent} strokeWidth="2.4" strokeDasharray="5 4" />
+        </g>
+      );
+    case 'scout':
+      return (
+        <g>
+          <path d="M28 66 C34 40 48 24 70 22 C68 44 52 58 28 66 Z" fill="#15803d" stroke={accent} strokeWidth="2.5" />
+          <path d="M26 74 L62 32" stroke="#dcfce7" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
+      );
+    case 'rhino':
+      return (
+        <g>
+          <path d="M24 66 L32 38 L58 34 L76 44 L66 54 L78 30 L64 68 Z" fill="#14532d" stroke={accent} strokeWidth="2.6" />
+          <circle cx="58" cy="46" r="2.5" fill="#fef08a" />
+        </g>
+      );
+    case 'behemoth':
+      return (
+        <g>
+          <polygon points="50,14 76,34 72,76 28,76 24,34" fill="#14532d" stroke={accent} strokeWidth="3" />
+          <path d="M36 42 L50 26 L64 42 L56 68 H44 Z" fill="#16a34a" stroke="#bbf7d0" strokeWidth="1.8" />
+          <circle cx="42" cy="42" r="3" fill="#fde047" />
+          <circle cx="58" cy="42" r="3" fill="#fde047" />
         </g>
       );
     default:
@@ -351,7 +390,6 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, className = '' }) =
       className={`relative overflow-hidden select-none ${className}`}
       style={{ background: art.bgGradient }}
     >
-      {/* Atmospheric radial glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -363,7 +401,6 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, className = '' }) =
         className="relative z-10 w-full h-full drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)]"
         aria-hidden="true"
       >
-        {/* Subtle decorative corner runes / sparkles */}
         <circle cx="16" cy="20" r="1.4" fill="#ffffff" fillOpacity="0.55" />
         <circle cx="84" cy="22" r="1.8" fill={art.accentColor} fillOpacity="0.8" />
         <circle cx="20" cy="78" r="1.5" fill={art.accentColor} fillOpacity="0.65" />

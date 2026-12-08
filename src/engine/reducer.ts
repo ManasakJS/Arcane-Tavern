@@ -1,41 +1,44 @@
-import { getHeroClassDef } from '../data/heroes';
+import { getColorDef } from '../data/colors';
 import { getCardDef, getDeckPreset } from './cardRegistry';
+import {
+  advanceCombatTricksAfterInstant,
+  handleAssignBlocker,
+  handleConfirmAttackers,
+  handleConfirmBlockers,
+  handleEnterCombat,
+  handlePassCombatTricks,
+  handleToggleAttacker,
+} from './combat';
 import {
   allocEventId,
   allocInstanceId,
-  applyDamage,
   checkHeroDeath,
+  cleanupEndOfTurn,
   cloneGameState,
-  findMinionOnBoard,
-  gainArmor,
-  healTarget,
   resolveDeaths,
   resolveEffects,
   spendMana,
   startTurn,
 } from './effects';
-import { nextInt, shuffleWithRng } from './rng';
 import type { GameEvent } from './events';
+import { nextInt, shuffleWithRng } from './rng';
 import {
   MAX_HAND_SIZE,
   STARTING_HERO_HP,
   type CardInstance,
   type GameAction,
   type GameState,
-  type HeroClass,
+  type ManaColor,
   type MatchConfig,
   type MinionInstance,
   type PlayerId,
   type PlayerState,
 } from './types';
 import {
-  canMinionAttack,
   canPlayCard,
-  canUseHeroPower,
   getOpponentId,
-  getValidAttackTargets,
-  getValidTargetsForHeroPower,
   getValidTargetsForRequirement,
+  hasKeyword,
   isTargetInList,
 } from './validation';
 
@@ -65,7 +68,7 @@ function buildInitialDeck(
 
 function createInitialPlayerState(
   id: PlayerId,
-  heroClass: HeroClass,
+  color: ManaColor,
   deckId: string,
   deck: CardInstance[],
   initialHandSize: number,
@@ -77,11 +80,9 @@ function createInitialPlayerState(
     id,
     hero: {
       playerId: id,
-      heroClass,
+      color,
       hp: STARTING_HERO_HP,
       maxHp: STARTING_HERO_HP,
-      armor: 0,
-      heroPowerUsed: false,
     },
     mana: 0,
     maxMana: 0,
@@ -96,17 +97,17 @@ function createInitialPlayerState(
 }
 
 /**
- * Creates a new deterministic match from a MatchConfig, dealing Mulligan hands
+ * Creates a new deterministic MTG-style match from MatchConfig, dealing Mulligan hands
  * (3 cards for firstPlayer, 4 cards for secondPlayer) and emitting GAME_STARTED.
  */
 export function createMatch(config: MatchConfig): { state: GameState; events: GameEvent[] } {
   const playerDeckPreset = getDeckPreset(config.playerDeckId);
   const aiDeckPreset = getDeckPreset(config.aiDeckId);
 
-  const playerHeroClass: HeroClass = config.playerHeroClass ?? playerDeckPreset.heroClass;
-  const aiHeroClass: HeroClass = config.aiHeroClass ?? aiDeckPreset.heroClass;
-  getHeroClassDef(playerHeroClass);
-  getHeroClassDef(aiHeroClass);
+  const playerColor: ManaColor = config.playerColor ?? playerDeckPreset.color;
+  const aiColor: ManaColor = config.aiColor ?? aiDeckPreset.color;
+  getColorDef(playerColor);
+  getColorDef(aiColor);
 
   const initialSeed = (config.seed ?? Date.now()) >>> 0;
   const coinFlip = nextInt(initialSeed, 2);
@@ -131,6 +132,8 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
   const state: GameState = {
     matchId,
     phase: 'MULLIGAN',
+    turnStep: 'MAIN_1',
+    combat: null,
     activePlayer: firstPlayer,
     firstPlayer,
     turnNumber: 0,
@@ -139,14 +142,14 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
     players: {
       player: createInitialPlayerState(
         'player',
-        playerHeroClass,
+        playerColor,
         config.playerDeckId,
         builtPlayerDeck.deck,
         playerHandSize,
       ),
       ai: createInitialPlayerState(
         'ai',
-        aiHeroClass,
+        aiColor,
         config.aiDeckId,
         builtAiDeck.deck,
         aiHandSize,
@@ -160,7 +163,6 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
       cardsPlayed: { player: 0, ai: 0 },
       damageDealt: { player: 0, ai: 0 },
       minionsDestroyed: { player: 0, ai: 0 },
-      heroPowerUses: { player: 0, ai: 0 },
     },
     aiDifficulty: config.aiDifficulty,
   };
@@ -173,8 +175,8 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
       firstPlayer,
       playerDeckId: config.playerDeckId,
       aiDeckId: config.aiDeckId,
-      playerHeroClass,
-      aiHeroClass,
+      playerColor,
+      aiColor,
       aiDifficulty: config.aiDifficulty,
     },
   ];
@@ -315,13 +317,14 @@ function handlePlayCard(
 
   spendMana(draft, action.playerId, manaSpent, events);
 
-  if (cardDef.type === 'MINION') {
+  let destroyMarked: Set<string> | undefined;
+
+  if (cardDef.type === 'CREATURE') {
     const rawIdx =
       action.boardIndex !== undefined && Number.isFinite(action.boardIndex)
         ? Math.trunc(action.boardIndex)
         : player.board.length;
     const boardIndex = Math.max(0, Math.min(player.board.length, rawIdx));
-    const hasCharge = cardDef.keywords.includes('CHARGE');
 
     const minion: MinionInstance = {
       instanceId: playedCard.instanceId,
@@ -333,10 +336,13 @@ function handlePlayCard(
       baseAttack: cardDef.attack ?? 0,
       baseHealth: cardDef.health ?? 1,
       keywords: [...cardDef.keywords],
-      canAttack: hasCharge,
-      summoningSickness: !hasCharge,
-      attacksThisTurn: 0,
+      tempAttackBonus: 0,
+      tempHealthBonus: 0,
+      tempKeywords: [],
+      tapped: false,
+      summoningSickness: false,
     };
+    minion.summoningSickness = !hasKeyword(minion, 'HASTE');
 
     player.board.splice(boardIndex, 0, minion);
 
@@ -353,12 +359,12 @@ function handlePlayCard(
       isToken: false,
     });
 
-    const hasBattlecryEffects =
-      cardDef.keywords.includes('BATTLECRY') && cardDef.effects.length > 0;
-    const canResolveTargetedBattlecry =
-      cardDef.targetRequirement === 'NONE' || (playCheck.requiresTarget && effectiveTarget !== undefined);
+    const hasEtbEffects = cardDef.keywords.includes('ETB') && cardDef.effects.length > 0;
+    const canResolveTargetedEtb =
+      cardDef.targetRequirement === 'NONE' ||
+      (playCheck.requiresTarget && effectiveTarget !== undefined);
 
-    if (hasBattlecryEffects && canResolveTargetedBattlecry) {
+    if (hasEtbEffects && canResolveTargetedEtb) {
       events.push({
         id: allocEventId(draft),
         type: 'BATTLECRY_TRIGGERED',
@@ -368,7 +374,7 @@ function handlePlayCard(
         target: effectiveTarget,
       });
 
-      resolveEffects(
+      destroyMarked = resolveEffects(
         draft,
         action.playerId,
         cardDef,
@@ -387,7 +393,7 @@ function handlePlayCard(
       target: effectiveTarget,
     });
 
-    resolveEffects(
+    destroyMarked = resolveEffects(
       draft,
       action.playerId,
       cardDef,
@@ -397,160 +403,12 @@ function handlePlayCard(
     );
   }
 
-  resolveDeaths(draft, events);
+  resolveDeaths(draft, events, destroyMarked);
   checkHeroDeath(draft, events);
 
-  return { state: draft, events };
-}
-
-function handleAttack(
-  state: GameState,
-  action: Extract<GameAction, { type: 'ATTACK' }>,
-): { state: GameState; events: GameEvent[] } {
-  const attackCheck = canMinionAttack(state, action.playerId, action.attackerInstanceId);
-  if (!attackCheck.valid) {
-    throw new Error(attackCheck.reason ?? 'Illegal ATTACK action');
+  if (draft.phase === 'PLAYING' && draft.turnStep === 'COMBAT_TRICKS') {
+    advanceCombatTricksAfterInstant(draft, action.playerId, events);
   }
-
-  const validTargets = getValidAttackTargets(state, action.attackerInstanceId);
-  if (!isTargetInList(validTargets, action.target)) {
-    throw new Error('Invalid attack target (check Taunt or target ownership)');
-  }
-
-  const draft = cloneGameState(state);
-  const events: GameEvent[] = [];
-
-  const attackerFound = findMinionOnBoard(draft, action.attackerInstanceId)!;
-  const attacker = attackerFound.minion;
-  const attackerDamage = attacker.attack;
-
-  events.push({
-    id: allocEventId(draft),
-    type: 'ATTACK_DECLARED',
-    playerId: action.playerId,
-    attackerInstanceId: attacker.instanceId,
-    target: action.target,
-  });
-
-  if (action.target.kind === 'HERO') {
-    applyDamage(
-      draft,
-      action.playerId,
-      attacker.instanceId,
-      attacker.cardId,
-      action.target,
-      attackerDamage,
-      events,
-    );
-  } else {
-    const defenderFound = findMinionOnBoard(draft, action.target.instanceId)!;
-    const defender = defenderFound.minion;
-    const defenderDamage = defender.attack;
-
-    applyDamage(
-      draft,
-      action.playerId,
-      attacker.instanceId,
-      attacker.cardId,
-      action.target,
-      attackerDamage,
-      events,
-    );
-
-    if (defenderDamage > 0) {
-      applyDamage(
-        draft,
-        getOpponentId(action.playerId),
-        defender.instanceId,
-        defender.cardId,
-        { kind: 'MINION', instanceId: attacker.instanceId },
-        defenderDamage,
-        events,
-      );
-    }
-  }
-
-  attacker.attacksThisTurn += 1;
-  attacker.canAttack = false;
-
-  resolveDeaths(draft, events);
-  checkHeroDeath(draft, events);
-
-  return { state: draft, events };
-}
-
-function handleUseHeroPower(
-  state: GameState,
-  action: Extract<GameAction, { type: 'USE_HERO_POWER' }>,
-): { state: GameState; events: GameEvent[] } {
-  const check = canUseHeroPower(state, action.playerId);
-  if (!check.valid) {
-    throw new Error(check.reason ?? 'Illegal USE_HERO_POWER action');
-  }
-
-  const heroClass = state.players[action.playerId].hero.heroClass;
-  const heroPower = getHeroClassDef(heroClass).heroPower;
-  const requiresTarget = heroPower.targetRequirement !== 'NONE';
-  const validTargets = getValidTargetsForHeroPower(state, action.playerId);
-
-  if (requiresTarget) {
-    if (!action.target || !isTargetInList(validTargets, action.target)) {
-      throw new Error('Invalid or missing Hero Power target');
-    }
-  }
-
-  const draft = cloneGameState(state);
-  const events: GameEvent[] = [];
-  const player = draft.players[action.playerId];
-  const effectiveTarget = requiresTarget ? action.target : undefined;
-
-  player.hero.heroPowerUsed = true;
-  draft.stats.heroPowerUses[action.playerId] += 1;
-
-  events.push({
-    id: allocEventId(draft),
-    type: 'HERO_POWER_USED',
-    playerId: action.playerId,
-    heroClass,
-    manaSpent: heroPower.cost,
-    target: effectiveTarget,
-  });
-
-  spendMana(draft, action.playerId, heroPower.cost, events);
-
-  switch (heroPower.effectType) {
-    case 'DAMAGE':
-      if (effectiveTarget) {
-        applyDamage(
-          draft,
-          action.playerId,
-          undefined,
-          undefined,
-          effectiveTarget,
-          heroPower.amount,
-          events,
-        );
-      }
-      break;
-    case 'ARMOR':
-      gainArmor(draft, action.playerId, heroPower.amount, undefined, events);
-      break;
-    case 'HEAL':
-      if (effectiveTarget) {
-        healTarget(
-          draft,
-          action.playerId,
-          undefined,
-          effectiveTarget,
-          heroPower.amount,
-          events,
-        );
-      }
-      break;
-  }
-
-  resolveDeaths(draft, events);
-  checkHeroDeath(draft, events);
 
   return { state: draft, events };
 }
@@ -563,11 +421,18 @@ function handleEndTurn(
     throw new Error(`Cannot end turn during phase "${state.phase}"`);
   }
   if (state.activePlayer !== action.playerId) {
-    throw new Error(`Cannot end turn: active player is "${state.activePlayer}", not "${action.playerId}"`);
+    throw new Error(
+      `Cannot end turn: active player is "${state.activePlayer}", not "${action.playerId}"`,
+    );
+  }
+  if (state.turnStep !== 'MAIN_1' && state.turnStep !== 'MAIN_2') {
+    throw new Error(`Cannot end turn during combat step "${state.turnStep}"`);
   }
 
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+
+  cleanupEndOfTurn(draft, events);
 
   draft.stats.turnsPlayed += 1;
   const nextPlayer = getOpponentId(action.playerId);
@@ -595,6 +460,7 @@ function handleConcede(
   draft.winner = winner;
   draft.endReason = 'CONCEDE';
   draft.phase = 'GAME_OVER';
+  draft.combat = null;
 
   events.push({
     id: allocEventId(draft),
@@ -608,7 +474,7 @@ function handleConcede(
 }
 
 /**
- * Pure, deterministic state transition function for all GameActions.
+ * Pure, deterministic state transition function for all MTG GameActions.
  * Never mutates the input state; throws an explicit Error on illegal actions.
  */
 export function dispatchAction(
@@ -620,10 +486,18 @@ export function dispatchAction(
       return handleConfirmMulligan(state, action);
     case 'PLAY_CARD':
       return handlePlayCard(state, action);
-    case 'ATTACK':
-      return handleAttack(state, action);
-    case 'USE_HERO_POWER':
-      return handleUseHeroPower(state, action);
+    case 'ENTER_COMBAT':
+      return handleEnterCombat(state, action);
+    case 'TOGGLE_ATTACKER':
+      return handleToggleAttacker(state, action);
+    case 'CONFIRM_ATTACKERS':
+      return handleConfirmAttackers(state, action);
+    case 'ASSIGN_BLOCKER':
+      return handleAssignBlocker(state, action);
+    case 'CONFIRM_BLOCKERS':
+      return handleConfirmBlockers(state, action);
+    case 'PASS_COMBAT_TRICKS':
+      return handlePassCombatTricks(state, action);
     case 'END_TURN':
       return handleEndTurn(state, action);
     case 'CONCEDE':

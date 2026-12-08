@@ -1,17 +1,148 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shield, Zap, Sparkles, Sword, Droplet, Moon, Crown } from 'lucide-react';
-import type { CardDefinition, Keyword, MinionInstance, TargetRef } from '@/engine/types';
+import {
+  Wind,
+  Crosshair,
+  ChevronsUp,
+  Zap,
+  Eye,
+  Heart,
+  Skull,
+  Flame,
+  Sparkles,
+  Moon,
+  Crown,
+  RotateCw,
+} from 'lucide-react';
+import type {
+  CardColor,
+  CardDefinition,
+  CardType,
+  Keyword,
+  MinionInstance,
+  TargetRef,
+} from '@/engine/types';
 import type { FloatingIndicator } from '@/store/useGameStore';
 import { getCardDef } from '@/engine/index';
 import { getAttackVector } from '@/vfx';
-import { ATTACK_TOTAL_MS, attackMotion, attackStyle } from '@/vfx/combatAttack';
+import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 import { CardArtSvg } from './CardArtSvg';
 
-const KEYWORD_LABELS: Record<Keyword, { th: string; en: string; color: string }> = {
-  TAUNT: { th: 'ยั่วยุ', en: 'TAUNT', color: 'bg-slate-700/90 text-slate-100 border-slate-400/60' },
-  CHARGE: { th: 'พุ่งชน', en: 'CHARGE', color: 'bg-amber-900/90 text-amber-200 border-amber-400/60' },
-  BATTLECRY: { th: 'คำรามศึก', en: 'BATTLECRY', color: 'bg-indigo-900/90 text-indigo-200 border-indigo-400/60' },
+const COLOR_FRAME: Record<
+  CardColor,
+  { border: string; bg: string; gem: string }
+> = {
+  WHITE: {
+    border: 'border-amber-200/85',
+    bg: 'linear-gradient(160deg, #47391e 0%, #2c2212 60%, #1a140a 100%)',
+    gem: 'from-amber-100 via-amber-300 to-amber-600 text-amber-950',
+  },
+  BLUE: {
+    border: 'border-sky-400/85',
+    bg: 'linear-gradient(160deg, #132c4a 0%, #0d1d33 60%, #071120 100%)',
+    gem: 'from-sky-300 via-blue-500 to-indigo-800 text-white',
+  },
+  BLACK: {
+    border: 'border-purple-400/80',
+    bg: 'linear-gradient(160deg, #2b1838 0%, #1a0f24 60%, #100816 100%)',
+    gem: 'from-purple-300 via-purple-600 to-slate-950 text-white',
+  },
+  RED: {
+    border: 'border-red-400/85',
+    bg: 'linear-gradient(160deg, #431714 0%, #2b0e0c 60%, #190706 100%)',
+    gem: 'from-orange-300 via-red-600 to-rose-950 text-white',
+  },
+  GREEN: {
+    border: 'border-emerald-400/85',
+    bg: 'linear-gradient(160deg, #133522 0%, #0c2216 60%, #06140c 100%)',
+    gem: 'from-emerald-300 via-green-600 to-emerald-950 text-white',
+  },
+  COLORLESS: {
+    border: 'border-stone-400/80',
+    bg: 'linear-gradient(160deg, #322c26 0%, #211d18 60%, #14110e 100%)',
+    gem: 'from-stone-300 via-stone-500 to-stone-800 text-white',
+  },
+};
+
+const TYPE_BADGE: Record<CardType, { label: string; style: string }> = {
+  CREATURE: {
+    label: 'Creature',
+    style: 'bg-amber-950/90 text-amber-200 border-amber-500/50',
+  },
+  INSTANT: {
+    label: 'Instant ⚡',
+    style: 'bg-sky-950/90 text-sky-200 border-sky-400/60',
+  },
+  SORCERY: {
+    label: 'Sorcery',
+    style: 'bg-purple-950/90 text-purple-200 border-purple-400/55',
+  },
+};
+
+const KEYWORD_META: Record<
+  Keyword,
+  { th: string; en: string; badgeClass: string; icon: React.ReactNode }
+> = {
+  FLYING: {
+    th: 'บิน',
+    en: 'Flying',
+    badgeClass: 'bg-sky-900/90 text-sky-100 border-sky-400/70',
+    icon: <Wind className="w-2.5 h-2.5" />,
+  },
+  REACH: {
+    th: 'สอยอากาศ',
+    en: 'Reach',
+    badgeClass: 'bg-emerald-900/90 text-emerald-100 border-emerald-400/70',
+    icon: <Crosshair className="w-2.5 h-2.5" />,
+  },
+  TRAMPLE: {
+    th: 'เหยียบย่ำ',
+    en: 'Trample',
+    badgeClass: 'bg-green-900/90 text-lime-200 border-lime-400/70',
+    icon: <ChevronsUp className="w-2.5 h-2.5" />,
+  },
+  FIRST_STRIKE: {
+    th: 'จู่โจมก่อน',
+    en: 'First Strike',
+    badgeClass: 'bg-amber-900/90 text-amber-200 border-amber-400/70',
+    icon: <Zap className="w-2.5 h-2.5" />,
+  },
+  VIGILANCE: {
+    th: 'เฝ้าระวัง',
+    en: 'Vigilance',
+    badgeClass: 'bg-yellow-900/90 text-yellow-100 border-yellow-300/70',
+    icon: <Eye className="w-2.5 h-2.5" />,
+  },
+  LIFELINK: {
+    th: 'ดูดเลือด',
+    en: 'Lifelink',
+    badgeClass: 'bg-rose-900/90 text-rose-100 border-rose-400/70',
+    icon: <Heart className="w-2.5 h-2.5" />,
+  },
+  DEATHTOUCH: {
+    th: 'พิษสังหาร',
+    en: 'Deathtouch',
+    badgeClass: 'bg-purple-950/90 text-purple-200 border-purple-400/70',
+    icon: <Skull className="w-2.5 h-2.5" />,
+  },
+  HASTE: {
+    th: 'ฉับพลัน',
+    en: 'Haste',
+    badgeClass: 'bg-red-900/90 text-orange-200 border-orange-400/70',
+    icon: <Flame className="w-2.5 h-2.5" />,
+  },
+  CHARGE: {
+    th: 'ฉับพลัน',
+    en: 'Haste',
+    badgeClass: 'bg-red-900/90 text-orange-200 border-orange-400/70',
+    icon: <Flame className="w-2.5 h-2.5" />,
+  },
+  ETB: {
+    th: 'เข้าสนาม',
+    en: 'ETB',
+    badgeClass: 'bg-indigo-900/90 text-indigo-100 border-indigo-400/70',
+    icon: <Sparkles className="w-2.5 h-2.5" />,
+  },
 };
 
 export interface CardViewProps {
@@ -51,20 +182,21 @@ export const CardView: React.FC<CardViewProps> = ({
   const card = cardProp ?? (cardId ? getCardDef(cardId) : undefined);
   if (!card) return null;
 
-  const isMinion = card.type === 'MINION';
+  const isCreature = card.type === 'CREATURE';
   const baseAtk = card.attack ?? 0;
   const baseHp = card.health ?? 0;
   const displayAtk = attackOverride ?? baseAtk;
   const displayHp = healthOverride ?? baseHp;
   const displayMaxHp = maxHealthOverride ?? baseHp;
 
-  const isAtkBuffed = isMinion && displayAtk > baseAtk;
-  const isHpDamaged = isMinion && displayHp < displayMaxHp;
-  const isHpBuffed = isMinion && !isHpDamaged && displayHp > baseHp;
+  const isBuffed = isCreature && (displayAtk > baseAtk || displayHp > baseHp);
+  const isDamaged = isCreature && displayHp < displayMaxHp;
 
   const isLarge = size === 'lg';
   const isSmall = size === 'xs' || size === 'sm';
   const isLegendary = card.rarity === 'LEGENDARY';
+  const palette = COLOR_FRAME[card.color] ?? COLOR_FRAME.COLORLESS;
+  const typeBadge = TYPE_BADGE[card.type];
 
   return (
     <div
@@ -78,15 +210,9 @@ export const CardView: React.FC<CardViewProps> = ({
           ? 'border-emerald-400 playable-glow'
           : isLegendary
           ? 'border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.55)]'
-          : 'border-tavern-gold/80 shadow-tavern-card'
+          : `${palette.border} shadow-tavern-card`
       } ${dimmed ? 'opacity-65' : ''} ${className}`}
-      style={{
-        background: isLegendary
-          ? 'linear-gradient(160deg, #4b3214 0%, #2b1a0b 55%, #160c05 100%)'
-          : card.type === 'SPELL'
-          ? 'linear-gradient(160deg, #272038 0%, #1a1524 60%, #120d18 100%)'
-          : 'linear-gradient(160deg, #3c2a1b 0%, #271a10 60%, #19100a 100%)',
-      }}
+      style={{ background: palette.bg }}
     >
       {/* Legendary Ornate Golden Crown Crest */}
       {isLegendary && (
@@ -97,9 +223,10 @@ export const CardView: React.FC<CardViewProps> = ({
           <Crown className={`${isLarge ? 'w-3.5 h-3.5' : 'w-2.5 h-2.5'} text-amber-950`} />
         </div>
       )}
+
       {/* Top-Left Mana Crystal */}
       <div
-        className={`absolute -top-2 -left-2 z-20 rounded-full bg-gradient-to-br from-sky-300 via-blue-500 to-indigo-800 border-2 border-tavern-gold-bright flex items-center justify-center font-display font-extrabold text-white shadow-[0_3px_10px_rgba(14,165,233,0.65)] ${
+        className={`absolute -top-2 -left-2 z-20 rounded-full bg-gradient-to-br ${palette.gem} border-2 border-tavern-gold-bright flex items-center justify-center font-display font-extrabold shadow-[0_3px_10px_rgba(0,0,0,0.65)] ${
           isLarge ? 'w-10 h-10 text-lg' : isSmall ? 'w-7 h-7 text-xs' : 'w-8 h-8 text-sm'
         }`}
       >
@@ -110,37 +237,25 @@ export const CardView: React.FC<CardViewProps> = ({
       <div className="px-2 pt-2 pb-1 flex flex-col items-center">
         <div
           className={`relative w-full overflow-hidden border border-tavern-gold/70 shadow-inner ${
-            card.type === 'SPELL' ? 'rounded-lg' : 'rounded-t-[44%] rounded-b-xl'
-          } ${isLarge ? 'h-[118px]' : isSmall ? 'h-[62px]' : 'h-[78px]'}`}
+            isCreature ? 'rounded-t-[44%] rounded-b-xl' : 'rounded-lg'
+          } ${isLarge ? 'h-[116px]' : isSmall ? 'h-[60px]' : 'h-[76px]'}`}
         >
           <CardArtSvg art={card.art} className="w-full h-full" />
-          {/* Type badge in art corner */}
-          <div className="absolute bottom-1 right-1 z-20 flex items-center gap-0.5">
-            {card.keywords.includes('TAUNT') && (
-              <span
-                title="Taunt / ยั่วยุ"
-                className="w-4 h-4 rounded-full bg-slate-900/85 border border-slate-300/70 flex items-center justify-center text-slate-200"
-              >
-                <Shield className="w-2.5 h-2.5" />
-              </span>
-            )}
-            {card.keywords.includes('CHARGE') && (
-              <span
-                title="Charge / พุ่งชน"
-                className="w-4 h-4 rounded-full bg-amber-950/90 border border-amber-400/70 flex items-center justify-center text-amber-300"
-              >
-                <Zap className="w-2.5 h-2.5" />
-              </span>
-            )}
-            {card.keywords.includes('BATTLECRY') && (
-              <span
-                title="Battlecry / คำรามศึก"
-                className="w-4 h-4 rounded-full bg-indigo-950/90 border border-indigo-400/70 flex items-center justify-center text-indigo-300"
-              >
-                <Sparkles className="w-2.5 h-2.5" />
-              </span>
-            )}
-          </div>
+
+          {/* Keyword mini-icons inside bottom-right of art */}
+          {card.keywords.length > 0 && (
+            <div className="absolute bottom-1 right-1 z-20 flex items-center gap-0.5">
+              {card.keywords.map((kw) => (
+                <span
+                  key={kw}
+                  title={`${KEYWORD_META[kw].en} / ${KEYWORD_META[kw].th}`}
+                  className={`w-4 h-4 rounded-full border flex items-center justify-center ${KEYWORD_META[kw].badgeClass}`}
+                >
+                  {KEYWORD_META[kw].icon}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -168,63 +283,54 @@ export const CardView: React.FC<CardViewProps> = ({
 
       {/* Parchment Description Box */}
       <div className="flex-1 mx-1.5 mt-1 mb-2.5 rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center justify-center text-center overflow-hidden">
-        {isLarge && (
-          <div className="flex flex-wrap items-center justify-center gap-1 mb-1">
-            {isLegendary && (
-              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold border bg-amber-600/95 text-amber-50 border-amber-300 shadow-sm">
-                ตำนาน / LEGENDARY
-              </span>
-            )}
-            {card.type === 'SPELL' && (
-              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold border bg-purple-900/90 text-purple-100 border-purple-400/60">
-                เวทมนตร์ / SPELL
-              </span>
-            )}
-            {card.keywords.map((kw) => (
+        <div className="flex flex-wrap items-center justify-center gap-0.5 mb-0.5">
+          {isLarge && isLegendary && (
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold border bg-amber-600/95 text-amber-50 border-amber-300 shadow-sm">
+              ตำนาน / LEGENDARY
+            </span>
+          )}
+          <span
+            className={`px-1 py-0 rounded font-bold border ${typeBadge.style} ${
+              isLarge ? 'text-[9px]' : 'text-[8px]'
+            }`}
+          >
+            {typeBadge.label}
+          </span>
+          {isLarge &&
+            card.keywords.map((kw) => (
               <span
                 key={kw}
-                className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${KEYWORD_LABELS[kw].color}`}
+                className={`px-1 py-0 rounded text-[9px] font-bold border flex items-center gap-0.5 ${KEYWORD_META[kw].badgeClass}`}
               >
-                {KEYWORD_LABELS[kw].en} / {KEYWORD_LABELS[kw].th}
+                {KEYWORD_META[kw].icon}
+                <span>{KEYWORD_META[kw].en}</span>
               </span>
             ))}
-          </div>
-        )}
+        </div>
         <p
-          className={`text-tavern-ink font-medium leading-snug line-clamp-3 ${
-            isLarge ? 'text-xs line-clamp-5' : isSmall ? 'text-[9px]' : 'text-[10px]'
+          className={`text-tavern-ink font-medium leading-snug ${
+            isLarge ? 'text-xs line-clamp-4' : isSmall ? 'text-[9px] line-clamp-3' : 'text-[10px] line-clamp-3'
           }`}
         >
           {card.description}
         </p>
       </div>
 
-      {/* Bottom Stats for Minions */}
-      {isMinion && (
-        <>
-          <div
-            className={`absolute -bottom-2 -left-2 z-20 rounded-full bg-gradient-to-br from-amber-500 to-amber-800 border-2 border-tavern-gold-bright flex items-center justify-center gap-0.5 font-display font-extrabold shadow-md ${
-              isLarge ? 'w-10 h-10 text-base' : isSmall ? 'w-7 h-7 text-xs' : 'w-8 h-8 text-sm'
-            } ${isAtkBuffed ? 'text-emerald-200' : 'text-white'}`}
-          >
-            {isLarge && <Sword className="w-3 h-3 opacity-85" />}
-            <span>{displayAtk}</span>
-          </div>
-          <div
-            className={`absolute -bottom-2 -right-2 z-20 rounded-full bg-gradient-to-br from-rose-600 to-red-900 border-2 border-tavern-gold-bright flex items-center justify-center gap-0.5 font-display font-extrabold shadow-md ${
-              isLarge ? 'w-10 h-10 text-base' : isSmall ? 'w-7 h-7 text-xs' : 'w-8 h-8 text-sm'
-            } ${
-              isHpDamaged
-                ? 'text-rose-200 ring-1 ring-red-400'
-                : isHpBuffed
-                ? 'text-emerald-300'
-                : 'text-white'
-            }`}
-          >
-            {isLarge && <Droplet className="w-3 h-3 opacity-85" />}
-            <span>{displayHp}</span>
-          </div>
-        </>
+      {/* Bottom-Right MTG Power / Toughness Badge */}
+      {isCreature && (
+        <div
+          className={`absolute -bottom-2 -right-1.5 z-20 rounded-lg border-2 border-tavern-gold-bright px-2 py-0.5 font-display font-extrabold shadow-lg tabular-nums ${
+            isLarge ? 'text-base' : isSmall ? 'text-xs' : 'text-sm'
+          } ${
+            isDamaged
+              ? 'bg-gradient-to-br from-rose-700 to-red-950 text-rose-200'
+              : isBuffed
+              ? 'bg-gradient-to-br from-emerald-700 to-emerald-950 text-emerald-200'
+              : 'bg-gradient-to-br from-stone-800 to-stone-950 text-amber-100'
+          }`}
+        >
+          {displayAtk}/{displayHp}
+        </div>
       )}
     </div>
   );
@@ -234,8 +340,12 @@ export interface BoardMinionTokenProps {
   minion: MinionInstance;
   isPlayerMinion: boolean;
   isAttackable: boolean;
+  canUndeclareAttacker?: boolean;
+  isBlockable?: boolean;
+  isDeclaredAttacker?: boolean;
+  isAssignedBlocker?: boolean;
   isTargetable: boolean;
-  isSelectedAttacker: boolean;
+  isSelectedAttacker?: boolean;
   isAttacking: boolean;
   attackTargetRef?: TargetRef | null;
   isTakingDamage: boolean;
@@ -250,8 +360,12 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   minion,
   isPlayerMinion,
   isAttackable,
+  canUndeclareAttacker = false,
+  isBlockable = false,
+  isDeclaredAttacker = false,
+  isAssignedBlocker = false,
   isTargetable,
-  isSelectedAttacker,
+  isSelectedAttacker = false,
   isAttacking,
   attackTargetRef,
   isTakingDamage,
@@ -262,32 +376,37 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   onHoverChange,
 }) => {
   const card = getCardDef(minion.cardId);
-  const hasTaunt = minion.keywords.includes('TAUNT');
-  const hasCharge = minion.keywords.includes('CHARGE');
-  const isAtkBuffed = minion.attack > minion.baseAttack;
-  const isHpDamaged = minion.health < minion.maxHealth;
-  const isHpBuffed = !isHpDamaged && minion.health > minion.baseHealth;
-
-  const attackVec = React.useMemo(
-    () => isAttacking && attackTargetRef
-      ? getAttackVector(minion.instanceId, attackTargetRef) ?? {dx:0,dy:isPlayerMinion ? -54 : 54}
-      : null,
-    [isAttacking, attackTargetRef, minion.instanceId, isPlayerMinion]
+  const effectiveKeywords = Array.from(
+    new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]),
   );
-  const attackPose = attackVec ? attackMotion(attackStyle(card.cardClass), attackVec) : null;
-  const animateProps = attackPose
-    ? {x:attackPose.x, y:attackPose.y, rotate:attackPose.rotate, scale:attackPose.scale, opacity:1, zIndex:50}
+  const hasHaste =
+    effectiveKeywords.includes('HASTE') || effectiveKeywords.includes('CHARGE');
+  const showZzz = minion.summoningSickness && !hasHaste;
+  const isStatBuffed =
+    minion.attack > minion.baseAttack || minion.health > minion.baseHealth;
+  const isHpDamaged = minion.health < minion.maxHealth;
+
+  const attackVec = React.useMemo(() => isAttacking && attackTargetRef
+    ? getAttackVector(minion.instanceId, attackTargetRef) ?? {dx:0,dy:isPlayerMinion ? -62 : 62}
+    : null, [isAttacking, attackTargetRef, minion.instanceId, isPlayerMinion]);
+  const baseRotate = minion.tapped ? 12 : 0;
+  const baseOpacity = minion.tapped ? 0.85 : 1;
+  const impactTiming = {duration:.35, times:[0,.20,COLOR_CONTACT_MS/350,1],ease:'easeInOut' as const};
+
+  const animateProps = attackVec
+    ? {
+        ...getCreatureStrikeMotion(card.color, attackVec.dx, attackVec.dy, baseRotate),
+        opacity: baseOpacity,
+        zIndex: 50,
+      }
     : {
-        scale: isSelectedAttacker ? 1.08 : 1,
-        opacity: 1,
-        rotate: 0,
-        y: 0,
+        scale: isSelectedAttacker || isDeclaredAttacker ? 1.06 : 1,
+        opacity: baseOpacity,
+        rotate: baseRotate,
+        y: isDeclaredAttacker ? (isPlayerMinion ? -8 : 8) : 0,
         x: isTakingDamage ? [0, -7, 7, -5, 5, 0] : 0,
-        zIndex: isSelectedAttacker ? 30 : 1,
+        zIndex: isSelectedAttacker || isDeclaredAttacker ? 30 : 1,
       };
-  const attackTiming = attackPose
-    ? {duration:ATTACK_TOTAL_MS / 1000, times:attackPose.times, ease:'easeInOut' as const}
-    : undefined;
 
   return (
     <motion.div
@@ -297,10 +416,10 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       exit={{ scale: 0.25, opacity: 0, transition: { duration: 0.2 } }}
       transition={{
         layout: { type: 'spring', stiffness: 360, damping: 28 },
-        y: attackTiming ?? { type: 'spring', stiffness: 420, damping: 22 },
-        x: attackTiming ?? { duration: 0.3 },
-        scale: attackTiming ?? { duration: 0.18 },
-        rotate: attackTiming ?? { duration: 0.18 },
+        rotate: attackVec ? impactTiming : { type: 'spring', stiffness: 300, damping: 22 },
+        y: attackVec ? impactTiming : { type: 'spring', stiffness: 420, damping: 22 },
+        x: attackVec ? impactTiming : { duration: 0.3 },
+        scale: attackVec ? impactTiming : { duration: 0.18 },
       }}
       className="relative flex-shrink-0"
     >
@@ -312,42 +431,55 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
         onPointerDown={onPointerDown}
         onMouseEnter={() => onHoverChange?.(true)}
         onMouseLeave={() => onHoverChange?.(false)}
-        aria-label={`${card.name} (${card.nameEn}) ATK ${minion.attack} HP ${minion.health}${
-          hasTaunt ? ' ยั่วยุ' : ''
+        aria-label={`${card.name} (${card.nameEn}) ${minion.attack}/${minion.health}${
+          minion.tapped ? ' แท็ป' : ''
         }`}
         className={`group relative w-[86px] h-[108px] sm:w-[94px] sm:h-[116px] flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright transition-transform ${
-          isAttackable || isTargetable ? 'cursor-pointer hover:-translate-y-1' : 'cursor-default'
+          isAttackable || canUndeclareAttacker || isBlockable || isTargetable || isAssignedBlocker
+            ? 'cursor-pointer hover:-translate-y-1'
+            : 'cursor-default'
         }`}
       >
-        {/* Taunt Shield Outer Frame */}
-        {hasTaunt && (
-          <div
-            className="absolute inset-0 rounded-[46%] border-[3px] border-slate-300/90 bg-slate-800/40 shadow-[0_0_12px_rgba(203,213,225,0.45)] pointer-events-none"
-            style={{
-              clipPath: 'polygon(50% 0%, 96% 14%, 92% 74%, 50% 100%, 8% 74%, 4% 14%)',
-            }}
-          />
-        )}
-
-        {/* Main Oval Minion Portrait */}
+        {/* Main Oval Creature Portrait */}
         <div
           className={`relative w-[78px] h-[98px] sm:w-[84px] sm:h-[104px] rounded-[50%] overflow-hidden border-[3px] transition-all ${
             isTargetable
               ? 'border-red-400 targetable-glow'
+              : isDeclaredAttacker
+              ? 'border-rose-400 ring-4 ring-rose-500/75 shadow-[0_0_22px_rgba(244,63,94,0.85)]'
+              : isAssignedBlocker
+              ? 'border-sky-300 ring-4 ring-sky-400/80 shadow-[0_0_22px_rgba(56,189,248,0.85)]'
               : isSelectedAttacker
               ? 'border-tavern-gold-bright ring-4 ring-tavern-gold-bright/70 shadow-[0_0_24px_rgba(244,207,117,0.9)]'
               : isAttackable
               ? 'border-emerald-400 playable-glow'
+              : isBlockable
+              ? 'border-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.75)]'
               : isBuffed
               ? 'border-amber-300 ring-4 ring-amber-400/75'
-              : hasTaunt
-              ? 'border-slate-300'
+              : card.rarity === 'LEGENDARY'
+              ? 'border-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.55)]'
               : 'border-tavern-gold/85'
           } shadow-[0_8px_18px_rgba(0,0,0,0.85)]`}
         >
           <CardArtSvg art={card.art} className="w-full h-full" />
 
-          {/* Minion Name Strip */}
+          {/* Keyword mini badges inside top of token */}
+          {effectiveKeywords.length > 0 && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">
+              {effectiveKeywords.map((kw) => (
+                <span
+                  key={kw}
+                  title={`${KEYWORD_META[kw].en} (${KEYWORD_META[kw].th})`}
+                  className={`w-4 h-4 rounded-full border flex items-center justify-center shadow ${KEYWORD_META[kw].badgeClass}`}
+                >
+                  {KEYWORD_META[kw].icon}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Creature Name Strip */}
           <div className="absolute inset-x-0 bottom-3 bg-black/75 backdrop-blur-[1px] px-1 py-0.5 text-center border-t border-tavern-gold/40">
             <span className="block text-[9px] font-semibold text-tavern-parchment truncate">
               {card.name}
@@ -355,28 +487,18 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           </div>
         </div>
 
-        {/* Charge Lightning Badge */}
-        {hasCharge && !minion.summoningSickness && isAttackable && (
+        {/* Tapped Badge */}
+        {minion.tapped && (
           <span
-            title="พุ่งชน (Charge)"
-            className="absolute -top-1 left-1 z-20 w-5 h-5 rounded-full bg-amber-900 border border-amber-300 flex items-center justify-center text-amber-300 shadow"
+            title="แท็ปแล้ว (Tapped)"
+            className="absolute -top-1 left-0 z-20 w-5 h-5 rounded-full bg-stone-900/95 border border-stone-400 flex items-center justify-center text-stone-200 shadow"
           >
-            <Zap className="w-3 h-3" />
-          </span>
-        )}
-
-        {/* Taunt Badge */}
-        {hasTaunt && (
-          <span
-            title="ยั่วยุ (Taunt)"
-            className="absolute -top-1.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-300 flex items-center gap-0.5 text-[9px] font-bold text-slate-100 shadow"
-          >
-            <Shield className="w-2.5 h-2.5" />
+            <RotateCw className="w-3 h-3" />
           </span>
         )}
 
         {/* Summoning Sickness Zzz */}
-        {minion.summoningSickness && (
+        {showZzz && (
           <motion.span
             animate={{ y: [0, -3, 0], opacity: [0.75, 1, 0.75] }}
             transition={{ repeat: Infinity, duration: 2 }}
@@ -388,22 +510,17 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           </motion.span>
         )}
 
-        {/* Attack Stat (Bottom Left) */}
+        {/* Bottom-Right Power / Toughness Pill */}
         <div
-          className={`absolute bottom-0 left-0 z-20 w-7 h-7 rounded-full bg-gradient-to-br from-amber-500 to-amber-800 border-2 border-tavern-gold-bright flex items-center justify-center font-display font-extrabold text-xs shadow-lg ${
-            isAtkBuffed ? 'text-emerald-200' : 'text-white'
+          className={`absolute bottom-0 right-0 z-20 rounded-lg border-2 border-tavern-gold-bright px-2 py-0.5 font-display font-extrabold text-xs shadow-lg tabular-nums ${
+            isHpDamaged
+              ? 'bg-gradient-to-br from-rose-700 to-red-950 text-rose-200'
+              : isStatBuffed
+              ? 'bg-gradient-to-br from-emerald-700 to-emerald-950 text-emerald-200'
+              : 'bg-gradient-to-br from-stone-800 to-stone-950 text-amber-100'
           }`}
         >
-          {minion.attack}
-        </div>
-
-        {/* Health Stat (Bottom Right) */}
-        <div
-          className={`absolute bottom-0 right-0 z-20 w-7 h-7 rounded-full bg-gradient-to-br from-rose-600 to-red-900 border-2 border-tavern-gold-bright flex items-center justify-center font-display font-extrabold text-xs shadow-lg ${
-            isHpDamaged ? 'text-rose-200' : isHpBuffed ? 'text-emerald-300' : 'text-white'
-          }`}
-        >
-          {minion.health}
+          {minion.attack}/{minion.health}
         </div>
       </button>
 

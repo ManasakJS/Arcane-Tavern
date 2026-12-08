@@ -1,17 +1,19 @@
 import { getCardDef } from './cardRegistry';
-import { getOpponentId } from './validation';
 import type { GameEvent } from './events';
 import {
   MAX_BOARD_SIZE,
   MAX_HAND_SIZE,
   MAX_MANA_CAP,
   type CardDefinition,
+  type CombatState,
   type GameState,
+  type Keyword,
   type MinionInstance,
   type PlayerId,
   type PlayerState,
   type TargetRef,
 } from './types';
+import { getOpponentId, hasKeyword } from './validation';
 
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
@@ -22,7 +24,23 @@ function clonePlayerState(player: PlayerState): PlayerState {
     board: player.board.map((m) => ({
       ...m,
       keywords: [...m.keywords],
+      tempKeywords: [...m.tempKeywords],
     })),
+  };
+}
+
+function cloneCombatState(combat: CombatState | null): CombatState | null {
+  if (!combat) return null;
+  const blockers: Record<string, string[]> = {};
+  for (const [attId, list] of Object.entries(combat.blockers)) {
+    blockers[attId] = [...list];
+  }
+  return {
+    ...combat,
+    attackers: [...combat.attackers],
+    blockers,
+    blockedSnapshot: { ...combat.blockedSnapshot },
+    tricksPassedBy: [...combat.tricksPassedBy],
   };
 }
 
@@ -32,6 +50,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
 export function cloneGameState(state: GameState): GameState {
   return {
     ...state,
+    combat: cloneCombatState(state.combat),
     players: {
       player: clonePlayerState(state.players.player),
       ai: clonePlayerState(state.players.ai),
@@ -41,7 +60,6 @@ export function cloneGameState(state: GameState): GameState {
       cardsPlayed: { ...state.stats.cardsPlayed },
       damageDealt: { ...state.stats.damageDealt },
       minionsDestroyed: { ...state.stats.minionsDestroyed },
-      heroPowerUses: { ...state.stats.heroPowerUses },
     },
   };
 }
@@ -90,7 +108,7 @@ export function spendMana(
 }
 
 /**
- * Finds a minion across both boards along with its owner.
+ * Finds a creature across both boards along with its owner and board index.
  */
 export function findMinionOnBoard(
   draft: GameState,
@@ -106,9 +124,19 @@ export function findMinionOnBoard(
   return undefined;
 }
 
+function removeCreatureFromCombatTracking(draft: GameState, instanceId: string): void {
+  if (!draft.combat) return;
+  draft.combat.attackers = draft.combat.attackers.filter((id) => id !== instanceId);
+  delete draft.combat.blockers[instanceId];
+  for (const attId of Object.keys(draft.combat.blockers)) {
+    draft.combat.blockers[attId] = draft.combat.blockers[attId].filter(
+      (id) => id !== instanceId,
+    );
+  }
+}
+
 /**
- * Draws `count` cards for `playerId`, handling overdraw burning and fatigue damage
- * (with armor absorbing fatigue damage before HP).
+ * Draws `count` cards for `playerId`, handling overdraw burning and fatigue damage.
  */
 export function drawCards(
   draft: GameState,
@@ -122,10 +150,7 @@ export function drawCards(
     if (player.deck.length === 0) {
       player.fatigueCounter += 1;
       const damage = player.fatigueCounter;
-      const absorbed = Math.min(player.hero.armor, damage);
-      player.hero.armor -= absorbed;
-      const hpDamage = damage - absorbed;
-      player.hero.hp -= hpDamage;
+      player.hero.hp -= damage;
 
       events.push({
         id: allocEventId(draft),
@@ -134,8 +159,6 @@ export function drawCards(
         fatigueCount: player.fatigueCounter,
         amount: damage,
         remainingHp: player.hero.hp,
-        armorAbsorbed: absorbed,
-        remainingArmor: player.hero.armor,
       });
       continue;
     }
@@ -166,33 +189,7 @@ export function drawCards(
 }
 
 /**
- * Grants Armor to `playerId`'s hero and emits an ARMOR_GAINED event.
- */
-export function gainArmor(
-  draft: GameState,
-  playerId: PlayerId,
-  amount: number,
-  sourceCardId: string | undefined,
-  events: GameEvent[],
-): void {
-  if (amount <= 0) {
-    return;
-  }
-  const hero = draft.players[playerId].hero;
-  hero.armor += amount;
-
-  events.push({
-    id: allocEventId(draft),
-    type: 'ARMOR_GAINED',
-    playerId,
-    amount,
-    newArmor: hero.armor,
-    sourceCardId,
-  });
-}
-
-/**
- * Heals a Hero (capped at maxHp) or Minion (capped at maxHealth) and emits HEALING_DONE if > 0 HP restored.
+ * Heals a Hero (uncapped above 20 in MTG!) or Creature (capped at maxHealth).
  */
 export function healTarget(
   draft: GameState,
@@ -208,20 +205,16 @@ export function healTarget(
 
   if (target.kind === 'HERO') {
     const hero = draft.players[target.playerId].hero;
-    const prevHp = hero.hp;
-    hero.hp = Math.min(hero.maxHp, hero.hp + amount);
-    const healed = hero.hp - prevHp;
-    if (healed > 0) {
-      events.push({
-        id: allocEventId(draft),
-        type: 'HEALING_DONE',
-        sourcePlayerId,
-        sourceCardId,
-        target,
-        amount: healed,
-        newHp: hero.hp,
-      });
-    }
+    hero.hp += amount;
+    events.push({
+      id: allocEventId(draft),
+      type: 'HEALING_DONE',
+      sourcePlayerId,
+      sourceCardId,
+      target,
+      amount,
+      newHp: hero.hp,
+    });
     return;
   }
 
@@ -246,7 +239,7 @@ export function healTarget(
 }
 
 /**
- * Applies damage to a target hero (absorbed by Armor first) or minion and emits a DAMAGE_DEALT event.
+ * Applies damage to a target hero or creature and emits a DAMAGE_DEALT event.
  */
 export function applyDamage(
   draft: GameState,
@@ -263,10 +256,7 @@ export function applyDamage(
 
   if (target.kind === 'HERO') {
     const hero = draft.players[target.playerId].hero;
-    const absorbed = Math.min(hero.armor, amount);
-    hero.armor -= absorbed;
-    const hpDamage = amount - absorbed;
-    hero.hp -= hpDamage;
+    hero.hp -= amount;
     draft.stats.damageDealt[sourcePlayerId] += amount;
 
     events.push({
@@ -278,8 +268,6 @@ export function applyDamage(
       target,
       amount,
       remainingHp: hero.hp,
-      armorAbsorbed: absorbed,
-      remainingArmor: hero.armor,
     });
     return;
   }
@@ -304,16 +292,92 @@ export function applyDamage(
   });
 }
 
-function buffMinion(
+/**
+ * Sets a creature's tapped state and emits CREATURE_TAPPED if it changed.
+ */
+export function setCreatureTapped(
+  draft: GameState,
+  ownerId: PlayerId,
+  minion: MinionInstance,
+  tapped: boolean,
+  events: GameEvent[],
+): void {
+  if (minion.tapped === tapped) {
+    return;
+  }
+  minion.tapped = tapped;
+  events.push({
+    id: allocEventId(draft),
+    type: 'CREATURE_TAPPED',
+    ownerId,
+    instanceId: minion.instanceId,
+    tapped,
+  });
+}
+
+/**
+ * Returns a creature from the battlefield to its owner's hand (or burns it if hand is full).
+ */
+export function bounceCreature(
+  draft: GameState,
+  targetInstanceId: string,
+  events: GameEvent[],
+): void {
+  const found = findMinionOnBoard(draft, targetInstanceId);
+  if (!found) {
+    return;
+  }
+
+  const { ownerId, minion, index } = found;
+  const owner = draft.players[ownerId];
+  owner.board.splice(index, 1);
+  removeCreatureFromCombatTracking(draft, minion.instanceId);
+
+  const burned = owner.hand.length >= MAX_HAND_SIZE;
+  if (!burned) {
+    owner.hand.push({
+      instanceId: minion.instanceId,
+      cardId: minion.cardId,
+    });
+  }
+
+  events.push({
+    id: allocEventId(draft),
+    type: 'CREATURE_BOUNCED',
+    ownerId,
+    instanceId: minion.instanceId,
+    cardId: minion.cardId,
+    burned,
+  });
+}
+
+function buffCreature(
   draft: GameState,
   minion: MinionInstance,
   attackDelta: number,
   healthDelta: number,
+  temporary: boolean,
+  grantKeywords: Keyword[] | undefined,
   events: GameEvent[],
 ): void {
   minion.attack += attackDelta;
   minion.health += healthDelta;
   minion.maxHealth += healthDelta;
+
+  if (temporary) {
+    minion.tempAttackBonus += attackDelta;
+    minion.tempHealthBonus += healthDelta;
+  }
+
+  const grantedKeywords: Keyword[] = [];
+  if (grantKeywords) {
+    for (const kw of grantKeywords) {
+      if (!minion.keywords.includes(kw) && !minion.tempKeywords.includes(kw)) {
+        minion.tempKeywords.push(kw);
+        grantedKeywords.push(kw);
+      }
+    }
+  }
 
   events.push({
     id: allocEventId(draft),
@@ -325,11 +389,13 @@ function buffMinion(
     newAttack: minion.attack,
     newHealth: minion.health,
     newMaxHealth: minion.maxHealth,
+    grantedKeywords: grantedKeywords.length > 0 ? grantedKeywords : undefined,
+    temporary: temporary || undefined,
   });
 }
 
 /**
- * Resolves all CardEffect entries for a played card or Battlecry.
+ * Resolves all CardEffect entries for a played card or ETB trigger.
  */
 export function resolveEffects(
   draft: GameState,
@@ -338,7 +404,8 @@ export function resolveEffects(
   sourceInstanceId: string,
   target: TargetRef | undefined,
   events: GameEvent[],
-): void {
+): Set<string> {
+  const destroyMarked = new Set<string>();
   const player = draft.players[sourcePlayerId];
   const opponentId = getOpponentId(sourcePlayerId);
   const enemy = draft.players[opponentId];
@@ -379,8 +446,26 @@ export function resolveEffects(
         break;
       }
 
-      case 'GAIN_ARMOR': {
-        gainArmor(draft, sourcePlayerId, effect.amount, cardDef.id, events);
+      case 'DRAIN_TARGET': {
+        if (target) {
+          applyDamage(
+            draft,
+            sourcePlayerId,
+            sourceInstanceId,
+            cardDef.id,
+            target,
+            effect.amount,
+            events,
+          );
+        }
+        healTarget(
+          draft,
+          sourcePlayerId,
+          cardDef.id,
+          { kind: 'HERO', playerId: sourcePlayerId },
+          effect.amount,
+          events,
+        );
         break;
       }
 
@@ -388,15 +473,50 @@ export function resolveEffects(
         if (target && target.kind === 'MINION') {
           const found = findMinionOnBoard(draft, target.instanceId);
           if (found) {
-            buffMinion(draft, found.minion, effect.attack, effect.health, events);
+            buffCreature(
+              draft,
+              found.minion,
+              effect.attack,
+              effect.health,
+              false,
+              undefined,
+              events,
+            );
+          }
+        }
+        break;
+      }
+
+      case 'TEMP_BUFF_MINION': {
+        if (target && target.kind === 'MINION') {
+          const found = findMinionOnBoard(draft, target.instanceId);
+          if (found) {
+            buffCreature(
+              draft,
+              found.minion,
+              effect.attack,
+              effect.health,
+              true,
+              effect.grantKeywords,
+              events,
+            );
           }
         }
         break;
       }
 
       case 'BUFF_ALL_FRIENDLY': {
+        const temporary = Boolean(effect.temporary);
         for (const minion of player.board) {
-          buffMinion(draft, minion, effect.attack, effect.health, events);
+          buffCreature(
+            draft,
+            minion,
+            effect.attack,
+            effect.health,
+            temporary,
+            undefined,
+            events,
+          );
         }
         break;
       }
@@ -416,7 +536,6 @@ export function resolveEffects(
             break;
           }
           const tokenId = allocInstanceId(draft);
-          const hasCharge = tokenDef.keywords.includes('CHARGE');
           const tokenMinion: MinionInstance = {
             instanceId: tokenId,
             cardId: tokenDef.id,
@@ -427,10 +546,13 @@ export function resolveEffects(
             baseAttack: tokenDef.attack ?? 0,
             baseHealth: tokenDef.health ?? 1,
             keywords: [...tokenDef.keywords],
-            canAttack: hasCharge,
-            summoningSickness: !hasCharge,
-            attacksThisTurn: 0,
+            tempAttackBonus: 0,
+            tempHealthBonus: 0,
+            tempKeywords: [],
+            tapped: false,
+            summoningSickness: false,
           };
+          tokenMinion.summoningSickness = !hasKeyword(tokenMinion, 'HASTE');
 
           const actualIndex = Math.min(insertIdx, player.board.length);
           player.board.splice(actualIndex, 0, tokenMinion);
@@ -509,14 +631,67 @@ export function resolveEffects(
         });
         break;
       }
+
+      case 'GAIN_MAX_MANA': {
+        player.maxMana = Math.min(MAX_MANA_CAP, player.maxMana + effect.amount);
+        player.mana = Math.min(MAX_MANA_CAP, player.mana + effect.amount);
+
+        events.push({
+          id: allocEventId(draft),
+          type: 'MANA_UPDATED',
+          playerId: sourcePlayerId,
+          mana: player.mana,
+          maxMana: player.maxMana,
+          tempMana: player.tempMana,
+        });
+        break;
+      }
+
+      case 'TAP_MINION': {
+        if (target && target.kind === 'MINION') {
+          const found = findMinionOnBoard(draft, target.instanceId);
+          if (found) {
+            setCreatureTapped(draft, found.ownerId, found.minion, true, events);
+          }
+        }
+        break;
+      }
+
+      case 'TAP_ALL_ENEMIES': {
+        for (const enemyMinion of enemy.board) {
+          setCreatureTapped(draft, opponentId, enemyMinion, true, events);
+        }
+        break;
+      }
+
+      case 'BOUNCE_MINION': {
+        if (target && target.kind === 'MINION') {
+          bounceCreature(draft, target.instanceId, events);
+        }
+        break;
+      }
+
+      case 'DESTROY_MINION': {
+        if (target && target.kind === 'MINION') {
+          destroyMarked.add(target.instanceId);
+        }
+        break;
+      }
     }
   }
+
+  return destroyMarked;
 }
 
 /**
- * Removes all minions with health <= 0 from both boards and emits MINION_DIED events.
+ * Removes all creatures with health <= 0 or marked for lethal destruction (Deathtouch / Destroy)
+ * from both boards, cleans combat tracking, and emits MINION_DIED events.
  */
-export function resolveDeaths(draft: GameState, events: GameEvent[]): void {
+export function resolveDeaths(
+  draft: GameState,
+  events: GameEvent[],
+  markedForDeath?: ReadonlySet<string>,
+): void {
   for (const ownerId of ['player', 'ai'] as const) {
     const player = draft.players[ownerId];
     const opponentId = getOpponentId(ownerId);
@@ -524,8 +699,9 @@ export function resolveDeaths(draft: GameState, events: GameEvent[]): void {
 
     for (let idx = 0; idx < player.board.length; idx++) {
       const minion = player.board[idx];
-      if (minion.health <= 0) {
+      if (minion.health <= 0 || markedForDeath?.has(minion.instanceId)) {
         draft.stats.minionsDestroyed[opponentId] += 1;
+        removeCreatureFromCombatTracking(draft, minion.instanceId);
         events.push({
           id: allocEventId(draft),
           type: 'MINION_DIED',
@@ -564,6 +740,7 @@ export function checkHeroDeath(draft: GameState, events: GameEvent[]): void {
   draft.winner = winner;
   draft.endReason = 'HP_ZERO';
   draft.phase = 'GAME_OVER';
+  draft.combat = null;
 
   events.push({
     id: allocEventId(draft),
@@ -575,24 +752,61 @@ export function checkHeroDeath(draft: GameState, events: GameEvent[]): void {
 }
 
 /**
- * Starts a turn for `playerId`: increments maxMana (up to 10), refills mana, clears tempMana,
- * resets Hero Power, refreshes minions, draws 1 card (or burns/fatigues), and checks hero death.
- *
- * Note on mana representation: `player.mana` is ALWAYS the single source of truth for
- * total spendable mana. Temporary mana (e.g. from The Coin) increments both `mana` (capped at
- * MAX_MANA_CAP) and `tempMana`, and both reset cleanly at the start of the player's next turn.
+ * Clears all temporary end-of-turn buffs/keywords and heals all surviving creatures on both
+ * boards back to full maxHealth (MTG cleanup step).
+ */
+export function cleanupEndOfTurn(draft: GameState, events: GameEvent[]): void {
+  let healedCount = 0;
+  let clearedBuffCount = 0;
+
+  for (const ownerId of ['player', 'ai'] as const) {
+    for (const minion of draft.players[ownerId].board) {
+      if (
+        minion.tempAttackBonus !== 0 ||
+        minion.tempHealthBonus !== 0 ||
+        minion.tempKeywords.length > 0
+      ) {
+        clearedBuffCount += 1;
+        minion.attack = Math.max(0, minion.attack - minion.tempAttackBonus);
+        minion.maxHealth = Math.max(1, minion.maxHealth - minion.tempHealthBonus);
+        minion.tempAttackBonus = 0;
+        minion.tempHealthBonus = 0;
+        minion.tempKeywords = [];
+      }
+
+      if (minion.health < minion.maxHealth) {
+        healedCount += 1;
+      }
+      minion.health = minion.maxHealth;
+    }
+  }
+
+  events.push({
+    id: allocEventId(draft),
+    type: 'END_OF_TURN_CLEANUP',
+    turnNumber: draft.turnNumber,
+    healedCount,
+    clearedBuffCount,
+  });
+}
+
+/**
+ * Starts a turn for `playerId`: sets turnStep = 'MAIN_1', clears combat, untaps creatures,
+ * clears summoning sickness, increments maxMana (up to 10), refills mana, clears tempMana,
+ * draws 1 card (or burns/fatigues), and checks hero death.
  */
 export function startTurn(draft: GameState, playerId: PlayerId, events: GameEvent[]): void {
   const player = draft.players[playerId];
+  draft.turnStep = 'MAIN_1';
+  draft.combat = null;
+
   player.maxMana = Math.min(MAX_MANA_CAP, player.maxMana + 1);
   player.tempMana = 0;
   player.mana = player.maxMana;
-  player.hero.heroPowerUsed = false;
 
   for (const minion of player.board) {
     minion.summoningSickness = false;
-    minion.canAttack = true;
-    minion.attacksThisTurn = 0;
+    setCreatureTapped(draft, playerId, minion, false, events);
   }
 
   events.push({

@@ -1,9 +1,15 @@
 import type { PlayerId } from '@/engine';
 import type { FxQuality, Point, VfxCommand, VfxElement } from './types';
 
-import { ATTACK_TOTAL_MS, drawClassAttack } from './combatAttack';
+import { COLOR_EFFECT_MS, drawColorStrike } from './colorCombat';
+const colorAtlasUrl = new URL('./color-strikes.webp', import.meta.url).href;
+const clawAtlasUrl = new URL('./sharp-claws.webp', import.meta.url).href;
 
-type ClassAttackFx = Extract<VfxCommand, { type: 'CLASS_ATTACK' }> & { elapsed: number };
+const flameArtUrl = new URL('./flame-bolt.webp', import.meta.url).href;
+
+const flameRingUrl = new URL('./flame-ring.webp', import.meta.url).href;
+
+type ColorStrikeFx = Extract<VfxCommand, {type:'COLOR_STRIKE'}> & { elapsed: number };
 
 interface ElementPalette {
   core: string;
@@ -166,7 +172,32 @@ export class ParticleEngine {
   private viewportH = 800;
 
   private particles: Particle[] = [];
-  private classAttacks: ClassAttackFx[] = [];
+  private colorStrikes: ColorStrikeFx[] = [];
+  private attackAtlas: HTMLImageElement | null = null;
+  private clawAtlas: HTMLImageElement | null = null;
+  private flameArt: HTMLImageElement | null = null;
+  private flameRing: HTMLImageElement | null = null;
+
+  preloadColorArtwork(): void {
+    if (this.attackAtlas || typeof Image === 'undefined') return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = colorAtlasUrl;
+    this.attackAtlas = img;
+    const claw = new Image();
+    claw.decoding = 'async';
+    claw.src = clawAtlasUrl;
+    this.clawAtlas = claw;
+    const flame = new Image();
+    flame.decoding = 'async';
+    flame.src = flameArtUrl;
+    this.flameArt = flame;
+    const ring = new Image();
+    ring.decoding = 'async';
+    ring.src = flameRingUrl;
+    this.flameRing = ring;
+  }
+
   private projectiles: ProjectileFx[] = [];
   private bolts: LightningBoltFx[] = [];
   private rings: RingFx[] = [];
@@ -195,7 +226,7 @@ export class ParticleEngine {
   clear(): void {
     this.particles.length = 0;
     this.projectiles.length = 0;
-    this.classAttacks.length = 0;
+    this.colorStrikes.length = 0;
     this.bolts.length = 0;
     this.rings.length = 0;
     this.slashes.length = 0;
@@ -207,7 +238,7 @@ export class ParticleEngine {
     return (
       this.particles.length +
       this.projectiles.length +
-      this.classAttacks.length +
+      this.colorStrikes.length +
       this.bolts.length +
       this.rings.length +
       this.slashes.length +
@@ -247,9 +278,9 @@ export class ParticleEngine {
       case 'CLEAR_ALL':
         this.clear();
         break;
-      case 'CLASS_ATTACK':
-        if (this.classAttacks.length >= 3) this.classAttacks.shift();
-        this.classAttacks.push({ ...cmd, elapsed: 0 });
+      case 'COLOR_STRIKE':
+        if (this.colorStrikes.length >= 4) this.colorStrikes.shift();
+        this.colorStrikes.push({ ...cmd, elapsed: 0 });
         break;
       case 'PROJECTILE':
         this.spawnProjectile(cmd.from, cmd.to, cmd.element, cmd.durationMs ?? 210);
@@ -954,10 +985,13 @@ export class ParticleEngine {
       }
     }
 
-    this.classAttacks = this.classAttacks.filter((effect) => {
-      effect.elapsed += dt * 1000;
-      return effect.elapsed < ATTACK_TOTAL_MS;
-    });
+    for (let i = this.colorStrikes.length - 1; i >= 0; i--) {
+      const strike = this.colorStrikes[i];
+      strike.elapsed += dt * 1000;
+      if (strike.elapsed >= COLOR_EFFECT_MS) {
+        this.colorStrikes.splice(i, 1);
+      }
+    }
 
     // Step projectiles & emit trail particles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
@@ -1087,8 +1121,14 @@ export class ParticleEngine {
     // Pass 2: Additive luminous effects
     ctx.globalCompositeOperation = 'lighter';
 
-    for (const effect of this.classAttacks) {
-      drawClassAttack(ctx, effect.style, effect.from, effect.to, effect.elapsed, this.quality === 'low');
+    const readyImage = (img: HTMLImageElement | null): HTMLImageElement | null =>
+      img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null;
+    const atlas = readyImage(this.attackAtlas);
+    const claws = readyImage(this.clawAtlas);
+    const flameArt = readyImage(this.flameArt);
+    const flameRing = readyImage(this.flameRing);
+    for (const strike of this.colorStrikes) {
+      drawColorStrike(ctx, { ...strike, ms: strike.elapsed, light: this.quality === 'low', art: atlas, clawArt: claws, flameArt, flameRing });
     }
 
     // AoE wave sweeps

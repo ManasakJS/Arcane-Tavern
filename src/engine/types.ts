@@ -2,15 +2,25 @@ export type PlayerId = 'player' | 'ai';
 
 export type AiDifficulty = 'normal' | 'hard';
 
-export type HeroClass = 'MAGE' | 'WARRIOR' | 'PRIEST';
+export type ManaColor = 'WHITE' | 'BLUE' | 'BLACK' | 'RED' | 'GREEN';
 
-export type CardClass = 'NEUTRAL' | HeroClass;
+export type CardColor = ManaColor | 'COLORLESS';
+
+export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY';
+
+export type Keyword =
+  | 'HASTE'
+  | 'FLYING'
+  | 'REACH'
+  | 'TRAMPLE'
+  | 'FIRST_STRIKE'
+  | 'VIGILANCE'
+  | 'LIFELINK'
+  | 'DEATHTOUCH'
+  | 'ETB'
+  | 'CHARGE';
 
 export type CardRarity = 'COMMON' | 'RARE' | 'LEGENDARY';
-
-export type CardType = 'MINION' | 'SPELL';
-
-export type Keyword = 'TAUNT' | 'CHARGE' | 'BATTLECRY';
 
 export type TargetRequirement =
   | 'NONE'
@@ -28,14 +38,30 @@ export type CardEffect =
   | { type: 'DAMAGE'; amount: number }
   | { type: 'HEAL_HERO'; amount: number }
   | { type: 'HEAL_TARGET'; amount: number }
-  | { type: 'GAIN_ARMOR'; amount: number }
+  | { type: 'DRAIN_TARGET'; amount: number }
   | { type: 'BUFF_MINION'; attack: number; health: number }
-  | { type: 'BUFF_ALL_FRIENDLY'; attack: number; health: number }
+  | {
+      type: 'TEMP_BUFF_MINION';
+      attack: number;
+      health: number;
+      grantKeywords?: Keyword[];
+    }
+  | {
+      type: 'BUFF_ALL_FRIENDLY';
+      attack: number;
+      health: number;
+      temporary?: boolean;
+    }
   | { type: 'DRAW_CARDS'; count: number }
   | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number }
   | { type: 'AOE_ENEMY_MINIONS'; amount: number }
   | { type: 'AOE_ALL_ENEMIES'; amount: number }
-  | { type: 'GAIN_TEMP_MANA'; amount: number };
+  | { type: 'GAIN_TEMP_MANA'; amount: number }
+  | { type: 'GAIN_MAX_MANA'; amount: number }
+  | { type: 'TAP_MINION' }
+  | { type: 'TAP_ALL_ENEMIES' }
+  | { type: 'BOUNCE_MINION' }
+  | { type: 'DESTROY_MINION' };
 
 export type ArtTheme =
   | 'fire'
@@ -54,20 +80,8 @@ export interface ArtMeta {
   bgGradient: string;
 }
 
-export interface HeroPowerDefinition {
-  id: string;
-  name: string;
-  nameEn: string;
-  cost: number;
-  description: string;
-  targetRequirement: TargetRequirement;
-  effectType: 'DAMAGE' | 'ARMOR' | 'HEAL';
-  amount: number;
-  vfxElement: 'fire' | 'iron' | 'holy' | 'lightning';
-}
-
-export interface HeroClassDefinition {
-  id: HeroClass;
+export interface ColorIdentityDefinition {
+  id: ManaColor;
   name: string;
   nameEn: string;
   aiTitle: string;
@@ -76,7 +90,7 @@ export interface HeroClassDefinition {
   frameGradient: string;
   accentColor: string;
   starterDeckId: string;
-  heroPower: HeroPowerDefinition;
+  emblem: string;
 }
 
 export interface CardDefinition {
@@ -84,8 +98,8 @@ export interface CardDefinition {
   name: string;
   nameEn: string;
   cost: number;
+  color: CardColor;
   type: CardType;
-  cardClass: CardClass;
   rarity?: CardRarity;
   attack?: number;
   health?: number;
@@ -97,14 +111,11 @@ export interface CardDefinition {
   art: ArtMeta;
 }
 
-export type DeckArchetype = 'AGGRO' | 'CONTROL' | 'MIDRANGE';
-
 export interface DeckPreset {
   id: string;
   name: string;
   nameEn: string;
-  heroClass: HeroClass;
-  archetype: DeckArchetype;
+  color: ManaColor;
   description: string;
   accentColor: string;
   cardIds: string[];
@@ -125,18 +136,18 @@ export interface MinionInstance {
   baseAttack: number;
   baseHealth: number;
   keywords: Keyword[];
-  canAttack: boolean;
+  tempAttackBonus: number;
+  tempHealthBonus: number;
+  tempKeywords: Keyword[];
+  tapped: boolean;
   summoningSickness: boolean;
-  attacksThisTurn: number;
 }
 
 export interface HeroState {
   playerId: PlayerId;
-  heroClass: HeroClass;
+  color: ManaColor;
   hp: number;
   maxHp: number;
-  armor: number;
-  heroPowerUsed: boolean;
 }
 
 export interface PlayerState {
@@ -155,6 +166,23 @@ export interface PlayerState {
 
 export type GamePhase = 'MULLIGAN' | 'PLAYING' | 'GAME_OVER';
 
+export type TurnStep =
+  | 'MAIN_1'
+  | 'DECLARE_ATTACKERS'
+  | 'DECLARE_BLOCKERS'
+  | 'COMBAT_TRICKS'
+  | 'MAIN_2';
+
+export interface CombatState {
+  attackingPlayer: PlayerId;
+  defendingPlayer: PlayerId;
+  attackers: string[];
+  blockers: Record<string, string[]>;
+  blockedSnapshot: Record<string, boolean>;
+  priorityPlayer: PlayerId;
+  tricksPassedBy: PlayerId[];
+}
+
 export type MatchResult = 'PLAYER_WIN' | 'AI_WIN' | 'DRAW' | null;
 
 export type EndReason = 'HP_ZERO' | 'CONCEDE';
@@ -164,12 +192,13 @@ export interface MatchStats {
   cardsPlayed: Record<PlayerId, number>;
   damageDealt: Record<PlayerId, number>;
   minionsDestroyed: Record<PlayerId, number>;
-  heroPowerUses: Record<PlayerId, number>;
 }
 
 export interface GameState {
   matchId: string;
   phase: GamePhase;
+  turnStep: TurnStep;
+  combat: CombatState | null;
   activePlayer: PlayerId;
   firstPlayer: PlayerId;
   turnNumber: number;
@@ -186,8 +215,8 @@ export interface GameState {
 export interface MatchConfig {
   playerDeckId: string;
   aiDeckId: string;
-  playerHeroClass?: HeroClass;
-  aiHeroClass?: HeroClass;
+  playerColor?: ManaColor;
+  aiColor?: ManaColor;
   aiDifficulty: AiDifficulty;
   seed?: number;
 }
@@ -201,19 +230,25 @@ export type GameAction =
       target?: TargetRef;
       boardIndex?: number;
     }
+  | { type: 'ENTER_COMBAT'; playerId: PlayerId }
+  | { type: 'TOGGLE_ATTACKER'; playerId: PlayerId; instanceId: string }
+  | { type: 'CONFIRM_ATTACKERS'; playerId: PlayerId; attackerInstanceIds?: string[] }
   | {
-      type: 'ATTACK';
+      type: 'ASSIGN_BLOCKER';
       playerId: PlayerId;
-      attackerInstanceId: string;
-      target: TargetRef;
+      blockerInstanceId: string;
+      attackerInstanceId: string | null;
     }
-  | { type: 'USE_HERO_POWER'; playerId: PlayerId; target?: TargetRef }
+  | {
+      type: 'CONFIRM_BLOCKERS';
+      playerId: PlayerId;
+      assignments?: Record<string, string[]>;
+    }
+  | { type: 'PASS_COMBAT_TRICKS'; playerId: PlayerId }
   | { type: 'END_TURN'; playerId: PlayerId }
   | { type: 'CONCEDE'; playerId: PlayerId };
 
-export const STARTING_HERO_HP = 30;
-export const HERO_POWER_COST = 2;
-export const HERO_POWER_DAMAGE = 1;
+export const STARTING_HERO_HP = 20;
 export const MAX_MANA_CAP = 10;
 export const MAX_BOARD_SIZE = 7;
 export const MAX_HAND_SIZE = 10;
