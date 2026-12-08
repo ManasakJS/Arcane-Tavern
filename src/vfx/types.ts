@@ -1,5 +1,7 @@
 import type { PlayerId } from '@/engine';
 
+import type { AttackStyle } from './combatAttack';
+
 export type VfxElement =
   | 'fire'
   | 'lightning'
@@ -19,6 +21,7 @@ export interface Point {
 }
 
 export type VfxCommand =
+  | { type: 'CLASS_ATTACK'; style: AttackStyle; from: Point; to: Point }
   | { type: 'PROJECTILE'; from: Point; to: Point; element: VfxElement; durationMs?: number }
   | { type: 'LIGHTNING_BOLT'; from: Point; to: Point; color?: string; branches?: number }
   | {

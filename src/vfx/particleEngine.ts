@@ -1,6 +1,10 @@
 import type { PlayerId } from '@/engine';
 import type { FxQuality, Point, VfxCommand, VfxElement } from './types';
 
+import { ATTACK_TOTAL_MS, drawClassAttack } from './combatAttack';
+
+type ClassAttackFx = Extract<VfxCommand, { type: 'CLASS_ATTACK' }> & { elapsed: number };
+
 interface ElementPalette {
   core: string;
   mid: string;
@@ -162,6 +166,7 @@ export class ParticleEngine {
   private viewportH = 800;
 
   private particles: Particle[] = [];
+  private classAttacks: ClassAttackFx[] = [];
   private projectiles: ProjectileFx[] = [];
   private bolts: LightningBoltFx[] = [];
   private rings: RingFx[] = [];
@@ -190,6 +195,7 @@ export class ParticleEngine {
   clear(): void {
     this.particles.length = 0;
     this.projectiles.length = 0;
+    this.classAttacks.length = 0;
     this.bolts.length = 0;
     this.rings.length = 0;
     this.slashes.length = 0;
@@ -201,6 +207,7 @@ export class ParticleEngine {
     return (
       this.particles.length +
       this.projectiles.length +
+      this.classAttacks.length +
       this.bolts.length +
       this.rings.length +
       this.slashes.length +
@@ -239,6 +246,10 @@ export class ParticleEngine {
     switch (cmd.type) {
       case 'CLEAR_ALL':
         this.clear();
+        break;
+      case 'CLASS_ATTACK':
+        if (this.classAttacks.length >= 3) this.classAttacks.shift();
+        this.classAttacks.push({ ...cmd, elapsed: 0 });
         break;
       case 'PROJECTILE':
         this.spawnProjectile(cmd.from, cmd.to, cmd.element, cmd.durationMs ?? 210);
@@ -943,6 +954,11 @@ export class ParticleEngine {
       }
     }
 
+    this.classAttacks = this.classAttacks.filter((effect) => {
+      effect.elapsed += dt * 1000;
+      return effect.elapsed < ATTACK_TOTAL_MS;
+    });
+
     // Step projectiles & emit trail particles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const proj = this.projectiles[i];
@@ -1070,6 +1086,10 @@ export class ParticleEngine {
 
     // Pass 2: Additive luminous effects
     ctx.globalCompositeOperation = 'lighter';
+
+    for (const effect of this.classAttacks) {
+      drawClassAttack(ctx, effect.style, effect.from, effect.to, effect.elapsed, this.quality === 'low');
+    }
 
     // AoE wave sweeps
     for (let i = 0; i < this.waves.length; i++) {
