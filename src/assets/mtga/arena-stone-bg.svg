@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <!-- Neutral cool slate stone base gradient for clean Day/Night CSS overlays -->
+    <radialGradient id="stoneBase" cx="50%" cy="50%" r="72%" fx="50%" fy="50%">
+      <stop offset="0%" stop-color="#313946"/>
+      <stop offset="48%" stop-color="#252c37"/>
+      <stop offset="82%" stop-color="#1a2029"/>
+      <stop offset="100%" stop-color="#11161d"/>
+    </radialGradient>
+
+    <!-- Subtle rock surface turbulence -->
+    <filter id="stoneGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="5" seed="17" result="noise"/>
+      <feColorMatrix type="matrix" in="noise" result="monoNoise"
+        values="0 0 0 0 0.55
+                0 0 0 0 0.60
+                0 0 0 0 0.68
+                0 0 0 0.16 0"/>
+    </filter>
+
+    <filter id="finePits" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="turbulence" baseFrequency="0.14" numOctaves="3" seed="42" result="pits"/>
+      <feColorMatrix type="matrix" in="pits"
+        values="0 0 0 0 0.08
+                0 0 0 0 0.10
+                0 0 0 0 0.14
+                0 0 0 0.22 0"/>
+    </filter>
+
+    <!-- Recessed engraving shadow/glow for central guild ring -->
+    <filter id="engraveShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0a0e14" flood-opacity="0.85"/>
+    </filter>
+
+    <radialGradient id="centerAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#64748b" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="engravedMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#64748b" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#cbd5e1" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#475569" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- Corner moss gradients -->
+    <radialGradient id="mossTL" cx="0%" cy="0%" r="100%">
+      <stop offset="0%" stop-color="#2c4432" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#1e3124" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1e3124" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mossBR" cx="100%" cy="100%" r="100%">
+      <stop offset="0%" stop-color="#2b4231" stop-opacity="0.6"/>
+      <stop offset="55%" stop-color="#1c2f22" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#1c2f22" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Edge vignette -->
+    <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
+      <stop offset="55%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="85%" stop-color="#070a0f" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#040609" stop-opacity="0.82"/>
+    </radialGradient>
+
+    <!-- Subtle flagstone tile pattern -->
+    <pattern id="ashlarGrid" width="320" height="220" patternUnits="userSpaceOnUse">
+      <!-- Mortar base -->
+      <rect width="320" height="220" fill="none"/>
+      <!-- Subtle stone tone variations -->
+      <rect x="2" y="2" width="154" height="106" rx="3" fill="#3a4352" fill-opacity="0.16"/>
+      <rect x="160" y="2" width="158" height="106" rx="3" fill="#1b212b" fill-opacity="0.22"/>
+      <rect x="2" y="112" width="94" height="106" rx="3" fill="#202733" fill-opacity="0.20"/>
+      <rect x="100" y="112" width="136" height="106" rx="3" fill="#3c4657" fill-opacity="0.14"/>
+      <rect x="240" y="112" width="78" height="106" rx="3" fill="#2c3442" fill-opacity="0.16"/>
+
+      <!-- Recessed mortar joints -->
+      <path d="M0 109 H320 M0 219 H320 M158 0 V109 M97 109 V220 M238 109 V220"
+            stroke="#0b0f16" stroke-width="3" stroke-opacity="0.72" fill="none"/>
+      <!-- Top-left beveled highlights on stones -->
+      <path d="M3 107 V3 H155 M161 107 V3 H317 M3 217 V113 H94 M101 217 V113 H235 M241 217 V113 H317"
+            stroke="#94a3b8" stroke-width="1.2" stroke-opacity="0.16" fill="none"/>
+    </pattern>
+  </defs>
+
+  <!-- Base slate -->
+  <rect width="1600" height="900" fill="url(#stoneBase)"/>
+
+  <!-- Ashlar flagstones -->
+  <rect width="1600" height="900" fill="url(#ashlarGrid)"/>
+
+  <!-- Weathering cracks across stone slabs -->
+  <g stroke="#0a0e14" stroke-opacity="0.58" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 109 L145 142 L139 175 L164 205" stroke-width="1.8"/>
+    <path d="M145 142 L176 151" stroke-width="1.1"/>
+    <path d="M476 220 L492 262 L528 278 L544 318" stroke-width="1.6"/>
+    <path d="M1118 112 L1095 148 L1106 196 L1084 220" stroke-width="1.7"/>
+    <path d="M1380 548 L1342 582 L1356 628 L1328 660" stroke-width="1.8"/>
+    <path d="M298 660 L332 695 L322 742 L352 768" stroke-width="1.6"/>
+    <path d="M845 770 L862 812 L848 852" stroke-width="1.5"/>
+  </g>
+  <g stroke="#cbd5e1" stroke-opacity="0.09" fill="none" stroke-linecap="round">
+    <path d="M122 110 L147 143 L141 176 L166 206" stroke-width="1"/>
+    <path d="M1382 549 L1344 583 L1358 629 L1330 661" stroke-width="1"/>
+  </g>
+
+  <!-- Procedural rock grain & fine pitting -->
+  <rect width="1600" height="900" filter="url(#stoneGrain)"/>
+  <rect width="1600" height="900" filter="url(#finePits)"/>
+
+  <!-- Battlefield center divider line (subtle carved stone groove) -->
+  <g opacity="0.55">
+    <line x1="80" y1="450" x2="540" y2="450" stroke="#0b0f16" stroke-width="3"/>
+    <line x1="80" y1="452" x2="540" y2="452" stroke="#94a3b8" stroke-width="1" stroke-opacity="0.22"/>
+    <line x1="1060" y1="450" x2="1520" y2="450" stroke="#0b0f16" stroke-width="3"/>
+    <line x1="1060" y1="452" x2="1520" y2="452" stroke="#94a3b8" stroke-width="1" stroke-opacity="0.22"/>
+  </g>
+
+  <!-- Central Engraved Guild Circle & Mana Ring Filigree -->
+  <g transform="translate(800, 450)" filter="url(#engraveShadow)">
+    <circle r="290" fill="url(#centerAura)"/>
+
+    <!-- Outer engraved stone border -->
+    <circle r="262" fill="none" stroke="#0b0f16" stroke-width="6" stroke-opacity="0.78"/>
+    <circle r="262" fill="none" stroke="url(#engravedMetal)" stroke-width="2"/>
+    <circle r="244" fill="none" stroke="#0b0f16" stroke-width="3.5" stroke-opacity="0.72"/>
+    <circle r="244" fill="none" stroke="#94a3b8" stroke-width="1" stroke-opacity="0.24"/>
+
+    <!-- Dashed arcane rune ticks around perimeter -->
+    <circle r="253" fill="none" stroke="#94a3b8" stroke-width="5" stroke-dasharray="4 16" stroke-opacity="0.22"/>
+
+    <!-- Inner mana ring -->
+    <circle r="186" fill="none" stroke="#0b0f16" stroke-width="4" stroke-opacity="0.75"/>
+    <circle r="186" fill="none" stroke="url(#engravedMetal)" stroke-width="1.6"/>
+    <circle r="172" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="14 10" stroke-opacity="0.20"/>
+
+    <!-- Cardinal & diagonal compass rays -->
+    <g stroke="#0b0f16" stroke-width="2.5" stroke-opacity="0.65">
+      <line x1="-244" y1="0" x2="-186" y2="0"/>
+      <line x1="186" y1="0" x2="244" y2="0"/>
+      <line x1="0" y1="-244" x2="0" y2="-186"/>
+      <line x1="0" y1="186" x2="0" y2="244"/>
+      <line x1="-172" y1="-172" x2="-132" y2="-132"/>
+      <line x1="132" y1="-132" x2="172" y2="-172"/>
+      <line x1="-172" y1="172" x2="-132" y2="132"/>
+      <line x1="132" y1="132" x2="172" y2="172"/>
+    </g>
+
+    <!-- Pentagonal 5-Mana Geometry -->
+    <polygon points="0,-186 177,-57 109,150 -109,150 -177,-57"
+             fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-opacity="0.24"/>
+    <polygon points="0,-186 109,150 -177,-57 177,-57 -109,150"
+             fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-opacity="0.18"/>
+
+    <!-- 5 Engraved Mana Socket Medallions (W, U, B, R, G positions) -->
+    <g stroke="#0b0f16" stroke-width="2.5">
+      <!-- Top (White/Sun) -->
+      <g transform="translate(0, -215)">
+        <circle r="20" fill="#1f2733" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.4"/>
+        <circle r="12" fill="#e2e8f0" fill-opacity="0.18"/>
+      </g>
+      <!-- Top-Right (Blue/Droplet) -->
+      <g transform="translate(204, -66)">
+        <circle r="20" fill="#1f2733" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.4"/>
+        <circle r="12" fill="#7dd3fc" fill-opacity="0.16"/>
+      </g>
+      <!-- Bottom-Right (Black/Skull) -->
+      <g transform="translate(126, 174)">
+        <circle r="20" fill="#1f2733" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.4"/>
+        <circle r="12" fill="#a855f7" fill-opacity="0.14"/>
+      </g>
+      <!-- Bottom-Left (Red/Flame) -->
+      <g transform="translate(-126, 174)">
+        <circle r="20" fill="#1f2733" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.4"/>
+        <circle r="12" fill="#f97316" fill-opacity="0.16"/>
+      </g>
+      <!-- Top-Left (Green/Leaf) -->
+      <g transform="translate(-204, -66)">
+        <circle r="20" fill="#1f2733" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.4"/>
+        <circle r="12" fill="#4ade80" fill-opacity="0.16"/>
+      </g>
+    </g>
+
+    <!-- Central Compass Star Emblem -->
+    <circle r="84" fill="#1a212c" fill-opacity="0.6" stroke="#0b0f16" stroke-width="3"/>
+    <circle r="84" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-opacity="0.28"/>
+    <polygon points="0,-72 16,-16 72,0 16,16 0,72 -16,16 -72,0 -16,-16"
+             fill="#64748b" fill-opacity="0.18" stroke="#cbd5e1" stroke-width="1.2" stroke-opacity="0.26"/>
+    <circle r="18" fill="#0f151e" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.38"/>
+    <circle r="7" fill="#cbd5e1" fill-opacity="0.32"/>
+  </g>
+
+  <!-- Corner moss patches & stone border framing -->
+  <ellipse cx="90" cy="70" rx="280" ry="190" fill="url(#mossTL)"/>
+  <ellipse cx="1510" cy="830" rx="300" ry="200" fill="url(#mossBR)"/>
+  <g fill="#2b4531" fill-opacity="0.35">
+    <circle cx="48" cy="42" r="14"/>
+    <circle cx="72" cy="30" r="9"/>
+    <circle cx="32" cy="84" r="11"/>
+    <circle cx="1548" cy="852" r="16"/>
+    <circle cx="1512" cy="868" r="10"/>
+    <circle cx="1564" cy="810" r="12"/>
+  </g>
+
+  <!-- Vignette -->
+  <rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

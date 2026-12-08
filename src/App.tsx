@@ -12,23 +12,29 @@ export const App: React.FC = () => {
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
   const tickTurnTimer = useGameStore((s) => s.tickTurnTimer);
 
-  // Track pointer position for TargetingArrow & cancel targeting on Escape / Right-Click
+  // Track pointer position & allow Escape / Right-Click cancel for all targeting/slot-pick modes
   useEffect(() => {
+    const isInteractiveTargeting =
+      interactionMode === 'CARD_TARGET' ||
+      interactionMode === 'SLOT_PICK' ||
+      interactionMode === 'ABILITY_TARGET' ||
+      interactionMode === 'BLOCK_TARGET';
+
     const handlePointerMove = (e: PointerEvent) => {
-      if (interactionMode !== 'IDLE') {
+      if (isInteractiveTargeting) {
         setPointerPos({ x: e.clientX, y: e.clientY });
       }
     };
 
     const handleContextMenu = (e: MouseEvent) => {
-      if (interactionMode !== 'IDLE') {
+      if (isInteractiveTargeting) {
         e.preventDefault();
         cancelInteraction();
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && interactionMode !== 'IDLE') {
+      if (e.key === 'Escape' && isInteractiveTargeting) {
         cancelInteraction();
       }
     };

@@ -1,6 +1,15 @@
-import { getCardDef } from './cardRegistry';
+import { findCardDef, getCardDef } from './cardRegistry';
+import { canAffordManaCost } from './mana';
 import {
-  MAX_BOARD_SIZE,
+  getBoardMinions,
+  getEffectiveCreatureStats,
+  getFreeBoardSlots,
+  getFreeRelicSlots,
+} from './positioning';
+import {
+  MAX_CREATURE_SLOTS,
+  MAX_RELIC_SLOTS,
+  type CardDefinition,
   type GameState,
   type Keyword,
   type MinionInstance,
@@ -28,19 +37,38 @@ export function getOpponentId(playerId: PlayerId): PlayerId {
 }
 
 /**
- * Returns true if the creature currently has the specified keyword (base or temporary).
+ * Returns the effective X mana cost after any Night crest X-cost discount.
+ */
+export function getEffectiveXCost(
+  state: Pick<GameState, 'timeOfDay'> | undefined,
+  cardDef: CardDefinition,
+  xValue: number,
+): number {
+  const baseX = Math.max(0, xValue);
+  if (state?.timeOfDay === 'NIGHT' && cardDef.nightBonus?.xDiscount) {
+    return Math.max(0, baseX - cardDef.nightBonus.xDiscount);
+  }
+  return baseX;
+}
+
+/**
+ * Returns true if the creature currently has the specified keyword (base, temporary,
+ * or positional/Day/Night aura when `state` is supplied).
  * Treats HASTE and CHARGE as equivalent.
  */
-export function hasKeyword(minion: MinionInstance, keyword: Keyword): boolean {
+export function hasKeyword(
+  minion: MinionInstance,
+  keyword: Keyword,
+  state?: GameState,
+): boolean {
+  const keywords = state
+    ? getEffectiveCreatureStats(state, minion).keywords
+    : [...minion.keywords, ...minion.tempKeywords];
+
   if (keyword === 'HASTE' || keyword === 'CHARGE') {
-    return (
-      minion.keywords.includes('HASTE') ||
-      minion.keywords.includes('CHARGE') ||
-      minion.tempKeywords.includes('HASTE') ||
-      minion.tempKeywords.includes('CHARGE')
-    );
+    return keywords.includes('HASTE') || keywords.includes('CHARGE');
   }
-  return minion.keywords.includes(keyword) || minion.tempKeywords.includes(keyword);
+  return keywords.includes(keyword);
 }
 
 /**
@@ -60,7 +88,10 @@ export function isSameTarget(a: TargetRef, b: TargetRef): boolean {
 /**
  * Checks whether a candidate target exists within a list of valid TargetRefs.
  */
-export function isTargetInList(validTargets: readonly TargetRef[], target: TargetRef): boolean {
+export function isTargetInList(
+  validTargets: readonly TargetRef[],
+  target: TargetRef,
+): boolean {
   return validTargets.some((candidate) => isSameTarget(candidate, target));
 }
 
@@ -80,11 +111,11 @@ export function getValidTargetsForRequirement(
   const opponentId = getOpponentId(sourcePlayerId);
   const enemy = state.players[opponentId];
 
-  const friendlyMinionRefs: TargetRef[] = friendly.board.map((m) => ({
+  const friendlyMinionRefs: TargetRef[] = getBoardMinions(friendly).map((m) => ({
     kind: 'MINION',
     instanceId: m.instanceId,
   }));
-  const enemyMinionRefs: TargetRef[] = enemy.board.map((m) => ({
+  const enemyMinionRefs: TargetRef[] = getBoardMinions(enemy).map((m) => ({
     kind: 'MINION',
     instanceId: m.instanceId,
   }));
@@ -126,8 +157,8 @@ export function getValidTargetsForCard(
 }
 
 /**
- * Validates whether a card in hand can currently be played, respecting MTG timing rules:
- * - CREATURE & SORCERY: controller's MAIN_1 or MAIN_2 only.
+ * Validates whether a card in hand can currently be played, respecting MTG v2 timing & slot rules:
+ * - CREATURE, SORCERY, RELIC: controller's MAIN_1 or MAIN_2 only (never MANA_PICK).
  * - INSTANT: controller's MAIN_1 / MAIN_2 OR during COMBAT_TRICKS when player has priority.
  * - Targeted ETB creature with 0 valid targets is still playable as a vanilla body.
  */
@@ -135,6 +166,8 @@ export function canPlayCard(
   state: GameState,
   playerId: PlayerId,
   instanceId: string,
+  xValue = 0,
+  slotIndex?: number,
 ): PlayCardValidationResult {
   if (state.phase !== 'PLAYING') {
     return { valid: false, reason: 'Match is not in PLAYING phase', requiresTarget: false };
@@ -147,7 +180,11 @@ export function canPlayCard(
   }
 
   const cardDef = getCardDef(card.cardId);
-  const validTargets = getValidTargetsForRequirement(state, playerId, cardDef.targetRequirement);
+  const validTargets = getValidTargetsForRequirement(
+    state,
+    playerId,
+    cardDef.targetRequirement,
+  );
 
   const requiresTarget =
     cardDef.targetRequirement === 'NONE'
@@ -172,21 +209,158 @@ export function canPlayCard(
       reason:
         cardDef.type === 'INSTANT'
           ? 'Cannot cast Instant without priority'
-          : 'Creatures and Sorceries can only be played in Main Phase',
+          : 'Creatures, Sorceries, and Relics can only be played in Main Phase',
       requiresTarget,
     };
   }
 
-  if (player.mana < cardDef.cost) {
+  if (!Number.isInteger(xValue) || xValue < 0) {
+    return { valid: false, reason: 'Invalid X value', requiresTarget };
+  }
+
+  const effectiveX = getEffectiveXCost(state, cardDef, xValue);
+  if (!canAffordManaCost(player.manaPool, cardDef.manaCost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
-  if (cardDef.type === 'CREATURE' && player.board.length >= MAX_BOARD_SIZE) {
-    return { valid: false, reason: 'Board is full', requiresTarget };
+  if (cardDef.type === 'CREATURE') {
+    const freeSlots = getFreeBoardSlots(player);
+    if (freeSlots.length === 0) {
+      return { valid: false, reason: 'Board is full', requiresTarget };
+    }
+    if (slotIndex !== undefined) {
+      if (
+        !Number.isInteger(slotIndex) ||
+        slotIndex < 0 ||
+        slotIndex >= MAX_CREATURE_SLOTS
+      ) {
+        return { valid: false, reason: 'Invalid creature slot index', requiresTarget };
+      }
+      if (player.board[slotIndex] !== null) {
+        return { valid: false, reason: 'Creature slot is already occupied', requiresTarget };
+      }
+    }
   }
 
-  if (cardDef.type !== 'CREATURE' && cardDef.targetRequirement !== 'NONE' && validTargets.length === 0) {
+  if (cardDef.type === 'RELIC') {
+    const freeRelicSlots = getFreeRelicSlots(player);
+    if (freeRelicSlots.length === 0) {
+      return { valid: false, reason: 'Relic slots are full', requiresTarget };
+    }
+    if (slotIndex !== undefined) {
+      if (
+        !Number.isInteger(slotIndex) ||
+        slotIndex < 0 ||
+        slotIndex >= MAX_RELIC_SLOTS
+      ) {
+        return { valid: false, reason: 'Invalid relic slot index', requiresTarget };
+      }
+      if (player.relics[slotIndex] !== null) {
+        return { valid: false, reason: 'Relic slot is already occupied', requiresTarget };
+      }
+    }
+  }
+
+  if (
+    cardDef.type !== 'CREATURE' &&
+    cardDef.targetRequirement !== 'NONE' &&
+    validTargets.length === 0
+  ) {
     return { valid: false, reason: 'No valid targets for spell', requiresTarget: true };
+  }
+
+  return { valid: true, requiresTarget };
+}
+
+/**
+ * Validates whether a creature or relic on the board can activate its ActivatedAbility.
+ */
+export function canActivateAbility(
+  state: GameState,
+  playerId: PlayerId,
+  sourceKind: 'MINION' | 'RELIC',
+  instanceId: string,
+  abilityId: string,
+  xValue = 0,
+): PlayCardValidationResult {
+  if (state.phase !== 'PLAYING') {
+    return { valid: false, reason: 'Match is not in PLAYING phase', requiresTarget: false };
+  }
+  if (state.activePlayer !== playerId) {
+    return { valid: false, reason: 'Not your turn', requiresTarget: false };
+  }
+  if (state.turnStep !== 'MAIN_1' && state.turnStep !== 'MAIN_2') {
+    return {
+      valid: false,
+      reason: 'Abilities can only be activated during Main Phase',
+      requiresTarget: false,
+    };
+  }
+
+  const player = state.players[playerId];
+  const minionSource =
+    sourceKind === 'MINION'
+      ? player.board.find((m) => m?.instanceId === instanceId) ?? undefined
+      : undefined;
+  const relicSource =
+    sourceKind === 'RELIC'
+      ? player.relics.find((r) => r?.instanceId === instanceId) ?? undefined
+      : undefined;
+  const source = minionSource ?? relicSource;
+
+  if (!source) {
+    return { valid: false, reason: 'Ability source not found on board', requiresTarget: false };
+  }
+
+  const cardDef = findCardDef(source.cardId);
+  const ability = cardDef?.activatedAbility;
+  if (!cardDef || !ability || ability.id !== abilityId) {
+    return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
+  }
+
+  const validTargets = getValidTargetsForRequirement(
+    state,
+    playerId,
+    ability.targetRequirement,
+  );
+  const requiresTarget = ability.targetRequirement !== 'NONE';
+
+  if (ability.oncePerTurn && source.activatedUsedThisTurn) {
+    return {
+      valid: false,
+      reason: 'Ability already activated this turn',
+      requiresTarget,
+    };
+  }
+
+  if (ability.tapSelf && source.tapped) {
+    return { valid: false, reason: 'Source is tapped', requiresTarget };
+  }
+
+  if (
+    minionSource &&
+    ability.tapSelf &&
+    minionSource.summoningSickness &&
+    !hasKeyword(minionSource, 'HASTE', state)
+  ) {
+    return {
+      valid: false,
+      reason: 'Creature has summoning sickness',
+      requiresTarget,
+    };
+  }
+
+  if (!Number.isInteger(xValue) || xValue < 0) {
+    return { valid: false, reason: 'Invalid X value', requiresTarget };
+  }
+
+  const effectiveX = getEffectiveXCost(state, cardDef, xValue);
+  if (!canAffordManaCost(player.manaPool, ability.cost, effectiveX)) {
+    return { valid: false, reason: 'Not enough mana', requiresTarget };
+  }
+
+  if (requiresTarget && validTargets.length === 0) {
+    return { valid: false, reason: 'No valid targets for ability', requiresTarget };
   }
 
   return { valid: true, requiresTarget };
@@ -204,7 +378,7 @@ export function hasPlayableInstant(state: GameState, playerId: PlayerId): boolea
   for (const card of player.hand) {
     const def = getCardDef(card.cardId);
     if (def.type !== 'INSTANT') continue;
-    if (player.mana < def.cost) continue;
+    if (!canAffordManaCost(player.manaPool, def.manaCost, 0)) continue;
     if (def.targetRequirement !== 'NONE') {
       const targets = getValidTargetsForRequirement(state, playerId, def.targetRequirement);
       if (targets.length === 0) continue;
@@ -233,14 +407,16 @@ export function canAttackCreature(
     return { valid: false, reason: 'Can only attack during Main 1 or Declare Attackers step' };
   }
 
-  const minion = state.players[playerId].board.find((m) => m.instanceId === instanceId);
+  const minion = getBoardMinions(state.players[playerId]).find(
+    (m) => m.instanceId === instanceId,
+  );
   if (!minion) {
     return { valid: false, reason: 'Creature not found on board' };
   }
   if (minion.tapped) {
     return { valid: false, reason: 'Tapped creature cannot attack' };
   }
-  if (minion.summoningSickness && !hasKeyword(minion, 'HASTE')) {
+  if (minion.summoningSickness && !hasKeyword(minion, 'HASTE', state)) {
     return { valid: false, reason: 'Creature has summoning sickness' };
   }
 
@@ -250,12 +426,16 @@ export function canAttackCreature(
 /**
  * Returns true if `blocker` can legally block `attacker` under MTG Flying/Reach/Tapped rules.
  */
-export function canBlockAttacker(blocker: MinionInstance, attacker: MinionInstance): boolean {
+export function canBlockAttacker(
+  blocker: MinionInstance,
+  attacker: MinionInstance,
+  state?: GameState,
+): boolean {
   if (blocker.tapped) {
     return false;
   }
-  if (hasKeyword(attacker, 'FLYING')) {
-    return hasKeyword(blocker, 'FLYING') || hasKeyword(blocker, 'REACH');
+  if (hasKeyword(attacker, 'FLYING', state)) {
+    return hasKeyword(blocker, 'FLYING', state) || hasKeyword(blocker, 'REACH', state);
   }
   return true;
 }
@@ -263,22 +443,29 @@ export function canBlockAttacker(blocker: MinionInstance, attacker: MinionInstan
 /**
  * Returns all attackers in `state.combat.attackers` that `blockerInstanceId` can legally block.
  */
-export function getValidBlockTargets(state: GameState, blockerInstanceId: string): TargetRef[] {
+export function getValidBlockTargets(
+  state: GameState,
+  blockerInstanceId: string,
+): TargetRef[] {
   if (state.phase !== 'PLAYING' || state.turnStep !== 'DECLARE_BLOCKERS' || !state.combat) {
     return [];
   }
 
   const defender = state.players[state.combat.defendingPlayer];
   const attackerPlayer = state.players[state.combat.attackingPlayer];
-  const blocker = defender.board.find((m) => m.instanceId === blockerInstanceId);
+  const blocker = getBoardMinions(defender).find(
+    (m) => m.instanceId === blockerInstanceId,
+  );
   if (!blocker || blocker.tapped) {
     return [];
   }
 
   const targets: TargetRef[] = [];
   for (const attackerId of state.combat.attackers) {
-    const attacker = attackerPlayer.board.find((m) => m.instanceId === attackerId);
-    if (attacker && canBlockAttacker(blocker, attacker)) {
+    const attacker = getBoardMinions(attackerPlayer).find(
+      (m) => m.instanceId === attackerId,
+    );
+    if (attacker && canBlockAttacker(blocker, attacker, state)) {
       targets.push({ kind: 'MINION', instanceId: attacker.instanceId });
     }
   }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { COLOR_ATTACK_COLORS } from '../colorCombat';
+import { ALL_COLOR_ATTACK_COLORS } from '../colorCombat';
 import { getStrikeMote, getStrikeMoteCount } from '../strikeParticles';
 
 describe('polished impact motes', () => {
-  it('fades each color in and out without popping at the start or end', () => {
-    for (const color of COLOR_ATTACK_COLORS) {
+  it('fades each color (including MULTI) in and out without popping at the start or end', () => {
+    for (const color of ALL_COLOR_ATTACK_COLORS) {
       const start = getStrikeMote(color, 0, 13, 170, 0);
       const middle = getStrikeMote(color, 0, 13, 170, .42);
       const finish = getStrikeMote(color, 0, 13, 170, 1);

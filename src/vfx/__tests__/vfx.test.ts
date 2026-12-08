@@ -6,6 +6,9 @@ import {
   getAttackVector,
   getBoardSideCenter,
   getHeroPowerCenter,
+  getLandCenter,
+  getRelicCenter,
+  getSlotCenter,
   getTargetCenter,
   ParticleEngine,
   resolveCardVfxElement,
@@ -42,44 +45,38 @@ describe('VFX Bus, Element Mapping, DOM Coords, ParticleEngine & VfxCanvas', () 
     expect(received).toEqual([burst]);
   });
 
-  it('resolveCardVfxElement maps elemental cards accurately and falls back cleanly', () => {
+  it('resolveCardVfxElement maps elemental v2 cards accurately and falls back cleanly', () => {
     // Fire
-    expect(resolveCardVfxElement('fireball')).toBe('fire');
-    expect(resolveCardVfxElement('flame_wave')).toBe('fire');
-    expect(resolveCardVfxElement('inferno_dragon')).toBe('fire');
+    expect(resolveCardVfxElement('inferno_hellkite')).toBe('fire');
+    expect(resolveCardVfxElement('flame_sweep')).toBe('fire');
+    expect(resolveCardVfxElement('volcanic_burst')).toBe('fire');
 
     // Lightning
-    expect(resolveCardVfxElement('storm_lancer')).toBe('lightning');
-    expect(resolveCardVfxElement('arcane_spark')).toBe('lightning');
-    expect(resolveCardVfxElement('arcane_tempest')).toBe('lightning');
+    expect(resolveCardVfxElement('lightning_bolt')).toBe('lightning');
+    expect(resolveCardVfxElement('cinder_raider')).toBe('fire');
 
     // Frost
-    expect(resolveCardVfxElement('frost_bolt')).toBe('frost');
+    expect(resolveCardVfxElement('frost_bind')).toBe('frost');
+    expect(resolveCardVfxElement('leviathan_tempest')).toBe('frost');
 
     // Holy
-    expect(resolveCardVfxElement('holy_restoration')).toBe('holy');
-    expect(resolveCardVfxElement('sun_guardian')).toBe('holy');
+    expect(resolveCardVfxElement('archangel_aurelia')).toBe('holy');
+    expect(resolveCardVfxElement('radiant_aegis_x')).toBe('holy');
+    expect(resolveCardVfxElement('valiant_stance')).toBe('holy');
 
     // Nature
-    expect(resolveCardVfxElement('pack_leader')).toBe('nature');
+    expect(resolveCardVfxElement('worldspine_behemoth')).toBe('nature');
+    expect(resolveCardVfxElement('giant_growth')).toBe('nature');
 
     // Gold
-    expect(resolveCardVfxElement('war_banner')).toBe('gold');
     expect(resolveCardVfxElement('the_coin')).toBe('gold');
-    expect(resolveCardVfxElement('iron_colossus')).toBe('gold');
+    expect(resolveCardVfxElement('war_hornblower')).toBe('gold');
+    expect(resolveCardVfxElement('aegis_archmage')).toBe('gold');
 
-    // Stage 2 Class Signatures & Legendaries
-    expect(resolveCardVfxElement('pyro_apprentice')).toBe('fire');
-    expect(resolveCardVfxElement('archmage_solaris')).toBe('fire');
-    expect(resolveCardVfxElement('warlord_strike')).toBe('iron');
-    expect(resolveCardVfxElement('iron_bulwark')).toBe('iron');
-    expect(resolveCardVfxElement('shield_maiden')).toBe('iron');
-    expect(resolveCardVfxElement('radiant_cleric')).toBe('holy');
-    expect(resolveCardVfxElement('divine_blessing')).toBe('holy');
-    expect(resolveCardVfxElement('seraphina_dawn')).toBe('holy');
-
-    // Fallbacks
-    expect(resolveCardVfxElement('obsidian_titan')).toBe('shadow');
+    // Iron & Shadow & Fallbacks
+    expect(resolveCardVfxElement('obsidian_titan')).toBe('iron');
+    expect(resolveCardVfxElement('iron_golem')).toBe('iron');
+    expect(resolveCardVfxElement('dreadlord_malakor')).toBe('shadow');
     expect(resolveCardVfxElement('nonexistent_card')).toBe('arcane');
     expect(resolveCardVfxElement(undefined)).toBe('arcane');
   });
@@ -90,6 +87,9 @@ describe('VFX Bus, Element Mapping, DOM Coords, ParticleEngine & VfxCanvas', () 
     expect(getTargetCenter({ kind: 'MINION', instanceId: 'm_1' })).toBeNull();
     expect(getHeroPowerCenter('player')).toBeNull();
     expect(getBoardSideCenter('ai')).toBeNull();
+    expect(getRelicCenter('relic_1')).toBeNull();
+    expect(getSlotCenter('player', 3, 'CREATURE')).toBeNull();
+    expect(getLandCenter('WHITE', 'player')).toBeNull();
     expect(getAttackVector('m_1', { kind: 'HERO', playerId: 'ai' })).toBeNull();
 
     // Arrange 2: Mount matching DOM nodes with mocked getBoundingClientRect
@@ -151,13 +151,61 @@ describe('VFX Bus, Element Mapping, DOM Coords, ParticleEngine & VfxCanvas', () 
       toJSON: () => ({}),
     });
 
-    document.body.append(attackerEl, heroEl, hpEl, boardEl);
+    const relicEl = document.createElement('div');
+    relicEl.setAttribute('data-relic-id', 'relic_1');
+    vi.spyOn(relicEl, 'getBoundingClientRect').mockReturnValue({
+      left: 40,
+      top: 460,
+      width: 60,
+      height: 80,
+      right: 100,
+      bottom: 540,
+      x: 40,
+      y: 460,
+      toJSON: () => ({}),
+    });
+
+    const slotEl = document.createElement('div');
+    slotEl.setAttribute('data-board-side', 'player');
+    slotEl.setAttribute('data-slot-kind', 'CREATURE');
+    slotEl.setAttribute('data-slot-index', '3');
+    vi.spyOn(slotEl, 'getBoundingClientRect').mockReturnValue({
+      left: 600,
+      top: 420,
+      width: 80,
+      height: 110,
+      right: 680,
+      bottom: 530,
+      x: 600,
+      y: 420,
+      toJSON: () => ({}),
+    });
+
+    const landEl = document.createElement('button');
+    landEl.setAttribute('data-board-side', 'player');
+    landEl.setAttribute('data-land-color', 'WHITE');
+    vi.spyOn(landEl, 'getBoundingClientRect').mockReturnValue({
+      left: 880,
+      top: 560,
+      width: 50,
+      height: 50,
+      right: 930,
+      bottom: 610,
+      x: 880,
+      y: 560,
+      toJSON: () => ({}),
+    });
+
+    document.body.append(attackerEl, heroEl, hpEl, boardEl, relicEl, slotEl, landEl);
 
     // Act & Assert 2
     expect(getTargetCenter({ kind: 'MINION', instanceId: 'att_1' })).toEqual({ x: 140, y: 450 });
     expect(getTargetCenter({ kind: 'HERO', playerId: 'ai' })).toEqual({ x: 560, y: 80 });
     expect(getHeroPowerCenter('player')).toEqual({ x: 730, y: 630 });
     expect(getBoardSideCenter('ai')).toEqual({ x: 600, y: 210 });
+    expect(getRelicCenter('relic_1')).toEqual({ x: 70, y: 500 });
+    expect(getSlotCenter('player', 3, 'CREATURE')).toEqual({ x: 640, y: 475 });
+    expect(getLandCenter('WHITE', 'player')).toEqual({ x: 905, y: 585 });
     expect(getAttackVector('att_1', { kind: 'HERO', playerId: 'ai' })).toEqual({
       dx: 420,
       dy: -370,
@@ -181,18 +229,32 @@ describe('VFX Bus, Element Mapping, DOM Coords, ParticleEngine & VfxCanvas', () 
       { type: 'DEATH_SHATTER', at: { x: 500, y: 250 }, element: 'shadow' },
       { type: 'CARD_BURN', at: { x: 900, y: 700 } },
       { type: 'DRAG_TRAIL', at: { x: 420, y: 510 }, vx: 12, vy: -40, element: 'nature' },
+      { type: 'ARMOR_SHIELD', at: { x: 300, y: 500 }, amount: 3 },
+      { type: 'STATUS_PROC', at: { x: 520, y: 240 }, status: 'poison' },
+      { type: 'STATUS_PROC', at: { x: 560, y: 240 }, status: 'bleeding' },
+      { type: 'STATUS_PROC', at: { x: 600, y: 240 }, status: 'laceration' },
+      { type: 'REANIMATE_RISE', at: { x: 420, y: 480 }, element: 'shadow' },
+      { type: 'DAY_NIGHT_SHIFT', to: 'NIGHT' },
+      { type: 'LAND_TAP_SHIMMER', at: { x: 880, y: 600 }, color: 'BLUE' },
     ];
 
     // Act 1: Spawn every command on high quality
     for (const cmd of commands) {
       engine.spawn(cmd);
     }
+    expect(engine.getTimeOfDay()).toBe('NIGHT');
     const highActive = engine.getActiveCount();
-    expect(highActive).toBeGreaterThan(100);
+    expect(highActive).toBeGreaterThan(150);
 
-    // Step through enough time to expire all combat VFX (while switching to low first so ambient embers don't spawn)
+    // Ambient sunlight/moonlight motes spawn in high quality and toggle with setTimeOfDay
+    engine.setTimeOfDay('DAY');
+    expect(engine.getTimeOfDay()).toBe('DAY');
+    engine.step(0.05, 1000);
+    expect(engine.getActiveCount()).toBeGreaterThan(0);
+
+    // Step through enough time to expire all combat VFX (while switching to low first so ambient motes don't spawn)
     engine.setQuality('low');
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 80; i++) {
       engine.step(0.05, i * 50);
     }
     expect(engine.getActiveCount()).toBe(0);

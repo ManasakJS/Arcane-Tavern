@@ -13,12 +13,20 @@ interface GameOverModalProps {
 export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const rematch = useGameStore((s) => s.rematch);
   const returnToLobby = useGameStore((s) => s.returnToLobby);
+  const getDeckList = useGameStore((s) => s.getDeckList);
   const [heroSelectOpen, setHeroSelectOpen] = useState(false);
 
   const { winner, endReason, stats } = gameState;
   const isWin = winner === 'PLAYER_WIN';
   const isDraw = winner === 'DRAW';
-  const aiTitle = getColorDef(gameState.players.ai.hero.color).aiTitle;
+
+  const aiDeck = getDeckList().find((d) => d.id === gameState.players.ai.deckId);
+  const aiColors = gameState.players.ai.hero.colors;
+  const aiTitle = aiDeck
+    ? `${aiDeck.name} (AI)`
+    : aiColors.length > 1
+    ? `${aiColors.map((c) => getColorDef(c).name).join(' / ')} (AI)`
+    : getColorDef(gameState.players.ai.hero.color).aiTitle;
 
   const title = isWin
     ? 'ชัยชนะ! (VICTORY)'
@@ -33,9 +41,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
       ? `คุณเอาชนะ ${aiTitle} ได้สำเร็จ!`
       : isDraw
       ? 'ทั้งสองฝ่ายพลังชีวิตหมดพร้อมกัน'
-      : 'พลังชีวิตของคุณหมดลงแล้ว ลองวางแผนใหม่ในแมตช์ถัดไป!';
+      : 'พลังชีวิตของคุณหมดลงแล้ว ลองปรับกลยุทธ์หรือจัดเด็คใหม่ในแมตช์ถัดไป!';
 
   const statRows = [
+    {
+      label: 'HP คงเหลือ (จาก 30)',
+      player: `${Math.max(0, gameState.players.player.hero.hp)} HP`,
+      ai: `${Math.max(0, gameState.players.ai.hero.hp)} HP`,
+    },
     { label: 'จำนวนเทิร์นทั้งหมด', player: stats.turnsPlayed, ai: stats.turnsPlayed },
     { label: 'การ์ดที่เล่นไป', player: stats.cardsPlayed.player, ai: stats.cardsPlayed.ai },
     { label: 'ความเสียหายที่ทำได้', player: stats.damageDealt.player, ai: stats.damageDealt.ai },
@@ -121,7 +134,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               className="py-3 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 text-tavern-ink font-display font-extrabold text-xs border border-tavern-gold-bright flex items-center justify-center gap-1.5 shadow-lg"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>เล่นซ้ำสีเดิม</span>
+              <span>เล่นซ้ำเด็คเดิม</span>
             </button>
             <button
               type="button"
@@ -129,7 +142,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               className="py-3 px-3 rounded-xl bg-indigo-900/90 hover:bg-indigo-800 text-sky-100 font-bold text-xs border border-sky-400/60 flex items-center justify-center gap-1.5 shadow"
             >
               <Palette className="w-4 h-4" />
-              <span>เปลี่ยนสี / เล่นอีกครั้ง</span>
+              <span>เปลี่ยนเด็ค / เล่นอีกครั้ง</span>
             </button>
             <button
               type="button"

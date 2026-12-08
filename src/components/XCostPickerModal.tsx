@@ -1,0 +1,355 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { X, Minus, Plus, Sparkles, Moon } from 'lucide-react';
+import type { CardEffect, GameState, ManaColor, ManaCost } from '@/engine/types';
+import {
+  canAffordManaCost,
+  getCardDef,
+  getColorDef,
+  getEffectiveXCost,
+  MANA_COLOR_ORDER,
+  spendManaAutoTap,
+} from '@/engine/index';
+import type { XPickerState } from '@/store/useGameStore';
+import { LAND_ART_URLS } from '@/assets/mtga';
+import { ManaCostPips } from './CardView';
+
+export interface XCostPickerModalProps {
+  picker: XPickerState | null;
+  gameState: GameState;
+  onConfirm: (xValue: number) => void;
+  onCancel: () => void;
+}
+
+const COLOR_BADGE_CLS: Record<ManaColor, string> = {
+  WHITE: 'border-amber-200 bg-amber-950/70 text-amber-100',
+  BLUE: 'border-sky-300 bg-sky-950/70 text-sky-100',
+  BLACK: 'border-purple-300 bg-purple-950/70 text-purple-100',
+  RED: 'border-red-300 bg-red-950/70 text-red-100',
+  GREEN: 'border-emerald-300 bg-emerald-950/70 text-emerald-100',
+};
+
+function summarizeXEffects(effects: readonly CardEffect[], xValue: number): string[] {
+  const lines: string[] = [];
+  for (const eff of effects) {
+    switch (eff.type) {
+      case 'X_DAMAGE':
+        lines.push(`สร้างความเสียหาย ${eff.multiplier * xValue} หน่วย (${eff.multiplier} × ${xValue})`);
+        break;
+      case 'X_GAIN_ARMOR':
+        lines.push(`ฮีโร่ได้รับเกราะ +${eff.multiplier * xValue} (${eff.multiplier} × ${xValue})`);
+        break;
+      case 'X_BUFF_SELF':
+        lines.push(
+          `ได้รับ +${eff.attackPerX * xValue}/+${eff.healthPerX * xValue}${
+            eff.temporary ? ' เทิร์นนี้' : ' ถาวร'
+          }`,
+        );
+        break;
+      case 'X_DRAW': {
+        const div = eff.divisor ?? 1;
+        const drawn = Math.floor(xValue / div);
+        lines.push(`จั่วการ์ด ${drawn} ใบ (${xValue}${div > 1 ? ` ÷ ${div}` : ''})`);
+        break;
+      }
+      case 'HEAL_HERO':
+        lines.push(`ฟื้นฟู Life ฮีโร่ +${eff.amount}`);
+        break;
+      case 'GAIN_ARMOR':
+        lines.push(`เพิ่มเกราะ +${eff.amount}`);
+        break;
+      case 'DRAW_CARDS':
+        lines.push(`จั่วการ์ด +${eff.count} ใบ`);
+        break;
+      default:
+        break;
+    }
+  }
+  return lines;
+}
+
+export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
+  picker,
+  gameState,
+  onConfirm,
+  onCancel,
+}) => {
+  const [xValue, setXValue] = useState<number>(1);
+
+  useEffect(() => {
+    if (!picker) return;
+    setXValue(picker.maxX >= 1 ? 1 : 0);
+  }, [picker]);
+
+  useEffect(() => {
+    if (!picker) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCancel();
+      } else if (e.key === 'Enter') {
+        onConfirm(xValue);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picker, onCancel, onConfirm, xValue]);
+
+  const cardDef = useMemo(
+    () => (picker ? getCardDef(picker.cardId) : null),
+    [picker],
+  );
+
+  const activeAbility = useMemo(() => {
+    if (!picker || !cardDef || picker.mode !== 'ACTIVATE_ABILITY') return null;
+    return cardDef.activatedAbility ?? null;
+  }, [picker, cardDef]);
+
+  const baseCost: ManaCost | null = useMemo(() => {
+    if (!cardDef || !picker) return null;
+    if (picker.mode === 'ACTIVATE_ABILITY' && activeAbility) {
+      return activeAbility.cost;
+    }
+    return cardDef.manaCost;
+  }, [cardDef, picker, activeAbility]);
+
+  const effectiveX = useMemo(() => {
+    if (!cardDef || !picker) return xValue;
+    if (picker.mode === 'PLAY_CARD') {
+      return getEffectiveXCost(gameState, cardDef, xValue);
+    }
+    return xValue;
+  }, [cardDef, picker, gameState, xValue]);
+
+  const nightDiscount =
+    picker?.mode === 'PLAY_CARD' &&
+    gameState.timeOfDay === 'NIGHT' &&
+    cardDef?.nightBonus?.xDiscount
+      ? cardDef.nightBonus.xDiscount
+      : 0;
+
+  const autoTapPreview = useMemo(() => {
+    if (!baseCost) return null;
+    const player = gameState.players.player;
+    if (!canAffordManaCost(player.manaPool, baseCost, effectiveX)) {
+      return null;
+    }
+    try {
+      return spendManaAutoTap(
+        player.manaPool,
+        player.tappedLands,
+        baseCost,
+        effectiveX,
+        player.deckColors,
+      );
+    } catch {
+      return null;
+    }
+  }, [baseCost, effectiveX, gameState.players.player]);
+
+  const effectLines = useMemo(() => {
+    if (!cardDef || !picker) return [];
+    const effects =
+      picker.mode === 'ACTIVATE_ABILITY' && activeAbility
+        ? activeAbility.effects
+        : cardDef.effects;
+    return summarizeXEffects(effects, xValue);
+  }, [cardDef, picker, activeAbility, xValue]);
+
+  if (!picker || !cardDef || !baseCost) return null;
+
+  const maxX = Math.max(0, picker.maxX);
+  const clampedX = Math.max(0, Math.min(maxX, xValue));
+
+  const quickButtons: number[] = [];
+  if (maxX <= 8) {
+    for (let i = 0; i <= maxX; i++) quickButtons.push(i);
+  } else {
+    quickButtons.push(1, 2, 3, 4, 5, Math.floor(maxX / 2), maxX);
+  }
+  const uniqueQuickButtons = Array.from(new Set(quickButtons)).sort((a, b) => a - b);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="x-cost-picker-title"
+      onClick={onCancel}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.92, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="max-w-md w-full rounded-3xl tavern-wood-bg border-2 border-cyan-300/80 shadow-[0_24px_60px_rgba(0,0,0,0.9)] p-5 space-y-4"
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-tavern-gold/30 pb-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-cyan-300" />
+              <h2
+                id="x-cost-picker-title"
+                className="font-display font-extrabold text-lg text-tavern-gold-bright"
+              >
+                กำหนดค่า X — {activeAbility ? activeAbility.name : cardDef.name}
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-[11px] text-tavern-parchment/75">ค่าร่ายพื้นฐาน:</span>
+              <ManaCostPips manaCost={baseCost} size="sm" />
+              {nightDiscount > 0 && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-950/90 border border-indigo-400/60 text-[10px] font-bold text-indigo-200">
+                  <Moon className="w-2.5 h-2.5" />
+                  ลด X -{nightDiscount}
+                </span>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="ยกเลิกการเลือกค่า X"
+            className="p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* X Value Stepper + Slider */}
+        <div className="rounded-2xl bg-black/35 border border-cyan-400/35 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-tavern-parchment/85">
+              เลือกค่า X (สูงสุด {maxX})
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setXValue((v) => Math.max(0, v - 1))}
+                disabled={clampedX <= 0}
+                aria-label="ลดค่า X"
+                className="w-8 h-8 rounded-lg bg-tavern-wood-light border border-tavern-gold/45 flex items-center justify-center text-tavern-parchment disabled:opacity-35 hover:border-cyan-300"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <span className="min-w-[44px] text-center font-display font-black text-2xl text-cyan-300 tabular-nums">
+                {clampedX}
+              </span>
+              <button
+                type="button"
+                onClick={() => setXValue((v) => Math.min(maxX, v + 1))}
+                disabled={clampedX >= maxX}
+                aria-label="เพิ่มค่า X"
+                className="w-8 h-8 rounded-lg bg-tavern-wood-light border border-tavern-gold/45 flex items-center justify-center text-tavern-parchment disabled:opacity-35 hover:border-cyan-300"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <input
+            type="range"
+            min={0}
+            max={maxX}
+            step={1}
+            value={clampedX}
+            onChange={(e) => setXValue(Number(e.target.value))}
+            aria-label="สไลเดอร์กำหนดค่า X"
+            className="w-full accent-cyan-400 cursor-pointer"
+          />
+
+          {/* Quick-Select Buttons */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {uniqueQuickButtons.map((val) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setXValue(val)}
+                className={`px-2.5 py-1 rounded-lg border font-display font-bold text-xs transition-all tabular-nums ${
+                  clampedX === val
+                    ? 'bg-cyan-500 text-slate-950 border-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.65)]'
+                    : 'bg-tavern-wood/80 text-tavern-parchment border-tavern-gold/30 hover:border-cyan-300/70'
+                }`}
+              >
+                X={val}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Auto-Tap Land Preview */}
+        <div className="rounded-2xl bg-black/30 border border-tavern-gold/30 p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-tavern-gold-bright">
+              แลนด์ที่จะถูก Auto-Tap
+            </span>
+            <span className="font-display font-bold text-sky-200 tabular-nums">
+              รวม {autoTapPreview?.totalSpent ?? 0} มานา
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {MANA_COLOR_ORDER.map((color) => {
+              const spentAmt = autoTapPreview?.spent[color] ?? 0;
+              if (spentAmt <= 0) return null;
+              const def = getColorDef(color);
+              return (
+                <div
+                  key={color}
+                  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-xs font-bold ${COLOR_BADGE_CLS[color]}`}
+                >
+                  <img
+                    src={LAND_ART_URLS[color]}
+                    alt={def.nameEn}
+                    className="w-5 h-5 rounded object-cover border border-white/30"
+                  />
+                  <span>{def.nameEn}</span>
+                  <span className="font-display font-black">×{spentAmt}</span>
+                </div>
+              );
+            })}
+            {autoTapPreview && autoTapPreview.totalSpent === 0 && (
+              <span className="text-[11px] text-tavern-parchment/70">
+                ไม่ต้องใช้แลนด์เพิ่มเติม (0 มานา)
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Dynamic Effect Preview */}
+        <div className="rounded-2xl bg-emerald-950/30 border border-emerald-400/35 p-3 space-y-1">
+          <div className="text-xs font-bold text-emerald-300">ผลลัพธ์เมื่อ X = {clampedX}</div>
+          {effectLines.length > 0 ? (
+            <ul className="text-xs text-tavern-parchment/90 space-y-0.5 list-disc list-inside">
+              {effectLines.map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-tavern-parchment/80">
+              {activeAbility ? activeAbility.description : cardDef.description}
+            </p>
+          )}
+        </div>
+
+        {/* Confirm / Cancel Actions */}
+        <div className="flex items-center justify-end gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-4 py-2 rounded-xl bg-tavern-wood border border-tavern-gold/40 text-xs font-bold text-tavern-parchment hover:brightness-110"
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            disabled={!autoTapPreview}
+            onClick={() => onConfirm(clampedX)}
+            className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-400 to-amber-300 hover:brightness-110 disabled:opacity-40 text-slate-950 font-display font-extrabold text-sm border border-white shadow-[0_6px_20px_rgba(34,211,238,0.45)]"
+          >
+            ยืนยันจ่าย X = {clampedX}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+};

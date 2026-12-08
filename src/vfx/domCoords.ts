@@ -1,4 +1,4 @@
-import type { PlayerId, TargetRef } from '@/engine';
+import type { ManaColor, PlayerId, TargetRef } from '@/engine';
 import type { Point } from './types';
 
 function escapeAttrValue(value: string): string {
@@ -17,6 +17,9 @@ function getElementCenter(selector: string): Point | null {
     return null;
   }
   const rect = el.getBoundingClientRect();
+  if (!Number.isFinite(rect.left) || !Number.isFinite(rect.top)) {
+    return null;
+  }
   return {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2,
@@ -36,6 +39,44 @@ export function getHeroPowerCenter(playerId: PlayerId): Point | null {
 
 export function getBoardSideCenter(side: PlayerId): Point | null {
   return getElementCenter(`[data-board-side="${escapeAttrValue(side)}"]`);
+}
+
+export function getRelicCenter(relicInstanceId: string): Point | null {
+  const escaped = escapeAttrValue(relicInstanceId);
+  return (
+    getElementCenter(`[data-relic-id="${escaped}"]`) ??
+    getElementCenter(`[data-target-kind="RELIC"][data-target-id="${escaped}"]`)
+  );
+}
+
+export function getSlotCenter(
+  side: PlayerId,
+  slotIndex: number,
+  kind?: 'CREATURE' | 'RELIC'
+): Point | null {
+  const safeSide = escapeAttrValue(side);
+  const safeSlot = escapeAttrValue(String(slotIndex));
+  if (kind) {
+    const exact = getElementCenter(
+      `[data-board-side="${safeSide}"][data-slot-kind="${kind}"][data-slot-index="${safeSlot}"]`
+    );
+    if (exact) return exact;
+  }
+  return (
+    getElementCenter(`[data-board-side="${safeSide}"][data-slot-index="${safeSlot}"]`) ??
+    getElementCenter(`[data-slot-index="${safeSlot}"]`)
+  );
+}
+
+export function getLandCenter(color: ManaColor, side?: PlayerId): Point | null {
+  const safeColor = escapeAttrValue(color);
+  if (side) {
+    const sideMatch = getElementCenter(
+      `[data-board-side="${escapeAttrValue(side)}"][data-land-color="${safeColor}"]`
+    );
+    if (sideMatch) return sideMatch;
+  }
+  return getElementCenter(`[data-land-color="${safeColor}"]`);
 }
 
 export function getAttackVector(

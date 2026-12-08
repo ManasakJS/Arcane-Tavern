@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <linearGradient id="islandSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0a1930"/>
+      <stop offset="48%" stop-color="#15436e"/>
+      <stop offset="85%" stop-color="#2a81a8"/>
+      <stop offset="100%" stop-color="#67d5e8"/>
+    </linearGradient>
+
+    <radialGradient id="moonGlow" cx="72%" cy="24%" r="34%">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+      <stop offset="30%" stop-color="#38bdf8" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0a1930" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="cliffDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#274059"/>
+      <stop offset="60%" stop-color="#142336"/>
+      <stop offset="100%" stop-color="#09121e"/>
+    </linearGradient>
+
+    <linearGradient id="waterfallRibbon" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="35%" stop-color="#38bdf8"/>
+      <stop offset="85%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+
+    <linearGradient id="oceanSurface" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0369a1"/>
+      <stop offset="50%" stop-color="#0c4a6e"/>
+      <stop offset="100%" stop-color="#062236"/>
+    </linearGradient>
+
+    <radialGradient id="mistCloud" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.72"/>
+      <stop offset="60%" stop-color="#7dd3fc" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Sky & moonlight -->
+  <rect width="480" height="360" fill="url(#islandSky)"/>
+  <rect width="480" height="360" fill="url(#moonGlow)"/>
+  <circle cx="346" cy="86" r="24" fill="#e0f2fe"/>
+
+  <!-- Subtle auroral wisps -->
+  <path d="M20 74 Q140 36 250 78 T460 52" fill="none" stroke="#7dd3fc" stroke-width="10" stroke-opacity="0.14" stroke-linecap="round"/>
+
+  <!-- Distant sea stacks -->
+  <polygon points="292,226 306,142 324,132 342,226" fill="#1b3b58" opacity="0.72"/>
+  <polygon points="366,228 386,112 404,104 426,228" fill="#17324b" opacity="0.82"/>
+
+  <!-- Ocean horizon -->
+  <rect x="0" y="220" width="480" height="140" fill="url(#oceanSurface)"/>
+
+  <!-- Water shimmer lines -->
+  <g stroke="#7dd3fc" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round">
+    <line x1="250" y1="238" x2="335" y2="238"/>
+    <line x1="305" y1="252" x2="410" y2="252"/>
+    <line x1="270" y1="270" x2="365" y2="270"/>
+  </g>
+
+  <!-- Massive Coastal Cliff & Natural Sea Arch (Left/Center) -->
+  <path d="M0 78 L98 68 L156 108 L218 114 L244 176 L232 276 L0 296 Z" fill="url(#cliffDark)"/>
+  <!-- Cliff highlight facets -->
+  <polygon points="98,68 156,108 134,158 76,120" fill="#3a5e7d" fill-opacity="0.45"/>
+  <polygon points="156,108 218,114 198,178 148,148" fill="#2c4e6b" fill-opacity="0.5"/>
+
+  <!-- Cascading Sapphire Waterfalls -->
+  <path d="M126 102 L152 104 L164 252 L116 252 Z" fill="url(#waterfallRibbon)"/>
+  <path d="M188 128 L206 130 L214 258 L182 258 Z" fill="url(#waterfallRibbon)" opacity="0.9"/>
+  <!-- Waterfall foam streaks -->
+  <g stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.5">
+    <line x1="134" y1="112" x2="128" y2="236"/>
+    <line x1="146" y1="116" x2="152" y2="242"/>
+    <line x1="196" y1="138" x2="198" y2="246"/>
+  </g>
+
+  <!-- Waterfall plunge mist -->
+  <ellipse cx="158" cy="256" rx="76" ry="26" fill="url(#mistCloud)"/>
+  <ellipse cx="198" cy="264" rx="48" ry="18" fill="url(#mistCloud)"/>
+
+  <!-- Right-side foreground basalt cliff framing -->
+  <path d="M354 360 L398 258 L442 214 L480 198 L480 360 Z" fill="#0c1828"/>
+  <path d="M0 282 L88 264 L132 312 L192 360 L0 360 Z" fill="#091320"/>
+
+  <!-- Floating sapphire mana spray -->
+  <g fill="#bae6fd" fill-opacity="0.8">
+    <circle cx="132" cy="222" r="2.2"/>
+    <circle cx="168" cy="234" r="1.8"/>
+    <circle cx="218" cy="240" r="2"/>
+    <circle cx="256" cy="206" r="1.6"/>
+  </g>
+</svg>

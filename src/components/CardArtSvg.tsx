@@ -105,6 +105,16 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
         </g>
       );
     case 'smith':
+      return (
+        <g>
+          <path d="M22 64 H78 L70 76 H30 Z" fill="#334155" stroke={accent} strokeWidth="2.5" />
+          <path d="M34 64 L40 50 H64 L74 56 L62 64 Z" fill="#475569" stroke="#cbd5e1" strokeWidth="1.8" />
+          <path d="M36 22 L54 40 L48 46 L30 28 Z" fill={accent} stroke="#fef3c7" strokeWidth="1.8" />
+          <path d="M46 38 L66 58" stroke="#e2e8f0" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="58" cy="34" r="2.2" fill="#fde047" />
+          <circle cx="64" cy="26" r="1.6" fill="#fb923c" />
+        </g>
+      );
     case 'horn':
       return (
         <g>
@@ -299,12 +309,20 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
         </g>
       );
     case 'hawk':
-    case 'drake':
       return (
         <g>
           <path d="M16 48 Q32 24 50 40 Q68 24 84 48 Q66 56 50 72 Q34 56 16 48 Z" fill="#0369a1" stroke={accent} strokeWidth="2.4" />
           <path d="M44 34 L50 20 L56 34" fill="#bae6fd" />
           <circle cx="50" cy="46" r="4" fill="#ffffff" />
+        </g>
+      );
+    case 'drake':
+      return (
+        <g>
+          <path d="M16 34 Q36 22 48 42 L54 20 L62 38 Q78 24 86 44 Q72 58 58 54 L50 80 L40 56 Q26 60 16 34 Z" fill="#0c4a6e" stroke={accent} strokeWidth="2.5" />
+          <path d="M45 34 L52 24 L59 34 L52 46 Z" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.5" />
+          <circle cx="48" cy="36" r="2" fill="#fef08a" />
+          <circle cx="56" cy="36" r="2" fill="#fef08a" />
         </g>
       );
     case 'viper':
@@ -333,13 +351,22 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
         </g>
       );
     case 'assassin':
-    case 'reaper':
       return (
         <g>
           <path d="M28 74 L52 22 L72 74 C60 66 40 66 28 74 Z" fill="#2e1065" stroke={accent} strokeWidth="2.5" />
-          <path d="M24 30 Q54 16 80 34" fill="none" stroke="#e9d5ff" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="45" cy="46" r="2.3" fill="#e879f9" />
-          <circle cx="55" cy="46" r="2.3" fill="#e879f9" />
+          <path d="M36 52 L66 26" stroke="#a855f7" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="45" cy="44" r="2.3" fill="#e879f9" />
+          <circle cx="55" cy="44" r="2.3" fill="#e879f9" />
+        </g>
+      );
+    case 'reaper':
+      return (
+        <g>
+          <path d="M34 76 L50 28 L66 76 C56 68 44 68 34 76 Z" fill="#1e1b4b" stroke={accent} strokeWidth="2.4" />
+          <path d="M20 34 Q52 12 82 32 C72 24 54 24 38 34 Z" fill="#e2e8f0" stroke="#c084fc" strokeWidth="1.6" />
+          <line x1="68" y1="26" x2="40" y2="80" stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="46" cy="44" r="2.4" fill="#f43f5e" />
+          <circle cx="54" cy="44" r="2.4" fill="#f43f5e" />
         </g>
       );
     case 'growth':

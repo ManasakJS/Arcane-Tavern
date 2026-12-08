@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <linearGradient id="forestCanopy" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#052014"/>
+      <stop offset="45%" stop-color="#0c4228"/>
+      <stop offset="82%" stop-color="#1a6b3d"/>
+      <stop offset="100%" stop-color="#4ade80"/>
+    </linearGradient>
+
+    <radialGradient id="canopySun" cx="52%" cy="22%" r="52%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.9"/>
+      <stop offset="28%" stop-color="#86efac" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0c4228" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="barkDark" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#17120c"/>
+      <stop offset="50%" stop-color="#2e2316"/>
+      <stop offset="100%" stop-color="#0f0b07"/>
+    </linearGradient>
+
+    <linearGradient id="forestStream" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a7f3d0"/>
+      <stop offset="50%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#065f46"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Emerald canopy & sunlit glade glow -->
+  <rect width="480" height="360" fill="url(#forestCanopy)"/>
+  <rect width="480" height="360" fill="url(#canopySun)"/>
+
+  <!-- Golden-green god rays filtering through canopy -->
+  <g fill="#ecfccb" fill-opacity="0.16">
+    <polygon points="248,62 118,312 178,318"/>
+    <polygon points="248,62 214,322 276,322"/>
+    <polygon points="248,62 308,314 374,306"/>
+  </g>
+
+  <!-- Distant misty forest trunks -->
+  <g fill="#0a331f" opacity="0.65">
+    <rect x="136" y="42" width="18" height="230"/>
+    <rect x="192" y="24" width="22" height="248"/>
+    <rect x="286" y="34" width="20" height="238"/>
+    <rect x="336" y="54" width="16" height="218"/>
+  </g>
+
+  <!-- Mossy forest floor & glade -->
+  <path d="M0 242 Q120 218 240 236 T480 228 L480 360 L0 360 Z" fill="#14532d"/>
+  <path d="M0 282 Q150 258 300 286 T480 272 L480 360 L0 360 Z" fill="#0b351d"/>
+
+  <!-- Winding emerald brook -->
+  <path d="M236 236 Q204 268 238 300 T184 360 L256 360 Q288 312 260 284 T252 236 Z" fill="url(#forestStream)" opacity="0.85"/>
+
+  <!-- Monumental Left Giant Tree Trunk & Buttress Roots -->
+  <path d="M0 0 L86 0 Q76 134 88 214 Q112 284 156 336 L112 348 Q84 304 68 286 L48 360 L0 360 Z" fill="url(#barkDark)"/>
+  <!-- Monumental Right Giant Tree Trunk & Buttress Roots -->
+  <path d="M480 0 L388 0 Q398 134 384 218 Q362 286 320 338 L368 348 Q392 306 410 288 L430 360 L480 360 Z" fill="url(#barkDark)"/>
+
+  <!-- Upper arching canopy foliage -->
+  <g fill="#062c19">
+    <ellipse cx="78" cy="24" rx="112" ry="44"/>
+    <ellipse cx="404" cy="28" rx="116" ry="48"/>
+    <ellipse cx="182" cy="14" rx="84" ry="30" fill="#0f4c2c"/>
+    <ellipse cx="312" cy="16" rx="82" ry="28" fill="#0f4c2c"/>
+  </g>
+
+  <!-- Lush foreground ferns & moss mounds -->
+  <g fill="#166534">
+    <ellipse cx="94" cy="346" rx="64" ry="22"/>
+    <ellipse cx="386" cy="348" rx="68" ry="24"/>
+  </g>
+  <g stroke="#4ade80" stroke-width="1.8" stroke-opacity="0.65" fill="none" stroke-linecap="round">
+    <path d="M36 346 Q52 316 78 308 M44 348 Q64 326 88 324"/>
+    <path d="M444 346 Q424 316 398 308 M436 348 Q414 326 388 324"/>
+  </g>
+
+  <!-- Glowing emerald & gold forest spirit fireflies -->
+  <g>
+    <circle cx="164" cy="186" r="7" fill="#86efac" fill-opacity="0.35"/>
+    <circle cx="164" cy="186" r="2.2" fill="#fef08a"/>
+    <circle cx="294" cy="164" r="8" fill="#86efac" fill-opacity="0.35"/>
+    <circle cx="294" cy="164" r="2.4" fill="#fef08a"/>
+    <circle cx="232" cy="218" r="6" fill="#4ade80" fill-opacity="0.4"/>
+    <circle cx="232" cy="218" r="2" fill="#fef9c3"/>
+    <circle cx="332" cy="252" r="6" fill="#86efac" fill-opacity="0.35"/>
+    <circle cx="332" cy="252" r="2" fill="#fef08a"/>
+  </g>
+</svg>

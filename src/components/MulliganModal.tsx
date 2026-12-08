@@ -40,11 +40,13 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-tavern-wood-light border border-tavern-gold/60 text-xs font-bold text-tavern-gold-bright">
             {isFirst ? (
-              <span>คุณได้เล่นเป็นคนแรก (First Player • 3 ใบ)</span>
+              <span>คุณได้เล่นเป็นคนแรก (First Player • {hand.length} ใบ)</span>
             ) : (
               <span className="flex items-center gap-1.5">
                 <Coins className="w-3.5 h-3.5 text-amber-300" />
-                <span>คุณได้เล่นเป็นคนที่สอง (Second Player • 4 ใบ + เหรียญทองนำโชค)</span>
+                <span>
+                  คุณได้เล่นเป็นคนที่สอง (Second Player • {hand.length} ใบ + เหรียญทองนำโชค)
+                </span>
               </span>
             )}
           </div>
@@ -52,7 +54,7 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
             เลือกเปลี่ยนการ์ดเริ่มต้น (Mulligan)
           </h2>
           <p className="text-xs text-tavern-parchment/75">
-            คลิกที่การ์ดที่ต้องการเปลี่ยนกลับเข้าเด็ค เพื่อจั่วใบใหม่ก่อนเริ่มเทิร์นที่ 1
+            คลิกที่การ์ดที่ต้องการเปลี่ยนกลับเข้าเด็ค เพื่อจั่วใบใหม่ก่อนเข้าสู่ช่วงเลือกมานาเทิร์นที่ 1
           </p>
         </div>
 
@@ -85,7 +87,7 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
           })}
 
           {!isFirst && (
-            <div className="flex flex-col items-center gap-1 opacity-85" title="ผู้เล่นคนที่สองจะได้รับเหรียญทอง 0 มานาเมื่อเริ่มเกม">
+            <div className="flex flex-col items-center gap-1 opacity-90" title="ผู้เล่นคนที่สองจะได้รับเหรียญทอง 0 มานาเมื่อเริ่มเกม">
               <CardView cardId="the_coin" size="sm" />
               <span className="text-[10px] font-bold text-amber-300">โบนัสเล่นหลัง</span>
             </div>

@@ -16,7 +16,14 @@ export type SfxName =
   | 'armor'
   | 'legendary'
   | 'tap'
-  | 'block';
+  | 'block'
+  | 'poison'
+  | 'bleed'
+  | 'reanimate'
+  | 'day_shift'
+  | 'night_shift'
+  | 'land_tap'
+  | 'emote';
 
 type WindowWithWebkitAudio = Window & {
   webkitAudioContext?: typeof AudioContext;
@@ -42,6 +49,9 @@ class ProceduralSfx {
     if (!ctx) return;
 
     try {
+      if (ctx.state === 'closed') {
+        return;
+      }
       if (ctx.state === 'suspended') {
         void ctx.resume().catch(() => {});
         return;
@@ -143,6 +153,60 @@ class ProceduralSfx {
             'sawtooth',
             0.1
           );
+          break;
+        case 'poison':
+          this.playTone(ctx, now, 'sine', 340, 175, 0.22, 0.12);
+          this.playTone(ctx, now + 0.04, 'triangle', 480, 220, 0.18, 0.08);
+          this.playNoise(ctx, now, 0.16, 1750, 'bandpass', 0.07);
+          break;
+        case 'bleed':
+          this.playNoise(ctx, now, 0.08, 2600, 'bandpass', 0.14);
+          this.playTone(ctx, now, 'sawtooth', 520, 130, 0.14, 0.11);
+          this.playTone(ctx, now + 0.03, 'sine', 120, 52, 0.15, 0.16);
+          break;
+        case 'reanimate':
+          this.playTone(ctx, now, 'sine', 98, 196, 0.34, 0.14);
+          this.playChord(
+            ctx,
+            now + 0.03,
+            [146.83, 174.61, 220.0, 293.66],
+            0.07,
+            0.34,
+            'triangle',
+            0.11
+          );
+          break;
+        case 'day_shift':
+          this.playChord(
+            ctx,
+            now,
+            [523.25, 659.25, 783.99, 1046.5],
+            0.06,
+            0.32,
+            'sine',
+            0.11
+          );
+          break;
+        case 'night_shift':
+          this.playTone(ctx, now, 'sine', 220, 130.81, 0.34, 0.12);
+          this.playChord(
+            ctx,
+            now + 0.02,
+            [659.25, 493.88, 392.0, 293.66],
+            0.07,
+            0.34,
+            'triangle',
+            0.1
+          );
+          break;
+        case 'land_tap':
+          this.playTone(ctx, now, 'sine', 784, 1174.66, 0.14, 0.1);
+          this.playTone(ctx, now + 0.02, 'triangle', 587.33, 880, 0.12, 0.07);
+          this.playNoise(ctx, now, 0.06, 2800, 'highpass', 0.04);
+          break;
+        case 'emote':
+          this.playTone(ctx, now, 'sine', 587.33, 880, 0.09, 0.1);
+          this.playTone(ctx, now + 0.06, 'triangle', 880, 1046.5, 0.11, 0.08);
           break;
       }
     } catch {

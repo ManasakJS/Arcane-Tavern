@@ -1,9 +1,164 @@
 import cardsJson from '../data/cards.json';
 import decksJson from '../data/decks.json';
-import type { CardDefinition, DeckPreset } from './types';
+import type {
+  ActivatedAbility,
+  CardDefinition,
+  CardEffect,
+  DeckPreset,
+  ManaColor,
+  ManaCost,
+} from './types';
 
-const allCardsList = cardsJson as CardDefinition[];
-const allDecksList = decksJson as DeckPreset[];
+type RawCardDefinition = Omit<CardDefinition, 'manaCost' | 'colors'> & {
+  manaCost?: ManaCost;
+  colors?: ManaColor[];
+};
+
+type RawDeckPreset = Omit<DeckPreset, 'colors'> & {
+  colors?: ManaColor[];
+};
+
+function isManaColor(color: string): color is ManaColor {
+  return (
+    color === 'WHITE' ||
+    color === 'BLUE' ||
+    color === 'BLACK' ||
+    color === 'RED' ||
+    color === 'GREEN'
+  );
+}
+
+function deriveColors(raw: RawCardDefinition): ManaColor[] {
+  if (raw.colors && raw.colors.length > 0) {
+    return [...raw.colors];
+  }
+  if (raw.manaCost?.colored) {
+    const keys = (Object.keys(raw.manaCost.colored) as ManaColor[]).filter(
+      (k) => (raw.manaCost?.colored[k] ?? 0) > 0,
+    );
+    if (keys.length > 0) return keys;
+  }
+  if (isManaColor(raw.color)) {
+    return [raw.color];
+  }
+  return [];
+}
+
+function deriveManaCost(raw: RawCardDefinition, colors: ManaColor[]): ManaCost {
+  if (raw.manaCost) {
+    return {
+      colored: { ...raw.manaCost.colored },
+      generic: raw.manaCost.generic,
+      ...(raw.manaCost.hasX !== undefined ? { hasX: raw.manaCost.hasX } : {}),
+    };
+  }
+  const cost = Math.max(0, raw.cost ?? 0);
+  if (colors.length === 1 && cost > 0) {
+    return {
+      colored: { [colors[0]]: 1 },
+      generic: cost - 1,
+    };
+  }
+  return {
+    colored: {},
+    generic: cost,
+  };
+}
+
+function cloneEffect(effect: CardEffect): CardEffect {
+  if (effect.type === 'TEMP_BUFF_MINION' && effect.grantKeywords) {
+    return { ...effect, grantKeywords: [...effect.grantKeywords] };
+  }
+  if (effect.type === 'SACRIFICE_FRIENDLY_FOR') {
+    return {
+      ...effect,
+      bonusEffects: effect.bonusEffects.map(cloneEffect),
+    };
+  }
+  return { ...effect };
+}
+
+function cloneActivatedAbility(ability: ActivatedAbility): ActivatedAbility {
+  return {
+    ...ability,
+    cost: {
+      colored: { ...ability.cost.colored },
+      generic: ability.cost.generic,
+      ...(ability.cost.hasX !== undefined ? { hasX: ability.cost.hasX } : {}),
+    },
+    effects: ability.effects.map(cloneEffect),
+  };
+}
+
+function cloneCardDef(raw: RawCardDefinition): CardDefinition {
+  const colors = deriveColors(raw);
+  const manaCost = deriveManaCost(raw, colors);
+
+  return {
+    ...raw,
+    colors,
+    manaCost,
+    keywords: [...raw.keywords],
+    effects: raw.effects.map(cloneEffect),
+    art: { ...raw.art },
+    ...(raw.combatWear ? { combatWear: { ...raw.combatWear } } : {}),
+    ...(raw.onDamageStatuses
+      ? { onDamageStatuses: { ...raw.onDamageStatuses } }
+      : {}),
+    ...(raw.positionRule
+      ? {
+          positionRule: {
+            ...raw.positionRule,
+            ...(raw.positionRule.grantKeywords
+              ? { grantKeywords: [...raw.positionRule.grantKeywords] }
+              : {}),
+          },
+        }
+      : {}),
+    ...(raw.dayBonus
+      ? {
+          dayBonus: {
+            ...raw.dayBonus,
+            ...(raw.dayBonus.grantKeywords
+              ? { grantKeywords: [...raw.dayBonus.grantKeywords] }
+              : {}),
+          },
+        }
+      : {}),
+    ...(raw.nightBonus
+      ? {
+          nightBonus: {
+            ...raw.nightBonus,
+            ...(raw.nightBonus.grantKeywords
+              ? { grantKeywords: [...raw.nightBonus.grantKeywords] }
+              : {}),
+          },
+        }
+      : {}),
+    ...(raw.activatedAbility
+      ? { activatedAbility: cloneActivatedAbility(raw.activatedAbility) }
+      : {}),
+    ...(raw.relicAura ? { relicAura: { ...raw.relicAura } } : {}),
+  };
+}
+
+function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
+  const colors: ManaColor[] =
+    raw.colors && raw.colors.length > 0
+      ? [...raw.colors]
+      : isManaColor(raw.color)
+        ? [raw.color]
+        : ['WHITE'];
+
+  return {
+    ...raw,
+    colors,
+    cardIds: [...raw.cardIds],
+  };
+}
+
+const allCardsList = (cardsJson as RawCardDefinition[]).map(cloneCardDef);
+const allDecksList = (decksJson as RawDeckPreset[]).map(cloneDeckPreset);
 
 const cardMap = new Map<string, CardDefinition>();
 for (const card of allCardsList) {
@@ -13,26 +168,6 @@ for (const card of allCardsList) {
 const deckMap = new Map<string, DeckPreset>();
 for (const deck of allDecksList) {
   deckMap.set(deck.id, deck);
-}
-
-function cloneCardDef(card: CardDefinition): CardDefinition {
-  return {
-    ...card,
-    keywords: [...card.keywords],
-    effects: card.effects.map((effect) =>
-      effect.type === 'TEMP_BUFF_MINION' && effect.grantKeywords
-        ? { ...effect, grantKeywords: [...effect.grantKeywords] }
-        : { ...effect },
-    ),
-    art: { ...card.art },
-  };
-}
-
-function cloneDeckPreset(deck: DeckPreset): DeckPreset {
-  return {
-    ...deck,
-    cardIds: [...deck.cardIds],
-  };
 }
 
 /**

@@ -25,6 +25,9 @@ export const OpponentCardReveal: React.FC = () => {
             <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-950/90 border border-rose-400/60 text-[11px] font-bold text-rose-100">
               <Eye className="w-3.5 h-3.5 text-rose-300" />
               <span>คู่ต่อสู้เล่นการ์ด</span>
+              <span className="font-display font-extrabold text-sky-300">
+                ({opponentRevealCard.manaSpent} มานา)
+              </span>
             </div>
             <CardView cardId={opponentRevealCard.cardId} size="md" />
           </motion.div>

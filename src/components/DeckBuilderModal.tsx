@@ -1,0 +1,761 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  X,
+  Search,
+  Plus,
+  Minus,
+  Save,
+  Trash2,
+  Crown,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  CopyPlus,
+  FilePlus2,
+} from 'lucide-react';
+import type {
+  CardColor,
+  CardDefinition,
+  CardType,
+  DeckPreset,
+  ManaColor,
+} from '@/engine/types';
+import {
+  DECK_SIZE,
+  getAllCards,
+  getAllDecks,
+  getCardDef,
+  getColorDef,
+  MANA_COLOR_ORDER,
+} from '@/engine/index';
+import { deriveDeckColors, validateCustomDeck } from '@/storage/customDecks';
+import { useGameStore } from '@/store/useGameStore';
+import { CardView, ManaCostPips } from './CardView';
+
+export interface DeckBuilderModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSelectDeck?: (deckId: string) => void;
+}
+
+type ColorFilter = 'ALL' | CardColor;
+type TypeFilter = 'ALL' | CardType;
+type CostFilter = 'ALL' | '0' | '1' | '2' | '3' | '4' | '5+';
+
+const COLOR_FILTERS: { id: ColorFilter; label: string; dot: string }[] = [
+  { id: 'ALL', label: 'ทั้งหมด', dot: 'bg-stone-300' },
+  { id: 'WHITE', label: 'W', dot: 'bg-amber-200' },
+  { id: 'BLUE', label: 'U', dot: 'bg-sky-400' },
+  { id: 'BLACK', label: 'B', dot: 'bg-purple-400' },
+  { id: 'RED', label: 'R', dot: 'bg-red-500' },
+  { id: 'GREEN', label: 'G', dot: 'bg-emerald-500' },
+  { id: 'MULTI', label: 'Multi', dot: 'bg-gradient-to-r from-amber-300 to-sky-400' },
+  { id: 'COLORLESS', label: 'ไร้สี', dot: 'bg-stone-500' },
+];
+
+const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
+  { id: 'ALL', label: 'ทุกชนิด' },
+  { id: 'CREATURE', label: 'Creature' },
+  { id: 'INSTANT', label: 'Instant' },
+  { id: 'SORCERY', label: 'Sorcery' },
+  { id: 'RELIC', label: 'Relic' },
+];
+
+const COST_FILTERS: CostFilter[] = ['ALL', '0', '1', '2', '3', '4', '5+'];
+
+const PIP_BAR_COLOR: Record<ManaColor, string> = {
+  WHITE: 'bg-amber-200 text-amber-950 border-amber-100',
+  BLUE: 'bg-sky-500 text-white border-sky-200',
+  BLACK: 'bg-purple-600 text-white border-purple-300',
+  RED: 'bg-red-600 text-white border-red-300',
+  GREEN: 'bg-emerald-600 text-white border-emerald-300',
+};
+
+export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
+  open,
+  onClose,
+  onSelectDeck,
+}) => {
+  const customDecks = useGameStore((s) => s.customDecks);
+  const saveCustomDeck = useGameStore((s) => s.saveCustomDeck);
+  const deleteCustomDeck = useGameStore((s) => s.deleteCustomDeck);
+
+  const presetDecks = useMemo(() => getAllDecks(), []);
+  const collectibleCards = useMemo(
+    () =>
+      getAllCards()
+        .filter((c) => c.collectible)
+        .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)),
+    [],
+  );
+
+  const [editingDeckId, setEditingDeckId] = useState<string | null>(null);
+  const [deckName, setDeckName] = useState<string>('เด็คผสมพลังใหม่');
+  const [draftCardIds, setDraftCardIds] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [colorFilter, setColorFilter] = useState<ColorFilter>('ALL');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
+  const [costFilter, setCostFilter] = useState<CostFilter>('ALL');
+  const [hoverPreviewCardId, setHoverPreviewCardId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setStatusMessage(null);
+    if (draftCardIds.length === 0 && presetDecks.length > 0 && !editingDeckId) {
+      const initial = presetDecks[0];
+      setDeckName(`${initial.name} (Custom)`);
+      setDraftCardIds([...initial.cardIds]);
+    }
+  }, [open, presetDecks, editingDeckId, draftCardIds.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  const cardCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const id of draftCardIds) {
+      map.set(id, (map.get(id) ?? 0) + 1);
+    }
+    return map;
+  }, [draftCardIds]);
+
+  const filteredGallery = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return collectibleCards.filter((card) => {
+      if (colorFilter !== 'ALL') {
+        if (colorFilter === 'MULTI') {
+          if (card.color !== 'MULTI') return false;
+        } else if (colorFilter === 'COLORLESS') {
+          if (card.color !== 'COLORLESS') return false;
+        } else {
+          const matchesColor =
+            card.color === colorFilter || card.colors.includes(colorFilter);
+          if (!matchesColor) return false;
+        }
+      }
+      if (typeFilter !== 'ALL' && card.type !== typeFilter) return false;
+      if (costFilter !== 'ALL') {
+        if (costFilter === '5+') {
+          if (card.cost < 5) return false;
+        } else if (card.cost !== Number(costFilter)) {
+          return false;
+        }
+      }
+      if (q) {
+        const hay = `${card.name} ${card.nameEn} ${card.description}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [collectibleCards, colorFilter, typeFilter, costFilter, searchQuery]);
+
+  const { deckEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
+    const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
+    const pips: Record<ManaColor, number> = {
+      WHITE: 0,
+      BLUE: 0,
+      BLACK: 0,
+      RED: 0,
+      GREEN: 0,
+    };
+
+    for (const id of draftCardIds) {
+      const def = getCardDef(id);
+      buckets[Math.min(7, def.cost)] += 1;
+      for (const c of MANA_COLOR_ORDER) {
+        pips[c] += def.manaCost.colored[c] ?? 0;
+      }
+    }
+
+    const entries = Array.from(cardCounts.entries())
+      .map(([id, count]) => ({ card: getCardDef(id), count }))
+      .sort((a, b) => a.card.cost - b.card.cost || a.card.name.localeCompare(b.card.name));
+
+    return {
+      deckEntries: entries,
+      manaCurve: buckets,
+      maxBucket: Math.max(1, ...buckets),
+      pipCounts: pips,
+    };
+  }, [draftCardIds, cardCounts]);
+
+  const validation = useMemo(
+    () => validateCustomDeck(draftCardIds, getCardDef),
+    [draftCardIds],
+  );
+
+  const derivedColors = useMemo(
+    () => deriveDeckColors(draftCardIds, getCardDef),
+    [draftCardIds],
+  );
+
+  if (!open) return null;
+
+  const addCard = (card: CardDefinition) => {
+    const current = cardCounts.get(card.id) ?? 0;
+    const maxCopies = card.rarity === 'LEGENDARY' ? 1 : 2;
+    if (current >= maxCopies || draftCardIds.length >= DECK_SIZE) return;
+    setDraftCardIds((prev) => [...prev, card.id]);
+    setStatusMessage(null);
+  };
+
+  const removeCard = (cardId: string) => {
+    setDraftCardIds((prev) => {
+      const idx = prev.lastIndexOf(cardId);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      next.splice(idx, 1);
+      return next;
+    });
+    setStatusMessage(null);
+  };
+
+  const handleLoadTemplate = (deckId: string) => {
+    const custom = customDecks.find((d) => d.id === deckId);
+    if (custom) {
+      setEditingDeckId(custom.id);
+      setDeckName(custom.name);
+      setDraftCardIds([...custom.cardIds]);
+      setStatusMessage(`โหลดเด็ค "${custom.name}" เพื่อแก้ไข`);
+      return;
+    }
+    const preset = presetDecks.find((d) => d.id === deckId);
+    if (preset) {
+      setEditingDeckId(null);
+      setDeckName(`${preset.name} (Custom)`);
+      setDraftCardIds([...preset.cardIds]);
+      setStatusMessage(`คัดลอกต้นแบบจาก "${preset.name}"`);
+    }
+  };
+
+  const handleNewBlank = () => {
+    setEditingDeckId(null);
+    setDeckName('เด็คใหม่ของฉัน');
+    setDraftCardIds([]);
+    setStatusMessage('เริ่มสร้างเด็คใหม่ (0/30)');
+  };
+
+  const handleSave = (andSelect = false) => {
+    if (!validation.valid) return;
+    const trimmedName = deckName.trim() || 'เด็คสร้างเอง';
+    const colors = derivedColors.length > 0 ? derivedColors : (['WHITE'] as ManaColor[]);
+    const primaryColor: CardColor =
+      colors.length > 1 ? 'MULTI' : colors.length === 1 ? colors[0] : 'COLORLESS';
+    const accentColor =
+      colors.length > 0 ? getColorDef(colors[0]).accentColor : '#d4a84f';
+
+    const id = editingDeckId ?? `custom_${Date.now()}`;
+    const newDeck: DeckPreset = {
+      id,
+      name: trimmedName,
+      nameEn: trimmedName,
+      color: primaryColor,
+      colors,
+      isCustom: true,
+      description: `เด็คสร้างเอง (${colors.map((c) => getColorDef(c).nameEn).join('/')})`,
+      accentColor,
+      cardIds: [...draftCardIds],
+    };
+
+    saveCustomDeck(newDeck);
+    setEditingDeckId(id);
+    setStatusMessage(`บันทึกเด็ค "${trimmedName}" เรียบร้อย!`);
+    if (andSelect) {
+      onSelectDeck?.(id);
+      onClose();
+    }
+  };
+
+  const handleDelete = () => {
+    if (!editingDeckId) return;
+    deleteCustomDeck(editingDeckId);
+    setEditingDeckId(null);
+    setDeckName('เด็คใหม่ของฉัน');
+    setDraftCardIds([]);
+    setStatusMessage('ลบเด็คเรียบร้อยแล้ว');
+  };
+
+  const progressPct = Math.min(100, Math.round((draftCardIds.length / DECK_SIZE) * 100));
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deck-builder-title"
+      onClick={onClose}
+      className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="max-w-7xl w-full h-[92vh] rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright shadow-[0_24px_70px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden"
+      >
+        {/* Top Header */}
+        <header className="px-5 py-3 border-b border-tavern-gold/30 bg-black/35 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="w-5 h-5 text-tavern-gold-bright" />
+            <div>
+              <h2
+                id="deck-builder-title"
+                className="font-display font-extrabold text-xl text-tavern-gold-bright"
+              >
+                Deck Builder — จัดเด็คผสม 5 สี (30 ใบ)
+              </h2>
+              <p className="text-[11px] text-tavern-parchment/75">
+                ใส่การ์ดซ้ำได้สูงสุด 2 ใบต่อชื่อ (ระดับ Legendary ใส่ได้สูงสุด 1 ใบ)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Load Preset or Custom Deck Selector */}
+            <label className="sr-only" htmlFor="load-template-select">
+              โหลดเด็คตัวอย่างหรือเด็คที่บันทึกไว้
+            </label>
+            <div className="flex items-center gap-1.5">
+              <CopyPlus className="w-4 h-4 text-sky-300 hidden sm:block" />
+              <select
+                id="load-template-select"
+                value={editingDeckId ?? ''}
+                onChange={(e) => {
+                  if (e.target.value) handleLoadTemplate(e.target.value);
+                }}
+                className="rounded-xl bg-tavern-wood border border-tavern-gold/50 px-2.5 py-1.5 text-xs text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright max-w-[230px]"
+              >
+                <option value="">-- โหลดเด็คตัวอย่าง / เด็คที่บันทึก --</option>
+                {customDecks.length > 0 && (
+                  <optgroup label="เด็คที่สร้างเอง (Custom)">
+                    {customDecks.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        ★ {d.name} ({d.cardIds.length}/30)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="เด็คมาตรฐาน 10 ชุด (Presets)">
+                  {presetDecks.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNewBlank}
+              className="px-2.5 py-1.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/45 text-xs font-bold text-tavern-parchment hover:border-tavern-gold-bright flex items-center gap-1"
+            >
+              <FilePlus2 className="w-3.5 h-3.5 text-emerald-300" />
+              <span className="hidden sm:inline">เด็คว่าง</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="ปิดหน้าต่างจัดเด็ค"
+              className="p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Main Split Workspace */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
+          {/* LEFT PANEL: Searchable / Filterable Card Gallery */}
+          <section className="lg:col-span-8 flex flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-tavern-gold/25 bg-black/20">
+            {/* Filters Bar */}
+            <div className="p-3 border-b border-tavern-gold/20 space-y-2 bg-black/25">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-4 h-4 text-tavern-gold/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="ค้นหาชื่อการ์ด หรือความสามารถ..."
+                    className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-tavern-wood border border-tavern-gold/45 text-xs text-tavern-parchment placeholder:text-tavern-parchment/45 focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
+                  />
+                </div>
+
+                {/* Type Filter */}
+                <div className="flex items-center gap-1 flex-wrap">
+                  {TYPE_FILTERS.map((tf) => (
+                    <button
+                      key={tf.id}
+                      type="button"
+                      onClick={() => setTypeFilter(tf.id)}
+                      className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                        typeFilter === tf.id
+                          ? 'bg-tavern-gold text-tavern-ink border-tavern-gold-bright'
+                          : 'bg-tavern-wood/70 text-tavern-parchment/80 border-tavern-gold/25 hover:border-tavern-gold/60'
+                      }`}
+                    >
+                      {tf.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Color Filter */}
+                <div className="flex items-center gap-1 flex-wrap">
+                  {COLOR_FILTERS.map((cf) => (
+                    <button
+                      key={cf.id}
+                      type="button"
+                      onClick={() => setColorFilter(cf.id)}
+                      className={`px-2 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1 transition-colors ${
+                        colorFilter === cf.id
+                          ? 'bg-sky-500/25 text-white border-sky-300'
+                          : 'bg-tavern-wood/60 text-tavern-parchment/80 border-tavern-gold/25 hover:border-tavern-gold/60'
+                      }`}
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full ${cf.dot}`} />
+                      <span>{cf.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Cost Filter */}
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] font-bold text-tavern-parchment/70 mr-1">
+                    Cost:
+                  </span>
+                  {COST_FILTERS.map((cost) => (
+                    <button
+                      key={cost}
+                      type="button"
+                      onClick={() => setCostFilter(cost)}
+                      className={`px-2 py-0.5 rounded-md border text-[11px] font-display font-bold transition-colors ${
+                        costFilter === cost
+                          ? 'bg-cyan-500 text-slate-950 border-cyan-200'
+                          : 'bg-tavern-wood/60 text-tavern-parchment/80 border-tavern-gold/25 hover:border-tavern-gold/60'
+                      }`}
+                    >
+                      {cost === 'ALL' ? 'ทั้งหมด' : cost}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Gallery Grid */}
+            <div className="flex-1 min-h-0 overflow-y-auto tavern-scroll p-4">
+              {filteredGallery.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-sm text-tavern-parchment/60">
+                  ไม่พบการ์ดที่ตรงกับเงื่อนไขการค้นหา
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 justify-items-center">
+                  {filteredGallery.map((card) => {
+                    const count = cardCounts.get(card.id) ?? 0;
+                    const maxCopies = card.rarity === 'LEGENDARY' ? 1 : 2;
+                    const canAdd =
+                      count < maxCopies && draftCardIds.length < DECK_SIZE;
+
+                    return (
+                      <div
+                        key={card.id}
+                        onMouseEnter={() => setHoverPreviewCardId(card.id)}
+                        onMouseLeave={() => setHoverPreviewCardId(null)}
+                        className="flex flex-col items-center gap-1.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => addCard(card)}
+                          disabled={!canAdd}
+                          title={
+                            canAdd
+                              ? `คลิกเพื่อเพิ่ม ${card.name} เข้าเด็ค`
+                              : 'ครบจำนวนสูงสุดแล้ว'
+                          }
+                          className={`group relative rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright ${
+                            canAdd ? 'hover:-translate-y-1 cursor-pointer' : 'cursor-not-allowed'
+                          }`}
+                        >
+                          <CardView
+                            card={card}
+                            size="sm"
+                            playable={count > 0}
+                            dimmed={!canAdd && count === 0}
+                          />
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => removeCard(card.id)}
+                            disabled={count <= 0}
+                            aria-label={`ลด ${card.name}`}
+                            className="w-6 h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-rose-400"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span
+                            className={`px-2 py-0.5 rounded-md font-display font-bold text-xs tabular-nums border ${
+                              count === maxCopies
+                                ? 'bg-amber-950/90 border-amber-400 text-amber-200'
+                                : count > 0
+                                ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
+                                : 'bg-black/40 border-tavern-gold/25 text-tavern-parchment/70'
+                            }`}
+                          >
+                            {count}/{maxCopies}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => addCard(card)}
+                            disabled={!canAdd}
+                            aria-label={`เพิ่ม ${card.name}`}
+                            className="w-6 h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-emerald-400"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* RIGHT PANEL: Deck Stats, Curve, Color Pips, Card List & Save/Delete */}
+          <aside className="lg:col-span-4 flex flex-col min-h-0 bg-black/35 p-4 space-y-3 overflow-y-auto tavern-scroll">
+            {/* Deck Name + 30/30 Progress */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="custom-deck-name"
+                  className="text-xs font-bold text-tavern-gold-bright"
+                >
+                  ชื่อเด็ค (Deck Name)
+                </label>
+                <span
+                  className={`font-display font-extrabold text-sm tabular-nums ${
+                    draftCardIds.length === DECK_SIZE
+                      ? 'text-emerald-300'
+                      : 'text-amber-300'
+                  }`}
+                >
+                  {draftCardIds.length}/{DECK_SIZE} ใบ
+                </span>
+              </div>
+
+              <input
+                id="custom-deck-name"
+                type="text"
+                maxLength={40}
+                value={deckName}
+                onChange={(e) => setDeckName(e.target.value)}
+                className="w-full rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-2 text-sm font-bold text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
+              />
+
+              <div className="w-full h-2 rounded-full bg-black/50 border border-tavern-gold/30 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    draftCardIds.length === DECK_SIZE
+                      ? 'bg-gradient-to-r from-emerald-500 to-cyan-400'
+                      : 'bg-gradient-to-r from-amber-600 to-amber-300'
+                  }`}
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Color Pip Distribution & Derived Identity */}
+            <div className="rounded-xl bg-black/30 border border-tavern-gold/25 p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold text-tavern-parchment/85">
+                  อัตลักษณ์สี & สัดส่วน Pip มานา
+                </span>
+                <span className="text-tavern-gold/90 font-semibold">
+                  {derivedColors.length > 0
+                    ? derivedColors.map((c) => getColorDef(c).nameEn).join(' / ')
+                    : 'Colorless'}
+                </span>
+              </div>
+              <div className="grid grid-cols-5 gap-1">
+                {MANA_COLOR_ORDER.map((c) => {
+                  const pipLetter = {
+                    WHITE: 'W',
+                    BLUE: 'U',
+                    BLACK: 'B',
+                    RED: 'R',
+                    GREEN: 'G',
+                  }[c];
+                  return (
+                    <div
+                      key={c}
+                      className={`px-1.5 py-1 rounded-lg border text-center text-[10px] font-display font-extrabold tabular-nums ${PIP_BAR_COLOR[c]}`}
+                    >
+                      {pipLetter}: {pipCounts[c]}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Mana Curve Mini Chart */}
+            <div className="rounded-xl bg-black/30 border border-tavern-gold/25 p-2.5">
+              <div className="text-[11px] font-bold text-tavern-parchment/85 mb-1.5">
+                กราฟค่าร่าย (Mana Curve)
+              </div>
+              <div className="grid grid-cols-8 gap-1 items-end h-14">
+                {manaCurve.map((count, idx) => {
+                  const pct = Math.round((count / maxBucket) * 100);
+                  return (
+                    <div key={idx} className="flex flex-col items-center justify-end h-full">
+                      <span className="text-[9px] font-bold text-sky-200 tabular-nums">
+                        {count > 0 ? count : ''}
+                      </span>
+                      <div className="w-full flex-1 flex items-end bg-black/35 rounded-t px-0.5">
+                        <div
+                          className="w-full rounded-t-sm bg-gradient-to-t from-blue-700 via-sky-500 to-cyan-300"
+                          style={{
+                            height: `${count === 0 ? 4 : Math.max(16, pct)}%`,
+                            opacity: count === 0 ? 0.25 : 1,
+                          }}
+                        />
+                      </div>
+                      <span className="text-[9px] font-display font-bold text-tavern-gold mt-0.5">
+                        {idx === 7 ? '7+' : idx}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Hover Zoom Preview (compact) */}
+            {hoverPreviewCardId && (
+              <div className="hidden xl:flex justify-center py-1">
+                <CardView cardId={hoverPreviewCardId} size="sm" />
+              </div>
+            )}
+
+            {/* Deck Card List */}
+            <div className="flex-1 min-h-[150px] overflow-y-auto tavern-scroll pr-1 space-y-1">
+              {deckEntries.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-xs text-tavern-parchment/55 text-center p-4 border border-dashed border-tavern-gold/25 rounded-xl">
+                  คลิกการ์ดทางซ้ายเพื่อเพิ่มเข้าเด็คของคุณ
+                </div>
+              ) : (
+                deckEntries.map(({ card, count }) => {
+                  const isLegendary = card.rarity === 'LEGENDARY';
+                  const maxCopies = isLegendary ? 1 : 2;
+                  return (
+                    <div
+                      key={card.id}
+                      onMouseEnter={() => setHoverPreviewCardId(card.id)}
+                      onMouseLeave={() => setHoverPreviewCardId(null)}
+                      className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg border text-xs ${
+                        isLegendary
+                          ? 'bg-amber-950/45 border-amber-400/50 text-amber-100'
+                          : 'bg-tavern-wood/70 border-tavern-gold/20 text-tavern-parchment'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <ManaCostPips manaCost={card.manaCost} size="xs" />
+                        {isLegendary && (
+                          <Crown className="w-3 h-3 text-amber-300 flex-shrink-0" />
+                        )}
+                        <span className="font-semibold truncate">{card.name}</span>
+                      </div>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => removeCard(card.id)}
+                          aria-label={`เอา ${card.name} ออก 1 ใบ`}
+                          className="w-5 h-5 rounded bg-black/40 border border-tavern-gold/30 flex items-center justify-center hover:border-rose-400"
+                        >
+                          <Minus className="w-2.5 h-2.5" />
+                        </button>
+                        <span className="font-display font-bold text-[11px] w-7 text-center text-tavern-gold-bright tabular-nums">
+                          {count}/{maxCopies}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => addCard(card)}
+                          disabled={count >= maxCopies || draftCardIds.length >= DECK_SIZE}
+                          aria-label={`เพิ่ม ${card.name} 1 ใบ`}
+                          className="w-5 h-5 rounded bg-black/40 border border-tavern-gold/30 flex items-center justify-center disabled:opacity-30 hover:border-emerald-400"
+                        >
+                          <Plus className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Validation / Status Feedback */}
+            {validation.errors.length > 0 ? (
+              <div className="rounded-xl bg-rose-950/50 border border-rose-400/50 px-3 py-2 text-[11px] text-rose-200 flex items-start gap-1.5">
+                <AlertCircle className="w-4 h-4 text-rose-300 flex-shrink-0 mt-0.5" />
+                <span>{validation.errors[0]}</span>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-emerald-950/45 border border-emerald-400/50 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-300 flex-shrink-0" />
+                <span>เด็คพร้อมใช้งาน ({DECK_SIZE}/{DECK_SIZE} ใบ)!</span>
+              </div>
+            )}
+
+            {statusMessage && (
+              <div className="text-[11px] font-semibold text-cyan-200 text-center">
+                {statusMessage}
+              </div>
+            )}
+
+            {/* Save / Use / Delete Actions */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={!validation.valid}
+                onClick={() => handleSave(false)}
+                className="flex-1 py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white font-bold text-xs border border-emerald-300/70 flex items-center justify-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>บันทึกเด็ค</span>
+              </button>
+
+              {onSelectDeck && (
+                <button
+                  type="button"
+                  disabled={!validation.valid}
+                  onClick={() => handleSave(true)}
+                  className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 disabled:opacity-40 text-tavern-ink font-display font-extrabold text-xs border border-tavern-gold-bright flex items-center justify-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>บันทึก & เลือกใช้</span>
+                </button>
+              )}
+
+              {editingDeckId && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  aria-label="ลบเด็คที่เลือก"
+                  className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-400/60"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+};
