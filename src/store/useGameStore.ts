@@ -13,7 +13,6 @@ import {
   getOpponentId,
   getValidBlockTargets,
   getValidTargetsForCard,
-  hasKeyword,
 } from '@/engine';
 import type {
   AiDifficulty,
@@ -1332,81 +1331,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
-          case 'COMBAT_STRIKE': {
-            sfx.play('attack');
-            const attacker = findMinionOnAnyBoard(prevVisualState, event.attackerInstanceId);
-            const from = getTargetCenter({
-              kind: 'MINION',
-              instanceId: event.attackerInstanceId,
-            });
-            const to = getTargetCenter(event.target);
-            const attackerEl = resolveCardVfxElement(attacker?.cardId);
-            if (from && to) {
-              const angleRad = Math.atan2(to.y - from.y, to.x - from.x);
-              const isLightning =
-                (attacker ? hasKeyword(attacker, 'HASTE') : false) ||
-                attackerEl === 'lightning' ||
-                Boolean(event.isTrampleOverflow);
-              if (isLightning) {
-                vfxBus.emit({ type: 'LIGHTNING_BOLT', from, to, branches: 2 });
-              }
-              vfxBus.emit({
-                type: 'SLASH_ARC',
-                at: to,
-                angleRad,
-                element: attackerEl,
-              });
-            } else if (to) {
-              vfxBus.emit({
-                type: 'SLASH_ARC',
-                at: to,
-                angleRad: attacker?.ownerId === 'player' ? -Math.PI / 4 : Math.PI / 4,
-                element: attackerEl,
-              });
-            }
-            set({
-              attackingMinionId: event.attackerInstanceId,
-              attackTargetRef: event.target,
-            });
-            break;
-          }
+          case 'COMBAT_STRIKE':
           case 'ATTACK_DECLARED': {
             sfx.play('attack');
-            const attacker = prevVisualState.players[event.playerId].board.find(
-              (m) => m.instanceId === event.attackerInstanceId
-            );
-            const from = getTargetCenter({
-              kind: 'MINION',
-              instanceId: event.attackerInstanceId,
-            });
+            const attacker = findMinionOnAnyBoard(prevVisualState, event.attackerInstanceId);
+            const card = attacker ? findCardDef(attacker.cardId) : undefined;
+            const from = getTargetCenter({kind: 'MINION', instanceId: event.attackerInstanceId});
             const to = getTargetCenter(event.target);
-            const attackerEl = resolveCardVfxElement(attacker?.cardId);
-            if (from && to) {
-              const angleRad = Math.atan2(to.y - from.y, to.x - from.x);
-              const isLightning =
-                (attacker ? hasKeyword(attacker, 'HASTE') : false) ||
-                attackerEl === 'lightning';
-              if (isLightning) {
-                vfxBus.emit({ type: 'LIGHTNING_BOLT', from, to, branches: 2 });
-              }
+            if (to) {
+              const owner = attacker?.ownerId ?? ('playerId' in event ? event.playerId : undefined);
               vfxBus.emit({
-                type: 'SLASH_ARC',
-                at: to,
-                angleRad,
-                element: attackerEl,
-              });
-            } else if (to) {
-              vfxBus.emit({
-                type: 'SLASH_ARC',
-                at: to,
-                angleRad: event.playerId === 'player' ? -Math.PI / 4 : Math.PI / 4,
-                element: attackerEl,
+                type: 'COLOR_STRIKE',
+                color: card?.color ?? 'COLORLESS',
+                damage: event.type === 'COMBAT_STRIKE' ? event.amount : (attacker?.attack ?? 1),
+                from: from ?? {x: to.x, y: to.y + (owner === 'player' ? 45 : -45)},
+                to,
               });
             }
-            set({
-              attackingMinionId: event.attackerInstanceId,
-              attackTargetRef: event.target,
-            });
+            set({attackingMinionId: event.attackerInstanceId, attackTargetRef: event.target});
             break;
           }
           case 'DAMAGE_DEALT': {
