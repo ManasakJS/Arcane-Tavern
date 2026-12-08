@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { ManaColor } from '@/engine/types';
 
 interface HeroAvatarSvgProps {
@@ -8,23 +8,29 @@ interface HeroAvatarSvgProps {
   className?: string;
 }
 
-const SIZE_CLASSES: Record<NonNullable<HeroAvatarSvgProps['size']>, string> = {
-  sm: 'w-9 h-9',
-  md: 'w-12 h-12',
-  lg: 'w-16 h-16',
-};
+const SIZE_CLASSES = { sm: 'w-9 h-9', md: 'w-12 h-12', lg: 'w-16 h-16' };
 
-const FRAME_CLASSES: Record<ManaColor, string> = {
-  WHITE:
-    'border-amber-200/90 bg-gradient-to-br from-[#422006] via-[#a16207] to-[#fef3c7]/35 shadow-[0_0_16px_rgba(253,230,138,0.45)]',
-  BLUE:
-    'border-sky-400/90 bg-gradient-to-br from-[#082f49] via-[#1d4ed8] to-[#38bdf8]/40 shadow-[0_0_16px_rgba(56,189,248,0.45)]',
-  BLACK:
-    'border-purple-400/85 bg-gradient-to-br from-[#181024] via-[#581c87] to-[#7e22ce]/45 shadow-[0_0_16px_rgba(168,85,247,0.45)]',
-  RED:
-    'border-red-400/90 bg-gradient-to-br from-[#450a0a] via-[#991b1b] to-[#ea580c]/45 shadow-[0_0_16px_rgba(239,68,68,0.45)]',
-  GREEN:
-    'border-emerald-400/90 bg-gradient-to-br from-[#052e16] via-[#15803d] to-[#22c55e]/40 shadow-[0_0_16px_rgba(34,197,94,0.45)]',
+const CRESTS: Record<ManaColor, { bright: string; ink: string; mid: string; glyph: string }> = {
+  WHITE: {
+    bright: '#fff1bb', ink: '#403018', mid: '#ad7934',
+    glyph: 'M50 23 55 38 68 32 62 45 77 50 62 55 68 68 55 62 50 77 45 62 32 68 38 55 23 50 38 45 32 32 45 38Z M50 42a8 8 0 1 0 0 16 8 8 0 1 0 0-16Z',
+  },
+  BLUE: {
+    bright: '#b2eaff', ink: '#0e2b48', mid: '#2d78a7',
+    glyph: 'M50 23C56 35 69 46 69 57a19 19 0 0 1-38 0c0-11 13-22 19-34Z M40 55c-2 9 4 15 11 15-3-4-5-8-4-13-3 1-5 0-7-2Z',
+  },
+  BLACK: {
+    bright: '#e7c7ff', ink: '#2c143d', mid: '#75489b',
+    glyph: 'M28 46c0-12 10-22 22-22s22 10 22 22c0 8-4 13-10 17v10H38V63c-6-4-10-9-10-17Z M34 46c0 6 10 8 12 1-4-4-9-5-12-1Z M66 46c0 6-10 8-12 1 4-4 9-5 12-1Z M50 53l-4 7h8Z M45 64v9h3v-9Z M52 64v9h3v-9Z',
+  },
+  RED: {
+    bright: '#ffcb9d', ink: '#451b18', mid: '#ab432c',
+    glyph: 'M52 22c4 12 17 19 18 33 1 12-8 20-20 20s-21-8-21-19c0-8 5-13 11-20-1 7 1 10 2 11 6-8 10-15 10-25Z M51 47c3 7 10 10 9 16a10 10 0 0 1-20-1c0-4 4-8 5-9 0 3 1 5 2 6 3-5 4-8 4-12Z',
+  },
+  GREEN: {
+    bright: '#c8f5b5', ink: '#183624', mid: '#488757',
+    glyph: 'M50 23 66 43h-7l13 15H55v10l10 5H35l10-5V58H28l13-15h-7Z M50 39l-4 8h3v6h2v-6h3Z',
+  },
 };
 
 export const HeroAvatarSvg: React.FC<HeroAvatarSvgProps> = ({
@@ -33,100 +39,34 @@ export const HeroAvatarSvg: React.FC<HeroAvatarSvgProps> = ({
   size = 'md',
   className = '',
 }) => {
+  const id = useId();
+  const { bright, ink, mid, glyph } = CRESTS[color];
   return (
-    <div
-      className={`relative rounded-full overflow-hidden border-2 flex-shrink-0 flex items-center justify-center select-none ${
-        SIZE_CLASSES[size]
-      } ${FRAME_CLASSES[color]} ${isAi ? 'ring-2 ring-rose-400/55' : ''} ${className}`}
-    >
-      <svg
-        viewBox="0 0 100 100"
-        className="w-full h-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]"
-        aria-hidden="true"
-      >
-        {color === 'WHITE' && (
-          <g>
-            <circle cx="50" cy="50" r="20" fill="#fef08a" stroke="#fffbeb" strokeWidth="2.5" />
-            <path
-              d="M50 12 L55 27 H45 Z M50 88 L55 73 H45 Z M12 50 L27 45 V55 Z M88 50 L73 45 V55 Z M23 23 L35 31 L31 35 Z M77 77 L65 69 L69 65 Z M77 23 L69 35 L65 31 Z M23 77 L31 65 L35 69 Z"
-              fill="#fde047"
-            />
-            <circle cx="50" cy="50" r="9" fill="#ffffff" />
-          </g>
-        )}
-
-        {color === 'BLUE' && (
-          <g>
-            <circle
-              cx="50"
-              cy="50"
-              r="38"
-              fill="none"
-              stroke="#7dd3fc"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeDasharray="6 4"
-            />
-            <path
-              d="M50 16 C66 36 74 50 70 64 C66 76 58 82 50 82 C42 82 34 76 30 64 C26 50 34 36 50 16 Z"
-              fill="#0284c7"
-              stroke="#bae6fd"
-              strokeWidth="2.5"
-            />
-            <path
-              d="M42 54 Q50 66 58 54"
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </g>
-        )}
-
-        {color === 'BLACK' && (
-          <g>
-            <circle cx="50" cy="50" r="36" fill="none" stroke="#c084fc" strokeOpacity="0.4" strokeWidth="2" />
-            <path
-              d="M32 46 C32 28 42 20 50 20 C58 20 68 28 68 46 C68 56 62 62 58 66 V76 H42 V66 C38 62 32 56 32 46 Z"
-              fill="#3b0764"
-              stroke="#d8b4fe"
-              strokeWidth="2.2"
-            />
-            <circle cx="42" cy="46" r="4.5" fill="#e879f9" />
-            <circle cx="58" cy="46" r="4.5" fill="#e879f9" />
-            <path d="M46 68 V76 M50 68 V76 M54 68 V76" stroke="#f3e8ff" strokeWidth="2" />
-          </g>
-        )}
-
-        {color === 'RED' && (
-          <g>
-            <path
-              d="M50 16 C64 30 76 44 70 64 C65 76 56 82 50 82 C44 82 35 76 30 64 C24 44 38 30 50 16 Z"
-              fill="#dc2626"
-              stroke="#fde047"
-              strokeWidth="2.5"
-            />
-            <path
-              d="M50 34 C58 44 62 54 57 64 C54 70 46 70 43 64 C38 54 42 44 50 34 Z"
-              fill="#f97316"
-            />
-            <circle cx="50" cy="58" r="6" fill="#fef08a" />
-          </g>
-        )}
-
-        {color === 'GREEN' && (
-          <g>
-            <path
-              d="M50 18 C68 20 78 36 74 52 C70 62 58 64 54 64 V82 H46 V64 C42 64 30 62 26 52 C22 36 32 20 50 18 Z"
-              fill="#15803d"
-              stroke="#86efac"
-              strokeWidth="2.5"
-            />
-            <circle cx="50" cy="44" r="10" fill="#4ade80" fillOpacity="0.65" />
-            <path d="M36 42 L50 30 L64 42" fill="none" stroke="#ecfdf5" strokeWidth="2.5" strokeLinecap="round" />
-          </g>
-        )}
+    <span className={`relative block shrink-0 rounded-full select-none ${SIZE_CLASSES[size]} ${className}`}>
+      <svg viewBox="0 0 100 100" className="block h-full w-full" aria-hidden="true">
+        <defs>
+          <linearGradient id={`${id}-metal`} x1="0%" y1="0%" x2="70%" y2="100%">
+            <stop stopColor="#fff0bd" />
+            <stop offset=".35" stopColor="#a1713d" />
+            <stop offset=".56" stopColor="#f0d18e" />
+            <stop offset="1" stopColor="#563922" />
+          </linearGradient>
+          <radialGradient id={`${id}-enamel`} cx=".42" cy=".32" r=".71">
+            <stop stopColor={mid} />
+            <stop offset="1" stopColor={ink} />
+          </radialGradient>
+          <linearGradient id={`${id}-crest`} x2="24%" y2="100%">
+            <stop stopColor="#fff9e8" />
+            <stop offset="1" stopColor={bright} />
+          </linearGradient>
+        </defs>
+        <path d="M50 2 75 9 92 27 98 50 91 76 74 92 50 98 26 92 9 76 2 50 8 27 25 9Z" fill="#140f12" stroke={`url(#${id}-metal)`} strokeWidth="3" />
+        <circle cx="50" cy="50" r="41" fill={`url(#${id}-enamel)`} stroke={`url(#${id}-metal)`} strokeWidth="2.8" />
+        <circle cx="50" cy="50" r="35" fill="none" stroke={bright} strokeOpacity=".5" strokeWidth="1.4" strokeDasharray="1.5 3.3" />
+        <path d="M50 6l2.4 2.4L50 11l-2.4-2.6ZM6 50l2.4-2.4L11 50l-2.6 2.4Zm88 0-2.4 2.4L89 50l2.6-2.4ZM50 89l2.4 2.6L50 94l-2.4-2.4Z" fill={isAi ? '#ffd2c4' : bright} />
+        <path d={glyph} transform="translate(0 2)" fill={ink} fillRule="evenodd" />
+        <path d={glyph} fill={`url(#${id}-crest)`} fillRule="evenodd" />
       </svg>
-    </div>
+    </span>
   );
 };

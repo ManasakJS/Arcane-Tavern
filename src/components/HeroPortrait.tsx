@@ -147,13 +147,13 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               : 'ring-1 ring-amber-500/45'
           } ${!isTargetable ? 'cursor-default' : ''}`}
         >
-          <div className="relative rounded-full bg-stone-950/90 p-0.5 border-2 border-amber-400/75 shadow-[0_8px_22px_rgba(0,0,0,0.85)]">
+          <div className="arena-hero-bezel relative rounded-full p-0.5 border-2 shadow-[0_8px_22px_rgba(0,0,0,0.85)]">
             <HeroAvatarSvg color={hero.color} isAi={isAi} size={isCompact ? 'sm' : 'md'} />
           </div>
 
           {/* Large Bottom-Center Life Gem */}
           <div
-            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 px-1.5 rounded-full border-2 border-amber-200 flex items-center justify-center font-display font-extrabold shadow-[0_4px_12px_rgba(0,0,0,0.85)] tabular-nums ${
+            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 px-1.5 arena-life-gem rounded-md border-2 border-amber-200 flex items-center justify-center font-display font-extrabold shadow-[0_4px_12px_rgba(0,0,0,0.85)] tabular-nums ${
               isCompactLandscape
                 ? '-bottom-1.5 min-w-[28px] h-5 text-[11px]'
                 : isCompact

@@ -197,7 +197,7 @@ describe('v2 5-Color Mana System, Turn Brackets, 40/Color Cap & Dual-Color Casti
     expect(state.players.player.tappedLands).toEqual(poolOf({ WHITE: 2, BLUE: 2 }));
     expect(getTotalAvailableMana(state.players.player)).toBe(0);
 
-    // Cast Blaze X Invocation (1R + X) for X=4 -> deals 8 damage to AI hero
+    // Cast Blaze X Invocation (1R + X) for X=4 -> deals 4 damage to AI hero
     state = {
       ...state,
       players: {
@@ -217,7 +217,7 @@ describe('v2 5-Color Mana System, Turn Brackets, 40/Color Cap & Dual-Color Casti
       xValue: 4,
       target: { kind: 'HERO', playerId: 'ai' },
     }).state;
-    expect(afterBlaze.players.ai.hero.hp).toBe(22);
+    expect(afterBlaze.players.ai.hero.hp).toBe(26);
     expect(getTotalAvailableMana(afterBlaze.players.player)).toBe(0);
   });
 });

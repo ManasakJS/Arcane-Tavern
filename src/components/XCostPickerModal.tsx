@@ -180,7 +180,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
         initial={{ opacity: 0, scale: 0.92, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         onClick={(e) => e.stopPropagation()}
-        className="max-w-md w-full rounded-3xl tavern-wood-bg border-2 border-cyan-300/80 shadow-[0_24px_60px_rgba(0,0,0,0.9)] p-5 space-y-4"
+        className="max-w-md w-full rounded-3xl tavern-dialog tavern-wood-bg border-2 border-cyan-300/80 shadow-[0_24px_60px_rgba(0,0,0,0.9)] p-5 space-y-4"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-tavern-gold/30 pb-3">

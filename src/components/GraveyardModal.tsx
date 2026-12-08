@@ -48,7 +48,7 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
           exit={{ opacity: 0, scale: 0.94, y: 12 }}
           transition={{ duration: 0.16 }}
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-4xl max-h-[82vh] rounded-3xl tavern-wood-bg border-2 border-purple-400/70 shadow-[0_24px_64px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden"
+          className="w-full max-w-4xl max-h-[82vh] rounded-3xl tavern-dialog tavern-wood-bg border-2 border-purple-400/70 shadow-[0_24px_64px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-tavern-gold/30 bg-black/35 flex items-center justify-between">

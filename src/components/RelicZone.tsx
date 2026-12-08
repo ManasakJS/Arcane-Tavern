@@ -43,7 +43,7 @@ export const RelicZone: React.FC<RelicZoneProps> = ({
     <div
       data-board-side={playerId}
       data-drop-zone={isPlayerSide ? 'player-relics' : undefined}
-      className={`flex items-center rounded-xl bg-black/35 border border-amber-500/25 backdrop-blur-sm ${
+      className={`tavern-counter flex items-center rounded-xl bg-black/35 border border-amber-500/25 backdrop-blur-sm ${
         isCompactLandscape ? 'gap-1 px-1 py-0.5' : 'gap-1.5 px-2 py-1'
       }`}
       aria-label={isPlayerSide ? 'โซน Relic ของคุณ' : 'โซน Relic ของคู่ต่อสู้'}

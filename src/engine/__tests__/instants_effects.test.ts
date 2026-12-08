@@ -147,7 +147,7 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     expect(canPlayCard(trickState, 'player', 'gg_1').valid).toBe(true);
     expect(canPlayCard(trickState, 'player', 'fs_sorc').valid).toBe(false);
 
-    // Cast Giant Growth on p_att (+3/+3 -> 5/6) -> survives 2 dmg and kills 2/3 blocker!
+    // Cast Giant Growth on p_att (+2/+3 -> 4/6) -> survives 2 dmg and kills 2/3 blocker!
     const afterGiantGrowth = dispatchAction(trickState, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -159,7 +159,7 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     expect(getBoardMinions(afterGiantGrowth.players.ai)).toHaveLength(0);
     expect(afterGiantGrowth.players.ai.graveyard.map((c) => c.instanceId)).toContain('ai_blk');
     expect(getBoardMinions(afterGiantGrowth.players.player)[0]).toMatchObject({
-      attack: 5,
+      attack: 4,
       health: 4,
       maxHealth: 6,
     });
@@ -368,7 +368,7 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     }).state;
     expect(getBoardMinions(state.players.ai).some((m) => m.instanceId === 'eb')).toBe(false);
 
-    // 4. Inferno Hellkite (7/5 Flying/Haste, ETB: AoE 3 all enemies including hero)
+    // 4. Inferno Hellkite (5/5 Flying/Haste, ETB: AoE 2 all enemies including hero)
     state = {
       ...state,
       players: {
@@ -386,9 +386,9 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
       slotIndex: 4,
     }).state;
     expect(getBoardMinions(state.players.ai)).toHaveLength(0);
-    expect(state.players.ai.hero.hp).toBe(STARTING_HERO_HP - 3);
+    expect(state.players.ai.hero.hp).toBe(STARTING_HERO_HP - 2);
 
-    // 5. Worldspine Behemoth (8/8 Trample/Reach, ETB: +2/+2 temp all friendly + Gain Green Mana 1 permanent)
+    // 5. Worldspine Behemoth (6/7 Trample/Reach, ETB: +1/+1 temp all friendly + Gain Green Mana 1 permanent)
     const greenBefore = state.players.player.maxManaPool.GREEN;
     state = {
       ...state,
@@ -408,10 +408,10 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     }).state;
     expect(state.players.player.maxManaPool.GREEN).toBe(greenBefore + 1);
     expect(getBoardMinions(state.players.player).find((m) => m.instanceId === 'l_behemoth')).toMatchObject({
-      attack: 10,
-      health: 10,
-      tempAttackBonus: 2,
-      tempHealthBonus: 2,
+      attack: 7,
+      health: 8,
+      tempAttackBonus: 1,
+      tempHealthBonus: 1,
     });
   });
 });

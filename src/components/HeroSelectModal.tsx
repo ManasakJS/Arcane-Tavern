@@ -159,7 +159,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="max-w-5xl w-full max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5"
+          className="max-w-5xl w-full max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold-bright p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tavern-gold/30 pb-3">
             <div>
