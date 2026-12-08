@@ -1,4 +1,4 @@
-import type { PlayerId } from '@/engine';
+import type { CardColor, PlayerId } from '@/engine';
 
 export type VfxElement =
   | 'fire'
@@ -19,6 +19,7 @@ export interface Point {
 }
 
 export type VfxCommand =
+  | { type: 'COLOR_STRIKE'; color: CardColor; from: Point; to: Point; damage: number }
   | { type: 'PROJECTILE'; from: Point; to: Point; element: VfxElement; durationMs?: number }
   | { type: 'LIGHTNING_BOLT'; from: Point; to: Point; color?: string; branches?: number }
   | {

@@ -1,6 +1,16 @@
 import type { PlayerId } from '@/engine';
 import type { FxQuality, Point, VfxCommand, VfxElement } from './types';
 
+import { COLOR_EFFECT_MS, drawColorStrike } from './colorCombat';
+const colorAtlasUrl = new URL('./color-strikes.webp', import.meta.url).href;
+const clawAtlasUrl = new URL('./sharp-claws.webp', import.meta.url).href;
+
+const flameArtUrl = new URL('./flame-bolt.webp', import.meta.url).href;
+
+const flameRingUrl = new URL('./flame-ring.webp', import.meta.url).href;
+
+type ColorStrikeFx = Extract<VfxCommand, {type:'COLOR_STRIKE'}> & { elapsed: number };
+
 interface ElementPalette {
   core: string;
   mid: string;
@@ -162,6 +172,32 @@ export class ParticleEngine {
   private viewportH = 800;
 
   private particles: Particle[] = [];
+  private colorStrikes: ColorStrikeFx[] = [];
+  private attackAtlas: HTMLImageElement | null = null;
+  private clawAtlas: HTMLImageElement | null = null;
+  private flameArt: HTMLImageElement | null = null;
+  private flameRing: HTMLImageElement | null = null;
+
+  preloadColorArtwork(): void {
+    if (this.attackAtlas || typeof Image === 'undefined') return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = colorAtlasUrl;
+    this.attackAtlas = img;
+    const claw = new Image();
+    claw.decoding = 'async';
+    claw.src = clawAtlasUrl;
+    this.clawAtlas = claw;
+    const flame = new Image();
+    flame.decoding = 'async';
+    flame.src = flameArtUrl;
+    this.flameArt = flame;
+    const ring = new Image();
+    ring.decoding = 'async';
+    ring.src = flameRingUrl;
+    this.flameRing = ring;
+  }
+
   private projectiles: ProjectileFx[] = [];
   private bolts: LightningBoltFx[] = [];
   private rings: RingFx[] = [];
@@ -190,6 +226,7 @@ export class ParticleEngine {
   clear(): void {
     this.particles.length = 0;
     this.projectiles.length = 0;
+    this.colorStrikes.length = 0;
     this.bolts.length = 0;
     this.rings.length = 0;
     this.slashes.length = 0;
@@ -201,6 +238,7 @@ export class ParticleEngine {
     return (
       this.particles.length +
       this.projectiles.length +
+      this.colorStrikes.length +
       this.bolts.length +
       this.rings.length +
       this.slashes.length +
@@ -239,6 +277,10 @@ export class ParticleEngine {
     switch (cmd.type) {
       case 'CLEAR_ALL':
         this.clear();
+        break;
+      case 'COLOR_STRIKE':
+        if (this.colorStrikes.length >= 4) this.colorStrikes.shift();
+        this.colorStrikes.push({ ...cmd, elapsed: 0 });
         break;
       case 'PROJECTILE':
         this.spawnProjectile(cmd.from, cmd.to, cmd.element, cmd.durationMs ?? 210);
@@ -943,6 +985,11 @@ export class ParticleEngine {
       }
     }
 
+    this.colorStrikes = this.colorStrikes.filter((strike) => {
+      strike.elapsed += dt * 1000;
+      return strike.elapsed < COLOR_EFFECT_MS;
+    });
+
     // Step projectiles & emit trail particles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const proj = this.projectiles[i];
@@ -1070,6 +1117,14 @@ export class ParticleEngine {
 
     // Pass 2: Additive luminous effects
     ctx.globalCompositeOperation = 'lighter';
+
+    const atlas = this.attackAtlas?.complete && this.attackAtlas.naturalWidth ? this.attackAtlas : null;
+    const claws = this.clawAtlas?.complete && this.clawAtlas.naturalWidth ? this.clawAtlas : null;
+    const flameArt = this.flameArt?.complete && this.flameArt.naturalWidth ? this.flameArt : null;
+    const flameRing = this.flameRing?.complete && this.flameRing.naturalWidth ? this.flameRing : null;
+    for (const strike of this.colorStrikes) {
+      drawColorStrike(ctx, { ...strike, ms: strike.elapsed, light: this.quality === 'low', art: atlas, clawArt: claws, flameArt, flameRing });
+    }
 
     // AoE wave sweeps
     for (let i = 0; i < this.waves.length; i++) {
