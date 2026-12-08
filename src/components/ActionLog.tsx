@@ -1,25 +1,47 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ScrollText, ChevronRight, ChevronLeft } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { ScrollText, ChevronRight, ChevronLeft, Layers, X } from 'lucide-react';
 import { useGameStore } from '@/store/useGameStore';
+import { findCardDef } from '@/engine';
+import { CardView } from './CardView';
 
 export const ActionLog: React.FC = () => {
   const actionLog = useGameStore((s) => s.actionLog);
+  const isOnline = useGameStore((s) => s.gameMode === 'ONLINE');
   const [open, setOpen] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string>();
+  const [pinnedId, setPinnedId] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
+  const previewId = useId();
 
   const lastEntryId = actionLog[actionLog.length - 1]?.id;
+  const activeEntry = actionLog.find((entry) => entry.id === (pinnedId ?? hoveredId));
+  const card = activeEntry?.previewCardId ? findCardDef(activeEntry.previewCardId) : undefined;
 
   useEffect(() => {
-    if (!open || !listRef.current) return;
-    listRef.current.scrollTop = listRef.current.scrollHeight;
+    const list = listRef.current;
+    if (open && list) list.scrollTop = list.scrollHeight;
   }, [open, lastEntryId]);
 
+  const dismiss = () => {
+    setHoveredId(undefined);
+    setPinnedId(undefined);
+  };
+
   return (
-    <div className="fixed left-2 top-[104px] z-30 flex items-start">
+    <div
+      className="fixed left-2 top-[104px] z-30 flex items-start"
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && card) {
+          event.stopPropagation();
+          dismiss();
+        }
+      }}
+    >
       {open && (
         <aside
           aria-label="บันทึกการต่อสู้ (Action Log)"
-          className="tavern-dialog w-72 max-h-[50vh] rounded-2xl bg-tavern-wood/95 border-2 border-tavern-gold/60 shadow-2xl backdrop-blur-md flex flex-col overflow-hidden mr-1"
+          className="tavern-dialog flex max-h-[min(54dvh,calc(100dvh-112px))] w-[min(18rem,calc(100vw-4rem))] flex-col overflow-hidden rounded-2xl border-2 bg-tavern-wood/95 mr-1"
         >
           <div className="px-3 py-2 border-b border-tavern-gold/30 flex items-center justify-between bg-black/25">
             <div className="flex items-center gap-1.5 text-xs font-bold text-tavern-gold-bright">
@@ -29,28 +51,54 @@ export const ActionLog: React.FC = () => {
             <span className="text-[10px] text-tavern-parchment/60">{actionLog.length}</span>
           </div>
 
-          <div ref={listRef} className="flex-1 overflow-y-auto tavern-scroll p-2 space-y-1.5 text-xs">
+          <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto tavern-scroll p-2 space-y-1.5 text-xs">
             {actionLog.length === 0 ? (
-              <div className="text-tavern-parchment/50 text-center py-6">
-                ยังไม่มีเหตุการณ์ในแมตช์นี้
-              </div>
+              <p className="text-tavern-parchment/50 text-center py-6">ยังไม่มีเหตุการณ์ในแมตช์นี้</p>
             ) : (
-              actionLog.map((entry) => (
-                <div
-                  key={entry.id}
-                  className={`px-2 py-1.5 rounded-lg border leading-snug ${
-                    entry.playerId === 'player'
-                      ? 'bg-emerald-950/35 border-emerald-700/40 text-tavern-parchment'
-                      : 'bg-rose-950/35 border-rose-700/40 text-tavern-parchment'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[10px] text-tavern-gold/80 mb-0.5">
-                    <span>{entry.playerId === 'player' ? 'คุณ' : 'AI'}</span>
-                    <span>Turn {entry.turn}</span>
+              actionLog.map((entry) => {
+                const relatedCard = entry.previewCardId ? findCardDef(entry.previewCardId) : undefined;
+                return (
+                  <div
+                    key={entry.id}
+                    onPointerEnter={relatedCard ? (event) => {
+                      if (event.pointerType === 'mouse') setHoveredId(entry.id);
+                    } : undefined}
+                    onPointerLeave={relatedCard ? () => setHoveredId((id) => id === entry.id ? undefined : id) : undefined}
+                    className={`rounded-lg border leading-snug ${
+                      entry.playerId === 'player'
+                        ? 'bg-emerald-950/35 border-emerald-700/40'
+                        : 'bg-rose-950/35 border-rose-700/40'
+                    } ${relatedCard ? 'hover:border-tavern-gold/70' : ''}`}
+                  >
+                    <div className="flex items-center justify-between px-2 pt-1.5 text-[10px] text-tavern-gold/90">
+                      <span>{entry.playerId === 'player' ? 'คุณ' : isOnline ? 'คู่ต่อสู้' : 'AI'}</span>
+                      <span>Turn {entry.turn}</span>
+                    </div>
+                    {relatedCard ? (
+                      <button
+                        type="button"
+                        className="flex w-full items-start justify-between gap-2 rounded-lg px-2 pb-1.5 pt-0.5 text-start text-tavern-parchment"
+                        aria-label={`ดูการ์ด ${relatedCard.name}: ${entry.text}`}
+                        aria-expanded={card !== undefined && activeEntry?.id === entry.id}
+                        aria-controls={card && activeEntry?.id === entry.id ? previewId : undefined}
+                        onFocus={(event) => {
+                          if (event.currentTarget.matches(':focus-visible')) setHoveredId(entry.id);
+                        }}
+                        onBlur={() => setHoveredId((id) => id === entry.id ? undefined : id)}
+                        onClick={() => {
+                          setHoveredId(undefined);
+                          setPinnedId((id) => id === entry.id ? undefined : entry.id);
+                        }}
+                      >
+                        <span>{entry.text}</span>
+                        <Layers aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-tavern-gold-bright" />
+                      </button>
+                    ) : (
+                      <p className="px-2 pb-1.5 pt-0.5 text-tavern-parchment">{entry.text}</p>
+                    )}
                   </div>
-                  <p>{entry.text}</p>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </aside>
@@ -58,7 +106,7 @@ export const ActionLog: React.FC = () => {
 
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => { dismiss(); setOpen(!open); }}
         aria-label={open ? 'ซ่อนบันทึกการต่อสู้' : 'เปิดบันทึกการต่อสู้'}
         aria-expanded={open}
         className="flex items-center gap-1 px-2 py-2.5 rounded-xl bg-tavern-wood/90 border border-tavern-gold/60 text-tavern-gold-bright hover:bg-tavern-wood-light shadow-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright"
@@ -66,6 +114,29 @@ export const ActionLog: React.FC = () => {
         <ScrollText className="w-4 h-4" />
         {open ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
       </button>
+
+      {open && card && (
+        <section
+          id={previewId}
+          aria-label={`ตัวอย่างการ์ด ${card.name}`}
+          className={`tavern-dialog absolute left-0 top-0 z-10 max-h-[calc(100dvh-112px)] w-52 overflow-auto rounded-xl border p-2 shadow-xl sm:left-full sm:ml-2 ${pinnedId ? '' : 'pointer-events-none'}`}
+        >
+          {pinnedId && (
+            <button
+              type="button"
+              aria-label="ปิดตัวอย่างการ์ด"
+              className="absolute right-1 top-1 z-10 rounded-lg border border-tavern-gold/60 bg-stone-950 p-2 text-tavern-gold-bright"
+              onClick={dismiss}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+          <div className={`flex justify-center ${pinnedId ? 'pt-5' : ''}`}>
+            <CardView card={card} size="md" />
+          </div>
+          <p className="mt-2 px-1 text-xs text-tavern-parchment">{card.description}</p>
+        </section>
+      )}
     </div>
   );
 };

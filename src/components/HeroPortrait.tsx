@@ -221,7 +221,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               <FloatingIndicatorBadge
                 key={ind.id}
                 indicator={ind}
-                className="absolute -top-3 right-0"
+                className={ind.kind === 'damage' ? 'absolute top-0 right-0' : 'absolute bottom-full right-0 mb-1'}
               />
             ))}
           </AnimatePresence>

@@ -235,7 +235,7 @@ export const HandFan: React.FC<HandFanProps> = ({
       onDragStatusChange?.({
         isDragging: true,
         insertIndex,
-        spellArrow: showSpellArrow
+        spellArrow: activeDrag
           ? {
               origin: curr.origin,
               target: { x: e.clientX, y: e.clientY },

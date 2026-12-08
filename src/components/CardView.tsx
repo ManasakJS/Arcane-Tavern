@@ -39,6 +39,7 @@ import { useViewportMode } from '@/hooks/useViewportMode';
 import { getAttackVector, type Point } from '@/vfx';
 import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 import { CardArtSvg } from './CardArtSvg';
+import { FloatingIndicatorBadge } from './FloatingEffects';
 
 const COLOR_HEX: Record<ManaColor, string> = {
   WHITE: '#f5e6b3',
@@ -331,6 +332,7 @@ export const CardView: React.FC<CardViewProps> = ({
   if (!cardProp && cardId === HIDDEN_CARD_ID) {
     return (
       <div
+        data-vfx-card-face
         onClick={onClick}
         aria-label="การ์ดคว่ำหน้า"
         className={`relative rounded-xl p-[2px] select-none flex flex-col ${SIZE_CLASSES[size]} shadow-tavern-card border border-tavern-gold/70 bg-gradient-to-br from-[#4f1b24] via-[#2c1218] to-[#190a0d] ${className}`}
@@ -377,6 +379,7 @@ export const CardView: React.FC<CardViewProps> = ({
 
   return (
     <div
+      data-vfx-card-face
       onClick={onClick}
       className={`relative rounded-xl p-[2px] select-none flex flex-col overflow-visible transition-all duration-150 ${
         SIZE_CLASSES[size]
@@ -1007,27 +1010,20 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       </div>
 
       {/* Floating Damage / Heal / Armor Indicators */}
-      <AnimatePresence>
-        {floatingIndicators.map((ind) => (
-          <motion.div
-            key={ind.id}
-            initial={{ opacity: 1, y: 0, scale: 0.7 }}
-            animate={{ opacity: 0, y: -36, scale: 1.25 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.75, ease: 'easeOut' }}
-            className={`pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 z-40 px-2 py-0.5 rounded-full font-display font-extrabold text-base shadow-lg border flex items-center gap-0.5 ${
-              ind.kind === 'damage'
-                ? 'bg-red-700/95 text-white border-red-300'
-                : ind.kind === 'armor'
-                ? 'bg-slate-700/95 text-sky-100 border-sky-300'
-                : 'bg-emerald-700/95 text-white border-emerald-300'
-            }`}
-          >
-            {ind.kind === 'armor' && <Shield className="w-3.5 h-3.5 text-sky-200" />}
-            <span>{ind.kind === 'damage' ? `-${ind.amount}` : `+${ind.amount}`}</span>
-          </motion.div>
-        ))}
-      </AnimatePresence>
+      <div className="pointer-events-none absolute inset-x-0 bottom-full z-40 flex justify-center pb-1">
+        <AnimatePresence>
+          {floatingIndicators.filter((ind) => ind.kind !== 'damage').map((ind) => (
+            <FloatingIndicatorBadge key={ind.id} indicator={ind} />
+          ))}
+        </AnimatePresence>
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 top-[32%] z-40 flex justify-center">
+        <AnimatePresence>
+          {floatingIndicators.filter((ind) => ind.kind === 'damage').map((ind) => (
+            <FloatingIndicatorBadge key={ind.id} indicator={ind} />
+          ))}
+        </AnimatePresence>
+      </div>
     </motion.div>
   );
 };

@@ -1,0 +1,106 @@
+/*
+ * Mirror the 2:1 night image's center-top cover sizing so the light stays
+ * attached to the painted sconces even when the sides of the image are cropped.
+ */
+.arena-lanterns {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, 200dvh);
+  height: max(100%, 50vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.arena-lantern {
+  position: absolute;
+  top: 23.8%;
+  width: clamp(84px, 13vw, 210px);
+  aspect-ratio: 1 / 1.2;
+  border-radius: 50%;
+  --lantern-halo: radial-gradient(
+    ellipse at center,
+    rgb(255 184 94 / 39%) 0%,
+    rgb(238 130 49 / 24%) 29%,
+    rgb(190 79 35 / 10%) 49%,
+    transparent 70%
+  );
+  background:
+    radial-gradient(ellipse 13% 19% at center, rgb(255 226 155 / 45%), rgb(255 167 66 / 21%) 62%, transparent),
+    var(--lantern-halo);
+  opacity: 0.58;
+  transform: translate(-50%, -50%);
+}
+
+/* Two tiny motes on each lamp. Box shadows share a single animation layer. */
+.arena-lantern::after {
+  content: '';
+  position: absolute;
+  top: 49%;
+  left: 48%;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background-color: rgb(255 218 134 / 87%);
+  box-shadow: 0 0 5px rgb(255 154 70 / 74%), 7px -6px 1px rgb(253 147 60 / 52%);
+  opacity: 0;
+  transform: translate(0, 0);
+}
+
+.arena-lantern-left { left: 24.9%; }
+.arena-lantern-right { left: 81.8%; }
+
+[data-time-of-day='NIGHT'] .arena-lantern {
+  animation: arena-lantern-sway 5.9s ease-in-out infinite;
+}
+
+[data-time-of-day='NIGHT'] .arena-lantern::after {
+  animation: arena-lantern-motes 4.4s ease-out infinite;
+}
+
+[data-time-of-day='NIGHT'] .arena-lantern-right::after {
+  animation-delay: -1.7s;
+}
+
+[data-time-of-day='NIGHT'] .arena-lantern-right {
+  animation-duration: 7.1s;
+  animation-delay: -2.2s;
+}
+
+@keyframes arena-lantern-sway {
+  0%, 100% { opacity: 0.50; transform: translate(-51%, -51%) scale(0.98); }
+  36% { opacity: 0.76; transform: translate(-48%, -50%) scale(1.03); }
+  64% { opacity: 0.57; transform: translate(-50%, -49%) scale(1); }
+}
+
+@keyframes arena-lantern-motes {
+  0%, 11% { opacity: 0; transform: translate(0, 0); }
+  28% { opacity: 0.72; }
+  70%, 100% { opacity: 0; transform: translate(6px, -28px); }
+}
+
+/* The portrait art crops the sconces out. Keep only reflected light near
+   the left edge, where the portrait still shows the warm stonework. */
+@media (orientation: portrait) {
+  .arena-lanterns {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+  .arena-lantern-left {
+    left: 0;
+    width: min(29vw, 130px);
+    top: 22%;
+    background: var(--lantern-halo);
+  }
+  .arena-lantern::after,
+  .arena-lantern-right { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-time-of-day='NIGHT'] .arena-lantern,
+  [data-time-of-day='NIGHT'] .arena-lantern::after {
+    animation: none;
+  }
+}
