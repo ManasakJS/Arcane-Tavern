@@ -985,10 +985,13 @@ export class ParticleEngine {
       }
     }
 
-    this.colorStrikes = this.colorStrikes.filter((strike) => {
+    for (let i = this.colorStrikes.length - 1; i >= 0; i--) {
+      const strike = this.colorStrikes[i];
       strike.elapsed += dt * 1000;
-      return strike.elapsed < COLOR_EFFECT_MS;
-    });
+      if (strike.elapsed >= COLOR_EFFECT_MS) {
+        this.colorStrikes.splice(i, 1);
+      }
+    }
 
     // Step projectiles & emit trail particles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
@@ -1118,10 +1121,12 @@ export class ParticleEngine {
     // Pass 2: Additive luminous effects
     ctx.globalCompositeOperation = 'lighter';
 
-    const atlas = this.attackAtlas?.complete && this.attackAtlas.naturalWidth ? this.attackAtlas : null;
-    const claws = this.clawAtlas?.complete && this.clawAtlas.naturalWidth ? this.clawAtlas : null;
-    const flameArt = this.flameArt?.complete && this.flameArt.naturalWidth ? this.flameArt : null;
-    const flameRing = this.flameRing?.complete && this.flameRing.naturalWidth ? this.flameRing : null;
+    const readyImage = (img: HTMLImageElement | null): HTMLImageElement | null =>
+      img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null;
+    const atlas = readyImage(this.attackAtlas);
+    const claws = readyImage(this.clawAtlas);
+    const flameArt = readyImage(this.flameArt);
+    const flameRing = readyImage(this.flameRing);
     for (const strike of this.colorStrikes) {
       drawColorStrike(ctx, { ...strike, ms: strike.elapsed, light: this.quality === 'low', art: atlas, clawArt: claws, flameArt, flameRing });
     }

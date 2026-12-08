@@ -35,7 +35,7 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="max-w-3xl w-full rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-6 shadow-[0_24px_60px_rgba(0,0,0,0.9)] text-center space-y-5"
+        className="max-w-3xl w-full max-h-[90vh] overflow-y-auto tavern-scroll rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-6 shadow-[0_24px_60px_rgba(0,0,0,0.9)] text-center space-y-5"
       >
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-tavern-wood-light border border-tavern-gold/60 text-xs font-bold text-tavern-gold-bright">

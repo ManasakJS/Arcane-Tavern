@@ -7,10 +7,12 @@ export const ActionLog: React.FC = () => {
   const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
+  const lastEntryId = actionLog[actionLog.length - 1]?.id;
+
   useEffect(() => {
     if (!open || !listRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [open, actionLog.length]);
+  }, [open, lastEntryId]);
 
   return (
     <div className="fixed left-2 top-[104px] z-30 flex items-start">

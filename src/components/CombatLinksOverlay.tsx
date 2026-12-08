@@ -11,6 +11,7 @@ interface BlockLink {
   from: Point;
   to: Point;
   order: number;
+  total: number;
   isMulti: boolean;
 }
 
@@ -80,6 +81,7 @@ export const CombatLinksOverlay: React.FC = () => {
           from: blockerCenter,
           to: attackerCenter,
           order: idx + 1,
+          total: blockerIds.length,
           isMulti: blockerIds.length > 1,
         });
       });
@@ -95,6 +97,7 @@ export const CombatLinksOverlay: React.FC = () => {
 
     let rafId = window.requestAnimationFrame(recompute);
     const timer = window.setTimeout(recompute, 120);
+    const settleTimer = window.setTimeout(recompute, 320);
 
     const onResize = () => recompute();
     window.addEventListener('resize', onResize);
@@ -111,6 +114,7 @@ export const CombatLinksOverlay: React.FC = () => {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(timer);
+      window.clearTimeout(settleTimer);
       window.removeEventListener('resize', onResize);
       observer?.disconnect();
     };
@@ -182,7 +186,7 @@ export const CombatLinksOverlay: React.FC = () => {
       {links.map((link) => {
         const dx = link.to.x - link.from.x;
         const dy = link.to.y - link.from.y;
-        const offset = (link.order - 1) * 18 - (link.isMulti ? 9 : 0);
+        const offset = (link.order - 1 - (link.total - 1) / 2) * 18;
         const cx = link.from.x + dx * 0.5 + offset;
         const cy = link.from.y + dy * 0.5;
         const midX = 0.25 * link.from.x + 0.5 * cx + 0.25 * link.to.x;

@@ -170,7 +170,7 @@
       { "type": "DAMAGE", "amount": 4 },
       { "type": "HEAL_HERO", "amount": 3 }
     ],
-    "description": "Sorcery: สร้างความเสียหาย 4 หน่วยแก่มินเนียนศัตรู และฟื้นฟู HP 3 หน่วยให้คุณ",
+    "description": "Sorcery: สร้างความเสียหาย 4 หน่วยแก่ครีเจอร์ศัตรู และฟื้นฟู HP 3 หน่วยให้คุณ",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -823,7 +823,7 @@
       { "type": "BUFF_ALL_FRIENDLY", "attack": 2, "health": 2, "temporary": true },
       { "type": "GAIN_MAX_MANA", "amount": 1 }
     ],
-    "description": "Trample • Reach • ETB: เพิ่ม +2/+2 จนจบเทิร์นให้พวกเราทุกตัว และเพิ่ม Max Mana +1",
+    "description": "Trample • Reach • ETB: เพิ่ม +2/+2 จนจบเทิร์นให้พวกเราทุกตัว และเพิ่ม Max Mana +1 และ Mana +1 (สูงสุด 10)",
     "collectible": true,
     "art": {
       "theme": "nature",

@@ -25,6 +25,7 @@ import type {
 import type { FloatingIndicator } from '@/store/useGameStore';
 import { getCardDef } from '@/engine/index';
 import { getAttackVector } from '@/vfx';
+import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 import { CardArtSvg } from './CardArtSvg';
 
 const COLOR_FRAME: Record<
@@ -77,8 +78,6 @@ const TYPE_BADGE: Record<CardType, { label: string; style: string }> = {
     style: 'bg-purple-950/90 text-purple-200 border-purple-400/55',
   },
 };
-
-import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 
 const KEYWORD_META: Record<
   Keyword,
@@ -246,7 +245,7 @@ export const CardView: React.FC<CardViewProps> = ({
           {/* Keyword mini-icons inside bottom-right of art */}
           {card.keywords.length > 0 && (
             <div className="absolute bottom-1 right-1 z-20 flex items-center gap-0.5">
-              {card.keywords.slice(0, 3).map((kw) => (
+              {card.keywords.map((kw) => (
                 <span
                   key={kw}
                   title={`${KEYWORD_META[kw].en} / ${KEYWORD_META[kw].th}`}
@@ -341,6 +340,7 @@ export interface BoardMinionTokenProps {
   minion: MinionInstance;
   isPlayerMinion: boolean;
   isAttackable: boolean;
+  canUndeclareAttacker?: boolean;
   isBlockable?: boolean;
   isDeclaredAttacker?: boolean;
   isAssignedBlocker?: boolean;
@@ -360,6 +360,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   minion,
   isPlayerMinion,
   isAttackable,
+  canUndeclareAttacker = false,
   isBlockable = false,
   isDeclaredAttacker = false,
   isAssignedBlocker = false,
@@ -434,7 +435,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           minion.tapped ? ' แท็ป' : ''
         }`}
         className={`group relative w-[86px] h-[108px] sm:w-[94px] sm:h-[116px] flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright transition-transform ${
-          isAttackable || isBlockable || isTargetable || isAssignedBlocker
+          isAttackable || canUndeclareAttacker || isBlockable || isTargetable || isAssignedBlocker
             ? 'cursor-pointer hover:-translate-y-1'
             : 'cursor-default'
         }`}
@@ -466,7 +467,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           {/* Keyword mini badges inside top of token */}
           {effectiveKeywords.length > 0 && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">
-              {effectiveKeywords.slice(0, 3).map((kw) => (
+              {effectiveKeywords.map((kw) => (
                 <span
                   key={kw}
                   title={`${KEYWORD_META[kw].en} (${KEYWORD_META[kw].th})`}

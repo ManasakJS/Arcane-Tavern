@@ -7,6 +7,7 @@ import {
   type CardInstance,
   type GameAction,
   type GameState,
+  type Keyword,
   type MinionInstance,
   type PlayerId,
   type TargetRef,
@@ -15,7 +16,6 @@ import {
   canAttackCreature,
   canBlockAttacker,
   canPlayCard,
-  getOpponentId,
   getValidTargetsForCard,
   hasKeyword,
 } from './validation';
@@ -200,7 +200,14 @@ function pickTargetForMainCard(
     return topThreat ? { kind: 'MINION', instanceId: topThreat.instanceId } : validTargets[0];
   }
 
-  return { kind: 'HERO', playerId: 'player' };
+  if (
+    cardInfo.def.targetRequirement === 'ANY' ||
+    cardInfo.def.targetRequirement === 'ENEMY'
+  ) {
+    return { kind: 'HERO', playerId: 'player' };
+  }
+
+  return validTargets[0];
 }
 
 function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
@@ -406,11 +413,22 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
         for (let j = i + 1; j < candidates.length; j++) {
           const b1 = candidates[i];
           const b2 = candidates[j];
-          const b1SurvivesFs =
-            !hasKeyword(att, 'FIRST_STRIKE') ||
-            (b1.health > att.attack && !hasKeyword(att, 'DEATHTOUCH'));
-          const combinedDmg = (b1SurvivesFs ? b1.attack : 0) + b2.attack;
-          if (combinedDmg >= att.health) {
+          const attFs = hasKeyword(att, 'FIRST_STRIKE');
+          const attDt = hasKeyword(att, 'DEATHTOUCH');
+          const b1Fs = hasKeyword(b1, 'FIRST_STRIKE');
+          const b2Fs = hasKeyword(b2, 'FIRST_STRIKE');
+
+          const attFsRem = attFs ? Math.max(0, att.attack - (attDt ? 1 : b1.health)) : 0;
+          const b1DiesInFs = attFs && att.attack > 0 && (attDt || att.attack >= b1.health);
+          const b2DiesInFs = attFs && attFsRem > 0 && (attDt || attFsRem >= b2.health);
+
+          const b1Strikes = b1Fs || !b1DiesInFs;
+          const b2Strikes = b2Fs || !b2DiesInFs;
+          const b1LethalDt = b1Strikes && b1.attack > 0 && hasKeyword(b1, 'DEATHTOUCH');
+          const b2LethalDt = b2Strikes && b2.attack > 0 && hasKeyword(b2, 'DEATHTOUCH');
+          const combinedDmg = (b1Strikes ? b1.attack : 0) + (b2Strikes ? b2.attack : 0);
+
+          if (b1LethalDt || b2LethalDt || combinedDmg >= att.health) {
             const attVal = getCreatureValueScore(att);
             const sacVal = getCreatureValueScore(b1);
             if (attVal >= sacVal) {
@@ -469,6 +487,43 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
   return assignments;
 }
 
+function shouldCastBuffTrick(
+  myCreature: MinionInstance,
+  enemyCreature: MinionInstance,
+  effect: { attack: number; health: number; grantKeywords?: Keyword[] },
+): boolean {
+  const myFs = hasKeyword(myCreature, 'FIRST_STRIKE');
+  const myDt = hasKeyword(myCreature, 'DEATHTOUCH');
+  const enemyFs = hasKeyword(enemyCreature, 'FIRST_STRIKE');
+  const enemyDt = hasKeyword(enemyCreature, 'DEATHTOUCH');
+  const grantsFs = effect.grantKeywords?.includes('FIRST_STRIKE') ?? false;
+
+  const myKillsFirst =
+    myFs && !enemyFs && ((myDt && myCreature.attack > 0) || myCreature.attack >= enemyCreature.health);
+  const enemyKillsFirst =
+    enemyFs && !myFs && ((enemyDt && enemyCreature.attack > 0) || enemyCreature.attack >= myCreature.health);
+  const currentlyDies =
+    !myKillsFirst && ((enemyDt && enemyCreature.attack > 0) || enemyCreature.attack >= myCreature.health);
+  const currentlyKills =
+    !enemyKillsFirst && ((myDt && myCreature.attack > 0) || myCreature.attack >= enemyCreature.health);
+
+  const buffedAtk = myCreature.attack + effect.attack;
+  const buffedHp = myCreature.health + effect.health;
+  const buffedMyFs = grantsFs || myFs;
+
+  const buffedMyKillsFirst =
+    buffedMyFs && !enemyFs && ((myDt && buffedAtk > 0) || buffedAtk >= enemyCreature.health);
+  const buffedEnemyKillsFirst =
+    enemyFs && !buffedMyFs && ((enemyDt && enemyCreature.attack > 0) || enemyCreature.attack >= buffedHp);
+
+  const nowSurvives =
+    buffedMyKillsFirst || !((enemyDt && enemyCreature.attack > 0) || enemyCreature.attack >= buffedHp);
+  const nowKills =
+    !buffedEnemyKillsFirst && ((myDt && buffedAtk > 0) || buffedAtk >= enemyCreature.health);
+
+  return (currentlyDies && nowSurvives) || (!currentlyKills && nowKills && nowSurvives);
+}
+
 function computeCombatTrickAction(state: GameState): GameAction {
   if (!state.combat) {
     return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
@@ -513,7 +568,6 @@ function computeCombatTrickAction(state: GameState): GameAction {
   for (const trick of buffTricks) {
     const effect = trick.def.effects.find((e) => e.type === 'TEMP_BUFF_MINION');
     if (!effect || effect.type !== 'TEMP_BUFF_MINION') continue;
-    const grantsFs = effect.grantKeywords?.includes('FIRST_STRIKE') ?? false;
 
     for (const attId of combat.attackers) {
       const blkIds = combat.blockers[attId] ?? [];
@@ -524,22 +578,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
         const enemyBlk = enemy.board.find((m) => m.instanceId === blkIds[0]);
         if (!aiAtt || !enemyBlk) continue;
 
-        const currentlyDies =
-          hasKeyword(enemyBlk, 'DEATHTOUCH') || enemyBlk.attack >= aiAtt.health;
-        const currentlyKills =
-          hasKeyword(aiAtt, 'DEATHTOUCH') || aiAtt.attack >= enemyBlk.health;
-
-        const buffedAtk = aiAtt.attack + effect.attack;
-        const buffedHp = aiAtt.health + effect.health;
-        const gainsFsWin =
-          (grantsFs || hasKeyword(aiAtt, 'FIRST_STRIKE')) &&
-          !hasKeyword(enemyBlk, 'FIRST_STRIKE') &&
-          buffedAtk >= enemyBlk.health;
-        const nowSurvives =
-          gainsFsWin || (!hasKeyword(enemyBlk, 'DEATHTOUCH') && buffedHp > enemyBlk.attack);
-        const nowKills = buffedAtk >= enemyBlk.health || hasKeyword(aiAtt, 'DEATHTOUCH');
-
-        if ((currentlyDies && nowSurvives) || (!currentlyKills && nowKills && nowSurvives)) {
+        if (shouldCastBuffTrick(aiAtt, enemyBlk, effect)) {
           return {
             type: 'PLAY_CARD',
             playerId: 'ai',
@@ -552,19 +591,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
         const aiBlk = ai.board.find((m) => m.instanceId === blkIds[0]);
         if (!enemyAtt || !aiBlk) continue;
 
-        const currentlyDies =
-          hasKeyword(enemyAtt, 'DEATHTOUCH') || enemyAtt.attack >= aiBlk.health;
-        const buffedAtk = aiBlk.attack + effect.attack;
-        const buffedHp = aiBlk.health + effect.health;
-        const gainsFsWin =
-          (grantsFs || hasKeyword(aiBlk, 'FIRST_STRIKE')) &&
-          !hasKeyword(enemyAtt, 'FIRST_STRIKE') &&
-          buffedAtk >= enemyAtt.health;
-        const nowSurvives =
-          gainsFsWin || (!hasKeyword(enemyAtt, 'DEATHTOUCH') && buffedHp > enemyAtt.attack);
-        const nowKills = buffedAtk >= enemyAtt.health || hasKeyword(aiBlk, 'DEATHTOUCH');
-
-        if (nowKills && (currentlyDies ? nowSurvives : true)) {
+        if (shouldCastBuffTrick(aiBlk, enemyAtt, effect)) {
           return {
             type: 'PLAY_CARD',
             playerId: 'ai',
@@ -587,20 +614,44 @@ function computeCombatTrickAction(state: GameState): GameAction {
         .filter((m): m is MinionInstance => m !== undefined);
 
   if (combatEnemyMinions.length > 0) {
-    const topTarget = [...combatEnemyMinions].sort(
+    const doesAttackerDieToBlocker = (att: MinionInstance, blk: MinionInstance): boolean => {
+      const attKillsBlkFirst =
+        hasKeyword(att, 'FIRST_STRIKE') &&
+        !hasKeyword(blk, 'FIRST_STRIKE') &&
+        ((hasKeyword(att, 'DEATHTOUCH') && att.attack > 0) || att.attack >= blk.health);
+      if (attKillsBlkFirst) return false;
+      return (hasKeyword(blk, 'DEATHTOUCH') && blk.attack > 0) || blk.attack >= att.health;
+    };
+
+    const removalTargets = isAiAttacking
+      ? combatEnemyMinions.filter((blk) => {
+          if (hasKeyword(blk, 'LIFELINK')) return true;
+          const blockedAtt = combat.attackers
+            .filter((attId) => (combat.blockers[attId] ?? []).includes(blk.instanceId))
+            .map((attId) => ai.board.find((m) => m.instanceId === attId))
+            .find((m): m is MinionInstance => m !== undefined);
+          return (
+            blockedAtt !== undefined &&
+            (hasKeyword(blockedAtt, 'TRAMPLE') || doesAttackerDieToBlocker(blockedAtt, blk))
+          );
+        })
+      : combatEnemyMinions;
+
+    const topRemovalTarget = [...removalTargets].sort(
       (a, b) => getCreatureValueScore(b) - getCreatureValueScore(a),
     )[0];
 
     for (const card of playableInstants) {
-      if (card.def.effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')) {
-        if (topTarget.attack >= 3 || hasKeyword(topTarget, 'LIFELINK') || !isAiAttacking) {
-          return {
-            type: 'PLAY_CARD',
-            playerId: 'ai',
-            instanceId: card.instance.instanceId,
-            target: { kind: 'MINION', instanceId: topTarget.instanceId },
-          };
-        }
+      if (
+        topRemovalTarget &&
+        card.def.effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')
+      ) {
+        return {
+          type: 'PLAY_CARD',
+          playerId: 'ai',
+          instanceId: card.instance.instanceId,
+          target: { kind: 'MINION', instanceId: topRemovalTarget.instanceId },
+        };
       }
 
       const dmgEffect = card.def.effects.find(
@@ -644,11 +695,10 @@ function scoreMainPhaseCard(
   // In Hard AI MAIN_1 before combat, save non-setup Instants & vanilla creatures for tricks/MAIN_2
   if (difficulty === 'hard' && step === 'MAIN_1' && willEnterCombat) {
     if (def.type === 'INSTANT') {
-      // Only cast frost_bind / murder_blade / unsummon_wave in MAIN_1 if tapping/removing a blocker opens good attacks
+      // Only cast frost_bind in MAIN_1 if tapping a blocker opens good attacks
       if (def.id === 'frost_bind' && enemy.board.some((m) => !m.tapped)) {
         return 12;
       }
-      if (def.id === 'the_coin') return 14;
       return -1;
     }
     if (
@@ -806,5 +856,5 @@ export function computeNextAiAction(
   }
 
   // Guard fallback if somehow called in an unhandled state
-  return getOpponentId('player') === 'ai' ? null : null;
+  return null;
 }

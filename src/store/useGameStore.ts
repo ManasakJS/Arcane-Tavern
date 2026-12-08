@@ -171,6 +171,8 @@ let activeSessionId = 0;
 let instantAnimationsMode = false;
 let opponentRevealPinned = false;
 let opponentRevealExpired = false;
+let aoePulseSeq = 0;
+const buffedMinionSeq = new Map<string, number>();
 const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
 
 function scheduleTimeout(
@@ -915,6 +917,8 @@ function getEventDurationMs(event: GameEvent): number {
 export const useGameStore = create<GameStoreState>((set, get) => {
   const cancelSession = () => {
     activeSessionId += 1;
+    aoePulseSeq += 1;
+    buffedMinionSeq.clear();
     opponentRevealPinned = false;
     opponentRevealExpired = false;
     clearAllPendingTimers();
@@ -977,6 +981,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     events: GameEvent[]
   ): void => {
     const newLogs = buildLogEntries(events, beforeState, finalState);
+    aoePulseSeq += 1;
+    buffedMinionSeq.clear();
     opponentRevealPinned = false;
     opponentRevealExpired = false;
     set((state) => ({
@@ -1233,10 +1239,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   });
                 }
               }
+              const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: targetSide });
               scheduleTimeout(
                 () => {
-                  set({ aoePulseSide: null });
+                  if (aoePulseSeq === pulseSeq) {
+                    set({ aoePulseSide: null });
+                  }
                 },
                 420,
                 sessionId
@@ -1280,10 +1289,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 element: 'fire',
               });
               triggerBoardShake(event.id, 'heavy', sessionId);
+              const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: 'ALL_ENEMIES' });
               scheduleTimeout(
                 () => {
-                  set({ aoePulseSide: null });
+                  if (aoePulseSeq === pulseSeq) {
+                    set({ aoePulseSide: null });
+                  }
                 },
                 450,
                 sessionId
@@ -1302,10 +1314,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 side: targetSide,
                 element: 'frost',
               });
+              const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: targetSide });
               scheduleTimeout(
                 () => {
-                  set({ aoePulseSide: null });
+                  if (aoePulseSeq === pulseSeq) {
+                    set({ aoePulseSide: null });
+                  }
                 },
                 420,
                 sessionId
@@ -1405,6 +1420,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (buffAt) {
               vfxBus.emit({ type: 'BUFF_RING', at: buffAt, element: 'gold' });
             }
+            const buffSeq = (buffedMinionSeq.get(targetId) ?? 0) + 1;
+            buffedMinionSeq.set(targetId, buffSeq);
             set((state) => ({
               buffedMinionIds: state.buffedMinionIds.includes(targetId)
                 ? state.buffedMinionIds
@@ -1412,6 +1429,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }));
             scheduleTimeout(
               () => {
+                if (buffedMinionSeq.get(targetId) !== buffSeq) return;
+                buffedMinionSeq.delete(targetId);
                 set((state) => ({
                   buffedMinionIds: state.buffedMinionIds.filter((id) => id !== targetId),
                 }));
@@ -1453,7 +1472,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           activeEvent: null,
           attackingMinionId: null,
           attackTargetRef: null,
-          aoePulseSide: null,
           hoveredCard: pruneHoveredCard(state.hoveredCard, finalState),
         }));
       }
@@ -1487,7 +1505,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const nextAction = computeNextAiAction(current, current.aiDifficulty);
       const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(current);
 
-      const result = dispatchAction(current, actionToRun);
+      let result: ReturnType<typeof dispatchAction>;
+      try {
+        result = dispatchAction(current, actionToRun);
+      } catch (err) {
+        console.error('[AI] Sync action failed, falling back:', err);
+        try {
+          result = dispatchAction(current, buildSafeAiFallback(current));
+        } catch (fallbackErr) {
+          console.error('[AI] Sync fallback action failed:', fallbackErr);
+          break;
+        }
+      }
+
       const addedLogs = buildLogEntries(result.events, current, result.state);
       current = result.state;
       set((state) => ({
@@ -1497,6 +1527,27 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: pruneHoveredCard(state.hoveredCard, current),
         actionLog: appendLogEntries(state.actionLog, addedLogs),
       }));
+    }
+
+    if (sessionId === activeSessionId && current && isAiPriority(current)) {
+      try {
+        const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
+        const addedLogs = buildLogEntries(
+          fallbackResult.events,
+          current,
+          fallbackResult.state
+        );
+        current = fallbackResult.state;
+        set((state) => ({
+          gameState: current,
+          displayState: current,
+          isAnimating: false,
+          hoveredCard: pruneHoveredCard(state.hoveredCard, current),
+          actionLog: appendLogEntries(state.actionLog, addedLogs),
+        }));
+      } catch (fallbackErr) {
+        console.error('[AI] Post-loop sync fallback failed:', fallbackErr);
+      }
     }
 
     if (sessionId === activeSessionId && current && isPlayerPriority(current)) {
@@ -1531,7 +1582,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const nextAction = computeNextAiAction(latest, latest.aiDifficulty);
       const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
 
-      const result = dispatchAction(latest, actionToRun);
+      let result: ReturnType<typeof dispatchAction>;
+      try {
+        result = dispatchAction(latest, actionToRun);
+      } catch (err) {
+        console.error('[AI] Action failed, falling back:', err);
+        try {
+          result = dispatchAction(latest, buildSafeAiFallback(latest));
+        } catch (fallbackErr) {
+          console.error('[AI] Fallback action failed:', fallbackErr);
+          break;
+        }
+      }
+
       await runEventQueue(latest, result.state, result.events, sessionId);
 
       if (sessionId !== activeSessionId) return;
@@ -1545,6 +1608,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         break;
       }
     }
+
+    const current = get().gameState;
+    if (sessionId === activeSessionId && current && isAiPriority(current)) {
+      try {
+        const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
+        await runEventQueue(
+          current,
+          fallbackResult.state,
+          fallbackResult.events,
+          sessionId
+        );
+        if (sessionId !== activeSessionId) return;
+        if (isPlayerPriority(fallbackResult.state)) {
+          set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
+        }
+      } catch (fallbackErr) {
+        console.error('[AI] Post-loop fallback failed:', fallbackErr);
+      }
+    }
   };
 
   const commitPlayerTransition = (
@@ -1553,7 +1635,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     events: GameEvent[]
   ): void => {
     const sessionId = activeSessionId;
-    set({ interaction: { mode: 'IDLE' }, hoveredCard: null });
+    const stepChanged = beforeState.turnStep !== finalState.turnStep;
+    const shouldResetTimer =
+      isPlayerPriority(finalState) &&
+      stepChanged &&
+      (finalState.turnStep === 'DECLARE_BLOCKERS' ||
+        finalState.turnStep === 'COMBAT_TRICKS' ||
+        get().turnSecondsLeft <= 0);
+    set({
+      interaction: { mode: 'IDLE' },
+      hoveredCard: null,
+      ...(shouldResetTimer ? { turnSecondsLeft: DEFAULT_TURN_SECONDS } : {}),
+    });
 
     if (events.length === 0 && !isAiPriority(finalState)) {
       set({
@@ -1795,6 +1888,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           sfx.play('click');
           set({
             hoveredCard: null,
+            ...(origin ? { pointerPos: origin } : {}),
             interaction: {
               mode: 'CARD_TARGET',
               instanceId,
@@ -1998,6 +2092,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       sfx.play('click');
       set({
         hoveredCard: null,
+        ...(origin ? { pointerPos: origin } : {}),
         interaction: {
           mode: 'BLOCK_TARGET',
           blockerInstanceId,

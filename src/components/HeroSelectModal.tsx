@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Play, Crown } from 'lucide-react';
 import type { ManaColor } from '@/engine/types';
 import { getAllColors, getCardDef, getDeckPreset } from '@/engine/index';
@@ -26,16 +26,25 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
     settings.aiColor,
   );
 
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
     setSelectedColor(settings.playerColor);
     setSelectedAiColor(settings.aiColor);
+  }, [open, settings.playerColor, settings.aiColor]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose, settings.playerColor, settings.aiColor]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -62,7 +71,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-4xl w-full rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-6 shadow-2xl space-y-5"
+        className="max-w-4xl w-full max-h-[90vh] overflow-y-auto tavern-scroll rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-6 shadow-2xl space-y-5"
       >
         <div className="flex items-center justify-between border-b border-tavern-gold/30 pb-3">
           <div>
@@ -97,6 +106,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
               <button
                 key={c.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSelectedColor(c.id)}
                 className={`text-left p-3 rounded-2xl border-2 transition-all flex flex-col gap-2 ${
                   isSelected

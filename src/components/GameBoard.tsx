@@ -37,6 +37,7 @@ export const GameBoard: React.FC = () => {
   const displayState = useGameStore((s) => s.displayState);
   const gameState = useGameStore((s) => s.gameState);
   const isAnimating = useGameStore((s) => s.isAnimating);
+  const attackingMinionId = useGameStore((s) => s.attackingMinionId);
   const interaction = useGameStore((s) => s.interaction);
   const damagedTargets = useGameStore((s) => s.damagedTargets);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
@@ -165,7 +166,13 @@ export const GameBoard: React.FC = () => {
           className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-tavern-wood border-tavern-gold/30 text-tavern-parchment/50 cursor-not-allowed flex items-center gap-1.5"
         >
           <Hourglass className="w-4 h-4" />
-          <span>{isPlayerTurn ? 'รอคู่ต่อสู้...' : 'เทิร์น AI...'}</span>
+          <span>
+            {isAnimating && isPlayerTurn
+              ? 'กำลังดำเนินการ...'
+              : isPlayerTurn
+              ? 'รอคู่ต่อสู้...'
+              : 'เทิร์น AI...'}
+          </span>
         </button>
       );
     }
@@ -260,7 +267,7 @@ export const GameBoard: React.FC = () => {
             className="px-5 py-2.5 rounded-2xl font-display font-extrabold text-sm border-2 bg-gradient-to-r from-amber-500 via-tavern-gold to-amber-500 border-tavern-gold-bright text-tavern-ink hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.55)] flex items-center gap-1.5 transition-all"
           >
             <Zap className="w-4 h-4" />
-            <span>คำนวณดาเมจ (Resolve)</span>
+            <span>ผ่าน / คำนวณดาเมจ</span>
           </button>
         </div>
       );
@@ -374,7 +381,11 @@ export const GameBoard: React.FC = () => {
       </header>
 
       {/* Center Battlefield */}
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center py-1">
+      <main
+        className={`relative ${
+          attackingMinionId !== null ? 'z-30' : 'z-10'
+        } flex-1 min-h-0 flex items-center justify-center py-1`}
+      >
         <Battlefield
           gameState={state}
           isDraggingCard={dragStatus.isDragging}
@@ -424,7 +435,6 @@ export const GameBoard: React.FC = () => {
         <HandFan
           hand={state.players.player.hand}
           gameState={state}
-          isPlayerTurn={isPlayerTurn}
           onDragStatusChange={handleDragStatusChange}
         />
       </footer>

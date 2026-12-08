@@ -246,17 +246,27 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       }
     };
 
+    const handlePointerCancel = () => {
+      const curr = blockerDragRef.current;
+      blockerDragRef.current = null;
+      cleanup();
+
+      if (curr?.isDragging) {
+        cancelInteraction();
+      }
+    };
+
     const cleanup = () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
       dragCleanupRef.current = null;
     };
 
     dragCleanupRef.current = cleanup;
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
   };
 
   const handleMinionClick = (
@@ -376,6 +386,13 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         !isDeclaredAttacker &&
         canAttackCreature(gameState, 'player', minion.instanceId).valid;
 
+      const canUndeclareAttacker =
+        isPlayerRow &&
+        interaction.mode === 'IDLE' &&
+        isAttackingStep &&
+        !isAnimating &&
+        isDeclaredAttacker;
+
       const isBlockable =
         isPlayerRow &&
         interaction.mode === 'IDLE' &&
@@ -401,6 +418,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           minion={minion}
           isPlayerMinion={isPlayerRow}
           isAttackable={isAttackable}
+          canUndeclareAttacker={canUndeclareAttacker}
           isBlockable={isBlockable}
           isDeclaredAttacker={isDeclaredAttacker}
           isAssignedBlocker={isAssignedBlocker}
@@ -460,26 +478,28 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const priorityOwner = getPriorityOwner(gameState);
 
   return (
-    <div className="relative flex-1 flex flex-col justify-center gap-1.5 mx-auto w-full max-w-5xl px-4 py-1.5 rounded-3xl tavern-felt-board border-2 border-tavern-gold/40 overflow-hidden">
+    <div className="relative flex-1 flex flex-col justify-center gap-1.5 mx-auto w-full max-w-5xl px-4 py-1.5 rounded-3xl tavern-felt-board border-2 border-tavern-gold/40">
       {/* AoE Shockwave Overlay */}
-      <AnimatePresence>
-        {aoePulseSide && (
-          <motion.div
-            key={aoePulseSide}
-            initial={{ opacity: 0.7, scale: 0.6 }}
-            animate={{ opacity: 0, scale: 1.35 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.45 }}
-            className="pointer-events-none absolute inset-0 z-30 rounded-3xl"
-            style={{
-              background:
-                aoePulseSide === 'ai'
-                  ? 'radial-gradient(circle at 50% 28%, rgba(249, 115, 22, 0.42), rgba(220, 38, 38, 0.2) 55%, transparent 80%)'
-                  : 'linear-gradient(180deg, rgba(249, 115, 22, 0.35), rgba(245, 158, 11, 0.15), rgba(220, 38, 38, 0.3))',
-            }}
-          />
-        )}
-      </AnimatePresence>
+      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-3xl">
+        <AnimatePresence>
+          {aoePulseSide && (
+            <motion.div
+              key={aoePulseSide}
+              initial={{ opacity: 0.7, scale: 0.6 }}
+              animate={{ opacity: 0, scale: 1.35 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45 }}
+              className="pointer-events-none absolute inset-0 rounded-3xl"
+              style={{
+                background:
+                  aoePulseSide === 'ai'
+                    ? 'radial-gradient(circle at 50% 28%, rgba(249, 115, 22, 0.42), rgba(220, 38, 38, 0.2) 55%, transparent 80%)'
+                    : 'linear-gradient(180deg, rgba(249, 115, 22, 0.35), rgba(245, 158, 11, 0.15), rgba(220, 38, 38, 0.3))',
+              }}
+            />
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* AI Creature Row */}
       <div className="relative rounded-2xl bg-black/15 border border-tavern-gold/15 py-0.5">

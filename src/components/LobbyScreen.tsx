@@ -134,6 +134,7 @@ export const LobbyScreen: React.FC = () => {
                   <button
                     key={c.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleSelectColor(c)}
                     className={`w-full text-left p-2.5 rounded-xl border-2 transition-all ${
                       isSelected
@@ -296,20 +297,24 @@ export const LobbyScreen: React.FC = () => {
                 ระดับความยาก (Difficulty)
               </span>
               <div className="grid grid-cols-2 gap-2">
-                {(['normal', 'hard'] as AiDifficulty[]).map((diff) => (
-                  <button
-                    key={diff}
-                    type="button"
-                    onClick={() => updateSettings({ aiDifficulty: diff })}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                      settings.aiDifficulty === diff
-                        ? 'border-tavern-gold-bright bg-tavern-wood-light text-tavern-gold-bright shadow-tavern-glow'
-                        : 'border-tavern-gold/25 bg-tavern-wood/60 text-tavern-parchment/75 hover:border-tavern-gold/50'
-                    }`}
-                  >
-                    {diff === 'normal' ? 'ปกติ (Normal)' : 'ท้าทาย (Hard)'}
-                  </button>
-                ))}
+                {(['normal', 'hard'] as AiDifficulty[]).map((diff) => {
+                  const isSelected = settings.aiDifficulty === diff;
+                  return (
+                    <button
+                      key={diff}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => updateSettings({ aiDifficulty: diff })}
+                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
+                        isSelected
+                          ? 'border-tavern-gold-bright bg-tavern-wood-light text-tavern-gold-bright shadow-tavern-glow'
+                          : 'border-tavern-gold/25 bg-tavern-wood/60 text-tavern-parchment/75 hover:border-tavern-gold/50'
+                      }`}
+                    >
+                      {diff === 'normal' ? 'ปกติ (Normal)' : 'ท้าทาย (Hard)'}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

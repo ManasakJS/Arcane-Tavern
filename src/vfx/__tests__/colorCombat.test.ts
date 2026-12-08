@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { COLOR_ATTACK_COLORS, getColorAttackStyle, getColorAttackFrame, getColorAttackSize } from '../colorCombat';
+import { describe, expect, it, vi } from 'vitest';
+import { COLOR_ATTACK_COLORS, drawColorStrike, getColorAttackStyle, getColorAttackFrame, getColorAttackSize } from '../colorCombat';
 import { ParticleEngine } from '../particleEngine';
 
 describe('color combat VFX', () => {
@@ -29,5 +29,102 @@ describe('color combat VFX', () => {
     engine.spawn(fx);
     engine.spawn({type:'CLEAR_ALL'});
     expect(engine.getActiveCount()).toBe(0);
+  });
+  it('safely skips unloaded or zero-dimension sprite artwork without throwing or producing NaN', () => {
+    const createMockCtx = () => ({
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      beginPath: vi.fn(),
+      ellipse: vi.fn(),
+      stroke: vi.fn(),
+      moveTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      drawImage: vi.fn(),
+      lineCap: 'round' as CanvasLineCap,
+      globalCompositeOperation: 'source-over' as GlobalCompositeOperation,
+      globalAlpha: 1,
+      shadowBlur: 0,
+      shadowColor: '',
+      strokeStyle: '',
+      fillStyle: '',
+      lineWidth: 1,
+    });
+
+    const unloaded = {
+      complete: false,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      width: 0,
+      height: 0,
+    } as unknown as CanvasImageSource;
+    const zeroDim = {
+      complete: true,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      width: 0,
+      height: 0,
+    } as unknown as CanvasImageSource;
+    const unloadedClaw = {
+      complete: false,
+      naturalWidth: 256,
+      naturalHeight: 128,
+      width: 256,
+      height: 128,
+    } as unknown as CanvasImageSource;
+
+    for (const [color, art, clawArt] of [
+      ['WHITE', unloaded, undefined],
+      ['BLUE', zeroDim, undefined],
+      ['BLACK', undefined, unloadedClaw],
+    ] as const) {
+      const mock = createMockCtx();
+      const ctx = mock as unknown as CanvasRenderingContext2D;
+      expect(() =>
+        drawColorStrike(ctx, {
+          color,
+          from: { x: 40, y: 120 },
+          to: { x: 200, y: 80 },
+          damage: 3,
+          ms: 210,
+          light: false,
+          art,
+          clawArt,
+        })
+      ).not.toThrow();
+      expect(mock.drawImage).not.toHaveBeenCalled();
+      for (const call of [...mock.translate.mock.calls, ...mock.rotate.mock.calls, ...mock.ellipse.mock.calls]) {
+        for (const arg of call) {
+          if (typeof arg === 'number') {
+            expect(Number.isFinite(arg)).toBe(true);
+          }
+        }
+      }
+    }
+
+    const readyArt = {
+      complete: true,
+      naturalWidth: 300,
+      naturalHeight: 200,
+      width: 300,
+      height: 200,
+    } as unknown as CanvasImageSource;
+    const readyMock = createMockCtx();
+    drawColorStrike(readyMock as unknown as CanvasRenderingContext2D, {
+      color: 'WHITE',
+      from: { x: 40, y: 120 },
+      to: { x: 200, y: 80 },
+      damage: 3,
+      ms: 210,
+      light: false,
+      art: readyArt,
+    });
+    expect(readyMock.drawImage).toHaveBeenCalledTimes(1);
+    for (const arg of readyMock.drawImage.mock.calls[0].slice(1)) {
+      expect(Number.isFinite(arg as number)).toBe(true);
+    }
   });
 });

@@ -44,6 +44,7 @@ class ProceduralSfx {
     try {
       if (ctx.state === 'suspended') {
         void ctx.resume().catch(() => {});
+        return;
       }
 
       const now = ctx.currentTime;
@@ -150,7 +151,11 @@ class ProceduralSfx {
   }
 
   private ensureContext(): AudioContext | null {
-    if (this.ctx) return this.ctx;
+    if (this.ctx && this.ctx.state !== 'closed') {
+      return this.ctx;
+    }
+    this.ctx = null;
+    this.noiseBuffer = null;
     if (typeof window === 'undefined') return null;
 
     const AudioCtx =

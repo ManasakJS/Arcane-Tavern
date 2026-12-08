@@ -295,4 +295,281 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
     expect(endNormal).toEqual({ type: 'END_TURN', playerId: 'ai' });
     expect(endHard).toEqual({ type: 'END_TURN', playerId: 'ai' });
   });
+
+  it('does not waste buff tricks during COMBAT_TRICKS on already-winning blockers or First Strikers, and avoids double-buffing', () => {
+    // Arrange 1: AI 4/4 blocker already beats Player 2/2 attacker cleanly
+    const base = createCleanAiTurnState('hard');
+    const pAtt = makeCreature({ instanceId: 'p_att', ownerId: 'player', attack: 2, health: 2, maxHealth: 2 });
+    const aiWinBlk = makeCreature({ instanceId: 'ai_blk', ownerId: 'ai', attack: 4, health: 4, maxHealth: 4 });
+    const winningBlockerState: GameState = {
+      ...base,
+      activePlayer: 'player',
+      turnStep: 'COMBAT_TRICKS',
+      players: {
+        ...base.players,
+        player: { ...base.players.player, hand: [], board: [pAtt] },
+        ai: {
+          ...base.players.ai,
+          mana: 4,
+          hand: [{ instanceId: 'gg_1', cardId: 'giant_growth' }],
+          board: [aiWinBlk],
+        },
+      },
+      combat: {
+        attackingPlayer: 'player',
+        defendingPlayer: 'ai',
+        attackers: ['p_att'],
+        blockers: { p_att: ['ai_blk'] },
+        blockedSnapshot: { p_att: true },
+        priorityPlayer: 'ai',
+        tricksPassedBy: [],
+      },
+    };
+
+    // Act & Assert 1
+    expect(computeNextAiAction(winningBlockerState, 'hard')).toEqual({
+      type: 'PASS_COMBAT_TRICKS',
+      playerId: 'ai',
+    });
+
+    // Arrange 2: AI 3/2 FIRST_STRIKE already beats Player 4/3 vanilla both defending and attacking
+    const aiFsDef = makeCreature({
+      instanceId: 'ai_fs',
+      ownerId: 'ai',
+      attack: 3,
+      health: 2,
+      maxHealth: 2,
+      keywords: ['FIRST_STRIKE'],
+    });
+    const pBig = makeCreature({ instanceId: 'p_big', ownerId: 'player', attack: 4, health: 3, maxHealth: 3 });
+    const fsDefendState: GameState = {
+      ...winningBlockerState,
+      players: {
+        ...winningBlockerState.players,
+        player: { ...winningBlockerState.players.player, board: [pBig] },
+        ai: { ...winningBlockerState.players.ai, board: [aiFsDef] },
+      },
+      combat: {
+        attackingPlayer: 'player',
+        defendingPlayer: 'ai',
+        attackers: ['p_big'],
+        blockers: { p_big: ['ai_fs'] },
+        blockedSnapshot: { p_big: true },
+        priorityPlayer: 'ai',
+        tricksPassedBy: [],
+      },
+    };
+    const fsAttackState: GameState = {
+      ...fsDefendState,
+      activePlayer: 'ai',
+      combat: {
+        attackingPlayer: 'ai',
+        defendingPlayer: 'player',
+        attackers: ['ai_fs'],
+        blockers: { ai_fs: ['p_big'] },
+        blockedSnapshot: { ai_fs: true },
+        priorityPlayer: 'ai',
+        tricksPassedBy: [],
+      },
+    };
+
+    // Act & Assert 2
+    expect(computeNextAiAction(fsDefendState, 'hard')).toEqual({
+      type: 'PASS_COMBAT_TRICKS',
+      playerId: 'ai',
+    });
+    expect(computeNextAiAction(fsAttackState, 'hard')).toEqual({
+      type: 'PASS_COMBAT_TRICKS',
+      playerId: 'ai',
+    });
+
+    // Arrange 3: AI 2/2 blocker losing to Player 3/3 with two Giant Growths casts only one, then passes
+    const aiSmallBlk = makeCreature({ instanceId: 'ai_small', ownerId: 'ai', attack: 2, health: 2, maxHealth: 2 });
+    const pThree = makeCreature({ instanceId: 'p_three', ownerId: 'player', attack: 3, health: 3, maxHealth: 3 });
+    const doubleBuffState: GameState = {
+      ...winningBlockerState,
+      players: {
+        ...winningBlockerState.players,
+        player: { ...winningBlockerState.players.player, board: [pThree] },
+        ai: {
+          ...winningBlockerState.players.ai,
+          mana: 4,
+          hand: [
+            { instanceId: 'gg_1', cardId: 'giant_growth' },
+            { instanceId: 'gg_2', cardId: 'giant_growth' },
+          ],
+          board: [aiSmallBlk],
+        },
+      },
+      combat: {
+        attackingPlayer: 'player',
+        defendingPlayer: 'ai',
+        attackers: ['p_three'],
+        blockers: { p_three: ['ai_small'] },
+        blockedSnapshot: { p_three: true },
+        priorityPlayer: 'ai',
+        tricksPassedBy: [],
+      },
+    };
+
+    // Act & Assert 3
+    const firstTrick = computeNextAiAction(doubleBuffState, 'hard');
+    expect(firstTrick).toEqual({
+      type: 'PLAY_CARD',
+      playerId: 'ai',
+      instanceId: 'gg_1',
+      target: { kind: 'MINION', instanceId: 'ai_small' },
+    });
+    const afterFirst = dispatchAction(doubleBuffState, firstTrick!).state;
+    expect(computeNextAiAction(afterFirst, 'hard')).toEqual({
+      type: 'PASS_COMBAT_TRICKS',
+      playerId: 'ai',
+    });
+
+    // Arrange 4: AI attacking with 5/5 non-Trample blocked by 3/2 does not waste Unsummon Wave;
+    // with TRAMPLE on the 5/5 attacker, AI bounces the blocker to push Trample damage
+    const aiAttackerPlain = makeCreature({
+      instanceId: 'ai_att_plain',
+      ownerId: 'ai',
+      attack: 5,
+      health: 5,
+      maxHealth: 5,
+    });
+    const aiAttackerTrample = makeCreature({
+      instanceId: 'ai_att_trample',
+      ownerId: 'ai',
+      attack: 5,
+      health: 5,
+      maxHealth: 5,
+      keywords: ['TRAMPLE'],
+    });
+    const pSmallBlk = makeCreature({
+      instanceId: 'p_blk',
+      ownerId: 'player',
+      attack: 3,
+      health: 2,
+      maxHealth: 2,
+    });
+    const attackBouncePlainState: GameState = {
+      ...winningBlockerState,
+      activePlayer: 'ai',
+      players: {
+        ...winningBlockerState.players,
+        player: { ...winningBlockerState.players.player, board: [pSmallBlk] },
+        ai: {
+          ...winningBlockerState.players.ai,
+          mana: 4,
+          hand: [{ instanceId: 'uns_1', cardId: 'unsummon_wave' }],
+          board: [aiAttackerPlain],
+        },
+      },
+      combat: {
+        attackingPlayer: 'ai',
+        defendingPlayer: 'player',
+        attackers: ['ai_att_plain'],
+        blockers: { ai_att_plain: ['p_blk'] },
+        blockedSnapshot: { ai_att_plain: true },
+        priorityPlayer: 'ai',
+        tricksPassedBy: [],
+      },
+    };
+    const attackBounceTrampleState: GameState = {
+      ...attackBouncePlainState,
+      players: {
+        ...attackBouncePlainState.players,
+        ai: { ...attackBouncePlainState.players.ai, board: [aiAttackerTrample] },
+      },
+      combat: {
+        ...attackBouncePlainState.combat!,
+        attackers: ['ai_att_trample'],
+        blockers: { ai_att_trample: ['p_blk'] },
+        blockedSnapshot: { ai_att_trample: true },
+      },
+    };
+
+    // Act & Assert 4
+    expect(computeNextAiAction(attackBouncePlainState, 'hard')).toEqual({
+      type: 'PASS_COMBAT_TRICKS',
+      playerId: 'ai',
+    });
+    expect(computeNextAiAction(attackBounceTrampleState, 'hard')).toEqual({
+      type: 'PLAY_CARD',
+      playerId: 'ai',
+      instanceId: 'uns_1',
+      target: { kind: 'MINION', instanceId: 'p_blk' },
+    });
+  });
+
+  it('Hard AI simulates FIRST_STRIKE excess damage accurately in Pass 2 multi-block', () => {
+    // Arrange 1: Player 5/5 FIRST_STRIKE attacks; AI (at 20 HP) has 3/3 and 3/2 vanilla blockers.
+    // 5 FS kills 3/3 (attFsRem = 2) and then kills 3/2 in FS -> AI should NOT multi-block for 0 damage!
+    const base = createCleanAiTurnState('hard');
+    const pFsAtt = makeCreature({
+      instanceId: 'p_fs_5_5',
+      ownerId: 'player',
+      attack: 5,
+      health: 5,
+      maxHealth: 5,
+      keywords: ['FIRST_STRIKE'],
+    });
+    const aiB1 = makeCreature({ instanceId: 'ai_b1', ownerId: 'ai', attack: 3, health: 3, maxHealth: 3 });
+    const aiB2 = makeCreature({ instanceId: 'ai_b2', ownerId: 'ai', attack: 3, health: 2, maxHealth: 2 });
+
+    let lethalFsState: GameState = {
+      ...base,
+      activePlayer: 'player',
+      players: {
+        ...base.players,
+        player: { ...base.players.player, board: [pFsAtt] },
+        ai: { ...base.players.ai, hero: { ...base.players.ai.hero, hp: 20 }, board: [aiB1, aiB2] },
+      },
+    };
+    lethalFsState = dispatchAction(lethalFsState, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+    lethalFsState = dispatchAction(lethalFsState, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: ['p_fs_5_5'],
+    }).state;
+
+    // Act & Assert 1
+    const noBlockAction = computeNextAiAction(lethalFsState, 'hard');
+    expect(noBlockAction?.type).toBe('CONFIRM_BLOCKERS');
+    if (noBlockAction && noBlockAction.type === 'CONFIRM_BLOCKERS') {
+      expect(noBlockAction.assignments?.p_fs_5_5 ?? []).toEqual([]);
+    }
+
+    // Arrange 2: AI has 2/3 (absorbs 3 FS, leaving attFsRem = 2) and 5/3 (survives 2 FS with 1 HP and kills 5/5!)
+    const aiSac = makeCreature({ instanceId: 'ai_sac', ownerId: 'ai', attack: 2, health: 3, maxHealth: 3 });
+    const aiFinisher = makeCreature({ instanceId: 'ai_fin', ownerId: 'ai', attack: 5, health: 3, maxHealth: 3 });
+    let winningMultiBlockState: GameState = {
+      ...base,
+      activePlayer: 'player',
+      players: {
+        ...base.players,
+        player: { ...base.players.player, board: [pFsAtt] },
+        ai: {
+          ...base.players.ai,
+          hero: { ...base.players.ai.hero, hp: 20 },
+          board: [aiSac, aiFinisher],
+        },
+      },
+    };
+    winningMultiBlockState = dispatchAction(winningMultiBlockState, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+    winningMultiBlockState = dispatchAction(winningMultiBlockState, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: ['p_fs_5_5'],
+    }).state;
+
+    // Act & Assert 2
+    const multiBlockAction = computeNextAiAction(winningMultiBlockState, 'hard');
+    expect(multiBlockAction?.type).toBe('CONFIRM_BLOCKERS');
+    if (multiBlockAction && multiBlockAction.type === 'CONFIRM_BLOCKERS') {
+      expect(multiBlockAction.assignments?.p_fs_5_5).toEqual(['ai_sac', 'ai_fin']);
+      const resolved = dispatchAction(winningMultiBlockState, multiBlockAction).state;
+      expect(resolved.players.player.board).toHaveLength(0);
+      expect(resolved.players.ai.board.map((m) => m.instanceId)).toEqual(['ai_fin']);
+      expect(resolved.players.ai.board[0].health).toBe(1);
+    }
+  });
 });

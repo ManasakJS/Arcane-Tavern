@@ -324,4 +324,113 @@ describe('Zustand MTG GameStore Integration', () => {
     useGameStore.getState().concede();
     expect(useGameStore.getState().opponentRevealCard).toBeNull();
   });
+
+  it('resets turnSecondsLeft on combat response transitions and when 0s entering a new step, and syncs pointerPos on target selection', () => {
+    // Arrange 1: Player in DECLARE_BLOCKERS with a playable instant (lightning_bolt) and low timer (7s)
+    const seed = findSeedWithFirstPlayer('player');
+    useGameStore.getState().startMatch({ instantAnimations: true, seed });
+    useGameStore.getState().confirmMulligan([]);
+
+    const base = useGameStore.getState().gameState!;
+    const pBlocker = {
+      instanceId: 'p_blk_timer',
+      cardId: 'iron_golem',
+      ownerId: 'player' as const,
+      attack: 2,
+      health: 3,
+      maxHealth: 3,
+      baseAttack: 2,
+      baseHealth: 3,
+      keywords: [],
+      tempAttackBonus: 0,
+      tempHealthBonus: 0,
+      tempKeywords: [],
+      tapped: false,
+      summoningSickness: false,
+    };
+    const aiAttacker = {
+      ...pBlocker,
+      instanceId: 'ai_att_timer',
+      ownerId: 'ai' as const,
+      tapped: true,
+    };
+    const blockingWithTrick = {
+      ...base,
+      activePlayer: 'ai' as const,
+      turnStep: 'DECLARE_BLOCKERS' as const,
+      combat: {
+        attackingPlayer: 'ai' as const,
+        defendingPlayer: 'player' as const,
+        attackers: ['ai_att_timer'],
+        blockers: { ai_att_timer: [] },
+        blockedSnapshot: {},
+        priorityPlayer: 'player' as const,
+        tricksPassedBy: [],
+      },
+      players: {
+        ...base.players,
+        player: {
+          ...base.players.player,
+          mana: 1,
+          maxMana: 1,
+          hand: [{ instanceId: 'p_bolt_timer', cardId: 'lightning_bolt' }],
+          board: [pBlocker],
+        },
+        ai: {
+          ...base.players.ai,
+          mana: 0,
+          hand: [],
+          board: [aiAttacker],
+        },
+      },
+    };
+    useGameStore.setState({
+      gameState: blockingWithTrick,
+      displayState: blockingWithTrick,
+      turnSecondsLeft: 7,
+      pointerPos: { x: 10, y: 20 },
+    });
+
+    // Act 1: selectBlocker sets pointerPos to origin
+    useGameStore.getState().selectBlocker('p_blk_timer', { x: 333, y: 444 });
+    expect(useGameStore.getState().pointerPos).toEqual({ x: 333, y: 444 });
+    useGameStore.getState().cancelInteraction();
+
+    // Act 2: confirmBlockers enters COMBAT_TRICKS with player priority -> resets turnSecondsLeft to 60
+    useGameStore.getState().confirmBlockers();
+    expect(useGameStore.getState().gameState?.turnStep).toBe('COMBAT_TRICKS');
+    expect(useGameStore.getState().gameState?.combat?.priorityPlayer).toBe('player');
+    expect(useGameStore.getState().turnSecondsLeft).toBe(60);
+
+    // Act 3: selectHandCard sets pointerPos to origin when entering CARD_TARGET
+    useGameStore.getState().selectHandCard('p_bolt_timer', { x: 222, y: 555 });
+    expect(useGameStore.getState().interaction.mode).toBe('CARD_TARGET');
+    expect(useGameStore.getState().pointerPos).toEqual({ x: 222, y: 555 });
+    useGameStore.getState().cancelInteraction();
+
+    // Act 4: When DECLARE_ATTACKERS timer hits 0 and auto-confirms into MAIN_2, turnSecondsLeft resets to 60
+    const declareAttackersState = {
+      ...base,
+      activePlayer: 'player' as const,
+      turnStep: 'DECLARE_ATTACKERS' as const,
+      combat: {
+        attackingPlayer: 'player' as const,
+        defendingPlayer: 'ai' as const,
+        attackers: [],
+        blockers: {},
+        blockedSnapshot: {},
+        priorityPlayer: 'player' as const,
+        tricksPassedBy: [],
+      },
+    };
+    useGameStore.getState().updateSettings({ turnTimerEnabled: true });
+    useGameStore.setState({
+      gameState: declareAttackersState,
+      displayState: declareAttackersState,
+      turnSecondsLeft: 1,
+    });
+    useGameStore.getState().tickTurnTimer();
+    expect(useGameStore.getState().gameState?.turnStep).toBe('MAIN_2');
+    expect(useGameStore.getState().turnSecondsLeft).toBe(60);
+  });
 });

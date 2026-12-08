@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { drawFlameBurst, drawFlameRing, drawFlameSprite, getFlameSpark } from '../flameSparks';
+import { drawFlameBurst, drawFlameImpact, drawFlameRing, drawFlameSprite, getFlameSpark } from '../flameSparks';
 
 describe('directed flame sparks', () => {
   it('aims its leading spark at any target angle without changing timing', () => {
@@ -63,5 +63,38 @@ describe('directed flame sparks', () => {
     expect(getFlameSpark(origin,origin,0,0).alpha).toBe(0);
     expect(getFlameSpark(origin,origin,0,290).alpha).toBe(0);
     expect(Number.isFinite(getFlameSpark(origin,origin,5,100).angle)).toBe(true);
+  });
+  it('skips unloaded or zero-dimension images in drawFlameSprite and drawFlameRing', () => {
+    const mock = { save: vi.fn(), restore: vi.fn(), translate: vi.fn(), rotate: vi.fn(), drawImage: vi.fn() };
+    const ctx = mock as unknown as CanvasRenderingContext2D;
+    const from = { x: 20, y: 30 };
+    const to = { x: 180, y: 90 };
+
+    drawFlameSprite(ctx, { complete: false, naturalWidth: 448, naturalHeight: 158 } as HTMLImageElement, from, to, 190, 5, false, 190);
+    drawFlameSprite(ctx, { complete: true, naturalWidth: 0, naturalHeight: 0 } as HTMLImageElement, from, to, 190, 5, false, 190);
+    drawFlameRing(ctx, { complete: false, naturalWidth: 128, naturalHeight: 128 } as unknown as CanvasImageSource, to, 40, 160);
+    drawFlameRing(ctx, { complete: true, naturalWidth: 0, naturalHeight: 128 } as unknown as CanvasImageSource, to, 40, 160);
+
+    expect(mock.drawImage).not.toHaveBeenCalled();
+  });
+  it('returns early in drawFlameImpact when ms is negative or past duration', () => {
+    const mock = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      ellipse: vi.fn(),
+      stroke: vi.fn(),
+    };
+    const ctx = mock as unknown as CanvasRenderingContext2D;
+
+    drawFlameImpact(ctx, { x: 100, y: 100 }, 0, -5, 160, false);
+    drawFlameImpact(ctx, { x: 100, y: 100 }, 0, 270, 160, false);
+
+    expect(mock.save).not.toHaveBeenCalled();
+    expect(mock.fillRect).not.toHaveBeenCalled();
   });
 });

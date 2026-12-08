@@ -59,6 +59,7 @@ export function drawFlameSparks(ctx:CanvasRenderingContext2D,from:Point,to:Point
 }
 
 export function drawFlameSprite(ctx:CanvasRenderingContext2D, art:HTMLImageElement, from:Point,to:Point,ms:number,damage:number,low:boolean,contactMs:number) {
+  if (('complete' in art && !art.complete) || !(art.naturalWidth > 0) || !(art.naturalHeight > 0)) return;
   const distance=Math.hypot(to.x-from.x,to.y-from.y);
   // Right-facing art: anchor on the hot head, keeping the flared tail behind the aim vector.
   const size=Math.min(91,42+Math.min(6,Math.max(0,damage))*6+distance*.075)*(low?.77:1);
@@ -115,6 +116,7 @@ export function drawFlameBurst(ctx:CanvasRenderingContext2D, ms:number, size:num
 export function drawFlameRing(ctx:CanvasRenderingContext2D, art:CanvasImageSource, to:Point, ms:number, size:number) {
   const duration=365;
   if(ms<0 || ms>=duration)return;
+  if('complete' in art && (!art.complete || art.naturalWidth<=0 || art.naturalHeight<=0))return;
   const t=ms/duration;
   const expansion=1-(1-t)**2.6;
   const diameter=Math.min(195,size)*(.38+.70*expansion);
@@ -128,7 +130,7 @@ export function drawFlameRing(ctx:CanvasRenderingContext2D, art:CanvasImageSourc
 }
 
 export function drawFlameImpact(ctx:CanvasRenderingContext2D, to:Point,angle:number,ms:number,size:number,low:boolean) {
-  if(ms>=270)return;
+  if(ms<0 || ms>=270)return;
   const t=clamp(ms/270), fade=(1-t)**2;
   const radius=size*(.24+.69*(1-(1-t)**2));
   ctx.save();

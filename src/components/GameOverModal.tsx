@@ -39,7 +39,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
     { label: 'จำนวนเทิร์นทั้งหมด', player: stats.turnsPlayed, ai: stats.turnsPlayed },
     { label: 'การ์ดที่เล่นไป', player: stats.cardsPlayed.player, ai: stats.cardsPlayed.ai },
     { label: 'ความเสียหายที่ทำได้', player: stats.damageDealt.player, ai: stats.damageDealt.ai },
-    { label: 'มินเนียนที่ทำลาย', player: stats.minionsDestroyed.player, ai: stats.minionsDestroyed.ai },
+    { label: 'ครีเจอร์ที่ทำลาย', player: stats.minionsDestroyed.player, ai: stats.minionsDestroyed.ai },
   ];
 
   return (

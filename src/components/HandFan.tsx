@@ -36,7 +36,6 @@ export interface HandDragStatus {
 interface HandFanProps {
   hand: CardInstance[];
   gameState: GameState;
-  isPlayerTurn: boolean;
   onDragStatusChange?: (status: HandDragStatus) => void;
 }
 
@@ -88,10 +87,26 @@ export const HandFan: React.FC<HandFanProps> = ({
 
   const [dragState, setDragState] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const suppressClickRef = useRef(false);
+  const onDragStatusChangeRef = useRef(onDragStatusChange);
+  onDragStatusChangeRef.current = onDragStatusChange;
 
   useEffect(() => {
     dragRef.current = dragState;
   }, [dragState]);
+
+  useEffect(() => {
+    return () => {
+      if (dragRef.current?.isDragging) {
+        dragRef.current = null;
+        onDragStatusChangeRef.current?.({
+          isDragging: false,
+          insertIndex: null,
+          spellArrow: null,
+        });
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!dragState) return;
@@ -176,6 +191,11 @@ export const HandFan: React.FC<HandFanProps> = ({
 
       if (!curr) return;
 
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+
       const dist = Math.hypot(e.clientX - curr.startX, e.clientY - curr.startY);
 
       if (curr.isDragging) {
@@ -230,13 +250,22 @@ export const HandFan: React.FC<HandFanProps> = ({
       }
     };
 
+    const handlePointerCancel = () => {
+      const curr = dragRef.current;
+      dragRef.current = null;
+      setDragState(null);
+      if (curr?.isDragging) {
+        onDragStatusChange?.({ isDragging: false, insertIndex: null, spellArrow: null });
+      }
+    };
+
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
     };
   }, [dragState !== null, gameState, onDragStatusChange, playCardToBoard, selectHandCard, setHoveredCard, setPointerPos]);
 
@@ -347,6 +376,18 @@ export const HandFan: React.FC<HandFanProps> = ({
               >
                 <button
                   type="button"
+                  onClick={(e) => {
+                    if (suppressClickRef.current) {
+                      suppressClickRef.current = false;
+                      return;
+                    }
+                    if (e.detail !== 0 || !check.valid) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    selectHandCard(cardInst.instanceId, {
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                    });
+                  }}
                   aria-label={`${cardDef.name} (${cardDef.nameEn}) ค่าร่าย ${cardDef.cost}`}
                   className={`block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright rounded-xl ${
                     check.valid ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'

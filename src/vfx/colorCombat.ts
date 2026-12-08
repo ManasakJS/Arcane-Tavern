@@ -84,19 +84,22 @@ export function drawColorStrike(ctx:CanvasRenderingContext2D, {color,from,to,dam
   const useClawArt = !!clawArt && (color==='BLACK'||color==='GREEN');
   const sprite = useClawArt ? clawArt : art;
   if (sprite && color!=='RED' && (hit || color==='BLUE' || color==='WHITE')) {
-    const raw=sprite as {width:number;height:number;naturalWidth?:number;naturalHeight?:number};
+    const raw=sprite as {width:number;height:number;naturalWidth?:number;naturalHeight?:number;complete?:boolean};
+    const isReady = !('complete' in raw) || Boolean(raw.complete);
     const cols=useClawArt?2:3, rows=useClawArt?1:2;
     const w=(raw.naturalWidth??raw.width)/cols, h=(raw.naturalHeight??raw.height)/rows;
-    const cell=useClawArt?(color==='BLACK'?0:1):style.cell;
-    const sz=size*(hit ? .78+f.cool*.57 : .34+f.warm*.46)*(useClawArt?1.08:1);
-    const fit=Math.max(w,h);
-    const drawW=sz*w/fit,drawH=sz*h/fit;
-    const direction=color==='BLUE'?f.warm*1.3+f.cool*1.4:color==='WHITE'?f.angle+Math.PI*.19:0;
-    ctx.save();ctx.rotate(direction);
-    ctx.globalCompositeOperation='source-over';
-    ctx.globalAlpha=f.alpha*(hit ? .92 : .7);
-    ctx.drawImage(sprite,(cell%cols)*w,Math.floor(cell/cols)*h,w,h,-drawW/2,-drawH/2,drawW,drawH);
-    ctx.restore();
+    if (isReady && w > 0 && h > 0) {
+      const cell=useClawArt?(color==='BLACK'?0:1):style.cell;
+      const sz=size*(hit ? .78+f.cool*.57 : .34+f.warm*.46)*(useClawArt?1.08:1);
+      const fit=Math.max(w,h);
+      const drawW=sz*w/fit,drawH=sz*h/fit;
+      const direction=color==='BLUE'?f.warm*1.3+f.cool*1.4:color==='WHITE'?f.angle+Math.PI*.19:0;
+      ctx.save();ctx.rotate(direction);
+      ctx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=f.alpha*(hit ? .92 : .7);
+      ctx.drawImage(sprite,(cell%cols)*w,Math.floor(cell/cols)*h,w,h,-drawW/2,-drawH/2,drawW,drawH);
+      ctx.restore();
+    }
   }
 
   ctx.globalCompositeOperation='lighter';

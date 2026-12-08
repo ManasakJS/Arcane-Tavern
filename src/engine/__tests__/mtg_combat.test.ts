@@ -235,7 +235,7 @@ describe('MTG Combat Rules & Keywords', () => {
   });
 
   it('resolves TRAMPLE overflow (including when blocker bounced in tricks) while non-Trample blocked deals 0 to player', () => {
-    // Arrange 1: 5/3 Trample blocked by 2/2 -> 3 overflow to AI hero
+    // Arrange: 5/3 Trample and 5/3 non-Trample each blocked by a 1/2, with 2 Unsummon Waves in hand
     const base = createPlayingState();
     const trampler = makeCreature({
       instanceId: 'p_trample',
@@ -263,14 +263,17 @@ describe('MTG Combat Rules & Keywords', () => {
         player: {
           ...base.players.player,
           mana: 5,
-          hand: [{ instanceId: 'uns_1', cardId: 'unsummon_wave' }],
+          hand: [
+            { instanceId: 'uns_1', cardId: 'unsummon_wave' },
+            { instanceId: 'uns_2', cardId: 'unsummon_wave' },
+          ],
           board: [trampler, normalAtt],
         },
         ai: { ...base.players.ai, board: [blkA, blkB] },
       },
     };
 
-    // Act 1: Both attacked, both blocked -> during COMBAT_TRICKS, bounce BOTH blockers!
+    // Act: Both attacked, both blocked -> during COMBAT_TRICKS, bounce both blockers
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
       type: 'CONFIRM_ATTACKERS',
@@ -284,18 +287,85 @@ describe('MTG Combat Rules & Keywords', () => {
     }).state;
     expect(state.turnStep).toBe('COMBAT_TRICKS');
 
-    // Bounce blk_b (blocking non-Trample p_normal) -> p_normal was blocked so deals 0 to hero!
-    const afterBounce = dispatchAction(state, {
+    // Bounce blk_a (blocking p_trample) -> exercises wasBlocked && survivingBlockers.length === 0 && hasTrample
+    state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'uns_1',
-      target: { kind: 'MINION', instanceId: 'blk_b' },
+      target: { kind: 'MINION', instanceId: 'blk_a' },
     }).state;
+    expect(state.turnStep).toBe('COMBAT_TRICKS');
 
-    // Resolve combat (auto-skipped since no more instants):
-    // p_trample deals 2 to blk_a + 3 Trample overflow to AI hero (20 -> 17); p_normal deals 0!
-    expect(afterBounce.turnStep).toBe('MAIN_2');
-    expect(afterBounce.players.ai.hero.hp).toBe(17);
+    // Bounce blk_b (blocking non-Trample p_normal) -> p_normal was blocked so deals 0 to hero; combat resolves
+    const afterBounce = dispatchAction(state, {
+      type: 'PLAY_CARD',
+      playerId: 'player',
+      instanceId: 'uns_2',
+      target: { kind: 'MINION', instanceId: 'blk_b' },
+    });
+
+    // Assert: p_trample deals all 5 as Trample overflow (20 -> 15); p_normal deals 0
+    expect(afterBounce.state.turnStep).toBe('MAIN_2');
+    expect(afterBounce.state.players.ai.board).toHaveLength(0);
+    expect(afterBounce.state.players.ai.hero.hp).toBe(15);
+    expect(afterBounce.events).toContainEqual(
+      expect.objectContaining({
+        type: 'COMBAT_STRIKE',
+        attackerInstanceId: 'p_trample',
+        amount: 5,
+        isTrampleOverflow: true,
+      }),
+    );
+  });
+
+  it('resolves TRAMPLE + DEATHTOUCH by assigning 1 lethal damage per blocker and trampling the rest to hero', () => {
+    // Arrange: 5/4 Trample+Deathtouch blocked by 2/8 and 1/6
+    const base = createPlayingState();
+    const trampleDt = makeCreature({
+      instanceId: 'p_td',
+      ownerId: 'player',
+      attack: 5,
+      health: 4,
+      maxHealth: 4,
+      keywords: ['TRAMPLE', 'DEATHTOUCH'],
+    });
+    const blk1 = makeCreature({ instanceId: 'blk_1', ownerId: 'ai', attack: 2, health: 8, maxHealth: 8 });
+    const blk2 = makeCreature({ instanceId: 'blk_2', ownerId: 'ai', attack: 1, health: 6, maxHealth: 6 });
+
+    let state: GameState = {
+      ...base,
+      players: {
+        ...base.players,
+        player: { ...base.players.player, board: [trampleDt] },
+        ai: { ...base.players.ai, board: [blk1, blk2] },
+      },
+    };
+
+    // Act
+    state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+    state = dispatchAction(state, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: ['p_td'],
+    }).state;
+    const resolved = dispatchAction(state, {
+      type: 'CONFIRM_BLOCKERS',
+      playerId: 'ai',
+      assignments: { p_td: ['blk_1', 'blk_2'] },
+    });
+
+    // Assert: 1 Deathtouch damage kills each blocker (1+1=2), remaining 3 tramples to AI hero (20 -> 17)
+    expect(resolved.state.players.ai.board).toHaveLength(0);
+    expect(resolved.state.players.ai.hero.hp).toBe(17);
+    expect(resolved.state.players.player.board[0].health).toBe(1);
+    expect(resolved.events).toContainEqual(
+      expect.objectContaining({
+        type: 'COMBAT_STRIKE',
+        attackerInstanceId: 'p_td',
+        amount: 3,
+        isTrampleOverflow: true,
+      }),
+    );
   });
 
   it('resolves LIFELINK uncapped above 20 Life, DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
