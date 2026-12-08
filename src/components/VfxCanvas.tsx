@@ -29,6 +29,7 @@ export function VfxCanvas() {
 
     const engine = new ParticleEngine();
     engine.setQuality(qualityRef.current);
+    engine.preloadColorArtwork();
     engineRef.current = engine;
 
     let viewportW = canvas.clientWidth || window.innerWidth;

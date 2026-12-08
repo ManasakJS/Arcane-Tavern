@@ -78,6 +78,8 @@ const TYPE_BADGE: Record<CardType, { label: string; style: string }> = {
   },
 };
 
+import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
+
 const KEYWORD_META: Record<
   Keyword,
   { th: string; en: string; badgeClass: string; icon: React.ReactNode }
@@ -383,32 +385,19 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     minion.attack > minion.baseAttack || minion.health > minion.baseHealth;
   const isHpDamaged = minion.health < minion.maxHealth;
 
-  const attackVec =
-    isAttacking && attackTargetRef
-      ? getAttackVector(minion.instanceId, attackTargetRef)
-      : null;
-
+  const attackVec = React.useMemo(() => isAttacking && attackTargetRef
+    ? getAttackVector(minion.instanceId, attackTargetRef) ?? {dx:0,dy:isPlayerMinion ? -62 : 62}
+    : null, [isAttacking, attackTargetRef, minion.instanceId, isPlayerMinion]);
   const baseRotate = minion.tapped ? 12 : 0;
   const baseOpacity = minion.tapped ? 0.85 : 1;
+  const impactTiming = {duration:.35, times:[0,.20,COLOR_CONTACT_MS/350,1],ease:'easeInOut' as const};
 
-  const animateProps = isAttacking
-    ? attackVec
-      ? {
-          scale: [1, 0.95, 1.15, 1],
-          opacity: baseOpacity,
-          rotate: baseRotate,
-          x: [0, -attackVec.dx * 0.1, attackVec.dx * 0.78, 0],
-          y: [0, -attackVec.dy * 0.1, attackVec.dy * 0.78, 0],
-          zIndex: 50,
-        }
-      : {
-          scale: 1.08,
-          opacity: baseOpacity,
-          rotate: baseRotate,
-          y: isPlayerMinion ? -44 : 44,
-          x: 0,
-          zIndex: 50,
-        }
+  const animateProps = attackVec
+    ? {
+        ...getCreatureStrikeMotion(card.color, attackVec.dx, attackVec.dy, baseRotate),
+        opacity: baseOpacity,
+        zIndex: 50,
+      }
     : {
         scale: isSelectedAttacker || isDeclaredAttacker ? 1.06 : 1,
         opacity: baseOpacity,
@@ -426,19 +415,10 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       exit={{ scale: 0.25, opacity: 0, transition: { duration: 0.2 } }}
       transition={{
         layout: { type: 'spring', stiffness: 360, damping: 28 },
-        rotate: { type: 'spring', stiffness: 300, damping: 22 },
-        y:
-          isAttacking && attackVec
-            ? { duration: 0.36, ease: 'easeInOut' }
-            : { type: 'spring', stiffness: 420, damping: 22 },
-        x:
-          isAttacking && attackVec
-            ? { duration: 0.36, ease: 'easeInOut' }
-            : { duration: 0.3 },
-        scale:
-          isAttacking && attackVec
-            ? { duration: 0.36, ease: 'easeInOut' }
-            : { duration: 0.18 },
+        rotate: attackVec ? impactTiming : { type: 'spring', stiffness: 300, damping: 22 },
+        y: attackVec ? impactTiming : { type: 'spring', stiffness: 420, damping: 22 },
+        x: attackVec ? impactTiming : { duration: 0.3 },
+        scale: attackVec ? impactTiming : { duration: 0.18 },
       }}
       className="relative flex-shrink-0"
     >
