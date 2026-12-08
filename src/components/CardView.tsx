@@ -5,6 +5,7 @@ import type { CardDefinition, Keyword, MinionInstance, TargetRef } from '@/engin
 import type { FloatingIndicator } from '@/store/useGameStore';
 import { getCardDef } from '@/engine/index';
 import { getAttackVector } from '@/vfx';
+import { ATTACK_TOTAL_MS, attackMotion, attackStyle } from '@/vfx/combatAttack';
 import { CardArtSvg } from './CardArtSvg';
 
 const KEYWORD_LABELS: Record<Keyword, { th: string; en: string; color: string }> = {
@@ -267,34 +268,26 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   const isHpDamaged = minion.health < minion.maxHealth;
   const isHpBuffed = !isHpDamaged && minion.health > minion.baseHealth;
 
-  const attackVec =
-    isAttacking && attackTargetRef
-      ? getAttackVector(minion.instanceId, attackTargetRef)
-      : null;
-
-  const animateProps = isAttacking
-    ? attackVec
-      ? {
-          scale: [1, 0.95, 1.15, 1],
-          opacity: 1,
-          x: [0, -attackVec.dx * 0.1, attackVec.dx * 0.78, 0],
-          y: [0, -attackVec.dy * 0.1, attackVec.dy * 0.78, 0],
-          zIndex: 50,
-        }
-      : {
-          scale: isSelectedAttacker ? 1.08 : 1,
-          opacity: 1,
-          y: isPlayerMinion ? -44 : 44,
-          x: 0,
-          zIndex: 50,
-        }
+  const attackVec = React.useMemo(
+    () => isAttacking && attackTargetRef
+      ? getAttackVector(minion.instanceId, attackTargetRef) ?? {dx:0,dy:isPlayerMinion ? -54 : 54}
+      : null,
+    [isAttacking, attackTargetRef, minion.instanceId, isPlayerMinion]
+  );
+  const attackPose = attackVec ? attackMotion(attackStyle(card.cardClass), attackVec) : null;
+  const animateProps = attackPose
+    ? {x:attackPose.x, y:attackPose.y, rotate:attackPose.rotate, scale:attackPose.scale, opacity:1, zIndex:50}
     : {
         scale: isSelectedAttacker ? 1.08 : 1,
         opacity: 1,
+        rotate: 0,
         y: 0,
         x: isTakingDamage ? [0, -7, 7, -5, 5, 0] : 0,
         zIndex: isSelectedAttacker ? 30 : 1,
       };
+  const attackTiming = attackPose
+    ? {duration:ATTACK_TOTAL_MS / 1000, times:attackPose.times, ease:'easeInOut' as const}
+    : undefined;
 
   return (
     <motion.div
@@ -304,9 +297,10 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       exit={{ scale: 0.25, opacity: 0, transition: { duration: 0.2 } }}
       transition={{
         layout: { type: 'spring', stiffness: 360, damping: 28 },
-        y: isAttacking && attackVec ? { duration: 0.36, ease: 'easeInOut' } : { type: 'spring', stiffness: 420, damping: 22 },
-        x: isAttacking && attackVec ? { duration: 0.36, ease: 'easeInOut' } : { duration: 0.3 },
-        scale: isAttacking && attackVec ? { duration: 0.36, ease: 'easeInOut' } : { duration: 0.18 },
+        y: attackTiming ?? { type: 'spring', stiffness: 420, damping: 22 },
+        x: attackTiming ?? { duration: 0.3 },
+        scale: attackTiming ?? { duration: 0.18 },
+        rotate: attackTiming ?? { duration: 0.18 },
       }}
       className="relative flex-shrink-0"
     >
