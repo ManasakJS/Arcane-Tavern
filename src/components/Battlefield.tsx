@@ -375,7 +375,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               : 'w-[62px] h-[76px] sm:w-[80px] sm:h-[100px]'
           }`}
         >
-          <CardArtSvg art={card.art} className="w-full h-full" />
+          <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
           <div className="absolute inset-x-0 bottom-2.5 bg-black/80 px-1 py-0.5 text-center border-t border-emerald-400/60">
             <span className="block text-[9px] font-bold text-emerald-200 truncate">
               เลือกเป้า...
