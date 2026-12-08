@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <linearGradient id="mountainSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#170909"/>
+      <stop offset="44%" stop-color="#451212"/>
+      <stop offset="80%" stop-color="#9a2614"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+
+    <radialGradient id="calderaGlow" cx="50%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.75"/>
+      <stop offset="35%" stop-color="#f97316" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#451212" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="basaltPeak" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a2320"/>
+      <stop offset="55%" stop-color="#1e1111"/>
+      <stop offset="100%" stop-color="#0d0707"/>
+    </linearGradient>
+
+    <linearGradient id="lavaFlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="35%" stop-color="#fb923c"/>
+      <stop offset="80%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+
+    <filter id="lavaBloom" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Smoldering crimson sky -->
+  <rect width="480" height="360" fill="url(#mountainSky)"/>
+  <rect width="480" height="360" fill="url(#calderaGlow)"/>
+
+  <!-- Volcanic ash & smoke plume -->
+  <path d="M238 118 Q210 72 252 38 Q295 10 356 0 L170 0 Q192 48 214 82 Z" fill="#1c0d0d" fill-opacity="0.58"/>
+
+  <!-- Distant crags -->
+  <polygon points="0,248 64,134 134,212 186,158 240,248" fill="#2c1514"/>
+  <polygon points="274,248 344,126 406,184 460,118 480,152 480,248" fill="#281211"/>
+
+  <!-- Central Volcano Caldera -->
+  <polygon points="96,290 198,112 222,126 266,126 292,110 398,290" fill="url(#basaltPeak)"/>
+  <!-- Caldera rim molten light -->
+  <polygon points="204,116 244,132 286,114 266,128 222,128" fill="#fb923c"/>
+
+  <!-- Glowing Lava Cascades -->
+  <g filter="url(#lavaBloom)">
+    <path d="M234 126 Q216 174 238 218 T214 360 L256 360 Q266 280 250 222 T254 126 Z" fill="url(#lavaFlow)"/>
+    <path d="M242 128 Q230 176 244 220 T228 360 L240 360 Q252 282 242 220 Z" fill="#fef08a" opacity="0.85"/>
+    <!-- Secondary molten fissure -->
+    <path d="M294 188 Q326 226 308 268 T344 360 L364 360 Q338 286 326 254 T306 196 Z" fill="url(#lavaFlow)" opacity="0.9"/>
+  </g>
+
+  <!-- Foreground Jagged Basalt Crags -->
+  <polygon points="0,360 0,214 78,246 154,302 186,360" fill="#110808"/>
+  <polygon points="480,360 480,224 402,258 368,360" fill="#110808"/>
+  <!-- Molten under-lighting on rock edges -->
+  <polyline points="78,246 154,302 186,360" fill="none" stroke="#f97316" stroke-width="2" stroke-opacity="0.65"/>
+  <polyline points="402,258 368,360" fill="none" stroke="#f97316" stroke-width="2" stroke-opacity="0.6"/>
+
+  <!-- Rising ember sparks -->
+  <g fill="#fde047">
+    <circle cx="176" cy="176" r="2"/>
+    <circle cx="222" cy="96" r="2.2"/>
+    <circle cx="272" cy="84" r="1.8"/>
+    <circle cx="308" cy="148" r="2"/>
+    <circle cx="144" cy="242" r="1.6"/>
+    <circle cx="332" cy="236" r="1.9"/>
+  </g>
+</svg>

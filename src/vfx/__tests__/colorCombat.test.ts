@@ -1,21 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
-import { COLOR_ATTACK_COLORS, drawColorStrike, getColorAttackStyle, getColorAttackFrame, getColorAttackSize } from '../colorCombat';
+import {
+  ALL_COLOR_ATTACK_COLORS,
+  COLOR_ATTACK_COLORS,
+  drawColorStrike,
+  getColorAttackFrame,
+  getColorAttackSize,
+  getColorAttackStyle,
+  getCreatureStrikeMotion,
+} from '../colorCombat';
 import { ParticleEngine } from '../particleEngine';
 
 describe('color combat VFX', () => {
-  it('maps every creature color to its own artwork, with a safe colorless fallback', () => {
+  it('maps every creature color to its own artwork, including MULTI iridescent style and colorless fallback', () => {
     const frames = COLOR_ATTACK_COLORS.map(c => getColorAttackStyle(c));
     expect(frames.map(x=>x.cell)).toEqual([0,1,2,3,4,5]);
     expect(new Set(frames.map(x=>x.kind)).size).toBe(6);
+    expect(getColorAttackStyle('MULTI').kind).toBe('prismatic-surge');
     expect(getColorAttackStyle(undefined)).toBe(getColorAttackStyle('COLORLESS'));
   });
-  it('lands at the resolved target along any angle and scales impact with damage', () => {
-    for (const color of COLOR_ATTACK_COLORS) {
+  it('lands at the resolved target along any angle and scales impact with damage across all 7 CardColors', () => {
+    for (const color of ALL_COLOR_ATTACK_COLORS) {
       const from = {x:80,y:240}, to = {x:200,y:40};
       expect(getColorAttackFrame(color,from,to,190).center).toEqual(to);
       expect(getColorAttackFrame(color,from,to,670).alpha).toBe(0);
       expect(getColorAttackSize(7,false)).toBeGreaterThan(getColorAttackSize(1,false));
       expect(getColorAttackSize(7,true)).toBeLessThan(getColorAttackSize(7,false));
+      const motion = getCreatureStrikeMotion(color, 120, -200, 0);
+      expect(motion.x).toHaveLength(4);
+      expect(motion.y).toHaveLength(4);
     }
   });
   it('removes expired strikes and clears active strikes on match reset', () => {
@@ -127,5 +139,21 @@ describe('color combat VFX', () => {
     for (const arg of readyMock.drawImage.mock.calls[0].slice(1)) {
       expect(Number.isFinite(arg as number)).toBe(true);
     }
+
+    // MULTI renders procedural iridescent strike without drawing mono-color atlas sprite or producing NaN
+    const multiMock = createMockCtx();
+    expect(() =>
+      drawColorStrike(multiMock as unknown as CanvasRenderingContext2D, {
+        color: 'MULTI',
+        from: { x: 40, y: 120 },
+        to: { x: 200, y: 80 },
+        damage: 5,
+        ms: 210,
+        light: false,
+        art: readyArt,
+      })
+    ).not.toThrow();
+    expect(multiMock.drawImage).not.toHaveBeenCalled();
+    expect(multiMock.stroke).toHaveBeenCalled();
   });
 });

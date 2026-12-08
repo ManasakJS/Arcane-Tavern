@@ -32,7 +32,13 @@ function getElementCenter(kind: 'HERO' | 'MINION', id: string): Point | null {
   );
   if (!el) return null;
   const rect = el.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) return null;
+  if (
+    !Number.isFinite(rect.left) ||
+    !Number.isFinite(rect.top) ||
+    (rect.width === 0 && rect.height === 0)
+  ) {
+    return null;
+  }
   return {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2,
@@ -44,6 +50,12 @@ export const CombatLinksOverlay: React.FC = () => {
   const gameState = useGameStore((s) => s.gameState);
   const state = displayState ?? gameState;
   const combat = state?.combat ?? null;
+
+  const boardSignature = state
+    ? [...state.players.player.board, ...state.players.ai.board]
+        .map((m) => (m ? `${m.instanceId}@${m.slotIndex}` : '_'))
+        .join(',')
+    : '';
 
   const [links, setLinks] = useState<BlockLink[]>([]);
   const [unblocked, setUnblocked] = useState<UnblockedMarker[]>([]);
@@ -97,7 +109,7 @@ export const CombatLinksOverlay: React.FC = () => {
 
     let rafId = window.requestAnimationFrame(recompute);
     const timer = window.setTimeout(recompute, 120);
-    const settleTimer = window.setTimeout(recompute, 320);
+    const settleTimer = window.setTimeout(recompute, 340);
 
     const onResize = () => recompute();
     window.addEventListener('resize', onResize);
@@ -118,12 +130,7 @@ export const CombatLinksOverlay: React.FC = () => {
       window.removeEventListener('resize', onResize);
       observer?.disconnect();
     };
-  }, [
-    combat,
-    state?.players.player.board.length,
-    state?.players.ai.board.length,
-    recompute,
-  ]);
+  }, [combat, boardSignature, recompute]);
 
   if (!combat || (links.length === 0 && unblocked.length === 0)) {
     return null;

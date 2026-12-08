@@ -3,9 +3,11 @@ import type {
   EndReason,
   Keyword,
   ManaColor,
+  ManaPool,
   MatchResult,
   PlayerId,
   TargetRef,
+  TimeOfDay,
   TurnStep,
 } from './types';
 
@@ -19,6 +21,8 @@ export type GameEvent =
       aiDeckId: string;
       playerColor: ManaColor;
       aiColor: ManaColor;
+      playerColors: ManaColor[];
+      aiColors: ManaColor[];
       aiDifficulty: AiDifficulty;
     }
   | {
@@ -39,7 +43,9 @@ export type GameEvent =
       id: string;
       type: 'TURN_STARTED';
       turnNumber: number;
+      roundNumber: number;
       activePlayer: PlayerId;
+      timeOfDay: TimeOfDay;
     }
   | {
       id: string;
@@ -51,8 +57,21 @@ export type GameEvent =
     }
   | {
       id: string;
+      type: 'TURN_MANA_PICKED';
+      playerId: PlayerId;
+      color: ManaColor;
+      amount: number;
+      roundNumber: number;
+      manaPool: ManaPool;
+      maxManaPool: ManaPool;
+    }
+  | {
+      id: string;
       type: 'MANA_UPDATED';
       playerId: PlayerId;
+      manaPool: ManaPool;
+      maxManaPool: ManaPool;
+      tappedLands: ManaPool;
       mana: number;
       maxMana: number;
       tempMana: number;
@@ -98,10 +117,30 @@ export type GameEvent =
       instanceId: string;
       cardId: string;
       boardIndex: number;
+      slotIndex: number;
       attack: number;
       health: number;
       keywords: Keyword[];
       isToken: boolean;
+    }
+  | {
+      id: string;
+      type: 'RELIC_PLAYED';
+      playerId: PlayerId;
+      instanceId: string;
+      cardId: string;
+      slotIndex: number;
+    }
+  | {
+      id: string;
+      type: 'ABILITY_ACTIVATED';
+      playerId: PlayerId;
+      sourceKind: 'MINION' | 'RELIC';
+      instanceId: string;
+      cardId: string;
+      abilityId: string;
+      xValue?: number;
+      target?: TargetRef;
     }
   | {
       id: string;
@@ -170,6 +209,8 @@ export type GameEvent =
       sourceCardId?: string;
       target: TargetRef;
       amount: number;
+      armorAbsorbed?: number;
+      piercing?: boolean;
       remainingHp: number;
     }
   | {
@@ -180,6 +221,69 @@ export type GameEvent =
       target: TargetRef;
       amount: number;
       newHp: number;
+    }
+  | {
+      id: string;
+      type: 'ARMOR_GAINED';
+      sourcePlayerId: PlayerId;
+      target: TargetRef;
+      amount: number;
+      newArmor: number;
+    }
+  | {
+      id: string;
+      type: 'STATUS_APPLIED';
+      sourcePlayerId: PlayerId;
+      target: TargetRef;
+      status: 'poison' | 'bleeding' | 'laceration';
+      amount: number;
+      totalStacks: number;
+    }
+  | {
+      id: string;
+      type: 'STATUS_TRIGGERED';
+      playerId: PlayerId;
+      target: TargetRef;
+      status: 'poison' | 'bleeding' | 'laceration';
+      amount: number;
+      remainingHp: number;
+    }
+  | {
+      id: string;
+      type: 'COMBAT_WEAR_APPLIED';
+      ownerId: PlayerId;
+      instanceId: string;
+      attackDelta: number;
+      healthDelta: number;
+      newAttack: number;
+      newHealth: number;
+      newMaxHealth: number;
+    }
+  | {
+      id: string;
+      type: 'CREATURE_REANIMATED';
+      playerId: PlayerId;
+      instanceId: string;
+      cardId: string;
+      slotIndex: number;
+      attack: number;
+      health: number;
+    }
+  | {
+      id: string;
+      type: 'TIME_OF_DAY_CHANGED';
+      from: TimeOfDay;
+      to: TimeOfDay;
+      roundNumber: number;
+      reason: 'AUTO_CYCLE' | 'CARD_EFFECT';
+    }
+  | {
+      id: string;
+      type: 'GRAVEYARD_UPDATED';
+      playerId: PlayerId;
+      count: number;
+      addedCardIds?: string[];
+      removedCardIds?: string[];
     }
   | {
       id: string;
@@ -201,6 +305,7 @@ export type GameEvent =
       instanceId: string;
       cardId: string;
       boardIndex: number;
+      slotIndex: number;
     }
   | {
       id: string;

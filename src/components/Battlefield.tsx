@@ -1,17 +1,23 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles, Compass, Shield } from 'lucide-react';
 import type {
   CombatState,
   GameState,
   MinionInstance,
   PlayerId,
   TargetRef,
-  TurnStep,
 } from '@/engine/types';
 import {
+  canActivateAbility,
   canAttackCreature,
+  findCardDef,
   getCardDef,
+  getEffectiveCreatureStats,
   getValidBlockTargets,
+  isCenterSlot,
+  isFlankSlot,
+  MAX_CREATURE_SLOTS,
 } from '@/engine/index';
 import { resolveCardVfxElement, vfxBus } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
@@ -23,14 +29,6 @@ interface BattlefieldProps {
   isDraggingCard: boolean;
   dragInsertIndex?: number | null;
 }
-
-const PHASE_STEPS: Array<{ step: TurnStep; label: string }> = [
-  { step: 'MAIN_1', label: 'Main 1' },
-  { step: 'DECLARE_ATTACKERS', label: 'ประกาศบุก' },
-  { step: 'DECLARE_BLOCKERS', label: 'ประกาศบล็อก' },
-  { step: 'COMBAT_TRICKS', label: 'Instant' },
-  { step: 'MAIN_2', label: 'Main 2' },
-];
 
 function isTargetInList(validTargets: TargetRef[], minionId: string): boolean {
   return validTargets.some((t) => t.kind === 'MINION' && t.instanceId === minionId);
@@ -52,14 +50,16 @@ function isBlockerAssigned(combat: CombatState | null, blockerId: string): boole
   return Object.values(combat.blockers).some((list) => list.includes(blockerId));
 }
 
-function getPriorityOwner(state: GameState): PlayerId {
-  if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat) {
-    return state.combat.defendingPlayer;
-  }
-  if (state.turnStep === 'COMBAT_TRICKS' && state.combat) {
-    return state.combat.priorityPlayer;
-  }
-  return state.activePlayer;
+function hasNeighborAdjacentAura(
+  board: readonly (MinionInstance | null)[],
+  slotIndex: number,
+): boolean {
+  const neighbors = [board[slotIndex - 1], board[slotIndex + 1]];
+  return neighbors.some((n) => {
+    if (!n) return false;
+    const def = findCardDef(n.cardId);
+    return def?.positionRule?.kind === 'ADJACENT_AURA';
+  });
 }
 
 interface BlockerDragState {
@@ -86,16 +86,27 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const damagedTargets = useGameStore((s) => s.damagedTargets);
   const buffedMinionIds = useGameStore((s) => s.buffedMinionIds);
   const aoePulseSide = useGameStore((s) => s.aoePulseSide);
+
   const toggleAttacker = useGameStore((s) => s.toggleAttacker);
   const selectBlocker = useGameStore((s) => s.selectBlocker);
   const assignBlocker = useGameStore((s) => s.assignBlocker);
   const commitTarget = useGameStore((s) => s.commitTarget);
+  const commitSlotPlacement = useGameStore((s) => s.commitSlotPlacement);
+  const activateAbility = useGameStore((s) => s.activateAbility);
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
   const setInteractionOrigin = useGameStore((s) => s.setInteractionOrigin);
 
   const isPlaying = gameState.phase === 'PLAYING';
+  const isHumanPriority =
+    isPlaying &&
+    (gameState.turnStep === 'DECLARE_BLOCKERS'
+      ? gameState.combat?.defendingPlayer === 'player'
+      : gameState.turnStep === 'COMBAT_TRICKS'
+      ? gameState.combat?.priorityPlayer === 'player'
+      : gameState.activePlayer === 'player');
+
   const isAttackingStep =
     isPlaying &&
     gameState.activePlayer === 'player' &&
@@ -105,7 +116,16 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     gameState.turnStep === 'DECLARE_BLOCKERS' &&
     gameState.combat?.defendingPlayer === 'player';
 
-  const validTargets = interaction.mode !== 'IDLE' ? interaction.validTargets : [];
+  const isCreatureSlotPick =
+    interaction.mode === 'SLOT_PICK' && interaction.slotKind === 'CREATURE';
+  const validSlotPicks = isCreatureSlotPick ? interaction.validSlots : [];
+
+  const validTargets =
+    interaction.mode === 'CARD_TARGET' ||
+    interaction.mode === 'ABILITY_TARGET' ||
+    interaction.mode === 'BLOCK_TARGET'
+      ? interaction.validTargets
+      : [];
 
   const blockerDragRef = useRef<BlockerDragState | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
@@ -122,8 +142,12 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       : null;
   const placedPreviewIdx =
     interaction.mode === 'CARD_TARGET' && interaction.isPlacedPreview
-      ? interaction.pendingBoardIndex ?? gameState.players.player.board.length
+      ? interaction.pendingSlotIndex ?? interaction.pendingBoardIndex ?? null
       : null;
+
+  const pickingCardDef = isCreatureSlotPick
+    ? findCardDef(interaction.cardId)
+    : undefined;
 
   useEffect(() => {
     if (!placedPreviewId) return;
@@ -312,20 +336,6 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     }
   };
 
-  const renderDropSlot = () => (
-    <motion.div
-      key="board-drop-slot"
-      layout
-      initial={{ scale: 0.7, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      exit={{ scale: 0.7, opacity: 0 }}
-      transition={{ duration: 0.12 }}
-      className="w-14 h-24 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-500/15 shadow-[0_0_16px_rgba(52,211,153,0.45)] flex items-center justify-center flex-shrink-0 pointer-events-none"
-    >
-      <span className="text-[10px] font-bold text-emerald-200">ลงตรงนี้</span>
-    </motion.div>
-  );
-
   const renderPreviewMinion = (cardId: string, instanceId: string) => {
     const card = getCardDef(cardId);
     return (
@@ -333,14 +343,14 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         key={`preview-${instanceId}`}
         ref={previewTokenRef}
         layout
-        initial={{ scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1.06, opacity: 1 }}
+        initial={{ scale: 0.65, opacity: 0 }}
+        animate={{ scale: 1.04, opacity: 1 }}
         exit={{ scale: 0.5, opacity: 0 }}
-        className="relative w-[86px] h-[108px] sm:w-[94px] sm:h-[116px] flex flex-col items-center justify-center flex-shrink-0 pointer-events-none"
+        className="relative w-[82px] h-[102px] sm:w-[90px] sm:h-[110px] flex flex-col items-center justify-center flex-shrink-0 pointer-events-none"
       >
-        <div className="relative w-[78px] h-[98px] sm:w-[84px] sm:h-[104px] rounded-[50%] overflow-hidden border-[3px] border-emerald-400 ring-4 ring-tavern-gold-bright/70 shadow-[0_0_24px_rgba(52,211,153,0.85)]">
+        <div className="relative w-[74px] h-[92px] sm:w-[80px] sm:h-[100px] rounded-[50%] overflow-hidden border-[3px] border-emerald-400 ring-4 ring-tavern-gold-bright/70 shadow-[0_0_24px_rgba(52,211,153,0.85)]">
           <CardArtSvg art={card.art} className="w-full h-full" />
-          <div className="absolute inset-x-0 bottom-3 bg-black/80 px-1 py-0.5 text-center border-t border-emerald-400/60">
+          <div className="absolute inset-x-0 bottom-2.5 bg-black/80 px-1 py-0.5 text-center border-t border-emerald-400/60">
             <span className="block text-[9px] font-bold text-emerald-200 truncate">
               เลือกเป้า...
             </span>
@@ -353,133 +363,298 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     );
   };
 
-  const renderMinionRow = (minions: MinionInstance[], ownerId: PlayerId) => {
+  const renderSlotLaneRow = (
+    board: readonly (MinionInstance | null)[],
+    ownerId: PlayerId,
+  ) => {
     const isPlayerRow = ownerId === 'player';
-    const showInsertSlot =
-      isPlayerRow && dragInsertIndex !== null && dragInsertIndex !== undefined;
-    const showPlacedPreview =
-      isPlayerRow && placedPreviewId !== null && placedPreviewCardId !== null;
-    const clampedPreviewIdx = showPlacedPreview
-      ? Math.max(0, Math.min(minions.length, placedPreviewIdx ?? minions.length))
-      : -1;
 
-    const items: React.ReactNode[] = [];
-    minions.forEach((minion, idx) => {
-      if (showInsertSlot && dragInsertIndex === idx) {
-        items.push(renderDropSlot());
-      }
-      if (showPlacedPreview && clampedPreviewIdx === idx) {
-        items.push(renderPreviewMinion(placedPreviewCardId, placedPreviewId));
-      }
-
-      const isTargetable =
-        interaction.mode !== 'IDLE' && isTargetInList(validTargets, minion.instanceId);
-      const isDeclaredAttacker =
-        gameState.combat?.attackers.includes(minion.instanceId) ?? false;
-      const isAssignedBlocker = isBlockerAssigned(gameState.combat, minion.instanceId);
-
-      const isAttackable =
-        isPlayerRow &&
-        interaction.mode === 'IDLE' &&
-        isAttackingStep &&
-        !isAnimating &&
-        !isDeclaredAttacker &&
-        canAttackCreature(gameState, 'player', minion.instanceId).valid;
-
-      const canUndeclareAttacker =
-        isPlayerRow &&
-        interaction.mode === 'IDLE' &&
-        isAttackingStep &&
-        !isAnimating &&
-        isDeclaredAttacker;
-
-      const isBlockable =
-        isPlayerRow &&
-        interaction.mode === 'IDLE' &&
-        isBlockingStep &&
-        !isAnimating &&
-        !minion.tapped &&
-        !isAssignedBlocker &&
-        getValidBlockTargets(gameState, minion.instanceId).length > 0;
-
-      const isSelectedBlocker =
-        interaction.mode === 'BLOCK_TARGET' &&
-        interaction.blockerInstanceId === minion.instanceId;
-
-      const indicators = damagedTargets.filter(
-        (d) => d.target.kind === 'MINION' && d.target.instanceId === minion.instanceId,
-      );
-      const isTakingDamage = indicators.some((d) => d.kind === 'damage');
-      const isBuffed = buffedMinionIds.includes(minion.instanceId);
-
-      items.push(
-        <BoardMinionToken
-          key={minion.instanceId}
-          minion={minion}
-          isPlayerMinion={isPlayerRow}
-          isAttackable={isAttackable}
-          canUndeclareAttacker={canUndeclareAttacker}
-          isBlockable={isBlockable}
-          isDeclaredAttacker={isDeclaredAttacker}
-          isAssignedBlocker={isAssignedBlocker}
-          isTargetable={isTargetable}
-          isSelectedAttacker={isSelectedBlocker}
-          isAttacking={attackingMinionId === minion.instanceId}
-          attackTargetRef={attackingMinionId === minion.instanceId ? attackTargetRef : null}
-          isTakingDamage={isTakingDamage}
-          isBuffed={isBuffed}
-          floatingIndicators={indicators}
-          onClick={(e) => handleMinionClick(e, minion, ownerId)}
-          onPointerDown={(e) => handleMinionPointerDown(e, minion, ownerId)}
-          onHoverChange={(hovering) => {
-            if (hovering) {
-              setHoveredCard({
-                cardId: minion.cardId,
-                instanceId: minion.instanceId,
-                attack: minion.attack,
-                health: minion.health,
-                maxHealth: minion.maxHealth,
-              });
-            } else {
-              setHoveredCard(null);
-            }
-          }}
-        />,
-      );
-    });
-
-    if (showInsertSlot && dragInsertIndex >= minions.length) {
-      items.push(renderDropSlot());
-    }
-    if (showPlacedPreview && clampedPreviewIdx >= minions.length) {
-      items.push(renderPreviewMinion(placedPreviewCardId, placedPreviewId));
-    }
+    // Identify whether a creature being dragged or picked grants/receives adjacent aura
+    const activeAuraSlot =
+      isPlayerRow && isDraggingCard && dragInsertIndex !== null
+        ? dragInsertIndex
+        : null;
 
     return (
       <div
         data-board-side={ownerId}
-        className="flex items-center justify-center gap-2 sm:gap-3 min-h-[106px] px-3"
+        className="grid grid-cols-7 items-center justify-items-center gap-1.5 sm:gap-2 min-h-[110px] sm:min-h-[118px] px-2 py-1"
       >
-        <AnimatePresence initial={false}>{items}</AnimatePresence>
+        {Array.from({ length: MAX_CREATURE_SLOTS }).map((_, idx) => {
+          const minion = board[idx] ?? null;
+          const isFlank = isFlankSlot(idx);
+          const isCenter = isCenterSlot(idx);
+          const isDragHoveredEmpty =
+            isPlayerRow &&
+            isDraggingCard &&
+            dragInsertIndex === idx &&
+            minion === null;
+          const isSlotPickable =
+            isPlayerRow &&
+            isCreatureSlotPick &&
+            minion === null &&
+            validSlotPicks.includes(idx);
+          const isPlacedHere =
+            isPlayerRow &&
+            placedPreviewId !== null &&
+            placedPreviewCardId !== null &&
+            placedPreviewIdx === idx &&
+            minion === null;
 
-        {minions.length === 0 && !showInsertSlot && !showPlacedPreview && (
-          <div className="text-xs text-tavern-parchment/30 italic tracking-wide pointer-events-none">
-            {isPlayerRow
-              ? isDraggingCard
-                ? 'วางการ์ดที่นี่เพื่อลงสนาม'
-                : 'สนามฝั่งคุณว่าง (ลงครีเจอร์สูงสุด 7 ตัว)'
-              : 'สนามคู่ต่อสู้ว่าง'}
-          </div>
-        )}
+          const receivesNeighborAura = hasNeighborAdjacentAura(board, idx);
+          const isAdjacentToDragged =
+            activeAuraSlot !== null && Math.abs(activeAuraSlot - idx) === 1;
+          const isPickingBonusSlot =
+            isSlotPickable &&
+            Boolean(
+              (pickingCardDef?.positionRule?.kind === 'FLANK' && isFlank) ||
+                (pickingCardDef?.positionRule?.kind === 'CENTER' && isCenter) ||
+                (pickingCardDef?.positionRule?.kind === 'ADJACENT_AURA' &&
+                  (board[idx - 1] !== null || board[idx + 1] !== null)) ||
+                receivesNeighborAura,
+            );
+          const showAuraShimmer =
+            (isDragHoveredEmpty && receivesNeighborAura) ||
+            (isAdjacentToDragged && minion !== null) ||
+            isPickingBonusSlot ||
+            (minion !== null && receivesNeighborAura);
+
+          const slotPadBase = `relative w-[86px] sm:w-[96px] h-[106px] sm:h-[114px] rounded-2xl flex items-center justify-center transition-all duration-150`;
+
+          if (minion) {
+            const effective = getEffectiveCreatureStats(gameState, minion);
+            const cardDef = getCardDef(minion.cardId);
+            const ability = cardDef.activatedAbility;
+            const minionCanActivate =
+              isPlayerRow &&
+              isHumanPriority &&
+              !isAnimating &&
+              interaction.mode === 'IDLE' &&
+              Boolean(ability) &&
+              canActivateAbility(
+                gameState,
+                ownerId,
+                'MINION',
+                minion.instanceId,
+                ability!.id,
+              ).valid;
+
+            const isTargetable =
+              interaction.mode !== 'IDLE' &&
+              isTargetInList(validTargets, minion.instanceId);
+            const isDeclaredAttacker =
+              gameState.combat?.attackers.includes(minion.instanceId) ?? false;
+            const isAssignedBlocker = isBlockerAssigned(
+              gameState.combat,
+              minion.instanceId,
+            );
+
+            const isAttackable =
+              isPlayerRow &&
+              interaction.mode === 'IDLE' &&
+              isAttackingStep &&
+              !isAnimating &&
+              !isDeclaredAttacker &&
+              canAttackCreature(gameState, 'player', minion.instanceId).valid;
+
+            const canUndeclareAttacker =
+              isPlayerRow &&
+              interaction.mode === 'IDLE' &&
+              isAttackingStep &&
+              !isAnimating &&
+              isDeclaredAttacker;
+
+            const isBlockable =
+              isPlayerRow &&
+              interaction.mode === 'IDLE' &&
+              isBlockingStep &&
+              !isAnimating &&
+              !minion.tapped &&
+              !isAssignedBlocker &&
+              getValidBlockTargets(gameState, minion.instanceId).length > 0;
+
+            const isSelectedBlocker =
+              interaction.mode === 'BLOCK_TARGET' &&
+              interaction.blockerInstanceId === minion.instanceId;
+
+            const indicators = damagedTargets.filter(
+              (d) =>
+                d.target.kind === 'MINION' && d.target.instanceId === minion.instanceId,
+            );
+            const isTakingDamage = indicators.some((d) => d.kind === 'damage');
+            const isBuffed = buffedMinionIds.includes(minion.instanceId);
+
+            return (
+              <div
+                key={`slot-${ownerId}-${idx}`}
+                data-board-side={ownerId}
+                data-slot-kind="CREATURE"
+                data-slot-index={idx}
+                className={`${slotPadBase} border ${
+                  showAuraShimmer
+                    ? 'border-amber-300/65 bg-amber-950/15 adjacent-aura-shimmer'
+                    : isFlank
+                    ? 'border-amber-500/25 bg-black/20'
+                    : isCenter
+                    ? 'border-cyan-400/25 bg-black/20'
+                    : 'border-white/10 bg-black/15'
+                }`}
+              >
+                <AnimatePresence initial={false}>
+                  <BoardMinionToken
+                    key={minion.instanceId}
+                    minion={minion}
+                    gameState={gameState}
+                    effectiveAttack={effective.attack}
+                    effectiveHealth={effective.health}
+                    effectiveKeywords={effective.keywords}
+                    canActivateAbility={minionCanActivate}
+                    onActivateAbility={(origin) => {
+                      if (ability) {
+                        activateAbility('MINION', minion.instanceId, ability.id, origin);
+                      }
+                    }}
+                    isFlank={isFlank}
+                    isCenter={isCenter}
+                    isPlayerMinion={isPlayerRow}
+                    isAttackable={isAttackable}
+                    canUndeclareAttacker={canUndeclareAttacker}
+                    isBlockable={isBlockable}
+                    isDeclaredAttacker={isDeclaredAttacker}
+                    isAssignedBlocker={isAssignedBlocker}
+                    isTargetable={isTargetable}
+                    isSelectedAttacker={isSelectedBlocker}
+                    isAttacking={attackingMinionId === minion.instanceId}
+                    attackTargetRef={
+                      attackingMinionId === minion.instanceId ? attackTargetRef : null
+                    }
+                    isTakingDamage={isTakingDamage}
+                    isBuffed={isBuffed}
+                    floatingIndicators={indicators}
+                    onClick={(e) => handleMinionClick(e, minion, ownerId)}
+                    onPointerDown={(e) => handleMinionPointerDown(e, minion, ownerId)}
+                    onHoverChange={(hovering) => {
+                      if (hovering) {
+                        setHoveredCard({
+                          cardId: minion.cardId,
+                          instanceId: minion.instanceId,
+                          attack: effective.attack,
+                          health: effective.health,
+                          maxHealth: effective.maxHealth,
+                        });
+                      } else {
+                        setHoveredCard(null);
+                      }
+                    }}
+                  />
+                </AnimatePresence>
+              </div>
+            );
+          }
+
+          if (isPlacedHere && placedPreviewCardId && placedPreviewId) {
+            return (
+              <div
+                key={`slot-${ownerId}-${idx}`}
+                data-board-side={ownerId}
+                data-slot-kind="CREATURE"
+                data-slot-index={idx}
+                className={`${slotPadBase} border border-emerald-400/65 bg-emerald-950/20`}
+              >
+                <AnimatePresence initial={false}>
+                  {renderPreviewMinion(placedPreviewCardId, placedPreviewId)}
+                </AnimatePresence>
+              </div>
+            );
+          }
+
+          if (isSlotPickable) {
+            return (
+              <button
+                key={`slot-${ownerId}-${idx}`}
+                type="button"
+                data-board-side={ownerId}
+                data-slot-kind="CREATURE"
+                data-slot-index={idx}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  commitSlotPlacement(idx);
+                }}
+                aria-label={`วางครีเจอร์ลงช่องที่ ${idx + 1}${
+                  isFlank ? ' (Flank)' : isCenter ? ' (Center)' : ''
+                }`}
+                className={`${slotPadBase} border-2 border-dashed border-emerald-300 bg-emerald-950/45 slot-pick-glow hover:scale-105 cursor-pointer flex-col gap-1 ${
+                  showAuraShimmer ? 'adjacent-aura-shimmer' : ''
+                }`}
+              >
+                {(isFlank || isCenter) && (
+                  <span
+                    className={`px-1.5 py-0 rounded-full text-[8px] font-display font-bold tracking-wider uppercase border ${
+                      isCenter
+                        ? 'bg-cyan-950/90 border-cyan-400/70 text-cyan-200'
+                        : 'bg-amber-950/90 border-amber-400/70 text-amber-200'
+                    }`}
+                  >
+                    {isCenter ? 'CENTER' : 'FLANK'}
+                  </span>
+                )}
+                <Sparkles className="w-4 h-4 text-emerald-300 animate-pulse" />
+                <span className="text-[10px] font-bold text-emerald-100">
+                  วางช่อง {idx + 1}
+                </span>
+              </button>
+            );
+          }
+
+          return (
+            <div
+              key={`slot-${ownerId}-${idx}`}
+              data-board-side={ownerId}
+              data-slot-kind="CREATURE"
+              data-slot-index={idx}
+              className={`${slotPadBase} border ${
+                isDragHoveredEmpty
+                  ? 'border-2 border-dashed border-emerald-300 bg-emerald-500/20 shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-[1.03]'
+                  : showAuraShimmer
+                  ? 'border-amber-400/55 bg-amber-950/15 adjacent-aura-shimmer'
+                  : isFlank
+                  ? 'border-amber-500/20 bg-black/20'
+                  : isCenter
+                  ? 'border-cyan-400/20 bg-black/20'
+                  : 'border-white/10 bg-black/15'
+              }`}
+            >
+              {/* Subtle Flank / Center Rune Badge */}
+              {isDragHoveredEmpty ? (
+                <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">
+                  <Sparkles className="w-4 h-4 animate-pulse" />
+                  <span className="text-[10px] font-bold">ลงช่อง {idx + 1}</span>
+                </div>
+              ) : isFlank ? (
+                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-45 text-amber-200/80">
+                  <Shield className="w-3.5 h-3.5" />
+                  <span className="text-[8px] font-display font-bold tracking-wider">FLANK</span>
+                </div>
+              ) : isCenter ? (
+                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-50 text-cyan-200/80">
+                  <Compass className="w-3.5 h-3.5" />
+                  <span className="text-[8px] font-display font-bold tracking-wider">CENTER</span>
+                </div>
+              ) : (
+                <span className="text-[9px] font-display font-semibold text-white/15 pointer-events-none">
+                  {idx + 1}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
     );
   };
 
-  const priorityOwner = getPriorityOwner(gameState);
-
   return (
-    <div className="relative flex-1 flex flex-col justify-center gap-1.5 mx-auto w-full max-w-5xl px-4 py-1.5 rounded-3xl tavern-felt-board border-2 border-tavern-gold/40">
-      {/* AoE Shockwave Overlay */}
+    <div className="relative flex-1 flex flex-col justify-center gap-1.5 w-full max-w-5xl mx-auto px-2 py-1">
+      {/* AoE Shockwave Overlay (overflow-hidden kept strictly inside this pointer-events-none wrapper) */}
       <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-3xl">
         <AnimatePresence>
           {aoePulseSide && (
@@ -501,59 +676,43 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         </AnimatePresence>
       </div>
 
-      {/* AI Creature Row */}
-      <div className="relative rounded-2xl bg-black/15 border border-tavern-gold/15 py-0.5">
-        {renderMinionRow(gameState.players.ai.board, 'ai')}
+      {/* AI 7-Slot Creature Row */}
+      <div className="relative rounded-2xl bg-black/15 border border-amber-500/15">
+        {renderSlotLaneRow(gameState.players.ai.board, 'ai')}
       </div>
 
-      {/* Tavern Center Divider: 5-Step MTG Phase Stepper OR Targeting Hint */}
+      {/* Carved Guild Circle Central Divider OR Targeting/Slot-Pick Hint */}
       <div className="relative flex items-center justify-center my-0.5">
-        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-tavern-gold/45 to-transparent" />
-        {interaction.mode !== 'IDLE' ? (
-          <span className="pointer-events-none absolute px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-amber-400/45 to-transparent" />
+        <div className="pointer-events-none absolute w-14 h-14 rounded-full border border-amber-400/25 bg-black/25 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-full border border-amber-300/20" />
+        </div>
+
+        {interaction.mode !== 'IDLE' && (
+          <span className="pointer-events-none relative z-10 px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
             {interaction.mode === 'BLOCK_TARGET'
               ? 'คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+              : interaction.mode === 'SLOT_PICK'
+              ? interaction.slotKind === 'RELIC'
+                ? 'เลือกช่อง Relic ที่ไฮไลต์เพื่อติดตั้ง (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+                : 'เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
               : 'เลือกเป้าหมายที่ไฮไลต์สีแดง (คลิกขวา หรือกด Esc เพื่อยกเลิก)'}
           </span>
-        ) : (
-          <div className="pointer-events-none absolute flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tavern-wood/95 border border-tavern-gold/50 shadow-md">
-            {PHASE_STEPS.map((item, idx) => {
-              const active = gameState.turnStep === item.step;
-              return (
-                <React.Fragment key={item.step}>
-                  {idx > 0 && <span className="text-[9px] text-tavern-gold/40">→</span>}
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
-                      active
-                        ? 'bg-tavern-gold text-tavern-ink shadow-sm'
-                        : 'text-tavern-parchment/55'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </React.Fragment>
-              );
-            })}
-            <span className="ml-1 pl-1.5 border-l border-tavern-gold/30 text-[10px] font-bold">
-              สิทธิ์:{' '}
-              <span className={priorityOwner === 'player' ? 'text-emerald-300' : 'text-rose-300'}>
-                {priorityOwner === 'player' ? 'คุณ' : 'AI'}
-              </span>
-            </span>
-          </div>
         )}
       </div>
 
-      {/* Player Creature Row (Drop Zone) */}
+      {/* Player 7-Slot Creature Row (Drop Zone) */}
       <div
         data-drop-zone="player-board"
-        className={`relative rounded-2xl border py-0.5 transition-colors duration-150 ${
+        className={`relative rounded-2xl border transition-colors duration-150 ${
           isDraggingCard
             ? 'bg-emerald-900/25 border-emerald-400/80 shadow-[inset_0_0_24px_rgba(46,168,107,0.3)]'
-            : 'bg-black/15 border-tavern-gold/15'
+            : isCreatureSlotPick
+            ? 'bg-emerald-950/20 border-emerald-400/60'
+            : 'bg-black/15 border-amber-500/15'
         }`}
       >
-        {renderMinionRow(gameState.players.player.board, 'player')}
+        {renderSlotLaneRow(gameState.players.player.board, 'player')}
       </div>
     </div>
   );

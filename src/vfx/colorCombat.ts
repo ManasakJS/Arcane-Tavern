@@ -4,6 +4,7 @@ import { drawStrikeMotes } from './strikeParticles';
 import { drawFlameImpact, drawFlameRing, drawFlameSparks, drawFlameSprite } from './flameSparks';
 
 export const COLOR_ATTACK_COLORS = ['WHITE','BLUE','BLACK','RED','GREEN','COLORLESS'] as const;
+export const ALL_COLOR_ATTACK_COLORS = ['WHITE','BLUE','BLACK','RED','GREEN','COLORLESS','MULTI'] as const;
 export const COLOR_CONTACT_MS = 190;
 export const COLOR_EFFECT_MS = 670;
 const TAU = Math.PI * 2;
@@ -15,10 +16,11 @@ const styles = {
   RED: {cell:3,kind:'ember-volley', core:'#fff2b5', edge:'#ff933e', shadow:'#ef4626'},
   GREEN: {cell:4,kind:'thorn-claw', core:'#eeffc3', edge:'#a3f266', shadow:'#24aa5a'},
   COLORLESS: {cell:5,kind:'iron-impact', core:'#feecd1', edge:'#dcb489', shadow:'#bd7951'},
+  MULTI: {cell:0,kind:'prismatic-surge', core:'#fffdf5', edge:'#f4cf75', shadow:'#818cf8'},
 } as const satisfies Record<CardColor, {cell:number;kind:string;core:string;edge:string;shadow:string}>;
 
 export function getColorAttackStyle(color: CardColor | undefined) {
-  return styles[color ?? 'COLORLESS'];
+  return styles[color ?? 'COLORLESS'] ?? styles.COLORLESS;
 }
 
 const clamp = (n:number) => Math.max(0,Math.min(1,n));
@@ -32,7 +34,7 @@ export function getColorAttackSize(damage:number, light:boolean) {
 export function getColorAttackFrame(color:CardColor, from:Point, to:Point, ms:number) {
   const warm = clamp(ms/COLOR_CONTACT_MS), cool = clamp((ms-COLOR_CONTACT_MS)/(COLOR_EFFECT_MS-COLOR_CONTACT_MS));
   const travel = color === 'RED' ? warm*warm : smooth(warm);
-  const side = color==='BLUE' ? -1 : color==='BLACK' ? 1 : 0;
+  const side = color==='BLUE' ? -1 : color==='BLACK' ? 1 : color==='MULTI' ? Math.cos(travel*TAU)*.65 : 0;
   const dx=to.x-from.x, dy=to.y-from.y, dist=Math.max(1,Math.hypot(dx,dy));
   const bend=side*Math.sin(Math.PI*travel)*Math.min(36,dist*.15);
   const center= ms >= COLOR_CONTACT_MS ? to : {x:mix(from.x,to.x,travel)-dy/dist*bend,y:mix(from.y,to.y,travel)+dx/dist*bend};
@@ -41,13 +43,13 @@ export function getColorAttackFrame(color:CardColor, from:Point, to:Point, ms:nu
 
 export function getCreatureStrikeMotion(color:CardColor,dx:number,dy:number,baseRotate:number) {
   const n=Math.max(1,Math.hypot(dx,dy)), ux=dx/n,uy=dy/n;
-  const melee=color==='WHITE'||color==='GREEN'||color==='COLORLESS';
-  const strike=melee ? Math.max(0,n-32) : Math.min(23,n*.15);
-  const prep=color==='COLORLESS'?14:9;
+  const melee=color==='WHITE'||color==='GREEN'||color==='COLORLESS'||color==='MULTI';
+  const strike=color==='MULTI' ? Math.max(0,n-28) : melee ? Math.max(0,n-32) : Math.min(23,n*.15);
+  const prep=color==='COLORLESS'?14:color==='MULTI'?11:9;
   return {
     x:[0,-ux*prep,ux*strike,0],
     y:[0,-uy*prep+(color==='BLUE'||color==='BLACK'?-12:0),uy*strike,0],
-    rotate:[baseRotate,baseRotate+(color==='WHITE'?-10:color==='BLACK'?7:0),baseRotate,baseRotate],
+    rotate:[baseRotate,baseRotate+(color==='WHITE'?-10:color==='BLACK'?7:color==='MULTI'?-7:0),baseRotate+(color==='MULTI'?4:0),baseRotate],
     scale:[1,1.06,melee?1.12:1.03,1],
   };
 }
@@ -83,7 +85,7 @@ export function drawColorStrike(ctx:CanvasRenderingContext2D, {color,from,to,dam
   // Rotate or travel the generated sprite with the strike, rather than stamp it on the whole board.
   const useClawArt = !!clawArt && (color==='BLACK'||color==='GREEN');
   const sprite = useClawArt ? clawArt : art;
-  if (sprite && color!=='RED' && (hit || color==='BLUE' || color==='WHITE')) {
+  if (sprite && color!=='RED' && color!=='MULTI' && (hit || color==='BLUE' || color==='WHITE')) {
     const raw=sprite as {width:number;height:number;naturalWidth?:number;naturalHeight?:number;complete?:boolean};
     const isReady = !('complete' in raw) || Boolean(raw.complete);
     const cols=useClawArt?2:3, rows=useClawArt?1:2;
@@ -133,6 +135,19 @@ export function drawColorStrike(ctx:CanvasRenderingContext2D, {color,from,to,dam
     }
   } else if (color==='RED') {
     // Launch and travel come from the individual embers; impact motes use the shared particles.
+  } else if (color==='MULTI') {
+    const end = -1.35 + 2.75 * f.warm;
+    ellipse(0,0,size*.45,size*.24,f.angle,-1.4,end);
+    stroke('#f4cf75',light?2.8:4.6,.78);
+    ellipse(0,0,size*.38,size*.21,f.angle+Math.PI*.32,-1.2,end);
+    stroke('#818cf8',light?2.2:3.6,.72);
+    stroke(style.core,1.6,.9);
+    if (hit) {
+      ellipse(0,0,size*(.18+.24*f.cool),size*(.12+.22*f.cool),f.cool*1.4);
+      stroke('#7dd3fc',1.8,.62);
+      ellipse(0,0,size*(.14+.16*f.cool),size*(.14+.16*f.cool),0);
+      stroke('#f4cf75',1.5,.68);
+    }
   } else if (hit) {
     const r=size*(.1+f.cool*.42);
     ellipse(0,size*.14,r,r*.30,0);stroke(style.edge,3,.8);

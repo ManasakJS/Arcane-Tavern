@@ -1,31 +1,35 @@
-# Arcane Tavern — 2D Collectible Card Game
+# Arcane Tavern v2 — MTGA 3D Tactical Collectible Card Game
 
-เกมการ์ดสะสม 2 มิติระบบต่อสู้ 5 สีสไตล์ Magic: The Gathering (MTG) ที่พัฒนาด้วย React + TypeScript + Framer Motion + HTML5 Canvas 2D VFX โดยแยก **Pure Game Engine (`src/engine/`)** ออกจาก UI อย่างสมบูรณ์ เพื่อให้ง่ายต่อการทดสอบ ต่อยอดระบบสี/คีย์เวิร์ด/การ์ดใหม่ และร่วมกันพัฒนาเป็นทีม
+เกมการ์ดสะสม 2D/3D-Tilted Tabletop ระบบต่อสู้ 5 สีสไตล์ Magic: The Gathering (MTG Arena Inspired) ที่พัฒนาด้วย React 18 + TypeScript + Framer Motion + HTML5 Canvas 2D VFX โดยแยก **Pure Game Engine (`src/engine/`)** ออกจาก UI อย่างสมบูรณ์ เพื่อให้ง่ายต่อการทดสอบ ต่อยอดระบบสี มานา คีย์เวิร์ด กลไกสนาม และร่วมกันพัฒนาเป็นทีม
 
 ---
 
-## ฟีเจอร์เด่นในเวอร์ชันปัจจุบัน
+## ฟีเจอร์เด่นในเวอร์ชัน v2 (MTGA 3D Tilted Battlefield & 5-Color GDD Expansion)
 
-- **ระบบ 5 สีมานา (5 MTG Mana Colors + Colorless) ใน `src/data/colors.ts`:**
-  - **แสงสว่าง (`WHITE` — ภาคีแสงสว่าง):** เน้น `VIGILANCE`, `LIFELINK`, `FLYING`, บัฟกองทัพ และการ์ดตำนาน `มหาเทวทูตออเรเลีย` (`archangel_aurelia`)
-  - **อาร์เคน (`BLUE` — อาร์เคนกระแสน้ำ):** เน้น `FLYING`, แท็ปควบคุมศัตรู (`TAP_MINION` / `TAP_ALL_ENEMIES`), ส่งกลับขึ้นมือ (`BOUNCE_MINION`), จั่วการ์ด และ `เลวีอาธานแห่งพายุ` (`leviathan_tempest`)
-  - **ความมืด (`BLACK` — จ้าวรัตติกาล):** เน้น `DEATHTOUCH`, ดูดพลังชีวิต (`DRAIN_TARGET`), เวททำลายครีเจอร์ (`DESTROY_MINION`) และ `จ้าวอเวจีมาลาคอร์` (`dreadlord_malakor`)
-  - **เปลวเพลิง (`RED` — เปลวเพลิงผลาญ):** เน้น `HASTE`, `FIRST_STRIKE`, สายฟ้าฟาด/เผาผลาญ, กวาดล้างสนาม และ `มังกรนรกอเวจี` (`inferno_hellkite`)
-  - **พงไพร (`GREEN` — ผู้พิทักษ์พงไพร):** เน้นเร่งมานา (`GAIN_MAX_MANA`), `REACH`, `TRAMPLE`, เสริมพลังฉับพลัน และ `อสูรยักษ์สันโลก` (`worldspine_behemoth`)
-  - **ไร้สี (`COLORLESS`):** การ์ดกลางสำหรับเสริมโครงสร้างเด็คทุกสี
-- **ระบบต่อสู้ 5 ขั้นตอนแบบ MTG (`src/engine/combat.ts`):**
-  - ลำดับเทิร์น `MAIN_1` → `DECLARE_ATTACKERS` → `DECLARE_BLOCKERS` → `COMBAT_TRICKS` → `COMBAT_DAMAGE` (คำนวณความเสียหาย 2 จังหวะคือ `FIRST_STRIKE` แล้วตามด้วย `REGULAR` ผ่าน `resolveCombatDamage`) → `MAIN_2`
-  - รองรับการ **Tap / Untap**, **Multi-Block** (ส่งหลายตัวรุมบล็อกผู้บุก 1 ตัว พร้อมเส้นเชื่อมโยงบนกระดานจาก `CombatLinksOverlay.tsx`), หน้าต่างร่าย **Instant** (`COMBAT_TRICKS`) ระหว่างต่อสู้ และการฟื้นฟูพลังชีวิตครีเจอร์ที่รอด + ล้างบัฟชั่วคราวตอนจบเทิร์น (`END_OF_TURN_CLEANUP`)
-- **ชุดการ์ด 43 นิยาม & 5 Starter Decks (20 ใบ/เด็ค):**
-  - `src/data/cards.json`: 43 นิยามการ์ด (Collectible 39 ใบ: `WHITE` 7, `BLUE` 7, `BLACK` 7, `RED` 7, `GREEN` 7, `COLORLESS` 4 + Non-collectible 4 ใบ ได้แก่ `the_coin`, `squire_token`, `wolf_pup_token`, `obsidian_titan`) ครอบคลุม 3 ประเภทการ์ด: `CREATURE`, `INSTANT`, `SORCERY`
-  - `src/data/decks.json`: 5 เด็คเริ่มต้นประจำสี (`white_deck`, `blue_deck`, `black_deck`, `red_deck`, `green_deck`) ชุดละ 20 ใบ พร้อมการ์ดระดับ `LEGENDARY` ประจำสีละ 1 ใบ
-- **กฎหลักและ 9 MTG Keywords (+ ETB):**
-  - **20 Life** (`STARTING_HERO_HP = 20`), Mana 1–10 (`MAX_MANA_CAP = 10`), บอร์ดสูงสุด 7 ใบ/ฝั่ง (`MAX_BOARD_SIZE = 7`), มือสูงสุด 10 ใบ (`MAX_HAND_SIZE = 10`, เกินเผาการ์ด), **Mulligan** ต้นเกม (ผู้เริ่มก่อน 3 ใบ / ผู้เล่นคนที่สอง 4 ใบ + ได้ `the_coin`), และ **Fatigue**
-  - คีย์เวิร์ด: `FLYING`, `REACH`, `TRAMPLE`, `FIRST_STRIKE`, `VIGILANCE`, `LIFELINK`, `DEATHTOUCH`, `HASTE`, และ `ETB` (Enter the Battlefield)
-- **1v1 vs Heuristic AI (`Normal` / `Hard`):** AI ที่คำนวณการเลือกตัวบุก การจัด **Multi-Block** (`FIRST_STRIKE` / `DEATHTOUCH` / `FLYING` / `REACH`), การใช้ **Combat Tricks** ระหว่างต่อสู้ และการจู่โจมปิดเกม พร้อมโหมด **Opponent Card Reveal** โชว์ภาพการ์ดที่ AI เพิ่งเล่นทางซ้ายบน
-- **Canvas 2D Particle VFX & Color-Strike Engine:**
-  - เอฟเฟกต์พาร์ติเคิล 60fps และโมดูล **Color-Strike** (`colorCombat.ts`, `flameSparks.ts`, `strikeParticles.ts` พร้อม Sprite/VFX assets `.webp`) รองรับสไตล์การโจมตีเฉพาะตามสีมานาทั้ง 5 สี + `COLORLESS` รวมถึงสายฟ้าแตกแขนง, เกล็ดน้ำแข็ง, ละอองฮีล, ระเบิดตอนตาย, สะเก็ดไฟโรงเตี๊ยม พร้อมปุ่ม **`FX: สูง / เบา`**
-  - ลากการ์ดวางแทรกช่องซ้าย-ขวาบนสนาม (`boardIndex`), เลือก/ลากตัวบล็อกจับคู่กับผู้บุก พร้อมเส้นเชื่อม **CombatLinksOverlay**, **Place-First ETB** (วางครีเจอร์ลงช่องสนามก่อนแล้วค่อยเลือกเป้าหมาย กด `Esc`/คลิกขวาดีดคืนมือได้), เสียงสังเคราะห์ **Web Audio API** (18 เสียง พร้อมปุ่ม Mute), **Action Log**, **How to Play**, และ **Toggle จับเวลาเทิร์น 60 วินาที (Burning Rope)**
+- **30 Starting Life + ระบบเกราะ (Hero & Creature Armor):**
+  - ฮีโร่เริ่มต้นที่ **30 Life** (`STARTING_HERO_HP = 30`) พร้อมค่าเกราะ (`armor`) ทั้งบนตัวฮีโร่และครีเจอร์ (`baseArmor` / `GAIN_ARMOR` / `X_GAIN_ARMOR` / Relic aura) เกราะจะดูดซับความเสียหายปกติก่อนหัก HP ยกเว้นความเสียหายแบบเจาะเกราะ (`piercing`: `Poison`, `Bleeding`, `Fatigue`)
+- **5 สีมานา + Multi-Color Guilds & Color-Separated Mana Pools (`src/engine/mana.ts`, `src/data/colors.ts`):**
+  - รองรับ 5 สีหลัก (`WHITE`, `BLUE`, `BLACK`, `RED`, `GREEN`) พร้อมการ์ดผสมสองสี (`MULTI`) และไร้สี (`COLORLESS`)
+  - **คลังมานาแยกตามสี (`manaPool` / `maxManaPool`):** สูงสุดสีละ **40** (`MAX_MANA_PER_COLOR = 40`) ทุกต้นเทิร์นเข้าสู่ขั้น `MANA_PICK` เพื่อเลือกเพิ่ม Land สีที่ต้องการพร้อม **Turn-Bracket Scaling**:
+    - รอบที่ `1–9`: `+1` | รอบที่ `10–19`: `+2` | รอบที่ `20–29`: `+3` | รอบที่ `30+`: `+4` (คำนวณผ่าน `getTurnManaGain`)
+  - **Auto-Tap อัจฉริยะ (`spendManaAutoTap`) & MTGA Land Stacks (`LandRow.tsx`):** จ่ายสีบังคับก่อนแล้วจึงเลือกแตะ Land ที่มีเหลือมากที่สุด (สงวนสีหลักของเด็คเมื่อเสมอกัน) แสดงผลเป็นกองการ์ด Land 5 สีที่หมุน Tap พร้อมตัวเลือก **`Auto-Pick สีหลัก`**
+- **สนามรบเชิงกลยุทธ์ 10 ช่อง (`src/engine/positioning.ts`):**
+  - **7 ช่องครีเจอร์ (`MAX_CREATURE_SLOTS = 7`, index `0–6`):** รองรับตำแหน่ง **Flank** (ช่องริมซ้าย/ขวา `0` และ `6`), **Center** (ช่องกลาง `3`), และ **Adjacent Aura** (บัฟให้ครีเจอร์ข้างเคียง `slotIndex ± 1`) สามารถลากวางหรือคลิกเลือกช่องลงได้อิสระ (`SLOT_PICK`)
+  - **3 ช่อง Relic (`MAX_RELIC_SLOTS = 3`, `MAX_TOTAL_SLOTS = 10`):** โซนวางสิ่งประดิษฐ์ (`RELIC`) ใน `RelicZone.tsx` เพื่อส่งออร่าประจำสีและเปิดใช้สกิลกดใช้
+- **สถานะชีวภาพ, Combat Wear, วัฏจักร Day/Night, Graveyard & Blue X-Mana (`src/engine/status.ts`):**
+  - **Biological Statuses:** `Poison` (สร้างความเสียหายเจาะเกราะตอนจบเทิร์นของเจ้าตัว), `Bleeding` (สร้างความเสียหายเจาะเกราะทุกครั้งที่ประกาศบุกหรือบล็อก), และ `Laceration` (เพิ่มความเสียหายที่ได้รับ + ลดผลการฮีลตามจำนวนสแต็ก)
+  - **White `Combat Wear`:** ครีเจอร์พลังโจมตี/พลังชีวิตสูงบางใบของสีขาวจะเสื่อมสลายค่าพลัง (`-0/-1`, `-1/-0`, `-1/-1`) หลังการโจมตีหรือป้องกัน
+  - **วัฏจักร `Day / Night` (สลับทุก 2 รอบเต็ม):** สลับบรรยากาศสนามและปลดล็อกโบนัส `dayBonus` (Daybreak) / `nightBonus` (Nightfall) พร้อมการ์ดที่สั่งเปลี่ยนช่วงเวลาได้ทันที (`SET_TIME_OF_DAY`)
+  - **Black Graveyard Reanimate & Sacrifice:** ติดตามการ์ดตกสุสานจริงใน `graveyard[]` เปิดดูได้ผ่าน `GraveyardModal.tsx` และปลุกชีพครีเจอร์กลับสู่สนามด้วย `REANIMATE_CREATURE` หรือสังเวยเพื่อผลพิเศษ (`SACRIFICE_FRIENDLY_FOR`)
+  - **Blue `X`-Mana & Activated Abilities:** การ์ดและ Relic ที่มี `hasX` หรือ `activatedAbility` สามารถปรับค่า `X` ได้ผ่าน `XCostPickerModal.tsx` พร้อมพรีวิว Land ที่จะถูก Auto-Tap และผลลัพธ์แบบเรียลไทม์
+- **การ์ด 82 ใบ, 10 เด็คมาตรฐาน 30 ใบ & Custom Multi-Color Deck Builder:**
+  - `src/data/cards.json`: **82 นิยามการ์ด** (76 Collectible + 6 Non-collectible/Tokens ได้แก่ `the_coin`, `squire_token`, `wolf_pup_token`, `skeleton_token`, `ember_spark_token`, `obsidian_titan`) แยกตามสี `WHITE` 14, `BLUE` 13, `BLACK` 14, `RED` 14, `GREEN` 14, `MULTI` 5, `COLORLESS` 8 และแยกตามประเภท `CREATURE` 55, `INSTANT` 10, `SORCERY` 10, `RELIC` 7
+  - `src/data/decks.json`: **10 เด็คสำเร็จรูปชุดละ 30 ใบ** (`DECK_SIZE = 30`) — 5 เด็คสีเดี่ยว (`white_deck`, `blue_deck`, `black_deck`, `red_deck`, `green_deck`) และ 5 เด็คกิลด์สองสี (`wu_aegis`, `ub_abyss`, `br_bloodflame`, `rg_wildfire`, `gw_sunfang`) พร้อมการ์ด `LEGENDARY` ประจำสีและกิลด์รวม 10 ใบ
+  - **Custom Multi-Color Deck Builder (`DeckBuilderModal.tsx`, `src/storage/customDecks.ts`):** จัดเด็ค 30 ใบผสมสีอิสระ (ซ้ำได้สูงสุด 2 ใบ, `LEGENDARY` สูงสุด 1 ใบ) กราฟ Mana Curve, สัดส่วนสี, โหลด Preset เป็นต้นแบบ และบันทึกลง `localStorage` (`arcane_tavern_custom_decks_v2`)
+- **MTGA 3D Tilted Tabletop UI, Hybrid SVG Assets & 60fps VFX:**
+  - กระดานเอียง 3 มิติ (`perspective: 1350px` + `rotateX(13deg)` ใน `src/index.css`) ปูด้วยลายหินแกะสลักและเอฟเฟกต์แสง Day/Night
+  - **Hybrid SVG Assets (`src/assets/mtga/`):** 7 SVG ศิลป์แบบเลเยอร์ (`arena-stone-bg.svg`, `card-back.svg`, `land-plains.svg`, `land-island.svg`, `land-swamp.svg`, `land-mountain.svg`, `land-forest.svg`) ร่วมกับภาพการ์ด SVG เฉพาะตัวครบทั้ง 44 `art.emblem` ใน `CardArtSvg.tsx`
+  - **MTGA HUD & Audio/VFX:** เหรียญฮีโร่ทรงกลม + แถบ `Turn-Phase Pips` 6 ขั้น (`Mana → M1 → Atk → Blk → Tricks → M2`) + ระบบ **Emotes** (`HeroPortrait.tsx`), กองไลบรารี/สุสาน (`DeckGraveyardPile.tsx`), เสียงสังเคราะห์ Web Audio API **25 คิวเสียง** (`src/audio/sfx.ts`), และระบบ VFX 60fps (`COLOR_STRIKE` รองรับ `MULTI`, `ARMOR_SHIELD`, `STATUS_PROC`, `REANIMATE_RISE`, `DAY_NIGHT_SHIFT`, `LAND_TAP_SHIMMER`)
 
 ---
 
@@ -34,9 +38,9 @@
 | Layer | Technology |
 |---|---|
 | Frontend | React 18, TypeScript, Vite |
-| Styling & Icons | Tailwind CSS, Lucide React |
-| Animations & VFX | Framer Motion, HTML5 Canvas 2D (60fps) |
-| State & Audio | Zustand, Web Audio API |
+| Styling & Icons | Tailwind CSS (3D Perspective + CSS Gradients), Lucide React |
+| Animations & VFX | Framer Motion, HTML5 Canvas 2D (60fps Particle Engine) |
+| State, Storage & Audio | Zustand, Browser `localStorage` (`customDecks`), Web Audio API |
 | Testing | Vitest, jsdom, Testing Library |
 
 ---
@@ -59,7 +63,7 @@ npm run dev
 # ตรวจ TypeScript Typecheck
 npx tsc --noEmit
 
-# รัน Automated Tests ทั้งหมด (11 suites ใน src/engine, src/store, src/vfx)
+# รัน Automated Tests ทั้งหมด (14 suites / 73 tests ใน src/engine, src/store, src/vfx)
 npm test -- --run
 
 # Build สำหรับ Production (สร้างโฟลเดอร์ dist/)
@@ -87,80 +91,98 @@ npm run build
 ```text
 Arcane-Tavern/
 ├── AGENT_RULES.md                 # กติกาพื้นฐานเดิมของโปรเจกต์
-├── PROJECT.md                     # คู่มือสถาปัตยกรรมและการแบ่งงานสำหรับทีม
-├── README.md                      # เอกสารเริ่มต้นและการ Deploy
+├── PROJECT.md                     # คู่มือสถาปัตยกรรม v2 และการแบ่งงานสำหรับทีม
+├── README.md                      # เอกสารเริ่มต้น ฟีเจอร์ v2 และการ Deploy
 ├── render.yaml                    # Render Blueprint สำหรับ Static Site
 ├── package.json
 └── src/
+    ├── assets/
+    │   └── mtga/                  # Hybrid SVG assets 7 ไฟล์ + barrel export (index.ts)
+    │       ├── arena-stone-bg.svg
+    │       ├── card-back.svg
+    │       ├── land-plains.svg / land-island.svg / land-swamp.svg / land-mountain.svg / land-forest.svg
+    │       └── index.ts
     ├── data/
-    │   ├── colors.ts              # นิยาม 5 สีมานา (WHITE / BLUE / BLACK / RED / GREEN) & Starter Deck mapping
-    │   ├── cards.json             # นิยามการ์ด 43 ใบ (39 Collectible + 4 Non-collectible; 5 Color Legendaries)
-    │   └── decks.json             # เด็คเริ่มต้นประจำสี 5 ชุด (20 ใบ/เด็ค)
-    ├── engine/                    # 100% Pure TypeScript (ห้าม import React/DOM/Zustand/VFX)
-    │   ├── types.ts               # Core types (ManaColor, CardColor, CardType, Keyword, TurnStep, CombatState)
-    │   ├── events.ts              # GameEvent union (25 events) สำหรับ Event Queue
+    │   ├── colors.ts              # 5 สีมานา, LAND_INFO (Plains..Forest) & GUILD_PAIRS (5 กิลด์)
+    │   ├── cards.json             # นิยามการ์ด 82 ใบ (76 Collectible + 6 Non-collectible/Tokens)
+    │   └── decks.json             # 10 เด็คมาตรฐานชุดละ 30 ใบ (5 Mono + 5 Dual-Color Guilds)
+    ├── storage/
+    │   └── customDecks.ts         # CRUD เด็คอิสระใน localStorage + validateCustomDeck (30 ใบ)
+    ├── engine/                    # 100% Pure TypeScript (13 non-test modules; ห้าม import React/DOM/Zustand/VFX)
+    │   ├── types.ts               # Core v2 types & constants (30 HP, 40 mana/color, 7+3 slots, 30-card deck)
+    │   ├── events.ts              # GameEvent union (35 events) สำหรับ Event Queue
     │   ├── rng.ts                 # Mulberry32 deterministic PRNG
     │   ├── cardRegistry.ts        # Loader & helper สำหรับ cards.json / decks.json
-    │   ├── validation.ts          # กฎตรวจ Target, Flying/Reach, Tap/Summoning Sickness, Mana, Board/Hand Cap
-    │   ├── effects.ts             # Effect resolution, Death sweep, Turn start, End-of-turn cleanup
-    │   ├── combat.ts              # MTG 5-step combat & First Strike/Regular damage resolution
-    │   ├── reducer.ts             # createMatch (20 Life) & dispatchAction
-    │   ├── ai.ts                  # MTG-aware Heuristic AI (Normal / Hard) พร้อม Multi-Block & Combat Tricks
-    │   ├── index.ts               # Barrel exports (รวม getColorDef / getAllColors / getStarterDeckForColor)
-    │   └── __tests__/             # 6 Engine test suites (ai, data_integrity, engine_rules, instants_effects, mtg_combat, mulligan_coin_fatigue)
+    │   ├── mana.ts                # Turn-bracket mana scaling, CanAfford/MaxX, Auto-Tap & turn-start untap
+    │   ├── status.ts              # Armor + Laceration damage/heal, Bleeding, Poison, Combat Wear, Day/Night
+    │   ├── positioning.ts         # 7-slot creature lanes (Flank/Center/Adjacent), 3 relic slots & effective stats
+    │   ├── validation.ts          # Target, Ability, X-Cost, Flying/Reach, Tap/Summoning Sickness, Board/Relic Cap
+    │   ├── effects.ts             # Effect resolution (28 variants), Death sweep, Graveyard, Relics, Turn start
+    │   ├── combat.ts              # MTG 5-step combat, Bleeding triggers, First Strike/Regular, Combat Wear
+    │   ├── reducer.ts             # createMatch & dispatchAction (รวม Day/Night 2-round auto-flip)
+    │   ├── ai.ts                  # MTG v2 Heuristic AI (Smart Mana Pick, Lane Positioning, X/Relics, Guilds)
+    │   ├── index.ts               # Barrel exports
+    │   └── __tests__/             # 9 Engine test suites (49 tests)
     ├── vfx/                       # 60fps HTML5 Canvas 2D Particle Engine & Color-Strike VFX
-    │   ├── types.ts               # VfxElement & VfxCommand union (รวม COLOR_STRIKE)
-    │   ├── domCoords.ts           # DOM target coordinate lookup สำหรับการ์ด/ฮีโร่/ฝั่งสนาม
+    │   ├── types.ts               # VfxElement & VfxCommand union (COLOR_STRIKE, ARMOR_SHIELD, STATUS_PROC, ฯลฯ)
+    │   ├── domCoords.ts           # Screen-space DOM coordinate lookup (Cards, Heroes, Slots, Relics, Lands)
     │   ├── vfxBus.ts              # Event bus & card-to-element VFX resolver
-    │   ├── particleEngine.ts      # 60fps Canvas 2D particle renderer & sprite preloader
-    │   ├── colorCombat.ts         # Color-specific strike visuals & lunge motion ทั้ง 5 สี + COLORLESS
-    │   ├── flameSparks.ts         # Procedural ember/flame sparks & impact glow สำหรับ RED / ไฟ
-    │   ├── strikeParticles.ts     # Procedural strike motes แยกฟิสิกส์ตามสีมานา
+    │   ├── particleEngine.ts      # 60fps Canvas 2D renderer, Day/Night ambient motes & sprite preloader
+    │   ├── colorCombat.ts         # Color-specific strike visuals & lunge motion (5 สี + COLORLESS + MULTI)
+    │   ├── flameSparks.ts         # Procedural ember/flame sparks & impact glow
+    │   ├── strikeParticles.ts     # Procedural strike motes แยกฟิสิกส์ตาม CardColor (รวม MULTI)
     │   ├── *.webp                 # Sprite & effect textures (color-strikes, sharp-claws, flame-bolt, flame-ring)
     │   ├── index.ts               # Barrel exports
-    │   └── __tests__/             # 4 VFX test suites (colorCombat, flameSparks, strikeParticles, vfx)
+    │   └── __tests__/             # 4 VFX test suites (18 tests)
     ├── store/
-    │   ├── useGameStore.ts        # Zustand store, Event Queue, Place-First ETB, Combat selection, Timer
-    │   └── __tests__/             # 1 Store test suite (store.test.ts)
+    │   ├── useGameStore.ts        # Zustand store, Event Queue, Slot/Ability/X-Picker, Emotes, Graveyard, Custom Decks
+    │   └── __tests__/             # 1 Store test suite (store.test.ts — 6 tests)
     ├── audio/
-    │   └── sfx.ts                 # Procedural Web Audio API synthesizer (18 sounds)
-    └── components/                # React + Framer Motion UI components (20 files)
-        ├── HeroAvatarSvg.tsx      # Illustrated SVG Emblems ประจำ 5 สีมานา
-        ├── HeroPortrait.tsx       # Portrait + 20 Life badge + Deck/Hand counts
-        ├── HeroSelectModal.tsx    # Modal เลือกสีมานาผู้เล่นและคู่ต่อสู้ AI หลังจบเกม
-        ├── OpponentCardReveal.tsx # แสดงภาพการ์ดที่ AI เพิ่งเล่น
-        ├── LobbyScreen.tsx        # หน้าหลักเลือก 1 ใน 5 สีมานา + Mana Curve + AI Config
-        ├── MulliganModal.tsx      # หน้าเปลี่ยนการ์ดต้นเกม
-        ├── GameBoard.tsx          # กระดานหลัก, Combat phase buttons, Shake controls & Concede confirmation
-        ├── Battlefield.tsx        # กระดาน 2 ฝั่ง + Phase bar + Preview Creature Place-First + Drop slot
-        ├── CombatLinksOverlay.tsx # SVG Overlay แสดงเส้นเชื่อมผู้บุก–ตัวบล็อก (รวม Multi-Block)
-        ├── HandFan.tsx            # มือการ์ดแบบพัดโค้ง + Velocity Drag / Click
-        ├── CardView.tsx           # เฟรมการ์ด 2D (6 สีรวม Colorless) & Board Creature token (Tap/Keywords)
-        ├── CardArtSvg.tsx         # Procedural SVG illustration ครบทุกใบ
-        ├── ManaTray.tsx           # คริสตัลมานา 10 เม็ด + Deck/Fatigue badge
-        ├── TargetingArrow.tsx     # ลูกศร SVG Bezier สำหรับเล็งเป้าและจับคู่บล็อก
+    │   └── sfx.ts                 # Procedural Web Audio API synthesizer (25 cues)
+    ├── App.tsx                    # Root shell, pointer tracking (CARD_TARGET / SLOT_PICK / ABILITY_TARGET / BLOCK_TARGET)
+    ├── index.css                  # 3D Tilted Tabletop CSS, Day/Night mood overlays, faceted MTGA buttons
+    └── components/                # React + Framer Motion UI components (26 files)
+        ├── LobbyScreen.tsx        # เลือก 10 เด็คมาตรฐาน + Custom Decks + AI Difficulty + เปิด Deck Builder
+        ├── DeckBuilderModal.tsx   # หน้าจัดเด็ค 30 ใบหลายสี (Filter, Mana Curve, Copy caps, Preset template, localStorage)
+        ├── HeroSelectModal.tsx    # Modal เลือกเด็คผู้เล่นและ AI หลังจบเกม + Auto-Pick Mana
+        ├── MulliganModal.tsx      # หน้าเปลี่ยนการ์ดต้นเกม (3/4 ใบ + the_coin)
+        ├── GameBoard.tsx          # กระดาน 3 มิติ, HUD กลางวัน/กลางคืน, Hover stats, ปุ่ม Phase & Controls
+        ├── Battlefield.tsx        # กระดาน 7 ช่อง (Flank/Center/Adjacent aura) + Slot Pick + Drag Drop
+        ├── LandRow.tsx            # แถวกอง Land 5 สีแบบ MTGA + ตัวเลือก MANA_PICK (+1..+4) & Auto-Pick
+        ├── RelicZone.tsx          # โซน Relic 3 ช่อง + สกิลกดใช้ + SLOT_PICK
+        ├── DeckGraveyardPile.tsx  # กองไลบรารี (`card-back.svg`) และกองสุสานที่คลิกเปิดดูได้
+        ├── GraveyardModal.tsx     # Modal ตรวจสอบการ์ดทั้งหมดในสุสานของแต่ละฝั่ง
+        ├── XCostPickerModal.tsx   # Modal เลือกค่า X พร้อมพรีวิว Land Auto-Tap และผลลัพธ์
+        ├── HeroPortrait.tsx       # เหรียญฮีโร่ทรงกลม + Life 30/Armor/Status + 6-Step Phase Pips + Emotes
+        ├── HeroAvatarSvg.tsx      # Illustrated SVG Emblems ประจำสีมานา
+        ├── HandFan.tsx            # มือการ์ดพัดโค้ง + Drag ลงช่องสนาม 0–6 / Relic 0–2 + OpponentHandBar
+        ├── CardView.tsx           # เฟรมการ์ด 2D (Multi-Color Mana Pips, Split MULTI, Relic) & BoardMinionToken
+        ├── CardArtSvg.tsx         # Procedural SVG illustration ครบทั้ง 44 emblems
+        ├── ManaTray.tsx           # ตัวนับคลังมานา 5 สี + ค่ารวม & Fatigue badge
+        ├── CombatLinksOverlay.tsx # SVG Overlay เชื่อมผู้บุก–ตัวบล็อกบนสนาม 7 ช่อง
+        ├── TargetingArrow.tsx     # ลูกศร SVG Bezier สำหรับเล็งเป้า สกิล และจับคู่บล็อก
         ├── VfxCanvas.tsx          # Full-screen Canvas overlay + ResizeObserver
-        ├── FloatingEffects.tsx    # Turn Banner & Card Burn alert
+        ├── FloatingEffects.tsx    # Turn Banner, Card Burn alert & Floating Damage/Heal/Armor badges
         ├── TurnRope.tsx           # เชือกไหม้ 15 วินาทีสุดท้าย
-        ├── ActionLog.tsx          # บันทึกเหตุการณ์การต่อสู้ (auto-scroll)
-        ├── HowToPlayModal.tsx     # คู่มือวิธีเล่น MTG 5 สีและ 9 คีย์เวิร์ด
-        └── GameOverModal.tsx      # สรุปสถิติหลังจบเกม + Rematch / เปลี่ยนสีมานา
+        ├── ActionLog.tsx          # บันทึกเหตุการณ์การต่อสู้
+        ├── OpponentCardReveal.tsx # แสดงภาพการ์ดที่ AI เพิ่งเล่น
+        ├── HowToPlayModal.tsx     # คู่มือวิธีเล่น v2 (30 Life, Armor, 5-Color Mana, 7+3 Slots, Statuses, Day/Night, X)
+        └── GameOverModal.tsx      # สรุปสถิติหลังจบเกม + Rematch / เปลี่ยนเด็ค
 ```
 
 ---
 
 ## การควบคุมพื้นฐาน (Controls)
 
-- **ลงการ์ด / จัดตำแหน่ง:** คลิกหรือลากการ์ดจากมือลงช่องซ้าย-ขวาบนสนาม (สำหรับครีเจอร์ที่มี `ETB` แบบเลือกเป้า สามารถวางลงสนามก่อนแล้วค่อยเลือกเป้า กด `Esc` หรือคลิกขวาเพื่อดีดกลับเข้ามือได้)
-- **ขั้นประกาศบุก (`DECLARE_ATTACKERS`):** กดเข้าสู่ขั้นต่อสู้ จากนั้นคลิกครีเจอร์ฝ่ายเราเพื่อสลับเลือกโจมตี หรือกด **`โจมตีทั้งหมด`** แล้วยืนยันการบุก
-- **ขั้นประกาศบล็อก (`DECLARE_BLOCKERS`):** คลิกหรือลากครีเจอร์ฝ่ายเราที่ยังไม่ Tap ไปยังผู้บุกของศัตรู (รองรับ Multi-Block และคลิกตัวที่กำลังบล็อกอยู่เพื่อยกเลิก)
-- **ขั้นหน้าต่าง Instant (`COMBAT_TRICKS`):** ร่ายการ์ดประเภท `INSTANT` เพื่อพลิกสถานการณ์ก่อนคำนวณดาเมจ หรือกดผ่าน (`Pass`) เพื่อเข้าสู่การปะทะ
-- **ยกเลิกการเล็งเป้า:** คลิกขวา หรือกดปุ่ม `Esc`
-- **ดูรายละเอียดการ์ด:** นำเมาส์ไปวางบนการ์ดในมือ สนาม รายการเด็ค หรือป้าย `คู่ต่อสู้เล่นการ์ด`
+- **ขั้นเลือกมานา (`MANA_PICK`):** กดเลือกสี Land 1 ใน 5 สีที่แถว `LandRow` เพื่อเพิ่มมานาถาวร (`+1` ถึง `+4` ตามรอบ) หรือเปิดสวิตช์ `Auto-Pick สีหลัก` เพื่อเลือกสีอัตโนมัติ
+- **ลงการ์ด / จัดตำแหน่ง 10 ช่อง:** ลากการ์ดครีเจอร์หรือ Relic จากมือไปวางยังช่องที่ต้องการโดยตรง (`0–6` สำหรับครีเจอร์ หรือ `0–2` สำหรับ Relic) หรือคลิกการ์ดเพื่อเข้าโหมดเลือกช่อง (`SLOT_PICK`) และเลือกเป้า (`CARD_TARGET`)
+- **ใช้ค่า `X` และสกิล (`ACTIVATE_ABILITY`):** การ์ดที่มี `X` จะเปิด `XCostPickerModal` เพื่อปรับค่า `X`; ครีเจอร์หรือ Relic ที่มีสกิลกดใช้จะมีปุ่ม **`ใช้สกิล`** หรือกรอบแสงเรืองรองให้กดใช้งานได้ระหว่าง Main Phase
+- **ขั้นต่อสู้ (`DECLARE_ATTACKERS` / `DECLARE_BLOCKERS` / `COMBAT_TRICKS`):** คลิกเลือกผู้บุก (ระวังสถานะ `Bleeding` และ `Combat Wear`), จับคู่ตัวบล็อก (รองรับ Multi-Block), และร่าย `INSTANT` ในช่วง `COMBAT_TRICKS`
+- **ยกเลิก / ตรวจสุสาน:** กด `Esc` หรือคลิกขวาเพื่อยกเลิกการเล็งเป้า/เลือกช่อง; คลิกที่กองสุสานข้างสนามเพื่อเปิด `GraveyardModal`
 
 ---
 
 ## เอกสารเพิ่มเติม
 
-- อ่าน [PROJECT.md](./PROJECT.md) สำหรับคู่มือสถาปัตยกรรม การแบ่งหน้าที่ในทีม และวิธีเพิ่มสี/การ์ด/คีย์เวิร์ดใหม่
+- อ่าน [PROJECT.md](./PROJECT.md) สำหรับคู่มือสถาปัตยกรรม v2 กฎเอนจิน การแบ่งหน้าที่ในทีม และวิธีต่อยอด
 - อ่าน [AGENT_RULES.md](./AGENT_RULES.md) สำหรับบริบทตั้งต้นของโปรเจกต์

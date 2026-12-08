@@ -1,4 +1,4 @@
-import type { CardColor, PlayerId } from '@/engine';
+import type { CardColor, ManaColor, PlayerId, TimeOfDay } from '@/engine';
 
 export type VfxElement =
   | 'fire'
@@ -35,4 +35,9 @@ export type VfxCommand =
   | { type: 'DEATH_SHATTER'; at: Point; element: VfxElement }
   | { type: 'CARD_BURN'; at: Point }
   | { type: 'DRAG_TRAIL'; at: Point; vx: number; vy: number; element: VfxElement }
+  | { type: 'ARMOR_SHIELD'; at: Point; amount?: number }
+  | { type: 'STATUS_PROC'; at: Point; status: 'poison' | 'bleeding' | 'laceration' }
+  | { type: 'REANIMATE_RISE'; at: Point; element?: VfxElement }
+  | { type: 'DAY_NIGHT_SHIFT'; to: TimeOfDay }
+  | { type: 'LAND_TAP_SHIMMER'; at: Point; color: ManaColor }
   | { type: 'CLEAR_ALL' };

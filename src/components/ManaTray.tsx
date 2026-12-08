@@ -1,70 +1,93 @@
 import React from 'react';
 import { AlertTriangle, Layers } from 'lucide-react';
-import { MAX_MANA_CAP } from '@/engine/types';
+import type { ManaColor, ManaPool } from '@/engine/types';
+import { getColorDef, getTotalAvailableMana, MANA_COLOR_ORDER } from '@/engine';
 
-interface ManaTrayProps {
-  mana: number;
-  maxMana: number;
-  tempMana: number;
+export interface ManaTrayProps {
+  manaPool: ManaPool;
+  maxManaPool: ManaPool;
   deckCount: number;
   fatigueCounter: number;
+  compact?: boolean;
 }
 
+const COLOR_NOTATION: Record<ManaColor, string> = {
+  WHITE: 'W',
+  BLUE: 'U',
+  BLACK: 'B',
+  RED: 'R',
+  GREEN: 'G',
+};
+
+const GEM_STYLE: Record<ManaColor, string> = {
+  WHITE: 'from-amber-100 via-amber-300 to-amber-500 border-amber-100 text-amber-950',
+  BLUE: 'from-cyan-300 via-sky-500 to-blue-700 border-sky-200 text-white',
+  BLACK: 'from-purple-300 via-purple-600 to-purple-950 border-purple-200 text-white',
+  RED: 'from-orange-300 via-red-500 to-rose-800 border-red-200 text-white',
+  GREEN: 'from-emerald-300 via-green-500 to-emerald-800 border-emerald-200 text-white',
+};
+
 export const ManaTray: React.FC<ManaTrayProps> = ({
-  mana,
-  maxMana,
-  tempMana,
+  manaPool,
+  maxManaPool,
   deckCount,
   fatigueCounter,
+  compact = false,
 }) => {
-  const totalSlots = Math.max(maxMana, mana, 1);
+  const totalAvailable = getTotalAvailableMana(manaPool);
+  const totalMax = getTotalAvailableMana(maxManaPool);
+  const activeColors = MANA_COLOR_ORDER.filter(
+    (c) => (maxManaPool[c] ?? 0) > 0 || (manaPool[c] ?? 0) > 0,
+  );
 
   return (
-    <div className="flex items-center gap-3 px-3 py-1.5 rounded-2xl bg-tavern-wood/90 border border-tavern-gold/50 shadow-inner">
-      {/* Numeric Mana Badge */}
-      <div className="flex items-center gap-1.5 pr-2 border-r border-tavern-gold/30">
-        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-300 to-blue-700 border border-tavern-gold-bright flex items-center justify-center text-[11px] font-display font-extrabold text-white shadow-[0_0_10px_rgba(56,189,248,0.6)]">
+    <div
+      className={`flex items-center gap-2.5 rounded-2xl bg-slate-950/85 border border-amber-500/45 shadow-inner backdrop-blur-sm ${
+        compact ? 'px-2.5 py-1' : 'px-3 py-1.5'
+      }`}
+    >
+      {/* Total Available / Max Mana */}
+      <div className="flex items-center gap-1.5 pr-2 border-r border-amber-500/25">
+        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-300 to-blue-700 border border-amber-300 flex items-center justify-center text-[11px] font-display font-extrabold text-white shadow-[0_0_10px_rgba(56,189,248,0.55)]">
           M
         </div>
-        <span className="font-display font-bold text-sm text-sky-200 tabular-nums">
-          {mana}/{maxMana}
+        <span className="font-display font-extrabold text-sm text-sky-200 tabular-nums">
+          {totalAvailable}/{totalMax}
         </span>
-        {tempMana > 0 && (
-          <span
-            title="มานาชั่วคราวจากเหรียญทอง"
-            className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40"
-          >
-            +{tempMana}
-          </span>
+      </div>
+
+      {/* Per-Color Mana Pips */}
+      <div className="hidden md:flex items-center gap-1.5" aria-label={`มานารวม ${totalAvailable} จาก ${totalMax}`}>
+        {activeColors.length === 0 ? (
+          <span className="text-[10px] text-stone-400 italic">0 Mana</span>
+        ) : (
+          activeColors.map((color) => {
+            const avail = manaPool[color] ?? 0;
+            const max = maxManaPool[color] ?? 0;
+            const def = getColorDef(color);
+
+            return (
+              <div
+                key={color}
+                title={`${def.name} (${def.nameEn}): ${avail}/${max}`}
+                className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold tabular-nums ${
+                  avail > 0
+                    ? `bg-gradient-to-br ${GEM_STYLE[color]} shadow-sm`
+                    : 'bg-stone-900/85 border-stone-700 text-stone-400'
+                }`}
+              >
+                <span className="font-display">{COLOR_NOTATION[color]}</span>
+                <span>
+                  {avail}/{max}
+                </span>
+              </div>
+            );
+          })
         )}
       </div>
 
-      {/* 10 Mana Crystals Bar */}
-      <div className="hidden md:flex items-center gap-1" aria-label={`มานา ${mana} จาก ${maxMana}`}>
-        {Array.from({ length: MAX_MANA_CAP }).map((_, idx) => {
-          const isAvailable = idx < mana;
-          const isTempCrystal = isAvailable && idx >= maxMana;
-          const isUnlocked = idx < totalSlots;
-
-          return (
-            <div
-              key={idx}
-              className={`w-3.5 h-4 rotate-45 rounded-[3px] border transition-all duration-200 ${
-                isTempCrystal
-                  ? 'bg-gradient-to-br from-amber-300 to-amber-500 border-amber-100 shadow-[0_0_8px_rgba(251,191,36,0.9)]'
-                  : isAvailable
-                  ? 'bg-gradient-to-br from-cyan-300 via-sky-500 to-blue-700 border-cyan-100 shadow-[0_0_8px_rgba(56,189,248,0.85)]'
-                  : isUnlocked
-                  ? 'bg-slate-900/90 border-sky-800/70'
-                  : 'bg-black/40 border-tavern-gold/15 opacity-40'
-              }`}
-            />
-          );
-        })}
-      </div>
-
       {/* Deck & Fatigue Indicator */}
-      <div className="pl-2 border-l border-tavern-gold/30 flex items-center gap-1.5 text-xs">
+      <div className="pl-2 border-l border-amber-500/25 flex items-center gap-1.5 text-xs">
         {deckCount > 0 ? (
           <div
             className="flex items-center gap-1 text-tavern-parchment/85"

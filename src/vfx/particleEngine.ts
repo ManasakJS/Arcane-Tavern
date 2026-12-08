@@ -1,4 +1,4 @@
-import type { PlayerId } from '@/engine';
+import type { ManaColor, PlayerId, TimeOfDay } from '@/engine';
 import type { FxQuality, Point, VfxCommand, VfxElement } from './types';
 
 import { COLOR_EFFECT_MS, drawColorStrike } from './colorCombat';
@@ -28,6 +28,14 @@ const ELEMENT_PALETTES: Record<VfxElement, ElementPalette> = {
   iron: { core: '#f8fafc', mid: '#cbd5e1', glow: '#64748b', dark: '#1e293b' },
   shadow: { core: '#faf5ff', mid: '#c084fc', glow: '#7e22ce', dark: '#3b0764' },
   gold: { core: '#fffbeb', mid: '#fbbf24', glow: '#d97706', dark: '#78350f' },
+};
+
+const MANA_COLOR_PALETTES: Record<ManaColor, ElementPalette> = {
+  WHITE: ELEMENT_PALETTES.holy,
+  BLUE: ELEMENT_PALETTES.frost,
+  BLACK: ELEMENT_PALETTES.shadow,
+  RED: ELEMENT_PALETTES.fire,
+  GREEN: ELEMENT_PALETTES.nature,
 };
 
 const MAX_PARTICLES = 600;
@@ -168,6 +176,7 @@ function buildBoltPath(from: Point, to: Point, displacement: number, depth: numb
 
 export class ParticleEngine {
   private quality: FxQuality = 'high';
+  private timeOfDay: TimeOfDay = 'DAY';
   private viewportW = 1280;
   private viewportH = 800;
 
@@ -210,10 +219,22 @@ export class ParticleEngine {
   setQuality(q: FxQuality): void {
     this.quality = q;
     if (q === 'low') {
-      // Remove ambient embers immediately when switching to low FX
+      // Remove ambient particles immediately when switching to low FX
       this.particles = this.particles.filter((p) => p.kind !== 'ambient');
       this.ambientCount = 0;
     }
+  }
+
+  setTimeOfDay(timeOfDay: TimeOfDay): void {
+    if (this.timeOfDay === timeOfDay) return;
+    this.timeOfDay = timeOfDay;
+    // Clear stale ambient motes so new Day/Night atmosphere settles cleanly
+    this.particles = this.particles.filter((p) => p.kind !== 'ambient');
+    this.ambientCount = 0;
+  }
+
+  getTimeOfDay(): TimeOfDay {
+    return this.timeOfDay;
   }
 
   setViewport(w: number, h: number): void {
@@ -232,6 +253,7 @@ export class ParticleEngine {
     this.slashes.length = 0;
     this.waves.length = 0;
     this.ambientCount = 0;
+    this.timeOfDay = 'DAY';
   }
 
   getActiveCount(): number {
@@ -311,6 +333,21 @@ export class ParticleEngine {
         break;
       case 'DRAG_TRAIL':
         this.spawnDragTrail(cmd.at, cmd.vx, cmd.vy, cmd.element);
+        break;
+      case 'ARMOR_SHIELD':
+        this.spawnArmorShield(cmd.at, cmd.amount ?? 1);
+        break;
+      case 'STATUS_PROC':
+        this.spawnStatusProc(cmd.at, cmd.status);
+        break;
+      case 'REANIMATE_RISE':
+        this.spawnReanimateRise(cmd.at, cmd.element ?? 'shadow');
+        break;
+      case 'DAY_NIGHT_SHIFT':
+        this.spawnDayNightShift(cmd.to);
+        break;
+      case 'LAND_TAP_SHIMMER':
+        this.spawnLandTapShimmer(cmd.at, cmd.color);
         break;
     }
   }
@@ -937,6 +974,270 @@ export class ParticleEngine {
     }
   }
 
+  private spawnArmorShield(at: Point, amount: number): void {
+    const isHeavy = amount >= 3;
+    this.rings.push({
+      x: at.x,
+      y: at.y,
+      startR: 12,
+      endR: isHeavy ? 72 : 56,
+      lineWidth: isHeavy ? 4.4 : 3.4,
+      color: '#cbd5e1',
+      coreColor: '#fffbeb',
+      life: 0,
+      maxLife: 0.4,
+    });
+    if (this.quality === 'high') {
+      this.rings.push({
+        x: at.x,
+        y: at.y,
+        startR: 8,
+        endR: isHeavy ? 88 : 68,
+        lineWidth: 2.2,
+        color: '#fbbf24',
+        coreColor: '#ffffff',
+        life: 0,
+        maxLife: 0.48,
+      });
+    }
+    const shardCount = this.scaleCount(isHeavy ? 16 : 10);
+    for (let i = 0; i < shardCount; i++) {
+      const ang = (i / shardCount) * Math.PI * 2 + randRange(-0.15, 0.15);
+      const spd = randRange(65, 165);
+      this.pushParticle({
+        kind: 'shard',
+        x: at.x + Math.cos(ang) * 16,
+        y: at.y + Math.sin(ang) * 16,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 16,
+        ax: 0,
+        ay: 24,
+        size: randRange(3, 5.4),
+        endSize: 0.5,
+        alpha: 0.94,
+        life: 0,
+        maxLife: randRange(0.28, 0.46),
+        color: i % 3 === 0 ? '#fbbf24' : '#cbd5e1',
+        coreColor: '#ffffff',
+        drag: 0.9,
+        rotation: ang,
+        vRot: randRange(-4, 4),
+        swayPhase: 0,
+        additive: true,
+      });
+    }
+  }
+
+  private spawnStatusProc(
+    at: Point,
+    status: 'poison' | 'bleeding' | 'laceration'
+  ): void {
+    const colorMap = {
+      poison: { mid: '#4ade80', glow: '#16a34a', core: '#ecfdf5' },
+      bleeding: { mid: '#f87171', glow: '#b91c1c', core: '#fef2f2' },
+      laceration: { mid: '#fb7185', glow: '#9f1239', core: '#fff1f2' },
+    }[status];
+
+    this.rings.push({
+      x: at.x,
+      y: at.y,
+      startR: 10,
+      endR: 54,
+      lineWidth: 3.2,
+      color: colorMap.mid,
+      coreColor: colorMap.core,
+      life: 0,
+      maxLife: 0.34,
+    });
+
+    if (status === 'bleeding' || status === 'laceration') {
+      this.slashes.push({
+        x: at.x,
+        y: at.y,
+        angleRad: status === 'bleeding' ? -0.55 : 0.65,
+        radius: this.quality === 'high' ? 46 : 36,
+        color: colorMap.mid,
+        coreColor: colorMap.core,
+        life: 0,
+        maxLife: 0.24,
+      });
+    }
+
+    const count = this.scaleCount(14);
+    for (let i = 0; i < count; i++) {
+      const ang = randRange(0, Math.PI * 2);
+      const spd = status === 'poison' ? randRange(25, 85) : randRange(75, 200);
+      this.pushParticle({
+        kind: status === 'poison' ? 'mote' : 'spark',
+        x: at.x + randRange(-14, 14),
+        y: at.y + randRange(-12, 12),
+        vx: Math.cos(ang) * spd,
+        vy: status === 'poison' ? randRange(-95, -35) : Math.sin(ang) * spd + 25,
+        ax: 0,
+        ay: status === 'poison' ? -18 : 130,
+        size: randRange(2.8, 5.2),
+        endSize: 0.4,
+        alpha: 0.92,
+        life: 0,
+        maxLife: randRange(0.28, 0.54),
+        color: i % 2 === 0 ? colorMap.mid : colorMap.glow,
+        coreColor: colorMap.core,
+        drag: 0.92,
+        rotation: ang,
+        vRot: randRange(-5, 5),
+        swayPhase: randRange(0, Math.PI * 2),
+        additive: true,
+      });
+    }
+  }
+
+  private spawnReanimateRise(at: Point, element: VfxElement): void {
+    const palette = ELEMENT_PALETTES[element];
+    this.rings.push({
+      x: at.x,
+      y: at.y + 8,
+      startR: 12,
+      endR: 72,
+      lineWidth: 4,
+      color: palette.mid,
+      coreColor: palette.core,
+      life: 0,
+      maxLife: 0.5,
+    });
+    if (this.quality === 'high') {
+      this.rings.push({
+        x: at.x,
+        y: at.y + 8,
+        startR: 22,
+        endR: 92,
+        lineWidth: 2.2,
+        color: '#6d28d9',
+        coreColor: '#e9d5ff',
+        life: 0,
+        maxLife: 0.6,
+      });
+    }
+
+    const count = this.scaleCount(22);
+    for (let i = 0; i < count; i++) {
+      this.pushParticle({
+        kind: i % 3 === 0 ? 'ash' : 'mote',
+        x: at.x + randRange(-28, 28),
+        y: at.y + randRange(6, 28),
+        vx: randRange(-18, 18),
+        vy: randRange(-150, -70),
+        ax: 0,
+        ay: -22,
+        size: randRange(3, 6.2),
+        endSize: 0.6,
+        alpha: 0.92,
+        life: 0,
+        maxLife: randRange(0.45, 0.85),
+        color: i % 2 === 0 ? palette.mid : '#7e22ce',
+        coreColor: palette.core,
+        drag: 0.96,
+        rotation: randRange(0, Math.PI * 2),
+        vRot: randRange(-3, 3),
+        swayPhase: randRange(0, Math.PI * 2),
+        additive: i % 3 !== 0,
+      });
+    }
+  }
+
+  private spawnDayNightShift(to: TimeOfDay): void {
+    this.setTimeOfDay(to);
+    const origin: Point = { x: this.viewportW * 0.5, y: this.viewportH * 0.18 };
+    const element: VfxElement = to === 'DAY' ? 'gold' : 'arcane';
+    const palette = ELEMENT_PALETTES[element];
+
+    this.waves.push({
+      origin,
+      side: 'ALL_ENEMIES',
+      element,
+      life: 0,
+      maxLife: 0.62,
+    });
+    this.rings.push({
+      x: origin.x,
+      y: origin.y,
+      startR: 20,
+      endR: Math.max(this.viewportW, this.viewportH) * 0.65,
+      lineWidth: 4.5,
+      color: to === 'DAY' ? '#fbbf24' : '#818cf8',
+      coreColor: to === 'DAY' ? '#fffbeb' : '#e0e7ff',
+      life: 0,
+      maxLife: 0.55,
+    });
+
+    const count = this.scaleCount(28);
+    for (let i = 0; i < count; i++) {
+      const ang = randRange(0, Math.PI * 2);
+      const spd = randRange(70, 260);
+      this.pushParticle({
+        kind: 'mote',
+        x: randRange(this.viewportW * 0.15, this.viewportW * 0.85),
+        y: randRange(this.viewportH * 0.08, this.viewportH * 0.55),
+        vx: Math.cos(ang) * spd * 0.45,
+        vy: to === 'DAY' ? randRange(25, 85) : randRange(-75, -20),
+        ax: 0,
+        ay: 0,
+        size: randRange(2.5, 5.5),
+        endSize: 0.5,
+        alpha: 0.85,
+        life: 0,
+        maxLife: randRange(0.55, 1.05),
+        color: to === 'DAY' ? palette.mid : '#818cf8',
+        coreColor: palette.core,
+        drag: 0.97,
+        rotation: 0,
+        vRot: 0,
+        swayPhase: randRange(0, Math.PI * 2),
+        additive: true,
+      });
+    }
+  }
+
+  private spawnLandTapShimmer(at: Point, color: ManaColor): void {
+    const palette = MANA_COLOR_PALETTES[color] ?? ELEMENT_PALETTES.gold;
+    this.rings.push({
+      x: at.x,
+      y: at.y,
+      startR: 6,
+      endR: 38,
+      lineWidth: 2.6,
+      color: palette.mid,
+      coreColor: palette.core,
+      life: 0,
+      maxLife: 0.34,
+    });
+
+    const count = this.scaleCount(9);
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2;
+      this.pushParticle({
+        kind: 'mote',
+        x: at.x + Math.cos(ang) * 8,
+        y: at.y + Math.sin(ang) * 8,
+        vx: Math.cos(ang) * 32,
+        vy: randRange(-90, -40),
+        ax: 0,
+        ay: -16,
+        size: randRange(2.2, 4.2),
+        endSize: 0.3,
+        alpha: 0.92,
+        life: 0,
+        maxLife: randRange(0.28, 0.52),
+        color: palette.mid,
+        coreColor: palette.core,
+        drag: 0.94,
+        rotation: 0,
+        vRot: 0,
+        swayPhase: ang,
+        additive: true,
+      });
+    }
+  }
+
   private spawnAmbientEmber(): void {
     if (this.ambientCount >= MAX_AMBIENT_PARTICLES || this.viewportW <= 0 || this.viewportH <= 0) {
       return;
@@ -946,24 +1247,33 @@ export class ParticleEngine {
     const x = leftSide
       ? randRange(8, edgeBand)
       : randRange(this.viewportW - edgeBand, this.viewportW - 8);
-    const y = randRange(this.viewportH * 0.55, this.viewportH - 12);
-    const palette = Math.random() < 0.35 ? ELEMENT_PALETTES.gold : ELEMENT_PALETTES.fire;
+    const isNight = this.timeOfDay === 'NIGHT';
+    const y = isNight
+      ? randRange(this.viewportH * 0.14, this.viewportH * 0.88)
+      : randRange(this.viewportH * 0.55, this.viewportH - 12);
+    const palette = isNight
+      ? Math.random() < 0.5
+        ? ELEMENT_PALETTES.arcane
+        : ELEMENT_PALETTES.frost
+      : Math.random() < 0.55
+        ? ELEMENT_PALETTES.gold
+        : ELEMENT_PALETTES.holy;
 
     this.pushParticle({
       kind: 'ambient',
       x,
       y,
-      vx: randRange(-10, 10),
-      vy: randRange(-48, -22),
+      vx: randRange(-12, 12),
+      vy: isNight ? randRange(-18, 12) : randRange(-48, -22),
       ax: 0,
-      ay: -4,
+      ay: isNight ? -1 : -4,
       size: randRange(1.8, 3.4),
       endSize: 0.6,
       alpha: randRange(0.25, 0.52),
       life: 0,
       maxLife: randRange(2.2, 4.2),
-      color: palette.mid,
-      coreColor: palette.core,
+      color: isNight ? '#818cf8' : palette.mid,
+      coreColor: isNight ? '#e0e7ff' : palette.core,
       drag: 0.995,
       rotation: 0,
       vRot: 0,

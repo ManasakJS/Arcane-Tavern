@@ -1,4 +1,5 @@
 import React from 'react';
+import type { CardColor, CardEffect } from '@/engine/types';
 import { getCardDef } from '@/engine/index';
 import { resolveCardVfxElement, type VfxElement } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
@@ -18,6 +19,43 @@ interface ArrowPalette {
   core: string;
   glow: string;
   jagged: boolean;
+}
+
+function resolveEffectsPalette(
+  cardId: string,
+  cardColor: CardColor,
+  effects: CardEffect[],
+): VfxElement {
+  if (
+    effects.some(
+      (ef) =>
+        ef.type === 'BUFF_MINION' ||
+        ef.type === 'BUFF_ALL_FRIENDLY' ||
+        ef.type === 'TEMP_BUFF_MINION',
+    )
+  ) {
+    return cardColor === 'GREEN' ? 'nature' : 'gold';
+  }
+  if (effects.some((ef) => ef.type === 'HEAL_HERO' || ef.type === 'HEAL_TARGET')) {
+    return 'holy';
+  }
+  if (effects.some((ef) => ef.type === 'GAIN_ARMOR' || ef.type === 'X_GAIN_ARMOR')) {
+    return 'iron';
+  }
+  if (
+    effects.some(
+      (ef) =>
+        ef.type === 'DRAIN_TARGET' ||
+        ef.type === 'DESTROY_MINION' ||
+        ef.type === 'REANIMATE_CREATURE',
+    )
+  ) {
+    return 'shadow';
+  }
+  if (effects.some((ef) => ef.type === 'APPLY_STATUS')) {
+    return cardColor === 'GREEN' ? 'nature' : 'shadow';
+  }
+  return resolveCardVfxElement(cardId);
 }
 
 function getArrowPalette(mode: 'block' | VfxElement): ArrowPalette {
@@ -48,6 +86,13 @@ function getArrowPalette(mode: 'block' | VfxElement): ArrowPalette {
         stroke: '#38bdf8',
         core: '#f0f9ff',
         glow: 'rgba(125, 211, 252, 0.85)',
+        jagged: false,
+      };
+    case 'iron':
+      return {
+        stroke: '#94a3b8',
+        core: '#f1f5f9',
+        glow: 'rgba(148, 163, 184, 0.85)',
         jagged: false,
       };
     case 'gold':
@@ -98,7 +143,7 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
     x2 = dragArrow.target.x;
     y2 = dragArrow.target.y;
     paletteMode = dragArrow.element;
-  } else if (interaction.mode !== 'IDLE') {
+  } else if (interaction.mode !== 'IDLE' && interaction.mode !== 'SLOT_PICK') {
     x1 = interaction.origin.x;
     y1 = interaction.origin.y;
     x2 = pointerPos.x;
@@ -108,24 +153,11 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
       paletteMode = 'block';
     } else if (interaction.mode === 'CARD_TARGET') {
       const cardDef = getCardDef(interaction.cardId);
-      if (
-        cardDef.effects.some(
-          (ef) =>
-            ef.type === 'BUFF_MINION' ||
-            ef.type === 'BUFF_ALL_FRIENDLY' ||
-            ef.type === 'TEMP_BUFF_MINION',
-        )
-      ) {
-        paletteMode = cardDef.color === 'GREEN' ? 'nature' : 'gold';
-      } else if (
-        cardDef.effects.some(
-          (ef) => ef.type === 'HEAL_HERO' || ef.type === 'HEAL_TARGET',
-        )
-      ) {
-        paletteMode = 'holy';
-      } else {
-        paletteMode = resolveCardVfxElement(interaction.cardId);
-      }
+      paletteMode = resolveEffectsPalette(cardDef.id, cardDef.color, cardDef.effects);
+    } else if (interaction.mode === 'ABILITY_TARGET') {
+      const cardDef = getCardDef(interaction.cardId);
+      const abilityEffects = cardDef.activatedAbility?.effects ?? [];
+      paletteMode = resolveEffectsPalette(cardDef.id, cardDef.color, abilityEffects);
     }
   } else {
     return null;

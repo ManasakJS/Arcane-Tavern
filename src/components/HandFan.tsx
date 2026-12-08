@@ -11,6 +11,7 @@ interface DragState {
   instanceId: string;
   cardId: string;
   isCreature: boolean;
+  isRelic: boolean;
   isTargetedSpell: boolean;
   startX: number;
   startY: number;
@@ -33,7 +34,7 @@ export interface HandDragStatus {
   spellArrow: DragArrowOverride | null;
 }
 
-interface HandFanProps {
+export interface HandFanProps {
   hand: CardInstance[];
   gameState: GameState;
   onDragStatusChange?: (status: HandDragStatus) => void;
@@ -50,9 +51,33 @@ function isTargetMatch(validTargets: TargetRef[], candidate: TargetRef): boolean
   });
 }
 
-function computeBoardInsertIndex(clientX: number, clientY: number): number | null {
+function parseSlotIndexAttr(el: Element | null | undefined): number | null {
+  if (!el) return null;
+  const raw = el.getAttribute('data-slot-index');
+  if (raw === null) return null;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 6 ? parsed : null;
+}
+
+function computeBoardSlotIndex(clientX: number, clientY: number): number | null {
   const dropZone = document.querySelector('[data-drop-zone="player-board"]');
   if (!dropZone) return null;
+
+  // 1. Exact element hit test on [data-slot-index] inside player-board
+  const elements = document.elementsFromPoint(clientX, clientY);
+  for (const el of elements) {
+    if (dropZone.contains(el)) {
+      const direct = parseSlotIndexAttr(el);
+      if (direct !== null) return direct;
+      const closestSlot = el.closest('[data-slot-index]');
+      if (closestSlot && dropZone.contains(closestSlot)) {
+        const idx = parseSlotIndexAttr(closestSlot);
+        if (idx !== null) return idx;
+      }
+    }
+  }
+
+  // 2. Fallback to nearest slot pad center if pointer is near player-board
   const zoneRect = dropZone.getBoundingClientRect();
   const isNearBoard =
     clientX >= zoneRect.left - 24 &&
@@ -61,16 +86,45 @@ function computeBoardInsertIndex(clientX: number, clientY: number): number | nul
     clientY <= zoneRect.bottom + 36;
   if (!isNearBoard) return null;
 
-  const minionEls = Array.from(
-    dropZone.querySelectorAll('[data-target-kind="MINION"]'),
-  );
-  for (let i = 0; i < minionEls.length; i++) {
-    const r = minionEls[i].getBoundingClientRect();
-    if (clientX < r.left + r.width / 2) {
-      return i;
+  const slotEls = Array.from(dropZone.querySelectorAll('[data-slot-index]'));
+  if (slotEls.length > 0) {
+    let bestIdx: number | null = null;
+    let bestDist = Infinity;
+    for (const slotEl of slotEls) {
+      const idx = parseSlotIndexAttr(slotEl);
+      if (idx === null) continue;
+      const r = slotEl.getBoundingClientRect();
+      const dist = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    }
+    return bestIdx;
+  }
+
+  return 3;
+}
+
+function computeRelicSlotIndex(clientX: number, clientY: number): number | undefined {
+  const relicZone = document.querySelector('[data-drop-zone="player-relics"]');
+  if (!relicZone) return undefined;
+  const elements = document.elementsFromPoint(clientX, clientY);
+  for (const el of elements) {
+    if (relicZone.contains(el)) {
+      const slotEl = el.hasAttribute('data-slot-index')
+        ? el
+        : el.closest('[data-slot-index]');
+      if (slotEl && relicZone.contains(slotEl)) {
+        const raw = slotEl.getAttribute('data-slot-index');
+        const idx = raw !== null ? Number(raw) : NaN;
+        if (Number.isInteger(idx) && idx >= 0 && idx <= 2) {
+          return idx;
+        }
+      }
     }
   }
-  return minionEls.length;
+  return undefined;
 }
 
 export const HandFan: React.FC<HandFanProps> = ({
@@ -81,7 +135,7 @@ export const HandFan: React.FC<HandFanProps> = ({
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
   const selectHandCard = useGameStore((s) => s.selectHandCard);
-  const playCardToBoard = useGameStore((s) => s.playCardToBoard);
+  const playCard = useGameStore((s) => s.playCard);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
 
@@ -138,7 +192,7 @@ export const HandFan: React.FC<HandFanProps> = ({
       const showSpellArrow = curr.isTargetedSpell && upward >= 44;
       const insertIndex =
         curr.isCreature && !showSpellArrow
-          ? computeBoardInsertIndex(e.clientX, e.clientY)
+          ? computeBoardSlotIndex(e.clientX, e.clientY)
           : null;
 
       let lastTrailAt = curr.lastTrailAt;
@@ -223,24 +277,31 @@ export const HandFan: React.FC<HandFanProps> = ({
 
         if (curr.isTargetedSpell) {
           if (droppedTarget) {
-            playCardToBoard(curr.instanceId, undefined, droppedTarget);
+            playCard(curr.instanceId, { target: droppedTarget });
           }
           return;
         }
 
-        const finalInsertIndex = curr.isCreature
-          ? computeBoardInsertIndex(e.clientX, e.clientY) ?? undefined
+        const finalSlotIndex = curr.isCreature
+          ? computeBoardSlotIndex(e.clientX, e.clientY) ?? undefined
+          : curr.isRelic
+          ? computeRelicSlotIndex(e.clientX, e.clientY)
           : undefined;
 
         const overBoard = elements.some(
-          (el) => el.getAttribute('data-drop-zone') === 'player-board',
+          (el) =>
+            el.getAttribute('data-drop-zone') === 'player-board' ||
+            el.getAttribute('data-drop-zone') === 'player-relics',
         );
         const aboveHandArea = curr.startY - e.clientY >= 56;
 
         if (droppedTarget) {
-          playCardToBoard(curr.instanceId, finalInsertIndex, droppedTarget);
-        } else if (overBoard || aboveHandArea) {
-          playCardToBoard(curr.instanceId, finalInsertIndex);
+          playCard(curr.instanceId, {
+            slotIndex: finalSlotIndex,
+            target: droppedTarget,
+          });
+        } else if (overBoard || aboveHandArea || finalSlotIndex !== undefined) {
+          playCard(curr.instanceId, { slotIndex: finalSlotIndex });
         }
         return;
       }
@@ -267,7 +328,7 @@ export const HandFan: React.FC<HandFanProps> = ({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerCancel);
     };
-  }, [dragState !== null, gameState, onDragStatusChange, playCardToBoard, selectHandCard, setHoveredCard, setPointerPos]);
+  }, [dragState !== null, gameState, onDragStatusChange, playCard, selectHandCard, setHoveredCard, setPointerPos]);
 
   const placedPreviewId =
     interaction.mode === 'CARD_TARGET' && interaction.isPlacedPreview
@@ -279,7 +340,7 @@ export const HandFan: React.FC<HandFanProps> = ({
 
   const count = visibleHand.length;
   const center = (count - 1) / 2;
-  const maxOverlapMargin = count >= 8 ? -30 : count >= 6 ? -20 : -8;
+  const maxOverlapMargin = count >= 8 ? -32 : count >= 6 ? -22 : -8;
 
   const hasPlayerPriority =
     gameState.phase === 'PLAYING' &&
@@ -289,7 +350,7 @@ export const HandFan: React.FC<HandFanProps> = ({
         gameState.combat?.priorityPlayer === 'player'));
 
   return (
-    <div className="relative flex items-end justify-center h-[184px] pb-3 w-full max-w-4xl mx-auto px-4 pointer-events-none">
+    <div className="relative flex items-end justify-center h-[188px] pt-1 pb-4 w-full max-w-4xl mx-auto px-4 pointer-events-none">
       <div className="relative flex items-end justify-center pointer-events-auto">
         <AnimatePresence initial={false}>
           {visibleHand.map((cardInst, idx) => {
@@ -298,14 +359,14 @@ export const HandFan: React.FC<HandFanProps> = ({
               ? canPlayCard(gameState, 'player', cardInst.instanceId)
               : { valid: false, requiresTarget: false };
             const isSelected =
-              interaction.mode === 'CARD_TARGET' &&
+              (interaction.mode === 'CARD_TARGET' || interaction.mode === 'SLOT_PICK') &&
               interaction.instanceId === cardInst.instanceId;
             const isBeingDragged =
               dragState?.isDragging && dragState.instanceId === cardInst.instanceId;
 
             const offset = idx - center;
             const rotateDeg = count <= 1 ? 0 : Math.max(-9, Math.min(9, offset * 1.8));
-            const arcY = Math.pow(Math.abs(offset), 1.3) * 1.25 - 4;
+            const arcY = Math.pow(Math.abs(offset), 1.3) * 0.85 - 12;
 
             return (
               <motion.div
@@ -352,6 +413,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                     instanceId: cardInst.instanceId,
                     cardId: cardInst.cardId,
                     isCreature: cardDef.type === 'CREATURE',
+                    isRelic: cardDef.type === 'RELIC',
                     isTargetedSpell,
                     startX: e.clientX,
                     startY: e.clientY,

@@ -3,13 +3,19 @@ import {
   canAttackCreature,
   canPlayCard,
   checkHeroDeath,
+  createEmptyManaPool,
+  createEmptyStatuses,
   createMatch,
   dispatchAction,
-  MAX_BOARD_SIZE,
-  MAX_MANA_CAP,
+  getBoardMinions,
+  getTotalAvailableMana,
+  MAX_CREATURE_SLOTS,
+  MAX_MANA_PER_COLOR,
+  STARTING_HERO_HP,
   type GameAction,
   type GameEvent,
   type GameState,
+  type ManaPool,
   type MinionInstance,
 } from '@/engine';
 
@@ -40,10 +46,15 @@ function createStartedMatch(seed = findPlayerFirstSeed()): GameState {
     playerId: 'player',
     replaceInstanceIds: [],
   }).state;
-  return dispatchAction(afterP, {
+  const afterAi = dispatchAction(afterP, {
     type: 'CONFIRM_MULLIGAN',
     playerId: 'ai',
     replaceInstanceIds: [],
+  }).state;
+  return dispatchAction(afterAi, {
+    type: 'PICK_TURN_MANA',
+    playerId: 'player',
+    color: 'RED',
   }).state;
 }
 
@@ -52,57 +63,130 @@ function makeCreature(overrides: Partial<MinionInstance> = {}): MinionInstance {
     instanceId: 'm_test_1',
     cardId: 'iron_golem',
     ownerId: 'player',
+    slotIndex: 0,
     attack: 2,
     health: 3,
     maxHealth: 3,
     baseAttack: 2,
     baseHealth: 3,
+    armor: 0,
     keywords: [],
     tempAttackBonus: 0,
     tempHealthBonus: 0,
     tempKeywords: [],
+    statuses: createEmptyStatuses(),
     tapped: false,
     summoningSickness: false,
+    activatedUsedThisTurn: false,
     ...overrides,
   };
 }
 
-describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
-  it('scales mana 1->10 across turns, refills each turn, and clears tempMana at turn start', () => {
-    // Arrange
-    let state = createStartedMatch();
-    expect(state.players.player.maxMana).toBe(1);
-    expect(state.players.player.mana).toBe(1);
+function makeBoard(creatures: MinionInstance[]): (MinionInstance | null)[] {
+  const board: (MinionInstance | null)[] = Array.from({ length: MAX_CREATURE_SLOTS }, () => null);
+  creatures.forEach((c, idx) => {
+    const slot = c.slotIndex >= 0 && c.slotIndex < MAX_CREATURE_SLOTS ? c.slotIndex : idx;
+    board[slot] = { ...c, slotIndex: slot };
+  });
+  return board;
+}
 
+function poolOf(partial: Partial<ManaPool>): ManaPool {
+  return { ...createEmptyManaPool(), ...partial };
+}
+
+describe('Core MTG v2 Engine Rules, 7-Slot Board Cap, Graveyard, Stats & Determinism', () => {
+  it('progresses MANA_PICK -> MAIN_1, refills manaPool at turn start, clears temp mana, and caps at 40/color', () => {
+    // Arrange
+    const created = createMatch({
+      playerDeckId: 'red_deck',
+      aiDeckId: 'green_deck',
+      aiDifficulty: 'normal',
+      seed: findPlayerFirstSeed(),
+    });
+    const p1 = dispatchAction(created.state, {
+      type: 'CONFIRM_MULLIGAN',
+      playerId: 'player',
+      replaceInstanceIds: [],
+    }).state;
+    let state = dispatchAction(p1, {
+      type: 'CONFIRM_MULLIGAN',
+      playerId: 'ai',
+      replaceInstanceIds: [],
+    }).state;
+
+    expect(state.turnStep).toBe('MANA_PICK');
+    expect(state.players.player.manaPickedThisTurn).toBe(false);
+
+    state = dispatchAction(state, {
+      type: 'PICK_TURN_MANA',
+      playerId: 'player',
+      color: 'RED',
+    }).state;
+    expect(state.turnStep).toBe('MAIN_1');
+    expect(state.players.player.maxManaPool.RED).toBe(1);
+    expect(state.players.player.manaPool.RED).toBe(1);
+
+    // Give temp mana and exhaust pool
     state = {
       ...state,
       players: {
         ...state.players,
         player: {
           ...state.players.player,
-          mana: 0,
-          tempMana: 2,
+          manaPool: poolOf({ RED: 3 }),
+          tappedLands: poolOf({ RED: 1 }),
         },
       },
     };
 
-    // Act & Assert across 12 player turns
-    for (let expectedMax = 2; expectedMax <= 12; expectedMax++) {
+    // Act & Assert across several rounds
+    for (let expectedMax = 2; expectedMax <= 6; expectedMax++) {
       state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
+      expect(state.turnStep).toBe('MANA_PICK');
+      state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'GREEN' }).state;
       state = dispatchAction(state, { type: 'END_TURN', playerId: 'ai' }).state;
 
-      const expectedCapped = Math.min(MAX_MANA_CAP, expectedMax);
-      expect(state.players.player.maxMana).toBe(expectedCapped);
-      expect(state.players.player.mana).toBe(expectedCapped);
-      expect(state.players.player.tempMana).toBe(0);
+      // Turn start cleared temp mana & untapped lands before MANA_PICK
+      expect(state.turnStep).toBe('MANA_PICK');
+      expect(state.players.player.manaPool.RED).toBe(expectedMax - 1);
+      expect(state.players.player.tappedLands.RED).toBe(0);
+
+      state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'player', color: 'RED' }).state;
+      expect(state.players.player.maxManaPool.RED).toBe(expectedMax);
+      expect(state.players.player.manaPool.RED).toBe(expectedMax);
     }
+
+    // Verify 40 per color cap
+    const nearCap: GameState = {
+      ...state,
+      turnStep: 'MANA_PICK',
+      players: {
+        ...state.players,
+        player: {
+          ...state.players.player,
+          manaPickedThisTurn: false,
+          manaPool: poolOf({ RED: MAX_MANA_PER_COLOR }),
+          maxManaPool: poolOf({ RED: MAX_MANA_PER_COLOR }),
+        },
+      },
+    };
+    const atCap = dispatchAction(nearCap, {
+      type: 'PICK_TURN_MANA',
+      playerId: 'player',
+      color: 'RED',
+    }).state;
+    expect(atCap.players.player.maxManaPool.RED).toBe(MAX_MANA_PER_COLOR);
+    expect(atCap.players.player.manaPool.RED).toBe(MAX_MANA_PER_COLOR);
   });
 
   it('enforces the 7-creature board cap and prevents playing an 8th creature', () => {
     // Arrange
     const base = createStartedMatch();
-    const sevenCreatures: MinionInstance[] = Array.from({ length: MAX_BOARD_SIZE }, (_, idx) =>
-      makeCreature({ instanceId: `m_${idx}` }),
+    const sevenCreatures = makeBoard(
+      Array.from({ length: MAX_CREATURE_SLOTS }, (_, idx) =>
+        makeCreature({ instanceId: `m_${idx}`, slotIndex: idx }),
+      ),
     );
     const state: GameState = {
       ...base,
@@ -110,8 +194,8 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          mana: 10,
-          maxMana: 10,
+          manaPool: poolOf({ RED: 10 }),
+          maxManaPool: poolOf({ RED: 10 }),
           hand: [{ instanceId: 'hand_creature', cardId: 'iron_golem' }],
           board: sevenCreatures,
         },
@@ -142,8 +226,8 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          mana: 5,
-          maxMana: 5,
+          manaPool: poolOf({ RED: 5 }),
+          maxManaPool: poolOf({ RED: 5 }),
           hand: [{ instanceId: 'h_golem', cardId: 'iron_golem' }],
         },
       },
@@ -154,17 +238,28 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'h_golem',
+      slotIndex: 2,
     }).state;
 
     // Assert 1: Summoning sickness blocks attacking
-    const creature = summoned.players.player.board[0];
+    const creature = summoned.players.player.board[2]!;
     expect(creature.summoningSickness).toBe(true);
     expect(canAttackCreature(summoned, 'player', creature.instanceId).valid).toBe(false);
 
     // Act 2: Pass AI turn -> Player next turn clears summoning sickness
     const afterPlayerEnd = dispatchAction(summoned, { type: 'END_TURN', playerId: 'player' }).state;
-    let nextPlayerTurn = dispatchAction(afterPlayerEnd, { type: 'END_TURN', playerId: 'ai' }).state;
-    // Clear hands so COMBAT_TRICKS auto-skips when confirming empty blockers
+    const aiPicked = dispatchAction(afterPlayerEnd, {
+      type: 'PICK_TURN_MANA',
+      playerId: 'ai',
+      color: 'GREEN',
+    }).state;
+    const afterAiEnd = dispatchAction(aiPicked, { type: 'END_TURN', playerId: 'ai' }).state;
+    let nextPlayerTurn = dispatchAction(afterAiEnd, {
+      type: 'PICK_TURN_MANA',
+      playerId: 'player',
+      color: 'RED',
+    }).state;
+
     nextPlayerTurn = {
       ...nextPlayerTurn,
       players: {
@@ -184,24 +279,31 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
       playerId: 'player',
       attackerInstanceIds: [creature.instanceId],
     }).state;
-    expect(confirmed.players.player.board[0].tapped).toBe(true);
+    expect(confirmed.players.player.board[2]!.tapped).toBe(true);
 
-    // Act 3: Confirm empty blockers -> resolves 2 combat damage -> next player turn untaps creature
+    // Act 3: Confirm empty blockers -> resolves 2 combat damage (30 -> 28) -> next turn untaps creature
     const afterBlock = dispatchAction(confirmed, {
       type: 'CONFIRM_BLOCKERS',
       playerId: 'ai',
       assignments: {},
     }).state;
-    expect(afterBlock.players.ai.hero.hp).toBe(18);
+    expect(afterBlock.players.ai.hero.hp).toBe(STARTING_HERO_HP - 2);
 
     const endMain2 = dispatchAction(afterBlock, { type: 'END_TURN', playerId: 'player' }).state;
-    const playerUntap = dispatchAction(endMain2, { type: 'END_TURN', playerId: 'ai' }).state;
-    expect(playerUntap.players.player.board[0].tapped).toBe(false);
+    const aiPicked2 = dispatchAction(endMain2, {
+      type: 'PICK_TURN_MANA',
+      playerId: 'ai',
+      color: 'GREEN',
+    }).state;
+    const playerUntap = dispatchAction(aiPicked2, { type: 'END_TURN', playerId: 'ai' }).state;
+    expect(playerUntap.players.player.board[2]!.tapped).toBe(false);
   });
 
-  it('handles Win, Loss, Draw (both heroes <= 0), and Concede cleanly', () => {
+  it('handles Win, Loss, Draw (both heroes <= 0), and Concede cleanly at 30 starting HP', () => {
     // Arrange
     const base = createStartedMatch();
+    expect(base.players.player.hero.hp).toBe(30);
+    expect(base.players.ai.hero.hp).toBe(30);
 
     // 1. Player Win via lethal spell
     const playerWinSetup: GameState = {
@@ -210,8 +312,8 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          mana: 4,
-          maxMana: 4,
+          manaPool: poolOf({ RED: 4 }),
+          maxManaPool: poolOf({ RED: 4 }),
           hand: [{ instanceId: 'lb_1', cardId: 'lightning_bolt' }],
         },
         ai: {
@@ -267,18 +369,20 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
     );
   });
 
-  it('tracks MatchStats accurately across turns, cards played, damage dealt, and creatures destroyed', () => {
+  it('tracks MatchStats and Graveyard accurately across spells cast and creatures destroyed', () => {
     // Arrange
     const base = createStartedMatch();
     const playerAttacker = makeCreature({
       instanceId: 'p_att',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 3,
       health: 3,
     });
     const aiBlocker = makeCreature({
       instanceId: 'ai_blk',
       ownerId: 'ai',
+      slotIndex: 0,
       attack: 3,
       health: 2,
     });
@@ -289,15 +393,15 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          mana: 5,
-          maxMana: 5,
+          manaPool: poolOf({ RED: 5 }),
+          maxManaPool: poolOf({ RED: 5 }),
           hand: [{ instanceId: 'bolt_1', cardId: 'lightning_bolt' }],
-          board: [playerAttacker],
+          board: makeBoard([playerAttacker]),
         },
         ai: {
           ...base.players.ai,
           hand: [],
-          board: [aiBlocker],
+          board: makeBoard([aiBlocker]),
         },
       },
     };
@@ -309,6 +413,8 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
       instanceId: 'bolt_1',
       target: { kind: 'HERO', playerId: 'ai' },
     }).state;
+    expect(getTotalAvailableMana(state.players.player)).toBe(4);
+    expect(state.players.player.graveyard.map((c) => c.cardId)).toEqual(['lightning_bolt']);
 
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
@@ -324,6 +430,13 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
 
     // Assert
+    expect(getBoardMinions(state.players.player)).toHaveLength(0);
+    expect(getBoardMinions(state.players.ai)).toHaveLength(0);
+    expect(state.players.player.graveyard.map((c) => c.cardId)).toEqual([
+      'lightning_bolt',
+      'iron_golem',
+    ]);
+    expect(state.players.ai.graveyard.map((c) => c.cardId)).toEqual(['iron_golem']);
     expect(state.stats).toEqual({
       turnsPlayed: 1,
       cardsPlayed: { player: 1, ai: 0 },
@@ -357,8 +470,11 @@ describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
           playerId: 'ai',
           replaceInstanceIds: [],
         },
+        { type: 'PICK_TURN_MANA', playerId: 'player', color: 'WHITE' },
         { type: 'END_TURN', playerId: 'player' },
+        { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLACK' },
         { type: 'END_TURN', playerId: 'ai' },
+        { type: 'PICK_TURN_MANA', playerId: 'player', color: 'WHITE' },
         { type: 'END_TURN', playerId: 'player' },
       ];
 

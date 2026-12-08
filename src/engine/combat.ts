@@ -1,14 +1,19 @@
+import { findCardDef } from './cardRegistry';
 import {
   allocEventId,
   applyDamage,
+  applyStatus,
   checkHeroDeath,
   cloneGameState,
   findMinionOnBoard,
+  getNightDrainBonus,
   healTarget,
   resolveDeaths,
   setCreatureTapped,
 } from './effects';
 import type { GameEvent } from './events';
+import { getBoardMinions, getEffectiveCreatureStats } from './positioning';
+import { resolveBleedingOnCombatAction, resolveCombatWear } from './status';
 import type { GameAction, GameState, MinionInstance, PlayerId, TargetRef } from './types';
 import {
   canAttackCreature,
@@ -20,20 +25,44 @@ import {
 
 function hasAnyFirstStrikeInCombat(state: GameState): boolean {
   if (!state.combat) return false;
-  const attackerBoard = state.players[state.combat.attackingPlayer].board;
-  const defenderBoard = state.players[state.combat.defendingPlayer].board;
+  const attackerBoard = getBoardMinions(state.players[state.combat.attackingPlayer]);
+  const defenderBoard = getBoardMinions(state.players[state.combat.defendingPlayer]);
 
   for (const attId of state.combat.attackers) {
     const att = attackerBoard.find((m) => m.instanceId === attId);
-    if (att && hasKeyword(att, 'FIRST_STRIKE')) return true;
+    if (att && hasKeyword(att, 'FIRST_STRIKE', state)) return true;
 
     const blockerIds = state.combat.blockers[attId] ?? [];
     for (const blkId of blockerIds) {
       const blk = defenderBoard.find((m) => m.instanceId === blkId);
-      if (blk && hasKeyword(blk, 'FIRST_STRIKE')) return true;
+      if (blk && hasKeyword(blk, 'FIRST_STRIKE', state)) return true;
     }
   }
   return false;
+}
+
+function applyOnDamageStatuses(
+  draft: GameState,
+  sourcePlayerId: PlayerId,
+  sourceMinion: MinionInstance,
+  target: TargetRef,
+  hpDamageDealt: number,
+  events: GameEvent[],
+): void {
+  if (hpDamageDealt <= 0) return;
+  const def = findCardDef(sourceMinion.cardId);
+  const statuses = def?.onDamageStatuses;
+  if (!statuses) return;
+
+  if (statuses.poison && statuses.poison > 0) {
+    applyStatus(draft, sourcePlayerId, target, 'poison', statuses.poison, events);
+  }
+  if (statuses.bleeding && statuses.bleeding > 0) {
+    applyStatus(draft, sourcePlayerId, target, 'bleeding', statuses.bleeding, events);
+  }
+  if (statuses.laceration && statuses.laceration > 0) {
+    applyStatus(draft, sourcePlayerId, target, 'laceration', statuses.laceration, events);
+  }
 }
 
 function resolveStrikeStep(
@@ -45,8 +74,8 @@ function resolveStrikeStep(
   if (!draft.combat || draft.phase === 'GAME_OVER') return;
 
   const { attackingPlayer, defendingPlayer, attackers, blockers, blockedSnapshot } = draft.combat;
-  const attBoard = draft.players[attackingPlayer].board;
-  const defBoard = draft.players[defendingPlayer].board;
+  const attBoard = getBoardMinions(draft.players[attackingPlayer]);
+  const defBoard = getBoardMinions(draft.players[defendingPlayer]);
 
   // Snapshot surviving attackers and their surviving blockers before damage mutates anything
   const strikingAttackers: Array<{
@@ -73,12 +102,13 @@ function resolveStrikeStep(
 
     const attStrikesNow =
       !dealtIds.has(att.instanceId) &&
-      (step === 'REGULAR' || hasKeyword(att, 'FIRST_STRIKE'));
+      (step === 'REGULAR' || hasKeyword(att, 'FIRST_STRIKE', draft));
 
     if (attStrikesNow) {
+      const effAtt = getEffectiveCreatureStats(draft, att);
       strikingAttackers.push({
         att,
-        power: att.attack,
+        power: effAtt.attack,
         survivingBlockers,
         wasBlocked: Boolean(blockedSnapshot[attId]),
       });
@@ -87,9 +117,10 @@ function resolveStrikeStep(
     for (const blk of survivingBlockers) {
       const blkStrikesNow =
         !dealtIds.has(blk.instanceId) &&
-        (step === 'REGULAR' || hasKeyword(blk, 'FIRST_STRIKE'));
+        (step === 'REGULAR' || hasKeyword(blk, 'FIRST_STRIKE', draft));
       if (blkStrikesNow) {
-        strikingBlockers.push({ blk, power: blk.attack, att });
+        const effBlk = getEffectiveCreatureStats(draft, blk);
+        strikingBlockers.push({ blk, power: effBlk.attack, att });
       }
     }
   }
@@ -102,9 +133,10 @@ function resolveStrikeStep(
     dealtIds.add(att.instanceId);
     if (power <= 0) continue;
 
-    const hasDeathtouch = hasKeyword(att, 'DEATHTOUCH');
-    const hasTrample = hasKeyword(att, 'TRAMPLE');
-    const hasLifelink = hasKeyword(att, 'LIFELINK');
+    const hasDeathtouch = hasKeyword(att, 'DEATHTOUCH', draft);
+    const hasTrample = hasKeyword(att, 'TRAMPLE', draft);
+    const hasLifelink = hasKeyword(att, 'LIFELINK', draft);
+    let attackerDealtAnyHpDamage = false;
 
     if (!wasBlocked) {
       const heroTarget: TargetRef = { kind: 'HERO', playerId: defendingPlayer };
@@ -116,14 +148,23 @@ function resolveStrikeStep(
         target: heroTarget,
         amount: power,
       });
-      applyDamage(draft, attackingPlayer, att.instanceId, att.cardId, heroTarget, power, events);
-      if (hasLifelink) {
-        lifelinkGain[attackingPlayer] += power;
+      const dealt = applyDamage(
+        draft,
+        attackingPlayer,
+        att.instanceId,
+        att.cardId,
+        heroTarget,
+        power,
+        events,
+      );
+      if (dealt > 0) {
+        attackerDealtAnyHpDamage = true;
+        applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
       }
-      continue;
-    }
-
-    if (survivingBlockers.length === 0) {
+      if (hasLifelink) {
+        lifelinkGain[attackingPlayer] += dealt;
+      }
+    } else if (survivingBlockers.length === 0) {
       if (hasTrample) {
         const heroTarget: TargetRef = { kind: 'HERO', playerId: defendingPlayer };
         events.push({
@@ -135,7 +176,7 @@ function resolveStrikeStep(
           amount: power,
           isTrampleOverflow: true,
         });
-        applyDamage(
+        const dealt = applyDamage(
           draft,
           attackingPlayer,
           att.instanceId,
@@ -144,73 +185,95 @@ function resolveStrikeStep(
           power,
           events,
         );
+        if (dealt > 0) {
+          attackerDealtAnyHpDamage = true;
+          applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
+        }
         if (hasLifelink) {
-          lifelinkGain[attackingPlayer] += power;
+          lifelinkGain[attackingPlayer] += dealt;
         }
       }
-      continue;
-    }
+    } else {
+      let remaining = power;
+      for (let i = 0; i < survivingBlockers.length; i++) {
+        if (remaining <= 0) break;
+        const blk = survivingBlockers[i];
+        const effBlk = getEffectiveCreatureStats(draft, blk);
+        const rawLethalNeeded = hasDeathtouch
+          ? Math.max(1, effBlk.armor + 1 - blk.statuses.laceration)
+          : Math.max(0, effBlk.health + effBlk.armor - blk.statuses.laceration);
+        const isLast = i === survivingBlockers.length - 1;
+        const assigned = isLast && !hasTrample ? remaining : Math.min(remaining, rawLethalNeeded);
 
-    let remaining = power;
-    for (let i = 0; i < survivingBlockers.length; i++) {
-      if (remaining <= 0) break;
-      const blk = survivingBlockers[i];
-      const lethal = hasDeathtouch ? 1 : Math.max(0, blk.health);
-      const isLast = i === survivingBlockers.length - 1;
-      const assigned = isLast && !hasTrample ? remaining : Math.min(remaining, lethal);
+        if (assigned > 0) {
+          const blkTarget: TargetRef = { kind: 'MINION', instanceId: blk.instanceId };
+          events.push({
+            id: allocEventId(draft),
+            type: 'COMBAT_STRIKE',
+            step,
+            attackerInstanceId: att.instanceId,
+            target: blkTarget,
+            amount: assigned,
+          });
+          const dealt = applyDamage(
+            draft,
+            attackingPlayer,
+            att.instanceId,
+            att.cardId,
+            blkTarget,
+            assigned,
+            events,
+          );
+          if (dealt > 0) {
+            attackerDealtAnyHpDamage = true;
+            if (hasDeathtouch) {
+              deathtouchMarked.add(blk.instanceId);
+            }
+            applyOnDamageStatuses(draft, attackingPlayer, att, blkTarget, dealt, events);
+          }
+          if (hasLifelink) {
+            lifelinkGain[attackingPlayer] += dealt;
+          }
+          remaining -= assigned;
+        }
+      }
 
-      if (assigned > 0) {
-        const blkTarget: TargetRef = { kind: 'MINION', instanceId: blk.instanceId };
+      if (remaining > 0 && hasTrample) {
+        const heroTarget: TargetRef = { kind: 'HERO', playerId: defendingPlayer };
         events.push({
           id: allocEventId(draft),
           type: 'COMBAT_STRIKE',
           step,
           attackerInstanceId: att.instanceId,
-          target: blkTarget,
-          amount: assigned,
+          target: heroTarget,
+          amount: remaining,
+          isTrampleOverflow: true,
         });
-        applyDamage(
+        const dealt = applyDamage(
           draft,
           attackingPlayer,
           att.instanceId,
           att.cardId,
-          blkTarget,
-          assigned,
+          heroTarget,
+          remaining,
           events,
         );
-        if (hasDeathtouch) {
-          deathtouchMarked.add(blk.instanceId);
+        if (dealt > 0) {
+          attackerDealtAnyHpDamage = true;
+          applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
         }
         if (hasLifelink) {
-          lifelinkGain[attackingPlayer] += assigned;
+          lifelinkGain[attackingPlayer] += dealt;
         }
-        remaining -= assigned;
       }
     }
 
-    if (remaining > 0 && hasTrample) {
-      const heroTarget: TargetRef = { kind: 'HERO', playerId: defendingPlayer };
-      events.push({
-        id: allocEventId(draft),
-        type: 'COMBAT_STRIKE',
-        step,
-        attackerInstanceId: att.instanceId,
-        target: heroTarget,
-        amount: remaining,
-        isTrampleOverflow: true,
-      });
-      applyDamage(
+    if (hasLifelink && attackerDealtAnyHpDamage) {
+      lifelinkGain[attackingPlayer] += getNightDrainBonus(
         draft,
         attackingPlayer,
-        att.instanceId,
-        att.cardId,
-        heroTarget,
-        remaining,
-        events,
+        findCardDef(att.cardId),
       );
-      if (hasLifelink) {
-        lifelinkGain[attackingPlayer] += remaining;
-      }
     }
   }
 
@@ -228,7 +291,7 @@ function resolveStrikeStep(
       target: attTarget,
       amount: power,
     });
-    applyDamage(
+    const dealt = applyDamage(
       draft,
       defendingPlayer,
       blk.instanceId,
@@ -238,11 +301,15 @@ function resolveStrikeStep(
       events,
     );
 
-    if (hasKeyword(blk, 'DEATHTOUCH')) {
-      deathtouchMarked.add(att.instanceId);
-    }
-    if (hasKeyword(blk, 'LIFELINK')) {
-      lifelinkGain[defendingPlayer] += power;
+    if (dealt > 0) {
+      if (hasKeyword(blk, 'DEATHTOUCH', draft)) {
+        deathtouchMarked.add(att.instanceId);
+      }
+      applyOnDamageStatuses(draft, defendingPlayer, blk, attTarget, dealt, events);
+      if (hasKeyword(blk, 'LIFELINK', draft)) {
+        lifelinkGain[defendingPlayer] +=
+          dealt + getNightDrainBonus(draft, defendingPlayer, findCardDef(blk.cardId));
+      }
     }
   }
 
@@ -251,6 +318,14 @@ function resolveStrikeStep(
     if (lifelinkGain[pid] > 0) {
       healTarget(draft, pid, undefined, { kind: 'HERO', playerId: pid }, lifelinkGain[pid], events);
     }
+  }
+
+  // 4. Apply Combat Wear after strike before state-based death sweep
+  for (const { att } of strikingAttackers) {
+    resolveCombatWear(draft, att, 'ATTACK', events);
+  }
+  for (const { blk } of strikingBlockers) {
+    resolveCombatWear(draft, blk, 'BLOCK', events);
   }
 
   resolveDeaths(draft, events, deathtouchMarked);
@@ -451,16 +526,45 @@ export function handleConfirmAttackers(
     return { state: draft, events };
   }
 
-  const defendingPlayer = getOpponentId(action.playerId);
-  draft.combat!.attackers = [...attackerIds];
-  draft.combat!.blockers = {};
-
   for (const id of attackerIds) {
-    draft.combat!.blockers[id] = [];
-    const found = findMinionOnBoard(draft, id)!;
-    if (!hasKeyword(found.minion, 'VIGILANCE')) {
+    const found = findMinionOnBoard(draft, id);
+    if (!found) continue;
+    if (!hasKeyword(found.minion, 'VIGILANCE', draft)) {
       setCreatureTapped(draft, action.playerId, found.minion, true, events);
     }
+    resolveBleedingOnCombatAction(draft, found.minion, events);
+  }
+
+  resolveDeaths(draft, events);
+  checkHeroDeath(draft, events);
+
+  if (draft.phase === 'GAME_OVER') {
+    return { state: draft, events };
+  }
+
+  const survivingAttackers = attackerIds.filter(
+    (id) => findMinionOnBoard(draft, id) !== undefined,
+  );
+
+  if (survivingAttackers.length === 0) {
+    draft.combat = null;
+    draft.turnStep = 'MAIN_2';
+    events.push({
+      id: allocEventId(draft),
+      type: 'PHASE_CHANGED',
+      turnNumber: draft.turnNumber,
+      from: 'DECLARE_ATTACKERS',
+      to: 'MAIN_2',
+      priorityPlayer: action.playerId,
+    });
+    return { state: draft, events };
+  }
+
+  const defendingPlayer = getOpponentId(action.playerId);
+  draft.combat!.attackers = [...survivingAttackers];
+  draft.combat!.blockers = {};
+  for (const id of survivingAttackers) {
+    draft.combat!.blockers[id] = [];
   }
 
   draft.turnStep = 'DECLARE_BLOCKERS';
@@ -489,8 +593,8 @@ export function handleAssignBlocker(
     throw new Error('Only defending player can assign blockers');
   }
 
-  const defender = state.players[action.playerId];
-  const blocker = defender.board.find((m) => m.instanceId === action.blockerInstanceId);
+  const defenderBoard = getBoardMinions(state.players[action.playerId]);
+  const blocker = defenderBoard.find((m) => m.instanceId === action.blockerInstanceId);
   if (!blocker) {
     throw new Error(`Blocker "${action.blockerInstanceId}" not found on defending board`);
   }
@@ -502,10 +606,10 @@ export function handleAssignBlocker(
     if (!state.combat.attackers.includes(action.attackerInstanceId)) {
       throw new Error(`Target "${action.attackerInstanceId}" is not an attacking creature`);
     }
-    const attacker = state.players[state.combat.attackingPlayer].board.find(
-      (m) => m.instanceId === action.attackerInstanceId,
-    );
-    if (!attacker || !canBlockAttacker(blocker, attacker)) {
+    const attacker = getBoardMinions(
+      state.players[state.combat.attackingPlayer],
+    ).find((m) => m.instanceId === action.attackerInstanceId);
+    if (!attacker || !canBlockAttacker(blocker, attacker, state)) {
       throw new Error('Blocker cannot legally block this attacker (Flying/Reach check)');
     }
   }
@@ -513,7 +617,6 @@ export function handleAssignBlocker(
   const draft = cloneGameState(state);
   const combat = draft.combat!;
 
-  // Remove blocker from any previous assignment
   for (const attId of Object.keys(combat.blockers)) {
     combat.blockers[attId] = combat.blockers[attId].filter(
       (id) => id !== action.blockerInstanceId,
@@ -549,8 +652,8 @@ export function handleConfirmBlockers(
 
   if (action.assignments) {
     const seenBlockers = new Set<string>();
-    const defBoard = draft.players[defendingPlayer].board;
-    const attBoard = draft.players[attackingPlayer].board;
+    const defBoard = getBoardMinions(draft.players[defendingPlayer]);
+    const attBoard = getBoardMinions(draft.players[attackingPlayer]);
 
     const normalized: Record<string, string[]> = {};
     for (const attId of combat.attackers) {
@@ -574,7 +677,7 @@ export function handleConfirmBlockers(
         if (!blocker) {
           throw new Error(`Blocker "${blkId}" not found on defending board`);
         }
-        if (!canBlockAttacker(blocker, attacker)) {
+        if (!canBlockAttacker(blocker, attacker, draft)) {
           throw new Error(`Blocker "${blkId}" cannot legally block "${attId}"`);
         }
         seenBlockers.add(blkId);
@@ -600,6 +703,33 @@ export function handleConfirmBlockers(
     defendingPlayer,
     blockers: snapshotBlockers,
   });
+
+  // Trigger Bleeding on every declared blocker
+  const assignedBlockerIds = new Set<string>();
+  for (const list of Object.values(combat.blockers)) {
+    for (const blkId of list) {
+      assignedBlockerIds.add(blkId);
+    }
+  }
+  for (const blkId of assignedBlockerIds) {
+    const found = findMinionOnBoard(draft, blkId);
+    if (found) {
+      resolveBleedingOnCombatAction(draft, found.minion, events);
+    }
+  }
+  resolveDeaths(draft, events);
+  checkHeroDeath(draft, events);
+
+  if (draft.phase === 'GAME_OVER') {
+    return { state: draft, events };
+  }
+
+  // Prune any blockers that died to Bleeding while preserving blockedSnapshot
+  for (const attId of Object.keys(combat.blockers)) {
+    combat.blockers[attId] = combat.blockers[attId].filter(
+      (blkId) => findMinionOnBoard(draft, blkId) !== undefined,
+    );
+  }
 
   const defHasTrick = hasPlayableInstant(draft, defendingPlayer);
   const attHasTrick = hasPlayableInstant(draft, attackingPlayer);

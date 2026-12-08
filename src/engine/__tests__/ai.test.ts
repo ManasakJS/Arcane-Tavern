@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   computeAiMulligan,
   computeNextAiAction,
+  createEmptyManaPool,
+  createEmptyStatuses,
   createMatch,
   dispatchAction,
-  MAX_BOARD_SIZE,
+  getBoardMinions,
+  MAX_CREATURE_SLOTS,
   type AiDifficulty,
   type GameAction,
   type GameState,
+  type ManaPool,
   type MinionInstance,
   type PlayerId,
   type TargetRef,
@@ -24,8 +28,8 @@ function swapTarget(target: TargetRef): TargetRef {
 }
 
 /**
- * Mirrors GameState (including active combat state) so `player` sits in the `ai` slot,
- * letting `computeNextAiAction` drive both seats in full MTG AI-vs-AI simulations.
+ * Mirrors GameState (including board slots, relics, and active combat state) so `player` sits in the `ai` slot,
+ * letting `computeNextAiAction` drive both seats in full MTG v2 AI-vs-AI simulations.
  */
 function mirrorStateForPlayerAi(state: GameState): GameState {
   const mirroredCombat = state.combat
@@ -48,13 +52,15 @@ function mirrorStateForPlayerAi(state: GameState): GameState {
         ...state.players.ai,
         id: 'player',
         hero: { ...state.players.ai.hero, playerId: 'player' },
-        board: state.players.ai.board.map((m) => ({ ...m, ownerId: 'player' })),
+        board: state.players.ai.board.map((m) => (m ? { ...m, ownerId: 'player' } : null)),
+        relics: state.players.ai.relics.map((r) => (r ? { ...r, ownerId: 'player' } : null)),
       },
       ai: {
         ...state.players.player,
         id: 'ai',
         hero: { ...state.players.player.hero, playerId: 'ai' },
-        board: state.players.player.board.map((m) => ({ ...m, ownerId: 'ai' })),
+        board: state.players.player.board.map((m) => (m ? { ...m, ownerId: 'ai' } : null)),
+        relics: state.players.player.relics.map((r) => (r ? { ...r, ownerId: 'ai' } : null)),
       },
     },
   };
@@ -62,7 +68,15 @@ function mirrorStateForPlayerAi(state: GameState): GameState {
 
 function unmirrorAction(action: GameAction): GameAction {
   switch (action.type) {
+    case 'PICK_TURN_MANA':
+      return { ...action, playerId: 'player' };
     case 'PLAY_CARD':
+      return {
+        ...action,
+        playerId: 'player',
+        target: action.target ? swapTarget(action.target) : undefined,
+      };
+    case 'ACTIVATE_ABILITY':
       return {
         ...action,
         playerId: 'player',
@@ -94,19 +108,36 @@ function makeCreature(overrides: Partial<MinionInstance> = {}): MinionInstance {
     instanceId: 'ai_m1',
     cardId: 'iron_golem',
     ownerId: 'ai',
+    slotIndex: 0,
     attack: 2,
     health: 3,
     maxHealth: 3,
     baseAttack: 2,
     baseHealth: 3,
+    armor: 0,
     keywords: [],
     tempAttackBonus: 0,
     tempHealthBonus: 0,
     tempKeywords: [],
+    statuses: createEmptyStatuses(),
     tapped: false,
     summoningSickness: false,
+    activatedUsedThisTurn: false,
     ...overrides,
   };
+}
+
+function makeBoard(creatures: MinionInstance[]): (MinionInstance | null)[] {
+  const board: (MinionInstance | null)[] = Array.from({ length: MAX_CREATURE_SLOTS }, () => null);
+  creatures.forEach((c, idx) => {
+    const slot = c.slotIndex >= 0 && c.slotIndex < MAX_CREATURE_SLOTS ? c.slotIndex : idx;
+    board[slot] = { ...c, slotIndex: slot };
+  });
+  return board;
+}
+
+function poolOf(partial: Partial<ManaPool>): ManaPool {
+  return { ...createEmptyManaPool(), ...partial };
 }
 
 function createCleanAiTurnState(difficulty: AiDifficulty = 'hard'): GameState {
@@ -123,33 +154,59 @@ function createCleanAiTurnState(difficulty: AiDifficulty = 'hard'): GameState {
         playerId: 'player',
         replaceInstanceIds: [],
       }).state;
-      return dispatchAction(s1, {
+      const s2 = dispatchAction(s1, {
         type: 'CONFIRM_MULLIGAN',
         playerId: 'ai',
         replaceInstanceIds: [],
+      }).state;
+      return dispatchAction(s2, {
+        type: 'PICK_TURN_MANA',
+        playerId: 'ai',
+        color: 'RED',
       }).state;
     }
   }
   throw new Error('Could not find ai-first seed');
 }
 
-describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
-  it('completes 25 full AI-vs-AI games across all 5 colors, seeds, and difficulties with 0 illegal actions or infinite loops', () => {
-    const decks = ['white_deck', 'blue_deck', 'black_deck', 'red_deck', 'green_deck'];
+describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => {
+  it('completes 20 full 30-HP AI-vs-AI games across all 5 mono-color and 5 dual-color guild decks with 0 illegal actions or infinite loops', () => {
+    const monoDecks = ['white_deck', 'blue_deck', 'black_deck', 'red_deck', 'green_deck'];
+    const guildDecks = ['wu_aegis', 'ub_abyss', 'br_bloodflame', 'rg_wildfire', 'gw_sunfang'];
     const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
 
-    let seed = 101;
-    for (let i = 0; i < decks.length; i++) {
-      for (let j = 0; j < decks.length; j++) {
-        matchups.push({
-          pDeck: decks[i],
-          aiDeck: decks[j],
-          diff: (i + j) % 2 === 0 ? 'hard' : 'normal',
-          seed: seed++,
-        });
-      }
+    let seed = 201;
+    for (let i = 0; i < 5; i++) {
+      // Mono vs Mono
+      matchups.push({
+        pDeck: monoDecks[i],
+        aiDeck: monoDecks[(i + 1) % 5],
+        diff: i % 2 === 0 ? 'hard' : 'normal',
+        seed: seed++,
+      });
+      // Guild vs Guild
+      matchups.push({
+        pDeck: guildDecks[i],
+        aiDeck: guildDecks[(i + 2) % 5],
+        diff: i % 2 === 0 ? 'normal' : 'hard',
+        seed: seed++,
+      });
+      // Mono vs Guild
+      matchups.push({
+        pDeck: monoDecks[i],
+        aiDeck: guildDecks[i],
+        diff: 'hard',
+        seed: seed++,
+      });
+      // Guild vs Mono
+      matchups.push({
+        pDeck: guildDecks[i],
+        aiDeck: monoDecks[(i + 2) % 5],
+        diff: 'normal',
+        seed: seed++,
+      });
     }
-    expect(matchups).toHaveLength(25);
+    expect(matchups).toHaveLength(20);
 
     for (const { pDeck, aiDeck, diff, seed: mSeed } of matchups) {
       // Arrange
@@ -176,7 +233,7 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
 
       // Act
       let steps = 0;
-      const MAX_STEPS = 1200;
+      const MAX_STEPS = 2000;
       while (state.phase === 'PLAYING' && steps < MAX_STEPS) {
         steps += 1;
         const direct = computeNextAiAction(state, diff);
@@ -186,7 +243,7 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
         } else {
           const mirrored = mirrorStateForPlayerAi(state);
           const playerChosen = computeNextAiAction(mirrored, diff);
-          expect(playerChosen, `No action returned for player priority at seed=${mSeed}`).not.toBeNull();
+          expect(playerChosen, `No action returned for player priority at ${pDeck} vs ${aiDeck} seed=${mSeed}`).not.toBeNull();
           action = unmirrorAction(playerChosen!);
         }
 
@@ -200,15 +257,185 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       expect(['PLAYER_WIN', 'AI_WIN', 'DRAW']).toContain(state.winner);
       expect(steps).toBeLessThan(MAX_STEPS);
     }
+  }, 20000);
+
+  it('picks optimal turn mana color during MANA_PICK to unlock dual-color cards in hand', () => {
+    // Arrange: AI in MANA_PICK holding Aegis Archmage (2W+2U+1) with 2W + 1U already in pool
+    const base = createCleanAiTurnState('hard');
+    const manaPickState: GameState = {
+      ...base,
+      turnStep: 'MANA_PICK',
+      roundNumber: 4,
+      players: {
+        ...base.players,
+        ai: {
+          ...base.players.ai,
+          deckColors: ['WHITE', 'BLUE'],
+          manaPickedThisTurn: false,
+          manaPool: poolOf({ WHITE: 2, BLUE: 1 }),
+          maxManaPool: poolOf({ WHITE: 2, BLUE: 1 }),
+          hand: [{ instanceId: 'h_archmage', cardId: 'aegis_archmage' }],
+        },
+      },
+    };
+
+    // Act
+    const action = computeNextAiAction(manaPickState, 'hard');
+
+    // Assert: Picks BLUE so 2W+2U+1 becomes immediately playable (2+2+1 = 5)!
+    expect(action).toEqual({
+      type: 'PICK_TURN_MANA',
+      playerId: 'ai',
+      color: 'BLUE',
+    });
+    expect(() => dispatchAction(manaPickState, action!)).not.toThrow();
+  });
+
+  it('places Flank, Center, and Adjacent Aura creatures into optimal board slots', () => {
+    // 1. Flank creature -> slot 0 or 6
+    const base = createCleanAiTurnState('hard');
+    const flankState: GameState = {
+      ...base,
+      players: {
+        ...base.players,
+        ai: {
+          ...base.players.ai,
+          manaPool: poolOf({ RED: 4 }),
+          maxManaPool: poolOf({ RED: 4 }),
+          hand: [{ instanceId: 'h_raider', cardId: 'cinder_raider' }],
+        },
+      },
+    };
+    const flankAction = computeNextAiAction(flankState, 'hard');
+    expect(flankAction?.type).toBe('PLAY_CARD');
+    if (flankAction?.type === 'PLAY_CARD') {
+      expect([0, 6]).toContain(flankAction.slotIndex);
+    }
+
+    // 2. Center creature -> slot 3
+    const centerState: GameState = {
+      ...base,
+      players: {
+        ...base.players,
+        ai: {
+          ...base.players.ai,
+          manaPool: poolOf({ WHITE: 4 }),
+          maxManaPool: poolOf({ WHITE: 4 }),
+          hand: [{ instanceId: 'h_armorer', cardId: 'sanctum_armorer' }],
+        },
+      },
+    };
+    const centerAction = computeNextAiAction(centerState, 'hard');
+    expect(centerAction?.type).toBe('PLAY_CARD');
+    if (centerAction?.type === 'PLAY_CARD') {
+      expect(centerAction.slotIndex).toBe(3);
+    }
+
+    // 3. Adjacent Aura (Timber Wolf Alpha) with ally at slot 2 -> places at slot 1 or 3 (preferring 3 when slot 4 is free for wolf pup token)
+    const allyAt2 = makeCreature({ instanceId: 'ally_2', ownerId: 'ai', slotIndex: 2, attack: 3, health: 4 });
+    const auraState: GameState = {
+      ...base,
+      players: {
+        ...base.players,
+        ai: {
+          ...base.players.ai,
+          manaPool: poolOf({ GREEN: 5 }),
+          maxManaPool: poolOf({ GREEN: 5 }),
+          board: makeBoard([allyAt2]),
+          hand: [{ instanceId: 'h_wolf', cardId: 'timber_wolf_alpha' }],
+        },
+      },
+    };
+    const auraAction = computeNextAiAction(auraState, 'hard');
+    expect(auraAction?.type).toBe('PLAY_CARD');
+    if (auraAction?.type === 'PLAY_CARD') {
+      expect([1, 3]).toContain(auraAction.slotIndex);
+    }
+  });
+
+  it('activates X abilities (Astral Scholar) and avoids suicidal Bleeding attacks', () => {
+    // 1. Astral Scholar X-ability in MAIN_2
+    const base = createCleanAiTurnState('hard');
+    const scholar = makeCreature({
+      instanceId: 'ai_scholar',
+      cardId: 'astral_scholar',
+      ownerId: 'ai',
+      slotIndex: 2,
+      attack: 2,
+      health: 3,
+      maxHealth: 3,
+      tapped: true,
+    });
+    const abilityState: GameState = {
+      ...base,
+      turnStep: 'MAIN_2',
+      players: {
+        ...base.players,
+        ai: {
+          ...base.players.ai,
+          manaPool: poolOf({ BLUE: 4 }),
+          maxManaPool: poolOf({ BLUE: 4 }),
+          board: makeBoard([scholar]),
+          hand: [],
+        },
+      },
+    };
+    const actAction = computeNextAiAction(abilityState, 'hard');
+    expect(actAction).toEqual({
+      type: 'ACTIVATE_ABILITY',
+      playerId: 'ai',
+      sourceKind: 'MINION',
+      instanceId: 'ai_scholar',
+      abilityId: 'astral_surge',
+      xValue: 3,
+    });
+    const afterAct = dispatchAction(abilityState, actAction!).state;
+    expect(afterAct.players.ai.board[2]).toMatchObject({ attack: 5, health: 6 });
+
+    // 2. Suicidal Bleeding attacker is NOT declared in DECLARE_ATTACKERS
+    const bleedAtt = makeCreature({
+      instanceId: 'ai_bleed',
+      ownerId: 'ai',
+      slotIndex: 0,
+      attack: 4,
+      health: 2,
+      maxHealth: 2,
+      statuses: { poison: 0, bleeding: 2, laceration: 0 },
+    });
+    const declareState: GameState = {
+      ...base,
+      turnStep: 'DECLARE_ATTACKERS',
+      combat: {
+        attackingPlayer: 'ai',
+        defendingPlayer: 'player',
+        attackers: [],
+        blockers: {},
+        blockedSnapshot: {},
+        priorityPlayer: 'ai',
+        tricksPassedBy: [],
+      },
+      players: {
+        ...base.players,
+        ai: {
+          ...base.players.ai,
+          board: makeBoard([bleedAtt]),
+        },
+      },
+    };
+    const atkAction = computeNextAiAction(declareState, 'hard');
+    expect(atkAction).toEqual({
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'ai',
+      attackerInstanceIds: [],
+    });
   });
 
   it('AI assigns legal blockers obeying FLYING/REACH and supports multi-blocking dangerous attackers', () => {
-    // Arrange: Player attacks with a Flying 3/3 and a 5/5 ground creature;
-    // AI has a ground 2/2 (cannot block Flyer!), a Reach 2/3, and a 3/3.
     const base = createCleanAiTurnState('hard');
     const pFlyer = makeCreature({
       instanceId: 'p_fly',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 3,
       health: 3,
       keywords: ['FLYING'],
@@ -216,31 +443,33 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
     const pBig = makeCreature({
       instanceId: 'p_big',
       ownerId: 'player',
+      slotIndex: 1,
       attack: 5,
       health: 5,
       maxHealth: 5,
       keywords: [],
     });
-    const aiGround = makeCreature({ instanceId: 'ai_g', ownerId: 'ai', attack: 2, health: 2 });
+    const aiGround = makeCreature({ instanceId: 'ai_g', ownerId: 'ai', slotIndex: 0, attack: 2, health: 2 });
     const aiReach = makeCreature({
       instanceId: 'ai_reach',
       ownerId: 'ai',
+      slotIndex: 1,
       attack: 2,
       health: 3,
       keywords: ['REACH'],
     });
-    const aiMid = makeCreature({ instanceId: 'ai_mid', ownerId: 'ai', attack: 3, health: 3 });
+    const aiMid = makeCreature({ instanceId: 'ai_mid', ownerId: 'ai', slotIndex: 2, attack: 3, health: 3 });
 
     let state: GameState = {
       ...base,
       activePlayer: 'player',
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [pFlyer, pBig] },
+        player: { ...base.players.player, board: makeBoard([pFlyer, pBig]) },
         ai: {
           ...base.players.ai,
           hero: { ...base.players.ai.hero, hp: 6 },
-          board: [aiGround, aiReach, aiMid],
+          board: makeBoard([aiGround, aiReach, aiMid]),
         },
       },
     };
@@ -252,26 +481,27 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       attackerInstanceIds: ['p_fly', 'p_big'],
     }).state;
 
-    // Act: AI picks blocker assignments and dispatches CONFIRM_BLOCKERS
     const action = computeNextAiAction(state, 'hard');
     expect(action?.type).toBe('CONFIRM_BLOCKERS');
     if (action && action.type === 'CONFIRM_BLOCKERS') {
       const assignedToFlyer = action.assignments?.p_fly ?? [];
-      expect(assignedToFlyer).not.toContain('ai_g'); // Ground cannot block Flying
+      expect(assignedToFlyer).not.toContain('ai_g');
       expect(() => dispatchAction(state, action)).not.toThrow();
     }
   });
 
   it('does not crash or loop infinitely on empty hand, empty board, or full board', () => {
-    // Arrange
     const base = createCleanAiTurnState('normal');
-    const fullBoard = Array.from({ length: MAX_BOARD_SIZE }, (_, idx) =>
-      makeCreature({
-        instanceId: `full_${idx}`,
-        ownerId: 'ai',
-        tapped: true,
-        summoningSickness: false,
-      }),
+    const fullBoard = makeBoard(
+      Array.from({ length: MAX_CREATURE_SLOTS }, (_, idx) =>
+        makeCreature({
+          instanceId: `full_${idx}`,
+          ownerId: 'ai',
+          slotIndex: idx,
+          tapped: true,
+          summoningSickness: false,
+        }),
+      ),
     );
     const fullBoardState: GameState = {
       ...base,
@@ -279,40 +509,38 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
         ...base.players,
         ai: {
           ...base.players.ai,
-          mana: 1,
-          maxMana: 1,
+          manaPool: poolOf({ RED: 1 }),
+          maxManaPool: poolOf({ RED: 1 }),
           board: fullBoard,
           hand: [{ instanceId: 'h_gob', cardId: 'ember_goblin' }],
         },
       },
     };
 
-    // Act
     const endNormal = computeNextAiAction(fullBoardState, 'normal');
     const endHard = computeNextAiAction(fullBoardState, 'hard');
 
-    // Assert
     expect(endNormal).toEqual({ type: 'END_TURN', playerId: 'ai' });
     expect(endHard).toEqual({ type: 'END_TURN', playerId: 'ai' });
   });
 
   it('does not waste buff tricks during COMBAT_TRICKS on already-winning blockers or First Strikers, and avoids double-buffing', () => {
-    // Arrange 1: AI 4/4 blocker already beats Player 2/2 attacker cleanly
     const base = createCleanAiTurnState('hard');
-    const pAtt = makeCreature({ instanceId: 'p_att', ownerId: 'player', attack: 2, health: 2, maxHealth: 2 });
-    const aiWinBlk = makeCreature({ instanceId: 'ai_blk', ownerId: 'ai', attack: 4, health: 4, maxHealth: 4 });
+    const pAtt = makeCreature({ instanceId: 'p_att', ownerId: 'player', slotIndex: 0, attack: 2, health: 2, maxHealth: 2 });
+    const aiWinBlk = makeCreature({ instanceId: 'ai_blk', ownerId: 'ai', slotIndex: 0, attack: 4, health: 4, maxHealth: 4 });
     const winningBlockerState: GameState = {
       ...base,
       activePlayer: 'player',
       turnStep: 'COMBAT_TRICKS',
       players: {
         ...base.players,
-        player: { ...base.players.player, hand: [], board: [pAtt] },
+        player: { ...base.players.player, hand: [], board: makeBoard([pAtt]) },
         ai: {
           ...base.players.ai,
-          mana: 4,
+          manaPool: poolOf({ GREEN: 4, BLUE: 4 }),
+          maxManaPool: poolOf({ GREEN: 4, BLUE: 4 }),
           hand: [{ instanceId: 'gg_1', cardId: 'giant_growth' }],
-          board: [aiWinBlk],
+          board: makeBoard([aiWinBlk]),
         },
       },
       combat: {
@@ -326,28 +554,27 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       },
     };
 
-    // Act & Assert 1
     expect(computeNextAiAction(winningBlockerState, 'hard')).toEqual({
       type: 'PASS_COMBAT_TRICKS',
       playerId: 'ai',
     });
 
-    // Arrange 2: AI 3/2 FIRST_STRIKE already beats Player 4/3 vanilla both defending and attacking
     const aiFsDef = makeCreature({
       instanceId: 'ai_fs',
       ownerId: 'ai',
+      slotIndex: 0,
       attack: 3,
       health: 2,
       maxHealth: 2,
       keywords: ['FIRST_STRIKE'],
     });
-    const pBig = makeCreature({ instanceId: 'p_big', ownerId: 'player', attack: 4, health: 3, maxHealth: 3 });
+    const pBig = makeCreature({ instanceId: 'p_big', ownerId: 'player', slotIndex: 0, attack: 4, health: 3, maxHealth: 3 });
     const fsDefendState: GameState = {
       ...winningBlockerState,
       players: {
         ...winningBlockerState.players,
-        player: { ...winningBlockerState.players.player, board: [pBig] },
-        ai: { ...winningBlockerState.players.ai, board: [aiFsDef] },
+        player: { ...winningBlockerState.players.player, board: makeBoard([pBig]) },
+        ai: { ...winningBlockerState.players.ai, board: makeBoard([aiFsDef]) },
       },
       combat: {
         attackingPlayer: 'player',
@@ -373,7 +600,6 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       },
     };
 
-    // Act & Assert 2
     expect(computeNextAiAction(fsDefendState, 'hard')).toEqual({
       type: 'PASS_COMBAT_TRICKS',
       playerId: 'ai',
@@ -383,22 +609,22 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       playerId: 'ai',
     });
 
-    // Arrange 3: AI 2/2 blocker losing to Player 3/3 with two Giant Growths casts only one, then passes
-    const aiSmallBlk = makeCreature({ instanceId: 'ai_small', ownerId: 'ai', attack: 2, health: 2, maxHealth: 2 });
-    const pThree = makeCreature({ instanceId: 'p_three', ownerId: 'player', attack: 3, health: 3, maxHealth: 3 });
+    const aiSmallBlk = makeCreature({ instanceId: 'ai_small', ownerId: 'ai', slotIndex: 0, attack: 2, health: 2, maxHealth: 2 });
+    const pThree = makeCreature({ instanceId: 'p_three', ownerId: 'player', slotIndex: 0, attack: 3, health: 3, maxHealth: 3 });
     const doubleBuffState: GameState = {
       ...winningBlockerState,
       players: {
         ...winningBlockerState.players,
-        player: { ...winningBlockerState.players.player, board: [pThree] },
+        player: { ...winningBlockerState.players.player, board: makeBoard([pThree]) },
         ai: {
           ...winningBlockerState.players.ai,
-          mana: 4,
+          manaPool: poolOf({ GREEN: 4 }),
+          maxManaPool: poolOf({ GREEN: 4 }),
           hand: [
             { instanceId: 'gg_1', cardId: 'giant_growth' },
             { instanceId: 'gg_2', cardId: 'giant_growth' },
           ],
-          board: [aiSmallBlk],
+          board: makeBoard([aiSmallBlk]),
         },
       },
       combat: {
@@ -412,7 +638,6 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       },
     };
 
-    // Act & Assert 3
     const firstTrick = computeNextAiAction(doubleBuffState, 'hard');
     expect(firstTrick).toEqual({
       type: 'PLAY_CARD',
@@ -426,11 +651,10 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       playerId: 'ai',
     });
 
-    // Arrange 4: AI attacking with 5/5 non-Trample blocked by 3/2 does not waste Unsummon Wave;
-    // with TRAMPLE on the 5/5 attacker, AI bounces the blocker to push Trample damage
     const aiAttackerPlain = makeCreature({
       instanceId: 'ai_att_plain',
       ownerId: 'ai',
+      slotIndex: 0,
       attack: 5,
       health: 5,
       maxHealth: 5,
@@ -438,6 +662,7 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
     const aiAttackerTrample = makeCreature({
       instanceId: 'ai_att_trample',
       ownerId: 'ai',
+      slotIndex: 0,
       attack: 5,
       health: 5,
       maxHealth: 5,
@@ -446,6 +671,7 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
     const pSmallBlk = makeCreature({
       instanceId: 'p_blk',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 3,
       health: 2,
       maxHealth: 2,
@@ -455,12 +681,13 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       activePlayer: 'ai',
       players: {
         ...winningBlockerState.players,
-        player: { ...winningBlockerState.players.player, board: [pSmallBlk] },
+        player: { ...winningBlockerState.players.player, board: makeBoard([pSmallBlk]) },
         ai: {
           ...winningBlockerState.players.ai,
-          mana: 4,
+          manaPool: poolOf({ BLUE: 4 }),
+          maxManaPool: poolOf({ BLUE: 4 }),
           hand: [{ instanceId: 'uns_1', cardId: 'unsummon_wave' }],
-          board: [aiAttackerPlain],
+          board: makeBoard([aiAttackerPlain]),
         },
       },
       combat: {
@@ -477,7 +704,7 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       ...attackBouncePlainState,
       players: {
         ...attackBouncePlainState.players,
-        ai: { ...attackBouncePlainState.players.ai, board: [aiAttackerTrample] },
+        ai: { ...attackBouncePlainState.players.ai, board: makeBoard([aiAttackerTrample]) },
       },
       combat: {
         ...attackBouncePlainState.combat!,
@@ -487,7 +714,6 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       },
     };
 
-    // Act & Assert 4
     expect(computeNextAiAction(attackBouncePlainState, 'hard')).toEqual({
       type: 'PASS_COMBAT_TRICKS',
       playerId: 'ai',
@@ -501,27 +727,26 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
   });
 
   it('Hard AI simulates FIRST_STRIKE excess damage accurately in Pass 2 multi-block', () => {
-    // Arrange 1: Player 5/5 FIRST_STRIKE attacks; AI (at 20 HP) has 3/3 and 3/2 vanilla blockers.
-    // 5 FS kills 3/3 (attFsRem = 2) and then kills 3/2 in FS -> AI should NOT multi-block for 0 damage!
     const base = createCleanAiTurnState('hard');
     const pFsAtt = makeCreature({
       instanceId: 'p_fs_5_5',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 5,
       health: 5,
       maxHealth: 5,
       keywords: ['FIRST_STRIKE'],
     });
-    const aiB1 = makeCreature({ instanceId: 'ai_b1', ownerId: 'ai', attack: 3, health: 3, maxHealth: 3 });
-    const aiB2 = makeCreature({ instanceId: 'ai_b2', ownerId: 'ai', attack: 3, health: 2, maxHealth: 2 });
+    const aiB1 = makeCreature({ instanceId: 'ai_b1', ownerId: 'ai', slotIndex: 0, attack: 3, health: 3, maxHealth: 3 });
+    const aiB2 = makeCreature({ instanceId: 'ai_b2', ownerId: 'ai', slotIndex: 1, attack: 3, health: 2, maxHealth: 2 });
 
     let lethalFsState: GameState = {
       ...base,
       activePlayer: 'player',
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [pFsAtt] },
-        ai: { ...base.players.ai, hero: { ...base.players.ai.hero, hp: 20 }, board: [aiB1, aiB2] },
+        player: { ...base.players.player, board: makeBoard([pFsAtt]) },
+        ai: { ...base.players.ai, hero: { ...base.players.ai.hero, hp: 30 }, board: makeBoard([aiB1, aiB2]) },
       },
     };
     lethalFsState = dispatchAction(lethalFsState, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
@@ -531,26 +756,24 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       attackerInstanceIds: ['p_fs_5_5'],
     }).state;
 
-    // Act & Assert 1
     const noBlockAction = computeNextAiAction(lethalFsState, 'hard');
     expect(noBlockAction?.type).toBe('CONFIRM_BLOCKERS');
     if (noBlockAction && noBlockAction.type === 'CONFIRM_BLOCKERS') {
       expect(noBlockAction.assignments?.p_fs_5_5 ?? []).toEqual([]);
     }
 
-    // Arrange 2: AI has 2/3 (absorbs 3 FS, leaving attFsRem = 2) and 5/3 (survives 2 FS with 1 HP and kills 5/5!)
-    const aiSac = makeCreature({ instanceId: 'ai_sac', ownerId: 'ai', attack: 2, health: 3, maxHealth: 3 });
-    const aiFinisher = makeCreature({ instanceId: 'ai_fin', ownerId: 'ai', attack: 5, health: 3, maxHealth: 3 });
+    const aiSac = makeCreature({ instanceId: 'ai_sac', ownerId: 'ai', slotIndex: 0, attack: 2, health: 3, maxHealth: 3 });
+    const aiFinisher = makeCreature({ instanceId: 'ai_fin', ownerId: 'ai', slotIndex: 1, attack: 5, health: 3, maxHealth: 3 });
     let winningMultiBlockState: GameState = {
       ...base,
       activePlayer: 'player',
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [pFsAtt] },
+        player: { ...base.players.player, board: makeBoard([pFsAtt]) },
         ai: {
           ...base.players.ai,
-          hero: { ...base.players.ai.hero, hp: 20 },
-          board: [aiSac, aiFinisher],
+          hero: { ...base.players.ai.hero, hp: 30 },
+          board: makeBoard([aiSac, aiFinisher]),
         },
       },
     };
@@ -561,15 +784,14 @@ describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
       attackerInstanceIds: ['p_fs_5_5'],
     }).state;
 
-    // Act & Assert 2
     const multiBlockAction = computeNextAiAction(winningMultiBlockState, 'hard');
     expect(multiBlockAction?.type).toBe('CONFIRM_BLOCKERS');
     if (multiBlockAction && multiBlockAction.type === 'CONFIRM_BLOCKERS') {
       expect(multiBlockAction.assignments?.p_fs_5_5).toEqual(['ai_sac', 'ai_fin']);
       const resolved = dispatchAction(winningMultiBlockState, multiBlockAction).state;
-      expect(resolved.players.player.board).toHaveLength(0);
-      expect(resolved.players.ai.board.map((m) => m.instanceId)).toEqual(['ai_fin']);
-      expect(resolved.players.ai.board[0].health).toBe(1);
+      expect(getBoardMinions(resolved.players.player)).toHaveLength(0);
+      expect(getBoardMinions(resolved.players.ai).map((m) => m.instanceId)).toEqual(['ai_fin']);
+      expect(getBoardMinions(resolved.players.ai)[0].health).toBe(1);
     }
   });
 });

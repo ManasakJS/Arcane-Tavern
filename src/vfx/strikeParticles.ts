@@ -10,6 +10,7 @@ const visual = {
   RED: { spread:.41, gravity:4, lift:19 },
   GREEN: { spread:.37, gravity:12, lift:12 },
   COLORLESS: { spread:.40, gravity:46, lift:5 },
+  MULTI: { spread:.44, gravity:7, lift:18 },
 } satisfies Record<CardColor,{spread:number;gravity:number;lift:number}>;
 
 export function getStrikeMoteCount(damage:number, low:boolean) {
@@ -45,7 +46,7 @@ export function drawStrikeMotes(ctx:CanvasRenderingContext2D,color:CardColor,ink
   for(let i=0;i<count;i++){
     const p=getStrikeMote(color,i,count,force,progress);
     if(p.alpha<.015)continue;
-    const sparks=color==='WHITE'||color==='RED';
+    const sparks=color==='WHITE'||color==='RED'||color==='MULTI';
     const size=p.size*(i%4===0?1.27:1);
     ctx.save();
     ctx.translate(p.x,p.y);
@@ -53,13 +54,13 @@ export function drawStrikeMotes(ctx:CanvasRenderingContext2D,color:CardColor,ink
     // A small underglow only: no new large trail or flash over the card.
     if(!low && i%3===0){
       ctx.globalAlpha=p.alpha*.22;
-      ctx.fillStyle=ink.edge;
+      ctx.fillStyle=color==='MULTI' ? (i%2===0 ? '#f4cf75' : '#818cf8') : ink.edge;
       ctx.beginPath();ctx.ellipse(0,0,size*2.1,size*1.12,0,0,TAU);ctx.fill();
     }
     ctx.globalAlpha=p.alpha;
-    ctx.fillStyle=i%4===0?ink.core:ink.edge;
+    ctx.fillStyle=i%4===0?ink.core:(color==='MULTI' ? (i%2===0 ? '#f4cf75' : '#7dd3fc') : ink.edge);
     ctx.beginPath();
-    if(color==='WHITE'){
+    if(color==='WHITE'||color==='MULTI'){
       ctx.moveTo(-size,0);ctx.lineTo(-size*.22,-size*.20);ctx.lineTo(0,-size*.86);
       ctx.lineTo(size*.22,-size*.20);ctx.lineTo(size,0);ctx.lineTo(size*.22,size*.20);
       ctx.lineTo(0,size*.86);ctx.lineTo(-size*.22,size*.20);

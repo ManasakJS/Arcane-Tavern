@@ -1,0 +1,109 @@
+import React from 'react';
+import { AlertTriangle, Skull } from 'lucide-react';
+import type { CardInstance, PlayerId } from '@/engine/types';
+import { getCardDef } from '@/engine';
+import { CARD_BACK_URL } from '@/assets/mtga';
+import { CardArtSvg } from './CardArtSvg';
+
+export interface DeckGraveyardPileProps {
+  playerId: PlayerId;
+  deckCount: number;
+  graveyard: CardInstance[];
+  onOpenGraveyard: (playerId: PlayerId) => void;
+}
+
+export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
+  playerId,
+  deckCount,
+  graveyard,
+  onOpenGraveyard,
+}) => {
+  const topGraveCard = graveyard.length > 0 ? graveyard[graveyard.length - 1] : null;
+  const topGraveDef = topGraveCard ? getCardDef(topGraveCard.cardId) : null;
+  const sideLabel = playerId === 'player' ? 'ของคุณ' : 'ของ AI';
+
+  return (
+    <div
+      data-board-side={playerId}
+      className="relative z-20 flex items-center gap-2 select-none pointer-events-auto"
+    >
+      {/* Library (Deck Stack) */}
+      <div
+        title={`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`}
+        aria-label={`กองการ์ด${sideLabel} ${deckCount} ใบ`}
+        className="relative w-12 h-16"
+      >
+        {deckCount > 8 && (
+          <div className="absolute -top-1 -left-1 w-12 h-16 rounded-lg border border-amber-700/70 bg-stone-900 shadow-md" />
+        )}
+        {deckCount > 2 && (
+          <div className="absolute -top-0.5 -left-0.5 w-12 h-16 rounded-lg border border-amber-600/80 bg-stone-900 shadow-md" />
+        )}
+
+        <div
+          className={`relative w-12 h-16 rounded-lg overflow-hidden border-2 shadow-lg ${
+            deckCount === 0
+              ? 'border-rose-500/80 bg-rose-950/60'
+              : 'border-amber-500/75 bg-stone-950'
+          }`}
+        >
+          {deckCount > 0 ? (
+            <img
+              src={CARD_BACK_URL}
+              alt="Library"
+              className="w-full h-full object-cover"
+              draggable={false}
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center text-rose-300">
+              <AlertTriangle className="w-4 h-4 animate-pulse" />
+              <span className="text-[8px] font-bold mt-0.5">หมด</span>
+            </div>
+          )}
+
+          <span
+            className={`absolute bottom-0.5 right-0.5 px-1.5 py-0 rounded-full text-[10px] font-display font-extrabold tabular-nums border shadow ${
+              deckCount === 0
+                ? 'bg-rose-800 border-rose-300 text-white'
+                : 'bg-black/90 border-amber-400/70 text-amber-200'
+            }`}
+          >
+            {deckCount}
+          </span>
+        </div>
+      </div>
+
+      {/* Graveyard Pile (Clickable) */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenGraveyard(playerId);
+        }}
+        title={`เปิดดูสุสาน${sideLabel} (${graveyard.length} ใบ)`}
+        aria-label={`เปิดสุสาน${sideLabel} ${graveyard.length} ใบ`}
+        className="group relative w-12 h-16 rounded-lg overflow-hidden border-2 border-purple-400/55 bg-stone-950/85 hover:border-amber-300 hover:-translate-y-0.5 transition-all shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+      >
+        {topGraveDef ? (
+          <>
+            <CardArtSvg art={topGraveDef.art} className="w-full h-full opacity-85 group-hover:opacity-100" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/30" />
+          </>
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center text-stone-500">
+            <Skull className="w-4 h-4 opacity-50" />
+            <span className="text-[8px] font-semibold mt-0.5 opacity-60">สุสาน</span>
+          </div>
+        )}
+
+        <span className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-black/75 border border-purple-400/60 flex items-center justify-center text-purple-200">
+          <Skull className="w-2.5 h-2.5" />
+        </span>
+
+        <span className="absolute bottom-0.5 right-0.5 px-1.5 py-0 rounded-full bg-black/90 border border-purple-400/70 text-[10px] font-display font-extrabold tabular-nums text-purple-100 shadow">
+          {graveyard.length}
+        </span>
+      </button>
+    </div>
+  );
+};

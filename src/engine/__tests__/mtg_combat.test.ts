@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   canAttackCreature,
   canBlockAttacker,
+  createEmptyManaPool,
+  createEmptyStatuses,
   createMatch,
   dispatchAction,
+  getBoardMinions,
   getValidBlockTargets,
+  MAX_CREATURE_SLOTS,
+  STARTING_HERO_HP,
   type GameState,
+  type ManaPool,
   type MinionInstance,
 } from '@/engine';
 
@@ -23,16 +29,21 @@ function createPlayingState(): GameState {
         playerId: 'player',
         replaceInstanceIds: [],
       }).state;
-      const started = dispatchAction(s1, {
+      const s2 = dispatchAction(s1, {
         type: 'CONFIRM_MULLIGAN',
         playerId: 'ai',
         replaceInstanceIds: [],
       }).state;
+      const picked = dispatchAction(s2, {
+        type: 'PICK_TURN_MANA',
+        playerId: 'player',
+        color: 'WHITE',
+      }).state;
       return {
-        ...started,
+        ...picked,
         players: {
-          player: { ...started.players.player, hand: [] },
-          ai: { ...started.players.ai, hand: [] },
+          player: { ...picked.players.player, hand: [] },
+          ai: { ...picked.players.ai, hand: [] },
         },
       };
     }
@@ -45,39 +56,63 @@ function makeCreature(overrides: Partial<MinionInstance> = {}): MinionInstance {
     instanceId: 'c_1',
     cardId: 'iron_golem',
     ownerId: 'player',
+    slotIndex: 0,
     attack: 2,
     health: 3,
     maxHealth: 3,
     baseAttack: 2,
     baseHealth: 3,
+    armor: 0,
     keywords: [],
     tempAttackBonus: 0,
     tempHealthBonus: 0,
     tempKeywords: [],
+    statuses: createEmptyStatuses(),
     tapped: false,
     summoningSickness: false,
+    activatedUsedThisTurn: false,
     ...overrides,
   };
 }
 
-describe('MTG Combat Rules & Keywords', () => {
+function makeBoard(creatures: MinionInstance[]): (MinionInstance | null)[] {
+  const board: (MinionInstance | null)[] = Array.from({ length: MAX_CREATURE_SLOTS }, () => null);
+  creatures.forEach((c, idx) => {
+    const slot = c.slotIndex >= 0 && c.slotIndex < MAX_CREATURE_SLOTS ? c.slotIndex : idx;
+    board[slot] = { ...c, slotIndex: slot };
+  });
+  return board;
+}
+
+function poolOf(partial: Partial<ManaPool>): ManaPool {
+  return { ...createEmptyManaPool(), ...partial };
+}
+
+describe('MTG v2 Combat Rules & Keywords', () => {
   it('taps attackers on confirmation except VIGILANCE creatures, which stay untapped', () => {
     // Arrange
     const base = createPlayingState();
-    const normalAttacker = makeCreature({ instanceId: 'p_norm', ownerId: 'player', attack: 2, health: 3 });
+    const normalAttacker = makeCreature({
+      instanceId: 'p_norm',
+      ownerId: 'player',
+      slotIndex: 0,
+      attack: 2,
+      health: 3,
+    });
     const vigAttacker = makeCreature({
       instanceId: 'p_vig',
       cardId: 'sunblade_knight',
       ownerId: 'player',
-      attack: 3,
-      health: 2,
+      slotIndex: 1,
+      attack: 4,
+      health: 3,
       keywords: ['FIRST_STRIKE', 'VIGILANCE'],
     });
     const state: GameState = {
       ...base,
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [normalAttacker, vigAttacker] },
+        player: { ...base.players.player, board: makeBoard([normalAttacker, vigAttacker]) },
       },
     };
 
@@ -88,8 +123,8 @@ describe('MTG Combat Rules & Keywords', () => {
     const confirmed = dispatchAction(next, { type: 'CONFIRM_ATTACKERS', playerId: 'player' });
 
     // Assert
-    const pNorm = confirmed.state.players.player.board.find((m) => m.instanceId === 'p_norm')!;
-    const pVig = confirmed.state.players.player.board.find((m) => m.instanceId === 'p_vig')!;
+    const pNorm = getBoardMinions(confirmed.state.players.player).find((m) => m.instanceId === 'p_norm')!;
+    const pVig = getBoardMinions(confirmed.state.players.player).find((m) => m.instanceId === 'p_vig')!;
     expect(pNorm.tapped).toBe(true);
     expect(pVig.tapped).toBe(false);
     expect(confirmed.state.turnStep).toBe('DECLARE_BLOCKERS');
@@ -101,23 +136,24 @@ describe('MTG Combat Rules & Keywords', () => {
     const bigAttacker = makeCreature({
       instanceId: 'att_6_6',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 6,
       health: 6,
       maxHealth: 6,
     });
-    const blk1 = makeCreature({ instanceId: 'blk_1', ownerId: 'ai', attack: 3, health: 3, maxHealth: 3 });
-    const blk2 = makeCreature({ instanceId: 'blk_2', ownerId: 'ai', attack: 3, health: 4, maxHealth: 4 });
+    const blk1 = makeCreature({ instanceId: 'blk_1', ownerId: 'ai', slotIndex: 0, attack: 3, health: 3, maxHealth: 3 });
+    const blk2 = makeCreature({ instanceId: 'blk_2', ownerId: 'ai', slotIndex: 1, attack: 3, health: 4, maxHealth: 4 });
 
     let state: GameState = {
       ...base,
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [bigAttacker] },
-        ai: { ...base.players.ai, board: [blk1, blk2] },
+        player: { ...base.players.player, board: makeBoard([bigAttacker]) },
+        ai: { ...base.players.ai, board: makeBoard([blk1, blk2]) },
       },
     };
 
-    // Act: blk1 ordered first (3 lethal), remaining 3 hits blk2 (4 HP -> survives at 1 HP); 3+3=6 kills attacker
+    // Act
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
       type: 'CONFIRM_ATTACKERS',
@@ -130,11 +166,13 @@ describe('MTG Combat Rules & Keywords', () => {
       assignments: { att_6_6: ['blk_1', 'blk_2'] },
     }).state;
 
-    // Assert: att_6_6 died, blk_1 died, blk_2 survived with 1 HP, AI life untouched (20)
-    expect(resolved.players.player.board).toHaveLength(0);
-    expect(resolved.players.ai.board.map((m) => m.instanceId)).toEqual(['blk_2']);
-    expect(resolved.players.ai.board[0].health).toBe(1);
-    expect(resolved.players.ai.hero.hp).toBe(20);
+    // Assert: att_6_6 died (into graveyard), blk_1 died, blk_2 survived with 1 HP, AI life untouched (30)
+    expect(getBoardMinions(resolved.players.player)).toHaveLength(0);
+    expect(getBoardMinions(resolved.players.ai).map((m) => m.instanceId)).toEqual(['blk_2']);
+    expect(getBoardMinions(resolved.players.ai)[0].health).toBe(1);
+    expect(resolved.players.ai.hero.hp).toBe(STARTING_HERO_HP);
+    expect(resolved.players.player.graveyard.map((c) => c.instanceId)).toContain('att_6_6');
+    expect(resolved.players.ai.graveyard.map((c) => c.instanceId)).toContain('blk_1');
   });
 
   it('enforces FLYING / REACH blocker legality (ground cannot block Flying; Flying or Reach can)', () => {
@@ -143,26 +181,27 @@ describe('MTG Combat Rules & Keywords', () => {
     const flyer = makeCreature({
       instanceId: 'att_fly',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 2,
       health: 2,
       keywords: ['FLYING'],
     });
-    const groundBlk = makeCreature({ instanceId: 'blk_ground', ownerId: 'ai', keywords: [] });
-    const reachBlk = makeCreature({ instanceId: 'blk_reach', ownerId: 'ai', keywords: ['REACH'] });
-    const flyBlk = makeCreature({ instanceId: 'blk_fly', ownerId: 'ai', keywords: ['FLYING'] });
+    const groundBlk = makeCreature({ instanceId: 'blk_ground', ownerId: 'ai', slotIndex: 0, keywords: [] });
+    const reachBlk = makeCreature({ instanceId: 'blk_reach', ownerId: 'ai', slotIndex: 1, keywords: ['REACH'] });
+    const flyBlk = makeCreature({ instanceId: 'blk_fly', ownerId: 'ai', slotIndex: 2, keywords: ['FLYING'] });
 
     let state: GameState = {
       ...base,
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [flyer] },
-        ai: { ...base.players.ai, board: [groundBlk, reachBlk, flyBlk] },
+        player: { ...base.players.player, board: makeBoard([flyer]) },
+        ai: { ...base.players.ai, board: makeBoard([groundBlk, reachBlk, flyBlk]) },
       },
     };
 
-    expect(canBlockAttacker(groundBlk, flyer)).toBe(false);
-    expect(canBlockAttacker(reachBlk, flyer)).toBe(true);
-    expect(canBlockAttacker(flyBlk, flyer)).toBe(true);
+    expect(canBlockAttacker(groundBlk, flyer, state)).toBe(false);
+    expect(canBlockAttacker(reachBlk, flyer, state)).toBe(true);
+    expect(canBlockAttacker(flyBlk, flyer, state)).toBe(true);
 
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
@@ -192,6 +231,7 @@ describe('MTG Combat Rules & Keywords', () => {
     const firstStriker = makeCreature({
       instanceId: 'p_fs',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 3,
       health: 2,
       maxHealth: 2,
@@ -200,6 +240,7 @@ describe('MTG Combat Rules & Keywords', () => {
     const blocker = makeCreature({
       instanceId: 'ai_5_3',
       ownerId: 'ai',
+      slotIndex: 0,
       attack: 5,
       health: 3,
       maxHealth: 3,
@@ -210,8 +251,8 @@ describe('MTG Combat Rules & Keywords', () => {
       ...base,
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [firstStriker] },
-        ai: { ...base.players.ai, board: [blocker] },
+        player: { ...base.players.player, board: makeBoard([firstStriker]) },
+        ai: { ...base.players.ai, board: makeBoard([blocker]) },
       },
     };
 
@@ -229,9 +270,9 @@ describe('MTG Combat Rules & Keywords', () => {
     }).state;
 
     // Assert: Blocker died in First Strike step and dealt 0 damage back to p_fs
-    expect(resolved.players.ai.board).toHaveLength(0);
-    expect(resolved.players.player.board).toHaveLength(1);
-    expect(resolved.players.player.board[0].health).toBe(2);
+    expect(getBoardMinions(resolved.players.ai)).toHaveLength(0);
+    expect(getBoardMinions(resolved.players.player)).toHaveLength(1);
+    expect(getBoardMinions(resolved.players.player)[0].health).toBe(2);
   });
 
   it('resolves TRAMPLE overflow (including when blocker bounced in tricks) while non-Trample blocked deals 0 to player', () => {
@@ -240,6 +281,7 @@ describe('MTG Combat Rules & Keywords', () => {
     const trampler = makeCreature({
       instanceId: 'p_trample',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 5,
       health: 3,
       maxHealth: 3,
@@ -248,13 +290,14 @@ describe('MTG Combat Rules & Keywords', () => {
     const normalAtt = makeCreature({
       instanceId: 'p_normal',
       ownerId: 'player',
+      slotIndex: 1,
       attack: 5,
       health: 3,
       maxHealth: 3,
       keywords: [],
     });
-    const blkA = makeCreature({ instanceId: 'blk_a', ownerId: 'ai', attack: 1, health: 2, maxHealth: 2 });
-    const blkB = makeCreature({ instanceId: 'blk_b', ownerId: 'ai', attack: 1, health: 2, maxHealth: 2 });
+    const blkA = makeCreature({ instanceId: 'blk_a', ownerId: 'ai', slotIndex: 0, attack: 1, health: 2, maxHealth: 2 });
+    const blkB = makeCreature({ instanceId: 'blk_b', ownerId: 'ai', slotIndex: 1, attack: 1, health: 2, maxHealth: 2 });
 
     let state: GameState = {
       ...base,
@@ -262,18 +305,19 @@ describe('MTG Combat Rules & Keywords', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          mana: 5,
+          manaPool: poolOf({ BLUE: 5 }),
+          maxManaPool: poolOf({ BLUE: 5 }),
           hand: [
             { instanceId: 'uns_1', cardId: 'unsummon_wave' },
             { instanceId: 'uns_2', cardId: 'unsummon_wave' },
           ],
-          board: [trampler, normalAtt],
+          board: makeBoard([trampler, normalAtt]),
         },
-        ai: { ...base.players.ai, board: [blkA, blkB] },
+        ai: { ...base.players.ai, board: makeBoard([blkA, blkB]) },
       },
     };
 
-    // Act: Both attacked, both blocked -> during COMBAT_TRICKS, bounce both blockers
+    // Act
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
       type: 'CONFIRM_ATTACKERS',
@@ -287,7 +331,6 @@ describe('MTG Combat Rules & Keywords', () => {
     }).state;
     expect(state.turnStep).toBe('COMBAT_TRICKS');
 
-    // Bounce blk_a (blocking p_trample) -> exercises wasBlocked && survivingBlockers.length === 0 && hasTrample
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -296,7 +339,6 @@ describe('MTG Combat Rules & Keywords', () => {
     }).state;
     expect(state.turnStep).toBe('COMBAT_TRICKS');
 
-    // Bounce blk_b (blocking non-Trample p_normal) -> p_normal was blocked so deals 0 to hero; combat resolves
     const afterBounce = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -304,10 +346,10 @@ describe('MTG Combat Rules & Keywords', () => {
       target: { kind: 'MINION', instanceId: 'blk_b' },
     });
 
-    // Assert: p_trample deals all 5 as Trample overflow (20 -> 15); p_normal deals 0
+    // Assert: p_trample deals all 5 as Trample overflow (30 -> 25); p_normal deals 0
     expect(afterBounce.state.turnStep).toBe('MAIN_2');
-    expect(afterBounce.state.players.ai.board).toHaveLength(0);
-    expect(afterBounce.state.players.ai.hero.hp).toBe(15);
+    expect(getBoardMinions(afterBounce.state.players.ai)).toHaveLength(0);
+    expect(afterBounce.state.players.ai.hero.hp).toBe(25);
     expect(afterBounce.events).toContainEqual(
       expect.objectContaining({
         type: 'COMBAT_STRIKE',
@@ -324,20 +366,21 @@ describe('MTG Combat Rules & Keywords', () => {
     const trampleDt = makeCreature({
       instanceId: 'p_td',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 5,
       health: 4,
       maxHealth: 4,
       keywords: ['TRAMPLE', 'DEATHTOUCH'],
     });
-    const blk1 = makeCreature({ instanceId: 'blk_1', ownerId: 'ai', attack: 2, health: 8, maxHealth: 8 });
-    const blk2 = makeCreature({ instanceId: 'blk_2', ownerId: 'ai', attack: 1, health: 6, maxHealth: 6 });
+    const blk1 = makeCreature({ instanceId: 'blk_1', ownerId: 'ai', slotIndex: 0, attack: 2, health: 8, maxHealth: 8 });
+    const blk2 = makeCreature({ instanceId: 'blk_2', ownerId: 'ai', slotIndex: 1, attack: 1, health: 6, maxHealth: 6 });
 
     let state: GameState = {
       ...base,
       players: {
         ...base.players,
-        player: { ...base.players.player, board: [trampleDt] },
-        ai: { ...base.players.ai, board: [blk1, blk2] },
+        player: { ...base.players.player, board: makeBoard([trampleDt]) },
+        ai: { ...base.players.ai, board: makeBoard([blk1, blk2]) },
       },
     };
 
@@ -354,10 +397,10 @@ describe('MTG Combat Rules & Keywords', () => {
       assignments: { p_td: ['blk_1', 'blk_2'] },
     });
 
-    // Assert: 1 Deathtouch damage kills each blocker (1+1=2), remaining 3 tramples to AI hero (20 -> 17)
-    expect(resolved.state.players.ai.board).toHaveLength(0);
-    expect(resolved.state.players.ai.hero.hp).toBe(17);
-    expect(resolved.state.players.player.board[0].health).toBe(1);
+    // Assert: 1 Deathtouch damage kills each blocker (1+1=2), remaining 3 tramples to AI hero (30 -> 27)
+    expect(getBoardMinions(resolved.state.players.ai)).toHaveLength(0);
+    expect(resolved.state.players.ai.hero.hp).toBe(27);
+    expect(getBoardMinions(resolved.state.players.player)[0].health).toBe(1);
     expect(resolved.events).toContainEqual(
       expect.objectContaining({
         type: 'COMBAT_STRIKE',
@@ -368,13 +411,14 @@ describe('MTG Combat Rules & Keywords', () => {
     );
   });
 
-  it('resolves LIFELINK uncapped above 20 Life, DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
+  it('resolves LIFELINK uncapped above 30 Life, DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
     // Arrange
     const base = createPlayingState();
-    const hasteCard = { instanceId: 'h_gob', cardId: 'ember_goblin' }; // 2/1 HASTE
+    const hasteCard = { instanceId: 'h_gob', cardId: 'ember_goblin' }; // 2/1 HASTE (+1 Flank on slot 0/6)
     const lifelinker = makeCreature({
       instanceId: 'p_ll',
       ownerId: 'player',
+      slotIndex: 1,
       attack: 4,
       health: 3,
       keywords: ['LIFELINK'],
@@ -382,6 +426,7 @@ describe('MTG Combat Rules & Keywords', () => {
     const deathtoucher = makeCreature({
       instanceId: 'p_dt',
       ownerId: 'player',
+      slotIndex: 2,
       attack: 1,
       health: 1,
       maxHealth: 1,
@@ -390,6 +435,7 @@ describe('MTG Combat Rules & Keywords', () => {
     const bigBlocker = makeCreature({
       instanceId: 'ai_8_8',
       ownerId: 'ai',
+      slotIndex: 0,
       attack: 2,
       health: 8,
       maxHealth: 8,
@@ -401,24 +447,26 @@ describe('MTG Combat Rules & Keywords', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          mana: 5,
+          manaPool: poolOf({ RED: 5 }),
+          maxManaPool: poolOf({ RED: 5 }),
           hand: [hasteCard],
-          board: [lifelinker, deathtoucher],
+          board: makeBoard([lifelinker, deathtoucher]),
         },
-        ai: { ...base.players.ai, board: [bigBlocker] },
+        ai: { ...base.players.ai, board: makeBoard([bigBlocker]) },
       },
     };
 
-    // Act 1: Summon Haste creature -> can attack immediately
+    // Act 1: Summon Haste creature into non-flank slot 3 (so attack = 2) -> can attack immediately
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'h_gob',
+      slotIndex: 3,
     }).state;
     expect(canAttackCreature(state, 'player', 'h_gob').valid).toBe(true);
 
-    // Act 2: Attack with all 3; AI blocks 1/1 Deathtouch with 2/8 -> 8-HP blocker dies from 1 Deathtouch damage;
-    // Lifelinker + Haste hit face (4 + 2 = 6 dmg), Lifelink heals player 20 -> 24 (uncapped!)
+    // Act 2: Attack with all 3; AI blocks 1/1 Deathtouch with 2/8 -> 8-HP blocker dies;
+    // Lifelinker + Haste hit face (4 + 2 = 6 dmg), Lifelink heals player 30 -> 34 (uncapped!)
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
       type: 'CONFIRM_ATTACKERS',
@@ -432,9 +480,9 @@ describe('MTG Combat Rules & Keywords', () => {
     }).state;
 
     // Assert
-    expect(resolved.players.ai.board).toHaveLength(0);
-    expect(resolved.players.player.hero.hp).toBe(24);
-    expect(resolved.players.ai.hero.hp).toBe(14);
+    expect(getBoardMinions(resolved.players.ai)).toHaveLength(0);
+    expect(resolved.players.player.hero.hp).toBe(34);
+    expect(resolved.players.ai.hero.hp).toBe(24);
   });
 
   it('heals damaged creatures to maxHealth and clears temp buffs/keywords at End of Turn', () => {
@@ -443,8 +491,9 @@ describe('MTG Combat Rules & Keywords', () => {
     const creature = makeCreature({
       instanceId: 'p_c',
       ownerId: 'player',
+      slotIndex: 0,
       attack: 2,
-      health: 1, // damaged from 3
+      health: 1,
       maxHealth: 3,
       baseAttack: 2,
       baseHealth: 3,
@@ -456,14 +505,15 @@ describe('MTG Combat Rules & Keywords', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          mana: 5,
-          hand: [{ instanceId: 'vs_1', cardId: 'valiant_stance' }], // +2/+3 + FIRST_STRIKE temp
-          board: [creature],
+          manaPool: poolOf({ WHITE: 5 }),
+          maxManaPool: poolOf({ WHITE: 5 }),
+          hand: [{ instanceId: 'vs_1', cardId: 'valiant_stance' }], // +2/+3 + FIRST_STRIKE + 1 Armor
+          board: makeBoard([creature]),
         },
       },
     };
 
-    // Act: Apply Valiant Stance (+2/+3 + FIRST_STRIKE until end of turn), then END_TURN
+    // Act
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -474,6 +524,7 @@ describe('MTG Combat Rules & Keywords', () => {
       attack: 4,
       health: 4,
       maxHealth: 6,
+      armor: 1,
       tempAttackBonus: 2,
       tempHealthBonus: 3,
       tempKeywords: ['FIRST_STRIKE'],
