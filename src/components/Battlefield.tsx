@@ -528,7 +528,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-board-side={ownerId}
                 data-slot-kind="CREATURE"
                 data-slot-index={idx}
-                className={`${slotPadBase} border ${
+                className={`${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
                   showAuraShimmer
                     ? 'border-amber-300/65 bg-amber-950/15 adjacent-aura-shimmer'
                     : isFlank
@@ -669,7 +669,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               data-board-side={ownerId}
               data-slot-kind="CREATURE"
               data-slot-index={idx}
-              className={`${slotPadBase} border ${
+              className={`${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
                 isDragHoveredEmpty
                   ? 'border-2 border-dashed border-emerald-300 bg-emerald-500/20 shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-[1.03]'
                   : showAuraShimmer
@@ -688,17 +688,17 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                   <span className="text-[10px] font-bold">ลงช่อง {idx + 1}</span>
                 </div>
               ) : isFlank ? (
-                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-45 text-amber-200/80">
+                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-70 text-amber-200/90">
                   <Shield className="w-3.5 h-3.5" />
                   <span className="text-[8px] font-display font-bold tracking-wider">FLANK</span>
                 </div>
               ) : isCenter ? (
-                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-50 text-cyan-200/80">
+                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-75 text-cyan-200/90">
                   <Compass className="w-3.5 h-3.5" />
                   <span className="text-[8px] font-display font-bold tracking-wider">CENTER</span>
                 </div>
               ) : (
-                <span className="text-[9px] font-display font-semibold text-white/15 pointer-events-none">
+                <span className="text-[9px] font-display font-semibold text-stone-200/40 pointer-events-none">
                   {idx + 1}
                 </span>
               )}

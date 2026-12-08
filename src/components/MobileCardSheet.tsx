@@ -269,7 +269,7 @@ export const MobileCardSheet: React.FC = () => {
           exit={{ opacity: 0, y: 24, scale: 0.96 }}
           transition={{ duration: 0.18 }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto tavern-scroll rounded-2xl tavern-wood-bg border-2 border-tavern-gold/80 shadow-[0_20px_60px_rgba(0,0,0,0.9)] p-3 sm:p-4"
+          className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto tavern-scroll rounded-2xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold/80 shadow-[0_20px_60px_rgba(0,0,0,0.9)] p-3 sm:p-4"
         >
           {/* Header Row */}
           <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-amber-500/25">

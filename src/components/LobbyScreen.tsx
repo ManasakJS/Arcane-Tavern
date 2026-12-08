@@ -143,7 +143,7 @@ export const LobbyScreen: React.FC = () => {
           type="button"
           aria-pressed={isSelected}
           onClick={() => handleSelectDeck(deck)}
-          className={`w-full text-left p-2.5 rounded-xl border-2 transition-all ${
+          className={`tavern-deck-choice w-full text-left p-2.5 rounded-xl border-2 transition-all ${
             isSelected
               ? 'border-tavern-gold-bright bg-tavern-wood-light/95 shadow-tavern-glow'
               : 'border-tavern-gold/25 bg-tavern-wood/70 hover:border-tavern-gold/60'
@@ -200,15 +200,16 @@ export const LobbyScreen: React.FC = () => {
 
   return (
     <>
-      <div className="min-h-[100dvh] w-full tavern-wood-bg flex flex-col justify-between px-3 py-4 sm:p-5 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-x-hidden overflow-y-auto tavern-scroll">
+      <div className="tavern-lobby min-h-[100dvh] w-full tavern-wood-bg flex flex-col justify-between px-3 py-4 sm:p-5 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-x-hidden overflow-y-auto tavern-scroll">
         {/* Header Banner */}
-        <header className="max-w-7xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-tavern-gold/30">
+        <header className="tavern-masthead max-w-7xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-tavern-gold/30">
           <div className="min-w-0">
-            <h1 className="font-display font-extrabold text-2xl sm:text-3xl md:text-4xl text-tavern-gold-bright tracking-wider drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]">
-              ARCANE TAVERN v3
+            <span className="tavern-kicker">THE FIVE CRESTS</span>
+            <h1 className="tavern-wordmark font-display font-extrabold text-2xl sm:text-3xl md:text-4xl text-tavern-gold-bright tracking-wider drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]">
+              ARCANE TAVERN
             </h1>
             <p className="text-xs sm:text-sm text-tavern-parchment/80 mt-0.5">
-              ศึกการ์ด 5 สีบนโต๊ะ 3D สไตล์ MTG Arena — ออนไลน์ PvP • เล่นกับบอท • มือถือ &amp; แท็บเล็ต
+              ศึกการ์ดห้าสี • ดวลออนไลน์หรือฝึกฝีมือกับบอท
             </p>
           </div>
 
@@ -216,7 +217,7 @@ export const LobbyScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setDeckBuilderOpen(true)}
-              className="flex-1 sm:flex-initial min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600/90 via-sky-600/90 to-indigo-600/90 hover:brightness-110 border border-cyan-300/80 text-xs sm:text-sm font-extrabold text-white shadow-[0_0_18px_rgba(34,211,238,0.35)] transition-all"
+              className="tavern-control flex-1 sm:flex-initial tavern-control min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600/90 via-sky-600/90 to-indigo-600/90 hover:brightness-110 border border-cyan-300/80 text-xs sm:text-sm font-extrabold text-white shadow-[0_0_18px_rgba(34,211,238,0.35)] transition-all"
             >
               <Layers className="w-4 h-4 text-cyan-200 flex-shrink-0" />
               <span>สร้างเด็คเอง (Deck Builder)</span>
@@ -225,7 +226,7 @@ export const LobbyScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setHowToPlayOpen(true)}
-              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 hover:border-tavern-gold-bright text-xs sm:text-sm font-semibold text-tavern-parchment transition-colors"
+              className="tavern-control min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 hover:border-tavern-gold-bright text-xs sm:text-sm font-semibold text-tavern-parchment transition-colors"
             >
               <BookOpen className="w-4 h-4 text-tavern-gold-bright flex-shrink-0" />
               <span>วิธีเล่น</span>
@@ -235,7 +236,7 @@ export const LobbyScreen: React.FC = () => {
               type="button"
               onClick={() => updateSettings({ muted: !settings.muted })}
               aria-label={settings.muted ? 'เปิดเสียงเอฟเฟกต์' : 'ปิดเสียงเอฟเฟกต์'}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 hover:border-tavern-gold-bright text-tavern-gold-bright transition-colors"
+              className="tavern-control min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 hover:border-tavern-gold-bright text-tavern-gold-bright transition-colors"
             >
               {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -250,7 +251,7 @@ export const LobbyScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setOnlineLobbyOpen(true)}
-            className="min-h-[56px] w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-cyan-600 via-sky-500 to-indigo-600 hover:brightness-110 active:scale-[0.99] text-white font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(14,165,233,0.38)] border-2 border-cyan-200/90 flex items-center justify-center gap-2.5 transition-all"
+            className="tavern-mode tavern-mode-pvp min-h-[56px] w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-cyan-600 via-sky-500 to-indigo-600 hover:brightness-110 active:scale-[0.99] text-white font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(14,165,233,0.38)] border-2 border-cyan-200/90 flex items-center justify-center gap-2.5 transition-all"
           >
             <Swords className="w-5 h-5 flex-shrink-0" />
             <span>แบทเทิลออนไลน์ (Online PvP)</span>
@@ -264,7 +265,7 @@ export const LobbyScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => startMatch()}
-            className="min-h-[56px] w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 active:scale-[0.99] text-tavern-ink font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(212,168,79,0.4)] border-2 border-tavern-gold-bright flex items-center justify-center gap-2.5 transition-all"
+            className="tavern-mode tavern-mode-ai min-h-[56px] w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 active:scale-[0.99] text-tavern-ink font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(212,168,79,0.4)] border-2 border-tavern-gold-bright flex items-center justify-center gap-2.5 transition-all"
           >
             <Play className="w-5 h-5 fill-current flex-shrink-0" />
             <span>เล่นกับบอท (Vs AI)</span>
@@ -275,7 +276,7 @@ export const LobbyScreen: React.FC = () => {
         <main className="max-w-7xl w-full mx-auto my-4 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 flex-1 items-start">
           {/* Left: Choose Deck (5 Mono + 5 Dual-Color Guilds + Custom) + Mana Curve */}
           <section className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3 max-h-[520px] overflow-y-auto tavern-scroll">
+            <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3 max-h-[520px] overflow-y-auto tavern-scroll">
               <div className="flex items-center justify-between">
                 <h2 className="font-display font-bold text-base text-tavern-gold-bright">
                   1. เลือกเด็คของคุณ (Choose Deck)
@@ -311,7 +312,7 @@ export const LobbyScreen: React.FC = () => {
 
             {/* Mana Curve & Color Distribution */}
             {selectedDeck && (
-              <div className="rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3">
+              <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-tavern-gold-bright truncate">
                     กราฟค่าร่าย — {selectedDeck.name}
@@ -362,7 +363,7 @@ export const LobbyScreen: React.FC = () => {
           </section>
 
           {/* Middle: Deck Card List & Live Card Zoom Preview */}
-          <section className="lg:col-span-4 rounded-2xl bg-black/30 border border-tavern-gold/40 p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+          <section className="lg:col-span-4 tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display font-bold text-base text-tavern-gold-bright truncate">
                 รายการการ์ด ({selectedDeck?.name})
@@ -414,7 +415,7 @@ export const LobbyScreen: React.FC = () => {
 
           {/* Right: AI Config, Settings & Play Match */}
           <section className="lg:col-span-3 space-y-4">
-            <div className="rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-4">
+            <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-4">
               <h2 className="font-display font-bold text-base text-tavern-gold-bright flex items-center gap-1.5">
                 <Bot className="w-4 h-4" />
                 <span>2. ตั้งค่าคู่ต่อสู้ AI</span>
@@ -566,7 +567,7 @@ export const LobbyScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => startMatch()}
-              className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 active:scale-[0.99] text-tavern-ink font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(212,168,79,0.45)] border-2 border-tavern-gold-bright flex items-center justify-center gap-2 transition-all"
+              className="tavern-mode tavern-mode-ai w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 active:scale-[0.99] text-tavern-ink font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(212,168,79,0.45)] border-2 border-tavern-gold-bright flex items-center justify-center gap-2 transition-all"
             >
               <Play className="w-5 h-5 fill-current" />
               <span>เล่นกับบอท (Vs AI)</span>

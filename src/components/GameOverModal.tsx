@@ -86,7 +86,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
           initial={{ opacity: 0, scale: 0.85, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className={`w-[calc(100vw-24px)] max-w-md max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-wood-bg border-2 p-4 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.95)] space-y-4 sm:space-y-5 ${
+          className={`w-[calc(100vw-24px)] max-w-md max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-dialog tavern-wood-bg border-2 p-4 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.95)] space-y-4 sm:space-y-5 ${
             isWin
               ? 'border-tavern-gold-bright'
               : isDraw

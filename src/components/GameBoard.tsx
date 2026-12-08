@@ -439,19 +439,12 @@ export const GameBoard: React.FC = () => {
           cancelInteraction();
         }
       }}
-      className={`relative h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none transition-colors duration-500 ${
-        isDay
-          ? 'bg-gradient-to-b from-[#1e1712] via-[#15110d] to-[#0f0b09]'
-          : 'bg-gradient-to-b from-[#0b1024] via-[#090d1b] to-[#05070f]'
-      }`}
+      className="tavern-battle relative isolate h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none bg-[#110e10]"
     >
-      {/* Dynamic Ambient Rim Light outside 3D plane */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 transition-opacity duration-700 ${
-          isDay ? 'arena-day-mood opacity-100' : 'arena-night-mood opacity-100'
-        }`}
-      />
+      <div className="arena-tavern" aria-hidden="true">
+        <div className="arena-tavern-day" />
+        <div className="arena-tavern-night" />
+      </div>
 
       <div
         className={`relative flex-1 min-h-0 w-full flex flex-col justify-between ${
@@ -498,7 +491,7 @@ export const GameBoard: React.FC = () => {
               <span>{isDay ? 'กลางวัน' : 'กลางคืน'}</span>
             </div>
 
-            <div className="px-2 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-[11px] sm:text-xs font-display font-bold text-tavern-gold-bright whitespace-nowrap">
+            <div className="tavern-counter px-2 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-[11px] sm:text-xs font-display font-bold text-tavern-gold-bright whitespace-nowrap">
               รอบ {state.roundNumber} • T{state.turnNumber}
             </div>
 
@@ -572,7 +565,7 @@ export const GameBoard: React.FC = () => {
                   })
                 }
                 aria-label={`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`}
-                className={`min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl border text-xs font-bold ${
+                className={`arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl border text-xs font-bold ${
                   settings.fxQuality === 'high'
                     ? 'bg-indigo-950/80 border-sky-400/60 text-sky-200'
                     : 'bg-tavern-wood/90 border-tavern-gold/40 text-tavern-parchment/75'
@@ -584,7 +577,7 @@ export const GameBoard: React.FC = () => {
                 type="button"
                 onClick={() => updateSettings({ muted: !settings.muted })}
                 aria-label={settings.muted ? 'เปิดเสียง' : 'ปิดเสียง'}
-                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
+                className="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
               >
                 {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
@@ -592,7 +585,7 @@ export const GameBoard: React.FC = () => {
                 type="button"
                 onClick={() => setHowToPlayOpen(true)}
                 aria-label="เปิดคู่มือการเล่น"
-                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
+                className="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
               >
                 <BookOpen className="w-4 h-4" />
               </button>
@@ -601,7 +594,7 @@ export const GameBoard: React.FC = () => {
                 onClick={() => setConfirmConcedeOpen(true)}
                 disabled={state.phase === 'GAME_OVER'}
                 aria-label="ยอมแพ้ (Concede)"
-                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-100 disabled:opacity-40"
+                className="arena-hud-button arena-hud-danger min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-100 disabled:opacity-40"
               >
                 <Flag className="w-4 h-4" />
               </button>
@@ -654,7 +647,7 @@ export const GameBoard: React.FC = () => {
               }
               aria-label={`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`}
               title="สลับคุณภาพเอฟเฟกต์ (FX Quality)"
-              className={`flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
+              className={`arena-hud-button flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
                 isCompactLandscape ? 'min-h-[40px]' : ''
               } ${
                 settings.fxQuality === 'high'
@@ -672,7 +665,7 @@ export const GameBoard: React.FC = () => {
               type="button"
               onClick={() => updateSettings({ muted: !settings.muted })}
               aria-label={settings.muted ? 'เปิดเสียง' : 'ปิดเสียง'}
-              className="p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
+              className="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
             >
               {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -681,7 +674,7 @@ export const GameBoard: React.FC = () => {
               type="button"
               onClick={() => setHowToPlayOpen(true)}
               aria-label="เปิดคู่มือการเล่น"
-              className="p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
+              className="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
             >
               <BookOpen className="w-4 h-4" />
             </button>
@@ -692,7 +685,7 @@ export const GameBoard: React.FC = () => {
               disabled={state.phase === 'GAME_OVER'}
               aria-label="ยอมแพ้ (Concede)"
               title="ยอมแพ้"
-              className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-950/80 border border-rose-500/50 hover:bg-rose-900 text-rose-100 text-xs font-bold disabled:opacity-40"
+              className="arena-hud-button arena-hud-danger flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-950/80 border border-rose-500/50 hover:bg-rose-900 text-rose-100 text-xs font-bold disabled:opacity-40"
             >
               <Flag className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">ยอมแพ้</span>
@@ -742,7 +735,7 @@ export const GameBoard: React.FC = () => {
               type="button"
               onClick={() => setUtilityDrawerOpen((prev) => !prev)}
               aria-expanded={showMobileUtilities}
-              className="min-h-[44px] flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/55 border border-amber-500/35 text-[11px] font-bold text-tavern-parchment"
+              className="tavern-counter min-h-[44px] flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/55 border border-amber-500/35 text-[11px] font-bold text-tavern-parchment"
             >
               <span className="flex items-center gap-2 flex-wrap">
                 <span className="text-emerald-300">Land: {playerLandTotal}</span>
@@ -791,7 +784,7 @@ export const GameBoard: React.FC = () => {
         }`}
       >
         <div
-          className={`relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 ${
+          className={`tavern-arena-frame relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 ${
             isCompactLandscape
               ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
               : isMobilePortrait
@@ -808,15 +801,11 @@ export const GameBoard: React.FC = () => {
             backgroundPosition: 'center',
           }}
         >
-          {/* Dynamic Day/Night Tabletop Mood Overlay */}
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 rounded-[26px] transition-all duration-700 ${
-              isDay
-                ? 'bg-gradient-to-b from-amber-500/10 via-transparent to-amber-700/10 ring-1 ring-inset ring-amber-300/25'
-                : 'bg-gradient-to-b from-indigo-950/45 via-slate-950/25 to-cyan-950/35 ring-1 ring-inset ring-cyan-300/20'
-            }`}
-          />
+          <div aria-hidden="true" className="tavern-arena-engraving" />
+          <div aria-hidden="true" className="arena-tabletop-mood">
+            <div className="arena-tabletop-day" />
+            <div className="arena-tabletop-night" />
+          </div>
 
           {isCompactLandscape ? (
             <div className="relative z-10 flex-1 min-h-0 flex flex-row items-stretch gap-1.5">
@@ -1114,7 +1103,7 @@ export const GameBoard: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
             className="fixed inset-0 z-[55] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           >
-            <div className="max-w-xs w-full rounded-2xl tavern-wood-bg border-2 border-amber-400/80 p-5 text-center space-y-3 shadow-2xl">
+            <div className="max-w-xs w-full rounded-2xl tavern-dialog tavern-wood-bg border-2 border-amber-400/80 p-5 text-center space-y-3 shadow-2xl">
               <Loader2 className="w-8 h-8 text-amber-300 animate-spin mx-auto" />
               <h2 className="font-display font-extrabold text-base text-tavern-gold-bright">
                 กำลังเชื่อมต่อใหม่...
@@ -1144,7 +1133,7 @@ export const GameBoard: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-sm w-full rounded-2xl tavern-wood-bg border-2 border-rose-400/80 p-5 shadow-2xl text-center space-y-4"
+            className="max-w-sm w-full rounded-2xl tavern-dialog tavern-wood-bg border-2 border-rose-400/80 p-5 shadow-2xl text-center space-y-4"
           >
             <h2
               id="concede-confirm-title"

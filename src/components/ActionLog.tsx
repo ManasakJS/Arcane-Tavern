@@ -19,7 +19,7 @@ export const ActionLog: React.FC = () => {
       {open && (
         <aside
           aria-label="บันทึกการต่อสู้ (Action Log)"
-          className="w-72 max-h-[50vh] rounded-2xl bg-tavern-wood/95 border-2 border-tavern-gold/60 shadow-2xl backdrop-blur-md flex flex-col overflow-hidden mr-1"
+          className="tavern-dialog w-72 max-h-[50vh] rounded-2xl bg-tavern-wood/95 border-2 border-tavern-gold/60 shadow-2xl backdrop-blur-md flex flex-col overflow-hidden mr-1"
         >
           <div className="px-3 py-2 border-b border-tavern-gold/30 flex items-center justify-between bg-black/25">
             <div className="flex items-center gap-1.5 text-xs font-bold text-tavern-gold-bright">

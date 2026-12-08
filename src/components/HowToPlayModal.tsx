@@ -122,7 +122,7 @@ export const HowToPlayModal: React.FC = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-4xl w-full max-h-[92dvh] rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright shadow-2xl flex flex-col overflow-hidden"
+        className="max-w-4xl w-full max-h-[92dvh] rounded-3xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold-bright shadow-2xl flex flex-col overflow-hidden"
       >
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-tavern-gold/30 flex items-center justify-between bg-black/25 gap-3">
           <h2

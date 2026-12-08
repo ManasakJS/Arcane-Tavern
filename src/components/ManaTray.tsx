@@ -45,7 +45,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-2xl bg-slate-950/85 border border-amber-500/45 shadow-inner backdrop-blur-sm ${
+      className={`tavern-counter flex items-center gap-2 rounded-2xl bg-slate-950/85 border border-amber-500/45 shadow-inner backdrop-blur-sm ${
         isCompact ? 'px-2 py-1' : 'px-3 py-1.5 gap-2.5'
       }`}
     >

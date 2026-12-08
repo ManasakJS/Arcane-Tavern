@@ -172,7 +172,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-xl w-full max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright shadow-[0_24px_70px_rgba(0,0,0,0.95)] p-4 sm:p-6 space-y-4"
+        className="max-w-xl w-full max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold-bright shadow-[0_24px_70px_rgba(0,0,0,0.95)] p-4 sm:p-6 space-y-4"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 pb-3 border-b border-tavern-gold/30">
