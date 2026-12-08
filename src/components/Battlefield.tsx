@@ -1,3 +1,4 @@
+import { AtmosphereFx } from './AtmosphereFx';
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Compass, Shield, Eye } from 'lucide-react';
@@ -91,6 +92,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const damagedTargets = useGameStore((s) => s.damagedTargets);
   const buffedMinionIds = useGameStore((s) => s.buffedMinionIds);
   const aoePulseSide = useGameStore((s) => s.aoePulseSide);
+  const fxQuality = useGameStore((s) => s.settings.fxQuality) ?? "high";
 
   const toggleAttacker = useGameStore((s) => s.toggleAttacker);
   const selectBlocker = useGameStore((s) => s.selectBlocker);
@@ -742,6 +744,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           )}
         </AnimatePresence>
       </div>
+
+      <AtmosphereFx quality={fxQuality} />
 
       {/* AI 7-Slot Creature Row */}
       <div className="relative rounded-2xl bg-black/15 border border-amber-500/15">

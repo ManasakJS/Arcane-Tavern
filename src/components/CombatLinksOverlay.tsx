@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useGameStore } from '@/store/useGameStore';
-import { CardFaceMask } from './CardFaceMask';
 import { StrikeGuide } from './StrikeGuide';
 
 interface Point {
@@ -48,7 +47,6 @@ function getElementCenter(kind: 'HERO' | 'MINION', id: string): Point | null {
 }
 
 export const CombatLinksOverlay: React.FC = () => {
-  const maskId = useId();
   const applyingStrike = useGameStore((s) => s.attackingMinionId !== null);
   const displayState = useGameStore((s) => s.displayState);
   const gameState = useGameStore((s) => s.gameState);
@@ -148,7 +146,6 @@ export const CombatLinksOverlay: React.FC = () => {
       aria-hidden="true"
     >
       <defs>
-        <CardFaceMask id={maskId} />
         <filter id="combat-block-glow" x="-20%" y="-20%" width="140%" height="140%">
           <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="rgba(56, 189, 248, 0.85)" />
         </filter>
@@ -156,7 +153,7 @@ export const CombatLinksOverlay: React.FC = () => {
           <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="rgba(255, 184, 89, 0.62)" />
         </filter>
       </defs>
-      <g mask={`url(#${maskId})`}>
+      <g>
 
       {/* Unblocked Attackers -> Defending Hero */}
       {unblocked.map((m) => {

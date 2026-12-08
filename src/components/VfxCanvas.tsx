@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/useGameStore';
-import { clearCardFaces, getGuardAnchor, ParticleEngine } from '@/vfx';
+import { getGuardAnchor, ParticleEngine } from '@/vfx';
 import { vfxBus } from '@/vfx';
 import type { FxQuality } from '@/vfx';
 import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
@@ -100,7 +100,6 @@ export function VfxCanvas() {
           crests[i].age += dtSec;
           if (crests[i].age >= 0.46) crests.splice(i, 1);
         }
-        clearCardFaces(ctx, canvas.getBoundingClientRect());
         hadActiveFrame = true;
       } else if (hadActiveFrame) {
         ctx.clearRect(0, 0, viewportW, viewportH);
