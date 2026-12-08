@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { X, Play, Sparkles, Shield, Flame, Sun } from 'lucide-react';
-import type { HeroClass } from '@/engine/types';
-import { getAllHeroClasses, getCardDef, getDeckPreset } from '@/engine/index';
+import { X, Play, Crown } from 'lucide-react';
+import type { ManaColor } from '@/engine/types';
+import { getAllColors, getCardDef, getDeckPreset } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 
@@ -10,12 +10,6 @@ interface HeroSelectModalProps {
   onClose: () => void;
   onConfirmStart?: () => void;
 }
-
-const CLASS_ICON: Record<HeroClass, React.ReactNode> = {
-  MAGE: <Flame className="w-3.5 h-3.5 text-orange-300" />,
-  WARRIOR: <Shield className="w-3.5 h-3.5 text-amber-300" />,
-  PRIEST: <Sun className="w-3.5 h-3.5 text-yellow-200" />,
-};
 
 export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
   open,
@@ -26,29 +20,29 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
   const updateSettings = useGameStore((s) => s.updateSettings);
   const startMatch = useGameStore((s) => s.startMatch);
 
-  const heroClasses = getAllHeroClasses();
-  const [selectedClass, setSelectedClass] = useState<HeroClass>(settings.playerHeroClass);
-  const [selectedAiClass, setSelectedAiClass] = useState<HeroClass | 'random'>(
-    settings.aiHeroClass,
+  const colors = getAllColors();
+  const [selectedColor, setSelectedColor] = useState<ManaColor>(settings.playerColor);
+  const [selectedAiColor, setSelectedAiColor] = useState<ManaColor | 'random'>(
+    settings.aiColor,
   );
 
   useEffect(() => {
     if (!open) return;
-    setSelectedClass(settings.playerHeroClass);
-    setSelectedAiClass(settings.aiHeroClass);
+    setSelectedColor(settings.playerColor);
+    setSelectedAiColor(settings.aiColor);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose, settings.playerHeroClass, settings.aiHeroClass]);
+  }, [open, onClose, settings.playerColor, settings.aiColor]);
 
   if (!open) return null;
 
   const handleStart = () => {
     updateSettings({
-      playerHeroClass: selectedClass,
-      aiHeroClass: selectedAiClass,
+      playerColor: selectedColor,
+      aiColor: selectedAiColor,
     });
     onClose();
     if (onConfirmStart) {
@@ -68,32 +62,32 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-3xl w-full rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-6 shadow-2xl space-y-5"
+        className="max-w-4xl w-full rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-6 shadow-2xl space-y-5"
       >
         <div className="flex items-center justify-between border-b border-tavern-gold/30 pb-3">
           <div>
             <h2 id="hero-select-title" className="font-display font-extrabold text-2xl text-tavern-gold-bright">
-              เลือกฮีโร่ของคุณ (Choose Your Hero)
+              เลือกสีพลังของคุณ (Choose Your Color)
             </h2>
             <p className="text-xs text-tavern-parchment/75">
-              เลือกคลาสฮีโร่และคู่ต่อสู้ AI สำหรับแมตช์ถัดไป
+              เลือก 1 ใน 5 สีพลังและคู่ต่อสู้ AI สำหรับแมตช์ถัดไป
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="ปิดหน้าต่างเลือกฮีโร่"
+            aria-label="ปิดหน้าต่างเลือกสี"
             className="p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* 3 Hero Class Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {heroClasses.map((hc) => {
-            const isSelected = hc.id === selectedClass;
-            const deck = getDeckPreset(hc.starterDeckId);
+        {/* 5 Mana Color Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {colors.map((c) => {
+            const isSelected = c.id === selectedColor;
+            const deck = getDeckPreset(c.starterDeckId);
             const legendaryId = deck.cardIds.find(
               (cid) => getCardDef(cid).rarity === 'LEGENDARY',
             );
@@ -101,41 +95,34 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
 
             return (
               <button
-                key={hc.id}
+                key={c.id}
                 type="button"
-                onClick={() => setSelectedClass(hc.id)}
-                className={`text-left p-3.5 rounded-2xl border-2 transition-all flex flex-col gap-2.5 ${
+                onClick={() => setSelectedColor(c.id)}
+                className={`text-left p-3 rounded-2xl border-2 transition-all flex flex-col gap-2 ${
                   isSelected
                     ? 'border-tavern-gold-bright bg-tavern-wood-light/95 shadow-tavern-glow'
                     : 'border-tavern-gold/30 bg-black/30 hover:border-tavern-gold/65'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <HeroAvatarSvg heroClass={hc.id} size="md" />
-                  <div>
-                    <div className="font-bold text-base text-tavern-parchment">
-                      {hc.name}
+                  <HeroAvatarSvg color={c.id} size="md" />
+                  <div className="min-w-0">
+                    <div className="font-bold text-base text-tavern-parchment truncate">
+                      {c.name}
                     </div>
                     <div className="text-[11px] font-display text-tavern-gold/85">
-                      {hc.nameEn}
+                      {c.nameEn}
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-black/35 border border-tavern-gold/25 p-2 space-y-1">
-                  <div className="flex items-center gap-1 text-[11px] font-bold text-sky-200">
-                    {CLASS_ICON[hc.id]}
-                    <span>{hc.heroPower.name}</span>
-                    <span className="ml-auto text-[10px] text-sky-300">2 มานา</span>
-                  </div>
-                  <p className="text-[11px] text-tavern-parchment/75 leading-snug">
-                    {hc.heroPower.description}
-                  </p>
-                </div>
+                <p className="text-[11px] text-tavern-parchment/75 leading-snug">
+                  {c.subtitle}
+                </p>
 
                 {legendaryCard && (
-                  <div className="flex items-center gap-1 text-[11px] text-amber-300 font-semibold">
-                    <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
+                  <div className="flex items-center gap-1 text-[11px] text-amber-300 font-semibold mt-auto">
+                    <Crown className="w-3.5 h-3.5 flex-shrink-0" />
                     <span className="truncate">ตำนาน: {legendaryCard.name}</span>
                   </div>
                 )}
@@ -144,22 +131,22 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
           })}
         </div>
 
-        {/* AI Opponent Class Selector */}
+        {/* AI Opponent Color Selector */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-tavern-gold/25">
           <div className="flex items-center gap-2">
-            <label htmlFor="modal-ai-class" className="text-xs font-bold text-tavern-parchment/85">
-              คลาสคู่ต่อสู้ AI:
+            <label htmlFor="modal-ai-color" className="text-xs font-bold text-tavern-parchment/85">
+              สีพลังคู่ต่อสู้ AI:
             </label>
             <select
-              id="modal-ai-class"
-              value={selectedAiClass}
-              onChange={(e) => setSelectedAiClass(e.target.value as HeroClass | 'random')}
+              id="modal-ai-color"
+              value={selectedAiColor}
+              onChange={(e) => setSelectedAiColor(e.target.value as ManaColor | 'random')}
               className="rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-1.5 text-xs text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
             >
-              <option value="random">สุ่มต่างคลาส (Random)</option>
-              {heroClasses.map((hc) => (
-                <option key={hc.id} value={hc.id}>
-                  {hc.aiTitle} ({hc.nameEn})
+              <option value="random">สุ่มต่างสี (Random)</option>
+              {colors.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.aiTitle} ({c.nameEn})
                 </option>
               ))}
             </select>

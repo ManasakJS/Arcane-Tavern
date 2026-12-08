@@ -1,6 +1,4 @@
-import { getHeroClassDef } from '../data/heroes';
 import { findCardDef, getCardDef } from './cardRegistry';
-import { dispatchAction } from './reducer';
 import {
   MAX_HAND_SIZE,
   MAX_MANA_CAP,
@@ -14,12 +12,12 @@ import {
   type TargetRef,
 } from './types';
 import {
-  canMinionAttack,
+  canAttackCreature,
+  canBlockAttacker,
   canPlayCard,
-  canUseHeroPower,
-  getValidAttackTargets,
+  getOpponentId,
   getValidTargetsForCard,
-  getValidTargetsForHeroPower,
+  hasKeyword,
 } from './validation';
 
 /**
@@ -56,181 +54,79 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
   return result;
 }
 
-function getEnemyMinionThreatScore(minion: MinionInstance): number {
+function getCreatureValueScore(minion: MinionInstance): number {
   const def = findCardDef(minion.cardId);
   const cost = def?.cost ?? 2;
-  const tauntBonus = minion.keywords.includes('TAUNT') ? 2.5 : 0;
-  return minion.attack * 2.2 + minion.health * 0.8 + cost * 0.5 + tauntBonus;
+  let bonus = 0;
+  if (hasKeyword(minion, 'FLYING')) bonus += 1.5;
+  if (hasKeyword(minion, 'FIRST_STRIKE')) bonus += 1.5;
+  if (hasKeyword(minion, 'DEATHTOUCH')) bonus += 2.0;
+  if (hasKeyword(minion, 'LIFELINK')) bonus += 1.2;
+  if (hasKeyword(minion, 'TRAMPLE')) bonus += 1.0;
+  if (hasKeyword(minion, 'VIGILANCE')) bonus += 1.0;
+  return minion.attack * 2.1 + minion.health * 0.9 + cost * 0.6 + bonus;
 }
 
-function getReadyAttackers(state: GameState, playerId: PlayerId): MinionInstance[] {
-  return state.players[playerId].board.filter(
-    (m) => canMinionAttack(state, playerId, m.instanceId).valid,
-  );
-}
-
-function selectBestFriendlyBuffTarget(board: readonly MinionInstance[]): MinionInstance | undefined {
+function selectBestFriendlyBuffTarget(
+  board: readonly MinionInstance[],
+  combatIds?: ReadonlySet<string>,
+): MinionInstance | undefined {
   if (board.length === 0) return undefined;
   return [...board].sort((a, b) => {
-    const readyBonusA = a.canAttack && !a.summoningSickness ? 4 : 0;
-    const readyBonusB = b.canAttack && !b.summoningSickness ? 4 : 0;
-    const tauntBonusA = a.keywords.includes('TAUNT') ? 1.5 : 0;
-    const tauntBonusB = b.keywords.includes('TAUNT') ? 1.5 : 0;
-    const scoreA = readyBonusA + tauntBonusA + a.attack * 1.5 + a.health;
-    const scoreB = readyBonusB + tauntBonusB + b.attack * 1.5 + b.health;
+    const inCombatA = combatIds?.has(a.instanceId) ? 5 : 0;
+    const inCombatB = combatIds?.has(b.instanceId) ? 5 : 0;
+    const flyA = hasKeyword(a, 'FLYING') ? 2 : 0;
+    const flyB = hasKeyword(b, 'FLYING') ? 2 : 0;
+    const scoreA = inCombatA + flyA + a.attack * 1.4 + a.health;
+    const scoreB = inCombatB + flyB + b.attack * 1.4 + b.health;
     return scoreB - scoreA;
   })[0];
 }
 
-function selectBestFriendlyHealTarget(
-  state: GameState,
-  minMissingHp: number,
-): TargetRef | undefined {
+function isSpellPointlessInMain(state: GameState, def: CardDefinition): boolean {
   const ai = state.players.ai;
-  const damagedMinions = ai.board
-    .filter((m) => m.maxHealth - m.health >= minMissingHp)
-    .sort((a, b) => {
-      const scoreA =
-        (a.keywords.includes('TAUNT') ? 6 : 0) +
-        a.attack * 2 +
-        Math.min(2, a.maxHealth - a.health);
-      const scoreB =
-        (b.keywords.includes('TAUNT') ? 6 : 0) +
-        b.attack * 2 +
-        Math.min(2, b.maxHealth - b.health);
-      return scoreB - scoreA;
-    });
-
-  if (damagedMinions.length > 0) {
-    return { kind: 'MINION', instanceId: damagedMinions[0].instanceId };
-  }
-
-  if (ai.hero.maxHp - ai.hero.hp >= minMissingHp) {
-    return { kind: 'HERO', playerId: 'ai' };
-  }
-
-  return undefined;
-}
-
-function isSpellPointless(state: GameState, playerId: PlayerId, def: CardDefinition): boolean {
-  const ai = state.players[playerId];
-  const enemy = state.players[playerId === 'ai' ? 'player' : 'ai'];
+  const enemy = state.players.player;
 
   if (def.id === 'the_coin') {
     if (ai.mana >= MAX_MANA_CAP) return true;
     const nextMana = ai.mana + 1;
-    const unlocksCard = ai.hand.some((c) => {
+    return !ai.hand.some((c) => {
       if (c.cardId === 'the_coin') return false;
       const otherDef = getCardDef(c.cardId);
-      return otherDef.cost === nextMana && !isSpellPointless(state, playerId, otherDef);
+      return otherDef.cost === nextMana && !isSpellPointlessInMain(state, otherDef);
     });
-    const hpDef = getHeroClassDef(ai.hero.heroClass).heroPower;
-    const unlocksHeroPower = !ai.hero.heroPowerUsed && ai.mana === hpDef.cost - 1;
-    return !unlocksCard && !unlocksHeroPower;
   }
 
   for (const effect of def.effects) {
-    if (effect.type === 'AOE_ENEMY_MINIONS' && enemy.board.length === 0) {
-      return true;
+    if (effect.type === 'AOE_ENEMY_MINIONS' && enemy.board.length === 0) return true;
+    if (effect.type === 'TAP_ALL_ENEMIES' && enemy.board.every((m) => m.tapped)) return true;
+    if (effect.type === 'BUFF_ALL_FRIENDLY' && ai.board.length === 0) return true;
+    if (effect.type === 'DRAW_CARDS' && def.type !== 'CREATURE') {
+      if (ai.deck.length === 0 || ai.hand.length >= MAX_HAND_SIZE) return true;
     }
-    if (effect.type === 'BUFF_ALL_FRIENDLY' && ai.board.length === 0) {
-      return true;
-    }
-    if (effect.type === 'DRAW_CARDS' && def.type === 'SPELL') {
-      if (ai.deck.length === 0 || ai.hand.length >= MAX_HAND_SIZE) {
-        return true;
-      }
+    if (effect.type === 'TAP_MINION' && def.type !== 'CREATURE') {
+      if (enemy.board.every((m) => m.tapped)) return true;
     }
   }
 
+  // Don't bounce or murder our own creatures!
   if (
-    def.type === 'SPELL' &&
-    def.effects.every((e) => e.type === 'HEAL_HERO') &&
-    ai.hero.hp >= ai.hero.maxHp
+    def.targetRequirement === 'ANY_MINION' &&
+    def.effects.some((e) => e.type === 'BOUNCE_MINION' || e.type === 'DESTROY_MINION') &&
+    enemy.board.length === 0
   ) {
     return true;
   }
 
-  // Holy Restoration heals 6 and draws 1: avoid wasting when nearly full HP
-  if (def.id === 'holy_restoration' && ai.hero.hp >= ai.hero.maxHp - 2) {
+  // Don't Giant Growth an enemy creature or on empty enemy-less board unless pushing damage
+  if (def.id === 'giant_growth' && ai.board.length === 0) {
     return true;
   }
 
   return false;
 }
 
-function pickClassHeroPowerAction(
-  state: GameState,
-  mode: 'normal' | 'hard_setup' | 'hard_leftover',
-): GameAction | null {
-  if (!canUseHeroPower(state, 'ai').valid) {
-    return null;
-  }
-
-  const ai = state.players.ai;
-  const enemy = state.players.player;
-  const hpDef = getHeroClassDef(ai.hero.heroClass).heroPower;
-
-  switch (hpDef.effectType) {
-    case 'DAMAGE': {
-      const oneHpEnemy = enemy.board
-        .filter((m) => m.health === 1)
-        .sort((a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a))[0];
-
-      if (oneHpEnemy) {
-        return {
-          type: 'USE_HERO_POWER',
-          playerId: 'ai',
-          target: { kind: 'MINION', instanceId: oneHpEnemy.instanceId },
-        };
-      }
-
-      if (mode === 'hard_setup') {
-        return null;
-      }
-
-      return {
-        type: 'USE_HERO_POWER',
-        playerId: 'ai',
-        target: { kind: 'HERO', playerId: 'player' },
-      };
-    }
-
-    case 'ARMOR': {
-      if (mode === 'hard_setup') {
-        return null;
-      }
-      // Warrior Armor Up has targetRequirement: 'NONE' -> omit target
-      return {
-        type: 'USE_HERO_POWER',
-        playerId: 'ai',
-      };
-    }
-
-    case 'HEAL': {
-      // Never heal full-HP targets! Prefer targets missing >= 2 HP (or >= 1 HP if spare mana)
-      const bestTarget =
-        selectBestFriendlyHealTarget(state, 2) ??
-        (mode === 'hard_setup' ? undefined : selectBestFriendlyHealTarget(state, 1));
-
-      if (!bestTarget) {
-        return null;
-      }
-
-      return {
-        type: 'USE_HERO_POWER',
-        playerId: 'ai',
-        target: bestTarget,
-      };
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Normal AI
-// ---------------------------------------------------------------------------
-
-function pickNormalTargetForCard(
+function pickTargetForMainCard(
   state: GameState,
   cardInfo: PlayableCardInfo,
 ): TargetRef | undefined {
@@ -239,28 +135,59 @@ function pickNormalTargetForCard(
   const validTargets = getValidTargetsForCard(state, 'ai', cardInfo.instance.instanceId);
   if (validTargets.length === 0) return undefined;
 
-  const enemy = state.players.player;
   const ai = state.players.ai;
+  const enemy = state.players.player;
 
   if (cardInfo.def.targetRequirement === 'FRIENDLY_MINION') {
     const best = selectBestFriendlyBuffTarget(ai.board);
     return best ? { kind: 'MINION', instanceId: best.instanceId } : validTargets[0];
   }
 
-  if (cardInfo.def.effects.some((e) => e.type === 'HEAL_TARGET')) {
-    return (
-      selectBestFriendlyHealTarget(state, 2) ??
-      selectBestFriendlyHealTarget(state, 1) ?? { kind: 'HERO', playerId: 'ai' }
-    );
+  // Temp buff with ANY_MINION (e.g., giant_growth)
+  if (cardInfo.def.effects.some((e) => e.type === 'TEMP_BUFF_MINION')) {
+    const best = selectBestFriendlyBuffTarget(ai.board);
+    return best ? { kind: 'MINION', instanceId: best.instanceId } : validTargets[0];
   }
 
-  // Damage effects
-  const dmgEffect = cardInfo.def.effects.find((e) => e.type === 'DAMAGE');
-  const dmg = dmgEffect && dmgEffect.type === 'DAMAGE' ? dmgEffect.amount : 1;
+  // Destroy / Bounce enemy minion
+  if (cardInfo.def.effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')) {
+    const topEnemy = [...enemy.board].sort(
+      (a, b) => getCreatureValueScore(b) - getCreatureValueScore(a),
+    )[0];
+    return topEnemy ? { kind: 'MINION', instanceId: topEnemy.instanceId } : validTargets[0];
+  }
+
+  // Tap enemy minion (prefer untapped highest-threat blocker/attacker)
+  if (cardInfo.def.effects.some((e) => e.type === 'TAP_MINION')) {
+    const untappedEnemy = enemy.board
+      .filter((m) => !m.tapped)
+      .sort((a, b) => getCreatureValueScore(b) - getCreatureValueScore(a))[0];
+    const anyEnemy = [...enemy.board].sort(
+      (a, b) => getCreatureValueScore(b) - getCreatureValueScore(a),
+    )[0];
+    const chosen = untappedEnemy ?? anyEnemy;
+    return chosen ? { kind: 'MINION', instanceId: chosen.instanceId } : validTargets[0];
+  }
+
+  // Damage / Drain
+  const dmgEffect = cardInfo.def.effects.find(
+    (e) => e.type === 'DAMAGE' || e.type === 'DRAIN_TARGET',
+  );
+  const dmg =
+    dmgEffect && (dmgEffect.type === 'DAMAGE' || dmgEffect.type === 'DRAIN_TARGET')
+      ? dmgEffect.amount
+      : 1;
+
+  if (
+    cardInfo.def.targetRequirement === 'ANY' &&
+    enemy.hero.hp <= dmg
+  ) {
+    return { kind: 'HERO', playerId: 'player' };
+  }
 
   const killableEnemy = enemy.board
     .filter((m) => m.health <= dmg)
-    .sort((a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a))[0];
+    .sort((a, b) => getCreatureValueScore(b) - getCreatureValueScore(a))[0];
 
   if (killableEnemy) {
     return { kind: 'MINION', instanceId: killableEnemy.instanceId };
@@ -268,7 +195,7 @@ function pickNormalTargetForCard(
 
   if (cardInfo.def.targetRequirement === 'ENEMY_MINION') {
     const topThreat = [...enemy.board].sort(
-      (a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a),
+      (a, b) => getCreatureValueScore(b) - getCreatureValueScore(a),
     )[0];
     return topThreat ? { kind: 'MINION', instanceId: topThreat.instanceId } : validTargets[0];
   }
@@ -276,762 +203,608 @@ function pickNormalTargetForCard(
   return { kind: 'HERO', playerId: 'player' };
 }
 
-function computeNormalAiAction(state: GameState): GameAction {
-  const playable = getPlayableCards(state, 'ai').filter(
-    (c) => !isSpellPointless(state, 'ai', c.def),
-  );
+function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
+  const ai = state.players.ai;
+  const enemy = state.players.player;
+  const ready = ai.board.filter((m) => canAttackCreature(state, 'ai', m.instanceId).valid);
+  if (ready.length === 0) return [];
 
-  // 1. Play highest-value affordable card (prefer higher mana cost, minions slightly over face spells)
-  if (playable.length > 0) {
-    const ranked = [...playable].sort((a, b) => {
-      const scoreA = a.def.cost * 10 + (a.def.type === 'MINION' ? 3 : 0);
-      const scoreB = b.def.cost * 10 + (b.def.type === 'MINION' ? 3 : 0);
-      return scoreB - scoreA;
-    });
-    const chosen = ranked[0];
-    const target = pickNormalTargetForCard(state, chosen);
-    return {
-      type: 'PLAY_CARD',
-      playerId: 'ai',
-      instanceId: chosen.instance.instanceId,
-      target,
-    };
+  const untappedBlockers = enemy.board.filter((m) => !m.tapped);
+
+  // Check unblockable damage for immediate lethal
+  let guaranteedUnblockedDmg = 0;
+  const unblockableIds: string[] = [];
+  for (const att of ready) {
+    const canBeBlocked = untappedBlockers.some((blk) => canBlockAttacker(blk, att));
+    if (!canBeBlocked) {
+      guaranteedUnblockedDmg += att.attack;
+      unblockableIds.push(att.instanceId);
+    }
+  }
+  if (guaranteedUnblockedDmg >= enemy.hero.hp) {
+    return unblockableIds;
   }
 
-  // 2. Attack with ready minions (Taunt first, then favorable trade or face)
-  const attackers = getReadyAttackers(state, 'ai');
-  if (attackers.length > 0) {
-    const attacker = attackers[0];
-    const validTargets = getValidAttackTargets(state, attacker.instanceId);
-    if (validTargets.length > 0) {
-      const enemyBoard = state.players.player.board;
-      const minionTargets = validTargets
-        .filter((t): t is { kind: 'MINION'; instanceId: string } => t.kind === 'MINION')
-        .map((t) => enemyBoard.find((m) => m.instanceId === t.instanceId)!)
-        .filter(Boolean);
+  // Alpha strike if wide enough to guarantee lethal even if enemy blocks biggest attackers
+  if (ready.length > untappedBlockers.length) {
+    const sortedAttacks = [...ready].map((m) => m.attack).sort((a, b) => b - a);
+    const worstCaseUnblocked = sortedAttacks
+      .slice(untappedBlockers.length)
+      .reduce((s, a) => s + a, 0);
+    if (worstCaseUnblocked >= enemy.hero.hp) {
+      return ready.map((m) => m.instanceId);
+    }
+  }
 
-      const hasHeroTarget = validTargets.some((t) => t.kind === 'HERO');
+  if (difficulty === 'normal') {
+    return ready
+      .filter((att) => {
+        const legalBlockers = untappedBlockers.filter((b) => canBlockAttacker(b, att));
+        if (legalBlockers.length === 0) return true;
+        if (hasKeyword(att, 'VIGILANCE')) return true;
+        // Attack if no single blocker kills us for free
+        return !legalBlockers.some(
+          (b) => b.attack >= att.health && att.attack < b.health && !hasKeyword(att, 'DEATHTOUCH'),
+        );
+      })
+      .map((m) => m.instanceId);
+  }
 
-      if (!hasHeroTarget && minionTargets.length > 0) {
-        const killableTaunt = minionTargets
-          .filter((m) => m.health <= attacker.attack)
-          .sort((a, b) => b.attack - a.attack)[0];
-        const targetMinion =
-          killableTaunt ?? [...minionTargets].sort((a, b) => a.health - b.health)[0];
-        return {
-          type: 'ATTACK',
-          playerId: 'ai',
-          attackerInstanceId: attacker.instanceId,
-          target: { kind: 'MINION', instanceId: targetMinion.instanceId },
-        };
+  // Hard AI attacker evaluation
+  const chosen: string[] = [];
+  for (const att of ready) {
+    const legalBlockers = untappedBlockers.filter((b) => canBlockAttacker(b, att));
+    if (legalBlockers.length === 0) {
+      chosen.push(att.instanceId);
+      continue;
+    }
+
+    const attFs = hasKeyword(att, 'FIRST_STRIKE');
+    const attDt = hasKeyword(att, 'DEATHTOUCH');
+    const attVig = hasKeyword(att, 'VIGILANCE');
+
+    let badBlockExists = false;
+    for (const blk of legalBlockers) {
+      const blkFs = hasKeyword(blk, 'FIRST_STRIKE');
+      const blkDt = hasKeyword(blk, 'DEATHTOUCH');
+
+      // Does att kill blk in First Strike before blk strikes back?
+      if (attFs && !blkFs && (attDt || att.attack >= blk.health)) {
+        continue;
       }
 
-      const freeKill = minionTargets
-        .filter((m) => m.health <= attacker.attack && m.attack < attacker.health)
-        .sort((a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a))[0];
-
-      if (freeKill) {
-        return {
-          type: 'ATTACK',
-          playerId: 'ai',
-          attackerInstanceId: attacker.instanceId,
-          target: { kind: 'MINION', instanceId: freeKill.instanceId },
-        };
+      // Does blk kill att before att strikes?
+      if (blkFs && !attFs && (blkDt || blk.attack >= att.health)) {
+        badBlockExists = true;
+        break;
       }
 
+      const blkKillsAtt = blkDt || blk.attack >= att.health;
+      const attKillsBlk = attDt || att.attack >= blk.health;
+
+      if (blkKillsAtt && !attKillsBlk) {
+        badBlockExists = true;
+        break;
+      }
+
+      if (blkKillsAtt && attKillsBlk) {
+        // Mutual trade: avoid if our creature is noticeably more valuable unless we're ahead/wide
+        if (getCreatureValueScore(att) > getCreatureValueScore(blk) + 2 && !attVig) {
+          badBlockExists = true;
+          break;
+        }
+      }
+    }
+
+    if (!badBlockExists || (ready.length >= untappedBlockers.length + 2 && att.attack >= 2)) {
+      chosen.push(att.instanceId);
+    }
+  }
+
+  return chosen;
+}
+
+function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<string, string[]> {
+  const assignments: Record<string, string[]> = {};
+  if (!state.combat) return assignments;
+
+  const ai = state.players.ai;
+  const enemy = state.players.player;
+  const attackers = state.combat.attackers
+    .map((id) => enemy.board.find((m) => m.instanceId === id))
+    .filter((m): m is MinionInstance => m !== undefined);
+
+  for (const att of attackers) {
+    assignments[att.instanceId] = [];
+  }
+
+  const availableBlockers = ai.board.filter((m) => !m.tapped);
+  if (availableBlockers.length === 0 || attackers.length === 0) {
+    return assignments;
+  }
+
+  const usedBlockers = new Set<string>();
+  const blockedAttackers = new Set<string>();
+
+  // Sort attackers by priority: Flying/Trample/Lifelink/high attack first
+  const sortedAttackers = [...attackers].sort((a, b) => {
+    const scoreA =
+      a.attack * 2 +
+      (hasKeyword(a, 'TRAMPLE') ? 3 : 0) +
+      (hasKeyword(a, 'LIFELINK') ? 2 : 0) +
+      (hasKeyword(a, 'FLYING') ? 1 : 0);
+    const scoreB =
+      b.attack * 2 +
+      (hasKeyword(b, 'TRAMPLE') ? 3 : 0) +
+      (hasKeyword(b, 'LIFELINK') ? 2 : 0) +
+      (hasKeyword(b, 'FLYING') ? 1 : 0);
+    return scoreB - scoreA;
+  });
+
+  // Pass 1: Profitable 1-on-1 kills / Deathtouch trades / safe stalls
+  for (const att of sortedAttackers) {
+    const attFs = hasKeyword(att, 'FIRST_STRIKE');
+    const attDt = hasKeyword(att, 'DEATHTOUCH');
+
+    let bestBlk: MinionInstance | null = null;
+    let bestScore = 0;
+
+    for (const blk of availableBlockers) {
+      if (usedBlockers.has(blk.instanceId)) continue;
+      if (!canBlockAttacker(blk, att)) continue;
+
+      const blkFs = hasKeyword(blk, 'FIRST_STRIKE');
+      const blkDt = hasKeyword(blk, 'DEATHTOUCH');
+
+      const blkKillsFirst = blkFs && !attFs && (blkDt || blk.attack >= att.health);
+      const attKillsFirst = attFs && !blkFs && (attDt || att.attack >= blk.health);
+      const blkKillsAtt = !attKillsFirst && (blkDt || blk.attack >= att.health);
+      const attKillsBlk = !blkKillsFirst && (attDt || att.attack >= blk.health);
+
+      let score = 0;
+      if (blkKillsAtt && !attKillsBlk) {
+        // Free kill!
+        score = 100 + getCreatureValueScore(att) * 2 - blk.attack;
+      } else if (blkKillsAtt && attKillsBlk) {
+        // Trade: great if Deathtouch or trading up
+        const valDiff = getCreatureValueScore(att) - getCreatureValueScore(blk);
+        if (valDiff >= 0 || (blkDt && att.attack >= 3)) {
+          score = 50 + valDiff * 3;
+        }
+      } else if (!attKillsBlk && !hasKeyword(att, 'TRAMPLE') && att.attack >= 2) {
+        // Safe stall block
+        score = 20 + att.attack;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestBlk = blk;
+      }
+    }
+
+    if (bestBlk) {
+      assignments[att.instanceId].push(bestBlk.instanceId);
+      usedBlockers.add(bestBlk.instanceId);
+      blockedAttackers.add(att.instanceId);
+    }
+  }
+
+  // Pass 2 (Hard AI): 2-creature Multi-Block to bring down huge threats
+  if (difficulty === 'hard') {
+    for (const att of sortedAttackers) {
+      if (blockedAttackers.has(att.instanceId)) continue;
+      if (att.attack < 4 && !hasKeyword(att, 'LIFELINK')) continue;
+
+      const candidates = availableBlockers
+        .filter((b) => !usedBlockers.has(b.instanceId) && canBlockAttacker(b, att))
+        .sort((a, b) => a.attack - b.attack);
+
+      if (candidates.length < 2) continue;
+
+      for (let i = 0; i < candidates.length; i++) {
+        let foundPair = false;
+        for (let j = i + 1; j < candidates.length; j++) {
+          const b1 = candidates[i];
+          const b2 = candidates[j];
+          const b1SurvivesFs =
+            !hasKeyword(att, 'FIRST_STRIKE') ||
+            (b1.health > att.attack && !hasKeyword(att, 'DEATHTOUCH'));
+          const combinedDmg = (b1SurvivesFs ? b1.attack : 0) + b2.attack;
+          if (combinedDmg >= att.health) {
+            const attVal = getCreatureValueScore(att);
+            const sacVal = getCreatureValueScore(b1);
+            if (attVal >= sacVal) {
+              assignments[att.instanceId].push(b1.instanceId, b2.instanceId);
+              usedBlockers.add(b1.instanceId);
+              usedBlockers.add(b2.instanceId);
+              blockedAttackers.add(att.instanceId);
+              foundPair = true;
+              break;
+            }
+          }
+        }
+        if (foundPair) break;
+      }
+    }
+  }
+
+  // Pass 3: Prevent lethal damage by chump blocking remaining unblocked attackers
+  const calcRemainingDamage = (): number => {
+    let total = 0;
+    for (const att of attackers) {
+      const assignedIds = assignments[att.instanceId] ?? [];
+      if (assignedIds.length === 0) {
+        total += att.attack;
+      } else if (hasKeyword(att, 'TRAMPLE')) {
+        const totalBlkHp = assignedIds
+          .map((id) => availableBlockers.find((b) => b.instanceId === id)?.health ?? 0)
+          .reduce((s, h) => s + h, 0);
+        const lethalNeeded = hasKeyword(att, 'DEATHTOUCH') ? assignedIds.length : totalBlkHp;
+        total += Math.max(0, att.attack - lethalNeeded);
+      }
+    }
+    return total;
+  };
+
+  while (calcRemainingDamage() >= ai.hero.hp) {
+    const unblocked = sortedAttackers.filter((a) => !blockedAttackers.has(a.instanceId));
+    if (unblocked.length === 0) break;
+
+    let assignedAny = false;
+    for (const att of unblocked) {
+      const chump = availableBlockers
+        .filter((b) => !usedBlockers.has(b.instanceId) && canBlockAttacker(b, att))
+        .sort((a, b) => getCreatureValueScore(a) - getCreatureValueScore(b))[0];
+      if (chump) {
+        assignments[att.instanceId].push(chump.instanceId);
+        usedBlockers.add(chump.instanceId);
+        blockedAttackers.add(att.instanceId);
+        assignedAny = true;
+        break;
+      }
+    }
+    if (!assignedAny) break;
+  }
+
+  return assignments;
+}
+
+function computeCombatTrickAction(state: GameState): GameAction {
+  if (!state.combat) {
+    return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
+  }
+
+  const ai = state.players.ai;
+  const enemy = state.players.player;
+  const combat = state.combat;
+  const isAiAttacking = combat.attackingPlayer === 'ai';
+  const playableInstants = getPlayableCards(state, 'ai').filter(
+    (c) => c.def.type === 'INSTANT',
+  );
+
+  if (playableInstants.length === 0) {
+    return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
+  }
+
+  // 1. Immediate lethal burn spell
+  for (const card of playableInstants) {
+    const dmgEffect = card.def.effects.find(
+      (e) => e.type === 'DAMAGE' || e.type === 'DRAIN_TARGET',
+    );
+    if (
+      dmgEffect &&
+      (dmgEffect.type === 'DAMAGE' || dmgEffect.type === 'DRAIN_TARGET') &&
+      card.def.targetRequirement === 'ANY' &&
+      enemy.hero.hp <= dmgEffect.amount
+    ) {
       return {
-        type: 'ATTACK',
+        type: 'PLAY_CARD',
         playerId: 'ai',
-        attackerInstanceId: attacker.instanceId,
+        instanceId: card.instance.instanceId,
         target: { kind: 'HERO', playerId: 'player' },
       };
     }
   }
 
-  // 3. Use Class Hero Power if affordable & beneficial
-  const heroPowerAction = pickClassHeroPowerAction(state, 'normal');
-  if (heroPowerAction) {
-    return heroPowerAction;
-  }
+  // 2. Buff tricks (giant_growth / valiant_stance) on blocked attackers or blocking defenders
+  const buffTricks = playableInstants.filter((c) =>
+    c.def.effects.some((e) => e.type === 'TEMP_BUFF_MINION'),
+  );
+  for (const trick of buffTricks) {
+    const effect = trick.def.effects.find((e) => e.type === 'TEMP_BUFF_MINION');
+    if (!effect || effect.type !== 'TEMP_BUFF_MINION') continue;
+    const grantsFs = effect.grantKeywords?.includes('FIRST_STRIKE') ?? false;
 
-  return { type: 'END_TURN', playerId: 'ai' };
-}
+    for (const attId of combat.attackers) {
+      const blkIds = combat.blockers[attId] ?? [];
+      if (blkIds.length === 0) continue;
 
-// ---------------------------------------------------------------------------
-// Hard AI: Lethal Search + Smart Tactical Sequencing
-// ---------------------------------------------------------------------------
+      if (isAiAttacking) {
+        const aiAtt = ai.board.find((m) => m.instanceId === attId);
+        const enemyBlk = enemy.board.find((m) => m.instanceId === blkIds[0]);
+        if (!aiAtt || !enemyBlk) continue;
 
-function estimateMaxImmediateDamage(state: GameState): number {
-  const ai = state.players.ai;
-  const hpDef = getHeroClassDef(ai.hero.heroClass).heroPower;
-  const readyAttackers = getReadyAttackers(state, 'ai');
-  let damage = readyAttackers.reduce((sum, m) => sum + m.attack, 0);
+        const currentlyDies =
+          hasKeyword(enemyBlk, 'DEATHTOUCH') || enemyBlk.attack >= aiAtt.health;
+        const currentlyKills =
+          hasKeyword(aiAtt, 'DEATHTOUCH') || aiAtt.attack >= enemyBlk.health;
 
-  let extraMana = 0;
-  let hasWarBanner = false;
-  let hasIronColossus = false;
-  let hasDivineBlessing = false;
-  let battleSmithCount = 0;
+        const buffedAtk = aiAtt.attack + effect.attack;
+        const buffedHp = aiAtt.health + effect.health;
+        const gainsFsWin =
+          (grantsFs || hasKeyword(aiAtt, 'FIRST_STRIKE')) &&
+          !hasKeyword(enemyBlk, 'FIRST_STRIKE') &&
+          buffedAtk >= enemyBlk.health;
+        const nowSurvives =
+          gainsFsWin || (!hasKeyword(enemyBlk, 'DEATHTOUCH') && buffedHp > enemyBlk.attack);
+        const nowKills = buffedAtk >= enemyBlk.health || hasKeyword(aiAtt, 'DEATHTOUCH');
 
-  for (const card of ai.hand) {
-    const def = getCardDef(card.cardId);
-    if (def.id === 'the_coin') {
-      extraMana += 1;
-    } else if (def.id === 'war_banner') {
-      hasWarBanner = true;
-    } else if (def.id === 'iron_colossus') {
-      hasIronColossus = true;
-    } else if (def.id === 'divine_blessing') {
-      hasDivineBlessing = true;
-    } else if (def.id === 'battle_smith') {
-      battleSmithCount += 1;
-    }
-  }
-
-  const maxMana = Math.min(MAX_MANA_CAP, ai.mana + extraMana);
-  let readyOrChargeCount = readyAttackers.length;
-
-  for (const card of ai.hand) {
-    const def = getCardDef(card.cardId);
-    if (def.cost > maxMana) continue;
-
-    if (def.type === 'MINION' && def.keywords.includes('CHARGE')) {
-      damage += def.attack ?? 0;
-      readyOrChargeCount += 1;
-    }
-    for (const effect of def.effects) {
-      if (effect.type === 'DAMAGE') {
-        damage += effect.amount;
-      } else if (effect.type === 'AOE_ALL_ENEMIES') {
-        damage += effect.amount;
-      } else if (effect.type === 'AOE_ENEMY_MINIONS') {
-        damage += effect.amount;
-      }
-    }
-  }
-
-  if (hasWarBanner && maxMana >= 3) {
-    damage += readyOrChargeCount;
-  }
-  if (hasIronColossus && maxMana >= 7) {
-    damage += readyOrChargeCount * 2;
-  }
-  if (hasDivineBlessing && maxMana >= 3 && readyOrChargeCount > 0) {
-    damage += 2;
-  }
-  if (battleSmithCount > 0 && maxMana >= 2 && readyOrChargeCount > 0) {
-    damage += battleSmithCount;
-  }
-  if (hpDef.effectType === 'DAMAGE' && !ai.hero.heroPowerUsed && maxMana >= hpDef.cost) {
-    damage += hpDef.amount;
-  }
-
-  return damage;
-}
-
-function fingerprintState(state: GameState): string {
-  const ai = state.players.ai;
-  const enemy = state.players.player;
-  const handSig = ai.hand.map((c) => c.cardId).sort().join(',');
-  const aiBoardSig = ai.board
-    .map((m) => `${m.cardId}:${m.attack}:${m.health}:${m.canAttack ? 1 : 0}:${m.summoningSickness ? 1 : 0}`)
-    .join(';');
-  const enemyBoardSig = enemy.board
-    .map((m) => `${m.cardId}:${m.attack}:${m.health}:${m.keywords.includes('TAUNT') ? 'T' : ''}`)
-    .join(';');
-  return `${ai.mana}|${ai.hero.heroPowerUsed ? 1 : 0}|${enemy.hero.hp}|${enemy.hero.armor}|${handSig}|${aiBoardSig}|${enemyBoardSig}`;
-}
-
-function generateOffensiveCandidates(state: GameState): GameAction[] {
-  const candidates: GameAction[] = [];
-  const enemy = state.players.player;
-  const ai = state.players.ai;
-  const enemyTaunts = enemy.board.filter((m) => m.keywords.includes('TAUNT'));
-  const hasTaunt = enemyTaunts.length > 0;
-  const readyAttackers = getReadyAttackers(state, 'ai');
-  const hpDef = getHeroClassDef(ai.hero.heroClass).heroPower;
-
-  const playable = getPlayableCards(state, 'ai');
-  const seenCardIds = new Set<string>();
-
-  for (const cardInfo of playable) {
-    const def = cardInfo.def;
-    if (seenCardIds.has(def.id)) continue;
-    seenCardIds.add(def.id);
-
-    if (def.id === 'the_coin') {
-      if (ai.mana < MAX_MANA_CAP) {
-        candidates.push({
-          type: 'PLAY_CARD',
-          playerId: 'ai',
-          instanceId: cardInfo.instance.instanceId,
-        });
-      }
-      continue;
-    }
-
-    if ((def.id === 'war_banner' || def.id === 'iron_colossus') && ai.board.length > 0) {
-      candidates.push({
-        type: 'PLAY_CARD',
-        playerId: 'ai',
-        instanceId: cardInfo.instance.instanceId,
-      });
-      continue;
-    }
-
-    if (def.id === 'battle_smith' || def.id === 'divine_blessing') {
-      const targetMinion = selectBestFriendlyBuffTarget(ai.board);
-      if (targetMinion || def.type === 'MINION') {
-        candidates.push({
-          type: 'PLAY_CARD',
-          playerId: 'ai',
-          instanceId: cardInfo.instance.instanceId,
-          target: targetMinion ? { kind: 'MINION', instanceId: targetMinion.instanceId } : undefined,
-        });
-      }
-      continue;
-    }
-
-    if (def.type === 'MINION' && def.keywords.includes('CHARGE')) {
-      candidates.push({
-        type: 'PLAY_CARD',
-        playerId: 'ai',
-        instanceId: cardInfo.instance.instanceId,
-      });
-      continue;
-    }
-
-    if (def.effects.some((e) => e.type === 'AOE_ALL_ENEMIES')) {
-      candidates.push({
-        type: 'PLAY_CARD',
-        playerId: 'ai',
-        instanceId: cardInfo.instance.instanceId,
-      });
-      continue;
-    }
-
-    if (hasTaunt && def.effects.some((e) => e.type === 'AOE_ENEMY_MINIONS')) {
-      candidates.push({
-        type: 'PLAY_CARD',
-        playerId: 'ai',
-        instanceId: cardInfo.instance.instanceId,
-      });
-      continue;
-    }
-
-    if (def.effects.some((e) => e.type === 'DAMAGE')) {
-      const validTargets = getValidTargetsForCard(state, 'ai', cardInfo.instance.instanceId);
-      if (validTargets.some((t) => t.kind === 'HERO' && t.playerId === 'player')) {
-        candidates.push({
-          type: 'PLAY_CARD',
-          playerId: 'ai',
-          instanceId: cardInfo.instance.instanceId,
-          target: { kind: 'HERO', playerId: 'player' },
-        });
-      }
-      if (hasTaunt) {
-        for (const taunt of enemyTaunts) {
-          candidates.push({
+        if ((currentlyDies && nowSurvives) || (!currentlyKills && nowKills && nowSurvives)) {
+          return {
             type: 'PLAY_CARD',
             playerId: 'ai',
-            instanceId: cardInfo.instance.instanceId,
-            target: { kind: 'MINION', instanceId: taunt.instanceId },
-          });
-        }
-      }
-    }
-  }
-
-  for (const attacker of readyAttackers) {
-    const validTargets = getValidAttackTargets(state, attacker.instanceId);
-    for (const target of validTargets) {
-      candidates.push({
-        type: 'ATTACK',
-        playerId: 'ai',
-        attackerInstanceId: attacker.instanceId,
-        target,
-      });
-    }
-  }
-
-  if (hpDef.effectType === 'DAMAGE' && canUseHeroPower(state, 'ai').valid) {
-    const validHpTargets = getValidTargetsForHeroPower(state, 'ai');
-    if (validHpTargets.some((t) => t.kind === 'HERO' && t.playerId === 'player')) {
-      candidates.push({
-        type: 'USE_HERO_POWER',
-        playerId: 'ai',
-        target: { kind: 'HERO', playerId: 'player' },
-      });
-    }
-    if (hasTaunt) {
-      for (const taunt of enemyTaunts) {
-        candidates.push({
-          type: 'USE_HERO_POWER',
-          playerId: 'ai',
-          target: { kind: 'MINION', instanceId: taunt.instanceId },
-        });
-      }
-    }
-  }
-
-  return candidates;
-}
-
-function findLethalAction(state: GameState): GameAction | null {
-  const enemyEffectiveHp = state.players.player.hero.hp + state.players.player.hero.armor;
-  if (enemyEffectiveHp <= 0) return null;
-  if (estimateMaxImmediateDamage(state) < enemyEffectiveHp) {
-    return null;
-  }
-
-  const visited = new Set<string>();
-  let nodesVisited = 0;
-  const MAX_NODES = 220;
-
-  function dfs(current: GameState): GameAction | null {
-    if (nodesVisited >= MAX_NODES) return null;
-    nodesVisited += 1;
-
-    const fp = fingerprintState(current);
-    if (visited.has(fp)) return null;
-    visited.add(fp);
-
-    const actions = generateOffensiveCandidates(current);
-    for (const action of actions) {
-      const next = dispatchAction(current, action).state;
-      if (next.phase === 'GAME_OVER' && next.winner === 'AI_WIN') {
-        return action;
-      }
-      if (next.phase === 'PLAYING' && dfs(next) !== null) {
-        return action;
-      }
-    }
-    return null;
-  }
-
-  return dfs(state);
-}
-
-function scoreCardPlayHard(state: GameState, cardInfo: PlayableCardInfo): number {
-  const ai = state.players.ai;
-  const enemy = state.players.player;
-  const def = cardInfo.def;
-  const enemyBoardAttack = enemy.board.reduce((sum, m) => sum + m.attack, 0);
-  const aiBoardCount = ai.board.length;
-  const effectiveAiHp = ai.hero.hp + ai.hero.armor;
-
-  // AoE & Legendaries
-  if (def.id === 'arcane_tempest') {
-    const kills = enemy.board.filter((m) => m.health <= 2).length;
-    const hits = enemy.board.length;
-    if (kills === 0 && hits < 2) return -10;
-    return kills * 9 + hits * 4;
-  }
-
-  if (def.id === 'flame_wave') {
-    const kills = enemy.board.filter((m) => m.health <= 4).length;
-    const hits = enemy.board.length;
-    if (kills === 0 && hits < 2) return -10;
-    return kills * 10 + hits * 4.5;
-  }
-
-  if (def.id === 'inferno_dragon') {
-    const kills = enemy.board.filter((m) => m.health <= 3).length;
-    return 24 + kills * 5 + enemy.board.length * 2;
-  }
-
-  if (def.id === 'archmage_solaris') {
-    const kills = enemy.board.filter((m) => m.health <= 4).length;
-    return 26 + kills * 6 + enemy.board.length * 2.5;
-  }
-
-  if (def.id === 'iron_colossus') {
-    return 24 + aiBoardCount * 5 + (effectiveAiHp <= 20 ? 6 : 2);
-  }
-
-  if (def.id === 'seraphina_dawn') {
-    const kills = enemy.board.filter((m) => m.health <= 3).length;
-    const healNeed = ai.hero.hp <= 22 ? 8 : 2;
-    return 22 + kills * 4.5 + enemy.board.length * 2 + healNeed;
-  }
-
-  // Warrior armor & removal
-  if (def.id === 'iron_bulwark') {
-    const drawValue = ai.deck.length > 0 && ai.hand.length < MAX_HAND_SIZE ? 5 : 0;
-    const armorUrgency = effectiveAiHp <= 18 ? 10 : 5;
-    return armorUrgency + drawValue;
-  }
-
-  if (def.id === 'warlord_strike') {
-    const bestKill = enemy.board
-      .filter((m) => m.health <= 3)
-      .sort((a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a))[0];
-    if (bestKill) {
-      return getEnemyMinionThreatScore(bestKill) * 2 + 6;
-    }
-    const topThreat = [...enemy.board].sort(
-      (a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a),
-    )[0];
-    return topThreat ? getEnemyMinionThreatScore(topThreat) + 3 : -10;
-  }
-
-  // Buff spells
-  if (def.id === 'war_banner') {
-    if (aiBoardCount === 0) return -20;
-    const readyCount = getReadyAttackers(state, 'ai').length;
-    return aiBoardCount * 5 + readyCount * 3;
-  }
-
-  if (def.id === 'divine_blessing') {
-    if (aiBoardCount === 0) return -20;
-    const readyCount = getReadyAttackers(state, 'ai').length;
-    return 11 + (readyCount > 0 ? 4 : 0);
-  }
-
-  // Card draw early when hand won't overdraw
-  if (def.id === 'arcane_intellect') {
-    if (ai.deck.length === 0 || ai.hand.length >= MAX_HAND_SIZE - 1) return -20;
-    const emergency = enemyBoardAttack >= effectiveAiHp;
-    return emergency ? 4 : 15;
-  }
-
-  // Heal
-  if (def.id === 'holy_restoration') {
-    if (ai.hero.hp >= ai.hero.maxHp - 1) return -20;
-    const urgency = ai.hero.hp <= 18 ? 16 : ai.hero.hp <= 24 ? 8 : -5;
-    return urgency + (ai.hand.length < MAX_HAND_SIZE ? 3 : 0);
-  }
-
-  // Targeted burn spells
-  if (def.id === 'arcane_spark' || def.id === 'frost_bolt' || def.id === 'fireball') {
-    const dmgEffect = def.effects.find((e) => e.type === 'DAMAGE');
-    const dmg = dmgEffect && dmgEffect.type === 'DAMAGE' ? dmgEffect.amount : 0;
-    const bestKill = enemy.board
-      .filter((m) => m.health <= dmg)
-      .sort((a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a))[0];
-
-    if (bestKill) {
-      const overkillPenalty = Math.max(0, dmg - bestKill.health) * 2.5;
-      const tauntBonus = bestKill.keywords.includes('TAUNT') ? 5 : 0;
-      return getEnemyMinionThreatScore(bestKill) * 2 + tauntBonus - overkillPenalty + 4;
-    }
-
-    if (enemy.hero.hp + enemy.hero.armor <= 12) return dmg * 3 + 4;
-    if (ai.maxMana >= 7 && ai.hand.length >= 4) return dmg * 1.5;
-    return -2;
-  }
-
-  // Minions
-  if (def.type === 'MINION') {
-    let score = (def.attack ?? 0) * 2.2 + (def.health ?? 0) * 1.8 + def.cost * 1.5;
-
-    if (def.keywords.includes('TAUNT')) {
-      score += enemyBoardAttack >= 5 || effectiveAiHp <= 18 ? 7 : 3;
-    }
-
-    if (def.id === 'pack_leader') score += 3.5;
-    if (def.id === 'tavern_captain') score += 5.5;
-    if (def.id === 'shield_maiden') score += effectiveAiHp <= 20 ? 6.5 : 3.5;
-    if (def.id === 'archmage_scholar') {
-      score += ai.hand.length <= MAX_HAND_SIZE - 2 && ai.deck.length >= 2 ? 7 : 1;
-    }
-    if (def.id === 'sun_guardian') {
-      score += ai.hero.hp <= 20 ? 8 : 3;
-    }
-    if (def.id === 'village_healer') {
-      score += ai.hero.hp <= 22 ? 4 : 0.5;
-    }
-    if (def.id === 'radiant_cleric') {
-      const hasHealNeed = selectBestFriendlyHealTarget(state, 2) !== undefined;
-      score += hasHealNeed ? 5 : 1.5;
-    }
-    if (def.id === 'battle_smith') {
-      score += aiBoardCount > 0 ? 6 : 0;
-    }
-    if (def.id === 'flame_archer' || def.id === 'pyro_apprentice') {
-      const hasPingKill = enemy.board.some((m) => m.health === 1);
-      score += hasPingKill ? 8 : 2.5;
-    }
-
-    return score;
-  }
-
-  return def.cost;
-}
-
-function pickHardTargetForCard(
-  state: GameState,
-  cardInfo: PlayableCardInfo,
-): TargetRef | undefined {
-  if (!cardInfo.requiresTarget) return undefined;
-
-  const validTargets = getValidTargetsForCard(state, 'ai', cardInfo.instance.instanceId);
-  if (validTargets.length === 0) return undefined;
-
-  const ai = state.players.ai;
-  const enemy = state.players.player;
-
-  if (cardInfo.def.targetRequirement === 'FRIENDLY_MINION') {
-    const readyMinions = getReadyAttackers(state, 'ai');
-    const atkBuff =
-      cardInfo.def.effects.find((e) => e.type === 'BUFF_MINION')?.attack ?? 1;
-    const hpBuff =
-      cardInfo.def.effects.find((e) => e.type === 'BUFF_MINION')?.health ?? 1;
-
-    for (const friendly of readyMinions) {
-      const canTradeBetter = enemy.board.some(
-        (e) =>
-          e.health === friendly.attack + atkBuff ||
-          (e.health <= friendly.attack + atkBuff &&
-            friendly.health + hpBuff > e.attack &&
-            friendly.health <= e.attack),
-      );
-      if (canTradeBetter) {
-        return { kind: 'MINION', instanceId: friendly.instanceId };
-      }
-    }
-    const best = selectBestFriendlyBuffTarget(ai.board);
-    return best ? { kind: 'MINION', instanceId: best.instanceId } : validTargets[0];
-  }
-
-  if (cardInfo.def.effects.some((e) => e.type === 'HEAL_TARGET')) {
-    return (
-      selectBestFriendlyHealTarget(state, 2) ??
-      selectBestFriendlyHealTarget(state, 1) ?? { kind: 'HERO', playerId: 'ai' }
-    );
-  }
-
-  const dmgEffect = cardInfo.def.effects.find((e) => e.type === 'DAMAGE');
-  const dmg = dmgEffect && dmgEffect.type === 'DAMAGE' ? dmgEffect.amount : 1;
-
-  const killable = enemy.board
-    .filter((m) => m.health <= dmg)
-    .sort((a, b) => {
-      const scoreA = getEnemyMinionThreatScore(a) - (dmg - a.health) * 1.5;
-      const scoreB = getEnemyMinionThreatScore(b) - (dmg - b.health) * 1.5;
-      return scoreB - scoreA;
-    })[0];
-
-  if (killable) {
-    return { kind: 'MINION', instanceId: killable.instanceId };
-  }
-
-  const readyAttackers = getReadyAttackers(state, 'ai');
-  const setupTarget = enemy.board
-    .filter((m) =>
-      readyAttackers.some(
-        (att) => m.health > att.attack && m.health - dmg <= att.attack,
-      ),
-    )
-    .sort((a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a))[0];
-
-  if (setupTarget) {
-    return { kind: 'MINION', instanceId: setupTarget.instanceId };
-  }
-
-  if (cardInfo.def.targetRequirement === 'ENEMY_MINION') {
-    const topThreat = [...enemy.board].sort(
-      (a, b) => getEnemyMinionThreatScore(b) - getEnemyMinionThreatScore(a),
-    )[0];
-    return topThreat ? { kind: 'MINION', instanceId: topThreat.instanceId } : validTargets[0];
-  }
-
-  return { kind: 'HERO', playerId: 'player' };
-}
-
-function chooseBestHardAttack(state: GameState): GameAction | null {
-  const attackers = getReadyAttackers(state, 'ai');
-  if (attackers.length === 0) return null;
-
-  const enemy = state.players.player;
-  const ai = state.players.ai;
-  const enemyTaunts = enemy.board.filter((m) => m.keywords.includes('TAUNT'));
-
-  // Case 1: Must clear Taunt minions
-  if (enemyTaunts.length > 0) {
-    let bestAction: GameAction | null = null;
-    let bestScore = -Infinity;
-
-    for (const attacker of attackers) {
-      const validTargets = getValidAttackTargets(state, attacker.instanceId);
-      for (const target of validTargets) {
-        if (target.kind !== 'MINION') continue;
-        const defender = enemy.board.find((m) => m.instanceId === target.instanceId);
-        if (!defender) continue;
-
-        const killsDefender = attacker.attack >= defender.health;
-        const attackerSurvives = attacker.health > defender.attack;
-        let score = 0;
-
-        if (killsDefender && attackerSurvives) {
-          score = 100 + defender.attack * 3 - attacker.attack;
-        } else if (killsDefender) {
-          score = 50 + getEnemyMinionThreatScore(defender) - (attacker.attack + attacker.health);
-        } else {
-          score = (attackerSurvives ? 25 : 5) + Math.min(attacker.attack, defender.health) * 2 - attacker.attack;
-        }
-
-        if (score > bestScore) {
-          bestScore = score;
-          bestAction = {
-            type: 'ATTACK',
-            playerId: 'ai',
-            attackerInstanceId: attacker.instanceId,
-            target,
-          };
-        }
-      }
-    }
-
-    if (bestAction) return bestAction;
-  }
-
-  // Case 2: No Taunt — check favorable trades first
-  let bestTrade: GameAction | null = null;
-  let bestTradeScore = 0;
-  const aiUnderPressure =
-    ai.hero.hp + ai.hero.armor <= 15 ||
-    enemy.board.reduce((s, m) => s + m.attack, 0) >= 8;
-
-  for (const attacker of attackers) {
-    for (const defender of enemy.board) {
-      const killsDefender = attacker.attack >= defender.health;
-      const attackerSurvives = attacker.health > defender.attack;
-      if (!killsDefender) continue;
-
-      if (attackerSurvives) {
-        const overkill = attacker.attack - defender.health;
-        const score = 30 + getEnemyMinionThreatScore(defender) * 2 - overkill * 0.5;
-        if (score > bestTradeScore) {
-          bestTradeScore = score;
-          bestTrade = {
-            type: 'ATTACK',
-            playerId: 'ai',
-            attackerInstanceId: attacker.instanceId,
-            target: { kind: 'MINION', instanceId: defender.instanceId },
+            instanceId: trick.instance.instanceId,
+            target: { kind: 'MINION', instanceId: aiAtt.instanceId },
           };
         }
       } else {
-        const defVal = getEnemyMinionThreatScore(defender);
-        const attVal = attacker.attack * 2.1 + attacker.health * 0.8;
-        if (defVal > attVal + 1.5 || (aiUnderPressure && defender.attack >= 3)) {
-          const score = 10 + (defVal - attVal) + (aiUnderPressure ? 6 : 0);
-          if (score > bestTradeScore) {
-            bestTradeScore = score;
-            bestTrade = {
-              type: 'ATTACK',
-              playerId: 'ai',
-              attackerInstanceId: attacker.instanceId,
-              target: { kind: 'MINION', instanceId: defender.instanceId },
-            };
-          }
+        const enemyAtt = enemy.board.find((m) => m.instanceId === attId);
+        const aiBlk = ai.board.find((m) => m.instanceId === blkIds[0]);
+        if (!enemyAtt || !aiBlk) continue;
+
+        const currentlyDies =
+          hasKeyword(enemyAtt, 'DEATHTOUCH') || enemyAtt.attack >= aiBlk.health;
+        const buffedAtk = aiBlk.attack + effect.attack;
+        const buffedHp = aiBlk.health + effect.health;
+        const gainsFsWin =
+          (grantsFs || hasKeyword(aiBlk, 'FIRST_STRIKE')) &&
+          !hasKeyword(enemyAtt, 'FIRST_STRIKE') &&
+          buffedAtk >= enemyAtt.health;
+        const nowSurvives =
+          gainsFsWin || (!hasKeyword(enemyAtt, 'DEATHTOUCH') && buffedHp > enemyAtt.attack);
+        const nowKills = buffedAtk >= enemyAtt.health || hasKeyword(aiBlk, 'DEATHTOUCH');
+
+        if (nowKills && (currentlyDies ? nowSurvives : true)) {
+          return {
+            type: 'PLAY_CARD',
+            playerId: 'ai',
+            instanceId: trick.instance.instanceId,
+            target: { kind: 'MINION', instanceId: aiBlk.instanceId },
+          };
         }
       }
     }
   }
 
-  if (bestTrade) {
-    return bestTrade;
+  // 3. Removal Instants during combat (murder_blade / unsummon_wave / lightning_bolt / soul_drain)
+  const combatEnemyMinions = isAiAttacking
+    ? Object.values(combat.blockers)
+        .flat()
+        .map((id) => enemy.board.find((m) => m.instanceId === id))
+        .filter((m): m is MinionInstance => m !== undefined)
+    : combat.attackers
+        .map((id) => enemy.board.find((m) => m.instanceId === id))
+        .filter((m): m is MinionInstance => m !== undefined);
+
+  if (combatEnemyMinions.length > 0) {
+    const topTarget = [...combatEnemyMinions].sort(
+      (a, b) => getCreatureValueScore(b) - getCreatureValueScore(a),
+    )[0];
+
+    for (const card of playableInstants) {
+      if (card.def.effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')) {
+        if (topTarget.attack >= 3 || hasKeyword(topTarget, 'LIFELINK') || !isAiAttacking) {
+          return {
+            type: 'PLAY_CARD',
+            playerId: 'ai',
+            instanceId: card.instance.instanceId,
+            target: { kind: 'MINION', instanceId: topTarget.instanceId },
+          };
+        }
+      }
+
+      const dmgEffect = card.def.effects.find(
+        (e) => e.type === 'DAMAGE' || e.type === 'DRAIN_TARGET',
+      );
+      if (
+        dmgEffect &&
+        (dmgEffect.type === 'DAMAGE' || dmgEffect.type === 'DRAIN_TARGET')
+      ) {
+        const killable = combatEnemyMinions.find((m) => m.health <= dmgEffect.amount);
+        if (killable) {
+          return {
+            type: 'PLAY_CARD',
+            playerId: 'ai',
+            instanceId: card.instance.instanceId,
+            target: { kind: 'MINION', instanceId: killable.instanceId },
+          };
+        }
+      }
+    }
   }
 
-  // Case 3: Push remaining damage to enemy hero
-  return {
-    type: 'ATTACK',
-    playerId: 'ai',
-    attackerInstanceId: attackers[0].instanceId,
-    target: { kind: 'HERO', playerId: 'player' },
-  };
+  return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
 }
 
-function computeHardAiAction(state: GameState): GameAction {
-  // 1. Guaranteed Lethal Check
-  const lethalAction = findLethalAction(state);
-  if (lethalAction) {
-    return lethalAction;
-  }
-
+function scoreMainPhaseCard(
+  state: GameState,
+  cardInfo: PlayableCardInfo,
+  step: 'MAIN_1' | 'MAIN_2',
+  difficulty: AiDifficulty,
+  willEnterCombat: boolean,
+): number {
+  const def = cardInfo.def;
   const ai = state.players.ai;
+  const enemy = state.players.player;
 
-  // 2. Coin check: play The Coin early if +1 mana unlocks a high-value play
-  const coinCard = ai.hand.find((c) => c.cardId === 'the_coin');
-  if (coinCard && canPlayCard(state, 'ai', coinCard.instanceId).valid && ai.mana < MAX_MANA_CAP) {
-    const nextMana = ai.mana + 1;
-    const unlocksGoodCard = ai.hand.some((c) => {
-      if (c.instanceId === coinCard.instanceId) return false;
-      const def = getCardDef(c.cardId);
-      return (
-        def.cost === nextMana &&
-        scoreCardPlayHard(state, { instance: c, def, requiresTarget: false }) >= 8
-      );
-    });
-    if (unlocksGoodCard) {
-      return {
-        type: 'PLAY_CARD',
-        playerId: 'ai',
-        instanceId: coinCard.instanceId,
-      };
+  if (isSpellPointlessInMain(state, def)) {
+    return -10;
+  }
+
+  // In Hard AI MAIN_1 before combat, save non-setup Instants & vanilla creatures for tricks/MAIN_2
+  if (difficulty === 'hard' && step === 'MAIN_1' && willEnterCombat) {
+    if (def.type === 'INSTANT') {
+      // Only cast frost_bind / murder_blade / unsummon_wave in MAIN_1 if tapping/removing a blocker opens good attacks
+      if (def.id === 'frost_bind' && enemy.board.some((m) => !m.tapped)) {
+        return 12;
+      }
+      if (def.id === 'the_coin') return 14;
+      return -1;
+    }
+    if (
+      def.type === 'CREATURE' &&
+      !def.keywords.includes('HASTE') &&
+      !def.keywords.includes('ETB')
+    ) {
+      return -1;
     }
   }
 
-  // 3. Setup Hero Power before attacks (Mage ping 1-HP enemy, Priest heal damaged minion/hero)
-  const setupHeroPower = pickClassHeroPowerAction(state, 'hard_setup');
-  if (setupHeroPower) {
-    return setupHeroPower;
+  if (def.id === 'the_coin') {
+    return 18;
   }
 
-  // 4. Play highest-scoring beneficial card
-  const playable = getPlayableCards(state, 'ai').filter(
-    (c) => c.def.id !== 'the_coin' && !isSpellPointless(state, 'ai', c.def),
-  );
+  if (def.id === 'flame_sweep') {
+    const kills = enemy.board.filter((m) => m.health <= 2).length;
+    return kills * 8 + enemy.board.length * 3.5;
+  }
 
-  if (playable.length > 0) {
-    const scored = playable
-      .map((info) => ({ info, score: scoreCardPlayHard(state, info) }))
-      .filter((entry) => entry.score > 0)
-      .sort((a, b) => b.score - a.score);
+  if (def.id === 'inferno_hellkite') {
+    const kills = enemy.board.filter((m) => m.health <= 3).length;
+    return 30 + kills * 5 + enemy.board.length * 2;
+  }
 
-    if (scored.length > 0) {
-      const top = scored[0].info;
-      const target = pickHardTargetForCard(state, top);
-      return {
-        type: 'PLAY_CARD',
-        playerId: 'ai',
-        instanceId: top.instance.instanceId,
-        target,
-      };
+  if (def.id === 'archangel_aurelia') {
+    return 28 + ai.board.length * 4;
+  }
+
+  if (def.id === 'leviathan_tempest') {
+    const untapped = enemy.board.filter((m) => !m.tapped).length;
+    return 24 + untapped * 4;
+  }
+
+  if (def.id === 'dreadlord_malakor') {
+    return 25 + (enemy.board.length > 0 ? 10 : 0);
+  }
+
+  if (def.id === 'worldspine_behemoth') {
+    return 27 + ai.board.length * 3;
+  }
+
+  if (def.type === 'CREATURE') {
+    let score = (def.attack ?? 0) * 2 + (def.health ?? 0) * 1.6 + def.cost * 1.5;
+    if (def.keywords.includes('HASTE')) score += 4;
+    if (def.keywords.includes('ETB')) score += 3;
+    if (def.keywords.includes('FLYING')) score += 2.5;
+    return score;
+  }
+
+  if (def.type === 'SORCERY') {
+    if (def.id === 'radiant_smite') {
+      const kill = enemy.board.some((m) => m.health <= 4);
+      return kill ? 15 : 4;
     }
+    return def.cost * 3;
   }
 
-  // 5. Execute favorable minion trades / Taunt clearing / Face attacks
-  const attackAction = chooseBestHardAttack(state);
-  if (attackAction) {
-    return attackAction;
+  // Remaining Instants in MAIN_2 (or MAIN_1 when not entering combat)
+  if (def.id === 'lightning_bolt' || def.id === 'soul_drain') {
+    const dmg = def.id === 'lightning_bolt' ? 3 : 2;
+    if (enemy.hero.hp <= dmg || enemy.board.some((m) => m.health <= dmg)) {
+      return 14;
+    }
+    return step === 'MAIN_2' && ai.mana <= 2 ? 7 : -1;
   }
 
-  // 6. Spend leftover mana on Class Hero Power (Mage fireblast / Warrior Armor Up / Priest Lesser Heal)
-  const leftoverHeroPower = pickClassHeroPowerAction(state, 'hard_leftover');
-  if (leftoverHeroPower) {
-    return leftoverHeroPower;
+  if (def.id === 'frost_bind' && enemy.board.some((m) => !m.tapped)) {
+    return 10;
   }
 
-  return { type: 'END_TURN', playerId: 'ai' };
+  if ((def.id === 'murder_blade' || def.id === 'unsummon_wave') && enemy.board.length > 0) {
+    return 11;
+  }
+
+  return -1;
 }
 
 /**
- * Computes the next legal GameAction for the AI during its turn, or null if it is
- * not the AI's PLAYING turn.
+ * Computes the next legal GameAction for the AI whenever the AI has turn or combat priority,
+ * or null if it is currently the human player's decision.
  */
 export function computeNextAiAction(
   state: GameState,
   difficulty?: AiDifficulty,
 ): GameAction | null {
-  if (state.phase !== 'PLAYING' || state.activePlayer !== 'ai') {
+  if (state.phase !== 'PLAYING') {
     return null;
   }
 
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
-  if (effectiveDifficulty === 'hard') {
-    return computeHardAiAction(state);
+
+  // Check if AI has priority in combat steps (can happen on Player's turn too!)
+  if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat?.defendingPlayer === 'ai') {
+    const assignments = selectBlockers(state, effectiveDifficulty);
+    return {
+      type: 'CONFIRM_BLOCKERS',
+      playerId: 'ai',
+      assignments,
+    };
   }
-  return computeNormalAiAction(state);
+
+  if (state.turnStep === 'COMBAT_TRICKS' && state.combat?.priorityPlayer === 'ai') {
+    return computeCombatTrickAction(state);
+  }
+
+  if (state.activePlayer !== 'ai') {
+    return null;
+  }
+
+  if (state.turnStep === 'DECLARE_ATTACKERS') {
+    const attackerInstanceIds = selectAttackers(state, effectiveDifficulty);
+    return {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'ai',
+      attackerInstanceIds,
+    };
+  }
+
+  if (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2') {
+    const step = state.turnStep;
+    const willEnterCombat =
+      step === 'MAIN_1' && selectAttackers(state, effectiveDifficulty).length > 0;
+
+    const playable = getPlayableCards(state, 'ai')
+      .map((info) => ({
+        info,
+        score: scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat),
+      }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    if (playable.length > 0) {
+      const chosen = playable[0].info;
+      const target = pickTargetForMainCard(state, chosen);
+      return {
+        type: 'PLAY_CARD',
+        playerId: 'ai',
+        instanceId: chosen.instance.instanceId,
+        target,
+      };
+    }
+
+    if (step === 'MAIN_1' && selectAttackers(state, effectiveDifficulty).length > 0) {
+      return {
+        type: 'ENTER_COMBAT',
+        playerId: 'ai',
+      };
+    }
+
+    return {
+      type: 'END_TURN',
+      playerId: 'ai',
+    };
+  }
+
+  // Guard fallback if somehow called in an unhandled state
+  return getOpponentId('player') === 'ai' ? null : null;
 }

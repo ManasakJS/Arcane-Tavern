@@ -1,11 +1,12 @@
 import type {
   AiDifficulty,
   EndReason,
-  HeroClass,
   Keyword,
+  ManaColor,
   MatchResult,
   PlayerId,
   TargetRef,
+  TurnStep,
 } from './types';
 
 export type GameEvent =
@@ -16,8 +17,8 @@ export type GameEvent =
       firstPlayer: PlayerId;
       playerDeckId: string;
       aiDeckId: string;
-      playerHeroClass: HeroClass;
-      aiHeroClass: HeroClass;
+      playerColor: ManaColor;
+      aiColor: ManaColor;
       aiDifficulty: AiDifficulty;
     }
   | {
@@ -39,6 +40,14 @@ export type GameEvent =
       type: 'TURN_STARTED';
       turnNumber: number;
       activePlayer: PlayerId;
+    }
+  | {
+      id: string;
+      type: 'PHASE_CHANGED';
+      turnNumber: number;
+      from: TurnStep;
+      to: TurnStep;
+      priorityPlayer: PlayerId;
     }
   | {
       id: string;
@@ -72,8 +81,6 @@ export type GameEvent =
       fatigueCount: number;
       amount: number;
       remainingHp: number;
-      armorAbsorbed?: number;
-      remainingArmor?: number;
     }
   | {
       id: string;
@@ -114,11 +121,39 @@ export type GameEvent =
     }
   | {
       id: string;
-      type: 'HERO_POWER_USED';
-      playerId: PlayerId;
-      heroClass: HeroClass;
-      manaSpent: number;
-      target?: TargetRef;
+      type: 'ATTACKERS_CONFIRMED';
+      attackingPlayer: PlayerId;
+      attackerInstanceIds: string[];
+    }
+  | {
+      id: string;
+      type: 'BLOCKERS_CONFIRMED';
+      defendingPlayer: PlayerId;
+      blockers: Record<string, string[]>;
+    }
+  | {
+      id: string;
+      type: 'CREATURE_TAPPED';
+      ownerId: PlayerId;
+      instanceId: string;
+      tapped: boolean;
+    }
+  | {
+      id: string;
+      type: 'CREATURE_BOUNCED';
+      ownerId: PlayerId;
+      instanceId: string;
+      cardId: string;
+      burned: boolean;
+    }
+  | {
+      id: string;
+      type: 'COMBAT_STRIKE';
+      step: 'FIRST_STRIKE' | 'REGULAR';
+      attackerInstanceId: string;
+      target: TargetRef;
+      amount: number;
+      isTrampleOverflow?: boolean;
     }
   | {
       id: string;
@@ -136,8 +171,6 @@ export type GameEvent =
       target: TargetRef;
       amount: number;
       remainingHp: number;
-      armorAbsorbed?: number;
-      remainingArmor?: number;
     }
   | {
       id: string;
@@ -150,14 +183,6 @@ export type GameEvent =
     }
   | {
       id: string;
-      type: 'ARMOR_GAINED';
-      playerId: PlayerId;
-      amount: number;
-      newArmor: number;
-      sourceCardId?: string;
-    }
-  | {
-      id: string;
       type: 'MINION_BUFFED';
       playerId: PlayerId;
       targetInstanceId: string;
@@ -166,6 +191,8 @@ export type GameEvent =
       newAttack: number;
       newHealth: number;
       newMaxHealth: number;
+      grantedKeywords?: Keyword[];
+      temporary?: boolean;
     }
   | {
       id: string;
@@ -174,6 +201,13 @@ export type GameEvent =
       instanceId: string;
       cardId: string;
       boardIndex: number;
+    }
+  | {
+      id: string;
+      type: 'END_OF_TURN_CLEANUP';
+      turnNumber: number;
+      healedCount: number;
+      clearedBuffCount: number;
     }
   | {
       id: string;

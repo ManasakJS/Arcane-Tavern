@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canMinionAttack,
+  canAttackCreature,
   canPlayCard,
-  canUseHeroPower,
   checkHeroDeath,
   createMatch,
   dispatchAction,
-  HERO_POWER_COST,
   MAX_BOARD_SIZE,
   MAX_MANA_CAP,
   type GameAction,
@@ -18,8 +16,8 @@ import {
 function findPlayerFirstSeed(): number {
   for (let seed = 1; seed < 200; seed++) {
     const { state } = createMatch({
-      playerDeckId: 'mage_starter',
-      aiDeckId: 'warrior_starter',
+      playerDeckId: 'red_deck',
+      aiDeckId: 'green_deck',
       aiDifficulty: 'normal',
       seed,
     });
@@ -32,8 +30,8 @@ function findPlayerFirstSeed(): number {
 
 function createStartedMatch(seed = findPlayerFirstSeed()): GameState {
   const created = createMatch({
-    playerDeckId: 'mage_starter',
-    aiDeckId: 'warrior_starter',
+    playerDeckId: 'red_deck',
+    aiDeckId: 'green_deck',
     aiDifficulty: 'normal',
     seed,
   });
@@ -49,10 +47,10 @@ function createStartedMatch(seed = findPlayerFirstSeed()): GameState {
   }).state;
 }
 
-function makeMinion(overrides: Partial<MinionInstance> = {}): MinionInstance {
+function makeCreature(overrides: Partial<MinionInstance> = {}): MinionInstance {
   return {
     instanceId: 'm_test_1',
-    cardId: 'shield_bearer',
+    cardId: 'iron_golem',
     ownerId: 'player',
     attack: 2,
     health: 3,
@@ -60,21 +58,22 @@ function makeMinion(overrides: Partial<MinionInstance> = {}): MinionInstance {
     baseAttack: 2,
     baseHealth: 3,
     keywords: [],
-    canAttack: true,
+    tempAttackBonus: 0,
+    tempHealthBonus: 0,
+    tempKeywords: [],
+    tapped: false,
     summoningSickness: false,
-    attacksThisTurn: 0,
     ...overrides,
   };
 }
 
-describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
+describe('Core MTG Engine Rules, Board Cap, Stats & Determinism', () => {
   it('scales mana 1->10 across turns, refills each turn, and clears tempMana at turn start', () => {
     // Arrange
     let state = createStartedMatch();
     expect(state.players.player.maxMana).toBe(1);
     expect(state.players.player.mana).toBe(1);
 
-    // Give player some tempMana and spend mana to verify refill & clearing
     state = {
       ...state,
       players: {
@@ -99,11 +98,11 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
     }
   });
 
-  it('enforces the 7-minion board cap and prevents playing an 8th minion', () => {
+  it('enforces the 7-creature board cap and prevents playing an 8th creature', () => {
     // Arrange
     const base = createStartedMatch();
-    const sevenMinions: MinionInstance[] = Array.from({ length: MAX_BOARD_SIZE }, (_, idx) =>
-      makeMinion({ instanceId: `m_${idx}` }),
+    const sevenCreatures: MinionInstance[] = Array.from({ length: MAX_BOARD_SIZE }, (_, idx) =>
+      makeCreature({ instanceId: `m_${idx}` }),
     );
     const state: GameState = {
       ...base,
@@ -113,14 +112,14 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
           ...base.players.player,
           mana: 10,
           maxMana: 10,
-          hand: [{ instanceId: 'hand_minion', cardId: 'shield_bearer' }],
-          board: sevenMinions,
+          hand: [{ instanceId: 'hand_creature', cardId: 'iron_golem' }],
+          board: sevenCreatures,
         },
       },
     };
 
     // Act
-    const check = canPlayCard(state, 'player', 'hand_minion');
+    const check = canPlayCard(state, 'player', 'hand_creature');
 
     // Assert
     expect(check.valid).toBe(false);
@@ -129,15 +128,15 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
       dispatchAction(state, {
         type: 'PLAY_CARD',
         playerId: 'player',
-        instanceId: 'hand_minion',
+        instanceId: 'hand_creature',
       }),
     ).toThrow(/Board is full/);
   });
 
-  it('enforces summoning sickness, refreshes on next turn, and limits minions to 1 attack per turn', () => {
+  it('enforces summoning sickness on non-Haste creatures and refreshes/untaps at turn start', () => {
     // Arrange
     const base = createStartedMatch();
-    const stateWithMinionInHand: GameState = {
+    const stateWithCreature: GameState = {
       ...base,
       players: {
         ...base.players,
@@ -145,107 +144,59 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
           ...base.players.player,
           mana: 5,
           maxMana: 5,
-          hand: [{ instanceId: 'h_sentinel', cardId: 'iron_sentinel' }],
+          hand: [{ instanceId: 'h_golem', cardId: 'iron_golem' }],
         },
       },
     };
 
-    // Act 1: Summon non-Charge minion
-    const summonedResult = dispatchAction(stateWithMinionInHand, {
+    // Act 1: Summon non-Haste creature
+    const summoned = dispatchAction(stateWithCreature, {
       type: 'PLAY_CARD',
       playerId: 'player',
-      instanceId: 'h_sentinel',
-    });
-
-    // Assert 1: Cannot attack immediately due to summoning sickness
-    const summonedMinion = summonedResult.state.players.player.board[0];
-    expect(summonedMinion.summoningSickness).toBe(true);
-    expect(summonedMinion.canAttack).toBe(false);
-    expect(canMinionAttack(summonedResult.state, 'player', summonedMinion.instanceId).valid).toBe(
-      false,
-    );
-    expect(() =>
-      dispatchAction(summonedResult.state, {
-        type: 'ATTACK',
-        playerId: 'player',
-        attackerInstanceId: summonedMinion.instanceId,
-        target: { kind: 'HERO', playerId: 'ai' },
-      }),
-    ).toThrow(/summoning sickness/i);
-
-    // Act 2: Pass AI turn -> Player next turn refreshes minion
-    const afterPlayerEnd = dispatchAction(summonedResult.state, {
-      type: 'END_TURN',
-      playerId: 'player',
-    }).state;
-    const nextPlayerTurn = dispatchAction(afterPlayerEnd, {
-      type: 'END_TURN',
-      playerId: 'ai',
+      instanceId: 'h_golem',
     }).state;
 
-    // Assert 2: Can attack once, then cannot attack a second time same turn
-    expect(canMinionAttack(nextPlayerTurn, 'player', summonedMinion.instanceId).valid).toBe(true);
-    const afterAttack = dispatchAction(nextPlayerTurn, {
-      type: 'ATTACK',
-      playerId: 'player',
-      attackerInstanceId: summonedMinion.instanceId,
-      target: { kind: 'HERO', playerId: 'ai' },
-    }).state;
+    // Assert 1: Summoning sickness blocks attacking
+    const creature = summoned.players.player.board[0];
+    expect(creature.summoningSickness).toBe(true);
+    expect(canAttackCreature(summoned, 'player', creature.instanceId).valid).toBe(false);
 
-    expect(afterAttack.players.ai.hero.hp).toBe(28);
-    const postAttackMinion = afterAttack.players.player.board[0];
-    expect(postAttackMinion.attacksThisTurn).toBe(1);
-    expect(postAttackMinion.canAttack).toBe(false);
-    expect(canMinionAttack(afterAttack, 'player', postAttackMinion.instanceId).valid).toBe(false);
-  });
-
-  it('allows Hero Power once per turn for 2 mana, deals 1 damage to any target, and tracks heroPowerUses', () => {
-    // Arrange
-    const base = createStartedMatch();
-    const enemyOneHp = makeMinion({
-      instanceId: 'enemy_1hp',
-      ownerId: 'ai',
-      attack: 2,
-      health: 1,
-      maxHealth: 1,
-    });
-    const state: GameState = {
-      ...base,
+    // Act 2: Pass AI turn -> Player next turn clears summoning sickness
+    const afterPlayerEnd = dispatchAction(summoned, { type: 'END_TURN', playerId: 'player' }).state;
+    let nextPlayerTurn = dispatchAction(afterPlayerEnd, { type: 'END_TURN', playerId: 'ai' }).state;
+    // Clear hands so COMBAT_TRICKS auto-skips when confirming empty blockers
+    nextPlayerTurn = {
+      ...nextPlayerTurn,
       players: {
-        ...base.players,
-        player: {
-          ...base.players.player,
-          mana: 3,
-          maxMana: 3,
-        },
-        ai: {
-          ...base.players.ai,
-          board: [enemyOneHp],
-        },
+        player: { ...nextPlayerTurn.players.player, hand: [] },
+        ai: { ...nextPlayerTurn.players.ai, hand: [] },
       },
     };
 
-    // Act
-    const result = dispatchAction(state, {
-      type: 'USE_HERO_POWER',
+    // Assert 2: Can attack now, and attacking taps it
+    expect(canAttackCreature(nextPlayerTurn, 'player', creature.instanceId).valid).toBe(true);
+    const combatState = dispatchAction(nextPlayerTurn, {
+      type: 'ENTER_COMBAT',
       playerId: 'player',
-      target: { kind: 'MINION', instanceId: 'enemy_1hp' },
-    });
+    }).state;
+    const confirmed = dispatchAction(combatState, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: [creature.instanceId],
+    }).state;
+    expect(confirmed.players.player.board[0].tapped).toBe(true);
 
-    // Assert
-    expect(result.state.players.player.mana).toBe(3 - HERO_POWER_COST);
-    expect(result.state.players.player.hero.heroPowerUsed).toBe(true);
-    expect(result.state.players.ai.board).toHaveLength(0);
-    expect(result.state.stats.heroPowerUses.player).toBe(1);
-    expect(result.state.stats.damageDealt.player).toBe(1);
-    expect(result.state.stats.minionsDestroyed.player).toBe(1);
-    expect(canUseHeroPower(result.state, 'player').valid).toBe(false);
-    expect(result.events.map((e) => e.type)).toEqual([
-      'HERO_POWER_USED',
-      'MANA_UPDATED',
-      'DAMAGE_DEALT',
-      'MINION_DIED',
-    ]);
+    // Act 3: Confirm empty blockers -> resolves 2 combat damage -> next player turn untaps creature
+    const afterBlock = dispatchAction(confirmed, {
+      type: 'CONFIRM_BLOCKERS',
+      playerId: 'ai',
+      assignments: {},
+    }).state;
+    expect(afterBlock.players.ai.hero.hp).toBe(18);
+
+    const endMain2 = dispatchAction(afterBlock, { type: 'END_TURN', playerId: 'player' }).state;
+    const playerUntap = dispatchAction(endMain2, { type: 'END_TURN', playerId: 'ai' }).state;
+    expect(playerUntap.players.player.board[0].tapped).toBe(false);
   });
 
   it('handles Win, Loss, Draw (both heroes <= 0), and Concede cleanly', () => {
@@ -261,18 +212,18 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
           ...base.players.player,
           mana: 4,
           maxMana: 4,
-          hand: [{ instanceId: 'fb_1', cardId: 'fireball' }],
+          hand: [{ instanceId: 'lb_1', cardId: 'lightning_bolt' }],
         },
         ai: {
           ...base.players.ai,
-          hero: { ...base.players.ai.hero, hp: 5 },
+          hero: { ...base.players.ai.hero, hp: 3 },
         },
       },
     };
     const playerWin = dispatchAction(playerWinSetup, {
       type: 'PLAY_CARD',
       playerId: 'player',
-      instanceId: 'fb_1',
+      instanceId: 'lb_1',
       target: { kind: 'HERO', playerId: 'ai' },
     });
     expect(playerWin.state.phase).toBe('GAME_OVER');
@@ -316,17 +267,17 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
     );
   });
 
-  it('tracks MatchStats accurately across turns, cards played, damage dealt, and minions destroyed', () => {
+  it('tracks MatchStats accurately across turns, cards played, damage dealt, and creatures destroyed', () => {
     // Arrange
     const base = createStartedMatch();
-    const playerAttacker = makeMinion({
+    const playerAttacker = makeCreature({
       instanceId: 'p_att',
       ownerId: 'player',
       attack: 3,
       health: 3,
     });
-    const aiDefender = makeMinion({
-      instanceId: 'ai_def',
+    const aiBlocker = makeCreature({
+      instanceId: 'ai_blk',
       ownerId: 'ai',
       attack: 3,
       health: 2,
@@ -340,56 +291,54 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
           ...base.players.player,
           mana: 5,
           maxMana: 5,
-          hand: [{ instanceId: 'spark_1', cardId: 'arcane_spark' }],
+          hand: [{ instanceId: 'bolt_1', cardId: 'lightning_bolt' }],
           board: [playerAttacker],
         },
         ai: {
           ...base.players.ai,
-          board: [aiDefender],
+          hand: [],
+          board: [aiBlocker],
         },
       },
     };
 
-    // Act: Play spell (2 dmg to AI hero), trade minions (3v3 mutual lethal), use HP (1 dmg to AI hero), end turn
+    // Act: Cast Lightning Bolt (3 dmg to AI hero), combat mutual trade (3v3 lethal), end turn
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
-      instanceId: 'spark_1',
+      instanceId: 'bolt_1',
       target: { kind: 'HERO', playerId: 'ai' },
     }).state;
 
+    state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
-      type: 'ATTACK',
+      type: 'CONFIRM_ATTACKERS',
       playerId: 'player',
-      attackerInstanceId: 'p_att',
-      target: { kind: 'MINION', instanceId: 'ai_def' },
+      attackerInstanceIds: ['p_att'],
     }).state;
-
     state = dispatchAction(state, {
-      type: 'USE_HERO_POWER',
-      playerId: 'player',
-      target: { kind: 'HERO', playerId: 'ai' },
+      type: 'CONFIRM_BLOCKERS',
+      playerId: 'ai',
+      assignments: { p_att: ['ai_blk'] },
     }).state;
-
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
 
     // Assert
     expect(state.stats).toEqual({
       turnsPlayed: 1,
       cardsPlayed: { player: 1, ai: 0 },
-      damageDealt: { player: 2 + 3 + 1, ai: 3 },
+      damageDealt: { player: 3 + 3, ai: 3 },
       minionsDestroyed: { player: 1, ai: 1 },
-      heroPowerUses: { player: 1, ai: 0 },
     });
   });
 
-  it('is strictly deterministic and pure (identical seeds + actions yield identical state & event sequence without mutating input)', () => {
+  it('is strictly deterministic and pure (identical seeds + actions yield identical state & events without mutating input)', () => {
     // Arrange
     const seed = findPlayerFirstSeed();
     const runSequence = () => {
       const created = createMatch({
-        playerDeckId: 'priest_starter',
-        aiDeckId: 'warrior_starter',
+        playerDeckId: 'white_deck',
+        aiDeckId: 'black_deck',
         aiDifficulty: 'normal',
         seed,
       });
@@ -419,9 +368,7 @@ describe('Core Engine Rules, Combat, Hero Power, Stats & Determinism', () => {
         events.push(...res.events);
       }
 
-      // Ensure initial state was never mutated
       expect(JSON.stringify(created.state)).toBe(snapshotBefore);
-
       return { state, events };
     };
 

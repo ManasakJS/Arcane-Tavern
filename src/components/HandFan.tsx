@@ -10,7 +10,7 @@ import type { DragArrowOverride } from './TargetingArrow';
 interface DragState {
   instanceId: string;
   cardId: string;
-  isMinion: boolean;
+  isCreature: boolean;
   isTargetedSpell: boolean;
   startX: number;
   startY: number;
@@ -77,7 +77,6 @@ function computeBoardInsertIndex(clientX: number, clientY: number): number | nul
 export const HandFan: React.FC<HandFanProps> = ({
   hand,
   gameState,
-  isPlayerTurn,
   onDragStatusChange,
 }) => {
   const isAnimating = useGameStore((s) => s.isAnimating);
@@ -123,7 +122,7 @@ export const HandFan: React.FC<HandFanProps> = ({
 
       const showSpellArrow = curr.isTargetedSpell && upward >= 44;
       const insertIndex =
-        curr.isMinion && !showSpellArrow
+        curr.isCreature && !showSpellArrow
           ? computeBoardInsertIndex(e.clientX, e.clientY)
           : null;
 
@@ -202,7 +201,6 @@ export const HandFan: React.FC<HandFanProps> = ({
           }
         }
 
-        // Targeted spell released over non-target cancels cleanly
         if (curr.isTargetedSpell) {
           if (droppedTarget) {
             playCardToBoard(curr.instanceId, undefined, droppedTarget);
@@ -210,7 +208,7 @@ export const HandFan: React.FC<HandFanProps> = ({
           return;
         }
 
-        const finalInsertIndex = curr.isMinion
+        const finalInsertIndex = curr.isCreature
           ? computeBoardInsertIndex(e.clientX, e.clientY) ?? undefined
           : undefined;
 
@@ -227,7 +225,6 @@ export const HandFan: React.FC<HandFanProps> = ({
         return;
       }
 
-      // Click disambiguation: strictly < 8px movement
       if (dist < 8) {
         selectHandCard(curr.instanceId, curr.origin);
       }
@@ -255,16 +252,22 @@ export const HandFan: React.FC<HandFanProps> = ({
   const center = (count - 1) / 2;
   const maxOverlapMargin = count >= 8 ? -30 : count >= 6 ? -20 : -8;
 
+  const hasPlayerPriority =
+    gameState.phase === 'PLAYING' &&
+    ((gameState.activePlayer === 'player' &&
+      (gameState.turnStep === 'MAIN_1' || gameState.turnStep === 'MAIN_2')) ||
+      (gameState.turnStep === 'COMBAT_TRICKS' &&
+        gameState.combat?.priorityPlayer === 'player'));
+
   return (
     <div className="relative flex items-end justify-center h-[184px] pb-3 w-full max-w-4xl mx-auto px-4 pointer-events-none">
       <div className="relative flex items-end justify-center pointer-events-auto">
         <AnimatePresence initial={false}>
           {visibleHand.map((cardInst, idx) => {
             const cardDef = getCardDef(cardInst.cardId);
-            const check =
-              isPlayerTurn && !isAnimating
-                ? canPlayCard(gameState, 'player', cardInst.instanceId)
-                : { valid: false, requiresTarget: false };
+            const check = !isAnimating
+              ? canPlayCard(gameState, 'player', cardInst.instanceId)
+              : { valid: false, requiresTarget: false };
             const isSelected =
               interaction.mode === 'CARD_TARGET' &&
               interaction.instanceId === cardInst.instanceId;
@@ -315,11 +318,11 @@ export const HandFan: React.FC<HandFanProps> = ({
                   const rect = e.currentTarget.getBoundingClientRect();
                   const now = performance.now();
                   const isTargetedSpell =
-                    cardDef.type === 'SPELL' && cardDef.targetRequirement !== 'NONE';
+                    cardDef.type !== 'CREATURE' && cardDef.targetRequirement !== 'NONE';
                   const next: DragState = {
                     instanceId: cardInst.instanceId,
                     cardId: cardInst.cardId,
-                    isMinion: cardDef.type === 'MINION',
+                    isCreature: cardDef.type === 'CREATURE',
                     isTargetedSpell,
                     startX: e.clientX,
                     startY: e.clientY,
@@ -354,7 +357,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                     size="sm"
                     playable={check.valid}
                     selected={isSelected}
-                    dimmed={isPlayerTurn && !check.valid}
+                    dimmed={hasPlayerPriority && !check.valid}
                   />
                 </button>
               </motion.div>
@@ -363,7 +366,6 @@ export const HandFan: React.FC<HandFanProps> = ({
         </AnimatePresence>
       </div>
 
-      {/* Dragging Ghost Card (hidden when targeted spell shifts into arrow mode) */}
       {dragState?.isDragging && !dragState.showSpellArrow && (
         <div
           className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 opacity-95 drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] transition-transform duration-75"
@@ -377,7 +379,6 @@ export const HandFan: React.FC<HandFanProps> = ({
         </div>
       )}
 
-      {/* Compact Elemental Orb under pointer when dragging targeted spell arrow */}
       {dragState?.isDragging && dragState.showSpellArrow && (
         <div
           className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-sky-300/80 border border-white shadow-[0_0_14px_rgba(56,189,248,0.95)]"

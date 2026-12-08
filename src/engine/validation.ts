@@ -1,10 +1,10 @@
-import { getHeroClassDef } from '../data/heroes';
 import { getCardDef } from './cardRegistry';
 import {
   MAX_BOARD_SIZE,
   type GameState,
+  type Keyword,
+  type MinionInstance,
   type PlayerId,
-  type PlayerState,
   type TargetRef,
   type TargetRequirement,
 } from './types';
@@ -28,10 +28,19 @@ export function getOpponentId(playerId: PlayerId): PlayerId {
 }
 
 /**
- * Returns true if the given player controls at least one minion with TAUNT.
+ * Returns true if the creature currently has the specified keyword (base or temporary).
+ * Treats HASTE and CHARGE as equivalent.
  */
-export function hasTaunt(player: PlayerState): boolean {
-  return player.board.some((minion) => minion.keywords.includes('TAUNT'));
+export function hasKeyword(minion: MinionInstance, keyword: Keyword): boolean {
+  if (keyword === 'HASTE' || keyword === 'CHARGE') {
+    return (
+      minion.keywords.includes('HASTE') ||
+      minion.keywords.includes('CHARGE') ||
+      minion.tempKeywords.includes('HASTE') ||
+      minion.tempKeywords.includes('CHARGE')
+    );
+  }
+  return minion.keywords.includes(keyword) || minion.tempKeywords.includes(keyword);
 }
 
 /**
@@ -117,61 +126,10 @@ export function getValidTargetsForCard(
 }
 
 /**
- * Computes all valid targets for the player's class Hero Power.
- */
-export function getValidTargetsForHeroPower(state: GameState, playerId: PlayerId): TargetRef[] {
-  const heroClass = state.players[playerId].hero.heroClass;
-  const targetReq = getHeroClassDef(heroClass).heroPower.targetRequirement;
-  return getValidTargetsForRequirement(state, playerId, targetReq);
-}
-
-/**
- * Computes all legal attack targets for an attacking minion, enforcing TAUNT.
- * If the enemy controls >= 1 TAUNT minion, ONLY enemy TAUNT minions are returned.
- */
-export function getValidAttackTargets(state: GameState, attackerInstanceId: string): TargetRef[] {
-  let ownerId: PlayerId | null = null;
-  if (state.players.player.board.some((m) => m.instanceId === attackerInstanceId)) {
-    ownerId = 'player';
-  } else if (state.players.ai.board.some((m) => m.instanceId === attackerInstanceId)) {
-    ownerId = 'ai';
-  }
-
-  if (!ownerId) {
-    return [];
-  }
-
-  const attackCheck = canMinionAttack(state, ownerId, attackerInstanceId);
-  if (!attackCheck.valid) {
-    return [];
-  }
-
-  const opponentId = getOpponentId(ownerId);
-  const opponent = state.players[opponentId];
-  const tauntMinions = opponent.board.filter((m) => m.keywords.includes('TAUNT'));
-
-  if (tauntMinions.length > 0) {
-    return tauntMinions.map((m) => ({
-      kind: 'MINION',
-      instanceId: m.instanceId,
-    }));
-  }
-
-  return [
-    { kind: 'HERO', playerId: opponentId },
-    ...opponent.board.map(
-      (m): TargetRef => ({
-        kind: 'MINION',
-        instanceId: m.instanceId,
-      }),
-    ),
-  ];
-}
-
-/**
- * Validates whether a card in hand can currently be played.
- * Enforces Hearthstone Battlecry rule: targeted Battlecry minions with 0 valid targets
- * are still playable as vanilla bodies (valid: true, requiresTarget: false).
+ * Validates whether a card in hand can currently be played, respecting MTG timing rules:
+ * - CREATURE & SORCERY: controller's MAIN_1 or MAIN_2 only.
+ * - INSTANT: controller's MAIN_1 / MAIN_2 OR during COMBAT_TRICKS when player has priority.
+ * - Targeted ETB creature with 0 valid targets is still playable as a vanilla body.
  */
 export function canPlayCard(
   state: GameState,
@@ -180,9 +138,6 @@ export function canPlayCard(
 ): PlayCardValidationResult {
   if (state.phase !== 'PLAYING') {
     return { valid: false, reason: 'Match is not in PLAYING phase', requiresTarget: false };
-  }
-  if (state.activePlayer !== playerId) {
-    return { valid: false, reason: 'Not your turn', requiresTarget: false };
   }
 
   const player = state.players[playerId];
@@ -197,19 +152,40 @@ export function canPlayCard(
   const requiresTarget =
     cardDef.targetRequirement === 'NONE'
       ? false
-      : cardDef.type === 'MINION'
+      : cardDef.type === 'CREATURE'
         ? validTargets.length > 0
         : true;
+
+  const isControllerMainStep =
+    state.activePlayer === playerId &&
+    (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2');
+
+  const isInstantPriorityWindow =
+    cardDef.type === 'INSTANT' &&
+    state.turnStep === 'COMBAT_TRICKS' &&
+    state.combat !== null &&
+    state.combat.priorityPlayer === playerId;
+
+  if (!isControllerMainStep && !isInstantPriorityWindow) {
+    return {
+      valid: false,
+      reason:
+        cardDef.type === 'INSTANT'
+          ? 'Cannot cast Instant without priority'
+          : 'Creatures and Sorceries can only be played in Main Phase',
+      requiresTarget,
+    };
+  }
 
   if (player.mana < cardDef.cost) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
-  if (cardDef.type === 'MINION' && player.board.length >= MAX_BOARD_SIZE) {
+  if (cardDef.type === 'CREATURE' && player.board.length >= MAX_BOARD_SIZE) {
     return { valid: false, reason: 'Board is full', requiresTarget };
   }
 
-  if (cardDef.type === 'SPELL' && cardDef.targetRequirement !== 'NONE' && validTargets.length === 0) {
+  if (cardDef.type !== 'CREATURE' && cardDef.targetRequirement !== 'NONE' && validTargets.length === 0) {
     return { valid: false, reason: 'No valid targets for spell', requiresTarget: true };
   }
 
@@ -217,33 +193,32 @@ export function canPlayCard(
 }
 
 /**
- * Validates whether a player can activate their Hero Power.
+ * Returns true if the player has at least one playable INSTANT in hand right now.
  */
-export function canUseHeroPower(state: GameState, playerId: PlayerId): ActionValidationResult {
+export function hasPlayableInstant(state: GameState, playerId: PlayerId): boolean {
   if (state.phase !== 'PLAYING') {
-    return { valid: false, reason: 'Match is not in PLAYING phase' };
-  }
-  if (state.activePlayer !== playerId) {
-    return { valid: false, reason: 'Not your turn' };
+    return false;
   }
 
   const player = state.players[playerId];
-  const heroPowerCost = getHeroClassDef(player.hero.heroClass).heroPower.cost;
-
-  if (player.hero.heroPowerUsed) {
-    return { valid: false, reason: 'Hero Power already used this turn' };
+  for (const card of player.hand) {
+    const def = getCardDef(card.cardId);
+    if (def.type !== 'INSTANT') continue;
+    if (player.mana < def.cost) continue;
+    if (def.targetRequirement !== 'NONE') {
+      const targets = getValidTargetsForRequirement(state, playerId, def.targetRequirement);
+      if (targets.length === 0) continue;
+    }
+    return true;
   }
-  if (player.mana < heroPowerCost) {
-    return { valid: false, reason: 'Not enough mana for Hero Power' };
-  }
-
-  return { valid: true };
+  return false;
 }
 
 /**
- * Validates whether a minion on the player's board can declare an attack.
+ * Validates whether a creature on the active player's board can declare an attack
+ * (during MAIN_1 to enter combat, or during DECLARE_ATTACKERS).
  */
-export function canMinionAttack(
+export function canAttackCreature(
   state: GameState,
   playerId: PlayerId,
   instanceId: string,
@@ -254,21 +229,58 @@ export function canMinionAttack(
   if (state.activePlayer !== playerId) {
     return { valid: false, reason: 'Not your turn' };
   }
+  if (state.turnStep !== 'MAIN_1' && state.turnStep !== 'DECLARE_ATTACKERS') {
+    return { valid: false, reason: 'Can only attack during Main 1 or Declare Attackers step' };
+  }
 
-  const player = state.players[playerId];
-  const minion = player.board.find((m) => m.instanceId === instanceId);
+  const minion = state.players[playerId].board.find((m) => m.instanceId === instanceId);
   if (!minion) {
-    return { valid: false, reason: 'Minion not found on board' };
+    return { valid: false, reason: 'Creature not found on board' };
   }
-  if (minion.attack <= 0) {
-    return { valid: false, reason: 'Minion has 0 attack' };
+  if (minion.tapped) {
+    return { valid: false, reason: 'Tapped creature cannot attack' };
   }
-  if (minion.summoningSickness) {
-    return { valid: false, reason: 'Minion has summoning sickness' };
-  }
-  if (!minion.canAttack || minion.attacksThisTurn >= 1) {
-    return { valid: false, reason: 'Minion cannot attack again this turn' };
+  if (minion.summoningSickness && !hasKeyword(minion, 'HASTE')) {
+    return { valid: false, reason: 'Creature has summoning sickness' };
   }
 
   return { valid: true };
+}
+
+/**
+ * Returns true if `blocker` can legally block `attacker` under MTG Flying/Reach/Tapped rules.
+ */
+export function canBlockAttacker(blocker: MinionInstance, attacker: MinionInstance): boolean {
+  if (blocker.tapped) {
+    return false;
+  }
+  if (hasKeyword(attacker, 'FLYING')) {
+    return hasKeyword(blocker, 'FLYING') || hasKeyword(blocker, 'REACH');
+  }
+  return true;
+}
+
+/**
+ * Returns all attackers in `state.combat.attackers` that `blockerInstanceId` can legally block.
+ */
+export function getValidBlockTargets(state: GameState, blockerInstanceId: string): TargetRef[] {
+  if (state.phase !== 'PLAYING' || state.turnStep !== 'DECLARE_BLOCKERS' || !state.combat) {
+    return [];
+  }
+
+  const defender = state.players[state.combat.defendingPlayer];
+  const attackerPlayer = state.players[state.combat.attackingPlayer];
+  const blocker = defender.board.find((m) => m.instanceId === blockerInstanceId);
+  if (!blocker || blocker.tapped) {
+    return [];
+  }
+
+  const targets: TargetRef[] = [];
+  for (const attackerId of state.combat.attackers) {
+    const attacker = attackerPlayer.board.find((m) => m.instanceId === attackerId);
+    if (attacker && canBlockAttacker(blocker, attacker)) {
+      targets.push({ kind: 'MINION', instanceId: attacker.instanceId });
+    }
+  }
+  return targets;
 }

@@ -14,7 +14,9 @@ export type SfxName =
   | 'click'
   | 'coin'
   | 'armor'
-  | 'legendary';
+  | 'legendary'
+  | 'tap'
+  | 'block';
 
 type WindowWithWebkitAudio = Window & {
   webkitAudioContext?: typeof AudioContext;
@@ -97,6 +99,15 @@ class ProceduralSfx {
           this.playNoise(ctx, now, 0.06, 2400, 'bandpass', 0.12);
           this.playTone(ctx, now, 'triangle', 480, 320, 0.14, 0.14);
           this.playTone(ctx, now + 0.015, 'sine', 960, 1280, 0.22, 0.12);
+          break;
+        case 'tap':
+          this.playNoise(ctx, now, 0.045, 2200, 'bandpass', 0.08);
+          this.playTone(ctx, now, 'triangle', 520, 260, 0.055, 0.09);
+          break;
+        case 'block':
+          this.playTone(ctx, now, 'triangle', 220, 88, 0.13, 0.2);
+          this.playNoise(ctx, now, 0.07, 1300, 'bandpass', 0.14);
+          this.playTone(ctx, now + 0.01, 'sine', 540, 420, 0.09, 0.09);
           break;
         case 'legendary':
           this.playChord(

@@ -19,7 +19,11 @@ function cloneCardDef(card: CardDefinition): CardDefinition {
   return {
     ...card,
     keywords: [...card.keywords],
-    effects: card.effects.map((effect) => ({ ...effect })),
+    effects: card.effects.map((effect) =>
+      effect.type === 'TEMP_BUFF_MINION' && effect.grantKeywords
+        ? { ...effect, grantKeywords: [...effect.grantKeywords] }
+        : { ...effect },
+    ),
     art: { ...card.art },
   };
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { getCardDef, getHeroClassDef } from '@/engine/index';
+import { getCardDef } from '@/engine/index';
 import { resolveCardVfxElement, type VfxElement } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
 
@@ -20,13 +20,13 @@ interface ArrowPalette {
   jagged: boolean;
 }
 
-function getArrowPalette(mode: 'attack' | VfxElement): ArrowPalette {
+function getArrowPalette(mode: 'block' | VfxElement): ArrowPalette {
   switch (mode) {
-    case 'attack':
+    case 'block':
       return {
-        stroke: '#ef4444',
-        core: '#fbbf24',
-        glow: 'rgba(239, 68, 68, 0.85)',
+        stroke: '#38bdf8',
+        core: '#e0f2fe',
+        glow: 'rgba(56, 189, 248, 0.9)',
         jagged: false,
       };
     case 'fire':
@@ -85,13 +85,12 @@ function getArrowPalette(mode: 'attack' | VfxElement): ArrowPalette {
 export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => {
   const interaction = useGameStore((s) => s.interaction);
   const pointerPos = useGameStore((s) => s.pointerPos);
-  const displayState = useGameStore((s) => s.displayState);
 
   let x1 = 0;
   let y1 = 0;
   let x2 = 0;
   let y2 = 0;
-  let paletteMode: 'attack' | VfxElement = 'arcane';
+  let paletteMode: 'block' | VfxElement = 'arcane';
 
   if (dragArrow) {
     x1 = dragArrow.origin.x;
@@ -105,17 +104,19 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
     x2 = pointerPos.x;
     y2 = pointerPos.y;
 
-    if (interaction.mode === 'HERO_POWER_TARGET') {
-      const playerHeroClass = displayState?.players.player.hero.heroClass ?? 'MAGE';
-      paletteMode = getHeroClassDef(playerHeroClass).heroPower.vfxElement;
+    if (interaction.mode === 'BLOCK_TARGET') {
+      paletteMode = 'block';
     } else if (interaction.mode === 'CARD_TARGET') {
       const cardDef = getCardDef(interaction.cardId);
       if (
         cardDef.effects.some(
-          (ef) => ef.type === 'BUFF_MINION' || ef.type === 'BUFF_ALL_FRIENDLY',
+          (ef) =>
+            ef.type === 'BUFF_MINION' ||
+            ef.type === 'BUFF_ALL_FRIENDLY' ||
+            ef.type === 'TEMP_BUFF_MINION',
         )
       ) {
-        paletteMode = 'gold';
+        paletteMode = cardDef.color === 'GREEN' ? 'nature' : 'gold';
       } else if (
         cardDef.effects.some(
           (ef) => ef.type === 'HEAL_HERO' || ef.type === 'HEAL_TARGET',
@@ -125,12 +126,6 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
       } else {
         paletteMode = resolveCardVfxElement(interaction.cardId);
       }
-    } else if (interaction.mode === 'ATTACK_TARGET') {
-      const attacker = displayState?.players.player.board.find(
-        (m) => m.instanceId === interaction.attackerInstanceId,
-      );
-      const elem = attacker ? resolveCardVfxElement(attacker.cardId) : 'fire';
-      paletteMode = elem === 'lightning' ? 'lightning' : 'attack';
     }
   } else {
     return null;
@@ -143,13 +138,11 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
 
   const palette = getArrowPalette(paletteMode);
 
-  // Curve control points for smooth Fantasy arc
   const cx1 = x1 + dx * 0.25;
   const cy1 = y1 + dy * 0.65 - Math.min(60, dist * 0.12);
   const cx2 = x1 + dx * 0.75;
   const cy2 = y1 + dy * 0.35 - Math.min(60, dist * 0.12);
 
-  // Tangent near endpoint for arrowhead angle
   const angle = Math.atan2(y2 - cy2, x2 - cx2);
   const arrowSize = 18;
   const tipX = x2;
@@ -159,7 +152,6 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
   const rightX = tipX - arrowSize * Math.cos(angle + Math.PI / 6);
   const rightY = tipY - arrowSize * Math.sin(angle + Math.PI / 6);
 
-  // Jagged lightning path overlay for electric spells / Hero Power
   const jaggedPoints: string[] = [];
   if (palette.jagged) {
     const steps = 7;
@@ -194,7 +186,6 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
         </filter>
       </defs>
 
-      {/* Outer flowing dashed aura */}
       <path
         d={`M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`}
         fill="none"
@@ -214,7 +205,6 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
         />
       </path>
 
-      {/* Inner bright core or jagged lightning bolt */}
       {palette.jagged ? (
         <polyline
           points={jaggedPoints.join(' ')}
@@ -246,10 +236,8 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
         </path>
       )}
 
-      {/* Origin anchor */}
       <circle cx={x1} cy={y1} r="7" fill={palette.stroke} stroke={palette.core} strokeWidth="2" />
 
-      {/* Pulsing Target Reticle & Arrowhead */}
       <g filter="url(#target-arrow-glow)">
         <circle
           cx={tipX}

@@ -1,8 +1,8 @@
 import React from 'react';
-import type { HeroClass } from '@/engine/types';
+import type { ManaColor } from '@/engine/types';
 
 interface HeroAvatarSvgProps {
-  heroClass: HeroClass;
+  color: ManaColor;
   isAi?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
@@ -14,16 +14,21 @@ const SIZE_CLASSES: Record<NonNullable<HeroAvatarSvgProps['size']>, string> = {
   lg: 'w-16 h-16',
 };
 
-const FRAME_CLASSES: Record<HeroClass, string> = {
-  MAGE: 'border-sky-400/85 bg-gradient-to-br from-[#1e1b4b] via-[#3b0764] to-[#7f1d1d] shadow-[0_0_16px_rgba(96,165,250,0.45)]',
-  WARRIOR:
-    'border-amber-400/90 bg-gradient-to-br from-[#27272a] via-[#7f1d1d] to-[#92400e] shadow-[0_0_16px_rgba(245,158,11,0.45)]',
-  PRIEST:
-    'border-yellow-300/90 bg-gradient-to-br from-[#422006] via-[#854d0e] to-[#fef08a]/30 shadow-[0_0_16px_rgba(253,224,71,0.45)]',
+const FRAME_CLASSES: Record<ManaColor, string> = {
+  WHITE:
+    'border-amber-200/90 bg-gradient-to-br from-[#422006] via-[#a16207] to-[#fef3c7]/35 shadow-[0_0_16px_rgba(253,230,138,0.45)]',
+  BLUE:
+    'border-sky-400/90 bg-gradient-to-br from-[#082f49] via-[#1d4ed8] to-[#38bdf8]/40 shadow-[0_0_16px_rgba(56,189,248,0.45)]',
+  BLACK:
+    'border-purple-400/85 bg-gradient-to-br from-[#181024] via-[#581c87] to-[#7e22ce]/45 shadow-[0_0_16px_rgba(168,85,247,0.45)]',
+  RED:
+    'border-red-400/90 bg-gradient-to-br from-[#450a0a] via-[#991b1b] to-[#ea580c]/45 shadow-[0_0_16px_rgba(239,68,68,0.45)]',
+  GREEN:
+    'border-emerald-400/90 bg-gradient-to-br from-[#052e16] via-[#15803d] to-[#22c55e]/40 shadow-[0_0_16px_rgba(34,197,94,0.45)]',
 };
 
 export const HeroAvatarSvg: React.FC<HeroAvatarSvgProps> = ({
-  heroClass,
+  color,
   isAi = false,
   size = 'md',
   className = '',
@@ -32,117 +37,93 @@ export const HeroAvatarSvg: React.FC<HeroAvatarSvgProps> = ({
     <div
       className={`relative rounded-full overflow-hidden border-2 flex-shrink-0 flex items-center justify-center select-none ${
         SIZE_CLASSES[size]
-      } ${FRAME_CLASSES[heroClass]} ${
-        isAi ? 'ring-2 ring-rose-400/50' : ''
-      } ${className}`}
+      } ${FRAME_CLASSES[color]} ${isAi ? 'ring-2 ring-rose-400/55' : ''} ${className}`}
     >
       <svg
         viewBox="0 0 100 100"
         className="w-full h-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]"
         aria-hidden="true"
       >
-        {heroClass === 'MAGE' && (
+        {color === 'WHITE' && (
           <g>
-            {/* Arcane Rune Ring */}
+            <circle cx="50" cy="50" r="20" fill="#fef08a" stroke="#fffbeb" strokeWidth="2.5" />
+            <path
+              d="M50 12 L55 27 H45 Z M50 88 L55 73 H45 Z M12 50 L27 45 V55 Z M88 50 L73 45 V55 Z M23 23 L35 31 L31 35 Z M77 77 L65 69 L69 65 Z M77 23 L69 35 L65 31 Z M23 77 L31 65 L35 69 Z"
+              fill="#fde047"
+            />
+            <circle cx="50" cy="50" r="9" fill="#ffffff" />
+          </g>
+        )}
+
+        {color === 'BLUE' && (
+          <g>
             <circle
               cx="50"
               cy="50"
-              r="41"
+              r="38"
               fill="none"
-              stroke="#60a5fa"
+              stroke="#7dd3fc"
               strokeOpacity="0.45"
               strokeWidth="2"
               strokeDasharray="6 4"
             />
-            {/* Hooded Pyromancer Silhouette */}
             <path
-              d="M22 86 C26 62 34 52 50 50 C66 52 74 62 78 86 Z"
-              fill="#312e81"
-              stroke="#93c5fd"
-              strokeWidth="2"
-            />
-            <path
-              d="M32 54 C30 34 40 18 50 16 C60 18 70 34 68 54 C62 60 38 60 32 54 Z"
-              fill="#1e1b4b"
-              stroke="#a5b4fc"
-              strokeWidth="2"
-            />
-            {/* Glowing Eyes */}
-            <circle cx="43" cy="42" r="2.6" fill="#38bdf8" />
-            <circle cx="57" cy="42" r="2.6" fill="#38bdf8" />
-            {/* Floating Arcane Flame Orb */}
-            <path
-              d="M78 24 C83 30 85 37 80 42 C75 45 70 40 72 34 C73 30 76 27 78 24 Z"
-              fill="#f97316"
-              stroke="#fde047"
-              strokeWidth="1.5"
-            />
-            <circle cx="23" cy="30" r="3" fill="#60a5fa" />
-          </g>
-        )}
-
-        {heroClass === 'WARRIOR' && (
-          <g>
-            {/* Crossed Sword Behind */}
-            <path d="M22 76 L76 22" stroke="#cbd5e1" strokeWidth="4" strokeLinecap="round" />
-            <path d="M78 76 L24 22" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
-            {/* Horned-Helm Warlord */}
-            <path
-              d="M28 40 C16 32 18 18 28 16 C28 24 32 28 38 30"
-              fill="#e2e8f0"
-              stroke="#fbbf24"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M72 40 C84 32 82 18 72 16 C72 24 68 28 62 30"
-              fill="#e2e8f0"
-              stroke="#fbbf24"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M34 32 H66 L70 58 L50 76 L30 58 Z"
-              fill="#475569"
-              stroke="#fbbf24"
+              d="M50 16 C66 36 74 50 70 64 C66 76 58 82 50 82 C42 82 34 76 30 64 C26 50 34 36 50 16 Z"
+              fill="#0284c7"
+              stroke="#bae6fd"
               strokeWidth="2.5"
             />
-            {/* Helm Crest & Visor */}
-            <path d="M50 18 L55 32 H45 Z" fill="#ef4444" stroke="#fde047" strokeWidth="1.5" />
-            <rect x="36" y="44" width="28" height="7" rx="2" fill="#0f172a" />
-            <circle cx="43" cy="47.5" r="2.2" fill="#f87171" />
-            <circle cx="57" cy="47.5" r="2.2" fill="#f87171" />
-            {/* Pauldrons */}
-            <path d="M18 88 C22 70 36 66 50 66 C64 66 78 70 82 88 Z" fill="#7f1d1d" stroke="#fbbf24" strokeWidth="2" />
+            <path
+              d="M42 54 Q50 66 58 54"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
           </g>
         )}
 
-        {heroClass === 'PRIEST' && (
+        {color === 'BLACK' && (
           <g>
-            {/* Radiant Light Beams */}
+            <circle cx="50" cy="50" r="36" fill="none" stroke="#c084fc" strokeOpacity="0.4" strokeWidth="2" />
             <path
-              d="M50 10 L54 24 H46 Z M16 50 L28 46 V54 Z M84 50 L72 46 V54 Z M24 24 L35 31 L31 35 Z M76 24 L69 35 L65 31 Z"
-              fill="#fef08a"
-              fillOpacity="0.8"
+              d="M32 46 C32 28 42 20 50 20 C58 20 68 28 68 46 C68 56 62 62 58 66 V76 H42 V66 C38 62 32 56 32 46 Z"
+              fill="#3b0764"
+              stroke="#d8b4fe"
+              strokeWidth="2.2"
             />
-            {/* Golden Halo */}
-            <circle
-              cx="50"
-              cy="34"
-              r="18"
-              fill="none"
+            <circle cx="42" cy="46" r="4.5" fill="#e879f9" />
+            <circle cx="58" cy="46" r="4.5" fill="#e879f9" />
+            <path d="M46 68 V76 M50 68 V76 M54 68 V76" stroke="#f3e8ff" strokeWidth="2" />
+          </g>
+        )}
+
+        {color === 'RED' && (
+          <g>
+            <path
+              d="M50 16 C64 30 76 44 70 64 C65 76 56 82 50 82 C44 82 35 76 30 64 C24 44 38 30 50 16 Z"
+              fill="#dc2626"
               stroke="#fde047"
-              strokeWidth="3"
+              strokeWidth="2.5"
             />
-            {/* Cleric Robe & Head */}
             <path
-              d="M22 88 C26 64 36 56 50 56 C64 56 74 64 78 88 Z"
-              fill="#fef3c7"
-              stroke="#eab308"
-              strokeWidth="2"
+              d="M50 34 C58 44 62 54 57 64 C54 70 46 70 43 64 C38 54 42 44 50 34 Z"
+              fill="#f97316"
             />
-            <circle cx="50" cy="41" r="11" fill="#fde68a" stroke="#ca8a04" strokeWidth="2" />
-            {/* Sun Staff */}
-            <line x1="76" y1="26" x2="76" y2="86" stroke="#fbbf24" strokeWidth="3.5" strokeLinecap="round" />
-            <circle cx="76" cy="24" r="6" fill="#fef08a" stroke="#ffffff" strokeWidth="1.5" />
+            <circle cx="50" cy="58" r="6" fill="#fef08a" />
+          </g>
+        )}
+
+        {color === 'GREEN' && (
+          <g>
+            <path
+              d="M50 18 C68 20 78 36 74 52 C70 62 58 64 54 64 V82 H46 V64 C42 64 30 62 26 52 C22 36 32 20 50 18 Z"
+              fill="#15803d"
+              stroke="#86efac"
+              strokeWidth="2.5"
+            />
+            <circle cx="50" cy="44" r="10" fill="#4ade80" fillOpacity="0.65" />
+            <path d="M36 42 L50 30 L64 42" fill="none" stroke="#ecfdf5" strokeWidth="2.5" strokeLinecap="round" />
           </g>
         )}
       </svg>

@@ -24,12 +24,23 @@ function swapTarget(target: TargetRef): TargetRef {
 }
 
 /**
- * Mirrors GameState so `player` sits in the `ai` slot, letting `computeNextAiAction`
- * drive both seats in full AI-vs-AI simulations.
+ * Mirrors GameState (including active combat state) so `player` sits in the `ai` slot,
+ * letting `computeNextAiAction` drive both seats in full MTG AI-vs-AI simulations.
  */
 function mirrorStateForPlayerAi(state: GameState): GameState {
+  const mirroredCombat = state.combat
+    ? {
+        ...state.combat,
+        attackingPlayer: swapPlayerId(state.combat.attackingPlayer),
+        defendingPlayer: swapPlayerId(state.combat.defendingPlayer),
+        priorityPlayer: swapPlayerId(state.combat.priorityPlayer),
+        tricksPassedBy: state.combat.tricksPassedBy.map(swapPlayerId),
+      }
+    : null;
+
   return {
     ...state,
+    combat: mirroredCombat,
     activePlayer: swapPlayerId(state.activePlayer),
     firstPlayer: swapPlayerId(state.firstPlayer),
     players: {
@@ -57,18 +68,18 @@ function unmirrorAction(action: GameAction): GameAction {
         playerId: 'player',
         target: action.target ? swapTarget(action.target) : undefined,
       };
-    case 'ATTACK':
-      return {
-        ...action,
-        playerId: 'player',
-        target: swapTarget(action.target),
-      };
-    case 'USE_HERO_POWER':
-      return {
-        ...action,
-        playerId: 'player',
-        target: action.target ? swapTarget(action.target) : undefined,
-      };
+    case 'ENTER_COMBAT':
+      return { type: 'ENTER_COMBAT', playerId: 'player' };
+    case 'TOGGLE_ATTACKER':
+      return { ...action, playerId: 'player' };
+    case 'CONFIRM_ATTACKERS':
+      return { ...action, playerId: 'player' };
+    case 'ASSIGN_BLOCKER':
+      return { ...action, playerId: 'player' };
+    case 'CONFIRM_BLOCKERS':
+      return { ...action, playerId: 'player' };
+    case 'PASS_COMBAT_TRICKS':
+      return { type: 'PASS_COMBAT_TRICKS', playerId: 'player' };
     case 'END_TURN':
       return { type: 'END_TURN', playerId: 'player' };
     case 'CONCEDE':
@@ -78,10 +89,10 @@ function unmirrorAction(action: GameAction): GameAction {
   }
 }
 
-function makeMinion(overrides: Partial<MinionInstance> = {}): MinionInstance {
+function makeCreature(overrides: Partial<MinionInstance> = {}): MinionInstance {
   return {
     instanceId: 'ai_m1',
-    cardId: 'shield_bearer',
+    cardId: 'iron_golem',
     ownerId: 'ai',
     attack: 2,
     health: 3,
@@ -89,9 +100,11 @@ function makeMinion(overrides: Partial<MinionInstance> = {}): MinionInstance {
     baseAttack: 2,
     baseHealth: 3,
     keywords: [],
-    canAttack: true,
+    tempAttackBonus: 0,
+    tempHealthBonus: 0,
+    tempKeywords: [],
+    tapped: false,
     summoningSickness: false,
-    attacksThisTurn: 0,
     ...overrides,
   };
 }
@@ -99,8 +112,8 @@ function makeMinion(overrides: Partial<MinionInstance> = {}): MinionInstance {
 function createCleanAiTurnState(difficulty: AiDifficulty = 'hard'): GameState {
   for (let seed = 1; seed < 200; seed++) {
     const created = createMatch({
-      playerDeckId: 'warrior_starter',
-      aiDeckId: 'mage_starter',
+      playerDeckId: 'green_deck',
+      aiDeckId: 'red_deck',
       aiDifficulty: difficulty,
       seed,
     });
@@ -120,47 +133,31 @@ function createCleanAiTurnState(difficulty: AiDifficulty = 'hard'): GameState {
   throw new Error('Could not find ai-first seed');
 }
 
-describe('Heuristic AI (Normal & Hard)', () => {
-  it('completes 24 full AI-vs-AI games across all 3 Hero Classes, seeds, and difficulties with 0 illegal actions or infinite loops', () => {
-    const matchups: Array<{
-      pDeck: string;
-      aiDeck: string;
-      diff: AiDifficulty;
-      seed: number;
-    }> = [
-      { pDeck: 'mage_starter', aiDeck: 'warrior_starter', diff: 'normal', seed: 101 },
-      { pDeck: 'warrior_starter', aiDeck: 'priest_starter', diff: 'normal', seed: 102 },
-      { pDeck: 'priest_starter', aiDeck: 'mage_starter', diff: 'normal', seed: 103 },
-      { pDeck: 'mage_starter', aiDeck: 'mage_starter', diff: 'normal', seed: 104 },
-      { pDeck: 'warrior_starter', aiDeck: 'warrior_starter', diff: 'normal', seed: 105 },
-      { pDeck: 'priest_starter', aiDeck: 'priest_starter', diff: 'normal', seed: 106 },
-      { pDeck: 'mage_starter', aiDeck: 'warrior_starter', diff: 'hard', seed: 201 },
-      { pDeck: 'warrior_starter', aiDeck: 'priest_starter', diff: 'hard', seed: 202 },
-      { pDeck: 'priest_starter', aiDeck: 'mage_starter', diff: 'hard', seed: 203 },
-      { pDeck: 'mage_starter', aiDeck: 'mage_starter', diff: 'hard', seed: 204 },
-      { pDeck: 'warrior_starter', aiDeck: 'warrior_starter', diff: 'hard', seed: 205 },
-      { pDeck: 'priest_starter', aiDeck: 'priest_starter', diff: 'hard', seed: 206 },
-      { pDeck: 'mage_starter', aiDeck: 'priest_starter', diff: 'normal', seed: 301 },
-      { pDeck: 'priest_starter', aiDeck: 'warrior_starter', diff: 'normal', seed: 302 },
-      { pDeck: 'warrior_starter', aiDeck: 'mage_starter', diff: 'normal', seed: 303 },
-      { pDeck: 'mage_starter', aiDeck: 'priest_starter', diff: 'hard', seed: 304 },
-      { pDeck: 'priest_starter', aiDeck: 'warrior_starter', diff: 'hard', seed: 305 },
-      { pDeck: 'warrior_starter', aiDeck: 'mage_starter', diff: 'hard', seed: 306 },
-      { pDeck: 'mage_starter', aiDeck: 'warrior_starter', diff: 'hard', seed: 401 },
-      { pDeck: 'warrior_starter', aiDeck: 'mage_starter', diff: 'hard', seed: 402 },
-      { pDeck: 'priest_starter', aiDeck: 'warrior_starter', diff: 'hard', seed: 403 },
-      { pDeck: 'mage_starter', aiDeck: 'priest_starter', diff: 'normal', seed: 404 },
-      { pDeck: 'warrior_starter', aiDeck: 'priest_starter', diff: 'hard', seed: 405 },
-      { pDeck: 'priest_starter', aiDeck: 'mage_starter', diff: 'hard', seed: 406 },
-    ];
+describe('MTG Heuristic AI (Normal & Hard, 5 Colors)', () => {
+  it('completes 25 full AI-vs-AI games across all 5 colors, seeds, and difficulties with 0 illegal actions or infinite loops', () => {
+    const decks = ['white_deck', 'blue_deck', 'black_deck', 'red_deck', 'green_deck'];
+    const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
 
-    for (const { pDeck, aiDeck, diff, seed } of matchups) {
+    let seed = 101;
+    for (let i = 0; i < decks.length; i++) {
+      for (let j = 0; j < decks.length; j++) {
+        matchups.push({
+          pDeck: decks[i],
+          aiDeck: decks[j],
+          diff: (i + j) % 2 === 0 ? 'hard' : 'normal',
+          seed: seed++,
+        });
+      }
+    }
+    expect(matchups).toHaveLength(25);
+
+    for (const { pDeck, aiDeck, diff, seed: mSeed } of matchups) {
       // Arrange
       const created = createMatch({
         playerDeckId: pDeck,
         aiDeckId: aiDeck,
         aiDifficulty: diff,
-        seed,
+        seed: mSeed,
       });
 
       const pReplace = computeAiMulligan(created.state, 'player');
@@ -177,139 +174,103 @@ describe('Heuristic AI (Normal & Hard)', () => {
         replaceInstanceIds: aiReplace,
       }).state;
 
-      // Act: Drive complete match with a strict step limit
+      // Act
       let steps = 0;
-      const MAX_STEPS = 800;
+      const MAX_STEPS = 1200;
       while (state.phase === 'PLAYING' && steps < MAX_STEPS) {
         steps += 1;
+        const direct = computeNextAiAction(state, diff);
         let action: GameAction;
-        if (state.activePlayer === 'ai') {
-          action = computeNextAiAction(state, diff) ?? { type: 'END_TURN', playerId: 'ai' };
+        if (direct) {
+          action = direct;
         } else {
           const mirrored = mirrorStateForPlayerAi(state);
-          const aiChosen = computeNextAiAction(mirrored, diff) ?? {
-            type: 'END_TURN',
-            playerId: 'ai',
-          };
-          action = unmirrorAction(aiChosen);
+          const playerChosen = computeNextAiAction(mirrored, diff);
+          expect(playerChosen, `No action returned for player priority at seed=${mSeed}`).not.toBeNull();
+          action = unmirrorAction(playerChosen!);
         }
 
         state = dispatchAction(state, action).state;
       }
 
       // Assert
-      expect(state.phase, `Game did not terminate for seed=${seed}`).toBe('GAME_OVER');
+      expect(state.phase, `Game did not terminate for ${pDeck} vs ${aiDeck} seed=${mSeed}`).toBe(
+        'GAME_OVER',
+      );
       expect(['PLAYER_WIN', 'AI_WIN', 'DRAW']).toContain(state.winner);
       expect(steps).toBeLessThan(MAX_STEPS);
     }
   });
 
-  it('Hard AI finds and executes multi-step Lethal through Taunt using Charge, burn spells, and Hero Power', () => {
-    // Arrange: Player hero at 9 HP behind a 2-HP Taunt.
-    // AI has: 1 ready 3/2 minion, 7 mana, Fireball (4 mana, 5 dmg), Swift Raider (2 mana, 3/1 Charge),
-    // and Hero Power available (2 mana, 1 dmg).
-    // Clear Taunt with 3/2 (or Frost/Fireball? Wait: 3/2 hits 2-HP Taunt -> Taunt dies;
-    // then Fireball (5 dmg) + Swift Raider (3 dmg) = 8? Wait: 4+2=6 mana -> +1 HP? No, 4+2+2=8 mana.
-    // Give AI 8 mana: 3/2 clears 2-HP Taunt -> Fireball (4 mana, 5 dmg to face) -> Swift Raider (2 mana, 3 dmg face) -> Hero Power (2 mana, 1 dmg face) = 9 lethal!
+  it('AI assigns legal blockers obeying FLYING/REACH and supports multi-blocking dangerous attackers', () => {
+    // Arrange: Player attacks with a Flying 3/3 and a 5/5 ground creature;
+    // AI has a ground 2/2 (cannot block Flyer!), a Reach 2/3, and a 3/3.
     const base = createCleanAiTurnState('hard');
-    const aiAttacker = makeMinion({
-      instanceId: 'ai_att',
-      ownerId: 'ai',
+    const pFlyer = makeCreature({
+      instanceId: 'p_fly',
+      ownerId: 'player',
       attack: 3,
       health: 3,
+      keywords: ['FLYING'],
     });
-    const playerTaunt = makeMinion({
-      instanceId: 'p_taunt',
-      cardId: 'iron_sentinel',
+    const pBig = makeCreature({
+      instanceId: 'p_big',
       ownerId: 'player',
-      attack: 2,
-      health: 2,
-      keywords: ['TAUNT'],
+      attack: 5,
+      health: 5,
+      maxHealth: 5,
+      keywords: [],
     });
+    const aiGround = makeCreature({ instanceId: 'ai_g', ownerId: 'ai', attack: 2, health: 2 });
+    const aiReach = makeCreature({
+      instanceId: 'ai_reach',
+      ownerId: 'ai',
+      attack: 2,
+      health: 3,
+      keywords: ['REACH'],
+    });
+    const aiMid = makeCreature({ instanceId: 'ai_mid', ownerId: 'ai', attack: 3, health: 3 });
 
     let state: GameState = {
       ...base,
+      activePlayer: 'player',
       players: {
         ...base.players,
-        player: {
-          ...base.players.player,
-          hero: { ...base.players.player.hero, hp: 9 },
-          board: [playerTaunt],
-        },
+        player: { ...base.players.player, board: [pFlyer, pBig] },
         ai: {
           ...base.players.ai,
-          mana: 8,
-          maxMana: 8,
-          board: [aiAttacker],
-          hand: [
-            { instanceId: 'ai_fb', cardId: 'fireball' },
-            { instanceId: 'ai_sr', cardId: 'swift_raider' },
-          ],
+          hero: { ...base.players.ai.hero, hp: 6 },
+          board: [aiGround, aiReach, aiMid],
         },
       },
     };
 
-    // Act: Execute Hard AI actions for this turn
-    let guard = 0;
-    while (state.phase === 'PLAYING' && state.activePlayer === 'ai' && guard < 15) {
-      guard += 1;
-      const action = computeNextAiAction(state, 'hard');
-      if (!action || action.type === 'END_TURN') break;
-      state = dispatchAction(state, action).state;
-    }
+    state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+    state = dispatchAction(state, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: ['p_fly', 'p_big'],
+    }).state;
 
-    // Assert: AI found lethal on this exact turn
-    expect(state.phase).toBe('GAME_OVER');
-    expect(state.winner).toBe('AI_WIN');
+    // Act: AI picks blocker assignments and dispatches CONFIRM_BLOCKERS
+    const action = computeNextAiAction(state, 'hard');
+    expect(action?.type).toBe('CONFIRM_BLOCKERS');
+    if (action && action.type === 'CONFIRM_BLOCKERS') {
+      const assignedToFlyer = action.assignments?.p_fly ?? [];
+      expect(assignedToFlyer).not.toContain('ai_g'); // Ground cannot block Flying
+      expect(() => dispatchAction(state, action)).not.toThrow();
+    }
   });
 
-  it('AI respects TAUNT and does not crash on empty hand, empty board, or full board', () => {
-    // Arrange 1: AI has empty hand + ready attacker vs player Taunt
+  it('does not crash or loop infinitely on empty hand, empty board, or full board', () => {
+    // Arrange
     const base = createCleanAiTurnState('normal');
-    const aiMinion = makeMinion({ instanceId: 'ai_m', ownerId: 'ai', attack: 4, health: 4 });
-    const playerTaunt = makeMinion({
-      instanceId: 'p_taunt',
-      cardId: 'stone_golem',
-      ownerId: 'player',
-      attack: 2,
-      health: 5,
-      keywords: ['TAUNT'],
-    });
-
-    const tauntState: GameState = {
-      ...base,
-      players: {
-        ...base.players,
-        player: { ...base.players.player, board: [playerTaunt] },
-        ai: { ...base.players.ai, mana: 0, maxMana: 1, hand: [], board: [aiMinion] },
-      },
-    };
-
-    // Act 1
-    const action1 = computeNextAiAction(tauntState, 'normal');
-    const hardAction1 = computeNextAiAction(tauntState, 'hard');
-
-    // Assert 1: Both difficulties attack the Taunt minion
-    expect(action1).toEqual({
-      type: 'ATTACK',
-      playerId: 'ai',
-      attackerInstanceId: 'ai_m',
-      target: { kind: 'MINION', instanceId: 'p_taunt' },
-    });
-    expect(hardAction1).toEqual({
-      type: 'ATTACK',
-      playerId: 'ai',
-      attackerInstanceId: 'ai_m',
-      target: { kind: 'MINION', instanceId: 'p_taunt' },
-    });
-
-    // Arrange 2: Full board (7 minions, all exhausted) + minion-only hand -> must cleanly END_TURN
     const fullBoard = Array.from({ length: MAX_BOARD_SIZE }, (_, idx) =>
-      makeMinion({
+      makeCreature({
         instanceId: `full_${idx}`,
         ownerId: 'ai',
-        canAttack: false,
-        attacksThisTurn: 1,
+        tapped: true,
+        summoningSickness: false,
       }),
     );
     const fullBoardState: GameState = {
@@ -321,17 +282,16 @@ describe('Heuristic AI (Normal & Hard)', () => {
           mana: 1,
           maxMana: 1,
           board: fullBoard,
-          hand: [{ instanceId: 'h_imp', cardId: 'ember_imp' }],
-          hero: { ...base.players.ai.hero, heroPowerUsed: true },
+          hand: [{ instanceId: 'h_gob', cardId: 'ember_goblin' }],
         },
       },
     };
 
-    // Act 2
+    // Act
     const endNormal = computeNextAiAction(fullBoardState, 'normal');
     const endHard = computeNextAiAction(fullBoardState, 'hard');
 
-    // Assert 2
+    // Assert
     expect(endNormal).toEqual({ type: 'END_TURN', playerId: 'ai' });
     expect(endHard).toEqual({ type: 'END_TURN', playerId: 'ai' });
   });

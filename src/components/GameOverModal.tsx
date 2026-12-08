@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, Skull, Scale, RotateCcw, Home, Users } from 'lucide-react';
+import { Trophy, Skull, Scale, RotateCcw, Home, Palette } from 'lucide-react';
 import type { GameState } from '@/engine/types';
-import { getHeroClassDef } from '@/engine/index';
+import { getColorDef } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { HeroSelectModal } from './HeroSelectModal';
 
@@ -18,7 +18,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const { winner, endReason, stats } = gameState;
   const isWin = winner === 'PLAYER_WIN';
   const isDraw = winner === 'DRAW';
-  const aiTitle = getHeroClassDef(gameState.players.ai.hero.heroClass).aiTitle;
+  const aiTitle = getColorDef(gameState.players.ai.hero.color).aiTitle;
 
   const title = isWin
     ? 'ชัยชนะ! (VICTORY)'
@@ -30,17 +30,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
     endReason === 'CONCEDE'
       ? 'คุณยอมแพ้ในแมตช์นี้'
       : isWin
-      ? `คุณโค่น${aiTitle}ได้สำเร็จ!`
+      ? `คุณเอาชนะ ${aiTitle} ได้สำเร็จ!`
       : isDraw
       ? 'ทั้งสองฝ่ายพลังชีวิตหมดพร้อมกัน'
-      : 'พลังชีวิตของคุณหมดลงแล้ว ลองจัดทัพใหม่อีกครั้ง!';
+      : 'พลังชีวิตของคุณหมดลงแล้ว ลองวางแผนใหม่ในแมตช์ถัดไป!';
 
   const statRows = [
     { label: 'จำนวนเทิร์นทั้งหมด', player: stats.turnsPlayed, ai: stats.turnsPlayed },
     { label: 'การ์ดที่เล่นไป', player: stats.cardsPlayed.player, ai: stats.cardsPlayed.ai },
     { label: 'ความเสียหายที่ทำได้', player: stats.damageDealt.player, ai: stats.damageDealt.ai },
     { label: 'มินเนียนที่ทำลาย', player: stats.minionsDestroyed.player, ai: stats.minionsDestroyed.ai },
-    { label: 'ใช้พลังฮีโร่', player: stats.heroPowerUses.player, ai: stats.heroPowerUses.ai },
   ];
 
   return (
@@ -122,15 +121,15 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               className="py-3 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 text-tavern-ink font-display font-extrabold text-xs border border-tavern-gold-bright flex items-center justify-center gap-1.5 shadow-lg"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>เล่นซ้ำคลาสเดิม</span>
+              <span>เล่นซ้ำสีเดิม</span>
             </button>
             <button
               type="button"
               onClick={() => setHeroSelectOpen(true)}
               className="py-3 px-3 rounded-xl bg-indigo-900/90 hover:bg-indigo-800 text-sky-100 font-bold text-xs border border-sky-400/60 flex items-center justify-center gap-1.5 shadow"
             >
-              <Users className="w-4 h-4" />
-              <span>เปลี่ยนฮีโร่</span>
+              <Palette className="w-4 h-4" />
+              <span>เปลี่ยนสี / เล่นอีกครั้ง</span>
             </button>
             <button
               type="button"
