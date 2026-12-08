@@ -414,7 +414,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
   it('resolves LIFELINK uncapped above 30 Life, DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
     // Arrange
     const base = createPlayingState();
-    const hasteCard = { instanceId: 'h_gob', cardId: 'ember_goblin' }; // 2/1 HASTE (+1 Flank on slot 0/6)
+    const hasteCard = { instanceId: 'h_gob', cardId: 'ember_goblin' }; // 1/1 HASTE (+1 Flank on slot 0/6)
     const lifelinker = makeCreature({
       instanceId: 'p_ll',
       ownerId: 'player',
@@ -456,7 +456,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
       },
     };
 
-    // Act 1: Summon Haste creature into non-flank slot 3 (so attack = 2) -> can attack immediately
+    // Act 1: Summon Haste creature into non-flank slot 3 (so attack = 1) -> can attack immediately
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -466,7 +466,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     expect(canAttackCreature(state, 'player', 'h_gob').valid).toBe(true);
 
     // Act 2: Attack with all 3; AI blocks 1/1 Deathtouch with 2/8 -> 8-HP blocker dies;
-    // Lifelinker + Haste hit face (4 + 2 = 6 dmg), Lifelink heals player 30 -> 34 (uncapped!)
+    // Lifelinker + Haste hit face (4 + 1 = 5 dmg), Lifelink heals player 30 -> 34 (uncapped!)
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
       type: 'CONFIRM_ATTACKERS',
@@ -482,7 +482,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     // Assert
     expect(getBoardMinions(resolved.players.ai)).toHaveLength(0);
     expect(resolved.players.player.hero.hp).toBe(34);
-    expect(resolved.players.ai.hero.hp).toBe(24);
+    expect(resolved.players.ai.hero.hp).toBe(25);
   });
 
   it('heals damaged creatures to maxHealth and clears temp buffs/keywords at End of Turn', () => {
