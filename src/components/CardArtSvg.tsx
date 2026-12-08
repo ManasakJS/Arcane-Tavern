@@ -1,0 +1,375 @@
+import React from 'react';
+import type { ArtMeta } from '@/engine/types';
+
+interface CardArtSvgProps {
+  art: ArtMeta;
+  className?: string;
+}
+
+const THEME_GLOW: Record<ArtMeta['theme'], string> = {
+  fire: 'rgba(249, 115, 22, 0.45)',
+  frost: 'rgba(56, 189, 248, 0.45)',
+  arcane: 'rgba(99, 102, 241, 0.5)',
+  nature: 'rgba(52, 211, 153, 0.42)',
+  iron: 'rgba(148, 163, 184, 0.35)',
+  holy: 'rgba(250, 204, 21, 0.48)',
+  shadow: 'rgba(168, 85, 247, 0.48)',
+  gold: 'rgba(244, 207, 117, 0.48)',
+};
+
+function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
+  switch (emblem) {
+    case 'coin':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="26" fill={accent} fillOpacity="0.25" stroke={accent} strokeWidth="3.5" />
+          <circle cx="50" cy="50" r="19" fill="none" stroke="#fef3c7" strokeWidth="1.5" strokeDasharray="3 3" />
+          <path d="M50 34 L55 44 L66 45 L58 53 L60 64 L50 58 L40 64 L42 53 L34 45 L45 44 Z" fill="#fef08a" />
+        </g>
+      );
+    case 'squire':
+      return (
+        <g>
+          <path d="M50 22 L66 32 L66 56 L50 78 L34 56 L34 32 Z" fill="#334155" stroke={accent} strokeWidth="2.5" />
+          <path d="M50 28 L50 70 M38 46 L62 46" stroke="#e2e8f0" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="50" cy="46" r="5" fill={accent} />
+        </g>
+      );
+    case 'wolf_pup':
+      return (
+        <g>
+          <path d="M32 36 L38 22 L46 34 L54 34 L62 22 L68 36 L66 60 L50 74 L34 60 Z" fill="#065f46" stroke={accent} strokeWidth="2.5" />
+          <circle cx="42" cy="48" r="3" fill="#fde047" />
+          <circle cx="58" cy="48" r="3" fill="#fde047" />
+          <path d="M46 58 L50 63 L54 58 Z" fill="#ecfdf5" />
+        </g>
+      );
+    case 'imp':
+      return (
+        <g>
+          <path d="M30 28 L42 40 L58 40 L70 28 L66 56 L50 76 L34 56 Z" fill="#7c2d12" stroke={accent} strokeWidth="2.5" />
+          <path d="M38 46 L46 50 L39 53 Z M62 46 L54 50 L61 53 Z" fill="#fef08a" />
+          <path d="M42 62 Q50 68 58 62" stroke="#fdba74" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M26 52 Q20 38 30 34 M74 52 Q80 38 70 34" stroke={accent} strokeWidth="2" fill="none" />
+        </g>
+      );
+    case 'shield':
+      return (
+        <g>
+          <path d="M28 26 L50 20 L72 26 L70 54 C68 68 50 79 50 79 C50 79 32 68 30 54 Z" fill="#1e293b" stroke={accent} strokeWidth="3" />
+          <path d="M50 26 L50 72 M34 46 L66 46" stroke="#94a3b8" strokeWidth="3" />
+          <circle cx="50" cy="46" r="7" fill={accent} />
+        </g>
+      );
+    case 'spark':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="24" fill="none" stroke={accent} strokeWidth="1.8" strokeDasharray="4 4" />
+          <path d="M50 18 L57 42 L82 50 L57 58 L50 82 L43 58 L18 50 L43 42 Z" fill={accent} fillOpacity="0.85" stroke="#eff6ff" strokeWidth="2" />
+          <circle cx="50" cy="50" r="6" fill="#ffffff" />
+        </g>
+      );
+    case 'healer':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="25" fill="#713f12" fillOpacity="0.45" stroke={accent} strokeWidth="2.2" />
+          <path d="M44 26 H56 V44 H74 V56 H56 V74 H44 V56 H26 V44 H44 Z" fill={accent} stroke="#fef9c3" strokeWidth="2" />
+          <circle cx="50" cy="50" r="4" fill="#ffffff" />
+        </g>
+      );
+    case 'wolf_leader':
+      return (
+        <g>
+          <path d="M26 34 L34 18 L45 32 L55 32 L66 18 L74 34 L70 62 L50 80 L30 62 Z" fill="#14532d" stroke={accent} strokeWidth="2.8" />
+          <path d="M36 46 L45 50 L37 54 Z M64 46 L55 50 L63 54 Z" fill="#fef08a" />
+          <path d="M43 62 L50 68 L57 62" stroke="#d1fae5" strokeWidth="2.5" fill="none" />
+          <path d="M38 26 L50 20 L62 26" stroke="#fde047" strokeWidth="2" fill="none" />
+        </g>
+      );
+    case 'frost':
+      return (
+        <g>
+          <path d="M50 16 L50 84 M20 33 L80 67 M80 33 L20 67" stroke={accent} strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M42 24 L50 32 L58 24 M42 76 L50 68 L58 76 M26 42 L34 38 L30 30 M74 58 L66 62 L70 70" stroke="#e0f2fe" strokeWidth="2" fill="none" />
+          <polygon points="50,36 62,50 50,64 38,50" fill="#bae6fd" fillOpacity="0.7" stroke="#ffffff" strokeWidth="1.5" />
+        </g>
+      );
+    case 'sentinel':
+      return (
+        <g>
+          <path d="M32 24 H68 L72 48 L60 76 H40 L28 48 Z" fill="#334155" stroke={accent} strokeWidth="3" />
+          <rect x="36" y="40" width="28" height="8" rx="3" fill="#0f172a" stroke={accent} strokeWidth="1.5" />
+          <circle cx="43" cy="44" r="2" fill="#38bdf8" />
+          <circle cx="57" cy="44" r="2" fill="#38bdf8" />
+          <path d="M42 56 V68 M50 56 V70 M58 56 V68" stroke={accent} strokeWidth="2" />
+        </g>
+      );
+    case 'smith':
+      return (
+        <g>
+          <path d="M26 58 H74 L66 74 H34 Z" fill="#451a03" stroke={accent} strokeWidth="2.5" />
+          <rect x="34" y="24" width="28" height="14" rx="3" fill={accent} stroke="#fef3c7" strokeWidth="2" transform="rotate(-20 48 31)" />
+          <path d="M46 34 L62 60" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="68" cy="28" r="2.5" fill="#fef08a" />
+          <circle cx="74" cy="36" r="2" fill="#fb923c" />
+        </g>
+      );
+    case 'raider':
+      return (
+        <g>
+          <path d="M22 66 L54 24 L68 22 L62 36 L34 74 Z" fill={accent} stroke="#ffe4e6" strokeWidth="2" />
+          <path d="M24 38 Q48 26 76 34" stroke="#fda4af" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M28 52 Q52 42 78 50" stroke="#fda4af" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'book':
+      return (
+        <g>
+          <path d="M24 28 C34 24 44 26 50 32 C56 26 66 24 76 28 V70 C66 66 56 68 50 74 C44 68 34 66 24 70 Z" fill="#312e81" stroke={accent} strokeWidth="2.5" />
+          <line x1="50" y1="32" x2="50" y2="74" stroke="#c7d2fe" strokeWidth="2" />
+          <circle cx="50" cy="22" r="5" fill="#a5b4fc" />
+          <path d="M32 42 H43 M32 50 H43 M57 42 H68 M57 50 H68" stroke="#e0e7ff" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+    case 'archer':
+      return (
+        <g>
+          <path d="M36 20 C64 30 64 70 36 80" fill="none" stroke={accent} strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="36" y1="20" x2="36" y2="80" stroke="#fecaca" strokeWidth="1.5" />
+          <line x1="26" y1="50" x2="76" y2="50" stroke="#fef08a" strokeWidth="3" />
+          <polygon points="78,50 66,43 69,50 66,57" fill="#fb923c" />
+        </g>
+      );
+    case 'golem':
+      return (
+        <g>
+          <polygon points="34,24 66,24 76,48 64,76 36,76 24,48" fill="#44403c" stroke={accent} strokeWidth="3" />
+          <path d="M34 24 L50 42 L66 24 M24 48 L50 42 L76 48 M50 42 L50 76" stroke="#292524" strokeWidth="2" fill="none" />
+          <circle cx="41" cy="40" r="3" fill="#f59e0b" />
+          <circle cx="59" cy="40" r="3" fill="#f59e0b" />
+        </g>
+      );
+    case 'banner':
+      return (
+        <g>
+          <line x1="34" y1="18" x2="34" y2="82" stroke="#fef3c7" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M36 22 H72 L64 40 L72 58 H36 Z" fill="#b45309" stroke={accent} strokeWidth="2.5" />
+          <polygon points="52,29 56,37 64,38 58,44 60,52 52,48 44,52 46,44 40,38 48,37" fill="#fde047" />
+        </g>
+      );
+    case 'charger':
+      return (
+        <g>
+          <path d="M26 70 L36 32 L58 22 L72 34 L60 44 L66 56 L48 70 Z" fill="#7f1d1d" stroke={accent} strokeWidth="2.8" />
+          <path d="M46 30 L64 26 L56 40" fill="#fca5a5" />
+          <circle cx="55" cy="33" r="2.5" fill="#fef08a" />
+          <path d="M22 50 H36 M18 60 H32" stroke="#f87171" strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+      );
+    case 'fireball':
+      return (
+        <g>
+          <path d="M50 18 C64 30 74 44 70 60 C66 74 56 80 50 80 C44 80 34 74 30 60 C26 44 38 30 50 18 Z" fill="#ea580c" stroke={accent} strokeWidth="2.5" />
+          <circle cx="50" cy="56" r="14" fill="#fde047" />
+          <circle cx="50" cy="56" r="7" fill="#ffffff" />
+        </g>
+      );
+    case 'knight':
+      return (
+        <g>
+          <path d="M32 24 H68 V54 C68 68 50 78 50 78 C50 78 32 68 32 54 Z" fill="#1e293b" stroke={accent} strokeWidth="3" />
+          <path d="M42 28 L50 18 L58 28" fill={accent} />
+          <path d="M38 44 H62 M50 32 V68" stroke="#cbd5e1" strokeWidth="3" />
+        </g>
+      );
+    case 'tempest':
+      return (
+        <g>
+          <path d="M26 36 C36 22 64 22 72 38 C76 48 64 58 50 56 C38 54 36 42 48 38" fill="none" stroke={accent} strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M22 56 C34 70 66 72 76 56" fill="none" stroke="#ddd6fe" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M54 44 L44 60 H54 L46 78" stroke="#fef08a" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      );
+    case 'captain':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="24" fill="#78350f" stroke={accent} strokeWidth="3" />
+          <path d="M34 38 L50 24 L66 38 L62 56 H38 Z" fill="#b45309" stroke="#fef3c7" strokeWidth="2" />
+          <path d="M50 34 L54 44 L64 45 L56 52 L58 62 L50 57 L42 62 L44 52 L36 45 L46 44 Z" fill="#fde047" />
+        </g>
+      );
+    case 'holy':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="22" fill={accent} fillOpacity="0.25" stroke={accent} strokeWidth="2.5" />
+          <path d="M50 16 V84 M16 50 H84 M26 26 L74 74 M74 26 L26 74" stroke="#fef9c3" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="50" cy="50" r="10" fill="#fef08a" stroke="#ffffff" strokeWidth="2" />
+        </g>
+      );
+    case 'lancer':
+      return (
+        <g>
+          <path d="M22 78 L66 24 L76 20 L72 32 L28 80 Z" fill="#0891b2" stroke="#cffafe" strokeWidth="2" />
+          <path d="M36 32 L50 44 L40 52 L56 66" stroke="#fde047" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'sun':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="16" fill={accent} stroke="#fef9c3" strokeWidth="2.5" />
+          <path d="M50 18 L54 30 H46 Z M50 82 L54 70 H46 Z M18 50 L30 46 V54 Z M82 50 L70 46 V54 Z M27 27 L38 33 L33 38 Z M73 73 L62 67 L67 62 Z M73 27 L67 38 L62 33 Z M27 73 L33 62 L38 67 Z" fill="#fde047" />
+        </g>
+      );
+    case 'flamewave':
+      return (
+        <g>
+          <path d="M18 68 Q34 26 50 52 Q64 20 82 68 Z" fill="#ea580c" stroke={accent} strokeWidth="2.5" />
+          <path d="M28 70 Q42 42 50 60 Q60 36 72 70 Z" fill="#fde047" />
+        </g>
+      );
+    case 'archmage':
+      return (
+        <g>
+          <path d="M28 62 L50 20 L72 62 Z" fill="#1e3a8a" stroke={accent} strokeWidth="2.5" />
+          <ellipse cx="50" cy="64" rx="28" ry="8" fill="#1d4ed8" stroke="#93c5fd" strokeWidth="2" />
+          <circle cx="50" cy="40" r="6" fill="#fef08a" />
+          <path d="M50 28 V32 M50 48 V52 M38 40 H42 M58 40 H62" stroke="#bfdbfe" strokeWidth="2" />
+        </g>
+      );
+    case 'titan':
+      return (
+        <g>
+          <polygon points="50,16 74,34 68,74 32,74 26,34" fill="#3b0764" stroke={accent} strokeWidth="3" />
+          <polygon points="50,24 64,42 50,66 36,42" fill="#7e22ce" stroke="#e9d5ff" strokeWidth="1.5" />
+          <circle cx="42" cy="40" r="3" fill="#f0abfc" />
+          <circle cx="58" cy="40" r="3" fill="#f0abfc" />
+        </g>
+      );
+    case 'dragon':
+      return (
+        <g>
+          <path d="M22 46 Q34 24 46 36 L50 22 L54 36 Q66 24 78 46 Q68 60 56 54 L50 78 L44 54 Q32 60 22 46 Z" fill="#991b1b" stroke={accent} strokeWidth="2.5" />
+          <circle cx="44" cy="42" r="2.8" fill="#fde047" />
+          <circle cx="56" cy="42" r="2.8" fill="#fde047" />
+          <path d="M44 64 L50 74 L56 64" fill="#fb923c" />
+        </g>
+      );
+    case 'pyro':
+      return (
+        <g>
+          <circle cx="50" cy="52" r="22" fill="#7c2d12" fillOpacity="0.6" stroke={accent} strokeWidth="2.5" />
+          <path d="M50 20 C62 34 68 46 62 60 C58 70 42 70 38 60 C32 46 38 34 50 20 Z" fill="#f97316" stroke="#fde047" strokeWidth="2" />
+          <circle cx="50" cy="54" r="7" fill="#fef08a" />
+          <circle cx="24" cy="34" r="3" fill="#60a5fa" />
+          <circle cx="76" cy="34" r="3" fill="#60a5fa" />
+        </g>
+      );
+    case 'warlord_strike':
+      return (
+        <g>
+          <path d="M22 76 L76 22" stroke="#e2e8f0" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M56 18 L82 44 L68 50 L50 32 Z" fill={accent} stroke="#fef2f2" strokeWidth="2" />
+          <path d="M28 28 L46 46" stroke="#f87171" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="50" cy="50" r="8" fill="#991b1b" stroke="#fde047" strokeWidth="2" />
+        </g>
+      );
+    case 'bulwark':
+      return (
+        <g>
+          <path d="M24 24 H76 V56 C76 72 50 84 50 84 C50 84 24 72 24 56 Z" fill="#334155" stroke={accent} strokeWidth="3.2" />
+          <path d="M32 34 H68 V54 C68 65 50 74 50 74 C50 74 32 65 32 54 Z" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
+          <path d="M50 34 V74 M32 50 H68" stroke="#94a3b8" strokeWidth="2.5" />
+          <circle cx="50" cy="50" r="6" fill="#38bdf8" />
+        </g>
+      );
+    case 'shield_maiden':
+      return (
+        <g>
+          <path d="M34 26 L50 18 L66 26 L64 56 L50 76 L36 56 Z" fill="#374151" stroke={accent} strokeWidth="2.8" />
+          <path d="M20 32 L34 40 L24 48 Z M80 32 L66 40 L76 48 Z" fill="#fef3c7" stroke={accent} strokeWidth="1.5" />
+          <circle cx="50" cy="46" r="8" fill={accent} stroke="#ffffff" strokeWidth="1.5" />
+        </g>
+      );
+    case 'cleric':
+      return (
+        <g>
+          <circle cx="50" cy="34" r="14" fill="none" stroke={accent} strokeWidth="2.5" />
+          <path d="M34 44 H66 L58 64 H42 Z" fill="#fef08a" stroke="#ca8a04" strokeWidth="2" />
+          <path d="M46 64 V76 H38 V82 H62 V76 H54 V64" fill="#fbbf24" />
+          <path d="M50 24 V44 M40 34 H60" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+      );
+    case 'blessing':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="24" fill={accent} fillOpacity="0.22" stroke={accent} strokeWidth="2" />
+          <path d="M50 22 C64 30 74 44 74 60 C62 56 54 50 50 40 C46 50 38 56 26 60 C26 44 36 30 50 22 Z" fill="#fef08a" stroke="#ffffff" strokeWidth="1.8" />
+          <circle cx="50" cy="64" r="6" fill="#fde047" />
+        </g>
+      );
+    case 'solaris':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="28" fill="none" stroke={accent} strokeWidth="2" strokeDasharray="5 4" />
+          <circle cx="50" cy="50" r="16" fill="#1d4ed8" stroke="#fef08a" strokeWidth="2.5" />
+          <path d="M50 14 L56 32 L74 28 L60 44 L82 50 L60 56 L74 72 L56 68 L50 86 L44 68 L26 72 L40 56 L18 50 L40 44 L26 28 L44 32 Z" fill="#f97316" fillOpacity="0.6" stroke="#fde047" strokeWidth="1.6" />
+          <circle cx="50" cy="50" r="7" fill="#ffffff" />
+        </g>
+      );
+    case 'colossus':
+      return (
+        <g>
+          <polygon points="24,36 36,18 50,30 64,18 76,36 68,78 32,78" fill="#451a03" stroke={accent} strokeWidth="3" />
+          <polygon points="50,36 64,52 50,70 36,52" fill="#f59e0b" stroke="#fef3c7" strokeWidth="2" />
+          <circle cx="41" cy="46" r="3" fill="#fef08a" />
+          <circle cx="59" cy="46" r="3" fill="#fef08a" />
+        </g>
+      );
+    case 'seraphina':
+      return (
+        <g>
+          <path d="M50 20 C70 22 84 34 84 52 C70 48 60 44 50 36 C40 44 30 48 16 52 C16 34 30 22 50 20 Z" fill="#fde68a" stroke={accent} strokeWidth="2" />
+          <path d="M50 36 L58 54 L76 56 L62 66 L66 82 L50 74 L34 82 L38 66 L24 56 L42 54 Z" fill="#fef08a" stroke="#ffffff" strokeWidth="1.8" />
+          <circle cx="50" cy="54" r="6" fill="#ffffff" />
+        </g>
+      );
+    default:
+      return (
+        <g>
+          <circle cx="50" cy="50" r="22" fill={accent} fillOpacity="0.3" stroke={accent} strokeWidth="2.5" />
+          <polygon points="50,28 57,44 74,46 61,57 65,74 50,65 35,74 39,57 26,46 43,44" fill={accent} />
+        </g>
+      );
+  }
+}
+
+export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, className = '' }) => {
+  const glow = THEME_GLOW[art.theme] ?? 'rgba(212, 168, 79, 0.4)';
+
+  return (
+    <div
+      className={`relative overflow-hidden select-none ${className}`}
+      style={{ background: art.bgGradient }}
+    >
+      {/* Atmospheric radial glow */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background: `radial-gradient(circle at 50% 45%, ${glow} 0%, transparent 70%)`,
+        }}
+      />
+      <svg
+        viewBox="0 0 100 100"
+        className="relative z-10 w-full h-full drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)]"
+        aria-hidden="true"
+      >
+        {/* Subtle decorative corner runes / sparkles */}
+        <circle cx="16" cy="20" r="1.4" fill="#ffffff" fillOpacity="0.55" />
+        <circle cx="84" cy="22" r="1.8" fill={art.accentColor} fillOpacity="0.8" />
+        <circle cx="20" cy="78" r="1.5" fill={art.accentColor} fillOpacity="0.65" />
+        <circle cx="82" cy="76" r="1.2" fill="#ffffff" fillOpacity="0.5" />
+        {renderEmblemPath(art.emblem, art.accentColor)}
+      </svg>
+    </div>
+  );
+};
