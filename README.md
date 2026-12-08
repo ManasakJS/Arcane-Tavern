@@ -1,35 +1,38 @@
-# Arcane Tavern v2 — MTGA 3D Tactical Collectible Card Game
+# Arcane Tavern v3 — Online PvP, Mobile Dual-Orientation & MTGA 3D Tactical CCG
 
-เกมการ์ดสะสม 2D/3D-Tilted Tabletop ระบบต่อสู้ 5 สีสไตล์ Magic: The Gathering (MTG Arena Inspired) ที่พัฒนาด้วย React 18 + TypeScript + Framer Motion + HTML5 Canvas 2D VFX โดยแยก **Pure Game Engine (`src/engine/`)** ออกจาก UI อย่างสมบูรณ์ เพื่อให้ง่ายต่อการทดสอบ ต่อยอดระบบสี มานา คีย์เวิร์ด กลไกสนาม และร่วมกันพัฒนาเป็นทีม
+เกมการ์ดสะสม 2D/3D-Tilted Tabletop ระบบต่อสู้ 5 สีสไตล์ Magic: The Gathering (MTG Arena Inspired) ที่พัฒนาด้วย React 18 + TypeScript + Framer Motion + HTML5 Canvas 2D VFX + Authoritative Node.js WebSocket Server โดยแยก **Pure Game Engine (`src/engine/`)** ออกจากทั้ง Client UI และ Server อย่างสมบูรณ์ รองรับทั้ง **แบทเทิลออนไลน์ (Online PvP)**, **เล่นกับบอท (Vs AI)** และ **เล่นบนมือถือ/แท็บเล็ตแบบ Dual-Orientation + PWA**
 
 ---
 
-## ฟีเจอร์เด่นในเวอร์ชัน v2 (MTGA 3D Tilted Battlefield & 5-Color GDD Expansion)
+## ฟีเจอร์เด่นในเวอร์ชัน v3 (Online PvP + Mobile/Tablet + PWA)
+
+- **โหมดแบทเทิลออนไลน์แบบ Server-Authoritative (`server/`, `src/net/onlineClient.ts`, `OnlineLobbyModal.tsx`):**
+  - **Quick Match (จับคู่อัตโนมัติ) & Private Room (รหัสห้อง 6 หลัก):** สร้างห้องส่วนตัวคัดลอกรหัสส่งให้เพื่อน หรือกดค้นหาคู่ต่อสู้แบบเรียลไทม์ พร้อมแสดงจำนวนผู้เล่นออนไลน์/คิวสดจากเซิร์ฟเวอร์
+  - **Fog-of-War (`server/projection.ts`):** เซิร์ฟเวอร์จำลองมุมมองเฉพาะฝั่งผู้เล่น (`player` ↔ `ai` seat mirroring) และซ่อนการ์ดบนมือ/กองจั่วของคู่ต่อสู้เป็น `HIDDEN_CARD_ID` (`'hidden_card'`) ป้องกันการดักดูข้อมูลฝั่งตรงข้าม
+  - **Reconnect ภายใน 60 วินาที & Turn Timer บนเซิร์ฟเวอร์:** บันทึก Session Token ลง `sessionStorage` (`arcane_tavern_ws_session`) เพื่อต่อกลับเข้าแมตช์เดิมอัตโนมัติหากรีเฟรชหรือเน็ตหลุด พร้อมตัวนับถอยหลังเมื่อคู่ต่อสู้หลุด และปุ่ม **ขอรีแมตช์ (Rematch)** หลังจบเกม
+  - **Repository Seam (`server/repositories/`):** แยกสัญญา `IPlayerRepository` / `IMatchRepository` (`InMemoryPlayerRepository`, `InMemoryMatchRepository`) รองรับการต่อยอดฐานข้อมูล PostgreSQL, Ranked MMR, PvE และระบบเปิดซองการ์ด (Card Packs) ในอนาคต
+- **รองรับมือถือ & แท็บเล็ตเต็มรูปแบบ (Dual-Orientation + PWA):**
+  - **Viewport Detection (`src/hooks/useViewportMode.ts`):** ปรับ UI อัตโนมัติตาม Portrait (`<768px`), Compact Landscape (มือถือแนวนอน `height <= 520px`), Tablet และ Desktop
+  - **Tap-to-Inspect & Touch Gestures (`MobileCardSheet.tsx`, `HandFan.tsx`, `CardView.tsx`):** แตะการ์ดบนมือ/สนาม/Relic เพื่อดูข้อมูลและกดสั่งร่าย/โจมตี/บล็อก/ใช้สกิลได้ด้วยนิ้วเดียว หรือลากการ์ดจากมือขึ้นเหนือสนาม (`touch-action: none`) เพื่อวางช่อง 0–6 / เล็งเป้า พร้อม Tab สลับคลังการ์ด ↔ เด็คใน `DeckBuilderModal.tsx`
+  - **PWA Ready (`public/manifest.json`, `public/icon.svg`, `index.html`):** รองรับ `viewport-fit=cover` และ Add to Home Screen แบบ `standalone`
+
+---
+
+## ฟีเจอร์หลักของระบบการเล่น v2/v3 (MTGA 3D Battlefield & 5-Color GDD)
 
 - **30 Starting Life + ระบบเกราะ (Hero & Creature Armor):**
   - ฮีโร่เริ่มต้นที่ **30 Life** (`STARTING_HERO_HP = 30`) พร้อมค่าเกราะ (`armor`) ทั้งบนตัวฮีโร่และครีเจอร์ (`baseArmor` / `GAIN_ARMOR` / `X_GAIN_ARMOR` / Relic aura) เกราะจะดูดซับความเสียหายปกติก่อนหัก HP ยกเว้นความเสียหายแบบเจาะเกราะ (`piercing`: `Poison`, `Bleeding`, `Fatigue`)
 - **5 สีมานา + Multi-Color Guilds & Color-Separated Mana Pools (`src/engine/mana.ts`, `src/data/colors.ts`):**
   - รองรับ 5 สีหลัก (`WHITE`, `BLUE`, `BLACK`, `RED`, `GREEN`) พร้อมการ์ดผสมสองสี (`MULTI`) และไร้สี (`COLORLESS`)
-  - **คลังมานาแยกตามสี (`manaPool` / `maxManaPool`):** สูงสุดสีละ **40** (`MAX_MANA_PER_COLOR = 40`) ทุกต้นเทิร์นเข้าสู่ขั้น `MANA_PICK` เพื่อเลือกเพิ่ม Land สีที่ต้องการพร้อม **Turn-Bracket Scaling**:
-    - รอบที่ `1–9`: `+1` | รอบที่ `10–19`: `+2` | รอบที่ `20–29`: `+3` | รอบที่ `30+`: `+4` (คำนวณผ่าน `getTurnManaGain`)
-  - **Auto-Tap อัจฉริยะ (`spendManaAutoTap`) & MTGA Land Stacks (`LandRow.tsx`):** จ่ายสีบังคับก่อนแล้วจึงเลือกแตะ Land ที่มีเหลือมากที่สุด (สงวนสีหลักของเด็คเมื่อเสมอกัน) แสดงผลเป็นกองการ์ด Land 5 สีที่หมุน Tap พร้อมตัวเลือก **`Auto-Pick สีหลัก`**
+  - **คลังมานาแยกตามสี (`manaPool` / `maxManaPool`):** สูงสุดสีละ **40** (`MAX_MANA_PER_COLOR = 40`) ทุกต้นเทิร์นเข้าสู่ขั้น `MANA_PICK` เพื่อเลือกเพิ่ม Land สีที่ต้องการพร้อม **Turn-Bracket Scaling** (`+1` รอบ 1–9, `+2` รอบ 10–19, `+3` รอบ 20–29, `+4` รอบ 30+) และ **Auto-Tap อัจฉริยะ (`spendManaAutoTap`)**
 - **สนามรบเชิงกลยุทธ์ 10 ช่อง (`src/engine/positioning.ts`):**
-  - **7 ช่องครีเจอร์ (`MAX_CREATURE_SLOTS = 7`, index `0–6`):** รองรับตำแหน่ง **Flank** (ช่องริมซ้าย/ขวา `0` และ `6`), **Center** (ช่องกลาง `3`), และ **Adjacent Aura** (บัฟให้ครีเจอร์ข้างเคียง `slotIndex ± 1`) สามารถลากวางหรือคลิกเลือกช่องลงได้อิสระ (`SLOT_PICK`)
-  - **3 ช่อง Relic (`MAX_RELIC_SLOTS = 3`, `MAX_TOTAL_SLOTS = 10`):** โซนวางสิ่งประดิษฐ์ (`RELIC`) ใน `RelicZone.tsx` เพื่อส่งออร่าประจำสีและเปิดใช้สกิลกดใช้
+  - **7 ช่องครีเจอร์ (`MAX_CREATURE_SLOTS = 7`, index `0–6`):** รองรับตำแหน่ง **Flank** (`0` และ `6`), **Center** (`3`), และ **Adjacent Aura** (`slotIndex ± 1`)
+  - **3 ช่อง Relic (`MAX_RELIC_SLOTS = 3`, `MAX_TOTAL_SLOTS = 10`):** โซนวางสิ่งประดิษฐ์ (`RELIC`) เพื่อส่งออร่าประจำสีและเปิดใช้สกิลกดใช้
 - **สถานะชีวภาพ, Combat Wear, วัฏจักร Day/Night, Graveyard & Blue X-Mana (`src/engine/status.ts`):**
-  - **Biological Statuses:** `Poison` (สร้างความเสียหายเจาะเกราะตอนจบเทิร์นของเจ้าตัว), `Bleeding` (สร้างความเสียหายเจาะเกราะทุกครั้งที่ประกาศบุกหรือบล็อก), และ `Laceration` (เพิ่มความเสียหายที่ได้รับ + ลดผลการฮีลตามจำนวนสแต็ก)
-  - **White `Combat Wear`:** ครีเจอร์พลังโจมตี/พลังชีวิตสูงบางใบของสีขาวจะเสื่อมสลายค่าพลัง (`-0/-1`, `-1/-0`, `-1/-1`) หลังการโจมตีหรือป้องกัน
-  - **วัฏจักร `Day / Night` (สลับทุก 2 รอบเต็ม):** สลับบรรยากาศสนามและปลดล็อกโบนัส `dayBonus` (Daybreak) / `nightBonus` (Nightfall) พร้อมการ์ดที่สั่งเปลี่ยนช่วงเวลาได้ทันที (`SET_TIME_OF_DAY`)
-  - **Black Graveyard Reanimate & Sacrifice:** ติดตามการ์ดตกสุสานจริงใน `graveyard[]` เปิดดูได้ผ่าน `GraveyardModal.tsx` และปลุกชีพครีเจอร์กลับสู่สนามด้วย `REANIMATE_CREATURE` หรือสังเวยเพื่อผลพิเศษ (`SACRIFICE_FRIENDLY_FOR`)
-  - **Blue `X`-Mana & Activated Abilities:** การ์ดและ Relic ที่มี `hasX` หรือ `activatedAbility` สามารถปรับค่า `X` ได้ผ่าน `XCostPickerModal.tsx` พร้อมพรีวิว Land ที่จะถูก Auto-Tap และผลลัพธ์แบบเรียลไทม์
+  - `Poison`, `Bleeding`, `Laceration`, White `Combat Wear`, วัฏจักร `Day / Night` (สลับทุก 2 รอบเต็ม), Black Graveyard Reanimate & Sacrifice, Blue `X`-Mana (`XCostPickerModal.tsx`)
 - **การ์ด 82 ใบ, 10 เด็คมาตรฐาน 30 ใบ & Custom Multi-Color Deck Builder:**
-  - `src/data/cards.json`: **82 นิยามการ์ด** (76 Collectible + 6 Non-collectible/Tokens ได้แก่ `the_coin`, `squire_token`, `wolf_pup_token`, `skeleton_token`, `ember_spark_token`, `obsidian_titan`) แยกตามสี `WHITE` 14, `BLUE` 13, `BLACK` 14, `RED` 14, `GREEN` 14, `MULTI` 5, `COLORLESS` 8 และแยกตามประเภท `CREATURE` 55, `INSTANT` 10, `SORCERY` 10, `RELIC` 7
-  - `src/data/decks.json`: **10 เด็คสำเร็จรูปชุดละ 30 ใบ** (`DECK_SIZE = 30`) — 5 เด็คสีเดี่ยว (`white_deck`, `blue_deck`, `black_deck`, `red_deck`, `green_deck`) และ 5 เด็คกิลด์สองสี (`wu_aegis`, `ub_abyss`, `br_bloodflame`, `rg_wildfire`, `gw_sunfang`) พร้อมการ์ด `LEGENDARY` ประจำสีและกิลด์รวม 10 ใบ
-  - **Custom Multi-Color Deck Builder (`DeckBuilderModal.tsx`, `src/storage/customDecks.ts`):** จัดเด็ค 30 ใบผสมสีอิสระ (ซ้ำได้สูงสุด 2 ใบ, `LEGENDARY` สูงสุด 1 ใบ) กราฟ Mana Curve, สัดส่วนสี, โหลด Preset เป็นต้นแบบ และบันทึกลง `localStorage` (`arcane_tavern_custom_decks_v2`)
-- **MTGA 3D Tilted Tabletop UI, Hybrid SVG Assets & 60fps VFX:**
-  - กระดานเอียง 3 มิติ (`perspective: 1350px` + `rotateX(13deg)` ใน `src/index.css`) ปูด้วยลายหินแกะสลักและเอฟเฟกต์แสง Day/Night
-  - **Hybrid SVG Assets (`src/assets/mtga/`):** 7 SVG ศิลป์แบบเลเยอร์ (`arena-stone-bg.svg`, `card-back.svg`, `land-plains.svg`, `land-island.svg`, `land-swamp.svg`, `land-mountain.svg`, `land-forest.svg`) ร่วมกับภาพการ์ด SVG เฉพาะตัวครบทั้ง 44 `art.emblem` ใน `CardArtSvg.tsx`
-  - **MTGA HUD & Audio/VFX:** เหรียญฮีโร่ทรงกลม + แถบ `Turn-Phase Pips` 6 ขั้น (`Mana → M1 → Atk → Blk → Tricks → M2`) + ระบบ **Emotes** (`HeroPortrait.tsx`), กองไลบรารี/สุสาน (`DeckGraveyardPile.tsx`), เสียงสังเคราะห์ Web Audio API **25 คิวเสียง** (`src/audio/sfx.ts`), และระบบ VFX 60fps (`COLOR_STRIKE` รองรับ `MULTI`, `ARMOR_SHIELD`, `STATUS_PROC`, `REANIMATE_RISE`, `DAY_NIGHT_SHIFT`, `LAND_TAP_SHIMMER`)
+  - `src/data/cards.json`: **82 นิยามการ์ด** (76 Collectible + 6 Non-collectible/Tokens)
+  - `src/data/decks.json`: **10 เด็คสำเร็จรูปชุดละ 30 ใบ** (5 Mono + 5 Dual-Color Guilds) พร้อม **Custom Multi-Color Deck Builder** (`localStorage` คีย์ `arcane_tavern_custom_decks_v2`)
 
 ---
 
@@ -37,10 +40,11 @@
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, TypeScript, Vite |
-| Styling & Icons | Tailwind CSS (3D Perspective + CSS Gradients), Lucide React |
+| Frontend | React 18, TypeScript, Vite, PWA Manifest (`public/manifest.json`) |
+| Backend / Realtime | Node.js HTTP + `ws` WebSocket Server (`server/`), `esbuild` ESM Bundle |
+| Styling & Icons | Tailwind CSS (3D Perspective + Responsive Mobile Layouts), Lucide React |
 | Animations & VFX | Framer Motion, HTML5 Canvas 2D (60fps Particle Engine) |
-| State, Storage & Audio | Zustand, Browser `localStorage` (`customDecks`), Web Audio API |
+| State, Storage & Audio | Zustand, `localStorage` / `sessionStorage`, Web Audio API (25 cues) |
 | Testing | Vitest, jsdom, Testing Library |
 
 ---
@@ -53,36 +57,46 @@
 # 1. ติดตั้ง Dependencies
 npm install
 
-# 2. รันเซิร์ฟเวอร์พัฒนา (http://localhost:5173/)
+# 2. รัน Server WebSocket (http://localhost:3001 + ws://localhost:3001/ws)
+npm run dev:server
+
+# 3. รัน Vite Frontend Dev Server อีกเทอร์มินัล (http://localhost:5173/ พร้อม proxy /ws และ /api)
 npm run dev
 ```
 
-### คำสั่งตรวจสอบคุณภาพโค้ด (Quality Gate)
+> หมายเหตุ: หากต้องการเล่นเฉพาะโหมดบอท (`Vs AI`) สามารถรันแค่ `npm run dev` ได้ทันที
+
+### คำสั่ง Build, Run Production & Quality Gate
 
 ```bash
-# ตรวจ TypeScript Typecheck
+# ตรวจ TypeScript Typecheck (Client + Server)
 npx tsc --noEmit
+npx tsc -p tsconfig.server.json --noEmit
 
-# รัน Automated Tests ทั้งหมด (14 suites / 73 tests ใน src/engine, src/store, src/vfx)
+# รัน Automated Tests ทั้งหมด (Engine, Store, VFX, Server)
 npm test -- --run
 
-# Build สำหรับ Production (สร้างโฟลเดอร์ dist/)
-npm run build
+# Build ทั้ง Frontend (dist/) และ Backend (dist-server/index.mjs)
+npm run build:all
+
+# รัน Production Server (เสิร์ฟทั้ง dist/ และ WebSocket /ws บนพอร์ตเดียว)
+npm run start
 ```
 
 ---
 
-## การ Deploy ขึ้น Render (Static Site)
+## การ Deploy ขึ้น Render (Node Web Service)
 
-โปรเจกต์เตรียมไฟล์ [render.yaml](./render.yaml) ไว้ให้แล้ว สามารถ Deploy บน [Render](https://render.com/) ได้ 2 วิธี:
+โปรเจกต์ปรับไฟล์ [render.yaml](./render.yaml) ให้รันเป็น **Node Web Service** เดียวที่ให้บริการทั้งหน้าเว็บ Static (`dist/`), Health Check (`/api/health`) และ WebSocket (`/ws`) บนพอร์ตเดียวกัน:
 
 1. **แบบ Blueprint (แนะนำ):**
    - ไปที่ Render Dashboard → **New +** → **Blueprint** → เชื่อมต่อ Repository `ManasakJS/Arcane-Tavern`
-   - Render จะอ่านค่าจาก `render.yaml` ให้อัตโนมัติ (`runtime: static`, Build Command `npm install --include=dev && npm run build`, Publish Path `dist`, SPA rewrite `/* -> /index.html`)
-2. **แบบสร้าง Static Site ด้วยตนเอง:**
-   - **Build Command:** `npm install --include=dev && npm run build`
-   - **Publish Directory:** `dist`
-   - **Redirect/Rewrite Rule:** Source `/*` → Destination `/index.html` (`Rewrite`)
+   - Render จะอ่านค่าจาก `render.yaml` ให้อัตโนมัติ (`runtime: node`, `buildCommand: npm ci --include=dev && npm run build:all`, `startCommand: npm run start`, `NODE_ENV=production`)
+2. **แบบสร้าง Web Service ด้วยตนเอง:**
+   - **Environment / Runtime:** `Node`
+   - **Build Command:** `npm ci --include=dev && npm run build:all`
+   - **Start Command:** `npm run start`
+   - **Health Check Path:** `/api/health`
 
 ---
 
@@ -91,98 +105,57 @@ npm run build
 ```text
 Arcane-Tavern/
 ├── AGENT_RULES.md                 # กติกาพื้นฐานเดิมของโปรเจกต์
-├── PROJECT.md                     # คู่มือสถาปัตยกรรม v2 และการแบ่งงานสำหรับทีม
-├── README.md                      # เอกสารเริ่มต้น ฟีเจอร์ v2 และการ Deploy
-├── render.yaml                    # Render Blueprint สำหรับ Static Site
+├── PROJECT.md                     # คู่มือสถาปัตยกรรม v3, Server Protocol, Mobile & การแบ่งงาน
+├── README.md                      # เอกสารหลัก ฟีเจอร์ v3 การรัน Local และ Deploy
+├── render.yaml                    # Render Blueprint สำหรับ Node Web Service (HTTP + WS)
+├── tsconfig.json                  # TypeScript config สำหรับ Client (src/)
+├── tsconfig.server.json           # TypeScript config สำหรับ Server (server/)
 ├── package.json
+├── public/
+│   ├── icon.svg                   # ไอคอน PWA
+│   └── manifest.json              # Web App Manifest (standalone)
+├── server/                        # Authoritative Node.js + ws Multiplayer Server
+│   ├── index.ts                   # HTTP Static Server + /api/health + WebSocket /ws + Heartbeat
+│   ├── protocol.ts                # ClientMessage / ServerMessage types & HIDDEN_CARD_ID
+│   ├── projection.ts              # Seat mirroring & Fog-of-War redaction
+│   ├── deckValidator.ts           # Server-side 30-card deck validation
+│   ├── roomManager.ts             # Matchmaking queue, 6-char rooms, 60s reconnect, turn timers
+│   ├── repositories/
+│   │   ├── types.ts               # IPlayerRepository & IMatchRepository interfaces
+│   │   └── inMemoryRepository.ts  # In-memory implementation (seam สำหรับ Postgres/Ranked/Packs)
+│   └── __tests__/                 # projection.test.ts & roomManager.test.ts
 └── src/
-    ├── assets/
-    │   └── mtga/                  # Hybrid SVG assets 7 ไฟล์ + barrel export (index.ts)
-    │       ├── arena-stone-bg.svg
-    │       ├── card-back.svg
-    │       ├── land-plains.svg / land-island.svg / land-swamp.svg / land-mountain.svg / land-forest.svg
-    │       └── index.ts
-    ├── data/
-    │   ├── colors.ts              # 5 สีมานา, LAND_INFO (Plains..Forest) & GUILD_PAIRS (5 กิลด์)
-    │   ├── cards.json             # นิยามการ์ด 82 ใบ (76 Collectible + 6 Non-collectible/Tokens)
-    │   └── decks.json             # 10 เด็คมาตรฐานชุดละ 30 ใบ (5 Mono + 5 Dual-Color Guilds)
-    ├── storage/
-    │   └── customDecks.ts         # CRUD เด็คอิสระใน localStorage + validateCustomDeck (30 ใบ)
-    ├── engine/                    # 100% Pure TypeScript (13 non-test modules; ห้าม import React/DOM/Zustand/VFX)
-    │   ├── types.ts               # Core v2 types & constants (30 HP, 40 mana/color, 7+3 slots, 30-card deck)
-    │   ├── events.ts              # GameEvent union (35 events) สำหรับ Event Queue
-    │   ├── rng.ts                 # Mulberry32 deterministic PRNG
-    │   ├── cardRegistry.ts        # Loader & helper สำหรับ cards.json / decks.json
-    │   ├── mana.ts                # Turn-bracket mana scaling, CanAfford/MaxX, Auto-Tap & turn-start untap
-    │   ├── status.ts              # Armor + Laceration damage/heal, Bleeding, Poison, Combat Wear, Day/Night
-    │   ├── positioning.ts         # 7-slot creature lanes (Flank/Center/Adjacent), 3 relic slots & effective stats
-    │   ├── validation.ts          # Target, Ability, X-Cost, Flying/Reach, Tap/Summoning Sickness, Board/Relic Cap
-    │   ├── effects.ts             # Effect resolution (28 variants), Death sweep, Graveyard, Relics, Turn start
-    │   ├── combat.ts              # MTG 5-step combat, Bleeding triggers, First Strike/Regular, Combat Wear
-    │   ├── reducer.ts             # createMatch & dispatchAction (รวม Day/Night 2-round auto-flip)
-    │   ├── ai.ts                  # MTG v2 Heuristic AI (Smart Mana Pick, Lane Positioning, X/Relics, Guilds)
-    │   ├── index.ts               # Barrel exports
-    │   └── __tests__/             # 9 Engine test suites (49 tests)
+    ├── assets/mtga/               # Hybrid SVG assets 7 ไฟล์ + barrel export
+    ├── data/                      # colors.ts, cards.json (82 ใบ), decks.json (10 เด็ค × 30 ใบ)
+    ├── storage/customDecks.ts     # CRUD เด็คอิสระใน localStorage + validateCustomDeck
+    ├── net/onlineClient.ts        # WebSocket client, 20s PING, backoff reconnect & sessionStorage
+    ├── hooks/useViewportMode.ts   # Dual-orientation & touch viewport detector
+    ├── engine/                    # 100% Pure TypeScript (ห้าม import React/DOM/ws/http)
     ├── vfx/                       # 60fps HTML5 Canvas 2D Particle Engine & Color-Strike VFX
-    │   ├── types.ts               # VfxElement & VfxCommand union (COLOR_STRIKE, ARMOR_SHIELD, STATUS_PROC, ฯลฯ)
-    │   ├── domCoords.ts           # Screen-space DOM coordinate lookup (Cards, Heroes, Slots, Relics, Lands)
-    │   ├── vfxBus.ts              # Event bus & card-to-element VFX resolver
-    │   ├── particleEngine.ts      # 60fps Canvas 2D renderer, Day/Night ambient motes & sprite preloader
-    │   ├── colorCombat.ts         # Color-specific strike visuals & lunge motion (5 สี + COLORLESS + MULTI)
-    │   ├── flameSparks.ts         # Procedural ember/flame sparks & impact glow
-    │   ├── strikeParticles.ts     # Procedural strike motes แยกฟิสิกส์ตาม CardColor (รวม MULTI)
-    │   ├── *.webp                 # Sprite & effect textures (color-strikes, sharp-claws, flame-bolt, flame-ring)
-    │   ├── index.ts               # Barrel exports
-    │   └── __tests__/             # 4 VFX test suites (18 tests)
-    ├── store/
-    │   ├── useGameStore.ts        # Zustand store, Event Queue, Slot/Ability/X-Picker, Emotes, Graveyard, Custom Decks
-    │   └── __tests__/             # 1 Store test suite (store.test.ts — 6 tests)
-    ├── audio/
-    │   └── sfx.ts                 # Procedural Web Audio API synthesizer (25 cues)
-    ├── App.tsx                    # Root shell, pointer tracking (CARD_TARGET / SLOT_PICK / ABILITY_TARGET / BLOCK_TARGET)
-    ├── index.css                  # 3D Tilted Tabletop CSS, Day/Night mood overlays, faceted MTGA buttons
-    └── components/                # React + Framer Motion UI components (26 files)
-        ├── LobbyScreen.tsx        # เลือก 10 เด็คมาตรฐาน + Custom Decks + AI Difficulty + เปิด Deck Builder
-        ├── DeckBuilderModal.tsx   # หน้าจัดเด็ค 30 ใบหลายสี (Filter, Mana Curve, Copy caps, Preset template, localStorage)
-        ├── HeroSelectModal.tsx    # Modal เลือกเด็คผู้เล่นและ AI หลังจบเกม + Auto-Pick Mana
-        ├── MulliganModal.tsx      # หน้าเปลี่ยนการ์ดต้นเกม (3/4 ใบ + the_coin)
-        ├── GameBoard.tsx          # กระดาน 3 มิติ, HUD กลางวัน/กลางคืน, Hover stats, ปุ่ม Phase & Controls
-        ├── Battlefield.tsx        # กระดาน 7 ช่อง (Flank/Center/Adjacent aura) + Slot Pick + Drag Drop
-        ├── LandRow.tsx            # แถวกอง Land 5 สีแบบ MTGA + ตัวเลือก MANA_PICK (+1..+4) & Auto-Pick
-        ├── RelicZone.tsx          # โซน Relic 3 ช่อง + สกิลกดใช้ + SLOT_PICK
-        ├── DeckGraveyardPile.tsx  # กองไลบรารี (`card-back.svg`) และกองสุสานที่คลิกเปิดดูได้
-        ├── GraveyardModal.tsx     # Modal ตรวจสอบการ์ดทั้งหมดในสุสานของแต่ละฝั่ง
-        ├── XCostPickerModal.tsx   # Modal เลือกค่า X พร้อมพรีวิว Land Auto-Tap และผลลัพธ์
-        ├── HeroPortrait.tsx       # เหรียญฮีโร่ทรงกลม + Life 30/Armor/Status + 6-Step Phase Pips + Emotes
-        ├── HeroAvatarSvg.tsx      # Illustrated SVG Emblems ประจำสีมานา
-        ├── HandFan.tsx            # มือการ์ดพัดโค้ง + Drag ลงช่องสนาม 0–6 / Relic 0–2 + OpponentHandBar
-        ├── CardView.tsx           # เฟรมการ์ด 2D (Multi-Color Mana Pips, Split MULTI, Relic) & BoardMinionToken
-        ├── CardArtSvg.tsx         # Procedural SVG illustration ครบทั้ง 44 emblems
-        ├── ManaTray.tsx           # ตัวนับคลังมานา 5 สี + ค่ารวม & Fatigue badge
-        ├── CombatLinksOverlay.tsx # SVG Overlay เชื่อมผู้บุก–ตัวบล็อกบนสนาม 7 ช่อง
-        ├── TargetingArrow.tsx     # ลูกศร SVG Bezier สำหรับเล็งเป้า สกิล และจับคู่บล็อก
-        ├── VfxCanvas.tsx          # Full-screen Canvas overlay + ResizeObserver
-        ├── FloatingEffects.tsx    # Turn Banner, Card Burn alert & Floating Damage/Heal/Armor badges
-        ├── TurnRope.tsx           # เชือกไหม้ 15 วินาทีสุดท้าย
-        ├── ActionLog.tsx          # บันทึกเหตุการณ์การต่อสู้
-        ├── OpponentCardReveal.tsx # แสดงภาพการ์ดที่ AI เพิ่งเล่น
-        ├── HowToPlayModal.tsx     # คู่มือวิธีเล่น v2 (30 Life, Armor, 5-Color Mana, 7+3 Slots, Statuses, Day/Night, X)
-        └── GameOverModal.tsx      # สรุปสถิติหลังจบเกม + Rematch / เปลี่ยนเด็ค
+    ├── store/                     # Zustand store (BOT + ONLINE modes, Event Queue, inspectedCard)
+    ├── audio/sfx.ts               # Web Audio API synthesizer (25 cues)
+    ├── App.tsx                    # Root shell, auto-reconnect on mount, pointer/touch handling
+    ├── index.css                  # 3D Tilted Tabletop CSS & Day/Night mood overlays
+    └── components/                # React + Framer Motion UI components
+        ├── LobbyScreen.tsx        # Dual-mode CTA (Online PvP / Vs AI) + 10 เด็ค + Custom Decks
+        ├── OnlineLobbyModal.tsx   # Quick Match, Private Room 6 หลัก, Live status & Display Name
+        ├── MobileCardSheet.tsx    # Bottom/side action sheet สำหรับแตะดู/สั่งการการ์ดบนมือถือ
+        ├── DeckBuilderModal.tsx   # จัดเด็ค 30 ใบ (Mobile 2-Tab + Desktop 2-Column)
+        └── ...                    # GameBoard, Battlefield, HandFan, CardView, Modals, ฯลฯ
 ```
 
 ---
 
 ## การควบคุมพื้นฐาน (Controls)
 
-- **ขั้นเลือกมานา (`MANA_PICK`):** กดเลือกสี Land 1 ใน 5 สีที่แถว `LandRow` เพื่อเพิ่มมานาถาวร (`+1` ถึง `+4` ตามรอบ) หรือเปิดสวิตช์ `Auto-Pick สีหลัก` เพื่อเลือกสีอัตโนมัติ
-- **ลงการ์ด / จัดตำแหน่ง 10 ช่อง:** ลากการ์ดครีเจอร์หรือ Relic จากมือไปวางยังช่องที่ต้องการโดยตรง (`0–6` สำหรับครีเจอร์ หรือ `0–2` สำหรับ Relic) หรือคลิกการ์ดเพื่อเข้าโหมดเลือกช่อง (`SLOT_PICK`) และเลือกเป้า (`CARD_TARGET`)
-- **ใช้ค่า `X` และสกิล (`ACTIVATE_ABILITY`):** การ์ดที่มี `X` จะเปิด `XCostPickerModal` เพื่อปรับค่า `X`; ครีเจอร์หรือ Relic ที่มีสกิลกดใช้จะมีปุ่ม **`ใช้สกิล`** หรือกรอบแสงเรืองรองให้กดใช้งานได้ระหว่าง Main Phase
-- **ขั้นต่อสู้ (`DECLARE_ATTACKERS` / `DECLARE_BLOCKERS` / `COMBAT_TRICKS`):** คลิกเลือกผู้บุก (ระวังสถานะ `Bleeding` และ `Combat Wear`), จับคู่ตัวบล็อก (รองรับ Multi-Block), และร่าย `INSTANT` ในช่วง `COMBAT_TRICKS`
-- **ยกเลิก / ตรวจสุสาน:** กด `Esc` หรือคลิกขวาเพื่อยกเลิกการเล็งเป้า/เลือกช่อง; คลิกที่กองสุสานข้างสนามเพื่อเปิด `GraveyardModal`
+- **เดสก์ท็อป (Desktop):**
+  - ลากการ์ดจากมือลงช่องครีเจอร์ (`0–6`) หรือ Relic (`0–2`), คลิกการ์ดเพื่อเลือกเป้า / ค่า `X`, คลิกขวาหรือกด `Esc` เพื่อยกเลิก
+- **มือถือ & แท็บเล็ต (Mobile & Tablet):**
+  - **แตะการ์ด (`Tap-to-Inspect`):** แตะการ์ดบนมือ สนาม หรือ Relic เพื่อเปิด `MobileCardSheet` อ่านรายละเอียดและกดปุ่มดำเนินการ (`ร่ายการ์ด` / `โจมตี` / `บล็อก` / `ใช้สกิล`) หรือแตะการ์ดที่เลือกซ้ำ/ลากขึ้นจากมือเพื่อร่ายตรง
 
 ---
 
 ## เอกสารเพิ่มเติม
 
-- อ่าน [PROJECT.md](./PROJECT.md) สำหรับคู่มือสถาปัตยกรรม v2 กฎเอนจิน การแบ่งหน้าที่ในทีม และวิธีต่อยอด
+- อ่าน [PROJECT.md](./PROJECT.md) สำหรับคู่มือสถาปัตยกรรม v3 (Online WebSocket Protocol, Fog-of-War, Repository Seam, Dual-Orientation Mobile & QA)
 - อ่าน [AGENT_RULES.md](./AGENT_RULES.md) สำหรับบริบทตั้งต้นของโปรเจกต์

@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, Layers } from 'lucide-react';
 import type { ManaColor, ManaPool } from '@/engine/types';
 import { getColorDef, getTotalAvailableMana, MANA_COLOR_ORDER } from '@/engine';
+import { useViewportMode } from '@/hooks/useViewportMode';
 
 export interface ManaTrayProps {
   manaPool: ManaPool;
@@ -34,6 +35,8 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
   fatigueCounter,
   compact = false,
 }) => {
+  const { isMobile, isCompactLandscape } = useViewportMode();
+  const isCompact = compact || isMobile || isCompactLandscape;
   const totalAvailable = getTotalAvailableMana(manaPool);
   const totalMax = getTotalAvailableMana(maxManaPool);
   const activeColors = MANA_COLOR_ORDER.filter(
@@ -42,16 +45,24 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-2.5 rounded-2xl bg-slate-950/85 border border-amber-500/45 shadow-inner backdrop-blur-sm ${
-        compact ? 'px-2.5 py-1' : 'px-3 py-1.5'
+      className={`flex items-center gap-2 rounded-2xl bg-slate-950/85 border border-amber-500/45 shadow-inner backdrop-blur-sm ${
+        isCompact ? 'px-2 py-1' : 'px-3 py-1.5 gap-2.5'
       }`}
     >
       {/* Total Available / Max Mana */}
-      <div className="flex items-center gap-1.5 pr-2 border-r border-amber-500/25">
-        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-300 to-blue-700 border border-amber-300 flex items-center justify-center text-[11px] font-display font-extrabold text-white shadow-[0_0_10px_rgba(56,189,248,0.55)]">
+      <div className={`flex items-center gap-1.5 ${isCompact ? 'pr-1.5' : 'pr-2'} border-r border-amber-500/25`}>
+        <div
+          className={`${
+            isCompact ? 'w-5 h-5 text-[10px]' : 'w-6 h-6 text-[11px]'
+          } rounded-full bg-gradient-to-br from-cyan-300 to-blue-700 border border-amber-300 flex items-center justify-center font-display font-extrabold text-white shadow-[0_0_10px_rgba(56,189,248,0.55)]`}
+        >
           M
         </div>
-        <span className="font-display font-extrabold text-sm text-sky-200 tabular-nums">
+        <span
+          className={`font-display font-extrabold text-sky-200 tabular-nums ${
+            isCompact ? 'text-xs' : 'text-sm'
+          }`}
+        >
           {totalAvailable}/{totalMax}
         </span>
       </div>

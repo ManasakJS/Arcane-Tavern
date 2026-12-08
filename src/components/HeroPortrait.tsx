@@ -4,6 +4,7 @@ import { MessageSquare, Shield, Skull, Droplet, Scissors } from 'lucide-react';
 import type { HeroState, PlayerId, TurnStep } from '@/engine/types';
 import { getColorDef } from '@/engine/index';
 import type { EmoteBanner, FloatingIndicator } from '@/store/useGameStore';
+import { useViewportMode } from '@/hooks/useViewportMode';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { FloatingIndicatorBadge } from './FloatingEffects';
 
@@ -37,6 +38,9 @@ export interface HeroPortraitProps {
   activeEmote?: EmoteBanner | null;
   onSendEmote?: (text: string) => void;
   onHeroClick: () => void;
+  displayNameOverride?: string;
+  connectionStatus?: 'connected' | 'disconnected' | null;
+  compact?: boolean;
 }
 
 export const HeroPortrait: React.FC<HeroPortraitProps> = ({
@@ -52,8 +56,13 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
   activeEmote = null,
   onSendEmote,
   onHeroClick,
+  displayNameOverride,
+  connectionStatus = null,
+  compact = false,
 }) => {
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
+  const { isMobile, isCompactLandscape, isTouch } = useViewportMode();
+  const isCompact = compact || isMobile || isCompactLandscape;
 
   useEffect(() => {
     if (!emoteMenuOpen) return;
@@ -75,7 +84,12 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
     hero.colors && hero.colors.length > 1
       ? hero.colors.map((c) => getColorDef(c).name).join(' / ')
       : colorDef.name;
-  const displayTitle = isAi ? colorDef.aiTitle : `ผู้ท้าชิง (${displayColors})`;
+  const fallbackTitle = isAi ? colorDef.aiTitle : `ผู้ท้าชิง (${displayColors})`;
+  const displayTitle =
+    displayNameOverride && displayNameOverride.trim().length > 0
+      ? displayNameOverride
+      : fallbackTitle;
+  const currentPhasePip = PHASE_PIPS.find((p) => p.step === turnStep);
 
   const hasPoison = hero.statuses.poison > 0;
   const hasBleeding = hero.statuses.bleeding > 0;
@@ -114,7 +128,12 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           type="button"
           data-target-kind="HERO"
           data-target-id={playerId}
-          onClick={onHeroClick}
+          onClick={(e) => {
+            if (isTargetable) {
+              e.stopPropagation();
+            }
+            onHeroClick();
+          }}
           aria-label={`${displayTitle} Life ${hero.hp}/${hero.maxHp}${
             hero.armor > 0 ? ` Armor ${hero.armor}` : ''
           }`}
@@ -129,12 +148,18 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           } ${!isTargetable ? 'cursor-default' : ''}`}
         >
           <div className="relative rounded-full bg-stone-950/90 p-0.5 border-2 border-amber-400/75 shadow-[0_8px_22px_rgba(0,0,0,0.85)]">
-            <HeroAvatarSvg color={hero.color} isAi={isAi} size="md" />
+            <HeroAvatarSvg color={hero.color} isAi={isAi} size={isCompact ? 'sm' : 'md'} />
           </div>
 
           {/* Large Bottom-Center Life Gem */}
           <div
-            className={`absolute -bottom-2.5 left-1/2 -translate-x-1/2 z-20 min-w-[38px] px-1.5 h-7 rounded-full border-2 border-amber-200 flex items-center justify-center font-display font-extrabold text-sm shadow-[0_4px_12px_rgba(0,0,0,0.85)] tabular-nums ${
+            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 px-1.5 rounded-full border-2 border-amber-200 flex items-center justify-center font-display font-extrabold shadow-[0_4px_12px_rgba(0,0,0,0.85)] tabular-nums ${
+              isCompactLandscape
+                ? '-bottom-1.5 min-w-[28px] h-5 text-[11px]'
+                : isCompact
+                ? '-bottom-2 min-w-[30px] h-5 text-xs'
+                : '-bottom-2.5 min-w-[38px] h-7 text-sm'
+            } ${
               isLowHp
                 ? 'bg-gradient-to-b from-red-500 to-red-900 text-white animate-pulse'
                 : isDamaged
@@ -150,7 +175,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           {hero.armor > 0 && (
             <div
               title={`เกราะ (Armor): ${hero.armor}`}
-              className="absolute -bottom-1.5 -right-2 z-20 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-slate-300 via-slate-500 to-slate-700 border border-slate-100 text-slate-950 font-display font-extrabold text-[11px] shadow-md tabular-nums"
+              className="pointer-events-none absolute -bottom-1.5 -right-2 z-20 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-slate-300 via-slate-500 to-slate-700 border border-slate-100 text-slate-950 font-display font-extrabold text-[11px] shadow-md tabular-nums"
             >
               <Shield className="w-3 h-3 fill-slate-100 text-slate-900" />
               <span>{hero.armor}</span>
@@ -159,7 +184,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
 
           {/* Hero Status Pills */}
           {(hasPoison || hasBleeding || hasLaceration) && (
-            <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">
+            <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">
               {hasPoison && (
                 <span
                   title={`พิษ (Poison) ${hero.statuses.poison}`}
@@ -203,53 +228,97 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
         </button>
 
         {/* Nameplate, Meta & Horizontal Turn-Phase Pip Bar */}
-        <div className="flex flex-col gap-1 min-w-[160px]">
+        <div className={`flex flex-col gap-0.5 ${isCompact ? 'min-w-0' : 'min-w-[160px] gap-1'}`}>
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-tavern-parchment leading-none truncate max-w-[155px]">
+            {connectionStatus && (
+              <span
+                className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                  connectionStatus === 'connected'
+                    ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]'
+                    : 'bg-rose-500 animate-pulse shadow-[0_0_6px_rgba(244,63,94,0.9)]'
+                }`}
+                title={
+                  connectionStatus === 'connected'
+                    ? 'เชื่อมต่ออยู่'
+                    : 'หลุดการเชื่อมต่อ'
+                }
+                aria-label={
+                  connectionStatus === 'connected'
+                    ? 'เชื่อมต่ออยู่'
+                    : 'หลุดการเชื่อมต่อ'
+                }
+              />
+            )}
+            <span
+              className={`text-xs font-bold text-tavern-parchment leading-none truncate ${
+                isCompact ? 'max-w-[115px] sm:max-w-[140px]' : 'max-w-[155px]'
+              }`}
+            >
               {displayTitle}
             </span>
             {isPriorityPlayer && (
               <span
-                className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shadow-[0_0_8px_rgba(252,211,77,0.95)]"
+                className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shadow-[0_0_8px_rgba(252,211,77,0.95)] flex-shrink-0"
                 title="กำลังถือสิทธิ์ดำเนินการ (Priority)"
               />
             )}
-            <span className="text-[10px] text-tavern-parchment/65 tabular-nums">
+            <span className="text-[10px] text-tavern-parchment/65 tabular-nums whitespace-nowrap">
               • มือ {handCount} • เด็ค {deckCount}
             </span>
           </div>
 
           {/* Horizontal Turn-Phase Pip Bar */}
           {turnStep && (
-            <div
-              className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-black/55 border border-amber-500/30 w-fit"
-              aria-label={`เฟสปัจจุบัน: ${turnStep}`}
-            >
-              {PHASE_PIPS.map((pip, idx) => {
-                const isCurrent = turnStep === pip.step;
-                const highlight = isCurrent && (isActiveTurn || isPriorityPlayer);
+            <>
+              <div
+                className={`${
+                  isCompact ? 'hidden lg:flex' : 'flex'
+                } items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-black/55 border border-amber-500/30 w-fit`}
+                aria-label={`เฟสปัจจุบัน: ${turnStep}`}
+              >
+                {PHASE_PIPS.map((pip, idx) => {
+                  const isCurrent = turnStep === pip.step;
+                  const highlight = isCurrent && (isActiveTurn || isPriorityPlayer);
 
-                return (
-                  <React.Fragment key={pip.step}>
-                    {idx > 0 && (
-                      <span className="text-[8px] text-amber-500/35 px-0.5">›</span>
-                    )}
-                    <span
-                      title={pip.label}
-                      className={`px-1.5 py-0 rounded-full text-[9px] font-bold transition-all ${
-                        highlight
-                          ? 'bg-amber-400 text-stone-950 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
-                          : isCurrent
-                          ? 'bg-stone-700 text-amber-200 border border-amber-400/50'
-                          : 'text-stone-400/75'
-                      }`}
-                    >
-                      {pip.short}
-                    </span>
-                  </React.Fragment>
-                );
-              })}
-            </div>
+                  return (
+                    <React.Fragment key={pip.step}>
+                      {idx > 0 && (
+                        <span className="text-[8px] text-amber-500/35 px-0.5">›</span>
+                      )}
+                      <span
+                        title={pip.label}
+                        className={`px-1.5 py-0 rounded-full text-[9px] font-bold transition-all ${
+                          highlight
+                            ? 'bg-amber-400 text-stone-950 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
+                            : isCurrent
+                            ? 'bg-stone-700 text-amber-200 border border-amber-400/50'
+                            : 'text-stone-400/75'
+                        }`}
+                      >
+                        {pip.short}
+                      </span>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+
+              {isCompact && currentPhasePip && (
+                <div
+                  className="inline-flex lg:hidden items-center gap-1 px-1.5 py-0 rounded-full bg-black/55 border border-amber-500/30 w-fit text-[9px] font-bold"
+                  aria-label={`เฟสปัจจุบัน: ${turnStep}`}
+                >
+                  <span
+                    className={
+                      isActiveTurn || isPriorityPlayer
+                        ? 'text-amber-300'
+                        : 'text-stone-300/80'
+                    }
+                  >
+                    {currentPhasePip.short} • {currentPhasePip.label}
+                  </span>
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -265,13 +334,17 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               aria-label="ส่งข้อความ Emote"
               aria-expanded={emoteMenuOpen}
               title="ส่งข้อความ Emote"
-              className={`p-1.5 rounded-full border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+              className={`flex items-center justify-center rounded-full border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+                isCompact || isTouch
+                  ? 'min-w-[44px] min-h-[44px] p-2'
+                  : 'p-1.5'
+              } ${
                 emoteMenuOpen
                   ? 'bg-amber-500 border-amber-200 text-stone-950'
                   : 'bg-stone-900/85 border-amber-500/50 text-amber-200 hover:border-amber-300'
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5" />
+              <MessageSquare className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             </button>
 
             <AnimatePresence>
@@ -281,7 +354,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.85, y: 6 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute bottom-full left-0 mb-2 z-50 flex flex-col gap-1 p-1.5 rounded-2xl bg-stone-950/95 border border-amber-400/75 shadow-2xl backdrop-blur-md min-w-[126px]"
+                  className="absolute bottom-full left-0 mb-2 z-50 flex flex-col gap-1 p-1.5 rounded-2xl bg-stone-950/95 border border-amber-400/75 shadow-2xl backdrop-blur-md min-w-[136px]"
                 >
                   {EMOTE_OPTIONS.map((emote) => (
                     <button
@@ -292,7 +365,9 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                         onSendEmote(emote);
                         setEmoteMenuOpen(false);
                       }}
-                      className="px-2.5 py-1 rounded-xl text-left text-xs font-bold text-amber-100 hover:bg-amber-500 hover:text-stone-950 transition-colors whitespace-nowrap"
+                      className={`px-3 rounded-xl text-left text-xs font-bold text-amber-100 hover:bg-amber-500 hover:text-stone-950 transition-colors whitespace-nowrap ${
+                        isCompact || isTouch ? 'min-h-[44px] py-2' : 'py-1'
+                      }`}
                     >
                       {emote}
                     </button>

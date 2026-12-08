@@ -1,0 +1,397 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getDeckPreset } from '../../src/engine/cardRegistry';
+import { validateDeckSubmission } from '../deckValidator';
+import type { ClientMessage, ServerMessage } from '../protocol';
+import { HIDDEN_CARD_ID } from '../protocol';
+import { InMemoryMatchRepository, InMemoryPlayerRepository } from '../repositories/inMemoryRepository';
+import { RoomManager, type ClientConnection } from '../roomManager';
+
+class MockSocket implements ClientConnection {
+  readonly sent: ServerMessage[] = [];
+  readyState = 1;
+
+  send(data: string): void {
+    this.sent.push(JSON.parse(data) as ServerMessage);
+  }
+
+  messagesOfType<T extends ServerMessage['type']>(
+    type: T,
+  ): Extract<ServerMessage, { type: T }>[] {
+    return this.sent.filter((m): m is Extract<ServerMessage, { type: T }> => m.type === type);
+  }
+
+  lastOfType<T extends ServerMessage['type']>(
+    type: T,
+  ): Extract<ServerMessage, { type: T }> | undefined {
+    const list = this.messagesOfType(type);
+    return list[list.length - 1];
+  }
+}
+
+describe('server/deckValidator & server/roomManager', () => {
+  const managers: RoomManager[] = [];
+
+  function createTestManager(
+    overrides: ConstructorParameters<typeof RoomManager>[0] = {},
+  ): RoomManager {
+    const manager = new RoomManager({
+      turnSeconds: 60,
+      shortTurnSeconds: 30,
+      reconnectGraceMs: 60_000,
+      idleRoomTimeoutMs: 15 * 60_000,
+      seedFn: () => 42,
+      ...overrides,
+    });
+    managers.push(manager);
+    return manager;
+  }
+
+  afterEach(() => {
+    for (const m of managers.splice(0)) {
+      m.dispose();
+    }
+    vi.useRealTimers();
+  });
+
+  describe('deckValidator', () => {
+    it('validates preset decks and custom 30-card decks while rejecting illegal submissions', () => {
+      // Arrange
+      const presetCards = getDeckPreset('white_deck').cardIds;
+
+      // Act & Assert: valid preset
+      const presetResult = validateDeckSubmission({ deckId: 'white_deck' });
+      expect(presetResult.cardIds).toHaveLength(30);
+      expect(presetResult.colors).toEqual(['WHITE']);
+
+      // Act & Assert: valid custom 30-card deck
+      const customResult = validateDeckSubmission({
+        deckId: 'custom_white',
+        deckName: 'My White',
+        cardIds: presetCards,
+      });
+      expect(customResult.cardIds).toHaveLength(30);
+      expect(customResult.colors).toEqual(['WHITE']);
+
+      // Act & Assert: wrong length
+      expect(() =>
+        validateDeckSubmission({ deckId: 'bad_len', cardIds: presetCards.slice(0, 29) }),
+      ).toThrow(/30/);
+
+      // Act & Assert: non-collectible card
+      const withCoin = ['the_coin', ...presetCards.slice(1)];
+      expect(() =>
+        validateDeckSubmission({ deckId: 'bad_collectible', cardIds: withCoin }),
+      ).toThrow(/not collectible/i);
+
+      // Act & Assert: >1 legendary
+      const withTwoLegendaries = ['archangel_aurelia', 'archangel_aurelia', ...presetCards.slice(2)];
+      expect(() =>
+        validateDeckSubmission({ deckId: 'bad_leg', cardIds: withTwoLegendaries }),
+      ).toThrow(/Legendary/i);
+
+      // Act & Assert: >2 regular copies
+      const withThreeSquires = ['dawn_squire', 'dawn_squire', 'dawn_squire', ...presetCards.slice(3)];
+      expect(() =>
+        validateDeckSubmission({ deckId: 'bad_copies', cardIds: withThreeSquires }),
+      ).toThrow(/2 copies/i);
+    });
+  });
+
+  describe('Quick Match & Private Rooms', () => {
+    it('matches two players in FIFO queue, mirrors Seat B state, and enforces Fog-of-War', () => {
+      // Arrange
+      const manager = createTestManager();
+      const s1 = new MockSocket();
+      const s2 = new MockSocket();
+      const c1 = manager.registerConnection(s1);
+      const c2 = manager.registerConnection(s2);
+
+      // Act
+      manager.handleMessage(c1, {
+        type: 'QUEUE_JOIN',
+        displayName: 'Alice',
+        deck: { deckId: 'white_deck' },
+      });
+      expect(s1.lastOfType('QUEUE_STATUS')).toMatchObject({ inQueue: true, position: 1 });
+
+      manager.handleMessage(c2, {
+        type: 'QUEUE_JOIN',
+        displayName: 'Bob',
+        deck: { deckId: 'red_deck' },
+      });
+
+      // Assert
+      const start1 = s1.lastOfType('MATCH_START');
+      const start2 = s2.lastOfType('MATCH_START');
+      expect(start1).toBeDefined();
+      expect(start2).toBeDefined();
+      expect(start1!.seat).toBe('player');
+      expect(start1!.opponentName).toBe('Bob');
+      expect(start2!.seat).toBe('ai');
+      expect(start2!.opponentName).toBe('Alice');
+      expect(start1!.state.players.ai.hand.every((c) => c.cardId === HIDDEN_CARD_ID)).toBe(true);
+      expect(start2!.state.players.ai.hand.every((c) => c.cardId === HIDDEN_CARD_ID)).toBe(true);
+      expect(start1!.state.players.player.hand.every((c) => c.cardId !== HIDDEN_CARD_ID)).toBe(true);
+      expect(start2!.state.players.player.hand.every((c) => c.cardId !== HIDDEN_CARD_ID)).toBe(true);
+    });
+
+    it('creates and joins private rooms with 6-char codes and handles invalid/idle rooms', () => {
+      // Arrange
+      vi.useFakeTimers();
+      const manager = createTestManager({ idleRoomTimeoutMs: 5_000 });
+      const s1 = new MockSocket();
+      const s2 = new MockSocket();
+      const c1 = manager.registerConnection(s1);
+      const c2 = manager.registerConnection(s2);
+
+      // Act: create room
+      manager.handleMessage(c1, {
+        type: 'ROOM_CREATE',
+        displayName: 'Host',
+        deck: { deckId: 'blue_deck' },
+      });
+      const created = s1.lastOfType('ROOM_CREATED');
+      expect(created?.roomCode).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
+
+      // Act: bad code
+      manager.handleMessage(c2, {
+        type: 'ROOM_JOIN',
+        roomCode: 'ZZZZZZ',
+        displayName: 'Guest',
+        deck: { deckId: 'green_deck' },
+      });
+      expect(s2.lastOfType('ERROR')?.code).toBe('ROOM_NOT_FOUND');
+
+      // Act: valid join
+      manager.handleMessage(c2, {
+        type: 'ROOM_JOIN',
+        roomCode: created!.roomCode,
+        displayName: 'Guest',
+        deck: { deckId: 'green_deck' },
+      });
+      expect(s1.lastOfType('MATCH_START')?.roomCode).toBe(created!.roomCode);
+      expect(s2.lastOfType('MATCH_START')?.roomCode).toBe(created!.roomCode);
+
+      // Idle timeout on a separate waiting room
+      const s3 = new MockSocket();
+      const c3 = manager.registerConnection(s3);
+      manager.handleMessage(c3, {
+        type: 'ROOM_CREATE',
+        displayName: 'LonelyHost',
+        deck: { deckId: 'black_deck' },
+      });
+      vi.advanceTimersByTime(5_000);
+      expect(s3.lastOfType('MATCH_CLOSED')?.reason).toBe('ROOM_IDLE_TIMEOUT');
+    });
+  });
+
+  describe('Authoritative Actions & Turn Timers', () => {
+    it('enforces turn priority, executes valid actions, and auto-resolves turn timeouts', () => {
+      // Arrange
+      vi.useFakeTimers();
+      const manager = createTestManager({ turnSeconds: 60, shortTurnSeconds: 30 });
+      const s1 = new MockSocket();
+      const s2 = new MockSocket();
+      const c1 = manager.registerConnection(s1);
+      const c2 = manager.registerConnection(s2);
+
+      manager.handleMessage(c1, {
+        type: 'QUEUE_JOIN',
+        displayName: 'P1',
+        deck: { deckId: 'white_deck' },
+      });
+      manager.handleMessage(c2, {
+        type: 'QUEUE_JOIN',
+        displayName: 'P2',
+        deck: { deckId: 'red_deck' },
+      });
+
+      // Act: P1 confirms mulligan, P2 times out at 30s -> transitions to PLAYING (MANA_PICK)
+      manager.handleMessage(c1, {
+        type: 'ACTION',
+        action: { type: 'CONFIRM_MULLIGAN', playerId: 'player', replaceInstanceIds: [] },
+      });
+      vi.advanceTimersByTime(30_000);
+
+      const p1Update = s1.lastOfType('STATE_UPDATE');
+      const p2Update = s2.lastOfType('STATE_UPDATE');
+      expect(p1Update?.state.phase).toBe('PLAYING');
+      expect(p2Update?.state.phase).toBe('PLAYING');
+      expect(p1Update?.state.turnStep).toBe('MANA_PICK');
+
+      const p1IsActive = p1Update!.state.activePlayer === 'player';
+      const activeSock = p1IsActive ? s1 : s2;
+      const activeCid = p1IsActive ? c1 : c2;
+      const inactiveSock = p1IsActive ? s2 : s1;
+      const inactiveCid = p1IsActive ? c2 : c1;
+
+      // Act: inactive player tries to pick mana -> rejected
+      manager.handleMessage(inactiveCid, {
+        type: 'ACTION',
+        action: { type: 'PICK_TURN_MANA', playerId: 'player', color: 'RED' },
+      });
+      expect(inactiveSock.lastOfType('ERROR')?.code).toBe('NOT_YOUR_TURN');
+
+      // Act: active player lets 60s MANA_PICK timer expire -> auto-picks primary mana and advances to MAIN_1
+      vi.advanceTimersByTime(60_000);
+      const afterManaTimeout = activeSock.lastOfType('STATE_UPDATE');
+      expect(afterManaTimeout?.state.turnStep).toBe('MAIN_1');
+      expect(afterManaTimeout?.state.players.player.manaPickedThisTurn).toBe(true);
+
+      // Act: active player lets 60s MAIN_1 timer expire -> auto END_TURN to opponent
+      vi.advanceTimersByTime(60_000);
+      const afterEndTurnTimeout = inactiveSock.lastOfType('STATE_UPDATE');
+      expect(afterEndTurnTimeout?.state.activePlayer).toBe('player');
+      expect(afterEndTurnTimeout?.state.turnStep).toBe('MANA_PICK');
+      expect(activeCid).toBeDefined();
+    });
+  });
+
+  describe('Reconnect, Grace Expiry, Emotes, Rematch & Persistence', () => {
+    it('supports RECONNECT with sessionToken, cancels grace timer, and concedes on grace expiry', async () => {
+      // Arrange
+      vi.useFakeTimers();
+      const playerRepo = new InMemoryPlayerRepository();
+      const matchRepo = new InMemoryMatchRepository();
+      const manager = createTestManager({ reconnectGraceMs: 60_000, playerRepo, matchRepo });
+
+      const s1 = new MockSocket();
+      const s2 = new MockSocket();
+      const c1 = manager.registerConnection(s1);
+      const c2 = manager.registerConnection(s2);
+
+      manager.handleMessage(c1, {
+        type: 'HELLO',
+        displayName: 'Alice',
+        playerId: 'alice_id',
+      });
+      manager.handleMessage(c2, {
+        type: 'HELLO',
+        displayName: 'Bob',
+        playerId: 'bob_id',
+      });
+
+      manager.handleMessage(c1, {
+        type: 'QUEUE_JOIN',
+        displayName: 'Alice',
+        deck: { deckId: 'white_deck' },
+      });
+      manager.handleMessage(c2, {
+        type: 'QUEUE_JOIN',
+        displayName: 'Bob',
+        deck: { deckId: 'red_deck' },
+      });
+
+      const bobToken = s2.lastOfType('MATCH_START')!.sessionToken;
+
+      // Act 1: Bob disconnects -> Alice notified
+      manager.unregisterConnection(c2);
+      expect(s1.lastOfType('OPPONENT_DISCONNECTED')).toEqual({
+        type: 'OPPONENT_DISCONNECTED',
+        graceSeconds: 60,
+      });
+
+      // Act 2: Bob reconnects before 60s -> receives MATCH_START(events: []) & Alice notified
+      vi.advanceTimersByTime(15_000);
+      const s2Reconnected = new MockSocket();
+      const c2New = manager.registerConnection(s2Reconnected);
+      manager.handleMessage(c2New, { type: 'RECONNECT', sessionToken: bobToken });
+
+      const reStart = s2Reconnected.lastOfType('MATCH_START');
+      expect(reStart).toBeDefined();
+      expect(reStart!.events).toEqual([]);
+      expect(reStart!.seat).toBe('ai');
+      expect(s1.lastOfType('OPPONENT_RECONNECTED')).toEqual({
+        type: 'OPPONENT_RECONNECTED',
+        opponentName: 'Bob',
+      });
+
+      // Advance past original 60s mark to verify grace timer was cancelled
+      vi.advanceTimersByTime(60_000);
+      expect(s1.lastOfType('STATE_UPDATE')?.state.phase ?? 'MULLIGAN').not.toBe('GAME_OVER');
+
+      // Act 3: Bob disconnects again and grace expires -> Alice wins by CONCEDE
+      manager.unregisterConnection(c2New);
+      vi.advanceTimersByTime(60_000);
+
+      const gameOverUpdate = s1.lastOfType('STATE_UPDATE');
+      expect(gameOverUpdate?.state.phase).toBe('GAME_OVER');
+      expect(gameOverUpdate?.state.winner).toBe('PLAYER_WIN');
+      expect(gameOverUpdate?.state.endReason).toBe('CONCEDE');
+
+      // Verify repository saved summary & player records
+      await Promise.resolve();
+      const stats = await matchRepo.getStats();
+      expect(stats.totalMatches).toBe(1);
+      expect(stats.concedes).toBe(1);
+      const aliceProfile = await playerRepo.getProfile('alice_id');
+      const bobProfile = await playerRepo.getProfile('bob_id');
+      expect(aliceProfile?.wins).toBe(1);
+      expect(bobProfile?.losses).toBe(1);
+    });
+
+    it('rate-limits emotes, sanitizes length <= 40, and restarts match when both request rematch', () => {
+      // Arrange
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-08T12:00:00Z'));
+      const manager = createTestManager();
+      const s1 = new MockSocket();
+      const s2 = new MockSocket();
+      const c1 = manager.registerConnection(s1);
+      const c2 = manager.registerConnection(s2);
+
+      manager.handleMessage(c1, {
+        type: 'QUEUE_JOIN',
+        displayName: 'Alice',
+        deck: { deckId: 'white_deck' },
+      });
+      manager.handleMessage(c2, {
+        type: 'QUEUE_JOIN',
+        displayName: 'Bob',
+        deck: { deckId: 'red_deck' },
+      });
+
+      // Act: Emote sanitization + rate limit
+      const longEmote = 'Hello <script> world! ' + 'x'.repeat(50);
+      manager.handleMessage(c1, { type: 'EMOTE', text: longEmote });
+      const emoteSelf = s1.lastOfType('EMOTE_RECEIVED');
+      const emoteOpp = s2.lastOfType('EMOTE_RECEIVED');
+      expect(emoteSelf?.from).toBe('self');
+      expect(emoteOpp?.from).toBe('opponent');
+      expect(emoteOpp?.text.length).toBeLessThanOrEqual(40);
+      expect(emoteOpp?.text).not.toContain('<');
+
+      // Rapid second emote within 1200ms -> rate limited
+      manager.handleMessage(c1, { type: 'EMOTE', text: 'Second!' });
+      expect(s1.lastOfType('ERROR')?.code).toBe('RATE_LIMITED');
+
+      vi.advanceTimersByTime(1200);
+      manager.handleMessage(c1, { type: 'EMOTE', text: 'Allowed now!' } as ClientMessage);
+      expect(s2.lastOfType('EMOTE_RECEIVED')?.text).toBe('Allowed now!');
+
+      // Act: P2 concedes, then both request rematch
+      manager.handleMessage(c2, {
+        type: 'ACTION',
+        action: { type: 'CONCEDE', playerId: 'player' },
+      });
+      expect(s1.lastOfType('STATE_UPDATE')?.state.phase).toBe('GAME_OVER');
+
+      manager.handleMessage(c1, { type: 'REMATCH_REQUEST' });
+      expect(s1.lastOfType('REMATCH_STATE')).toEqual({
+        type: 'REMATCH_STATE',
+        selfRequested: true,
+        opponentRequested: false,
+      });
+      expect(s2.lastOfType('REMATCH_STATE')).toEqual({
+        type: 'REMATCH_STATE',
+        selfRequested: false,
+        opponentRequested: true,
+      });
+
+      manager.handleMessage(c2, { type: 'REMATCH_REQUEST' });
+      expect(s1.messagesOfType('MATCH_START')).toHaveLength(2);
+      expect(s2.messagesOfType('MATCH_START')).toHaveLength(2);
+    });
+  });
+});

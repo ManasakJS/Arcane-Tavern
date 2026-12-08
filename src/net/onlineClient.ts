@@ -1,0 +1,374 @@
+import {
+  HIDDEN_CARD_ID,
+  type ClientMessage,
+  type OnlineDeckSubmission,
+  type ServerMessage,
+} from '../../server/protocol';
+
+export { HIDDEN_CARD_ID };
+export type { ClientMessage, OnlineDeckSubmission, ServerMessage };
+
+export type ConnectionStatus =
+  | 'DISCONNECTED'
+  | 'CONNECTING'
+  | 'CONNECTED'
+  | 'RECONNECTING';
+
+export const WS_SESSION_STORAGE_KEY = 'arcane_tavern_ws_session';
+export const WS_DISPLAY_NAME_STORAGE_KEY = 'arcane_tavern_display_name';
+
+const PING_INTERVAL_MS = 20_000;
+const BASE_RECONNECT_DELAY_MS = 1000;
+const MAX_RECONNECT_DELAY_MS = 16_000;
+const MAX_RECONNECT_ATTEMPTS = 10;
+
+function getSessionStorageSafe(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function getSavedSessionToken(): string | null {
+  const storage = getSessionStorageSafe();
+  if (!storage) return null;
+  try {
+    const val = storage.getItem(WS_SESSION_STORAGE_KEY);
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSessionToken(token: string | null): void {
+  const storage = getSessionStorageSafe();
+  if (!storage) return;
+  try {
+    if (token && token.trim()) {
+      storage.setItem(WS_SESSION_STORAGE_KEY, token.trim());
+    } else {
+      storage.removeItem(WS_SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/security errors
+  }
+}
+
+export function getSavedDisplayName(): string | null {
+  const storage = getSessionStorageSafe();
+  if (!storage) return null;
+  try {
+    const val = storage.getItem(WS_DISPLAY_NAME_STORAGE_KEY);
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDisplayName(name: string): void {
+  const storage = getSessionStorageSafe();
+  if (!storage) return;
+  try {
+    const trimmed = name.trim();
+    if (trimmed) {
+      storage.setItem(WS_DISPLAY_NAME_STORAGE_KEY, trimmed);
+    } else {
+      storage.removeItem(WS_DISPLAY_NAME_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/security errors
+  }
+}
+
+export function resolveWsUrl(): string {
+  const metaEnv = (
+    import.meta as unknown as { env?: Record<string, string | undefined> }
+  ).env;
+  const envUrl = metaEnv?.VITE_WS_URL;
+  if (envUrl && envUrl.trim()) {
+    return envUrl.trim();
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${protocol}://${window.location.host}/ws`;
+  }
+  return 'ws://localhost:3001/ws';
+}
+
+function getWsOpenReadyState(): number {
+  return typeof WebSocket !== 'undefined' && typeof WebSocket.OPEN === 'number'
+    ? WebSocket.OPEN
+    : 1;
+}
+
+export type ServerMessageListener = (msg: ServerMessage) => void;
+export type StatusChangeListener = (status: ConnectionStatus) => void;
+
+export class OnlineClient {
+  private ws: WebSocket | null = null;
+  private status: ConnectionStatus = 'DISCONNECTED';
+  private displayName = getSavedDisplayName() ?? 'Guest';
+  private clientId: string | null = null;
+  private manualDisconnect = false;
+  private reconnectAttempts = 0;
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingMessages: ClientMessage[] = [];
+  private readonly messageListeners = new Set<ServerMessageListener>();
+  private readonly statusListeners = new Set<StatusChangeListener>();
+
+  getStatus(): ConnectionStatus {
+    return this.status;
+  }
+
+  getClientId(): string | null {
+    return this.clientId;
+  }
+
+  getDisplayName(): string {
+    return this.displayName;
+  }
+
+  setDisplayName(name: string): void {
+    const cleaned = name.trim() || 'Guest';
+    this.displayName = cleaned;
+    saveDisplayName(cleaned);
+  }
+
+  connect(displayName?: string): void {
+    if (typeof displayName === 'string' && displayName.trim()) {
+      this.setDisplayName(displayName);
+    }
+
+    this.manualDisconnect = false;
+    this.clearReconnectTimer();
+
+    if (this.ws) {
+      const openState = getWsOpenReadyState();
+      if (
+        this.ws.readyState === openState ||
+        this.ws.readyState === 0 /* CONNECTING */
+      ) {
+        return;
+      }
+      this.cleanupSocket(this.ws);
+      this.ws = null;
+    }
+
+    this.openSocket(false);
+  }
+
+  disconnect(): void {
+    this.manualDisconnect = true;
+    this.reconnectAttempts = 0;
+    this.pendingMessages = [];
+    this.clearTimers();
+
+    if (this.ws) {
+      const socket = this.ws;
+      this.ws = null;
+      this.cleanupSocket(socket);
+      try {
+        socket.close(1000, 'Client disconnected');
+      } catch {
+        // Ignore close errors on already-closed sockets
+      }
+    }
+
+    this.setStatus('DISCONNECTED');
+  }
+
+  send(msg: ClientMessage): boolean {
+    const openState = getWsOpenReadyState();
+    if (this.ws && this.ws.readyState === openState) {
+      try {
+        this.ws.send(JSON.stringify(msg));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    if (this.ws && this.ws.readyState === 0 /* CONNECTING */) {
+      this.pendingMessages.push(msg);
+      return true;
+    }
+
+    return false;
+  }
+
+  subscribe(listener: ServerMessageListener): () => void {
+    this.messageListeners.add(listener);
+    return () => {
+      this.messageListeners.delete(listener);
+    };
+  }
+
+  onStatusChange(listener: StatusChangeListener): () => void {
+    this.statusListeners.add(listener);
+    return () => {
+      this.statusListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Test/diagnostic helper to inject a parsed ServerMessage into subscribers.
+   */
+  emitForTest(msg: ServerMessage): void {
+    this.handleIncomingMessage(msg);
+  }
+
+  private openSocket(isReconnect: boolean): void {
+    if (typeof WebSocket === 'undefined') {
+      this.setStatus('DISCONNECTED');
+      return;
+    }
+
+    this.setStatus(isReconnect ? 'RECONNECTING' : 'CONNECTING');
+
+    let socket: WebSocket;
+    try {
+      socket = new WebSocket(resolveWsUrl());
+    } catch {
+      this.scheduleReconnect();
+      return;
+    }
+
+    this.ws = socket;
+
+    socket.onopen = () => {
+      if (this.ws !== socket) return;
+      this.reconnectAttempts = 0;
+      this.setStatus('CONNECTED');
+      this.startPingLoop();
+
+      this.send({ type: 'HELLO', displayName: this.displayName });
+
+      const savedToken = getSavedSessionToken();
+      if (savedToken) {
+        this.send({ type: 'RECONNECT', sessionToken: savedToken });
+      }
+
+      if (this.pendingMessages.length > 0) {
+        const queued = this.pendingMessages.splice(0);
+        for (const pending of queued) {
+          this.send(pending);
+        }
+      }
+    };
+
+    socket.onmessage = (event: MessageEvent) => {
+      if (this.ws !== socket) return;
+      if (typeof event.data !== 'string') return;
+      let parsed: ServerMessage;
+      try {
+        parsed = JSON.parse(event.data) as ServerMessage;
+      } catch {
+        return;
+      }
+      if (!parsed || typeof parsed !== 'object' || typeof parsed.type !== 'string') {
+        return;
+      }
+      this.handleIncomingMessage(parsed);
+    };
+
+    socket.onerror = () => {
+      // Close event handles reconnect scheduling cleanly.
+    };
+
+    socket.onclose = () => {
+      if (this.ws !== socket) return;
+      this.cleanupSocket(socket);
+      this.ws = null;
+      this.clearPingTimer();
+
+      if (this.manualDisconnect) {
+        this.setStatus('DISCONNECTED');
+        return;
+      }
+
+      this.scheduleReconnect();
+    };
+  }
+
+  private handleIncomingMessage(msg: ServerMessage): void {
+    if (msg.type === 'WELCOME') {
+      this.clientId = msg.clientId;
+    }
+    for (const listener of this.messageListeners) {
+      listener(msg);
+    }
+  }
+
+  private startPingLoop(): void {
+    this.clearPingTimer();
+    this.pingTimer = setInterval(() => {
+      this.send({ type: 'PING' });
+    }, PING_INTERVAL_MS);
+  }
+
+  private scheduleReconnect(): void {
+    this.clearReconnectTimer();
+    if (this.manualDisconnect) {
+      this.setStatus('DISCONNECTED');
+      return;
+    }
+
+    if (this.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      this.setStatus('DISCONNECTED');
+      return;
+    }
+
+    this.setStatus('RECONNECTING');
+    const exp = Math.min(4, this.reconnectAttempts);
+    const delayMs = Math.min(
+      MAX_RECONNECT_DELAY_MS,
+      BASE_RECONNECT_DELAY_MS * 2 ** exp
+    );
+    this.reconnectAttempts += 1;
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (this.manualDisconnect) return;
+      this.openSocket(true);
+    }, delayMs);
+  }
+
+  private cleanupSocket(socket: WebSocket): void {
+    socket.onopen = null;
+    socket.onmessage = null;
+    socket.onerror = null;
+    socket.onclose = null;
+  }
+
+  private clearPingTimer(): void {
+    if (this.pingTimer !== null) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  private clearTimers(): void {
+    this.clearPingTimer();
+    this.clearReconnectTimer();
+  }
+
+  private setStatus(next: ConnectionStatus): void {
+    if (this.status === next) return;
+    this.status = next;
+    for (const listener of this.statusListeners) {
+      listener(next);
+    }
+  }
+}
+
+export const onlineClient = new OnlineClient();

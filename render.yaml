@@ -1,10 +1,9 @@
 services:
   - type: web
     name: arcane-tavern
-    runtime: static
-    buildCommand: npm install --include=dev && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+    runtime: node
+    buildCommand: npm ci --include=dev && npm run build:all
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production

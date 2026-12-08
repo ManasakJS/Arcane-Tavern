@@ -12,6 +12,13 @@ import {
   type MinionInstance,
 } from '@/engine';
 import { sfx } from '@/audio/sfx';
+import { computeViewportMode } from '@/hooks/useViewportMode';
+import {
+  getSavedSessionToken,
+  HIDDEN_CARD_ID,
+  onlineClient,
+  saveSessionToken,
+} from '@/net/onlineClient';
 import { CUSTOM_DECKS_STORAGE_KEY } from '@/storage/customDecks';
 import { useGameStore } from '@/store/useGameStore';
 
@@ -84,7 +91,7 @@ function findSeedWithRedEmberAndBolt(): number {
   throw new Error('Could not find deterministic red_deck seed with ember_goblin + lightning_bolt');
 }
 
-function installMemoryLocalStorage(): void {
+function installMemoryStorage(prop: 'localStorage' | 'sessionStorage'): void {
   const data = new Map<string, string>();
   const storage: Storage = {
     get length() {
@@ -106,7 +113,7 @@ function installMemoryLocalStorage(): void {
       data.set(key, String(value));
     },
   };
-  Object.defineProperty(window, 'localStorage', {
+  Object.defineProperty(window, prop, {
     value: storage,
     configurable: true,
     writable: true,
@@ -115,11 +122,14 @@ function installMemoryLocalStorage(): void {
 
 describe('Zustand MTG v2 GameStore Integration', () => {
   beforeEach(() => {
-    installMemoryLocalStorage();
+    installMemoryStorage('localStorage');
+    installMemoryStorage('sessionStorage');
     window.localStorage.removeItem(CUSTOM_DECKS_STORAGE_KEY);
+    saveSessionToken(null);
     const store = useGameStore.getState();
     store.refreshCustomDecks();
     store.returnToLobby();
+    store.clearOnlineError();
     store.updateSettings({
       muted: true,
       turnTimerEnabled: false,
@@ -648,5 +658,280 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     }).not.toThrow();
     expect(resumeSpy).toHaveBeenCalled();
     sfx.setMuted(true);
+  });
+
+  it('handles ONLINE MATCH_START, STATE_UPDATE with hidden_card CARD_DRAWN, inspectedCard, and server action routing without local AI', async () => {
+    vi.useFakeTimers();
+    const sendSpy = vi.spyOn(onlineClient, 'send').mockReturnValue(true);
+
+    // Arrange a projected online match state (opponent hand/deck redacted to HIDDEN_CARD_ID)
+    const { state: baseState, events: baseEvents } = createMatch({
+      playerDeckId: 'red_deck',
+      aiDeckId: 'blue_deck',
+      playerColor: 'RED',
+      aiColor: 'BLUE',
+      aiDifficulty: 'normal',
+      seed: 42,
+    });
+    const projectedStart: GameState = {
+      ...baseState,
+      players: {
+        ...baseState.players,
+        ai: {
+          ...baseState.players.ai,
+          hand: baseState.players.ai.hand.map((c) => ({
+            instanceId: c.instanceId,
+            cardId: HIDDEN_CARD_ID,
+          })),
+          deck: baseState.players.ai.deck.map((c) => ({
+            instanceId: c.instanceId,
+            cardId: HIDDEN_CARD_ID,
+          })),
+        },
+      },
+    };
+
+    // 1. MATCH_START transitions into ONLINE game and stores sessionToken
+    onlineClient.emitForTest({
+      type: 'MATCH_START',
+      matchId: projectedStart.matchId,
+      roomCode: 'AB12CD',
+      sessionToken: 'tok_online_123',
+      seat: 'player',
+      opponentName: 'TavernRival',
+      state: projectedStart,
+      events: baseEvents,
+      turnSecondsLeft: 30,
+      turnDurationSeconds: 30,
+    });
+
+    await vi.runAllTimersAsync();
+
+    let s = useGameStore.getState();
+    expect(s.gameMode).toBe('ONLINE');
+    expect(s.screen).toBe('GAME');
+    expect(s.online.matchmakingStatus).toBe('IN_MATCH');
+    expect(s.online.roomCode).toBe('AB12CD');
+    expect(s.online.opponentName).toBe('TavernRival');
+    expect(s.online.opponentConnected).toBe(true);
+    expect(s.turnSecondsLeft).toBe(30);
+    expect(getSavedSessionToken()).toBe('tok_online_123');
+
+    // 2. Confirm Mulligan in ONLINE mode sends ACTION instead of running local AI
+    useGameStore.getState().confirmMulligan([]);
+    expect(sendSpy).toHaveBeenCalledWith({
+      type: 'ACTION',
+      action: {
+        type: 'CONFIRM_MULLIGAN',
+        playerId: 'player',
+        replaceInstanceIds: [],
+      },
+    });
+    expect(useGameStore.getState().gameState?.phase).toBe('MULLIGAN');
+
+    // 3. inspectedCard tracks & clears cleanly
+    const firstHandCard = projectedStart.players.player.hand[0]!;
+    useGameStore.getState().setInspectedCard({
+      source: 'HAND',
+      instanceId: firstHandCard.instanceId,
+      cardId: firstHandCard.cardId,
+      ownerId: 'player',
+    });
+    expect(useGameStore.getState().inspectedCard?.instanceId).toBe(firstHandCard.instanceId);
+
+    // 4. STATE_UPDATE with HIDDEN_CARD_ID CARD_DRAWN safely updates displayState and logs without calling getCardDef
+    const drawnInstanceId = 'opp_draw_hidden_1';
+    const afterDrawState: GameState = {
+      ...projectedStart,
+      phase: 'PLAYING',
+      activePlayer: 'player',
+      turnStep: 'MANA_PICK',
+      turnNumber: 1,
+      players: {
+        ...projectedStart.players,
+        ai: {
+          ...projectedStart.players.ai,
+          hand: [
+            ...projectedStart.players.ai.hand,
+            { instanceId: drawnInstanceId, cardId: HIDDEN_CARD_ID },
+          ],
+          deck: projectedStart.players.ai.deck.slice(0, -1),
+        },
+      },
+    };
+
+    expect(() => {
+      onlineClient.emitForTest({
+        type: 'STATE_UPDATE',
+        matchId: projectedStart.matchId,
+        state: afterDrawState,
+        events: [
+          {
+            id: 'ev_hidden_draw_1',
+            type: 'CARD_DRAWN',
+            playerId: 'ai',
+            instanceId: drawnInstanceId,
+            cardId: HIDDEN_CARD_ID,
+            handCount: afterDrawState.players.ai.hand.length,
+            deckRemaining: afterDrawState.players.ai.deck.length,
+          },
+        ],
+        turnSecondsLeft: 60,
+        turnDurationSeconds: 60,
+      });
+    }).not.toThrow();
+
+    await vi.runAllTimersAsync();
+
+    s = useGameStore.getState();
+    expect(s.displayState?.players.ai.hand.some((c) => c.instanceId === drawnInstanceId)).toBe(true);
+    expect(s.actionLog.some((entry) => entry.text === 'คู่ต่อสู้ จั่วการ์ด 1 ใบ')).toBe(true);
+    expect(s.turnSecondsLeft).toBe(60);
+
+    // 5. tickTurnTimer in ONLINE mode only decrements turnSecondsLeft visually (never auto-submits timeout actions)
+    sendSpy.mockClear();
+    useGameStore.setState({ turnSecondsLeft: 1 });
+    useGameStore.getState().tickTurnTimer();
+    expect(useGameStore.getState().turnSecondsLeft).toBe(0);
+    expect(sendSpy).not.toHaveBeenCalled();
+
+    // 6. pickTurnMana in ONLINE mode sends ACTION to server
+    useGameStore.getState().pickTurnMana('RED');
+    expect(sendSpy).toHaveBeenCalledWith({
+      type: 'ACTION',
+      action: {
+        type: 'PICK_TURN_MANA',
+        playerId: 'player',
+        color: 'RED',
+      },
+    });
+  });
+
+  it('handles ONLINE EMOTE_RECEIVED, OPPONENT_DISCONNECTED countdown, OPPONENT_RECONNECTED, REMATCH_STATE, and MATCH_CLOSED', () => {
+    vi.useFakeTimers();
+    const sendSpy = vi.spyOn(onlineClient, 'send').mockReturnValue(true);
+
+    const { state: baseState } = createMatch({
+      playerDeckId: 'red_deck',
+      aiDeckId: 'blue_deck',
+      playerColor: 'RED',
+      aiColor: 'BLUE',
+      aiDifficulty: 'normal',
+      seed: 12,
+    });
+
+    onlineClient.emitForTest({
+      type: 'MATCH_START',
+      matchId: baseState.matchId,
+      sessionToken: 'tok_online_emote',
+      seat: 'player',
+      opponentName: 'RivalTwo',
+      state: { ...baseState, phase: 'PLAYING' },
+      events: [],
+      turnSecondsLeft: 60,
+      turnDurationSeconds: 60,
+    });
+
+    // sendEmote routes through onlineClient
+    useGameStore.getState().sendEmote('สวัสดี!');
+    expect(sendSpy).toHaveBeenCalledWith({ type: 'EMOTE', text: 'สวัสดี!' });
+
+    // EMOTE_RECEIVED routes 'opponent' -> 'ai' bubble and 'self' -> 'player' bubble
+    onlineClient.emitForTest({
+      type: 'EMOTE_RECEIVED',
+      from: 'opponent',
+      text: 'Well played!',
+    });
+    expect(useGameStore.getState().activeEmotes.ai?.text).toBe('Well played!');
+
+    onlineClient.emitForTest({
+      type: 'EMOTE_RECEIVED',
+      from: 'self',
+      text: 'สวัสดี!',
+    });
+    expect(useGameStore.getState().activeEmotes.player?.text).toBe('สวัสดี!');
+
+    // OPPONENT_DISCONNECTED starts 1s countdown; OPPONENT_RECONNECTED clears it
+    onlineClient.emitForTest({
+      type: 'OPPONENT_DISCONNECTED',
+      graceSeconds: 60,
+    });
+    expect(useGameStore.getState().online.opponentConnected).toBe(false);
+    expect(useGameStore.getState().online.reconnectCountdown).toBe(60);
+
+    vi.advanceTimersByTime(3000);
+    expect(useGameStore.getState().online.reconnectCountdown).toBe(57);
+
+    onlineClient.emitForTest({
+      type: 'OPPONENT_RECONNECTED',
+      opponentName: 'RivalTwo',
+    });
+    expect(useGameStore.getState().online.opponentConnected).toBe(true);
+    expect(useGameStore.getState().online.reconnectCountdown).toBeNull();
+
+    // REMATCH_STATE updates both flags
+    onlineClient.emitForTest({
+      type: 'REMATCH_STATE',
+      selfRequested: true,
+      opponentRequested: false,
+    });
+    expect(useGameStore.getState().online.rematchRequestedBySelf).toBe(true);
+    expect(useGameStore.getState().online.rematchRequestedByOpponent).toBe(false);
+
+    // MATCH_CLOSED returns to LOBBY and clears sessionToken
+    onlineClient.emitForTest({
+      type: 'MATCH_CLOSED',
+      reason: 'LEFT_MATCH',
+    });
+    expect(useGameStore.getState().screen).toBe('LOBBY');
+    expect(useGameStore.getState().gameMode).toBe('BOT');
+    expect(useGameStore.getState().online.matchmakingStatus).toBe('IDLE');
+    expect(getSavedSessionToken()).toBeNull();
+  });
+
+  it('computes ViewportMode breakpoints accurately for mobile portrait, compact landscape, tablet, and desktop', () => {
+    expect(computeViewportMode(390, 844, true)).toEqual({
+      width: 390,
+      height: 844,
+      isTouch: true,
+      isMobile: true,
+      isTablet: false,
+      isPortrait: true,
+      isCompactLandscape: false,
+      isDesktop: false,
+    });
+
+    expect(computeViewportMode(844, 390, true)).toEqual({
+      width: 844,
+      height: 390,
+      isTouch: true,
+      isMobile: true,
+      isTablet: false,
+      isPortrait: false,
+      isCompactLandscape: true,
+      isDesktop: false,
+    });
+
+    expect(computeViewportMode(1024, 768, true)).toEqual({
+      width: 1024,
+      height: 768,
+      isTouch: true,
+      isMobile: false,
+      isTablet: true,
+      isPortrait: false,
+      isCompactLandscape: false,
+      isDesktop: false,
+    });
+
+    expect(computeViewportMode(1440, 900, false)).toEqual({
+      width: 1440,
+      height: 900,
+      isTouch: false,
+      isMobile: false,
+      isTablet: false,
+      isPortrait: false,
+      isCompactLandscape: false,
+      isDesktop: true,
+    });
   });
 });

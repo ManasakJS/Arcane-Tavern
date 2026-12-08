@@ -13,16 +13,27 @@ import {
   Sun,
   Moon,
   Check,
+  Wifi,
+  WifiOff,
+  ChevronDown,
+  ChevronUp,
+  X,
+  Layers,
+  Skull,
+  Smartphone,
+  Loader2,
 } from 'lucide-react';
 import type { ManaColor, PlayerId, TargetRef } from '@/engine/types';
 import {
   canAttackCreature,
-  getCardDef,
+  findCardDef,
   getEffectiveCreatureStats,
   hasPlayableInstant,
+  MANA_COLOR_ORDER,
 } from '@/engine/index';
 import { ARENA_STONE_BG_URL } from '@/assets/mtga';
 import { useGameStore } from '@/store/useGameStore';
+import { useViewportMode } from '@/hooks/useViewportMode';
 import { HeroPortrait } from './HeroPortrait';
 import { ManaTray } from './ManaTray';
 import { Battlefield } from './Battlefield';
@@ -42,6 +53,7 @@ import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
 import { VfxCanvas } from './VfxCanvas';
 import { OpponentCardReveal } from './OpponentCardReveal';
+import { MobileCardSheet } from './MobileCardSheet';
 
 function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolean {
   return validTargets.some((t) => t.kind === 'HERO' && t.playerId === playerId);
@@ -61,6 +73,8 @@ export const GameBoard: React.FC = () => {
   const turnSecondsLeft = useGameStore((s) => s.turnSecondsLeft);
   const graveyardModalPlayer = useGameStore((s) => s.graveyardModalPlayer);
   const activeEmotes = useGameStore((s) => s.activeEmotes);
+  const gameMode = useGameStore((s) => s.gameMode);
+  const online = useGameStore((s) => s.online);
 
   const pickTurnMana = useGameStore((s) => s.pickTurnMana);
   const commitTarget = useGameStore((s) => s.commitTarget);
@@ -79,9 +93,14 @@ export const GameBoard: React.FC = () => {
   const passCombatTricks = useGameStore((s) => s.passCombatTricks);
   const endTurn = useGameStore((s) => s.endTurn);
   const concede = useGameStore((s) => s.concede);
+  const leaveOnlineMatch = useGameStore((s) => s.leaveOnlineMatch);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
+  const setInspectedCard = useGameStore((s) => s.setInspectedCard);
   const setHowToPlayOpen = useGameStore((s) => s.setHowToPlayOpen);
+
+  const { isTouch, isMobile, isPortrait, isCompactLandscape } = useViewportMode();
+  const isMobilePortrait = isMobile && isPortrait;
 
   const [dragStatus, setDragStatus] = useState<HandDragStatus>({
     isDragging: false,
@@ -89,6 +108,8 @@ export const GameBoard: React.FC = () => {
     spellArrow: null,
   });
   const [confirmConcedeOpen, setConfirmConcedeOpen] = useState(false);
+  const [utilityDrawerOpen, setUtilityDrawerOpen] = useState(false);
+  const [portraitTipDismissed, setPortraitTipDismissed] = useState(false);
   const shakeControls = useAnimationControls();
   const lastDragEndRef = useRef(0);
   const prevDraggingRef = useRef(false);
@@ -226,20 +247,52 @@ export const GameBoard: React.FC = () => {
   const primaryDeckColor: ManaColor =
     state.players.player.deckColors[0] ?? state.players.player.hero.color;
 
+  const isOnlineMode = gameMode === 'ONLINE';
+  const opponentDisplayName = isOnlineMode
+    ? online.opponentName || 'คู่ต่อสู้'
+    : undefined;
+  const playerDisplayName = isOnlineMode
+    ? online.displayName || 'คุณ'
+    : undefined;
+
+  const playerLandTotal = MANA_COLOR_ORDER.reduce(
+    (acc, c) => acc + (state.players.player.maxManaPool[c] ?? 0),
+    0,
+  );
+  const playerRelicCount = state.players.player.relics.filter(Boolean).length;
+  const opponentLandTotal = MANA_COLOR_ORDER.reduce(
+    (acc, c) => acc + (state.players.ai.maxManaPool[c] ?? 0),
+    0,
+  );
+  const opponentRelicCount = state.players.ai.relics.filter(Boolean).length;
+  const showMobileUtilities =
+    utilityDrawerOpen ||
+    (interaction.mode === 'SLOT_PICK' && interaction.slotKind === 'RELIC');
+
+  const actionBtnSize = isCompactLandscape
+    ? 'min-h-[44px] px-4 py-1.5 text-xs'
+    : 'min-h-[44px] px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm';
+
   const renderActionButtons = () => {
     if (!isPlaying || !isHumanPriority || isAnimating) {
       return (
         <button
           type="button"
           disabled
-          className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-stone-900/90 border-y border-amber-500/30 text-tavern-parchment/50 cursor-not-allowed flex items-center gap-1.5 shadow-lg"
+          className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-stone-900/90 border-y border-amber-500/30 text-tavern-parchment/50 cursor-not-allowed flex items-center gap-1.5 shadow-lg whitespace-nowrap`}
         >
-          <Hourglass className="w-4 h-4" />
+          <Hourglass className="w-4 h-4 flex-shrink-0" />
           <span>
             {isAnimating && isPlayerTurn
-              ? 'กำลังดำเนินการ...'
+              ? isMobilePortrait
+                ? 'กำลังร่าย...'
+                : 'กำลังดำเนินการ...'
               : isPlayerTurn
               ? 'รอคู่ต่อสู้...'
+              : isMobilePortrait
+              ? 'รอคู่แข่ง...'
+              : isOnlineMode
+              ? 'เทิร์นคู่ต่อสู้...'
               : 'เทิร์น AI...'}
           </span>
         </button>
@@ -251,7 +304,7 @@ export const GameBoard: React.FC = () => {
         <button
           type="button"
           onClick={() => pickTurnMana(primaryDeckColor)}
-          className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(251,191,36,0.55)] flex items-center gap-1.5 transition-all"
+          className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(251,191,36,0.55)] flex items-center gap-1.5 transition-all`}
         >
           <Sparkles className="w-4 h-4" />
           <span>เลือกสีมานา</span>
@@ -262,18 +315,18 @@ export const GameBoard: React.FC = () => {
     if (state.turnStep === 'MAIN_1') {
       if (hasAttackableCreature) {
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => endTurn()}
-              className="px-3.5 py-2 rounded-xl font-bold text-xs border border-amber-500/45 bg-stone-900/90 hover:brightness-110 text-tavern-parchment transition-all"
+              className="min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs border border-amber-500/45 bg-stone-900/90 hover:brightness-110 text-tavern-parchment transition-all"
             >
               จบเทิร์น
             </button>
             <button
               type="button"
               onClick={() => enterCombat()}
-              className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(239,68,68,0.55)] flex items-center gap-1.5 transition-all"
+              className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(239,68,68,0.55)] flex items-center gap-1.5 transition-all`}
             >
               <Swords className="w-4 h-4" />
               <span>เข้าสู่การต่อสู้</span>
@@ -286,7 +339,7 @@ export const GameBoard: React.FC = () => {
         <button
           type="button"
           onClick={() => endTurn()}
-          className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all"
+          className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all`}
         >
           <Hourglass className="w-4 h-4" />
           <span>จบเทิร์น</span>
@@ -296,24 +349,25 @@ export const GameBoard: React.FC = () => {
 
     if (state.turnStep === 'DECLARE_ATTACKERS') {
       return (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => attackWithAll()}
-            className="px-3.5 py-2 rounded-xl font-bold text-xs border border-rose-400/70 bg-rose-950/90 hover:bg-rose-900 text-rose-100 transition-all flex items-center gap-1"
+            className="min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs border border-rose-400/70 bg-rose-950/90 hover:bg-rose-900 text-rose-100 transition-all flex items-center gap-1"
           >
             <Swords className="w-3.5 h-3.5" />
-            <span>โจมตีทั้งหมด</span>
+            <span className="hidden sm:inline">โจมตีทั้งหมด</span>
+            <span className="sm:hidden">ทั้งหมด</span>
           </button>
           <button
             type="button"
             onClick={() => confirmAttackers()}
-            className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(239,68,68,0.55)] flex items-center gap-1.5 transition-all"
+            className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(239,68,68,0.55)] flex items-center gap-1.5 transition-all`}
           >
             <Swords className="w-4 h-4" />
             <span>
               {declaredAttackersCount > 0
-                ? `ยืนยันการโจมตี (${declaredAttackersCount})`
+                ? `ยืนยัน (${declaredAttackersCount})`
                 : 'ยืนยันการโจมตี'}
             </span>
           </button>
@@ -326,19 +380,19 @@ export const GameBoard: React.FC = () => {
         <button
           type="button"
           onClick={() => confirmBlockers()}
-          className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(56,189,248,0.55)] flex items-center gap-1.5 transition-all"
+          className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(56,189,248,0.55)] flex items-center gap-1.5 transition-all`}
         >
           <Shield className="w-4 h-4" />
-          <span>{hasAnyBlockers ? 'ยืนยันการบล็อก' : 'ยืนยันการบล็อก (ไม่บล็อก)'}</span>
+          <span>{hasAnyBlockers ? 'ยืนยันการบล็อก' : 'ยืนยัน (ไม่บล็อก)'}</span>
         </button>
       );
     }
 
     if (state.turnStep === 'COMBAT_TRICKS') {
       return (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {canCastTrickNow && (
-            <span className="px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-400 text-sky-200 text-[11px] font-bold animate-pulse flex items-center gap-1">
+            <span className="hidden sm:flex px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-400 text-sky-200 text-[11px] font-bold animate-pulse items-center gap-1">
               <Zap className="w-3 h-3 text-sky-300" />
               <span>ใช้ Instant บนมือได้!</span>
             </span>
@@ -346,7 +400,7 @@ export const GameBoard: React.FC = () => {
           <button
             type="button"
             onClick={() => passCombatTricks()}
-            className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_22px_rgba(212,168,79,0.55)] flex items-center gap-1.5 transition-all"
+            className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_22px_rgba(212,168,79,0.55)] flex items-center gap-1.5 transition-all`}
           >
             <Zap className="w-4 h-4" />
             <span>ผ่าน / คำนวณดาเมจ</span>
@@ -359,7 +413,7 @@ export const GameBoard: React.FC = () => {
       <button
         type="button"
         onClick={() => endTurn()}
-        className="mtga-action-btn px-6 py-2.5 font-display font-extrabold text-sm bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all"
+        className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all`}
       >
         <Hourglass className="w-4 h-4" />
         <span>จบเทิร์น</span>
@@ -385,7 +439,7 @@ export const GameBoard: React.FC = () => {
           cancelInteraction();
         }
       }}
-      className={`relative h-screen w-screen overflow-hidden flex flex-col justify-between px-3 py-1.5 select-none transition-colors duration-500 ${
+      className={`relative h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none transition-colors duration-500 ${
         isDay
           ? 'bg-gradient-to-b from-[#1e1712] via-[#15110d] to-[#0f0b09]'
           : 'bg-gradient-to-b from-[#0b1024] via-[#090d1b] to-[#05070f]'
@@ -399,70 +453,168 @@ export const GameBoard: React.FC = () => {
         }`}
       />
 
-      {/* TOP UPRIGHT HUD: Day/Night Badge, Round Counter, Opponent Hand + Hero, Controls */}
-      <header className="relative z-20 flex items-center justify-between gap-3 max-w-7xl w-full mx-auto">
-        <div
-          className="flex items-center gap-2 flex-wrap"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Day / Night Sun/Moon Badge */}
+      <div
+        className={`relative flex-1 min-h-0 w-full flex flex-col justify-between ${
+          isCompactLandscape
+            ? 'px-1.5 py-0'
+            : isMobilePortrait
+            ? 'px-1.5 py-1'
+            : 'px-3 py-1.5'
+        }`}
+      >
+      {/* TOP UPRIGHT HUD: Day/Night Badge, Round Counter, Online Badge, Opponent Hand + Hero, Controls */}
+      <header
+        className={`relative z-20 max-w-7xl w-full mx-auto ${
+          isMobilePortrait
+            ? 'flex flex-col gap-1'
+            : isCompactLandscape
+            ? 'flex items-center justify-between gap-2 py-0.5'
+            : 'flex items-center justify-between gap-2 sm:gap-3'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-1.5 w-full md:w-auto">
           <div
-            title={
-              isDay
-                ? 'ช่วงกลางวัน (Day) — ครีเจอร์ Daybound / Day Crest ได้รับโบนัส'
-                : 'ช่วงกลางคืน (Night) — ครีเจอร์ Nightbound / Night Crest ได้รับโบนัส'
-            }
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-display font-bold shadow-md transition-colors duration-500 ${
-              isDay
-                ? 'bg-amber-950/85 border-amber-400/75 text-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.3)]'
-                : 'bg-indigo-950/90 border-cyan-400/65 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.28)]'
-            }`}
+            className="flex items-center gap-1.5 flex-wrap"
+            onClick={(e) => e.stopPropagation()}
           >
-            {isDay ? (
-              <Sun className="w-3.5 h-3.5 text-amber-300" />
-            ) : (
-              <Moon className="w-3.5 h-3.5 text-cyan-300" />
-            )}
-            <span>{isDay ? 'กลางวัน' : 'กลางคืน'}</span>
-          </div>
-
-          <div className="px-2.5 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-xs font-display font-bold text-tavern-gold-bright">
-            รอบ {state.roundNumber} • เทิร์น {state.turnNumber}
-          </div>
-
-          <span className="hidden xl:inline-block text-[11px] px-2 py-0.5 rounded-full bg-stone-900/80 border border-amber-500/30 text-tavern-parchment/80">
-            AI: {state.aiDifficulty === 'hard' ? 'Hard' : 'Normal'}
-          </span>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={settings.autoPickPrimaryMana}
-            onClick={() =>
-              updateSettings({ autoPickPrimaryMana: !settings.autoPickPrimaryMana })
-            }
-            title="Auto-Pick สีมานาหลักเมื่อเริ่มเทิร์น"
-            className={`hidden md:flex items-center gap-1 px-2 py-1 rounded-xl border text-[11px] font-bold transition-colors ${
-              settings.autoPickPrimaryMana
-                ? 'bg-emerald-950/85 border-emerald-400/70 text-emerald-200'
-                : 'bg-stone-900/80 border-stone-600/70 text-stone-300 hover:border-amber-400/50'
-            }`}
-          >
-            <span
-              className={`w-3 h-3 rounded flex items-center justify-center border ${
-                settings.autoPickPrimaryMana
-                  ? 'bg-emerald-400 border-emerald-200 text-stone-950'
-                  : 'border-stone-500'
+            {/* Day / Night Sun/Moon Badge */}
+            <div
+              title={
+                isDay
+                  ? 'ช่วงกลางวัน (Day) — ครีเจอร์ Daybound / Day Crest ได้รับโบนัส'
+                  : 'ช่วงกลางคืน (Night) — ครีเจอร์ Nightbound / Night Crest ได้รับโบนัส'
+              }
+              className={`flex items-center gap-1 px-2 py-1 rounded-xl border text-[11px] sm:text-xs font-display font-bold shadow-md transition-colors duration-500 ${
+                isDay
+                  ? 'bg-amber-950/85 border-amber-400/75 text-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.3)]'
+                  : 'bg-indigo-950/90 border-cyan-400/65 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.28)]'
               }`}
             >
-              {settings.autoPickPrimaryMana && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-            </span>
-            <span>Auto-Pick</span>
-          </button>
+              {isDay ? (
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-cyan-300" />
+              )}
+              <span>{isDay ? 'กลางวัน' : 'กลางคืน'}</span>
+            </div>
+
+            <div className="px-2 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-[11px] sm:text-xs font-display font-bold text-tavern-gold-bright whitespace-nowrap">
+              รอบ {state.roundNumber} • T{state.turnNumber}
+            </div>
+
+            {isOnlineMode ? (
+              <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/85 border border-emerald-400/60 text-[11px] font-bold text-emerald-100">
+                {online.connectionStatus === 'CONNECTED' ? (
+                  <Wifi className="w-3 h-3 text-emerald-300" />
+                ) : (
+                  <WifiOff className="w-3 h-3 text-rose-400 animate-pulse" />
+                )}
+                <span>PvP ออนไลน์</span>
+                {online.roomCode && (
+                  <span className="px-1.5 py-0 rounded bg-black/45 border border-emerald-400/40 font-mono text-[10px] text-amber-200">
+                    {online.roomCode}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span className="hidden xl:inline-block text-[11px] px-2 py-0.5 rounded-full bg-stone-900/80 border border-amber-500/30 text-tavern-parchment/80">
+                AI: {state.aiDifficulty === 'hard' ? 'Hard' : 'Normal'}
+              </span>
+            )}
+
+            {isOnlineMode && !isMobilePortrait && (
+              <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-900/80 border border-amber-500/30 text-[11px] text-tavern-parchment/90">
+                <span className="text-emerald-300 font-bold truncate max-w-[90px]">
+                  {online.displayName}
+                </span>
+                <span className="text-amber-400">vs</span>
+                <span className="text-rose-300 font-bold truncate max-w-[90px]">
+                  {online.opponentName || 'คู่ต่อสู้'}
+                </span>
+              </span>
+            )}
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.autoPickPrimaryMana}
+              onClick={() =>
+                updateSettings({ autoPickPrimaryMana: !settings.autoPickPrimaryMana })
+              }
+              title="Auto-Pick สีมานาหลักเมื่อเริ่มเทิร์น"
+              className={`hidden md:flex items-center gap-1 px-2 py-1 rounded-xl border text-[11px] font-bold transition-colors ${
+                settings.autoPickPrimaryMana
+                  ? 'bg-emerald-950/85 border-emerald-400/70 text-emerald-200'
+                  : 'bg-stone-900/80 border-stone-600/70 text-stone-300 hover:border-amber-400/50'
+              }`}
+            >
+              <span
+                className={`w-3 h-3 rounded flex items-center justify-center border ${
+                  settings.autoPickPrimaryMana
+                    ? 'bg-emerald-400 border-emerald-200 text-stone-950'
+                    : 'border-stone-500'
+                }`}
+              >
+                {settings.autoPickPrimaryMana && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+              </span>
+              <span>Auto-Pick</span>
+            </button>
+          </div>
+
+          {/* Mobile Portrait Right Controls (kept on Row 1) */}
+          {isMobilePortrait && (
+            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({
+                    fxQuality: settings.fxQuality === 'high' ? 'low' : 'high',
+                  })
+                }
+                aria-label={`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`}
+                className={`min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl border text-xs font-bold ${
+                  settings.fxQuality === 'high'
+                    ? 'bg-indigo-950/80 border-sky-400/60 text-sky-200'
+                    : 'bg-tavern-wood/90 border-tavern-gold/40 text-tavern-parchment/75'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ muted: !settings.muted })}
+                aria-label={settings.muted ? 'เปิดเสียง' : 'ปิดเสียง'}
+                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
+              >
+                {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setHowToPlayOpen(true)}
+                aria-label="เปิดคู่มือการเล่น"
+                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
+              >
+                <BookOpen className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmConcedeOpen(true)}
+                disabled={state.phase === 'GAME_OVER'}
+                aria-label="ยอมแพ้ (Concede)"
+                className="min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-100 disabled:opacity-40"
+              >
+                <Flag className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Centered Upright Opponent Hand + Medallion */}
-        <div className="flex flex-col items-center gap-1">
+        <div
+          className={`flex items-center justify-center ${
+            isCompactLandscape ? 'flex-row gap-2' : 'flex-col gap-0.5 sm:gap-1'
+          }`}
+        >
           <OpponentHandBar count={state.players.ai.hand.length} />
           <HeroPortrait
             playerId="ai"
@@ -478,72 +630,174 @@ export const GameBoard: React.FC = () => {
             floatingIndicators={aiHeroIndicators}
             activeEmote={activeEmotes.ai}
             onHeroClick={() => handleHeroClick('ai')}
+            displayNameOverride={opponentDisplayName}
+            connectionStatus={
+              isOnlineMode
+                ? online.opponentConnected
+                  ? 'connected'
+                  : 'disconnected'
+                : null
+            }
+            compact={isCompactLandscape || isMobilePortrait}
           />
         </div>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            onClick={() =>
-              updateSettings({
-                fxQuality: settings.fxQuality === 'high' ? 'low' : 'high',
-              })
-            }
-            aria-label={`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`}
-            title="สลับคุณภาพเอฟเฟกต์ (FX Quality)"
-            className={`flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
-              settings.fxQuality === 'high'
-                ? 'bg-indigo-950/80 border-sky-400/60 text-sky-200 hover:border-sky-300'
-                : 'bg-tavern-wood/90 border-tavern-gold/40 text-tavern-parchment/75 hover:border-tavern-gold-bright'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">
-              FX: {settings.fxQuality === 'high' ? 'สูง' : 'เบา'}
-            </span>
-          </button>
+        {/* Desktop / Tablet / Landscape Right Controls */}
+        {!isMobilePortrait && (
+          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  fxQuality: settings.fxQuality === 'high' ? 'low' : 'high',
+                })
+              }
+              aria-label={`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`}
+              title="สลับคุณภาพเอฟเฟกต์ (FX Quality)"
+              className={`flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
+                isCompactLandscape ? 'min-h-[40px]' : ''
+              } ${
+                settings.fxQuality === 'high'
+                  ? 'bg-indigo-950/80 border-sky-400/60 text-sky-200 hover:border-sky-300'
+                  : 'bg-tavern-wood/90 border-tavern-gold/40 text-tavern-parchment/75 hover:border-tavern-gold-bright'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">
+                FX: {settings.fxQuality === 'high' ? 'สูง' : 'เบา'}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => updateSettings({ muted: !settings.muted })}
-            aria-label={settings.muted ? 'เปิดเสียง' : 'ปิดเสียง'}
-            className="p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
-          >
-            {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
+            <button
+              type="button"
+              onClick={() => updateSettings({ muted: !settings.muted })}
+              aria-label={settings.muted ? 'เปิดเสียง' : 'ปิดเสียง'}
+              className="p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
+            >
+              {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setHowToPlayOpen(true)}
-            aria-label="เปิดคู่มือการเล่น"
-            className="p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
-          >
-            <BookOpen className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setHowToPlayOpen(true)}
+              aria-label="เปิดคู่มือการเล่น"
+              className="p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
+            >
+              <BookOpen className="w-4 h-4" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setConfirmConcedeOpen(true)}
-            disabled={state.phase === 'GAME_OVER'}
-            aria-label="ยอมแพ้ (Concede)"
-            title="ยอมแพ้"
-            className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-950/80 border border-rose-500/50 hover:bg-rose-900 text-rose-100 text-xs font-bold disabled:opacity-40"
-          >
-            <Flag className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">ยอมแพ้</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setConfirmConcedeOpen(true)}
+              disabled={state.phase === 'GAME_OVER'}
+              aria-label="ยอมแพ้ (Concede)"
+              title="ยอมแพ้"
+              className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-950/80 border border-rose-500/50 hover:bg-rose-900 text-rose-100 text-xs font-bold disabled:opacity-40"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">ยอมแพ้</span>
+            </button>
+          </div>
+        )}
       </header>
+
+      {/* Online Opponent Disconnected Countdown Banner */}
+      {isOnlineMode && !online.opponentConnected && state.phase !== 'GAME_OVER' && (
+        <div
+          role="status"
+          className="relative z-30 mx-auto my-0.5 px-3 py-1 rounded-full bg-rose-950/95 border border-rose-400/80 text-rose-100 text-xs font-bold flex items-center gap-1.5 shadow-lg animate-pulse"
+        >
+          <WifiOff className="w-3.5 h-3.5 text-rose-300" />
+          <span>
+            คู่แข่งหลุดการเชื่อมต่อ — รอกลับมาใน {online.reconnectCountdown ?? 60}s
+          </span>
+        </div>
+      )}
+
+      {/* Mobile Portrait Dismissible Tip + Collapsible Utility Bar */}
+      {isMobilePortrait && (
+        <div
+          className="relative z-10 mt-2 flex flex-col gap-1 w-full max-w-xl mx-auto px-0.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {!portraitTipDismissed && (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-amber-950/75 border border-amber-400/45 text-[11px] text-amber-100">
+              <div className="flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-amber-300 rotate-90 flex-shrink-0" />
+                <span>หมุนแนวนอนเพื่อมุมมอง 3D เต็มตา</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPortraitTipDismissed(true)}
+                aria-label="ปิดคำแนะนำการหมุนหน้าจอ"
+                className="p-1 rounded-lg hover:bg-white/10 text-amber-200"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setUtilityDrawerOpen((prev) => !prev)}
+              aria-expanded={showMobileUtilities}
+              className="min-h-[44px] flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/55 border border-amber-500/35 text-[11px] font-bold text-tavern-parchment"
+            >
+              <span className="flex items-center gap-2 flex-wrap">
+                <span className="text-emerald-300">Land: {playerLandTotal}</span>
+                <span className="text-teal-300">Relic: {playerRelicCount}/3</span>
+                <span className="text-purple-300">สุสาน: {state.players.player.graveyard.length}</span>
+                <span className="text-stone-400 text-[10px]">
+                  (คู่แข่ง L:{opponentLandTotal} R:{opponentRelicCount}/3)
+                </span>
+              </span>
+              {showMobileUtilities ? (
+                <ChevronUp className="w-4 h-4 text-amber-300 flex-shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-amber-300 flex-shrink-0" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openGraveyard('player')}
+              aria-label="เปิดสุสานของคุณ"
+              className="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-purple-950/75 border border-purple-400/50 text-purple-100 text-[11px] font-bold flex items-center gap-1"
+            >
+              <Skull className="w-3.5 h-3.5" />
+              <span>{state.players.player.graveyard.length}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openGraveyard('ai')}
+              aria-label="เปิดสุสานคู่ต่อสู้"
+              className="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-stone-900/85 border border-rose-400/45 text-rose-200 text-[11px] font-bold flex items-center gap-1"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>{state.players.ai.graveyard.length}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* CENTER 3D TILTED STONE TABLETOP */}
       <main
         className={`relative ${
           attackingMinionId !== null ? 'z-30' : 'z-10'
-        } flex-1 min-h-0 flex items-center justify-center arena-perspective-stage py-1`}
+        } flex-1 min-h-0 flex items-center justify-center arena-perspective-stage ${
+          isCompactLandscape ? 'py-0' : 'py-1'
+        }`}
       >
         <div
-          className={`relative w-full max-w-6xl h-full max-h-[600px] rounded-[28px] border-2 px-4 py-2 flex flex-col justify-between arena-tabletop-3d transition-all duration-700 ${
+          className={`relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 ${
+            isCompactLandscape
+              ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
+              : isMobilePortrait
+              ? 'arena-tabletop-portrait rounded-[20px] px-1.5 py-1'
+              : 'max-h-[600px] arena-tabletop-3d rounded-[28px] px-4 py-2'
+          } ${
             isDay
               ? 'border-amber-400/50 shadow-[0_0_40px_rgba(251,191,36,0.14)]'
               : 'border-cyan-400/40 shadow-[0_0_40px_rgba(34,211,238,0.16)]'
@@ -564,82 +818,181 @@ export const GameBoard: React.FC = () => {
             }`}
           />
 
-          {/* AI Back Row: LandRow (Left) + RelicZone & Deck/Graveyard (Right) */}
-          <div className="relative z-10 flex items-center justify-between gap-2 px-1">
-            <LandRow
-              playerId="ai"
-              player={state.players.ai}
-              isHumanPickStep={false}
-              roundNumber={state.roundNumber}
-              autoPickPrimaryMana={settings.autoPickPrimaryMana}
-              onPickColor={pickTurnMana}
-              onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
-              compact
-            />
+          {isCompactLandscape ? (
+            <div className="relative z-10 flex-1 min-h-0 flex flex-row items-stretch gap-1.5">
+              {/* Left Column: AI LandRow (top) + Player LandRow (bottom) */}
+              <div className="w-[88px] flex-shrink-0 flex flex-col justify-between py-0.5 overflow-hidden">
+                <LandRow
+                  playerId="ai"
+                  player={state.players.ai}
+                  isHumanPickStep={false}
+                  roundNumber={state.roundNumber}
+                  autoPickPrimaryMana={settings.autoPickPrimaryMana}
+                  onPickColor={pickTurnMana}
+                  onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
+                  compact
+                />
+                <LandRow
+                  playerId="player"
+                  player={state.players.player}
+                  isHumanPickStep={false}
+                  roundNumber={state.roundNumber}
+                  autoPickPrimaryMana={settings.autoPickPrimaryMana}
+                  onPickColor={pickTurnMana}
+                  onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
+                  compact
+                />
+              </div>
 
-            <div className="flex items-center gap-2">
-              <RelicZone
-                playerId="ai"
-                relics={state.players.ai.relics}
-                gameState={state}
-                isHumanPriority={false}
-                onHoverCard={setHoveredCard}
-              />
-              <DeckGraveyardPile
-                playerId="ai"
-                deckCount={state.players.ai.deck.length}
-                graveyard={state.players.ai.graveyard}
-                onOpenGraveyard={openGraveyard}
-              />
+              {/* Center Column: 7-Slot Creature Battlefield */}
+              <div className="flex-1 min-w-0 flex items-center justify-center">
+                <Battlefield
+                  gameState={state}
+                  isDraggingCard={dragStatus.isDragging}
+                  dragInsertIndex={dragStatus.insertIndex}
+                />
+              </div>
+
+              {/* Right Column: AI RelicZone + Deck/Graveyard (top) + Player RelicZone + Deck/Graveyard (bottom) */}
+              <div className="w-[118px] flex-shrink-0 flex flex-col justify-between items-end py-0.5">
+                <div className="flex flex-col items-end gap-0.5">
+                  <RelicZone
+                    playerId="ai"
+                    relics={state.players.ai.relics}
+                    gameState={state}
+                    isHumanPriority={false}
+                    onHoverCard={setHoveredCard}
+                    onInspectRelic={setInspectedCard}
+                    compact
+                  />
+                  <DeckGraveyardPile
+                    playerId="ai"
+                    deckCount={state.players.ai.deck.length}
+                    graveyard={state.players.ai.graveyard}
+                    onOpenGraveyard={openGraveyard}
+                    compact
+                    opponentNameOverride={opponentDisplayName}
+                  />
+                </div>
+                <div className="flex flex-col items-end gap-0.5">
+                  <RelicZone
+                    playerId="player"
+                    relics={state.players.player.relics}
+                    gameState={state}
+                    isHumanPriority={isHumanPriority && !isAnimating}
+                    validSlotPicks={validRelicSlotPicks}
+                    onPickRelicSlot={commitSlotPlacement}
+                    onActivateRelic={(relic, origin) => {
+                      const ab = findCardDef(relic.cardId)?.activatedAbility;
+                      if (ab) {
+                        activateAbility('RELIC', relic.instanceId, ab.id, origin);
+                      }
+                    }}
+                    onHoverCard={setHoveredCard}
+                    onInspectRelic={setInspectedCard}
+                    compact
+                  />
+                  <DeckGraveyardPile
+                    playerId="player"
+                    deckCount={state.players.player.deck.length}
+                    graveyard={state.players.player.graveyard}
+                    onOpenGraveyard={openGraveyard}
+                    compact
+                  />
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* AI Back Row: LandRow (Left) + RelicZone & Deck/Graveyard (Right) */}
+              {(!isMobilePortrait || showMobileUtilities) && (
+                <div className="relative z-10 flex items-center justify-between gap-2 px-1 flex-wrap">
+                  <LandRow
+                    playerId="ai"
+                    player={state.players.ai}
+                    isHumanPickStep={false}
+                    roundNumber={state.roundNumber}
+                    autoPickPrimaryMana={settings.autoPickPrimaryMana}
+                    onPickColor={pickTurnMana}
+                    onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
+                    compact
+                  />
 
-          {/* 7-Slot Creature Battlefield */}
-          <div className="relative z-10 flex-1 flex items-center justify-center min-h-0">
-            <Battlefield
-              gameState={state}
-              isDraggingCard={dragStatus.isDragging}
-              dragInsertIndex={dragStatus.insertIndex}
-            />
-          </div>
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <RelicZone
+                      playerId="ai"
+                      relics={state.players.ai.relics}
+                      gameState={state}
+                      isHumanPriority={false}
+                      onHoverCard={setHoveredCard}
+                      onInspectRelic={setInspectedCard}
+                      compact={isMobilePortrait}
+                    />
+                    <DeckGraveyardPile
+                      playerId="ai"
+                      deckCount={state.players.ai.deck.length}
+                      graveyard={state.players.ai.graveyard}
+                      onOpenGraveyard={openGraveyard}
+                      compact={isMobilePortrait}
+                      opponentNameOverride={opponentDisplayName}
+                    />
+                  </div>
+                </div>
+              )}
 
-          {/* Player Back Row: LandRow (Left) + RelicZone & Deck/Graveyard (Right) */}
-          <div className="relative z-10 flex items-end justify-between gap-2 px-1">
-            <LandRow
-              playerId="player"
-              player={state.players.player}
-              isHumanPickStep={false}
-              roundNumber={state.roundNumber}
-              autoPickPrimaryMana={settings.autoPickPrimaryMana}
-              onPickColor={pickTurnMana}
-              onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
-              compact
-            />
+              {/* 7-Slot Creature Battlefield */}
+              <div className="relative z-10 flex-1 flex items-center justify-center min-h-0">
+                <Battlefield
+                  gameState={state}
+                  isDraggingCard={dragStatus.isDragging}
+                  dragInsertIndex={dragStatus.insertIndex}
+                />
+              </div>
 
-            <div className="flex items-center gap-2">
-              <RelicZone
-                playerId="player"
-                relics={state.players.player.relics}
-                gameState={state}
-                isHumanPriority={isHumanPriority && !isAnimating}
-                validSlotPicks={validRelicSlotPicks}
-                onPickRelicSlot={commitSlotPlacement}
-                onActivateRelic={(relic, origin) => {
-                  const ab = getCardDef(relic.cardId).activatedAbility;
-                  if (ab) {
-                    activateAbility('RELIC', relic.instanceId, ab.id, origin);
-                  }
-                }}
-                onHoverCard={setHoveredCard}
-              />
-              <DeckGraveyardPile
-                playerId="player"
-                deckCount={state.players.player.deck.length}
-                graveyard={state.players.player.graveyard}
-                onOpenGraveyard={openGraveyard}
-              />
-            </div>
-          </div>
+              {/* Player Back Row: LandRow (Left) + RelicZone & Deck/Graveyard (Right) */}
+              {(!isMobilePortrait || showMobileUtilities) && (
+                <div className="relative z-10 flex items-end justify-between gap-2 px-1 flex-wrap">
+                  <LandRow
+                    playerId="player"
+                    player={state.players.player}
+                    isHumanPickStep={false}
+                    roundNumber={state.roundNumber}
+                    autoPickPrimaryMana={settings.autoPickPrimaryMana}
+                    onPickColor={pickTurnMana}
+                    onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
+                    compact
+                  />
+
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <RelicZone
+                      playerId="player"
+                      relics={state.players.player.relics}
+                      gameState={state}
+                      isHumanPriority={isHumanPriority && !isAnimating}
+                      validSlotPicks={validRelicSlotPicks}
+                      onPickRelicSlot={commitSlotPlacement}
+                      onActivateRelic={(relic, origin) => {
+                        const ab = findCardDef(relic.cardId)?.activatedAbility;
+                        if (ab) {
+                          activateAbility('RELIC', relic.instanceId, ab.id, origin);
+                        }
+                      }}
+                      onHoverCard={setHoveredCard}
+                      onInspectRelic={setInspectedCard}
+                      compact={isMobilePortrait}
+                    />
+                    <DeckGraveyardPile
+                      playerId="player"
+                      deckCount={state.players.player.deck.length}
+                      graveyard={state.players.player.graveyard}
+                      onOpenGraveyard={openGraveyard}
+                      compact={isMobilePortrait}
+                    />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </main>
 
@@ -648,7 +1001,7 @@ export const GameBoard: React.FC = () => {
         className="relative z-30 w-full max-w-7xl mx-auto h-0 pointer-events-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex justify-center w-max max-w-full">
+        <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex justify-center w-max max-w-[calc(100vw-16px)]">
           <ManaColorPickerStrip
             visible={isHumanPriority && !isAnimating && state.turnStep === 'MANA_PICK'}
             deckColors={state.players.player.deckColors}
@@ -662,10 +1015,12 @@ export const GameBoard: React.FC = () => {
 
       {/* BOTTOM UPRIGHT HUD: Player HeroPortrait, ManaTray, TurnRope, Primary Action & HandFan */}
       <footer
-        className="relative z-20 flex flex-col items-center gap-0.5 max-w-7xl w-full mx-auto"
+        className={`relative z-20 flex flex-col items-center max-w-7xl w-full mx-auto ${
+          isCompactLandscape ? 'gap-0' : 'gap-0.5'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-full flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-0.5 sm:px-1">
           <HeroPortrait
             playerId="player"
             hero={state.players.player.hero}
@@ -681,9 +1036,18 @@ export const GameBoard: React.FC = () => {
             activeEmote={activeEmotes.player}
             onSendEmote={sendEmote}
             onHeroClick={() => handleHeroClick('player')}
+            displayNameOverride={playerDisplayName}
+            connectionStatus={
+              isOnlineMode
+                ? online.connectionStatus === 'CONNECTED'
+                  ? 'connected'
+                  : 'disconnected'
+                : null
+            }
+            compact={isCompactLandscape || isMobilePortrait}
           />
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 ml-auto">
             <TurnRope
               enabled={settings.turnTimerEnabled}
               secondsLeft={turnSecondsLeft}
@@ -695,6 +1059,7 @@ export const GameBoard: React.FC = () => {
               maxManaPool={state.players.player.maxManaPool}
               deckCount={state.players.player.deck.length}
               fatigueCounter={state.players.player.fatigueCounter}
+              compact={isCompactLandscape || isMobilePortrait}
             />
 
             {renderActionButtons()}
@@ -709,9 +1074,11 @@ export const GameBoard: React.FC = () => {
         />
       </footer>
 
-      {/* Card Zoom Inspector (Upright) */}
+      {/* Card Zoom Inspector (Upright - Desktop/Non-Touch only) */}
       <AnimatePresence>
-        {hoveredStillPresent &&
+        {!isTouch &&
+          !isMobile &&
+          hoveredStillPresent &&
           hoveredCard &&
           interaction.mode === 'IDLE' &&
           !dragStatus.isDragging && (
@@ -736,6 +1103,35 @@ export const GameBoard: React.FC = () => {
             </motion.div>
           )}
       </AnimatePresence>
+
+      {/* Reconnecting Overlay (Online PvP) */}
+      {isOnlineMode &&
+        online.connectionStatus === 'RECONNECTING' &&
+        state.phase !== 'GAME_OVER' && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[55] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div className="max-w-xs w-full rounded-2xl tavern-wood-bg border-2 border-amber-400/80 p-5 text-center space-y-3 shadow-2xl">
+              <Loader2 className="w-8 h-8 text-amber-300 animate-spin mx-auto" />
+              <h2 className="font-display font-extrabold text-base text-tavern-gold-bright">
+                กำลังเชื่อมต่อใหม่...
+              </h2>
+              <p className="text-xs text-tavern-parchment/80">
+                ระบบกำลังกู้คืนสถานะแมตช์ของคุณจากเซิร์ฟเวอร์อัตโนมัติ
+              </p>
+              <button
+                type="button"
+                onClick={() => leaveOnlineMatch()}
+                className="w-full min-h-[44px] py-2 px-4 rounded-xl bg-stone-900 border border-amber-500/45 text-tavern-parchment text-xs font-bold hover:brightness-110"
+              >
+                กลับหน้าล็อบบี้
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Concede Confirmation Dialog */}
       {confirmConcedeOpen && (
@@ -763,7 +1159,7 @@ export const GameBoard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmConcedeOpen(false)}
-                className="py-2.5 px-4 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 text-tavern-parchment text-xs font-bold hover:brightness-110"
+                className="min-h-[44px] py-2.5 px-4 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 text-tavern-parchment text-xs font-bold hover:brightness-110"
               >
                 ยกเลิก
               </button>
@@ -773,7 +1169,7 @@ export const GameBoard: React.FC = () => {
                   setConfirmConcedeOpen(false);
                   concede();
                 }}
-                className="py-2.5 px-4 rounded-xl bg-rose-700 border border-rose-400 text-white text-xs font-bold hover:bg-rose-600"
+                className="min-h-[44px] py-2.5 px-4 rounded-xl bg-rose-700 border border-rose-400 text-white text-xs font-bold hover:bg-rose-600"
               >
                 ยืนยันยอมแพ้
               </button>
@@ -789,6 +1185,7 @@ export const GameBoard: React.FC = () => {
       <TargetingArrow dragArrow={dragStatus.spellArrow} />
       <FloatingEffects />
       <ActionLog />
+      <MobileCardSheet />
 
       <XCostPickerModal
         picker={xPicker}
@@ -805,6 +1202,7 @@ export const GameBoard: React.FC = () => {
 
       {state.phase === 'MULLIGAN' && <MulliganModal gameState={state} />}
       {state.phase === 'GAME_OVER' && <GameOverModal gameState={state} />}
+      </div>
     </motion.div>
   );
 };

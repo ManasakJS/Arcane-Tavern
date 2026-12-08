@@ -1,8 +1,9 @@
 import React from 'react';
 import { AlertTriangle, Skull } from 'lucide-react';
 import type { CardInstance, PlayerId } from '@/engine/types';
-import { getCardDef } from '@/engine';
+import { findCardDef } from '@/engine';
 import { CARD_BACK_URL } from '@/assets/mtga';
+import { useViewportMode } from '@/hooks/useViewportMode';
 import { CardArtSvg } from './CardArtSvg';
 
 export interface DeckGraveyardPileProps {
@@ -10,6 +11,8 @@ export interface DeckGraveyardPileProps {
   deckCount: number;
   graveyard: CardInstance[];
   onOpenGraveyard: (playerId: PlayerId) => void;
+  compact?: boolean;
+  opponentNameOverride?: string;
 }
 
 export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
@@ -17,31 +20,46 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
   deckCount,
   graveyard,
   onOpenGraveyard,
+  compact = false,
+  opponentNameOverride,
 }) => {
+  const { isCompactLandscape } = useViewportMode();
+  const isCompact = compact || isCompactLandscape;
+  const pileSize = isCompactLandscape
+    ? 'w-8 h-9'
+    : isCompact
+    ? 'w-10 h-12'
+    : 'w-12 h-16';
+
   const topGraveCard = graveyard.length > 0 ? graveyard[graveyard.length - 1] : null;
-  const topGraveDef = topGraveCard ? getCardDef(topGraveCard.cardId) : null;
-  const sideLabel = playerId === 'player' ? 'ของคุณ' : 'ของ AI';
+  const topGraveDef = topGraveCard ? findCardDef(topGraveCard.cardId) : null;
+  const sideLabel =
+    playerId === 'player'
+      ? 'ของคุณ'
+      : opponentNameOverride
+      ? `ของ ${opponentNameOverride}`
+      : 'ของ AI';
 
   return (
     <div
       data-board-side={playerId}
-      className="relative z-20 flex items-center gap-2 select-none pointer-events-auto"
+      className="relative z-20 flex items-center gap-1.5 sm:gap-2 select-none pointer-events-auto"
     >
       {/* Library (Deck Stack) */}
       <div
         title={`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`}
         aria-label={`กองการ์ด${sideLabel} ${deckCount} ใบ`}
-        className="relative w-12 h-16"
+        className={`relative ${pileSize}`}
       >
         {deckCount > 8 && (
-          <div className="absolute -top-1 -left-1 w-12 h-16 rounded-lg border border-amber-700/70 bg-stone-900 shadow-md" />
+          <div className={`absolute -top-1 -left-1 ${pileSize} rounded-lg border border-amber-700/70 bg-stone-900 shadow-md`} />
         )}
         {deckCount > 2 && (
-          <div className="absolute -top-0.5 -left-0.5 w-12 h-16 rounded-lg border border-amber-600/80 bg-stone-900 shadow-md" />
+          <div className={`absolute -top-0.5 -left-0.5 ${pileSize} rounded-lg border border-amber-600/80 bg-stone-900 shadow-md`} />
         )}
 
         <div
-          className={`relative w-12 h-16 rounded-lg overflow-hidden border-2 shadow-lg ${
+          className={`relative ${pileSize} rounded-lg overflow-hidden border-2 shadow-lg ${
             deckCount === 0
               ? 'border-rose-500/80 bg-rose-950/60'
               : 'border-amber-500/75 bg-stone-950'
@@ -82,7 +100,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
         }}
         title={`เปิดดูสุสาน${sideLabel} (${graveyard.length} ใบ)`}
         aria-label={`เปิดสุสาน${sideLabel} ${graveyard.length} ใบ`}
-        className="group relative w-12 h-16 rounded-lg overflow-hidden border-2 border-purple-400/55 bg-stone-950/85 hover:border-amber-300 hover:-translate-y-0.5 transition-all shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        className={`group relative ${pileSize} rounded-lg overflow-hidden border-2 border-purple-400/55 bg-stone-950/85 hover:border-amber-300 hover:-translate-y-0.5 transition-all shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
       >
         {topGraveDef ? (
           <>

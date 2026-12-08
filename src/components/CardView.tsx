@@ -33,7 +33,9 @@ import type {
   TargetRef,
 } from '@/engine/types';
 import type { FloatingIndicator } from '@/store/useGameStore';
-import { getCardDef, getEffectiveCreatureStats, MANA_COLOR_ORDER } from '@/engine/index';
+import { findCardDef, getEffectiveCreatureStats, MANA_COLOR_ORDER } from '@/engine/index';
+import { HIDDEN_CARD_ID } from '@/net/onlineClient';
+import { useViewportMode } from '@/hooks/useViewportMode';
 import { getAttackVector, type Point } from '@/vfx';
 import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 import { CardArtSvg } from './CardArtSvg';
@@ -326,7 +328,21 @@ export const CardView: React.FC<CardViewProps> = ({
   className = '',
   onClick,
 }) => {
-  const card = cardProp ?? (cardId ? getCardDef(cardId) : undefined);
+  if (!cardProp && cardId === HIDDEN_CARD_ID) {
+    return (
+      <div
+        onClick={onClick}
+        aria-label="การ์ดคว่ำหน้า"
+        className={`relative rounded-xl p-[2px] select-none flex flex-col ${SIZE_CLASSES[size]} shadow-tavern-card border border-tavern-gold/70 bg-gradient-to-br from-[#4f1b24] via-[#2c1218] to-[#190a0d] ${className}`}
+      >
+        <div className="w-full h-full rounded-[9px] border border-tavern-gold/40 bg-tavern-gold/10 flex items-center justify-center">
+          <div className="w-1/2 h-1/2 rounded-full border border-tavern-gold/45 bg-black/30" />
+        </div>
+      </div>
+    );
+  }
+
+  const card = cardProp ?? (cardId ? findCardDef(cardId) : undefined);
   if (!card) return null;
 
   const isCreature = card.type === 'CREATURE';
@@ -652,7 +668,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   isFlank = false,
   isCenter = false,
 }) => {
-  const card = getCardDef(minion.cardId);
+  const { isCompactLandscape } = useViewportMode();
+  const card = findCardDef(minion.cardId);
   const computedEffective = React.useMemo(
     () => (gameState ? getEffectiveCreatureStats(gameState, minion) : null),
     [gameState, minion],
@@ -682,12 +699,12 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     minion.maxHealth < minion.baseHealth ||
     Boolean(minion.combatWear);
 
-  const isToken = !card.collectible;
-  const isMulti = card.color === 'MULTI';
-  const palette = COLOR_FRAME[card.color] ?? COLOR_FRAME.COLORLESS;
+  const isToken = card ? !card.collectible : false;
+  const isMulti = card?.color === 'MULTI';
+  const palette = (card ? COLOR_FRAME[card.color] : undefined) ?? COLOR_FRAME.COLORLESS;
   const frameGradient = isToken
     ? 'linear-gradient(135deg, #f8fafc 0%, #fbbf24 52%, #e2e8f0 100%)'
-    : isMulti
+    : isMulti && card
     ? resolveDualMetallicGradient(card.colors, palette.bevel)
     : palette.bevel;
 
@@ -701,6 +718,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
         : null,
     [isAttacking, attackTargetRef, minion.instanceId, isPlayerMinion],
   );
+
+  if (!card) return null;
 
   const baseRotate = minion.tapped ? -12 : 0;
   const baseOpacity = minion.tapped ? 0.84 : 1;
@@ -756,7 +775,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       }}
       className="relative flex-shrink-0"
     >
-      <div className="relative w-[88px] h-[102px] sm:w-[96px] sm:h-[110px]">
+      <div
+        className={`relative ${
+          isCompactLandscape
+            ? 'w-[54px] h-[64px]'
+            : 'w-[76px] h-[90px] sm:w-[96px] sm:h-[110px]'
+        }`}
+      >
         <button
           type="button"
           data-target-kind="MINION"
@@ -780,14 +805,18 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
         >
           {/* Compact MTGA Beveled Metallic Frame */}
           <div
-            className={`relative w-[82px] h-[94px] sm:w-[90px] sm:h-[102px] p-[2.5px] transition-all ${
-              isToken ? 'rounded-t-[34px] rounded-b-xl' : 'rounded-xl'
+            className={`relative ${
+              isCompactLandscape
+                ? 'w-[50px] h-[60px]'
+                : 'w-[72px] h-[86px] sm:w-[90px] sm:h-[102px]'
+            } p-[2px] sm:p-[2.5px] transition-all ${
+              isToken ? 'rounded-t-[26px] sm:rounded-t-[34px] rounded-b-xl' : 'rounded-xl'
             } ${interactiveGlow}`}
             style={{ background: frameGradient }}
           >
             <div
               className={`relative w-full h-full overflow-hidden bg-stone-950 ${
-                isToken ? 'rounded-t-[31px] rounded-b-[9px]' : 'rounded-[9px]'
+                isToken ? 'rounded-t-[24px] sm:rounded-t-[31px] rounded-b-[9px]' : 'rounded-[9px]'
               }`}
             >
               <CardArtSvg art={card.art} className="w-full h-full" />
@@ -795,7 +824,9 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               {/* Subtle Flank / Center Badge */}
               {(isFlank || isCenter) && (
                 <span
-                  className={`absolute top-1 left-1 z-20 px-1 py-0 rounded text-[7px] font-display font-black tracking-wider border shadow ${
+                  className={`absolute top-0.5 left-0.5 sm:top-1 sm:left-1 z-20 px-1 py-0 rounded ${
+                    isCompactLandscape ? 'text-[6px]' : 'text-[7px]'
+                  } font-display font-black tracking-wider border shadow ${
                     isCenter
                       ? 'bg-amber-950/90 text-amber-200 border-amber-400/70'
                       : 'bg-cyan-950/90 text-cyan-200 border-cyan-400/70'
@@ -813,8 +844,16 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
 
               {/* Creature Name Strip */}
-              <div className="absolute inset-x-0 bottom-2.5 bg-black/75 backdrop-blur-[1px] px-1 py-0.5 text-center border-t border-tavern-gold/45">
-                <span className="block text-[8.5px] font-semibold text-tavern-parchment truncate">
+              <div
+                className={`absolute inset-x-0 ${
+                  isCompactLandscape ? 'bottom-1.5 px-0.5 py-0' : 'bottom-2.5 px-1 py-0.5'
+                } bg-black/75 backdrop-blur-[1px] text-center border-t border-tavern-gold/45`}
+              >
+                <span
+                  className={`block ${
+                    isCompactLandscape ? 'text-[7px]' : 'text-[8.5px]'
+                  } font-semibold text-tavern-parchment truncate`}
+                >
                   {card.name}
                 </span>
               </div>
@@ -825,7 +864,11 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 z-10 bg-slate-950/35 flex items-center justify-center"
                 >
-                  <RotateCw className="w-8 h-8 text-sky-200/65 -rotate-45 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" />
+                  <RotateCw
+                    className={`${
+                      isCompactLandscape ? 'w-5 h-5' : 'w-6 h-6 sm:w-8 sm:h-8'
+                    } text-sky-200/65 -rotate-45 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]`}
+                  />
                 </div>
               )}
             </div>
@@ -833,7 +876,11 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
 
           {/* Bottom-Left Hexagonal Keyword Badges */}
           {resolvedKeywords.length > 0 && (
-            <div className="absolute bottom-0.5 -left-1 z-20 flex flex-wrap items-center gap-0.5 max-w-[54px]">
+            <div
+              className={`absolute bottom-0.5 -left-1 z-20 flex flex-wrap items-center gap-0.5 ${
+                isCompactLandscape ? 'max-w-[26px]' : 'max-w-[38px] sm:max-w-[54px]'
+              }`}
+            >
               {resolvedKeywords.map((kw) => (
                 <span
                   key={kw}
@@ -842,7 +889,9 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                     clipPath:
                       'polygon(25% 5%, 75% 5%, 98% 50%, 75% 95%, 25% 95%, 2% 50%)',
                   }}
-                  className={`w-[17px] h-[16px] border flex items-center justify-center shadow ${KEYWORD_META[kw].badgeClass}`}
+                  className={`${
+                    isCompactLandscape ? 'w-[11px] h-[11px]' : 'w-[14px] h-[14px] sm:w-[17px] sm:h-[16px]'
+                  } border flex items-center justify-center shadow ${KEYWORD_META[kw].badgeClass}`}
                 >
                   {KEYWORD_META[kw].icon}
                 </span>
@@ -921,7 +970,9 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               </div>
             )}
             <div
-              className={`rounded-lg border-2 border-tavern-gold-bright px-1.5 py-0.5 font-display font-extrabold text-[11px] shadow-lg tabular-nums ${
+              className={`rounded-lg border-2 border-tavern-gold-bright ${
+                isCompactLandscape ? 'px-1 text-[8.5px]' : 'px-1 sm:px-1.5 text-[10px] sm:text-[11px]'
+              } py-0.5 font-display font-extrabold shadow-lg tabular-nums ${
                 isHpDamaged
                   ? 'bg-gradient-to-br from-rose-700 to-red-950 text-rose-200'
                   : isStatBuffed
