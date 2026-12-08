@@ -24,6 +24,7 @@ import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { BoardMinionToken } from './CardView';
 import { CardArtSvg } from './CardArtSvg';
+import { PlacementLanding } from './PlacementLanding';
 
 interface BattlefieldProps {
   gameState: GameState;
@@ -82,6 +83,9 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 }) => {
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
+  const landingId = useGameStore((s) =>
+    s.activeEvent?.type === 'MINION_SUMMONED' ? s.activeEvent.instanceId : null,
+  );
   const attackingMinionId = useGameStore((s) => s.attackingMinionId);
   const attackTargetRef = useGameStore((s) => s.attackTargetRef);
   const damagedTargets = useGameStore((s) => s.damagedTargets);
@@ -538,55 +542,57 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                     : 'border-white/10 bg-black/15'
                 }`}
               >
-                <AnimatePresence initial={false}>
-                  <BoardMinionToken
-                    key={minion.instanceId}
-                    minion={minion}
-                    gameState={gameState}
-                    effectiveAttack={effective.attack}
-                    effectiveHealth={effective.health}
-                    effectiveKeywords={effective.keywords}
-                    canActivateAbility={minionCanActivate}
-                    onActivateAbility={(origin) => {
-                      if (ability) {
-                        activateAbility('MINION', minion.instanceId, ability.id, origin);
+                <PlacementLanding key={minion.instanceId} animate={landingId === minion.instanceId}>
+                  <AnimatePresence initial={false}>
+                    <BoardMinionToken
+                      key={minion.instanceId}
+                      minion={minion}
+                      gameState={gameState}
+                      effectiveAttack={effective.attack}
+                      effectiveHealth={effective.health}
+                      effectiveKeywords={effective.keywords}
+                      canActivateAbility={minionCanActivate}
+                      onActivateAbility={(origin) => {
+                        if (ability) {
+                          activateAbility('MINION', minion.instanceId, ability.id, origin);
+                        }
+                      }}
+                      isFlank={isFlank}
+                      isCenter={isCenter}
+                      isPlayerMinion={isPlayerRow}
+                      isAttackable={isAttackable}
+                      canUndeclareAttacker={canUndeclareAttacker}
+                      isBlockable={isBlockable}
+                      isDeclaredAttacker={isDeclaredAttacker}
+                      isAssignedBlocker={isAssignedBlocker}
+                      isTargetable={isTargetable}
+                      isSelectedAttacker={isSelectedBlocker}
+                      isAttacking={attackingMinionId === minion.instanceId}
+                      attackTargetRef={
+                        attackingMinionId === minion.instanceId ? attackTargetRef : null
                       }
-                    }}
-                    isFlank={isFlank}
-                    isCenter={isCenter}
-                    isPlayerMinion={isPlayerRow}
-                    isAttackable={isAttackable}
-                    canUndeclareAttacker={canUndeclareAttacker}
-                    isBlockable={isBlockable}
-                    isDeclaredAttacker={isDeclaredAttacker}
-                    isAssignedBlocker={isAssignedBlocker}
-                    isTargetable={isTargetable}
-                    isSelectedAttacker={isSelectedBlocker}
-                    isAttacking={attackingMinionId === minion.instanceId}
-                    attackTargetRef={
-                      attackingMinionId === minion.instanceId ? attackTargetRef : null
-                    }
-                    isTakingDamage={isTakingDamage}
-                    isBuffed={isBuffed}
-                    floatingIndicators={indicators}
-                    onClick={(e) => handleMinionClick(e, minion, ownerId)}
-                    onPointerDown={(e) => handleMinionPointerDown(e, minion, ownerId)}
-                    onHoverChange={(hovering) => {
-                      if (touchFirst) return;
-                      if (hovering) {
-                        setHoveredCard({
-                          cardId: minion.cardId,
-                          instanceId: minion.instanceId,
-                          attack: effective.attack,
-                          health: effective.health,
-                          maxHealth: effective.maxHealth,
-                        });
-                      } else {
-                        setHoveredCard(null);
-                      }
-                    }}
-                  />
-                </AnimatePresence>
+                      isTakingDamage={isTakingDamage}
+                      isBuffed={isBuffed}
+                      floatingIndicators={indicators}
+                      onClick={(e) => handleMinionClick(e, minion, ownerId)}
+                      onPointerDown={(e) => handleMinionPointerDown(e, minion, ownerId)}
+                      onHoverChange={(hovering) => {
+                        if (touchFirst) return;
+                        if (hovering) {
+                          setHoveredCard({
+                            cardId: minion.cardId,
+                            instanceId: minion.instanceId,
+                            attack: effective.attack,
+                            health: effective.health,
+                            maxHealth: effective.maxHealth,
+                          });
+                        } else {
+                          setHoveredCard(null);
+                        }
+                      }}
+                    />
+                  </AnimatePresence>
+                </PlacementLanding>
                 {touchFirst && (
                   <button
                     type="button"
@@ -640,7 +646,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 aria-label={`วางครีเจอร์ลงช่องที่ ${idx + 1}${
                   isFlank ? ' (Flank)' : isCenter ? ' (Center)' : ''
                 }`}
-                className={`${slotPadBase} border-2 border-dashed border-emerald-300 bg-emerald-950/45 slot-pick-glow hover:scale-105 cursor-pointer flex-col gap-1 ${
+                className={`${slotPadBase} tavern-placement-available border-2 border-dashed border-emerald-300 bg-emerald-950/45 cursor-pointer flex-col gap-1 ${
                   showAuraShimmer ? 'adjacent-aura-shimmer' : ''
                 }`}
               >
@@ -655,7 +661,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                     {isCenter ? 'CENTER' : 'FLANK'}
                   </span>
                 )}
-                <Sparkles className="w-4 h-4 text-emerald-300 animate-pulse" />
+                <Sparkles className="w-4 h-4 text-emerald-300" />
                 <span className="text-[10px] font-bold text-emerald-100">
                   วางช่อง {idx + 1}
                 </span>
@@ -671,7 +677,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               data-slot-index={idx}
               className={`${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
                 isDragHoveredEmpty
-                  ? 'border-2 border-dashed border-emerald-300 bg-emerald-500/20 shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-[1.03]'
+                  ? 'tavern-placement-available tavern-placement-over border-2 border-dashed border-emerald-300 bg-emerald-950/45'
                   : showAuraShimmer
                   ? 'border-amber-400/55 bg-amber-950/15 adjacent-aura-shimmer'
                   : isFlank
@@ -684,7 +690,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               {/* Subtle Flank / Center Rune Badge */}
               {isDragHoveredEmpty ? (
                 <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">
-                  <Sparkles className="w-4 h-4 animate-pulse" />
+                  <Sparkles className="w-4 h-4" />
                   <span className="text-[10px] font-bold">ลงช่อง {idx + 1}</span>
                 </div>
               ) : isFlank ? (
@@ -711,12 +717,12 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 
   return (
     <div
-      className={`relative flex-1 flex flex-col justify-center w-full max-w-5xl mx-auto ${
+      className={`relative isolate flex-1 flex flex-col justify-center w-full max-w-5xl mx-auto ${
         isCompactLandscape ? 'gap-0.5 px-1 py-0' : 'gap-1.5 px-2 py-1'
       }`}
     >
       {/* AoE Shockwave Overlay (overflow-hidden kept strictly inside this pointer-events-none wrapper) */}
-      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-3xl">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl">
         <AnimatePresence>
           {aoePulseSide && (
             <motion.div

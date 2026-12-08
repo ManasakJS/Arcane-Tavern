@@ -62,6 +62,7 @@ import {
   getRelicCenter,
   getSlotCenter,
   getTargetCenter,
+  reactToCardHit,
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
@@ -83,13 +84,14 @@ export interface ActionLogEntry {
   playerId: PlayerId;
   text: string;
   kind: ActionLogKind;
+  previewCardId?: string;
 }
 
 export interface FloatingIndicator {
   id: string;
   target: TargetRef;
   amount: number;
-  kind: 'damage' | 'heal' | 'armor';
+  kind: 'damage' | 'heal' | 'armor' | 'guard';
 }
 
 export type InteractionState =
@@ -609,7 +611,39 @@ function createInitialOnlineState(): OnlineState {
   };
 }
 
-function buildLogEntries(
+// Resolve only explicitly public card actions. Never infer a card identity from hand/deck state.
+function getLogPreviewCardId(event: GameEvent, before: GameState | null, after: GameState): string | undefined {
+  const onBoard = (instanceId: string) =>
+    (before && findMinionOnAnyBoard(before, instanceId)?.cardId) ||
+    findMinionOnAnyBoard(after, instanceId)?.cardId;
+  let id: string | undefined;
+  switch (event.type) {
+    case 'CARD_PLAYED':
+    case 'RELIC_PLAYED':
+    case 'ABILITY_ACTIVATED':
+    case 'CREATURE_REANIMATED':
+    case 'CREATURE_BOUNCED':
+    case 'MINION_SUMMONED':
+    case 'MINION_DIED':
+      id = event.cardId;
+      break;
+    case 'COMBAT_STRIKE':
+    case 'ATTACK_DECLARED':
+      id = onBoard(event.attackerInstanceId);
+      break;
+    case 'MINION_BUFFED':
+      id = onBoard(event.targetInstanceId);
+      break;
+    case 'COMBAT_WEAR_APPLIED':
+      id = onBoard(event.instanceId);
+      break;
+    default:
+      return undefined;
+  }
+  return id && id !== HIDDEN_CARD_ID && findCardDef(id) ? id : undefined;
+}
+
+export function buildLogEntries(
   events: GameEvent[],
   beforeState: GameState | null,
   afterState: GameState,
@@ -619,6 +653,7 @@ function buildLogEntries(
   let currentTurn = afterState.turnNumber;
 
   for (const event of events) {
+    const entryCount = entries.length;
     switch (event.type) {
       case 'GAME_STARTED': {
         const pColors = (event.playerColors.length > 0 ? event.playerColors : [event.playerColor])
@@ -764,6 +799,19 @@ function buildLogEntries(
           text: `${actorLabel(event.playerId, isOnline)} เล่น ${card.name} (${card.nameEn}) [${event.manaSpent} Mana]`,
           kind: 'card',
         });
+        break;
+      }
+      case 'MINION_SUMMONED': {
+        if (event.isToken) {
+          const card = safeCardName(event.cardId);
+          entries.push({
+            id: `log_${event.id}`,
+            turn: currentTurn,
+            playerId: event.playerId,
+            text: `${actorLabel(event.playerId, isOnline)} เรียก ${card.name} ลงสนาม`,
+            kind: 'card',
+          });
+        }
         break;
       }
       case 'RELIC_PLAYED': {
@@ -1006,6 +1054,10 @@ function buildLogEntries(
       }
       default:
         break;
+    }
+    if (entries.length > entryCount) {
+      const previewCardId = getLogPreviewCardId(event, beforeState, afterState);
+      if (previewCardId) entries[entryCount].previewCardId = previewCardId;
     }
   }
 
@@ -1700,7 +1752,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     sessionId: number
   ) => {
     set((state) => ({
-      damagedTargets: [...state.damagedTargets, indicator],
+      damagedTargets: [
+        ...state.damagedTargets.filter((item) => !(
+          indicator.kind === 'guard' && item.kind === 'guard' &&
+          (indicator.target.kind === 'MINION' && item.target.kind === 'MINION'
+            ? indicator.target.instanceId === item.target.instanceId
+            : indicator.target.kind === 'HERO' && item.target.kind === 'HERO' &&
+              indicator.target.playerId === item.target.playerId)
+        )),
+        indicator,
+      ],
     }));
     scheduleTimeout(
       () => {
@@ -2205,33 +2266,51 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 to,
               });
             }
+            // Only the declared blocker gets the shield flash; the retaliation is a normal hit.
+            if (
+              event.type === 'COMBAT_STRIKE' &&
+              event.target.kind === 'MINION' &&
+              prevVisualState.combat?.blockers[event.attackerInstanceId]?.includes(event.target.instanceId)
+            ) {
+              pushFloatingIndicator({
+                id: `guard_${event.id}`, target: event.target, amount: 0, kind: 'guard',
+              }, sessionId);
+            }
             set({ attackingMinionId: event.attackerInstanceId, attackTargetRef: event.target });
             break;
           }
           case 'DAMAGE_DEALT': {
+            const fullyAbsorbed = event.amount === 0 && (event.armorAbsorbed ?? 0) > 0;
+            const prefs = get().settings;
+            const reducedMotion = typeof window !== 'undefined' &&
+              window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            if (fullyAbsorbed) {
+              sfx.play('block');
+              pushFloatingIndicator({
+                id: `guard_armor_${event.id}`, target: event.target,
+                amount: event.armorAbsorbed ?? 0, kind: 'guard',
+              }, sessionId);
+              break;
+            }
+            if (event.amount <= 0) break;
             sfx.play('damage');
             const dmgAt = getTargetCenter(event.target);
             const dmgElement = resolveCardVfxElement(event.sourceCardId);
             const intensity: 'light' | 'medium' | 'heavy' =
-              event.amount >= 5 ? 'heavy' : event.amount >= 3 ? 'medium' : 'light';
+              event.amount >= 6 && prefs.fxQuality === 'high' && !reducedMotion
+                ? 'heavy' : event.amount >= 3 && !reducedMotion ? 'medium' : 'light';
             if (dmgAt) {
-              vfxBus.emit({
-                type: 'IMPACT_BURST',
-                at: dmgAt,
-                element: dmgElement,
-                intensity,
-              });
+              vfxBus.emit({ type: 'IMPACT_BURST', at: dmgAt, element: dmgElement, intensity });
             }
-            triggerBoardShake(event.id, intensity, sessionId);
-            pushFloatingIndicator(
-              {
-                id: `dmg_${event.id}`,
-                target: event.target,
-                amount: event.amount,
-                kind: 'damage',
-              },
-              sessionId
-            );
+            if (event.target.kind === 'MINION') {
+              reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
+            }
+            if (event.target.kind === 'HERO' && intensity === 'heavy') {
+              triggerBoardShake(event.id, intensity, sessionId);
+            }
+            pushFloatingIndicator({
+              id: `dmg_${event.id}`, target: event.target, amount: event.amount, kind: 'damage',
+            }, sessionId);
             if (
               get().gameMode === 'BOT' &&
               event.target.kind === 'HERO' &&

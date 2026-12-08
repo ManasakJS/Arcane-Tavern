@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/useGameStore';
-import { ParticleEngine } from '@/vfx';
+import { clearCardFaces, getGuardAnchor, ParticleEngine } from '@/vfx';
 import { vfxBus } from '@/vfx';
 import type { FxQuality } from '@/vfx';
+import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
 
 export function VfxCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -65,6 +66,20 @@ export function VfxCanvas() {
       engine.spawn(cmd);
     });
 
+    const crests: GuardCrest[] = [];
+    const unsubscribeGuard = useGameStore.subscribe((next, previous) => {
+      if (next.gameState?.matchId !== previous.gameState?.matchId) crests.length = 0;
+      if (next.damagedTargets === previous.damagedTargets) return;
+      for (const event of next.damagedTargets) {
+        if (event.kind !== 'guard' || previous.damagedTargets.some(({ id }) => id === event.id)) continue;
+        const at = getGuardAnchor(event.target);
+        if (at) {
+          if (crests.length >= 6) crests.shift();
+          crests.push({ id: event.id, at, age: 0 });
+        }
+      }
+    });
+
     let rafId = 0;
     let lastTime = performance.now();
     let hadActiveFrame = false;
@@ -74,12 +89,18 @@ export function VfxCanvas() {
       lastTime = nowMs;
 
       const isActive =
-        engine.getActiveCount() > 0 || qualityRef.current === 'high';
+        engine.getActiveCount() > 0 || crests.length > 0 || qualityRef.current === 'high';
 
       if (isActive) {
         engine.step(dtSec, nowMs);
         ctx.clearRect(0, 0, viewportW, viewportH);
         engine.render(ctx);
+        drawGuardCrests(ctx, crests, qualityRef.current);
+        for (let i = crests.length - 1; i >= 0; i--) {
+          crests[i].age += dtSec;
+          if (crests[i].age >= 0.46) crests.splice(i, 1);
+        }
+        clearCardFaces(ctx, canvas.getBoundingClientRect());
         hadActiveFrame = true;
       } else if (hadActiveFrame) {
         ctx.clearRect(0, 0, viewportW, viewportH);
@@ -96,6 +117,7 @@ export function VfxCanvas() {
       window.removeEventListener('resize', updateViewport);
       resizeObserver?.disconnect();
       unsubscribe();
+      unsubscribeGuard();
       engine.clear();
       engineRef.current = null;
     };

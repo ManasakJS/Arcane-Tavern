@@ -54,6 +54,7 @@ import { CardView } from './CardView';
 import { VfxCanvas } from './VfxCanvas';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
+import './arena-lanterns.css';
 
 function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolean {
   return validTargets.some((t) => t.kind === 'HERO' && t.playerId === playerId);
@@ -443,7 +444,14 @@ export const GameBoard: React.FC = () => {
     >
       <div className="arena-tavern" aria-hidden="true">
         <div className="arena-tavern-day" />
-        <div className="arena-tavern-night" />
+        <div className="arena-tavern-night">
+          {settings.fxQuality === 'high' && (
+            <span className="arena-lanterns">
+              <span className="arena-lantern arena-lantern-left" />
+              <span className="arena-lantern arena-lantern-right" />
+            </span>
+          )}
+        </div>
       </div>
 
       <div

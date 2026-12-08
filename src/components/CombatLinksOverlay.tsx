@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { useGameStore } from '@/store/useGameStore';
+import { CardFaceMask } from './CardFaceMask';
+import { StrikeGuide } from './StrikeGuide';
 
 interface Point {
   x: number;
@@ -46,6 +48,8 @@ function getElementCenter(kind: 'HERO' | 'MINION', id: string): Point | null {
 }
 
 export const CombatLinksOverlay: React.FC = () => {
+  const maskId = useId();
+  const applyingStrike = useGameStore((s) => s.attackingMinionId !== null);
   const displayState = useGameStore((s) => s.displayState);
   const gameState = useGameStore((s) => s.gameState);
   const state = displayState ?? gameState;
@@ -133,22 +137,26 @@ export const CombatLinksOverlay: React.FC = () => {
   }, [combat, boardSignature, recompute]);
 
   if (!combat || (links.length === 0 && unblocked.length === 0)) {
-    return null;
+    return <StrikeGuide />;
   }
 
   return (
-    <svg
+    <>
+    <StrikeGuide />
+    {!applyingStrike && <svg
       className="fixed inset-0 w-screen h-screen pointer-events-none z-[25]"
       aria-hidden="true"
     >
       <defs>
+        <CardFaceMask id={maskId} />
         <filter id="combat-block-glow" x="-20%" y="-20%" width="140%" height="140%">
           <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="rgba(56, 189, 248, 0.85)" />
         </filter>
         <filter id="combat-attack-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="rgba(239, 68, 68, 0.85)" />
+          <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="rgba(255, 184, 89, 0.62)" />
         </filter>
       </defs>
+      <g mask={`url(#${maskId})`}>
 
       {/* Unblocked Attackers -> Defending Hero */}
       {unblocked.map((m) => {
@@ -163,7 +171,7 @@ export const CombatLinksOverlay: React.FC = () => {
             <path
               d={`M ${m.attacker.x} ${m.attacker.y} Q ${cx} ${cy}, ${m.hero.x} ${m.hero.y}`}
               fill="none"
-              stroke="#ef4444"
+              stroke="#f4c177"
               strokeWidth="3.5"
               strokeDasharray="8 7"
               strokeLinecap="round"
@@ -181,7 +189,7 @@ export const CombatLinksOverlay: React.FC = () => {
               cx={m.attacker.x}
               cy={m.attacker.y}
               r="7"
-              fill="#ef4444"
+              fill="#f4c177"
               stroke="#fef2f2"
               strokeWidth="2"
             />
@@ -237,6 +245,8 @@ export const CombatLinksOverlay: React.FC = () => {
           </g>
         );
       })}
-    </svg>
+      </g>
+    </svg>}
+    </>
   );
 };

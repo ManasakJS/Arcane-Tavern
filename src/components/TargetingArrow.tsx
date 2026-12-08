@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { CardColor, CardEffect } from '@/engine/types';
 import { getCardDef } from '@/engine/index';
-import { resolveCardVfxElement, type VfxElement } from '@/vfx';
+import { resolveCardVfxElement, stopAtCardEdge, type VfxElement } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
+import { CardFaceMask } from './CardFaceMask';
+import './strike-guide.css';
 
 export interface DragArrowOverride {
   origin: { x: number; y: number };
@@ -128,6 +130,7 @@ function getArrowPalette(mode: 'block' | VfxElement): ArrowPalette {
 }
 
 export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => {
+  const maskId = useId();
   const interaction = useGameStore((s) => s.interaction);
   const pointerPos = useGameStore((s) => s.pointerPos);
 
@@ -163,10 +166,27 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
     return null;
   }
 
+  const edge = stopAtCardEdge({x:x1,y:y1},{x:x2,y:y2});
+  x2 = edge.x; y2 = edge.y;
   const dx = x2 - x1;
   const dy = y2 - y1;
   const dist = Math.hypot(dx, dy);
   if (dist < 4) return null;
+
+  if (dragArrow) {
+    const bend = Math.min(62, dist * 0.18);
+    const path = `M ${x1} ${y1} C ${x1+dx*0.26} ${y1+dy*0.22-bend}, ${x1+dx*0.58} ${y1+dy*0.78-bend}, ${x2} ${y2}`;
+    return (
+      <svg data-tavern-gesture="tether" className="fixed inset-0 h-screen w-screen pointer-events-none z-50" aria-hidden="true">
+        <defs><CardFaceMask id={maskId} /></defs>
+        <g mask={`url(#${maskId})`}>
+          <path d={path} fill="none" stroke="#48bccb" strokeWidth="5" opacity=".15" strokeLinecap="round" />
+          <path d={path} fill="none" stroke="#a2eefb" strokeWidth="2.3" strokeDasharray="5 9" strokeLinecap="round" className="tavern-tether-flow" />
+          <circle cx={x2} cy={y2} r="6.5" fill="none" stroke="#baf4fa" strokeWidth="1.4" />
+        </g>
+      </svg>
+    );
+  }
 
   const palette = getArrowPalette(paletteMode);
 
@@ -213,10 +233,12 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
       aria-hidden="true"
     >
       <defs>
+        <CardFaceMask id={maskId} />
         <filter id="target-arrow-glow" x="-20%" y="-20%" width="140%" height="140%">
           <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor={palette.glow} />
         </filter>
       </defs>
+      <g mask={`url(#${maskId})`}>
 
       <path
         d={`M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`}
@@ -286,6 +308,7 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
           stroke={palette.core}
           strokeWidth="1.5"
         />
+      </g>
       </g>
     </svg>
   );

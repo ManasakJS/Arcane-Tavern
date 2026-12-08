@@ -1,0 +1,13 @@
+.tavern-tether-flow { animation: tavern-tether-dash .62s linear infinite; }
+.tavern-ember-flow { animation: tavern-tether-dash .36s linear infinite; }
+.tavern-strike-life { animation: tavern-strike-life .48s ease-out both; }
+.tavern-strike-draw { stroke-dasharray: 1; animation: tavern-strike-draw .19s ease-out both; }
+.tavern-strike-tip { animation: tavern-strike-tip .23s ease-out both; }
+@keyframes tavern-tether-dash { to { stroke-dashoffset: -28; } }
+@keyframes tavern-strike-life { 0%, 43% { opacity: 1; } to { opacity: 0; } }
+@keyframes tavern-strike-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tavern-strike-tip { 0%,65% { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .tavern-tether-flow, .tavern-ember-flow, .tavern-strike-draw, .tavern-strike-tip { animation: none; }
+  .tavern-strike-life { animation-duration: .25s; }
+}

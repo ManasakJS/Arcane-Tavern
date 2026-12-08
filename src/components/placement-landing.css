@@ -1,0 +1,100 @@
+.tavern-placement-available {
+  --tavern-placement-edge: #67dbd4;
+  background-image: radial-gradient(ellipse at 50% 78%, #5bd8c92e, #122a2e10 66%);
+  border-color: color-mix(in srgb, var(--tavern-placement-edge), transparent 32%);
+}
+.tavern-placement-available::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #9ffbe54d;
+  pointer-events: none;
+}
+.tavern-placement-available:hover,
+.tavern-placement-available:focus-visible,
+.tavern-placement-over {
+  border-color: #a3fff0;
+  background-image: radial-gradient(ellipse at 50% 76%, #63e8d74a, #173a3b1a 74%);
+}
+/* Constrain the visual to this slot's width, behind the card; give the stone below a narrow margin. */
+.tavern-placement-plane {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  clip-path: inset(0 0 -12px);
+  pointer-events: none;
+}
+.tavern-placement-landing {
+  position: relative;
+  z-index: 1;
+  transform-origin: center 85%;
+  animation: tavern-placement-settle 280ms cubic-bezier(.18, .72, .26, 1) both;
+}
+.tavern-placement-rune {
+  position: absolute;
+  width: 120%;
+  height: 92%;
+  left: -10%;
+  top: 45%;
+  color: #ffda91;
+  transform-origin: center;
+  pointer-events: none;
+  animation: tavern-placement-engrave 560ms ease-out both;
+}
+.tavern-placement-halo {
+  fill: #edbc5131;
+  stroke: #ebbd5150;
+  stroke-width: 4;
+}
+.tavern-placement-rune-detailed .tavern-placement-rune-trace {
+  stroke-dasharray: 1;
+  animation: tavern-placement-inscribe 185ms ease-out both;
+}
+.tavern-placement-rune-detailed .tavern-placement-rune-sigil {
+  animation-delay: 46ms;
+}
+.tavern-placement-glint {
+  animation: tavern-placement-glimmer 235ms 103ms ease-out both;
+}
+.tavern-placement-glint-second {
+  animation-delay: 164ms;
+}
+@keyframes tavern-placement-settle {
+  0%   { translate: 0 -7px; scale: 1.025; }
+  45%  { translate: 0 1px; scale: 1 .976; }
+  68%  { translate: 0 0; scale: 1 1.005; }
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes tavern-placement-engrave {
+  0%   { transform: scale(.78, .38); opacity: 0; }
+  24%  { opacity: .97; }
+  48%  { opacity: .9; }
+  100% { transform: scale(1.15, .56); opacity: 0; }
+}
+@keyframes tavern-placement-inscribe {
+  0% { stroke-dashoffset: 1; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes tavern-placement-glimmer {
+  0%, 100% { opacity: 0; }
+  25% { opacity: .94; }
+}
+@keyframes tavern-placement-fade {
+  0% { opacity: .68; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tavern-placement-landing { animation: none; }
+  .tavern-placement-rune {
+    transform: scale(1, .48);
+    animation: tavern-placement-fade 240ms linear both;
+  }
+  .tavern-placement-rune-detailed .tavern-placement-rune-trace {
+    stroke-dasharray: none;
+    animation: none;
+  }
+  .tavern-placement-detail,
+  .tavern-placement-halo { display: none; }
+  .tavern-placement-glint { animation: none; }
+}
