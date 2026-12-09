@@ -32,6 +32,7 @@ import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { DeckBuilderModal } from './DeckBuilderModal';
 import { OnlineLobbyModal } from './OnlineLobbyModal';
 import './LobbyScreen.css';
+import { LobbyIdleScene } from './LobbyIdleScene';
 
 type LobbyPage = 'home' | 'decks' | 'settings';
 type DeckGroup = 'mono' | 'guild' | 'custom';
@@ -242,6 +243,7 @@ export const LobbyScreen: React.FC = () => {
           {page === 'home' && (
             <>
               <section className="lobby-hero" aria-label="เลือกโหมดการเล่น">
+                <LobbyIdleScene animate={settings.fxQuality === 'high'} />
                 <div className="lobby-hero__copy">
                   <span className="lobby-hero__eyebrow"><span aria-hidden="true">◆</span> THE SEVEN CRESTS</span>
                   <h1 ref={pageHeading} tabIndex={-1} aria-label="Project Arcane TCG">

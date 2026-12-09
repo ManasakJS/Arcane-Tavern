@@ -35,10 +35,7 @@
   position:relative; isolation:isolate; overflow:hidden; min-height:465px; display:flex; align-items:center;
   padding:clamp(22px,5vw,69px);
   border:1px solid #bd915dbe; border-radius:19px;
-  background:
-    linear-gradient(90deg,#120e16f4 0%,#160f19e2 24%,#20172d5e 61%,#140d2422 100%),
-    linear-gradient(0deg,#1a1119a6,transparent 42%),
-    url('../assets/tavern/arcane-sanctum.webp') 67% center / cover no-repeat,#27191a;
+  background:#1b151e;
   box-shadow:inset 0 0 0 5px #21191d8a,0 12px 34px #0007;
 }
 .lobby-hero::after {
@@ -119,9 +116,7 @@
   .lobby-nav button svg { width:13px; height:13px; }
   .lobby-hero {
     min-height:0; display:block; padding:clamp(108px,31vw,171px) 17px 19px;
-    background:
-      linear-gradient(0deg,#221822 0%,#211925 30%,#1b142460 67%,#22152615 100%),
-      url('../assets/tavern/arcane-sanctum-portrait.webp') center 24% / 100% auto no-repeat,#27191a;
+
   }
   .lobby-hero h1 { font-size:clamp(2.1rem,10.5vw,4.25rem); }
 
