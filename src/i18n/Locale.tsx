@@ -79,8 +79,9 @@ export const translate = (locale: Locale, th: string, en?: string) => {
 export function cardText(locale: Locale, card: CardDefinition) {
   return {
     name: locale === 'en' ? card.nameEn || card.name : card.name,
-    description: locale === 'en' && Object.prototype.hasOwnProperty.call(descriptions, card.id)
-      ? descriptions[card.id]
+    description: locale === 'en'
+      ? card.descriptionEn ?? (Object.prototype.hasOwnProperty.call(descriptions, card.id)
+        ? descriptions[card.id] : card.description)
       : card.description,
   };
 }
