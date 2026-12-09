@@ -358,3 +358,65 @@
 .adjacent-aura-shimmer {
   animation: auraShimmer 1.4s ease-in-out infinite;
 }
+
+/* With WebGL, the whole drop area (including empty slots) uses the
+   rendered floor's four corners; the fallback keeps the existing tabletop. */
+.arena-perspective-stage[data-arena-ground-aligned='true'] {
+  perspective: none;
+}
+[data-arena-ground-aligned='true'] .tavern-arena-frame {
+  transform-origin: 0 0;
+  transform: var(--arena-ground-matrix);
+  border-radius: 0;
+  transition-property: border-color, box-shadow;
+  box-shadow: inset 0 0 16px #0a080580;
+}
+[data-arena-ground-aligned='true'] .tavern-arena-engraving {
+  display: none;
+}
+[data-arena-ground-aligned='true'] .field-zone-card-plane {
+  transform: none;
+}
+[data-arena-ground-aligned='true'] .arena-ground-side-rail > :is(:first-child, :last-child) {
+  flex-direction: row;
+  align-items: center;
+}
+[data-arena-ground-aligned='true'] .arena-ground-side-rail [aria-label^='โซน Field'] {
+  padding-inline: 3px;
+}
+[data-arena-ground-aligned='true'] .arena-ground-side-rail [data-slot-kind='FIELD'] {
+  width: 42px;
+  height: 40px;
+}
+[data-arena-ground-aligned='true'] .arena-ground-side-rail
+  :is([aria-label^='กองการ์ด'], [aria-label^='เปิดสุสาน']) {
+  width: 26px;
+  height: 39px;
+}
+[data-arena-ground-aligned='true'] .arena-ground-side-rail [aria-label^='กองการ์ด'] > div {
+  width: 100%;
+  height: 100%;
+}
+[data-arena-ground-aligned='true'] .arena-tabletop-portrait .field-zone-utilities {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  flex-shrink: 0;
+}
+[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes {
+  container-type: size;
+}
+[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes .snap-lanes {
+  min-height: 0;
+}
+[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes [data-slot-kind='CREATURE'] {
+  --ground-mobile-slot-height: clamp(45px, calc((100cqh - 26px) / 2), 88px);
+  height: var(--ground-mobile-slot-height);
+}
+[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes
+  [data-slot-kind='CREATURE'] div:has(> button[data-target-kind='MINION']) {
+  height: calc(var(--ground-mobile-slot-height) - 4px);
+}
+@media(max-width: 420px) {
+  [aria-expanded] [data-mobile-opponent-summary] { display: none; }
+}
