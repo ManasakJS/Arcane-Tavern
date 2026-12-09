@@ -68,7 +68,7 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Vigilance (เฝ้าระวัง — Flank เท่านั้น)"),
-      desc: t("สั่งโจมตีได้โดยไม่ถูกแท็ป ทำงานเฉพาะเมื่ออยู่ช่องริม (0 หรือ 6)"),
+      desc: t("สั่งโจมตีได้โดยไม่เหนื่อยล้า ทำงานเฉพาะเมื่ออยู่ช่องริม (0 หรือ 6)", "Can attack without becoming exhausted. Only active in a Flank slot (0 or 6)."),
       icon: <Eye className="w-3.5 h-3.5 text-yellow-200" />,
     },
     {
@@ -178,8 +178,8 @@ export const HowToPlayModal: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-xl bg-black/30 border border-tavern-gold/30 space-y-1">
                 <div className="font-bold text-rose-300">{t("30 Life & ระบบเกราะ (ไม่มีฮีลจบเทิร์น)")}</div>
-                <p className="leading-relaxed text-tavern-parchment/85">{t("ฮีโร่เริ่มเกมด้วย") + " "}<strong>30 Life</strong>{" " + t("(ผู้เล่นคนที่สองได้รับ")}{' '}
-                  <strong className="text-amber-300">{t("เหรียญทองนำโชค")}</strong>{t(") ดาเมจบนครีเจอร์จะค้างข้ามเทิร์นและไม่ฟื้นฟูเองตอนจบเทิร์น ต้องใช้สกิลหรือทรัพยากรฟื้นฟู!")}</p>
+                <p className="leading-relaxed text-tavern-parchment/85">{t("ฮีโร่เริ่มเกมด้วย")} <strong>30 Life</strong>.{' '}
+                  {t("ดาเมจบนครีเจอร์จะค้างข้ามเทิร์นและไม่ฟื้นฟูเองตอนจบเทิร์น ต้องใช้สกิลหรือทรัพยากรฟื้นฟู!", "Damage on creatures persists across turns. Use abilities or resources to heal them.")}</p>
               </div>
               <div className="p-3 rounded-xl bg-black/30 border border-tavern-gold/30 space-y-1">
                 <div className="font-bold text-sky-300">{t("ลูกแก้วมานา 7 สี (Y / W / U / B / R / G / C)")}</div>

@@ -13,6 +13,8 @@ import {
   dispatchAction,
   getBoardMinions,
   getEffectiveCreatureStats,
+  getCardDef,
+  placeMinionInSlot,
   MAX_CREATURE_SLOTS,
   type GameState,
   type ManaPool,
@@ -346,6 +348,43 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
     expect(healRes.healedAmount).toBe(2);
     expect(target.hp).toBe(8);
   });
+
+  it.each(['attacking', 'blocking'] as const)(
+    'removes the Militia Recruit after lethal combat damage while %s',
+    (role) => {
+      const state = createPlayingState();
+      const recruitOwner = role === 'attacking' ? 'player' : 'ai';
+      const foeOwner = recruitOwner === 'player' ? 'ai' : 'player';
+      const recruit = placeMinionInSlot(state, recruitOwner, getCardDef('glo-yel-001'), 'recruit', 0);
+      const foe = placeMinionInSlot(state, foeOwner, getCardDef('iron_golem'), 'foe', 0);
+      recruit.summoningSickness = false;
+      foe.summoningSickness = false;
+      foe.attack = recruit.health; // Exactly lethal, not overkill.
+      const attacker = recruitOwner === 'player' ? recruit.instanceId : foe.instanceId;
+      const blocker = recruitOwner === 'player' ? foe.instanceId : recruit.instanceId;
+      const started = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+      const attacking = dispatchAction(started, {
+        type: 'CONFIRM_ATTACKERS', playerId: 'player', attackerInstanceIds: [attacker],
+      }).state;
+      const result = dispatchAction(attacking, {
+        type: 'CONFIRM_BLOCKERS', playerId: 'ai', assignments: { [attacker]: [blocker] },
+      });
+
+      const damage = result.events.findIndex(event => event.type === 'DAMAGE_DEALT' &&
+        event.target.kind === 'MINION' && event.target.instanceId === recruit.instanceId && event.remainingHp === 0);
+      const death = result.events.findIndex(event => event.type === 'MINION_DIED' &&
+        event.instanceId === recruit.instanceId);
+      expect(damage).toBeGreaterThanOrEqual(0);
+      expect(death).toBeGreaterThan(damage);
+      expect(result.state.players[recruitOwner].board[0]).toBeNull();
+      expect(result.state.players[recruitOwner].graveyard).toContainEqual({
+        cardId: 'glo-yel-001', instanceId: recruit.instanceId,
+      });
+      expect(result.events).not.toContainEqual(expect.objectContaining({
+        type: 'COMBAT_WEAR_APPLIED', instanceId: recruit.instanceId,
+      }));
+    },
+  );
 
   it('applies White/Yellow Combat Wear-down on Attack and Block with strict HP floor >= 1', () => {
     const base = createPlayingState();

@@ -190,7 +190,7 @@ function checkCreatureTargetFilter(
   if (filter.hasActivatedAbility && !findCardDef(minion.cardId)?.activatedAbility) return 'เป้าหมายต้องมีความสามารถแบบกดใช้';
   if (filter.flank && !isFlankSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่องริม';
   if (filter.center && !isCenterSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่อง Center';
-  if (filter.tapped && !minion.tapped) return 'เป้าหมายต้องเหนื่อย';
+  if (filter.tapped && !minion.tapped) return 'เป้าหมายต้องเหนื่อยล้า';
   if (filter.requiredKeyword && !stats.keywords.includes(filter.requiredKeyword)) {
     return `เป้าหมายต้องมี ${filter.requiredKeyword}`;
   }
@@ -475,12 +475,6 @@ export function getBoardSlotPairTargets(state: GameState, pair: BoardSlotPair, r
   );
 }
 
-export function getRevivalCandidates(state:GameState, playerId:PlayerId) {
-  const owner=state.players[playerId];
-  if (!getFreeBoardSlots(owner).length) return [];
-  return owner.graveyard.filter(card => card.diedOnBoard && (card.reviveFromTurn ?? 0) <= state.turnNumber);
-}
-
 export function canPlayCard(
   state: GameState,
   playerId: PlayerId,
@@ -525,11 +519,6 @@ export function canPlayCard(
     state.turnStep === 'COMBAT_TRICKS' &&
     state.combat !== null &&
     state.combat.priorityPlayer === playerId;
-
-  if (cardDef.effects.some(effect => effect.type === 'BOTH_CHOOSE_SURVIVORS' && effect.outcome === 'REVIVE') &&
-      !getRevivalCandidates(state,playerId).length) {
-    return {valid:false,reason:'ต้องมีครีเชอร์ที่คืนชีพได้ในสุสานและช่องสนามว่าง',requiresTarget};
-  }
 
   if (cardDef.requiresDayWithBoardAttack !== undefined &&
       (state.timeOfDay !== 'DAY' || !Object.values(state.players).some(side =>

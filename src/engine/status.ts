@@ -220,7 +220,7 @@ export function resolveBleedingOnCombatAction(
 
 /**
  * Applies a creature's Combat Wear (e.g. -0/-1, -1/-0, -1/-1) after attacking or blocking,
- * with strict floor >= 1 on both health and maxHealth (and >= 0 on attack).
+ * The 1 HP floor prevents wear itself from killing a survivor; it cannot undo lethal damage.
  */
 export function resolveCombatWear(
   draft: GameState,
@@ -229,7 +229,7 @@ export function resolveCombatWear(
   events: GameEvent[],
 ): void {
   const wear = minion.combatWear;
-  if (!wear) {
+  if (!wear || minion.health <= 0) {
     return;
   }
 

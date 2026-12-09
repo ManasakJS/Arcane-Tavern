@@ -96,7 +96,6 @@ const CARD_VFX_OVERRIDES: Record<string, VfxElement> = {
   wild_heart_infusion: 'nature',
   wildfire_behemoth: 'nature',
   // Gold
-  the_coin: 'gold',
   war_banner: 'gold',
   war_hornblower: 'gold',
   battle_smith: 'gold',

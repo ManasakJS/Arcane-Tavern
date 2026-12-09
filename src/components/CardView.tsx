@@ -180,7 +180,7 @@ const KEYWORD_META: Record<
     badgeClass: 'bg-rose-950/95 text-rose-200 border-rose-300/80', icon: <Heart className="w-2.5 h-2.5" />,
   },
   UNTAPPABLE: {
-    th: 'ไม่เหนื่อย (ไม่ถูก Tap)', en: 'Untappable',
+    th: 'ไม่เหนื่อยล้า (ไม่ถูก Tap)', en: 'Untappable',
     badgeClass: 'bg-cyan-950/95 text-cyan-100 border-cyan-300/80', icon: <Shield className="w-2.5 h-2.5" />,
   },
   UNTIRING: {
@@ -453,10 +453,10 @@ export const CardView: React.FC<CardViewProps> = ({
           >
             {typeBadge.label}
           </span>
-          {displayArmor > 0 && (
+          {isCreature && displayArmor > 0 && (
             <span
               title={`Armor ${displayArmor}`}
-              className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded bg-slate-700/90 border border-slate-300/70 text-[8px] font-bold text-slate-100"
+              className="creature-stat-ink creature-stat-ink--armor inline-flex items-center gap-0.5 text-[8px] font-bold"
             >
               <Shield className="w-2.5 h-2.5 text-sky-200" />
               <span>{displayArmor}</span>
@@ -556,10 +556,10 @@ export const CardView: React.FC<CardViewProps> = ({
         <span className="rarity-finial" aria-hidden="true" />
         {isCreature && (
           <>
-            <div className="rarity-stat rarity-stat--attack" title={`ATK ${displayAtk}`}>
+            <div className="rarity-stat rarity-stat--attack creature-stat-ink" title={`ATK ${displayAtk}`}>
               <Swords aria-hidden="true" />{displayAtk}
             </div>
-            <div className="rarity-stat rarity-stat--health" data-damaged={isDamaged} data-buffed={isBuffed} title={`HP ${displayHp}`}>
+            <div className="rarity-stat rarity-stat--health creature-stat-ink" data-damaged={isDamaged} data-buffed={isBuffed} title={`HP ${displayHp}`}>
               <Droplet aria-hidden="true" />{displayHp}
             </div>
           </>
@@ -800,7 +800,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           onMouseLeave={() => onHoverChange?.(false)}
           aria-label={`${cardText(locale, card).name}${locale === 'th' ? ` (${card.nameEn})` : ''} ${displayAtk}/${displayHp}${
             displayArmor > 0 ? t(` เกราะ ${displayArmor}`, ` Armor ${displayArmor}`) : ''
-          }${minion.tapped ? t(' แท็ป') : ''}${keywordSummary ? `, ${keywordSummary}` : ''}`}
+          }${minion.tapped ? t(' เหนื่อยล้า', ' Tapped') : ''}${keywordSummary ? `, ${keywordSummary}` : ''}`}
           className={`group relative w-full h-full flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright transition-transform ${
             isAttackable ||
             canUndeclareAttacker ||
@@ -825,14 +825,14 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                 </span>
               )}
               {isToken && tokenStackCount && tokenStackCount > 1 && (
-                <span className="absolute top-0.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0 rounded-full bg-black/85 border border-amber-300 text-[9px] font-display font-black text-amber-200 shadow">
+                <span className="creature-stat-ink absolute top-0.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0 text-[9px] font-display font-black text-amber-200">
                   x{tokenStackCount}
                 </span>
               )}
               {minion.tapped && (
                 <span
                   aria-hidden="true"
-                  title={t("แท็ปแล้ว")}
+                  title={t("เหนื่อยล้า", "Tapped")}
                   className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-slate-950/60 border border-sky-300/60 flex items-center justify-center shadow"
                 >
                   <RotateCw className="w-3.5 h-3.5 text-sky-200 -rotate-45" />
@@ -880,7 +880,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
 
                   {/* Token Stack Count Pill */}
                   {isToken && tokenStackCount && tokenStackCount > 1 && (
-                    <span className="absolute top-1 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0 rounded-full bg-black/85 border border-amber-300 text-[9px] font-display font-black text-amber-200 shadow">
+                    <span className="creature-stat-ink absolute top-1 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0 text-[9px] font-display font-black text-amber-200">
                       x{tokenStackCount}
                     </span>
                   )}
@@ -904,6 +904,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.tapped && (
                     <div
                       aria-hidden="true"
+                      title={t("เหนื่อยล้า", "Tapped")}
                       className="pointer-events-none absolute inset-0 z-10 bg-slate-950/35 flex items-center justify-center"
                     >
                       <RotateCw
@@ -1069,27 +1070,19 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
             </motion.span>
           )}
 
-          {/* Bottom-Right Armor Shield + MTGA Metallic ATK / HP Pill */}
-          <div className="absolute -bottom-1 -right-1 z-20 flex items-center gap-0.5">
+          {/* Live outlined stat ink, shared by 2D and projected 3D cards. */}
+          <div className="board-creature-stats" data-compact={isCompactLandscape || undefined}>
             {displayArmor > 0 && (
-              <div
-                title={`Armor ${displayArmor}`}
-                className="rounded-md border border-slate-200 bg-gradient-to-br from-slate-500 via-slate-700 to-slate-900 px-1 py-0.5 font-display font-extrabold text-[10px] text-sky-100 shadow-md flex items-center gap-0.5 tabular-nums"
-              >
-                <Shield className="w-2.5 h-2.5 text-sky-200" />
+              <div title={`Armor ${displayArmor}`} className="creature-stat-ink creature-stat-ink--armor board-creature-armor">
+                <Shield aria-hidden="true" />
                 <span>{displayArmor}</span>
               </div>
             )}
             <div
-              className={`rounded-lg border-2 border-tavern-gold-bright ${
-                isCompactLandscape ? 'px-1 text-[8.5px]' : 'px-1 sm:px-1.5 text-[10px] sm:text-[11px]'
-              } py-0.5 font-display font-extrabold shadow-lg tabular-nums ${
-                isHpDamaged
-                  ? 'bg-gradient-to-br from-rose-700 to-red-950 text-rose-200'
-                  : isStatBuffed
-                  ? 'bg-gradient-to-br from-emerald-700 to-emerald-950 text-emerald-200'
-                  : 'bg-gradient-to-br from-stone-800 to-stone-950 text-amber-100'
-              }`}
+              className="creature-stat-ink board-creature-combat"
+              data-damaged={isHpDamaged}
+              data-buffed={isStatBuffed}
+              title={`ATK ${displayAtk} / HP ${displayHp}`}
             >
               {displayAtk}/{displayHp}
             </div>

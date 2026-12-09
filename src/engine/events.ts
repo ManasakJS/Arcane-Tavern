@@ -36,13 +36,6 @@ export type GameEvent =
     }
   | {
       id: string;
-      type: 'COIN_GRANTED';
-      playerId: PlayerId;
-      instanceId: string;
-      burned: boolean;
-    }
-  | {
-      id: string;
       type: 'TURN_STARTED';
       turnNumber: number;
       roundNumber: number;

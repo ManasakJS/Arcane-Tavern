@@ -1,0 +1,65 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getAllCards } from '@/engine';
+import { LocaleProvider, cardText, localeKey } from '@/i18n/Locale';
+import { DeckBuilderModal } from '../DeckBuilderModal';
+
+// Use a real long expansion card without rendering the entire 321-card gallery in jsdom.
+vi.mock('@/engine/index', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/engine/index')>();
+  return {
+    ...actual,
+    getAllCards: () => actual.getAllCards()
+      .filter((card) => card.collectible && card.id.startsWith('glo-'))
+      .sort((a, b) => b.description.length - a.description.length).slice(0, 1),
+  };
+});
+
+afterEach(() => localStorage.removeItem(localeKey));
+
+const sample = getAllCards().filter((card) => card.collectible && card.id.startsWith('glo-'))
+  .sort((a, b) => b.description.length - a.description.length)[0]!;
+const english = cardText('en', sample);
+
+describe('Deck Builder card detail', () => {
+  it('reads full rules from a gallery card even with a full deck, then returns keyboard focus', async () => {
+    localStorage.setItem(localeKey, 'en');
+    const closeBuilder = vi.fn();
+    render(<LocaleProvider><DeckBuilderModal open onClose={closeBuilder} /></LocaleProvider>);
+    const card = screen.getByRole('button', { name: 'View details for ' + english.name });
+    const add = screen.getByRole('button', { name: 'Add ' + english.name }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    card.focus();
+    fireEvent.click(card);
+    const dialog = screen.getByRole('dialog', { name: english.name });
+    expect(within(dialog).getByRole('heading', { name: english.name })).toBe(document.activeElement);
+    expect(within(dialog).getByRole('region', { name: 'Card rules' }).querySelector('p')?.textContent)
+      .toBe(english.description);
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: english.name })).toBeNull();
+    expect(closeBuilder).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(card));
+  });
+
+  it('opens from a deck row without altering copies and leaves plus/minus independent on a small viewport', () => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    Object.assign(window, {innerWidth: 380, innerHeight: 760});
+    try {
+      localStorage.setItem(localeKey, 'en');
+      render(<LocaleProvider><DeckBuilderModal open onClose={() => {}} /></LocaleProvider>);
+      fireEvent.click(screen.getByRole('button', { name: 'New empty deck' }));
+      expect(screen.queryByRole('button', { name: 'View details for ' + english.name + ' in deck' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Add ' + english.name }));
+      expect(screen.queryByRole('dialog', { name: english.name })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /^My Deck/ }));
+      const row = screen.getByRole('button', { name: 'View details for ' + english.name + ' in deck' });
+      fireEvent.click(row);
+      const dialog = screen.getByRole('dialog', { name: english.name });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close card details' }));
+      expect(screen.getByRole('button', { name: 'View details for ' + english.name + ' in deck' })).toBe(row);
+      fireEvent.click(screen.getByRole('button', { name: 'Remove one copy of ' + english.name }));
+      expect(screen.queryByRole('button', { name: 'View details for ' + english.name + ' in deck' })).toBeNull();
+    } finally { Object.assign(window, {innerWidth: width, innerHeight: height}); }
+  });
+});

@@ -13,7 +13,6 @@ import {
 import {
   addCardToGraveyard,
   allocEventId,
-  allocInstanceId,
   applyDamage,
   buffCreature,
   bounceCreature,
@@ -51,7 +50,6 @@ import {
 import {
   MATCH_CLOCK_MS,
   MAX_CREATURE_SLOTS,
-  MAX_HAND_SIZE,
   MAX_MANA_PER_COLOR,
   STARTING_HERO_HP,
   TURN_GUIDELINE_MS,
@@ -79,7 +77,6 @@ import {
   isValidMultiCreatureSelection,
   getBoardSlotPairOptions,
   getBoardSlotPairTargets,
-  getRevivalCandidates,
 } from './validation';
 
 function hashConfigSeed(config: MatchConfig): number {
@@ -363,26 +360,6 @@ function handleConfirmMulligan(
   });
 
   if (draft.players.player.mulliganDone && draft.players.ai.mulliganDone) {
-    const secondPlayerId = getOpponentId(draft.firstPlayer);
-    const secondPlayer = draft.players[secondPlayerId];
-    const coinInstanceId = allocInstanceId(draft);
-    const burned = secondPlayer.hand.length >= MAX_HAND_SIZE;
-
-    if (!burned) {
-      secondPlayer.hand.push({
-        instanceId: coinInstanceId,
-        cardId: 'the_coin',
-      });
-    }
-
-    events.push({
-      id: allocEventId(draft),
-      type: 'COIN_GRANTED',
-      playerId: secondPlayerId,
-      instanceId: coinInstanceId,
-      burned,
-    });
-
     draft.phase = 'PLAYING';
     draft.activePlayer = draft.firstPlayer;
     draft.turnNumber = 1;
@@ -1229,9 +1206,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
 }
 
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
-  return state.pendingBoardKeepChoice?.outcome === 'REVIVE'
-    ? getRevivalCandidates(state,playerId).map(c=>c.instanceId)
-    : getBoardKeepChoiceCandidates(state,playerId).map(c=>c.instanceId);
+  return getBoardKeepChoiceCandidates(state,playerId).map(c=>c.instanceId);
 }
 
 export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
@@ -1259,19 +1234,6 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
-  if (pending.outcome === 'REVIVE') {
-    const owner = draft.players[action.playerId];
-    const slot = chooseFreeBoardSlot(owner);
-    const index = owner.graveyard.findIndex(c => c.instanceId === choices[0]);
-    if (slot === undefined || index < 0) throw new Error('Revival requires a creature in the graveyard and an empty slot');
-    const [card] = owner.graveyard.splice(index,1);
-    delete draft.pendingBoardKeepChoice;
-    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
-    placeMinionInSlot(draft,action.playerId,getCardDef(card.cardId),card.instanceId,slot,{isToken:false},events);
-    events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:owner.graveyard.length,removedCardIds:[card.cardId]});
-    syncActiveClockPlayer(draft);
-    return {state:draft,events};
-  }
   if (action.playerId === pending.casterId) {
     draft.pendingBoardKeepChoice = {...pending, casterKept: [...choices], playerId: getOpponentId(pending.casterId)};
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;

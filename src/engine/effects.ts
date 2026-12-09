@@ -386,20 +386,19 @@ function resolveResourceColorForCard(
 
 /**
  * Appends a card to `ownerId`'s graveyard, emits GRAVEYARD_UPDATED, converts it into
- * +1 Graveyard Resource of its majority colored pip, and emits RESOURCE_GAINED.
+ * +1 Graveyard Resource of its majority colored pip when eligible, and emits RESOURCE_GAINED.
  */
 export function addCardToGraveyard(
   draft: GameState,
   ownerId: PlayerId,
   card: CardInstance,
   events: GameEvent[],
+  grantResource = true,
 ): void {
   const player = draft.players[ownerId];
   player.graveyard.push({
     instanceId: card.instanceId,
     cardId: card.cardId,
-    ...(card.diedOnBoard ? {diedOnBoard:true} : {}),
-    ...(card.reviveFromTurn !== undefined ? {reviveFromTurn:card.reviveFromTurn} : {}),
   });
   events.push({
     id: allocEventId(draft),
@@ -409,6 +408,7 @@ export function addCardToGraveyard(
     addedCardIds: [card.cardId],
   });
 
+  if (!grantResource) return;
   const resourceColor = resolveResourceColorForCard(draft, ownerId, card.cardId);
   player.resources[resourceColor] = (player.resources[resourceColor] ?? 0) + 1;
   events.push({
@@ -1121,12 +1121,9 @@ export function resolveEffects(
         break;
       }
 
-      case 'MARK_GRAVE_LOCK': {
+      case 'MARK_GRAVE_RESOURCE_DENIAL': {
         const minion = target?.kind === 'MINION' ? findMinionOnBoard(draft, target.instanceId)?.minion : undefined;
-        if (minion) minion.graveLock = {
-          deathThroughTurn: draft.turnNumber + (draft.activePlayer === minion.ownerId ? 2 : 1),
-          reviveFromTurn: draft.turnNumber + (draft.activePlayer === sourcePlayerId ? 2 : 1),
-        };
+        if (minion) minion.denyGraveResourceThroughTurn = draft.turnNumber + (draft.activePlayer === minion.ownerId ? 2 : 1);
         break;
       }
 
@@ -2205,10 +2202,9 @@ export function resolveDeaths(
         addCardToGraveyard(
           draft,
           ownerId,
-          { instanceId: minion.instanceId, cardId: minion.cardId, diedOnBoard:true,
-            ...(minion.graveLock && draft.turnNumber <= minion.graveLock.deathThroughTurn
-              ? {reviveFromTurn:minion.graveLock.reviveFromTurn} : {}) },
+          { instanceId: minion.instanceId, cardId: minion.cardId },
           events,
+          (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
         );
       }
     }

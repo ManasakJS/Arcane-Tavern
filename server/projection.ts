@@ -188,12 +188,6 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         newInstanceIds: [...event.newInstanceIds],
       };
 
-    case 'COIN_GRANTED':
-      return {
-        ...event,
-        playerId: mapPid(event.playerId),
-      };
-
     case 'TURN_STARTED':
       return {
         ...event,

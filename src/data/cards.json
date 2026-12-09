@@ -1,27 +1,5 @@
 [
   {
-    "id": "the_coin",
-    "name": "เหรียญทองนำโชค",
-    "nameEn": "The Coin",
-    "cost": 0,
-    "manaCost": { "colored": {}, "generic": 0 },
-    "color": "COLORLESS",
-    "colors": [],
-    "type": "SORCERY",
-    "rarity": "COMMON",
-    "keywords": [],
-    "targetRequirement": "NONE",
-    "effects": [{ "type": "GAIN_TEMP_MANA", "amount": 1 }],
-    "description": "ได้รับมานาชั่วคราว 1 หน่วยเฉพาะในเทิร์นนี้",
-    "collectible": false,
-    "art": {
-      "theme": "gold",
-      "emblem": "coin",
-      "accentColor": "#f4cf75",
-      "bgGradient": "linear-gradient(135deg, #4b3610 0%, #8d6720 55%, #d4a84f 100%)"
-    }
-  },
-  {
     "id": "squire_token",
     "name": "ทหารฝึกหัด",
     "nameEn": "Squire",

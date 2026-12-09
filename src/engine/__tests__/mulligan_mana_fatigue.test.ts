@@ -4,6 +4,7 @@ import {
   createMatch,
   DECK_SIZE,
   dispatchAction,
+  findCardDef,
   getOpponentId,
   getTotalAvailableMana,
   MAX_HAND_SIZE,
@@ -51,7 +52,7 @@ function poolOf(partial: Partial<ManaPool>): ManaPool {
   return { ...createEmptyManaPool(), ...partial };
 }
 
-describe('Mulligan, 30 Starting Life, MANA_PICK, The Coin, Hand Burn & Fatigue', () => {
+describe('Mulligan, 30 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
   it('starts both players at 30 Life and coin flip assigns firstPlayer deterministically', () => {
     // Arrange
     const playerSeed = findSeedWithFirstPlayer('player');
@@ -149,106 +150,46 @@ describe('Mulligan, 30 Starting Life, MANA_PICK, The Coin, Hand Burn & Fatigue',
     });
   });
 
-  it('grants The Coin to secondPlayer, starts Turn 1 in MANA_PICK, and enters MAIN_1 after PICK_TURN_MANA', () => {
-    // Arrange
-    const seed = findSeedWithFirstPlayer('player');
-    const created = createMatch({
-      playerDeckId: 'red_deck',
-      aiDeckId: 'blue_deck',
-      aiDifficulty: 'normal',
-      seed,
-    });
-
-    // Act
-    const afterPlayer = dispatchAction(created.state, {
-      type: 'CONFIRM_MULLIGAN',
-      playerId: 'player',
-      replaceInstanceIds: [],
-    });
-    const afterBoth = dispatchAction(afterPlayer.state, {
-      type: 'CONFIRM_MULLIGAN',
-      playerId: 'ai',
-      replaceInstanceIds: [],
-    });
-
-    // Assert Turn 1 starts in MANA_PICK with 1 drawn card
-    const s = afterBoth.state;
+  it.each(['player','ai'] as const)('keeps existing opening hands and first mana pick when %s starts, with no Coin', first => {
+    const s = startPlayingMatch(findSeedWithFirstPlayer(first));
+    const second = getOpponentId(first);
     expect(s.phase).toBe('PLAYING');
     expect(s.turnStep).toBe('MANA_PICK');
     expect(s.turnNumber).toBe(1);
-    expect(s.activePlayer).toBe('player');
-    expect(getTotalAvailableMana(s.players.player.manaPool)).toBe(0);
-    expect(s.players.player.hand).toHaveLength(4);
-    expect(s.players.player.deck).toHaveLength(26);
+    expect(s.activePlayer).toBe(first);
+    expect(getTotalAvailableMana(s.players[first].manaPool)).toBe(0);
+    expect(getTotalAvailableMana(s.players[second].manaPool)).toBe(0);
+    // First seat opened with 3 then drew 1; second seat opens with 4.
+    expect(s.players[first].hand).toHaveLength(4);
+    expect(s.players[second].hand).toHaveLength(4);
+    expect(s.players[first].deck).toHaveLength(26);
+    expect(s.players[second].deck).toHaveLength(26);
+    expect([...s.players[first].hand,...s.players[second].hand].some(c => c.cardId === 'the_coin')).toBe(false);
+    expect(findCardDef('the_coin')).toBeUndefined();
 
-    const secondPlayerId = getOpponentId(s.firstPlayer);
-    expect(secondPlayerId).toBe('ai');
-    expect(s.players.ai.hand).toHaveLength(5);
-    expect(s.players.ai.hand.some((c) => c.cardId === 'the_coin')).toBe(true);
-
-    // Pick RED mana -> transitions to MAIN_1 with 1/1 RED mana
-    const afterPick = dispatchAction(s, {
-      type: 'PICK_TURN_MANA',
-      playerId: 'player',
-      color: 'RED',
-    });
-    expect(afterPick.state.turnStep).toBe('MAIN_1');
-    expect(afterPick.state.players.player.manaPool.RED).toBe(1);
-    expect(afterPick.state.players.player.maxManaPool.RED).toBe(1);
-    expect(afterPick.state.players.player.manaPickedThisTurn).toBe(true);
+    const afterPick = dispatchAction(s, {type:'PICK_TURN_MANA',playerId:first,color:'RED'}).state;
+    expect(afterPick.turnStep).toBe('MAIN_1');
+    expect(afterPick.players[first].manaPool.RED).toBe(1);
+    expect(afterPick.players[first].maxManaPool.RED).toBe(1);
+    const next = dispatchAction(afterPick,{type:'END_TURN',playerId:first}).state;
+    expect(next.activePlayer).toBe(second);
+    expect(next.players[second].hand).toHaveLength(5); // Normal first draw only.
+    const secondPick=dispatchAction(next,{type:'PICK_TURN_MANA',playerId:second,color:'BLUE'}).state;
+    expect(secondPick.players[second].manaPool.BLUE).toBe(1);
+    expect(secondPick.players[second].maxManaPool.BLUE).toBe(1);
   });
 
-  it('plays The Coin for +1 temp primary mana normally and caps manaPool at 40 per color', () => {
-    // Arrange
-    const aiFirstSeed = findSeedWithFirstPlayer('ai');
-    let state = startPlayingMatch(aiFirstSeed);
-    state = dispatchAction(state, {
-      type: 'PICK_TURN_MANA',
-      playerId: 'ai',
-      color: 'GREEN',
-    }).state;
-    state = dispatchAction(state, { type: 'END_TURN', playerId: 'ai' }).state;
-    state = dispatchAction(state, {
-      type: 'PICK_TURN_MANA',
-      playerId: 'player',
-      color: 'RED',
-    }).state;
-
-    const coinInstance = state.players.player.hand.find((c) => c.cardId === 'the_coin')!;
-    expect(coinInstance).toBeDefined();
-
-    // Act 1: Play The Coin at 1/1 RED mana
-    const afterCoin = dispatchAction(state, {
-      type: 'PLAY_CARD',
-      playerId: 'player',
-      instanceId: coinInstance.instanceId,
-    });
-
-    // Assert 1 (the_coin is non-collectible so it does not enter graveyard)
-    expect(afterCoin.state.players.player.manaPool.RED).toBe(2);
-    expect(afterCoin.state.players.player.maxManaPool.RED).toBe(1);
-    expect(afterCoin.state.players.player.graveyard).toHaveLength(0);
-
-    // Act 2: Cap at 40 mana per color
-    const fortyManaState: GameState = {
-      ...state,
-      players: {
-        ...state.players,
-        player: {
-          ...state.players.player,
-          manaPool: poolOf({ RED: MAX_MANA_PER_COLOR }),
-          maxManaPool: poolOf({ RED: MAX_MANA_PER_COLOR }),
-        },
-      },
-    };
-    const atCap = dispatchAction(fortyManaState, {
-      type: 'PLAY_CARD',
-      playerId: 'player',
-      instanceId: coinInstance.instanceId,
-    });
-
-    // Assert 2
-    expect(atCap.state.players.player.manaPool.RED).toBe(MAX_MANA_PER_COLOR);
+  it('retains the existing 40-mana cap and temporary mana for an ordinary spell', () => {
+    const state=startPlayingMatch();
+    state.turnStep='MAIN_1';
+    const player=state.players.player;
+    player.deckColors=['BLUE'];
+    player.hand=[{cardId:'arcane_conduit',instanceId:'conduit'}];
+    player.manaPool=poolOf({BLUE:MAX_MANA_PER_COLOR,RED:1});
+    player.maxManaPool=poolOf({BLUE:MAX_MANA_PER_COLOR,RED:1});
+    const cast=dispatchAction(state,{type:'PLAY_CARD', playerId:'player',instanceId:'conduit'}).state;
+    expect(cast.players.player.maxManaPool.BLUE).toBe(MAX_MANA_PER_COLOR);
+    expect(cast.players.player.manaPool.BLUE).toBe(MAX_MANA_PER_COLOR);
   });
 
   it('deals escalating fatigue damage (1, 2, 3...) when drawing from an empty deck and ends game on lethal fatigue', () => {

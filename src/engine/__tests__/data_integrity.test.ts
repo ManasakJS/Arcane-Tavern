@@ -30,7 +30,6 @@ const colorSources = import.meta.glob('/src/data/colors.ts', {
 }) as Record<string, string>;
 
 const EXPECTED_NON_COLLECTIBLE_IDS = [
-  'the_coin',
   'squire_token',
   'wolf_pup_token',
   'skeleton_token',
@@ -293,12 +292,12 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const collectible = getCollectibleCards();
 
     // Assert
-    expect(rawCards).toHaveLength(122);
-    expect(allCards).toHaveLength(122+glojoCards.length);
+    expect(rawCards).toHaveLength(121);
+    expect(allCards).toHaveLength(121+glojoCards.length);
     expect(collectible).toHaveLength(116+190);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
-    expect(uniqueIds.size).toBe(122+glojoCards.length);
+    expect(uniqueIds.size).toBe(121+glojoCards.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
     expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id)].sort());
@@ -439,7 +438,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       // Target requirement consistency with effects
       const targetedEffectTypes = new Set([
         'DAMAGE',
-        'MARK_GRAVE_LOCK',
+        'MARK_GRAVE_RESOURCE_DENIAL',
         'SCHEDULE_ECHO_CREATURE',
         'HOLD_CREATURE_TIME',
         'COMBAT_ARMOR_WITH_ZERO_ATTACK',

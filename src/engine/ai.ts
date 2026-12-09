@@ -49,7 +49,6 @@ import {
   getMultiCreatureSelections,
   getBoardSlotPairOptions,
   getBoardSlotPairTargets,
-  getRevivalCandidates,
   getValidTargetsForRequirement,
   hasKeyword,
   isTargetInList,
@@ -601,24 +600,6 @@ function isSpellPointlessInMain(
   const enemy = state.players.player;
   const aiBoard = getBoardMinions(ai);
   const enemyBoard = getBoardMinions(enemy);
-
-  if (def.id === 'the_coin') {
-    if (ai.manaPool[ai.deckColors[0] ?? ai.hero.color] >= MAX_MANA_PER_COLOR) {
-      return true;
-    }
-    return !ai.hand.some((c) => {
-      if (c.cardId === 'the_coin') return false;
-      const otherDef = getCardDef(c.cardId);
-      const simPool = cloneManaPool(ai.manaPool);
-      const primary = ai.deckColors[0] ?? ai.hero.color;
-      simPool[primary] = Math.min(MAX_MANA_PER_COLOR, simPool[primary] + 1);
-      return (
-        !canAffordManaCost(ai.manaPool, otherDef.manaCost, 0) &&
-        canAffordManaCost(simPool, otherDef.manaCost, 0) &&
-        !isSpellPointlessInMain(state, otherDef)
-      );
-    });
-  }
 
   // Black HP safety: avoid killing self with PAY_HP unless no other play or immediate lethal
   const selfHpCost = getCardSelfHpCost(def);
@@ -1745,10 +1726,6 @@ function scoreMainPhaseCard(
     }
   }
 
-  if (def.id === 'the_coin') {
-    return 18;
-  }
-
   if (def.type === 'FIELD') {
     const newScore = scoreFieldCard(state, def);
     const currentField = getActiveField(ai);
@@ -2116,11 +2093,6 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
-    if (state.pendingBoardKeepChoice.outcome === 'REVIVE') {
-      const cards = getRevivalCandidates(state,'ai').map(card => ({ card, def: getCardDef(card.cardId) }));
-      const best = cards.sort((a,b) => ((b.def.attack ?? 0)+(b.def.health ?? 0)) - ((a.def.attack ?? 0)+(a.def.health ?? 0)))[0];
-      return best ? {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[best.card.instanceId]} : null;
-    }
     const chooseLoss = state.pendingBoardKeepChoice.outcome === 'BOTTOM_SELECTED' ||
       state.pendingBoardKeepChoice.outcome === 'BOUNCE_HIGHEST';
     const ranked = getBoardKeepChoiceCandidates(state, 'ai')

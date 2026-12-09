@@ -1,7 +1,7 @@
 import { MAX_COPIES_BY_RARITY, maxCopiesPerCard } from '@/engine/deckRules';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Search,
@@ -36,6 +36,7 @@ import { deriveDeckColors, validateCustomDeck } from '@/storage/customDecks';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
 import { CardView, ManaCostPips } from './CardView';
+import { DeckCardDetail } from './DeckCardDetail';
 
 export interface DeckBuilderModalProps {
   open: boolean;
@@ -111,20 +112,33 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [costFilter, setCostFilter] = useState<CostFilter>('ALL');
   const [hoverPreviewCardId, setHoverPreviewCardId] = useState<string | null>(null);
+  const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
+  const openCardDetail = (card: CardDefinition, trigger: HTMLButtonElement) => {
+    detailTrigger.current = trigger;
+    setDetailCard(card);
+  };
+  const closeCardDetail = () => {
+    const trigger = detailTrigger.current;
+    setDetailCard(null);
+    // Focus after the modal is removed; the browser enforces top-layer focus while open.
+    requestAnimationFrame(() => trigger?.focus());
+  };
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) setStatusMessage(null);
+    else setDetailCard(null);
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !detailCard && !e.defaultPrevented) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, detailCard]);
 
   const cardCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -355,6 +369,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             <button
               type="button"
               onClick={handleNewBlank}
+              aria-label={t("สร้างเด็คว่าง", "New empty deck")}
               className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/45 text-xs font-bold text-tavern-parchment hover:border-tavern-gold-bright flex items-center gap-1 flex-shrink-0"
             >
               <FilePlus2 className="w-3.5 h-3.5 text-emerald-300" />
@@ -505,16 +520,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                       >
                         <button
                           type="button"
-                          onClick={() => addCard(card)}
-                          disabled={!canAdd}
-                          title={
-                            canAdd
-                              ? t(`คลิกเพื่อเพิ่ม ${cardText(locale, card).name} เข้าเด็ค`, `Add ${cardText(locale, card).name} to deck`)
-                              : t("ครบจำนวนสูงสุดแล้ว")
-                          }
-                          className={`group relative rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright ${
-                            canAdd ? 'hover:-translate-y-1 cursor-pointer' : 'cursor-not-allowed'
-                          }`}
+                          onClick={(event) => openCardDetail(card, event.currentTarget)}
+                          aria-haspopup="dialog"
+                          aria-label={t(`ดูรายละเอียด ${cardText(locale, card).name}`, `View details for ${cardText(locale, card).name}`)}
+                          className="group relative rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright hover:-translate-y-1 cursor-pointer"
                         >
                           <CardView
                             card={card}
@@ -671,7 +680,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             {/* Deck Card List */}
             <div className="flex-1 min-h-[150px] overflow-y-auto tavern-scroll pr-1 space-y-1">
               {deckEntries.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-xs text-tavern-parchment/55 text-center p-4 border border-dashed border-tavern-gold/25 rounded-xl">{t("คลิกการ์ดทางซ้ายเพื่อเพิ่มเข้าเด็คของคุณ")}</div>
+                <div className="h-full flex items-center justify-center text-xs text-tavern-parchment/55 text-center p-4 border border-dashed border-tavern-gold/25 rounded-xl">{t("กด + ใต้การ์ดในคลังเพื่อเพิ่มเข้าเด็ค", "Press + under a card in the collection to add it to your deck.")}</div>
               ) : (
                 deckEntries.map(({ card, count }) => {
                   const isLegendary = card.rarity === 'LEGENDARY';
@@ -687,13 +696,16 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           : 'bg-tavern-wood/70 border-tavern-gold/20 text-tavern-parchment'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 min-w-0">
+                      <button type="button" aria-haspopup="dialog"
+                        aria-label={t(`ดูรายละเอียด ${cardText(locale, card).name} ในเด็ค`, `View details for ${cardText(locale, card).name} in deck`)}
+                        onClick={(event) => openCardDetail(card, event.currentTarget)}
+                        className="flex flex-1 items-center gap-1.5 min-w-0 min-h-8 text-left rounded-md hover:underline focus-visible:ring-2 focus-visible:ring-tavern-gold-bright">
                         <ManaCostPips manaCost={card.manaCost} size="xs" />
                         {isLegendary && (
                           <Crown className="w-3 h-3 text-amber-300 flex-shrink-0" />
                         )}
                         <span className="font-semibold truncate">{cardText(locale, card).name}</span>
-                      </div>
+                      </button>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button
                           type="button"
@@ -779,6 +791,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
           </aside>
         </div>
       </div>
+      {detailCard && <DeckCardDetail card={detailCard} onClose={closeCardDetail} />}
     </div>
   );
 };
