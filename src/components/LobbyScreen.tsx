@@ -51,7 +51,7 @@ const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
   );
 };
 
-export const LobbyScreen: React.FC = () => {
+export const LobbyScreen: React.FC<{onStartTutorial?: () => void}> = ({onStartTutorial}) => {
   const { locale, setLocale, t } = useLocale();
   const settings = useGameStore((s) => s.settings);
   const customDecks = useGameStore((s) => s.customDecks);
@@ -271,6 +271,13 @@ export const LobbyScreen: React.FC = () => {
                       <span><strong>{t("เล่นกับบอท")}</strong><small>{t("ฝึกมือและลองเด็ค")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
+                    {onStartTutorial && (
+                      <button type="button" className="lobby-play__button" onClick={onStartTutorial}>
+                        <span className="lobby-play__icon"><BookOpen aria-hidden="true" /></span>
+                        <span><strong>{t('ฝึกเล่นทีละขั้น', 'Guided Practice')}</strong><small>{t('เรียนรู้ด้วยการลงมือเล่น', 'Learn by playing')}</small></span>
+                        <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <span className="lobby-hero__corner" aria-hidden="true">✦</span>
