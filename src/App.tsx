@@ -1,12 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
 import { LobbyScreen } from './components/LobbyScreen';
 import { GameBoard } from './components/GameBoard';
+import { TutorialScreen } from './tutorial/TutorialScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
 
 export const App: React.FC = () => {
+  const [tutorial, setTutorial] = useState(false);
   const screen = useGameStore((s) => s.screen);
+  useEffect(() => { if (screen !== 'LOBBY') setTutorial(false); }, [screen]);
   const gameMode = useGameStore((s) => s.gameMode);
   const settings = useGameStore((s) => s.settings);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
@@ -78,9 +81,11 @@ export const App: React.FC = () => {
     return () => window.clearInterval(interval);
   }, [screen, gameMode, settings.turnTimerEnabled, tickTurnTimer]);
 
+  if (tutorial && screen === 'LOBBY') return <TutorialScreen onExit={() => setTutorial(false)} />;
+
   return (
     <>
-      {screen === 'LOBBY' ? <LobbyScreen /> : <GameBoard />}
+      {screen === 'LOBBY' ? <LobbyScreen onStartTutorial={() => setTutorial(true)} /> : <GameBoard />}
       <HowToPlayModal />
     </>
   );
