@@ -371,7 +371,7 @@ export const CardView: React.FC<CardViewProps> = ({
           <div
             className={`rarity-art relative w-full overflow-hidden border ${isLarge ? 'h-[112px]' : isSmall ? 'h-[58px]' : 'h-[72px]'}`}
           >
-            <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
+            <CardArtSvg framed={paintedFrame} art={card.art} cardId={card.id} className="w-full h-full" />
 
             {/* Bottom-left Daybreak / Nightfall / Position tags */}
             <div className="rarity-art-context absolute bottom-1 left-1 z-20 flex flex-col gap-0.5">
@@ -514,16 +514,6 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
 
         <span className="rarity-finial" aria-hidden="true" />
-        {paintedFrame && !isCreature && (
-          <>
-            <span className="painted-type-seal painted-type-seal--left" aria-hidden="true">
-              {card.type === 'RELIC' ? <Gem /> : <Sparkles />}
-            </span>
-            <span className="painted-type-seal painted-type-seal--right" aria-hidden="true">
-              {card.type === 'RELIC' ? <Diamond /> : <Zap />}
-            </span>
-          </>
-        )}
         {isCreature && (
           <>
             <div className="rarity-stat rarity-stat--attack" title={`ATK ${displayAtk}`}>
