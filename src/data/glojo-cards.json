@@ -3385,7 +3385,7 @@
   {
     "id": "glo-ctl-blk-09",
     "name": "ข้อห้ามแห่งสุสาน",
-    "nameEn": "ข้อห้ามแห่งสุสาน",
+    "nameEn": "Graveyard Prohibition",
     "cost": 3,
     "manaCost": {
       "colored": {
@@ -3398,7 +3398,7 @@
       "BLACK"
     ],
     "rarity": "RARE",
-    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ถ้าตายก่อนจบเทิร์นถัดไปของเจ้าของ จะไม่สามารถนำใบนั้นกลับจากสุสานได้จนเริ่มเทิร์นถัดไปของเรา",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ถ้าตายภายในจบเทิร์นถัดไปของเจ้าของ การ์ดนั้นยังลงสุสาน แต่เจ้าของไม่ได้ทรัพยากรจากการตายครั้งนั้น",
     "collectible": true,
     "art": {
       "theme": "shadow",
@@ -3411,7 +3411,7 @@
     "keywords": [],
     "effects": [
       {
-        "type": "MARK_GRAVE_LOCK"
+        "type": "MARK_GRAVE_RESOURCE_DENIAL"
       }
     ]
   },
@@ -5903,7 +5903,7 @@
   {
     "id": "glo-grn-014",
     "name": "ไฮดรา",
-    "nameEn": "ไฮดรา",
+    "nameEn": "Hydra",
     "cost": 12,
     "manaCost": {
       "colored": {
@@ -5916,7 +5916,7 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "เลือดไหล • เสียงสุดท้าย: เรียกไฮดรา 6/6 สองตัว แต่ละตัวส่งต่อสายเสียงสุดท้ายไปยังร่าง 3/3 และ 1/1 • เจาะเกราะ • แผลลึก",
+    "description": "เลือดไหล • เสียงสุดท้าย: เรียกไฮดรา 6/6 สองตัว เมื่อ 6/6 แต่ละตัวตาย เรียก 3/3 สองตัว และเมื่อ 3/3 แต่ละตัวตาย เรียก 1/1 หนึ่งตัว • เจาะเกราะ • แผลลึก",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -6515,7 +6515,7 @@
   {
     "id": "glo-grn-029",
     "name": "วงจรแห่งธรรมชาติ",
-    "nameEn": "วงจรแห่งธรรมชาติ",
+    "nameEn": "Cycle of Nature",
     "cost": 6,
     "manaCost": {
       "colored": {
@@ -6528,7 +6528,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "นำครีเชอร์ฝ่ายเรา 1 ตัวที่ตายในเกมนี้กลับลงสนาม โดยไม่เปิดใช้ ETB",
+    "description": "ฟื้น HP ให้ฮีโร่ฝ่ายเรา 3 หน่วย แล้วเรียกโทเคนสัตว์ 2/2 สองตัว",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -6541,10 +6541,13 @@
     "keywords": [],
     "effects": [
       {
-        "type": "BOTH_CHOOSE_SURVIVORS",
-        "limit": 1,
-        "outcome": "REVIVE",
-        "casterMustMaximize": true
+        "type": "HEAL_HERO",
+        "amount": 3
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-beast",
+        "count": 2
       }
     ]
   },
@@ -7674,7 +7677,7 @@
     ],
     "effects": [],
     "targetRequirement": "NONE",
-    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "description": "เสียงสุดท้าย: เมื่อไฮดรา 6/6 ตัวนี้ตาย เรียกไฮดรา 3/3 สองตัว",
     "art": {
       "theme": "nature",
       "emblem": "nature",
@@ -7691,7 +7694,7 @@
       {
         "type": "SUMMON_TOKEN",
         "tokenCardId": "glo-tok-grn-hydra-3",
-        "count": 1
+        "count": 2
       }
     ]
   },
@@ -7712,7 +7715,7 @@
     ],
     "effects": [],
     "targetRequirement": "NONE",
-    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "description": "เสียงสุดท้าย: เมื่อไฮดรา 3/3 ตัวนี้ตาย เรียกไฮดรา 1/1 หนึ่งตัว",
     "art": {
       "theme": "nature",
       "emblem": "nature",
