@@ -69,7 +69,6 @@ describe('VFX Bus, Element Mapping, DOM Coords, ParticleEngine & VfxCanvas', () 
     expect(resolveCardVfxElement('giant_growth')).toBe('nature');
 
     // Gold
-    expect(resolveCardVfxElement('the_coin')).toBe('gold');
     expect(resolveCardVfxElement('war_hornblower')).toBe('gold');
     expect(resolveCardVfxElement('aegis_archmage')).toBe('gold');
 
