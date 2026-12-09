@@ -1,0 +1,67 @@
+/* Only fielded creatures use this presentation layer. The outer combat
+   motion, hitboxes, slot sizes, stats and action timing stay unchanged. */
+[data-board-depth] {
+  --card-depth-lift: 0px;
+  --card-depth-pitch: 0deg;
+  --card-depth-shadow: .84;
+  --card-depth-shadow-spread: 1;
+  --card-depth-raised: -6px;
+  --card-depth-strike: -9px;
+}
+[data-board-depth="raised"],
+[data-board-depth]:focus-visible {
+  --card-depth-lift: var(--card-depth-raised);
+  --card-depth-pitch: -7deg;
+  --card-depth-shadow: .62;
+  --card-depth-shadow-spread: 1.07;
+}
+[data-board-depth="strike"] {
+  --card-depth-lift: var(--card-depth-strike);
+  --card-depth-pitch: -10deg;
+  --card-depth-shadow: .46;
+  --card-depth-shadow-spread: 1.12;
+}
+.board-card-ground-shadow {
+  pointer-events: none;
+  position: absolute;
+  inset: 61% 7% 1%;
+  border-radius: 55%;
+  background: radial-gradient(ellipse at 51% 62%, #100906e0, #1009068c 43%, transparent 72%);
+  opacity: var(--card-depth-shadow);
+  transform: scale(var(--card-depth-shadow-spread));
+  transform-origin: 50% 75%;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+[data-board-depth] .board-card-depth-face {
+  transform: perspective(480px) translateY(var(--card-depth-lift)) rotateX(var(--card-depth-pitch));
+  transform-origin: 50% 75%;
+  transition: transform 190ms cubic-bezier(.2,.72,.2,1), box-shadow 140ms ease;
+  /* Raised layer contains its own artwork; markers remain outside this layer. */
+  isolation: isolate;
+}
+.board-card-depth-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 241, 187, .42),
+    inset 0 -1px 0 rgba(255, 213, 141, .17),
+    0 1px 0 var(--trim-mid, #7f553e),
+    0 2px 0 var(--trim-deep, #4c322a),
+    0 3px 0 #2d2119,
+    0 4px 0 #170f0d,
+    0 6px 8px -4px #000b;
+}
+@media (max-width: 767px), (max-height: 530px) {
+  [data-board-depth] {
+    --card-depth-raised: -4px;
+    --card-depth-strike: -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-board-depth] { --card-depth-lift: 0px; --card-depth-pitch: 0deg; }
+  [data-board-depth] .board-card-depth-face,
+  .board-card-ground-shadow { transition: none; }
+}
