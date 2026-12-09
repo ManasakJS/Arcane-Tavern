@@ -3,11 +3,13 @@ import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
 import { LobbyScreen } from './components/LobbyScreen';
 import { GameBoard } from './components/GameBoard';
+import { GlojoReview } from './glojo/GlojoReview';
 import { TutorialScreen } from './tutorial/TutorialScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
 
 export const App: React.FC = () => {
   const [tutorial, setTutorial] = useState(false);
+  const [glojoReview, setGlojoReview] = useState(false);
   const screen = useGameStore((s) => s.screen);
   useEffect(() => { if (screen !== 'LOBBY') setTutorial(false); }, [screen]);
   const gameMode = useGameStore((s) => s.gameMode);
@@ -81,11 +83,12 @@ export const App: React.FC = () => {
     return () => window.clearInterval(interval);
   }, [screen, gameMode, settings.turnTimerEnabled, tickTurnTimer]);
 
+  if (glojoReview && screen === 'LOBBY') return <GlojoReview onExit={() => setGlojoReview(false)} />;
   if (tutorial && screen === 'LOBBY') return <TutorialScreen onExit={() => setTutorial(false)} />;
 
   return (
     <>
-      {screen === 'LOBBY' ? <LobbyScreen onStartTutorial={() => setTutorial(true)} /> : <GameBoard />}
+      {screen === 'LOBBY' ? <LobbyScreen onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
       <HowToPlayModal />
     </>
   );
