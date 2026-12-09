@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DayNightLighting3D } from './DayNightLighting3D';
 import { ArenaFoliage3D } from './ArenaFoliage3D';
+import { ArenaGroundLayout } from './ArenaGroundLayout';
 import {
   BIOME_PALETTES,
   FieldBiomeTerrain3D,
@@ -15,6 +16,7 @@ import {
 export type { ArenaBiome, ArenaFxQuality, ArenaTimeOfDay };
 
 export interface Arena3DCanvasProps {
+  frameRef?: React.RefObject<HTMLDivElement>;
   timeOfDay: ArenaTimeOfDay;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
@@ -215,6 +217,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
 };
 
 export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
+  frameRef,
   timeOfDay,
   playerBiome,
   aiBiome,
@@ -268,6 +271,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             );
           }}
         >
+          {frameRef && <ArenaGroundLayout frameRef={frameRef} />}
           <ArenaSceneContent
             timeOfDay={timeOfDay}
             playerBiome={playerBiome}
