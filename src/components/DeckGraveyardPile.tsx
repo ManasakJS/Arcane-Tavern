@@ -43,6 +43,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
   return (
     <div
       data-board-side={playerId}
+      data-arena-upright-face
       className="relative z-20 flex items-center gap-1.5 sm:gap-2 select-none pointer-events-auto"
     >
       {/* Library (Deck Stack) */}

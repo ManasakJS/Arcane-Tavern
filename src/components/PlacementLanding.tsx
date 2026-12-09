@@ -50,7 +50,7 @@ export function PlacementLanding({ animate, children }: PlacementLandingProps) {
           <PlacementGlyph onComplete={() => setLanding(false)} />
         </div>
       )}
-      <div className={landing ? 'tavern-placement-landing' : 'relative'}>
+      <div data-arena-upright-face className={landing ? 'tavern-placement-landing' : 'relative'}>
         {children}
       </div>
     </>
