@@ -1,0 +1,83 @@
+.lobby-idle {
+  position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  container-type:size;
+}
+.lobby-idle__stage {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:max(100%, 240.05cqh); aspect-ratio:1942/809;
+}
+.lobby-idle__art, .lobby-idle__fx, .lobby-idle__foil,
+.lobby-idle__mist, .lobby-idle__candlelight, .lobby-idle__scrim {
+  position:absolute; inset:0; width:100%; height:100%;
+}
+.lobby-idle__art { object-fit:fill; }
+.lobby-idle__fx { overflow:hidden; }
+.lobby-idle__fx--portrait { display:none; }
+.lobby-idle__scrim {
+  background:
+    linear-gradient(90deg,#120e16f4 0%,#160f19dd 24%,#20172d47 62%,#140d2417 100%),
+    linear-gradient(0deg,#1a11198c,transparent 42%);
+}
+.lobby-idle__mist {
+  background:radial-gradient(ellipse 29% 54% at 75% 39%,#b494ff52, #7263e12c 39%,transparent 82%);
+  mix-blend-mode:screen;
+  transform-origin:72% 38%;
+  animation:lobby-mist-breathe 8s ease-in-out infinite;
+}
+.lobby-idle__candlelight {
+  background:radial-gradient(ellipse 14% 50% at 52% 65%,#ffb76059,transparent 61%),
+             radial-gradient(ellipse 16% 48% at 96% 60%,#ffac5660,transparent 61%),
+             radial-gradient(ellipse 26% 14% at 74% 76%,#ffcc824d,transparent 75%);
+  mix-blend-mode:screen;
+  animation:lobby-warmth 5s ease-in-out infinite;
+}
+.lobby-idle__outer,.lobby-idle__inner { transform-origin:0 0; }
+.lobby-idle__outer { animation:lobby-revolve 16s linear infinite; }
+.lobby-idle__inner { animation:lobby-revolve 12s linear reverse infinite; }
+.lobby-idle__gold,.lobby-idle__halo,.lobby-idle__violet,.lobby-idle__axis { fill:none; stroke-linecap:round; }
+.lobby-idle__gold { stroke:#ffdb99; stroke-width:3.1; opacity:.68; }
+.lobby-idle__halo { stroke:#ffaa52; stroke-width:9; opacity:.42; filter:blur(4px); }
+.lobby-idle__diamond { fill:#ffeac0; opacity:.91; filter:drop-shadow(0 0 6px #ffaf55); }
+.lobby-idle__violet { stroke:#dfc9ff; stroke-width:2.35; opacity:.75; filter:drop-shadow(0 0 5px #a879ff); }
+.lobby-idle__rune { fill:#ead3ff; opacity:.74; filter:drop-shadow(0 0 4px #ae81ff); }
+.lobby-idle__axis { stroke:#dcc7ff; stroke-width:2.7; filter:drop-shadow(0 0 7px #b191ff); animation:lobby-axis 8s ease-in-out infinite; }
+.lobby-idle__ember {
+  fill:#ffd283; filter:drop-shadow(0 0 3px #ffab5d);
+  animation:lobby-ember 11s linear infinite;
+  animation-delay:var(--delay);
+}
+.lobby-idle__ember:nth-child(3n) { fill:#d9c6ff; filter:drop-shadow(0 0 3px #b092ff); }
+.lobby-idle__foil {
+  box-sizing:border-box; padding:1px; border-radius:18px;
+  background:linear-gradient(115deg,transparent 26%,#ffd083a6 42%,#ffeebbdc 48%,#cb9ee376 54%,transparent 68%) 115% 0 / 240% 100%;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+  animation:lobby-foil 10s ease-in-out infinite;
+}
+@keyframes lobby-revolve { from {transform:rotate(0deg)} to {transform:rotate(360deg)} }
+@keyframes lobby-mist-breathe {
+  0%,100% {opacity:.28;transform:translate(-1%,-1%) scale(.97);}
+  50% {opacity:.85;transform:translate(2%,1%) scale(1.06);}
+}
+@keyframes lobby-warmth { 0%,100% {opacity:.42;} 25% {opacity:.73;} 49% {opacity:.54;} 74% {opacity:.86;} }
+@keyframes lobby-axis {0%,100% {opacity:.24;} 50% {opacity:.7;}}
+@keyframes lobby-ember {
+  0% {opacity:0;transform:translate(0,0);}
+  18% {opacity:.7;}
+  68% {opacity:.84;}
+  100% {opacity:0;transform:translate(var(--drift),var(--lift));}
+}
+@keyframes lobby-foil {
+  0%,7% {opacity:0;background-position:115% 0;}
+  24% {opacity:.78;}
+  55%,100% {opacity:0;background-position:-22% 0;}
+}
+@media(max-width:680px) {
+  .lobby-idle__stage { width:100%; aspect-ratio:760/809; top:0; transform:translateX(-50%); }
+  .lobby-idle__fx--wide { display:none; }
+  .lobby-idle__fx--portrait { display:block; }
+  .lobby-idle__mist { background:radial-gradient(ellipse 62% 54% at 59% 32%,#b494ff62,transparent 86%); }
+  .lobby-idle__candlelight { background:radial-gradient(ellipse 47% 19% at 50% 67%,#ffc67376,transparent 75%); }
+  .lobby-idle__scrim { background:linear-gradient(0deg,#221822 0%,#211925 30%,#1b142457 71%,#22152615 100%); }
+}
+@media(prefers-reduced-motion:reduce) { .lobby-idle__motion { display:none!important; } }
