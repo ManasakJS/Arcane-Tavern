@@ -77,7 +77,10 @@ export type Keyword =
   | 'WALL'
   | 'HEALING'
   | 'FINAL_TRIGGER'
-  | 'UNTIRING';
+  | 'UNTIRING'
+  | 'UNTAPPABLE'
+  | 'ARMOR_PIERCE'
+  | 'INFLICT_BLEED';
 
 export type CardRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
@@ -87,11 +90,33 @@ export type TargetRequirement =
   | 'ANY_MINION'
   | 'ENEMY'
   | 'ENEMY_MINION'
-  | 'FRIENDLY_MINION';
+  | 'FRIENDLY_MINION'
+  | 'FRIENDLY';
 
 export type TargetRef =
   | { kind: 'HERO'; playerId: PlayerId }
   | { kind: 'MINION'; instanceId: string };
+
+/** Additional restrictions for a card that selects one creature; all conditions must pass. */
+export interface CreatureTargetFilter {
+  maxCurrentHp?: number;
+  atMostHalfHp?: true;
+  minAttack?: number;
+  requiredStatus?: StatusKind;
+  requiredAnyStatuses?: StatusKind[];
+  damaged?: true;
+  noArmor?: true;
+  tapped?: true;
+  declaredAttacker?: true;
+  declaredBlocker?: true;
+  requiredKeyword?: Keyword;
+  flank?: true;
+  center?: true;
+  adjacentFriendly?: true;
+  hasActivatedAbility?: true;
+  maxPrintedCost?: number;
+  nonToken?: true;
+}
 
 export interface PositionRule {
   kind: 'FLANK' | 'CENTER' | 'ADJACENT_AURA';
@@ -131,35 +156,76 @@ export interface FieldAura {
 }
 
 export type CardEffect =
-  | { type: 'DAMAGE'; amount: number }
+  | { type: 'DAMAGE'; amount: number; bonusIfTargetStatus?: { status: StatusKind; amount: number }; adjacentIfStatus?: {status: StatusKind; amount: number} }
   | { type: 'HEAL_HERO'; amount: number }
-  | { type: 'HEAL_TARGET'; amount: number }
+  | { type: 'HEAL_HERO_IF_TARGET_SURVIVES'; amount: number }
+  | { type: 'MARK_GRAVE_LOCK' }
+  | { type: 'PREVENT_NEXT_HEAL'; amount: number }
+  | { type: 'BUFF_CREATURES_IN_HAND'; attack: number }
+  | { type: 'HEAL_TARGET'; amount: number; dayBonus?: number; maxHpIfFriendlyDied?: number }
   | { type: 'DRAIN_TARGET'; amount: number }
+  | {
+      type: 'REDUCE_ATTACK';
+      amount: number;
+      nightAmount?: number;
+      duration: 'COMBAT' | 'TURN' | 'NEXT_OWNER_TURN' | 'UNTIL_CASTER_START';
+      target?: 'ALL_ENEMY_MINIONS' | 'BOTH_FLANKS' | 'TARGET_AND_ALLIED_NEIGHBORS' | 'BOTH_ROWS';
+      replaceSameCard?: true;
+      perDeclaredFriendlyAttacker?: true;
+    }
+  | { type: 'TIMED_KEYWORD'; keyword: Keyword; operation: 'GRANT' | 'REMOVE'; duration: 'NEXT_OWNER_TURN' | 'UNTIL_CASTER_TURN' }
+  | { type: 'COMBAT_ARMOR_WITH_ZERO_ATTACK'; amount: number }
+  | { type: 'COMBAT_HEALTH_BUFF'; amount: number; flankHeal?: number }
+  | { type: 'TIMED_CREATURE_ARMOR'; amount: number; duration: 'TURN' | 'UNTIL_CASTER_TURN'; atCasterTurnEnd?: true }
+  | { type: 'ARMOR_HERO_IF_TARGET_KEYWORD'; keyword: Keyword; amount: number }
   | { type: 'BUFF_MINION'; attack: number; health: number }
   | {
       type: 'TEMP_BUFF_MINION';
       attack: number;
       health: number;
       grantKeywords?: Keyword[];
+      scaleByFriendlyBoard?: true;
     }
   | {
       type: 'BUFF_ALL_FRIENDLY';
       attack: number;
       health: number;
       temporary?: boolean;
+      grantKeywords?: Keyword[];
+      includeEnemies?: true;
     }
   | { type: 'DRAW_CARDS'; count: number }
-  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number }
+  | { type: 'DRAW_CARDS_WITH_RED_EXPIRY'; count: number; turns: number }
+  | { type: 'DRAW_THEN_CHOOSE_HAND_CARD'; count: number; destination: DrawHandDestination }
+  | { type: 'SCHEDULE_DRAW_CARDS'; count: number; turns: number }
+  | { type: 'ADD_GENERATED_CARD_TO_HAND'; cardId: string }
+  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true }
   | { type: 'AOE_ENEMY_MINIONS'; amount: number }
+  | {
+      type: 'AFFECT_FILTERED_CREATURES';
+      scope: 'FRIENDLY' | 'ENEMY' | 'BOTH';
+      filter: { maxAttack?: number; maxCurrentHp?: number; minCurrentHp?: number; status?: StatusKind; anyStatus?: StatusKind[]; flank?: true };
+      action: { kind: 'DAMAGE'; amount: number } | { kind: 'STATUS'; status: StatusKind; amount: number } | { kind: 'DESTROY'; resolveTogether?: true } | { kind: 'BOUNCE' };
+    }
   | { type: 'AOE_ALL_ENEMIES'; amount: number }
   | { type: 'GAIN_TEMP_MANA'; amount: number }
   | { type: 'GAIN_MAX_MANA'; amount: number }
   | { type: 'TAP_MINION' }
+  | { type: 'HOLD_CREATURE_TIME' }
+  | { type: 'SCHEDULE_ECHO_CREATURE' }
+  | { type: 'MARK_ALLY_DEATH_SUMMON'; tokenCardId: string; limit: number }
   | { type: 'TAP_ALL_ENEMIES' }
-  | { type: 'BOUNCE_MINION' }
+  | { type: 'BOUNCE_MINION'; ownerDraws?: number }
+  | { type: 'PUT_CREATURE_UNDER_DECK' }
+  | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'REVIVE'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
+  | { type: 'MOVE_CREATURE_ADJACENT'; armor: number }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
-  | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET'; amount: number }
-  | { type: 'APPLY_STATUS'; status: StatusKind; amount: number }
+  | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true }
+  | { type: 'REMOVE_CREATURE_ARMOR'; amount: number }
+  | { type: 'GAIN_GRAVEYARD_RESOURCE'; color: ManaColor; amount: number }
+  | { type: 'APPLY_STATUS'; status: StatusKind; amount: number; onlyAt?: TimeOfDay; survivingTargetOnly?: true; onBlockedAttacker?: true }
+  | { type: 'APPLY_STATUS_BY_TARGET_STATE'; ifStatus: StatusKind; present: StatusKind; absent: StatusKind; amount: number }
+  | { type: 'REMOVE_CREATURE_STATUS'; status: StatusKind; amount: number | 'ALL'; healIfRemoved?: number }
   | { type: 'GAIN_COLOR_MANA'; color: ManaColor | 'PRIMARY'; amount: number; permanent?: boolean }
   | { type: 'X_BUFF_SELF'; attackPerX: number; healthPerX: number; temporary?: boolean }
   | { type: 'X_DAMAGE'; multiplier: number }
@@ -176,9 +242,13 @@ export type CardEffect =
       damagePerMana: number;
     }
   | { type: 'PAY_HP'; amount: number }
+  | { type: 'SELF_DAMAGE'; amount: number }
   | { type: 'SPEND_CLOCK_BUFF'; seconds: number; attack: number; health: number }
+  | { type: 'PHASE_TARGET_UNTIL_OWNER_TURN'; returnAt?: 'END' }
   | { type: 'PHASE_OUT_RETURN'; turns: number; bonusAttack: number; bonusHealth: number }
   | { type: 'GAIN_CLOCK_TIME'; seconds: number }
+  | { type: 'GAIN_CLOCK_IF_BEHIND_ONCE'; seconds: number }
+  | { type: 'CAP_COMBAT_ATTACK_UNTIL_CASTER_START'; attackCap: number }
   | { type: 'TIME_FOR_MANA'; seconds: number; manaAmount: number; color?: ManaColor | 'PRIMARY' };
 
 export type ArtTheme =
@@ -246,6 +316,73 @@ export interface ResourceUpgrade {
   description: string;
 }
 
+export interface CreatureDeathReaction {
+  trigger: 'FRIENDLY_DEATH' | 'ENEMY_COMBAT_DEATH';
+  usesPerTurn: number;
+  action:
+    | { type: 'PERMANENT_SELF_BUFF'; attack: number; health: number }
+    | { type: 'SUMMON_TOKEN'; tokenCardId: string };
+}
+
+export type SelectedCreatureRef = Extract<TargetRef, { kind: 'MINION' }>;
+export type PerCreatureEffect =
+  | Extract<CardEffect, { type: 'DAMAGE' | 'HEAL_TARGET' | 'APPLY_STATUS' |
+        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
+  | (Extract<CardEffect, { type: 'REDUCE_ATTACK' }> & { target?: never })
+  | (Extract<CardEffect, { type: 'GAIN_ARMOR' }> & { target: 'TARGET' });
+
+export interface OpposingCreaturePair {
+  friendlyFilter?: CreatureTargetFilter;
+  enemyFilter?: CreatureTargetFilter;
+  sacrificeFriendly?: true;
+  duel?: true;
+  friendlyEffects?: PerCreatureEffect[];
+  enemyEffects?: PerCreatureEffect[];
+}
+
+export interface CreatureSelectionRole {
+  side: 'FRIENDLY' | 'ENEMY';
+  filter?: CreatureTargetFilter;
+  effects: PerCreatureEffect[];
+}
+
+export type OrderedCreatureSelection = [primary: SelectedCreatureRef, optional?: SelectedCreatureRef];
+
+export interface MultiCreatureTargets {
+  min: number;
+  max: number;
+  adjacent?: true;
+  sameRow?: true;
+  maxFriendlyBoardSize?: number;
+  minEnemyBoardLead?: number;
+  minEnemyAttackersForSelection?: number;
+  maxPerSide?: number;
+  afterResolution?:
+    | { type:'OWNER_DRAWS_IF_RETURNED'; minReturned:number; count:number }
+    | { type:'GAIN_ARMOR_PER_RETURNED'; amount:number }
+    | { type:'SELF_DAMAGE_PER_DESTROYED'; amount:number };
+
+  afterEffects?: CardEffect[];
+  /** Exactly one creature controlled by the caster and one by the opponent. */
+  opposingPair?: OpposingCreaturePair;
+  /** For ordered choices wire targets are [required primary, optional secondary], with no holes. */
+  sacrificeFirstForHalfBaseStats?: true;
+  coordinatedClash?: true;
+  orderedRoles?: { primary: CreatureSelectionRole; optional: CreatureSelectionRole };
+  /** Ordinary card.effects are executed once; only effects here repeat for each chosen creature. */
+  effects: PerCreatureEffect[];
+  /** Replaces effects when exactly one creature was chosen. */
+  singleEffects?: PerCreatureEffect[];
+}
+
+export type BoardSlotPair = { side: PlayerId | 'BOTH'; startIndex: number };
+
+export interface BoardSlotPairRule {
+  scope: 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK';
+  effects: PerCreatureEffect[];
+  ownerOrdersBelowDeckMinAttack?: number;
+}
+
 export interface CardDefinition {
   id: string;
   name: string;
@@ -256,6 +393,13 @@ export interface CardDefinition {
   colors: ManaColor[];
   type: CardType;
   rarity?: CardRarity;
+  creatureTargetFilter?: CreatureTargetFilter;
+  castWindow?: 'COMBAT_TRICKS';
+  minEnemyAttackers?: number;
+  cleanseModes?: readonly { status: StatusKind; amount: number | 'ALL' }[];
+  multiCreatureTargets?: MultiCreatureTargets;
+  boardSlotPair?: BoardSlotPairRule;
+  requiresDayWithBoardAttack?: number;
   attack?: number;
   health?: number;
   baseArmor?: number;
@@ -274,6 +418,18 @@ export interface CardDefinition {
   fieldBiome?: FieldBiome;
   fieldAura?: FieldAura;
   finalTrigger?: CardEffect[];
+  creatureDeathReaction?: CreatureDeathReaction;
+  ownerTurnStartEffects?: CardEffect[];
+  onAttackSummonTokenCardId?: string;
+  etbCenterOnly?: true;
+  adjacentBlockBuff?: { attack: number; health: number };
+  groupAttackBuff?: { minimum: number; attack: number; health: number };
+  interceptHeroAttack?: number;
+  attackBuffAgainstTapped?: number;
+  attackBuffIfEnemyTapped?: { attack: number; health: number };
+  globalFriendlyAura?: { attack: number; health: number };
+  directionalFriendlyAura?: { left: { attack: number; health: number }; right: { attack: number; health: number } };
+  namedFriendlyAura?: { cardId: string; attack: number; health: number };
   selfClockCostMs?: number;
   lowHpBonus?: LowHpBonus;
   resourceUpgrade?: ResourceUpgrade;
@@ -294,6 +450,41 @@ export interface DeckPreset {
 export interface CardInstance {
   instanceId: string;
   cardId: string;
+  /** Owner-only hand metadata; global turn number includes both players. */
+  expiresAtTurn?: number;
+  handAttackBonus?: number;
+  diedOnBoard?: true;
+  reviveFromTurn?: number;
+}
+
+export type DrawHandDestination = 'DISCARD' | 'BOTTOM';
+
+export interface PendingBoardKeepChoice {
+  casterId: PlayerId;
+  playerId: PlayerId;
+  sourceInstanceId: string;
+  limit: number;
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'REVIVE';
+  opponentMustMaximize?: true;
+  casterMustMaximize?: true;
+  damage?: number;
+  eligibleInstanceIds?: string[];
+  casterCardId?: string;
+  /** Server-only until both decisions resolve. Empty array also marks a submitted choice. */
+  casterKept?: string[];
+}
+
+export interface PendingDrawHandChoice {
+  playerId: PlayerId;
+  destination: DrawHandDestination;
+  /** Identifies the cast, not any of its private draws. */
+  sourceInstanceId: string;
+}
+
+export interface ScheduledDraw {
+  /** Global turn number on which the delayed draw resolves. */
+  dueTurn: number;
+  count: number;
 }
 
 export interface MinionInstance {
@@ -308,13 +499,25 @@ export interface MinionInstance {
   baseHealth: number;
   armor: number;
   keywords: Keyword[];
+  combatHealthBonus?: number;
+  heldTime?: {timeOfDay:TimeOfDay; throughTurn:number};
+  allyDeathSummons?: {sourceId:string;cardId:string;limit:number}[];
+  graveLock?: { deathThroughTurn: number; reviveFromTurn: number };
+  nextHealPrevention?: { amount: number; throughTurn: number };
+  pendingEndTurnArmor?: readonly { atTurn: number; ownerId: PlayerId; amount: number }[];
+  timedArmor?: readonly { throughTurn: number; amount: number; expiresAfterCombat?: true }[];
+  timedKeywords?: readonly { throughTurn: number; keyword: Keyword; operation: 'GRANT' | 'REMOVE' }[];
   tempAttackBonus: number;
+  turnAttackReduction?: { turnNumber: number; amount: number };
+  timedAttackReductions?: readonly { throughTurn: number; amount: number; replacementKey?: string }[];
   tempHealthBonus: number;
   tempKeywords: Keyword[];
   statuses: StatusEffects;
   tapped: boolean;
   summoningSickness: boolean;
   activatedUsedThisTurn: boolean;
+  /** Replaced, never mutated, when the creature reacts during a global turn. */
+  lastDeathReaction?: Readonly<{ turnNumber: number; count: number }>;
   combatWear?: CombatWear;
 }
 
@@ -328,6 +531,8 @@ export interface FieldInstance {
 }
 
 export interface PhasedOutMinion {
+  retryIfBoardFull?: true;
+  returnAt?: 'END';
   minion: MinionInstance;
   turnsRemaining: number;
   bonusAttack: number;
@@ -345,6 +550,8 @@ export interface HeroState {
 }
 
 export interface PlayerState {
+  pendingCreatureEchoes?: string[];
+  allyDeathSummonUsage?: Record<string,{turnNumber:number;count:number}>;
   id: PlayerId;
   hero: HeroState;
   manaPool: ManaPool;
@@ -359,7 +566,13 @@ export interface PlayerState {
   resources: ManaPool;
   resourceUsesThisTurn: ManaPool;
   phasedOut: PhasedOutMinion[];
+  scheduledDraws?: ScheduledDraw[];
+  /** Advanced for a private move from hand to deck; PvP discards old tracking aliases. */
+  hiddenZoneEpoch?: number;
   timeExtensionsUsed: number;
+  oncePerMatchEffectsUsed?: string[];
+  combatAttackCap?: number;
+  lastCreatureDeathTurn?: number;
   deckColors: ManaColor[];
   fatigueCounter: number;
   mulliganDone: boolean;
@@ -382,6 +595,9 @@ export interface CombatState {
   attackers: string[];
   blockers: Record<string, string[]>;
   blockedSnapshot: Record<string, boolean>;
+  attackReductions?: Record<string, number>;
+  zeroAttackIds?: string[];
+  heroRedirectUsedIds?: string[];
   priorityPlayer: PlayerId;
   tricksPassedBy: PlayerId[];
 }
@@ -425,6 +641,8 @@ export interface GameState {
   nextEventNum: number;
   stats: MatchStats;
   aiDifficulty: AiDifficulty;
+  pendingDrawHandChoice?: PendingDrawHandChoice;
+  pendingBoardKeepChoice?: PendingBoardKeepChoice;
 }
 
 export interface MatchConfig {
@@ -445,9 +663,12 @@ export type GameAction =
   | { type: 'PICK_TURN_MANA'; playerId: PlayerId; color: ManaColor }
   | {
       type: 'PLAY_CARD';
+      castMode?: string;
       playerId: PlayerId;
       instanceId: string;
       target?: TargetRef;
+      targets?: SelectedCreatureRef[];
+      boardSlotPair?: BoardSlotPair;
       boardIndex?: number;
       slotIndex?: number;
       xValue?: number;
@@ -467,6 +688,8 @@ export type GameAction =
       color: ManaColor;
       target?: TargetRef;
     }
+  | { type: 'RESOLVE_BOARD_KEEP_CHOICE'; playerId: PlayerId; instanceIds: string[] }
+  | { type: 'RESOLVE_DRAW_HAND_CHOICE'; playerId: PlayerId; instanceId: string }
   | { type: 'TICK_CLOCK'; deltaMs: number }
   | { type: 'ENTER_COMBAT'; playerId: PlayerId }
   | { type: 'TOGGLE_ATTACKER'; playerId: PlayerId; instanceId: string }

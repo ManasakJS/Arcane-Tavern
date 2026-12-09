@@ -1,3 +1,4 @@
+import glojoCards from '../data/glojo-cards.json';
 import cardsJson from '../data/cards.json';
 import decksJson from '../data/decks.json';
 import type {
@@ -68,7 +69,12 @@ function deriveManaCost(raw: RawCardDefinition, colors: ManaColor[]): ManaCost {
 }
 
 function cloneEffect(effect: CardEffect): CardEffect {
-  if (effect.type === 'TEMP_BUFF_MINION' && effect.grantKeywords) {
+  if (effect.type === 'DAMAGE' && effect.adjacentIfStatus) return {...effect,adjacentIfStatus:{...effect.adjacentIfStatus}};
+  if (effect.type === 'AFFECT_FILTERED_CREATURES') return { ...effect, filter: { ...effect.filter, ...(effect.filter.anyStatus ? { anyStatus:[...effect.filter.anyStatus] } : {}) }, action: { ...effect.action } };
+  if (effect.type === 'DAMAGE' && effect.bonusIfTargetStatus) {
+    return { ...effect, bonusIfTargetStatus: { ...effect.bonusIfTargetStatus } };
+  }
+  if ((effect.type === 'TEMP_BUFF_MINION' || effect.type === 'BUFF_ALL_FRIENDLY') && effect.grantKeywords) {
     return { ...effect, grantKeywords: [...effect.grantKeywords] };
   }
   if (effect.type === 'SACRIFICE_FRIENDLY_FOR') {
@@ -92,6 +98,13 @@ function cloneActivatedAbility(ability: ActivatedAbility): ActivatedAbility {
   };
 }
 
+function cloneCreatureFilter(filter: CardDefinition['creatureTargetFilter']) {
+  return filter && {
+    ...filter,
+    ...(filter.requiredAnyStatuses ? { requiredAnyStatuses: [...filter.requiredAnyStatuses] } : {}),
+  };
+}
+
 function cloneCardDef(raw: RawCardDefinition): CardDefinition {
   const colors = deriveColors(raw);
   const manaCost = deriveManaCost(raw, colors);
@@ -102,7 +115,54 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
     manaCost,
     keywords: [...raw.keywords],
     effects: raw.effects.map(cloneEffect),
+    ...(raw.cleanseModes && { cleanseModes: raw.cleanseModes.map(mode => ({ ...mode })) }),
+    ...(raw.creatureDeathReaction && { creatureDeathReaction: {
+      ...raw.creatureDeathReaction,
+      action: { ...raw.creatureDeathReaction.action },
+    } }),
+    ...(raw.namedFriendlyAura && { namedFriendlyAura: { ...raw.namedFriendlyAura } }),
+    ...(raw.ownerTurnStartEffects && { ownerTurnStartEffects: raw.ownerTurnStartEffects.map(cloneEffect) }),
     art: { ...raw.art },
+    ...(raw.boardSlotPair ? { boardSlotPair: {
+      ...raw.boardSlotPair,
+      effects: raw.boardSlotPair.effects.map(cloneEffect) as typeof raw.boardSlotPair.effects,
+    } } : {}),
+    ...(raw.multiCreatureTargets ? {
+      multiCreatureTargets: {
+        ...raw.multiCreatureTargets,
+        ...(raw.multiCreatureTargets.orderedRoles ? {
+          orderedRoles: {
+            primary: {
+              ...raw.multiCreatureTargets.orderedRoles.primary,
+              filter: cloneCreatureFilter(raw.multiCreatureTargets.orderedRoles.primary.filter),
+              effects: raw.multiCreatureTargets.orderedRoles.primary.effects.map(cloneEffect) as typeof raw.multiCreatureTargets.effects,
+            },
+            optional: {
+              ...raw.multiCreatureTargets.orderedRoles.optional,
+              filter: cloneCreatureFilter(raw.multiCreatureTargets.orderedRoles.optional.filter),
+              effects: raw.multiCreatureTargets.orderedRoles.optional.effects.map(cloneEffect) as typeof raw.multiCreatureTargets.effects,
+            },
+          },
+        } : {}),
+        ...(raw.multiCreatureTargets.opposingPair ? {
+          opposingPair: {
+            ...raw.multiCreatureTargets.opposingPair,
+            friendlyFilter: cloneCreatureFilter(raw.multiCreatureTargets.opposingPair.friendlyFilter),
+            enemyFilter: cloneCreatureFilter(raw.multiCreatureTargets.opposingPair.enemyFilter),
+            friendlyEffects: raw.multiCreatureTargets.opposingPair.friendlyEffects?.map(cloneEffect) as typeof raw.multiCreatureTargets.effects | undefined,
+            enemyEffects: raw.multiCreatureTargets.opposingPair.enemyEffects?.map(cloneEffect) as typeof raw.multiCreatureTargets.effects | undefined,
+          },
+        } : {}),
+        // cloneEffect preserves the discriminant and scope of each entry.
+        ...(raw.multiCreatureTargets.afterResolution ? { afterResolution: {...raw.multiCreatureTargets.afterResolution} } : {}),
+      ...(raw.multiCreatureTargets.afterEffects ? { afterEffects: raw.multiCreatureTargets.afterEffects.map(cloneEffect) } : {}),
+      effects: raw.multiCreatureTargets.effects.map(cloneEffect) as typeof raw.multiCreatureTargets.effects,
+        ...(raw.multiCreatureTargets.singleEffects ? {
+          singleEffects: raw.multiCreatureTargets.singleEffects.map(cloneEffect) as typeof raw.multiCreatureTargets.effects,
+        } : {}),
+      },
+    } : {}),
+    ...(raw.creatureTargetFilter ? { creatureTargetFilter: cloneCreatureFilter(raw.creatureTargetFilter) } : {}),
     ...(raw.combatWear ? { combatWear: { ...raw.combatWear } } : {}),
     ...(raw.onDamageStatuses
       ? { onDamageStatuses: { ...raw.onDamageStatuses } }
@@ -179,11 +239,21 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
   };
 }
 
-const allCardsList = (cardsJson as RawCardDefinition[]).map(cloneCardDef);
+const allCardsList = [...cardsJson, ...glojoCards].map(card => cloneCardDef(card as RawCardDefinition));
+const generatedEchoes: CardDefinition[] = [];
+if (allCardsList.some(card => card.id === 'glo-grn-025')) {
+  generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE').map(card => ({
+    id:'glo-echo-'+card.id, name:card.name, nameEn:card.nameEn,
+    type:'CREATURE' as const, rarity:card.rarity, color:card.color, colors:[...card.colors],
+    cost:0,manaCost:{colored:{},generic:0}, attack:card.attack, health:card.health, baseArmor:0,
+    effects:[], keywords:[], collectible:false, targetRequirement:'NONE' as const, art:card.art,
+    description:'โทเคนสะท้อนกาล: คัดลอกชื่อและค่าสถานะพื้นฐาน แต่ไม่มีความสามารถ',
+  })));
+}
 const allDecksList = (decksJson as RawDeckPreset[]).map(cloneDeckPreset);
 
 const cardMap = new Map<string, CardDefinition>();
-for (const card of allCardsList) {
+for (const card of [...allCardsList, ...generatedEchoes]) {
   cardMap.set(card.id, card);
 }
 

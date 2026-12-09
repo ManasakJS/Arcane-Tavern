@@ -1,3 +1,4 @@
+import glojoCards from '../../data/glojo-cards.json';
 /// <reference types="vite/client" />
 import { maxCopiesPerCard } from '../deckRules';
 import { describe, expect, it } from 'vitest';
@@ -97,6 +98,7 @@ const VALID_TARGET_REQS = new Set<string>([
   'ENEMY',
   'ENEMY_MINION',
   'FRIENDLY_MINION',
+  'FRIENDLY',
 ]);
 const VALID_KEYWORDS = new Set<string>([
   'HASTE',
@@ -113,6 +115,9 @@ const VALID_KEYWORDS = new Set<string>([
   'HEALING',
   'FINAL_TRIGGER',
   'UNTIRING',
+  'UNTAPPABLE',
+  'ARMOR_PIERCE',
+  'INFLICT_BLEED',
 ]);
 const VALID_POSITION_RULES = new Set<string>(['FLANK', 'CENTER', 'ADJACENT_AURA']);
 const VALID_FIELD_BIOMES = new Set<string>([
@@ -145,12 +150,21 @@ const VALID_STATUS_KINDS = new Set<string>([
   'sleep',
 ]);
 
-function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlySet<string>): void {
+function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlySet<string>, targetRestricted = false): void {
   for (const effect of effects) {
     switch (effect.type) {
       case 'DAMAGE':
-      case 'HEAL_HERO':
+        expect(effect.amount).toBeGreaterThan(0);
+        if (effect.bonusIfTargetStatus) {
+          expect(VALID_STATUS_KINDS.has(effect.bonusIfTargetStatus.status)).toBe(true);
+          expect(effect.bonusIfTargetStatus.amount).toBeGreaterThan(0);
+        }
+        break;
       case 'HEAL_TARGET':
+        expect(effect.amount).toBeGreaterThan(0);
+        if (effect.dayBonus !== undefined) expect(effect.dayBonus).toBeGreaterThan(0);
+        break;
+      case 'HEAL_HERO':
       case 'DRAIN_TARGET':
       case 'AOE_ENEMY_MINIONS':
       case 'AOE_ALL_ENEMIES':
@@ -158,6 +172,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
       case 'GAIN_MAX_MANA':
       case 'INCREASE_MAX_HP':
       case 'PAY_HP':
+      case 'SELF_DAMAGE':
         expect(effect.amount).toBeGreaterThan(0);
         break;
       case 'DRAW_CARDS':
@@ -165,6 +180,26 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
         expect(effect.count).toBeGreaterThan(0);
         if (effect.type === 'SUMMON_TOKEN') {
           expect(uniqueIds.has(effect.tokenCardId)).toBe(true);
+        }
+        break;
+      case 'TIMED_KEYWORD':
+        expect(VALID_KEYWORDS.has(effect.keyword)).toBe(true);
+        break;
+      case 'ARMOR_HERO_IF_TARGET_KEYWORD':
+        expect(VALID_KEYWORDS.has(effect.keyword)).toBe(true);
+        expect(effect.amount).toBeGreaterThan(0);
+        break;
+      case 'TIMED_CREATURE_ARMOR':
+      case 'COMBAT_HEALTH_BUFF':
+        expect(effect.amount).toBeGreaterThan(0);
+        break;
+      case 'REDUCE_ATTACK':
+        expect(Number.isInteger(effect.amount)).toBe(true);
+        expect(effect.amount).toBeGreaterThan(0);
+        expect(['COMBAT', 'TURN', 'NEXT_OWNER_TURN', 'UNTIL_CASTER_START']).toContain(effect.duration);
+        if (effect.nightAmount !== undefined) {
+          expect(Number.isInteger(effect.nightAmount)).toBe(true);
+          expect(effect.nightAmount).toBeGreaterThan(0);
         }
         break;
       case 'BUFF_MINION':
@@ -200,8 +235,8 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
         break;
       case 'DESTROY_MINION':
         expect(
-          effect.maxRarity !== undefined || effect.maxCost !== undefined,
-          'DESTROY_MINION must enforce maxRarity or maxCost limit',
+          effect.maxRarity !== undefined || effect.maxCost !== undefined || targetRestricted,
+          'DESTROY_MINION must enforce a cost, rarity, state, or sacrifice restriction',
         ).toBe(true);
         if (effect.maxRarity !== undefined) {
           expect(VALID_RARITIES.has(effect.maxRarity)).toBe(true);
@@ -259,14 +294,14 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    expect(allCards).toHaveLength(122);
-    expect(collectible).toHaveLength(116);
+    expect(allCards).toHaveLength(122+glojoCards.length);
+    expect(collectible).toHaveLength(116+190);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
-    expect(uniqueIds.size).toBe(122);
+    expect(uniqueIds.size).toBe(122+glojoCards.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -328,6 +363,25 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       }
 
       expect(VALID_TARGET_REQS.has(card.targetRequirement)).toBe(true);
+      if (card.creatureTargetFilter) {
+        const {maxCurrentHp, minAttack, requiredStatus, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, ...extra} =
+          card.creatureTargetFilter;
+        expect(['ANY_MINION', 'ENEMY_MINION', 'FRIENDLY_MINION']).toContain(card.targetRequirement);
+        expect(Object.keys(extra)).toHaveLength(0);
+        expect(Object.keys(card.creatureTargetFilter).length).toBeGreaterThan(0);
+        if (maxCurrentHp !== undefined) {
+          expect(Number.isInteger(maxCurrentHp)).toBe(true);
+          expect(maxCurrentHp).toBeGreaterThanOrEqual(1);
+        }
+        if (minAttack !== undefined) {
+          expect(Number.isInteger(minAttack)).toBe(true);
+          expect(minAttack).toBeGreaterThanOrEqual(1);
+        }
+        if (requiredStatus !== undefined) expect(VALID_STATUS_KINDS.has(requiredStatus)).toBe(true);
+        for (const flag of [damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken]) {
+          if (flag !== undefined) expect(flag).toBe(true);
+        }
+      }
       expect(VALID_ART_THEMES.has(card.art.theme)).toBe(true);
       expect(card.art.emblem.trim().length).toBeGreaterThan(0);
       expect(card.art.accentColor.trim().length).toBeGreaterThan(0);
@@ -346,7 +400,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         expect(card.attack).toBeUndefined();
         expect(card.health).toBeUndefined();
         expect(
-          card.effects.length > 0 ||
+          card.effects.length > 0 || Boolean(card.multiCreatureTargets || card.boardSlotPair || card.cleanseModes) ||
             Boolean(card.fieldAura) ||
             Boolean(card.activatedAbility) ||
             Boolean(card.resourceUpgrade),
@@ -385,12 +439,27 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       // Target requirement consistency with effects
       const targetedEffectTypes = new Set([
         'DAMAGE',
+        'MARK_GRAVE_LOCK',
+        'SCHEDULE_ECHO_CREATURE',
+        'HOLD_CREATURE_TIME',
+        'COMBAT_ARMOR_WITH_ZERO_ATTACK',
+        'REDUCE_ATTACK',
+        'COMBAT_HEALTH_BUFF',
+        'TIMED_CREATURE_ARMOR',
+        'ARMOR_HERO_IF_TARGET_KEYWORD',
+        'DAMAGE_IF_TARGET_SURVIVES',
+        'REMOVE_CREATURE_STATUS',
+        'REMOVE_CREATURE_ARMOR',
+        'APPLY_STATUS_BY_TARGET_STATE',
+        'TIMED_KEYWORD',
         'HEAL_TARGET',
         'DRAIN_TARGET',
         'BUFF_MINION',
         'TEMP_BUFF_MINION',
         'TAP_MINION',
         'BOUNCE_MINION',
+        'MOVE_CREATURE_ADJACENT',
+        'PUT_CREATURE_UNDER_DECK',
         'DESTROY_MINION',
         'APPLY_STATUS',
         'X_DAMAGE',
@@ -399,15 +468,24 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         'MANA_CONVERSION',
         'SPEND_CLOCK_BUFF',
         'PHASE_OUT_RETURN',
+        'PHASE_TARGET_UNTIL_OWNER_TURN',
       ]);
       const hasTargetedEffect =
-        card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
+        Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
         card.effects.some((e) => e.type === 'GAIN_ARMOR' && e.target === 'TARGET');
       if (card.targetRequirement !== 'NONE') {
         expect(hasTargetedEffect).toBe(true);
       }
 
-      validateEffectList(card.effects, uniqueIds);
+      const restricted = (filter?: CardDefinition['creatureTargetFilter']) =>
+        !!filter && (filter.maxCurrentHp !== undefined || !!filter.requiredStatus);
+      validateEffectList(card.effects, uniqueIds, restricted(card.creatureTargetFilter));
+      const multi=card.multiCreatureTargets;
+      if(multi) {
+        validateEffectList(multi.effects, uniqueIds, restricted(card.creatureTargetFilter));
+        if(multi.opposingPair?.enemyEffects) validateEffectList(multi.opposingPair.enemyEffects, uniqueIds,
+          restricted(multi.opposingPair.enemyFilter) || !!multi.opposingPair.sacrificeFriendly);
+      }
     }
   });
 

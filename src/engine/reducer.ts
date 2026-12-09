@@ -2,6 +2,7 @@ import { getColorDef, getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef, getDeckPreset } from './cardRegistry';
 import {
   advanceCombatTricksAfterInstant,
+  applyOnDamageStatuses,
   handleAssignBlocker,
   handleConfirmAttackers,
   handleConfirmBlockers,
@@ -15,6 +16,7 @@ import {
   allocInstanceId,
   applyDamage,
   buffCreature,
+  bounceCreature,
   checkClockExpiration,
   checkHeroDeath,
   chooseFreeBoardSlot,
@@ -23,11 +25,14 @@ import {
   drawCards,
   emitClockUpdated,
   emitManaUpdated,
+  findMinionOnBoard,
   gainArmor,
   healTarget,
   placeMinionInSlot,
+  phaseCreature,
   resolveDeaths,
   resolveEffects,
+  returnPhasedCreatures,
   setCreatureTapped,
   spendPlayerMana,
   startTurn,
@@ -35,6 +40,7 @@ import {
   triggerEndOfTurnFields,
 } from './effects';
 import type { GameEvent } from './events';
+import { getBoardMinions, getEffectiveCreatureStats, isCenterSlot } from './positioning';
 import { cloneManaPool, createEmptyManaPool, getTurnManaGain } from './mana';
 import { nextInt, shuffleWithRng } from './rng';
 import {
@@ -54,6 +60,7 @@ import {
   type GameAction,
   type GameState,
   type ManaColor,
+  type OrderedCreatureSelection,
   type MatchConfig,
   type PlayerId,
   type PlayerState,
@@ -61,12 +68,18 @@ import {
 import {
   canActivateAbility,
   canPlayCard,
+  hasKeyword,
   canUseGraveyardResource,
   getEffectiveXCost,
   getOpponentId,
   getTargetRejectionReason,
+  getAdjacentMoveSlots,
   getValidTargetsForRequirement,
   isTargetInList,
+  isValidMultiCreatureSelection,
+  getBoardSlotPairOptions,
+  getBoardSlotPairTargets,
+  getRevivalCandidates,
 } from './validation';
 
 function hashConfigSeed(config: MatchConfig): number {
@@ -476,19 +489,46 @@ function handlePlayCard(
     (c) => c.instanceId === action.instanceId,
   )!;
   const cardDef = getCardDef(cardInHand.cardId);
+  const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
+  if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
+    throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
+  }
   const validTargets = getValidTargetsForRequirement(
     state,
     action.playerId,
     cardDef.targetRequirement,
   ).filter((t) => getTargetRejectionReason(state, action.playerId, cardDef, t) === null);
 
-  if (playCheck.requiresTarget) {
+  if (cardDef.boardSlotPair) {
+    const pair = action.boardSlotPair;
+    if (!pair || action.target !== undefined || action.targets !== undefined || requestedSlot !== undefined ||
+        !getBoardSlotPairOptions(action.playerId, cardDef.boardSlotPair).some(
+          (legal) => pair.side === legal.side && pair.startIndex === legal.startIndex,
+        )) throw new Error('Choose a legal pair of board slots');
+  } else if (action.boardSlotPair !== undefined) {
+    throw new Error('Card does not accept a board-slot selection');
+  }
+
+  if (cardDef.multiCreatureTargets) {
+    if (action.target !== undefined ||
+        !isValidMultiCreatureSelection(state, action.playerId, action.instanceId, action.targets)) {
+      throw new Error('Invalid creature selection for card "' + cardDef.id + '"');
+    }
+  } else if (action.targets !== undefined) {
+    throw new Error('Card does not accept a creature selection');
+  } else if (playCheck.requiresTarget) {
     if (!action.target || !isTargetInList(validTargets, action.target)) {
       const rejection = action.target
         ? getTargetRejectionReason(state, action.playerId, cardDef, action.target)
         : null;
       throw new Error(rejection ?? `Invalid or missing target for card "${cardDef.id}"`);
     }
+  }
+
+  if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT') &&
+      (!action.target || requestedSlot === undefined ||
+        !getAdjacentMoveSlots(state, action.target).includes(requestedSlot))) {
+    throw new Error('Choose an empty adjacent slot for the selected creature');
   }
 
   const draft = cloneGameState(state);
@@ -499,7 +539,159 @@ function handlePlayCard(
   const [playedCard] = player.hand.splice(handIndex, 1);
 
   const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
+  const effectiveTargets = cardDef.boardSlotPair && action.boardSlotPair
+    ? getBoardSlotPairTargets(state, action.boardSlotPair, cardDef.boardSlotPair)
+    : cardDef.multiCreatureTargets ? action.targets?.map((ref) => ({ ...ref })) : undefined;
   const effectiveTarget = playCheck.requiresTarget ? action.target : undefined;
+  const chosenPair = cardDef.multiCreatureTargets?.opposingPair && effectiveTargets
+    ? {
+      friendly: effectiveTargets.find((ref) => findMinionOnBoard(draft, ref.instanceId)?.ownerId === action.playerId)!,
+      enemy: effectiveTargets.find((ref) => findMinionOnBoard(draft, ref.instanceId)?.ownerId === getOpponentId(action.playerId))!,
+    }
+    : undefined;
+  const targetEvent = {
+    target: effectiveTarget ?? effectiveTargets?.[0],
+    ...(effectiveTargets ? { targets: effectiveTargets } : {}),
+  };
+  const resolvePlayedEffects = (sourceInstanceId: string): Set<string> => {
+    const destroyed = resolveEffects(
+      draft, action.playerId, cardDef, sourceInstanceId, effectiveTarget, events, xValue, cleanseMode
+        ? [...cardDef.effects, { type: 'REMOVE_CREATURE_STATUS', ...cleanseMode }]
+        : undefined, requestedSlot,
+    );
+    const orderThreshold = cardDef.boardSlotPair?.ownerOrdersBelowDeckMinAttack;
+    if (orderThreshold !== undefined) {
+      const eligible = (effectiveTargets ?? []).filter(ref => {
+        const minion = findMinionOnBoard(draft, ref.instanceId)?.minion;
+        return minion && getEffectiveCreatureStats(draft, minion).attack >= orderThreshold;
+      });
+      if (eligible.length < 2) {
+        if (eligible[0]) resolveEffects(draft, action.playerId, cardDef, sourceInstanceId, eligible[0], events, xValue, [{type:'PUT_CREATURE_UNDER_DECK'}]);
+      } else {
+        const owner = getOpponentId(action.playerId);
+        draft.pendingBoardKeepChoice = {casterId:action.playerId, playerId:owner, sourceInstanceId,
+          casterCardId:cardDef.id, limit:eligible.length, outcome:'BOTTOM_ORDER', opponentMustMaximize:true,
+          eligibleInstanceIds:eligible.map(ref=>ref.instanceId)};
+      }
+      return destroyed;
+    }
+    const multi = cardDef.multiCreatureTargets;
+    if (multi?.opposingPair && chosenPair) {
+      const pair = multi.opposingPair;
+      const { friendly, enemy } = chosenPair;
+      if (pair.duel) {
+        const friend = findMinionOnBoard(draft, friendly.instanceId);
+        const foe = findMinionOnBoard(draft, enemy.instanceId);
+        if (!friend || !foe) return destroyed;
+        const friendlyAttack = getEffectiveCreatureStats(draft, friend.minion).attack;
+        const enemyAttack = getEffectiveCreatureStats(draft, foe.minion).attack;
+        // Snapshot both attacks and apply both before cleaning up. These are spell
+        // damage events, not declared attacks, and invoke no combat-only triggers.
+        applyDamage(draft, action.playerId, sourceInstanceId, cardDef.id, enemy, friendlyAttack, events);
+        applyDamage(draft, action.playerId, sourceInstanceId, cardDef.id, friendly, enemyAttack, events);
+        return destroyed;
+      }
+
+      if (pair.sacrificeFriendly) {
+        if (!findMinionOnBoard(draft, friendly.instanceId)) return destroyed;
+        resolveDeaths(draft, events, new Set([friendly.instanceId]));
+      }
+
+      for (const [ref, effects] of [[friendly, pair.friendlyEffects], [enemy, pair.enemyEffects]] as const) {
+        if (!effects || !findMinionOnBoard(draft, ref.instanceId)) continue;
+        const sideDeaths = resolveEffects(draft, action.playerId, cardDef, sourceInstanceId, ref, events, xValue, effects);
+        sideDeaths.forEach((id) => destroyed.add(id));
+      }
+    }
+    const actionEventStart = events.length;
+    if (multi?.coordinatedClash && effectiveTargets) {
+      const combatants = effectiveTargets.flatMap(ref => {
+        const minion=findMinionOnBoard(draft,ref.instanceId)?.minion;
+        return minion ? [{minion,ref}] : [];
+      });
+      const defender = combatants.find(({minion})=>minion.ownerId!==action.playerId);
+      const attackers = combatants.filter(({minion})=>minion.ownerId===action.playerId);
+      if (!defender || !attackers.length) return destroyed;
+      const retaliation=getEffectiveCreatureStats(draft,defender.minion).attack;
+      for (const {minion,ref} of attackers) {
+        const bonus = defender.minion.tapped ? findCardDef(minion.cardId)?.attackBuffAgainstTapped ?? 0 : 0;
+        if (bonus) buffCreature(draft,minion,bonus,0,true,undefined,events);
+        const attack=getEffectiveCreatureStats(draft,minion).attack;
+        const dealt=applyDamage(draft,action.playerId,minion.instanceId,minion.cardId,defender.ref,attack,events,
+          {piercing:hasKeyword(minion,'ARMOR_PIERCE',draft)});
+        applyOnDamageStatuses(draft,action.playerId,minion,defender.ref,dealt,events);
+        const taken=applyDamage(draft,defender.minion.ownerId,defender.minion.instanceId,defender.minion.cardId,ref,retaliation,events,
+          {piercing:hasKeyword(defender.minion,'ARMOR_PIERCE',draft)});
+        applyOnDamageStatuses(draft,defender.minion.ownerId,defender.minion,ref,taken,events);
+      }
+      resolveDeaths(draft,events);
+      if (!findMinionOnBoard(draft,defender.minion.instanceId)) {
+        for (const {minion} of attackers) {
+          const survivor=findMinionOnBoard(draft,minion.instanceId)?.minion;
+          if (survivor) buffCreature(draft,survivor,1,1,false,undefined,events);
+        }
+      }
+      return destroyed;
+    }
+    if (multi?.sacrificeFirstForHalfBaseStats && effectiveTargets?.length === 2) {
+      const [sacrificeRef, beneficiaryRef] = effectiveTargets;
+      const tribute = findMinionOnBoard(draft, sacrificeRef.instanceId)?.minion;
+      if (!tribute) return destroyed;
+      const attack = Math.floor(tribute.baseAttack / 2);
+      const health = Math.floor(tribute.baseHealth / 2);
+      resolveDeaths(draft, events, new Set([tribute.instanceId]));
+      const beneficiary = findMinionOnBoard(draft, beneficiaryRef.instanceId)?.minion;
+      if (beneficiary) buffCreature(draft, beneficiary, attack, health, false, undefined, events);
+      return destroyed;
+    }
+    if (multi?.orderedRoles && effectiveTargets) {
+      const [primary, optional] = effectiveTargets as OrderedCreatureSelection;
+      const assignments = [[primary, multi.orderedRoles.primary], [optional, multi.orderedRoles.optional]] as const;
+      for (const [ref, role] of assignments) {
+        if (!ref) continue;
+        const effects = resolveEffects(draft, action.playerId, cardDef, sourceInstanceId, ref, events, xValue, role.effects);
+        effects.forEach((id) => destroyed.add(id));
+      }
+      return destroyed;
+    }
+    const eachEffects = cardDef.boardSlotPair?.effects ?? (effectiveTargets?.length === 1 ? multi?.singleEffects ?? multi?.effects : multi?.effects);
+    for (const target of eachEffects?.length ? effectiveTargets ?? [] : []) {
+      const selectedDeaths = resolveEffects(
+        draft, action.playerId, cardDef, sourceInstanceId, target, events, xValue,
+        eachEffects,
+      );
+      selectedDeaths.forEach((id) => destroyed.add(id));
+    }
+    const followup=multi?.afterResolution;
+    if (followup && effectiveTargets) {
+      const picked = new Set(effectiveTargets.map(ref=>ref.instanceId));
+      if (followup.type === 'SELF_DAMAGE_PER_DESTROYED') {
+        resolveDeaths(draft,events,destroyed);
+        destroyed.clear();
+        const defeated=events.slice(actionEventStart).filter(event=>event.type==='MINION_DIED' && picked.has(event.instanceId)).length;
+        if (defeated) applyDamage(draft,action.playerId,sourceInstanceId,cardDef.id,
+          {kind:'HERO',playerId:action.playerId},defeated*followup.amount,events);
+      } else {
+        const returned=events.slice(actionEventStart).filter(
+          (event):event is Extract<GameEvent,{type:'CREATURE_BOUNCED'}> =>
+            event.type==='CREATURE_BOUNCED' && !event.burned && picked.has(event.instanceId),
+        );
+        if (followup.type === 'GAIN_ARMOR_PER_RETURNED' && returned.length) {
+          gainArmor(draft,action.playerId,{kind:'HERO',playerId:action.playerId},returned.length*followup.amount,events);
+        }
+        if (followup.type === 'OWNER_DRAWS_IF_RETURNED') {
+          for(const owner of ['player','ai'] as const) {
+            if(returned.filter(event=>event.ownerId===owner).length>=followup.minReturned) drawCards(draft,owner,followup.count,events);
+          }
+        }
+      }
+    }
+    if (multi?.afterEffects?.length) {
+      const after = resolveEffects(draft, action.playerId, cardDef, sourceInstanceId, undefined, events, xValue, multi.afterEffects);
+      after.forEach(id=>destroyed.add(id));
+    }
+    return destroyed;
+  };
 
   draft.stats.cardsPlayed[action.playerId] += 1;
 
@@ -526,7 +718,7 @@ function handlePlayCard(
     instanceId: playedCard.instanceId,
     cardId: cardDef.id,
     manaSpent,
-    target: effectiveTarget,
+    ...targetEvent,
   });
 
   let destroyMarked: Set<string> | undefined;
@@ -539,34 +731,27 @@ function handlePlayCard(
       cardDef,
       playedCard.instanceId,
       slotIndex,
-      { isToken: false },
+      { isToken: false, bonusAttack: playedCard.handAttackBonus },
       events,
     );
 
-    const hasEtbEffects = cardDef.keywords.includes('ETB') && cardDef.effects.length > 0;
+    const hasEtbEffects = cardDef.keywords.includes('ETB') &&
+      (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined);
     const canResolveTargetedEtb =
       cardDef.targetRequirement === 'NONE' ||
-      (playCheck.requiresTarget && effectiveTarget !== undefined);
+      (playCheck.requiresTarget && (effectiveTarget !== undefined || effectiveTargets !== undefined));
 
-    if (hasEtbEffects && canResolveTargetedEtb) {
+    if (hasEtbEffects && canResolveTargetedEtb && (!cardDef.etbCenterOnly || isCenterSlot(slotIndex))) {
       events.push({
         id: allocEventId(draft),
         type: 'BATTLECRY_TRIGGERED',
         playerId: action.playerId,
         sourceInstanceId: minion.instanceId,
         cardId: cardDef.id,
-        target: effectiveTarget,
+        ...targetEvent,
       });
 
-      destroyMarked = resolveEffects(
-        draft,
-        action.playerId,
-        cardDef,
-        minion.instanceId,
-        effectiveTarget,
-        events,
-        xValue,
-      );
+      destroyMarked = resolvePlayedEffects(minion.instanceId);
     }
   } else if (cardDef.type === 'FIELD') {
     const oldField = player.field;
@@ -603,16 +788,8 @@ function handlePlayCard(
       ...(oldField ? { replacedCardId: oldField.cardId } : {}),
     });
 
-    if (cardDef.effects.length > 0) {
-      destroyMarked = resolveEffects(
-        draft,
-        action.playerId,
-        cardDef,
-        field.instanceId,
-        effectiveTarget,
-        events,
-        xValue,
-      );
+    if (cardDef.effects.length > 0 || cardDef.multiCreatureTargets) {
+      destroyMarked = resolvePlayedEffects(field.instanceId);
     }
   } else {
     events.push({
@@ -621,18 +798,10 @@ function handlePlayCard(
       playerId: action.playerId,
       instanceId: playedCard.instanceId,
       cardId: cardDef.id,
-      target: effectiveTarget,
+      ...targetEvent,
     });
 
-    destroyMarked = resolveEffects(
-      draft,
-      action.playerId,
-      cardDef,
-      playedCard.instanceId,
-      effectiveTarget,
-      events,
-      xValue,
-    );
+    destroyMarked = resolvePlayedEffects(playedCard.instanceId);
 
     if (cardDef.collectible) {
       addCardToGraveyard(draft, action.playerId, playedCard, events);
@@ -643,7 +812,7 @@ function handlePlayCard(
   checkHeroDeath(draft, events);
   checkClockExpiration(draft, events);
 
-  if (draft.phase === 'PLAYING' && draft.turnStep === 'COMBAT_TRICKS') {
+  if (draft.phase === 'PLAYING' && draft.turnStep === 'COMBAT_TRICKS' && !draft.pendingDrawHandChoice && !draft.pendingBoardKeepChoice) {
     advanceCombatTricksAfterInstant(draft, action.playerId, events);
   }
 
@@ -900,7 +1069,7 @@ function handleTickClock(
     return { state: cloneGameState(state), events: [] };
   }
 
-  const draft = cloneGameState(state);
+  let draft = cloneGameState(state);
   const events: GameEvent[] = [];
   const clockPlayer = draft.clock.activeClockPlayer!;
 
@@ -911,9 +1080,11 @@ function handleTickClock(
   draft.clock.turnRemainingMs = Math.max(0, draft.clock.turnRemainingMs - action.deltaMs);
 
   // Real-time Burn tick on activeClockPlayer's creatures and Hero
-  resolveBurnTick(draft, clockPlayer, action.deltaMs, events);
-  resolveDeaths(draft, events);
-  checkHeroDeath(draft, events);
+  if (!draft.pendingBoardKeepChoice) {
+    resolveBurnTick(draft, clockPlayer, action.deltaMs, events);
+    resolveDeaths(draft, events);
+    checkHeroDeath(draft, events);
+  }
 
   if ((draft as GameState).phase === 'GAME_OVER') {
     return { state: draft, events };
@@ -927,6 +1098,12 @@ function handleTickClock(
   emitClockUpdated(draft, events);
 
   if (draft.clock.turnRemainingMs <= 0) {
+    const settled = resolveMandatoryChoiceOnTimeout(draft);
+    draft = settled.state;
+    events.push(...settled.events);
+    if (draft.phase !== 'PLAYING' || draft.clock.activeClockPlayer !== clockPlayer) {
+      return { state: draft, events };
+    }
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
     let advanced: { state: GameState; events: GameEvent[] };
 
@@ -1016,6 +1193,7 @@ function handleEndTurn(
 
   // 2. Cleanup temp buffs & clear Sleep on active player's creatures (NO auto-heal!)
   cleanupEndOfTurn(draft, events, action.playerId);
+  returnPhasedCreatures(draft, action.playerId, events, 'END');
 
   // 3. Advance turn/round & Day/Night cooldown
   draft.stats.turnsPlayed += 1;
@@ -1036,6 +1214,186 @@ function handleEndTurn(
   return { state: draft, events };
 }
 
+export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerId) {
+  const pending = state.pendingBoardKeepChoice;
+  if (pending?.playerId !== playerId) return [];
+  const board = getBoardMinions(state.players[playerId]);
+  if (pending.eligibleInstanceIds) return board.filter(m => pending.eligibleInstanceIds!.includes(m.instanceId));
+  if (pending.outcome === 'BOTTOM_SELECTED') return board.filter(m => getEffectiveCreatureStats(state,m).attack >= 4);
+  if (pending.outcome === 'BOUNCE_HIGHEST') {
+    const nonTokens = board.filter(m => findCardDef(m.cardId)?.collectible);
+    const best = Math.max(...nonTokens.map(m => getEffectiveCreatureStats(state,m).attack));
+    return nonTokens.filter(m => getEffectiveCreatureStats(state,m).attack === best);
+  }
+  return board;
+}
+
+function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
+  return state.pendingBoardKeepChoice?.outcome === 'REVIVE'
+    ? getRevivalCandidates(state,playerId).map(c=>c.instanceId)
+    : getBoardKeepChoiceCandidates(state,playerId).map(c=>c.instanceId);
+}
+
+export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
+  const pending = state.pendingBoardKeepChoice;
+  if (pending?.playerId !== playerId) return {min: 0, max: 0};
+  const max = Math.min(pending.limit, getBoardKeepChoiceEligibleIds(state,playerId).length);
+  const mustMaximize = playerId === pending.casterId ? pending.casterMustMaximize : pending.opponentMustMaximize;
+  return {min: mustMaximize ? max : 0, max};
+}
+
+function handleResolveBoardKeepChoice(
+  state: GameState,
+  action: Extract<GameAction, { type: 'RESOLVE_BOARD_KEEP_CHOICE' }>,
+): {state: GameState; events: GameEvent[]} {
+  const pending = state.pendingBoardKeepChoice;
+  if (!pending || pending.playerId !== action.playerId || state.phase !== 'PLAYING') {
+    throw new Error('No board choice for this player');
+  }
+  const {min, max} = getBoardKeepChoiceBounds(state, action.playerId);
+  const choices = action.instanceIds;
+  if (!Array.isArray(choices) || choices.length < min || choices.length > max ||
+      new Set(choices).size !== choices.length ||
+      choices.some(id => !getBoardKeepChoiceEligibleIds(state,action.playerId).includes(id))) {
+    throw new Error('Choose the allowed number of distinct creatures on your own board');
+  }
+  const draft = cloneGameState(state);
+  const events: GameEvent[] = [];
+  if (pending.outcome === 'REVIVE') {
+    const owner = draft.players[action.playerId];
+    const slot = chooseFreeBoardSlot(owner);
+    const index = owner.graveyard.findIndex(c => c.instanceId === choices[0]);
+    if (slot === undefined || index < 0) throw new Error('Revival requires a creature in the graveyard and an empty slot');
+    const [card] = owner.graveyard.splice(index,1);
+    delete draft.pendingBoardKeepChoice;
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    placeMinionInSlot(draft,action.playerId,getCardDef(card.cardId),card.instanceId,slot,{isToken:false},events);
+    events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:owner.graveyard.length,removedCardIds:[card.cardId]});
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if (action.playerId === pending.casterId) {
+    draft.pendingBoardKeepChoice = {...pending, casterKept: [...choices], playerId: getOpponentId(pending.casterId)};
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
+    if ((pending.outcome === 'BOTTOM_SELECTED' || pending.outcome === 'BOUNCE_HIGHEST') &&
+        getBoardKeepChoiceCandidates(draft, draft.pendingBoardKeepChoice.playerId).length === 0) {
+      return handleResolveBoardKeepChoice(draft, {type:'RESOLVE_BOARD_KEEP_CHOICE',
+        playerId:draft.pendingBoardKeepChoice.playerId,instanceIds:[]});
+    }
+    return {state: draft, events};
+  }
+  if (pending.outcome !== 'BOTTOM_ORDER' && !pending.casterKept) throw new Error('The caster has not chosen');
+  delete draft.pendingBoardKeepChoice;
+  draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+  const chosen = [...(pending.casterKept ?? []), ...choices];
+  const keepers = new Set(chosen);
+  const remaining = Object.values(draft.players).flatMap(player =>
+    player.board.flatMap(m => m && !keepers.has(m.instanceId) ? [m.instanceId] : []));
+  if (pending.outcome === 'BOTTOM_ORDER' || pending.outcome === 'BOTTOM_SELECTED') {
+    const def = findCardDef(pending.casterCardId ?? '');
+    if (def) for (const id of chosen) resolveEffects(draft,pending.casterId,def,pending.sourceInstanceId,
+      {kind:'MINION',instanceId:id},events,0,[{type:'PUT_CREATURE_UNDER_DECK'}]);
+    resolveDeaths(draft,events);
+  } else if (pending.outcome === 'BOUNCE_HIGHEST') {
+    for (const id of chosen) bounceCreature(draft,id,events);
+    resolveDeaths(draft,events);
+  } else if (pending.outcome === 'DAMAGE_UNSELECTED') {
+    for (const id of remaining) applyDamage(draft,pending.casterId,pending.sourceInstanceId,pending.casterCardId,
+      {kind:'MINION',instanceId:id},pending.damage ?? 0,events);
+    resolveDeaths(draft,events);
+  } else if (pending.outcome === 'DESTROY') {
+    resolveDeaths(draft, events, new Set(remaining));
+  } else if (pending.outcome === 'PHASE') {
+    for (const id of remaining) phaseCreature(draft, id, events);
+    resolveDeaths(draft, events);
+  } else {
+    // Both choices are locked before touching either board; normal bounce has no reactions.
+    for (const id of remaining) bounceCreature(draft, id, events);
+    resolveDeaths(draft, events);
+  }
+  checkHeroDeath(draft, events);
+  syncActiveClockPlayer(draft);
+  return {state: draft, events};
+}
+
+export function resolveMandatoryChoiceOnTimeout(state: GameState): {state: GameState; events: GameEvent[]} {
+  const pending = state.pendingBoardKeepChoice;
+  if (pending) {
+    const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
+    const ids = getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
+    return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
+      playerId: pending.playerId, instanceIds: ids});
+  }
+  return resolveDrawHandChoiceOnTimeout(state);
+}
+
+function handleResolveDrawHandChoice(
+  state: GameState,
+  action: Extract<GameAction, { type: 'RESOLVE_DRAW_HAND_CHOICE' }>,
+): { state: GameState; events: GameEvent[] } {
+  const pending = state.pendingDrawHandChoice;
+  if (state.phase !== 'PLAYING' || !pending || pending.playerId !== action.playerId) {
+    throw new Error('No draw hand choice for this player');
+  }
+
+  const selectedIdx = state.players[action.playerId].hand.findIndex(
+    (card) => card.instanceId === action.instanceId,
+  );
+  if (selectedIdx < 0) throw new Error('Choose a card in your current hand');
+
+  const draft = cloneGameState(state);
+  const events: GameEvent[] = [];
+  const player = draft.players[action.playerId];
+  const [selected] = player.hand.splice(selectedIdx, 1);
+  delete draft.pendingDrawHandChoice;
+
+  if (pending.destination === 'BOTTOM') {
+    // Keep this physical instance (and any global Red deadline) at the very bottom.
+    player.deck.push(selected);
+    player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+  } else if (findCardDef(selected.cardId)?.collectible) {
+    // Normal discard is public and pays only the ordinary graveyard resource.
+    addCardToGraveyard(draft, action.playerId, selected, events);
+  }
+
+  // The identity of a Green choice is not announced in the event stream.
+  events.push({
+    id: allocEventId(draft),
+    type: 'DRAW_HAND_CHOICE_RESOLVED',
+    playerId: action.playerId,
+    destination: pending.destination,
+  });
+
+  if (draft.turnStep === 'COMBAT_TRICKS') {
+    advanceCombatTricksAfterInstant(draft, action.playerId, events);
+  }
+  syncActiveClockPlayer(draft);
+  return { state: draft, events };
+}
+
+/** Complete a mandatory choice before allowing any clock-driven turn advance. */
+export function resolveDrawHandChoiceOnTimeout(
+  state: GameState,
+): { state: GameState; events: GameEvent[] } {
+  const pending = state.pendingDrawHandChoice;
+  if (!pending) return { state, events: [] };
+
+  const fallback = state.players[pending.playerId].hand[0];
+  if (!fallback) {
+    // Defensive recovery for a stale or externally constructed state.
+    const recovered = cloneGameState(state);
+    delete recovered.pendingDrawHandChoice;
+    syncActiveClockPlayer(recovered);
+    return { state: recovered, events: [] };
+  }
+  return handleResolveDrawHandChoice(state, {
+    type: 'RESOLVE_DRAW_HAND_CHOICE',
+    playerId: pending.playerId,
+    instanceId: fallback.instanceId,
+  });
+}
+
 function handleConcede(
   state: GameState,
   action: Extract<GameAction, { type: 'CONCEDE' }>,
@@ -1052,6 +1410,8 @@ function handleConcede(
   draft.winner = winner;
   draft.endReason = 'CONCEDE';
   draft.phase = 'GAME_OVER';
+  delete draft.pendingDrawHandChoice;
+  delete draft.pendingBoardKeepChoice;
   draft.combat = null;
   draft.clock.activeClockPlayer = null;
 
@@ -1074,7 +1434,25 @@ export function dispatchAction(
   state: GameState,
   action: GameAction,
 ): { state: GameState; events: GameEvent[] } {
+  if (
+    state.pendingDrawHandChoice &&
+    action.type !== 'RESOLVE_DRAW_HAND_CHOICE' &&
+    action.type !== 'TICK_CLOCK' &&
+    action.type !== 'CONCEDE'
+  ) {
+    throw new Error('Choose a card from your hand before continuing');
+  }
+
+  if (state.pendingBoardKeepChoice && action.type !== 'RESOLVE_BOARD_KEEP_CHOICE' &&
+      action.type !== 'TICK_CLOCK' && action.type !== 'CONCEDE') {
+    throw new Error('Both players must finish the board choice first');
+  }
+
   switch (action.type) {
+    case 'RESOLVE_BOARD_KEEP_CHOICE':
+      return handleResolveBoardKeepChoice(state, action);
+    case 'RESOLVE_DRAW_HAND_CHOICE':
+      return handleResolveDrawHandChoice(state, action);
     case 'CONFIRM_MULLIGAN':
       return handleConfirmMulligan(state, action);
     case 'PICK_TURN_MANA':

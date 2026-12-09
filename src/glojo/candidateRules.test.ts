@@ -1,0 +1,207 @@
+import { getBoardSlotPairOptions } from '../engine/validation';
+import { describe, expect, it } from 'vitest';
+import candidates from '../data/glojo-cards.json';
+import {
+  createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction, getCardDef, getAdjacentMoveSlots, getMultiCreatureSelections,
+  type GameState, type MinionInstance, type TargetRef,
+} from '@/engine';
+
+function makeState():GameState {
+  const created=createMatch({playerDeckId:'yellow_deck',aiDeckId:'black_deck',seed:8,aiDifficulty:'normal'}).state;
+  const heroPool=Object.fromEntries(Object.keys(createEmptyManaPool()).map(color=>[color,20])) as GameState['players']['player']['manaPool'];
+  const card=getCardDef('iron_golem');
+  const minion=(ownerId:'ai'|'player'):MinionInstance=>({
+    instanceId:`test-${ownerId}`,cardId:card.id,ownerId,slotIndex:2,attack:4,health:6,maxHealth:6,baseAttack:4,baseHealth:6,armor:0,
+    keywords:[],tempAttackBonus:0,tempHealthBonus:0,tempKeywords:[],statuses:createEmptyStatuses(),
+    tapped:false,summoningSickness:false,activatedUsedThisTurn:false,
+  });
+  created.phase='PLAYING';
+  created.turnStep='MAIN_1';
+  created.timeOfDay='DAY';
+  created.firstPlayer=created.activePlayer='player';
+  created.players.player.manaPool=heroPool;
+  created.players.player.maxManaPool={...heroPool};
+  created.players.player.board[2]=minion('player');
+  created.players.ai.board[2]=minion('ai');
+  created.players.player.hero.hp=25;
+  return created;
+}
+
+describe('GLOJO cards are castable in the integrated engine',()=>{
+  it.each(candidates.filter(x=>x.collectible))('can cast $id in the integrated registry',({id})=>{
+    const card=getCardDef(id);
+    const s=makeState();
+    s.players.player.hand=[{instanceId:'card-to-test',cardId:id}];
+    if (card.effects.some(e => e.type==='BOTH_CHOOSE_SURVIVORS' && e.outcome==='REVIVE'))
+      s.players.player.graveyard.push({cardId:'iron_golem',instanceId:'grave-creature',diedOnBoard:true});
+    let target:TargetRef|undefined;
+    if(card.targetRequirement==='ENEMY_MINION'||card.targetRequirement==='ANY_MINION')target={kind:'MINION',instanceId:'test-ai'};
+    if(card.targetRequirement==='FRIENDLY_MINION')target={kind:'MINION',instanceId:'test-player'};
+    if(card.targetRequirement==='FRIENDLY')target={kind:'HERO',playerId:'player'};
+    const filter=card.creatureTargetFilter;
+    if(filter && target?.kind==='MINION') {
+      const side=target.instanceId==='test-ai' ? 'ai' : 'player';
+      const minion=s.players[side].board[2]!;
+      if(filter.maxCurrentHp!==undefined) minion.health=Math.min(minion.health,filter.maxCurrentHp);
+      if(filter.minAttack!==undefined) minion.attack=Math.max(minion.attack,filter.minAttack);
+      if(filter.damaged) minion.health=Math.min(minion.health,minion.maxHealth-1);
+      if(filter.adjacentFriendly) s.players[side].board[3]={...minion,instanceId:'test-adjacent-neighbor',slotIndex:3,statuses:{...minion.statuses}};
+      if(filter.atMostHalfHp) minion.health=Math.min(minion.health,Math.floor(minion.maxHealth/2));
+      if(filter.requiredStatus) minion.statuses[filter.requiredStatus]=1;
+      if(filter.requiredAnyStatuses?.length) minion.statuses[filter.requiredAnyStatuses[0]]=1;
+      if(filter.requiredKeyword) minion.keywords.push(filter.requiredKeyword);
+      if(filter.hasActivatedAbility) minion.cardId='astral_scholar';
+      if(filter.maxPrintedCost!==undefined) minion.cardId='dawn_squire';
+      if(filter.tapped) minion.tapped=true;
+      if(filter.noArmor) minion.armor=0;
+      if(filter.center) {s.players[side].board[2]=null;minion.slotIndex=3;s.players[side].board[3]=minion;}
+      if(filter.flank) {s.players[side].board[2]=null;minion.slotIndex=0;s.players[side].board[0]=minion;}
+      if(filter.declaredAttacker) {
+        s.activePlayer='ai';s.turnStep='COMBAT_TRICKS';
+        s.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:[minion.instanceId],blockers:{[minion.instanceId]:[]},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+      }
+    }
+    if(card.castWindow==='COMBAT_TRICKS' && s.turnStep!=='COMBAT_TRICKS') {
+      s.activePlayer='ai';s.turnStep='COMBAT_TRICKS';
+      s.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:['test-ai'],blockers:{'test-ai':['test-player']},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+    }
+    const multi=card.multiCreatureTargets;
+    if (multi?.orderedRoles?.primary.filter?.requiredStatus) s.players.ai.board[2]!.statuses[multi.orderedRoles.primary.filter.requiredStatus]=1;
+    const grown=s.players[card.targetRequirement==='FRIENDLY_MINION'?'player':'ai'];
+    if(multi) {
+      const first=grown.board[2]!;
+      if(first) {
+        for(let i=1;i<Math.max(multi.min,card.minEnemyAttackers??1,1+(multi.minEnemyBoardLead??0),2);i++) {
+          const id=`test-extra-${i}`;
+          grown.board[2+i]={...first,instanceId:id,slotIndex:2+i,statuses:{...first.statuses}};
+          if(s.combat?.attackers.includes(first.instanceId)) {
+            s.combat.attackers.push(id);
+            s.combat.blockers[id]=[];
+          }
+        }
+      }
+    }
+    const selection=multi ? getMultiCreatureSelections(s,'player','card-to-test')[0] : undefined;
+    const adjacent=card.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT')&&target ? getAdjacentMoveSlots(s,target)[0] : undefined;
+    const result=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'card-to-test',...(multi?{targets:selection}:card.boardSlotPair ? {boardSlotPair:getBoardSlotPairOptions('player',card.boardSlotPair)[0]} : {target}),
+      ...(card.cleanseModes?{castMode:card.cleanseModes[0].status}:{}),
+      ...(card.type==='CREATURE'?{slotIndex:3}:adjacent!==undefined?{slotIndex:adjacent}:{})});
+    expect(result.state.players.player.hand.some(c=>c.instanceId==='card-to-test')).toBe(false);
+    expect(result.events.some(e=>e.type===(card.type==='CREATURE'?'MINION_SUMMONED':'SPELL_CAST'))).toBe(true);
+  });
+});
+
+describe('GLOJO production effect outcomes',()=>{
+  const ref=(instanceId:string): TargetRef & {kind:'MINION'}=>({kind:'MINION',instanceId});
+  function spell(s:GameState,id:string,args:Partial<Extract<import('@/engine').GameAction,{type:'PLAY_CARD'}>>={}) {
+    s.players.player.hand.unshift({cardId:id,instanceId:'spell'});
+    return dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'spell',...args});
+  }
+  function choose(state:GameState,playerId:'player'|'ai', ...instanceIds:string[]) {
+    return dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId,instanceIds});
+  }
+  const creature=(s:GameState, side:'player'|'ai', id:string, slot:number, overrides:Partial<MinionInstance>={})=>
+    s.players[side].board[slot]={...s.players[side].board[2]!,...overrides,instanceId:id,slotIndex:slot,statuses:{...createEmptyStatuses(),...overrides.statuses}};
+
+  it('returns only the highest-ATK non-token on both sides, and rejects a non-max target',()=>{
+    const s=makeState();
+    creature(s,'ai','larger',3,{attack:7});
+    creature(s,'ai','best-token',4,{cardId:'glo-tok-grn-hydra-6',attack:20});
+    const begun=spell(s,'glo-ctl-blu-15').state;
+    const pending=choose(begun,'player','test-player').state;
+    expect(pending.players.player.board[2]?.instanceId).toBe('test-player');
+    expect(()=>choose(pending,'ai','test-ai')).toThrow();
+    expect(()=>choose(pending,'ai','best-token')).toThrow();
+    const after=choose(pending,'ai','larger').state;
+    expect(after.players.ai.hand.some(c=>c.instanceId==='larger')).toBe(true);
+    expect(after.players.ai.board[4]?.instanceId).toBe('best-token');
+    expect(after.players.player.hand.some(c=>c.instanceId==='test-player')).toBe(true);
+  });
+
+  it('protects each seat’s independently selected creature from the Red board impact',()=>{
+    const s=makeState();
+    creature(s,'player','ally-extra',3);
+    creature(s,'ai','enemy-extra',3);
+    const paused=spell(s,'glo-ctl-red-15').state;
+    const a=choose(paused,'player','test-player').state;
+    expect(a.players.player.board[3]?.health).toBe(6);
+    const b=choose(a,'ai','enemy-extra').state;
+    expect(b.players.player.board[2]?.health).toBe(6);
+    expect(b.players.player.board[3]?.health).toBe(3);
+    expect(b.players.ai.board[2]?.health).toBe(3);
+    expect(b.players.ai.board[3]?.health).toBe(6);
+  });
+
+  it('gives a qualifying enemy both bottom-deck order choices and obeys that order',()=>{
+    const s=makeState();
+    creature(s,'ai','second',3,{attack:5});
+    creature(s,'ai','outside-pair',4,{attack:9});
+    const paused=spell(s,'glo-clr-wht-02',{boardSlotPair:{side:'ai',startIndex:2}}).state;
+    expect(paused.pendingBoardKeepChoice?.playerId).toBe('ai');
+    expect(()=>choose(paused,'ai','second','outside-pair')).toThrow();
+    const done=choose(paused,'ai','second','test-ai').state;
+    expect(done.players.ai.deck.slice(-2).map(c=>c.instanceId)).toEqual(['second','test-ai']);
+    expect(done.players.ai.board[4]?.instanceId).toBe('outside-pair');
+  });
+
+  it('only asks the qualifying seat on White daylight clearance',()=>{
+    const s=makeState();
+    s.players.player.board[2]!.attack=3;
+    const cast=spell(s,'glo-clr-wht-03').state;
+    expect(cast.pendingBoardKeepChoice?.playerId).toBe('ai');
+    expect(choose(cast,'ai','test-ai').state.pendingBoardKeepChoice).toBeUndefined();
+    expect(()=>spell({...s,timeOfDay:'NIGHT'},'glo-clr-wht-03')).toThrow();
+  });
+
+  it('revives only a chosen dead creature and never triggers the creature’s ETB',()=>{
+    const s=makeState();
+    s.players.player.graveyard=[
+      {cardId:'glo-yel-013',instanceId:'died',diedOnBoard:true},
+      {cardId:'glo-yel-013',instanceId:'discarded'},
+      {cardId:'glo-yel-013',instanceId:'locked',diedOnBoard:true,reviveFromTurn:s.turnNumber+1},
+    ];
+    const cast=spell(s,'glo-grn-029').state;
+    expect(()=>choose(cast,'player','discarded')).toThrow();
+    expect(()=>choose(cast,'player','locked')).toThrow();
+    const done=choose(cast,'player','died');
+    expect(done.state.players.player.board.filter(Boolean)).toHaveLength(2);
+    expect(done.state.players.player.graveyard.map(c=>c.instanceId)).toEqual(['discarded','locked','spell']);
+    expect(done.events.filter(e=>e.type==='BATTLECRY_TRIGGERED')).toHaveLength(0);
+  });
+
+  it('hands off only the Green sacrifice’s printed attack and HP, rounded down',()=>{
+    const s=makeState();
+    creature(s,'player','sacrifice',3,{attack:9,health:9,baseAttack:5,baseHealth:3});
+    const done=spell(s,'glo-grn-027',{targets:[ref('sacrifice'),ref('test-player')]}).state;
+    expect(done.players.player.board[3]).toBeNull();
+    expect(done.players.player.board[2]).toMatchObject({attack:6,health:7});
+  });
+
+  it('resolves the clash against one enemy and only rewards surviving allies',()=>{
+    const s=makeState();
+    creature(s,'player','fragile',3,{attack:4,health:2});
+    expect(()=>spell(s,'glo-grn-026',{targets:[ref('test-player'),ref('fragile')]})).toThrow();
+    const done=spell(s,'glo-grn-026',{targets:[ref('test-ai'),ref('test-player'),ref('fragile')]}).state;
+    expect(done.players.ai.board[2]).toBeNull();
+    expect(done.players.player.board[3]).toBeNull();
+    expect(done.players.player.board[2]).toMatchObject({attack:5,health:3,maxHealth:7});
+  });
+
+  it('copies printed creature identity as a noncollectible vanilla echo only on transition',()=>{
+    const s=makeState();
+    creature(s,'player','legend',3,{cardId:'glo-yel-023',attack:99,health:99});
+    const cast=spell(s,'glo-grn-025',{target:ref('legend')}).state;
+    expect(cast.players.player.board.some(m=>m?.cardId==='glo-echo-glo-yel-023')).toBe(false);
+    expect(getCardDef('glo-echo-glo-yel-023')).toMatchObject({name:getCardDef('glo-yel-023').name,collectible:false,attack:10,health:12,keywords:[],effects:[]});
+  });
+
+  it('buffs hand creatures only and carries that bonus into play',()=>{
+    const s=makeState();
+    s.players.player.hand=[{instanceId:'in-hand',cardId:'glo-yel-001'},{instanceId:'not-creature',cardId:'glo-dr-01'}];
+    const buffed=spell(s,'glo-grn-012',{slotIndex:3}).state;
+    expect(buffed.players.player.hand.find(c=>c.instanceId==='in-hand')?.handAttackBonus).toBe(2);
+    expect(buffed.players.player.hand.find(c=>c.instanceId==='not-creature')?.handAttackBonus).toBeUndefined();
+    const next=dispatchAction(buffed,{type:'PLAY_CARD',playerId:'player',instanceId:'in-hand',slotIndex:4}).state;
+    expect(next.players.player.board[4]?.attack).toBe(getCardDef('glo-yel-001').attack!+2);
+  });
+});
