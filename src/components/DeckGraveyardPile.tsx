@@ -5,6 +5,7 @@ import { findCardDef } from '@/engine';
 import { CARD_BACK_URL } from '@/assets/mtga';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { CardArtSvg } from './CardArtSvg';
+import type { ScreenRect } from './arena3d';
 
 export interface DeckGraveyardPileProps {
   playerId: PlayerId;
@@ -13,6 +14,10 @@ export interface DeckGraveyardPileProps {
   onOpenGraveyard: (playerId: PlayerId) => void;
   compact?: boolean;
   opponentNameOverride?: string;
+  projectedOverlay?: {
+    deckRect: ScreenRect;
+    graveyardRect: ScreenRect;
+  };
 }
 
 export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
@@ -22,6 +27,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
   onOpenGraveyard,
   compact = false,
   opponentNameOverride,
+  projectedOverlay,
 }) => {
   const { isCompactLandscape } = useViewportMode();
   const isCompact = compact || isCompactLandscape;
@@ -40,10 +46,76 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
       ? `ของ ${opponentNameOverride}`
       : 'ของ AI';
 
+  if (projectedOverlay) {
+    const { deckRect, graveyardRect } = projectedOverlay;
+    return (
+      <>
+        <div
+          data-board-side={playerId}
+          title={`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`}
+          aria-label={`กองการ์ด${sideLabel} ${deckCount} ใบ`}
+          style={{
+            left: deckRect.left,
+            top: deckRect.top,
+            width: deckRect.width,
+            height: deckRect.height,
+          }}
+          className="pointer-events-auto absolute z-20 rounded-lg select-none"
+        >
+          {deckCount === 0 && (
+            <div className="w-full h-full rounded-lg border-2 border-rose-500/80 bg-rose-950/60 flex flex-col items-center justify-center text-rose-300">
+              <AlertTriangle className="w-4 h-4 animate-pulse" />
+              <span className="text-[8px] font-bold mt-0.5">หมด</span>
+            </div>
+          )}
+          <span
+            className={`absolute -bottom-1 -right-1 px-1.5 py-0 rounded-full text-[10px] font-display font-extrabold tabular-nums border shadow-md ${
+              deckCount === 0
+                ? 'bg-rose-800 border-rose-300 text-white'
+                : 'bg-black/90 border-amber-400/80 text-amber-200'
+            }`}
+          >
+            {deckCount}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          data-board-side={playerId}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenGraveyard(playerId);
+          }}
+          title={`เปิดดูสุสาน${sideLabel} (${graveyard.length} ใบ)`}
+          aria-label={`เปิดสุสาน${sideLabel} ${graveyard.length} ใบ`}
+          style={{
+            left: graveyardRect.left,
+            top: graveyardRect.top,
+            width: graveyardRect.width,
+            height: graveyardRect.height,
+          }}
+          className="pointer-events-auto absolute z-20 rounded-lg select-none transition-shadow hover:ring-2 hover:ring-amber-300/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        >
+          {graveyard.length === 0 && (
+            <div className="w-full h-full flex flex-col items-center justify-center text-stone-400/60">
+              <Skull className="w-3.5 h-3.5 opacity-60" />
+              <span className="text-[8px] font-semibold mt-0.5">สุสาน</span>
+            </div>
+          )}
+          <span className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-black/85 border border-purple-400/75 flex items-center justify-center text-purple-200 shadow">
+            <Skull className="w-2.5 h-2.5" />
+          </span>
+          <span className="absolute -bottom-1 -right-1 px-1.5 py-0 rounded-full bg-black/90 border border-purple-400/80 text-[10px] font-display font-extrabold tabular-nums text-purple-100 shadow-md">
+            {graveyard.length}
+          </span>
+        </button>
+      </>
+    );
+  }
+
   return (
     <div
       data-board-side={playerId}
-      data-arena-upright-face
       className="relative z-20 flex items-center gap-1.5 sm:gap-2 select-none pointer-events-auto"
     >
       {/* Library (Deck Stack) */}

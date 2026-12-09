@@ -1,9 +1,12 @@
 import React, { Component, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { GameState } from '@/engine/types';
 import { DayNightLighting3D } from './DayNightLighting3D';
 import { ArenaFoliage3D } from './ArenaFoliage3D';
 import { ArenaGroundLayout } from './ArenaGroundLayout';
+import { ArenaCards3D } from './ArenaCards3D';
+import type { ArenaProjectedAnchors } from './arenaSlotCoords';
 import {
   BIOME_PALETTES,
   FieldBiomeTerrain3D,
@@ -17,6 +20,12 @@ export type { ArenaBiome, ArenaFxQuality, ArenaTimeOfDay };
 
 export interface Arena3DCanvasProps {
   frameRef?: React.RefObject<HTMLDivElement>;
+  stageRef?: React.RefObject<HTMLDivElement>;
+  enable3DCards?: boolean;
+  gameState?: GameState;
+  isDraggingCard?: boolean;
+  dragInsertIndex?: number | null;
+  onAnchorsChange?: (anchors: ArenaProjectedAnchors | null) => void;
   timeOfDay: ArenaTimeOfDay;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
@@ -218,6 +227,12 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
 
 export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   frameRef,
+  stageRef,
+  enable3DCards = false,
+  gameState,
+  isDraggingCard = false,
+  dragInsertIndex = null,
+  onAnchorsChange,
   timeOfDay,
   playerBiome,
   aiBiome,
@@ -228,6 +243,14 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   const [webglAvailable] = useState<boolean>(() => checkWebGLSupport());
   const [contextLost, setContextLost] = useState(false);
 
+  const webglOff = fxQuality === 'low' || !webglAvailable || contextLost;
+
+  useEffect(() => {
+    if (webglOff || !enable3DCards) {
+      onAnchorsChange?.(null);
+    }
+  }, [webglOff, enable3DCards, onAnchorsChange]);
+
   const fallback = (
     <ArenaCssFallback
       timeOfDay={timeOfDay}
@@ -236,7 +259,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     />
   );
 
-  if (fxQuality === 'low' || !webglAvailable || contextLost) {
+  if (webglOff) {
     return fallback;
   }
 
@@ -271,7 +294,14 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             );
           }}
         >
-          {frameRef && <ArenaGroundLayout frameRef={frameRef} />}
+          {frameRef && (
+            <ArenaGroundLayout
+              frameRef={frameRef}
+              stageRef={stageRef}
+              enable3DCards={enable3DCards}
+              onAnchorsChange={onAnchorsChange}
+            />
+          )}
           <ArenaSceneContent
             timeOfDay={timeOfDay}
             playerBiome={playerBiome}
@@ -280,6 +310,14 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             turnsUntilShift={turnsUntilShift}
             cycleProgress={cycleProgress}
           />
+          {enable3DCards && gameState && (
+            <ArenaCards3D
+              gameState={gameState}
+              isDraggingCard={isDraggingCard}
+              dragInsertIndex={dragInsertIndex}
+              fxQuality={fxQuality}
+            />
+          )}
         </Canvas>
       </div>
     </Arena3DErrorBoundary>

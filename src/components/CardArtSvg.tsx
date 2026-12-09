@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ArtMeta } from '@/engine/types';
+import { getCardIllustrationUrl } from './cardArtRegistry';
 
 interface CardArtSvgProps {
   art: ArtMeta;
@@ -7,12 +8,6 @@ interface CardArtSvgProps {
   className?: string;
   framed?: boolean;
 }
-
-const CARD_ILLUSTRATIONS = import.meta.glob<string>('./card-art/*.{webp,png}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
 
 const THEME_GLOW: Record<ArtMeta['theme'], string> = {
   fire: 'rgba(249, 115, 22, 0.45)',
@@ -439,11 +434,8 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
 }
 
 export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className = '', framed = false }) => {
-  const originalSrc = cardId
-    ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.webp`] ??
-      CARD_ILLUSTRATIONS[`./card-art/${cardId}.png`]
-    : undefined;
-  const fittedSrc = framed && cardId ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.fitted.webp`] : undefined;
+  const originalSrc = cardId ? getCardIllustrationUrl(cardId) : undefined;
+  const fittedSrc = framed && cardId ? getCardIllustrationUrl(cardId, { fitted: true }) : undefined;
   const [failedSources, setFailedSources] = React.useState<ReadonlySet<string>>(() => new Set());
   const src = [fittedSrc, originalSrc].find((candidate) => candidate && !failedSources.has(candidate));
   const [panoramicSrc, setPanoramicSrc] = React.useState<string>();

@@ -15,3 +15,8 @@ export {
 export type { BiomePalette, EffectiveBiomes } from './FieldBiomeTerrain3D';
 export { SunMoonDial } from './SunMoonDial';
 export type { SunMoonDialProps } from './SunMoonDial';
+export {
+  projectArenaAnchors,
+  areAnchorsClose,
+} from './arenaSlotCoords';
+export type { ArenaProjectedAnchors, ScreenRect } from './arenaSlotCoords';

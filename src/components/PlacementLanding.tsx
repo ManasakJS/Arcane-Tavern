@@ -4,6 +4,7 @@ import './placement-landing.css';
 
 interface PlacementLandingProps {
   animate: boolean;
+  fillContainer?: boolean;
   children: React.ReactNode;
 }
 
@@ -41,8 +42,9 @@ function PlacementGlyph({ onComplete }: { onComplete: () => void }) {
 }
 
 /** The keyed wrapper keeps the entrance visible after the next game event arrives. */
-export function PlacementLanding({ animate, children }: PlacementLandingProps) {
+export function PlacementLanding({ animate, fillContainer = false, children }: PlacementLandingProps) {
   const [landing, setLanding] = useState(animate);
+  const sizeClass = fillContainer ? ' w-full h-full' : '';
   return (
     <>
       {landing && (
@@ -50,7 +52,7 @@ export function PlacementLanding({ animate, children }: PlacementLandingProps) {
           <PlacementGlyph onComplete={() => setLanding(false)} />
         </div>
       )}
-      <div data-arena-upright-face className={landing ? 'tavern-placement-landing' : 'relative'}>
+      <div className={`${landing ? 'tavern-placement-landing' : 'relative'}${sizeClass}`}>
         {children}
       </div>
     </>

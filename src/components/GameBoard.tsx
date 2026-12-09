@@ -39,7 +39,7 @@ import { ManaTray } from './ManaTray';
 import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
-import { Arena3DCanvas, SunMoonDial } from './arena3d';
+import { Arena3DCanvas, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { ChessClockBar } from './ChessClockBar';
 import { GraveyardResourceBar } from './GraveyardResourceBar';
 import './GameBoardHud.css';
@@ -119,8 +119,12 @@ export const GameBoard: React.FC = () => {
   const [portraitTipDismissed, setPortraitTipDismissed] = useState(false);
   const shakeControls = useAnimationControls();
   const lastDragEndRef = useRef(0);
+  const arenaStageRef = useRef<HTMLDivElement>(null);
   const arenaFrameRef = useRef<HTMLDivElement>(null);
   const prevDraggingRef = useRef(false);
+  const [arenaAnchors, setArenaAnchors] = useState<ArenaProjectedAnchors | null>(null);
+  const enable3DCards = !isMobilePortrait && settings.fxQuality !== 'low';
+  const is3DHybridActive = enable3DCards && arenaAnchors !== null;
 
   const handleDragStatusChange = useCallback((status: HandDragStatus) => {
     if (prevDraggingRef.current && !status.isDragging) {
@@ -457,6 +461,12 @@ export const GameBoard: React.FC = () => {
     >
       <Arena3DCanvas
         frameRef={arenaFrameRef}
+        stageRef={arenaStageRef}
+        enable3DCards={enable3DCards}
+        gameState={state}
+        isDraggingCard={dragStatus.isDragging}
+        dragInsertIndex={dragStatus.insertIndex}
+        onAnchorsChange={setArenaAnchors}
         timeOfDay={state.timeOfDay}
         playerBiome={playerFieldBiome}
         aiBiome={aiFieldBiome}
@@ -814,203 +824,359 @@ export const GameBoard: React.FC = () => {
         </div>
       )}
 
-      {/* CENTER 3D TRANSPARENT TABLETOP OVER 3D ARENA */}
+      {/* FLAT 2D AI MANA BAR (Desktop — outside tilted 3D arena) */}
+      {!useSideHud && !isMobilePortrait && (
+        <div
+          className="relative z-20 max-w-7xl w-full mx-auto flex items-center justify-between px-1 py-0.5 pointer-events-none"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="pointer-events-auto">
+            <ManaTray
+              playerId="ai"
+              manaPool={state.players.ai.manaPool}
+              maxManaPool={state.players.ai.maxManaPool}
+              deckCount={state.players.ai.deck.length}
+              fatigueCounter={state.players.ai.fatigueCounter}
+              showDeck={false}
+              compact
+            />
+          </div>
+        </div>
+      )}
+
+      {/* CENTER 3D HYBRID TABLETOP STAGE */}
       <main
         className={`relative ${
           attackingMinionId !== null ? 'z-30' : 'z-10'
-        } flex-1 min-h-0 flex items-center justify-center arena-perspective-stage ${
+        } flex-1 min-h-0 flex items-stretch gap-1.5 ${
           isCompactLandscape ? 'py-0' : 'py-1'
         }`}
       >
+        {/* Flat 2D Side HUD Controls for Compact Landscape (outside 3D arena) */}
+        {useSideHud && (
+          <div
+            className="arena-side-hud-controls w-[104px] flex-shrink-0 flex flex-col justify-between gap-0.5 py-0.5 z-20"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ManaTray
+              playerId="ai"
+              manaPool={state.players.ai.manaPool}
+              maxManaPool={state.players.ai.maxManaPool}
+              deckCount={state.players.ai.deck.length}
+              fatigueCounter={state.players.ai.fatigueCounter}
+              showDeck={false}
+              compact
+            />
+            <GraveyardResourceBar
+              gameState={state}
+              isHumanPriority={isHumanPriority && !isAnimating}
+              compact
+              inSideRail
+            />
+          </div>
+        )}
+
         <div
-          ref={arenaFrameRef}
-          className={`tavern-arena-frame relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 bg-transparent ${
-            useSideHud
-              ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
-              : isMobilePortrait
-              ? 'arena-tabletop-portrait rounded-[20px] px-1.5 py-1'
-              : 'max-h-[600px] arena-tabletop-3d rounded-[28px] px-4 py-2'
-          } ${
-            isDay
-              ? 'border-amber-400/50 shadow-[0_0_40px_rgba(251,191,36,0.14)]'
-              : 'border-cyan-400/40 shadow-[0_0_40px_rgba(34,211,238,0.16)]'
-          }`}
+          ref={arenaStageRef}
+          className="relative flex-1 min-w-0 h-full flex items-center justify-center"
         >
-          <div aria-hidden="true" className="tavern-arena-engraving" />
-          <div aria-hidden="true" className="arena-tabletop-mood">
-            <div className="arena-tabletop-day" />
-            <div className="arena-tabletop-night" />
+          <div
+            ref={arenaFrameRef}
+            className={`tavern-arena-frame relative w-full max-w-6xl h-full flex flex-col justify-between transition-colors duration-700 bg-transparent ${
+              is3DHybridActive
+                ? 'border-0 shadow-none pointer-events-none'
+                : `border-2 ${
+                    useSideHud
+                      ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
+                      : isMobilePortrait
+                      ? 'arena-tabletop-portrait rounded-[20px] px-1.5 py-1'
+                      : 'max-h-[600px] arena-tabletop-3d rounded-[28px] px-4 py-2'
+                  } ${
+                    isDay
+                      ? 'border-amber-400/50 shadow-[0_0_40px_rgba(251,191,36,0.14)]'
+                      : 'border-cyan-400/40 shadow-[0_0_40px_rgba(34,211,238,0.16)]'
+                  }`
+            } ${!is3DHybridActive ? '' : useSideHud ? 'px-2 py-1' : 'max-h-[600px] px-4 py-2'}`}
+          >
+            {!is3DHybridActive && (
+              <>
+                <div aria-hidden="true" className="tavern-arena-engraving" />
+                <div aria-hidden="true" className="arena-tabletop-mood">
+                  <div className="arena-tabletop-day" />
+                  <div className="arena-tabletop-night" />
+                </div>
+              </>
+            )}
+
+            {!is3DHybridActive && (
+              useSideHud ? (
+                <div className="relative z-10 flex-1 min-h-0 flex flex-row items-stretch gap-1.5">
+                  {/* Center Column: 7-Slot Creature Battlefield */}
+                  <div className={`${isCompactLandscape ? 'arena-side-hud-compact' : ''} arena-side-hud-lanes flex-1 min-w-0 flex items-center justify-center`}>
+                    <Battlefield
+                      gameState={state}
+                      isDraggingCard={dragStatus.isDragging}
+                      dragInsertIndex={dragStatus.insertIndex}
+                    />
+                  </div>
+
+                  {/* Right Column: AI FieldZone + Deck/Graveyard (top) + Player FieldZone + Deck/Graveyard (bottom) */}
+                  <div className="arena-ground-side-rail w-[118px] flex-shrink-0 flex flex-col justify-between items-end py-0.5">
+                    <div className="flex flex-col items-end gap-0.5">
+                      <FieldZone
+                        playerId="ai"
+                        field={state.players.ai.field}
+                        gameState={state}
+                        isHumanPriority={false}
+                        onHoverCard={setHoveredCard}
+                        onInspectField={setInspectedCard}
+                        compact
+                      />
+                      <DeckGraveyardPile
+                        playerId="ai"
+                        deckCount={state.players.ai.deck.length}
+                        graveyard={state.players.ai.graveyard}
+                        onOpenGraveyard={openGraveyard}
+                        compact
+                        opponentNameOverride={opponentDisplayName}
+                      />
+                    </div>
+                    <SunMoonDial
+                      docked
+                      timeOfDay={state.timeOfDay}
+                      turnsUntilShift={turnsUntilShift}
+                      cycleProgress={cycleProgress}
+                    />
+                    <div className="flex flex-col items-end gap-0.5">
+                      <FieldZone
+                        playerId="player"
+                        field={state.players.player.field}
+                        gameState={state}
+                        isHumanPriority={isHumanPriority && !isAnimating}
+                        onActivateField={(field, origin) => {
+                          const ab = findCardDef(field.cardId)?.activatedAbility;
+                          if (ab) {
+                            activateAbility('FIELD', field.instanceId, ab.id, origin);
+                          }
+                        }}
+                        onHoverCard={setHoveredCard}
+                        onInspectField={setInspectedCard}
+                        compact
+                      />
+                      <DeckGraveyardPile
+                        playerId="player"
+                        deckCount={state.players.player.deck.length}
+                        graveyard={state.players.player.graveyard}
+                        onOpenGraveyard={openGraveyard}
+                        compact
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* AI Back Row (Flat 2D Fallback) */}
+                  {(!isMobilePortrait || showMobileUtilities) && (
+                    <div className={`relative flex items-center justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
+                      {isMobilePortrait ? (
+                        <ManaTray
+                          playerId="ai"
+                          manaPool={state.players.ai.manaPool}
+                          maxManaPool={state.players.ai.maxManaPool}
+                          deckCount={state.players.ai.deck.length}
+                          fatigueCounter={state.players.ai.fatigueCounter}
+                          showDeck={false}
+                          compact
+                        />
+                      ) : (
+                        <div />
+                      )}
+
+                      <div className="flex items-center gap-1.5 sm:gap-2">
+                        <FieldZone
+                          playerId="ai"
+                          field={state.players.ai.field}
+                          gameState={state}
+                          isHumanPriority={false}
+                          onHoverCard={setHoveredCard}
+                          onInspectField={setInspectedCard}
+                          compact={isMobilePortrait}
+                        />
+                        <DeckGraveyardPile
+                          playerId="ai"
+                          deckCount={state.players.ai.deck.length}
+                          graveyard={state.players.ai.graveyard}
+                          onOpenGraveyard={openGraveyard}
+                          compact={isMobilePortrait}
+                          opponentNameOverride={opponentDisplayName}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 7-Slot Creature Battlefield */}
+                  <div className={`relative z-10 flex-1 flex items-center justify-center min-h-0 ${isMobilePortrait ? 'arena-ground-mobile-lanes' : ''}`}>
+                    <Battlefield
+                      gameState={state}
+                      isDraggingCard={dragStatus.isDragging}
+                      dragInsertIndex={dragStatus.insertIndex}
+                    />
+                  </div>
+
+                  {/* Player Back Row (Flat 2D Fallback) */}
+                  {(!isMobilePortrait || showMobileUtilities) && (
+                    <div className={`relative flex items-end justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
+                      {isMobilePortrait ? (
+                        <GraveyardResourceBar
+                          gameState={state}
+                          isHumanPriority={isHumanPriority && !isAnimating}
+                          compact={isMobilePortrait}
+                          inSideRail={isMobilePortrait}
+                        />
+                      ) : (
+                        <div />
+                      )}
+
+                      <div className="flex items-center gap-1.5 sm:gap-2">
+                        <FieldZone
+                          playerId="player"
+                          field={state.players.player.field}
+                          gameState={state}
+                          isHumanPriority={isHumanPriority && !isAnimating}
+                          onActivateField={(field, origin) => {
+                            const ab = findCardDef(field.cardId)?.activatedAbility;
+                            if (ab) {
+                              activateAbility('FIELD', field.instanceId, ab.id, origin);
+                            }
+                          }}
+                          onHoverCard={setHoveredCard}
+                          onInspectField={setInspectedCard}
+                          compact={isMobilePortrait}
+                        />
+                        <DeckGraveyardPile
+                          playerId="player"
+                          deckCount={state.players.player.deck.length}
+                          graveyard={state.players.player.graveyard}
+                          onOpenGraveyard={openGraveyard}
+                          compact={isMobilePortrait}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              )
+            )}
           </div>
 
-          {useSideHud ? (
-            <div className="relative z-10 flex-1 min-h-0 flex flex-row items-stretch gap-1.5">
-              {/* Left Column: AI ManaTray (top) + Player GraveyardResourceBar (bottom) */}
-              <div className="arena-side-hud-controls w-[104px] flex-shrink-0 flex flex-col justify-between gap-0.5 py-0.5">
-                <ManaTray
+          {/* 3D HYBRID PROJECTED 2D OVERLAYS (Crisp, un-warped Screen-Space Anchors) */}
+          {is3DHybridActive && arenaAnchors && (
+            <>
+              <Battlefield
+                gameState={state}
+                isDraggingCard={dragStatus.isDragging}
+                dragInsertIndex={dragStatus.insertIndex}
+                projectedAnchors={arenaAnchors}
+              />
+
+              <div
+                style={{
+                  left: arenaAnchors.fields.ai.left,
+                  top: arenaAnchors.fields.ai.top,
+                  width: arenaAnchors.fields.ai.width,
+                  height: arenaAnchors.fields.ai.height,
+                }}
+                className="pointer-events-none absolute z-20"
+              >
+                <FieldZone
                   playerId="ai"
-                  manaPool={state.players.ai.manaPool}
-                  maxManaPool={state.players.ai.maxManaPool}
-                  deckCount={state.players.ai.deck.length}
-                  fatigueCounter={state.players.ai.fatigueCounter}
-                  showDeck={false}
-                  compact
+                  field={state.players.ai.field}
+                  gameState={state}
+                  isHumanPriority={false}
+                  onHoverCard={setHoveredCard}
+                  onInspectField={setInspectedCard}
+                  render3DOverlay
                 />
-                <GraveyardResourceBar
+              </div>
+
+              <div
+                style={{
+                  left: arenaAnchors.fields.player.left,
+                  top: arenaAnchors.fields.player.top,
+                  width: arenaAnchors.fields.player.width,
+                  height: arenaAnchors.fields.player.height,
+                }}
+                className="pointer-events-none absolute z-20"
+              >
+                <FieldZone
+                  playerId="player"
+                  field={state.players.player.field}
                   gameState={state}
                   isHumanPriority={isHumanPriority && !isAnimating}
-                  compact
-                  inSideRail
+                  onActivateField={(field, origin) => {
+                    const ab = findCardDef(field.cardId)?.activatedAbility;
+                    if (ab) {
+                      activateAbility('FIELD', field.instanceId, ab.id, origin);
+                    }
+                  }}
+                  onHoverCard={setHoveredCard}
+                  onInspectField={setInspectedCard}
+                  render3DOverlay
                 />
               </div>
 
-              {/* Center Column: 7-Slot Creature Battlefield */}
-              <div className={`${isCompactLandscape ? 'arena-side-hud-compact' : ''} arena-side-hud-lanes flex-1 min-w-0 flex items-center justify-center`}>
-                <Battlefield
-                  gameState={state}
-                  isDraggingCard={dragStatus.isDragging}
-                  dragInsertIndex={dragStatus.insertIndex}
-                />
-              </div>
+              <DeckGraveyardPile
+                playerId="ai"
+                deckCount={state.players.ai.deck.length}
+                graveyard={state.players.ai.graveyard}
+                onOpenGraveyard={openGraveyard}
+                opponentNameOverride={opponentDisplayName}
+                projectedOverlay={{
+                  deckRect: arenaAnchors.decks.ai,
+                  graveyardRect: arenaAnchors.graveyards.ai,
+                }}
+              />
 
-              {/* Right Column: AI FieldZone + Deck/Graveyard (top) + Player FieldZone + Deck/Graveyard (bottom) */}
-              <div className="arena-ground-side-rail w-[118px] flex-shrink-0 flex flex-col justify-between items-end py-0.5">
-                <div className="flex flex-col items-end gap-0.5">
-                  <FieldZone
-                    playerId="ai"
-                    field={state.players.ai.field}
-                    gameState={state}
-                    isHumanPriority={false}
-                    onHoverCard={setHoveredCard}
-                    onInspectField={setInspectedCard}
-                    compact
-                  />
-                  <DeckGraveyardPile
-                    playerId="ai"
-                    deckCount={state.players.ai.deck.length}
-                    graveyard={state.players.ai.graveyard}
-                    onOpenGraveyard={openGraveyard}
-                    compact
-                    opponentNameOverride={opponentDisplayName}
-                  />
-                </div>
-                <SunMoonDial
-                  docked
-                  timeOfDay={state.timeOfDay}
-                  turnsUntilShift={turnsUntilShift}
-                  cycleProgress={cycleProgress}
-                />
-                <div className="flex flex-col items-end gap-0.5">
-                  <FieldZone
-                    playerId="player"
-                    field={state.players.player.field}
-                    gameState={state}
-                    isHumanPriority={isHumanPriority && !isAnimating}
-                    onActivateField={(field, origin) => {
-                      const ab = findCardDef(field.cardId)?.activatedAbility;
-                      if (ab) {
-                        activateAbility('FIELD', field.instanceId, ab.id, origin);
-                      }
-                    }}
-                    onHoverCard={setHoveredCard}
-                    onInspectField={setInspectedCard}
-                    compact
-                  />
-                  <DeckGraveyardPile
-                    playerId="player"
-                    deckCount={state.players.player.deck.length}
-                    graveyard={state.players.player.graveyard}
-                    onOpenGraveyard={openGraveyard}
-                    compact
-                  />
-                </div>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* AI Back Row: AI 7-Color ManaTray (Left) + FieldZone & Deck/Graveyard (Right) */}
-              {(!isMobilePortrait || showMobileUtilities) && (
-                <div className={`relative flex items-center justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
-                  <ManaTray
-                    playerId="ai"
-                    manaPool={state.players.ai.manaPool}
-                    maxManaPool={state.players.ai.maxManaPool}
-                    deckCount={state.players.ai.deck.length}
-                    fatigueCounter={state.players.ai.fatigueCounter}
-                    showDeck={false}
-                    compact
-                  />
-
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <FieldZone
-                      playerId="ai"
-                      field={state.players.ai.field}
-                      gameState={state}
-                      isHumanPriority={false}
-                      onHoverCard={setHoveredCard}
-                      onInspectField={setInspectedCard}
-                      compact={isMobilePortrait}
-                    />
-                    <DeckGraveyardPile
-                      playerId="ai"
-                      deckCount={state.players.ai.deck.length}
-                      graveyard={state.players.ai.graveyard}
-                      onOpenGraveyard={openGraveyard}
-                      compact={isMobilePortrait}
-                      opponentNameOverride={opponentDisplayName}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* 7-Slot Creature Battlefield */}
-              <div className={`relative z-10 flex-1 flex items-center justify-center min-h-0 ${isMobilePortrait ? 'arena-ground-mobile-lanes' : ''}`}>
-                <Battlefield
-                  gameState={state}
-                  isDraggingCard={dragStatus.isDragging}
-                  dragInsertIndex={dragStatus.insertIndex}
-                />
-              </div>
-
-              {/* Player Back Row: GraveyardResourceBar (Left) + FieldZone & Deck/Graveyard (Right) */}
-              {(!isMobilePortrait || showMobileUtilities) && (
-                <div className={`relative flex items-end justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
-                  <GraveyardResourceBar
-                    gameState={state}
-                    isHumanPriority={isHumanPriority && !isAnimating}
-                    compact={isMobilePortrait}
-                    inSideRail={isMobilePortrait}
-                  />
-
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <FieldZone
-                      playerId="player"
-                      field={state.players.player.field}
-                      gameState={state}
-                      isHumanPriority={isHumanPriority && !isAnimating}
-                      onActivateField={(field, origin) => {
-                        const ab = findCardDef(field.cardId)?.activatedAbility;
-                        if (ab) {
-                          activateAbility('FIELD', field.instanceId, ab.id, origin);
-                        }
-                      }}
-                      onHoverCard={setHoveredCard}
-                      onInspectField={setInspectedCard}
-                      compact={isMobilePortrait}
-                    />
-                    <DeckGraveyardPile
-                      playerId="player"
-                      deckCount={state.players.player.deck.length}
-                      graveyard={state.players.player.graveyard}
-                      onOpenGraveyard={openGraveyard}
-                      compact={isMobilePortrait}
-                    />
-                  </div>
-                </div>
-              )}
+              <DeckGraveyardPile
+                playerId="player"
+                deckCount={state.players.player.deck.length}
+                graveyard={state.players.player.graveyard}
+                onOpenGraveyard={openGraveyard}
+                projectedOverlay={{
+                  deckRect: arenaAnchors.decks.player,
+                  graveyardRect: arenaAnchors.graveyards.player,
+                }}
+              />
             </>
           )}
         </div>
+
+        {/* Docked SunMoonDial in Compact Landscape when 3D Hybrid is active */}
+        {useSideHud && is3DHybridActive && (
+          <div className="flex items-center flex-shrink-0 z-20 pr-0.5 pointer-events-auto">
+            <SunMoonDial
+              docked
+              timeOfDay={state.timeOfDay}
+              turnsUntilShift={turnsUntilShift}
+              cycleProgress={cycleProgress}
+            />
+          </div>
+        )}
       </main>
+
+      {/* FLAT 2D PLAYER GRAVEYARD RESOURCE BAR (Desktop — outside tilted 3D arena) */}
+      {!useSideHud && !isMobilePortrait && (
+        <div
+          className="relative z-20 max-w-7xl w-full mx-auto flex items-center justify-between px-1 py-0.5 pointer-events-none"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="pointer-events-auto">
+            <GraveyardResourceBar
+              gameState={state}
+              isHumanPriority={isHumanPriority && !isAnimating}
+            />
+          </div>
+        </div>
+      )}
 
       {/* UPRIGHT 7-COLOR MANA PICKER STRIP (Floating centered right above footer HUD) */}
       <div

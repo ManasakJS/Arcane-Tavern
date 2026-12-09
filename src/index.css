@@ -62,27 +62,16 @@
     inset 0 1px 0 rgba(212, 168, 79, 0.22);
 }
 
-/* MTG Arena 3D Tilted Stone Tabletop */
-.arena-perspective-stage {
-  perspective: 1350px;
-  perspective-origin: 50% 44%;
-}
-
+/* Flat 2D tabletop fallback (used on Mobile Portrait and Low-FX mode) */
 .arena-tabletop-3d {
-  --arena-ui-pitch: 12deg;
-  transform: rotateX(var(--arena-ui-pitch)) scale(1.02);
-  transform-origin: 50% 62%;
   box-shadow:
-    0 28px 65px rgba(0, 0, 0, 0.88),
+    0 24px 55px rgba(0, 0, 0, 0.85),
     0 8px 24px rgba(0, 0, 0, 0.72),
     inset 0 1px 0 rgba(244, 207, 117, 0.28),
     inset 0 -18px 42px rgba(0, 0, 0, 0.65);
 }
 
 .arena-tabletop-compact {
-  --arena-ui-pitch: 7deg;
-  transform: rotateX(var(--arena-ui-pitch)) scale(1);
-  transform-origin: 50% 60%;
   box-shadow:
     0 18px 42px rgba(0, 0, 0, 0.85),
     0 6px 18px rgba(0, 0, 0, 0.7),
@@ -91,9 +80,6 @@
 }
 
 .arena-tabletop-portrait {
-  --arena-ui-pitch: 4deg;
-  transform: rotateX(var(--arena-ui-pitch)) scale(1);
-  transform-origin: 50% 56%;
   box-shadow:
     0 16px 36px rgba(0, 0, 0, 0.85),
     0 4px 14px rgba(0, 0, 0, 0.7),
@@ -101,8 +87,6 @@
     inset 0 -10px 24px rgba(0, 0, 0, 0.6);
 }
 
-/* The arena camera looks roughly 40 degrees off the ground normal. Keep the
-   Field artwork on that apparent plane but leave labels and the hitbox alone. */
 .field-zone-utilities {
   /* Do not let a creature lane eat taps on the Field HUD when the mobile tray is open. */
   z-index: 20;
@@ -113,11 +97,7 @@
 }
 
 .field-zone-hit {
-  --field-plane-pitch: 40deg;
   background: radial-gradient(ellipse at 50% 61%, #8b675044 0%, #181012 72%);
-}
-.arena-tabletop-portrait .field-zone-hit {
-  --field-plane-pitch: 38deg;
 }
 .field-zone-card-plane {
   position: absolute;
@@ -129,8 +109,6 @@
   border-width: 1.5px;
   border-style: solid;
   box-shadow: 0 2px 0 #271719, 0 4px 0 #171015, 0 6px 9px #000b;
-  transform-origin: 50% 56%;
-  transform: perspective(104px) rotateX(calc(var(--field-plane-pitch) - var(--arena-ui-pitch, 0deg)));
 }
 .field-zone-card-plane::after {
   content: "";
@@ -359,80 +337,26 @@
   animation: auraShimmer 1.4s ease-in-out infinite;
 }
 
-/* With WebGL, the whole drop area (including empty slots) uses the
-   rendered floor's four corners; the fallback keeps the existing tabletop. */
-.arena-perspective-stage[data-arena-ground-aligned='true'] {
-  perspective: none;
-}
-[data-arena-ground-aligned='true'] .tavern-arena-frame {
-  transform-origin: 0 0;
-  transform: var(--arena-ground-matrix);
-  border-radius: 0;
-  transition-property: border-color, box-shadow;
-  box-shadow: inset 0 0 16px #0a080580;
-}
-[data-arena-ground-aligned='true'] .tavern-arena-engraving {
-  display: none;
-}
-[data-arena-ground-aligned='true'] .field-zone-card-plane {
-  transform: none;
-}
-[data-arena-ground-aligned='true'] .arena-ground-side-rail > :is(:first-child, :last-child) {
-  flex-direction: row;
-  align-items: center;
-}
-[data-arena-ground-aligned='true'] .arena-ground-side-rail [aria-label^='โซน Field'] {
-  padding-inline: 3px;
-}
-[data-arena-ground-aligned='true'] .arena-ground-side-rail [data-slot-kind='FIELD'] {
-  width: 42px;
-  height: 40px;
-}
-[data-arena-ground-aligned='true'] .arena-ground-side-rail
-  :is([aria-label^='กองการ์ด'], [aria-label^='เปิดสุสาน']) {
-  width: 26px;
-  height: 39px;
-}
-[data-arena-ground-aligned='true'] .arena-ground-side-rail [aria-label^='กองการ์ด'] > div {
-  width: 100%;
-  height: 100%;
-}
-[data-arena-ground-aligned='true'] .arena-tabletop-portrait .field-zone-utilities {
+.arena-tabletop-portrait .field-zone-utilities {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   flex-shrink: 0;
 }
-[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes {
+.arena-ground-mobile-lanes {
   container-type: size;
 }
-[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes .snap-lanes {
+.arena-ground-mobile-lanes .snap-lanes {
   min-height: 0;
 }
-[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes [data-slot-kind='CREATURE'] {
+.arena-ground-mobile-lanes [data-slot-kind='CREATURE'] {
   --ground-mobile-slot-height: clamp(45px, calc((100cqh - 26px) / 2), 88px);
   height: var(--ground-mobile-slot-height);
 }
-[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes
+.arena-ground-mobile-lanes
   [data-slot-kind='CREATURE'] div:has(> button[data-target-kind='MINION']) {
   height: calc(var(--ground-mobile-slot-height) - 4px);
 }
 @media(max-width: 420px) {
   [aria-expanded] [data-mobile-opponent-summary] { display: none; }
-}
-
-/* Only faces are leveled; floor slots, their engravings, and drop geometry
-   continue to follow the physical arena. */
-[data-arena-ground-aligned='true'] [data-arena-upright-face] {
-  transform-origin: 0 0;
-  transform: var(--arena-upright-matrix, none);
-}
-/* Compact lanes can also be shorter before projection. Fit the artwork into
-   that height without letting flexbox compress just its vertical dimension. */
-[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes .board-card-depth-face,
-[data-arena-ground-aligned='true'] .arena-side-hud-lanes .board-card-depth-face {
-  width: min(100%, calc((var(--ground-mobile-slot-height, var(--slot-height)) - 6px) * 0.84));
-  height: auto;
-  aspect-ratio: 0.84;
-  flex: none;
 }

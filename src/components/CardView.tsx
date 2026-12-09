@@ -635,6 +635,7 @@ export interface BoardMinionTokenProps {
   tokenStackCount?: number;
   isFlank?: boolean;
   isCenter?: boolean;
+  render3DOverlay?: boolean;
 }
 
 export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
@@ -666,6 +667,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   tokenStackCount,
   isFlank = false,
   isCenter = false,
+  render3DOverlay = false,
 }) => {
   const { isCompactLandscape } = useViewportMode();
   const card = findCardDef(minion.cardId);
@@ -721,7 +723,16 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     ease: 'easeInOut' as const,
   };
 
-  const animateProps = attackVec
+  const animateProps = render3DOverlay
+    ? {
+        scale: 1,
+        opacity: 1,
+        rotate: 0,
+        y: 0,
+        x: 0,
+        zIndex: isSelectedAttacker || isDeclaredAttacker ? 30 : 1,
+      }
+    : attackVec
     ? {
         ...getCreatureStrikeMotion(card.color, attackVec.dx, attackVec.dy, baseRotate),
         opacity: baseOpacity,
@@ -785,11 +796,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
         x: attackVec ? impactTiming : { duration: 0.3 },
         scale: attackVec ? impactTiming : { duration: 0.18 },
       }}
-      className="relative flex-shrink-0"
+      className={render3DOverlay ? 'relative w-full h-full' : 'relative flex-shrink-0'}
     >
       <div
         className={`relative ${
-          isCompactLandscape
+          render3DOverlay
+            ? 'w-full h-full'
+            : isCompactLandscape
             ? 'w-[54px] h-[64px]'
             : 'w-[76px] h-[90px] sm:w-[96px] sm:h-[110px]'
         }`}
@@ -799,7 +812,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           data-target-kind="MINION"
           data-target-id={minion.instanceId}
           data-board-depth={
-            isAttacking ? 'strike' : isSelectedAttacker || isDeclaredAttacker || isAssignedBlocker ? 'raised' : 'rest'
+            render3DOverlay
+              ? undefined
+              : isAttacking
+              ? 'strike'
+              : isSelectedAttacker || isDeclaredAttacker || isAssignedBlocker
+              ? 'raised'
+              : 'rest'
           }
           onClick={onClick}
           onPointerDown={onPointerDown}
@@ -818,34 +837,11 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               : 'cursor-default'
           }`}
         >
-          <span className="board-card-ground-shadow" aria-hidden="true" />
-          {/* Depth stays on the artwork shell, leaving the click target and HUD in place. */}
-          <div
-            data-board-rarity={boardRarity}
-            className={`rarity-board board-card-depth-face relative ${
-              isCompactLandscape
-                ? 'w-[50px] h-[60px]'
-                : 'w-[72px] h-[86px] sm:w-[90px] sm:h-[102px]'
-            } p-[2px] sm:p-[2.5px] transition-all ${
-              isToken ? 'rounded-t-[26px] sm:rounded-t-[34px] rounded-b-xl' : 'rounded-xl'
-            } ${interactiveGlow}`}
-            style={isToken ? { background: 'linear-gradient(135deg, #f8fafc, #fbbf24 52%, #e2e8f0)' } : undefined}
-          >
-            <div
-              style={isToken ? undefined : { borderBottom: `1px solid ${COLOR_HEX[card.color]}` }}
-              className={`relative w-full h-full overflow-hidden bg-stone-950 ${
-                isToken ? 'rounded-t-[24px] sm:rounded-t-[31px] rounded-b-[9px]' : 'rounded-[9px]'
-              }`}
-            >
-              <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
-              {!isToken && <RaritySeal rarity={boardRarity} />}
-
-              {/* Subtle Flank / Center Badge */}
+          {render3DOverlay ? (
+            <>
               {(isFlank || isCenter) && (
                 <span
-                  className={`absolute top-0.5 left-0.5 sm:top-1 sm:left-1 z-20 px-1 py-0 rounded ${
-                    isCompactLandscape ? 'text-[6px]' : 'text-[7px]'
-                  } font-display font-black tracking-wider border shadow ${
+                  className={`absolute top-0.5 left-0.5 z-20 px-1 py-0 rounded text-[7px] font-display font-black tracking-wider border shadow ${
                     isCenter
                       ? 'bg-amber-950/90 text-amber-200 border-amber-400/70'
                       : 'bg-cyan-950/90 text-cyan-200 border-cyan-400/70'
@@ -854,58 +850,113 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {isCenter ? 'CENTER' : 'FLANK'}
                 </span>
               )}
-
-              {/* Token Stack Count Pill */}
               {isToken && tokenStackCount && tokenStackCount > 1 && (
-                <span className="absolute top-1 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0 rounded-full bg-black/85 border border-amber-300 text-[9px] font-display font-black text-amber-200 shadow">
+                <span className="absolute top-0.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0 rounded-full bg-black/85 border border-amber-300 text-[9px] font-display font-black text-amber-200 shadow">
                   x{tokenStackCount}
                 </span>
               )}
-
-              {/* Creature Name Strip */}
-              <div
-                className={`absolute inset-x-0 ${
-                  isCompactLandscape ? 'bottom-1.5 px-0.5 py-0' : 'bottom-2.5 px-1 py-0.5'
-                } bg-black/75 backdrop-blur-[1px] text-center border-t border-tavern-gold/45`}
-              >
-                <span
-                  className={`block ${
-                    isCompactLandscape ? 'text-[7px]' : 'text-[8.5px]'
-                  } font-semibold text-tavern-parchment truncate`}
-                >
-                  {card.name}
-                </span>
-              </div>
-
-              {/* Semi-transparent Curved Tap Arrow Overlay when Tapped */}
               {minion.tapped && (
-                <div
+                <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-10 bg-slate-950/35 flex items-center justify-center"
+                  title="แท็ปแล้ว"
+                  className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-slate-950/60 border border-sky-300/60 flex items-center justify-center shadow"
                 >
-                  <RotateCw
-                    className={`${
-                      isCompactLandscape ? 'w-5 h-5' : 'w-6 h-6 sm:w-8 sm:h-8'
-                    } text-sky-200/65 -rotate-45 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]`}
-                  />
-                </div>
+                  <RotateCw className="w-3.5 h-3.5 text-sky-200 -rotate-45" />
+                </span>
               )}
+            </>
+          ) : (
+            <>
+              <span className="board-card-ground-shadow" aria-hidden="true" />
+              {/* Depth stays on the artwork shell, leaving the click target and HUD in place. */}
+              <div
+                data-board-rarity={boardRarity}
+                className={`rarity-board board-card-depth-face relative ${
+                  isCompactLandscape
+                    ? 'w-[50px] h-[60px]'
+                    : 'w-[72px] h-[86px] sm:w-[90px] sm:h-[102px]'
+                } p-[2px] sm:p-[2.5px] transition-all ${
+                  isToken ? 'rounded-t-[26px] sm:rounded-t-[34px] rounded-b-xl' : 'rounded-xl'
+                } ${interactiveGlow}`}
+                style={isToken ? { background: 'linear-gradient(135deg, #f8fafc, #fbbf24 52%, #e2e8f0)' } : undefined}
+              >
+                <div
+                  style={isToken ? undefined : { borderBottom: `1px solid ${COLOR_HEX[card.color]}` }}
+                  className={`relative w-full h-full overflow-hidden bg-stone-950 ${
+                    isToken ? 'rounded-t-[24px] sm:rounded-t-[31px] rounded-b-[9px]' : 'rounded-[9px]'
+                  }`}
+                >
+                  <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
+                  {!isToken && <RaritySeal rarity={boardRarity} />}
 
-              {/* Freeze / Wet / Sleep subtle visual overlays */}
-              {minion.statuses.freeze > 0 && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-10 bg-cyan-400/20 border-2 border-cyan-200/70"
-                />
-              )}
-              {minion.statuses.sleep > 0 && minion.statuses.freeze === 0 && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-10 bg-indigo-950/35"
-                />
-              )}
-            </div>
-          </div>
+                  {/* Subtle Flank / Center Badge */}
+                  {(isFlank || isCenter) && (
+                    <span
+                      className={`absolute top-0.5 left-0.5 sm:top-1 sm:left-1 z-20 px-1 py-0 rounded ${
+                        isCompactLandscape ? 'text-[6px]' : 'text-[7px]'
+                      } font-display font-black tracking-wider border shadow ${
+                        isCenter
+                          ? 'bg-amber-950/90 text-amber-200 border-amber-400/70'
+                          : 'bg-cyan-950/90 text-cyan-200 border-cyan-400/70'
+                      }`}
+                    >
+                      {isCenter ? 'CENTER' : 'FLANK'}
+                    </span>
+                  )}
+
+                  {/* Token Stack Count Pill */}
+                  {isToken && tokenStackCount && tokenStackCount > 1 && (
+                    <span className="absolute top-1 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0 rounded-full bg-black/85 border border-amber-300 text-[9px] font-display font-black text-amber-200 shadow">
+                      x{tokenStackCount}
+                    </span>
+                  )}
+
+                  {/* Creature Name Strip */}
+                  <div
+                    className={`absolute inset-x-0 ${
+                      isCompactLandscape ? 'bottom-1.5 px-0.5 py-0' : 'bottom-2.5 px-1 py-0.5'
+                    } bg-black/75 backdrop-blur-[1px] text-center border-t border-tavern-gold/45`}
+                  >
+                    <span
+                      className={`block ${
+                        isCompactLandscape ? 'text-[7px]' : 'text-[8.5px]'
+                      } font-semibold text-tavern-parchment truncate`}
+                    >
+                      {card.name}
+                    </span>
+                  </div>
+
+                  {/* Semi-transparent Curved Tap Arrow Overlay when Tapped */}
+                  {minion.tapped && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 bg-slate-950/35 flex items-center justify-center"
+                    >
+                      <RotateCw
+                        className={`${
+                          isCompactLandscape ? 'w-5 h-5' : 'w-6 h-6 sm:w-8 sm:h-8'
+                        } text-sky-200/65 -rotate-45 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]`}
+                      />
+                    </div>
+                  )}
+
+                  {/* Freeze / Wet / Sleep subtle visual overlays */}
+                  {minion.statuses.freeze > 0 && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 bg-cyan-400/20 border-2 border-cyan-200/70"
+                    />
+                  )}
+                  {minion.statuses.sleep > 0 && minion.statuses.freeze === 0 && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 bg-indigo-950/35"
+                    />
+                  )}
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Pulsing Hostile Crosshair Badge */}
           {isHostileTarget && (

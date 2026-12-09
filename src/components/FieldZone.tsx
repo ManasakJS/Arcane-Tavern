@@ -40,6 +40,7 @@ export interface FieldZoneProps {
   onHoverCard?: (info: HoveredCardInfo | null) => void;
   onInspectField?: (info: FieldInspectInfo) => void;
   compact?: boolean;
+  render3DOverlay?: boolean;
 }
 
 interface BiomeBadgeStyle {
@@ -120,6 +121,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
   onHoverCard,
   onInspectField,
   compact = false,
+  render3DOverlay = false,
 }) => {
   const isPlayerSide = playerId === 'player';
   const [showRichTooltip, setShowRichTooltip] = useState(false);
@@ -140,6 +142,45 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
 
   if (!field) {
     const emptyBiome = BIOME_BADGE_MAP.STONE;
+    if (render3DOverlay) {
+      return (
+        <div
+          data-board-side={playerId}
+          data-drop-zone={isPlayerSide ? 'player-field' : undefined}
+          className="relative w-full h-full pointer-events-auto"
+          aria-label={containerLabel}
+        >
+          {isPlayerSide && isDropAvailable ? (
+            <button
+              type="button"
+              data-board-side={playerId}
+              data-slot-kind="FIELD"
+              data-slot-index={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectEmptyField?.();
+              }}
+              aria-label="เปิดใช้งานการ์ด Field"
+              className="w-full h-full tavern-placement-available relative rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-950/55 flex flex-col items-center justify-center text-emerald-100 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 mb-0.5 text-emerald-300" />
+              <span className="text-[8px] font-bold leading-none">ลง Field</span>
+            </button>
+          ) : (
+            <div
+              data-board-side={playerId}
+              data-slot-kind="FIELD"
+              data-slot-index={0}
+              title="ช่อง Field (ว่าง — ภูมิประเทศเริ่มต้น: ศิลาโบราณ)"
+              className="w-full h-full rounded-lg flex flex-col items-center justify-center text-stone-300/45 gap-0.5"
+            >
+              <span>{emptyBiome.icon}</span>
+              <span className="text-[8px] font-semibold leading-none">Field</span>
+            </div>
+          )}
+        </div>
+      );
+    }
     return (
       <div
         data-board-side={playerId}
@@ -215,6 +256,144 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
   ]
     .filter(Boolean)
     .join(' | ');
+
+  if (render3DOverlay) {
+    return (
+      <div
+        data-board-side={playerId}
+        data-drop-zone={isPlayerSide ? 'player-field' : undefined}
+        className="relative w-full h-full pointer-events-auto"
+        aria-label={containerLabel}
+      >
+        <PlacementLanding animate={landingId === field.instanceId} fillContainer>
+          <button
+            type="button"
+            data-board-side={playerId}
+            data-slot-kind="FIELD"
+            data-slot-index={0}
+            data-field-id={field.instanceId}
+            data-field-biome={activeBiome}
+            data-target-kind="FIELD"
+            data-target-id={field.instanceId}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (canActivate) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                onActivateField?.(field, {
+                  x: rect.left + rect.width / 2,
+                  y: rect.top + rect.height / 2,
+                });
+                return;
+              }
+              if (touchFirst) {
+                onInspectField?.(inspectPayload);
+              }
+            }}
+            onMouseEnter={() => {
+              if (!touchFirst) {
+                setShowRichTooltip(true);
+                onHoverCard?.({ cardId: field.cardId, instanceId: field.instanceId });
+              }
+            }}
+            onMouseLeave={() => {
+              if (!touchFirst) {
+                setShowRichTooltip(false);
+                onHoverCard?.(null);
+              }
+            }}
+            onFocus={() => setShowRichTooltip(true)}
+            onBlur={() => setShowRichTooltip(false)}
+            title={tooltipSummary}
+            aria-label={`Field ${cardDef.name} (${biomeMeta.labelTh})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
+            className={`relative w-full h-full rounded-lg transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+              canActivate
+                ? 'cursor-pointer ring-2 ring-sky-300/80'
+                : touchFirst
+                  ? 'cursor-pointer'
+                  : 'cursor-default'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 inline-flex items-center gap-0.5 px-1 py-0 rounded border text-[8px] font-bold leading-tight shadow ${biomeMeta.pillClass}`}
+            >
+              {biomeMeta.icon}
+              <span className="hidden sm:inline">{biomeMeta.label}</span>
+            </span>
+
+            {canActivate ? (
+              <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-sky-500 border border-white text-white flex items-center justify-center shadow">
+                <Zap className="w-2.5 h-2.5" />
+              </span>
+            ) : fieldAura ? (
+              <span
+                title={`ออร่าติดตัว: ${fieldAura.description}`}
+                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-amber-950/90 border border-amber-300/75 text-amber-300 flex items-center justify-center"
+              >
+                <Sparkles className="w-2 h-2" />
+              </span>
+            ) : null}
+
+            {isUsed && (
+              <span
+                title={field.tapped ? 'แท็ปแล้ว' : 'ใช้สกิลเทิร์นนี้แล้ว'}
+                className="absolute bottom-0.5 right-0.5 px-1 py-0 rounded bg-stone-950/90 border border-stone-400/70 text-[8px] font-bold text-stone-200 flex items-center"
+              >
+                <RotateCw className="w-2 h-2" />
+              </span>
+            )}
+          </button>
+        </PlacementLanding>
+
+        {touchFirst && canActivate && onInspectField && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onInspectField(inspectPayload);
+            }}
+            aria-label={`ดูรายละเอียด Field ${cardDef.name}`}
+            className="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full bg-stone-950/95 border border-amber-300/80 text-amber-200 flex items-center justify-center shadow"
+          >
+            <Eye className="w-3 h-3" />
+          </button>
+        )}
+
+        {showRichTooltip && !touchFirst && (
+          <div
+            role="tooltip"
+            className={`pointer-events-none absolute right-0 z-40 w-64 rounded-xl border border-amber-400/45 bg-[#120d16]/95 px-3 py-2.5 text-left text-xs text-[#f3e7cf] shadow-[0_12px_30px_rgba(0,0,0,0.88)] backdrop-blur-md ${
+              isPlayerSide ? 'bottom-full mb-2' : 'top-full mt-2'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 pb-1 mb-1.5 border-b border-white/10">
+              <span className="font-bold text-amber-200 truncate">{cardDef.name}</span>
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${biomeMeta.pillClass}`}
+              >
+                {biomeMeta.icon}
+                {biomeMeta.labelTh}
+              </span>
+            </div>
+            {fieldAura && (
+              <div className="mb-1.5 rounded-md bg-emerald-950/45 border border-emerald-500/30 px-2 py-1 text-[11px] text-emerald-100">
+                <span className="font-semibold text-emerald-300">ออร่าสนาม: </span>
+                {fieldAura.description}
+              </div>
+            )}
+            {ability && (
+              <div className="rounded-md bg-sky-950/45 border border-sky-400/30 px-2 py-1 text-[11px] text-sky-100">
+                <span className="font-semibold text-sky-300">สกิล ({ability.name}): </span>
+                {ability.description}
+              </div>
+            )}
+            {!fieldAura && !ability && (
+              <p className="text-[11px] text-stone-300">{cardDef.description}</p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

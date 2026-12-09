@@ -1,0 +1,153 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { PerspectiveCamera } from 'three';
+import { createEmptyStatuses, type MinionInstance } from '@/engine';
+import { fitGroundCamera } from '../arena3d/ArenaGroundLayout';
+import {
+  areAnchorsClose,
+  projectArenaAnchors,
+} from '../arena3d/arenaSlotCoords';
+import { BoardMinionToken } from '../CardView';
+
+function makeTestMinion(): MinionInstance {
+  return {
+    instanceId: 'test-minion-1',
+    cardId: 'dawn_squire',
+    ownerId: 'player',
+    slotIndex: 0,
+    attack: 2,
+    health: 3,
+    maxHealth: 3,
+    baseAttack: 1,
+    baseHealth: 2,
+    armor: 1,
+    keywords: ['VIGILANCE'],
+    tempAttackBonus: 0,
+    tempHealthBonus: 0,
+    tempKeywords: [],
+    tapped: false,
+    summoningSickness: false,
+    activatedUsedThisTurn: false,
+    statuses: {
+      ...createEmptyStatuses(),
+      burn: 1,
+      burnRemainingMs: 10000,
+    },
+  };
+}
+
+describe('arenaSlotCoords & 3D projected anchors', () => {
+  it.each([
+    [1280, 800, 80, 120, 1120, 406],
+    [1100, 650, 28, 116, 1044, 213],
+    [1920, 1080, 120, 140, 1680, 560],
+  ])(
+    'projects ordered, non-overlapping 3D anchors within stage bounds at %i × %i',
+    (vw, vh, left, top, boardWidth, boardHeight) => {
+      const camera = new PerspectiveCamera(36, vw / vh, 0.5, 80);
+      fitGroundCamera(
+        camera,
+        { width: vw, height: vh },
+        { left, top, width: boardWidth, height: boardHeight },
+      );
+
+      const anchors = projectArenaAnchors(
+        camera,
+        { width: vw, height: vh },
+        { left: 0, top: top - 20 },
+        { width: vw, height: boardHeight + 40 },
+      );
+
+      expect(anchors.creatures.ai).toHaveLength(7);
+      expect(anchors.creatures.player).toHaveLength(7);
+
+      const allRects = [
+        anchors.boardRect,
+        anchors.aiRowRect,
+        anchors.playerRowRect,
+        ...anchors.creatures.ai,
+        ...anchors.creatures.player,
+        anchors.fields.ai,
+        anchors.fields.player,
+        anchors.decks.ai,
+        anchors.decks.player,
+        anchors.graveyards.ai,
+        anchors.graveyards.player,
+      ];
+
+      for (const rect of allRects) {
+        expect(Number.isFinite(rect.left)).toBe(true);
+        expect(Number.isFinite(rect.top)).toBe(true);
+        expect(rect.width).toBeGreaterThan(10);
+        expect(rect.height).toBeGreaterThan(10);
+        expect(rect.left).toBeGreaterThanOrEqual(0);
+        expect(rect.left + rect.width).toBeLessThanOrEqual(vw + 0.5);
+      }
+
+      // Monotonic X ordering and zero overlap between adjacent creature slots
+      for (let i = 0; i < 6; i += 1) {
+        const aiCurr = anchors.creatures.ai[i];
+        const aiNext = anchors.creatures.ai[i + 1];
+        expect(aiCurr.left + aiCurr.width).toBeLessThan(aiNext.left);
+
+        const plCurr = anchors.creatures.player[i];
+        const plNext = anchors.creatures.player[i + 1];
+        expect(plCurr.left + plCurr.width).toBeLessThan(plNext.left);
+      }
+
+      // AI row strictly above Player row
+      expect(anchors.aiRowRect.top + anchors.aiRowRect.height).toBeLessThan(
+        anchors.playerRowRect.top,
+      );
+
+      // Back-row piles remain separated vertically from creature rows
+      expect(anchors.decks.ai.top + anchors.decks.ai.height).toBeLessThan(
+        anchors.aiRowRect.top + 8,
+      );
+      expect(anchors.decks.player.top).toBeGreaterThan(
+        anchors.playerRowRect.top + anchors.playerRowRect.height - 8,
+      );
+
+      // Perspective depth: far AI row is narrower than near Player row
+      expect(anchors.creatures.ai[3].width).toBeLessThan(
+        anchors.creatures.player[3].width,
+      );
+
+      expect(areAnchorsClose(anchors, anchors)).toBe(true);
+    },
+  );
+
+  it('renders BoardMinionToken in render3DOverlay mode with crisp 2D badges and without 2D card frame/name strip', () => {
+    const minion = makeTestMinion();
+    const { container } = render(
+      <BoardMinionToken
+        minion={minion}
+        isPlayerMinion
+        isAttackable={false}
+        isTargetable={false}
+        isAttacking={false}
+        isTakingDamage={false}
+        isBuffed={false}
+        floatingIndicators={[]}
+        onClick={vi.fn()}
+        isFlank
+        render3DOverlay
+      />,
+    );
+
+    const btn = screen.getByRole('button');
+    expect(btn.getAttribute('data-target-kind')).toBe('MINION');
+    expect(btn.getAttribute('data-target-id')).toBe('test-minion-1');
+
+    // Crisp 2D stats, armor, burn, and flank badge remain
+    expect(screen.getByText('2/3')).toBeTruthy();
+    expect(screen.getByTitle('Armor 1')).toBeTruthy();
+    expect(screen.getByTitle(/Burn 1/)).toBeTruthy();
+    expect(screen.getByText('FLANK')).toBeTruthy();
+
+    // 2D card frame, ground shadow, and truncated Thai name strip are omitted in 3D overlay mode
+    expect(container.querySelector('.rarity-board')).toBeNull();
+    expect(container.querySelector('.board-card-ground-shadow')).toBeNull();
+    expect(container.querySelector('.board-card-depth-face')).toBeNull();
+  });
+});

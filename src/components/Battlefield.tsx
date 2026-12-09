@@ -29,11 +29,13 @@ import { useViewportMode } from '@/hooks/useViewportMode';
 import { BoardMinionToken } from './CardView';
 import { CardArtSvg } from './CardArtSvg';
 import { PlacementLanding } from './PlacementLanding';
+import type { ArenaProjectedAnchors, ScreenRect } from './arena3d';
 
 interface BattlefieldProps {
   gameState: GameState;
   isDraggingCard: boolean;
   dragInsertIndex?: number | null;
+  projectedAnchors?: ArenaProjectedAnchors | null;
 }
 
 function isTargetInList(validTargets: TargetRef[], minionId: string): boolean {
@@ -98,6 +100,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   gameState,
   isDraggingCard,
   dragInsertIndex = null,
+  projectedAnchors = null,
 }) => {
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
@@ -413,9 +416,13 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     );
   };
 
+  const is3DProjected = Boolean(projectedAnchors);
+
   const renderSlotLaneRow = (
     board: readonly (MinionInstance | null)[],
     ownerId: PlayerId,
+    projectedRowRect?: ScreenRect,
+    projectedSlotRects?: readonly ScreenRect[],
   ) => {
     const isPlayerRow = ownerId === 'player';
 
@@ -429,7 +436,9 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       <div
         data-board-side={ownerId}
         className={
-          useSnapScroll
+          projectedRowRect
+            ? 'relative w-full h-full pointer-events-none'
+            : useSnapScroll
             ? 'flex items-center gap-1.5 overflow-x-auto snap-lanes min-h-[94px] px-2 py-1'
             : `grid grid-cols-7 items-center justify-items-center px-1 sm:px-2 ${
                 isCompactLandscape
@@ -477,7 +486,21 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             isPickingBonusSlot ||
             (minion !== null && receivesNeighborAura);
 
-          const slotPadBase = isCompactLandscape
+          const slotRect = projectedRowRect && projectedSlotRects ? projectedSlotRects[idx] : undefined;
+          const slotStyle: React.CSSProperties | undefined =
+            projectedRowRect && slotRect
+              ? {
+                  position: 'absolute',
+                  left: slotRect.left - projectedRowRect.left,
+                  top: slotRect.top - projectedRowRect.top,
+                  width: slotRect.width,
+                  height: slotRect.height,
+                }
+              : undefined;
+
+          const slotPadBase = slotStyle
+            ? 'pointer-events-auto rounded-xl flex items-center justify-center transition-colors duration-150'
+            : isCompactLandscape
             ? 'relative w-[52px] h-[64px] md:w-[60px] md:h-[72px] rounded-xl flex items-center justify-center transition-all duration-150'
             : useSnapScroll
             ? 'relative w-[70px] h-[88px] flex-shrink-0 snap-lane-item rounded-xl flex items-center justify-center transition-all duration-150'
@@ -644,22 +667,32 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-board-side={ownerId}
                 data-slot-kind="CREATURE"
                 data-slot-index={idx}
-                className={`${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
-                  showAuraShimmer
-                    ? 'border-amber-300/65 bg-amber-950/15 adjacent-aura-shimmer'
-                    : isFlank
-                    ? 'border-amber-500/25 bg-black/20'
-                    : isCenter
-                    ? 'border-cyan-400/25 bg-black/20'
-                    : 'border-white/10 bg-black/15'
-                }`}
+                style={slotStyle}
+                className={
+                  slotStyle
+                    ? slotPadBase
+                    : `${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
+                        showAuraShimmer
+                          ? 'border-amber-300/65 bg-amber-950/15 adjacent-aura-shimmer'
+                          : isFlank
+                          ? 'border-amber-500/25 bg-black/20'
+                          : isCenter
+                          ? 'border-cyan-400/25 bg-black/20'
+                          : 'border-white/10 bg-black/15'
+                      }`
+                }
               >
-                <PlacementLanding key={minion.instanceId} animate={landingId === minion.instanceId}>
+                <PlacementLanding
+                  key={minion.instanceId}
+                  animate={landingId === minion.instanceId}
+                  fillContainer={Boolean(slotStyle)}
+                >
                   <AnimatePresence initial={false}>
                     <BoardMinionToken
                       key={minion.instanceId}
                       minion={minion}
                       gameState={gameState}
+                      render3DOverlay={Boolean(slotStyle)}
                       effectiveAttack={effective.attack}
                       effectiveHealth={effective.health}
                       effectiveKeywords={effective.keywords}
@@ -736,9 +769,10 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-board-side={ownerId}
                 data-slot-kind="CREATURE"
                 data-slot-index={idx}
+                style={slotStyle}
                 className={`${slotPadBase} border border-emerald-400/65 bg-emerald-950/20`}
               >
-                <div data-arena-upright-face className="relative">
+                <div className="relative">
                   <AnimatePresence initial={false}>
                     {renderPreviewMinion(placedPreviewCardId, placedPreviewId)}
                   </AnimatePresence>
@@ -755,6 +789,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-board-side={ownerId}
                 data-slot-kind="CREATURE"
                 data-slot-index={idx}
+                style={slotStyle}
                 onClick={(e) => {
                   e.stopPropagation();
                   commitSlotPlacement(idx);
@@ -791,17 +826,26 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               data-board-side={ownerId}
               data-slot-kind="CREATURE"
               data-slot-index={idx}
-              className={`${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
-                isDragHoveredEmpty
-                  ? 'tavern-placement-available tavern-placement-over border-2 border-dashed border-emerald-300 bg-emerald-950/45'
-                  : showAuraShimmer
-                  ? 'border-amber-400/55 bg-amber-950/15 adjacent-aura-shimmer'
-                  : isFlank
-                  ? 'border-amber-500/20 bg-black/20'
-                  : isCenter
-                  ? 'border-cyan-400/20 bg-black/20'
-                  : 'border-white/10 bg-black/15'
-              }`}
+              style={slotStyle}
+              className={
+                slotStyle
+                  ? `${slotPadBase} ${
+                      isDragHoveredEmpty
+                        ? 'tavern-placement-available tavern-placement-over border-2 border-dashed border-emerald-300 bg-emerald-950/45'
+                        : 'bg-transparent'
+                    }`
+                  : `${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
+                      isDragHoveredEmpty
+                        ? 'tavern-placement-available tavern-placement-over border-2 border-dashed border-emerald-300 bg-emerald-950/45'
+                        : showAuraShimmer
+                        ? 'border-amber-400/55 bg-amber-950/15 adjacent-aura-shimmer'
+                        : isFlank
+                        ? 'border-amber-500/20 bg-black/20'
+                        : isCenter
+                        ? 'border-cyan-400/20 bg-black/20'
+                        : 'border-white/10 bg-black/15'
+                    }`
+              }
             >
               {/* Subtle Flank / Center Rune Badge */}
               {isDragHoveredEmpty ? (
@@ -810,17 +854,17 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                   <span className="text-[10px] font-bold">ลงช่อง {idx + 1}</span>
                 </div>
               ) : isFlank ? (
-                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-70 text-amber-200/90">
+                <div className={`flex flex-col items-center gap-0.5 pointer-events-none ${slotStyle ? 'opacity-55' : 'opacity-70'} text-amber-200/90`}>
                   <Shield className="w-3.5 h-3.5" />
                   <span className="text-[8px] font-display font-bold tracking-wider">FLANK</span>
                 </div>
               ) : isCenter ? (
-                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-75 text-cyan-200/90">
+                <div className={`flex flex-col items-center gap-0.5 pointer-events-none ${slotStyle ? 'opacity-60' : 'opacity-75'} text-cyan-200/90`}>
                   <Compass className="w-3.5 h-3.5" />
                   <span className="text-[8px] font-display font-bold tracking-wider">CENTER</span>
                 </div>
               ) : (
-                <span className="text-[9px] font-display font-semibold text-stone-200/40 pointer-events-none">
+                <span className={`text-[9px] font-display font-semibold pointer-events-none ${slotStyle ? 'text-stone-200/30' : 'text-stone-200/40'}`}>
                   {idx + 1}
                 </span>
               )}
@@ -830,6 +874,99 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       </div>
     );
   };
+
+  if (is3DProjected && projectedAnchors) {
+    const { boardRect, aiRowRect, playerRowRect, creatures } = projectedAnchors;
+    const dividerY = (aiRowRect.top + aiRowRect.height + playerRowRect.top) / 2;
+
+    return (
+      <div className="pointer-events-none absolute inset-0 z-10">
+        {/* AoE Shockwave & Atmosphere inside 3D Board Bounds */}
+        <div
+          style={{
+            left: boardRect.left,
+            top: boardRect.top,
+            width: boardRect.width,
+            height: boardRect.height,
+          }}
+          className="pointer-events-none absolute overflow-hidden rounded-2xl"
+        >
+          <AnimatePresence>
+            {aoePulseSide && (
+              <motion.div
+                key={aoePulseSide}
+                initial={{ opacity: 0.7, scale: 0.6 }}
+                animate={{ opacity: 0, scale: 1.35 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.45 }}
+                className="pointer-events-none absolute inset-0 rounded-3xl"
+                style={{
+                  background:
+                    aoePulseSide === 'ai'
+                      ? 'radial-gradient(circle at 50% 28%, rgba(249, 115, 22, 0.42), rgba(220, 38, 38, 0.2) 55%, transparent 80%)'
+                      : 'linear-gradient(180deg, rgba(249, 115, 22, 0.35), rgba(245, 158, 11, 0.15), rgba(220, 38, 38, 0.3))',
+                }}
+              />
+            )}
+          </AnimatePresence>
+          <AtmosphereFx quality={fxQuality} />
+        </div>
+
+        {/* AI 7-Slot Creature Overlay */}
+        <div
+          style={{
+            left: aiRowRect.left,
+            top: aiRowRect.top,
+            width: aiRowRect.width,
+            height: aiRowRect.height,
+          }}
+          className="pointer-events-none absolute"
+        >
+          {renderSlotLaneRow(gameState.players.ai.board, 'ai', aiRowRect, creatures.ai)}
+        </div>
+
+        {/* Targeting / Slot-Pick Hint Pill between rows */}
+        {interaction.mode !== 'IDLE' && (
+          <div
+            style={{
+              left: boardRect.cx,
+              top: dividerY,
+            }}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-30"
+          >
+            <span className="px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
+              {interaction.mode === 'BLOCK_TARGET'
+                ? 'คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+                : interaction.mode === 'SLOT_PICK'
+                ? 'เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+                : interaction.mode === 'RESOURCE_TARGET'
+                ? `เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`
+                : 'เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'}
+            </span>
+          </div>
+        )}
+
+        {/* Player 7-Slot Creature Drop-Zone Overlay */}
+        <div
+          data-drop-zone="player-board"
+          style={{
+            left: playerRowRect.left,
+            top: playerRowRect.top,
+            width: playerRowRect.width,
+            height: playerRowRect.height,
+          }}
+          className="pointer-events-none absolute"
+        >
+          {renderSlotLaneRow(
+            gameState.players.player.board,
+            'player',
+            playerRowRect,
+            creatures.player,
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
