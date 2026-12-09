@@ -1,0 +1,55 @@
+.practice { --brass:#d1ae6b; --ivory:#fbefda; min-height:100dvh; padding:12px max(12px,calc((100% - 1000px)/2)); color:var(--ivory); background:radial-gradient(ellipse at 50% 0,#393029,#141017 68%); }
+.practice-coach { position:sticky; top:0; z-index:3; background:#181319; border:1px solid #65503b; border-radius:14px; box-shadow:0 10px 30px #0906099c; }
+.practice-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 14px; border-bottom:1px solid #594431; }
+.practice-header h1 { color:#f2d19a; font-family:Georgia,serif; font-size:clamp(16px,3vw,22px); }
+.practice-exit { min-height:40px; padding:5px 12px; border:1px solid #bd7775; color:#ffe3dc; border-radius:8px; background:#56252c; font-size:13px; white-space:nowrap; }
+.practice-dialog { padding:10px 14px; }
+.practice-dialog h2 { color:#ffe1a8; font-weight:700; font-size:clamp(16px,3vw,20px); }
+.practice-dialog p { font-size:13px; line-height:1.5; margin:3px 0 7px; max-width:73ch; }
+.practice-progress { display:flex; align-items:center; justify-content:space-between; gap:10px; color:#d2b693; font-size:12px; }
+.practice-progress progress { appearance:auto; accent-color:#e3ad58; width:min(38vw,240px); }
+.practice button:focus-visible { outline:2px solid #fff1b7; outline-offset:3px; }
+.practice [data-guided="true"] { border-color:#ffdc87; color:#fff5e0; box-shadow:0 0 0 2px #e6b650,0 0 14px #ffb94a75; position:relative; cursor:pointer; }
+.practice [data-guided="true"]:hover { background-color:#684826; }
+.practice [data-selected="true"] { outline:2px solid #70c9e3; }
+.practice button:disabled { cursor:default; }
+.practice-command,.practice-choice button { border:1px solid #d3ab61; border-radius:8px; background:#573a20; padding:7px 13px; min-height:42px; font-weight:700; }
+.practice-choice { display:flex; flex-wrap:wrap; gap:8px; }
+.practice-choice button:disabled { opacity:.43; }
+.practice-board { margin:10px 0; border:1px solid #967956; border-radius:14px; padding:8px; background:linear-gradient(#241b187c,#191425a0),url('../assets/mtga/arena-stone-bg.svg') center/cover; }
+.practice-board[data-night="true"] { background:linear-gradient(#161d3aad,#111524da),url('../assets/mtga/arena-stone-bg.svg') center/cover; }
+.practice-board[data-biome="VOLCANO"] { border-color:#bf7544; box-shadow:inset 0 -36px 90px #dc4b1735; }
+.practice-board[data-biome="OCEAN"] { border-color:#5395a3; box-shadow:inset 0 -36px 90px #289ac243; }
+.practice-phase,.practice-side,.practice-mana { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.practice-phase { justify-content:space-between; padding:2px 4px 6px; font-size:12px; color:#f8e1b6; }
+.practice-side { padding:6px 3px; }
+.practice-hero,.practice-field,.practice-pile { display:flex; align-items:center; gap:6px; min-height:36px; padding:4px 7px; border:1px solid #806a53; border-radius:7px; background:#241b23; font-size:12px; text-align:left; }
+.practice-field small { color:#ebc488; }
+.practice-clock { color:#b8e8ff; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.practice-lanes { display:grid; grid-template-columns:repeat(7,minmax(47px,1fr)); gap:5px; overflow-x:auto; padding:4px; }
+.practice-lane { min-width:0; min-height:55px; display:grid; align-content:center; justify-items:center; text-align:center; font-size:12px; padding:3px 2px; border:1px solid #bda48275; border-radius:8px; background:#161219ae; line-height:1.2; }
+.practice-lane strong { overflow-wrap:anywhere; }
+.practice-lane small { font-size:9px; color:#f4c89d; }
+.practice-flank { border-color:#c7a35b9e; }
+.practice-center { border-color:#66aabb; }
+.practice-middle { height:13px; color:#ffe0a3; font-size:11px; text-align:center; line-height:13px; background:url('../assets/mtga/arena-divider.svg') center/100% 100% no-repeat; }
+.practice-mana { padding:4px 2px; gap:5px; }
+.practice-mana button,.practice-pip { display:flex; align-items:center; min-height:34px; gap:4px; padding:3px 6px; border:1px solid #7f674f; background:#201822; border-radius:6px; font-size:11px; }
+.practice-resources button:disabled,.practice-mana button:disabled { opacity:.66; }
+.practice-grave { display:flex; gap:6px; flex-wrap:wrap; background:#211528; padding:5px 7px; font-size:12px; }
+.practice-hand-wrap h2 { font-size:13px; color:#edcf9c; margin-left:3px; }
+.practice-hand { display:flex; gap:7px; overflow-x:auto; padding:6px 5px 10px; }
+.practice-card { border:1px solid #645141; border-radius:12px; flex:none; background:#1d1620; }
+.practice-card:disabled { opacity:.65; }
+.practice-card [data-vfx-card-face] { pointer-events:none; }
+@media (max-width:480px) {
+  .practice { padding:7px; }
+  .practice-lanes { gap:3px; grid-template-columns:repeat(7,minmax(41px,1fr)); }
+  .practice-lane { min-height:48px; font-size:10px; }
+  .practice-lane small { font-size:8px; }
+  .practice-mana button,.practice-pip { min-height:36px; }
+}
+.practice-progress progress { appearance:none; height:7px; overflow:hidden; border:1px solid #71583e; border-radius:999px; background:#30251f; }
+.practice-progress progress::-webkit-progress-bar { background:#30251f; }
+.practice-progress progress::-webkit-progress-value { background:linear-gradient(90deg,#a97438,#f4cf76); }
+.practice-progress progress::-moz-progress-bar { background:#e4b761; }
