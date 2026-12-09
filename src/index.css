@@ -6,6 +6,7 @@
   html,
   body,
   #root {
+    min-height: 100dvh;
     height: 100%;
     width: 100%;
     margin: 0;
@@ -14,6 +15,24 @@
     color: #f3e7cf;
     font-family: 'Sarabun', 'Noto Sans Thai', system-ui, sans-serif;
     user-select: none;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .px-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .touch-none-drag {
+    touch-action: none;
   }
 }
 
@@ -59,16 +78,136 @@
     inset 0 -18px 42px rgba(0, 0, 0, 0.65);
 }
 
-.arena-day-mood {
-  background-image:
-    radial-gradient(ellipse at 50% 18%, rgba(251, 191, 36, 0.16) 0%, rgba(245, 158, 11, 0.05) 42%, transparent 74%),
-    radial-gradient(ellipse at 50% 88%, rgba(217, 119, 6, 0.12) 0%, transparent 60%);
+.arena-tabletop-compact {
+  transform: rotateX(7deg) scale(1);
+  transform-origin: 50% 60%;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.85),
+    0 6px 18px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(244, 207, 117, 0.28),
+    inset 0 -12px 28px rgba(0, 0, 0, 0.65);
 }
 
-.arena-night-mood {
-  background-image:
-    radial-gradient(ellipse at 50% 16%, rgba(99, 102, 241, 0.2) 0%, rgba(30, 27, 75, 0.35) 45%, rgba(6, 10, 24, 0.62) 85%),
-    radial-gradient(ellipse at 50% 78%, rgba(34, 211, 238, 0.09) 0%, transparent 58%);
+.arena-tabletop-portrait {
+  transform: rotateX(4deg) scale(1);
+  transform-origin: 50% 56%;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.85),
+    0 4px 14px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(244, 207, 117, 0.25),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.6);
+}
+
+.snap-lanes {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.snap-lanes::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-lane-item {
+  scroll-snap-align: center;
+}
+
+.arena-tavern,
+.arena-tavern > div,
+.arena-tavern::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.arena-tavern {
+  overflow: hidden;
+}
+
+.arena-tavern > div {
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.arena-tavern-day {
+  background-color: #22160f;
+  background-image: url('./assets/tavern/day.webp');
+}
+
+.arena-tavern-night {
+  background-color: #101729;
+  background-image: url('./assets/tavern/night.webp');
+  opacity: 0;
+  transition: opacity 1.1s cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+[data-time-of-day='NIGHT'] :is(.arena-tavern-night, .arena-tabletop-night) {
+  opacity: 1;
+}
+
+.arena-tabletop-mood,
+.arena-tabletop-mood > div {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.arena-tabletop-day {
+  background: linear-gradient(180deg, #f59e0b1a, transparent 50%, #b453091a);
+}
+
+.arena-tabletop-night {
+  background: linear-gradient(180deg, #1e1b4b73, #02061740 50%, #08334459);
+  opacity: 0;
+  transition: opacity 1.1s cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+[data-time-of-day='NIGHT'] .arena-tabletop-day { opacity: 0; }
+.arena-tabletop-day { transition: opacity 1.1s cubic-bezier(0.45, 0, 0.3, 1); }
+
+.arena-tavern::after {
+  content: '';
+  background: linear-gradient(180deg, #100d13a8, #100d131e 29%, #100d1336 65%, #0e0b12d1);
+}
+
+@media (orientation: portrait) {
+  .arena-tavern-day { background-image: url('./assets/tavern/day-portrait.webp'); }
+  .arena-tavern-night { background-image: url('./assets/tavern/night-portrait.webp'); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.arena-tavern-night, .arena-tabletop-day, .arena-tabletop-night) { transition: none; }
+}
+
+.arena-hud-button {
+  background-image: linear-gradient(155deg, #fff2ce21, #f7d9a205 43%, #0c080b45);
+  box-shadow: inset 0 1px #ffe7b53b, 0 2px 5px #0008;
+}
+
+.arena-hud-button:focus-visible {
+  outline: 2px solid #f1d197;
+  outline-offset: 2px;
+}
+
+.arena-hud-button svg {
+  stroke-width: 2.1;
+}
+
+.arena-hud-danger {
+  box-shadow: inset 0 1px #fdb8aa45, 0 2px 5px #0008;
+}
+
+.arena-hero-bezel {
+  background: #191215;
+  border-color: #aa8252;
+  border-top-color: #e9d09a;
+}
+
+.arena-life-gem {
+  border-color: #e2c182;
+  text-shadow: 0 1px 2px #000d;
 }
 
 .mtga-action-btn {

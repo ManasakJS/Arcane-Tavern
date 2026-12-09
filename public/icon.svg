@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#2a1c14" />
+      <stop offset="100%" stop-color="#0e0a08" />
+    </radialGradient>
+    <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="50%" stop-color="#d97706" />
+      <stop offset="100%" stop-color="#92400e" />
+    </linearGradient>
+    <linearGradient id="manaGem" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="45%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="arcaneCore" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="108" fill="url(#bgGlow)" />
+
+  <!-- Outer Shield Crest -->
+  <path
+    d="M256 64L404 114V242C404 344 338 416 256 452C174 416 108 344 108 242V114L256 64Z"
+    fill="#19120d"
+    stroke="url(#goldRim)"
+    stroke-width="18"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M256 96L374 136V240C374 324 320 384 256 414C192 384 138 324 138 240V136L256 96Z"
+    stroke="#f59e0b"
+    stroke-opacity="0.35"
+    stroke-width="4"
+    stroke-linejoin="round"
+  />
+
+  <!-- Crossed Tavern Sword & Arcane Staff Accents -->
+  <path
+    d="M178 164L334 336M334 164L178 336"
+    stroke="url(#goldRim)"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-opacity="0.7"
+  />
+
+  <!-- Central Arcane Mana Diamond -->
+  <path
+    d="M256 144L330 248L256 364L182 248L256 144Z"
+    fill="url(#arcaneCore)"
+    stroke="url(#manaGem)"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M256 144L330 248L256 248V144Z"
+    fill="#93c5fd"
+    fill-opacity="0.32"
+  />
+  <path
+    d="M256 248L182 248L256 364V248Z"
+    fill="#1e3a8a"
+    fill-opacity="0.4"
+  />
+
+  <!-- Top Crest Spark -->
+  <circle cx="256" cy="118" r="10" fill="#fde68a" />
+</svg>

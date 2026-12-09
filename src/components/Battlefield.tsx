@@ -1,6 +1,7 @@
+import { AtmosphereFx } from './AtmosphereFx';
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Compass, Shield } from 'lucide-react';
+import { Sparkles, Compass, Shield, Eye } from 'lucide-react';
 import type {
   CombatState,
   GameState,
@@ -21,8 +22,10 @@ import {
 } from '@/engine/index';
 import { resolveCardVfxElement, vfxBus } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
+import { useViewportMode } from '@/hooks/useViewportMode';
 import { BoardMinionToken } from './CardView';
 import { CardArtSvg } from './CardArtSvg';
+import { PlacementLanding } from './PlacementLanding';
 
 interface BattlefieldProps {
   gameState: GameState;
@@ -81,11 +84,15 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 }) => {
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
+  const landingId = useGameStore((s) =>
+    s.activeEvent?.type === 'MINION_SUMMONED' ? s.activeEvent.instanceId : null,
+  );
   const attackingMinionId = useGameStore((s) => s.attackingMinionId);
   const attackTargetRef = useGameStore((s) => s.attackTargetRef);
   const damagedTargets = useGameStore((s) => s.damagedTargets);
   const buffedMinionIds = useGameStore((s) => s.buffedMinionIds);
   const aoePulseSide = useGameStore((s) => s.aoePulseSide);
+  const fxQuality = useGameStore((s) => s.settings.fxQuality) ?? "high";
 
   const toggleAttacker = useGameStore((s) => s.toggleAttacker);
   const selectBlocker = useGameStore((s) => s.selectBlocker);
@@ -95,8 +102,13 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const activateAbility = useGameStore((s) => s.activateAbility);
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
+  const setInspectedCard = useGameStore((s) => s.setInspectedCard);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
   const setInteractionOrigin = useGameStore((s) => s.setInteractionOrigin);
+
+  const { isTouch, isMobile, isPortrait, isCompactLandscape } = useViewportMode();
+  const useSnapScroll = isMobile && isPortrait;
+  const touchFirst = isTouch || isMobile;
 
   const isPlaying = gameState.phase === 'PLAYING';
   const isHumanPriority =
@@ -312,27 +324,37 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       return;
     }
 
-    if (ownerId !== 'player' || isAnimating) return;
+    if (isAnimating) return;
 
-    if (isAttackingStep) {
-      if (canAttackCreature(gameState, 'player', minion.instanceId).valid) {
+    if (ownerId === 'player') {
+      if (isAttackingStep && canAttackCreature(gameState, 'player', minion.instanceId).valid) {
         toggleAttacker(minion.instanceId);
-      }
-      return;
-    }
-
-    if (isBlockingStep) {
-      if (isBlockerAssigned(gameState.combat, minion.instanceId)) {
-        assignBlocker(minion.instanceId, null);
         return;
       }
-      if (!minion.tapped && getValidBlockTargets(gameState, minion.instanceId).length > 0) {
-        const rect = e.currentTarget.getBoundingClientRect();
-        selectBlocker(minion.instanceId, {
-          x: rect.left + rect.width / 2,
-          y: rect.top + rect.height / 2,
-        });
+
+      if (isBlockingStep) {
+        if (isBlockerAssigned(gameState.combat, minion.instanceId)) {
+          assignBlocker(minion.instanceId, null);
+          return;
+        }
+        if (!minion.tapped && getValidBlockTargets(gameState, minion.instanceId).length > 0) {
+          const rect = e.currentTarget.getBoundingClientRect();
+          selectBlocker(minion.instanceId, {
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+          });
+          return;
+        }
       }
+    }
+
+    if (touchFirst) {
+      setInspectedCard({
+        source: 'BOARD',
+        instanceId: minion.instanceId,
+        cardId: minion.cardId,
+        ownerId,
+      });
     }
   };
 
@@ -346,9 +368,19 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         initial={{ scale: 0.65, opacity: 0 }}
         animate={{ scale: 1.04, opacity: 1 }}
         exit={{ scale: 0.5, opacity: 0 }}
-        className="relative w-[82px] h-[102px] sm:w-[90px] sm:h-[110px] flex flex-col items-center justify-center flex-shrink-0 pointer-events-none"
+        className={`relative flex flex-col items-center justify-center flex-shrink-0 pointer-events-none ${
+          isCompactLandscape
+            ? 'w-[50px] h-[60px]'
+            : 'w-[68px] h-[84px] sm:w-[90px] sm:h-[110px]'
+        }`}
       >
-        <div className="relative w-[74px] h-[92px] sm:w-[80px] sm:h-[100px] rounded-[50%] overflow-hidden border-[3px] border-emerald-400 ring-4 ring-tavern-gold-bright/70 shadow-[0_0_24px_rgba(52,211,153,0.85)]">
+        <div
+          className={`relative rounded-[50%] overflow-hidden border-[3px] border-emerald-400 ring-4 ring-tavern-gold-bright/70 shadow-[0_0_24px_rgba(52,211,153,0.85)] ${
+            isCompactLandscape
+              ? 'w-[46px] h-[54px]'
+              : 'w-[62px] h-[76px] sm:w-[80px] sm:h-[100px]'
+          }`}
+        >
           <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
           <div className="absolute inset-x-0 bottom-2.5 bg-black/80 px-1 py-0.5 text-center border-t border-emerald-400/60">
             <span className="block text-[9px] font-bold text-emerald-200 truncate">
@@ -378,7 +410,15 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     return (
       <div
         data-board-side={ownerId}
-        className="grid grid-cols-7 items-center justify-items-center gap-1.5 sm:gap-2 min-h-[110px] sm:min-h-[118px] px-2 py-1"
+        className={
+          useSnapScroll
+            ? 'flex items-center gap-1.5 overflow-x-auto snap-lanes min-h-[94px] px-2 py-1'
+            : `grid grid-cols-7 items-center justify-items-center px-1 sm:px-2 ${
+                isCompactLandscape
+                  ? 'gap-1 min-h-[66px] md:min-h-[74px] py-0.5'
+                  : 'gap-1 sm:gap-2 min-h-[110px] sm:min-h-[118px] py-1'
+              }`
+        }
       >
         {Array.from({ length: MAX_CREATURE_SLOTS }).map((_, idx) => {
           const minion = board[idx] ?? null;
@@ -419,7 +459,11 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             isPickingBonusSlot ||
             (minion !== null && receivesNeighborAura);
 
-          const slotPadBase = `relative w-[86px] sm:w-[96px] h-[106px] sm:h-[114px] rounded-2xl flex items-center justify-center transition-all duration-150`;
+          const slotPadBase = isCompactLandscape
+            ? 'relative w-[52px] h-[64px] md:w-[60px] md:h-[72px] rounded-xl flex items-center justify-center transition-all duration-150'
+            : useSnapScroll
+            ? 'relative w-[70px] h-[88px] flex-shrink-0 snap-lane-item rounded-xl flex items-center justify-center transition-all duration-150'
+            : 'relative w-[86px] sm:w-[96px] h-[106px] sm:h-[114px] rounded-2xl flex items-center justify-center transition-all duration-150';
 
           if (minion) {
             const effective = getEffectiveCreatureStats(gameState, minion);
@@ -490,7 +534,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-board-side={ownerId}
                 data-slot-kind="CREATURE"
                 data-slot-index={idx}
-                className={`${slotPadBase} border ${
+                className={`${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
                   showAuraShimmer
                     ? 'border-amber-300/65 bg-amber-950/15 adjacent-aura-shimmer'
                     : isFlank
@@ -500,54 +544,75 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                     : 'border-white/10 bg-black/15'
                 }`}
               >
-                <AnimatePresence initial={false}>
-                  <BoardMinionToken
-                    key={minion.instanceId}
-                    minion={minion}
-                    gameState={gameState}
-                    effectiveAttack={effective.attack}
-                    effectiveHealth={effective.health}
-                    effectiveKeywords={effective.keywords}
-                    canActivateAbility={minionCanActivate}
-                    onActivateAbility={(origin) => {
-                      if (ability) {
-                        activateAbility('MINION', minion.instanceId, ability.id, origin);
+                <PlacementLanding key={minion.instanceId} animate={landingId === minion.instanceId}>
+                  <AnimatePresence initial={false}>
+                    <BoardMinionToken
+                      key={minion.instanceId}
+                      minion={minion}
+                      gameState={gameState}
+                      effectiveAttack={effective.attack}
+                      effectiveHealth={effective.health}
+                      effectiveKeywords={effective.keywords}
+                      canActivateAbility={minionCanActivate}
+                      onActivateAbility={(origin) => {
+                        if (ability) {
+                          activateAbility('MINION', minion.instanceId, ability.id, origin);
+                        }
+                      }}
+                      isFlank={isFlank}
+                      isCenter={isCenter}
+                      isPlayerMinion={isPlayerRow}
+                      isAttackable={isAttackable}
+                      canUndeclareAttacker={canUndeclareAttacker}
+                      isBlockable={isBlockable}
+                      isDeclaredAttacker={isDeclaredAttacker}
+                      isAssignedBlocker={isAssignedBlocker}
+                      isTargetable={isTargetable}
+                      isSelectedAttacker={isSelectedBlocker}
+                      isAttacking={attackingMinionId === minion.instanceId}
+                      attackTargetRef={
+                        attackingMinionId === minion.instanceId ? attackTargetRef : null
                       }
+                      isTakingDamage={isTakingDamage}
+                      isBuffed={isBuffed}
+                      floatingIndicators={indicators}
+                      onClick={(e) => handleMinionClick(e, minion, ownerId)}
+                      onPointerDown={(e) => handleMinionPointerDown(e, minion, ownerId)}
+                      onHoverChange={(hovering) => {
+                        if (touchFirst) return;
+                        if (hovering) {
+                          setHoveredCard({
+                            cardId: minion.cardId,
+                            instanceId: minion.instanceId,
+                            attack: effective.attack,
+                            health: effective.health,
+                            maxHealth: effective.maxHealth,
+                          });
+                        } else {
+                          setHoveredCard(null);
+                        }
+                      }}
+                    />
+                  </AnimatePresence>
+                </PlacementLanding>
+                {touchFirst && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setInspectedCard({
+                        source: 'BOARD',
+                        instanceId: minion.instanceId,
+                        cardId: minion.cardId,
+                        ownerId,
+                      });
                     }}
-                    isFlank={isFlank}
-                    isCenter={isCenter}
-                    isPlayerMinion={isPlayerRow}
-                    isAttackable={isAttackable}
-                    canUndeclareAttacker={canUndeclareAttacker}
-                    isBlockable={isBlockable}
-                    isDeclaredAttacker={isDeclaredAttacker}
-                    isAssignedBlocker={isAssignedBlocker}
-                    isTargetable={isTargetable}
-                    isSelectedAttacker={isSelectedBlocker}
-                    isAttacking={attackingMinionId === minion.instanceId}
-                    attackTargetRef={
-                      attackingMinionId === minion.instanceId ? attackTargetRef : null
-                    }
-                    isTakingDamage={isTakingDamage}
-                    isBuffed={isBuffed}
-                    floatingIndicators={indicators}
-                    onClick={(e) => handleMinionClick(e, minion, ownerId)}
-                    onPointerDown={(e) => handleMinionPointerDown(e, minion, ownerId)}
-                    onHoverChange={(hovering) => {
-                      if (hovering) {
-                        setHoveredCard({
-                          cardId: minion.cardId,
-                          instanceId: minion.instanceId,
-                          attack: effective.attack,
-                          health: effective.health,
-                          maxHealth: effective.maxHealth,
-                        });
-                      } else {
-                        setHoveredCard(null);
-                      }
-                    }}
-                  />
-                </AnimatePresence>
+                    aria-label={`ดูรายละเอียด ${cardDef.name}`}
+                    className="absolute -top-1.5 -left-1.5 z-30 w-6 h-6 rounded-full bg-stone-950/95 border border-amber-300/80 text-amber-200 flex items-center justify-center shadow-md active:scale-95"
+                  >
+                    <Eye className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             );
           }
@@ -583,7 +648,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 aria-label={`วางครีเจอร์ลงช่องที่ ${idx + 1}${
                   isFlank ? ' (Flank)' : isCenter ? ' (Center)' : ''
                 }`}
-                className={`${slotPadBase} border-2 border-dashed border-emerald-300 bg-emerald-950/45 slot-pick-glow hover:scale-105 cursor-pointer flex-col gap-1 ${
+                className={`${slotPadBase} tavern-placement-available border-2 border-dashed border-emerald-300 bg-emerald-950/45 cursor-pointer flex-col gap-1 ${
                   showAuraShimmer ? 'adjacent-aura-shimmer' : ''
                 }`}
               >
@@ -598,7 +663,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                     {isCenter ? 'CENTER' : 'FLANK'}
                   </span>
                 )}
-                <Sparkles className="w-4 h-4 text-emerald-300 animate-pulse" />
+                <Sparkles className="w-4 h-4 text-emerald-300" />
                 <span className="text-[10px] font-bold text-emerald-100">
                   วางช่อง {idx + 1}
                 </span>
@@ -612,9 +677,9 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               data-board-side={ownerId}
               data-slot-kind="CREATURE"
               data-slot-index={idx}
-              className={`${slotPadBase} border ${
+              className={`${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
                 isDragHoveredEmpty
-                  ? 'border-2 border-dashed border-emerald-300 bg-emerald-500/20 shadow-[0_0_20px_rgba(52,211,153,0.5)] scale-[1.03]'
+                  ? 'tavern-placement-available tavern-placement-over border-2 border-dashed border-emerald-300 bg-emerald-950/45'
                   : showAuraShimmer
                   ? 'border-amber-400/55 bg-amber-950/15 adjacent-aura-shimmer'
                   : isFlank
@@ -627,21 +692,21 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               {/* Subtle Flank / Center Rune Badge */}
               {isDragHoveredEmpty ? (
                 <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">
-                  <Sparkles className="w-4 h-4 animate-pulse" />
+                  <Sparkles className="w-4 h-4" />
                   <span className="text-[10px] font-bold">ลงช่อง {idx + 1}</span>
                 </div>
               ) : isFlank ? (
-                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-45 text-amber-200/80">
+                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-70 text-amber-200/90">
                   <Shield className="w-3.5 h-3.5" />
                   <span className="text-[8px] font-display font-bold tracking-wider">FLANK</span>
                 </div>
               ) : isCenter ? (
-                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-50 text-cyan-200/80">
+                <div className="flex flex-col items-center gap-0.5 pointer-events-none opacity-75 text-cyan-200/90">
                   <Compass className="w-3.5 h-3.5" />
                   <span className="text-[8px] font-display font-bold tracking-wider">CENTER</span>
                 </div>
               ) : (
-                <span className="text-[9px] font-display font-semibold text-white/15 pointer-events-none">
+                <span className="text-[9px] font-display font-semibold text-stone-200/40 pointer-events-none">
                   {idx + 1}
                 </span>
               )}
@@ -653,9 +718,13 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   };
 
   return (
-    <div className="relative flex-1 flex flex-col justify-center gap-1.5 w-full max-w-5xl mx-auto px-2 py-1">
+    <div
+      className={`relative isolate flex-1 flex flex-col justify-center w-full max-w-5xl mx-auto ${
+        isCompactLandscape ? 'gap-0.5 px-1 py-0' : 'gap-1.5 px-2 py-1'
+      }`}
+    >
       {/* AoE Shockwave Overlay (overflow-hidden kept strictly inside this pointer-events-none wrapper) */}
-      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-3xl">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl">
         <AnimatePresence>
           {aoePulseSide && (
             <motion.div
@@ -675,6 +744,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           )}
         </AnimatePresence>
       </div>
+
+      <AtmosphereFx quality={fxQuality} />
 
       {/* AI 7-Slot Creature Row */}
       <div className="relative rounded-2xl bg-black/15 border border-amber-500/15">

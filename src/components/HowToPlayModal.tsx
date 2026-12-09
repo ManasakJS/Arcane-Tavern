@@ -19,6 +19,8 @@ import {
   AlertTriangle,
   Compass,
   Gem,
+  Wifi,
+  Smartphone,
 } from 'lucide-react';
 import { useGameStore } from '@/store/useGameStore';
 
@@ -120,26 +122,26 @@ export const HowToPlayModal: React.FC = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-4xl w-full max-h-[88vh] rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright shadow-2xl flex flex-col overflow-hidden"
+        className="max-w-4xl w-full max-h-[92dvh] rounded-3xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold-bright shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="px-6 py-4 border-b border-tavern-gold/30 flex items-center justify-between bg-black/25">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-tavern-gold/30 flex items-center justify-between bg-black/25 gap-3">
           <h2
             id="how-to-play-title"
-            className="font-display font-extrabold text-xl text-tavern-gold-bright"
+            className="font-display font-extrabold text-lg sm:text-xl text-tavern-gold-bright"
           >
-            คู่มือการเล่น Arcane Tavern v2 — MTG 5 สี &amp; สนามรบ 3D
+            คู่มือการเล่น Arcane Tavern v3 — Online PvP, มือถือ &amp; MTG 5 สี
           </h2>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="ปิดคู่มือการเล่น"
-            className="p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white flex-shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto tavern-scroll space-y-5 text-sm text-tavern-parchment/90">
+        <div className="p-4 sm:p-6 overflow-y-auto tavern-scroll space-y-5 text-sm text-tavern-parchment/90">
           {/* 1. Life, Armor & Multi-Color Mana */}
           <section className="space-y-2">
             <h3 className="font-bold text-base text-tavern-gold-bright flex items-center gap-1.5">
@@ -313,6 +315,51 @@ export const HowToPlayModal: React.FC = () => {
                 <strong>คลิกขวา</strong> หรือกด <strong>Esc</strong> เพื่อยกเลิกการเล็งเป้าได้ทุกเมื่อ
               </li>
             </ul>
+          </section>
+
+          {/* Online PvP & Mobile/Tablet PWA */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-xl bg-cyan-950/30 border border-cyan-400/45 space-y-1.5">
+              <div className="flex items-center gap-1.5 font-bold text-cyan-300">
+                <Wifi className="w-4 h-4" />
+                <span>โหมดแบทเทิลออนไลน์ (Online PvP)</span>
+              </div>
+              <ul className="text-xs space-y-1 list-disc list-inside text-tavern-parchment/85">
+                <li>
+                  <strong>Quick Match:</strong> กดจับคู่อัตโนมัติกับผู้เล่นที่ออนไลน์แบบเรียลไทม์ (รองรับทั้ง 10 เด็คมาตรฐานและ Custom Deck 30 ใบ)
+                </li>
+                <li>
+                  <strong>Private Room 6 หลัก:</strong> สร้างห้องส่วนตัวรับรหัส 6 ตัวส่งให้เพื่อน หรือกรอกรหัสเพื่อเข้าร่วมห้องทันที
+                </li>
+                <li>
+                  <strong>Reconnect 60 วินาที:</strong> หากเน็ตหลุดหรือรีเฟรชหน้า ระบบจะต่อกลับเข้าแมตช์เดิมให้อัตโนมัติภายใน 60 วินาที
+                </li>
+                <li>
+                  <strong>Turn Timer &amp; Fog-of-War:</strong> เซิร์ฟเวอร์คุมเวลาเทิร์น (60 วิ / 25 วิช่วง Combat) และซ่อนการ์ดบนมือคู่ต่อสู้อย่างปลอดภัย
+                </li>
+              </ul>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-400/45 space-y-1.5">
+              <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                <Smartphone className="w-4 h-4" />
+                <span>การเล่นบนมือถือ &amp; แท็บเล็ต (PWA)</span>
+              </div>
+              <ul className="text-xs space-y-1 list-disc list-inside text-tavern-parchment/85">
+                <li>
+                  <strong>Tap-to-Inspect:</strong> แตะการ์ดบนมือ ครีเจอร์บนสนาม หรือ Relic เพื่อเปิดแผ่นดูรายละเอียดและกดปุ่ม <em>ร่ายการ์ด / โจมตี / บล็อก / ใช้สกิล</em>
+                </li>
+                <li>
+                  <strong>ลากขึ้นเพื่อร่าย:</strong> บนหน้าจอสัมผัสสามารถลากการ์ดจากมือขึ้นเหนือสนามเพื่อวางช่องหรือเล็งเป้าได้ทันที
+                </li>
+                <li>
+                  <strong>Portrait &amp; Landscape:</strong> ปรับเลย์เอาต์อัตโนมัติทั้งแนวตั้ง (Portrait) และแนวนอนบนมือถือ (Compact Landscape)
+                </li>
+                <li>
+                  <strong>ติดตั้งเป็นแอป (PWA):</strong> เลือก <em>Add to Home Screen</em> บน iOS/Android เพื่อเล่นเต็มหน้าจอเหมือนแอปเกม
+                </li>
+              </ul>
+            </div>
           </section>
         </div>
       </div>

@@ -29,6 +29,7 @@ import {
   MANA_COLOR_ORDER,
 } from '@/engine/index';
 import { deriveDeckColors, validateCustomDeck } from '@/storage/customDecks';
+import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
 import { CardView, ManaCostPips } from './CardView';
 
@@ -79,6 +80,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const customDecks = useGameStore((s) => s.customDecks);
   const saveCustomDeck = useGameStore((s) => s.saveCustomDeck);
   const deleteCustomDeck = useGameStore((s) => s.deleteCustomDeck);
+  const { isMobile, isTouch } = useViewportMode();
 
   const presetDecks = useMemo(() => getAllDecks(), []);
   const collectibleCards = useMemo(
@@ -89,6 +91,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     [],
   );
 
+  const [mobileTab, setMobileTab] = useState<'GALLERY' | 'DECK'>('GALLERY');
   const [editingDeckId, setEditingDeckId] = useState<string | null>(null);
   const [deckName, setDeckName] = useState<string>('เด็คผสมพลังใหม่');
   const [draftCardIds, setDraftCardIds] = useState<string[]>([]);
@@ -294,39 +297,39 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-7xl w-full h-[92vh] rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright shadow-[0_24px_70px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden"
+        className="max-w-7xl w-full h-[94dvh] max-h-[94dvh] rounded-2xl sm:rounded-3xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold-bright shadow-[0_24px_70px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden"
       >
         {/* Top Header */}
-        <header className="px-5 py-3 border-b border-tavern-gold/30 bg-black/35 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-5 h-5 text-tavern-gold-bright" />
-            <div>
+        <header className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-tavern-gold/30 bg-black/35 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-5 h-5 text-tavern-gold-bright flex-shrink-0" />
+            <div className="min-w-0">
               <h2
                 id="deck-builder-title"
-                className="font-display font-extrabold text-xl text-tavern-gold-bright"
+                className="font-display font-extrabold text-base sm:text-xl text-tavern-gold-bright truncate"
               >
-                Deck Builder — จัดเด็คผสม 5 สี (30 ใบ)
+                Deck Builder — จัดเด็ค 5 สี (30 ใบ)
               </h2>
-              <p className="text-[11px] text-tavern-parchment/75">
+              <p className="text-[11px] text-tavern-parchment/75 hidden sm:block">
                 ใส่การ์ดซ้ำได้สูงสุด 2 ใบต่อชื่อ (ระดับ Legendary ใส่ได้สูงสุด 1 ใบ)
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end">
             {/* Load Preset or Custom Deck Selector */}
             <label className="sr-only" htmlFor="load-template-select">
               โหลดเด็คตัวอย่างหรือเด็คที่บันทึกไว้
             </label>
-            <div className="flex items-center gap-1.5">
-              <CopyPlus className="w-4 h-4 text-sky-300 hidden sm:block" />
+            <div className="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
+              <CopyPlus className="w-4 h-4 text-sky-300 hidden sm:block flex-shrink-0" />
               <select
                 id="load-template-select"
                 value={editingDeckId ?? ''}
                 onChange={(e) => {
                   if (e.target.value) handleLoadTemplate(e.target.value);
                 }}
-                className="rounded-xl bg-tavern-wood border border-tavern-gold/50 px-2.5 py-1.5 text-xs text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright max-w-[230px]"
+                className="w-full sm:w-auto min-h-[38px] rounded-xl bg-tavern-wood border border-tavern-gold/50 px-2.5 py-1.5 text-xs text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright sm:max-w-[230px]"
               >
                 <option value="">-- โหลดเด็คตัวอย่าง / เด็คที่บันทึก --</option>
                 {customDecks.length > 0 && (
@@ -351,7 +354,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             <button
               type="button"
               onClick={handleNewBlank}
-              className="px-2.5 py-1.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/45 text-xs font-bold text-tavern-parchment hover:border-tavern-gold-bright flex items-center gap-1"
+              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/45 text-xs font-bold text-tavern-parchment hover:border-tavern-gold-bright flex items-center gap-1 flex-shrink-0"
             >
               <FilePlus2 className="w-3.5 h-3.5 text-emerald-300" />
               <span className="hidden sm:inline">เด็คว่าง</span>
@@ -361,17 +364,47 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="ปิดหน้าต่างจัดเด็ค"
-              className="p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white"
+              className="min-w-[38px] min-h-[38px] flex items-center justify-center p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white flex-shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </header>
 
+        {/* Mobile (< lg) 2-Tab Switcher */}
+        <div className="lg:hidden grid grid-cols-2 gap-2 px-3 py-2 border-b border-tavern-gold/25 bg-black/35">
+          <button
+            type="button"
+            onClick={() => setMobileTab('GALLERY')}
+            className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-colors ${
+              mobileTab === 'GALLERY'
+                ? 'bg-tavern-gold text-tavern-ink border-tavern-gold-bright shadow'
+                : 'bg-tavern-wood/70 text-tavern-parchment/80 border-tavern-gold/30'
+            }`}
+          >
+            คลังการ์ด ({filteredGallery.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('DECK')}
+            className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-colors ${
+              mobileTab === 'DECK'
+                ? 'bg-gradient-to-r from-cyan-600 to-sky-600 text-white border-cyan-300 shadow'
+                : 'bg-tavern-wood/70 text-tavern-parchment/80 border-tavern-gold/30'
+            }`}
+          >
+            เด็คของฉัน ({draftCardIds.length}/{DECK_SIZE})
+          </button>
+        </div>
+
         {/* Main Split Workspace */}
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
           {/* LEFT PANEL: Searchable / Filterable Card Gallery */}
-          <section className="lg:col-span-8 flex flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-tavern-gold/25 bg-black/20">
+          <section
+            className={`${
+              mobileTab === 'GALLERY' ? 'flex' : 'hidden'
+            } lg:flex lg:col-span-8 flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-tavern-gold/25 bg-black/20`}
+          >
             {/* Filters Bar */}
             <div className="p-3 border-b border-tavern-gold/20 space-y-2 bg-black/25">
               <div className="flex flex-wrap items-center gap-2">
@@ -449,13 +482,13 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             </div>
 
             {/* Gallery Grid */}
-            <div className="flex-1 min-h-0 overflow-y-auto tavern-scroll p-4">
+            <div className="flex-1 min-h-0 overflow-y-auto tavern-scroll p-3 sm:p-4">
               {filteredGallery.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-sm text-tavern-parchment/60">
                   ไม่พบการ์ดที่ตรงกับเงื่อนไขการค้นหา
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 justify-items-center">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 justify-items-center">
                   {filteredGallery.map((card) => {
                     const count = cardCounts.get(card.id) ?? 0;
                     const maxCopies = card.rarity === 'LEGENDARY' ? 1 : 2;
@@ -465,8 +498,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     return (
                       <div
                         key={card.id}
-                        onMouseEnter={() => setHoverPreviewCardId(card.id)}
-                        onMouseLeave={() => setHoverPreviewCardId(null)}
+                        onMouseEnter={() => {
+                          if (!isTouch) setHoverPreviewCardId(card.id);
+                        }}
+                        onMouseLeave={() => {
+                          if (!isTouch) setHoverPreviewCardId(null);
+                        }}
                         className="flex flex-col items-center gap-1.5"
                       >
                         <button
@@ -484,7 +521,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                         >
                           <CardView
                             card={card}
-                            size="sm"
+                            size={isMobile ? 'xs' : 'sm'}
                             playable={count > 0}
                             dimmed={!canAdd && count === 0}
                           />
@@ -496,7 +533,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                             onClick={() => removeCard(card.id)}
                             disabled={count <= 0}
                             aria-label={`ลด ${card.name}`}
-                            className="w-6 h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-rose-400"
+                            className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-rose-400"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -516,7 +553,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                             onClick={() => addCard(card)}
                             disabled={!canAdd}
                             aria-label={`เพิ่ม ${card.name}`}
-                            className="w-6 h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-emerald-400"
+                            className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-emerald-400"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
@@ -530,7 +567,11 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
           </section>
 
           {/* RIGHT PANEL: Deck Stats, Curve, Color Pips, Card List & Save/Delete */}
-          <aside className="lg:col-span-4 flex flex-col min-h-0 bg-black/35 p-4 space-y-3 overflow-y-auto tavern-scroll">
+          <aside
+            className={`${
+              mobileTab === 'DECK' ? 'flex' : 'hidden'
+            } lg:flex lg:col-span-4 flex-col min-h-0 bg-black/35 p-3.5 sm:p-4 space-y-3 overflow-y-auto tavern-scroll`}
+          >
             {/* Deck Name + 30/30 Progress */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -724,7 +765,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 type="button"
                 disabled={!validation.valid}
                 onClick={() => handleSave(false)}
-                className="flex-1 py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white font-bold text-xs border border-emerald-300/70 flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white font-bold text-xs border border-emerald-300/70 flex items-center justify-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>บันทึกเด็ค</span>
@@ -735,10 +776,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                   type="button"
                   disabled={!validation.valid}
                   onClick={() => handleSave(true)}
-                  className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 disabled:opacity-40 text-tavern-ink font-display font-extrabold text-xs border border-tavern-gold-bright flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 disabled:opacity-40 text-tavern-ink font-display font-extrabold text-xs border border-tavern-gold-bright flex items-center justify-center gap-1.5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>บันทึก & เลือกใช้</span>
+                  <span>บันทึก &amp; เลือกใช้</span>
                 </button>
               )}
 
@@ -747,7 +788,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                   type="button"
                   onClick={handleDelete}
                   aria-label="ลบเด็คที่เลือก"
-                  className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-400/60"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-400/60"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

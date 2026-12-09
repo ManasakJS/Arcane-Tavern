@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { CardInstance, GameState, TargetRef } from '@/engine/types';
-import { canPlayCard, getCardDef, getValidTargetsForCard } from '@/engine/index';
+import { canPlayCard, findCardDef, getValidTargetsForCard } from '@/engine/index';
+import { useViewportMode } from '@/hooks/useViewportMode';
+import { HIDDEN_CARD_ID } from '@/net/onlineClient';
 import { resolveCardVfxElement, vfxBus, type VfxElement } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
 import { CardView } from './CardView';
@@ -10,6 +12,7 @@ import type { DragArrowOverride } from './TargetingArrow';
 interface DragState {
   instanceId: string;
   cardId: string;
+  canPlay: boolean;
   isCreature: boolean;
   isRelic: boolean;
   isTargetedSpell: boolean;
@@ -134,16 +137,21 @@ export const HandFan: React.FC<HandFanProps> = ({
 }) => {
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
+  const inspectedCard = useGameStore((s) => s.inspectedCard);
   const selectHandCard = useGameStore((s) => s.selectHandCard);
   const playCard = useGameStore((s) => s.playCard);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
+  const setInspectedCard = useGameStore((s) => s.setInspectedCard);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
+  const viewport = useViewportMode();
 
   const [dragState, setDragState] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
   const onDragStatusChangeRef = useRef(onDragStatusChange);
   onDragStatusChangeRef.current = onDragStatusChange;
+  const inspectedCardRef = useRef(inspectedCard);
+  inspectedCardRef.current = inspectedCard;
 
   useEffect(() => {
     dragRef.current = dragState;
@@ -182,7 +190,7 @@ export const HandFan: React.FC<HandFanProps> = ({
 
       setPointerPos({ x: e.clientX, y: e.clientY });
 
-      const activeDrag = curr.isDragging || (dist >= 18 && upward >= 10);
+      const activeDrag = curr.canPlay && (curr.isDragging || (dist >= 18 && upward >= 10));
       if (!activeDrag) return;
 
       if (!curr.isDragging) {
@@ -227,7 +235,7 @@ export const HandFan: React.FC<HandFanProps> = ({
       onDragStatusChange?.({
         isDragging: true,
         insertIndex,
-        spellArrow: showSpellArrow
+        spellArrow: activeDrag
           ? {
               origin: curr.origin,
               target: { x: e.clientX, y: e.clientY },
@@ -306,8 +314,29 @@ export const HandFan: React.FC<HandFanProps> = ({
         return;
       }
 
-      if (dist < 8) {
-        selectHandCard(curr.instanceId, curr.origin);
+      const isTouchOrMobile = viewport.isTouch || viewport.isMobile;
+      const tapThreshold = isTouchOrMobile ? 12 : 8;
+      if (dist < tapThreshold) {
+        if (isTouchOrMobile) {
+          const currentInspected = inspectedCardRef.current;
+          if (
+            currentInspected?.source === 'HAND' &&
+            currentInspected.instanceId === curr.instanceId &&
+            curr.canPlay
+          ) {
+            setInspectedCard(null);
+            selectHandCard(curr.instanceId, curr.origin);
+          } else {
+            setInspectedCard({
+              source: 'HAND',
+              instanceId: curr.instanceId,
+              cardId: curr.cardId,
+              ownerId: 'player',
+            });
+          }
+        } else if (curr.canPlay) {
+          selectHandCard(curr.instanceId, curr.origin);
+        }
       }
     };
 
@@ -328,7 +357,18 @@ export const HandFan: React.FC<HandFanProps> = ({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerCancel);
     };
-  }, [dragState !== null, gameState, onDragStatusChange, playCard, selectHandCard, setHoveredCard, setPointerPos]);
+  }, [
+    dragState !== null,
+    gameState,
+    onDragStatusChange,
+    playCard,
+    selectHandCard,
+    setHoveredCard,
+    setInspectedCard,
+    setPointerPos,
+    viewport.isTouch,
+    viewport.isMobile,
+  ]);
 
   const placedPreviewId =
     interaction.mode === 'CARD_TARGET' && interaction.isPlacedPreview
@@ -338,9 +378,42 @@ export const HandFan: React.FC<HandFanProps> = ({
     ? hand.filter((c) => c.instanceId !== placedPreviewId)
     : hand;
 
+  const isMobilePortrait = viewport.isMobile && viewport.isPortrait;
+  const isTouchOrMobile = viewport.isTouch || viewport.isMobile;
+  const isCompactLandscape = viewport.isCompactLandscape;
+  const isCompactHand = viewport.isMobile || isCompactLandscape;
+  const cardSize: 'xs' | 'sm' = isCompactHand ? 'xs' : 'sm';
+  const cardWidthPx = isCompactHand ? 104 : 126;
+
   const count = visibleHand.length;
   const center = (count - 1) / 2;
-  const maxOverlapMargin = count >= 8 ? -32 : count >= 6 ? -22 : -8;
+  const baseOverlap = isCompactLandscape
+    ? count >= 8
+      ? -44
+      : count >= 6
+      ? -32
+      : -24
+    : isCompactHand
+    ? count >= 8
+      ? -44
+      : count >= 6
+      ? -28
+      : -10
+    : count >= 8
+    ? -32
+    : count >= 6
+    ? -22
+    : -8;
+
+  let maxOverlapMargin = baseOverlap;
+  if (!isMobilePortrait && isCompactHand && count > 1) {
+    const availableWidth = Math.max(280, viewport.width - 20);
+    const visualCardW = isCompactLandscape ? 80 : cardWidthPx;
+    const maxMarginToFit = Math.floor(
+      (availableWidth - visualCardW) / (count - 1) - cardWidthPx,
+    );
+    maxOverlapMargin = Math.max(-76, Math.min(baseOverlap, maxMarginToFit));
+  }
 
   const hasPlayerPriority =
     gameState.phase === 'PLAYING' &&
@@ -349,39 +422,94 @@ export const HandFan: React.FC<HandFanProps> = ({
       (gameState.turnStep === 'COMBAT_TRICKS' &&
         gameState.combat?.priorityPlayer === 'player'));
 
+  const handContainerClasses = isMobilePortrait
+    ? 'w-full px-1 pointer-events-auto'
+    : isCompactLandscape
+    ? 'relative flex items-end justify-center h-[116px] pt-0 pb-0.5 px-2 w-full max-w-4xl mx-auto pointer-events-none'
+    : viewport.isMobile
+    ? 'relative flex items-end justify-center h-[156px] pt-1 pb-2 px-2 w-full max-w-4xl mx-auto pointer-events-none'
+    : 'relative flex items-end justify-center h-[188px] pt-1 pb-4 px-4 w-full max-w-4xl mx-auto pointer-events-none';
+
+  const handTrackClasses = isMobilePortrait
+    ? 'w-full overflow-x-auto snap-x flex items-center gap-1.5 px-2 py-1 justify-start tavern-scroll'
+    : 'relative flex items-end justify-center pointer-events-auto';
+
   return (
-    <div className="relative flex items-end justify-center h-[188px] pt-1 pb-4 w-full max-w-4xl mx-auto px-4 pointer-events-none">
-      <div className="relative flex items-end justify-center pointer-events-auto">
+    <div className={handContainerClasses}>
+      <div className={handTrackClasses}>
         <AnimatePresence initial={false}>
           {visibleHand.map((cardInst, idx) => {
-            const cardDef = getCardDef(cardInst.cardId);
-            const check = !isAnimating
-              ? canPlayCard(gameState, 'player', cardInst.instanceId)
-              : { valid: false, requiresTarget: false };
+            const isHiddenCard = cardInst.cardId === HIDDEN_CARD_ID;
+            const cardDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
+            const check =
+              !isAnimating && cardDef
+                ? canPlayCard(gameState, 'player', cardInst.instanceId)
+                : { valid: false, requiresTarget: false };
             const isSelected =
               (interaction.mode === 'CARD_TARGET' || interaction.mode === 'SLOT_PICK') &&
               interaction.instanceId === cardInst.instanceId;
+            const isInspectedOnTouch =
+              isTouchOrMobile &&
+              inspectedCard?.source === 'HAND' &&
+              inspectedCard.instanceId === cardInst.instanceId;
             const isBeingDragged =
               dragState?.isDragging && dragState.instanceId === cardInst.instanceId;
 
             const offset = idx - center;
-            const rotateDeg = count <= 1 ? 0 : Math.max(-9, Math.min(9, offset * 1.8));
-            const arcY = Math.pow(Math.abs(offset), 1.3) * 0.85 - 12;
+            const maxRotate = isCompactLandscape ? 4 : isCompactHand ? 6 : 9;
+            const rotateDeg =
+              isMobilePortrait || count <= 1
+                ? 0
+                : Math.max(
+                    -maxRotate,
+                    Math.min(maxRotate, offset * (isCompactHand ? 1.2 : 1.8)),
+                  );
+            const arcY = isMobilePortrait
+              ? 0
+              : isCompactLandscape
+              ? 0
+              : viewport.isMobile
+              ? Math.pow(Math.abs(offset), 1.25) * 0.6 - 8
+              : Math.pow(Math.abs(offset), 1.3) * 0.85 - 12;
+
+            const targetY = isMobilePortrait
+              ? isSelected || isInspectedOnTouch
+                ? -4
+                : 0
+              : isCompactLandscape
+              ? isSelected || isInspectedOnTouch
+                ? -4
+                : 0
+              : isSelected || isInspectedOnTouch
+              ? isCompactHand
+                ? -18
+                : -26
+              : arcY;
+
+            const targetScale = isCompactLandscape
+              ? isSelected || isInspectedOnTouch
+                ? 0.82
+                : 0.76
+              : isMobilePortrait
+              ? 1
+              : isSelected || isInspectedOnTouch
+              ? 1.08
+              : 1;
 
             return (
               <motion.div
                 key={cardInst.instanceId}
                 layout
-                initial={{ opacity: 0, y: 40, scale: 0.8 }}
+                initial={{ opacity: 0, y: 24, scale: 0.85 }}
                 animate={{
                   opacity: isBeingDragged ? 0.25 : 1,
-                  y: isSelected ? -26 : arcY,
-                  rotate: isSelected ? 0 : rotateDeg,
-                  scale: isSelected ? 1.08 : 1,
+                  y: targetY,
+                  rotate: isSelected || isInspectedOnTouch ? 0 : rotateDeg,
+                  scale: targetScale,
                 }}
-                exit={{ opacity: 0, y: -30, scale: 0.7, transition: { duration: 0.18 } }}
+                exit={{ opacity: 0, y: -24, scale: 0.7, transition: { duration: 0.18 } }}
                 whileHover={
-                  !isBeingDragged
+                  !isTouchOrMobile && !isBeingDragged
                     ? {
                         y: -30,
                         rotate: 0,
@@ -393,18 +521,26 @@ export const HandFan: React.FC<HandFanProps> = ({
                 }
                 transition={{ type: 'spring', stiffness: 320, damping: 26 }}
                 style={{
-                  marginLeft: idx === 0 ? 0 : `${maxOverlapMargin}px`,
-                  zIndex: isSelected ? 45 : idx + 1,
+                  touchAction: isMobilePortrait ? 'pan-x' : 'none',
+                  marginLeft: isMobilePortrait || idx === 0 ? 0 : `${maxOverlapMargin}px`,
+                  zIndex: isSelected || isInspectedOnTouch ? 45 : idx + 1,
                 }}
-                className="relative origin-bottom"
+                className={`relative origin-bottom select-none ${
+                  isMobilePortrait ? 'flex-shrink-0 snap-start' : 'touch-none'
+                }`}
                 onMouseEnter={() => {
-                  if (!dragState?.isDragging) {
+                  if (!isTouchOrMobile && !dragState?.isDragging && cardDef) {
                     setHoveredCard({ cardId: cardInst.cardId, instanceId: cardInst.instanceId });
                   }
                 }}
-                onMouseLeave={() => setHoveredCard(null)}
+                onMouseLeave={() => {
+                  if (!isTouchOrMobile) {
+                    setHoveredCard(null);
+                  }
+                }}
                 onPointerDown={(e) => {
-                  if (e.button !== 0 || !check.valid) return;
+                  if (e.button !== 0 || !cardDef) return;
+                  if (!isTouchOrMobile && !check.valid) return;
                   const rect = e.currentTarget.getBoundingClientRect();
                   const now = performance.now();
                   const isTargetedSpell =
@@ -412,6 +548,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                   const next: DragState = {
                     instanceId: cardInst.instanceId,
                     cardId: cardInst.cardId,
+                    canPlay: check.valid,
                     isCreature: cardDef.type === 'CREATURE',
                     isRelic: cardDef.type === 'RELIC',
                     isTargetedSpell,
@@ -439,27 +576,58 @@ export const HandFan: React.FC<HandFanProps> = ({
                 <button
                   type="button"
                   onClick={(e) => {
+                    e.stopPropagation();
                     if (suppressClickRef.current) {
                       suppressClickRef.current = false;
                       return;
                     }
-                    if (e.detail !== 0 || !check.valid) return;
+                    if (e.detail !== 0 || !cardDef) return;
+                    if (isTouchOrMobile) {
+                      if (
+                        inspectedCard?.source === 'HAND' &&
+                        inspectedCard.instanceId === cardInst.instanceId &&
+                        check.valid
+                      ) {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setInspectedCard(null);
+                        selectHandCard(cardInst.instanceId, {
+                          x: rect.left + rect.width / 2,
+                          y: rect.top + rect.height / 2,
+                        });
+                      } else {
+                        setInspectedCard({
+                          source: 'HAND',
+                          instanceId: cardInst.instanceId,
+                          cardId: cardInst.cardId,
+                          ownerId: 'player',
+                        });
+                      }
+                      return;
+                    }
+                    if (!check.valid) return;
                     const rect = e.currentTarget.getBoundingClientRect();
                     selectHandCard(cardInst.instanceId, {
                       x: rect.left + rect.width / 2,
                       y: rect.top + rect.height / 2,
                     });
                   }}
-                  aria-label={`${cardDef.name} (${cardDef.nameEn}) ค่าร่าย ${cardDef.cost}`}
+                  aria-label={
+                    cardDef
+                      ? `${cardDef.name} (${cardDef.nameEn}) ค่าร่าย ${cardDef.cost}`
+                      : 'การ์ดคว่ำหน้า'
+                  }
                   className={`block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright rounded-xl ${
-                    check.valid ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
+                    isMobilePortrait ? '' : 'touch-none'
+                  } ${
+                    check.valid ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer sm:cursor-default'
                   }`}
                 >
                   <CardView
                     card={cardDef}
-                    size="sm"
+                    cardId={cardDef ? undefined : cardInst.cardId}
+                    size={cardSize}
                     playable={check.valid}
-                    selected={isSelected}
+                    selected={isSelected || isInspectedOnTouch}
                     dimmed={hasPlayerPriority && !check.valid}
                   />
                 </button>
@@ -478,7 +646,7 @@ export const HandFan: React.FC<HandFanProps> = ({
             transform: `translate(-50%, -50%) rotate(${dragState.tiltDeg.toFixed(1)}deg)`,
           }}
         >
-          <CardView cardId={dragState.cardId} size="sm" playable />
+          <CardView cardId={dragState.cardId} size={cardSize} playable />
         </div>
       )}
 
@@ -492,18 +660,26 @@ export const HandFan: React.FC<HandFanProps> = ({
   );
 };
 
-export const OpponentHandBar: React.FC<{ count: number }> = ({ count }) => {
+export const OpponentHandBar: React.FC<{ count: number; hand?: CardInstance[] }> = ({
+  count,
+  hand,
+}) => {
+  const displayCount = Math.max(0, hand ? hand.length : count);
   return (
-    <div className="flex items-center justify-center gap-0.5 h-8" aria-label={`การ์ดบนมือคู่ต่อสู้ ${count} ใบ`}>
-      {Array.from({ length: count }).map((_, idx) => (
+    <div
+      className="flex items-center justify-center gap-0.5 h-7 sm:h-8"
+      aria-label={`การ์ดบนมือคู่ต่อสู้ ${displayCount} ใบ`}
+    >
+      {Array.from({ length: displayCount }).map((_, idx) => (
         <div
-          key={idx}
-          className="w-7 h-10 -mx-1 rounded-md border border-tavern-gold/70 bg-gradient-to-br from-[#4f1b24] via-[#2c1218] to-[#190a0d] shadow-md flex items-center justify-center"
+          key={hand?.[idx]?.instanceId ?? idx}
+          data-card-id={hand?.[idx]?.cardId ?? HIDDEN_CARD_ID}
+          className="w-5 h-7 sm:w-7 sm:h-10 -mx-0.5 sm:-mx-1 rounded-md border border-tavern-gold/70 bg-gradient-to-br from-[#4f1b24] via-[#2c1218] to-[#190a0d] shadow-md flex items-center justify-center"
           style={{
-            transform: `rotate(${(idx - (count - 1) / 2) * 2.2}deg)`,
+            transform: `rotate(${(idx - (displayCount - 1) / 2) * 2.2}deg)`,
           }}
         >
-          <div className="w-4 h-6 rounded-sm border border-tavern-gold/40 bg-tavern-gold/10" />
+          <div className="w-3 h-4 sm:w-4 sm:h-6 rounded-sm border border-tavern-gold/40 bg-tavern-gold/10" />
         </div>
       ))}
     </div>

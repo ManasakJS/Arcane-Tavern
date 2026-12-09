@@ -47,11 +47,22 @@ import {
 } from '@/storage/customDecks';
 import { sfx } from '@/audio/sfx';
 import {
+  getSavedDisplayName,
+  getSavedSessionToken,
+  HIDDEN_CARD_ID,
+  onlineClient,
+  saveSessionToken,
+  type ConnectionStatus,
+  type OnlineDeckSubmission,
+  type ServerMessage,
+} from '@/net/onlineClient';
+import {
   getBoardSideCenter,
   getLandCenter,
   getRelicCenter,
   getSlotCenter,
   getTargetCenter,
+  reactToCardHit,
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
@@ -73,13 +84,14 @@ export interface ActionLogEntry {
   playerId: PlayerId;
   text: string;
   kind: ActionLogKind;
+  previewCardId?: string;
 }
 
 export interface FloatingIndicator {
   id: string;
   target: TargetRef;
   amount: number;
-  kind: 'damage' | 'heal' | 'armor';
+  kind: 'damage' | 'heal' | 'armor' | 'guard';
 }
 
 export type InteractionState =
@@ -176,8 +188,36 @@ export interface HoveredCardInfo {
   maxHealth?: number;
 }
 
+export type GameMode = 'BOT' | 'ONLINE';
+
+export interface InspectedCardInfo {
+  source: 'HAND' | 'BOARD' | 'RELIC';
+  instanceId: string;
+  cardId: string;
+  ownerId: PlayerId;
+}
+
+export interface OnlineState {
+  connectionStatus: ConnectionStatus;
+  displayName: string;
+  onlineCount: number;
+  queueCount: number;
+  activeMatches: number;
+  matchmakingStatus: 'IDLE' | 'QUEUING' | 'WAITING_ROOM' | 'IN_MATCH';
+  roomCode: string | null;
+  opponentName: string | null;
+  opponentConnected: boolean;
+  reconnectCountdown: number | null;
+  rematchRequestedBySelf: boolean;
+  rematchRequestedByOpponent: boolean;
+  error: string | null;
+}
+
 export interface GameStoreState {
   screen: 'LOBBY' | 'GAME';
+  gameMode: GameMode;
+  online: OnlineState;
+  inspectedCard: InspectedCardInfo | null;
   gameState: GameState | null;
   displayState: GameState | null;
   isAnimating: boolean;
@@ -202,6 +242,19 @@ export interface GameStoreState {
   activeEmotes: Record<PlayerId, EmoteBanner | null>;
   turnSecondsLeft: number;
   howToPlayOpen: boolean;
+
+  setDisplayName: (name: string) => void;
+  connectOnline: () => void;
+  disconnectOnline: () => void;
+  tryAutoReconnectOnline: () => void;
+  joinQuickMatch: () => void;
+  leaveQuickMatch: () => void;
+  createPrivateRoom: () => void;
+  joinPrivateRoom: (roomCode: string) => void;
+  requestRematch: () => void;
+  leaveOnlineMatch: () => void;
+  clearOnlineError: () => void;
+  setInspectedCard: (info: InspectedCardInfo | null) => void;
 
   updateSettings: (partial: Partial<GameSettings>) => void;
   refreshCustomDecks: () => void;
@@ -345,6 +398,17 @@ function pruneHoveredCard(
     : null;
 }
 
+function pruneInspectedCard(
+  inspectedCard: InspectedCardInfo | null,
+  displayState: GameState | null
+): InspectedCardInfo | null {
+  if (!inspectedCard || !displayState) return null;
+  if (displayState.phase === 'GAME_OVER') return null;
+  return isInstanceVisibleOnTable(displayState, inspectedCard.instanceId)
+    ? inspectedCard
+    : null;
+}
+
 function isSameTarget(a: TargetRef, b: TargetRef): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === 'HERO' && b.kind === 'HERO') {
@@ -360,8 +424,9 @@ function isTargetInList(target: TargetRef, list: TargetRef[]): boolean {
   return list.some((candidate) => isSameTarget(candidate, target));
 }
 
-function actorLabel(playerId: PlayerId): string {
-  return playerId === 'player' ? 'คุณ' : 'AI';
+function actorLabel(playerId: PlayerId, isOnline = false): string {
+  if (playerId === 'player') return 'คุณ';
+  return isOnline ? 'คู่ต่อสู้' : 'AI';
 }
 
 function findMinionOnAnyBoard(
@@ -397,29 +462,37 @@ function findRelicOnAnyBoard(
 function findMinionName(state: GameState | null, instanceId: string): string {
   const found = findMinionOnAnyBoard(state, instanceId);
   if (found) {
-    try {
-      return getCardDef(found.cardId).name;
-    } catch {
-      return found.cardId;
-    }
+    if (found.cardId === HIDDEN_CARD_ID) return 'การ์ดลับ';
+    const def = findCardDef(found.cardId);
+    return def?.name ?? found.cardId;
   }
   return 'ครีเจอร์';
 }
 
-function formatTargetLabel(state: GameState | null, target: TargetRef): string {
+function formatTargetLabel(
+  state: GameState | null,
+  target: TargetRef,
+  isOnline = false
+): string {
   if (target.kind === 'HERO') {
-    return target.playerId === 'player' ? 'ผู้เล่น' : 'คู่ต่อสู้ (AI)';
+    return target.playerId === 'player'
+      ? 'ผู้เล่น'
+      : isOnline
+        ? 'คู่ต่อสู้'
+        : 'คู่ต่อสู้ (AI)';
   }
   return findMinionName(state, target.instanceId);
 }
 
 function safeCardName(cardId: string): { name: string; nameEn: string } {
-  try {
-    const def = getCardDef(cardId);
-    return { name: def.name, nameEn: def.nameEn };
-  } catch {
-    return { name: cardId, nameEn: cardId };
+  if (cardId === HIDDEN_CARD_ID) {
+    return { name: 'การ์ดลับ', nameEn: 'Hidden Card' };
   }
+  const def = findCardDef(cardId);
+  if (def) {
+    return { name: def.name, nameEn: def.nameEn };
+  }
+  return { name: cardId, nameEn: cardId };
 }
 
 function formatStatusLabel(status: 'poison' | 'bleeding' | 'laceration'): string {
@@ -494,15 +567,93 @@ function resolveDeckPrimaryColor(deck: DeckPreset | undefined, fallback: ManaCol
   return fallback;
 }
 
-function buildLogEntries(
+function buildOnlineDeckSubmission(
+  settings: GameSettings,
+  decks: DeckPreset[]
+): OnlineDeckSubmission {
+  const fallbackId = getColorDef(settings.playerColor).starterDeckId;
+  const deck =
+    decks.find((d) => d.id === settings.playerDeckId) ??
+    decks.find((d) => d.id === fallbackId) ??
+    decks[0];
+  if (!deck) {
+    return { deckId: fallbackId };
+  }
+  if (deck.isCustom) {
+    return {
+      deckId: deck.id,
+      deckName: deck.nameEn || deck.name,
+      cardIds: [...deck.cardIds],
+      colors: [...deck.colors],
+    };
+  }
+  return {
+    deckId: deck.id,
+    deckName: deck.nameEn || deck.name,
+  };
+}
+
+function createInitialOnlineState(): OnlineState {
+  return {
+    connectionStatus: onlineClient.getStatus(),
+    displayName: getSavedDisplayName() ?? 'Guest',
+    onlineCount: 0,
+    queueCount: 0,
+    activeMatches: 0,
+    matchmakingStatus: 'IDLE',
+    roomCode: null,
+    opponentName: null,
+    opponentConnected: false,
+    reconnectCountdown: null,
+    rematchRequestedBySelf: false,
+    rematchRequestedByOpponent: false,
+    error: null,
+  };
+}
+
+// Resolve only explicitly public card actions. Never infer a card identity from hand/deck state.
+function getLogPreviewCardId(event: GameEvent, before: GameState | null, after: GameState): string | undefined {
+  const onBoard = (instanceId: string) =>
+    (before && findMinionOnAnyBoard(before, instanceId)?.cardId) ||
+    findMinionOnAnyBoard(after, instanceId)?.cardId;
+  let id: string | undefined;
+  switch (event.type) {
+    case 'CARD_PLAYED':
+    case 'RELIC_PLAYED':
+    case 'ABILITY_ACTIVATED':
+    case 'CREATURE_REANIMATED':
+    case 'CREATURE_BOUNCED':
+    case 'MINION_SUMMONED':
+    case 'MINION_DIED':
+      id = event.cardId;
+      break;
+    case 'COMBAT_STRIKE':
+    case 'ATTACK_DECLARED':
+      id = onBoard(event.attackerInstanceId);
+      break;
+    case 'MINION_BUFFED':
+      id = onBoard(event.targetInstanceId);
+      break;
+    case 'COMBAT_WEAR_APPLIED':
+      id = onBoard(event.instanceId);
+      break;
+    default:
+      return undefined;
+  }
+  return id && id !== HIDDEN_CARD_ID && findCardDef(id) ? id : undefined;
+}
+
+export function buildLogEntries(
   events: GameEvent[],
   beforeState: GameState | null,
-  afterState: GameState
+  afterState: GameState,
+  isOnline = false
 ): ActionLogEntry[] {
   const entries: ActionLogEntry[] = [];
   let currentTurn = afterState.turnNumber;
 
   for (const event of events) {
+    const entryCount = entries.length;
     switch (event.type) {
       case 'GAME_STARTED': {
         const pColors = (event.playerColors.length > 0 ? event.playerColors : [event.playerColor])
@@ -516,7 +667,11 @@ function buildLogEntries(
           turn: 0,
           playerId: event.firstPlayer,
           text: `เริ่มเกม [${pColors} vs ${aColors}] (${
-            event.firstPlayer === 'player' ? 'คุณเล่นก่อน / First' : 'AI เล่นก่อน / AI First'
+            event.firstPlayer === 'player'
+              ? 'คุณเล่นก่อน / First'
+              : isOnline
+                ? 'คู่ต่อสู้เล่นก่อน / Opponent First'
+                : 'AI เล่นก่อน / AI First'
           })`,
           kind: 'system',
         });
@@ -528,8 +683,8 @@ function buildLogEntries(
           turn: currentTurn,
           playerId: event.playerId,
           text: event.burned
-            ? `${actorLabel(event.playerId)} มือเต็ม เผา The Coin`
-            : `${actorLabel(event.playerId)} ได้รับ The Coin`,
+            ? `${actorLabel(event.playerId, isOnline)} มือเต็ม เผา The Coin`
+            : `${actorLabel(event.playerId, isOnline)} ได้รับ The Coin`,
           kind: 'system',
         });
         break;
@@ -542,7 +697,11 @@ function buildLogEntries(
           turn: event.turnNumber,
           playerId: event.activePlayer,
           text: `เทิร์น ${event.turnNumber} (${todLabel}): ${
-            event.activePlayer === 'player' ? 'เทิร์นของคุณ / Your Turn' : 'เทิร์นคู่ต่อสู้ / AI Turn'
+            event.activePlayer === 'player'
+              ? 'เทิร์นของคุณ / Your Turn'
+              : isOnline
+                ? 'เทิร์นคู่ต่อสู้ / Opponent Turn'
+                : 'เทิร์นคู่ต่อสู้ / AI Turn'
           }`,
           kind: 'turn',
         });
@@ -554,7 +713,7 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} เลือก Land สี${colorName} (+${event.amount} Mana)`,
+          text: `${actorLabel(event.playerId, isOnline)} เลือก Land สี${colorName} (+${event.amount} Mana)`,
           kind: 'system',
         });
         break;
@@ -565,21 +724,60 @@ function buildLogEntries(
             id: `log_${event.id}`,
             turn: event.turnNumber,
             playerId: event.priorityPlayer,
-            text: `ช่วงร่าย Instant (${actorLabel(event.priorityPlayer)} ได้สิทธิ์)`,
+            text: `ช่วงร่าย Instant (${actorLabel(event.priorityPlayer, isOnline)} ได้สิทธิ์)`,
             kind: 'combat',
           });
         }
         break;
       }
+      case 'CARD_DRAWN': {
+        if (event.cardId === HIDDEN_CARD_ID || !findCardDef(event.cardId)) {
+          entries.push({
+            id: `log_${event.id}`,
+            turn: currentTurn,
+            playerId: event.playerId,
+            text: `${event.playerId === 'ai' ? 'คู่ต่อสู้' : actorLabel(event.playerId, isOnline)} จั่วการ์ด 1 ใบ`,
+            kind: 'card',
+          });
+        } else if (event.playerId === 'ai') {
+          entries.push({
+            id: `log_${event.id}`,
+            turn: currentTurn,
+            playerId: event.playerId,
+            text: `${actorLabel(event.playerId, isOnline)} จั่วการ์ด 1 ใบ`,
+            kind: 'card',
+          });
+        } else {
+          const card = safeCardName(event.cardId);
+          entries.push({
+            id: `log_${event.id}`,
+            turn: currentTurn,
+            playerId: event.playerId,
+            text: `${actorLabel(event.playerId, isOnline)} จั่ว ${card.name}`,
+            kind: 'card',
+          });
+        }
+        break;
+      }
       case 'CARD_BURNED': {
-        const card = safeCardName(event.cardId);
-        entries.push({
-          id: `log_${event.id}`,
-          turn: currentTurn,
-          playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} การ์ดล้นมือ! เผา ${card.name} (${card.nameEn})`,
-          kind: 'system',
-        });
+        if (event.cardId === HIDDEN_CARD_ID || !findCardDef(event.cardId)) {
+          entries.push({
+            id: `log_${event.id}`,
+            turn: currentTurn,
+            playerId: event.playerId,
+            text: `${actorLabel(event.playerId, isOnline)} การ์ดล้นมือ! เผาการ์ด 1 ใบ`,
+            kind: 'system',
+          });
+        } else {
+          const card = safeCardName(event.cardId);
+          entries.push({
+            id: `log_${event.id}`,
+            turn: currentTurn,
+            playerId: event.playerId,
+            text: `${actorLabel(event.playerId, isOnline)} การ์ดล้นมือ! เผา ${card.name} (${card.nameEn})`,
+            kind: 'system',
+          });
+        }
         break;
       }
       case 'FATIGUE_DAMAGE': {
@@ -587,7 +785,7 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} การ์ดหมด! โดน Fatigue -${event.amount} (เหลือ ${event.remainingHp} Life)`,
+          text: `${actorLabel(event.playerId, isOnline)} การ์ดหมด! โดน Fatigue -${event.amount} (เหลือ ${event.remainingHp} Life)`,
           kind: 'damage',
         });
         break;
@@ -598,9 +796,22 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} เล่น ${card.name} (${card.nameEn}) [${event.manaSpent} Mana]`,
+          text: `${actorLabel(event.playerId, isOnline)} เล่น ${card.name} (${card.nameEn}) [${event.manaSpent} Mana]`,
           kind: 'card',
         });
+        break;
+      }
+      case 'MINION_SUMMONED': {
+        if (event.isToken) {
+          const card = safeCardName(event.cardId);
+          entries.push({
+            id: `log_${event.id}`,
+            turn: currentTurn,
+            playerId: event.playerId,
+            text: `${actorLabel(event.playerId, isOnline)} เรียก ${card.name} ลงสนาม`,
+            kind: 'card',
+          });
+        }
         break;
       }
       case 'RELIC_PLAYED': {
@@ -609,7 +820,7 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} ติดตั้ง Relic ${card.name} (ช่อง ${event.slotIndex + 1})`,
+          text: `${actorLabel(event.playerId, isOnline)} ติดตั้ง Relic ${card.name} (ช่อง ${event.slotIndex + 1})`,
           kind: 'card',
         });
         break;
@@ -621,7 +832,7 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} ใช้สกิลของ ${card.name}${xNote}`,
+          text: `${actorLabel(event.playerId, isOnline)} ใช้สกิลของ ${card.name}${xNote}`,
           kind: 'card',
         });
         break;
@@ -632,7 +843,7 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId)} ปลุกชีพ ${card.name} จากสุสาน (${event.attack}/${event.health})`,
+          text: `${actorLabel(event.playerId, isOnline)} ปลุกชีพ ${card.name} จากสุสาน (${event.attack}/${event.health})`,
           kind: 'buff',
         });
         break;
@@ -658,8 +869,8 @@ function buildLogEntries(
           playerId: event.attackingPlayer,
           text:
             count > 0
-              ? `${actorLabel(event.attackingPlayer)} ประกาศโจมตีด้วยครีเจอร์ ${count} ตัว`
-              : `${actorLabel(event.attackingPlayer)} ข้ามการโจมตี`,
+              ? `${actorLabel(event.attackingPlayer, isOnline)} ประกาศโจมตีด้วยครีเจอร์ ${count} ตัว`
+              : `${actorLabel(event.attackingPlayer, isOnline)} ข้ามการโจมตี`,
           kind: 'combat',
         });
         break;
@@ -675,8 +886,8 @@ function buildLogEntries(
           playerId: event.defendingPlayer,
           text:
             totalBlockers > 0
-              ? `${actorLabel(event.defendingPlayer)} ส่งครีเจอร์ ${totalBlockers} ตัวเข้าบล็อก`
-              : `${actorLabel(event.defendingPlayer)} ไม่บล็อก (รับดาเมจเต็ม)`,
+              ? `${actorLabel(event.defendingPlayer, isOnline)} ส่งครีเจอร์ ${totalBlockers} ตัวเข้าบล็อก`
+              : `${actorLabel(event.defendingPlayer, isOnline)} ไม่บล็อก (รับดาเมจเต็ม)`,
           kind: 'combat',
         });
         break;
@@ -689,7 +900,7 @@ function buildLogEntries(
           playerId: event.ownerId,
           text: event.burned
             ? `${card.name} ถูกส่งกลับมือแต่มือเต็ม (เผาการ์ด)`
-            : `${card.name} ถูกส่งกลับขึ้นมือ ${actorLabel(event.ownerId)}`,
+            : `${card.name} ถูกส่งกลับขึ้นมือ ${actorLabel(event.ownerId, isOnline)}`,
           kind: 'card',
         });
         break;
@@ -699,7 +910,7 @@ function buildLogEntries(
           findMinionOnAnyBoard(beforeState ?? afterState, event.attackerInstanceId)?.ownerId ??
           afterState.activePlayer;
         const attackerName = findMinionName(beforeState ?? afterState, event.attackerInstanceId);
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
         const stepTag = event.step === 'FIRST_STRIKE' ? '[First Strike] ' : '';
         const trampleTag = event.isTrampleOverflow ? ' (Trample)' : '';
         entries.push({
@@ -713,7 +924,7 @@ function buildLogEntries(
       }
       case 'ATTACK_DECLARED': {
         const attackerName = findMinionName(beforeState ?? afterState, event.attackerInstanceId);
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
@@ -724,7 +935,7 @@ function buildLogEntries(
         break;
       }
       case 'DAMAGE_DEALT': {
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
         const armorNote = event.armorAbsorbed ? ` (เกราะกัน ${event.armorAbsorbed})` : '';
         entries.push({
           id: `log_${event.id}`,
@@ -736,7 +947,7 @@ function buildLogEntries(
         break;
       }
       case 'HEALING_DONE': {
-        const targetLabel = formatTargetLabel(afterState, event.target);
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
@@ -747,7 +958,7 @@ function buildLogEntries(
         break;
       }
       case 'ARMOR_GAINED': {
-        const targetLabel = formatTargetLabel(afterState, event.target);
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
@@ -758,7 +969,7 @@ function buildLogEntries(
         break;
       }
       case 'STATUS_APPLIED': {
-        const targetLabel = formatTargetLabel(afterState, event.target);
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
@@ -769,7 +980,7 @@ function buildLogEntries(
         break;
       }
       case 'STATUS_TRIGGERED': {
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
@@ -808,7 +1019,7 @@ function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.ownerId,
-          text: `${card.name} (${actorLabel(event.ownerId)}) ถูกทำลาย`,
+          text: `${card.name} (${actorLabel(event.ownerId, isOnline)}) ถูกทำลาย`,
           kind: 'death',
         });
         break;
@@ -843,6 +1054,10 @@ function buildLogEntries(
       }
       default:
         break;
+    }
+    if (entries.length > entryCount) {
+      const previewCardId = getLogPreviewCardId(event, beforeState, afterState);
+      if (previewCardId) entries[entryCount].previewCardId = previewCardId;
     }
   }
 
@@ -1474,6 +1689,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       opponentRevealCard: null,
       turnBanner: null,
       xPicker: null,
+      inspectedCard: null,
       graveyardModalPlayer: null,
       activeEmotes: { player: null, ai: null },
       interaction: { mode: 'IDLE' },
@@ -1536,7 +1752,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     sessionId: number
   ) => {
     set((state) => ({
-      damagedTargets: [...state.damagedTargets, indicator],
+      damagedTargets: [
+        ...state.damagedTargets.filter((item) => !(
+          indicator.kind === 'guard' && item.kind === 'guard' &&
+          (indicator.target.kind === 'MINION' && item.target.kind === 'MINION'
+            ? indicator.target.instanceId === item.target.instanceId
+            : indicator.target.kind === 'HERO' && item.target.kind === 'HERO' &&
+              indicator.target.playerId === item.target.playerId)
+        )),
+        indicator,
+      ],
     }));
     scheduleTimeout(
       () => {
@@ -1554,7 +1779,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     finalState: GameState,
     events: GameEvent[]
   ): void => {
-    const newLogs = buildLogEntries(events, beforeState, finalState);
+    const newLogs = buildLogEntries(
+      events,
+      beforeState,
+      finalState,
+      get().gameMode === 'ONLINE'
+    );
     aoePulseSeq += 1;
     buffedMinionSeq.clear();
     opponentRevealPinned = false;
@@ -1574,6 +1804,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       opponentRevealCard: null,
       turnBanner: null,
       hoveredCard: pruneHoveredCard(state.hoveredCard, finalState),
+      inspectedCard: pruneInspectedCard(state.inspectedCard, finalState),
       actionLog: appendLogEntries(state.actionLog, newLogs),
     }));
   };
@@ -1591,7 +1822,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return;
     }
 
-    const newLogs = buildLogEntries(events, beforeState, finalState);
+    const isOnline = get().gameMode === 'ONLINE';
+    const newLogs = buildLogEntries(events, beforeState, finalState, isOnline);
 
     set((state) => ({
       gameState: finalState,
@@ -1617,6 +1849,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           activeEvent: event,
           displayState: visualState,
           hoveredCard: pruneHoveredCard(state.hoveredCard, visualState),
+          inspectedCard: pruneInspectedCard(state.inspectedCard, visualState),
         }));
 
         switch (event.type) {
@@ -1628,7 +1861,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               turnBanner: {
                 id: bannerId,
                 text: isPlayer ? 'เทิร์นของคุณ' : 'เทิร์นคู่ต่อสู้',
-                subtext: isPlayer ? 'Your Turn' : 'AI Turn',
+                subtext: isPlayer
+                  ? 'Your Turn'
+                  : get().gameMode === 'ONLINE'
+                    ? 'Opponent Turn'
+                    : 'AI Turn',
                 playerId: event.activePlayer,
               },
             });
@@ -2029,34 +2266,57 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 to,
               });
             }
+            // Only the declared blocker gets the shield flash; the retaliation is a normal hit.
+            if (
+              event.type === 'COMBAT_STRIKE' &&
+              event.target.kind === 'MINION' &&
+              prevVisualState.combat?.blockers[event.attackerInstanceId]?.includes(event.target.instanceId)
+            ) {
+              pushFloatingIndicator({
+                id: `guard_${event.id}`, target: event.target, amount: 0, kind: 'guard',
+              }, sessionId);
+            }
             set({ attackingMinionId: event.attackerInstanceId, attackTargetRef: event.target });
             break;
           }
           case 'DAMAGE_DEALT': {
+            const fullyAbsorbed = event.amount === 0 && (event.armorAbsorbed ?? 0) > 0;
+            const prefs = get().settings;
+            const reducedMotion = typeof window !== 'undefined' &&
+              window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            if (fullyAbsorbed) {
+              sfx.play('block');
+              pushFloatingIndicator({
+                id: `guard_armor_${event.id}`, target: event.target,
+                amount: event.armorAbsorbed ?? 0, kind: 'guard',
+              }, sessionId);
+              break;
+            }
+            if (event.amount <= 0) break;
             sfx.play('damage');
             const dmgAt = getTargetCenter(event.target);
             const dmgElement = resolveCardVfxElement(event.sourceCardId);
             const intensity: 'light' | 'medium' | 'heavy' =
-              event.amount >= 5 ? 'heavy' : event.amount >= 3 ? 'medium' : 'light';
+              event.amount >= 6 && prefs.fxQuality === 'high' && !reducedMotion
+                ? 'heavy' : event.amount >= 3 && !reducedMotion ? 'medium' : 'light';
             if (dmgAt) {
-              vfxBus.emit({
-                type: 'IMPACT_BURST',
-                at: dmgAt,
-                element: dmgElement,
-                intensity,
-              });
+              vfxBus.emit({ type: 'IMPACT_BURST', at: dmgAt, element: dmgElement, intensity });
             }
-            triggerBoardShake(event.id, intensity, sessionId);
-            pushFloatingIndicator(
-              {
-                id: `dmg_${event.id}`,
-                target: event.target,
-                amount: event.amount,
-                kind: 'damage',
-              },
-              sessionId
-            );
-            if (event.target.kind === 'HERO' && event.target.playerId === 'ai' && event.amount >= 6) {
+            if (event.target.kind === 'MINION') {
+              reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
+            }
+            if (event.target.kind === 'HERO' && intensity === 'heavy') {
+              triggerBoardShake(event.id, intensity, sessionId);
+            }
+            pushFloatingIndicator({
+              id: `dmg_${event.id}`, target: event.target, amount: event.amount, kind: 'damage',
+            }, sessionId);
+            if (
+              get().gameMode === 'BOT' &&
+              event.target.kind === 'HERO' &&
+              event.target.playerId === 'ai' &&
+              event.amount >= 6
+            ) {
               triggerEmote('ai', 'Nice!', sessionId, false);
             }
             break;
@@ -2190,7 +2450,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'GAME_OVER':
             sfx.play(event.winner === 'PLAYER_WIN' ? 'victory' : 'defeat');
-            triggerEmote('ai', 'Good Game!', sessionId, false);
+            if (get().gameMode === 'BOT') {
+              triggerEmote('ai', 'Good Game!', sessionId, false);
+            }
             break;
           default:
             break;
@@ -2211,6 +2473,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           attackingMinionId: null,
           attackTargetRef: null,
           hoveredCard: pruneHoveredCard(state.hoveredCard, finalState),
+          inspectedCard: pruneInspectedCard(state.inspectedCard, finalState),
         }));
       }
     }
@@ -2486,12 +2749,330 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     const current = get().gameState;
     if (!current || get().isAnimating) return;
 
+    if (get().gameMode === 'ONLINE') {
+      set({
+        interaction: { mode: 'IDLE' },
+        xPicker: null,
+        hoveredCard: null,
+      });
+      onlineClient.send({ type: 'ACTION', action });
+      return;
+    }
+
     const result = dispatchAction(current, action);
     commitPlayerTransition(current, result.state, result.events);
   };
 
+  let opponentDisconnectTimer: ReturnType<typeof setInterval> | null = null;
+  let onlineEventChain: Promise<void> = Promise.resolve();
+  let onlineListenersWired = false;
+
+  const stopOpponentDisconnectTimer = (): void => {
+    if (opponentDisconnectTimer !== null) {
+      clearInterval(opponentDisconnectTimer);
+      opponentDisconnectTimer = null;
+    }
+  };
+
+  const startOpponentDisconnectTimer = (graceSeconds: number): void => {
+    stopOpponentDisconnectTimer();
+    let remaining = Math.max(0, Math.floor(graceSeconds));
+    set((state) => ({
+      online: {
+        ...state.online,
+        opponentConnected: false,
+        reconnectCountdown: remaining,
+      },
+    }));
+    if (remaining <= 0) return;
+
+    opponentDisconnectTimer = setInterval(() => {
+      remaining = Math.max(0, remaining - 1);
+      set((state) => {
+        if (state.gameMode !== 'ONLINE' || state.online.opponentConnected) {
+          return {};
+        }
+        return {
+          online: {
+            ...state.online,
+            reconnectCountdown: remaining,
+          },
+        };
+      });
+      if (remaining <= 0) {
+        stopOpponentDisconnectTimer();
+      }
+    }, 1000);
+  };
+
+  const handleServerMessage = (msg: ServerMessage): void => {
+    switch (msg.type) {
+      case 'WELCOME':
+        set((state) => ({
+          online: {
+            ...state.online,
+            onlineCount: msg.onlineCount,
+          },
+        }));
+        break;
+
+      case 'LOBBY_STATS':
+        set((state) => ({
+          online: {
+            ...state.online,
+            onlineCount: msg.onlineCount,
+            queueCount: msg.queueCount,
+            activeMatches: msg.activeMatches,
+          },
+        }));
+        break;
+
+      case 'QUEUE_STATUS':
+        set((state) => ({
+          online: {
+            ...state.online,
+            onlineCount: msg.onlineCount,
+            matchmakingStatus: msg.inQueue
+              ? 'QUEUING'
+              : state.online.matchmakingStatus === 'QUEUING'
+                ? 'IDLE'
+                : state.online.matchmakingStatus,
+          },
+        }));
+        break;
+
+      case 'ROOM_CREATED':
+        set((state) => ({
+          online: {
+            ...state.online,
+            matchmakingStatus: 'WAITING_ROOM',
+            roomCode: msg.roomCode,
+            error: null,
+          },
+        }));
+        break;
+
+      case 'MATCH_START': {
+        stopOpponentDisconnectTimer();
+        cancelSession();
+        onlineEventChain = Promise.resolve();
+        saveSessionToken(msg.sessionToken);
+        const sessionId = activeSessionId;
+        const prevMatchId = get().gameState?.matchId;
+        const isSameMatchReconnect =
+          prevMatchId === msg.matchId && msg.events.length === 0;
+
+        set((state) => ({
+          gameMode: 'ONLINE',
+          screen: 'GAME',
+          gameState: msg.state,
+          displayState: msg.state,
+          isAnimating: false,
+          opponentRevealCard: null,
+          actionLog: isSameMatchReconnect ? state.actionLog : [],
+          interaction: { mode: 'IDLE' },
+          xPicker: null,
+          inspectedCard: null,
+          graveyardModalPlayer: null,
+          activeEmotes: { player: null, ai: null },
+          hoveredCard: null,
+          turnSecondsLeft: msg.turnSecondsLeft,
+          online: {
+            ...state.online,
+            matchmakingStatus: 'IN_MATCH',
+            roomCode: msg.roomCode ?? state.online.roomCode,
+            opponentName: msg.opponentName,
+            opponentConnected: true,
+            reconnectCountdown: null,
+            rematchRequestedBySelf: false,
+            rematchRequestedByOpponent: false,
+            error: null,
+          },
+        }));
+
+        if (msg.events.length > 0) {
+          if (instantAnimationsMode) {
+            commitInstantResult(msg.state, msg.state, msg.events);
+          } else {
+            onlineEventChain = onlineEventChain.then(() => {
+              if (sessionId !== activeSessionId) return;
+              return runEventQueue(msg.state, msg.state, msg.events, sessionId);
+            });
+          }
+        }
+        break;
+      }
+
+      case 'STATE_UPDATE': {
+        if (get().gameMode !== 'ONLINE') break;
+        const beforeState = get().gameState ?? msg.state;
+        const sessionId = activeSessionId;
+
+        set((state) => ({
+          gameState: msg.state,
+          interaction: { mode: 'IDLE' },
+          xPicker: null,
+          hoveredCard: pruneHoveredCard(state.hoveredCard, msg.state),
+          inspectedCard: pruneInspectedCard(state.inspectedCard, msg.state),
+          turnSecondsLeft: msg.turnSecondsLeft,
+        }));
+
+        if (msg.events.length === 0) {
+          set({
+            displayState: msg.state,
+            isAnimating: false,
+          });
+        } else if (instantAnimationsMode) {
+          commitInstantResult(beforeState, msg.state, msg.events);
+        } else {
+          onlineEventChain = onlineEventChain.then(() => {
+            if (sessionId !== activeSessionId) return;
+            const latestBefore = get().displayState ?? beforeState;
+            return runEventQueue(latestBefore, msg.state, msg.events, sessionId);
+          });
+        }
+        break;
+      }
+
+      case 'TURN_TIMER_SYNC':
+        if (get().gameMode === 'ONLINE') {
+          set({ turnSecondsLeft: msg.turnSecondsLeft });
+        }
+        break;
+
+      case 'OPPONENT_DISCONNECTED':
+        if (get().gameMode === 'ONLINE') {
+          startOpponentDisconnectTimer(msg.graceSeconds);
+        }
+        break;
+
+      case 'OPPONENT_RECONNECTED':
+        stopOpponentDisconnectTimer();
+        if (get().gameMode === 'ONLINE') {
+          set((state) => ({
+            online: {
+              ...state.online,
+              opponentConnected: true,
+              reconnectCountdown: null,
+              opponentName: msg.opponentName,
+            },
+          }));
+        }
+        break;
+
+      case 'EMOTE_RECEIVED':
+        if (get().gameMode === 'ONLINE') {
+          const speaker: PlayerId = msg.from === 'opponent' ? 'ai' : 'player';
+          triggerEmote(speaker, msg.text, activeSessionId, true);
+        }
+        break;
+
+      case 'REMATCH_STATE':
+        set((state) => ({
+          online: {
+            ...state.online,
+            rematchRequestedBySelf: msg.selfRequested,
+            rematchRequestedByOpponent: msg.opponentRequested,
+          },
+        }));
+        break;
+
+      case 'MATCH_CLOSED': {
+        stopOpponentDisconnectTimer();
+        saveSessionToken(null);
+        const wasOnlineGame =
+          get().gameMode === 'ONLINE' && get().screen === 'GAME';
+        if (wasOnlineGame) {
+          cancelSession();
+        }
+        set((state) => ({
+          ...(wasOnlineGame
+            ? {
+                gameMode: 'BOT' as const,
+                screen: 'LOBBY' as const,
+                gameState: null,
+                displayState: null,
+                actionLog: [],
+                hoveredCard: null,
+                inspectedCard: null,
+                xPicker: null,
+                graveyardModalPlayer: null,
+                activeEmotes: { player: null, ai: null },
+                turnSecondsLeft: DEFAULT_TURN_SECONDS,
+              }
+            : {}),
+          online: {
+            ...state.online,
+            matchmakingStatus: 'IDLE',
+            roomCode: null,
+            opponentName: null,
+            opponentConnected: false,
+            reconnectCountdown: null,
+            rematchRequestedBySelf: false,
+            rematchRequestedByOpponent: false,
+            error:
+              msg.reason === 'ROOM_IDLE_TIMEOUT'
+                ? 'ห้องถูกปิดเนื่องจากไม่มีผู้เข้าร่วมภายในเวลาที่กำหนด'
+                : state.online.error,
+          },
+        }));
+        break;
+      }
+
+      case 'ERROR': {
+        if (msg.code === 'INVALID_SESSION' || msg.code === 'MATCH_NOT_FOUND') {
+          saveSessionToken(null);
+        }
+        set((state) => {
+          const resetLobbyWait =
+            state.online.matchmakingStatus !== 'IN_MATCH' &&
+            (msg.code === 'INVALID_DECK' ||
+              msg.code === 'ROOM_NOT_FOUND' ||
+              msg.code === 'ROOM_FULL' ||
+              msg.code === 'CANNOT_JOIN_OWN_ROOM' ||
+              msg.code === 'INVALID_SESSION' ||
+              msg.code === 'MATCH_NOT_FOUND');
+          return {
+            online: {
+              ...state.online,
+              matchmakingStatus: resetLobbyWait
+                ? 'IDLE'
+                : state.online.matchmakingStatus,
+              error: msg.message,
+            },
+          };
+        });
+        break;
+      }
+
+      case 'PONG':
+        break;
+    }
+  };
+
+  const wireOnlineListeners = (): void => {
+    if (onlineListenersWired) return;
+    onlineListenersWired = true;
+    onlineClient.onStatusChange((connectionStatus) => {
+      set((state) => ({
+        online: {
+          ...state.online,
+          connectionStatus,
+        },
+      }));
+    });
+    onlineClient.subscribe((msg) => {
+      handleServerMessage(msg);
+    });
+  };
+
+  wireOnlineListeners();
+
   return {
     screen: 'LOBBY',
+    gameMode: 'BOT',
+    online: createInitialOnlineState(),
+    inspectedCard: null,
     gameState: null,
     displayState: null,
     isAnimating: false,
@@ -2526,6 +3107,189 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     activeEmotes: { player: null, ai: null },
     turnSecondsLeft: DEFAULT_TURN_SECONDS,
     howToPlayOpen: false,
+
+    setDisplayName: (name) => {
+      const cleaned = name.slice(0, 24);
+      onlineClient.setDisplayName(cleaned);
+      set((state) => ({
+        online: {
+          ...state.online,
+          displayName: cleaned,
+        },
+      }));
+    },
+
+    connectOnline: () => {
+      wireOnlineListeners();
+      const name = get().online.displayName.trim() || 'Guest';
+      onlineClient.connect(name);
+    },
+
+    disconnectOnline: () => {
+      stopOpponentDisconnectTimer();
+      onlineClient.disconnect();
+      set((state) => ({
+        online: {
+          ...state.online,
+          connectionStatus: 'DISCONNECTED',
+          matchmakingStatus: 'IDLE',
+          roomCode: null,
+          error: null,
+        },
+      }));
+    },
+
+    tryAutoReconnectOnline: () => {
+      wireOnlineListeners();
+      const token = getSavedSessionToken();
+      if (!token) return;
+      const name =
+        get().online.displayName.trim() || getSavedDisplayName() || 'Guest';
+      onlineClient.connect(name);
+    },
+
+    joinQuickMatch: () => {
+      wireOnlineListeners();
+      const { online, settings, getDeckList } = get();
+      const displayName = online.displayName.trim() || 'Guest';
+      if (onlineClient.getStatus() === 'DISCONNECTED') {
+        onlineClient.connect(displayName);
+      }
+      const deck = buildOnlineDeckSubmission(settings, getDeckList());
+      set((state) => ({
+        online: {
+          ...state.online,
+          matchmakingStatus: 'QUEUING',
+          roomCode: null,
+          error: null,
+        },
+      }));
+      onlineClient.send({
+        type: 'QUEUE_JOIN',
+        displayName,
+        deck,
+      });
+    },
+
+    leaveQuickMatch: () => {
+      onlineClient.send({ type: 'QUEUE_LEAVE' });
+      set((state) => ({
+        online: {
+          ...state.online,
+          matchmakingStatus: 'IDLE',
+        },
+      }));
+    },
+
+    createPrivateRoom: () => {
+      wireOnlineListeners();
+      const { online, settings, getDeckList } = get();
+      const displayName = online.displayName.trim() || 'Guest';
+      if (onlineClient.getStatus() === 'DISCONNECTED') {
+        onlineClient.connect(displayName);
+      }
+      const deck = buildOnlineDeckSubmission(settings, getDeckList());
+      set((state) => ({
+        online: {
+          ...state.online,
+          matchmakingStatus: 'WAITING_ROOM',
+          error: null,
+        },
+      }));
+      onlineClient.send({
+        type: 'ROOM_CREATE',
+        displayName,
+        deck,
+      });
+    },
+
+    joinPrivateRoom: (roomCode) => {
+      wireOnlineListeners();
+      const normalized = roomCode.trim().toUpperCase();
+      if (!normalized) {
+        set((state) => ({
+          online: {
+            ...state.online,
+            error: 'กรุณากรอกรหัสห้อง',
+          },
+        }));
+        return;
+      }
+      const { online, settings, getDeckList } = get();
+      const displayName = online.displayName.trim() || 'Guest';
+      if (onlineClient.getStatus() === 'DISCONNECTED') {
+        onlineClient.connect(displayName);
+      }
+      const deck = buildOnlineDeckSubmission(settings, getDeckList());
+      set((state) => ({
+        online: {
+          ...state.online,
+          error: null,
+        },
+      }));
+      onlineClient.send({
+        type: 'ROOM_JOIN',
+        roomCode: normalized,
+        displayName,
+        deck,
+      });
+    },
+
+    requestRematch: () => {
+      if (get().gameMode !== 'ONLINE') return;
+      onlineClient.send({ type: 'REMATCH_REQUEST' });
+    },
+
+    leaveOnlineMatch: () => {
+      stopOpponentDisconnectTimer();
+      saveSessionToken(null);
+      const status = get().online.matchmakingStatus;
+      if (onlineClient.getStatus() === 'CONNECTED') {
+        if (status === 'QUEUING') {
+          onlineClient.send({ type: 'QUEUE_LEAVE' });
+        } else if (status === 'IN_MATCH' || status === 'WAITING_ROOM') {
+          onlineClient.send({ type: 'LEAVE_MATCH' });
+        }
+      }
+      cancelSession();
+      set((state) => ({
+        gameMode: 'BOT',
+        screen: 'LOBBY',
+        gameState: null,
+        displayState: null,
+        actionLog: [],
+        hoveredCard: null,
+        inspectedCard: null,
+        xPicker: null,
+        graveyardModalPlayer: null,
+        activeEmotes: { player: null, ai: null },
+        turnSecondsLeft: DEFAULT_TURN_SECONDS,
+        online: {
+          ...state.online,
+          matchmakingStatus: 'IDLE',
+          roomCode: null,
+          opponentName: null,
+          opponentConnected: false,
+          reconnectCountdown: null,
+          rematchRequestedBySelf: false,
+          rematchRequestedByOpponent: false,
+          error: null,
+        },
+      }));
+    },
+
+    clearOnlineError: () => {
+      set((state) => ({
+        online: {
+          ...state.online,
+          error: null,
+        },
+      }));
+    },
+
+    setInspectedCard: (info) => {
+      set({ inspectedCard: info });
+    },
 
     getDeckList: () => [...getAllDecks(), ...get().customDecks],
 
@@ -2635,6 +3399,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     startMatch: (options) => {
+      stopOpponentDisconnectTimer();
       cancelSession();
       const sessionId = activeSessionId;
       instantAnimationsMode = Boolean(options?.instantAnimations);
@@ -2694,26 +3459,54 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (sessionId !== activeSessionId) return;
 
-      set({
+      set((prev) => ({
+        gameMode: 'BOT',
         screen: 'GAME',
         gameState: state,
         displayState: state,
         isAnimating: false,
         opponentRevealCard: null,
-        actionLog: buildLogEntries(events, null, state),
+        actionLog: buildLogEntries(events, null, state, false),
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        inspectedCard: null,
         graveyardModalPlayer: null,
         activeEmotes: { player: null, ai: null },
         hoveredCard: null,
         turnSecondsLeft: DEFAULT_TURN_SECONDS,
-      });
+        online: {
+          ...prev.online,
+          matchmakingStatus: 'IDLE',
+          roomCode: null,
+          opponentName: null,
+          opponentConnected: false,
+          reconnectCountdown: null,
+          rematchRequestedBySelf: false,
+          rematchRequestedByOpponent: false,
+        },
+      }));
     },
 
     confirmMulligan: (replaceInstanceIds) => {
       const current = get().gameState;
       if (!current || current.phase !== 'MULLIGAN' || get().isAnimating) return;
       if (current.players.player.mulliganDone) return;
+
+      if (get().gameMode === 'ONLINE') {
+        set({
+          interaction: { mode: 'IDLE' },
+          xPicker: null,
+        });
+        onlineClient.send({
+          type: 'ACTION',
+          action: {
+            type: 'CONFIRM_MULLIGAN',
+            playerId: 'player',
+            replaceInstanceIds,
+          },
+        });
+        return;
+      }
 
       const sessionId = activeSessionId;
       const afterPlayer = dispatchAction(current, {
@@ -3377,6 +4170,21 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (gameState.turnStep === 'MAIN_1') {
         if (readyIds.length === 0) return;
         sfx.play('click');
+        if (get().gameMode === 'ONLINE') {
+          onlineClient.send({
+            type: 'ACTION',
+            action: { type: 'ENTER_COMBAT', playerId: 'player' },
+          });
+          onlineClient.send({
+            type: 'ACTION',
+            action: {
+              type: 'CONFIRM_ATTACKERS',
+              playerId: 'player',
+              attackerInstanceIds: readyIds,
+            },
+          });
+          return;
+        }
         const entered = dispatchAction(gameState, {
           type: 'ENTER_COMBAT',
           playerId: 'player',
@@ -3579,6 +4387,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     sendEmote: (text) => {
       const trimmed = text.trim();
       if (!trimmed) return;
+      if (get().gameMode === 'ONLINE') {
+        onlineClient.send({ type: 'EMOTE', text: trimmed });
+        return;
+      }
       const sessionId = activeSessionId;
       triggerEmote('player', trimmed, sessionId, true);
 
@@ -3622,12 +4434,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const current = get().gameState;
       if (!current || current.phase === 'GAME_OVER') return;
 
+      if (get().gameMode === 'ONLINE') {
+        set({
+          interaction: { mode: 'IDLE' },
+          xPicker: null,
+          hoveredCard: null,
+        });
+        onlineClient.send({
+          type: 'ACTION',
+          action: { type: 'CONCEDE', playerId: 'player' },
+        });
+        return;
+      }
+
       cancelSession();
       const result = dispatchAction(current, {
         type: 'CONCEDE',
         playerId: 'player',
       });
-      const logs = buildLogEntries(result.events, current, result.state);
+      const logs = buildLogEntries(result.events, current, result.state, false);
       sfx.play('defeat');
       set((state) => ({
         gameState: result.state,
@@ -3639,10 +4464,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     rematch: () => {
+      if (get().gameMode === 'ONLINE') {
+        get().requestRematch();
+        return;
+      }
       get().startMatch({ instantAnimations: instantAnimationsMode });
     },
 
     returnToLobby: () => {
+      if (get().gameMode === 'ONLINE') {
+        get().leaveOnlineMatch();
+        return;
+      }
       cancelSession();
       set({
         screen: 'LOBBY',
@@ -3650,6 +4483,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         displayState: null,
         actionLog: [],
         hoveredCard: null,
+        inspectedCard: null,
         xPicker: null,
         graveyardModalPlayer: null,
         activeEmotes: { player: null, ai: null },
@@ -3658,7 +4492,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     tickTurnTimer: () => {
-      const { gameState, settings, isAnimating, turnSecondsLeft } = get();
+      const { gameMode, gameState, settings, isAnimating, turnSecondsLeft } = get();
+      if (gameMode === 'ONLINE') {
+        if (!gameState || gameState.phase === 'GAME_OVER' || isAnimating) return;
+        const nextSeconds = Math.max(0, turnSecondsLeft - 1);
+        set({ turnSecondsLeft: nextSeconds });
+        if (isPlayerPriority(gameState) && nextSeconds > 0 && nextSeconds <= 15) {
+          sfx.play('rope_tick');
+        }
+        return;
+      }
+
       if (!settings.turnTimerEnabled) return;
       if (!gameState || !isPlayerPriority(gameState)) {
         return;

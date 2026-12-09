@@ -9,6 +9,7 @@ import {
   MANA_COLOR_ORDER,
 } from '@/engine';
 import { LAND_ART_URLS } from '@/assets/mtga';
+import { useViewportMode } from '@/hooks/useViewportMode';
 
 export interface LandRowProps {
   playerId: PlayerId;
@@ -65,7 +66,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
           exit={{ opacity: 0, y: 8, scale: 0.96 }}
           transition={{ duration: 0.16 }}
           onClick={(e) => e.stopPropagation()}
-          className="z-30 flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-950/95 border border-amber-400/85 shadow-[0_0_26px_rgba(245,158,11,0.42)] backdrop-blur-md pointer-events-auto"
+          className="z-30 flex flex-wrap items-center justify-center gap-1.5 max-w-[calc(100vw-16px)] px-2 sm:px-3 py-1.5 rounded-2xl bg-slate-950/95 border border-amber-400/85 shadow-[0_0_26px_rgba(245,158,11,0.42)] backdrop-blur-md pointer-events-auto"
         >
           <div className="flex items-center gap-1 pr-1.5 border-r border-amber-400/30">
             <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
@@ -120,7 +121,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
             role="switch"
             aria-checked={autoPickPrimaryMana}
             onClick={() => onToggleAutoPick(!autoPickPrimaryMana)}
-            className={`ml-1 flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold transition-colors cursor-pointer ${
+            className={`ml-0.5 sm:ml-1 flex items-center gap-1 px-2.5 py-1.5 sm:py-1 min-h-[44px] sm:min-h-0 rounded-lg border text-[10px] font-bold transition-colors cursor-pointer ${
               autoPickPrimaryMana
                 ? 'bg-emerald-900/80 border-emerald-400 text-emerald-100'
                 : 'bg-stone-900/80 border-stone-600 text-stone-300 hover:border-amber-400/60'
@@ -154,10 +155,16 @@ export const LandRow: React.FC<LandRowProps> = ({
   onToggleAutoPick,
   compact = false,
 }) => {
+  const { isCompactLandscape } = useViewportMode();
   const ownedColors = MANA_COLOR_ORDER.filter(
     (c) => (player.maxManaPool[c] ?? 0) > 0 || (player.manaPool[c] ?? 0) > 0,
   );
-  const cardWidth = compact ? 'w-11 h-14' : 'w-12 h-16';
+  const isTinyLandscape = compact && isCompactLandscape;
+  const cardWidth = isTinyLandscape
+    ? 'w-9 h-10'
+    : compact
+    ? 'w-11 h-14'
+    : 'w-12 h-16';
 
   return (
     <div
@@ -176,10 +183,14 @@ export const LandRow: React.FC<LandRowProps> = ({
       )}
 
       {/* Stacked Land Piles */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className={`flex items-center flex-wrap ${isTinyLandscape ? 'gap-1' : 'gap-2'}`}>
         {ownedColors.length === 0 ? (
-          <div className="px-2.5 py-1 rounded-lg bg-black/30 border border-stone-700/50 text-[10px] text-stone-400/80 italic">
-            ยังไม่มี Land ในสนาม
+          <div
+            className={`${
+              isTinyLandscape ? 'px-1.5 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[10px]'
+            } rounded-lg bg-black/30 border border-stone-700/50 text-stone-400/80 italic`}
+          >
+            {isTinyLandscape ? '0 Land' : 'ยังไม่มี Land ในสนาม'}
           </div>
         ) : (
           ownedColors.map((color) => {

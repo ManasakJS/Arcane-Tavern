@@ -159,7 +159,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="max-w-5xl w-full max-h-[90vh] overflow-y-auto tavern-scroll rounded-3xl tavern-wood-bg border-2 border-tavern-gold-bright p-6 shadow-2xl space-y-5"
+          className="max-w-5xl w-full max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold-bright p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tavern-gold/30 pb-3">
             <div>
@@ -280,14 +280,14 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl bg-tavern-wood border border-tavern-gold/40 text-xs font-bold text-tavern-parchment hover:brightness-110"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-tavern-wood border border-tavern-gold/40 text-xs font-bold text-tavern-parchment hover:brightness-110"
               >
                 ยกเลิก
               </button>
               <button
                 type="button"
                 onClick={handleStart}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 text-tavern-ink font-display font-extrabold text-sm border border-tavern-gold-bright flex items-center gap-1.5 shadow-lg"
+                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 text-tavern-ink font-display font-extrabold text-sm border border-tavern-gold-bright flex items-center gap-1.5 shadow-lg"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>เริ่มแมตช์ใหม่</span>

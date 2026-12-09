@@ -3,6 +3,7 @@ import type { CardColor, CardEffect } from '@/engine/types';
 import { getCardDef } from '@/engine/index';
 import { resolveCardVfxElement, type VfxElement } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
+import './strike-guide.css';
 
 export interface DragArrowOverride {
   origin: { x: number; y: number };
@@ -168,6 +169,20 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
   const dist = Math.hypot(dx, dy);
   if (dist < 4) return null;
 
+  if (dragArrow) {
+    const bend = Math.min(62, dist * 0.18);
+    const path = `M ${x1} ${y1} C ${x1+dx*0.26} ${y1+dy*0.22-bend}, ${x1+dx*0.58} ${y1+dy*0.78-bend}, ${x2} ${y2}`;
+    return (
+      <svg data-tavern-gesture="tether" className="fixed inset-0 h-screen w-screen pointer-events-none z-50" aria-hidden="true">
+        <g>
+          <path d={path} fill="none" stroke="#48bccb" strokeWidth="5" opacity=".15" strokeLinecap="round" />
+          <path d={path} fill="none" stroke="#a2eefb" strokeWidth="2.3" strokeDasharray="5 9" strokeLinecap="round" className="tavern-tether-flow" />
+          <circle cx={x2} cy={y2} r="6.5" fill="none" stroke="#baf4fa" strokeWidth="1.4" />
+        </g>
+      </svg>
+    );
+  }
+
   const palette = getArrowPalette(paletteMode);
 
   const cx1 = x1 + dx * 0.25;
@@ -217,6 +232,7 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
           <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor={palette.glow} />
         </filter>
       </defs>
+      <g>
 
       <path
         d={`M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`}
@@ -286,6 +302,7 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
           stroke={palette.core}
           strokeWidth="1.5"
         />
+      </g>
       </g>
     </svg>
   );

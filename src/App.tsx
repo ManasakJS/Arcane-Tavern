@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
 import { LobbyScreen } from './components/LobbyScreen';
 import { GameBoard } from './components/GameBoard';
@@ -6,11 +7,28 @@ import { HowToPlayModal } from './components/HowToPlayModal';
 
 export const App: React.FC = () => {
   const screen = useGameStore((s) => s.screen);
+  const gameMode = useGameStore((s) => s.gameMode);
   const settings = useGameStore((s) => s.settings);
+  const hoveredCard = useGameStore((s) => s.hoveredCard);
   const interactionMode = useGameStore((s) => s.interaction.mode);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
+  const setHoveredCard = useGameStore((s) => s.setHoveredCard);
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
   const tickTurnTimer = useGameStore((s) => s.tickTurnTimer);
+  const tryAutoReconnectOnline = useGameStore((s) => s.tryAutoReconnectOnline);
+  const { isTouch } = useViewportMode();
+
+  // Attempt seamless online session reconnection on startup if a token is saved
+  useEffect(() => {
+    tryAutoReconnectOnline();
+  }, [tryAutoReconnectOnline]);
+
+  // Prevent hoveredCard flicker on touch devices
+  useEffect(() => {
+    if (isTouch && hoveredCard !== null) {
+      setHoveredCard(null);
+    }
+  }, [isTouch, hoveredCard, setHoveredCard]);
 
   // Track pointer position & allow Escape / Right-Click cancel for all targeting/slot-pick modes
   useEffect(() => {
@@ -49,14 +67,16 @@ export const App: React.FC = () => {
     };
   }, [interactionMode, setPointerPos, cancelInteraction]);
 
-  // Turn timer 1-second tick when enabled during an active match
+  // Turn timer 1-second tick when enabled (or always in ONLINE matches)
   useEffect(() => {
-    if (screen !== 'GAME' || !settings.turnTimerEnabled) return;
+    if (screen !== 'GAME' || (gameMode !== 'ONLINE' && !settings.turnTimerEnabled)) {
+      return;
+    }
     const interval = window.setInterval(() => {
       tickTurnTimer();
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [screen, settings.turnTimerEnabled, tickTurnTimer]);
+  }, [screen, gameMode, settings.turnTimerEnabled, tickTurnTimer]);
 
   return (
     <>

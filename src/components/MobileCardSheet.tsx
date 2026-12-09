@@ -1,0 +1,597 @@
+import React, { useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  X,
+  Sparkles,
+  Swords,
+  Shield,
+  Crosshair,
+  Gem,
+  Sun,
+  Moon,
+  Compass,
+  Skull,
+  Droplet,
+  AlertTriangle,
+  RotateCw,
+} from 'lucide-react';
+import type { PlayerId, TargetRef } from '@/engine/types';
+import {
+  canActivateAbility,
+  canAttackCreature,
+  canPlayCard,
+  findCardDef,
+  getEffectiveCreatureStats,
+  getValidBlockTargets,
+  isCenterSlot,
+  isFlankSlot,
+} from '@/engine/index';
+import { useGameStore } from '@/store/useGameStore';
+import { useViewportMode } from '@/hooks/useViewportMode';
+import { CardView } from './CardView';
+
+function isMinionTargetable(validTargets: TargetRef[], instanceId: string): boolean {
+  return validTargets.some((t) => t.kind === 'MINION' && t.instanceId === instanceId);
+}
+
+function translatePlayReason(reason?: string): string {
+  if (!reason) return 'ยังไม่สามารถร่ายได้ในขณะนี้';
+  const lower = reason.toLowerCase();
+  if (lower.includes('mana')) return 'มานาไม่เพียงพอ';
+  if (lower.includes('board is full')) return 'สนามครีเจอร์เต็มแล้ว (7/7)';
+  if (lower.includes('relic slots are full')) return 'ช่อง Relic เต็มแล้ว (3/3)';
+  if (lower.includes('no valid targets')) return 'ไม่มีเป้าหมายที่ถูกต้อง';
+  if (lower.includes('main phase')) return 'ร่ายได้เฉพาะช่วง Main Phase';
+  if (lower.includes('priority')) return 'รอสิทธิ์ดำเนินการ (Priority)';
+  return reason;
+}
+
+export const MobileCardSheet: React.FC = () => {
+  const inspectedCard = useGameStore((s) => s.inspectedCard);
+  const displayState = useGameStore((s) => s.displayState);
+  const gameState = useGameStore((s) => s.gameState);
+  const isAnimating = useGameStore((s) => s.isAnimating);
+  const interaction = useGameStore((s) => s.interaction);
+  const gameMode = useGameStore((s) => s.gameMode);
+  const online = useGameStore((s) => s.online);
+
+  const setInspectedCard = useGameStore((s) => s.setInspectedCard);
+  const selectHandCard = useGameStore((s) => s.selectHandCard);
+  const activateAbility = useGameStore((s) => s.activateAbility);
+  const toggleAttacker = useGameStore((s) => s.toggleAttacker);
+  const selectBlocker = useGameStore((s) => s.selectBlocker);
+  const assignBlocker = useGameStore((s) => s.assignBlocker);
+  const commitTarget = useGameStore((s) => s.commitTarget);
+
+  const { isCompactLandscape } = useViewportMode();
+
+  useEffect(() => {
+    if (!inspectedCard) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setInspectedCard(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inspectedCard, setInspectedCard]);
+
+  const state = displayState ?? gameState;
+  const cardDef = inspectedCard ? findCardDef(inspectedCard.cardId) : undefined;
+
+  if (!inspectedCard || !state || !cardDef) {
+    return null;
+  }
+
+  const ownerId: PlayerId = inspectedCard.ownerId;
+  const isPlayerOwner = ownerId === 'player';
+
+  const priorityPlayer: PlayerId =
+    state.turnStep === 'DECLARE_BLOCKERS' && state.combat
+      ? state.combat.defendingPlayer
+      : state.turnStep === 'COMBAT_TRICKS' && state.combat
+      ? state.combat.priorityPlayer
+      : state.activePlayer;
+
+  const isHumanPriority =
+    state.phase === 'PLAYING' && priorityPlayer === 'player' && !isAnimating;
+
+  const handCard =
+    inspectedCard.source === 'HAND'
+      ? state.players[ownerId].hand.find(
+          (c) => c.instanceId === inspectedCard.instanceId,
+        )
+      : undefined;
+
+  let boardSlotIndex = -1;
+  const boardMinion =
+    inspectedCard.source === 'BOARD'
+      ? state.players[ownerId].board.find((m, idx) => {
+          if (m !== null && m.instanceId === inspectedCard.instanceId) {
+            boardSlotIndex = idx;
+            return true;
+          }
+          return false;
+        }) ?? undefined
+      : undefined;
+
+  let relicSlotIndex = -1;
+  const boardRelic =
+    inspectedCard.source === 'RELIC'
+      ? state.players[ownerId].relics.find((r, idx) => {
+          if (r !== null && r.instanceId === inspectedCard.instanceId) {
+            relicSlotIndex = idx;
+            return true;
+          }
+          return false;
+        }) ?? undefined
+      : undefined;
+
+  const effective = boardMinion ? getEffectiveCreatureStats(state, boardMinion) : null;
+  const isDay = state.timeOfDay === 'DAY';
+
+  const hasCombatWear = Boolean(
+    boardMinion &&
+      (boardMinion.combatWear ||
+        boardMinion.attack < boardMinion.baseAttack ||
+        boardMinion.maxHealth < boardMinion.baseHealth),
+  );
+
+  const isDeclaredAttacker = Boolean(
+    boardMinion && state.combat?.attackers.includes(boardMinion.instanceId),
+  );
+  const isAssignedBlocker = Boolean(
+    boardMinion &&
+      state.combat &&
+      Object.values(state.combat.blockers).some((list) =>
+        list.includes(boardMinion.instanceId),
+      ),
+  );
+
+  // Action eligibility
+  const playCheck =
+    inspectedCard.source === 'HAND' && isPlayerOwner && handCard
+      ? canPlayCard(state, 'player', handCard.instanceId)
+      : null;
+
+  const canCastFromHand = Boolean(isHumanPriority && playCheck?.valid);
+
+  const validTargets =
+    interaction.mode === 'CARD_TARGET' ||
+    interaction.mode === 'ABILITY_TARGET' ||
+    interaction.mode === 'BLOCK_TARGET'
+      ? interaction.validTargets
+      : [];
+
+  const canCommitAsTarget =
+    inspectedCard.source === 'BOARD' &&
+    isHumanPriority &&
+    interaction.mode !== 'IDLE' &&
+    isMinionTargetable(validTargets, inspectedCard.instanceId);
+
+  const abilityDef = cardDef.activatedAbility;
+  const canUseBoardAbility = Boolean(
+    inspectedCard.source === 'BOARD' &&
+      isPlayerOwner &&
+      isHumanPriority &&
+      interaction.mode === 'IDLE' &&
+      boardMinion &&
+      abilityDef &&
+      canActivateAbility(state, 'player', 'MINION', boardMinion.instanceId, abilityDef.id)
+        .valid,
+  );
+
+  const canToggleAttack = Boolean(
+    inspectedCard.source === 'BOARD' &&
+      isPlayerOwner &&
+      isHumanPriority &&
+      interaction.mode === 'IDLE' &&
+      boardMinion &&
+      state.turnStep === 'DECLARE_ATTACKERS' &&
+      state.activePlayer === 'player' &&
+      canAttackCreature(state, 'player', boardMinion.instanceId).valid,
+  );
+
+  const canBlockSelect = Boolean(
+    inspectedCard.source === 'BOARD' &&
+      isPlayerOwner &&
+      isHumanPriority &&
+      interaction.mode === 'IDLE' &&
+      boardMinion &&
+      state.turnStep === 'DECLARE_BLOCKERS' &&
+      state.combat?.defendingPlayer === 'player' &&
+      !isAssignedBlocker &&
+      !boardMinion.tapped &&
+      getValidBlockTargets(state, boardMinion.instanceId).length > 0,
+  );
+
+  const canUnassignBlocker = Boolean(
+    inspectedCard.source === 'BOARD' &&
+      isPlayerOwner &&
+      isHumanPriority &&
+      interaction.mode === 'IDLE' &&
+      boardMinion &&
+      state.turnStep === 'DECLARE_BLOCKERS' &&
+      state.combat?.defendingPlayer === 'player' &&
+      isAssignedBlocker,
+  );
+
+  const canUseRelicAbility = Boolean(
+    inspectedCard.source === 'RELIC' &&
+      isPlayerOwner &&
+      isHumanPriority &&
+      interaction.mode === 'IDLE' &&
+      boardRelic &&
+      abilityDef &&
+      canActivateAbility(state, 'player', 'RELIC', boardRelic.instanceId, abilityDef.id)
+        .valid,
+  );
+
+  const ownerLabel = isPlayerOwner
+    ? 'การ์ดของคุณ'
+    : gameMode === 'ONLINE'
+    ? `การ์ดของ ${online.opponentName || 'คู่ต่อสู้'}`
+    : 'การ์ดของ AI';
+
+  const hasStatuses = Boolean(
+    boardMinion &&
+      (effective?.armor ||
+        boardMinion.statuses.poison > 0 ||
+        boardMinion.statuses.bleeding > 0 ||
+        boardMinion.statuses.laceration > 0 ||
+        hasCombatWear ||
+        boardMinion.tapped ||
+        boardMinion.summoningSickness),
+  );
+
+  const closeSheet = () => setInspectedCard(null);
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        key="mobile-card-sheet-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`รายละเอียดการ์ด ${cardDef.name}`}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.16 }}
+        onClick={(e) => {
+          e.stopPropagation();
+          closeSheet();
+        }}
+        className="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 pt-safe pb-safe px-safe"
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 24, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 24, scale: 0.96 }}
+          transition={{ duration: 0.18 }}
+          onClick={(e) => e.stopPropagation()}
+          className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto tavern-scroll rounded-2xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold/80 shadow-[0_20px_60px_rgba(0,0,0,0.9)] p-3 sm:p-4"
+        >
+          {/* Header Row */}
+          <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-amber-500/25">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                  isPlayerOwner
+                    ? 'bg-emerald-950/90 border-emerald-400/60 text-emerald-200'
+                    : 'bg-rose-950/90 border-rose-400/60 text-rose-200'
+                }`}
+              >
+                {ownerLabel}
+              </span>
+              {boardSlotIndex >= 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-amber-500/40 text-amber-200 flex items-center gap-1">
+                  <Compass className="w-3 h-3 text-amber-300" />
+                  <span>
+                    ช่อง {boardSlotIndex + 1}
+                    {isFlankSlot(boardSlotIndex)
+                      ? ' • FLANK'
+                      : isCenterSlot(boardSlotIndex)
+                      ? ' • CENTER'
+                      : ''}
+                  </span>
+                </span>
+              )}
+              {relicSlotIndex >= 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-teal-400/50 text-teal-200">
+                  Relic ช่อง {relicSlotIndex + 1}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={closeSheet}
+              aria-label="ปิดหน้าต่างดูการ์ด"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-stone-900/90 border border-amber-500/40 text-tavern-parchment hover:border-amber-300"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Card + Details Content */}
+          <div
+            className={`flex gap-3 items-center ${
+              isCompactLandscape ? 'flex-row items-start' : 'flex-col sm:flex-row sm:items-start'
+            }`}
+          >
+            <div className="flex-shrink-0 flex justify-center">
+              <CardView
+                card={cardDef}
+                size={isCompactLandscape ? 'md' : 'lg'}
+                attackOverride={effective?.attack}
+                healthOverride={effective?.health}
+                maxHealthOverride={effective?.maxHealth}
+                armorOverride={effective?.armor ?? boardMinion?.armor}
+                effectiveKeywordsOverride={effective?.keywords}
+                statusesOverride={effective?.statuses ?? boardMinion?.statuses}
+              />
+            </div>
+
+            {/* Detailed Statuses / Day-Night / Position / Actions */}
+            <div className="flex-1 w-full min-w-0 flex flex-col gap-2.5 text-xs">
+              <div className="rounded-xl bg-black/35 border border-amber-500/25 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display font-bold text-sm text-tavern-gold-bright truncate">
+                    {cardDef.name}
+                  </span>
+                  <span className="text-[11px] text-tavern-parchment/60 truncate">
+                    {cardDef.nameEn}
+                  </span>
+                </div>
+                <p className="text-tavern-parchment/90 leading-relaxed">
+                  {cardDef.description}
+                </p>
+              </div>
+
+              {/* Combat & Status Badges */}
+              {hasStatuses && boardMinion && (
+                <div className="rounded-xl bg-black/35 border border-white/10 p-2.5 flex flex-wrap gap-1.5">
+                  {(effective?.armor ?? boardMinion.armor) > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-400/60 text-sky-100 font-bold">
+                      <Shield className="w-3.5 h-3.5 text-sky-300" />
+                      Armor {effective?.armor ?? boardMinion.armor}
+                    </span>
+                  )}
+                  {boardMinion.statuses.poison > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-950 border border-emerald-400/70 text-emerald-200 font-bold">
+                      <Skull className="w-3.5 h-3.5" />
+                      Poison {boardMinion.statuses.poison}
+                    </span>
+                  )}
+                  {boardMinion.statuses.bleeding > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-950 border border-rose-400/70 text-rose-200 font-bold">
+                      <Droplet className="w-3.5 h-3.5" />
+                      Bleeding {boardMinion.statuses.bleeding}
+                    </span>
+                  )}
+                  {boardMinion.statuses.laceration > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-950 border border-orange-400/70 text-orange-200 font-bold">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      Laceration {boardMinion.statuses.laceration}
+                    </span>
+                  )}
+                  {hasCombatWear && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">
+                      Combat Wear (สึกหรอถาวร)
+                    </span>
+                  )}
+                  {boardMinion.tapped && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">
+                      <RotateCw className="w-3.5 h-3.5" />
+                      Tapped (แท็ป)
+                    </span>
+                  )}
+                  {boardMinion.summoningSickness && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950 border border-indigo-400/60 text-indigo-200 font-bold">
+                      <Moon className="w-3.5 h-3.5" />
+                      Summoning Sickness (Zzz)
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Relic Status */}
+              {boardRelic && (
+                <div className="rounded-xl bg-black/35 border border-teal-500/30 p-2.5 flex flex-wrap gap-1.5">
+                  {cardDef.relicAura && (
+                    <div className="w-full text-teal-200">
+                      <span className="font-bold">Aura: </span>
+                      {cardDef.relicAura.description}
+                    </div>
+                  )}
+                  {boardRelic.tapped && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-stone-500 text-stone-200 font-bold">
+                      <RotateCw className="w-3 h-3" />
+                      แท็ปแล้วในเทิร์นนี้
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Day / Night / Position Rules */}
+              {(cardDef.dayBonus || cardDef.nightBonus || cardDef.positionRule) && (
+                <div className="rounded-xl bg-black/35 border border-white/10 p-2.5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-tavern-parchment/75">
+                    {isDay ? (
+                      <Sun className="w-3.5 h-3.5 text-amber-300" />
+                    ) : (
+                      <Moon className="w-3.5 h-3.5 text-cyan-300" />
+                    )}
+                    <span>สภาพเวลาปัจจุบัน: {isDay ? 'กลางวัน (Day)' : 'กลางคืน (Night)'}</span>
+                  </div>
+                  {cardDef.dayBonus && (
+                    <div
+                      className={`px-2 py-1 rounded-lg border text-[11px] ${
+                        isDay
+                          ? 'bg-amber-950/80 border-amber-400/70 text-amber-100 font-semibold'
+                          : 'bg-stone-900/60 border-stone-700 text-stone-400'
+                      }`}
+                    >
+                      <span className="font-bold">Daybreak: </span>
+                      {cardDef.dayBonus.description}
+                    </div>
+                  )}
+                  {cardDef.nightBonus && (
+                    <div
+                      className={`px-2 py-1 rounded-lg border text-[11px] ${
+                        !isDay
+                          ? 'bg-indigo-950/80 border-cyan-400/70 text-cyan-100 font-semibold'
+                          : 'bg-stone-900/60 border-stone-700 text-stone-400'
+                      }`}
+                    >
+                      <span className="font-bold">Nightfall: </span>
+                      {cardDef.nightBonus.description}
+                    </div>
+                  )}
+                  {cardDef.positionRule && (
+                    <div className="px-2 py-1 rounded-lg border bg-cyan-950/60 border-cyan-400/50 text-cyan-100 text-[11px]">
+                      <span className="font-bold">Position ({cardDef.positionRule.kind}): </span>
+                      {cardDef.positionRule.description}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Activated Ability Info */}
+              {abilityDef && (
+                <div className="rounded-xl bg-sky-950/40 border border-sky-400/40 p-2.5 text-sky-100">
+                  <span className="font-bold text-sky-300">Activated Ability: </span>
+                  {abilityDef.description}
+                </div>
+              )}
+
+              {/* Unplayable Hand Reason */}
+              {inspectedCard.source === 'HAND' && isPlayerOwner && !canCastFromHand && playCheck && (
+                <div className="px-3 py-2 rounded-xl bg-stone-900/85 border border-stone-600/70 text-stone-300 text-center font-semibold">
+                  {translatePlayReason(playCheck.reason)}
+                </div>
+              )}
+
+              {/* Big >= 44px Touch Action Buttons */}
+              <div className="flex flex-col gap-2 pt-1">
+                {canCommitAsTarget && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      commitTarget({ kind: 'MINION', instanceId: inspectedCard.instanceId });
+                      closeSheet();
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 border border-rose-300 text-white font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
+                  >
+                    <Crosshair className="w-4 h-4" />
+                    <span>เลือกเป้าหมายนี้</span>
+                  </button>
+                )}
+
+                {canCastFromHand && handCard && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeSheet();
+                      selectHandCard(handCard.instanceId);
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 border border-emerald-200 text-stone-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>ร่ายการ์ด</span>
+                  </button>
+                )}
+
+                {canUseBoardAbility && boardMinion && abilityDef && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeSheet();
+                      activateAbility('MINION', boardMinion.instanceId, abilityDef.id);
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 border border-cyan-100 text-slate-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
+                  >
+                    <Gem className="w-4 h-4" />
+                    <span>ใช้สกิล</span>
+                  </button>
+                )}
+
+                {canToggleAttack && boardMinion && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleAttacker(boardMinion.instanceId);
+                      closeSheet();
+                    }}
+                    className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl border font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] ${
+                      isDeclaredAttacker
+                        ? 'bg-stone-800 border-rose-400 text-rose-100'
+                        : 'bg-gradient-to-r from-rose-600 to-amber-500 border-amber-200 text-white'
+                    }`}
+                  >
+                    <Swords className="w-4 h-4" />
+                    <span>
+                      {isDeclaredAttacker
+                        ? 'เลือกโจมตี / ยกเลิก (กำลังโจมตี)'
+                        : 'เลือกโจมตี / ยกเลิก'}
+                    </span>
+                  </button>
+                )}
+
+                {canBlockSelect && boardMinion && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeSheet();
+                      selectBlocker(boardMinion.instanceId);
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 border border-sky-200 text-white font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>เลือกบล็อก</span>
+                  </button>
+                )}
+
+                {canUnassignBlocker && boardMinion && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      assignBlocker(boardMinion.instanceId, null);
+                      closeSheet();
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-stone-800 border border-sky-400 text-sky-100 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>ยกเลิกบล็อก</span>
+                  </button>
+                )}
+
+                {canUseRelicAbility && boardRelic && abilityDef && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeSheet();
+                      activateAbility('RELIC', boardRelic.instanceId, abilityDef.id);
+                    }}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 border border-cyan-100 text-slate-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
+                  >
+                    <Gem className="w-4 h-4" />
+                    <span>เปิดใช้งาน Relic</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={closeSheet}
+                  className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-stone-900/90 border border-amber-500/45 text-tavern-parchment font-bold text-sm hover:brightness-110"
+                >
+                  ปิด
+                </button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};

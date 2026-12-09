@@ -93,15 +93,15 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
           manaPool: poolOf({ RED: 4, GREEN: 10, WHITE: 6 }),
           maxManaPool: poolOf({ RED: 4, GREEN: 10, WHITE: 6 }),
           hand: [
-            { instanceId: 'h_raider', cardId: 'cinder_raider' }, // 4/1 FLANK (+2 atk)
-            { instanceId: 'h_colossus', cardId: 'heartwood_colossus' }, // 6/7 CENTER (+2/+2 + VIGILANCE)
-            { instanceId: 'h_wolf', cardId: 'timber_wolf_alpha' }, // 3/3 ADJACENT_AURA (+1/+1) + token 1/1
+            { instanceId: 'h_raider', cardId: 'cinder_raider' }, // 3/2 FLANK (+1 atk)
+            { instanceId: 'h_colossus', cardId: 'heartwood_colossus' }, // 5/6 CENTER (+1/+1 + VIGILANCE)
+            { instanceId: 'h_wolf', cardId: 'timber_wolf_alpha' }, // 2/3 ADJACENT_AURA (+1/+1) + token 1/1
           ],
         },
       },
     };
 
-    // 1. Place Flank creature on slot 6 -> 4 + 2 = 6 attack
+    // 1. Place Flank creature on slot 6 -> 3 + 1 = 4 attack
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -110,12 +110,12 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
     }).state;
     const raider = state.players.player.board[6]!;
     expect(raider.slotIndex).toBe(6);
-    expect(getEffectiveCreatureStats(state, raider).attack).toBe(6);
+    expect(getEffectiveCreatureStats(state, raider).attack).toBe(4);
 
     // Attempting to play onto already-occupied slot 6 fails
     expect(canPlayCard(state, 'player', 'h_colossus', 0, 6).valid).toBe(false);
 
-    // 2. Place Center creature on slot 3 -> 8/9 + VIGILANCE
+    // 2. Place Center creature on slot 3 -> 6/7 + VIGILANCE
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -124,8 +124,8 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
     }).state;
     const colossus = state.players.player.board[3]!;
     const effColossus = getEffectiveCreatureStats(state, colossus);
-    expect(effColossus.attack).toBe(8);
-    expect(effColossus.health).toBe(9);
+    expect(effColossus.attack).toBe(6);
+    expect(effColossus.health).toBe(7);
     expect(effColossus.keywords).toContain('VIGILANCE');
 
     // 3. Place Timber Wolf Alpha on slot 2 -> adjacent to slot 3 (colossus) and summons 1/1 pup to slot 4? Wait: preferredSlot is index+1 = 3 (occupied), nearest free is 4 or 1 -> let's check chooseFreeBoardSlot: abs(2-3)=1, abs(4-3)=1 -> 2 is occupied, 4 wins! Wait: if placed on slot 4, adjacent to 3 AND token goes to slot 5!
@@ -135,10 +135,10 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
       instanceId: 'h_wolf',
       slotIndex: 4,
     }).state;
-    // Wolf Alpha at slot 4 buffs Colossus at slot 3 (+1/+1 -> 9/10) AND Wolf Pup token at slot 5 (+1/+1 -> 2/2)!
+    // Wolf Alpha at slot 4 buffs Colossus at slot 3 (+1/+1 -> 7/8) AND Wolf Pup token at slot 5 (+1/+1 -> 2/2)!
     const effColossusBuffed = getEffectiveCreatureStats(state, state.players.player.board[3]!);
-    expect(effColossusBuffed.attack).toBe(9);
-    expect(effColossusBuffed.health).toBe(10);
+    expect(effColossusBuffed.attack).toBe(7);
+    expect(effColossusBuffed.health).toBe(8);
     const pup = state.players.player.board[5]!;
     expect(pup.cardId).toBe('wolf_pup_token');
     expect(getEffectiveCreatureStats(state, pup)).toMatchObject({ attack: 2, health: 2 });
@@ -160,7 +160,7 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
           hand: [
             { instanceId: 'r_totem', cardId: 'primal_totem' }, // +1/+1 friendly aura, +4 maxHP
             { instanceId: 'r_geode', cardId: 'mana_geode' }, // MANA_BONUS_ON_PICK +1, +1 temp mana
-            { instanceId: 'r_solar', cardId: 'solar_sanctuary' }, // END_OF_TURN_ARMOR +2
+            { instanceId: 'r_solar', cardId: 'solar_sanctuary' }, // END_OF_TURN_ARMOR +1
             { instanceId: 'r_crystal', cardId: 'prison_crystal' },
           ],
         },
@@ -183,9 +183,9 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
     expect(fourthCheck.valid).toBe(false);
     expect(fourthCheck.reason).toBe('Relic slots are full');
 
-    // End turn triggers Solar Sanctuary (+2 Armor, 2 from ETB + 2 from EOT = 4)
+    // End turn triggers Solar Sanctuary (+1 Armor, 2 from ETB + 1 from EOT = 3)
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
-    expect(state.players.player.hero.armor).toBe(4);
+    expect(state.players.player.hero.armor).toBe(3);
 
     // Next turn MANA_PICK with Mana Geode gives base +1 + relicBonus +1 = +2 mana!
     state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLACK' }).state;
@@ -210,8 +210,8 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
           manaPool: poolOf({ BLACK: 10 }),
           maxManaPool: poolOf({ BLACK: 10 }),
           graveyard: [
-            { instanceId: 'gy_1', cardId: 'shadow_reaper' }, // cost 4 (4/4)
-            { instanceId: 'gy_2', cardId: 'dreadlord_malakor' }, // cost 6 (6/6)
+            { instanceId: 'gy_1', cardId: 'shadow_reaper' }, // cost 4 (3/4)
+            { instanceId: 'gy_2', cardId: 'dreadlord_malakor' }, // cost 6 (5/6)
           ],
           board: makeBoard([
             makeCreature({ instanceId: 'tok_1', cardId: 'skeleton_token', ownerId: 'player', slotIndex: 0, attack: 1, health: 1, maxHealth: 1 }),
@@ -235,7 +235,7 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
     expect(state.players.player.graveyard.some((c) => c.cardId === 'skeleton_token')).toBe(false);
     expect(state.players.player.graveyard.some((c) => c.cardId === 'blood_ritual')).toBe(true);
 
-    // Dread Necromancer (maxCost: 4) reanimates shadow_reaper (cost 4) with +1/+1 (5/5), ignoring Malakor (cost 6)
+    // Dread Necromancer (maxCost: 4) reanimates shadow_reaper (cost 4) with +1/+1 (4/5), ignoring Malakor (cost 6)
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -246,10 +246,10 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
       (m) => m.cardId === 'shadow_reaper',
     )!;
     expect(reanimatedReaper).toBeDefined();
-    expect(reanimatedReaper).toMatchObject({ attack: 5, health: 5 });
+    expect(reanimatedReaper).toMatchObject({ attack: 4, health: 5 });
     expect(state.players.player.graveyard.some((c) => c.cardId === 'shadow_reaper')).toBe(false);
 
-    // Dark Resurrection reanimates dreadlord_malakor (cost 6) with +2/+2 (8/8) + 2 hero armor
+    // Dark Resurrection reanimates dreadlord_malakor (cost 6) with +2/+2 (7/8) + 2 hero armor
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -259,7 +259,7 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
       (m) => m.cardId === 'dreadlord_malakor',
     )!;
     expect(reanimatedMalakor).toBeDefined();
-    expect(reanimatedMalakor).toMatchObject({ attack: 8, health: 8 });
+    expect(reanimatedMalakor).toMatchObject({ attack: 7, health: 8 });
     expect(state.players.player.hero.armor).toBe(2);
   });
 

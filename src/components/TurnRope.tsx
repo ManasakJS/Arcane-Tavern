@@ -20,7 +20,7 @@ export const TurnRope: React.FC<TurnRopeProps> = ({
   return (
     <div className="flex items-center gap-2">
       <div
-        className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-bold tabular-nums ${
+        className={`tavern-counter flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-bold tabular-nums ${
           showRope
             ? 'bg-red-950/90 border-orange-400 text-orange-200 animate-pulse'
             : 'bg-tavern-wood/85 border-tavern-gold/40 text-tavern-parchment/80'

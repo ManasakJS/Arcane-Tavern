@@ -1,0 +1,138 @@
+/* Amber brass, smoked oak and slate shared by the lobby, dialogs and arena. */
+:root {
+  --tavern-brass-light: #ebca8e;
+  --tavern-brass: #977345;
+  --tavern-line: #ab824b65;
+  --tavern-ink: #131016;
+  --tavern-cream: #fff1d2;
+}
+
+#root :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--tavern-brass-light);
+  outline-offset: 2px;
+}
+#root :is(input[type='text'], input[type='search'], select) { color-scheme: dark; }
+
+.tavern-lobby {
+  background:
+    linear-gradient(180deg, #140e14b3 0, #151018ba 205px, #120e13 580px) top center / 100% 100%,
+    url('./assets/tavern/day.webp') top center / 100% auto no-repeat,
+    #120e13;
+}
+
+.tavern-masthead {
+  border-bottom-color: var(--tavern-line);
+  padding-top: clamp(.5rem, 2vw, 1.5rem);
+}
+
+.tavern-kicker {
+  display: block;
+  color: #e8c48d;
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .23em;
+}
+
+.tavern-wordmark {
+  margin: .2rem 0 .25rem;
+  color: #ffe6ac;
+  font-family: Georgia, serif;
+  font-size: clamp(1.8rem, 4vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: .055em;
+  text-shadow: 0 3px 0 #3f2318, 0 6px 25px #000d;
+}
+
+.tavern-mode {
+  position: relative;
+  justify-content: center;
+  min-height: 72px;
+  border-width: 1px;
+  box-shadow: inset 0 0 0 3px #0a0a0b66, inset 0 1px #fff6d86e, 0 8px 19px #0008;
+}
+
+.tavern-mode::after {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid currentColor;
+  border-radius: 11px;
+  opacity: .18;
+  pointer-events: none;
+  content: '';
+}
+
+.tavern-mode-pvp {
+  background: radial-gradient(ellipse at 18% 0, #3561708c, transparent 64%), linear-gradient(135deg, #23404f, #182034 75%);
+  border-color: #7499a4;
+  color: #e4f7f9;
+}
+.tavern-mode-ai {
+  background: radial-gradient(ellipse at 18% 0, #ab783e7a, transparent 70%), linear-gradient(135deg, #624427, #39211d 80%);
+  border-color: #cda869;
+  color: #fff0c9;
+}
+
+.tavern-control {
+  background: linear-gradient(170deg, #503a2e, #2b2022 85%);
+  border-color: #aa814d;
+  color: var(--tavern-cream);
+  box-shadow: inset 0 1px #e9c98d55, 0 3px 8px #0006;
+}
+
+.tavern-panel,
+.tavern-dialog {
+  background-image: radial-gradient(ellipse at 8% 0, #51342775, transparent 62%), linear-gradient(155deg, #281d22, #141219 74%);
+  border-color: var(--tavern-line);
+  box-shadow: inset 0 1px #fff0b627, 0 9px 26px #0007;
+}
+
+.tavern-dialog {
+  border-color: #a68054;
+  box-shadow: inset 0 0 0 3px #cfa76419, inset 0 1px #fff0b64d, 0 20px 58px #000b;
+}
+
+.tavern-dialog :is(h2, h3) { text-shadow: 0 2px 6px #0009; }
+.tavern-deck-choice { box-shadow: inset 0 1px #f0d7a71c; }
+.tavern-deck-choice:not(:disabled):hover { box-shadow: inset 0 1px #f0d7a746, 0 3px 9px #0007; }
+
+.tavern-arena-frame {
+  border-color: #b18c50;
+  box-shadow: 0 13px 40px #000c, 0 0 0 2px #1a1111, 0 0 0 3px #805c38, inset 0 0 28px #04070a9c;
+  transition: border-color .85s ease, box-shadow .85s ease;
+}
+
+[data-time-of-day='NIGHT'] .tavern-arena-frame {
+  border-color: #728b9b;
+  box-shadow: 0 13px 40px #000d, 0 0 0 2px #15141b, 0 0 0 3px #586c7c, inset 0 0 28px #040911aa;
+}
+
+.tavern-arena-engraving {
+  position: absolute;
+  z-index: 1;
+  inset: 4px;
+  pointer-events: none;
+  border: 1px solid #eee1c344;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, #b6955b00, #cdb48062 26%, #f0d8ab94 50%, #cdb48062 74%, #b6955b00)
+    50% 50% / 82% 1px no-repeat;
+  box-shadow: inset 0 0 13px #10151ccb;
+}
+
+.tavern-slot-engraved {
+  box-shadow: inset 0 1px #fff5d52b, inset 0 -2px 8px #100e14a1, 0 1px #110c16a1;
+}
+.tavern-counter { box-shadow: inset 0 1px #e2bd8342, 0 3px 8px #0007; }
+.tavern-battle .mtga-action-btn { text-shadow: 0 1px #fff3; }
+
+@media (max-width: 639px) {
+  .tavern-lobby {
+    background-image: linear-gradient(180deg, #130e15a0, #151018bb 245px, #120e13 475px), url('./assets/tavern/day-portrait.webp');
+    background-position: top center;
+  }
+  .tavern-mode { min-height: 62px; }
+  .tavern-masthead { padding-top: .7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tavern-arena-frame { transition: none; }
+}
