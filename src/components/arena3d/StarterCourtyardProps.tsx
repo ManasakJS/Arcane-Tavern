@@ -42,7 +42,7 @@ function buildCourtyard(half: Half) {
   for (const side of [-1, 1]) {
     const n = 71 + 32 * side + 113 * half;
     const x = side * (half < 0 ? 5.91 : 5.93);
-    const z = half * (side === half ? 1.94 : 1.40);
+    const z = half * (side === half ? (half > 0 ? 2.76 : 1.94) : 1.40);
     lanterns.push([x,z]);
     // Leave the centre of each side open for the sun/moon and battle HUD.
     for (let i=0;i<8;i++) {
