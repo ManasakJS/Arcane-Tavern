@@ -291,6 +291,9 @@ describe('Zustand MTG v2 GameStore Integration', () => {
 
     expect(useGameStore.getState().settings).toEqual({
       muted: true,
+      bgmMuted: false,
+      sfxVolume: 0.8,
+      bgmVolume: 0.45,
       turnTimerEnabled: true,
       aiDifficulty: 'hard',
       playerColor: 'GREEN',

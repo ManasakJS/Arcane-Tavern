@@ -490,5 +490,13 @@
   "เป้าหมายไม่ตรงเงื่อนไข": "Target does not meet the requirements.",
   "เป้าหมายต้องอยู่ติดช่องว่างฝั่งเดิม": "Target must be adjacent to an open slot on its side.",
   "ต้องเป็นกลางวันและมีครีเชอร์ ATK ถึงเกณฑ์บนสนาม": "Requires Day and a creature with enough ATK on the battlefield.",
-  "ต้องทำให้ครีเชอร์เหนื่อยเพื่อจ่ายค่าความสามารถ": "Creature must be able to tap to pay this ability's cost."
+  "ต้องทำให้ครีเชอร์เหนื่อยเพื่อจ่ายค่าความสามารถ": "Creature must be able to tap to pay this ability's cost.",
+  "ตั้งค่าเสียง": "Audio Settings",
+  "ปรับระดับเสียง": "Audio Mixer",
+  "เปิดเสียงเกมทั้งหมด": "Master Sound",
+  "ปิดเสียงทั้งหมด": "Muted",
+  "เปิดเพลงพื้นหลัง (BGM)": "Background Music (BGM)",
+  "เพลงพื้นหลัง (BGM)": "Music (BGM)",
+  "ความดังเพลง BGM": "BGM Volume",
+  "ความดังเสียงเอฟเฟกต์": "SFX Volume"
 }

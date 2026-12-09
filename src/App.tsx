@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { audioBus } from '@/audio/audioBus';
+import { bgm, type BgmMood } from '@/audio/bgm';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
 import { LobbyScreen } from './components/LobbyScreen';
@@ -19,6 +21,7 @@ export const App: React.FC = () => {
   }, [screen]);
   const gameMode = useGameStore((s) => s.gameMode);
   const settings = useGameStore((s) => s.settings);
+  const displayState = useGameStore((s) => s.displayState);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
   const interactionMode = useGameStore((s) => s.interaction.mode);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
@@ -27,6 +30,49 @@ export const App: React.FC = () => {
   const tickTurnTimer = useGameStore((s) => s.tickTurnTimer);
   const tryAutoReconnectOnline = useGameStore((s) => s.tryAutoReconnectOnline);
   const { isTouch } = useViewportMode();
+
+  // Unlock Web Audio and start adaptive BGM on the player's first gesture
+  useEffect(() => {
+    const handleUnlock = () => {
+      audioBus.unlock();
+      bgm.onUserGesture();
+    };
+    window.addEventListener('pointerdown', handleUnlock, { passive: true });
+    window.addEventListener('keydown', handleUnlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('keydown', handleUnlock);
+    };
+  }, []);
+
+  // Adapt BGM mood seamlessly to Lobby, Day, Night, Low-HP/Burn Tension, or Game Over
+  useEffect(() => {
+    let mood: BgmMood = 'lobby';
+    if (screen === 'GAME' && displayState) {
+      const pHp = displayState.players.player.hero.hp;
+      const aHp = displayState.players.ai.hero.hp;
+      const pBurn = displayState.players.player.hero.statuses.burn;
+      const aBurn = displayState.players.ai.hero.statuses.burn;
+      if (displayState.phase === 'GAME_OVER') {
+        mood = 'silence';
+      } else if (pHp <= 10 || aHp <= 10 || pBurn > 0 || aBurn > 0) {
+        mood = 'battle_tension';
+      } else if (displayState.timeOfDay === 'NIGHT') {
+        mood = 'battle_night';
+      } else {
+        mood = 'battle_day';
+      }
+    }
+    bgm.setMood(mood);
+  }, [
+    screen,
+    displayState?.phase,
+    displayState?.timeOfDay,
+    displayState?.players.player.hero.hp,
+    displayState?.players.ai.hero.hp,
+    displayState?.players.player.hero.statuses.burn,
+    displayState?.players.ai.hero.statuses.burn,
+  ]);
 
   // Attempt seamless online session reconnection on startup if a token is saved
   useEffect(() => {
