@@ -737,18 +737,6 @@ function buildLogLanguage(
         });
         break;
       }
-      case 'COIN_GRANTED': {
-        entries.push({
-          id: `log_${event.id}`,
-          turn: currentTurn,
-          playerId: event.playerId,
-          text: event.burned
-            ? (en ? `${actorLabel(event.playerId, isOnline, en)} burned The Coin because their hand was full` : `${actorLabel(event.playerId, isOnline, en)} มือเต็ม เผา The Coin`)
-            : (en ? `${actorLabel(event.playerId, isOnline, en)} received The Coin` : `${actorLabel(event.playerId, isOnline, en)} ได้รับ The Coin`),
-          kind: 'system',
-        });
-        break;
-      }
       case 'TURN_STARTED': {
         currentTurn = event.turnNumber;
         const todLabel = event.timeOfDay === 'DAY' ? (en ? "☀️ Day" : '☀️ กลางวัน') : (en ? "🌙 Night" : '🌙 กลางคืน');
@@ -1360,15 +1348,6 @@ function applyVisualEventToDisplayState(
       next.players[event.playerId].mulliganDone = true;
       break;
     }
-    case 'COIN_GRANTED': {
-      if (!event.burned) {
-        const p = next.players[event.playerId];
-        if (!p.hand.some((c) => c.instanceId === event.instanceId)) {
-          p.hand.push({ instanceId: event.instanceId, cardId: 'the_coin' });
-        }
-      }
-      break;
-    }
     case 'TURN_STARTED': {
       next.phase = 'PLAYING';
       next.activePlayer = event.activePlayer;
@@ -1927,8 +1906,6 @@ function getEventDurationMs(event: GameEvent): number {
       return 300;
     case 'CARD_DRAWN':
       return 110;
-    case 'COIN_GRANTED':
-      return 220;
     case 'GAME_OVER':
       return 300;
     default:
@@ -2178,9 +2155,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             vfxBus.emit({ type: 'DAY_NIGHT_SHIFT', to: event.to });
             break;
           }
-          case 'COIN_GRANTED':
-            sfx.play('coin');
-            break;
           case 'CARD_DRAWN':
             sfx.play('draw');
             break;
