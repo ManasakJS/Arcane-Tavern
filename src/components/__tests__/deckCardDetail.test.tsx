@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getAllCards } from '@/engine';
+import { maxCopiesPerCard } from '@/engine/deckRules';
+import expansionCards from '@/data/expansion-cards.json';
+import { getCardIllustrationUrl } from '../cardArtRegistry';
 import { LocaleProvider, cardText, localeKey } from '@/i18n/Locale';
 import { DeckBuilderModal } from '../DeckBuilderModal';
 
@@ -38,10 +41,42 @@ describe('Deck Builder card detail', () => {
     expect(cardFace?.parentElement?.nextElementSibling).toBe(effects);
     expect(effects.querySelector('p')?.textContent).toBe(english.description);
     expect(effects.querySelector('.line-clamp-3')).toBeNull();
+    expect((within(dialog).getByRole('button', { name: 'Add to deck' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).getByText('Deck is full')).toBeTruthy();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: english.name })).toBeNull();
     expect(closeBuilder).not.toHaveBeenCalled();
     await waitFor(() => expect(document.activeElement).toBe(card));
+  });
+
+  it('resolves a different bundled 3:2 illustration for every expansion card', () => {
+    const urls = expansionCards.map(card => getCardIllustrationUrl(card.id, { fitted: true }));
+    expect(urls).toHaveLength(216);
+    expect(urls.every(url => typeof url === 'string')).toBe(true);
+    expect(new Set(urls).size).toBe(216);
+  });
+
+  it('adds from the expanded card without closing, updates totals, and respects rarity caps on a phone', () => {
+    localStorage.setItem(localeKey, 'en');
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    Object.assign(window, {innerWidth: 390, innerHeight: 844});
+    try {
+      render(<LocaleProvider><DeckBuilderModal open onClose={() => {}} /></LocaleProvider>);
+      fireEvent.click(screen.getByRole('button', { name: 'New empty deck' }));
+      fireEvent.click(screen.getByRole('button', { name: 'View details for ' + english.name }));
+      const dialog = screen.getByRole('dialog', { name: english.name });
+      const button = within(dialog).getByRole('button', { name: 'Add to deck' }) as HTMLButtonElement;
+      const max = maxCopiesPerCard(sample.rarity);
+      expect(button.disabled).toBe(false);
+      for (let n = 0; n < max; n++) fireEvent.click(button);
+      expect(screen.getByRole('dialog', { name: english.name })).toBe(dialog);
+      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Copies in deck: ' + max + '/' + max + ' · Deck: ' + max + '/30');
+      expect(button.disabled).toBe(true);
+      expect(within(dialog).getByText('Copy limit reached')).toBeTruthy();
+      fireEvent.click(button);
+      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Deck: ' + max + '/30');
+    } finally { Object.assign(window, {innerWidth: width, innerHeight: height}); }
   });
 
   it('opens from a deck row without altering copies and leaves plus/minus independent on a small viewport', () => {
