@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/Locale';
 import React, { useId, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import type { ArenaTimeOfDay } from './FieldBiomeTerrain3D';
@@ -240,6 +241,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   anchored = false,
   style,
 }) => {
+  const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const tooltipId = useId();
 
@@ -249,8 +251,10 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   const clampedProgress = Math.max(0, Math.min(1, cycleProgress));
   const elapsedTurns = TOTAL_CYCLE_TURNS - clampedTurns;
 
-  const nextPhaseTh = isDay ? 'กลางคืน (NIGHT)' : 'กลางวัน (DAY)';
-  const currentPhaseTh = isDay ? 'กลางวัน (DAY)' : 'กลางคืน (NIGHT)';
+  const currentPhaseEn = isDay ? "Day" : "Night";
+  const nextPhaseEn = isDay ? "Night" : "Day";
+  const nextPhaseTh = isDay ? t("กลางคืน (NIGHT)") : t("กลางวัน (DAY)");
+  const currentPhaseTh = isDay ? t("กลางวัน (DAY)") : t("กลางคืน (NIGHT)");
 
   const wrapperPositionClass = docked
     ? 'relative z-20 shrink-0'
@@ -267,7 +271,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
     >
       <button
         type="button"
-        aria-label={`สถานะเวลา ${currentPhaseTh} เหลืออีก ${clampedTurns} เทิร์นก่อนสลับเวลา`}
+        aria-label={t(`สถานะเวลา ${currentPhaseTh} เหลืออีก ${clampedTurns} เทิร์นก่อนสลับเวลา`, `${currentPhaseEn}, ${clampedTurns} turns until the next phase`)}
         aria-describedby={isOpen ? tooltipId : undefined}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
@@ -394,8 +398,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
                 <Sun className="w-3.5 h-3.5 text-amber-400" />
               ) : (
                 <Moon className="w-3.5 h-3.5 text-cyan-300" />
-              )}
-              ช่วงเวลา: {currentPhaseTh}
+              )}{t("ช่วงเวลา:") + " "}{currentPhaseTh}
             </span>
             <span
               className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
@@ -403,26 +406,18 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
                   ? 'bg-rose-500/25 text-rose-200 border border-rose-400/50'
                   : 'bg-white/10 text-amber-100'
               }`}
-            >
-              อีก {clampedTurns}/{TOTAL_CYCLE_TURNS} เทิร์น
-            </span>
+            >{t("อีก") + " "}{clampedTurns}/{TOTAL_CYCLE_TURNS}{" " + t("เทิร์น")}</span>
           </div>
 
           <p className="text-[11px] leading-relaxed text-[#e8dcc4] mb-2">
             {clampedTurns <= 1
-              ? `สิ้นสุดเทิร์นนี้จะเปลี่ยนเข้าสู่ช่วง ${nextPhaseTh}`
-              : `อีก ${clampedTurns} เทิร์น เวลาในอารีนาจะสลับเป็น ${nextPhaseTh}`}
+              ? t(`สิ้นสุดเทิร์นนี้จะเปลี่ยนเข้าสู่ช่วง ${nextPhaseTh}`, `${nextPhaseEn} begins at the end of this turn.`)
+              : t(`อีก ${clampedTurns} เทิร์น เวลาในอารีนาจะสลับเป็น ${nextPhaseTh}`, `${nextPhaseEn} begins in ${clampedTurns} turns.`)}
           </p>
 
           <div className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-2 text-[11px] leading-relaxed text-slate-200">
-            <p className="font-semibold text-cyan-200 mb-0.5">
-              กฎการสลับวัน/คืน &amp; สถานะหลับ (Sleep)
-            </p>
-            <p className="text-slate-300">
-              ทุกๆ 10 เทิร์น สนามรบจะสลับระหว่างกลางวันและกลางคืน
-              มอนสเตอร์บางใบอาจเข้าสู่สถานะ <strong>หลับ (Sleep)</strong>{' '}
-              (ไม่สามารถโจมตีหรือป้องกันได้ชั่วคราว) หรือปลุกพลังเฉพาะช่วงเวลานั้นๆ
-            </p>
+            <p className="font-semibold text-cyan-200 mb-0.5">{t("กฎการสลับวัน/คืน & สถานะหลับ (Sleep)")}</p>
+            <p className="text-slate-300">{t("ทุกๆ 10 เทิร์น สนามรบจะสลับระหว่างกลางวันและกลางคืน มอนสเตอร์บางใบอาจเข้าสู่สถานะ") + " "}<strong>{t("หลับ (Sleep)")}</strong>{' '}{t("(ไม่สามารถโจมตีหรือป้องกันได้ชั่วคราว) หรือปลุกพลังเฉพาะช่วงเวลานั้นๆ")}</p>
           </div>
         </div>
       )}
