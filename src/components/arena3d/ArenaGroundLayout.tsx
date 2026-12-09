@@ -1,6 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { alignArenaFaces } from './arenaUprightFace';
 
 // One play rectangle is shared by the world-space inlay and the HTML hit targets.
 const HALF_WIDTH = 5.13;
@@ -115,6 +116,7 @@ export function ArenaGroundLayout({ frameRef }: { frameRef: RefObject<HTMLDivEle
       if (!css) return;
       frame.style.setProperty('--arena-ground-matrix', css);
       stage.dataset.arenaGroundAligned = 'true';
+      alignArenaFaces(frame, css);
       invalidate();
     };
     // onCreated sets the camera look direction; measure once it has run.
@@ -125,9 +127,23 @@ export function ArenaGroundLayout({ frameRef }: { frameRef: RefObject<HTMLDivEle
     });
     resize.observe(stage);
     resize.observe(frame);
+    let faceRaf = 0;
+    const refreshFaces = () => {
+      cancelAnimationFrame(faceRaf);
+      faceRaf = requestAnimationFrame(() => {
+        const css = frame.style.getPropertyValue('--arena-ground-matrix');
+        if (stage.dataset.arenaGroundAligned && css) alignArenaFaces(frame, css);
+      });
+    };
+    const content = new MutationObserver(refreshFaces);
+    content.observe(frame, { childList: true, subtree: true });
+    frame.addEventListener('scroll', refreshFaces, true);
     return () => {
       cancelAnimationFrame(raf);
       resize.disconnect();
+      cancelAnimationFrame(faceRaf);
+      content.disconnect();
+      frame.removeEventListener('scroll', refreshFaces, true);
       delete stage.dataset.arenaGroundAligned;
       frame.style.removeProperty('--arena-ground-matrix');
       resetCamera(camera);
