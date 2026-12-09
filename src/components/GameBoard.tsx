@@ -119,6 +119,7 @@ export const GameBoard: React.FC = () => {
   const [portraitTipDismissed, setPortraitTipDismissed] = useState(false);
   const shakeControls = useAnimationControls();
   const lastDragEndRef = useRef(0);
+  const arenaFrameRef = useRef<HTMLDivElement>(null);
   const prevDraggingRef = useRef(false);
 
   const handleDragStatusChange = useCallback((status: HandDragStatus) => {
@@ -455,6 +456,7 @@ export const GameBoard: React.FC = () => {
       className="tavern-battle relative isolate h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none bg-[#0a090d]"
     >
       <Arena3DCanvas
+        frameRef={arenaFrameRef}
         timeOfDay={state.timeOfDay}
         playerBiome={playerFieldBiome}
         aiBiome={aiFieldBiome}
@@ -463,7 +465,7 @@ export const GameBoard: React.FC = () => {
         cycleProgress={cycleProgress}
       />
 
-      {!useSideHud && <SunMoonDial
+      {!useSideHud && !isMobilePortrait && <SunMoonDial
         timeOfDay={state.timeOfDay}
         turnsUntilShift={turnsUntilShift}
         cycleProgress={cycleProgress}
@@ -766,7 +768,7 @@ export const GameBoard: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+          <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => setUtilityDrawerOpen((prev) => !prev)}
@@ -777,7 +779,7 @@ export const GameBoard: React.FC = () => {
                 <span className="text-emerald-300">มานา: {playerManaTotal}</span>
                 <span className="text-teal-300">Field: {playerHasField ? '1/1' : '0/1'}</span>
                 <span className="text-purple-300">สุสาน: {state.players.player.graveyard.length}</span>
-                <span className="text-stone-400 text-[10px]">
+                <span data-mobile-opponent-summary className="text-stone-400 text-[10px]">
                   (คู่แข่ง M:{opponentManaTotal} F:{opponentHasField ? '1/1' : '0/1'})
                 </span>
               </span>
@@ -807,6 +809,7 @@ export const GameBoard: React.FC = () => {
               <Layers className="w-3.5 h-3.5" />
               <span>{state.players.ai.graveyard.length}</span>
             </button>
+            <SunMoonDial docked timeOfDay={state.timeOfDay} turnsUntilShift={turnsUntilShift} cycleProgress={cycleProgress} />
           </div>
         </div>
       )}
@@ -820,6 +823,7 @@ export const GameBoard: React.FC = () => {
         }`}
       >
         <div
+          ref={arenaFrameRef}
           className={`tavern-arena-frame relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 bg-transparent ${
             useSideHud
               ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
@@ -869,7 +873,7 @@ export const GameBoard: React.FC = () => {
               </div>
 
               {/* Right Column: AI FieldZone + Deck/Graveyard (top) + Player FieldZone + Deck/Graveyard (bottom) */}
-              <div className="w-[118px] flex-shrink-0 flex flex-col justify-between items-end py-0.5">
+              <div className="arena-ground-side-rail w-[118px] flex-shrink-0 flex flex-col justify-between items-end py-0.5">
                 <div className="flex flex-col items-end gap-0.5">
                   <FieldZone
                     playerId="ai"
@@ -959,7 +963,7 @@ export const GameBoard: React.FC = () => {
               )}
 
               {/* 7-Slot Creature Battlefield */}
-              <div className="relative z-10 flex-1 flex items-center justify-center min-h-0">
+              <div className={`relative z-10 flex-1 flex items-center justify-center min-h-0 ${isMobilePortrait ? 'arena-ground-mobile-lanes' : ''}`}>
                 <Battlefield
                   gameState={state}
                   isDraggingCard={dragStatus.isDragging}
@@ -974,6 +978,7 @@ export const GameBoard: React.FC = () => {
                     gameState={state}
                     isHumanPriority={isHumanPriority && !isAnimating}
                     compact={isMobilePortrait}
+                    inSideRail={isMobilePortrait}
                   />
 
                   <div className="flex items-center gap-1.5 sm:gap-2">
