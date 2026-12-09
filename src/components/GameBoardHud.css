@@ -107,19 +107,23 @@
 }
 
 /* The hover note fits below the upright card; no reading inside the card face. */
-.arcane-card-hover-preview[data-card-hover-preview="battlefield"] {
+.arcane-card-hover-preview[data-card-hover-preview="battlefield"],
+.arcane-card-hover-preview[data-card-hover-preview="hand"] {
   width: min(305px, 46vw);
+  max-height: 94dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
 }
 
-.arcane-card-hover-preview[data-card-hover-preview="battlefield"] .arcane-card-hover-preview__face {
+.arcane-card-hover-preview[data-card-hover-preview="battlefield"] .arcane-card-hover-preview__face,
+.arcane-card-hover-preview[data-card-hover-preview="hand"] .arcane-card-hover-preview__face {
   width: min(224px, 35vw, 40dvh);
   height: min(324px, 51vw, 52dvh);
 }
-.arcane-card-hover-preview[data-card-hover-preview="battlefield"] .rarity-rules {
+.arcane-card-hover-preview[data-card-hover-preview="battlefield"] .rarity-rules,
+.arcane-card-hover-preview[data-card-hover-preview="hand"] .rarity-rules {
   overflow: hidden;
 }
 
@@ -152,8 +156,10 @@
 .arcane-card-effect-note p + p { margin-top: 6px; }
 .arcane-card-effect-note strong { color: #f5cb82; }
 @media (max-height: 480px) {
-  .arcane-card-hover-preview[data-card-hover-preview="battlefield"] { gap: 6px; }
-  .arcane-card-hover-preview[data-card-hover-preview="battlefield"] .arcane-card-hover-preview__face { height: 42dvh; }
+  .arcane-card-hover-preview[data-card-hover-preview="battlefield"],
+  .arcane-card-hover-preview[data-card-hover-preview="hand"] { gap: 6px; }
+  .arcane-card-hover-preview[data-card-hover-preview="battlefield"] .arcane-card-hover-preview__face,
+  .arcane-card-hover-preview[data-card-hover-preview="hand"] .arcane-card-hover-preview__face { height: 42dvh; }
   .arcane-card-effect-note { padding: 6px 9px 8px; }
   .arcane-card-effect-note p { line-height: 1.35; }
 }
