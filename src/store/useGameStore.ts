@@ -2527,9 +2527,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'COMBAT_STRIKE':
           case 'ATTACK_DECLARED': {
-            sfx.play('attack');
             const attacker = findMinionOnAnyBoard(prevVisualState, event.attackerInstanceId);
             const card = attacker ? findCardDef(attacker.cardId) : undefined;
+            sfx.play('attack', card?.color);
             const from = getTargetCenter({ kind: 'MINION', instanceId: event.attackerInstanceId });
             const to = getTargetCenter(event.target);
             if (to) {
@@ -3384,6 +3384,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       case 'ERROR': {
+        if (msg.code === 'INVALID_DECK' || msg.code === 'ROOM_NOT_FOUND' ||
+            msg.code === 'ROOM_FULL' || msg.code === 'CANNOT_JOIN_OWN_ROOM') {
+          sfx.play('invalid');
+        }
         if (msg.code === 'INVALID_SESSION' || msg.code === 'MATCH_NOT_FOUND') {
           saveSessionToken(null);
         }
@@ -3573,6 +3577,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       wireOnlineListeners();
       const normalized = roomCode.trim().toUpperCase();
       if (!normalized) {
+        sfx.play('invalid');
         set((state) => ({
           online: {
             ...state.online,

@@ -28,6 +28,7 @@ import {
 } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
+import { sfx } from '@/audio/sfx';
 import { CardView, ManaCostPips } from './CardView';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { DeckBuilderModal } from './DeckBuilderModal';
@@ -67,6 +68,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const changedPage = useRef(false);
   const goToPage = (next: LobbyPage) => {
+    sfx.play('click');
     if (page === next) return;
     changedPage.current = true;
     setPage(next);
@@ -240,11 +242,16 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
           </div>
           </div>
 
-          <nav aria-label={t("เมนูหลัก")} className="lobby-nav">
+          <nav aria-label={t("เมนูหลัก")} className="lobby-nav" onPointerOver={(event) => {
+            if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+            const button = event.target.closest('button');
+            if (!button || (event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) return;
+            sfx.play('hover');
+          }}>
             <button type="button" aria-current={page === 'home' ? 'page' : undefined} onClick={() => goToPage('home')}><Play aria-hidden="true" />{t("เล่น")}</button>
             <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />{t("เด็ค")}</button>
             <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />{t("ตั้งค่า")}</button>
-            <button type="button" onClick={() => setHowToPlayOpen(true)}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
+            <button type="button" onClick={() => { sfx.play('click'); setHowToPlayOpen(true); }}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
             {onOpenGlojoReview&&<button type="button" onClick={onOpenGlojoReview}><Layers aria-hidden="true" />{t('ตรวจการ์ด GLOJO','Review GLOJO')}</button>}
           </nav>
         </header>

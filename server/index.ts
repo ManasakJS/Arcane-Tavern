@@ -19,6 +19,14 @@ const MIME_TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.webm': 'audio/webm',
+  '.opus': 'audio/opus',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
   '.ico': 'image/x-icon',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
@@ -51,11 +59,79 @@ function sendJson(res: ServerResponse, statusCode: number, body: unknown): void 
   res.end(payload);
 }
 
+const AUDIO_EXTENSIONS = new Set([
+  '.mp3',
+  '.ogg',
+  '.wav',
+  '.m4a',
+  '.webm',
+  '.opus',
+  '.aac',
+  '.flac',
+]);
+
+type ParsedByteRange =
+  | { kind: 'none' }
+  | { kind: 'invalid' }
+  | { kind: 'range'; start: number; end: number };
+
+function resolveCacheControl(resolvedDist: string, targetFile: string, ext: string): string {
+  if (ext === '.html') return 'no-cache';
+  const relativeFromDist = path.relative(resolvedDist, targetFile);
+  const topSegment = relativeFromDist.split(path.sep)[0];
+  if (AUDIO_EXTENSIONS.has(ext) || topSegment === 'audio') {
+    return 'no-cache';
+  }
+  if (topSegment === 'assets') {
+    return 'public, max-age=31536000, immutable';
+  }
+  return 'public, max-age=3600';
+}
+
+function parseByteRange(rangeHeader: string | undefined, totalSize: number): ParsedByteRange {
+  if (!rangeHeader) return { kind: 'none' };
+  const trimmed = rangeHeader.trim();
+  if (!trimmed.startsWith('bytes=')) return { kind: 'none' };
+  if (trimmed.includes(',')) return { kind: 'none' };
+
+  const match = /^bytes=(\d*)-(\d*)$/.exec(trimmed);
+  if (!match) return { kind: 'invalid' };
+
+  const [, startStr, endStr] = match;
+  if (startStr === '' && endStr === '') return { kind: 'invalid' };
+  if (totalSize === 0) return { kind: 'invalid' };
+
+  if (startStr === '') {
+    const suffix = Number(endStr);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return { kind: 'invalid' };
+    return {
+      kind: 'range',
+      start: Math.max(0, totalSize - suffix),
+      end: totalSize - 1,
+    };
+  }
+
+  const start = Number(startStr);
+  if (!Number.isSafeInteger(start) || start >= totalSize) return { kind: 'invalid' };
+
+  if (endStr === '') {
+    return { kind: 'range', start, end: totalSize - 1 };
+  }
+
+  const parsedEnd = Number(endStr);
+  if (!Number.isSafeInteger(parsedEnd)) return { kind: 'invalid' };
+  const clampedEnd = Math.min(parsedEnd, totalSize - 1);
+  if (start > clampedEnd) return { kind: 'invalid' };
+
+  return { kind: 'range', start, end: clampedEnd };
+}
+
 async function serveStaticFile(
   distDir: string,
   pathname: string,
   reqMethod: string,
   res: ServerResponse,
+  rangeHeader?: string,
 ): Promise<void> {
   if (reqMethod !== 'GET' && reqMethod !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -117,13 +193,43 @@ async function serveStaticFile(
 
   const ext = path.extname(targetFile).toLowerCase();
   const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
-  const cacheControl =
-    ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
+  const cacheControl = resolveCacheControl(resolvedDist, targetFile, ext);
 
   const content = await fs.readFile(targetFile);
+  const totalSize = content.byteLength;
+  const parsedRange = parseByteRange(rangeHeader, totalSize);
+
+  if (parsedRange.kind === 'invalid') {
+    res.writeHead(416, {
+      'Content-Range': `bytes */${totalSize}`,
+      'Accept-Ranges': 'bytes',
+    });
+    res.end();
+    return;
+  }
+
+  if (parsedRange.kind === 'range') {
+    const { start, end } = parsedRange;
+    const chunk = content.subarray(start, end + 1);
+    res.writeHead(206, {
+      'Content-Type': contentType,
+      'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+      'Content-Length': chunk.byteLength,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': cacheControl,
+    });
+    if (reqMethod === 'HEAD') {
+      res.end();
+    } else {
+      res.end(chunk);
+    }
+    return;
+  }
+
   res.writeHead(200, {
     'Content-Type': contentType,
-    'Content-Length': content.byteLength,
+    'Content-Length': totalSize,
+    'Accept-Ranges': 'bytes',
     'Cache-Control': cacheControl,
   });
   if (reqMethod === 'HEAD') {
@@ -176,7 +282,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
-      await serveStaticFile(distDir, pathname, method, res);
+      await serveStaticFile(distDir, pathname, method, res, req.headers.range);
     })().catch((err) => {
       if (!res.headersSent) {
         sendJson(res, 500, {
