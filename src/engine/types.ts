@@ -159,7 +159,7 @@ export type CardEffect =
   | { type: 'DAMAGE'; amount: number; bonusIfTargetStatus?: { status: StatusKind; amount: number }; adjacentIfStatus?: {status: StatusKind; amount: number} }
   | { type: 'HEAL_HERO'; amount: number }
   | { type: 'HEAL_HERO_IF_TARGET_SURVIVES'; amount: number }
-  | { type: 'MARK_GRAVE_LOCK' }
+  | { type: 'MARK_GRAVE_RESOURCE_DENIAL' }
   | { type: 'PREVENT_NEXT_HEAL'; amount: number }
   | { type: 'BUFF_CREATURES_IN_HAND'; attack: number }
   | { type: 'HEAL_TARGET'; amount: number; dayBonus?: number; maxHpIfFriendlyDied?: number }
@@ -217,7 +217,7 @@ export type CardEffect =
   | { type: 'TAP_ALL_ENEMIES' }
   | { type: 'BOUNCE_MINION'; ownerDraws?: number }
   | { type: 'PUT_CREATURE_UNDER_DECK' }
-  | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'REVIVE'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
+  | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
   | { type: 'MOVE_CREATURE_ADJACENT'; armor: number }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true }
@@ -453,8 +453,6 @@ export interface CardInstance {
   /** Owner-only hand metadata; global turn number includes both players. */
   expiresAtTurn?: number;
   handAttackBonus?: number;
-  diedOnBoard?: true;
-  reviveFromTurn?: number;
 }
 
 export type DrawHandDestination = 'DISCARD' | 'BOTTOM';
@@ -464,7 +462,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'REVIVE';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER';
   opponentMustMaximize?: true;
   casterMustMaximize?: true;
   damage?: number;
@@ -502,7 +500,7 @@ export interface MinionInstance {
   combatHealthBonus?: number;
   heldTime?: {timeOfDay:TimeOfDay; throughTurn:number};
   allyDeathSummons?: {sourceId:string;cardId:string;limit:number}[];
-  graveLock?: { deathThroughTurn: number; reviveFromTurn: number };
+  denyGraveResourceThroughTurn?: number;
   nextHealPrevention?: { amount: number; throughTurn: number };
   pendingEndTurnArmor?: readonly { atTurn: number; ownerId: PlayerId; amount: number }[];
   timedArmor?: readonly { throughTurn: number; amount: number; expiresAfterCombat?: true }[];

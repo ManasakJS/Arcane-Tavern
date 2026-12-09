@@ -282,7 +282,7 @@ export function findCardDef(cardId: string): CardDefinition | undefined {
 }
 
 /**
- * Returns all card definitions (including tokens and The Coin).
+ * Returns all card definitions (including tokens).
  */
 export function getAllCards(): CardDefinition[] {
   return allCardsList.map(cloneCardDef);
