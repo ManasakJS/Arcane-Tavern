@@ -643,7 +643,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               if (minion.statuses.freeze > 0) {
                 targetRejectionReason = t('ถูกแช่แข็ง (Freeze) ไม่สามารถบล็อกได้');
               } else if (minion.tapped) {
-                targetRejectionReason = t('ยูนิตถูก Tap แล้ว ไม่สามารถบล็อกได้');
+                targetRejectionReason = t('ครีเชอร์เหนื่อยล้า ไม่สามารถบล็อกได้', 'Tapped creatures cannot block.');
               } else if (
                 (gameState.combat?.attackers.length ?? 0) > 0 &&
                 getValidBlockTargets(gameState, minion.instanceId).length === 0

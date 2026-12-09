@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {getBoardKeepChoiceBounds, getBoardKeepChoiceCandidates, getCardDef, getEffectiveCreatureStats, getRevivalCandidates, type GameState} from '@/engine';
+import {getBoardKeepChoiceBounds, getBoardKeepChoiceCandidates, getCardDef, getEffectiveCreatureStats, type GameState} from '@/engine';
 import {cardText, useLocale} from '@/i18n/Locale';
 import {useGameStore} from '@/store/useGameStore';
 import {CardView} from './CardView';
@@ -35,9 +35,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const mine = pending.playerId === 'player';
   const {min,max} = getBoardKeepChoiceBounds(state,'player');
   const candidates = mine ? getBoardKeepChoiceCandidates(state,'player') : [];
-  const revived = mine && pending.outcome === 'REVIVE' ? getRevivalCandidates(state,'player') : [];
-  const title = pending.outcome === 'REVIVE' ? t('เลือกครีเชอร์จากสุสาน','Choose a creature to revive')
-    : pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
+  const title = pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
     : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ส่งใต้เด็ค','Choose a creature to put under your deck')
     : pending.outcome === 'BOUNCE_HIGHEST' ? t('เลือกครีเชอร์กลับขึ้นมือ','Choose a creature to return to your hand')
     : pending.outcome === 'DAMAGE_UNSELECTED' ? t('เลือกครีเชอร์ที่จะกันดาเมจ','Choose a creature to protect')
@@ -50,8 +48,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
       {mine ? title :
         t('รออีกฝ่ายเลือกครีเชอร์', 'Waiting for the other side to choose')}
     </h2>
-    <p className="text-sm mt-1 mb-2">{pending.outcome === 'REVIVE' ? t('คืนครีเชอร์ลงช่องว่างโดยไม่เปิด ETB','Return a creature to a free slot without triggering ETB.')
-      : pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
+    <p className="text-sm mt-1 mb-2">{pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
       : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ ATK ตั้งแต่ 4 ขึ้นไป','Choose a creature with at least 4 ATK.')
       : pending.outcome === 'BOUNCE_HIGHEST' ? t('เลือกจากครีเชอร์ที่ไม่ใช่โทเคนและมี ATK สูงที่สุด','Choose among your highest-ATK non-token creatures.')
       : pending.outcome === 'DAMAGE_UNSELECTED' ? t('ครีเชอร์ตัวอื่นทั้งสองฝั่งรับดาเมจ 3','All other creatures on both sides take 3 damage.')
@@ -66,16 +63,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
         ? t(`เลือก ${max} ตัว`, `Choose exactly ${max}`)
         : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>
       <div className="flex flex-wrap gap-2 justify-center my-3">
-        {revived.map(card => {
-          const def = getCardDef(card.cardId);
-          const chosen = selected.includes(card.instanceId);
-          return <button type="button" key={card.instanceId} disabled={submitted}
-            aria-pressed={chosen} aria-label={cardText(locale,def).name}
-            onClick={() => setSelected(chosen ? [] : [card.instanceId])}>
-            <CardView card={def} size="xs" selected={chosen}/>
-          </button>;
-        })}
-        {(pending.outcome === 'REVIVE' ? [] : candidates).map(minion => {
+        {candidates.map(minion => {
           const def = getCardDef(minion.cardId);
           const stats = getEffectiveCreatureStats(state,minion);
           const kept = selected.includes(minion.instanceId);
@@ -84,8 +72,9 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
             aria-label={`${cardText(locale,def).name} #${minion.slotIndex+1}, ${stats.attack}/${stats.health}`}
             className="relative rounded-xl ring-offset-black ring-offset-2 ring-amber-400 focus-visible:ring-2 aria-pressed:ring-2 disabled:opacity-45"
             onClick={() => setSelected(current => kept ? current.filter(id => id !== minion.instanceId) : [...current,minion.instanceId])}>
-            <CardView card={def} size="xs" selected={kept}/>
-            <span className="absolute bottom-1 left-1 right-1 bg-black/90 rounded text-[10px]">{pending.outcome === 'BOTTOM_ORDER' && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}#{minion.slotIndex+1} · {stats.attack}/{stats.health}{stats.armor > 0 ? ` · ⛨ ${stats.armor}` : ''}</span>
+            <CardView card={def} size="xs" selected={kept} attackOverride={stats.attack}
+              healthOverride={stats.health} maxHealthOverride={stats.maxHealth} armorOverride={stats.armor}/>
+            <span className="block pt-1 text-[10px] text-tavern-parchment">{pending.outcome === 'BOTTOM_ORDER' && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}#{minion.slotIndex+1}</span>
           </button>;
         })}
       </div>

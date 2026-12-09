@@ -1,0 +1,29 @@
+import type { ComponentProps } from 'react';
+import type { CardDefinition } from '@/engine';
+import { cardText, useLocale } from '@/i18n/Locale';
+import { CardView } from './CardView';
+
+type Props = Pick<ComponentProps<typeof CardView>,
+  'attackOverride' | 'healthOverride' | 'maxHealthOverride' | 'armorOverride' |
+  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition };
+
+export function BattlefieldCardPreview({ card, ...stats }: Props) {
+  const { locale, t } = useLocale();
+  const { description } = cardText(locale, card);
+  return (
+    <>
+      <CardView card={card} size="lg" paintedFrame readOnlyPreview
+        className="arcane-card-hover-preview__face" {...stats} />
+      <section className="arcane-card-effect-note" aria-label={t('เอฟเฟกต์การ์ด', 'Card effects')}>
+        <h3>{t('เอฟเฟกต์การ์ด', 'Card effects')}</h3>
+        <p>{description}</p>
+        {card.activatedAbility && (
+          <p><strong>{t('ความสามารถกดใช้', 'Activated ability')}: </strong>{t(card.activatedAbility.description)}</p>
+        )}
+        {card.fieldAura && (
+          <p><strong>{t('ออร่าสนาม', 'Field aura')}: </strong>{t(card.fieldAura.description)}</p>
+        )}
+      </section>
+    </>
+  );
+}

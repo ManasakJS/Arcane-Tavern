@@ -1,7 +1,7 @@
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { RefreshCw, Check, Coins, Loader2 } from '@/components/ArcaneIcons';
+import { RefreshCw, Check, Loader2 } from '@/components/ArcaneIcons';
 import type { GameState } from '@/engine/types';
 import { getCardDef } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';
@@ -50,10 +50,7 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
             {isFirst ? (
               <span>{t("คุณได้เล่นเป็นคนแรก (First Player •") + " "}{hand.length}{" " + t("ใบ)")}</span>
             ) : (
-              <span className="flex items-center gap-1.5">
-                <Coins className="w-3.5 h-3.5 text-amber-300" />
-                <span>{t("คุณได้เล่นเป็นคนที่สอง (Second Player •") + " "}{hand.length}{" " + t("ใบ + เหรียญทองนำโชค)")}</span>
-              </span>
+              <span>{t("คุณได้เล่นเป็นคนที่สอง (Second Player •") + " "}{hand.length}{" " + t("ใบ)")}</span>
             )}
           </div>
           <h2 id="mulligan-title" className="font-display font-extrabold text-xl sm:text-2xl text-tavern-parchment">{t("เลือกเปลี่ยนการ์ดเริ่มต้น (Mulligan)")}</h2>
@@ -88,13 +85,6 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
               </button>
             );
           })}
-
-          {!isFirst && (
-            <div className="flex flex-col items-center gap-1 opacity-90" title={t("ผู้เล่นคนที่สองจะได้รับเหรียญทอง 0 มานาเมื่อเริ่มเกม")}>
-              <CardView cardId="the_coin" size={isMobile ? 'xs' : 'sm'} />
-              <span className="text-[10px] font-bold text-amber-300">{t("โบนัสเล่นหลัง")}</span>
-            </div>
-          )}
         </div>
 
         {/* Confirm Button or Waiting Banner */}

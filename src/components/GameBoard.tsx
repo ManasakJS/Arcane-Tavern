@@ -61,6 +61,7 @@ import { MultiTargetPicker } from './MultiTargetPicker';
 import { GameOverModal } from './GameOverModal';
 import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
+import { BattlefieldCardPreview } from './BattlefieldCardPreview';
 import { VfxCanvas } from './VfxCanvas';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
@@ -223,6 +224,10 @@ export const GameBoard: React.FC = () => {
           (m) => m !== null && m.instanceId === hoveredCard.instanceId,
         )
       : undefined;
+
+  const hoveredBattlefieldCard = hoveredStillPresent && hoveredCard?.previewSide
+    ? findCardDef(hoveredCard.cardId)
+    : undefined;
 
   const hoveredEffective = hoveredBoardMinion
     ? getEffectiveCreatureStats(state, hoveredBoardMinion)
@@ -1284,9 +1289,19 @@ export const GameBoard: React.FC = () => {
             data-card-hover-preview={hoveredCard.previewSide ? 'battlefield' : 'hand'}
             data-preview-side={hoveredCard.previewSide ?? 'left'}
             className="arcane-card-hover-preview"
-            aria-hidden="true"
+            aria-hidden={hoveredBattlefieldCard ? undefined : true}
           >
-            <CardView
+            {hoveredBattlefieldCard ? (
+              <BattlefieldCardPreview
+                card={hoveredBattlefieldCard}
+                attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
+                healthOverride={hoveredEffective?.health ?? hoveredCard.health}
+                maxHealthOverride={hoveredEffective?.maxHealth ?? hoveredCard.maxHealth}
+                armorOverride={hoveredEffective?.armor ?? hoveredBoardMinion?.armor}
+                effectiveKeywordsOverride={hoveredEffective?.keywords}
+                statusesOverride={hoveredEffective?.statuses}
+              />
+            ) : <CardView
               cardId={hoveredCard.cardId}
               paintedFrame
               size="lg"
@@ -1298,7 +1313,7 @@ export const GameBoard: React.FC = () => {
               armorOverride={hoveredEffective?.armor ?? hoveredBoardMinion?.armor}
               effectiveKeywordsOverride={hoveredEffective?.keywords}
               statusesOverride={hoveredEffective?.statuses}
-            />
+            />}
           </div>,
           document.body,
         )}

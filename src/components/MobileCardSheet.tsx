@@ -355,8 +355,8 @@ export const MobileCardSheet: React.FC = () => {
               {hasStatuses && boardMinion && (
                 <div className="rounded-xl bg-black/35 border border-white/10 p-2.5 flex flex-wrap gap-1.5">
                   {(effective?.armor ?? boardMinion.armor) > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-400/60 text-sky-100 font-bold">
-                      <Shield className="w-3.5 h-3.5 text-sky-300" />
+                    <span className="creature-stat-ink creature-stat-ink--armor inline-flex items-center gap-1 px-2 py-0.5 font-bold">
+                      <Shield className="w-3.5 h-3.5" />
                       Armor {effective?.armor ?? boardMinion.armor}
                     </span>
                   )}
@@ -407,7 +407,7 @@ export const MobileCardSheet: React.FC = () => {
                   )}
                   {boardMinion.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">
-                      <RotateCw className="w-3.5 h-3.5" />{t("Tapped (แท็ป)")}</span>
+                      <RotateCw className="w-3.5 h-3.5" />{t("เหนื่อยล้า", "Tapped")}</span>
                   )}
                   {boardMinion.summoningSickness && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950 border border-indigo-400/60 text-indigo-200 font-bold">

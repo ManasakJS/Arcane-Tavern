@@ -65,3 +65,28 @@
   [data-board-depth] .board-card-depth-face,
   .board-card-ground-shadow { transition: none; }
 }
+
+/* The live HUD stays independent of the card's painted art/3D texture. */
+.board-creature-stats {
+  position: absolute;
+  z-index: 20;
+  right: 1px;
+  bottom: -1px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px;
+  pointer-events: none;
+  color: #fff4de;
+  font: 900 11px/1.1 system-ui;
+}
+.board-creature-armor {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+.board-creature-armor svg { width: 10px; height: 10px; }
+.board-creature-combat[data-damaged="true"] { color: #ffb7bb; }
+.board-creature-combat[data-buffed="true"]:not([data-damaged="true"]) { color: #b8ffd1; }
+.board-creature-stats[data-compact] { font-size: 9px; gap: 2px; }
+.board-creature-stats[data-compact] .board-creature-armor svg { width: 8px; height: 8px; }

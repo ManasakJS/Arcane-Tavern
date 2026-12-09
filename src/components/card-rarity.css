@@ -96,6 +96,17 @@
 [data-card-rarity="RARE"] .rarity-finial { scale: 1.2; }
 [data-card-rarity="EPIC"] .rarity-finial { scale: 1.38; filter: brightness(1.1); }
 [data-card-rarity="LEGENDARY"] .rarity-finial { scale: 1.55; filter: brightness(1.2); }
+.creature-stat-ink {
+  text-shadow: -1px -1px 1px #120b12, 1px -1px 1px #120b12,
+    -1px 1px 1px #120b12, 1px 1px 1px #120b12, 0 2px 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+.creature-stat-ink svg {
+  flex: none;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000);
+}
+.creature-stat-ink--armor { color: #c9f1ff; }
+
 .rarity-stat {
   position: absolute;
   z-index: 20;
@@ -103,19 +114,16 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  border: 1px solid var(--trim-light);
   padding: 1px 5px;
-  border-radius: 7px 3px 7px 3px;
-  box-shadow: inset 0 0 0 1px var(--trim-deep), 0 2px 4px #0009;
   color: #fff4de;
   font: 800 11px/1.2 system-ui;
   font-variant-numeric: tabular-nums;
 }
 .rarity-stat svg { width: 11px; height: 11px; }
-.rarity-stat--attack { left: 1px; background: linear-gradient(150deg, #423b43, #131219); }
-.rarity-stat--health { right: 1px; background: linear-gradient(150deg, #9f2739, #3e101c); }
-.rarity-stat--health[data-damaged="true"] { color: #ffd4d7; background: #651822; }
-.rarity-stat--health[data-buffed="true"]:not([data-damaged="true"]) { color: #b8ffd1; background: #19513b; }
+.rarity-stat--attack { left: 1px; }
+.rarity-stat--health { right: 1px; color: #ffe3e2; }
+.rarity-stat--health[data-damaged="true"] { color: #ffb7bb; }
+.rarity-stat--health[data-buffed="true"]:not([data-damaged="true"]) { color: #b8ffd1; }
 [data-card-size="lg"] .rarity-stat { font-size: 14px; }
 .rarity-board .rarity-seal { position: absolute; right: 2px; top: 2px; width: 12px; height: 14px; pointer-events: none; }
 [data-card-size="xs"] .rarity-art { height: 54px; }
@@ -254,43 +262,22 @@
   overflow: visible;
 }
 [data-painted-frame][data-card-size="lg"] .rarity-ribbon > span:first-child { font-size: 10px; }
-[data-painted-frame] .rarity-stat {
-  bottom: 8%;
-  width: 12%;
-  justify-content: center;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-  padding: 0;
-  text-shadow: 0 1px 3px #000;
-}
-[data-painted-frame] .rarity-stat > svg { display: none; }
-[data-painted-frame] .rarity-stat--attack { left: 13%; }
-[data-painted-frame] .rarity-stat--health { right: 6.7%; }
-[data-painted-frame] { --paint: url('./painted-frame-common.webp'); }
-[data-painted-frame][data-card-rarity="RARE"] { --paint: url('./painted-frame-rare.webp'); }
-[data-painted-frame][data-card-rarity="EPIC"] { --paint: url('./painted-frame-epic.webp'); }
-[data-painted-frame][data-card-rarity="LEGENDARY"] { --paint: url('./painted-frame-legendary.webp'); }
+/* The plaque-free illustrated frame is identical above its lower artwork.
+   Reuse it across card types and render the creature stat icons live. */
+[data-painted-frame] .rarity-stat { bottom: 8%; padding: 0; }
+[data-painted-frame] .rarity-stat--attack { left: 10%; }
+[data-painted-frame] .rarity-stat--health { right: 10%; }
+[data-painted-frame][data-card-size="xs"] .rarity-stat svg { width: 9px; height: 9px; }
+[data-painted-frame] { --paint: url('./painted-noncreature-common.webp'); }
+[data-painted-frame][data-card-rarity="RARE"] { --paint: url('./painted-noncreature-rare.webp'); }
+[data-painted-frame][data-card-rarity="EPIC"] { --paint: url('./painted-noncreature-epic.webp'); }
+[data-painted-frame][data-card-rarity="LEGENDARY"] { --paint: url('./painted-noncreature-legendary.webp'); }
 [data-painted-frame] .rarity-art-context { left: 7%; bottom: 5%; }
 [data-painted-frame] .rarity-art-keywords { right: 7%; bottom: 5%; }
 [data-painted-frame][data-card-size="lg"] .rarity-art-keywords { display: none; }
 [data-painted-frame][data-card-size="lg"][data-card-rarity="LEGENDARY"] .rarity-header { left: 31%; }
 
-/* Spell and field frames have no combat plaques. Use the enlarged parchment
-   for actual rules text, and keep the rarity finish and frame geometry. */
-[data-painted-frame]:not([data-card-kind="creature"]) {
-  --paint: url('./painted-noncreature-common.webp');
-}
-[data-painted-frame][data-card-rarity="RARE"]:not([data-card-kind="creature"]) {
-  --paint: url('./painted-noncreature-rare.webp');
-}
-[data-painted-frame][data-card-rarity="EPIC"]:not([data-card-kind="creature"]) {
-  --paint: url('./painted-noncreature-epic.webp');
-}
-[data-painted-frame][data-card-rarity="LEGENDARY"]:not([data-card-kind="creature"]) {
-  --paint: url('./painted-noncreature-legendary.webp');
-}
+/* Non-creatures have no combat stats; use the extra parchment for rules. */
 [data-painted-frame]:not([data-card-kind="creature"]) .rarity-rules { bottom: 10%; }
 [data-painted-frame][data-card-kind="instant"] .rarity-ribbon > span:first-child { color: #b5ddfd; }
 [data-painted-frame][data-card-kind="sorcery"] .rarity-ribbon > span:first-child { color: #ead0ff; }
