@@ -50,7 +50,12 @@ export class FantasySamples {
     }
   }
 
-  play(ctx: AudioContext, name: SfxName, color?: CardColor): boolean {
+  play(
+    ctx: AudioContext,
+    name: SfxName,
+    color?: CardColor,
+    destination?: AudioNode,
+  ): boolean {
     const url = fantasySamplePath(name, color);
     const clip = url ? this.buffers.get(url) : undefined;
     if (!clip) return false;
@@ -58,9 +63,12 @@ export class FantasySamples {
     const gain = ctx.createGain();
     // Transients leave headroom for concurrent damage and armor cues.
     gain.gain.value = name === 'hover' ? 0.24 : name === 'attack' ? 0.58 : 0.52;
+    if ((name === 'attack' || name === 'click') && sound.playbackRate) {
+      sound.playbackRate.value = 0.97 + Math.random() * 0.06;
+    }
     sound.buffer = clip;
     sound.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(destination ?? ctx.destination);
     sound.onended = () => {
       this.active.delete(sound);
       sound.disconnect();

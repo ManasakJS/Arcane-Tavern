@@ -33,6 +33,7 @@ import {
   MANA_COLOR_ORDER,
 } from '@/engine/index';
 import { deriveDeckColors, validateCustomDeck } from '@/storage/customDecks';
+import { sfx } from '@/audio/sfx';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
 import { CardView, ManaCostPips } from './CardView';
@@ -216,11 +217,14 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
   const addCard = (card: CardDefinition) => {
     const maxCopies = maxCopiesPerCard(card.rarity);
-    setDraftCardIds((prev) =>
-      prev.length >= DECK_SIZE || prev.filter((id) => id === card.id).length >= maxCopies
-        ? prev
-        : [...prev, card.id],
-    );
+    setDraftCardIds((prev) => {
+      if (prev.length >= DECK_SIZE || prev.filter((id) => id === card.id).length >= maxCopies) {
+        sfx.play('invalid');
+        return prev;
+      }
+      sfx.play('click');
+      return [...prev, card.id];
+    });
     setStatusMessage(null);
   };
 
@@ -228,6 +232,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     setDraftCardIds((prev) => {
       const idx = prev.lastIndexOf(cardId);
       if (idx < 0) return prev;
+      sfx.play('click');
       const next = [...prev];
       next.splice(idx, 1);
       return next;
@@ -261,7 +266,11 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   };
 
   const handleSave = (andSelect = false) => {
-    if (!validation.valid) return;
+    if (!validation.valid) {
+      sfx.play('invalid');
+      return;
+    }
+    sfx.play('click');
     const trimmedName = deckName.trim() || 'เด็คสร้างเอง';
     const colors = derivedColors.length > 0 ? derivedColors : (['WHITE'] as ManaColor[]);
     const primaryColor: CardColor =

@@ -6,6 +6,7 @@ import type { GameState } from '@/engine/types';
 import { getCardDef } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
+import { sfx } from '@/audio/sfx';
 import { CardView } from './CardView';
 
 interface MulliganModalProps {
@@ -26,6 +27,7 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
 
   const toggleCard = (instanceId: string) => {
     if (isWaitingForOpponent) return;
+    sfx.play('click');
     setMarkedIds((prev) =>
       prev.includes(instanceId)
         ? prev.filter((id) => id !== instanceId)
@@ -100,7 +102,10 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
           ) : (
             <button
               type="button"
-              onClick={() => confirmMulligan(markedIds)}
+              onClick={() => {
+                sfx.play('click');
+                confirmMulligan(markedIds);
+              }}
               className="min-h-[46px] px-6 sm:px-8 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:brightness-110 text-white font-display font-extrabold text-sm sm:text-base border-2 border-emerald-300 shadow-[0_8px_24px_rgba(16,185,129,0.45)] flex items-center gap-2 transition-all"
             >
               <Check className="w-5 h-5" />
