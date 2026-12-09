@@ -13,6 +13,8 @@ import {
   Moon,
   Sun,
   Crown,
+  Diamond,
+  Swords,
   RotateCw,
   Shield,
   Droplet,
@@ -40,68 +42,16 @@ import { getAttackVector, type Point } from '@/vfx';
 import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 import { CardArtSvg } from './CardArtSvg';
 import { FloatingIndicatorBadge } from './FloatingEffects';
+import './card-rarity.css';
 
-const COLOR_HEX: Record<ManaColor, string> = {
+const COLOR_HEX: Record<CardColor, string> = {
   WHITE: '#f5e6b3',
   BLUE: '#38bdf8',
   BLACK: '#a855f7',
   RED: '#ef4444',
   GREEN: '#22c55e',
-};
-
-const COLOR_FRAME: Record<
-  CardColor,
-  { border: string; bevel: string; bg: string; gem: string; pipBg: string }
-> = {
-  WHITE: {
-    border: 'border-amber-200/90',
-    bevel: 'linear-gradient(135deg, #fef3c7 0%, #ca8a04 48%, #78350f 100%)',
-    bg: 'linear-gradient(160deg, #47391e 0%, #2c2212 60%, #1a140a 100%)',
-    gem: 'from-amber-100 via-amber-300 to-amber-600 text-amber-950',
-    pipBg: 'bg-amber-200 text-amber-950 border-amber-50',
-  },
-  BLUE: {
-    border: 'border-sky-400/90',
-    bevel: 'linear-gradient(135deg, #bae6fd 0%, #0284c7 48%, #1e3a8a 100%)',
-    bg: 'linear-gradient(160deg, #132c4a 0%, #0d1d33 60%, #071120 100%)',
-    gem: 'from-sky-300 via-blue-500 to-indigo-800 text-white',
-    pipBg: 'bg-sky-500 text-white border-sky-200',
-  },
-  BLACK: {
-    border: 'border-purple-400/85',
-    bevel: 'linear-gradient(135deg, #e9d5ff 0%, #7e22ce 48%, #2e1065 100%)',
-    bg: 'linear-gradient(160deg, #2b1838 0%, #1a0f24 60%, #100816 100%)',
-    gem: 'from-purple-300 via-purple-600 to-slate-950 text-white',
-    pipBg: 'bg-purple-700 text-purple-50 border-purple-300',
-  },
-  RED: {
-    border: 'border-red-400/90',
-    bevel: 'linear-gradient(135deg, #fecaca 0%, #dc2626 48%, #7f1d1d 100%)',
-    bg: 'linear-gradient(160deg, #431714 0%, #2b0e0c 60%, #190706 100%)',
-    gem: 'from-orange-300 via-red-600 to-rose-950 text-white',
-    pipBg: 'bg-red-600 text-white border-red-200',
-  },
-  GREEN: {
-    border: 'border-emerald-400/90',
-    bevel: 'linear-gradient(135deg, #bbf7d0 0%, #16a34a 48%, #14532d 100%)',
-    bg: 'linear-gradient(160deg, #133522 0%, #0c2216 60%, #06140c 100%)',
-    gem: 'from-emerald-300 via-green-600 to-emerald-950 text-white',
-    pipBg: 'bg-emerald-600 text-white border-emerald-200',
-  },
-  COLORLESS: {
-    border: 'border-stone-400/85',
-    bevel: 'linear-gradient(135deg, #e7e5e4 0%, #78716c 48%, #292524 100%)',
-    bg: 'linear-gradient(160deg, #322c26 0%, #211d18 60%, #14110e 100%)',
-    gem: 'from-stone-300 via-stone-500 to-stone-800 text-white',
-    pipBg: 'bg-stone-600 text-stone-100 border-stone-300',
-  },
-  MULTI: {
-    border: 'border-amber-300',
-    bevel: 'linear-gradient(135deg, #fef08a 0%, #d97706 50%, #fde047 100%)',
-    bg: 'linear-gradient(155deg, #3b2a14 0%, #1f1b24 55%, #121017 100%)',
-    gem: 'from-amber-200 via-yellow-400 to-amber-700 text-amber-950',
-    pipBg: 'bg-amber-400 text-amber-950 border-amber-100',
-  },
+  MULTI: '#f5d061',
+  COLORLESS: '#a8a29e',
 };
 
 const TYPE_BADGE: Record<CardType, { label: string; style: string }> = {
@@ -217,26 +167,26 @@ const MANA_PIP_SHORT: Record<ManaColor, { letter: string; cls: string; label: st
   },
 };
 
-function resolveDualMetallicGradient(colors: readonly ManaColor[], fallback: string): string {
-  if (colors.length >= 2) {
-    const c1 = COLOR_HEX[colors[0]];
-    const c2 = COLOR_HEX[colors[1]];
-    return `linear-gradient(125deg, ${c1} 0%, #f5d061 50%, ${c2} 100%)`;
-  }
-  return fallback;
-}
-
-function resolveCardBodyBackground(card: CardDefinition): string {
-  if (card.color === 'MULTI' && card.colors.length >= 2) {
-    return 'linear-gradient(160deg, #3c2e16 0%, #241b2e 52%, #110f17 100%)';
-  }
-  return (COLOR_FRAME[card.color] ?? COLOR_FRAME.COLORLESS).bg;
+function RaritySeal({ rarity }: { rarity: NonNullable<CardDefinition['rarity']> }) {
+  return (
+    <span className="rarity-seal" title={rarity} aria-label={rarity} role="img">
+      {rarity === 'LEGENDARY' ? (
+        <Crown aria-hidden="true" />
+      ) : rarity === 'RARE' ? (
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M12 2 22 20H2L12 2Z M12 2v12m10 6-10-6L2 20" />
+          <path d="m12 2 10 18-10-6Z" fill="currentColor" opacity=".35" />
+        </svg>
+      ) : <Diamond aria-hidden="true" fill="currentColor" />}
+    </span>
+  );
 }
 
 export const ManaCostPips: React.FC<{
   manaCost: ManaCost;
   size?: 'xs' | 'sm' | 'md';
-}> = ({ manaCost, size = 'sm' }) => {
+  crystals?: boolean;
+}> = ({ manaCost, size = 'sm', crystals = false }) => {
   const pipDim =
     size === 'md'
       ? 'w-5 h-5 text-[11px]'
@@ -247,7 +197,7 @@ export const ManaCostPips: React.FC<{
   const coloredPips: ManaColor[] = [];
   for (const color of MANA_COLOR_ORDER) {
     const count = manaCost.colored[color] ?? 0;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < (crystals && count > 0 ? 1 : count); i++) {
       coloredPips.push(color);
     }
   }
@@ -256,7 +206,7 @@ export const ManaCostPips: React.FC<{
     !manaCost.hasX && manaCost.generic === 0 && coloredPips.length === 0;
 
   return (
-    <div className="inline-flex items-center gap-0.5 flex-wrap justify-end">
+    <div className={`inline-flex items-center gap-0.5 flex-wrap justify-end ${crystals ? 'rarity-crystals' : ''}`}>
       {manaCost.hasX && (
         <span
           title="X มานา (เลือกจำนวนได้)"
@@ -278,10 +228,10 @@ export const ManaCostPips: React.FC<{
         return (
           <span
             key={`${color}-${idx}`}
-            title={meta.label}
+            title={crystals ? `${meta.label} Mana: ${manaCost.colored[color]}` : meta.label}
             className={`${pipDim} rounded-full border font-display font-black flex items-center justify-center shadow ${meta.cls}`}
           >
-            {meta.letter}
+            {crystals ? manaCost.colored[color] : meta.letter}
           </span>
         );
       })}
@@ -348,7 +298,6 @@ export const CardView: React.FC<CardViewProps> = ({
   if (!card) return null;
 
   const isCreature = card.type === 'CREATURE';
-  const isRelic = card.type === 'RELIC';
   const baseAtk = card.attack ?? 0;
   const baseHp = card.health ?? 0;
   const displayAtk = attackOverride ?? baseAtk;
@@ -363,13 +312,8 @@ export const CardView: React.FC<CardViewProps> = ({
   const isLarge = size === 'lg';
   const isSmall = size === 'xs' || size === 'sm';
   const isLegendary = card.rarity === 'LEGENDARY';
-  const isToken = !card.collectible && card.id !== 'the_coin';
-  const palette = COLOR_FRAME[card.color] ?? COLOR_FRAME.COLORLESS;
   const typeBadge = TYPE_BADGE[card.type];
-  const metallicBorder =
-    card.color === 'MULTI'
-      ? resolveDualMetallicGradient(card.colors, palette.bevel)
-      : palette.bevel;
+  const rarity = card.rarity ?? 'COMMON';
 
   const hasStatuses =
     statusesOverride &&
@@ -380,8 +324,10 @@ export const CardView: React.FC<CardViewProps> = ({
   return (
     <div
       data-vfx-card-face
+      data-card-rarity={rarity}
+      data-card-size={size}
       onClick={onClick}
-      className={`relative rounded-xl p-[2px] select-none flex flex-col overflow-visible transition-all duration-150 ${
+      className={`rarity-frame relative rounded-xl p-[2px] select-none flex flex-col overflow-visible transition-all duration-150 ${
         SIZE_CLASSES[size]
       } ${
         selected
@@ -392,30 +338,12 @@ export const CardView: React.FC<CardViewProps> = ({
           ? 'shadow-[0_0_22px_rgba(251,191,36,0.6)]'
           : 'shadow-tavern-card'
       } ${dimmed ? 'opacity-60 saturate-75' : ''} ${className}`}
-      style={{
-        background: isToken
-          ? 'linear-gradient(135deg, #f8fafc 0%, #fbbf24 50%, #f8fafc 100%)'
-          : metallicBorder,
-      }}
     >
-      {/* Inner Card Surface */}
-      <div
-        className="relative w-full h-full rounded-[10px] flex flex-col overflow-visible"
-        style={{ background: resolveCardBodyBackground(card) }}
-      >
-        {/* Legendary Ornate Golden Crown Crest */}
-        {isLegendary && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-600 via-yellow-300 to-amber-600 border border-amber-100 shadow-[0_2px_10px_rgba(251,191,36,0.85)]"
-          >
-            <Crown className={`${isLarge ? 'w-3.5 h-3.5' : 'w-2.5 h-2.5'} text-amber-950`} />
-          </div>
-        )}
-
+      <div className="rarity-body relative w-full h-full flex flex-col overflow-visible">
         {/* Top Header Bar: Card Name (left) & MTGA Multi-Color Mana Pips (right) */}
-        <div className="px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-1">
-          <div className="min-w-0 flex-1 rounded bg-black/45 border border-white/10 px-1.5 py-0.5">
+        <div className="rarity-header px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-1">
+          <RaritySeal rarity={rarity} />
+          <div className="min-w-0 flex-1 py-0.5" title={card.name}>
             <div
               className={`font-bold text-tavern-parchment leading-tight truncate ${
                 isLarge ? 'text-xs' : isSmall ? 'text-[9px]' : 'text-[10px]'
@@ -429,23 +357,15 @@ export const CardView: React.FC<CardViewProps> = ({
               </div>
             )}
           </div>
-          <div className="flex-shrink-0">
-            <ManaCostPips manaCost={card.manaCost} size={isLarge ? 'md' : isSmall ? 'xs' : 'sm'} />
+          <div className="rarity-cost flex-shrink-0">
+            <ManaCostPips crystals manaCost={card.manaCost} size={isLarge ? 'md' : isSmall ? 'xs' : 'sm'} />
           </div>
         </div>
 
         {/* Full-Art Illustration Window */}
         <div className="px-1.5 pb-1 flex flex-col items-center">
           <div
-            className={`relative w-full overflow-hidden border border-tavern-gold/75 shadow-inner ${
-              isCreature
-                ? isToken
-                  ? 'rounded-t-[48%] rounded-b-md'
-                  : 'rounded-t-[36%] rounded-b-md'
-                : isRelic
-                ? 'rounded-xl border-teal-300/70'
-                : 'rounded-md'
-            } ${isLarge ? 'h-[112px]' : isSmall ? 'h-[58px]' : 'h-[72px]'}`}
+            className={`rarity-art relative w-full overflow-hidden border ${isLarge ? 'h-[112px]' : isSmall ? 'h-[58px]' : 'h-[72px]'}`}
           >
             <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
 
@@ -506,7 +426,7 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
 
         {/* Type Ribbon */}
-        <div className="mx-1.5 -mt-0.5 z-10 flex items-center justify-between gap-1 px-1.5 py-0.5 rounded bg-black/55 border border-white/15">
+        <div className="rarity-ribbon mx-1.5 -mt-0.5 z-10 flex items-center justify-between gap-1 px-1.5 py-0.5 rounded bg-black/55 border border-white/15">
           <span
             className={`px-1.5 py-0 rounded font-bold border ${typeBadge.style} ${
               isLarge ? 'text-[9px]' : 'text-[8px]'
@@ -523,15 +443,11 @@ export const CardView: React.FC<CardViewProps> = ({
               <span>{displayArmor}</span>
             </span>
           )}
-          {isLarge && isLegendary && (
-            <span className="px-1.5 py-0 rounded text-[8px] font-bold border bg-amber-600/95 text-amber-50 border-amber-300">
-              LEGENDARY
-            </span>
-          )}
+          {isLarge && <span className="rarity-label">{rarity}</span>}
         </div>
 
         {/* Parchment Rules & Lore Box */}
-        <div className="flex-1 mx-1.5 mt-1 mb-2 rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center justify-center text-center overflow-hidden">
+        <div className={`rarity-rules flex-1 mx-1.5 mt-1 ${isCreature ? 'mb-4' : 'mb-2'} rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center justify-center text-center overflow-hidden`}>
           {isLarge && displayKeywords.length > 0 && (
             <div className="flex flex-wrap items-center justify-center gap-0.5 mb-1">
               {displayKeywords.map((kw) => (
@@ -593,21 +509,16 @@ export const CardView: React.FC<CardViewProps> = ({
           )}
         </div>
 
-        {/* Bottom-Right MTGA Power / Toughness Pill */}
+        <span className="rarity-finial" aria-hidden="true" />
         {isCreature && (
-          <div
-            className={`absolute -bottom-2 -right-1.5 z-20 rounded-lg border-2 border-tavern-gold-bright px-2 py-0.5 font-display font-extrabold shadow-lg tabular-nums ${
-              isLarge ? 'text-base' : isSmall ? 'text-xs' : 'text-sm'
-            } ${
-              isDamaged
-                ? 'bg-gradient-to-br from-rose-700 to-red-950 text-rose-200'
-                : isBuffed
-                ? 'bg-gradient-to-br from-emerald-700 to-emerald-950 text-emerald-200'
-                : 'bg-gradient-to-br from-stone-800 to-stone-950 text-amber-100'
-            }`}
-          >
-            {displayAtk}/{displayHp}
-          </div>
+          <>
+            <div className="rarity-stat rarity-stat--attack" title={`ATK ${displayAtk}`}>
+              <Swords aria-hidden="true" />{displayAtk}
+            </div>
+            <div className="rarity-stat rarity-stat--health" data-damaged={isDamaged} data-buffed={isBuffed} title={`HP ${displayHp}`}>
+              <Droplet aria-hidden="true" />{displayHp}
+            </div>
+          </>
         )}
       </div>
     </div>
@@ -703,14 +614,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     Boolean(minion.combatWear);
 
   const isToken = card ? !card.collectible : false;
-  const isMulti = card?.color === 'MULTI';
-  const palette = (card ? COLOR_FRAME[card.color] : undefined) ?? COLOR_FRAME.COLORLESS;
-  const frameGradient = isToken
-    ? 'linear-gradient(135deg, #f8fafc 0%, #fbbf24 52%, #e2e8f0 100%)'
-    : isMulti && card
-    ? resolveDualMetallicGradient(card.colors, palette.bevel)
-    : palette.bevel;
-
+  const boardRarity = card?.rarity ?? 'COMMON';
   const attackVec = React.useMemo(
     () =>
       isAttacking && attackTargetRef
@@ -806,23 +710,27 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               : 'cursor-default'
           }`}
         >
-          {/* Compact MTGA Beveled Metallic Frame */}
+          {/* Compact frame keeps board interactions and overlays unchanged. */}
           <div
-            className={`relative ${
+            data-board-rarity={boardRarity}
+            className={`rarity-board relative ${
               isCompactLandscape
                 ? 'w-[50px] h-[60px]'
                 : 'w-[72px] h-[86px] sm:w-[90px] sm:h-[102px]'
             } p-[2px] sm:p-[2.5px] transition-all ${
               isToken ? 'rounded-t-[26px] sm:rounded-t-[34px] rounded-b-xl' : 'rounded-xl'
             } ${interactiveGlow}`}
-            style={{ background: frameGradient }}
+            style={isToken ? { background: 'linear-gradient(135deg, #f8fafc, #fbbf24 52%, #e2e8f0)' } : undefined}
           >
             <div
+              style={isToken ? undefined : { borderBottom: `1px solid ${COLOR_HEX[card.color]}` }}
               className={`relative w-full h-full overflow-hidden bg-stone-950 ${
                 isToken ? 'rounded-t-[24px] sm:rounded-t-[31px] rounded-b-[9px]' : 'rounded-[9px]'
               }`}
             >
               <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
+
+              {!isToken && <RaritySeal rarity={boardRarity} />}
 
               {/* Subtle Flank / Center Badge */}
               {(isFlank || isCenter) && (
