@@ -299,7 +299,10 @@ export function getCollectibleCards(): CardDefinition[] {
  * Looks up a deck preset by ID and throws if it does not exist.
  */
 export function getDeckPreset(deckId: string): DeckPreset {
-  const deck = deckMap.get(deckId);
+  // The old Y/Gray starter shares its color pair with the Chronomech guild.
+  // Resolve existing submissions without listing a duplicate preset in the lobby.
+  const resolvedId = deckId === 'gray_chrono_deck' ? 'yg_chronomech' : deckId;
+  const deck = deckMap.get(resolvedId);
   if (!deck) {
     throw new Error(`Deck preset not found: "${deckId}"`);
   }
