@@ -7,7 +7,7 @@ import {
   Leaf,
   Skull,
   Sparkles,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type { GameState, ManaColor, TargetRef } from '@/engine/types';
 import {
   canUseGraveyardResource,

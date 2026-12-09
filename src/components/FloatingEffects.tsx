@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { Flame, Shield } from 'lucide-react';
+import { Flame, Shield } from '@/components/ArcaneIcons';
 import { findCardDef } from '@/engine/index';
 import { useGameStore, type FloatingIndicator } from '@/store/useGameStore';
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Pause, Timer } from 'lucide-react';
+import { Clock, Pause, Timer } from '@/components/ArcaneIcons';
 import type { MatchClockState, PlayerId } from '@/engine/types';
 import { MATCH_CLOCK_MS, TURN_GUIDELINE_MS } from '@/engine';
 

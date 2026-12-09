@@ -1,3 +1,5 @@
+import { getColorDef } from '@/engine';
+import { ManaCrest } from './ManaCrest';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,7 +27,7 @@ import {
   Waves,
   Clock,
   Ban,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type {
   CardColor,
   CardDefinition,
@@ -175,44 +177,6 @@ const KEYWORD_META: Record<
   },
 };
 
-const MANA_PIP_SHORT: Record<ManaColor, { letter: string; cls: string; label: string }> = {
-  YELLOW: {
-    letter: 'Y',
-    cls: 'bg-gradient-to-br from-yellow-200 to-amber-500 text-amber-950 border-yellow-50',
-    label: 'Yellow',
-  },
-  WHITE: {
-    letter: 'W',
-    cls: 'bg-gradient-to-br from-slate-50 to-slate-300 text-slate-900 border-white',
-    label: 'White',
-  },
-  BLUE: {
-    letter: 'U',
-    cls: 'bg-gradient-to-br from-sky-300 to-blue-600 text-white border-sky-100',
-    label: 'Blue',
-  },
-  BLACK: {
-    letter: 'B',
-    cls: 'bg-gradient-to-br from-purple-400 to-purple-950 text-purple-50 border-purple-200',
-    label: 'Black',
-  },
-  RED: {
-    letter: 'R',
-    cls: 'bg-gradient-to-br from-orange-400 to-red-700 text-white border-red-200',
-    label: 'Red',
-  },
-  GREEN: {
-    letter: 'G',
-    cls: 'bg-gradient-to-br from-emerald-300 to-green-700 text-white border-emerald-100',
-    label: 'Green',
-  },
-  GRAY: {
-    letter: 'C',
-    cls: 'bg-gradient-to-br from-slate-300 to-slate-600 text-slate-950 border-slate-100',
-    label: 'Gray',
-  },
-};
-
 function RaritySeal({ rarity }: { rarity: NonNullable<CardDefinition['rarity']> }) {
   return (
     <span className="rarity-seal" title={rarity} aria-label={rarity} role="img">
@@ -255,34 +219,15 @@ export const ManaCostPips: React.FC<{
 
   return (
     <div className={`inline-flex items-center gap-0.5 flex-wrap justify-end ${crystals ? 'rarity-crystals' : ''}`}>
-      {manaCost.hasX && (
-        <span
-          title="X มานา (เลือกจำนวนได้)"
-          className={`${pipDim} rounded-full border border-cyan-200 bg-gradient-to-br from-cyan-300 via-sky-500 to-indigo-700 text-slate-950 font-display font-black flex items-center justify-center shadow`}
-        >
-          X
-        </span>
-      )}
+      {manaCost.hasX && <ManaCrest color="TOTAL" value="X" title="X มานา (เลือกจำนวนได้)" className={pipDim} />}
       {(manaCost.generic > 0 || showZero) && (
-        <span
-          title={`Generic Mana: ${manaCost.generic}`}
-          className={`${pipDim} rounded-full border border-stone-200 bg-gradient-to-br from-stone-400 to-stone-700 text-white font-display font-extrabold flex items-center justify-center shadow tabular-nums`}
-        >
-          {manaCost.generic}
-        </span>
+        <ManaCrest color="GENERIC" value={manaCost.generic} title={`Generic Mana: ${manaCost.generic}`} className={pipDim} />
       )}
-      {coloredPips.map((color, idx) => {
-        const meta = MANA_PIP_SHORT[color];
-        return (
-          <span
-            key={`${color}-${idx}`}
-            title={crystals ? `${meta.label} Mana: ${manaCost.colored[color]}` : meta.label}
-            className={`${pipDim} rounded-full border font-display font-black flex items-center justify-center shadow ${meta.cls}`}
-          >
-            {crystals ? manaCost.colored[color] : meta.letter}
-          </span>
-        );
-      })}
+      {coloredPips.map((color, idx) => (
+        <ManaCrest key={`${color}-${idx}`} color={color}
+          title={crystals ? `${getColorDef(color).nameEn} Mana: ${manaCost.colored[color]}` : getColorDef(color).nameEn}
+          value={crystals ? manaCost.colored[color] : undefined} className={pipDim}/>
+      ))}
     </div>
   );
 };

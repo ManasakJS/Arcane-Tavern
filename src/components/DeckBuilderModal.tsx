@@ -1,3 +1,4 @@
+import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
@@ -12,7 +13,7 @@ import {
   AlertCircle,
   CopyPlus,
   FilePlus2,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type {
   CardColor,
   CardDefinition,
@@ -626,21 +627,13 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               </div>
               <div className="grid grid-cols-7 gap-1">
                 {MANA_COLOR_ORDER.map((c) => {
-                  const pipLetter = {
-                    YELLOW: 'Y',
-                    WHITE: 'W',
-                    BLUE: 'U',
-                    BLACK: 'B',
-                    RED: 'R',
-                    GREEN: 'G',
-                    GRAY: 'C',
-                  }[c];
                   return (
                     <div
                       key={c}
-                      className={`px-1 py-1 rounded-lg border text-center text-[10px] font-display font-extrabold tabular-nums ${PIP_BAR_COLOR[c]}`}
+                      className={`px-1 py-1 rounded-lg border flex items-center justify-center gap-0.5 text-center text-[10px] font-display font-extrabold tabular-nums ${PIP_BAR_COLOR[c]}`}
                     >
-                      {pipLetter}:{pipCounts[c]}
+                      <ManaCrest color={c} title={getColorDef(c).nameEn} className="w-3.5 h-3.5"/>
+                      <span>{pipCounts[c]}</span>
                     </div>
                   );
                 })}

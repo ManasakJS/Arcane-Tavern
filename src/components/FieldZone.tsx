@@ -13,7 +13,7 @@ import {
   Trees,
   Waves,
   Zap,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type { FieldBiome, FieldInstance, GameState, PlayerId } from '@/engine/types';
 import { canActivateAbility, findCardDef } from '@/engine';
 import { useGameStore, type HoveredCardInfo } from '@/store/useGameStore';

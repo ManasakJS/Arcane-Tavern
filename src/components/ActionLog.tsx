@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ScrollText, ChevronRight, ChevronLeft, Layers, X } from 'lucide-react';
+import { ScrollText, ChevronRight, ChevronLeft, Layers, X } from '@/components/ArcaneIcons';
 import { useGameStore } from '@/store/useGameStore';
 import { findCardDef } from '@/engine';
 import { CardView } from './CardView';
