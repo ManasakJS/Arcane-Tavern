@@ -227,13 +227,7 @@ function drawCardFrameAndOverlay(
     drawProceduralEmblem(ctx, card, innerX, innerY, innerW, innerH);
   }
 
-  // Subtle bottom vignette so 2D ATK/HP pills stay legible over bright art
-  const bottomVignette = ctx.createLinearGradient(0, TEX_H - 170, 0, innerY + innerH);
-  bottomVignette.addColorStop(0, 'rgba(10, 8, 12, 0)');
-  bottomVignette.addColorStop(0.65, 'rgba(10, 8, 12, 0.35)');
-  bottomVignette.addColorStop(1, 'rgba(8, 6, 10, 0.78)');
-  ctx.fillStyle = bottomVignette;
-  ctx.fillRect(innerX, TEX_H - 170, innerW, 170);
+  // Current creature stats are outlined by the HUD; art needs no stat backplate.
 
   // Subtle top-edge highlight
   const topSheen = ctx.createLinearGradient(0, innerY, 0, innerY + 70);
