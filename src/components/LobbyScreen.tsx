@@ -260,7 +260,6 @@ export const LobbyScreen: React.FC = () => {
                     <span className="lobby-title__arcane">Arcane</span>{' '}
                     <span className="lobby-title__tcg">TCG</span>
                   </h1>
-                  <p>{t("ศึกการ์ดเจ็ดสี")}</p>
                   <div className="lobby-play">
                     <button type="button" aria-label={t("แบทเทิลออนไลน์ (Online PvP)")} className="lobby-play__button lobby-play__button--online" onClick={() => setOnlineLobbyOpen(true)}>
                       <span className="lobby-play__icon"><Swords aria-hidden="true" /></span>
