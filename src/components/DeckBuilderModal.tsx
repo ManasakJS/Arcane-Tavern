@@ -1,3 +1,4 @@
+import { MAX_COPIES_BY_RARITY, maxCopiesPerCard } from '@/engine/deckRules';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -192,8 +193,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   }, [draftCardIds, cardCounts]);
 
   const validation = useMemo(
-    () => validateCustomDeck(draftCardIds, getCardDef),
-    [draftCardIds],
+    () => validateCustomDeck(draftCardIds, getCardDef, locale),
+    [draftCardIds, locale],
   );
 
   const derivedColors = useMemo(
@@ -205,7 +206,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
   const addCard = (card: CardDefinition) => {
     const current = cardCounts.get(card.id) ?? 0;
-    const maxCopies = card.rarity === 'LEGENDARY' ? 1 : 2;
+    const maxCopies = maxCopiesPerCard(card.rarity);
     if (current >= maxCopies || draftCardIds.length >= DECK_SIZE) return;
     setDraftCardIds((prev) => [...prev, card.id]);
     setStatusMessage(null);
@@ -310,7 +311,13 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 id="deck-builder-title"
                 className="font-display font-extrabold text-base sm:text-xl text-tavern-gold-bright truncate"
               >{t("Deck Builder — จัดเด็ค 7 สี (30 ใบ)")}</h2>
-              <p className="text-[11px] text-tavern-parchment/75 hidden sm:block">{t("ใส่การ์ดซ้ำได้สูงสุด 2 ใบต่อชื่อ (ระดับ Legendary ใส่ได้สูงสุด 1 ใบ)")}</p>
+              <p className="text-[11px] text-tavern-parchment/75">
+                {t('จำนวนสูงสุดต่อชื่อการ์ด', 'Copies per card')}: {' '}
+                <span className="inline-block">Common {MAX_COPIES_BY_RARITY.COMMON}</span>{' · '}
+                <span className="inline-block">Rare {MAX_COPIES_BY_RARITY.RARE}</span>{' · '}
+                <span className="inline-block">Epic {MAX_COPIES_BY_RARITY.EPIC}</span>{' · '}
+                <span className="inline-block">Legendary {MAX_COPIES_BY_RARITY.LEGENDARY}</span>
+              </p>
             </div>
           </div>
 
@@ -483,7 +490,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 justify-items-center">
                   {filteredGallery.map((card) => {
                     const count = cardCounts.get(card.id) ?? 0;
-                    const maxCopies = card.rarity === 'LEGENDARY' ? 1 : 2;
+                    const maxCopies = maxCopiesPerCard(card.rarity);
                     const canAdd =
                       count < maxCopies && draftCardIds.length < DECK_SIZE;
 
@@ -670,7 +677,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               ) : (
                 deckEntries.map(({ card, count }) => {
                   const isLegendary = card.rarity === 'LEGENDARY';
-                  const maxCopies = isLegendary ? 1 : 2;
+                  const maxCopies = maxCopiesPerCard(card.rarity);
                   return (
                     <div
                       key={card.id}
