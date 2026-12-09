@@ -1,6 +1,7 @@
+import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Minus, Plus, Sparkles, Moon } from 'lucide-react';
+import { X, Minus, Plus, Sparkles, Moon } from '@/components/ArcaneIcons';
 import type { CardEffect, GameState, ManaColor, ManaCost } from '@/engine/types';
 import {
   canAffordManaCost,
@@ -30,25 +31,7 @@ const COLOR_BADGE_CLS: Record<ManaColor, string> = {
   GRAY: 'border-slate-400 bg-slate-900/80 text-slate-200',
 };
 
-const COLOR_ORB_CLS: Record<ManaColor, string> = {
-  YELLOW: 'bg-yellow-400 text-amber-950',
-  WHITE: 'bg-slate-100 text-slate-900',
-  BLUE: 'bg-sky-400 text-white',
-  BLACK: 'bg-purple-500 text-white',
-  RED: 'bg-red-500 text-white',
-  GREEN: 'bg-emerald-500 text-white',
-  GRAY: 'bg-slate-400 text-slate-950',
-};
 
-const COLOR_ORB_CHAR: Record<ManaColor, string> = {
-  YELLOW: 'Y',
-  WHITE: 'W',
-  BLUE: 'U',
-  BLACK: 'B',
-  RED: 'R',
-  GREEN: 'G',
-  GRAY: 'C',
-};
 
 function summarizeXEffects(effects: readonly CardEffect[], xValue: number): string[] {
   const lines: string[] = [];
@@ -318,11 +301,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
                   key={color}
                   className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-xs font-bold ${COLOR_BADGE_CLS[color]}`}
                 >
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-display font-black border border-white/40 ${COLOR_ORB_CLS[color]}`}
-                  >
-                    {COLOR_ORB_CHAR[color]}
-                  </span>
+                  <ManaCrest color={color} className="w-5 h-5" />
                   <span>{def.nameEn}</span>
                   <span className="font-display font-black">×{spentAmt}</span>
                 </div>

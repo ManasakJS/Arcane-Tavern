@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Clock } from 'lucide-react';
+import { Flame, Clock } from '@/components/ArcaneIcons';
 
 interface TurnRopeProps {
   enabled: boolean;

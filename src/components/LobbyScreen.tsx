@@ -1,3 +1,4 @@
+import { ManaCrest } from './ManaCrest';
 import React, { useMemo, useState } from 'react';
 import {
   Play,
@@ -12,7 +13,7 @@ import {
   Zap,
   Trash2,
   Swords,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type { AiDifficulty, DeckPreset, ManaColor } from '@/engine/types';
 import {
   createEmptyManaPool,
@@ -27,16 +28,6 @@ import { CardView, ManaCostPips } from './CardView';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { DeckBuilderModal } from './DeckBuilderModal';
 import { OnlineLobbyModal } from './OnlineLobbyModal';
-
-const COLOR_DOT_CLS: Record<ManaColor, string> = {
-  YELLOW: 'bg-yellow-400 border-yellow-100',
-  WHITE: 'bg-slate-100 border-white',
-  BLUE: 'bg-sky-400 border-sky-100',
-  BLACK: 'bg-purple-500 border-purple-200',
-  RED: 'bg-red-500 border-red-200',
-  GREEN: 'bg-emerald-500 border-emerald-200',
-  GRAY: 'bg-slate-400 border-slate-100',
-};
 
 const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
   const colors = deck.colors.length > 0 ? deck.colors : (['WHITE'] as ManaColor[]);
@@ -156,11 +147,7 @@ export const LobbyScreen: React.FC = () => {
                   </span>
                   <div className="flex items-center gap-0.5 flex-shrink-0">
                     {deck.colors.map((c) => (
-                      <span
-                        key={c}
-                        title={getColorDef(c).nameEn}
-                        className={`w-2.5 h-2.5 rounded-full border ${COLOR_DOT_CLS[c]}`}
-                      />
+                      <ManaCrest key={c} color={c} title={getColorDef(c).nameEn} className="w-3.5 h-3.5" />
                     ))}
                   </div>
                 </div>
@@ -348,7 +335,7 @@ export const LobbyScreen: React.FC = () => {
                     {MANA_COLOR_ORDER.map((c) =>
                       pipCounts[c] > 0 ? (
                         <span key={c} className="inline-flex items-center gap-1 font-display font-bold">
-                          <span className={`w-2 h-2 rounded-full border ${COLOR_DOT_CLS[c]}`} />
+                          <ManaCrest color={c} title={getColorDef(c).nameEn} className="w-3 h-3" />
                           {pipCounts[c]}
                         </span>
                       ) : null,

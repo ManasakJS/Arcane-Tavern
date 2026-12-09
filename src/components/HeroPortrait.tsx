@@ -10,7 +10,7 @@ import {
   Skull,
   Snowflake,
   Waves,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type { HeroState, PlayerId, TurnStep } from '@/engine/types';
 import { getColorDef } from '@/engine/index';
 import type { EmoteBanner, FloatingIndicator } from '@/store/useGameStore';

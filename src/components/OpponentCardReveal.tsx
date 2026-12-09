@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye } from 'lucide-react';
+import { Eye } from '@/components/ArcaneIcons';
 import { useGameStore } from '@/store/useGameStore';
 import { CardView } from './CardView';
 

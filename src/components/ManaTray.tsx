@@ -1,6 +1,7 @@
+import { ManaCrest } from './ManaCrest';
 import React from 'react';
-import { AlertTriangle, Layers } from 'lucide-react';
-import type { ManaColor, ManaPool, PlayerId } from '@/engine/types';
+import { AlertTriangle, Layers } from '@/components/ArcaneIcons';
+import type { ManaPool, PlayerId } from '@/engine/types';
 import { getColorDef, getTotalAvailableMana, MANA_COLOR_ORDER } from '@/engine';
 import { useViewportMode } from '@/hooks/useViewportMode';
 
@@ -13,26 +14,6 @@ export interface ManaTrayProps {
   playerId?: PlayerId;
   showDeck?: boolean;
 }
-
-const COLOR_NOTATION: Record<ManaColor, string> = {
-  YELLOW: 'Y',
-  WHITE: 'W',
-  BLUE: 'U',
-  BLACK: 'B',
-  RED: 'R',
-  GREEN: 'G',
-  GRAY: 'C',
-};
-
-const GEM_STYLE: Record<ManaColor, string> = {
-  YELLOW: 'from-yellow-200 via-amber-400 to-amber-600 border-yellow-100 text-amber-950',
-  WHITE: 'from-white via-slate-100 to-slate-400 border-white text-slate-900',
-  BLUE: 'from-cyan-300 via-sky-500 to-blue-700 border-sky-200 text-white',
-  BLACK: 'from-purple-300 via-purple-600 to-purple-950 border-purple-200 text-white',
-  RED: 'from-orange-300 via-red-500 to-rose-800 border-red-200 text-white',
-  GREEN: 'from-emerald-300 via-green-500 to-emerald-800 border-emerald-200 text-white',
-  GRAY: 'from-slate-200 via-slate-400 to-slate-700 border-slate-100 text-slate-950',
-};
 
 export const ManaTray: React.FC<ManaTrayProps> = ({
   manaPool,
@@ -61,13 +42,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
           isCompact ? 'pr-1.5' : 'pr-2'
         } border-r border-amber-500/25`}
       >
-        <div
-          className={`${
-            isCompact ? 'w-4 h-4 text-[9px]' : 'w-5 h-5 text-[10px]'
-          } rounded-full bg-gradient-to-br from-cyan-300 to-blue-700 border border-amber-300 flex items-center justify-center font-display font-extrabold text-white shadow-[0_0_10px_rgba(56,189,248,0.55)]`}
-        >
-          M
-        </div>
+        <ManaCrest color="TOTAL" className={isCompact ? 'w-4 h-4' : 'w-5 h-5'} title="มานารวม" />
         <span
           className={`font-display font-extrabold text-sky-200 tabular-nums ${
             isCompact ? 'text-[11px]' : 'text-xs'
@@ -97,13 +72,13 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
                 isCompact ? 'px-1 py-0 text-[9px]' : 'px-1.5 py-0.5 text-[10px]'
               } ${
                 avail > 0
-                  ? `bg-gradient-to-br ${GEM_STYLE[color]} shadow-sm`
+                  ? 'bg-[#2b2334] border-amber-200/35 text-amber-50 shadow-sm'
                   : max > 0
                   ? 'bg-stone-900/90 border-stone-500/80 text-stone-300 opacity-85'
                   : 'bg-stone-950/75 border-stone-800/80 text-stone-500 opacity-60'
               }`}
             >
-              <span className="font-display">{COLOR_NOTATION[color]}</span>
+              <ManaCrest color={color} className={isCompact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
               <span>
                 {avail}/{max}
               </span>

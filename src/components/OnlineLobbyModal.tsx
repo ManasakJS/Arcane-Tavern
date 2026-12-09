@@ -1,3 +1,4 @@
+import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
@@ -14,8 +15,8 @@ import {
   User,
   LogIn,
   RefreshCw,
-} from 'lucide-react';
-import type { DeckPreset, ManaColor } from '@/engine/types';
+} from '@/components/ArcaneIcons';
+import type { DeckPreset } from '@/engine/types';
 import { getAllDecks, getColorDef } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 
@@ -26,16 +27,6 @@ export interface OnlineLobbyModalProps {
 }
 
 type OnlineTab = 'QUICK' | 'PRIVATE';
-
-const COLOR_DOT_CLS: Record<ManaColor, string> = {
-  YELLOW: 'bg-yellow-400 border-yellow-100',
-  WHITE: 'bg-slate-100 border-white',
-  BLUE: 'bg-sky-400 border-sky-100',
-  BLACK: 'bg-purple-500 border-purple-200',
-  RED: 'bg-red-500 border-red-200',
-  GREEN: 'bg-emerald-500 border-emerald-200',
-  GRAY: 'bg-slate-400 border-slate-100',
-};
 
 export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
   open,
@@ -282,11 +273,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
               {selectedDeck && (
                 <div className="flex items-center gap-1">
                   {selectedDeck.colors.map((c) => (
-                    <span
-                      key={c}
-                      title={getColorDef(c).nameEn}
-                      className={`w-2.5 h-2.5 rounded-full border ${COLOR_DOT_CLS[c]}`}
-                    />
+                    <ManaCrest key={c} color={c} title={getColorDef(c).nameEn} className="w-3.5 h-3.5" />
                   ))}
                 </div>
               )}

@@ -18,7 +18,7 @@ import {
   Waves,
   Snowflake,
   Clock,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type { PlayerId, TargetRef } from '@/engine/types';
 import {
   canActivateAbility,

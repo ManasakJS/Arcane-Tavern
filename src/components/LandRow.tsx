@@ -1,6 +1,7 @@
+import { ManaCrest } from './ManaCrest';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Check, Sun, Droplets, Skull, Flame, Sprout, Gem, Sparkle } from 'lucide-react';
+import { Sparkles, Check } from '@/components/ArcaneIcons';
 import type { ManaColor } from '@/engine/types';
 import { getColorDef, getTurnManaGain, MANA_COLOR_ORDER } from '@/engine';
 
@@ -13,28 +14,6 @@ export interface ManaColorPickerStripProps {
   onPickColor: (color: ManaColor) => void;
   onToggleAutoPick: (val: boolean) => void;
 }
-
-const ORB_GRADIENT: Record<ManaColor, string> = {
-  YELLOW: 'from-yellow-200 via-amber-400 to-amber-700 border-yellow-200 text-amber-950 shadow-[0_0_16px_rgba(250,204,21,0.55)]',
-  WHITE: 'from-white via-slate-100 to-slate-400 border-white text-slate-900 shadow-[0_0_16px_rgba(248,250,252,0.55)]',
-  BLUE: 'from-cyan-200 via-sky-500 to-blue-800 border-sky-200 text-white shadow-[0_0_16px_rgba(56,189,248,0.55)]',
-  BLACK: 'from-fuchsia-300 via-purple-600 to-purple-950 border-purple-300 text-purple-50 shadow-[0_0_16px_rgba(168,85,247,0.55)]',
-  RED: 'from-orange-300 via-red-500 to-rose-900 border-red-200 text-white shadow-[0_0_16px_rgba(239,68,68,0.55)]',
-  GREEN: 'from-lime-200 via-emerald-500 to-green-900 border-emerald-200 text-white shadow-[0_0_16px_rgba(34,197,94,0.55)]',
-  GRAY: 'from-slate-200 via-slate-400 to-slate-700 border-slate-200 text-slate-950 shadow-[0_0_16px_rgba(148,163,184,0.55)]',
-};
-
-const MANA_ICON = { YELLOW: Sun, WHITE: Sparkle, BLUE: Droplets, BLACK: Skull, RED: Flame, GREEN: Sprout, GRAY: Gem };
-
-const ORB_SHORT: Record<ManaColor, string> = {
-  YELLOW: 'Y',
-  WHITE: 'W',
-  BLUE: 'U',
-  BLACK: 'B',
-  RED: 'R',
-  GREEN: 'G',
-  GRAY: 'C',
-};
 
 export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
   visible,
@@ -72,7 +51,6 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
             {MANA_COLOR_ORDER.map((color) => {
               const isDeckColor = deckColors.includes(color);
               const def = getColorDef(color);
-              const ManaIcon = MANA_ICON[color];
 
               return (
                 <button
@@ -84,21 +62,13 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
                   onClick={() => onPickColor(color)}
                   title={`เลือกมานาสี${def.name} (${def.nameEn}) +${turnGain}`}
                   aria-label={`เลือกมานาสี${def.name} (+${turnGain})`}
-                  className={`group relative flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl border transition-all hover:-translate-y-1 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer ${
+                  className={`mana-crest-choice group relative flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl border transition-all hover:-translate-y-1 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer ${
                     isDeckColor
                       ? 'border-amber-300/90 bg-amber-950/45 ring-1 ring-amber-300/60'
                       : 'border-stone-700/80 bg-stone-900/75 opacity-90 hover:opacity-100 hover:border-amber-400/60'
                   }`}
                 >
-                  <div
-                    className={`relative w-8 h-8 rounded-full border-2 bg-gradient-to-br flex items-center justify-center font-display font-black text-xs transition-transform group-hover:scale-105 ${ORB_GRADIENT[color]}`}
-                  >
-                    {ornate ? <ManaIcon className="h-[21px] w-[21px] drop-shadow-sm" aria-hidden="true"/> : <span className="drop-shadow-sm">{ORB_SHORT[color]}</span>}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-1 left-1.5 w-2.5 h-1.5 rounded-full bg-white/55 blur-[0.5px] -rotate-12"
-                    />
-                  </div>
+                  <ManaCrest color={color} className="w-8 h-8" />
                   <span className="text-[9px] font-bold text-tavern-parchment leading-none">
                     {def.name}
                   </span>
