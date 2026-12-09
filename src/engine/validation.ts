@@ -5,9 +5,12 @@ import {
   getBoardMinions,
   getEffectiveCreatureStats,
   getFreeBoardSlots,
+  isFlankSlot,
+  isCenterSlot,
 } from './positioning';
 import {
   MAX_CREATURE_SLOTS,
+  type BoardSlotPair,
   type CardDefinition,
   type CardEffect,
   type CardRarity,
@@ -17,6 +20,7 @@ import {
   type MinionInstance,
   type PlayerId,
   type TargetRef,
+  type SelectedCreatureRef,
   type TargetRequirement,
 } from './types';
 
@@ -148,6 +152,65 @@ function checkDestroyCaps(
   return null;
 }
 
+export function getAdjacentMoveSlots(state: GameState, target: TargetRef): number[] {
+  if (target.kind !== 'MINION') return [];
+  const owner = findMinionByInstanceId(state, target.instanceId)?.ownerId;
+  if (!owner) return [];
+  const board = state.players[owner].board;
+  const from = board.findIndex(minion => minion?.instanceId === target.instanceId);
+  if (from < 0) return [];
+  return [from - 1, from + 1].filter(i => i >= 0 && i < MAX_CREATURE_SLOTS && board[i] === null);
+}
+
+function checkCreatureTargetFilter(
+  state: GameState,
+  minion: MinionInstance,
+  filter: CardDefinition['creatureTargetFilter'],
+): string | null {
+  if (!filter) return null;
+  const stats = getEffectiveCreatureStats(state, minion);
+  if (filter.maxCurrentHp !== undefined && stats.health > filter.maxCurrentHp) {
+    return `เป้าหมายต้องมี HP ปัจจุบันไม่เกิน ${filter.maxCurrentHp}`;
+  }
+  if (filter.minAttack !== undefined && stats.attack < filter.minAttack) {
+    return `เป้าหมายต้องมี ATK ปัจจุบันตั้งแต่ ${filter.minAttack} ขึ้นไป`;
+  }
+  if (filter.requiredStatus && minion.statuses[filter.requiredStatus] <= 0) {
+    return `เป้าหมายต้องติดสถานะ ${filter.requiredStatus}`;
+  }
+  if (filter.requiredAnyStatuses && !filter.requiredAnyStatuses.some(status => minion.statuses[status] > 0)) {
+    return `เป้าหมายต้องติดอย่างน้อยหนึ่งสถานะ: ${filter.requiredAnyStatuses.join(', ')}`;
+  }
+  if (filter.atMostHalfHp && stats.health * 2 > stats.maxHealth) return 'เป้าหมายต้องมี HP ไม่เกินครึ่งหนึ่ง';
+  if (filter.damaged && stats.health >= stats.maxHealth) return 'เป้าหมายต้องบาดเจ็บ';
+  if (filter.noArmor && stats.armor > 0) return 'เป้าหมายต้องไม่มีเกราะ';
+  if (filter.adjacentFriendly && !getBoardMinions(state.players[minion.ownerId]).some(other=>Math.abs(other.slotIndex-minion.slotIndex)===1)) {
+    return 'เป้าหมายต้องมีครีเชอร์ร่วมฝั่งอยู่ติดกัน';
+  }
+  if (filter.hasActivatedAbility && !findCardDef(minion.cardId)?.activatedAbility) return 'เป้าหมายต้องมีความสามารถแบบกดใช้';
+  if (filter.flank && !isFlankSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่องริม';
+  if (filter.center && !isCenterSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่อง Center';
+  if (filter.tapped && !minion.tapped) return 'เป้าหมายต้องเหนื่อย';
+  if (filter.requiredKeyword && !stats.keywords.includes(filter.requiredKeyword)) {
+    return `เป้าหมายต้องมี ${filter.requiredKeyword}`;
+  }
+  if (filter.declaredBlocker && (state.turnStep !== 'COMBAT_TRICKS'
+    || !Object.values(state.combat?.blockers ?? {}).some(ids => ids.includes(minion.instanceId)))) {
+    return 'เป้าหมายต้องเป็นตัวบล็อกที่ยืนยันแล้ว';
+  }
+  if (filter.maxPrintedCost !== undefined || filter.nonToken) {
+    const original = findCardDef(minion.cardId);
+    if (!original) return 'ไม่พบข้อมูลเป้าหมาย';
+    if (filter.maxPrintedCost !== undefined && original.cost > filter.maxPrintedCost) return 'เป้าหมายค่าร่ายสูงเกินกำหนด';
+    if (filter.nonToken && !original.collectible) return 'เป้าหมายต้องไม่ใช่โทเคน';
+  }
+  if (filter.declaredAttacker && (state.turnStep !== 'COMBAT_TRICKS' ||
+    !state.combat?.attackers.includes(minion.instanceId))) {
+    return 'เป้าหมายต้องเป็นตัวที่ประกาศโจมตีแล้ว';
+  }
+  return null;
+}
+
 /**
  * Returns a human-readable Thai rejection reason if `target` cannot be targeted by
  * `reqOrCardDef` from `playerId`'s perspective, or `null` when the target is legal.
@@ -168,9 +231,10 @@ export function getTargetRejectionReason(
   }
 
   if (target.kind === 'HERO') {
-    if (req === 'ANY_MINION' || req === 'ENEMY_MINION' || req === 'FRIENDLY_MINION') {
+    if (cardDef?.creatureTargetFilter || req === 'ANY_MINION' || req === 'ENEMY_MINION' || req === 'FRIENDLY_MINION') {
       return 'เป้าหมายต้องเป็นสิ่งมีชีวิตบนสนามเท่านั้น';
     }
+    if (req === 'FRIENDLY' && target.playerId !== playerId) return 'ต้องเลือกฮีโร่ฝ่ายตัวเองเท่านั้น';
     if (req === 'ENEMY' && target.playerId === playerId) {
       return 'ไม่สามารถเลือกฮีโร่ฝ่ายตัวเองเป็นเป้าหมายได้';
     }
@@ -185,13 +249,32 @@ export function getTargetRejectionReason(
   if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายศัตรูเท่านั้น';
   }
-  if (req === 'FRIENDLY_MINION' && minion.ownerId !== playerId) {
+  if ((req === 'FRIENDLY_MINION' || req === 'FRIENDLY') && minion.ownerId !== playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายตัวเองเท่านั้น';
   }
 
   if (cardDef) {
-    const capReason = checkDestroyCaps(state, cardDef.effects, target);
+    const filterReason = checkCreatureTargetFilter(state, minion, cardDef.creatureTargetFilter);
+    if (filterReason) return filterReason;
+    const roles = cardDef.multiCreatureTargets?.orderedRoles;
+    if (roles && ![roles.primary, roles.optional].some((role) =>
+        (role.side === 'FRIENDLY') === (minion.ownerId === playerId) &&
+        checkCreatureTargetFilter(state, minion, role.filter) === null &&
+        checkDestroyCaps(state, role.effects, target) === null)) {
+      return 'เป้าหมายไม่ตรงเงื่อนไข';
+    }
+    const pair = cardDef.multiCreatureTargets?.opposingPair;
+    const friendly = minion.ownerId === playerId;
+    const sideFilter = friendly ? pair?.friendlyFilter : pair?.enemyFilter;
+    const sideEffects = friendly ? pair?.friendlyEffects : pair?.enemyEffects;
+    const sideReason = checkCreatureTargetFilter(state, minion, sideFilter);
+    if (sideReason) return sideReason;
+    const capReason = checkDestroyCaps(state, [...cardDef.effects, ...(cardDef.multiCreatureTargets?.effects ?? []), ...(cardDef.multiCreatureTargets?.singleEffects ?? []), ...(sideEffects ?? [])], target);
     if (capReason) return capReason;
+    if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT') &&
+        getAdjacentMoveSlots(state, target).length === 0) {
+      return 'เป้าหมายต้องอยู่ติดช่องว่างฝั่งเดิม';
+    }
   }
 
   return null;
@@ -238,6 +321,8 @@ export function getValidTargetsForRequirement(
       return enemyMinionRefs;
     case 'FRIENDLY_MINION':
       return friendlyMinionRefs;
+    case 'FRIENDLY':
+      return [{kind:'HERO',playerId:sourcePlayerId}, ...friendlyMinionRefs];
   }
 }
 
@@ -256,6 +341,12 @@ export function getValidTargetsForCard(
     return [];
   }
   const cardDef = getCardDef(card.cardId);
+  const maxFriendly = cardDef.multiCreatureTargets?.maxFriendlyBoardSize;
+  if (maxFriendly !== undefined && getBoardMinions(player).length > maxFriendly) return [];
+  const minimumAttackers=cardDef.multiCreatureTargets?.minEnemyAttackersForSelection;
+  if (minimumAttackers!==undefined && (!state.combat || state.combat.attackingPlayer===playerId || state.combat.attackers.length<minimumAttackers)) return [];
+  const lead = cardDef.multiCreatureTargets?.minEnemyBoardLead;
+  if (lead !== undefined && getBoardMinions(state.players[getOpponentId(playerId)]).length-getBoardMinions(player).length < lead) return [];
   const baseTargets = getValidTargetsForRequirement(
     state,
     playerId,
@@ -274,6 +365,122 @@ export function getValidTargetsForCard(
  * - FIELD cards replace any existing active Field slot (never blocked by full slot).
  * - Hard removal caps (`maxRarity`/`maxCost`) & Day/Night cooldown are enforced.
  */
+function matchesSelectedCreatureRole(
+  state: GameState, playerId: PlayerId,
+  role: NonNullable<NonNullable<CardDefinition['multiCreatureTargets']>['orderedRoles']>['primary'],
+  target: SelectedCreatureRef,
+): boolean {
+  const minion = findMinionByInstanceId(state, target.instanceId);
+  return !!minion &&
+    (role.side === 'FRIENDLY') === (minion.ownerId === playerId) &&
+    checkCreatureTargetFilter(state, minion, role.filter) === null &&
+    checkDestroyCaps(state, role.effects, target) === null;
+}
+
+/** Validates a complete selection against the current authoritative board. */
+export function isValidMultiCreatureSelection(
+  state: GameState, playerId: PlayerId, instanceId: string,
+  selection: unknown,
+): selection is SelectedCreatureRef[] {
+  const handCard = state.players[playerId].hand.find((card) => card.instanceId === instanceId);
+  const rule = handCard && getCardDef(handCard.cardId).multiCreatureTargets;
+  if (!rule || !Array.isArray(selection) || selection.length < rule.min ||
+      selection.length > Math.min(MAX_CREATURE_SLOTS, rule.max)) return false;
+  const legal = getValidTargetsForCard(state, playerId, instanceId);
+  const distinct = new Set<string>();
+  for (const candidate of selection) {
+    if (!candidate || candidate.kind !== 'MINION' || typeof candidate.instanceId !== 'string' ||
+        !isTargetInList(legal, candidate) || distinct.has(candidate.instanceId)) return false;
+    distinct.add(candidate.instanceId);
+  }
+  const roles = rule.orderedRoles;
+  if (roles &&
+      (selection.length < 1 || selection.length > 2 ||
+        !matchesSelectedCreatureRole(state, playerId, roles.primary, selection[0]) ||
+        (selection.length === 2 && !matchesSelectedCreatureRole(state, playerId, roles.optional, selection[1])))) {
+    return false;
+  }
+  const chosen = selection.map((target) => findMinionByInstanceId(state, target.instanceId)!);
+  if (rule.maxPerSide !== undefined &&
+      (['player', 'ai'] as const).some(side => chosen.filter(minion => minion.ownerId === side).length > rule.maxPerSide!)) return false;
+  if (rule.coordinatedClash && (chosen.filter(minion => minion.ownerId !== playerId).length !== 1 ||
+      chosen.some(minion => minion.ownerId === playerId && (minion.tapped || minion.summoningSickness
+        || minion.statuses.sleep > 0 || minion.statuses.freeze > 0 || hasKeyword(minion,'WALL',state))))) return false;
+  if (rule.opposingPair &&
+      (chosen.length !== 2 || chosen.filter((minion) => minion.ownerId === playerId).length !== 1)) return false;
+  if ((rule.adjacent || rule.sameRow) && chosen.some((minion) => minion.ownerId !== chosen[0].ownerId)) return false;
+  if (rule.adjacent && chosen.length > 1) {
+    const slots = chosen.map((minion) => minion.slotIndex).sort((a, b) => a - b);
+    if (slots.some((slot, i) => i > 0 && slot !== slots[i - 1] + 1)) return false;
+  }
+  return true;
+}
+
+/** Enumerates legal bounded groups in deterministic order, largest first. */
+export function getMultiCreatureSelections(
+  state: GameState, playerId: PlayerId, instanceId: string,
+): SelectedCreatureRef[][] {
+  const handCard = state.players[playerId].hand.find((card) => card.instanceId === instanceId);
+  const rule = handCard && getCardDef(handCard.cardId).multiCreatureTargets;
+  if (!rule) return [];
+  const candidates = getValidTargetsForCard(state, playerId, instanceId)
+    .filter((target): target is SelectedCreatureRef => target.kind === 'MINION');
+  const groups: SelectedCreatureRef[][] = [];
+  if (rule.orderedRoles) {
+    // Preserve assignment rather than sorting by slot: choosing A then B is a
+    // different cast from choosing B then A when both match the first role.
+    for (const primary of candidates) {
+      for (const optional of candidates) {
+        const group = [primary, optional];
+        if (isValidMultiCreatureSelection(state, playerId, instanceId, group)) groups.push(group);
+      }
+    }
+    for (const primary of candidates) {
+      if (isValidMultiCreatureSelection(state, playerId, instanceId, [primary])) groups.push([primary]);
+    }
+    return groups;
+  }
+  const collect = (size: number, start: number, chosen: SelectedCreatureRef[]) => {
+    if (chosen.length === size) {
+      if (isValidMultiCreatureSelection(state, playerId, instanceId, chosen)) groups.push(chosen);
+      return;
+    }
+    for (let i = start; i <= candidates.length - (size - chosen.length); i++) {
+      collect(size, i + 1, [...chosen, candidates[i]]);
+    }
+  };
+  for (let size = Math.min(rule.max, MAX_CREATURE_SLOTS, candidates.length); size >= rule.min; size--) {
+    collect(size, 0, []);
+  }
+  return groups;
+}
+
+export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<CardDefinition['boardSlotPair']>): BoardSlotPair[] {
+  if (rule.scope === 'ENEMY_CENTER_OR_FLANK') {
+    return [0, Math.floor(MAX_CREATURE_SLOTS / 2), MAX_CREATURE_SLOTS - 1]
+      .map(startIndex => ({ side: getOpponentId(playerId), startIndex }));
+  }
+  if (rule.scope === 'BOTH_OUTSIDE') {
+    return [{ side: 'BOTH', startIndex: 0 }, { side: 'BOTH', startIndex: MAX_CREATURE_SLOTS - 2 }];
+  }
+  const rows: PlayerId[] = rule.scope === 'ENEMY_ROW' ? [getOpponentId(playerId)] : [playerId, getOpponentId(playerId)];
+  return rows.flatMap((side) => Array.from({ length: MAX_CREATURE_SLOTS - 1 }, (_, startIndex) => ({ side, startIndex })));
+}
+
+export function getBoardSlotPairTargets(state: GameState, pair: BoardSlotPair, rule?: CardDefinition['boardSlotPair']): SelectedCreatureRef[] {
+  const rows: PlayerId[] = pair.side === 'BOTH' ? ['player', 'ai'] : [pair.side];
+  return rows.flatMap((side) =>
+    state.players[side].board.slice(pair.startIndex, pair.startIndex + (rule?.scope === 'ENEMY_CENTER_OR_FLANK' ? 1 : 2))
+      .flatMap((minion) => minion ? [{ kind: 'MINION' as const, instanceId: minion.instanceId }] : []),
+  );
+}
+
+export function getRevivalCandidates(state:GameState, playerId:PlayerId) {
+  const owner=state.players[playerId];
+  if (!getFreeBoardSlots(owner).length) return [];
+  return owner.graveyard.filter(card => card.diedOnBoard && (card.reviveFromTurn ?? 0) <= state.turnNumber);
+}
+
 export function canPlayCard(
   state: GameState,
   playerId: PlayerId,
@@ -283,6 +490,10 @@ export function canPlayCard(
 ): PlayCardValidationResult {
   if (state.phase !== 'PLAYING') {
     return { valid: false, reason: 'Match is not in PLAYING phase', requiresTarget: false };
+  }
+
+  if (state.pendingDrawHandChoice || state.pendingBoardKeepChoice) {
+    return { valid: false, reason: 'A draw hand choice must be resolved first', requiresTarget: false };
   }
 
   const player = state.players[playerId];
@@ -299,7 +510,7 @@ export function canPlayCard(
   ).filter((t) => getTargetRejectionReason(state, playerId, cardDef, t) === null);
 
   const requiresTarget =
-    cardDef.targetRequirement === 'NONE'
+    cardDef.multiCreatureTargets ? true : cardDef.targetRequirement === 'NONE'
       ? false
       : cardDef.type === 'CREATURE'
         ? validTargets.length > 0
@@ -315,6 +526,21 @@ export function canPlayCard(
     state.combat !== null &&
     state.combat.priorityPlayer === playerId;
 
+  if (cardDef.effects.some(effect => effect.type === 'BOTH_CHOOSE_SURVIVORS' && effect.outcome === 'REVIVE') &&
+      !getRevivalCandidates(state,playerId).length) {
+    return {valid:false,reason:'ต้องมีครีเชอร์ที่คืนชีพได้ในสุสานและช่องสนามว่าง',requiresTarget};
+  }
+
+  if (cardDef.requiresDayWithBoardAttack !== undefined &&
+      (state.timeOfDay !== 'DAY' || !Object.values(state.players).some(side =>
+        getBoardMinions(side).some(m => getEffectiveCreatureStats(state,m).attack >= cardDef.requiresDayWithBoardAttack!)))) {
+    return {valid:false,reason:'ต้องเป็นกลางวันและมีครีเชอร์ ATK ถึงเกณฑ์บนสนาม',requiresTarget};
+  }
+
+  if (cardDef.castWindow === 'COMBAT_TRICKS' && !isInstantPriorityWindow) {
+    return { valid: false, reason: 'Card requires Combat Tricks priority', requiresTarget };
+  }
+
   if (!isControllerMainStep && !isInstantPriorityWindow) {
     return {
       valid: false,
@@ -324,6 +550,20 @@ export function canPlayCard(
           : 'Creatures, Sorceries, and Fields can only be played in Main Phase',
       requiresTarget,
     };
+  }
+
+  if (cardDef.minEnemyAttackers !== undefined &&
+      (!state.combat || state.combat.attackingPlayer === playerId ||
+       state.combat.attackers.length < cardDef.minEnemyAttackers)) {
+    return { valid: false, reason: 'Not enough declared enemy attackers', requiresTarget };
+  }
+  const minimumBoardLead=cardDef.multiCreatureTargets?.minEnemyBoardLead;
+  if (minimumBoardLead !== undefined && getBoardMinions(state.players[getOpponentId(playerId)]).length-getBoardMinions(player).length < minimumBoardLead) {
+    return {valid:false,reason:'Opponent must have enough more creatures',requiresTarget};
+  }
+  if (cardDef.multiCreatureTargets &&
+      getMultiCreatureSelections(state, playerId, instanceId).length === 0) {
+    return { valid: false, reason: 'No valid creature target group', requiresTarget };
   }
 
   if (!Number.isInteger(xValue) || xValue < 0) {
@@ -367,7 +607,7 @@ export function canPlayCard(
   }
 
   if (
-    cardDef.type !== 'CREATURE' &&
+    !cardDef.multiCreatureTargets && cardDef.type !== 'CREATURE' &&
     cardDef.targetRequirement !== 'NONE' &&
     validTargets.length === 0
   ) {
@@ -444,6 +684,10 @@ export function canActivateAbility(
       reason: 'Ability already activated this turn',
       requiresTarget,
     };
+  }
+
+  if (ability.tapSelf && minionSource && hasKeyword(minionSource, 'UNTAPPABLE', state)) {
+    return { valid:false, reason:'ต้องทำให้ครีเชอร์เหนื่อยเพื่อจ่ายค่าความสามารถ', requiresTarget };
   }
 
   if (ability.tapSelf && source.tapped) {
@@ -633,17 +877,28 @@ export function hasPlayableInstant(state: GameState, playerId: PlayerId): boolea
     return false;
   }
 
+  // Blocker confirmation asks whether the upcoming window has legal plays.
+  const targetState = state.turnStep === 'DECLARE_BLOCKERS' && state.combat
+    ? { ...state, turnStep: 'COMBAT_TRICKS' as const } : state;
   const player = state.players[playerId];
   for (const card of player.hand) {
     const def = getCardDef(card.cardId);
     if (def.type !== 'INSTANT') continue;
+    if (def.minEnemyAttackers !== undefined && (!state.combat ||
+        state.combat.attackingPlayer === playerId ||
+        state.combat.attackers.length < def.minEnemyAttackers)) continue;
+    if (def.multiCreatureTargets) {
+      if (!canAffordManaCost(player.manaPool, def.manaCost, 0) ||
+          getMultiCreatureSelections(targetState, playerId, card.instanceId).length === 0) continue;
+      return true;
+    }
     if (!canAffordManaCost(player.manaPool, def.manaCost, 0)) continue;
     if (def.targetRequirement !== 'NONE') {
       const targets = getValidTargetsForRequirement(
-        state,
+        targetState,
         playerId,
         def.targetRequirement,
-      ).filter((t) => getTargetRejectionReason(state, playerId, def, t) === null);
+      ).filter((t) => getTargetRejectionReason(targetState, playerId, def, t) === null);
       if (targets.length === 0) continue;
     }
     return true;

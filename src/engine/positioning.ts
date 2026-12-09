@@ -84,6 +84,7 @@ export function getAdjacentMinions(
  * - Current instance stats & temporary buffs
  * - Its own Flank / Center position rule
  * - Adjacent friendly ADJACENT_AURA creatures
+ * - Friendly named-card creature auras
  * - Friendly FRIENDLY_CREATURES_BUFF Field aura
  * - Active Day / Night crest bonuses & Low-HP bonuses
  * - Enforces Vigilance as FLANK-only (slot 0 or 6)
@@ -120,6 +121,12 @@ export function getEffectiveCreatureStats(
   const adjacent = getAdjacentMinions(owner.board, minion.slotIndex);
   for (const neighbor of adjacent) {
     const neighborDef = findCardDef(neighbor.cardId);
+    const direction = neighbor.slotIndex > minion.slotIndex ? 'left' : 'right';
+    const sideAura = neighborDef?.directionalFriendlyAura?.[direction];
+    if (sideAura) {
+      attackBonus += sideAura.attack;
+      healthBonus += sideAura.health;
+    }
     const rule = neighborDef?.positionRule;
     if (rule?.kind === 'ADJACENT_AURA') {
       attackBonus += rule.attackBonus ?? 0;
@@ -128,6 +135,23 @@ export function getEffectiveCreatureStats(
       for (const kw of rule.grantKeywords ?? []) {
         keywordSet.add(kw);
       }
+    }
+  }
+
+  // Only creatures currently in play grant this aura. Matching uses a
+  // stable catalog ID, never the text of a localized display name.
+  for (const ally of owner.board) {
+    if (!ally) continue;
+    const definition = findCardDef(ally.cardId);
+    const aura = definition?.namedFriendlyAura;
+    const global = definition?.globalFriendlyAura;
+    if (global) {
+      attackBonus += global.attack;
+      healthBonus += global.health;
+    }
+    if (aura?.cardId === minion.cardId) {
+      attackBonus += aura.attack;
+      healthBonus += aura.health;
     }
   }
 
@@ -163,13 +187,29 @@ export function getEffectiveCreatureStats(
     }
   }
 
+  for (const modifier of minion.timedKeywords ?? []) {
+    if (modifier.throughTurn < state.turnNumber) continue;
+    if (modifier.operation === 'GRANT') keywordSet.add(modifier.keyword);
+    else keywordSet.delete(modifier.keyword);
+  }
+
   // 6. Vigilance is strictly FLANK-only (slots 0 and 6)
   if (!isFlankSlot(minion.slotIndex)) {
     keywordSet.delete('VIGILANCE');
   }
 
+  const turnReduction = minion.turnAttackReduction?.turnNumber === state.turnNumber
+    ? minion.turnAttackReduction.amount : 0;
+  const combatReduction = state.combat?.attackReductions?.[minion.instanceId] ?? 0;
+
+  const timedReduction = minion.timedAttackReductions?.reduce(
+    (sum, reduction) => reduction.throughTurn >= state.turnNumber ? sum + reduction.amount : sum,
+    0,
+  ) ?? 0;
+
   return {
-    attack: Math.max(0, minion.attack + attackBonus),
+    attack: state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
+      : Math.max(0, minion.attack + attackBonus - turnReduction - combatReduction - timedReduction),
     health: minion.health + healthBonus,
     maxHealth: Math.max(1, minion.maxHealth + healthBonus),
     armor: Math.max(0, minion.armor + armorBonus),

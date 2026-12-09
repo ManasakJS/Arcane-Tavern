@@ -3,6 +3,7 @@ import {
   allocEventId,
   applyDamage,
   applyStatus,
+  buffCreature,
   checkHeroDeath,
   cloneGameState,
   emitClockUpdated,
@@ -10,6 +11,7 @@ import {
   getNightDrainBonus,
   healTarget,
   resolveDeaths,
+  resolveEffects,
   setCreatureTapped,
   syncActiveClockPlayer,
 } from './effects';
@@ -61,7 +63,7 @@ function hasAnyFirstStrikeInCombat(state: GameState): boolean {
   return false;
 }
 
-function applyOnDamageStatuses(
+export function applyOnDamageStatuses(
   draft: GameState,
   sourcePlayerId: PlayerId,
   sourceMinion: MinionInstance,
@@ -72,14 +74,33 @@ function applyOnDamageStatuses(
   if (hpDamageDealt <= 0) return;
   const def = findCardDef(sourceMinion.cardId);
   const statuses = def?.onDamageStatuses;
-  if (!statuses) return;
+  const extraBleed = hasKeyword(sourceMinion, 'INFLICT_BLEED', draft) ? 1 : 0;
 
   for (const key of ON_DAMAGE_STATUS_KEYS) {
-    const amt = statuses[key];
+    const amt = (statuses?.[key] ?? 0) + (key === 'bleeding' ? extraBleed : 0);
     if (amt && amt > 0) {
       applyStatus(draft, sourcePlayerId, target, key, amt, events);
     }
   }
+}
+
+function applyAttackDamage(
+  draft:GameState, owner:PlayerId, source:MinionInstance,
+  target:TargetRef, amount:number, events:GameEvent[], piercing:boolean,
+): number {
+  if (target.kind === 'HERO' && draft.combat) {
+    const used = draft.combat.heroRedirectUsedIds ??= [];
+    for (const guardian of getBoardMinions(draft.players[target.playerId])) {
+      const quota = findCardDef(guardian.cardId)?.interceptHeroAttack ?? 0;
+      if (quota <= 0 || amount <= 0 || used.includes(guardian.instanceId) || getEffectiveCreatureStats(draft,guardian).health <= 0) continue;
+      const redirected = Math.min(quota,amount);
+      used.push(guardian.instanceId);
+      amount -= redirected;
+      applyDamage(draft,owner,source.instanceId,source.cardId,{kind:'MINION',instanceId:guardian.instanceId},
+        redirected,events,{piercing});
+    }
+  }
+  return applyDamage(draft,owner,source.instanceId,source.cardId,target,amount,events,{piercing});
 }
 
 function resolveStrikeStep(
@@ -101,6 +122,7 @@ function resolveStrikeStep(
     wasBlocked: boolean;
   }> = [];
 
+  const combatAttackCap=Math.min(draft.players.player.combatAttackCap ?? Infinity,draft.players.ai.combatAttackCap ?? Infinity);
   const strikingBlockers: Array<{
     blk: MinionInstance;
     power: number;
@@ -124,7 +146,7 @@ function resolveStrikeStep(
       const effAtt = getEffectiveCreatureStats(draft, att);
       strikingAttackers.push({
         att,
-        power: effAtt.attack,
+        power: Math.min(effAtt.attack,combatAttackCap),
         survivingBlockers,
         wasBlocked: Boolean(blockedSnapshot[attId]),
       });
@@ -136,7 +158,7 @@ function resolveStrikeStep(
         (step === 'REGULAR' || hasKeyword(blk, 'FIRST_STRIKE', draft));
       if (blkStrikesNow) {
         const effBlk = getEffectiveCreatureStats(draft, blk);
-        strikingBlockers.push({ blk, power: effBlk.attack, att });
+        strikingBlockers.push({ blk, power: Math.min(effBlk.attack,combatAttackCap), att });
       }
     }
   }
@@ -152,6 +174,7 @@ function resolveStrikeStep(
     const hasDeathtouch = hasKeyword(att, 'DEATHTOUCH', draft);
     const hasTrample = hasKeyword(att, 'TRAMPLE', draft);
     const hasLifelink = hasKeyword(att, 'LIFELINK', draft);
+    const pierces = hasKeyword(att, 'ARMOR_PIERCE', draft);
     let attackerDealtAnyHpDamage = false;
 
     if (!wasBlocked) {
@@ -164,15 +187,7 @@ function resolveStrikeStep(
         target: heroTarget,
         amount: power,
       });
-      const dealt = applyDamage(
-        draft,
-        attackingPlayer,
-        att.instanceId,
-        att.cardId,
-        heroTarget,
-        power,
-        events,
-      );
+      const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, power, events, pierces);
       if (dealt > 0) {
         attackerDealtAnyHpDamage = true;
         applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
@@ -192,15 +207,7 @@ function resolveStrikeStep(
           amount: power,
           isTrampleOverflow: true,
         });
-        const dealt = applyDamage(
-          draft,
-          attackingPlayer,
-          att.instanceId,
-          att.cardId,
-          heroTarget,
-          power,
-          events,
-        );
+        const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, power, events, pierces);
         if (dealt > 0) {
           attackerDealtAnyHpDamage = true;
           applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
@@ -215,9 +222,10 @@ function resolveStrikeStep(
         if (remaining <= 0) break;
         const blk = survivingBlockers[i];
         const effBlk = getEffectiveCreatureStats(draft, blk);
+        const blockingArmor = pierces ? 0 : effBlk.armor;
         const rawLethalNeeded = hasDeathtouch
-          ? Math.max(1, effBlk.armor + 1 - blk.statuses.laceration)
-          : Math.max(0, effBlk.health + effBlk.armor - blk.statuses.laceration);
+          ? Math.max(1, blockingArmor + 1 - blk.statuses.laceration)
+          : Math.max(0, effBlk.health + blockingArmor - blk.statuses.laceration);
         const isLast = i === survivingBlockers.length - 1;
         const assigned = isLast && !hasTrample ? remaining : Math.min(remaining, rawLethalNeeded);
 
@@ -239,6 +247,7 @@ function resolveStrikeStep(
             blkTarget,
             assigned,
             events,
+            { piercing: pierces },
           );
           if (dealt > 0) {
             attackerDealtAnyHpDamage = true;
@@ -265,15 +274,7 @@ function resolveStrikeStep(
           amount: remaining,
           isTrampleOverflow: true,
         });
-        const dealt = applyDamage(
-          draft,
-          attackingPlayer,
-          att.instanceId,
-          att.cardId,
-          heroTarget,
-          remaining,
-          events,
-        );
+        const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, remaining, events, pierces);
         if (dealt > 0) {
           attackerDealtAnyHpDamage = true;
           applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
@@ -315,6 +316,7 @@ function resolveStrikeStep(
       attTarget,
       power,
       events,
+      { piercing: hasKeyword(blk, 'ARMOR_PIERCE', draft) },
     );
 
     if (dealt > 0) {
@@ -344,7 +346,7 @@ function resolveStrikeStep(
     resolveCombatWear(draft, blk, 'BLOCK', events);
   }
 
-  resolveDeaths(draft, events, deathtouchMarked);
+  resolveDeaths(draft, events, deathtouchMarked, 'COMBAT');
   checkHeroDeath(draft, events);
 }
 
@@ -367,6 +369,21 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
 
   if (draft.phase === 'PLAYING') {
     const activePlayer = draft.activePlayer;
+    for (const player of Object.values(draft.players)) {
+      for (const minion of [...getBoardMinions(player), ...player.phasedOut.map((entry) => entry.minion)]) {
+        if (minion.timedArmor?.some(layer => layer.expiresAfterCombat)) {
+          const expired = minion.timedArmor.reduce((amount, layer) => amount + (layer.expiresAfterCombat ? layer.amount : 0), 0);
+          minion.armor = Math.max(0, minion.armor - expired);
+          const remaining = minion.timedArmor.filter(layer => !layer.expiresAfterCombat);
+          if (remaining.length) minion.timedArmor = remaining;
+          else delete minion.timedArmor;
+        }
+        if (!minion.combatHealthBonus) continue;
+        minion.maxHealth = Math.max(1, minion.maxHealth - minion.combatHealthBonus);
+        minion.health = Math.min(minion.health, minion.maxHealth);
+        delete minion.combatHealthBonus;
+      }
+    }
     draft.combat = null;
     draft.turnStep = 'MAIN_2';
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
@@ -553,6 +570,32 @@ export function handleConfirmAttackers(
     return { state: draft, events };
   }
 
+  const attackingSide = getBoardMinions(draft.players[action.playerId]);
+  const hasTappedEnemy = getBoardMinions(draft.players[getOpponentId(action.playerId)]).some(minion => minion.tapped);
+  for (const source of attackingSide) {
+    const definition = findCardDef(source.cardId);
+    const group = definition?.groupAttackBuff;
+    if (group && attackerIds.length >= group.minimum) {
+      for (const attacker of attackingSide.filter(minion => attackerIds.includes(minion.instanceId))) {
+        buffCreature(draft, attacker, group.attack, group.health, true, undefined, events);
+      }
+    }
+    const self = definition?.attackBuffIfEnemyTapped;
+    if (self && hasTappedEnemy && attackerIds.includes(source.instanceId)) {
+      buffCreature(draft, source, self.attack, self.health, true, undefined, events);
+    }
+  }
+  // Confirming the attackers, not toggling one or dealing damage, is the
+  // attack event. Resolve summons before declaration-related bleeding.
+  for (const id of attackerIds) {
+    const attacker = findMinionOnBoard(draft, id)?.minion;
+    const def = attacker ? findCardDef(attacker.cardId) : undefined;
+    if (!def?.onAttackSummonTokenCardId) continue;
+    resolveEffects(draft, action.playerId, def, id, undefined, events, 0, [{
+      type: 'SUMMON_TOKEN', tokenCardId: def.onAttackSummonTokenCardId, count: 1,
+    }]);
+  }
+
   for (const id of attackerIds) {
     const found = findMinionOnBoard(draft, id);
     if (!found) continue;
@@ -725,6 +768,11 @@ export function handleConfirmBlockers(
   }
 
   for (const attId of combat.attackers) {
+    const attacker = findMinionOnBoard(draft,attId)?.minion;
+    const bonus = attacker ? findCardDef(attacker.cardId)?.attackBuffAgainstTapped : undefined;
+    if (attacker && bonus && (combat.blockers[attId] ?? []).some(id=>findMinionOnBoard(draft,id)?.minion.tapped)) {
+      buffCreature(draft,attacker,bonus,0,true,undefined,events);
+    }
     combat.blockedSnapshot[attId] = (combat.blockers[attId]?.length ?? 0) > 0;
   }
 
@@ -750,6 +798,12 @@ export function handleConfirmBlockers(
   for (const blkId of assignedBlockerIds) {
     const found = findMinionOnBoard(draft, blkId);
     if (found) {
+      const buff = findCardDef(found.minion.cardId)?.adjacentBlockBuff;
+      if (buff) for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
+        if (Math.abs(neighbor.slotIndex - found.minion.slotIndex) === 1) {
+          buffCreature(draft, neighbor, buff.attack, buff.health, true, undefined, events);
+        }
+      }
       resolveBleedingOnCombatAction(draft, found.minion, events);
     }
   }

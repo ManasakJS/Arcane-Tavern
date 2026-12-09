@@ -12,7 +12,7 @@ import {
 
 export type DamageableTarget =
   | Pick<HeroState, 'hp' | 'armor' | 'statuses'>
-  | Pick<MinionInstance, 'health' | 'armor' | 'statuses'>;
+  | Pick<MinionInstance, 'health' | 'armor' | 'statuses' | 'timedArmor'>;
 
 export type HealableTarget =
   | Pick<HeroState, 'hp' | 'maxHp' | 'statuses'>
@@ -75,6 +75,23 @@ function isHeroHealTarget(
   return 'hp' in target;
 }
 
+/** Consume armor expiring soonest first, then any permanent armor. */
+export function consumeArmor(target: DamageableTarget, requested: number): number {
+  const consumed = Math.min(Math.max(0, requested), target.armor);
+  target.armor -= consumed;
+  if (!isHeroDamageTarget(target) && target.timedArmor && consumed > 0) {
+    let remaining = consumed;
+    const layers = [...target.timedArmor].sort((a, b) => a.throughTurn - b.throughTurn);
+    target.timedArmor = layers.flatMap((layer) => {
+      const used = Math.min(layer.amount, remaining);
+      remaining -= used;
+      return layer.amount > used ? [{ ...layer, amount: layer.amount - used }] : [];
+    });
+    if (!target.timedArmor.length) delete target.timedArmor;
+  }
+  return consumed;
+}
+
 /**
  * Applies damage to a Hero or Minion taking Laceration amplification and Armor absorption into account.
  * When `opts.piercing` is true, Armor is bypassed completely (e.g. Poison / Bleeding / Laceration).
@@ -103,8 +120,7 @@ export function applyDamageWithArmorAndLaceration(
 
   let armorAbsorbed = 0;
   if (!piercing && target.armor > 0) {
-    armorAbsorbed = Math.min(target.armor, effectiveDamage);
-    target.armor -= armorAbsorbed;
+    armorAbsorbed = consumeArmor(target, effectiveDamage);
   }
 
   const hpDamage = effectiveDamage - armorAbsorbed;
@@ -469,6 +485,7 @@ export function getDayNightCrestBonus(
   minion: MinionInstance,
 ): DayNightCrestBonus {
   const cardDef = findCardDef(minion.cardId);
+  const timeOfDay = minion.heldTime && minion.heldTime.throughTurn >= state.turnNumber ? minion.heldTime.timeOfDay : state.timeOfDay;
   if (!cardDef) {
     return {
       attackBonus: 0,
@@ -479,7 +496,7 @@ export function getDayNightCrestBonus(
     };
   }
 
-  if (state.timeOfDay === 'DAY' && cardDef.dayBonus) {
+  if (timeOfDay === 'DAY' && cardDef.dayBonus) {
     return {
       attackBonus: cardDef.dayBonus.attackBonus ?? 0,
       healthBonus: cardDef.dayBonus.healthBonus ?? 0,
@@ -489,7 +506,7 @@ export function getDayNightCrestBonus(
     };
   }
 
-  if (state.timeOfDay === 'NIGHT' && cardDef.nightBonus) {
+  if (timeOfDay === 'NIGHT' && cardDef.nightBonus) {
     return {
       attackBonus: cardDef.nightBonus.attackBonus ?? 0,
       healthBonus: cardDef.nightBonus.healthBonus ?? 0,

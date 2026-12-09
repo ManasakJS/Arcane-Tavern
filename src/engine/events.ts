@@ -98,6 +98,12 @@ export type GameEvent =
     }
   | {
       id: string;
+      type: 'DRAW_HAND_CHOICE_RESOLVED';
+      playerId: PlayerId;
+      destination: 'DISCARD' | 'BOTTOM';
+    }
+  | {
+      id: string;
       type: 'FATIGUE_DAMAGE';
       playerId: PlayerId;
       fatigueCount: number;
@@ -112,6 +118,7 @@ export type GameEvent =
       cardId: string;
       manaSpent: number;
       target?: TargetRef;
+      targets?: TargetRef[];
     }
   | {
       id: string;
@@ -153,6 +160,7 @@ export type GameEvent =
       sourceInstanceId: string;
       cardId: string;
       target?: TargetRef;
+      targets?: TargetRef[];
     }
   | {
       id: string;
@@ -168,6 +176,7 @@ export type GameEvent =
       instanceId: string;
       cardId: string;
       target?: TargetRef;
+      targets?: TargetRef[];
     }
   | {
       id: string;
@@ -188,6 +197,10 @@ export type GameEvent =
       instanceId: string;
       tapped: boolean;
     }
+  | { id: string; type: 'CREATURE_MOVED'; ownerId: PlayerId; instanceId: string;
+      cardId: string; fromSlot: number; toSlot: number }
+  | { id: string; type: 'CREATURE_LEFT_BOARD'; ownerId: PlayerId; instanceId: string;
+      cardId: string; destination: 'DECK_BOTTOM' | 'DISSIPATED' }
   | {
       id: string;
       type: 'CREATURE_BOUNCED';
@@ -254,7 +267,7 @@ export type GameEvent =
     }
   | {
       id: string;
-      type: 'ARMOR_GAINED';
+      type: 'ARMOR_GAINED' | 'ARMOR_REMOVED';
       sourcePlayerId: PlayerId;
       target: TargetRef;
       amount: number;
@@ -263,6 +276,15 @@ export type GameEvent =
   | {
       id: string;
       type: 'STATUS_APPLIED';
+      sourcePlayerId: PlayerId;
+      target: TargetRef;
+      status: StatusKind;
+      amount: number;
+      totalStacks: number;
+    }
+  | {
+      id: string;
+      type: 'STATUS_REMOVED';
       sourcePlayerId: PlayerId;
       target: TargetRef;
       status: StatusKind;

@@ -1,3 +1,4 @@
+import { getBoardKeepChoiceCandidates } from './reducer';
 import { findCardDef, getCardDef } from './cardRegistry';
 import {
   canAffordManaCost,
@@ -43,7 +44,12 @@ import {
   canBlockAttacker,
   canPlayCard,
   canUseGraveyardResource,
+  getAdjacentMoveSlots,
   getValidTargetsForCard,
+  getMultiCreatureSelections,
+  getBoardSlotPairOptions,
+  getBoardSlotPairTargets,
+  getRevivalCandidates,
   getValidTargetsForRequirement,
   hasKeyword,
   isTargetInList,
@@ -439,6 +445,22 @@ function chooseOptimalPlayXValue(
   return maxX >= 1 ? maxX : null;
 }
 
+function chooseCleanseMode(state: GameState, info: PlayableCardInfo) {
+  let best: { target: TargetRef; castMode: string; score: number } | undefined;
+  const targets = getValidTargetsForCard(state, 'ai', info.instance.instanceId);
+  for (const creature of getBoardMinions(state.players.ai)) {
+    const target: TargetRef = { kind: 'MINION', instanceId: creature.instanceId };
+    if (!isTargetInList(targets, target)) continue;
+    for (const mode of info.def.cleanseModes ?? []) {
+      const amount = creature.statuses[mode.status];
+      const removed = mode.amount === 'ALL' ? amount : Math.min(amount, mode.amount);
+      const score = removed * (mode.status === 'freeze' ? 4 : mode.status === 'wet' ? 1 : 2);
+      if (score > (best?.score ?? 0)) best = { target, castMode: mode.status, score };
+    }
+  }
+  return best;
+}
+
 function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInfo[] {
   const player = state.players[playerId];
   const result: PlayableCardInfo[] = [];
@@ -730,6 +752,7 @@ function pickTargetForEffects(
 
   if (
     req === 'FRIENDLY_MINION' ||
+    req === 'FRIENDLY' ||
     effects.some(
       (e) =>
         e.type === 'TEMP_BUFF_MINION' ||
@@ -746,7 +769,9 @@ function pickTargetForEffects(
     return validTargets[0];
   }
 
-  if (effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')) {
+  if (effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION' || e.type === 'PUT_CREATURE_UNDER_DECK' ||
+    (e.type === 'MOVE_CREATURE_ADJACENT' && req === 'ENEMY_MINION') ||
+    (e.type === 'PHASE_TARGET_UNTIL_OWNER_TURN' && req === 'ENEMY_MINION'))) {
     const topEnemy = [...legalEnemyBoard].sort(
       (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
     )[0];
@@ -1320,6 +1345,12 @@ function shouldCastBuffTrick(
   return (currentlyDies && nowSurvives) || (!currentlyKills && nowKills && nowSurvives);
 }
 
+function chooseMultiCreaturePlay(state: GameState, card: PlayableCardInfo) {
+  const targets = getMultiCreatureSelections(state, 'ai', card.instance.instanceId)[0];
+  if (!targets || (targets.length === 0 && card.def.effects.length === 0)) return undefined;
+  return targets;
+}
+
 function computeCombatTrickAction(state: GameState): GameAction {
   if (!state.combat) {
     return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
@@ -1332,9 +1363,31 @@ function computeCombatTrickAction(state: GameState): GameAction {
   const combat = state.combat;
   const isAiAttacking = combat.attackingPlayer === 'ai';
   const playableInstants = getPlayableCards(state, 'ai').filter(
-    (c) => c.def.type === 'INSTANT',
+    (c) => c.def.type === 'INSTANT' && !c.def.multiCreatureTargets && !c.def.cleanseModes,
   );
 
+  // Only spend combat mana on multi-target cards tied to this fight, rather than
+  // unfocused buffs. Main-phase scoring considers the remaining multi-target instants.
+  for (const card of getPlayableCards(state, 'ai')) {
+    if (!card.def.multiCreatureTargets || card.def.castWindow !== 'COMBAT_TRICKS') continue;
+    const targets = chooseMultiCreaturePlay(state, card);
+    if (targets) return {
+      type: 'PLAY_CARD', playerId: 'ai', instanceId: card.instance.instanceId, targets,
+      ...(card.def.manaCost.hasX ? { xValue: card.xValue } : {}),
+    };
+  }
+
+  const cleanse = getPlayableCards(state, 'ai')
+    .filter((card) => card.def.type === 'INSTANT' && card.def.cleanseModes)
+    .flatMap((card) => {
+      const choice = chooseCleanseMode(state, card);
+      return choice ? [{ ...choice, instanceId: card.instance.instanceId }] : [];
+    })
+    .sort((a, b) => b.score - a.score)[0];
+  if (cleanse && playableInstants.length === 0) return {
+    type: 'PLAY_CARD', playerId: 'ai', instanceId: cleanse.instanceId,
+    castMode: cleanse.castMode, target: cleanse.target,
+  };
   if (playableInstants.length === 0) {
     return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
   }
@@ -1452,6 +1505,24 @@ function computeCombatTrickAction(state: GameState): GameAction {
       return (hasKeyword(blk, 'DEATHTOUCH', state) && dmgBlkToAtt > 0) || dmgBlkToAtt >= effAtt.health;
     };
 
+    if (isAiAttacking) {
+      for (const card of playableInstants) {
+        if (card.def.targetRequirement !== 'FRIENDLY_MINION' ||
+            !card.def.effects.some(e => e.type === 'PHASE_TARGET_UNTIL_OWNER_TURN')) continue;
+        const validTargets = getValidTargetsForCard(state, 'ai', card.instance.instanceId);
+        const target = aiBoard
+          .filter(att => combat.attackers.includes(att.instanceId) &&
+            (combat.blockers[att.instanceId] ?? []).some(id =>
+              combatEnemyMinions.some(blk => blk.instanceId === id && doesAttackerDieToBlocker(att, blk))) &&
+            isTargetInList(validTargets, {kind: 'MINION', instanceId: att.instanceId}))
+          .sort((a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a))[0];
+        if (target) return {
+          type: 'PLAY_CARD', playerId: 'ai', instanceId: card.instance.instanceId,
+          target: {kind: 'MINION', instanceId: target.instanceId},
+        };
+      }
+    }
+
     const removalTargets = isAiAttacking
       ? combatEnemyMinions.filter((blk) => {
           if (hasKeyword(blk, 'LIFELINK', state)) return true;
@@ -1567,6 +1638,10 @@ function computeCombatTrickAction(state: GameState): GameAction {
     }
   }
 
+  if (cleanse) return {
+    type: 'PLAY_CARD', playerId: 'ai', instanceId: cleanse.instanceId,
+    castMode: cleanse.castMode, target: cleanse.target,
+  };
   return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
 }
 
@@ -1596,6 +1671,33 @@ function scoreFieldCard(state: GameState, def: CardDefinition): number {
   return score;
 }
 
+function scoreBoardSlotPair(state: GameState, def: CardDefinition) {
+  if (!def.boardSlotPair) return undefined;
+  const grantArmor = def.effects.filter((effect) => effect.type === 'GAIN_ARMOR' &&
+    effect.target === 'SELF_HERO' && (!effect.onlyWithEmptyFriendlyBoard || getBoardMinions(state.players.ai).length === 0))
+    .reduce((total, effect) => total + (effect.type === 'GAIN_ARMOR' ? effect.amount : 0), 0);
+  return getBoardSlotPairOptions('ai', def.boardSlotPair).map((pair) => {
+    const targets = new Set(getBoardSlotPairTargets(state, pair, def.boardSlotPair).map((target) => target.instanceId));
+    let score = grantArmor;
+    for (const side of ['player', 'ai'] as const) {
+      for (const minion of getBoardMinions(state.players[side])) {
+        if (!targets.has(minion.instanceId)) continue;
+        const stats = getEffectiveCreatureStats(state, minion);
+        const impact = def.boardSlotPair!.effects.reduce((sum, effect) => {
+          if (effect.type === 'REDUCE_ATTACK') return sum + Math.min(effect.amount, stats.attack);
+          if (effect.type === 'DAMAGE') {
+            const damage = getEffectiveDamageDealt(effect.amount, stats.armor, stats.statuses.laceration);
+            return sum + Math.min(damage, stats.health) + (damage >= stats.health ? 3 : 0);
+          }
+          return sum;
+        }, 0);
+        score += side === 'player' ? impact : -impact;
+      }
+    }
+    return { pair, score };
+  }).sort((a, b) => b.score - a.score)[0];
+}
+
 function scoreMainPhaseCard(
   state: GameState,
   cardInfo: PlayableCardInfo,
@@ -1611,6 +1713,13 @@ function scoreMainPhaseCard(
   const validTargets = cardInfo.requiresTarget
     ? getValidTargetsForCard(state, 'ai', cardInfo.instance.instanceId)
     : undefined;
+
+  if (def.boardSlotPair) return scoreBoardSlotPair(state, def)?.score ?? -10;
+
+  if (def.multiCreatureTargets) {
+    const targets = chooseMultiCreaturePlay(state, cardInfo);
+    return targets ? 2 + targets.length * 3 : -10;
+  }
 
   if (isSpellPointlessInMain(state, def, validTargets)) {
     return -10;
@@ -1756,6 +1865,25 @@ function scoreMainPhaseCard(
       }
       case 'GAIN_CLOCK_TIME': {
         score += state.clock.remainingMs.ai < 450_000 ? 14 : 5;
+        break;
+      }
+      case 'BOTH_CHOOSE_SURVIVORS': {
+        const removed = (board: MinionInstance[]) => board.map(m => getCreatureValueScore(state,m))
+          .sort((a,b)=>b-a).slice(eff.limit).reduce((sum,v)=>sum+v,0);
+        score += removed(enemyBoard) - removed(aiBoard) - 2;
+        break;
+      }
+      case 'PUT_CREATURE_UNDER_DECK': {
+        score += 14;
+        break;
+      }
+      case 'MOVE_CREATURE_ADJACENT': {
+        score += 5;
+        break;
+      }
+      case 'PHASE_TARGET_UNTIL_OWNER_TURN': {
+        // A defensive friendly phase is better kept for a combat reaction.
+        score += def.targetRequirement === 'ENEMY_MINION' && enemyBoard.length > 0 ? 9 : -20;
         break;
       }
       case 'PHASE_OUT_RETURN': {
@@ -1986,6 +2114,40 @@ export function computeNextAiAction(
     return null;
   }
 
+  if (state.pendingBoardKeepChoice) {
+    if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    if (state.pendingBoardKeepChoice.outcome === 'REVIVE') {
+      const cards = getRevivalCandidates(state,'ai').map(card => ({ card, def: getCardDef(card.cardId) }));
+      const best = cards.sort((a,b) => ((b.def.attack ?? 0)+(b.def.health ?? 0)) - ((a.def.attack ?? 0)+(a.def.health ?? 0)))[0];
+      return best ? {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[best.card.instanceId]} : null;
+    }
+    const chooseLoss = state.pendingBoardKeepChoice.outcome === 'BOTTOM_SELECTED' ||
+      state.pendingBoardKeepChoice.outcome === 'BOUNCE_HIGHEST';
+    const ranked = getBoardKeepChoiceCandidates(state, 'ai')
+      .sort((a,b) => (chooseLoss ? -1 : 1) * (getCreatureValueScore(state,b) - getCreatureValueScore(state,a)));
+    return {type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai',
+      instanceIds: ranked.slice(0,state.pendingBoardKeepChoice.limit).map(m => m.instanceId)};
+  }
+
+  if (state.pendingDrawHandChoice) {
+    if (state.pendingDrawHandChoice.playerId !== 'ai') return null;
+    const hand = state.players.ai.hand;
+    const availableMana = getTotalAvailableMana(state.players.ai);
+    // Prefer a card we cannot afford for several turns; otherwise give up a duplicate.
+    const score = (card: CardInstance) => {
+      const def = getCardDef(card.cardId);
+      const duplicates = hand.filter((item) => item.cardId === card.cardId).length - 1;
+      return Math.max(0, def.cost - availableMana) * 1.2 + duplicates;
+    };
+    const choice = hand.reduce<CardInstance | undefined>(
+      (best, item) => !best || score(item) > score(best) ? item : best,
+      undefined,
+    );
+    return choice
+      ? { type: 'RESOLVE_DRAW_HAND_CHOICE', playerId: 'ai', instanceId: choice.instanceId }
+      : null;
+  }
+
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
 
   if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat?.defendingPlayer === 'ai') {
@@ -2033,7 +2195,8 @@ export function computeNextAiAction(
       .map((info) => ({
         kind: 'CARD' as const,
         info,
-        score: scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat),
+        score: info.def.cleanseModes ? (chooseCleanseMode(state, info)?.score ?? 0)
+          : scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat),
       }))
       .filter((entry) => entry.score > 0);
 
@@ -2069,13 +2232,20 @@ export function computeNextAiAction(
     for (const best of combined) {
       if (best.kind === 'CARD') {
         const chosen = best.info;
-        const target = pickTargetForMainCard(state, chosen);
-        if (chosen.requiresTarget && !target) continue;
+        const targets = chosen.def.multiCreatureTargets ? chooseMultiCreaturePlay(state, chosen) : undefined;
+        if (chosen.def.multiCreatureTargets && !targets) continue;
+        const mode = chosen.def.cleanseModes ? chooseCleanseMode(state, chosen) : undefined;
+        if (chosen.def.cleanseModes && !mode) continue;
+        const boardSlotPair = scoreBoardSlotPair(state, chosen.def)?.pair;
+        const target = mode?.target ?? (chosen.def.multiCreatureTargets || boardSlotPair ? undefined : pickTargetForMainCard(state, chosen));
+        if (chosen.requiresTarget && !target && !targets && !boardSlotPair) continue;
 
         const slotIndex =
           chosen.def.type === 'CREATURE'
             ? chooseCreatureSlotIndex(state, chosen.def)
-            : undefined;
+            : target && chosen.def.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')
+              ? getAdjacentMoveSlots(state, target)[0]
+              : undefined;
 
         const check = canPlayCard(
           state,
@@ -2090,7 +2260,8 @@ export function computeNextAiAction(
           type: 'PLAY_CARD',
           playerId: 'ai',
           instanceId: chosen.instance.instanceId,
-          target,
+          ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
+          ...(mode ? { castMode: mode.castMode } : {}),
           ...(slotIndex !== undefined ? { slotIndex } : {}),
           ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
         };
