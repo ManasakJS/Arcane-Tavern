@@ -250,6 +250,10 @@
 .painted-type-seal--right { right: 5%; }
 [data-painted-frame] { --paint: url('./painted-frame-common.webp'); }
 [data-painted-frame][data-card-rarity="RARE"] { --paint: url('./painted-frame-rare.webp'); }
+[data-painted-frame][data-card-rarity="EPIC"] { --paint: url('./painted-frame-rare.webp'); }
+[data-painted-frame][data-card-rarity="EPIC"] .rarity-body::after {
+  filter: hue-rotate(48deg) saturate(1.22) drop-shadow(0 0 8px rgba(168, 85, 247, 0.45));
+}
 [data-painted-frame][data-card-rarity="LEGENDARY"] { --paint: url('./painted-frame-legendary.webp'); }
 [data-painted-frame] .rarity-art-context { left: 7%; bottom: 5%; }
 [data-painted-frame] .rarity-art-keywords { right: 7%; bottom: 5%; }

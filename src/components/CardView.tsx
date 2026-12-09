@@ -588,10 +588,10 @@ export const CardView: React.FC<CardViewProps> = ({
         {paintedFrame && !isCreature && (
           <>
             <span className="painted-type-seal painted-type-seal--left" aria-hidden="true">
-              {card.type === 'RELIC' ? <Gem /> : <Sparkles />}
+              {card.type === 'FIELD' ? <Gem /> : <Sparkles />}
             </span>
             <span className="painted-type-seal painted-type-seal--right" aria-hidden="true">
-              {card.type === 'RELIC' ? <Diamond /> : <Zap />}
+              {card.type === 'FIELD' ? <Diamond /> : <Zap />}
             </span>
           </>
         )}
