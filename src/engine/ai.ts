@@ -1527,7 +1527,13 @@ function computeCombatTrickAction(state: GameState): GameAction {
 
       if (
         legalRemoval &&
-        card.def.effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')
+        card.def.effects.some(
+          (e) =>
+            e.type === 'DESTROY_MINION' ||
+            e.type === 'BOUNCE_MINION' ||
+            (e.type === 'PHASE_TARGET_UNTIL_OWNER_TURN' &&
+              card.def.targetRequirement !== 'FRIENDLY_MINION'),
+        )
       ) {
         return {
           type: 'PLAY_CARD',
@@ -1657,6 +1663,7 @@ function scoreBoardSlotPair(state: GameState, def: CardDefinition) {
   const grantArmor = def.effects.filter((effect) => effect.type === 'GAIN_ARMOR' &&
     effect.target === 'SELF_HERO' && (!effect.onlyWithEmptyFriendlyBoard || getBoardMinions(state.players.ai).length === 0))
     .reduce((total, effect) => total + (effect.type === 'GAIN_ARMOR' ? effect.amount : 0), 0);
+  const bottomMinAttack = def.boardSlotPair.ownerOrdersBelowDeckMinAttack;
   return getBoardSlotPairOptions('ai', def.boardSlotPair).map((pair) => {
     const targets = new Set(getBoardSlotPairTargets(state, pair, def.boardSlotPair).map((target) => target.instanceId));
     let score = grantArmor;
@@ -1664,7 +1671,7 @@ function scoreBoardSlotPair(state: GameState, def: CardDefinition) {
       for (const minion of getBoardMinions(state.players[side])) {
         if (!targets.has(minion.instanceId)) continue;
         const stats = getEffectiveCreatureStats(state, minion);
-        const impact = def.boardSlotPair!.effects.reduce((sum, effect) => {
+        let impact = def.boardSlotPair!.effects.reduce((sum, effect) => {
           if (effect.type === 'REDUCE_ATTACK') return sum + Math.min(effect.amount, stats.attack);
           if (effect.type === 'DAMAGE') {
             const damage = getEffectiveDamageDealt(effect.amount, stats.armor, stats.statuses.laceration);
@@ -1672,6 +1679,9 @@ function scoreBoardSlotPair(state: GameState, def: CardDefinition) {
           }
           return sum;
         }, 0);
+        if (bottomMinAttack !== undefined && stats.attack >= bottomMinAttack) {
+          impact += getCreatureValueScore(state, minion);
+        }
         score += side === 'player' ? impact : -impact;
       }
     }

@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getCardDef } from '@/engine';
+import { LocaleProvider, localeKey } from '@/i18n/Locale';
+import { useGameStore } from '@/store/useGameStore';
+import { App } from '@/App';
+import { GlojoReview } from '@/glojo/GlojoReview';
+import { DeckBuilderModal } from '@/components/DeckBuilderModal';
+import { DeckCardDetail } from '@/components/DeckCardDetail';
+
+const mockDisposeCardTextureCache = vi.fn();
+let capturedCanvasEl: HTMLCanvasElement | null = null;
+
+vi.mock('@/components/arena3d/cardTextureCache', () => ({
+  disposeCardTextureCache: (...args: unknown[]) => mockDisposeCardTextureCache(...args),
+}));
+
+vi.mock('@react-three/fiber', () => ({
+  Canvas: ({
+    onCreated,
+  }: {
+    onCreated?: (state: { gl: { domElement: HTMLCanvasElement; outputColorSpace?: string }; camera: { lookAt: () => void } }) => void;
+  }) => {
+    React.useEffect(() => {
+      const domElement = document.createElement('canvas');
+      capturedCanvasEl = domElement;
+      onCreated?.({
+        gl: { domElement },
+        camera: { lookAt: () => {} },
+      });
+    }, [onCreated]);
+    return <div data-testid="mock-r3f-canvas" />;
+  },
+  useFrame: () => {},
+  useThree: () => ({ scene: {} }),
+}));
+
+import { Arena3DCanvas } from '@/components/arena3d/Arena3DCanvas';
+
+afterEach(() => {
+  localStorage.removeItem(localeKey);
+  useGameStore.getState().returnToLobby();
+  mockDisposeCardTextureCache.mockClear();
+  capturedCanvasEl = null;
+  vi.restoreAllMocks();
+});
+
+describe('UI/client regressions (U4/U5/U6/U7)', () => {
+  it('U4: App tracks pointermove and cancels RESOURCE_TARGET on Escape and right-click', () => {
+    localStorage.setItem(localeKey, 'en');
+    render(
+      <LocaleProvider>
+        <App />
+      </LocaleProvider>,
+    );
+
+    act(() => {
+      useGameStore.setState({
+        interaction: {
+          mode: 'RESOURCE_TARGET',
+          color: 'RED',
+          validTargets: [{ kind: 'HERO', playerId: 'ai' }],
+          origin: { x: 10, y: 20 },
+        },
+      });
+    });
+
+    // Pointer movement updates pointerPos while in RESOURCE_TARGET
+    const moveEvent = new MouseEvent('pointermove', { clientX: 321, clientY: 123, bubbles: true });
+    act(() => {
+      window.dispatchEvent(moveEvent);
+    });
+    expect(useGameStore.getState().pointerPos).toEqual({ x: 321, y: 123 });
+
+    // Escape cancels RESOURCE_TARGET
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(useGameStore.getState().interaction.mode).toBe('IDLE');
+
+    // Re-enter RESOURCE_TARGET and verify right-click (contextmenu) cancels and prevents default
+    act(() => {
+      useGameStore.setState({
+        interaction: {
+          mode: 'RESOURCE_TARGET',
+          color: 'RED',
+          validTargets: [{ kind: 'HERO', playerId: 'ai' }],
+          origin: { x: 10, y: 20 },
+        },
+      });
+    });
+    const ctxEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(ctxEvent);
+    });
+    expect(ctxEvent.defaultPrevented).toBe(true);
+    expect(useGameStore.getState().interaction.mode).toBe('IDLE');
+  });
+
+  it('U5: Arena3DCanvas disposes card texture cache on webglcontextlost and unmount', () => {
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      type: string,
+    ) {
+      if (type === 'webgl2' || type === 'webgl') {
+        return { getExtension: () => null } as unknown as RenderingContext;
+      }
+      return origGetContext.call(this, type as '2d');
+    });
+
+    const { unmount } = render(
+      <Arena3DCanvas
+        timeOfDay="DAY"
+        playerBiome="STONE"
+        aiBiome="STONE"
+        fxQuality="high"
+        turnsUntilShift={5}
+        cycleProgress={0.5}
+      />,
+    );
+
+    expect(capturedCanvasEl).not.toBeNull();
+    mockDisposeCardTextureCache.mockClear();
+
+    act(() => {
+      capturedCanvasEl!.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    });
+    expect(mockDisposeCardTextureCache).toHaveBeenCalled();
+
+    mockDisposeCardTextureCache.mockClear();
+    unmount();
+    expect(mockDisposeCardTextureCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('U6: GlojoReview banner accurately reflects playable pool integration in EN and TH', () => {
+    localStorage.setItem(localeKey, 'en');
+    const { unmount } = render(
+      <LocaleProvider>
+        <GlojoReview onExit={() => {}} />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByText(/not available in decks or matches/i)).toBeNull();
+    expect(screen.getByText(/integrated into the playable card pool/i)).toBeTruthy();
+    unmount();
+
+    localStorage.setItem(localeKey, 'th');
+    render(
+      <LocaleProvider>
+        <GlojoReview onExit={() => {}} />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByText(/ยังไม่เปิดให้เล่นหรือใส่เด็ค/)).toBeNull();
+    expect(screen.getByText(/รวมเข้าสู่คลังการ์ดที่เล่นได้แล้ว/)).toBeTruthy();
+  });
+
+  it('U7: DeckBuilderModal translates type and color filter labels in EN mode', () => {
+    localStorage.setItem(localeKey, 'en');
+    render(
+      <LocaleProvider>
+        <DeckBuilderModal open onClose={() => {}} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'All Types' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Colorless' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'All' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByRole('button', { name: 'ทุกชนิด' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'ไร้สี' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'ทั้งหมด' })).toBeNull();
+  });
+
+  it('U7: DeckCardDetail does not duplicate activated ability description in EN mode', () => {
+    localStorage.setItem(localeKey, 'en');
+    const card = getCardDef('halo_valkyrie');
+    render(
+      <LocaleProvider>
+        <DeckCardDetail card={card} onClose={() => {}} />
+      </LocaleProvider>,
+    );
+    const rulesRegion = screen.getByRole('region', { name: 'Card rules' });
+    const paragraphs = rulesRegion.querySelectorAll('p');
+    expect(paragraphs.length).toBe(1);
+    expect(within(rulesRegion).getByText(/Restore 3 HP to your hero/)).toBeTruthy();
+  });
+});

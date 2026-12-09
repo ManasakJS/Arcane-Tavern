@@ -549,6 +549,8 @@ function handlePlayCard(
         draft.pendingBoardKeepChoice = {casterId:action.playerId, playerId:owner, sourceInstanceId,
           casterCardId:cardDef.id, limit:eligible.length, outcome:'BOTTOM_ORDER', opponentMustMaximize:true,
           eligibleInstanceIds:eligible.map(ref=>ref.instanceId)};
+        draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+        syncActiveClockPlayer(draft);
       }
       return destroyed;
     }

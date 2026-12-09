@@ -11,7 +11,12 @@ export const App: React.FC = () => {
   const [tutorial, setTutorial] = useState(false);
   const [glojoReview, setGlojoReview] = useState(false);
   const screen = useGameStore((s) => s.screen);
-  useEffect(() => { if (screen !== 'LOBBY') setTutorial(false); }, [screen]);
+  useEffect(() => {
+    if (screen !== 'LOBBY') {
+      setTutorial(false);
+      setGlojoReview(false);
+    }
+  }, [screen]);
   const gameMode = useGameStore((s) => s.gameMode);
   const settings = useGameStore((s) => s.settings);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
@@ -41,7 +46,8 @@ export const App: React.FC = () => {
       interactionMode === 'CARD_TARGET' ||
       interactionMode === 'SLOT_PICK' ||
       interactionMode === 'ABILITY_TARGET' ||
-      interactionMode === 'BLOCK_TARGET';
+      interactionMode === 'BLOCK_TARGET' ||
+      interactionMode === 'RESOURCE_TARGET';
 
     const handlePointerMove = (e: PointerEvent) => {
       if (isInteractiveTargeting) {

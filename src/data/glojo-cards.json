@@ -3937,7 +3937,7 @@
       "accentColor": "#acbfd1",
       "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
     },
-    "type": "SORCERY",
+    "type": "INSTANT",
     "targetRequirement": "FRIENDLY_MINION",
     "keywords": [],
     "effects": [

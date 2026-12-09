@@ -4,12 +4,15 @@ import { maxCopiesPerCard } from '../deckRules';
 import { describe, expect, it } from 'vitest';
 import cardsJson from '@/data/cards.json';
 import decksJson from '@/data/decks.json';
+import { validateCustomDeck } from '@/storage/customDecks';
 import {
   DECK_SIZE,
   getAllCards,
   getAllColors,
   getAllDecks,
+  getCardDef,
   getCollectibleCards,
+  getDeckPreset,
   GUILD_PAIRS,
   RESOURCE_META,
   type CardDefinition,
@@ -575,5 +578,28 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         );
       }
     }
+  });
+
+  it('registers glo-ctl-gry-08 as a real INSTANT card in the unmocked registry', () => {
+    const def = getCardDef('glo-ctl-gry-08');
+    expect(def.type).toBe('INSTANT');
+    expect(def.targetRequirement).toBe('FRIENDLY_MINION');
+    expect(def.effects).toContainEqual({ type: 'PHASE_TARGET_UNTIL_OWNER_TURN' });
+  });
+
+  it.each([
+    ['Common', 'dawn_squire', 4],
+    ['Rare', 'valiant_stance', 3],
+    ['Epic', 'ironclad_templar', 2],
+    ['Legendary', 'aegis_paladin_marshal', 1],
+  ] as const)('enforces the %s copy cap in client validateCustomDeck', (_rarity, cardId, limit) => {
+    const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
+    const withCopies = (count: number) => [
+      ...Array<string>(count).fill(cardId),
+      ...others.slice(0, 30 - count),
+    ];
+    expect(validateCustomDeck(withCopies(limit), getCardDef).valid).toBe(true);
+    expect(validateCustomDeck(withCopies(limit + 1), getCardDef).errors)
+      .toContainEqual(expect.stringContaining(`สูงสุด ${limit} ใบ`));
   });
 });

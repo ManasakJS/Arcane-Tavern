@@ -343,6 +343,7 @@ const AI_ACTION_DELAY_MS = 450;
 const EMOTE_DURATION_MS = 2600;
 
 let activeSessionId = 0;
+let activeAiSessionId: number | null = null;
 let instantAnimationsMode = false;
 let opponentRevealPinned = false;
 let opponentRevealExpired = false;
@@ -1924,6 +1925,7 @@ const AOE_SPELL_IDS = new Set([
 export const useGameStore = create<GameStoreState>((set, get) => {
   const cancelSession = () => {
     activeSessionId += 1;
+    activeAiSessionId = null;
     aoePulseSeq += 1;
     buffedMinionSeq.clear();
     opponentRevealPinned = false;
@@ -2082,7 +2084,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     const newLogs = buildLogEntries(events, beforeState, finalState, isOnline);
 
     set((state) => ({
-      gameState: finalState,
+      ...(isOnline ? {} : { gameState: finalState }),
       isAnimating: true,
       actionLog: appendLogEntries(state.actionLog, newLogs),
     }));
@@ -2950,70 +2952,84 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return;
     }
 
-    let safety = 0;
-    while (sessionId === activeSessionId && safety < 60) {
-      safety += 1;
-      const current = get().gameState;
-      if (!current || !isAiPriority(current)) {
-        break;
-      }
+    if (activeAiSessionId === sessionId) return;
+    activeAiSessionId = sessionId;
 
-      const alive = await sleepForSession(AI_ACTION_DELAY_MS, sessionId);
-      if (!alive) return;
+    try {
+      let safety = 0;
+      while (sessionId === activeSessionId && safety < 60) {
+        const current = get().gameState;
+        if (!current || !isAiPriority(current)) {
+          break;
+        }
 
-      const latest = get().gameState;
-      if (!latest || !isAiPriority(latest)) {
-        break;
-      }
+        const alive = await sleepForSession(AI_ACTION_DELAY_MS, sessionId);
+        if (!alive) return;
 
-      const nextAction = computeNextAiAction(latest, latest.aiDifficulty);
-      const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
+        while (sessionId === activeSessionId && get().isAnimating) {
+          const stillAlive = await sleepForSession(50, sessionId);
+          if (!stillAlive) return;
+        }
 
-      let result: ReturnType<typeof dispatchAction>;
-      try {
-        result = dispatchAction(latest, actionToRun);
-      } catch (err) {
-        console.error('[AI] Action failed, falling back:', err);
+        safety += 1;
+        const latest = get().gameState;
+        if (!latest || !isAiPriority(latest)) {
+          break;
+        }
+
+        const nextAction = computeNextAiAction(latest, latest.aiDifficulty);
+        const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
+
+        let result: ReturnType<typeof dispatchAction>;
         try {
-          result = dispatchAction(latest, buildSafeAiFallback(latest));
-        } catch (fallbackErr) {
-          console.error('[AI] Fallback action failed:', fallbackErr);
+          result = dispatchAction(latest, actionToRun);
+        } catch (err) {
+          console.error('[AI] Action failed, falling back:', err);
+          try {
+            result = dispatchAction(latest, buildSafeAiFallback(latest));
+          } catch (fallbackErr) {
+            console.error('[AI] Fallback action failed:', fallbackErr);
+            break;
+          }
+        }
+
+        await runEventQueue(latest, result.state, result.events, sessionId);
+
+        if (sessionId !== activeSessionId) return;
+
+        if (isPlayerPriority(result.state)) {
+          set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
+          maybeScheduleAutoPickPlayerMana(sessionId);
+          break;
+        }
+
+        if (result.state.phase === 'GAME_OVER' || !isAiPriority(result.state)) {
           break;
         }
       }
 
-      await runEventQueue(latest, result.state, result.events, sessionId);
-
-      if (sessionId !== activeSessionId) return;
-
-      if (isPlayerPriority(result.state)) {
-        set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
-        maybeScheduleAutoPickPlayerMana(sessionId);
-        break;
-      }
-
-      if (result.state.phase === 'GAME_OVER' || !isAiPriority(result.state)) {
-        break;
-      }
-    }
-
-    const current = get().gameState;
-    if (sessionId === activeSessionId && current && isAiPriority(current)) {
-      try {
-        const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
-        await runEventQueue(
-          current,
-          fallbackResult.state,
-          fallbackResult.events,
-          sessionId
-        );
-        if (sessionId !== activeSessionId) return;
-        if (isPlayerPriority(fallbackResult.state)) {
-          set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
-          maybeScheduleAutoPickPlayerMana(sessionId);
+      const current = get().gameState;
+      if (sessionId === activeSessionId && current && isAiPriority(current)) {
+        try {
+          const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
+          await runEventQueue(
+            current,
+            fallbackResult.state,
+            fallbackResult.events,
+            sessionId
+          );
+          if (sessionId !== activeSessionId) return;
+          if (isPlayerPriority(fallbackResult.state)) {
+            set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
+            maybeScheduleAutoPickPlayerMana(sessionId);
+          }
+        } catch (fallbackErr) {
+          console.error('[AI] Post-loop fallback failed:', fallbackErr);
         }
-      } catch (fallbackErr) {
-        console.error('[AI] Post-loop fallback failed:', fallbackErr);
+      }
+    } finally {
+      if (activeAiSessionId === sessionId) {
+        activeAiSessionId = null;
       }
     }
   };
@@ -3251,13 +3267,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           turnSecondsLeft: msg.turnSecondsLeft,
         }));
 
-        if (msg.events.length === 0) {
-          set({
-            displayState: msg.state,
-            isAnimating: false,
+        if (instantAnimationsMode) {
+          if (msg.events.length === 0) {
+            set({
+              displayState: msg.state,
+              isAnimating: false,
+            });
+          } else {
+            commitInstantResult(beforeState, msg.state, msg.events);
+          }
+        } else if (msg.events.length === 0) {
+          onlineEventChain = onlineEventChain.then(() => {
+            if (sessionId !== activeSessionId) return;
+            set((state) => ({
+              displayState: msg.state,
+              isAnimating: false,
+              hoveredCard: pruneHoveredCard(state.hoveredCard, msg.state),
+              inspectedCard: pruneInspectedCard(state.inspectedCard, msg.state),
+            }));
           });
-        } else if (instantAnimationsMode) {
-          commitInstantResult(beforeState, msg.state, msg.events);
         } else {
           onlineEventChain = onlineEventChain.then(() => {
             if (sessionId !== activeSessionId) return;
@@ -5070,14 +5098,38 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (nextSeconds === 0) {
         if (gameState.pendingDrawHandChoice || gameState.pendingBoardKeepChoice) {
           const resolved = resolveMandatoryChoiceOnTimeout(gameState);
-          if (resolved.state.phase !== 'PLAYING' || !isPlayerPriority(resolved.state)) {
+          if (
+            resolved.state.phase !== 'PLAYING' ||
+            !isPlayerPriority(resolved.state) ||
+            resolved.state.pendingDrawHandChoice ||
+            resolved.state.pendingBoardKeepChoice
+          ) {
             commitPlayerTransition(gameState, resolved.state, resolved.events);
             return;
           }
 
-          const timeoutAction: GameAction = resolved.state.turnStep === 'COMBAT_TRICKS'
-            ? { type: 'PASS_COMBAT_TRICKS', playerId: 'player' }
-            : { type: 'END_TURN', playerId: 'player' };
+          let timeoutAction: GameAction;
+          switch (resolved.state.turnStep) {
+            case 'MANA_PICK':
+              timeoutAction = {
+                type: 'PICK_TURN_MANA',
+                playerId: 'player',
+                color: chooseAutoPrimaryManaColor(resolved.state, 'player'),
+              };
+              break;
+            case 'DECLARE_ATTACKERS':
+              timeoutAction = { type: 'CONFIRM_ATTACKERS', playerId: 'player' };
+              break;
+            case 'DECLARE_BLOCKERS':
+              timeoutAction = { type: 'CONFIRM_BLOCKERS', playerId: 'player' };
+              break;
+            case 'COMBAT_TRICKS':
+              timeoutAction = { type: 'PASS_COMBAT_TRICKS', playerId: 'player' };
+              break;
+            default:
+              timeoutAction = { type: 'END_TURN', playerId: 'player' };
+              break;
+          }
           const advanced = dispatchAction(resolved.state, timeoutAction);
           commitPlayerTransition(gameState, advanced.state, [...resolved.events, ...advanced.events]);
           return;

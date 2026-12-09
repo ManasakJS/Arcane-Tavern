@@ -8,8 +8,73 @@ export type Locale = 'th' | 'en';
 export const localeKey = 'arcane-ui-language';
 const labels: Readonly<Record<string, string>> = { ...menu, ...cardDetails };
 const descriptions: Readonly<Record<string, string>> = cardDescriptions;
-export const translate = (locale: Locale, th: string, en?: string) =>
-  locale === 'en' ? en ?? (Object.prototype.hasOwnProperty.call(labels, th) ? labels[th] : th) : th;
+const resourceNamesEn: Readonly<Record<string, string>> = {
+  อะไหล่: 'Scrap',
+  ปุ๋ย: 'Fertilizer',
+  หยดน้ำ: 'Water Drop',
+  เปลวไฟ: 'Flame',
+  ซากศพ: 'Corpse',
+  แสง: 'Light',
+  เวลา: 'Time',
+};
+const dynamicEnPatterns: ReadonlyArray<[RegExp, (...groups: string[]) => string]> = [
+  [
+    /^ไม่สามารถทำลายการ์ดระดับ (.+) ได้ \(จำกัดสูงสุด (.+)\)$/,
+    (_, rarity, maxRarity) => `Cannot destroy ${rarity} cards (max ${maxRarity}).`,
+  ],
+  [
+    /^ไม่สามารถทำลายยูนิตค่าร่าย (\d+) ได้ \(จำกัดค่าร่ายสูงสุด (\d+)\)$/,
+    (_, cost, maxCost) => `Cannot destroy a ${cost}-cost unit (max cost ${maxCost}).`,
+  ],
+  [
+    /^เป้าหมายต้องมี HP ปัจจุบันไม่เกิน (\d+)$/,
+    (_, hp) => `Target must have ${hp} current HP or less.`,
+  ],
+  [
+    /^เป้าหมายต้องมี ATK ปัจจุบันตั้งแต่ (\d+) ขึ้นไป$/,
+    (_, atk) => `Target must have at least ${atk} current ATK.`,
+  ],
+  [
+    /^เป้าหมายต้องติดสถานะ (.+)$/,
+    (_, status) => `Target must have the ${status} status.`,
+  ],
+  [
+    /^เป้าหมายต้องติดอย่างน้อยหนึ่งสถานะ: (.+)$/,
+    (_, statuses) => `Target must have at least one status: ${statuses}.`,
+  ],
+  [
+    /^เป้าหมายต้องมี ([A-Z_]+)$/,
+    (_, keyword) => `Target must have ${keyword}.`,
+  ],
+  [
+    /^ยังไม่สามารถเปลี่ยนช่วงเวลากลางวัน\/กลางคืนได้ \(คูลดาวน์อีก (\d+) รอบ\)$/,
+    (_, rounds) =>
+      `Cannot change Day/Night yet (${rounds} ${rounds === '1' ? 'round' : 'rounds'} cooldown remaining).`,
+  ],
+  [
+    /^ใช้ทรัพยากร (.+) ครบจำนวนต่อเทิร์นแล้ว$/,
+    (_, name) => `Reached the per-turn limit for ${resourceNamesEn[name] ?? name}.`,
+  ],
+  [
+    /^ทรัพยากร (.+) ไม่เพียงพอ \(ต้องการ (\d+)\)$/,
+    (_, name, cost) => `Not enough ${resourceNamesEn[name] ?? name} (requires ${cost}).`,
+  ],
+];
+
+function translateDynamicEn(th: string): string | null {
+  for (const [pattern, format] of dynamicEnPatterns) {
+    const match = pattern.exec(th);
+    if (match) return format(...match);
+  }
+  return null;
+}
+
+export const translate = (locale: Locale, th: string, en?: string) => {
+  if (locale !== 'en') return th;
+  if (en !== undefined) return en;
+  if (Object.prototype.hasOwnProperty.call(labels, th)) return labels[th];
+  return translateDynamicEn(th) ?? th;
+};
 
 export function cardText(locale: Locale, card: CardDefinition) {
   return {

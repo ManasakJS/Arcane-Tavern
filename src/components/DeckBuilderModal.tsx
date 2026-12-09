@@ -446,7 +446,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           : 'bg-tavern-wood/70 text-tavern-parchment/80 border-tavern-gold/25 hover:border-tavern-gold/60'
                       }`}
                     >
-                      {tf.label}
+                      {t(tf.label)}
                     </button>
                   ))}
                 </div>
@@ -467,7 +467,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                       }`}
                     >
                       <span className={`w-2.5 h-2.5 rounded-full ${cf.dot}`} />
-                      <span>{cf.label}</span>
+                      <span>{t(cf.label)}</span>
                     </button>
                   ))}
                 </div>

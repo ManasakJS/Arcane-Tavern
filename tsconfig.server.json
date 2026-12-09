@@ -23,5 +23,6 @@
     },
     "types": ["node", "vitest/globals"]
   },
-  "include": ["server/**/*.ts", "src/engine/**/*.ts"]
+  "include": ["server/**/*.ts", "src/engine/**/*.ts"],
+  "exclude": ["src/engine/__tests__/**"]
 }

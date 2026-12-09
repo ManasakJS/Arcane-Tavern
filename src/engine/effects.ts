@@ -129,6 +129,7 @@ export function cloneGameState(state: GameState): GameState {
     ...(state.pendingBoardKeepChoice ? { pendingBoardKeepChoice: {
       ...state.pendingBoardKeepChoice,
       ...(state.pendingBoardKeepChoice.casterKept ? {casterKept: [...state.pendingBoardKeepChoice.casterKept]} : {}),
+      ...(state.pendingBoardKeepChoice.eligibleInstanceIds ? {eligibleInstanceIds: [...state.pendingBoardKeepChoice.eligibleInstanceIds]} : {}),
     } } : {}),
     ...(state.pendingDrawHandChoice ? { pendingDrawHandChoice: { ...state.pendingDrawHandChoice } } : {}),
     clock: {
@@ -1538,8 +1539,17 @@ export function resolveEffects(
         if ((effect.outcome === 'BOTTOM_SELECTED' &&
               !getBoardMinions(player).some(m => getEffectiveCreatureStats(draft,m).attack >= 4))
           || (effect.outcome === 'BOUNCE_HIGHEST' && !getBoardMinions(player).some(m => findCardDef(m.cardId)?.collectible))) {
-          draft.pendingBoardKeepChoice.playerId = opponentId;
-          draft.pendingBoardKeepChoice.casterKept = [];
+          const opponentHasCandidate = effect.outcome === 'BOTTOM_SELECTED'
+            ? getBoardMinions(enemy).some(m => getEffectiveCreatureStats(draft, m).attack >= 4)
+            : getBoardMinions(enemy).some(m => findCardDef(m.cardId)?.collectible);
+          if (!opponentHasCandidate) {
+            delete draft.pendingBoardKeepChoice;
+          } else {
+            draft.pendingBoardKeepChoice.playerId = opponentId;
+            draft.pendingBoardKeepChoice.casterKept = [];
+            draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+            syncActiveClockPlayer(draft);
+          }
         }
         break;
       }
@@ -1791,49 +1801,7 @@ export function resolveEffects(
         }
 
         if (sacrificed) {
-          const { minion, index } = sacrificed;
-          player.board[index] = null;
-          removeCreatureFromCombatTracking(draft, minion.instanceId);
-          events.push({
-            id: allocEventId(draft),
-            type: 'MINION_DIED',
-            ownerId: sourcePlayerId,
-            instanceId: minion.instanceId,
-            cardId: minion.cardId,
-            boardIndex: index,
-            slotIndex: index,
-          });
-          const def = findCardDef(minion.cardId);
-          if (def?.collectible) {
-            addCardToGraveyard(
-              draft,
-              sourcePlayerId,
-              { instanceId: minion.instanceId, cardId: minion.cardId },
-              events,
-            );
-          }
-          if (def?.finalTrigger && def.finalTrigger.length > 0) {
-            events.push({
-              id: allocEventId(draft),
-              type: 'FINAL_TRIGGER_FIRED',
-              playerId: sourcePlayerId,
-              sourceInstanceId: minion.instanceId,
-              cardId: minion.cardId,
-            });
-            const ftDestroy = resolveEffects(
-              draft,
-              sourcePlayerId,
-              def,
-              minion.instanceId,
-              undefined,
-              events,
-              0,
-              def.finalTrigger,
-            );
-            for (const id of ftDestroy) {
-              destroyMarked.add(id);
-            }
-          }
+          resolveDeaths(draft, events, new Set([sacrificed.minion.instanceId]));
 
           const bonusDestroy = resolveEffects(
             draft,

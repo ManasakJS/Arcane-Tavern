@@ -1,3 +1,12 @@
+> [!NOTE]
+> **Historical Phase 1 Archive:** กติกาและขอบเขตด้านล่างเป็นบันทึกตั้งต้นของ Prototype Phase 1 (Hearthstone-style MVP) เท่านั้น  
+> สำหรับสถานะและกติกาปัจจุบันของ **Arcane Tavern (7-Color Engine, 3D Arena, Online PvP, GLOJO Expansion)** กรุณาอ่านเอกสารหลักที่เป็น Source of Truth ดังนี้:
+> - [GEMINI.md](./GEMINI.md) — Project-Level Agent Rules & Quality Gate
+> - [PROGRESS.md](./PROGRESS.md) — Living Context, Module Index, Bug Audit Log & Backlog
+> - [PROJECT.md](./PROJECT.md) — สถาปัตยกรรมเชิงลึก, Server Fog-of-War & Team Ownership Map
+
+---
+
 # Project Rules: 2D Collectible Card Game (Hearthstone-Style Prototype)
 
 ## 1. Tech Stack

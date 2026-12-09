@@ -379,4 +379,71 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
     expect(state.players.player.hero.armor).toBe(8);
     expect(state.players.player.hand).toHaveLength(handBefore + 2);
   });
+
+  it('routes SACRIFICE_FRIENDLY_FOR through resolveDeaths so lastCreatureDeathTurn, FRIENDLY_DEATH reactions, allyDeathSummons, and minionsDestroyed trigger', () => {
+    const base = createPlayingState();
+    const tribute = makeCreature({
+      instanceId: 'p_tribute',
+      cardId: 'iron_golem',
+      ownerId: 'player',
+      slotIndex: 0,
+      attack: 2,
+      health: 2,
+      maxHealth: 2,
+      allyDeathSummons: [{ sourceId: 'mark_1', cardId: 'skeleton_token', limit: 1 }],
+    });
+    const bear = makeCreature({
+      instanceId: 'p_bear',
+      cardId: 'glo-grn-020',
+      ownerId: 'player',
+      slotIndex: 1,
+      attack: 5,
+      health: 5,
+      maxHealth: 5,
+    });
+    const commander = makeCreature({
+      instanceId: 'p_cmd',
+      cardId: 'glo-yel-021',
+      ownerId: 'player',
+      slotIndex: 2,
+      attack: 5,
+      health: 7,
+      maxHealth: 7,
+    });
+
+    const state: GameState = {
+      ...base,
+      players: {
+        ...base.players,
+        player: {
+          ...base.players.player,
+          manaPool: poolOf({ BLACK: 4 }),
+          maxManaPool: poolOf({ BLACK: 4 }),
+          board: makeBoard([tribute, bear, commander]),
+          hand: [{ instanceId: 'h_ritual', cardId: 'blood_ritual' }],
+        },
+      },
+    };
+    const destroyedBefore = state.stats.minionsDestroyed.ai;
+    const deckBefore = state.players.player.deck.length;
+
+    const next = dispatchAction(state, {
+      type: 'PLAY_CARD',
+      playerId: 'player',
+      instanceId: 'h_ritual',
+      target: { kind: 'MINION', instanceId: 'p_tribute' },
+    }).state;
+
+    expect(next.players.player.lastCreatureDeathTurn).toBe(next.turnNumber);
+    expect(next.stats.minionsDestroyed.ai).toBe(destroyedBefore + 1);
+    // glo-grn-020 FRIENDLY_DEATH -> +1/+1 permanent
+    expect(next.players.player.board[1]).toMatchObject({ instanceId: 'p_bear', attack: 6, health: 6, maxHealth: 6 });
+    // glo-yel-021 FRIENDLY_DEATH -> summons glo-tok-yel-soldier; allyDeathSummons -> summons skeleton_token
+    const boardCardIds = getBoardMinions(next.players.player).map((m) => m.cardId);
+    expect(boardCardIds).toContain('glo-tok-yel-soldier');
+    expect(boardCardIds).toContain('skeleton_token');
+    // blood_ritual bonusEffects still resolved: draw 2 + 2 BLACK mana (started 4, spent 2, gained 2 = 4)
+    expect(next.players.player.deck.length).toBe(deckBefore - 2);
+    expect(next.players.player.manaPool.BLACK).toBe(4);
+  });
 });

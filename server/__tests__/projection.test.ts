@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createMatch } from '../../src/engine/reducer';
+import { createMatch, dispatchAction } from '../../src/engine/reducer';
+import { createEmptyManaPool } from '../../src/engine/mana';
+import { createEmptyStatuses } from '../../src/engine/status';
+import { getEffectiveCreatureStats } from '../../src/engine/positioning';
 import type { GameEvent } from '../../src/engine/events';
-import type { GameAction } from '../../src/engine/types';
+import { MAX_CREATURE_SLOTS, type GameAction } from '../../src/engine/types';
 import {
   flipPlayerId,
   projectClockForSeat,
@@ -480,5 +483,77 @@ describe('server/projection', () => {
     expect(forAi[7]).toMatchObject({ type: 'CREATURE_PHASED_OUT', ownerId: 'player', turns: 2 });
     expect(forAi[8]).toMatchObject({ type: 'CREATURE_PHASED_IN', ownerId: 'player', slotIndex: 3 });
     expect(forAi[9]).toMatchObject({ type: 'CLOCK_UPDATED', ...projectedClock });
+  });
+
+  it('accepts right-flank startIndex (MAX_CREATURE_SLOTS - 1) in boardSlotPair for ENEMY_CENTER_OR_FLANK (glo-ctl-grn-07)', () => {
+    const rightFlank = MAX_CREATURE_SLOTS - 1;
+    const clientAction: GameAction = {
+      type: 'PLAY_CARD',
+      playerId: 'player',
+      instanceId: 'spell_grn_07',
+      boardSlotPair: { side: 'ai', startIndex: rightFlank },
+    };
+
+    expect(remapActionFromClient(clientAction, 'player')).toEqual({
+      type: 'PLAY_CARD',
+      playerId: 'player',
+      instanceId: 'spell_grn_07',
+      boardSlotPair: { side: 'ai', startIndex: rightFlank },
+    });
+    const remappedForAi = remapActionFromClient(clientAction, 'ai');
+    expect(remappedForAi).toEqual({
+      type: 'PLAY_CARD',
+      playerId: 'ai',
+      instanceId: 'spell_grn_07',
+      boardSlotPair: { side: 'player', startIndex: rightFlank },
+    });
+
+    expect(() =>
+      remapActionFromClient(
+        { ...clientAction, boardSlotPair: { side: 'ai', startIndex: MAX_CREATURE_SLOTS } },
+        'player',
+      ),
+    ).toThrow(/Invalid board-slot pair payload/);
+    expect(() =>
+      remapActionFromClient(
+        { ...clientAction, boardSlotPair: { side: 'ai', startIndex: -1 } },
+        'player',
+      ),
+    ).toThrow(/Invalid board-slot pair payload/);
+
+    const { state } = createMatch({
+      playerDeckId: 'green_deck',
+      aiDeckId: 'green_deck',
+      aiDifficulty: 'normal',
+      seed: 901,
+    });
+    state.phase = 'PLAYING';
+    state.activePlayer = 'ai';
+    state.turnStep = 'MAIN_1';
+    state.players.ai.manaPool = { ...createEmptyManaPool(), GREEN: 5 };
+    state.players.ai.hand = [{ instanceId: 'spell_grn_07', cardId: 'glo-ctl-grn-07' }];
+    state.players.player.board[rightFlank] = {
+      instanceId: 'p_flank_6',
+      cardId: 'iron_golem',
+      ownerId: 'player',
+      slotIndex: rightFlank,
+      attack: 4,
+      health: 5,
+      maxHealth: 5,
+      baseAttack: 4,
+      baseHealth: 5,
+      armor: 0,
+      keywords: [],
+      tempAttackBonus: 0,
+      tempHealthBonus: 0,
+      tempKeywords: [],
+      statuses: createEmptyStatuses(),
+      tapped: false,
+      summoningSickness: false,
+      activatedUsedThisTurn: false,
+    };
+
+    const next = dispatchAction(state, remappedForAi).state;
+    expect(getEffectiveCreatureStats(next, next.players.player.board[rightFlank]!).attack).toBe(2);
   });
 });

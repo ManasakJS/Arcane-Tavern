@@ -6,6 +6,7 @@ import { DayNightLighting3D } from './DayNightLighting3D';
 import { ArenaFoliage3D } from './ArenaFoliage3D';
 import { ArenaGroundLayout } from './ArenaGroundLayout';
 import { ArenaCards3D } from './ArenaCards3D';
+import { disposeCardTextureCache } from './cardTextureCache';
 import type { ArenaProjectedAnchors } from './arenaSlotCoords';
 import {
   BIOME_PALETTES,
@@ -252,6 +253,18 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     }
   }, [webglOff, enable3DCards, onAnchorsChange]);
 
+  useEffect(() => {
+    if (webglOff) {
+      disposeCardTextureCache();
+    }
+  }, [webglOff]);
+
+  useEffect(() => {
+    return () => {
+      disposeCardTextureCache();
+    };
+  }, []);
+
   const fallback = (
     <ArenaCssFallback
       timeOfDay={timeOfDay}
@@ -289,6 +302,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               'webglcontextlost',
               (e) => {
                 e.preventDefault();
+                disposeCardTextureCache();
                 setContextLost(true);
               },
               { once: true },

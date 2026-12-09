@@ -18,7 +18,7 @@ export function GlojoReview({ onExit }: {onExit:()=>void}) {
   const active = filtered.find(({card})=>card.id===selected);
   return <main className="glojo-review">
     <header><div><small>PROJECT ARCANE TCG</small><h1>{t('ตรวจชุดการ์ด GLOJO','GLOJO Card Review')}</h1>
-      <p>{t('ฉบับตรวจทานเท่านั้น ยังไม่เปิดให้เล่นหรือใส่เด็ค จำนวนมานาแยกสีเป็นแบบทดลอง','Review only. These cards are not available in decks or matches. Mana-pip splits are provisional.')}</p></div>
+      <p>{t('มุมมองตรวจทานชุดการ์ด GLOJO ที่รวมเข้าสู่คลังการ์ดที่เล่นได้แล้ว แสดงข้อมูลต้นฉบับและหมายเหตุประกอบการตรวจทาน','Review catalog for GLOJO cards integrated into the playable card pool. Displays source review metadata and provisional notes.')}</p></div>
       <button type="button" onClick={onExit}>{t('กลับหน้าหลัก','Back to Lobby')}</button>
     </header>
     <div className="glojo-filters">

@@ -71,7 +71,7 @@ export function DeckCardDetail({
               <p className="whitespace-pre-wrap break-words text-base leading-relaxed">
                 {description || t('ไม่มีความสามารถเพิ่มเติม', 'No additional abilities')}
               </p>
-              {card.activatedAbility && !description.includes(card.activatedAbility.description) && (
+              {card.activatedAbility && !description.includes(t(card.activatedAbility.description)) && (
                 <p className="mt-3 border-t border-tavern-gold/25 pt-3 whitespace-pre-wrap break-words text-base leading-relaxed">
                   {t(card.activatedAbility.description)}
                 </p>

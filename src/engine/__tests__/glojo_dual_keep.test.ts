@@ -1,7 +1,8 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createMatch, createEmptyStatuses, createEmptyManaPool, dispatchAction,
-  computeNextAiAction, resolveMandatoryChoiceOnTimeout, type CardDefinition,
+  computeNextAiAction, resolveMandatoryChoiceOnTimeout, TURN_GUIDELINE_MS, type CardDefinition,
   type GameState, type MinionInstance, type PlayerId, MAX_HAND_SIZE} from '@/engine';
+import {cloneGameState} from '../effects';
 import {projectStateForSeat, remapActionFromClient} from '../../../server/projection';
 
 vi.mock('../cardRegistry', async (importOriginal) => {
@@ -136,5 +137,92 @@ describe('dual-owner keep selection', () => {
     const expired=dispatchAction(state,{type:'TICK_CLOCK',deltaMs:3});
     expect(expired.state.pendingBoardKeepChoice).toBeUndefined();
     expect(expired.state.phase).toBe('GAME_OVER');
+  });
+
+  it('hands off clock and resets turn timer on opponent-first BOTTOM_ORDER (glo-clr-wht-02), deep-clones eligibleInstanceIds, and timeout does not end caster turn', () => {
+    const {state} = createMatch({playerDeckId:'white_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:101});
+    state.phase='PLAYING';
+    state.turnStep='MAIN_1';
+    state.activePlayer='player';
+    state.clock.activeClockPlayer='player';
+    state.clock.turnRemainingMs=5_000;
+    state.players.player.hand=[{instanceId:'wht02',cardId:'glo-clr-wht-02'}];
+    state.players.player.manaPool={...createEmptyManaPool(), WHITE:10};
+    state.players.ai.board[1]={...minion('ai1', 'ai', 1), cardId:'iron_golem', attack:4};
+    state.players.ai.board[2]={...minion('ai2', 'ai', 2), cardId:'iron_golem', attack:5};
+
+    const cast=dispatchAction(state,{
+      type:'PLAY_CARD', playerId:'player', instanceId:'wht02',
+      boardSlotPair:{side:'ai', startIndex:1},
+    }).state;
+    expect(cast.pendingBoardKeepChoice).toMatchObject({
+      casterId:'player', playerId:'ai', outcome:'BOTTOM_ORDER', eligibleInstanceIds:['ai1','ai2'],
+    });
+    expect(cast.clock.activeClockPlayer).toBe('ai');
+    expect(cast.clock.turnRemainingMs).toBe(TURN_GUIDELINE_MS);
+
+    const cloned=cloneGameState(cast);
+    cloned.pendingBoardKeepChoice!.eligibleInstanceIds!.push('mutated');
+    expect(cast.pendingBoardKeepChoice!.eligibleInstanceIds).toEqual(['ai1','ai2']);
+
+    const playerClockBefore=cast.clock.remainingMs.player;
+    const aiClockBefore=cast.clock.remainingMs.ai;
+    const timedOut=dispatchAction(cast,{type:'TICK_CLOCK', deltaMs:TURN_GUIDELINE_MS}).state;
+    expect(timedOut.clock.remainingMs.player).toBe(playerClockBefore);
+    expect(timedOut.clock.remainingMs.ai).toBe(aiClockBefore - TURN_GUIDELINE_MS);
+    expect(timedOut.pendingBoardKeepChoice).toBeUndefined();
+    expect(timedOut.activePlayer).toBe('player');
+    expect(timedOut.turnStep).toBe('MAIN_1');
+    expect(timedOut.clock.activeClockPlayer).toBe('player');
+    expect(timedOut.clock.turnRemainingMs).toBe(TURN_GUIDELINE_MS);
+    expect(timedOut.players.ai.board[1]).toBeNull();
+    expect(timedOut.players.ai.board[2]).toBeNull();
+  });
+
+  it('hands off clock on opponent-first BOTTOM_SELECTED (glo-clr-wht-03) and keeps caster turn after opponent timeout', () => {
+    const {state} = createMatch({playerDeckId:'white_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:102});
+    state.phase='PLAYING';
+    state.turnStep='MAIN_1';
+    state.timeOfDay='DAY';
+    state.activePlayer='player';
+    state.clock.activeClockPlayer='player';
+    state.clock.turnRemainingMs=4_000;
+    state.players.player.hand=[{instanceId:'wht03',cardId:'glo-clr-wht-03'}];
+    state.players.player.manaPool={...createEmptyManaPool(), WHITE:10};
+    state.players.player.board[0]={...minion('p_weak', 'player', 0), cardId:'iron_golem', attack:2};
+    state.players.ai.board[0]={...minion('ai_big', 'ai', 0), cardId:'iron_golem', attack:5};
+
+    const cast=dispatchAction(state,{type:'PLAY_CARD', playerId:'player', instanceId:'wht03'}).state;
+    expect(cast.pendingBoardKeepChoice).toMatchObject({
+      casterId:'player', playerId:'ai', outcome:'BOTTOM_SELECTED', casterKept:[],
+    });
+    expect(cast.clock.activeClockPlayer).toBe('ai');
+    expect(cast.clock.turnRemainingMs).toBe(TURN_GUIDELINE_MS);
+
+    const timedOut=dispatchAction(cast,{type:'TICK_CLOCK', deltaMs:TURN_GUIDELINE_MS}).state;
+    expect(timedOut.pendingBoardKeepChoice).toBeUndefined();
+    expect(timedOut.activePlayer).toBe('player');
+    expect(timedOut.turnStep).toBe('MAIN_1');
+    expect(timedOut.clock.activeClockPlayer).toBe('player');
+    expect(timedOut.players.ai.board[0]).toBeNull();
+  });
+
+  it('auto-resolves BOTH_CHOOSE_SURVIVORS (glo-ctl-blu-15) immediately when neither side has eligible candidates', () => {
+    const {state} = createMatch({playerDeckId:'blue_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:103});
+    state.phase='PLAYING';
+    state.turnStep='MAIN_1';
+    state.activePlayer='player';
+    state.clock.activeClockPlayer='player';
+    state.players.player.hand=[{instanceId:'blu15',cardId:'glo-ctl-blu-15'}];
+    state.players.player.manaPool={...createEmptyManaPool(), BLUE:10};
+    // Only non-collectible tokens on both boards -> 0 eligible candidates for BOUNCE_HIGHEST on both sides
+    state.players.player.board[0]={...minion('p_tok', 'player', 0), cardId:'squire_token', attack:3};
+    state.players.ai.board[0]={...minion('ai_tok', 'ai', 0), cardId:'squire_token', attack:3};
+
+    const cast=dispatchAction(state,{type:'PLAY_CARD', playerId:'player', instanceId:'blu15'}).state;
+    expect(cast.pendingBoardKeepChoice).toBeUndefined();
+    expect(cast.clock.activeClockPlayer).toBe('player');
+    expect(cast.players.player.board[0]?.instanceId).toBe('p_tok');
+    expect(cast.players.ai.board[0]?.instanceId).toBe('ai_tok');
   });
 });

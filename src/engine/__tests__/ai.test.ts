@@ -798,4 +798,129 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       expect(getBoardMinions(resolved.players.ai)[0].health).toBe(1);
     }
   });
+
+  it('plays glo-clr-gry-01 during COMBAT_TRICKS to phase out a qualifying enemy attacker with an activated ability', () => {
+    const base = createCleanAiTurnState('hard');
+    const activatedAttacker = makeCreature({
+      instanceId: 'p_scholar_att',
+      cardId: 'astral_scholar',
+      ownerId: 'player',
+      slotIndex: 1,
+      attack: 4,
+      health: 5,
+      maxHealth: 5,
+    });
+    const vanillaAttacker = makeCreature({
+      instanceId: 'p_vanilla_att',
+      cardId: 'iron_golem',
+      ownerId: 'player',
+      slotIndex: 2,
+      attack: 4,
+      health: 5,
+      maxHealth: 5,
+    });
+
+    const trickState: GameState = {
+      ...base,
+      activePlayer: 'player',
+      turnStep: 'COMBAT_TRICKS',
+      players: {
+        ...base.players,
+        player: { ...base.players.player, board: makeBoard([activatedAttacker, vanillaAttacker]) },
+        ai: {
+          ...base.players.ai,
+          manaPool: poolOf({ GRAY: 4 }),
+          maxManaPool: poolOf({ GRAY: 4 }),
+          hand: [{ instanceId: 'h_gry_01', cardId: 'glo-clr-gry-01' }],
+          board: makeBoard([]),
+        },
+      },
+      combat: {
+        attackingPlayer: 'player',
+        defendingPlayer: 'ai',
+        attackers: ['p_scholar_att', 'p_vanilla_att'],
+        blockers: { p_scholar_att: [], p_vanilla_att: [] },
+        blockedSnapshot: { p_scholar_att: false, p_vanilla_att: false },
+        priorityPlayer: 'ai',
+        tricksPassedBy: [],
+      },
+    };
+
+    const action = computeNextAiAction(trickState, 'hard');
+    expect(action).toEqual({
+      type: 'PLAY_CARD',
+      playerId: 'ai',
+      instanceId: 'h_gry_01',
+      target: { kind: 'MINION', instanceId: 'p_scholar_att' },
+    });
+    const after = dispatchAction(trickState, action!).state;
+    expect(after.players.player.board[1]).toBeNull();
+    expect(after.players.player.phasedOut.some((p) => p.minion.instanceId === 'p_scholar_att')).toBe(true);
+
+    const vanillaOnlyState: GameState = {
+      ...trickState,
+      players: {
+        ...trickState.players,
+        player: { ...trickState.players.player, board: makeBoard([vanillaAttacker]) },
+      },
+      combat: {
+        ...trickState.combat!,
+        attackers: ['p_vanilla_att'],
+        blockers: { p_vanilla_att: [] },
+        blockedSnapshot: { p_vanilla_att: false },
+      },
+    };
+    expect(computeNextAiAction(vanillaOnlyState, 'hard')).toEqual({
+      type: 'PASS_COMBAT_TRICKS',
+      playerId: 'ai',
+    });
+  });
+
+  it('scores ownerOrdersBelowDeckMinAttack targets in scoreBoardSlotPair so AI plays glo-clr-wht-02 on qualifying enemy pairs', () => {
+    const base = createCleanAiTurnState('hard');
+    const threatA = makeCreature({ instanceId: 'p_a', ownerId: 'player', slotIndex: 2, attack: 4, health: 4, maxHealth: 4 });
+    const threatB = makeCreature({ instanceId: 'p_b', ownerId: 'player', slotIndex: 3, attack: 5, health: 5, maxHealth: 5 });
+    const weak = makeCreature({ instanceId: 'p_weak', ownerId: 'player', slotIndex: 5, attack: 2, health: 4, maxHealth: 4 });
+
+    const castState: GameState = {
+      ...base,
+      turnStep: 'MAIN_1',
+      players: {
+        ...base.players,
+        player: { ...base.players.player, board: makeBoard([threatA, threatB, weak]) },
+        ai: {
+          ...base.players.ai,
+          manaPool: poolOf({ WHITE: 6 }),
+          maxManaPool: poolOf({ WHITE: 6 }),
+          hand: [{ instanceId: 'h_wht_02', cardId: 'glo-clr-wht-02' }],
+          board: makeBoard([]),
+        },
+      },
+    };
+
+    const action = computeNextAiAction(castState, 'hard');
+    expect(action).toEqual({
+      type: 'PLAY_CARD',
+      playerId: 'ai',
+      instanceId: 'h_wht_02',
+      boardSlotPair: { side: 'player', startIndex: 2 },
+    });
+    const after = dispatchAction(castState, action!).state;
+    expect(after.pendingBoardKeepChoice).toMatchObject({
+      casterId: 'ai',
+      playerId: 'player',
+      outcome: 'BOTTOM_ORDER',
+      eligibleInstanceIds: ['p_a', 'p_b'],
+    });
+
+    const noQualifyingState: GameState = {
+      ...castState,
+      players: {
+        ...castState.players,
+        player: { ...castState.players.player, board: makeBoard([weak]) },
+      },
+    };
+    const skipAction = computeNextAiAction(noQualifyingState, 'hard');
+    expect(skipAction?.type).not.toBe('PLAY_CARD');
+  });
 });

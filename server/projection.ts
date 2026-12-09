@@ -490,7 +490,7 @@ export function remapActionFromClient(action: GameAction, seat: PlayerId): GameA
       if (action.boardSlotPair !== undefined &&
         (!action.boardSlotPair || !['player', 'ai', 'BOTH'].includes(action.boardSlotPair.side) ||
           !Number.isInteger(action.boardSlotPair.startIndex) ||
-          action.boardSlotPair.startIndex < 0 || action.boardSlotPair.startIndex >= MAX_CREATURE_SLOTS - 1)) {
+          action.boardSlotPair.startIndex < 0 || action.boardSlotPair.startIndex >= MAX_CREATURE_SLOTS)) {
         throw new Error('Invalid board-slot pair payload');
       }
       // A multi-creature client payload cannot contain hero or private-zone refs.
