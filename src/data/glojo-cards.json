@@ -1,0 +1,7852 @@
+[
+  {
+    "id": "glo-ctl-yel-01",
+    "name": "รวมพลตั้งโล่",
+    "nameEn": "รวมพลตั้งโล่",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 1
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ให้เกราะ +2 แก่ฮีโร่ฝ่ายเรา หรือเกราะ +2 แก่ครีเชอร์ฝ่ายเรา 1 ตัว (เลือกอย่างเดียว)",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY",
+    "castWindow": "COMBAT_TRICKS",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "TARGET",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-yel-02",
+    "name": "กระบวนตั้งรับ",
+    "nameEn": "กระบวนตั้งรับ",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 3
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ศัตรูสูงสุด 2 ตัวที่อยู่ช่องติดกัน ให้แต่ละตัว −2 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "NEXT_OWNER_TURN"
+        }
+      ],
+      "adjacent": true
+    }
+  },
+  {
+    "id": "glo-ctl-yel-03",
+    "name": "สลับเวรยาม",
+    "nameEn": "สลับเวรยาม",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 1
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ย้ายไปช่องติดกันที่ว่างในฝั่งเรา การย้ายไม่เปิด ETB และไม่ล้างสถานะ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "armor": 0
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-yel-04",
+    "name": "คำสั่งปลดอาวุธ",
+    "nameEn": "คำสั่งปลดอาวุธ",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 1
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือกตัวโจมตีศัตรู 1 ตัวที่มี ATK ตั้งแต่ 3 ขึ้นไป ให้ −2 ATK จนจบการต่อสู้นี้",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true,
+      "minAttack": 3
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "COMBAT"
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-yel-05",
+    "name": "แถวโล่ประสาน",
+    "nameEn": "แถวโล่ประสาน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 2 ตัวที่อยู่ติดกัน ให้แต่ละตัวได้เกราะ +1",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [
+        {
+          "type": "GAIN_ARMOR",
+          "target": "TARGET",
+          "amount": 1
+        }
+      ],
+      "adjacent": true
+    }
+  },
+  {
+    "id": "glo-ctl-yel-06",
+    "name": "ยุทธวิธีช่องกลาง",
+    "nameEn": "ยุทธวิธีช่องกลาง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 1
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้เกราะ +3 แก่ครีเชอร์ฝ่ายเราในช่อง Center จนเริ่มเทิร์นถัดไปของเรา",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TIMED_CREATURE_ARMOR",
+        "amount": 3,
+        "duration": "UNTIL_CASTER_TURN"
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "center": true
+    }
+  },
+  {
+    "id": "glo-ctl-yel-07",
+    "name": "ด่านห้ามขบวน",
+    "nameEn": "ด่านห้ามขบวน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ถ้าศัตรูประกาศโจมตี 3 ตัวขึ้นไป ให้ตัวโจมตีที่เลือกสูงสุด 2 ตัวได้ −1 ATK จนจบการต่อสู้นี้",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 1,
+          "duration": "COMBAT"
+        }
+      ]
+    },
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "castWindow": "COMBAT_TRICKS",
+    "minEnemyAttackers": 3
+  },
+  {
+    "id": "glo-ctl-yel-08",
+    "name": "ทหารม้าสกัดปีก",
+    "nameEn": "ทหารม้าสกัดปีก",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "ทำดาเมจ 2 แก่ครีเชอร์ศัตรูใน Flank 1 ตัว ถ้าติดเกราะอยู่ ให้ลบเกราะของเป้าหมาย 1 ก่อน",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "flank": true
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_ARMOR",
+        "amount": 1
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-yel-09",
+    "name": "แผนถอยเป็นระเบียบ",
+    "nameEn": "แผนถอยเป็นระเบียบ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: นำตัวบล็อกฝ่ายเรา 1 ตัวกลับขึ้นมือ แล้วให้ฮีโร่เราได้เกราะ +2 ไม่เปลี่ยนว่าการโจมตีนั้นถูกบล็อกแล้ว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "castWindow": "COMBAT_TRICKS",
+    "creatureTargetFilter": {
+      "declaredBlocker": true
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOUNCE_MINION"
+      },
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-yel-10",
+    "name": "สัญญาณตั้งขบวน",
+    "nameEn": "สัญญาณตั้งขบวน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "ถ้าฝ่ายเรามีครีเชอร์ไม่เกิน 2 ตัว ให้เกราะ +2 แก่ครีเชอร์ฝ่ายเราสูงสุด 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "GAIN_ARMOR",
+          "target": "TARGET",
+          "amount": 2
+        }
+      ],
+      "maxFriendlyBoardSize": 2
+    }
+  },
+  {
+    "id": "glo-ctl-yel-11",
+    "name": "ยื้อแนวกำแพง",
+    "nameEn": "ยื้อแนวกำแพง",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 3
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ตัวบล็อกฝ่ายเรา 1 ตัวได้ +0/+3 จนจบการต่อสู้ การ์ดนี้ไม่เพิ่ม ATK",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "COMBAT_HEALTH_BUFF",
+        "amount": 3
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "declaredBlocker": true
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-yel-12",
+    "name": "หักแถวบัญชาการ",
+    "nameEn": "หักแถวบัญชาการ",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 3
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัวที่มีเพื่อนอยู่ช่องติดกันอย่างน้อย 1 ตัว ให้เป้าหมายและเพื่อนติดกันแต่ละตัว −1 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 1,
+        "duration": "NEXT_OWNER_TURN",
+        "target": "TARGET_AND_ALLIED_NEIGHBORS"
+      }
+    ],
+    "creatureTargetFilter": {
+      "adjacentFriendly": true
+    }
+  },
+  {
+    "id": "glo-ctl-yel-13",
+    "name": "สั่งถอนอาวุธหนัก",
+    "nameEn": "สั่งถอนอาวุธหนัก",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 3
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ตัวศัตรูที่มี ATK ตั้งแต่ 5 ขึ้นไป 1 ตัวได้ −3 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 3,
+        "duration": "NEXT_OWNER_TURN"
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "minAttack": 5
+    }
+  },
+  {
+    "id": "glo-ctl-yel-14",
+    "name": "คูเมืองชั้นใน",
+    "nameEn": "คูเมืองชั้นใน",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 4
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "Combat Tricks: ให้เกราะ +4 แก่ฮีโร่ฝ่ายเรา ถ้าศัตรูประกาศโจมตีอย่างน้อย 3 ตัว ให้เกราะ +2 แก่ตัวบล็อกฝ่ายเราเพิ่มได้ 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 4
+      }
+    ],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 1,
+      "effects": [
+        {
+          "type": "GAIN_ARMOR",
+          "target": "TARGET",
+          "amount": 2
+        }
+      ],
+      "minEnemyAttackersForSelection": 3
+    },
+    "creatureTargetFilter": {
+      "declaredBlocker": true
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-yel-15",
+    "name": "สัญญาสงบศึกชายแดน",
+    "nameEn": "สัญญาสงบศึกชายแดน",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 5
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "เลือกแนวริมซ้ายหรือขวา ครีเชอร์ทั้งสองฝั่งในแนวนั้นและช่องติดกันได้ −2 ATK จนเริ่มเทิร์นถัดไปของเรา แล้วให้ฮีโร่เราได้เกราะ +2",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 2
+      }
+    ],
+    "keywords": [],
+    "boardSlotPair": {
+      "scope": "BOTH_OUTSIDE",
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "UNTIL_CASTER_START"
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-ctl-grn-01",
+    "name": "รากไม้สกัดฝูง",
+    "nameEn": "รากไม้สกัดฝูง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: เลือกครีเชอร์ศัตรูที่ประกาศโจมตี 1 ตัว ให้ −2 ATK จนจบเทิร์น และติดเลือดไหล 1",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "TURN"
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "bleeding",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-grn-02",
+    "name": "เถาวัลย์กลืนร่าง",
+    "nameEn": "เถาวัลย์กลืนร่าง",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ทำลายครีเชอร์ศัตรู 1 ตัวที่ติดเลือดไหลและมี HP ปัจจุบันไม่เกิน 3",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "requiredStatus": "bleeding",
+      "maxCurrentHp": 3
+    },
+    "effects": [
+      {
+        "type": "DESTROY_MINION"
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-grn-03",
+    "name": "เถาหนามริมทาง",
+    "nameEn": "เถาหนามริมทาง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 1
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้เลือดไหล 1 แก่ครีเชอร์ศัตรู 1 ตัว และให้เกราะ +1 แก่ครีเชอร์ฝ่ายเราได้ 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 2,
+      "effects": [],
+      "orderedRoles": {
+        "primary": {
+          "side": "ENEMY",
+          "effects": [
+            {
+              "type": "APPLY_STATUS",
+              "status": "bleeding",
+              "amount": 1
+            }
+          ]
+        },
+        "optional": {
+          "side": "FRIENDLY",
+          "effects": [
+            {
+              "type": "GAIN_ARMOR",
+              "target": "TARGET",
+              "amount": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "glo-ctl-grn-04",
+    "name": "เดินผ่านพงหญ้า",
+    "nameEn": "เดินผ่านพงหญ้า",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 1
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Combat Tricks: ครีเชอร์ฝ่ายเรา 1 ตัวได้ +0/+2 จนจบการต่อสู้ ถ้ามันอยู่ Flank ให้ฟื้น HP อีก 1",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "COMBAT_HEALTH_BUFF",
+        "amount": 2,
+        "flankHeal": 1
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-grn-05",
+    "name": "หนามสะกิด",
+    "nameEn": "หนามสะกิด",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ทำดาเมจ 1 แก่ครีเชอร์ศัตรูที่ติดเลือดไหล 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "requiredStatus": "bleeding"
+    },
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 1
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-grn-06",
+    "name": "คืนสู่โพรง",
+    "nameEn": "คืนสู่โพรง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 1
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "นำครีเชอร์ฝ่ายเรา 1 ตัวที่มี HP ปัจจุบันไม่เกิน 2 กลับขึ้นมือ แล้วฟื้นฟูฮีโร่เรา 1 HP",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "creatureTargetFilter": {
+      "maxCurrentHp": 2
+    },
+    "effects": [
+      {
+        "type": "BOUNCE_MINION"
+      },
+      {
+        "type": "HEAL_HERO",
+        "amount": 1
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-grn-07",
+    "name": "ป่าปิดทางเดิน",
+    "nameEn": "ป่าปิดทางเดิน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกช่อง Center หรือ Flank หนึ่งช่อง ฝ่ายศัตรูในช่องนั้นได้ −2 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "boardSlotPair": {
+      "scope": "ENEMY_CENTER_OR_FLANK",
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "NEXT_OWNER_TURN"
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-ctl-grn-08",
+    "name": "ฝนเมล็ดหนาม",
+    "nameEn": "ฝนเมล็ดหนาม",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ให้เลือดไหล 1 แก่ครีเชอร์ศัตรูสูงสุด 2 ตัวที่อยู่ช่องติดกัน",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "APPLY_STATUS",
+          "status": "bleeding",
+          "amount": 1
+        }
+      ],
+      "adjacent": true
+    }
+  },
+  {
+    "id": "glo-ctl-grn-09",
+    "name": "กระชากกิ่งไม้",
+    "nameEn": "กระชากกิ่งไม้",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรูหนึ่งตัวที่มี Flying ลบ Flying จนจบเทิร์นถัดไปของเจ้าของ แล้วทำดาเมจ 1 แก่มัน",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "TIMED_KEYWORD",
+        "keyword": "FLYING",
+        "operation": "REMOVE",
+        "duration": "NEXT_OWNER_TURN"
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "requiredKeyword": "FLYING"
+    }
+  },
+  {
+    "id": "glo-ctl-grn-10",
+    "name": "กลบกลิ่นผู้ล่า",
+    "nameEn": "กลบกลิ่นผู้ล่า",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ลบเลือดไหลสูงสุด 2 สแต็กจากครีเชอร์ฝ่ายเรา 1 ตัว แล้วฟื้น HP 1",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "castWindow": "COMBAT_TRICKS",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "bleeding",
+        "amount": 2
+      },
+      {
+        "type": "HEAL_TARGET",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-grn-11",
+    "name": "แนวป่าหนา",
+    "nameEn": "แนวป่าหนา",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ครีเชอร์ศัตรูที่ติดเลือดไหลสูงสุด 3 ตัวได้ −1 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 3,
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 1,
+          "duration": "NEXT_OWNER_TURN"
+        }
+      ]
+    },
+    "creatureTargetFilter": {
+      "requiredStatus": "bleeding"
+    }
+  },
+  {
+    "id": "glo-ctl-grn-12",
+    "name": "ปุ๋ยจากซากสนาม",
+    "nameEn": "ปุ๋ยจากซากสนาม",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ฝ่ายเราหนึ่งตัว ฟื้น HP 3 และเพิ่ม Max HP 1 ถ้ามีครีเชอร์ฝ่ายเราตายในเทิร์นนี้",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 3,
+        "maxHpIfFriendlyDied": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-grn-13",
+    "name": "หนามคืบคลาน",
+    "nameEn": "หนามคืบคลาน",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "Combat Tricks: เลือกตัวโจมตีศัตรูที่ติดเลือดไหล 1 ตัว ทำดาเมจ 2 แก่มัน ถ้ายังรอดให้ −1 ATK จนจบการต่อสู้นี้",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true,
+      "requiredStatus": "bleeding"
+    },
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 2
+      },
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 1,
+        "duration": "COMBAT"
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-grn-14",
+    "name": "รากไม้กั้นแผ่นดิน",
+    "nameEn": "รากไม้กั้นแผ่นดิน",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 4
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ทั้งสองฝั่งในช่องริมได้ −2 ATK จนเริ่มเทิร์นถัดไปของเรา และตัวที่ติดเลือดไหลอยู่โดนดาเมจ 1",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "UNTIL_CASTER_START",
+        "target": "BOTH_FLANKS"
+      },
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "status": "bleeding",
+          "flank": true
+        },
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-grn-15",
+    "name": "ป่าทวงคืน",
+    "nameEn": "ป่าทวงคืน",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 5
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "เลือกครีเชอร์ศัตรูสูงสุด 2 ตัวที่ติดเลือดไหล ทำดาเมจตัวละ 3 แล้วฟื้นฟูฮีโร่ฝ่ายเรา 1 HP ต่อเป้าหมายที่รอด",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "DAMAGE",
+          "amount": 3
+        },
+        {
+          "type": "HEAL_HERO_IF_TARGET_SURVIVES",
+          "amount": 1
+        }
+      ]
+    },
+    "creatureTargetFilter": {
+      "requiredStatus": "bleeding"
+    }
+  },
+  {
+    "id": "glo-ctl-blu-01",
+    "name": "ม่านเยือกแข็ง",
+    "nameEn": "ม่านเยือกแข็ง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 2
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ถ้าติด Wet อยู่ ให้ติด Freeze 1 มิฉะนั้นให้ติด Wet 1 แทน",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "APPLY_STATUS_BY_TARGET_STATE",
+        "ifStatus": "wet",
+        "present": "freeze",
+        "absent": "wet",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blu-02",
+    "name": "กระแสน้ำหวน",
+    "nameEn": "กระแสน้ำหวน",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 3
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "description": "นำครีเชอร์ศัตรูที่มี ATK ปัจจุบันตั้งแต่ 4 ขึ้นไป 1 ตัวกลับขึ้นมือเจ้าของ เจ้าของจั่ว 1 ใบ",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "minAttack": 4
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOUNCE_MINION",
+        "ownerDraws": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blu-03",
+    "name": "ละอองน้ำค้าง",
+    "nameEn": "Dewfall",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้ Wet 1 แก่ครีเชอร์ศัตรู 1 ตัว ไม่ทำดาเมจ",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "wet",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blu-04",
+    "name": "กำแพงน้ำไหล",
+    "nameEn": "กำแพงน้ำไหล",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 1
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "description": "Combat Tricks: ให้ตัวโจมตีศัตรู 1 ตัวได้ −2 ATK จนจบการต่อสู้นี้",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "COMBAT"
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-blu-05",
+    "name": "คลื่นถอยฝั่ง",
+    "nameEn": "คลื่นถอยฝั่ง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 1
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "description": "นำครีเชอร์ฝ่ายเรา 1 ตัวที่มี HP ปัจจุบันไม่เกิน 2 กลับขึ้นมือ ให้ฮีโร่เราได้เกราะ +1",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "creatureTargetFilter": {
+      "maxCurrentHp": 2
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOUNCE_MINION"
+      },
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blu-06",
+    "name": "น้ำวนตัดกำลัง",
+    "nameEn": "น้ำวนตัดกำลัง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 2
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้ Wet 1 แก่ครีเชอร์ศัตรูสูงสุด 2 ตัวที่อยู่ติดกัน",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "APPLY_STATUS",
+          "status": "wet",
+          "amount": 1
+        }
+      ],
+      "adjacent": true
+    }
+  },
+  {
+    "id": "glo-ctl-blu-07",
+    "name": "กล่อมคลื่นนิ่ง",
+    "nameEn": "กล่อมคลื่นนิ่ง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 1
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรูที่ติด Wet 1 ตัว ให้ −2 ATK จนจบเทิร์น ถ้าไม่มีเป้าหมายเปียกจะใช้ไม่ได้",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "requiredStatus": "wet"
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "TURN"
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-blu-08",
+    "name": "คลื่นย้อนคืน",
+    "nameEn": "คลื่นย้อนคืน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 2
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "นำครีเชอร์ศัตรูค่าร่ายตั้งต้นไม่เกิน 2 จำนวน 1 ตัวกลับขึ้นมือเจ้าของ ห้ามเลือกโทเคน",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "maxPrintedCost": 2,
+      "nonToken": true
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOUNCE_MINION"
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blu-09",
+    "name": "กังหันทะเลลึก",
+    "nameEn": "กังหันทะเลลึก",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 2
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ย้ายไปช่องติดกันที่ว่างฝั่งเดิม ไม่เปิด ETB ไม่เปลี่ยนสถานะ",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "armor": 0
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-blu-10",
+    "name": "ชั้นน้ำแข็งเปราะ",
+    "nameEn": "ชั้นน้ำแข็งเปราะ",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 3
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว เอาเกราะออกสูงสุด 2 แต้ม จากนั้นให้ Wet 1",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_ARMOR",
+        "amount": 2
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "wet",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blu-11",
+    "name": "ม่านคลื่นสะท้อน",
+    "nameEn": "ม่านคลื่นสะท้อน",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 3
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ให้เกราะ +3 แก่ตัวบล็อกฝ่ายเรา 1 ตัว และให้ Wet 1 แก่ตัวโจมตีที่มันกำลังบล็อก",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "castWindow": "COMBAT_TRICKS",
+    "creatureTargetFilter": {
+      "declaredBlocker": true
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "TARGET",
+        "amount": 3
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "wet",
+        "amount": 1,
+        "onBlockedAttacker": true
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blu-12",
+    "name": "ลมหนาวสองฝั่ง",
+    "nameEn": "ลมหนาวสองฝั่ง",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 3
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ศัตรูที่ติด Wet 1 ตัว ให้ Freeze 1 แล้วให้ Wet 1 แก่ครีเชอร์ศัตรูอีก 1 ตัวหากเลือกได้",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 2,
+      "effects": [],
+      "orderedRoles": {
+        "primary": {
+          "side": "ENEMY",
+          "effects": [
+            {
+              "type": "APPLY_STATUS",
+              "status": "freeze",
+              "amount": 1
+            }
+          ],
+          "filter": {
+            "requiredStatus": "wet"
+          }
+        },
+        "optional": {
+          "side": "ENEMY",
+          "effects": [
+            {
+              "type": "APPLY_STATUS",
+              "status": "wet",
+              "amount": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "glo-ctl-blu-13",
+    "name": "กระแสตีวง",
+    "nameEn": "กระแสตีวง",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 4
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "description": "นำครีเชอร์ศัตรู 1 ตัวและครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่ใช่โทเคนกลับขึ้นมือเจ้าของ ต้องมีสองเป้าหมายจึงร่ายได้",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [
+        {
+          "type": "BOUNCE_MINION"
+        }
+      ],
+      "opposingPair": {
+        "friendlyFilter": {
+          "nonToken": true
+        }
+      }
+    }
+  },
+  {
+    "id": "glo-ctl-blu-14",
+    "name": "วงกตธารน้ำ",
+    "nameEn": "วงกตธารน้ำ",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 4
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "description": "Combat Tricks: ตัวโจมตีศัตรูที่ติด Wet สูงสุด 2 ตัวได้ −3 ATK จนจบการต่อสู้นี้",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 3,
+          "duration": "COMBAT"
+        }
+      ]
+    },
+    "creatureTargetFilter": {
+      "declaredAttacker": true,
+      "requiredStatus": "wet"
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-blu-15",
+    "name": "มหาวารีหวนฝั่ง",
+    "nameEn": "มหาวารีหวนฝั่ง",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 5
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ทั้งสองฝั่งนำครีเชอร์ที่ไม่ใช่โทเคนและมี ATK สูงสุดฝั่งละ 1 ตัวกลับขึ้นมือพร้อมกัน หากเสมอกัน เจ้าของเป็นผู้เลือก",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 1,
+        "outcome": "BOUNCE_HIGHEST",
+        "opponentMustMaximize": true,
+        "casterMustMaximize": true
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-01",
+    "name": "สะเก็ดไฟสกัด",
+    "nameEn": "Interdicting Ember",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 1
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ศัตรู 1 ตัว ไม่สามารถเลือกฮีโร่ได้",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-02",
+    "name": "คลื่นเถ้ากวาดลาน",
+    "nameEn": "คลื่นเถ้ากวาดลาน",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 3
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ทั้งสองฝั่งที่มี ATK ปัจจุบันไม่เกิน 2 ไม่โดนฮีโร่",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "maxAttack": 2
+        },
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-03",
+    "name": "ไฟแต้มเกราะ",
+    "nameEn": "ไฟแต้มเกราะ",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "COMMON",
+    "description": "ลบเกราะจากครีเชอร์ศัตรู 1 ตัวได้สูงสุด 2 แต้ม ไม่ทำดาเมจต่อ HP",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_ARMOR",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-04",
+    "name": "ถ่านคุริมทาง",
+    "nameEn": "ถ่านคุริมทาง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 1
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "COMMON",
+    "description": "ทำดาเมจ 1 แก่ครีเชอร์ทั้งหมดในช่องริมทั้งสองฝั่ง",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "flank": true
+        },
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-05",
+    "name": "เถ้าตัดขบวน",
+    "nameEn": "เถ้าตัดขบวน",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 1
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "COMMON",
+    "description": "Combat Tricks: ตัวโจมตีที่มี HP ปัจจุบันไม่เกิน 3 หนึ่งตัวได้ −2 ATK จนจบการต่อสู้",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ANY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true,
+      "maxCurrentHp": 3
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "COMBAT"
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-red-06",
+    "name": "สะเก็ดไล่หลัง",
+    "nameEn": "สะเก็ดไล่หลัง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 1
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "COMMON",
+    "description": "ทำดาเมจ 1 แก่ครีเชอร์ศัตรูที่เหนื่อย 1 ตัว ถ้าตัวนั้นมี Burn อยู่ทำ 2 แทน",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "tapped": true
+    },
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 1,
+        "bonusIfTargetStatus": {
+          "status": "burn",
+          "amount": 1
+        }
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-red-07",
+    "name": "ควันปิดแนว",
+    "nameEn": "ควันปิดแนว",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 2
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ตัวโจมตีศัตรู 1 ตัวได้ −2 ATK จนจบการต่อสู้ หากมีตัวโจมตีศัตรูอีกตัวในช่องติดกัน เลือกให้ตัวที่สองได้ −2 ATK ในช่วงเดียวกันได้ด้วย",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 2,
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "COMBAT"
+        }
+      ],
+      "adjacent": true
+    },
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-red-08",
+    "name": "แผลไฟลาม",
+    "nameEn": "แผลไฟลาม",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 2
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "ทำดาเมจ 2 แก่ครีเชอร์ 1 ตัว หากมันติด Burn อยู่ ทำดาเมจ 1 แก่ครีเชอร์ในช่องติดกันของฝ่ายเดียวกับเป้าหมายด้วย",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 2,
+        "adjacentIfStatus": {
+          "status": "burn",
+          "amount": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-09",
+    "name": "เปลวไฟกดหัว",
+    "nameEn": "เปลวไฟกดหัว",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 2
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "ทำดาเมจ 3 แก่ครีเชอร์ศัตรู 1 ตัวที่ประกาศโจมตีแล้วและไม่มีเกราะ",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true,
+      "noArmor": true
+    },
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 3
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-red-10",
+    "name": "เตาเผาเหล็ก",
+    "nameEn": "เตาเผาเหล็ก",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 3
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "ลบเกราะจากครีเชอร์ศัตรูเป้าหมายได้สูงสุด 3 แต้ม แล้วทำดาเมจ 2 แก่ตัวนั้น",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_ARMOR",
+        "amount": 3
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-11",
+    "name": "แนวไฟสองด้าน",
+    "nameEn": "แนวไฟสองด้าน",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 3
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกแถวช่องติดกัน 2 ช่องในฝั่งใดฝั่งหนึ่ง ทำดาเมจ 2 แก่ครีเชอร์ที่อยู่ในช่องนั้น",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "boardSlotPair": {
+      "scope": "EITHER_ROW",
+      "effects": [
+        {
+          "type": "DAMAGE",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-ctl-red-12",
+    "name": "ฝนถ่านร้อน",
+    "nameEn": "ฝนถ่านร้อน",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 3
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "description": "ทำดาเมจ 1 แก่ครีเชอร์ทั้งสองฝั่ง แล้วให้ Burn 1 เฉพาะผู้รอดที่มี HP ปัจจุบันเท่ากับ 1",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {},
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 1
+        }
+      },
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "minCurrentHp": 1,
+          "maxCurrentHp": 1
+        },
+        "action": {
+          "kind": "STATUS",
+          "status": "burn",
+          "amount": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-red-13",
+    "name": "ระงับปล่องภูเขาไฟ",
+    "nameEn": "ระงับปล่องภูเขาไฟ",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 4
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "description": "Combat Tricks: ทำดาเมจ 2 แก่ตัวโจมตีศัตรูสูงสุด 2 ตัว หากเลือกเพียง 1 ตัว ให้ Burn 1 เพิ่มแก่มัน",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "DAMAGE",
+          "amount": 2
+        }
+      ],
+      "singleEffects": [
+        {
+          "type": "DAMAGE",
+          "amount": 2
+        },
+        {
+          "type": "APPLY_STATUS",
+          "status": "burn",
+          "amount": 1
+        }
+      ]
+    },
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-red-14",
+    "name": "อัคคีกินกำแพง",
+    "nameEn": "อัคคีกินกำแพง",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 4
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "description": "ทำดาเมจ 4 แก่ครีเชอร์ศัตรู 1 ตัว หาก HP ยังเหลือ ให้ −1 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 4
+      },
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 1,
+        "duration": "NEXT_OWNER_TURN"
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-red-15",
+    "name": "เถ้าถ่านหลังสมรภูมิ",
+    "nameEn": "เถ้าถ่านหลังสมรภูมิ",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 5
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ทำดาเมจ 3 แก่ครีเชอร์ทั้งสนาม แต่ไม่ทำดาเมจแก่ครีเชอร์หนึ่งตัวต่อฝั่งที่เจ้าของเลือกไว้ก่อนแก้เอฟเฟกต์",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 1,
+        "outcome": "DAMAGE_UNSELECTED",
+        "opponentMustMaximize": true,
+        "casterMustMaximize": true,
+        "damage": 3
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-wht-01",
+    "name": "ม่านแสงคุ้มกัน",
+    "nameEn": "ม่านแสงคุ้มกัน",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 1
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ฟื้นฟู HP 2 แต้ม แล้วลบเลือดไหลได้สูงสุด 1 สแต็ก",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      },
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "bleeding",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-wht-02",
+    "name": "เขตอภัยศึก",
+    "nameEn": "เขตอภัยศึก",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 4
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ฝ่ายศัตรูทุกตัวได้ −2 ATK จนจบเทิร์นถัดไปของเจ้าของ แล้วฟื้นฟูฮีโร่ฝ่ายเรา 2 แต้ม",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "NEXT_OWNER_TURN",
+        "target": "ALL_ENEMY_MINIONS",
+        "replaceSameCard": true
+      },
+      {
+        "type": "HEAL_HERO",
+        "amount": 2
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-wht-03",
+    "name": "แสงเช้าเยียวยา",
+    "nameEn": "แสงเช้าเยียวยา",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ฟื้น HP 2 ให้ครีเชอร์ฝ่ายเรา 1 ตัวที่บาดเจ็บ หากเป็นกลางวันให้อีก 1 แต้ม",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "creatureTargetFilter": {
+      "damaged": true
+    },
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2,
+        "dayBonus": 1
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-wht-04",
+    "name": "แสงล้างไอเย็น",
+    "nameEn": "แสงล้างไอเย็น",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 1
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ลบ Wet สูงสุด 2 สแต็ก หรือ Freeze 1 จากครีเชอร์ฝ่ายเรา 1 ตัว เลือกอย่างเดียว",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "cleanseModes": [
+      {
+        "status": "wet",
+        "amount": 2
+      },
+      {
+        "status": "freeze",
+        "amount": 1
+      }
+    ],
+    "effects": [],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-wht-05",
+    "name": "ปัดเถ้าธุลี",
+    "nameEn": "ปัดเถ้าธุลี",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 1
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ลบ Burn จากครีเชอร์ฝ่ายเรา 1 ตัวได้สูงสุด 1 สแต็ก แล้วฟื้น HP 1 ให้มัน",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "burn",
+        "amount": 1
+      },
+      {
+        "type": "HEAL_TARGET",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-wht-06",
+    "name": "เขตผู้บาดเจ็บ",
+    "nameEn": "เขตผู้บาดเจ็บ",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 1
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้เกราะ +2 แก่ครีเชอร์ฝ่ายเรา 1 ตัวที่มี HP ปัจจุบันต่ำกว่า Max HP",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "creatureTargetFilter": {
+      "damaged": true
+    },
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "TARGET",
+        "amount": 2
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-wht-07",
+    "name": "แสงสกัดพิษ",
+    "nameEn": "แสงสกัดพิษ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 2
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ลบ Poison หรือ Laceration ออกจากครีเชอร์ฝ่ายเรา 1 ตัว เลือกอย่างเดียว",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "cleanseModes": [
+      {
+        "status": "poison",
+        "amount": "ALL"
+      },
+      {
+        "status": "laceration",
+        "amount": "ALL"
+      }
+    ],
+    "effects": [],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-wht-08",
+    "name": "ระฆังพักรบ",
+    "nameEn": "ระฆังพักรบ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 2
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: เลือกตัวโจมตีศัตรู 1 ตัว ให้ −2 ATK จนจบการต่อสู้ ถ้าเลือกตัวที่มี Flying ให้ฮีโร่เราเกราะ +1 ด้วย",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "COMBAT"
+      },
+      {
+        "type": "ARMOR_HERO_IF_TARGET_KEYWORD",
+        "keyword": "FLYING",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-wht-09",
+    "name": "ปีกทูตยืนรับ",
+    "nameEn": "ปีกทูตยืนรับ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 2
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ Reach จนเริ่มเทิร์นถัดไปของเรา",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TIMED_KEYWORD",
+        "keyword": "REACH",
+        "operation": "GRANT",
+        "duration": "UNTIL_CASTER_TURN"
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-wht-10",
+    "name": "ลำแสงยับยั้ง",
+    "nameEn": "ลำแสงยับยั้ง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 2
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรูในช่อง Center 1 ตัว ให้ −3 ATK จนจบเทิร์นถัดไปของเจ้าของ หากเป็นกลางคืนลด 2 แทน",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 3,
+        "duration": "NEXT_OWNER_TURN",
+        "nightAmount": 2
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "center": true
+    }
+  },
+  {
+    "id": "glo-ctl-wht-11",
+    "name": "เพดานวิหาร",
+    "nameEn": "เพดานวิหาร",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 3
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายเราสูงสุด 2 ตัวที่มี HP ไม่เกินครึ่งของ Max HP ฟื้น HP ตัวละ 2",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "HEAL_TARGET",
+          "amount": 2
+        }
+      ]
+    },
+    "creatureTargetFilter": {
+      "atMostHalfHp": true
+    }
+  },
+  {
+    "id": "glo-ctl-wht-12",
+    "name": "แสงแบ่งเขต",
+    "nameEn": "แสงแบ่งเขต",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 3
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกช่องติดกัน 2 ช่องฝั่งศัตรู ครีเชอร์ในช่องนั้นได้ −2 ATK จนจบเทิร์นถัดไปของเจ้าของ ถ้าไม่มีครีเชอร์ฝ่ายเรา ให้เกราะฮีโร่เรา +1",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 1,
+        "onlyWithEmptyFriendlyBoard": true
+      }
+    ],
+    "keywords": [],
+    "boardSlotPair": {
+      "scope": "ENEMY_ROW",
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "NEXT_OWNER_TURN"
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-ctl-wht-13",
+    "name": "คำปฏิญาณไม่โต้กลับ",
+    "nameEn": "คำปฏิญาณไม่โต้กลับ",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 3
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "Combat Tricks: ครีเชอร์ฝ่ายเรา 1 ตัวได้เกราะ +4 และ ATK เป็น 0 ในการต่อสู้นี้",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "INSTANT",
+    "castWindow": "COMBAT_TRICKS",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "COMBAT_ARMOR_WITH_ZERO_ATTACK",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-wht-14",
+    "name": "ราตรียาวหนึ่งคืน",
+    "nameEn": "ราตรียาวหนึ่งคืน",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 4
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ฝ่ายเราสูงสุด 2 ตัว ลบ Sleep 1 และฟื้น HP ตัวละ 2",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "REMOVE_CREATURE_STATUS",
+          "status": "sleep",
+          "amount": 1
+        },
+        {
+          "type": "HEAL_TARGET",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-ctl-wht-15",
+    "name": "มหาวิหารปลดอาวุธ",
+    "nameEn": "มหาวิหารปลดอาวุธ",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 5
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ลบ Burn และเลือดไหลจากครีเชอร์ฝ่ายเราได้สูงสุด 2 ตัว ครีเชอร์ทุกตัวทั้งสองฝั่งได้ −2 ATK จนเริ่มเทิร์นถัดไปของเรา ไม่สะสมกับใบชื่อเดียวกัน",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "REMOVE_CREATURE_STATUS",
+          "status": "burn",
+          "amount": 999
+        },
+        {
+          "type": "REMOVE_CREATURE_STATUS",
+          "status": "bleeding",
+          "amount": 999
+        }
+      ],
+      "afterEffects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "UNTIL_CASTER_START",
+          "target": "BOTH_ROWS",
+          "replaceSameCard": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-ctl-blk-01",
+    "name": "พันธะเงา",
+    "nameEn": "พันธะเงา",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 2
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "ทำลายครีเชอร์ศัตรู 1 ตัวที่มี HP ปัจจุบันไม่เกิน 2 จากนั้นฮีโร่ฝ่ายเราโดนความเสียหาย 2 หน่วย",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "maxCurrentHp": 2
+    },
+    "effects": [
+      {
+        "type": "DESTROY_MINION"
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 2
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-blk-02",
+    "name": "ค่าผ่านแดนปรโลก",
+    "nameEn": "ค่าผ่านแดนปรโลก",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 5
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "description": "แต่ละฝ่ายเลือกครีเชอร์ของตนเองไว้ได้สูงสุด 2 ตัว จากนั้นทำลายครีเชอร์ที่เหลือของทั้งสองฝั่งพร้อมกัน",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 2,
+        "outcome": "DESTROY"
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-blk-03",
+    "name": "รอยเข็มยาพิษ",
+    "nameEn": "Pinprick Venom",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 1
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้ Poison 1 แก่ครีเชอร์ศัตรู 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "poison",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blk-04",
+    "name": "ดอกเบี้ยแห่งเงา",
+    "nameEn": "ดอกเบี้ยแห่งเงา",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 1
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "description": "Combat Tricks: ตัวโจมตีศัตรู 1 ตัวได้ −2 ATK จนจบการต่อสู้ ฮีโร่ฝ่ายเรารับดาเมจ 1",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "COMBAT"
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-blk-05",
+    "name": "เศษซากประจาน",
+    "nameEn": "เศษซากประจาน",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 1
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือกครีเชอร์ศัตรูที่บาดเจ็บ 1 ตัว ทำดาเมจ 1 ถ้าเป็นกลางคืนให้เลือดไหล 1 หากตัวนั้นยังรอด",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "damaged": true
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 1
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "bleeding",
+        "amount": 1,
+        "onlyAt": "NIGHT",
+        "survivingTargetOnly": true
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blk-06",
+    "name": "ป้ายหลุมเตือนภัย",
+    "nameEn": "ป้ายหลุมเตือนภัย",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 1
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "description": "ถ้ามีครีเชอร์ฝ่ายเราตายในเทิร์นนี้ ให้ฮีโร่เราได้เกราะ +2 มิฉะนั้นได้ +1",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "amount": 1,
+        "target": "SELF_HERO",
+        "bonusIfFriendlyDeath": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blk-07",
+    "name": "หมอกกลืนแรง",
+    "nameEn": "หมอกกลืนแรง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 2
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรูที่ติด Poison 1 ตัว ให้ −3 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 3,
+        "duration": "NEXT_OWNER_TURN"
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "requiredStatus": "poison"
+    }
+  },
+  {
+    "id": "glo-ctl-blk-08",
+    "name": "พันธะแลกชีวิต",
+    "nameEn": "พันธะแลกชีวิต",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 2
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "สังเวยครีเชอร์ฝ่ายเรา 1 ตัวเพื่อทำดาเมจ 3 แก่ครีเชอร์ศัตรู 1 ตัว ต้องเลือกเป้าหมายทั้งคู่ก่อนแก้เอฟเฟกต์",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "opposingPair": {
+        "sacrificeFriendly": true,
+        "enemyEffects": [
+          {
+            "type": "DAMAGE",
+            "amount": 3
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "glo-ctl-blk-09",
+    "name": "ข้อห้ามแห่งสุสาน",
+    "nameEn": "ข้อห้ามแห่งสุสาน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 2
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ถ้าตายก่อนจบเทิร์นถัดไปของเจ้าของ จะไม่สามารถนำใบนั้นกลับจากสุสานได้จนเริ่มเทิร์นถัดไปของเรา",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "MARK_GRAVE_LOCK"
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blk-10",
+    "name": "รอยดำกลางแนว",
+    "nameEn": "รอยดำกลางแนว",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 2
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ให้เลือดไหล 1 แก่ตัวโจมตีศัตรู 1 ตัว และให้ −1 ATK จนจบการต่อสู้ ไม่คิดทริกเกอร์จากตอนประกาศโจมตีย้อนหลัง",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "bleeding",
+        "amount": 1
+      },
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 1,
+        "duration": "COMBAT"
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-blk-11",
+    "name": "เกลือดำปิดแผล",
+    "nameEn": "เกลือดำปิดแผล",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 3
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ให้ −2 ATK จนจบเทิร์นถัดไปของเจ้าของ และป้องกันการฟื้น HP ให้ตัวนั้นสูงสุด 2 แต้มครั้งถัดไปในช่วงเดียวกัน",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "NEXT_OWNER_TURN"
+      },
+      {
+        "type": "PREVENT_NEXT_HEAL",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blk-12",
+    "name": "คมเคียวไร้เกราะ",
+    "nameEn": "คมเคียวไร้เกราะ",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 3
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "description": "ทำลายครีเชอร์ศัตรูที่ไม่มีเกราะและมี HP ไม่เกิน 4 หนึ่งตัว ฮีโร่ฝ่ายเรารับดาเมจ 2",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "maxCurrentHp": 4,
+      "noArmor": true
+    },
+    "effects": [
+      {
+        "type": "DESTROY_MINION"
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 2
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-blk-13",
+    "name": "หมอกสุสานสองฝั่ง",
+    "nameEn": "หมอกสุสานสองฝั่ง",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 4
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "description": "ให้ Poison 1 แก่ครีเชอร์ทั้งสองฝั่งที่มี HP ปัจจุบันไม่เกิน 2 รวมตัวฝ่ายเรา",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "maxCurrentHp": 2
+        },
+        "action": {
+          "kind": "STATUS",
+          "status": "poison",
+          "amount": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-blk-14",
+    "name": "ค่าจ้างนักเก็บศพ",
+    "nameEn": "ค่าจ้างนักเก็บศพ",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 4
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "description": "ทำลายครีเชอร์ศัตรู 1 ตัวที่ติด Poison ฮีโร่ฝ่ายเรารับดาเมจ 3",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "requiredStatus": "poison"
+    },
+    "effects": [
+      {
+        "type": "DESTROY_MINION"
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 3
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-blk-15",
+    "name": "คืนแห่งคำพิพากษา",
+    "nameEn": "คืนแห่งคำพิพากษา",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 6
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ทำลายครีเชอร์ที่ติด Poison ทุกตัวทั้งสองฝั่งพร้อมกัน ฮีโร่ฝ่ายผู้ร่ายโดนดาเมจ 2",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "status": "poison"
+        },
+        "action": {
+          "kind": "DESTROY"
+        }
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-gry-01",
+    "name": "พักนอกเส้นเวลา",
+    "nameEn": "Beyond the Timeline",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "นำครีเชอร์ศัตรูเป้าหมาย 1 ตัวออกชั่วคราว แล้วคืนเมื่อเริ่มเทิร์นถัดไปของเจ้าของ ไม่เปิด ETB",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "PHASE_TARGET_UNTIL_OWNER_TURN"
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-gry-02",
+    "name": "กฎชะลอเวลา",
+    "nameEn": "กฎชะลอเวลา",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 4
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "จำกัด ATK ที่ใช้คิดดาเมจต่อสู้ของครีเชอร์ทั้งสองฝั่งไว้สูงสุด 2 จนเริ่มเทิร์นถัดไปของเรา การ์ดนี้ไม่ลด ATK พื้นฐาน",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "CAP_COMBAT_ATTACK_UNTIL_CASTER_START",
+        "attackCap": 2
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-gry-03",
+    "name": "เสี้ยวจังหวะ",
+    "nameEn": "เสี้ยวจังหวะ",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "Combat Tricks: เลือกตัวโจมตีศัตรู 1 ตัว ให้ −1 ATK จนจบการต่อสู้",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 1,
+        "duration": "COMBAT"
+      }
+    ],
+    "keywords": [],
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-gry-04",
+    "name": "ปรับตำแหน่งชั่วพริบตา",
+    "nameEn": "ปรับตำแหน่งชั่วพริบตา",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 1
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ย้ายครีเชอร์ฝ่ายเรา 1 ตัวไปช่องติดกันที่ว่าง ไม่เปิด ETB แล้วให้เกราะ +1",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "armor": 1
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-gry-05",
+    "name": "ปิดรอยแยก",
+    "nameEn": "ปิดรอยแยก",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 1
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ลบ Sleep 1 จากครีเชอร์ฝ่ายเรา 1 ตัว ถ้าลบได้ ฟื้น HP ให้ตัวนั้น 1",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "sleep",
+        "amount": 1,
+        "healIfRemoved": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-gry-06",
+    "name": "ยืมลมหายใจ",
+    "nameEn": "ยืมลมหายใจ",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 1
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้เกราะ +2 แก่ครีเชอร์ฝ่ายเรา 1 ตัวเฉพาะจนจบเทิร์นนี้",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TIMED_CREATURE_ARMOR",
+        "amount": 2,
+        "duration": "TURN"
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-gry-07",
+    "name": "ย้ายตัวตั้งรับ",
+    "nameEn": "ย้ายตัวตั้งรับ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรูที่ไม่มีเกราะ 1 ตัว ย้ายไปช่องติดกันที่ว่างในฝั่งเดิม ไม่เปิด ETB",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "armor": 0
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "noArmor": true
+    }
+  },
+  {
+    "id": "glo-ctl-gry-08",
+    "name": "พักรบนอกเวลา",
+    "nameEn": "Truce Between Moments",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัวนำออกชั่วคราวถึงต้นเทิร์นถัดไปของเรา ไม่เปิด ETB เมื่อกลับ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "PHASE_TARGET_UNTIL_OWNER_TURN"
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-gry-09",
+    "name": "เข็มย้อนกำลัง",
+    "nameEn": "เข็มย้อนกำลัง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "ตัวศัตรูที่มี ATK ตั้งแต่ 4 ขึ้นไป 1 ตัวได้ −2 ATK จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "NEXT_OWNER_TURN"
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "minAttack": 4
+    }
+  },
+  {
+    "id": "glo-ctl-gry-10",
+    "name": "สัญญาณก่อนเที่ยงคืน",
+    "nameEn": "สัญญาณก่อนเที่ยงคืน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว เมื่อฝ่ายเราจบเทิร์น ให้ตัวนั้นได้เกราะ +3 จนเริ่มเทิร์นถัดไปของเรา",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TIMED_CREATURE_ARMOR",
+        "amount": 3,
+        "duration": "UNTIL_CASTER_TURN",
+        "atCasterTurnEnd": true
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-gry-11",
+    "name": "ช่องว่างของนาฬิกา",
+    "nameEn": "ช่องว่างของนาฬิกา",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 3
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: ตัวโจมตีศัตรูสูงสุด 2 ตัวได้ −1 ATK จนจบการต่อสู้ ถ้าเลือกเพียงตัวเดียวให้ −2 แทน",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 1,
+          "duration": "COMBAT"
+        }
+      ],
+      "singleEffects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "COMBAT"
+        }
+      ]
+    },
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "glo-ctl-gry-12",
+    "name": "เก็บคืนวินาที",
+    "nameEn": "เก็บคืนวินาที",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 3
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ฟื้น HP 2 หากฮีโร่ฝ่ายเราเหลือเวลาแข่งน้อยกว่าอีกฝ่าย ให้คืนเวลา +5 วินาที ใช้ผลคืนเวลาได้ครั้งเดียวต่อแมตช์",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      },
+      {
+        "type": "GAIN_CLOCK_IF_BEHIND_ONCE",
+        "seconds": 5
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-ctl-gry-13",
+    "name": "ทบหนี้เวลา",
+    "nameEn": "ทบหนี้เวลา",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 4
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "นำครีเชอร์ศัตรูที่มี ATK ตั้งแต่ 4 ขึ้นไป 1 ตัวออกชั่วคราว คืนเมื่อจบเทิร์นถัดไปของเจ้าของ ไม่เปิด ETB เมื่อกลับ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "PHASE_TARGET_UNTIL_OWNER_TURN",
+        "returnAt": "END"
+      }
+    ],
+    "creatureTargetFilter": {
+      "minAttack": 4
+    }
+  },
+  {
+    "id": "glo-ctl-gry-14",
+    "name": "วงแหวนพักศึก",
+    "nameEn": "วงแหวนพักศึก",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 4
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์สูงสุดฝั่งละ 1 ตัว นำออกชั่วคราว แล้วคืนแต่ละตัวเมื่อต้นเทิร์นถัดไปของเจ้าของ โดยไม่เปิด ETB ต้องมีเป้าหมายทั้งสองฝั่ง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [
+        {
+          "type": "PHASE_TARGET_UNTIL_OWNER_TURN"
+        }
+      ],
+      "opposingPair": {
+        "friendlyEffects": [
+          {
+            "type": "PHASE_TARGET_UNTIL_OWNER_TURN"
+          }
+        ],
+        "enemyEffects": [
+          {
+            "type": "PHASE_TARGET_UNTIL_OWNER_TURN"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "glo-ctl-gry-15",
+    "name": "รีเซ็ตจังหวะจักรวาล",
+    "nameEn": "รีเซ็ตจังหวะจักรวาล",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 5
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "เลือกครีเชอร์ที่เหนื่อยสูงสุดฝั่งละ 2 ตัว ให้ −2 ATK จนเริ่มเทิร์นถัดไปของผู้ร่าย แล้วให้เกราะฮีโร่ทั้งสองฝั่ง +2",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "keywords": [],
+    "creatureTargetFilter": {
+      "tapped": true
+    },
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 4,
+      "maxPerSide": 2,
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "UNTIL_CASTER_START"
+        }
+      ],
+      "afterEffects": [
+        {
+          "type": "GAIN_ARMOR",
+          "target": "BOTH_HEROES",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-yel-001",
+    "name": "ทหารฝึกหัด",
+    "nameEn": "Militia Recruit",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "สึกหรอ −1 ATK / −0 HP",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    },
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-002",
+    "name": "พลเดินเท้า",
+    "nameEn": "Foot Soldier",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "สึกหรอ −0 ATK / −1 HP",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "attack": 3,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-003",
+    "name": "ผู้ติดตามอัศวิน",
+    "nameEn": "ผู้ติดตามอัศวิน",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "ครีเชอร์ฝ่ายเดียวกันที่อยู่ช่องติดกันได้ +1/+1 • สึกหรอ −1/−0",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    },
+    "positionRule": {
+      "kind": "ADJACENT_AURA",
+      "attackBonus": 1,
+      "healthBonus": 1,
+      "description": "ครีเชอร์ร่วมฝ่ายที่อยู่ติดกันได้ +1/+1"
+    },
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-004",
+    "name": "ทหารประจำการ",
+    "nameEn": "ทหารประจำการ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "Wall • ไม่เหนื่อย",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "WALL",
+      "UNTAPPABLE"
+    ],
+    "effects": [],
+    "attack": 0,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-005",
+    "name": "นักรบผู้ผ่านสนามรบ",
+    "nameEn": "Battle-Hardened Veteran",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 3
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "สึกหรอ −1/−1",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "attack": 5,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-006",
+    "name": "นักรบอาชีพ",
+    "nameEn": "นักรบอาชีพ",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 4
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "ไม่เหนื่อย • สึกหรอ −2/−0",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "UNTAPPABLE"
+    ],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": -2,
+      "healthDelta": 0
+    },
+    "attack": 7,
+    "health": 7,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-007",
+    "name": "อัศวิน",
+    "nameEn": "Knight of the Line",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 5
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "สึกหรอ −1/−0",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    },
+    "attack": 5,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-008",
+    "name": "อัศวินช่ำชอง",
+    "nameEn": "Seasoned Knight",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 6
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "สึกหรอ −0/−1",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "attack": 6,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-009",
+    "name": "ผู้บัญชาการอัศวิน",
+    "nameEn": "Knight Commander",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 6
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "ETB: เรียกทหารฝึกหัด 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-001",
+        "count": 2
+      }
+    ],
+    "attack": 8,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-010",
+    "name": "ยอดนักรบ",
+    "nameEn": "ยอดนักรบ",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 7
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "ETB: เรียกผู้ติดตามอัศวิน 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-003",
+        "count": 2
+      }
+    ],
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-011",
+    "name": "อัศวินชั้นสูง",
+    "nameEn": "High Knight",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 7
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "Reach: บล็อกครีเชอร์ที่มี Flying ได้",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "REACH"
+    ],
+    "effects": [],
+    "attack": 8,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-012",
+    "name": "ผู้บัญชาการระดับสูง",
+    "nameEn": "ผู้บัญชาการระดับสูง",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 9
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB เฉพาะช่องกลาง: เรียกทหารฝึกหัด 2 ตัวและนักรบอาชีพ 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-001",
+        "count": 2
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-006",
+        "count": 2
+      }
+    ],
+    "etbCenterOnly": true,
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-013",
+    "name": "จอมทัพ",
+    "nameEn": "Field Marshal",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 9
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB: เรียกโทเคนทหาร 2/2 จำนวน 5 ตัว โทเคนไม่ให้ทรัพยากรเมื่อตาย",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-yel-soldier",
+        "count": 5
+      }
+    ],
+    "attack": 8,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-014",
+    "name": "อัศวินวีรชน",
+    "nameEn": "อัศวินวีรชน",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 11
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Reach • ตีก่อน • ตีเจาะเกราะ • ไม่หลับเมื่อเปลี่ยนกลางวัน–กลางคืน",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "REACH",
+      "FIRST_STRIKE",
+      "ARMOR_PIERCE",
+      "UNTIRING"
+    ],
+    "effects": [],
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-015",
+    "name": "นักรบระดับตำนาน",
+    "nameEn": "นักรบระดับตำนาน",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 11
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ตีก่อน • ไม่เหนื่อย • ครีเชอร์ฝ่ายเราช่องติดกันด้านขวาได้ +2/+0 ด้านซ้ายได้ +0/+2",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "FIRST_STRIKE",
+      "UNTAPPABLE"
+    ],
+    "effects": [],
+    "directionalFriendlyAura": {
+      "left": {
+        "attack": 0,
+        "health": 2
+      },
+      "right": {
+        "attack": 2,
+        "health": 0
+      }
+    },
+    "attack": 10,
+    "health": 10,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-016",
+    "name": "พลหอกพิทักษ์",
+    "nameEn": "พลหอกพิทักษ์",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 1
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "สึกหรอ −0/−1 • เมื่อบล็อก ครีเชอร์ฝ่ายเดียวกันที่อยู่ข้าง ๆ ได้ +0/+1 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "adjacentBlockBuff": {
+      "attack": 0,
+      "health": 1
+    },
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-017",
+    "name": "พลธนูสนับสนุน",
+    "nameEn": "Supporting Archer",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "สึกหรอ −1/−0 • Reach",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "REACH"
+    ],
+    "effects": [],
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-018",
+    "name": "นายกองยุทธวิธี",
+    "nameEn": "นายกองยุทธวิธี",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 3
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "สึกหรอ −1/−1 • เมื่อครีเชอร์ฝ่ายเราโจมตีพร้อมกันอย่างน้อย 2 ตัว พวกมันได้ +1/+0 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "groupAttackBuff": {
+      "minimum": 2,
+      "attack": 1,
+      "health": 0
+    },
+    "attack": 3,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-019",
+    "name": "องครักษ์ราชสำนัก",
+    "nameEn": "องครักษ์ราชสำนัก",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 4
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "Wall • เมื่อฮีโร่ฝ่ายเราโดนการโจมตี การ์ดนี้รับความเสียหายแทนได้ 2 หน่วย",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "interceptHeroAttack": 2,
+    "attack": 2,
+    "health": 7,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-020",
+    "name": "ทหารม้าทะลวงแนว",
+    "nameEn": "ทหารม้าทะลวงแนว",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 4
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "สึกหรอ −1/−1 • ไม่เหนื่อย • เมื่อโจมตี หากศัตรูมีครีเชอร์ที่เหนื่อยอยู่ ได้ +2/+2 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "UNTAPPABLE"
+    ],
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "attackBuffIfEnemyTapped": {
+      "attack": 2,
+      "health": 2
+    },
+    "attack": 6,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-021",
+    "name": "ผู้บัญชาการแนวหน้า",
+    "nameEn": "ผู้บัญชาการแนวหน้า",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 6
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB: เรียกทหารฝึกหัด 2 ตัว • เมื่อครีเชอร์ฝ่ายเราตาย เรียกโทเคนทหาร 2/2 ได้ 1 ครั้งต่อเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-001",
+        "count": 2
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "creatureDeathReaction": {
+      "trigger": "FRIENDLY_DEATH",
+      "usesPerTurn": 1,
+      "action": {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-yel-soldier"
+      }
+    },
+    "attack": 5,
+    "health": 7,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-022",
+    "name": "แม่ทัพยุทธการ",
+    "nameEn": "แม่ทัพยุทธการ",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 8
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB: เรียกนักรบผู้ผ่านสนามรบ 1 ตัว • ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+1 ตราบที่ใบนี้อยู่ในสนาม",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-005",
+        "count": 1
+      }
+    ],
+    "globalFriendlyAura": {
+      "attack": 1,
+      "health": 1
+    },
+    "attack": 7,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-023",
+    "name": "จักรพรรดิแห่งสมรภูมิ",
+    "nameEn": "จักรพรรดิแห่งสมรภูมิ",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 11
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ETB: เรียกทหารฝึกหัด 2 ตัวและนักรบอาชีพ 2 ตัว • ต้นเทิร์นเรา ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+0 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-001",
+        "count": 2
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-006",
+        "count": 2
+      }
+    ],
+    "ownerTurnStartEffects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 1,
+        "health": 0,
+        "temporary": true
+      }
+    ],
+    "attack": 10,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-yel-024",
+    "name": "ระดมพลฉุกเฉิน",
+    "nameEn": "ระดมพลฉุกเฉิน",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 1
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "COMMON",
+    "description": "เรียกโทเคนทหาร 2/2 จำนวน 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-yel-soldier",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-yel-025",
+    "name": "คำสั่งถอยทัพ",
+    "nameEn": "คำสั่งถอยทัพ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "นำครีเชอร์ฝ่ายเราสูงสุด 2 ตัวกลับขึ้นมือ ได้เกราะ 2 หน่วยต่อตัวที่นำกลับ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "BOUNCE_MINION"
+        }
+      ],
+      "afterResolution": {
+        "type": "GAIN_ARMOR_PER_RETURNED",
+        "amount": 2
+      }
+    }
+  },
+  {
+    "id": "glo-yel-026",
+    "name": "สกัดแนวรบ",
+    "nameEn": "สกัดแนวรบ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "ทำให้ครีเชอร์ศัตรู 1 ตัวเหนื่อย และไม่สามารถเปลี่ยนผ่านเวลาจนถึงเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "TAP_MINION"
+      },
+      {
+        "type": "HOLD_CREATURE_TIME"
+      }
+    ]
+  },
+  {
+    "id": "glo-yel-027",
+    "name": "กองหนุนจากแนวหลัง",
+    "nameEn": "กองหนุนจากแนวหลัง",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 3
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "เรียกโทเคนทหาร 2/2 สูงสุด 3 ตัว เท่าที่มีช่องสนามว่าง",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-yel-soldier",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "glo-yel-028",
+    "name": "ยุทธการล้อมกรอบ",
+    "nameEn": "ยุทธการล้อมกรอบ",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 4
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ลด ATK ครีเชอร์ศัตรูเป้าหมาย 2 แต้ม ต่อครีเชอร์ฝ่ายเราแต่ละตัวที่สั่งโจมตี",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "castWindow": "COMBAT_TRICKS",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "COMBAT",
+        "perDeclaredFriendlyAttacker": true
+      }
+    ]
+  },
+  {
+    "id": "glo-yel-029",
+    "name": "ประกาศกฎอัยการศึก",
+    "nameEn": "ประกาศกฎอัยการศึก",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 5
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวไม่สามารถถูกทำให้เหนื่อยและได้ +0/+2 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 0,
+        "health": 2,
+        "temporary": true,
+        "grantKeywords": [
+          "UNTAPPABLE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "glo-yel-030",
+    "name": "สงครามเต็มรูปแบบ",
+    "nameEn": "สงครามเต็มรูปแบบ",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 7
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "เรียกโทเคนทหาร 2/2 ตามจำนวนครีเชอร์ฝ่ายเราในสนาม สูงสุด 4 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-yel-soldier",
+        "count": 4,
+        "scaleByFriendlyBoard": true
+      }
+    ]
+  },
+  {
+    "id": "glo-grn-001",
+    "name": "กระต่ายป่า",
+    "nameEn": "Wild Hare",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ไม่มีความสามารถ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "attack": 0,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-002",
+    "name": "เม่น",
+    "nameEn": "Quillback",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือดไหล",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-003",
+    "name": "หมาป่า",
+    "nameEn": "Wild Wolf",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 1
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือดไหล",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-004",
+    "name": "หมูป่า",
+    "nameEn": "หมูป่า",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 1
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "เสียงสุดท้าย: นำเนื้อหมูป่า 1 ใบขึ้นมือ เนื้อหมูป่าฟื้น HP ให้ครีเชอร์ 2 แต้ม",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "glo-tok-grn-boar-meat"
+      }
+    ],
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-005",
+    "name": "กวาง",
+    "nameEn": "กวาง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ETB: ได้ทรัพยากรเขียว +2",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 2
+      }
+    ],
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-006",
+    "name": "เสือดาว",
+    "nameEn": "Spotted Prowler",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Haste",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "HASTE"
+    ],
+    "effects": [],
+    "attack": 3,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-007",
+    "name": "หมีสีน้ำตาล",
+    "nameEn": "Brown Bear",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ไม่มีความสามารถ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-008",
+    "name": "จระเข้",
+    "nameEn": "River Crocodile",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือดไหล",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-009",
+    "name": "สิงโต",
+    "nameEn": "Pride Lion",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 4
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ETB: เรียกโทเคนลูกสิงโต 2/2 จำนวน 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-lion-cub",
+        "count": 2
+      }
+    ],
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-010",
+    "name": "เสือโคร่ง",
+    "nameEn": "Tiger of the Thicket",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 4
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือดไหล",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-011",
+    "name": "แรด",
+    "nameEn": "แรด",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 5
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "เจาะเกราะ • แผลลึก • Haste เมื่อวางช่องริมซ้ายหรือขวา",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ARMOR_PIERCE"
+    ],
+    "effects": [],
+    "onDamageStatuses": {
+      "laceration": 1
+    },
+    "positionRule": {
+      "kind": "FLANK",
+      "grantKeywords": [
+        "HASTE"
+      ],
+      "description": "ได้ Haste เมื่ออยู่ช่องริม"
+    },
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-012",
+    "name": "ช้าง",
+    "nameEn": "ช้าง",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 7
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB: ครีเชอร์ทุกใบในมือเราได้ +2/+0",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "BUFF_CREATURES_IN_HAND",
+        "attack": 2
+      }
+    ],
+    "attack": 5,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-013",
+    "name": "กอริลลา",
+    "nameEn": "Silverback",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 9
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "Haste",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "HASTE"
+    ],
+    "effects": [],
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-014",
+    "name": "ไฮดรา",
+    "nameEn": "ไฮดรา",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 11
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "เลือดไหล • เสียงสุดท้าย: เรียกไฮดรา 6/6 สองตัว แต่ละตัวส่งต่อสายเสียงสุดท้ายไปยังร่าง 3/3 และ 1/1 • เจาะเกราะ • แผลลึก",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ARMOR_PIERCE",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-hydra-6",
+        "count": 2
+      }
+    ],
+    "onDamageStatuses": {
+      "bleeding": 1,
+      "laceration": 1
+    },
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-015",
+    "name": "ลิงราชันแห่งพงไพร",
+    "nameEn": "ลิงราชันแห่งพงไพร",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 11
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ETB: มอบ +3/+0 ทั้งสนาม",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 3,
+        "health": 0,
+        "temporary": true,
+        "includeEnemies": true
+      }
+    ],
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-016",
+    "name": "หนูป่า",
+    "nameEn": "Field Mouse",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "เสียงสุดท้าย: เรียกโทเคนหนู 1/1 จำนวน 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-mouse",
+        "count": 1
+      }
+    ],
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-017",
+    "name": "ไฮยีนา",
+    "nameEn": "ไฮยีนา",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 1
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือดไหล • เมื่อครีเชอร์ศัตรูตายในสนามรบ ได้ +1/+0 ถาวร สูงสุด 1 ครั้งต่อเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "creatureDeathReaction": {
+      "trigger": "ENEMY_COMBAT_DEATH",
+      "usesPerTurn": 1,
+      "action": {
+        "type": "PERMANENT_SELF_BUFF",
+        "attack": 1,
+        "health": 0
+      }
+    },
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-018",
+    "name": "งูอนาคอนดา",
+    "nameEn": "งูอนาคอนดา",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือดไหล • เมื่อโจมตีครีเชอร์ที่เหนื่อย ได้ +2/+0 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attackBuffAgainstTapped": 2,
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-019",
+    "name": "หมาป่าอัลฟ่า",
+    "nameEn": "หมาป่าอัลฟ่า",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Haste • ครีเชอร์ฝ่ายเราที่มีชื่อหมาป่าได้ +1/+1",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "HASTE"
+    ],
+    "effects": [],
+    "namedFriendlyAura": {
+      "cardId": "glo-grn-003",
+      "attack": 1,
+      "health": 1
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-020",
+    "name": "หมีถ้ำคลั่ง",
+    "nameEn": "หมีถ้ำคลั่ง",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 4
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่อครีเชอร์ฝ่ายเราตาย ได้ +1/+1 ถาวร สูงสุด 3 ครั้งต่อเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "creatureDeathReaction": {
+      "trigger": "FRIENDLY_DEATH",
+      "usesPerTurn": 3,
+      "action": {
+        "type": "PERMANENT_SELF_BUFF",
+        "attack": 1,
+        "health": 1
+      }
+    },
+    "attack": 5,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-021",
+    "name": "ฝูงแร้งกินซาก",
+    "nameEn": "ฝูงแร้งกินซาก",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 5
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือดไหล • ETB: หากมีครีเชอร์ที่ตายในเทิร์นนี้ เรียกโทเคนแร้ง 2/2 จำนวน 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-raven",
+        "count": 2,
+        "ifAnyCreatureDiedThisTurn": true
+      }
+    ],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-022",
+    "name": "แมมมอธบรรพกาล",
+    "nameEn": "แมมมอธบรรพกาล",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 7
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+1 • เมื่อโจมตี เรียกโทเคนสัตว์ 2/2 จำนวน 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 1,
+        "health": 1
+      }
+    ],
+    "onAttackSummonTokenCardId": "glo-tok-grn-beast",
+    "attack": 7,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-023",
+    "name": "ราชันสัตว์อสูร",
+    "nameEn": "ราชันสัตว์อสูร",
+    "cost": 11,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 10
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "Haste • เจาะเกราะ • ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +2/+2 จนจบเทิร์น • เมื่อพวกมันตาย เรียกโทเคนสัตว์ 2/2 สูงสุด 2 ครั้งต่อเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "HASTE",
+      "ARMOR_PIERCE",
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 2,
+        "health": 2,
+        "temporary": true
+      },
+      {
+        "type": "MARK_ALLY_DEATH_SUMMON",
+        "tokenCardId": "glo-tok-grn-beast",
+        "limit": 2
+      }
+    ],
+    "attack": 9,
+    "health": 10,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-024",
+    "name": "สัญชาตญาณฝูง",
+    "nameEn": "สัญชาตญาณฝูง",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +1/+1 ต่อครีเชอร์ฝ่ายเราแต่ละตัวในสนาม จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 1,
+        "health": 1,
+        "scaleByFriendlyBoard": true
+      }
+    ]
+  },
+  {
+    "id": "glo-grn-025",
+    "name": "ฤดูผสมพันธุ์",
+    "nameEn": "ฤดูผสมพันธุ์",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว เมื่อเปลี่ยนกลางวัน–กลางคืนครั้งถัดไป เรียกโทเคนชื่อและค่าสเตตัสพื้นฐานเหมือนตัวนั้น แต่ไม่คัดลอกความสามารถ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SCHEDULE_ECHO_CREATURE"
+      }
+    ]
+  },
+  {
+    "id": "glo-grn-026",
+    "name": "สัญญาณล่า",
+    "nameEn": "สัญญาณล่า",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์เราได้สูงสุด 3 ตัว ให้โจมตีครีเชอร์ศัตรูเป้าหมายเดียวกัน หากเป้าหมายตาย ตัวที่รอดได้ +1/+1 ถาวร",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 4,
+      "effects": [],
+      "coordinatedClash": true
+    }
+  },
+  {
+    "id": "glo-grn-027",
+    "name": "กินซาก",
+    "nameEn": "กินซาก",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 3
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ทำลายครีเชอร์ฝ่ายเรา 1 ตัว ให้อีกตัวได้ ATK และ HP เพิ่มเท่ากับครึ่งหนึ่งของค่าสเตตัสพื้นฐานของตัวที่ถูกทำลาย ปัดลง",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "sacrificeFirstForHalfBaseStats": true,
+      "orderedRoles": {
+        "primary": {
+          "side": "FRIENDLY",
+          "effects": []
+        },
+        "optional": {
+          "side": "FRIENDLY",
+          "effects": []
+        }
+      }
+    }
+  },
+  {
+    "id": "glo-grn-028",
+    "name": "ฝูงสัตว์คลั่ง",
+    "nameEn": "ฝูงสัตว์คลั่ง",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 4
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "เรียกโทเคนสัตว์ 2/2 จำนวน 3 ตัว แล้วให้ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+0 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-beast",
+        "count": 3
+      },
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 1,
+        "health": 0,
+        "temporary": true
+      }
+    ]
+  },
+  {
+    "id": "glo-grn-029",
+    "name": "วงจรแห่งธรรมชาติ",
+    "nameEn": "วงจรแห่งธรรมชาติ",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 5
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "นำครีเชอร์ฝ่ายเรา 1 ตัวที่ตายในเกมนี้กลับลงสนาม โดยไม่เปิดใช้ ETB",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 1,
+        "outcome": "REVIVE",
+        "casterMustMaximize": true
+      }
+    ]
+  },
+  {
+    "id": "glo-grn-030",
+    "name": "มหาวิกฤตแห่งผืนป่า",
+    "nameEn": "มหาวิกฤตแห่งผืนป่า",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 7
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวได้ +2/+2 และเลือดไหล จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 2,
+        "health": 2,
+        "temporary": true,
+        "grantKeywords": [
+          "INFLICT_BLEED"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "glo-dr-01",
+    "name": "บัญชีกองทัพ",
+    "nameEn": "Muster Records",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 2 ใบ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-dr-05",
+    "name": "แสงแห่งพระพร",
+    "nameEn": "Light of Blessing",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 2
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 2 ใบ แล้วฟื้นพลังชีวิตฮีโร่ฝ่ายเรา 2 แต้ม",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 2
+      },
+      {
+        "type": "HEAL_HERO",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-dr-06",
+    "name": "ข้อแลกเปลี่ยนแห่งเงา",
+    "nameEn": "Bargain with the Shadows",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 2
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 3 ใบ แล้วสร้างความเสียหาย 2 หน่วยแก่ฮีโร่ฝ่ายเรา",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 3
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-dr-04",
+    "name": "ประกายที่ยืมมา",
+    "nameEn": "Borrowed Embers",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 2
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 3 ใบ สุ่มทำเครื่องหมาย 1 ใบจากที่จั่ว ถ้าไม่ได้เล่นจนครบ 3 เทิร์นให้นำใบนั้นออกและได้ทรัพยากรแดง +1 นับเทิร์นของทั้งสองฝั่ง",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_CARDS_WITH_RED_EXPIRY",
+        "count": 3,
+        "turns": 3
+      }
+    ]
+  },
+  {
+    "id": "glo-dr-07",
+    "name": "บันทึกจากอนาคต",
+    "nameEn": "Notes from the Future",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 4 ใบหลังผ่านไป 3 เทิร์น นับเทิร์นของทั้งสองฝั่ง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SCHEDULE_DRAW_CARDS",
+        "count": 4,
+        "turns": 3
+      }
+    ]
+  },
+  {
+    "id": "glo-dr-02",
+    "name": "รอยเท้าในพงไพร",
+    "nameEn": "Tracks in the Undergrowth",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 3 ใบ แล้วเลือกการ์ด 1 ใบจากมือวางไว้ใต้เด็ค",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_THEN_CHOOSE_HAND_CARD",
+        "count": 3,
+        "destination": "BOTTOM"
+      }
+    ]
+  },
+  {
+    "id": "glo-dr-03",
+    "name": "หอจดหมายเหตุใต้คลื่น",
+    "nameEn": "Sunken Archive",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 2
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 3 ใบ แล้วเลือกทิ้งการ์ด 1 ใบจากมือ",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_THEN_CHOOSE_HAND_CARD",
+        "count": 3,
+        "destination": "DISCARD"
+      }
+    ]
+  },
+  {
+    "id": "glo-clr-yel-01",
+    "name": "สั่งถอนแนวหน้า",
+    "nameEn": "สั่งถอนแนวหน้า",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 2
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: เลือกตัวโจมตีฝั่งศัตรู 1 ตัวที่อยู่ช่องริมและไม่มีเกราะ นำกลับขึ้นมือเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "castWindow": "COMBAT_TRICKS",
+    "creatureTargetFilter": {
+      "flank": true,
+      "noArmor": true,
+      "declaredAttacker": true
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOUNCE_MINION"
+      }
+    ]
+  },
+  {
+    "id": "glo-clr-blu-01",
+    "name": "คลื่นสวนกระแส",
+    "nameEn": "คลื่นสวนกระแส",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 2
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: นำครีเชอร์ศัตรูที่ติด Wet และประกาศโจมตี 1 ตัวกลับขึ้นมือเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "castWindow": "COMBAT_TRICKS",
+    "creatureTargetFilter": {
+      "requiredStatus": "wet",
+      "declaredAttacker": true
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOUNCE_MINION"
+      }
+    ]
+  },
+  {
+    "id": "glo-clr-grn-03",
+    "name": "คืนซากสู่ป่าบรรพกาล",
+    "nameEn": "คืนซากสู่ป่าบรรพกาล",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 6
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ครีเชอร์ที่ติดเลือดไหลทั้งสองฝั่งโดนดาเมจ 4 พร้อมกัน ครีเชอร์ที่ไม่ติดเลือดไหลไม่โดน ไม่กระทบฮีโร่",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "status": "bleeding"
+        },
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 4
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-clr-blk-03",
+    "name": "คืนดับชีพทั้งสนาม",
+    "nameEn": "คืนดับชีพทั้งสนาม",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 7
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ทำลายครีเชอร์ทุกตัวทั้งสองฝั่งพร้อมกัน แล้วฮีโร่ฝ่ายเรารับดาเมจ 3 เป็นดาเมจปกติที่เกราะรับได้ ทริกเกอร์ตายทำงานตามกฎ",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {},
+        "action": {
+          "kind": "DESTROY",
+          "resolveTogether": true
+        }
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "id": "glo-clr-wht-01",
+    "name": "ส่งกลับสู่แสงแรก",
+    "nameEn": "ส่งกลับสู่แสงแรก",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 2
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัวที่มี HP ปัจจุบันไม่เกิน 2 และติด Burn, Poison หรือ Laceration อย่างน้อย 1 อย่าง นำไปไว้ใต้เด็คเจ้าของโดยไม่ถือว่าตาย",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "PUT_CREATURE_UNDER_DECK"
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "maxCurrentHp": 2,
+      "requiredAnyStatuses": [
+        "burn",
+        "poison",
+        "laceration"
+      ]
+    }
+  },
+  {
+    "id": "glo-clr-yel-02",
+    "name": "ปรับขบวนฉุกเฉิน",
+    "nameEn": "ปรับขบวนฉุกเฉิน",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 4
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "EPIC",
+    "description": "ถ้าศัตรูมีครีเชอร์มากกว่าเราอย่างน้อย 2 ตัว ให้เลือกครีเชอร์ศัตรูที่ไม่มีเกราะได้สูงสุด 2 ตัวในช่องที่ติดกัน แล้วนำกลับขึ้นมือเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [],
+    "creatureTargetFilter": {
+      "noArmor": true
+    },
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "adjacent": true,
+      "minEnemyBoardLead": 2,
+      "effects": [
+        {
+          "type": "BOUNCE_MINION"
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-clr-grn-02",
+    "name": "หนามปิดแผล",
+    "nameEn": "หนามปิดแผล",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 4
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ศัตรูที่ติดเลือดไหลและ HP ปัจจุบันไม่เกิน 3 ได้สูงสุด 2 ตัว ทำลายพร้อมกัน",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [],
+    "creatureTargetFilter": {
+      "requiredStatus": "bleeding",
+      "maxCurrentHp": 3
+    },
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "DESTROY_MINION"
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-clr-blu-03",
+    "name": "มหากระแสน้ำกวาดฝั่ง",
+    "nameEn": "มหากระแสน้ำกวาดฝั่ง",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 6
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "นำครีเชอร์ที่ติด Wet หรือ Freeze ทั้งสองฝั่งกลับขึ้นมือพร้อมกัน ใบที่ติดทั้งสองสถานะถูกนับครั้งเดียว",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "anyStatus": [
+            "wet",
+            "freeze"
+          ]
+        },
+        "action": {
+          "kind": "BOUNCE"
+        }
+      }
+    ]
+  },
+  {
+    "id": "glo-clr-grn-01",
+    "name": "ดวลกลางพงหนาม",
+    "nameEn": "ดวลกลางพงหนาม",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 2
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัวและครีเชอร์ศัตรู 1 ตัว ทั้งคู่ทำดาเมจใส่กันพร้อมกันเท่ากับ ATK ปัจจุบันของตน เป็นดาเมจจากเวท ไม่ถือเป็นการประกาศโจมตีหรือบล็อก",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "opposingPair": {
+        "duel": true
+      }
+    }
+  },
+  {
+    "id": "glo-clr-blk-01",
+    "name": "สัญญาแลกวิญญาณ",
+    "nameEn": "สัญญาแลกวิญญาณ",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 3
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่ใช่โทเคนและครีเชอร์ศัตรู 1 ตัวที่มี ATK ปัจจุบันอย่างน้อย 4 สังเวยตัวฝ่ายเรา แล้วทำลายตัวศัตรู",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [],
+    "keywords": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "opposingPair": {
+        "sacrificeFriendly": true,
+        "friendlyFilter": {
+          "nonToken": true
+        },
+        "enemyFilter": {
+          "minAttack": 4
+        },
+        "enemyEffects": [
+          {
+            "type": "DESTROY_MINION"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "glo-clr-yel-03",
+    "name": "คำสั่งถอยทั้งกอง",
+    "nameEn": "คำสั่งถอยทั้งกอง",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 6
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "แต่ละฝั่งเลือกครีเชอร์ของตนไว้ได้สูงสุด 3 ตัว นำตัวที่เหลือกลับขึ้นมือเจ้าของพร้อมกัน ผู้ร่ายเลือกชุดของตนก่อน จากนั้นอีกฝั่งจึงเลือก",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 3,
+        "outcome": "BOUNCE",
+        "opponentMustMaximize": true
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-clr-gry-03",
+    "name": "สนามนอกเส้นเวลา",
+    "nameEn": "สนามนอกเส้นเวลา",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 7
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "แต่ละฝั่งเลือกครีเชอร์ของตนไว้ได้สูงสุด 2 ตัว พักตัวที่เหลือพร้อมกัน แต่ละตัวกลับเมื่อเริ่มเทิร์นถัดไปของเจ้าของโดยไม่เปิด ETB ผู้ร่ายเลือกชุดของตนก่อน",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 2,
+        "outcome": "PHASE",
+        "opponentMustMaximize": true,
+        "casterMustMaximize": true
+      }
+    ],
+    "keywords": []
+  },
+  {
+    "id": "glo-clr-blu-02",
+    "name": "น้ำแข็งหวนสู่ทะเล",
+    "nameEn": "น้ำแข็งหวนสู่ทะเล",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 4
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "description": "นำครีเชอร์ศัตรูที่ติด Freeze สูงสุด 2 ตัวกลับขึ้นมือเจ้าของ หากนำกลับครบ 2 ตัว เจ้าของจั่ว 1 ใบหลังแก้เอฟเฟกต์",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "BOUNCE_MINION"
+        }
+      ],
+      "afterResolution": {
+        "type": "OWNER_DRAWS_IF_RETURNED",
+        "minReturned": 2,
+        "count": 1
+      }
+    },
+    "creatureTargetFilter": {
+      "requiredStatus": "freeze"
+    }
+  },
+  {
+    "id": "glo-clr-blk-02",
+    "name": "เงาตามเก็บหนี้",
+    "nameEn": "เงาตามเก็บหนี้",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 5
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "description": "ทำลายครีเชอร์ศัตรูที่ติด Poison สูงสุด 2 ตัว ฮีโร่ฝ่ายเรารับดาเมจ 2 ต่อตัวที่ถูกทำลาย",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#9764cc",
+      "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "DESTROY_MINION"
+        }
+      ],
+      "afterResolution": {
+        "type": "SELF_DAMAGE_PER_DESTROYED",
+        "amount": 2
+      }
+    },
+    "creatureTargetFilter": {
+      "requiredStatus": "poison"
+    }
+  },
+  {
+    "id": "glo-clr-gry-01",
+    "name": "ฉีกวินาทีปะทะ",
+    "nameEn": "ฉีกวินาทีปะทะ",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "Combat Tricks: พักครีเชอร์ศัตรู 1 ตัวที่ประกาศโจมตีและมีความสามารถแบบกดใช้ ให้ออกจากสนามจนเริ่มเทิร์นถัดไปของเจ้าของ ไม่เปิด ETB ตอนกลับ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "PHASE_TARGET_UNTIL_OWNER_TURN"
+      }
+    ],
+    "castWindow": "COMBAT_TRICKS",
+    "creatureTargetFilter": {
+      "declaredAttacker": true,
+      "hasActivatedAbility": true
+    }
+  },
+  {
+    "id": "glo-clr-gry-02",
+    "name": "วงแหวนพักสองช่อง",
+    "nameEn": "วงแหวนพักสองช่อง",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 4
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ศัตรูที่อยู่ในสองช่องติดกัน 2 ตัว พักทั้งสองจนเริ่มเทิร์นถัดไปของเจ้าของ ไม่เปิด ETB ตอนกลับ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "adjacent": true,
+      "effects": [
+        {
+          "type": "PHASE_TARGET_UNTIL_OWNER_TURN"
+        }
+      ]
+    }
+  },
+  {
+    "id": "glo-clr-wht-03",
+    "name": "คำตัดสินแห่งรุ่งอรุณ",
+    "nameEn": "คำตัดสินแห่งรุ่งอรุณ",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 7
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "หากเป็นกลางวัน แต่ละฝั่งเลือกครีเชอร์ของตนที่มี ATK ปัจจุบันตั้งแต่ 4 ขึ้นไปได้สูงสุด 1 ตัวเพื่อนำไว้ใต้เด็คเจ้าของ ถ้าทั้งสองฝั่งมีเป้าหมาย ต้องเลือกฝั่งละ 1 ตัว ผู้ร่ายเลือกก่อน",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 1,
+        "outcome": "BOTTOM_SELECTED",
+        "opponentMustMaximize": true,
+        "casterMustMaximize": true
+      }
+    ],
+    "requiresDayWithBoardAttack": 4
+  },
+  {
+    "id": "glo-clr-wht-02",
+    "name": "เขตสงบศึกวิหาร",
+    "nameEn": "เขตสงบศึกวิหาร",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 4
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกแนวติดกัน 2 ช่องฝั่งศัตรู นำครีเชอร์ในสองช่องนั้นที่มี ATK ปัจจุบันตั้งแต่ 3 ขึ้นไปไว้ใต้เด็คเจ้าของ เจ้าของเป็นผู้เลือกลำดับหากมีสองใบ",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "holy",
+      "accentColor": "#eee3c9",
+      "bgGradient": "linear-gradient(145deg, #eee3c9, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "boardSlotPair": {
+      "scope": "ENEMY_ROW",
+      "effects": [],
+      "ownerOrdersBelowDeckMinAttack": 3
+    }
+  },
+  {
+    "nameEn": "Garrison Soldier",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "id": "glo-tok-yel-soldier",
+    "name": "ทหาร",
+    "color": "YELLOW",
+    "attack": 2,
+    "health": 2,
+    "collectible": false
+  },
+  {
+    "nameEn": "Boar Meat",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "ANY_MINION",
+    "description": "ฟื้น HP ให้ครีเชอร์ 1 ตัว 2 หน่วย",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-boar-meat",
+    "name": "เนื้อหมูป่า",
+    "color": "GREEN",
+    "collectible": false
+  },
+  {
+    "nameEn": "Lion Cub",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-lion-cub",
+    "name": "ลูกสิงโต",
+    "color": "GREEN",
+    "attack": 2,
+    "health": 2,
+    "collectible": false
+  },
+  {
+    "nameEn": "Hydra 6/6",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-hydra-6",
+    "name": "ไฮดรา 6/6",
+    "color": "GREEN",
+    "collectible": false,
+    "attack": 6,
+    "health": 6,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-hydra-3",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "nameEn": "Hydra 3/3",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-hydra-3",
+    "name": "ไฮดรา 3/3",
+    "color": "GREEN",
+    "collectible": false,
+    "attack": 3,
+    "health": 3,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-hydra-1",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "nameEn": "Hydra 1/1",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-hydra-1",
+    "name": "ไฮดรา 1/1",
+    "color": "GREEN",
+    "collectible": false,
+    "attack": 1,
+    "health": 1
+  },
+  {
+    "nameEn": "Mouse Token",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-mouse",
+    "name": "หนู",
+    "color": "GREEN",
+    "attack": 1,
+    "health": 1,
+    "collectible": false
+  },
+  {
+    "nameEn": "แร้ง",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-raven",
+    "name": "แร้ง",
+    "color": "GREEN",
+    "attack": 2,
+    "health": 2,
+    "collectible": false
+  },
+  {
+    "nameEn": "สัตว์ป่า",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "โทเคนจากเอฟเฟกต์ ไม่สามารถใส่เด็คได้โดยตรง",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-beast",
+    "name": "สัตว์ป่า",
+    "color": "GREEN",
+    "attack": 2,
+    "health": 2,
+    "collectible": false
+  }
+]
