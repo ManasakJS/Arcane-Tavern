@@ -443,6 +443,7 @@ export interface DeckPreset {
   colors: ManaColor[];
   isCustom?: boolean;
   description: string;
+  descriptionEn?: string;
   accentColor: string;
   cardIds: string[];
 }
