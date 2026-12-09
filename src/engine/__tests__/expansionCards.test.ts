@@ -102,7 +102,7 @@ describe('Expansion catalog and balance constraints', () => {
     expect(cards).toHaveLength(522);
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(536);
-    expect(getAllDecks()).toHaveLength(28);
+    expect(getAllDecks()).toHaveLength(33);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
     for (const color of ['BLUE','BLACK','WHITE','RED','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
     expect(split('YELLOW')).toEqual([18,23,14,6]);

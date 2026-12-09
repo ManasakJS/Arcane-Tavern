@@ -87,6 +87,10 @@ function unmirrorAction(action: GameAction): GameAction {
         ...action,
         playerId: 'player',
         target: action.target ? swapTarget(action.target) : undefined,
+        boardSlotPair: action.boardSlotPair ? {
+          ...action.boardSlotPair,
+          side: action.boardSlotPair.side === 'BOTH' ? 'BOTH' : swapPlayerId(action.boardSlotPair.side),
+        } : undefined,
       };
     case 'ACTIVATE_ABILITY':
       return {
@@ -243,7 +247,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
     expect(used).toEqual(new Set(['bolt', 'ignition']));
   });
 
-  it('completes full AI-vs-AI games across all 28 current presets', () => {
+  it('completes full AI-vs-AI games across all 33 current presets', () => {
     const allDeckIds = getAllDecks().map((deck) => deck.id);
     const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
 
@@ -256,7 +260,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
         seed: seed++,
       });
     }
-    expect(matchups).toHaveLength(28);
+    expect(matchups).toHaveLength(33);
 
     for (const { pDeck, aiDeck, diff, seed: mSeed } of matchups) {
       // Arrange
