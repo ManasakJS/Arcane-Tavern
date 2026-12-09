@@ -556,10 +556,10 @@ export const CardView: React.FC<CardViewProps> = ({
         <span className="rarity-finial" aria-hidden="true" />
         {isCreature && (
           <>
-            <div className="rarity-stat rarity-stat--attack creature-stat-ink" title={`ATK ${displayAtk}`}>
+            <div className="rarity-stat rarity-stat--attack" title={`ATK ${displayAtk}`}>
               <Swords aria-hidden="true" />{displayAtk}
             </div>
-            <div className="rarity-stat rarity-stat--health creature-stat-ink" data-damaged={isDamaged} data-buffed={isBuffed} title={`HP ${displayHp}`}>
+            <div className="rarity-stat rarity-stat--health" data-damaged={isDamaged} data-buffed={isBuffed} title={`HP ${displayHp}`}>
               <Droplet aria-hidden="true" />{displayHp}
             </div>
           </>
