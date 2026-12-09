@@ -1,0 +1,115 @@
+:is(.rarity-frame, .rarity-board) {
+  --trim-light: #ffd0a1;
+  --trim-mid: #a96241;
+  --trim-deep: #4c281d;
+  --seal: #ffb862;
+  --edge-ink: #261918;
+  --metal: linear-gradient(124deg, var(--trim-light), var(--trim-mid) 15%, var(--trim-deep) 29%, var(--trim-light) 51%, var(--trim-mid) 62%, var(--trim-deep) 78%, var(--trim-light) 96%);
+  background: var(--metal);
+}
+:is([data-card-rarity="RARE"], [data-board-rarity="RARE"]) {
+  --trim-light: #e3f7ff;
+  --trim-mid: #6d899b;
+  --trim-deep: #273543;
+  --seal: #6bdcff;
+  --edge-ink: #0b3541;
+}
+:is([data-card-rarity="LEGENDARY"], [data-board-rarity="LEGENDARY"]) {
+  --trim-light: #fff0ab;
+  --trim-mid: #d89937;
+  --trim-deep: #6d3512;
+  --seal: #ffcf68;
+  --edge-ink: #38220e;
+}
+.rarity-frame { border-radius: 10px 10px 9px 9px; }
+.rarity-body {
+  background: linear-gradient(146deg, var(--edge-ink), #17151a 18%, #141214 72%, var(--edge-ink));
+  border-radius: 8px 8px 7px 7px;
+  box-shadow: inset 0 0 0 1px var(--trim-deep);
+}
+.rarity-header { min-height: 27px; }
+.rarity-cost { max-width: 49%; display: flex; }
+.rarity-crystals > span {
+  background-image: radial-gradient(ellipse at 32% 19%, #fff9, #fff0 47%), linear-gradient(155deg, var(--tw-gradient-stops));
+  box-shadow: inset 0 0 2px #fff8, 0 1px 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+.rarity-seal {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 21px;
+  flex: none;
+  isolation: isolate;
+  color: var(--seal);
+  background: var(--metal);
+  clip-path: polygon(50% 0, 99% 23%, 99% 76%, 50% 100%, 1% 76%, 1% 23%);
+  z-index: 1;
+}
+.rarity-seal::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: radial-gradient(ellipse at 38% 16%, var(--edge-ink), #131114 80%);
+  z-index: -1;
+}
+.rarity-seal svg { width: 62%; height: 62%; }
+[data-card-size="lg"] .rarity-seal { width: 24px; height: 27px; }
+.rarity-art {
+  border-color: var(--trim-mid);
+  border-radius: 16px 7px 11px 7px;
+  background: #151216;
+}
+.rarity-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--trim-light);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 31V14C1 7 7 1 14 1H31C17 5 8 10 1 31ZM3 24C6 11 14 5 25 3M4 17C9 9 13 6 19 5' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") left top / var(--corner, 12px) var(--corner, 12px) no-repeat;
+}
+[data-card-rarity="RARE"] .rarity-art { --corner: 17px; }
+[data-card-rarity="LEGENDARY"] .rarity-art { --corner: 24px; }
+.rarity-ribbon { border-color: var(--trim-mid); background: #201817; }
+.rarity-label { color: var(--seal); font: 700 8px/1.2 system-ui; letter-spacing: .06em; }
+.rarity-rules { border-color: var(--trim-mid); }
+.rarity-finial {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  background: var(--metal);
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+  pointer-events: none;
+}
+[data-card-rarity="RARE"] .rarity-finial { scale: 1.2; }
+[data-card-rarity="LEGENDARY"] .rarity-finial { scale: 1.55; filter: brightness(1.2); }
+.rarity-stat {
+  position: absolute;
+  z-index: 20;
+  bottom: -1px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--trim-light);
+  padding: 1px 5px;
+  border-radius: 7px 3px 7px 3px;
+  box-shadow: inset 0 0 0 1px var(--trim-deep), 0 2px 4px #0009;
+  color: #fff4de;
+  font: 800 11px/1.2 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.rarity-stat svg { width: 11px; height: 11px; }
+.rarity-stat--attack { left: 1px; background: linear-gradient(150deg, #423b43, #131219); }
+.rarity-stat--health { right: 1px; background: linear-gradient(150deg, #9f2739, #3e101c); }
+.rarity-stat--health[data-damaged="true"] { color: #ffd4d7; background: #651822; }
+.rarity-stat--health[data-buffed="true"]:not([data-damaged="true"]) { color: #b8ffd1; background: #19513b; }
+[data-card-size="lg"] .rarity-stat { font-size: 14px; }
+.rarity-board .rarity-seal { position: absolute; right: 2px; top: 2px; width: 12px; height: 14px; pointer-events: none; }
+[data-card-size="xs"] .rarity-art { height: 54px; }
+[data-card-size="xs"] .rarity-rules { padding-block: 2px; }
+[data-card-size="xs"] .rarity-seal { width: 15px; height: 18px; }
+[data-card-size="xs"] .rarity-crystals > span { width: 12px; height: 12px; }
