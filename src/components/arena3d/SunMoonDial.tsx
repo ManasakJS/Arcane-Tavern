@@ -8,9 +8,228 @@ export interface SunMoonDialProps {
   cycleProgress: number;
   className?: string;
   docked?: boolean;
+  anchored?: boolean;
+  style?: React.CSSProperties;
 }
 
 const TOTAL_CYCLE_TURNS = 10;
+const PHASE_NODE_COUNT = 5;
+
+const SunHeroSvg: React.FC<{ size?: number }> = ({ size = 54 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 64 64"
+    fill="none"
+    aria-hidden="true"
+    className="drop-shadow-[0_0_12px_rgba(251,191,36,0.85)]"
+  >
+    <defs>
+      <radialGradient id="sunCoreGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="45%" stopColor="#fef08a" />
+        <stop offset="82%" stopColor="#f59e0b" />
+        <stop offset="100%" stopColor="#b45309" />
+      </radialGradient>
+      <linearGradient id="sunRayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#fef9c3" />
+        <stop offset="55%" stopColor="#fbbf24" />
+        <stop offset="100%" stopColor="#d97706" />
+      </linearGradient>
+    </defs>
+
+    {/* 8 primary sharp rays */}
+    {Array.from({ length: 8 }, (_, i) => (
+      <polygon
+        key={`long-${i}`}
+        points="32,2 34.4,15 32,18 29.6,15"
+        fill="url(#sunRayGrad)"
+        transform={`rotate(${i * 45} 32 32)`}
+      />
+    ))}
+    {/* 8 secondary shorter rays */}
+    {Array.from({ length: 8 }, (_, i) => (
+      <polygon
+        key={`short-${i}`}
+        points="32,9 33.4,16.5 32,18.5 30.6,16.5"
+        fill="#fde68a"
+        opacity="0.9"
+        transform={`rotate(${i * 45 + 22.5} 32 32)`}
+      />
+    ))}
+
+    {/* Outer concentric solar filigree ring */}
+    <circle cx="32" cy="32" r="15.5" stroke="#fef08a" strokeWidth="1.2" opacity="0.85" />
+    <circle cx="32" cy="32" r="13" stroke="#f59e0b" strokeWidth="1" opacity="0.7" />
+    {/* Luminous solar disc */}
+    <circle cx="32" cy="32" r="11.2" fill="url(#sunCoreGrad)" />
+    <circle cx="32" cy="32" r="6.5" fill="#fffbeb" opacity="0.85" />
+  </svg>
+);
+
+const MoonHeroSvg: React.FC<{ size?: number }> = ({ size = 54 }) => {
+  const maskId = useId();
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      className="drop-shadow-[0_0_12px_rgba(147,197,253,0.9)]"
+    >
+      <defs>
+        <radialGradient id="moonGlowGrad" cx="42%" cy="42%" r="58%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="65%" stopColor="#e0f2fe" />
+          <stop offset="100%" stopColor="#93c5fd" />
+        </radialGradient>
+        <mask id={maskId}>
+          <rect width="64" height="64" fill="black" />
+          <circle cx="31" cy="32" r="17.5" fill="white" />
+          <circle cx="39.5" cy="28.5" r="14.5" fill="black" />
+        </mask>
+      </defs>
+
+      {/* Soft celestial halo */}
+      <circle cx="30" cy="32" r="22" fill="#60a5fa" opacity="0.14" />
+
+      {/* Luminous crescent */}
+      <circle cx="31" cy="32" r="17.5" fill="url(#moonGlowGrad)" mask={`url(#${maskId})`} />
+
+      {/* Delicate 4-point star sparkles */}
+      <path
+        d="M46 19 L47.2 22.8 L51 24 L47.2 25.2 L46 29 L44.8 25.2 L41 24 L44.8 22.8 Z"
+        fill="#f0f9ff"
+      />
+      <path
+        d="M41 37 L41.8 39.2 L44 40 L41.8 40.8 L41 43 L40.2 40.8 L38 40 L40.2 39.2 Z"
+        fill="#bae6fd"
+        opacity="0.9"
+      />
+      <circle cx="49" cy="34" r="1.2" fill="#e0f2fe" opacity="0.85" />
+    </svg>
+  );
+};
+
+interface PhaseBeadProps {
+  index: number;
+  isDay: boolean;
+  isElapsed: boolean;
+  isCurrent: boolean;
+  isUrgent: boolean;
+}
+
+const PhaseBead: React.FC<PhaseBeadProps> = ({
+  index,
+  isDay,
+  isElapsed,
+  isCurrent,
+  isUrgent,
+}) => {
+  const maskId = useId();
+  const size = isCurrent ? 18 : 14;
+
+  if (isDay) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        className={`transition-all duration-300 ${
+          isCurrent
+            ? isUrgent
+              ? 'drop-shadow-[0_0_8px_rgba(251,113,133,0.95)] scale-110'
+              : 'drop-shadow-[0_0_7px_rgba(252,211,77,0.95)] scale-110'
+            : ''
+        }`}
+      >
+        <circle
+          cx="10"
+          cy="10"
+          r={isCurrent ? 7.5 : 6}
+          fill={isElapsed ? '#fbbf24' : isCurrent ? '#fef08a' : '#1b140d'}
+          fillOpacity={isElapsed ? 0.9 : isCurrent ? 0.95 : 0.75}
+          stroke={
+            isCurrent
+              ? isUrgent
+                ? '#fda4af'
+                : '#fffbeb'
+              : isElapsed
+              ? '#fde68a'
+              : '#d4a84f'
+          }
+          strokeWidth={isCurrent ? 1.8 : 1.3}
+        />
+        {isCurrent && (
+          <circle
+            cx="10"
+            cy="10"
+            r="3"
+            fill={isUrgent ? '#f43f5e' : '#f59e0b'}
+          />
+        )}
+      </svg>
+    );
+  }
+
+  // Night: 5 progressive lunar phases along the vertical spine
+  const cutOffsets = [4.2, 6.2, 8.2, 10.8, 16];
+  const cutOffset = cutOffsets[index] ?? 8;
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+      className={`transition-all duration-300 ${
+        isCurrent
+          ? isUrgent
+            ? 'drop-shadow-[0_0_8px_rgba(251,113,133,0.95)] scale-110'
+            : 'drop-shadow-[0_0_8px_rgba(125,211,252,0.95)] scale-110'
+          : ''
+      }`}
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect width="20" height="20" fill="black" />
+          <circle cx="10" cy="10" r="6.2" fill="white" />
+          {index < 4 && (
+            <circle cx={10 + cutOffset} cy="10" r="5.6" fill="black" />
+          )}
+        </mask>
+      </defs>
+      {/* Subtle dark backdrop circle so the spine line doesn't cut awkwardly */}
+      <circle
+        cx="10"
+        cy="10"
+        r="6.6"
+        fill="#0b1024"
+        fillOpacity="0.88"
+        stroke={
+          isCurrent
+            ? isUrgent
+              ? '#fda4af'
+              : '#bae6fd'
+            : isElapsed
+            ? '#93c5fd'
+            : '#64748b'
+        }
+        strokeWidth={isCurrent ? 1.5 : 1.1}
+      />
+      <circle
+        cx="10"
+        cy="10"
+        r="6.2"
+        fill={isCurrent ? '#ffffff' : isElapsed ? '#bae6fd' : '#94a3b8'}
+        fillOpacity={isCurrent ? 1 : isElapsed ? 0.9 : 0.45}
+        mask={`url(#${maskId})`}
+      />
+    </svg>
+  );
+};
 
 export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   timeOfDay,
@@ -18,6 +237,8 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   cycleProgress,
   className = '',
   docked = false,
+  anchored = false,
+  style,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const tooltipId = useId();
@@ -26,14 +247,21 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   const clampedTurns = Math.max(0, Math.min(TOTAL_CYCLE_TURNS, Math.round(turnsUntilShift)));
   const isUrgent = clampedTurns <= 2;
   const clampedProgress = Math.max(0, Math.min(1, cycleProgress));
-  const elapsedNodes = TOTAL_CYCLE_TURNS - clampedTurns;
+  const elapsedTurns = TOTAL_CYCLE_TURNS - clampedTurns;
 
   const nextPhaseTh = isDay ? 'กลางคืน (NIGHT)' : 'กลางวัน (DAY)';
   const currentPhaseTh = isDay ? 'กลางวัน (DAY)' : 'กลางคืน (NIGHT)';
 
+  const wrapperPositionClass = docked
+    ? 'relative z-20 shrink-0'
+    : anchored
+    ? 'absolute z-30 -translate-y-1/2'
+    : 'fixed right-3 sm:right-4 top-1/2 -translate-y-1/2 z-30';
+
   return (
     <div
-      className={`${docked ? 'relative z-20 shrink-0' : 'fixed right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-20'} pointer-events-auto select-none ${className}`}
+      style={style}
+      className={`${wrapperPositionClass} pointer-events-auto select-none ${className}`}
       onMouseEnter={() => setIsOpen(true)}
       onMouseLeave={() => setIsOpen(false)}
     >
@@ -45,94 +273,112 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
         onClick={() => setIsOpen((prev) => !prev)}
         onFocus={() => setIsOpen(true)}
         onBlur={() => setIsOpen(false)}
-        className={`group relative flex ${docked ? 'gap-1.5 p-1' : 'flex-col gap-1.5 px-1.5 py-2'} items-center rounded-full border backdrop-blur-md transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
-          isUrgent
-            ? isDay
-              ? 'border-amber-300/90 bg-amber-950/75 shadow-[0_0_20px_rgba(251,191,36,0.6)] animate-pulse'
-              : 'border-cyan-300/90 bg-indigo-950/80 shadow-[0_0_20px_rgba(56,189,248,0.65)] animate-pulse'
-            : isDay
-              ? 'border-amber-500/45 bg-[#20160f]/80 shadow-[0_8px_24px_rgba(0,0,0,0.65)]'
-              : 'border-indigo-400/45 bg-[#0b1024]/85 shadow-[0_8px_24px_rgba(0,0,0,0.75)]'
-        }`}
+        className={
+          docked
+            ? `group relative flex gap-1.5 px-2 py-1 items-center rounded-full border backdrop-blur-md transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+                isUrgent
+                  ? isDay
+                    ? 'border-amber-300/90 bg-amber-950/75 shadow-[0_0_16px_rgba(251,191,36,0.6)] animate-pulse'
+                    : 'border-cyan-300/90 bg-indigo-950/80 shadow-[0_0_16px_rgba(56,189,248,0.65)] animate-pulse'
+                  : isDay
+                  ? 'border-amber-400/50 bg-[#20160f]/80'
+                  : 'border-indigo-400/50 bg-[#0b1024]/85'
+              }`
+            : `group relative flex flex-col items-center py-1 px-1 bg-transparent border-0 transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-full ${
+                isUrgent ? 'animate-pulse' : ''
+              }`
+        }
       >
-        {/* Top Active Celestial Orb (Sun in Day, Crescent Moon in Night) */}
-        <div
-          className={`relative flex items-center justify-center ${docked ? 'w-6 h-6' : 'w-9 h-9'} rounded-full border transition-all duration-700 ${
-            isDay
-              ? 'border-amber-300/80 bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 text-amber-950 shadow-[0_0_16px_rgba(251,191,36,0.75)]'
-              : 'border-cyan-300/80 bg-gradient-to-br from-indigo-900 via-slate-900 to-cyan-950 text-cyan-200 shadow-[0_0_16px_rgba(56,189,248,0.65)]'
-          }`}
-        >
-          {isDay ? (
-            <Sun className="w-5 h-5 stroke-[2.2] drop-shadow-sm" />
-          ) : (
-            <Moon className="w-4.5 h-4.5 stroke-[2.2] drop-shadow-[0_0_6px_rgba(125,211,252,0.9)]" />
-          )}
-        </div>
-
-        {/* Vertical Orbital Chain (10-turn cycle) */}
-        {!docked && <div className="relative flex flex-col items-center py-1">
-          {/* Continuous background progress rail */}
-          <div className="absolute top-1 bottom-1 w-[2px] rounded-full bg-white/10 overflow-hidden">
-            <div
-              className={`w-full transition-all duration-500 rounded-full ${
-                isDay
-                  ? 'bg-gradient-to-b from-amber-300 via-amber-500 to-indigo-400'
-                  : 'bg-gradient-to-b from-cyan-300 via-indigo-400 to-amber-300'
+        {docked ? (
+          <>
+            <div className="relative flex items-center justify-center w-6 h-6">
+              {isDay ? <SunHeroSvg size={24} /> : <MoonHeroSvg size={24} />}
+            </div>
+            <span
+              className={`text-[11px] font-display font-extrabold tabular-nums ${
+                isDay ? 'text-amber-200' : 'text-cyan-200'
               }`}
-              style={{ height: `${Math.round(clampedProgress * 100)}%` }}
-            />
-          </div>
+            >
+              {clampedTurns}
+            </span>
+          </>
+        ) : (
+          <>
+            {/* Top Celestial Hero Emblem (Sunburst or Crescent Moon) */}
+            <div className="relative flex items-center justify-center w-[54px] h-[54px]">
+              {isDay ? <SunHeroSvg size={54} /> : <MoonHeroSvg size={54} />}
+            </div>
 
-          <div className="relative z-10 flex flex-col items-center gap-[5px]">
-            {Array.from({ length: TOTAL_CYCLE_TURNS }, (_, idx) => {
-              const isElapsed = idx < elapsedNodes;
-              const isCurrent = idx === elapsedNodes;
-              return (
-                <span
-                  key={idx}
-                  className={`block rounded-full transition-all duration-300 ${
-                    isCurrent
-                      ? isUrgent
-                        ? 'w-2.5 h-2.5 bg-rose-400 ring-2 ring-rose-300/70 shadow-[0_0_8px_rgba(251,113,133,0.95)]'
-                        : isDay
-                          ? 'w-2.5 h-2.5 bg-amber-300 ring-2 ring-amber-200/60 shadow-[0_0_8px_rgba(252,211,77,0.9)]'
-                          : 'w-2.5 h-2.5 bg-cyan-300 ring-2 ring-cyan-200/60 shadow-[0_0_8px_rgba(103,232,249,0.9)]'
-                      : isElapsed
-                        ? isDay
-                          ? 'w-1.5 h-1.5 bg-amber-500/80'
-                          : 'w-1.5 h-1.5 bg-indigo-400/80'
-                        : 'w-1.5 h-1.5 bg-white/25 border border-white/20'
+            {/* Vertical Filigree Thread & 5 Celestial Phase Nodes */}
+            <div className="relative flex flex-col items-center -mt-1 py-1.5">
+              {/* Background vertical thread */}
+              <div
+                className={`absolute top-0 bottom-0 w-[1.5px] rounded-full ${
+                  isDay
+                    ? 'bg-gradient-to-b from-amber-300/80 via-amber-500/45 to-amber-300/60'
+                    : 'bg-gradient-to-b from-sky-200/80 via-indigo-400/45 to-sky-200/60'
+                }`}
+              >
+                <div
+                  className={`w-full rounded-full transition-all duration-500 ${
+                    isDay
+                      ? 'bg-gradient-to-b from-amber-100 via-amber-300 to-amber-500 shadow-[0_0_6px_rgba(251,191,36,0.9)]'
+                      : 'bg-gradient-to-b from-white via-sky-300 to-indigo-300 shadow-[0_0_6px_rgba(125,211,252,0.9)]'
                   }`}
+                  style={{ height: `${Math.round(clampedProgress * 100)}%` }}
                 />
-              );
-            })}
-          </div>
-        </div>}
+              </div>
 
-        {/* Turns Remaining Counter Badge */}
-        <div
-          className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums leading-tight border ${
-            isUrgent
-              ? 'border-rose-300/80 bg-rose-500/30 text-rose-100'
-              : isDay
-                ? 'border-amber-400/40 bg-amber-950/70 text-amber-200'
-                : 'border-cyan-400/40 bg-indigo-950/75 text-cyan-200'
-          }`}
-        >
-          {clampedTurns}
-        </div>
+              <div className="relative z-10 flex flex-col items-center gap-[9px] my-1.5">
+                {Array.from({ length: PHASE_NODE_COUNT }, (_, idx) => {
+                  const isElapsed = elapsedTurns >= (idx + 1) * 2;
+                  const isCurrent = !isElapsed && Math.floor(elapsedTurns / 2) === idx;
+                  return (
+                    <PhaseBead
+                      key={idx}
+                      index={idx}
+                      isDay={isDay}
+                      isElapsed={isElapsed}
+                      isCurrent={isCurrent}
+                      isUrgent={isUrgent}
+                    />
+                  );
+                })}
+              </div>
+            </div>
 
-        {/* Bottom Upcoming Celestial Emblem */}
-        {!docked && <div
-          className={`flex items-center justify-center w-6 h-6 rounded-full border opacity-80 transition-colors duration-500 ${
-            isDay
-              ? 'border-indigo-400/40 bg-indigo-950/70 text-cyan-300'
-              : 'border-amber-400/40 bg-amber-950/70 text-amber-300'
-          }`}
-        >
-          {isDay ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-        </div>}
+            {/* Bottom 4-Point Celestial Finial Star */}
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className={`-mt-0.5 ${
+                isDay
+                  ? 'text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.85)]'
+                  : 'text-sky-200 drop-shadow-[0_0_6px_rgba(125,211,252,0.85)]'
+              }`}
+            >
+              <path
+                d="M8 0.5 L9.8 6.2 L15.5 8 L9.8 9.8 L8 15.5 L6.2 9.8 L0.5 8 L6.2 6.2 Z"
+                fill="currentColor"
+              />
+            </svg>
+
+            {/* Minimal Turn Countdown Readout */}
+            <span
+              className={`mt-1 px-1.5 py-0 rounded-full text-[10px] font-display font-extrabold tabular-nums border backdrop-blur-sm ${
+                isUrgent
+                  ? 'border-rose-300/80 bg-rose-950/80 text-rose-100'
+                  : isDay
+                  ? 'border-amber-400/50 bg-black/55 text-amber-200'
+                  : 'border-sky-300/50 bg-slate-950/65 text-sky-200'
+              }`}
+            >
+              {clampedTurns}
+            </span>
+          </>
+        )}
       </button>
 
       {/* Thai Tooltip Explaining Day/Night Shift & Sleep Rule */}

@@ -475,12 +475,6 @@ export const GameBoard: React.FC = () => {
         cycleProgress={cycleProgress}
       />
 
-      {!useSideHud && !isMobilePortrait && <SunMoonDial
-        timeOfDay={state.timeOfDay}
-        turnsUntilShift={turnsUntilShift}
-        cycleProgress={cycleProgress}
-      />}
-
       {/* Top/Bottom subtle readability scrims over bright 3D horizon */}
       <div
         aria-hidden="true"
@@ -882,10 +876,10 @@ export const GameBoard: React.FC = () => {
         >
           <div
             ref={arenaFrameRef}
-            className={`tavern-arena-frame relative w-full max-w-6xl h-full flex flex-col justify-between transition-colors duration-700 bg-transparent ${
+            className={`relative w-full max-w-6xl h-full flex flex-col justify-between transition-colors duration-700 bg-transparent ${
               is3DHybridActive
                 ? 'border-0 shadow-none pointer-events-none'
-                : `border-2 ${
+                : `tavern-arena-frame border-2 ${
                     useSideHud
                       ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
                       : isMobilePortrait
@@ -1146,20 +1140,33 @@ export const GameBoard: React.FC = () => {
                   graveyardRect: arenaAnchors.graveyards.player,
                 }}
               />
+
+              {!isMobilePortrait && (
+                <SunMoonDial
+                  anchored
+                  timeOfDay={state.timeOfDay}
+                  turnsUntilShift={turnsUntilShift}
+                  cycleProgress={cycleProgress}
+                  style={{
+                    left: Math.min(
+                      arenaAnchors.stageWidth - 56,
+                      arenaAnchors.boardRect.left + arenaAnchors.boardRect.width + 16,
+                    ),
+                    top: arenaAnchors.boardRect.cy,
+                  }}
+                />
+              )}
             </>
           )}
         </div>
 
-        {/* Docked SunMoonDial in Compact Landscape when 3D Hybrid is active */}
-        {useSideHud && is3DHybridActive && (
-          <div className="flex items-center flex-shrink-0 z-20 pr-0.5 pointer-events-auto">
-            <SunMoonDial
-              docked
-              timeOfDay={state.timeOfDay}
-              turnsUntilShift={turnsUntilShift}
-              cycleProgress={cycleProgress}
-            />
-          </div>
+        {/* Floating SunMoonDial in 2D Fallback Mode (Desktop) */}
+        {!is3DHybridActive && !useSideHud && !isMobilePortrait && (
+          <SunMoonDial
+            timeOfDay={state.timeOfDay}
+            turnsUntilShift={turnsUntilShift}
+            cycleProgress={cycleProgress}
+          />
         )}
       </main>
 

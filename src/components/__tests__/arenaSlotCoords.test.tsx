@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { createEmptyStatuses, type MinionInstance } from '@/engine';
@@ -7,6 +7,7 @@ import {
   areAnchorsClose,
   projectArenaAnchors,
 } from '../arena3d/arenaSlotCoords';
+import { SunMoonDial } from '../arena3d/SunMoonDial';
 import { BoardMinionToken } from '../CardView';
 
 function makeTestMinion(): MinionInstance {
@@ -149,5 +150,40 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
     expect(container.querySelector('.rarity-board')).toBeNull();
     expect(container.querySelector('.board-card-ground-shadow')).toBeNull();
     expect(container.querySelector('.board-card-depth-face')).toBeNull();
+  });
+
+  it('renders SunMoonDial celestial filigree pendant for DAY and NIGHT and toggles tooltip', () => {
+    const { rerender } = render(
+      <SunMoonDial
+        anchored
+        timeOfDay="DAY"
+        turnsUntilShift={7}
+        cycleProgress={0.3}
+      />,
+    );
+
+    const dayBtn = screen.getByRole('button', {
+      name: /กลางวัน \(DAY\).*7 เทิร์น/,
+    });
+    expect(dayBtn).toBeTruthy();
+    expect(screen.getByText('7')).toBeTruthy();
+
+    fireEvent.click(dayBtn);
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+
+    rerender(
+      <SunMoonDial
+        anchored
+        timeOfDay="NIGHT"
+        turnsUntilShift={2}
+        cycleProgress={0.8}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: /กลางคืน \(NIGHT\).*2 เทิร์น/,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
   });
 });
