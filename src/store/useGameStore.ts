@@ -15,7 +15,6 @@ import {
   dispatchAction,
   resolveMandatoryChoiceOnTimeout,
   findCardDef,
-  getAllColors,
   getAllDecks,
   getCardDef,
   getColorDef,
@@ -30,6 +29,7 @@ import {
   getBoardSlotPairOptions,
   getValidTargetsForRequirement,
   MANA_COLOR_ORDER,
+  nextInt,
 } from '@/engine';
 import type {
   AiDifficulty,
@@ -3774,6 +3774,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const { settings, getDeckList } = get();
       const decks = getDeckList();
+      // The pure engine is reproducible for a provided seed; ordinary Bot matches
+      // (including rematches) need fresh entropy rather than its deterministic default.
+      const matchSeed = options?.seed ?? (
+        globalThis.crypto?.getRandomValues
+          ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0]
+          : Math.floor(Math.random() * 0x100000000)
+      );
 
       const fallbackPlayerDeckId = getColorDef(settings.playerColor).starterDeckId;
       const playerDeck =
@@ -3795,16 +3802,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (!aiDeck) {
-        const candidateColors = getAllColors()
-          .map((c) => c.id)
-          .filter((id) => id !== playerColor);
-        const idx =
-          options?.seed !== undefined
-            ? Math.abs(options.seed) % candidateColors.length
-            : Math.floor(Math.random() * candidateColors.length);
-        resolvedAiColor = candidateColors[idx] ?? 'BLUE';
-        const aiStarterId = getColorDef(resolvedAiColor).starterDeckId;
-        aiDeck = decks.find((d) => d.id === aiStarterId) ?? decks[0];
+        const opponents = getAllDecks();
+        const differentColor = opponents.filter((deck) => !deck.colors.includes(playerColor));
+        const eligible = differentColor.length > 0 ? differentColor : opponents;
+        // Use a separate seeded stream for opponent selection, not the opening coin flip.
+        aiDeck = eligible[nextInt(matchSeed ^ 0x9e3779b9, eligible.length).value];
+        resolvedAiColor = resolveDeckPrimaryColor(aiDeck, 'BLUE');
       } else {
         resolvedAiColor =
           settings.aiColor !== 'random'
@@ -3822,7 +3825,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         playerColors: playerDeck.colors,
         aiColors: aiDeck.colors,
         aiDifficulty: settings.aiDifficulty,
-        seed: options?.seed,
+        seed: matchSeed,
       });
 
       if (sessionId !== activeSessionId) return;
