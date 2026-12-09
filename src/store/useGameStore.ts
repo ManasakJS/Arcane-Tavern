@@ -13,17 +13,21 @@ import {
   createEmptyStatuses,
   createMatch,
   dispatchAction,
+  resolveMandatoryChoiceOnTimeout,
   findCardDef,
   getAllColors,
   getAllDecks,
   getCardDef,
   getColorDef,
   getFreeBoardSlots,
+  getAdjacentMoveSlots,
   getMaxAffordableX,
   getOpponentId,
   getResourceMeta,
   getValidBlockTargets,
   getValidTargetsForCard,
+  isValidMultiCreatureSelection,
+  getBoardSlotPairOptions,
   getValidTargetsForRequirement,
   MANA_COLOR_ORDER,
 } from '@/engine';
@@ -41,6 +45,8 @@ import type {
   PlayerId,
   PlayerState,
   StatusKind,
+  SelectedCreatureRef,
+  BoardSlotPair,
   TargetRef,
 } from '@/engine';
 import {
@@ -109,6 +115,7 @@ export type InteractionState =
       pendingBoardIndex?: number;
       pendingSlotIndex?: number;
       pendingXValue?: number;
+      pendingCastMode?: string;
       isPlacedPreview?: boolean;
     }
   | {
@@ -116,6 +123,7 @@ export type InteractionState =
       instanceId: string;
       cardId: string;
       slotKind: 'CREATURE';
+      moveDestinationOwner?: PlayerId;
       validSlots: number[];
       origin: Point;
       pendingXValue?: number;
@@ -246,6 +254,8 @@ export interface GameStoreState {
   actionLog: ActionLogEntry[];
   interaction: InteractionState;
   xPicker: XPickerState | null;
+  castModePicker: { cardId: string; instanceId: string } | null;
+  multiTargetPicker: { cardId: string; instanceId: string; xValue?: number; slotIndex?: number } | null;
   pointerPos: Point;
   hoveredCard: HoveredCardInfo | null;
   settings: GameSettings;
@@ -282,10 +292,14 @@ export interface GameStoreState {
   confirmMulligan: (replaceInstanceIds: string[]) => void;
   pickTurnMana: (color: ManaColor) => void;
   selectHandCard: (instanceId: string, origin?: Point) => void;
+  resolveDrawHandChoice: (instanceId: string) => void;
+  resolveBoardKeepChoice: (instanceIds: string[]) => void;
   playCard: (
     instanceId: string,
-    opts?: { target?: TargetRef; slotIndex?: number; xValue?: number }
+    opts?: { castMode?: string; boardSlotPair?: BoardSlotPair; target?: TargetRef; targets?: SelectedCreatureRef[]; slotIndex?: number; xValue?: number }
   ) => void;
+  cancelCastModePicker: () => void;
+  cancelMultiTargetPicker: () => void;
   playCardToBoard: (instanceId: string, boardIndex?: number, target?: TargetRef) => void;
   startSlotPlacement: (instanceId: string, origin?: Point) => void;
   commitSlotPlacement: (slotIndex: number) => void;
@@ -373,6 +387,8 @@ function clearAllPendingTimers(): void {
 
 export function isAiPriority(state: GameState): boolean {
   if (state.phase !== 'PLAYING') return false;
+  if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'ai';
+  if (state.pendingDrawHandChoice) return state.pendingDrawHandChoice.playerId === 'ai';
   if (state.turnStep === 'DECLARE_BLOCKERS') {
     return state.combat?.defendingPlayer === 'ai';
   }
@@ -384,6 +400,8 @@ export function isAiPriority(state: GameState): boolean {
 
 export function isPlayerPriority(state: GameState): boolean {
   if (state.phase !== 'PLAYING') return false;
+  if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'player';
+  if (state.pendingDrawHandChoice) return state.pendingDrawHandChoice.playerId === 'player';
   if (state.turnStep === 'DECLARE_BLOCKERS') {
     return state.combat?.defendingPlayer === 'player';
   }
@@ -647,6 +665,8 @@ function getLogPreviewCardId(event: GameEvent, before: GameState | null, after: 
     case 'POISON_LETHAL':
     case 'CREATURE_PHASED_OUT':
     case 'CREATURE_PHASED_IN':
+    case 'CREATURE_MOVED':
+    case 'CREATURE_LEFT_BOARD':
     case 'CREATURE_BOUNCED':
     case 'MINION_SUMMONED':
     case 'MINION_DIED':
@@ -798,6 +818,19 @@ function buildLogLanguage(
             kind: 'card',
           });
         }
+        break;
+      }
+      case 'DRAW_HAND_CHOICE_RESOLVED': {
+        const actor = actorLabel(event.playerId, isOnline, en);
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.playerId,
+          text: event.destination === 'BOTTOM'
+            ? (en ? `${actor} put a card on the bottom of their deck` : `${actor} วางการ์ด 1 ใบใต้เด็ค`)
+            : (en ? `${actor} discarded a card` : `${actor} ทิ้งการ์ด 1 ใบ`),
+          kind: 'card',
+        });
         break;
       }
       case 'CARD_BURNED': {
@@ -960,6 +993,19 @@ function buildLogLanguage(
         });
         break;
       }
+      case 'CREATURE_MOVED':
+      case 'CREATURE_LEFT_BOARD': {
+        const card = safeCardName(event.cardId);
+        const text = event.type === 'CREATURE_MOVED'
+          ? (en ? `${card.nameEn} moved from slot ${event.fromSlot + 1} to ${event.toSlot + 1}`
+            : `${card.name} ย้ายจากช่อง ${event.fromSlot + 1} ไปช่อง ${event.toSlot + 1}`)
+          : event.destination === 'DECK_BOTTOM'
+            ? (en ? `${card.nameEn} returned to the bottom of its owner's deck` : `${card.name} ถูกส่งไปใต้เด็คเจ้าของ`)
+            : (en ? `${card.nameEn} dissipated` : `${card.name} สลายไป`);
+        entries.push({id: `log_${event.id}`, turn: currentTurn, playerId: event.ownerId,
+          text, kind: 'card'});
+        break;
+      }
       case 'CREATURE_BOUNCED': {
         const card = safeCardName(event.cardId);
         entries.push({
@@ -1036,6 +1082,17 @@ function buildLogLanguage(
         });
         break;
       }
+      case 'ARMOR_REMOVED': {
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline, en);
+        entries.push({
+          id: `log_${event.id}`, turn: currentTurn, playerId: event.sourcePlayerId,
+          text: en
+            ? `${targetLabel} lost ${event.amount} Armor (${event.newArmor} left)`
+            : `${targetLabel} เสียเกราะ ${event.amount} (เหลือ ${event.newArmor})`,
+          kind: 'damage',
+        });
+        break;
+      }
       case 'STATUS_APPLIED': {
         const targetLabel = formatTargetLabel(afterState, event.target, isOnline, en);
         entries.push({
@@ -1044,6 +1101,17 @@ function buildLogLanguage(
           playerId: event.sourcePlayerId,
           text: (en ? `${targetLabel} gained ${formatStatusLabel(event.status, en)} +${event.amount} (${event.totalStacks} stacks)` : `${targetLabel} ติดสถานะ ${formatStatusLabel(event.status)} +${event.amount} (สะสม ${event.totalStacks})`),
           kind: 'damage',
+        });
+        break;
+      }
+      case 'STATUS_REMOVED': {
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline, en);
+        entries.push({
+          id: `log_${event.id}`, turn: currentTurn, playerId: event.sourcePlayerId,
+          text: en
+            ? `${targetLabel}: removed ${event.amount} ${formatStatusLabel(event.status, en)}`
+            : `${targetLabel}: ลบสถานะ ${formatStatusLabel(event.status)} ${event.amount} สแต็ก`,
+          kind: 'buff',
         });
         break;
       }
@@ -1407,6 +1475,23 @@ function applyVisualEventToDisplayState(
       if (m) {
         m.tapped = event.tapped;
       }
+      break;
+    }
+    case 'CREATURE_MOVED': {
+      const board = next.players[event.ownerId].board;
+      const minion = board[event.fromSlot];
+      if (minion?.instanceId === event.instanceId && board[event.toSlot] === null) {
+        board[event.fromSlot] = null;
+        board[event.toSlot] = {...minion, slotIndex: event.toSlot};
+      }
+      break;
+    }
+    case 'CREATURE_LEFT_BOARD': {
+      const player = next.players[event.ownerId];
+      const slot = player.board.findIndex(m => m?.instanceId === event.instanceId);
+      if (slot >= 0) player.board[slot] = null;
+      removeFromCombat(next.combat, event.instanceId);
+      // The authoritative state updates the deck, including the opponent's masked IDs.
       break;
     }
     case 'CREATURE_BOUNCED': {
@@ -1881,6 +1966,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       opponentRevealCard: null,
       turnBanner: null,
       xPicker: null,
+      castModePicker: null,
+      multiTargetPicker: null,
       inspectedCard: null,
       graveyardModalPlayer: null,
       activeEmotes: { player: null, ai: null },
@@ -2292,33 +2379,35 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const spellElement: VfxElement = resolveCardVfxElement(event.cardId);
             const casterCenter = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
 
-            if (event.target) {
-              const targetCenter = getTargetCenter(event.target);
-              if (casterCenter && targetCenter) {
-                if (event.cardId === 'lightning_bolt') {
-                  vfxBus.emit({
-                    type: 'LIGHTNING_BOLT',
-                    from: casterCenter,
-                    to: targetCenter,
-                    branches: 3,
-                  });
-                } else if (
-                  event.cardId === 'valiant_stance' ||
-                  event.cardId === 'giant_growth'
-                ) {
-                  vfxBus.emit({
-                    type: 'BUFF_RING',
-                    at: targetCenter,
-                    element: spellElement,
-                  });
-                } else {
-                  vfxBus.emit({
-                    type: 'PROJECTILE',
-                    from: casterCenter,
-                    to: targetCenter,
-                    element: spellElement,
-                    durationMs: 210,
-                  });
+            if (event.targets?.length || event.target) {
+              for (const target of event.targets ?? (event.target ? [event.target] : [])) {
+                const targetCenter = getTargetCenter(target);
+                if (casterCenter && targetCenter) {
+                  if (event.cardId === 'lightning_bolt') {
+                    vfxBus.emit({
+                      type: 'LIGHTNING_BOLT',
+                      from: casterCenter,
+                      to: targetCenter,
+                      branches: 3,
+                    });
+                  } else if (
+                    event.cardId === 'valiant_stance' ||
+                    event.cardId === 'giant_growth'
+                  ) {
+                    vfxBus.emit({
+                      type: 'BUFF_RING',
+                      at: targetCenter,
+                      element: spellElement,
+                    });
+                  } else {
+                    vfxBus.emit({
+                      type: 'PROJECTILE',
+                      from: casterCenter,
+                      to: targetCenter,
+                      element: spellElement,
+                      durationMs: 210,
+                    });
+                  }
                 }
               }
             } else if (AOE_SPELL_IDS.has(event.cardId)) {
@@ -2964,14 +3053,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     const stepChanged = beforeState.turnStep !== finalState.turnStep;
     const shouldResetTimer =
       isPlayerPriority(finalState) &&
-      stepChanged &&
+      (beforeState.pendingBoardKeepChoice?.playerId !== finalState.pendingBoardKeepChoice?.playerId ||
+      (stepChanged &&
       (finalState.turnStep === 'MANA_PICK' ||
         finalState.turnStep === 'DECLARE_BLOCKERS' ||
         finalState.turnStep === 'COMBAT_TRICKS' ||
-        get().turnSecondsLeft <= 0);
+        get().turnSecondsLeft <= 0)));
     set({
       interaction: { mode: 'IDLE' },
       xPicker: null,
+      castModePicker: null,
+      multiTargetPicker: null,
       hoveredCard: null,
       ...(shouldResetTimer ? { turnSecondsLeft: DEFAULT_TURN_SECONDS } : {}),
     });
@@ -3008,11 +3100,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   const executePlayerAction = (action: GameAction): void => {
     const current = get().gameState;
     if (!current || get().isAnimating) return;
+    if (current.pendingBoardKeepChoice && action.type !== 'RESOLVE_BOARD_KEEP_CHOICE' && action.type !== 'CONCEDE') return;
+    if (current.pendingDrawHandChoice && action.type !== 'RESOLVE_DRAW_HAND_CHOICE' && action.type !== 'CONCEDE') return;
 
     if (get().gameMode === 'ONLINE') {
       set({
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        castModePicker: null,
+        multiTargetPicker: null,
         hoveredCard: null,
       });
       onlineClient.send({ type: 'ACTION', action });
@@ -3132,6 +3228,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           actionLog: isSameMatchReconnect ? state.actionLog : [],
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          castModePicker: null,
+          multiTargetPicker: null,
           inspectedCard: null,
           graveyardModalPlayer: null,
           activeEmotes: { player: null, ai: null },
@@ -3172,6 +3270,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           gameState: msg.state,
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          castModePicker: null,
+          multiTargetPicker: null,
           hoveredCard: pruneHoveredCard(state.hoveredCard, msg.state),
           inspectedCard: pruneInspectedCard(state.inspectedCard, msg.state),
           turnSecondsLeft: msg.turnSecondsLeft,
@@ -3256,6 +3356,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 hoveredCard: null,
                 inspectedCard: null,
                 xPicker: null,
+                castModePicker: null,
+                multiTargetPicker: null,
                 graveyardModalPlayer: null,
                 activeEmotes: { player: null, ai: null },
                 turnSecondsLeft: DEFAULT_TURN_SECONDS,
@@ -3349,6 +3451,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     actionLog: [],
     interaction: { mode: 'IDLE' },
     xPicker: null,
+    castModePicker: null,
+    multiTargetPicker: null,
     pointerPos: { x: 0, y: 0 },
     hoveredCard: null,
     settings: {
@@ -3521,6 +3625,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,
+        castModePicker: null,
+        multiTargetPicker: null,
         graveyardModalPlayer: null,
         activeEmotes: { player: null, ai: null },
         turnSecondsLeft: DEFAULT_TURN_SECONDS,
@@ -3729,6 +3835,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         actionLog: buildLogEntries(events, null, state, false),
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        castModePicker: null,
+        multiTargetPicker: null,
         inspectedCard: null,
         graveyardModalPlayer: null,
         activeEmotes: { player: null, ai: null },
@@ -3756,6 +3864,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set({
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          castModePicker: null,
+          multiTargetPicker: null,
         });
         onlineClient.send({
           type: 'ACTION',
@@ -3793,6 +3903,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         turnSecondsLeft: DEFAULT_TURN_SECONDS,
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        castModePicker: null,
+        multiTargetPicker: null,
       });
 
       if (instantAnimationsMode) {
@@ -3876,9 +3988,66 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
+      if (cardDef.cleanseModes && !opts?.castMode) {
+        set({ hoveredCard: null, inspectedCard: null, interaction: { mode: 'IDLE' },
+          castModePicker: { cardId: cardDef.id, instanceId } });
+        return;
+      }
+      if (cardDef.cleanseModes) {
+        if (!cardDef.cleanseModes.some(mode => mode.status === opts?.castMode)) return;
+        set({ castModePicker: null });
+      }
+      if (cardDef.boardSlotPair) {
+        if (!opts?.boardSlotPair) {
+          set({
+            hoveredCard: null, inspectedCard: null, interaction: { mode: 'IDLE' },
+            multiTargetPicker: { cardId: cardDef.id, instanceId, xValue: opts?.xValue },
+          });
+        } else if (getBoardSlotPairOptions('player', cardDef.boardSlotPair).some(
+          (legal) => legal.side === opts.boardSlotPair?.side && legal.startIndex === opts.boardSlotPair.startIndex,
+        )) {
+          set({ multiTargetPicker: null });
+          executePlayerAction({
+            type: 'PLAY_CARD', playerId: 'player', instanceId, boardSlotPair: opts.boardSlotPair, xValue: opts.xValue,
+          });
+        }
+        return;
+      }
+
+      if (cardDef.multiCreatureTargets) {
+        if (opts?.targets === undefined) {
+          set({
+            hoveredCard: null,
+            inspectedCard: null,
+            interaction: { mode: 'IDLE' },
+            multiTargetPicker: { cardId: cardDef.id, instanceId, xValue: opts?.xValue, slotIndex: opts?.slotIndex },
+          });
+        } else if (isValidMultiCreatureSelection(gameState, 'player', instanceId, opts.targets)) {
+          set({ multiTargetPicker: null });
+          executePlayerAction({
+            type: 'PLAY_CARD', playerId: 'player', instanceId, targets: opts.targets,
+            slotIndex: opts.slotIndex, xValue: opts.xValue,
+          });
+        }
+        return;
+      }
+
       if (check.requiresTarget) {
         const validTargets = getValidTargetsForCard(gameState, 'player', instanceId);
         if (opts?.target && isTargetInList(opts.target, validTargets)) {
+          if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')) {
+            const validSlots = getAdjacentMoveSlots(gameState, opts.target);
+            if (opts.slotIndex === undefined) {
+              const owner = opts.target.kind === 'MINION'
+                ? findMinionOnAnyBoard(gameState, opts.target.instanceId)?.ownerId : undefined;
+              if (!owner || !validSlots.length) return;
+              set({hoveredCard: null, interaction: {mode: 'SLOT_PICK', slotKind: 'CREATURE',
+                moveDestinationOwner: owner, validSlots, instanceId, cardId: card.cardId, origin: pointerPos,
+                pendingTarget: opts.target, pendingXValue: opts.xValue}});
+              return;
+            }
+            if (!validSlots.includes(opts.slotIndex)) return;
+          }
           executePlayerAction({
             type: 'PLAY_CARD',
             playerId: 'player',
@@ -3886,6 +4055,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             slotIndex: opts.slotIndex,
             boardIndex: opts.slotIndex,
             xValue: opts.xValue,
+            castMode: opts.castMode,
             target: opts.target,
           });
           return;
@@ -3900,6 +4070,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           set({
             hoveredCard: null,
             xPicker: null,
+            castModePicker: null,
+            multiTargetPicker: null,
             interaction: {
               mode: 'CARD_TARGET',
               instanceId,
@@ -3909,6 +4081,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               pendingBoardIndex: opts?.slotIndex ?? fallbackSlot,
               pendingSlotIndex: opts?.slotIndex,
               pendingXValue: opts?.xValue,
+              pendingCastMode: opts?.castMode,
               isPlacedPreview: isCreature,
             },
           });
@@ -3926,6 +4099,29 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
     },
 
+    cancelCastModePicker: () => set({ castModePicker: null }),
+    cancelMultiTargetPicker: () => set({ multiTargetPicker: null }),
+
+    resolveBoardKeepChoice: (instanceIds) => {
+      const {gameState, isAnimating} = get();
+      if (isAnimating || gameState?.pendingBoardKeepChoice?.playerId !== 'player') return;
+      executePlayerAction({type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'player', instanceIds});
+    },
+
+    resolveDrawHandChoice: (instanceId) => {
+      const { gameState, isAnimating } = get();
+      if (
+        !gameState ||
+        gameState.phase !== 'PLAYING' ||
+        isAnimating ||
+        gameState.pendingDrawHandChoice?.playerId !== 'player' ||
+        !gameState.players.player.hand.some((card) => card.instanceId === instanceId)
+      ) return;
+
+      sfx.play('click');
+      executePlayerAction({ type: 'RESOLVE_DRAW_HAND_CHOICE', playerId: 'player', instanceId });
+    },
+
     selectHandCard: (instanceId, origin) => {
       const { gameState, isAnimating, pointerPos } = get();
       if (!gameState || !isPlayerPriority(gameState) || isAnimating) {
@@ -3941,6 +4137,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = getCardDef(card.cardId);
+      if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
         const maxX = computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
@@ -4006,6 +4203,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = getCardDef(card.cardId);
+      if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex });
       if (cardDef.manaCost.hasX) {
         const maxX = computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
@@ -4160,6 +4358,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (!check.valid) return;
 
         const cardDef = getCardDef(xPicker.cardId);
+        if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(xPicker.instanceId, {
+          slotIndex: xPicker.slotIndex, xValue: clampedX,
+        });
         if (check.requiresTarget) {
           const validTargets = getValidTargetsForCard(
             gameState,
@@ -4417,6 +4618,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const result = dispatchAction(gameState, { type: 'TICK_CLOCK', deltaMs });
       const onlyClockUpdate =
+        gameState.pendingBoardKeepChoice?.playerId === result.state.pendingBoardKeepChoice?.playerId &&
         result.events.length <= 1 &&
         result.events.every((e) => e.type === 'CLOCK_UPDATED');
 
@@ -4694,6 +4896,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       switch (interaction.mode) {
         case 'CARD_TARGET': {
+          if (findCardDef(interaction.cardId)?.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')) {
+            get().playCard(interaction.instanceId, {target, xValue: interaction.pendingXValue});
+            break;
+          }
           const resolvedSlot =
             slotIndex ?? interaction.pendingSlotIndex ?? interaction.pendingBoardIndex;
           executePlayerAction({
@@ -4703,6 +4909,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             boardIndex: resolvedSlot,
             slotIndex: resolvedSlot,
             xValue: interaction.pendingXValue,
+            castMode: interaction.pendingCastMode,
             target,
           });
           break;
@@ -4805,6 +5012,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set({
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          castModePicker: null,
+          multiTargetPicker: null,
           hoveredCard: null,
         });
         onlineClient.send({
@@ -4852,6 +5061,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,
+        castModePicker: null,
+        multiTargetPicker: null,
         graveyardModalPlayer: null,
         activeEmotes: { player: null, ai: null },
         turnSecondsLeft: DEFAULT_TURN_SECONDS,
@@ -4883,6 +5094,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         sfx.play('rope_tick');
       }
       if (nextSeconds === 0) {
+        if (gameState.pendingDrawHandChoice || gameState.pendingBoardKeepChoice) {
+          const resolved = resolveMandatoryChoiceOnTimeout(gameState);
+          if (resolved.state.phase !== 'PLAYING' || !isPlayerPriority(resolved.state)) {
+            commitPlayerTransition(gameState, resolved.state, resolved.events);
+            return;
+          }
+
+          const timeoutAction: GameAction = resolved.state.turnStep === 'COMBAT_TRICKS'
+            ? { type: 'PASS_COMBAT_TRICKS', playerId: 'player' }
+            : { type: 'END_TURN', playerId: 'player' };
+          const advanced = dispatchAction(resolved.state, timeoutAction);
+          commitPlayerTransition(gameState, advanced.state, [...resolved.events, ...advanced.events]);
+          return;
+        }
         switch (gameState.turnStep) {
           case 'MANA_PICK':
             get().pickTurnMana(chooseAutoPrimaryManaColor(gameState, 'player'));
