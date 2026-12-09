@@ -189,7 +189,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       seen.add(opponent.deckId);
     }
     expect(seen).toEqual(new Set(expected.map((deck) => deck.id)));
-    expect(expected.filter((deck) => deck.colors?.length === 2)).toHaveLength(15);
+    expect(expected.filter((deck) => deck.colors?.length === 2 && !deck.id.startsWith('variant_'))).toHaveLength(15);
   });
 
   it('walks v2 30-HP flow: MANA_PICK -> pickTurnMana -> slot playCard -> combat -> AI turn -> instant -> concede -> rematch -> lobby', () => {
@@ -291,6 +291,9 @@ describe('Zustand MTG v2 GameStore Integration', () => {
 
     expect(useGameStore.getState().settings).toEqual({
       muted: true,
+      bgmMuted: false,
+      sfxVolume: 0.8,
+      bgmVolume: 0.45,
       turnTimerEnabled: true,
       aiDifficulty: 'hard',
       playerColor: 'GREEN',

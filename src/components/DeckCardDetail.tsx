@@ -1,19 +1,32 @@
 import { useLayoutEffect, useRef } from 'react';
-import { X } from '@/components/ArcaneIcons';
+import { Plus, X } from '@/components/ArcaneIcons';
 import type { CardDefinition } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { CardView, ManaCostPips } from './CardView';
 import './DeckCardDetail.css';
 
+export interface DeckDetailAction {
+  onAdd: () => void;
+  copies: number;
+  copyLimit: number;
+  total: number;
+  deckLimit: number;
+}
+
 export function DeckCardDetail({
-  card, onClose,
-}: { card: CardDefinition; onClose: () => void }) {
+  card, onClose, deckAction,
+}: { card: CardDefinition; onClose: () => void; deckAction?: DeckDetailAction }) {
   const { locale, t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const { name, description } = cardText(locale, card);
   const activated = card.activatedAbility ? t(card.activatedAbility.description) : undefined;
   const aura = card.fieldAura ? t(card.fieldAura.description) : undefined;
+  const addBlocked = deckAction && (deckAction.total >= deckAction.deckLimit
+    ? t('เด็คเต็มแล้ว', 'Deck is full')
+    : deckAction.copies >= deckAction.copyLimit
+      ? t('ครบจำนวนซ้ำของการ์ดใบนี้แล้ว', 'Copy limit reached')
+      : undefined);
   const type = {
     CREATURE: t('ครีเชอร์', 'Creature'), INSTANT: t('เวทฉับพลัน', 'Instant'),
     SORCERY: t('เวทมนตร์', 'Sorcery'), FIELD: t('ฟิลด์', 'Field'), RELIC: t('รีลิก', 'Relic'),
@@ -83,6 +96,20 @@ export function DeckCardDetail({
             )}
           </section>
         </div>
+        {deckAction && (
+          <footer className="deck-card-detail__actions">
+            <div className="min-w-0 text-xs text-tavern-parchment/80" aria-live="polite" aria-atomic="true">
+              <p>{t('ใบนี้ในเด็ค', 'Copies in deck')}: <strong>{deckAction.copies}/{deckAction.copyLimit}</strong>
+                {' · '}{t('เด็ค', 'Deck')}: <strong>{deckAction.total}/{deckAction.deckLimit}</strong></p>
+              {addBlocked && <p className="mt-0.5 text-tavern-gold-bright">{addBlocked}</p>}
+            </div>
+            <button type="button" disabled={Boolean(addBlocked)} onClick={deckAction.onAdd}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-amber-300/75 bg-amber-300 px-4 py-2 text-sm font-bold text-amber-950 shadow-md enabled:hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 disabled:opacity-45">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('เพิ่มเข้าเด็ค', 'Add to deck')}
+            </button>
+          </footer>
+        )}
       </article>
     </dialog>
   );

@@ -7,6 +7,7 @@ import { useViewportMode } from '@/hooks/useViewportMode';
 import { HIDDEN_CARD_ID } from '@/net/onlineClient';
 import { resolveCardVfxElement, vfxBus, type VfxElement } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
+import { sfx } from '@/audio/sfx';
 import { CardView } from './CardView';
 import type { DragArrowOverride } from './TargetingArrow';
 
@@ -517,6 +518,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                 }`}
                 onMouseEnter={() => {
                   if (!isTouchOrMobile && !dragState?.isDragging && cardDef) {
+                    sfx.play('hover');
                     setHoveredCard({ cardId: cardInst.cardId, instanceId: cardInst.instanceId });
                   }
                 }}

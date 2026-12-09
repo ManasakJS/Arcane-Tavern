@@ -27,4 +27,15 @@ The assets in `public/audio/arcane-ui` and `public/audio/arcane-attacks` are edi
 | Colorless strike | stones_01, item_stone_01 | |
 | Multicolor strike | spell_01, spell_02, item_gem_04 | |
 
-Playback uses existing game-event timing and the mute setting. The procedural fallback remains for unsupported or not-yet-loaded clips. Music, combat rules, and the PvP protocol are unchanged.
+Playback uses existing game-event timing, volume sliders, and mute settings. All SFX (both MP3 samples and layered Dark-Fantasy procedural cues) route through the `MasterAudioBus` (`src/audio/audioBus.ts`) with warm hall reverb, soft dynamic limiting, micro-pitch variation, and automatic BGM ducking on dramatic cues.
+
+## Adaptive Dark-Fantasy BGM
+
+`src/audio/bgm.ts` drives adaptive background music across 5 moods:
+- `lobby` — Tavern Hearth (D Dorian, ~78 BPM)
+- `battle_day` — Noble Arcane Duel (~108 BPM)
+- `battle_night` — Shadow Sanctum (D Phrygian, ~94 BPM)
+- `battle_tension` — Endgame Climax (when either Hero is `<= 10 HP` or afflicted with `Burn`, ~124 BPM)
+- `silence` — Game Over fade-out
+
+If custom tracks are later added at `public/audio/bgm/<mood>.mp3` (with an `audio/*` MIME type), `AdaptiveBgmEngine` automatically decodes and crossfades to them instead of the procedural composer. Combat rules and the PvP protocol are unchanged.

@@ -54,6 +54,9 @@ import {
   loadCustomDecks,
   saveCustomDeck as saveCustomDeckToStorage,
 } from '@/storage/customDecks';
+import { loadAudioSettings, saveAudioSettings } from '@/storage/audioSettings';
+import { audioBus } from '@/audio/audioBus';
+import { bgm } from '@/audio/bgm';
 import { sfx } from '@/audio/sfx';
 import {
   getSavedDisplayName,
@@ -170,6 +173,9 @@ export interface EmoteBanner {
 
 export interface GameSettings {
   muted: boolean;
+  bgmMuted: boolean;
+  sfxVolume: number;
+  bgmVolume: number;
   turnTimerEnabled: boolean;
   aiDifficulty: AiDifficulty;
   playerColor: ManaColor;
@@ -1923,6 +1929,10 @@ const AOE_SPELL_IDS = new Set([
 ]);
 
 export const useGameStore = create<GameStoreState>((set, get) => {
+  const initialAudio = loadAudioSettings();
+  audioBus.applySettings(initialAudio);
+  bgm.syncSettings(initialAudio);
+
   const cancelSession = () => {
     activeSessionId += 1;
     activeAiSessionId = null;
@@ -2287,7 +2297,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'ABILITY_ACTIVATED': {
-            sfx.play('play_spell');
+            const abCard = findCardDef(event.cardId);
+            sfx.play('play_spell', abCard?.color);
             const abElement = resolveCardVfxElement(event.cardId);
             const from =
               event.sourceKind === 'FIELD'
@@ -2351,7 +2362,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'SPELL_CAST': {
-            sfx.play('play_spell');
+            const spellCard = findCardDef(event.cardId);
+            sfx.play('play_spell', spellCard?.color);
             const spellElement: VfxElement = resolveCardVfxElement(event.cardId);
             const casterCenter = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
 
@@ -3462,7 +3474,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     pointerPos: { x: 0, y: 0 },
     hoveredCard: null,
     settings: {
-      muted: false,
+      muted: initialAudio.muted,
+      bgmMuted: initialAudio.bgmMuted,
+      sfxVolume: initialAudio.sfxVolume,
+      bgmVolume: initialAudio.bgmVolume,
       turnTimerEnabled: false,
       aiDifficulty: 'normal',
       playerColor: 'RED',
@@ -3696,9 +3711,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     updateSettings: (partial) => {
-      if (partial.muted !== undefined) {
-        sfx.setMuted(partial.muted);
-      }
       set((state) => {
         const allDecks = [...getAllDecks(), ...state.customDecks];
         const synced: Partial<GameSettings> = { ...partial };
@@ -3729,6 +3741,23 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
 
         const nextSettings = { ...state.settings, ...synced };
+        if (
+          partial.muted !== undefined ||
+          partial.bgmMuted !== undefined ||
+          partial.sfxVolume !== undefined ||
+          partial.bgmVolume !== undefined
+        ) {
+          const audioSnapshot = {
+            muted: nextSettings.muted,
+            bgmMuted: nextSettings.bgmMuted,
+            sfxVolume: nextSettings.sfxVolume,
+            bgmVolume: nextSettings.bgmVolume,
+          };
+          sfx.setMuted(audioSnapshot.muted);
+          audioBus.applySettings(audioSnapshot);
+          bgm.syncSettings(audioSnapshot);
+          saveAudioSettings(audioSnapshot);
+        }
         const shouldResetTimer =
           partial.turnTimerEnabled === true && state.turnSecondsLeft <= 0;
         return {

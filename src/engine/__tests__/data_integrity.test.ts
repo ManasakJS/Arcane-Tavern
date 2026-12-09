@@ -491,7 +491,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     }
   });
 
-  it('ships one valid 30-card deck per mono color and unordered two-color pair', () => {
+  it('ships all canonical mono and pair combos plus five distinct variants', () => {
     // Arrange
     const rawDecks = decksJson as DeckPreset[];
     const allDecks = getAllDecks();
@@ -499,19 +499,23 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const cardById = new Map(getAllCards().map((c) => [c.id, c]));
 
     // Assert
-    expect(rawDecks).toHaveLength(28);
-    expect(allDecks).toHaveLength(28);
+    expect(rawDecks).toHaveLength(33);
+    expect(allDecks).toHaveLength(33);
     expect(allColors).toHaveLength(7);
     expect(GUILD_PAIRS).toHaveLength(8);
     expect(Object.keys(RESOURCE_META).sort()).toEqual([...VALID_MANA_COLORS].sort());
-    expect(new Set(allDecks.map((d) => d.id)).size).toBe(28);
+    expect(new Set(allDecks.map((d) => d.id)).size).toBe(33);
     expect(allDecks.map((d) => d.id)).toEqual(expect.arrayContaining(EXPECTED_DECK_IDS));
-    expect(allDecks.filter((deck) => deck.colors.length === 1)).toHaveLength(7);
+    expect(allDecks.filter((deck) => deck.colors.length === 1)).toHaveLength(9);
     const colors = [...VALID_MANA_COLORS];
     const expectedPairs = colors.flatMap((first, index) =>
       colors.slice(index + 1).map((second) => [first, second].sort().join('+')));
     const pairDecks = allDecks.filter((deck) => deck.colors.length === 2);
-    expect(pairDecks.map((deck) => [...deck.colors].sort().join('+')).sort()).toEqual(expectedPairs.sort());
+    expect(pairDecks).toHaveLength(24);
+    expect(pairDecks.filter((deck) => !deck.id.startsWith('variant_'))
+      .map((deck) => [...deck.colors].sort().join('+')).sort()).toEqual(expectedPairs.sort());
+    expect(allDecks.filter((deck) => deck.id.startsWith('variant_'))).toHaveLength(5);
+    expect(new Set(allDecks.flatMap(deck => deck.cardIds)).size).toBeGreaterThanOrEqual(340);
     expect(pairDecks.every((deck) => deck.color === 'MULTI')).toBe(true);
     expect(getDeckPreset('gray_chrono_deck')).toEqual(getDeckPreset('yg_chronomech'));
 
@@ -539,9 +543,10 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         expect(VALID_MANA_COLORS.has(c)).toBe(true);
       }
       expect(deck.cardIds).toHaveLength(DECK_SIZE);
+      expect(new Set(deck.cardIds).size).toBeGreaterThanOrEqual(20);
 
       const allowedColors = new Set<ManaColor>(deck.colors);
-      expect(deck.cardIds.some((id) => id.startsWith('glo-')), deck.id).toBe(true);
+      expect(deck.cardIds.some((id) => id.startsWith('glo-') || id.startsWith('ex-')), deck.id).toBe(true);
       for (const color of deck.colors) {
         const copies = deck.cardIds.filter((id) => cardById.get(id)?.color === color).length;
         expect(copies, `${deck.id}: meaningful ${color} presence`).toBeGreaterThanOrEqual(8);
