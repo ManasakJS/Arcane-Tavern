@@ -667,6 +667,20 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-board-side={ownerId}
                 data-slot-kind="CREATURE"
                 data-slot-index={idx}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  setHoveredCard({
+                    cardId: minion.cardId,
+                    instanceId: minion.instanceId,
+                    previewSide: rect.left + rect.width / 2 < window.innerWidth / 2 ? 'right' : 'left',
+                  });
+                }}
+                onPointerLeave={() => {
+                  if (useGameStore.getState().hoveredCard?.instanceId === minion.instanceId) {
+                    setHoveredCard(null);
+                  }
+                }}
                 style={slotStyle}
                 className={
                   slotStyle
@@ -723,20 +737,6 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                       floatingIndicators={indicators}
                       onClick={(e) => handleMinionClick(e, minion, ownerId)}
                       onPointerDown={(e) => handleMinionPointerDown(e, minion, ownerId)}
-                      onHoverChange={(hovering) => {
-                        if (touchFirst) return;
-                        if (hovering) {
-                          setHoveredCard({
-                            cardId: minion.cardId,
-                            instanceId: minion.instanceId,
-                            attack: effective.attack,
-                            health: effective.health,
-                            maxHealth: effective.maxHealth,
-                          });
-                        } else {
-                          setHoveredCard(null);
-                        }
-                      }}
                     />
                   </AnimatePresence>
                 </PlacementLanding>

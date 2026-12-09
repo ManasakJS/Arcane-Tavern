@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { CardInstance, GameState, TargetRef } from '@/engine/types';
@@ -121,6 +122,7 @@ export const HandFan: React.FC<HandFanProps> = ({
   gameState,
   onDragStatusChange,
 }) => {
+  const { t } = useLocale();
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
   const inspectedCard = useGameStore((s) => s.inspectedCard);
@@ -598,8 +600,8 @@ export const HandFan: React.FC<HandFanProps> = ({
                   }}
                   aria-label={
                     cardDef
-                      ? `${cardDef.name} (${cardDef.nameEn}) ค่าร่าย ${cardDef.cost}`
-                      : 'การ์ดคว่ำหน้า'
+                      ? t(`${cardDef.name} (${cardDef.nameEn}) ค่าร่าย ${cardDef.cost}`, `${cardDef.nameEn}, cost ${cardDef.cost}`)
+                      : t("การ์ดคว่ำหน้า")
                   }
                   className={`block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright rounded-xl ${
                     isMobilePortrait ? '' : 'touch-none'

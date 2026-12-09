@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Skull, X } from '@/components/ArcaneIcons';
@@ -16,6 +17,7 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
   gameState,
   onClose,
 }) => {
+  const { t } = useLocale();
   useEffect(() => {
     if (!playerId) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,18 +63,16 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
                   id="graveyard-modal-title"
                   className="font-display font-extrabold text-base sm:text-lg text-tavern-gold-bright"
                 >
-                  {playerId === 'player' ? 'สุสานของคุณ (Your Graveyard)' : 'สุสานคู่ต่อสู้ (AI Graveyard)'}
+                  {playerId === 'player' ? t("สุสานของคุณ (Your Graveyard)") : t("สุสานคู่ต่อสู้ (AI Graveyard)")}
                 </h2>
-                <p className="text-xs text-tavern-parchment/75">
-                  ทั้งหมด {graveyard.length} ใบ • ครีเจอร์ {creatureCount} ตัว
-                </p>
+                <p className="text-xs text-tavern-parchment/75">{t("ทั้งหมด") + " "}{graveyard.length}{" " + t("ใบ • ครีเจอร์") + " "}{creatureCount}{" " + t("ตัว")}</p>
               </div>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="ปิดหน้าต่างสุสาน"
+              aria-label={t("ปิดหน้าต่างสุสาน")}
               className="p-2 rounded-xl bg-stone-900/80 border border-tavern-gold/40 text-tavern-parchment hover:border-tavern-gold-bright hover:text-white transition-colors"
             >
               <X className="w-4 h-4" />
@@ -82,9 +82,7 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
           {/* Card Grid */}
           <div className="flex-1 overflow-y-auto tavern-scroll p-5">
             {ordered.length === 0 ? (
-              <div className="py-16 text-center text-sm text-tavern-parchment/60 italic">
-                ยังไม่มีการ์ดในสุสาน
-              </div>
+              <div className="py-16 text-center text-sm text-tavern-parchment/60 italic">{t("ยังไม่มีการ์ดในสุสาน")}</div>
             ) : (
               <div className="flex flex-wrap items-start justify-center gap-4">
                 {ordered.map((cardInst, idx) => (

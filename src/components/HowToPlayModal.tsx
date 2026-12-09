@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React, { useEffect } from 'react';
 import {
   X,
@@ -27,6 +28,7 @@ import {
 import { useGameStore } from '@/store/useGameStore';
 
 export const HowToPlayModal: React.FC = () => {
+  const { t } = useLocale();
   const open = useGameStore((s) => s.howToPlayOpen);
   const setOpen = useGameStore((s) => s.setHowToPlayOpen);
 
@@ -161,7 +163,7 @@ export const HowToPlayModal: React.FC = () => {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="ปิดคู่มือการเล่น"
+            aria-label={t("ปิดคู่มือการเล่น")}
             className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white flex-shrink-0"
           >
             <X className="w-5 h-5" />

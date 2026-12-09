@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -78,6 +79,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const { locale, t } = useLocale();
   const [xValue, setXValue] = useState<number>(1);
 
   useEffect(() => {
@@ -195,7 +197,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
                 id="x-cost-picker-title"
                 className="font-display font-extrabold text-lg text-tavern-gold-bright"
               >
-                กำหนดค่า X — {activeAbility ? activeAbility.name : cardDef.name}
+                {t("กำหนดค่า X —")}{' '}{activeAbility ? t(activeAbility.name) : cardText(locale, cardDef).name}
               </h2>
             </div>
             <div className="flex items-center gap-2 mt-1">
@@ -326,7 +328,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
             </ul>
           ) : (
             <p className="text-xs text-tavern-parchment/80">
-              {activeAbility ? activeAbility.description : cardDef.description}
+              {activeAbility ? t(activeAbility.description) : cardText(locale, cardDef).description}
             </p>
           )}
         </div>
@@ -337,9 +339,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
             type="button"
             onClick={onCancel}
             className="px-4 py-2 rounded-xl bg-tavern-wood border border-tavern-gold/40 text-xs font-bold text-tavern-parchment hover:brightness-110"
-          >
-            ยกเลิก
-          </button>
+          >{t("ยกเลิก")}</button>
           <button
             type="button"
             disabled={!autoTapPreview}

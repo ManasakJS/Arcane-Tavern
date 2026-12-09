@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -123,6 +124,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
   compact = false,
   render3DOverlay = false,
 }) => {
+  const { locale, t } = useLocale();
   const isPlayerSide = playerId === 'player';
   const [showRichTooltip, setShowRichTooltip] = useState(false);
 
@@ -138,7 +140,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
       ? 'w-14 h-12'
       : 'w-16 h-14';
 
-  const containerLabel = isPlayerSide ? 'โซน Field ของคุณ' : 'โซน Field ของคู่ต่อสู้';
+  const containerLabel = isPlayerSide ? t("โซน Field ของคุณ") : t("โซน Field ของคู่ต่อสู้");
 
   if (!field) {
     const emptyBiome = BIOME_BADGE_MAP.STONE;
@@ -160,18 +162,18 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
                 e.stopPropagation();
                 onSelectEmptyField?.();
               }}
-              aria-label="เปิดใช้งานการ์ด Field"
+              aria-label={t("เปิดใช้งานการ์ด Field")}
               className="w-full h-full tavern-placement-available relative rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-950/55 flex flex-col items-center justify-center text-emerald-100 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 mb-0.5 text-emerald-300" />
-              <span className="text-[8px] font-bold leading-none">ลง Field</span>
+              <span className="text-[8px] font-bold leading-none">{t("ลง Field")}</span>
             </button>
           ) : (
             <div
               data-board-side={playerId}
               data-slot-kind="FIELD"
               data-slot-index={0}
-              title="ช่อง Field (ว่าง — ภูมิประเทศเริ่มต้น: ศิลาโบราณ)"
+              title={t("ช่อง Field (ว่าง — ภูมิประเทศเริ่มต้น: ศิลาโบราณ)")}
               className="w-full h-full rounded-lg flex flex-col items-center justify-center text-stone-300/45 gap-0.5"
             >
               <span>{emptyBiome.icon}</span>
@@ -204,18 +206,18 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               e.stopPropagation();
               onSelectEmptyField?.();
             }}
-            aria-label="เปิดใช้งานการ์ด Field"
+            aria-label={t("เปิดใช้งานการ์ด Field")}
             className={`${slotSize} tavern-placement-available relative rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-950/55 flex flex-col items-center justify-center text-emerald-100 cursor-pointer`}
           >
             <Sparkles className="w-3.5 h-3.5 mb-0.5 text-emerald-300" />
-            <span className="text-[8px] font-bold leading-none">ลง Field</span>
+            <span className="text-[8px] font-bold leading-none">{t("ลง Field")}</span>
           </button>
         ) : (
           <div
             data-board-side={playerId}
             data-slot-kind="FIELD"
             data-slot-index={0}
-            title="ช่อง Field (ว่าง — ภูมิประเทศเริ่มต้น: ศิลาโบราณ)"
+            title={t("ช่อง Field (ว่าง — ภูมิประเทศเริ่มต้น: ศิลาโบราณ)")}
             className={`${slotSize} rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner flex flex-col items-center justify-center text-stone-500 gap-0.5`}
           >
             <span className="opacity-45">{emptyBiome.icon}</span>
@@ -249,10 +251,10 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
   };
 
   const tooltipSummary = [
-    `${cardDef.name} (${cardDef.nameEn})`,
-    `ภูมิประเทศ: ${biomeMeta.labelTh} (${biomeMeta.label})`,
-    fieldAura ? `ออร่า: ${fieldAura.description}` : null,
-    ability ? `สกิล: ${ability.name} — ${ability.description}` : null,
+    t(`${cardDef.name} (${cardDef.nameEn})`, cardDef.nameEn),
+    t(`ภูมิประเทศ: ${t(biomeMeta.labelTh, biomeMeta.label)} (${biomeMeta.label})`, `Terrain: ${biomeMeta.label}`),
+    fieldAura ? t(`ออร่า: ${t(fieldAura.description)}`, `Aura: ${t(fieldAura.description)}`) : null,
+    ability ? t(`สกิล: ${t(ability.name)} — ${t(ability.description)}`, `Ability: ${t(ability.name)} — ${t(ability.description)}`) : null,
   ]
     .filter(Boolean)
     .join(' | ');
@@ -289,22 +291,27 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
                 onInspectField?.(inspectPayload);
               }
             }}
-            onMouseEnter={() => {
-              if (!touchFirst) {
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+              if (!onHoverCard) {
                 setShowRichTooltip(true);
-                onHoverCard?.({ cardId: field.cardId, instanceId: field.instanceId });
+                return;
               }
+              const rect = event.currentTarget.getBoundingClientRect();
+              onHoverCard({
+                cardId: field.cardId,
+                instanceId: field.instanceId,
+                previewSide: rect.left + rect.width / 2 < window.innerWidth / 2 ? 'right' : 'left',
+              });
             }}
-            onMouseLeave={() => {
-              if (!touchFirst) {
-                setShowRichTooltip(false);
-                onHoverCard?.(null);
-              }
+            onPointerLeave={() => {
+              setShowRichTooltip(false);
+              onHoverCard?.(null);
             }}
-            onFocus={() => setShowRichTooltip(true)}
+            onFocus={(event) => setShowRichTooltip(event.currentTarget.matches(':focus-visible'))}
             onBlur={() => setShowRichTooltip(false)}
-            title={tooltipSummary}
-            aria-label={`Field ${cardDef.name} (${biomeMeta.labelTh})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
+            title={onHoverCard ? undefined : tooltipSummary}
+            aria-label={`Field ${cardText(locale, cardDef).name} (${t(biomeMeta.labelTh, biomeMeta.label)})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
             className={`relative w-full h-full rounded-lg transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
               canActivate
                 ? 'cursor-pointer ring-2 ring-sky-300/80'
@@ -326,7 +333,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               </span>
             ) : fieldAura ? (
               <span
-                title={`ออร่าติดตัว: ${fieldAura.description}`}
+                title={t(`ออร่าติดตัว: ${t(fieldAura.description)}`, `Passive aura: ${t(fieldAura.description)}`)}
                 className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-amber-950/90 border border-amber-300/75 text-amber-300 flex items-center justify-center"
               >
                 <Sparkles className="w-2 h-2" />
@@ -335,7 +342,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
 
             {isUsed && (
               <span
-                title={field.tapped ? 'แท็ปแล้ว' : 'ใช้สกิลเทิร์นนี้แล้ว'}
+                title={field.tapped ? t("แท็ปแล้ว") : t("ใช้สกิลเทิร์นนี้แล้ว")}
                 className="absolute bottom-0.5 right-0.5 px-1 py-0 rounded bg-stone-950/90 border border-stone-400/70 text-[8px] font-bold text-stone-200 flex items-center"
               >
                 <RotateCw className="w-2 h-2" />
@@ -351,7 +358,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               e.stopPropagation();
               onInspectField(inspectPayload);
             }}
-            aria-label={`ดูรายละเอียด Field ${cardDef.name}`}
+            aria-label={t(`ดูรายละเอียด Field ${cardText(locale, cardDef).name}`, `View Field details: ${cardText(locale, cardDef).name}`)}
             className="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full bg-stone-950/95 border border-amber-300/80 text-amber-200 flex items-center justify-center shadow"
           >
             <Eye className="w-3 h-3" />
@@ -366,28 +373,28 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             }`}
           >
             <div className="flex items-center justify-between gap-2 pb-1 mb-1.5 border-b border-white/10">
-              <span className="font-bold text-amber-200 truncate">{cardDef.name}</span>
+              <span className="font-bold text-amber-200 truncate">{cardText(locale, cardDef).name}</span>
               <span
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${biomeMeta.pillClass}`}
               >
                 {biomeMeta.icon}
-                {biomeMeta.labelTh}
+                {t(biomeMeta.labelTh, biomeMeta.label)}
               </span>
             </div>
             {fieldAura && (
               <div className="mb-1.5 rounded-md bg-emerald-950/45 border border-emerald-500/30 px-2 py-1 text-[11px] text-emerald-100">
-                <span className="font-semibold text-emerald-300">ออร่าสนาม: </span>
-                {fieldAura.description}
+                <span className="font-semibold text-emerald-300">{t("ออร่าสนาม:") + " "}</span>
+                {t(fieldAura.description)}
               </div>
             )}
             {ability && (
               <div className="rounded-md bg-sky-950/45 border border-sky-400/30 px-2 py-1 text-[11px] text-sky-100">
-                <span className="font-semibold text-sky-300">สกิล ({ability.name}): </span>
-                {ability.description}
+                <span className="font-semibold text-sky-300">{t("สกิล (")}{t(ability.name)}): </span>
+                {t(ability.description)}
               </div>
             )}
             {!fieldAura && !ability && (
-              <p className="text-[11px] text-stone-300">{cardDef.description}</p>
+              <p className="text-[11px] text-stone-300">{cardText(locale, cardDef).description}</p>
             )}
           </div>
         )}
@@ -440,22 +447,27 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
                 onInspectField?.(inspectPayload);
               }
             }}
-            onMouseEnter={() => {
-              if (!touchFirst) {
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+              if (!onHoverCard) {
                 setShowRichTooltip(true);
-                onHoverCard?.({ cardId: field.cardId, instanceId: field.instanceId });
+                return;
               }
+              const rect = event.currentTarget.getBoundingClientRect();
+              onHoverCard({
+                cardId: field.cardId,
+                instanceId: field.instanceId,
+                previewSide: rect.left + rect.width / 2 < window.innerWidth / 2 ? 'right' : 'left',
+              });
             }}
-            onMouseLeave={() => {
-              if (!touchFirst) {
-                setShowRichTooltip(false);
-                onHoverCard?.(null);
-              }
+            onPointerLeave={() => {
+              setShowRichTooltip(false);
+              onHoverCard?.(null);
             }}
-            onFocus={() => setShowRichTooltip(true)}
+            onFocus={(event) => setShowRichTooltip(event.currentTarget.matches(':focus-visible'))}
             onBlur={() => setShowRichTooltip(false)}
-            title={tooltipSummary}
-            aria-label={`Field ${cardDef.name} (${biomeMeta.labelTh})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
+            title={onHoverCard ? undefined : tooltipSummary}
+            aria-label={`Field ${cardText(locale, cardDef).name} (${t(biomeMeta.labelTh, biomeMeta.label)})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
             className={`field-zone-hit relative ${slotSize} rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
               canActivate
                 ? 'border-sky-300 relic-activatable-glow cursor-pointer hover:-translate-y-0.5'
@@ -486,7 +498,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               </span>
             ) : fieldAura ? (
               <span
-                title={`ออร่าติดตัว: ${fieldAura.description}`}
+                title={t(`ออร่าติดตัว: ${t(fieldAura.description)}`, `Passive aura: ${t(fieldAura.description)}`)}
                 className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-amber-950/90 border border-amber-300/75 text-amber-300 flex items-center justify-center"
               >
                 <Sparkles className="w-2 h-2" />
@@ -496,7 +508,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             {/* Tapped / Used-this-turn indicator */}
             {isUsed && (
               <span
-                title={field.tapped ? 'แท็ปแล้ว' : 'ใช้สกิลเทิร์นนี้แล้ว'}
+                title={field.tapped ? t("แท็ปแล้ว") : t("ใช้สกิลเทิร์นนี้แล้ว")}
                 className="absolute bottom-4 right-0.5 px-1 py-0 rounded bg-stone-950/90 border border-stone-400/70 text-[8px] font-bold text-stone-200 flex items-center"
               >
                 <RotateCw className="w-2 h-2" />
@@ -506,7 +518,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             {/* Field Name Strip */}
             <div className="absolute inset-x-0 bottom-0 bg-black/82 px-1 py-0.5 text-center border-t border-amber-400/35">
               <span className="block text-[8px] font-bold text-amber-100 truncate">
-                {cardDef.name}
+                {cardText(locale, cardDef).name}
               </span>
             </div>
           </motion.button>
@@ -517,16 +529,16 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
           <div className="hidden lg:flex flex-col max-w-[140px] text-left">
             <span className="text-[9px] font-bold text-amber-200/90 truncate flex items-center gap-1">
               {biomeMeta.icon}
-              {biomeMeta.labelTh}
+              {t(biomeMeta.labelTh, biomeMeta.label)}
             </span>
             {fieldAura && (
               <span className="text-[9px] text-emerald-200/85 line-clamp-2 leading-tight">
-                {fieldAura.description}
+                {t(fieldAura.description)}
               </span>
             )}
             {!fieldAura && ability && (
               <span className="text-[9px] text-sky-200/85 line-clamp-2 leading-tight">
-                {ability.name}: {ability.description}
+                {t(ability.name)}: {t(ability.description)}
               </span>
             )}
           </div>
@@ -540,7 +552,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               e.stopPropagation();
               onInspectField(inspectPayload);
             }}
-            aria-label={`ดูรายละเอียด Field ${cardDef.name}`}
+            aria-label={t(`ดูรายละเอียด Field ${cardText(locale, cardDef).name}`, `View Field details: ${cardText(locale, cardDef).name}`)}
             className="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full bg-stone-950/95 border border-amber-300/80 text-amber-200 flex items-center justify-center shadow"
           >
             <Eye className="w-3 h-3" />
@@ -557,28 +569,28 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
           }`}
         >
           <div className="flex items-center justify-between gap-2 pb-1 mb-1.5 border-b border-white/10">
-            <span className="font-bold text-amber-200 truncate">{cardDef.name}</span>
+            <span className="font-bold text-amber-200 truncate">{cardText(locale, cardDef).name}</span>
             <span
               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${biomeMeta.pillClass}`}
             >
               {biomeMeta.icon}
-              {biomeMeta.labelTh}
+              {t(biomeMeta.labelTh, biomeMeta.label)}
             </span>
           </div>
           {fieldAura && (
             <div className="mb-1.5 rounded-md bg-emerald-950/45 border border-emerald-500/30 px-2 py-1 text-[11px] text-emerald-100">
-              <span className="font-semibold text-emerald-300">ออร่าสนาม: </span>
-              {fieldAura.description}
+              <span className="font-semibold text-emerald-300">{t("ออร่าสนาม:") + " "}</span>
+              {t(fieldAura.description)}
             </div>
           )}
           {ability && (
             <div className="rounded-md bg-sky-950/45 border border-sky-400/30 px-2 py-1 text-[11px] text-sky-100">
-              <span className="font-semibold text-sky-300">สกิล ({ability.name}): </span>
-              {ability.description}
+              <span className="font-semibold text-sky-300">{t("สกิล (")}{t(ability.name)}): </span>
+              {t(ability.description)}
             </div>
           )}
           {!fieldAura && !ability && (
-            <p className="text-[11px] text-stone-300">{cardDef.description}</p>
+            <p className="text-[11px] text-stone-300">{cardText(locale, cardDef).description}</p>
           )}
         </div>
       )}

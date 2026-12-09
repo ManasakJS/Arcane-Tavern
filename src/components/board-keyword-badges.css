@@ -1,0 +1,64 @@
+.board-keyword-rail {
+  --crest-size: 19px;
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.board-keyword-crest {
+  --crest-ink: #ffe6bc;
+  --crest-edge: #d4a261;
+  --crest-deep: #3d2719;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--crest-size);
+  height: var(--crest-size);
+  border-radius: 38%;
+  border: 1px solid var(--crest-edge);
+  color: var(--crest-ink);
+  background: linear-gradient(155deg, var(--crest-deep), #121018 92%);
+  box-shadow: 0 0 0 1px #0b0909, 0 2px 3px #080609d9, inset 0 1px 0 #ffffff28;
+}
+
+.board-keyword-crest > svg {
+  width: 73%;
+  height: 73%;
+}
+
+.board-keyword-crest[data-keyword='HASTE']         { --crest-ink:#ffe5b9; --crest-edge:#ffaa58; --crest-deep:#902b12; }
+.board-keyword-crest[data-keyword='FLYING']        { --crest-ink:#cff8ff; --crest-edge:#76e6ff; --crest-deep:#135274; }
+.board-keyword-crest[data-keyword='REACH']         { --crest-ink:#cbffdf; --crest-edge:#79e8a6; --crest-deep:#18583c; }
+.board-keyword-crest[data-keyword='TRAMPLE']       { --crest-ink:#e5ffba; --crest-edge:#b3df6e; --crest-deep:#3c590e; }
+.board-keyword-crest[data-keyword='FIRST_STRIKE']  { --crest-ink:#fff5b9; --crest-edge:#edc353; --crest-deep:#76510d; }
+.board-keyword-crest[data-keyword='VIGILANCE']     { --crest-ink:#fff6d0; --crest-edge:#e2cb8c; --crest-deep:#5a492a; }
+.board-keyword-crest[data-keyword='LIFELINK']      { --crest-ink:#ffe0ed; --crest-edge:#ff8bb8; --crest-deep:#7c1849; }
+.board-keyword-crest[data-keyword='DEATHTOUCH']    { --crest-ink:#f6ddff; --crest-edge:#d596f7; --crest-deep:#54266e; }
+.board-keyword-crest[data-keyword='ETB']          { --crest-ink:#e4e7ff; --crest-edge:#abb1ff; --crest-deep:#35376a; }
+.board-keyword-crest[data-keyword='WALL']         { --crest-ink:#eef1f5; --crest-edge:#cbced5; --crest-deep:#474f60; }
+.board-keyword-crest[data-keyword='HEALING']      { --crest-ink:#fff4cf; --crest-edge:#f7d285; --crest-deep:#654417; }
+.board-keyword-crest[data-keyword='FINAL_TRIGGER']{ --crest-ink:#ffe2fb; --crest-edge:#f8a2ed; --crest-deep:#69245d; }
+.board-keyword-crest[data-keyword='UNTIRING']     { --crest-ink:#cbfff7; --crest-edge:#76ead5; --crest-deep:#1c5b58; }
+
+.board-keyword-crest[data-keyword='HASTE'],
+.board-keyword-crest[data-keyword='FLYING'] {
+  box-shadow: 0 0 0 1px #0b0909, 0 2px 3px #080609d9, inset 0 0 4px #ffffff39;
+}
+
+.board-keyword-crest--more {
+  font-size: calc(var(--crest-size) * .5);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px), (max-height: 530px) {
+  .board-keyword-rail { --crest-size: 14px; gap: 1px; }
+}

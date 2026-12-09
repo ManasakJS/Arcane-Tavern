@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -33,6 +34,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
   onClose,
   onOpenDeckBuilder,
 }) => {
+  const { t } = useLocale();
   const online = useGameStore((s) => s.online);
   const settings = useGameStore((s) => s.settings);
   const customDecks = useGameStore((s) => s.customDecks);
@@ -176,7 +178,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                 className="font-display font-extrabold text-xl sm:text-2xl text-tavern-gold-bright flex items-center gap-2"
               >
                 <Swords className="w-5 h-5 text-cyan-300 flex-shrink-0" />
-                <span>แบทเทิลออนไลน์ (Online PvP)</span>
+                <span>{t("แบทเทิลออนไลน์ (Online PvP)")}</span>
               </h2>
             </div>
 
@@ -191,7 +193,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
 
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 border border-tavern-gold/35 text-tavern-parchment/90 font-semibold tabular-nums">
                 <Users className="w-3.5 h-3.5 text-sky-300" />
-                <span>ออนไลน์ {online.onlineCount} คน</span>
+                <span>{t("ออนไลน์") + " "}{online.onlineCount}{" " + t("คน")}</span>
               </span>
 
               {online.connectionStatus === 'DISCONNECTED' && (
@@ -201,7 +203,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-900/80 hover:bg-sky-800 border border-sky-400/60 text-sky-100 font-bold"
                 >
                   <RefreshCw className="w-3 h-3" />
-                  <span>เชื่อมต่อใหม่</span>
+                  <span>{t("เชื่อมต่อใหม่")}</span>
                 </button>
               )}
             </div>
@@ -210,7 +212,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="ปิดหน้าต่างแบทเทิลออนไลน์"
+            aria-label={t("ปิดหน้าต่างแบทเทิลออนไลน์")}
             className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white flex-shrink-0"
           >
             <X className="w-5 h-5" />
@@ -230,7 +232,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
             <button
               type="button"
               onClick={clearOnlineError}
-              aria-label="ปิดข้อความแจ้งเตือน"
+              aria-label={t("ปิดข้อความแจ้งเตือน")}
               className="p-1 rounded-lg hover:bg-rose-900/80 text-rose-200 flex-shrink-0"
             >
               <X className="w-3.5 h-3.5" />
@@ -247,7 +249,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
               className="flex items-center gap-1.5 text-xs font-bold text-tavern-gold-bright"
             >
               <User className="w-3.5 h-3.5 text-sky-300" />
-              <span>ชื่อผู้เล่น (Display Name)</span>
+              <span>{t("ชื่อผู้เล่น (Display Name)")}</span>
             </label>
             <input
               id="online-display-name"
@@ -256,7 +258,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
               disabled={isBusyMatchmaking}
               value={online.displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="กรอกชื่อที่ต้องการแสดง..."
+              placeholder={t("กรอกชื่อที่ต้องการแสดง...")}
               className="w-full min-h-[44px] rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-2 text-sm font-semibold text-tavern-parchment placeholder:text-tavern-parchment/45 focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright disabled:opacity-60"
             />
           </div>
@@ -267,9 +269,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
               <label
                 htmlFor="online-deck-select"
                 className="text-xs font-bold text-tavern-gold-bright"
-              >
-                เด็คที่ใช้ลงแข่ง ({selectedDeck?.cardIds.length ?? 30} ใบ)
-              </label>
+              >{t("เด็คที่ใช้ลงแข่ง (")}{selectedDeck?.cardIds.length ?? 30}{" " + t("ใบ)")}</label>
               {selectedDeck && (
                 <div className="flex items-center gap-1">
                   {selectedDeck.colors.map((c) => (
@@ -288,25 +288,25 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                 className="flex-1 min-h-[44px] rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-2 text-xs sm:text-sm text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright disabled:opacity-60"
               >
                 {customDecks.length > 0 && (
-                  <optgroup label="เด็คที่สร้างเอง (Custom)">
+                  <optgroup label={t("เด็คที่สร้างเอง (Custom)")}>
                     {customDecks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        ★ {d.name} ({d.cardIds.length}/30)
+                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/30)
                       </option>
                     ))}
                   </optgroup>
                 )}
-                <optgroup label="5 เด็คสีเดี่ยว (Mono-Color)">
+                <optgroup label={t("5 เด็คสีเดี่ยว (Mono-Color)")}>
                   {monoDecks.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.name} ({d.nameEn})
+                      {t(`${d.name} (${d.nameEn})`, d.nameEn)}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="5 เด็คกิลด์ผสม 2 สี (Dual-Color Guilds)">
+                <optgroup label={t("5 เด็คกิลด์ผสม 2 สี (Dual-Color Guilds)")}>
                   {guildDecks.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.name}
+                      {t(d.name, d.nameEn)}
                     </option>
                   ))}
                 </optgroup>
@@ -320,7 +320,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   className="min-h-[44px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-700 to-indigo-700 hover:brightness-110 disabled:opacity-50 border border-cyan-300/75 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 flex-shrink-0"
                 >
                   <Layers className="w-4 h-4 text-cyan-200" />
-                  <span>จัดเด็ค (Deck Builder)</span>
+                  <span>{t("จัดเด็ค (Deck Builder)")}</span>
                 </button>
               )}
             </div>
@@ -330,7 +330,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
         {/* Mode Tabs */}
         <div
           role="tablist"
-          aria-label="โหมดการจับคู่ออนไลน์"
+          aria-label={t("โหมดการจับคู่ออนไลน์")}
           className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-black/45 border border-tavern-gold/30"
         >
           <button
@@ -346,7 +346,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
             }`}
           >
             <Swords className="w-4 h-4" />
-            <span>Quick Match (จับคู่อัตโนมัติ)</span>
+            <span>{t("Quick Match (จับคู่อัตโนมัติ)")}</span>
           </button>
 
           <button
@@ -362,7 +362,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
             }`}
           >
             <KeyRound className="w-4 h-4" />
-            <span>Private Room (เล่นกับเพื่อน)</span>
+            <span>{t("Private Room (เล่นกับเพื่อน)")}</span>
           </button>
         </div>
 
@@ -375,40 +375,30 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   <Loader2 className="w-7 h-7 text-cyan-300 animate-spin" />
                 </div>
                 <div className="space-y-1">
-                  <div className="font-display font-extrabold text-lg text-cyan-200">
-                    กำลังค้นหาคู่ต่อสู้...
-                  </div>
-                  <p className="text-xs text-tavern-parchment/80 tabular-nums">
-                    ออนไลน์ {online.onlineCount} คน • ผู้เล่นในคิว{' '}
-                    {Math.max(1, online.queueCount)} คน • กำลังแข่ง{' '}
-                    {online.activeMatches} แมตช์
-                  </p>
+                  <div className="font-display font-extrabold text-lg text-cyan-200">{t("กำลังค้นหาคู่ต่อสู้...")}</div>
+                  <p className="text-xs text-tavern-parchment/80 tabular-nums">{t("ออนไลน์") + " "}{online.onlineCount}{" " + t("คน • ผู้เล่นในคิว")}{' '}
+                    {Math.max(1, online.queueCount)}{" " + t("คน • กำลังแข่ง")}{' '}
+                    {online.activeMatches}{" " + t("แมตช์")}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => leaveQuickMatch()}
                   className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-rose-900/85 hover:bg-rose-800 border border-rose-400/70 text-sm font-bold text-rose-100 transition-colors"
-                >
-                  ยกเลิกการค้นหา
-                </button>
+                >{t("ยกเลิกการค้นหา")}</button>
               </div>
             ) : (
               <div className="space-y-3 text-center">
-                <p className="text-xs text-tavern-parchment/80 leading-relaxed">
-                  ระบบจะจับคู่คุณกับผู้เล่นที่ออนไลน์แบบเรียลไทม์ พร้อมจับเวลาเทิร์นจากเซิร์ฟเวอร์และรองรับการ Reconnect ภายใน 60 วินาที
-                </p>
+                <p className="text-xs text-tavern-parchment/80 leading-relaxed">{t("ระบบจะจับคู่คุณกับผู้เล่นที่ออนไลน์แบบเรียลไทม์ พร้อมจับเวลาเทิร์นจากเซิร์ฟเวอร์และรองรับการ Reconnect ภายใน 60 วินาที")}</p>
                 <button
                   type="button"
                   onClick={() => joinQuickMatch()}
                   className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] border-2 border-cyan-200 text-white font-display font-extrabold text-base shadow-[0_10px_28px_rgba(14,165,233,0.4)] flex items-center justify-center gap-2 transition-all"
                 >
                   <Swords className="w-5 h-5" />
-                  <span>ค้นหาคู่ต่อสู้ (Quick Match)</span>
+                  <span>{t("ค้นหาคู่ต่อสู้ (Quick Match)")}</span>
                 </button>
                 {!isConnected && (
-                  <p className="text-[11px] text-amber-200/85">
-                    กำลังเตรียมการเชื่อมต่อเซิร์ฟเวอร์ — กดค้นหาเพื่อเข้าคิวทันทีที่เชื่อมต่อสำเร็จ
-                  </p>
+                  <p className="text-[11px] text-amber-200/85">{t("กำลังเตรียมการเชื่อมต่อเซิร์ฟเวอร์ — กดค้นหาเพื่อเข้าคิวทันทีที่เชื่อมต่อสำเร็จ")}</p>
                 )}
               </div>
             )}
@@ -422,13 +412,11 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
               <div className="text-center space-y-4 py-1">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/80 border border-amber-400/60 text-xs font-bold text-amber-200">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>กำลังรอเพื่อนเข้าร่วมห้อง...</span>
+                  <span>{t("กำลังรอเพื่อนเข้าร่วมห้อง...")}</span>
                 </div>
 
                 <div className="rounded-2xl bg-black/55 border-2 border-tavern-gold-bright px-4 py-4 space-y-2">
-                  <div className="text-[11px] font-semibold text-tavern-parchment/75 uppercase tracking-wider">
-                    รหัสห้องส่วนตัว (Room Code)
-                  </div>
+                  <div className="text-[11px] font-semibold text-tavern-parchment/75 uppercase tracking-wider">{t("รหัสห้องส่วนตัว (Room Code)")}</div>
                   <div
                     data-testid="private-room-code"
                     className="font-display font-black text-3xl sm:text-4xl tracking-[0.25em] text-tavern-gold-bright select-all"
@@ -447,12 +435,12 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                     {copiedCode ? (
                       <>
                         <Check className="w-4 h-4 text-emerald-200" />
-                        <span>คัดลอกแล้ว!</span>
+                        <span>{t("คัดลอกแล้ว!")}</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-4 h-4" />
-                        <span>คัดลอกรหัส</span>
+                        <span>{t("คัดลอกรหัส")}</span>
                       </>
                     )}
                   </button>
@@ -461,31 +449,27 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                     type="button"
                     onClick={() => leaveOnlineMatch()}
                     className="min-h-[44px] py-2.5 px-4 rounded-xl bg-rose-900/85 hover:bg-rose-800 border border-rose-400/70 text-sm font-bold text-rose-100 transition-colors"
-                  >
-                    ยกเลิกห้อง
-                  </button>
+                  >{t("ยกเลิกห้อง")}</button>
                 </div>
               </div>
             ) : (
               <div className="space-y-4">
                 {/* Create Private Room */}
                 <div className="space-y-2">
-                  <div className="text-xs font-bold text-tavern-gold-bright">
-                    สร้างห้องเล่นกับเพื่อน
-                  </div>
+                  <div className="text-xs font-bold text-tavern-gold-bright">{t("สร้างห้องเล่นกับเพื่อน")}</div>
                   <button
                     type="button"
                     onClick={() => createPrivateRoom()}
                     className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 border border-tavern-gold-bright text-tavern-ink font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-all"
                   >
                     <KeyRound className="w-4 h-4" />
-                    <span>สร้างห้องส่วนตัว (6 หลัก)</span>
+                    <span>{t("สร้างห้องส่วนตัว (6 หลัก)")}</span>
                   </button>
                 </div>
 
                 <div className="flex items-center gap-3 text-[11px] text-tavern-parchment/55">
                   <div className="h-px flex-1 bg-tavern-gold/25" />
-                  <span>หรือ</span>
+                  <span>{t("หรือ")}</span>
                   <div className="h-px flex-1 bg-tavern-gold/25" />
                 </div>
 
@@ -494,9 +478,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   <label
                     htmlFor="join-room-code-input"
                     className="block text-xs font-bold text-sky-200"
-                  >
-                    เข้าร่วมด้วยรหัสห้อง
-                  </label>
+                  >{t("เข้าร่วมด้วยรหัสห้อง")}</label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       id="join-room-code-input"
@@ -508,7 +490,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                           e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6),
                         )
                       }
-                      placeholder="เช่น A7K9P2"
+                      placeholder={t("เช่น A7K9P2")}
                       className="flex-1 min-h-[44px] rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3.5 py-2 font-display font-extrabold text-base tracking-[0.22em] uppercase text-center sm:text-left text-tavern-parchment placeholder:tracking-normal placeholder:font-sans placeholder:text-xs placeholder:text-tavern-parchment/45 focus:outline-none focus:ring-2 focus:ring-sky-400"
                     />
                     <button
@@ -517,7 +499,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                       className="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-45 border border-sky-300 text-sm font-extrabold text-white flex items-center justify-center gap-1.5 transition-colors flex-shrink-0"
                     >
                       <LogIn className="w-4 h-4" />
-                      <span>เข้าร่วมห้อง</span>
+                      <span>{t("เข้าร่วมห้อง")}</span>
                     </button>
                   </div>
                 </form>
