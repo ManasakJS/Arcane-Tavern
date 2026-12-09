@@ -610,6 +610,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                   <CardView
                     card={cardDef}
                     cardId={cardDef ? undefined : cardInst.cardId}
+                    paintedFrame
                     size={cardSize}
                     playable={check.valid}
                     selected={isSelected || isInspectedOnTouch}
@@ -631,7 +632,7 @@ export const HandFan: React.FC<HandFanProps> = ({
             transform: `translate(-50%, -50%) rotate(${dragState.tiltDeg.toFixed(1)}deg)`,
           }}
         >
-          <CardView cardId={dragState.cardId} size={cardSize} playable />
+          <CardView cardId={dragState.cardId} size={cardSize} paintedFrame playable />
         </div>
       )}
 

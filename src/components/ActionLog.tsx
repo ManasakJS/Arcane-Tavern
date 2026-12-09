@@ -132,7 +132,7 @@ export const ActionLog: React.FC = () => {
             </button>
           )}
           <div className={`flex justify-center ${pinnedId ? 'pt-5' : ''}`}>
-            <CardView card={card} size="md" />
+            <CardView card={card} paintedFrame size="md" />
           </div>
           <p className="mt-2 px-1 text-xs text-tavern-parchment">{card.description}</p>
         </section>

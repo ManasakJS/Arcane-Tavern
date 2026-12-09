@@ -371,7 +371,7 @@ export const LobbyScreen: React.FC = () => {
             </div>
 
             <div className="flex justify-center py-1">
-              <CardView cardId={previewCardId} size={isMobile ? 'md' : 'lg'} />
+              <CardView cardId={previewCardId} paintedFrame size={isMobile ? 'md' : 'lg'} />
             </div>
 
             <div className="max-h-[215px] overflow-y-auto tavern-scroll pr-1 space-y-1">

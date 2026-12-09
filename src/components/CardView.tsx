@@ -301,6 +301,7 @@ export interface CardViewProps {
   dimmed?: boolean;
   className?: string;
   onClick?: () => void;
+  paintedFrame?: boolean;
 }
 
 const SIZE_CLASSES: Record<NonNullable<CardViewProps['size']>, string> = {
@@ -325,6 +326,7 @@ export const CardView: React.FC<CardViewProps> = ({
   dimmed = false,
   className = '',
   onClick,
+  paintedFrame = false,
 }) => {
   if (!cardProp && cardId === HIDDEN_CARD_ID) {
     return (
@@ -377,6 +379,8 @@ export const CardView: React.FC<CardViewProps> = ({
       data-vfx-card-face
       data-card-rarity={rarity}
       data-card-size={size}
+      data-painted-frame={paintedFrame || undefined}
+      data-card-kind={isCreature ? 'creature' : card.type.toLowerCase()}
       onClick={onClick}
       className={`rarity-frame relative rounded-xl p-[2px] select-none flex flex-col overflow-visible transition-all duration-150 ${
         SIZE_CLASSES[size]
@@ -394,7 +398,7 @@ export const CardView: React.FC<CardViewProps> = ({
         {/* Top Header Bar: Card Name (left) & MTGA Multi-Color Mana Pips (right) */}
         <div className="rarity-header px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-1">
           <RaritySeal rarity={rarity} />
-          <div className="min-w-0 flex-1 py-0.5" title={card.name}>
+          <div className="rarity-name min-w-0 flex-1 py-0.5" title={card.name}>
             <div
               className={`font-bold text-tavern-parchment leading-tight truncate ${
                 isLarge ? 'text-xs' : isSmall ? 'text-[9px]' : 'text-[10px]'
@@ -414,14 +418,14 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
 
         {/* Full-Art Illustration Window */}
-        <div className="px-1.5 pb-1 flex flex-col items-center">
+        <div className="rarity-art-wrap px-1.5 pb-1 flex flex-col items-center">
           <div
             className={`rarity-art relative w-full overflow-hidden border ${isLarge ? 'h-[112px]' : isSmall ? 'h-[58px]' : 'h-[72px]'}`}
           >
             <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
 
             {/* Bottom-left Daybreak / Nightfall / Position tags */}
-            <div className="absolute bottom-1 left-1 z-20 flex flex-col gap-0.5">
+            <div className="rarity-art-context absolute bottom-1 left-1 z-20 flex flex-col gap-0.5">
               {card.dayBonus && (
                 <span
                   title={card.dayBonus.description}
@@ -461,7 +465,7 @@ export const CardView: React.FC<CardViewProps> = ({
 
             {/* Bottom-right keyword icons inside art */}
             {displayKeywords.length > 0 && (
-              <div className="absolute bottom-1 right-1 z-20 flex items-center gap-0.5 flex-wrap justify-end max-w-[85%]">
+              <div className="rarity-art-keywords absolute bottom-1 right-1 z-20 flex items-center gap-0.5 flex-wrap justify-end max-w-[85%]">
                 {displayKeywords.map((kw) => (
                   <span
                     key={kw}
@@ -514,7 +518,7 @@ export const CardView: React.FC<CardViewProps> = ({
           )}
 
           <p
-            className={`text-tavern-ink font-medium leading-snug ${
+            className={`rarity-description text-tavern-ink font-medium leading-snug ${
               isLarge
                 ? 'text-[11px] line-clamp-5'
                 : isSmall
@@ -581,6 +585,16 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
 
         <span className="rarity-finial" aria-hidden="true" />
+        {paintedFrame && !isCreature && (
+          <>
+            <span className="painted-type-seal painted-type-seal--left" aria-hidden="true">
+              {card.type === 'RELIC' ? <Gem /> : <Sparkles />}
+            </span>
+            <span className="painted-type-seal painted-type-seal--right" aria-hidden="true">
+              {card.type === 'RELIC' ? <Diamond /> : <Zap />}
+            </span>
+          </>
+        )}
         {isCreature && (
           <>
             <div className="rarity-stat rarity-stat--attack" title={`ATK ${displayAtk}`}>

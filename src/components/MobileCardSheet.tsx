@@ -324,6 +324,7 @@ export const MobileCardSheet: React.FC = () => {
             <div className="flex-shrink-0 flex justify-center">
               <CardView
                 card={cardDef}
+                paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
                 attackOverride={effective?.attack}
                 healthOverride={effective?.health}

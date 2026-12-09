@@ -1095,6 +1095,7 @@ export const GameBoard: React.FC = () => {
             >
               <CardView
                 cardId={hoveredCard.cardId}
+                paintedFrame
                 size="lg"
                 attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
                 healthOverride={hoveredEffective?.health ?? hoveredCard.health}
