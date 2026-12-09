@@ -154,6 +154,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const isCreatureSlotPick =
     interaction.mode === 'SLOT_PICK' && interaction.slotKind === 'CREATURE';
   const validSlotPicks = isCreatureSlotPick ? interaction.validSlots : [];
+  const pickSide = isCreatureSlotPick ? interaction.moveDestinationOwner ?? 'player' : null;
 
   const validTargets =
     interaction.mode === 'CARD_TARGET' ||
@@ -458,7 +459,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             dragInsertIndex === idx &&
             minion === null;
           const isSlotPickable =
-            isPlayerRow &&
+            ownerId === pickSide &&
             isCreatureSlotPick &&
             minion === null &&
             validSlotPicks.includes(idx);
@@ -938,7 +939,9 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               {interaction.mode === 'BLOCK_TARGET'
                 ? t("คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
                 : interaction.mode === 'SLOT_PICK'
-                ? t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
+                ? (interaction.moveDestinationOwner
+                  ? t("เลือกช่องว่างติดกันที่ไฮไลต์เพื่อย้ายครีเจอร์ (กด Esc เพื่อยกเลิก)", "Choose a highlighted adjacent slot. Press Esc to cancel.")
+                  : t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)"))
                 : interaction.mode === 'RESOURCE_TARGET'
                 ? t(`เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`, `Choose a target for ${getResourceMeta(interaction.color).nameEn}. Right-click or press Esc to cancel.`)
                 : t("เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")}
@@ -1018,7 +1021,9 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             {interaction.mode === 'BLOCK_TARGET'
               ? t("คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
               : interaction.mode === 'SLOT_PICK'
-              ? t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
+              ? (interaction.moveDestinationOwner
+                  ? t("เลือกช่องว่างติดกันที่ไฮไลต์เพื่อย้ายครีเจอร์ (กด Esc เพื่อยกเลิก)", "Choose a highlighted adjacent slot. Press Esc to cancel.")
+                  : t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)"))
               : interaction.mode === 'RESOURCE_TARGET'
               ? t(`เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`, `Choose a target for ${getResourceMeta(interaction.color).nameEn}. Right-click or press Esc to cancel.`)
               : t("เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")}
@@ -1032,7 +1037,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         className={`relative rounded-2xl border transition-colors duration-150 ${
           isDraggingCard
             ? 'bg-emerald-900/25 border-emerald-400/80 shadow-[inset_0_0_24px_rgba(46,168,107,0.3)]'
-            : isCreatureSlotPick
+            : pickSide === 'player'
             ? 'bg-emerald-950/20 border-emerald-400/60'
             : 'bg-black/15 border-amber-500/15'
         }`}

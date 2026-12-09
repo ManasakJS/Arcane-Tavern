@@ -13,6 +13,7 @@ export function getCardIllustrationUrl(
   options?: { fitted?: boolean },
 ): string | undefined {
   if (!cardId) return undefined;
+  if (cardId.startsWith('glo-echo-')) return getCardIllustrationUrl(cardId.slice('glo-echo-'.length), options);
   if (options?.fitted) {
     const fitted = CARD_ILLUSTRATIONS[`./card-art/${cardId}.fitted.webp`];
     if (fitted) return fitted;

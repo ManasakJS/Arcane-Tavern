@@ -1,4 +1,5 @@
 import { useLocale } from '../i18n/Locale';
+import {BoardKeepChoiceModal} from './BoardKeepChoiceModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useAnimationControls } from 'framer-motion';
@@ -54,6 +55,9 @@ import { FloatingEffects } from './FloatingEffects';
 import { TurnRope } from './TurnRope';
 import { ActionLog } from './ActionLog';
 import { MulliganModal } from './MulliganModal';
+import { DrawHandChoiceModal } from './DrawHandChoiceModal';
+import { CastModePicker } from './CastModePicker';
+import { MultiTargetPicker } from './MultiTargetPicker';
 import { GameOverModal } from './GameOverModal';
 import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
@@ -234,7 +238,7 @@ export const GameBoard: React.FC = () => {
       ? state.combat.priorityPlayer
       : state.activePlayer;
 
-  const isHumanPriority = isPlaying && priorityPlayer === 'player';
+  const isHumanPriority = isPlaying && priorityPlayer === 'player' && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice;
   const canPickMana = isPlayerTurn && !isAnimating && state.turnStep === 'MANA_PICK'
     && !state.players.player.manaPickedThisTurn;
 
@@ -1367,6 +1371,8 @@ export const GameBoard: React.FC = () => {
       <FloatingEffects />
       <ActionLog />
       <MobileCardSheet />
+      <MultiTargetPicker state={gameState} />
+      <CastModePicker state={gameState} />
 
       <XCostPickerModal
         picker={xPicker}
@@ -1381,6 +1387,14 @@ export const GameBoard: React.FC = () => {
         onClose={closeGraveyard}
       />
 
+      {gameState?.phase === 'PLAYING' && gameState.pendingBoardKeepChoice &&
+        (!isAnimating || displayState?.pendingBoardKeepChoice?.sourceInstanceId === gameState.pendingBoardKeepChoice.sourceInstanceId) && (
+        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}`} state={gameState} />
+      )}
+      {gameState?.phase === 'PLAYING' && gameState.pendingDrawHandChoice &&
+        (!isAnimating || displayState?.pendingDrawHandChoice?.sourceInstanceId === gameState.pendingDrawHandChoice.sourceInstanceId) && (
+        <DrawHandChoiceModal key={gameState.pendingDrawHandChoice.sourceInstanceId} state={gameState} />
+      )}
       {state.phase === 'MULLIGAN' && <MulliganModal gameState={state} />}
       {state.phase === 'GAME_OVER' && <GameOverModal gameState={state} />}
       </div>

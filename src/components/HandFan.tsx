@@ -611,6 +611,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                 >
                   <CardView
                     card={cardDef}
+                    attackOverride={cardInst.handAttackBonus !== undefined ? (cardDef?.attack ?? 0) + cardInst.handAttackBonus : undefined}
                     cardId={cardDef ? undefined : cardInst.cardId}
                     paintedFrame
                     size={cardSize}
@@ -618,6 +619,14 @@ export const HandFan: React.FC<HandFanProps> = ({
                     selected={isSelected || isInspectedOnTouch}
                     dimmed={hasPlayerPriority && !check.valid}
                   />
+                  {cardInst.expiresAtTurn !== undefined && (
+                    <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1.5 py-0.5 text-[10px] font-bold text-rose-100">
+                      {t(
+                        `สลายใน ${Math.max(0, cardInst.expiresAtTurn - gameState.turnNumber)} เทิร์น`,
+                        `Expires in ${Math.max(0, cardInst.expiresAtTurn - gameState.turnNumber)} turns`,
+                      )}
+                    </span>
+                  )}
                 </button>
               </motion.div>
             );

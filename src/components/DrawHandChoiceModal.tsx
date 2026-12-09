@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from 'react';
+import { getCardDef, type GameState } from '@/engine';
+import { cardText, useLocale } from '@/i18n/Locale';
+import { useGameStore } from '@/store/useGameStore';
+import { CardView } from './CardView';
+
+export function DrawHandChoiceModal({ state }: { state: GameState }) {
+  const { locale, t } = useLocale();
+  const resolve = useGameStore((s) => s.resolveDrawHandChoice);
+  const connection = useGameStore((s) => s.online.connectionStatus);
+  const isOnline = useGameStore((s) => s.gameMode === 'ONLINE');
+  const isAnimating = useGameStore((s) => s.isAnimating);
+  const turnSecondsLeft = useGameStore((s) => s.turnSecondsLeft);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const modal = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = modal.current;
+    if (!dialog) return;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    return () => {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    };
+  }, []);
+
+  // A reconnect remounts the match view. On a transient network error, allow
+  // another explicit submit if the server still holds this choice.
+  useEffect(() => {
+    if (!submitted) return;
+    const reopen = window.setTimeout(() => setSubmitted(false), 3000);
+    return () => window.clearTimeout(reopen);
+  }, [submitted]);
+
+  const pending = state.pendingDrawHandChoice;
+  if (!pending) return null;
+
+  const owner = pending.playerId === 'player';
+  const discard = pending.destination === 'DISCARD';
+  const title = owner
+    ? discard
+      ? t('เลือกการ์ดที่จะทิ้ง', 'Choose a card to discard')
+      : t('เลือกการ์ดที่จะวางใต้เด็ค', 'Choose a card to put on the bottom of your deck')
+    : t('รอคู่ต่อสู้เลือกการ์ด', 'Waiting for opponent’s card choice');
+  const description = owner
+    ? discard
+      ? t('เลือกการ์ด 1 ใบจากมือทั้งหมด การ์ดสะสมที่ทิ้งจะลงสุสาน', 'Choose a card from your entire hand. A discarded collectible card goes to the graveyard.')
+      : t('เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน', 'Choose one card from your entire hand to place at the bottom of your deck. It will not enter the graveyard.')
+    : t('รอให้คู่ต่อสู้ตัดสินใจ แล้วเกมจะเล่นต่อ', 'Play resumes once your opponent chooses.');
+  const hand = owner ? state.players.player.hand : [];
+  const available = hand.some((card) => card.instanceId === selected);
+  const seconds = isOnline ? turnSecondsLeft : Math.ceil(state.clock.turnRemainingMs / 1000);
+
+  return (
+    <dialog
+      ref={modal}
+      aria-labelledby="glojo-choice-title"
+      aria-describedby="glojo-choice-copy"
+      aria-modal="true"
+      onCancel={(event) => event.preventDefault()}
+      className="w-[calc(100%-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto tavern-dialog tavern-wood-bg rounded-2xl border-2 border-tavern-gold-bright text-tavern-parchment p-4 backdrop:bg-black/75"
+    >
+      <h2 id="glojo-choice-title" className="font-display font-extrabold text-lg text-tavern-gold-bright">{title}</h2>
+      <p id="glojo-choice-copy" className="text-sm text-tavern-parchment/85 mt-1 mb-3">{description}</p>
+      <p className="text-xs text-tavern-parchment/75 tabular-nums">{t('เวลาเหลือ', 'Time remaining')}: {seconds} {t('วินาที', 'sec')}</p>
+      {owner && (
+        <>
+          <div className="flex flex-wrap justify-center gap-2 py-3">
+            {hand.map((entry) => {
+              const def = getCardDef(entry.cardId);
+              return (
+                <button
+                  type="button"
+                  key={entry.instanceId}
+                  disabled={submitted}
+                  onClick={() => setSelected(entry.instanceId)}
+                  aria-pressed={selected === entry.instanceId}
+                  aria-label={cardText(locale, def).name}
+                  className="relative rounded-xl text-left ring-offset-2 ring-offset-black focus-visible:ring-2 ring-amber-400 aria-pressed:ring-2"
+                >
+                  <CardView card={def} size="xs" selected={selected === entry.instanceId} paintedFrame />
+                  {entry.expiresAtTurn !== undefined && (
+                    <span className="absolute top-7 right-1 rounded bg-rose-950/95 border border-rose-400 px-1 text-[10px] text-rose-100">
+                      {t(
+                        `สลายใน ${Math.max(0, entry.expiresAtTurn - state.turnNumber)} เทิร์น`,
+                        `Expires in ${Math.max(0, entry.expiresAtTurn - state.turnNumber)} turns`,
+                      )}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            disabled={!available || submitted || isAnimating || (isOnline && connection !== 'CONNECTED')}
+            onClick={() => {
+              if (!selected || !available) return;
+              setSubmitted(true);
+              resolve(selected);
+            }}
+            className="w-full sm:w-auto min-h-11 px-5 rounded-lg bg-amber-300 text-stone-950 font-bold disabled:opacity-45"
+          >
+            {submitted ? t('กำลังยืนยัน…', 'Confirming…') : t('ยืนยันการเลือก', 'Confirm choice')}
+          </button>
+        </>
+      )}
+    </dialog>
+  );
+}

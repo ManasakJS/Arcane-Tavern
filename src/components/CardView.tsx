@@ -171,6 +171,18 @@ const KEYWORD_META: Record<
     badgeClass: 'bg-fuchsia-950/95 text-fuchsia-200 border-fuchsia-400/80',
     icon: <Sparkles className="w-2.5 h-2.5" />,
   },
+  ARMOR_PIERCE: {
+    th: 'เจาะเกราะ', en: 'Armor Pierce',
+    badgeClass: 'bg-stone-900/95 text-stone-100 border-stone-300/80', icon: <Shield className="w-2.5 h-2.5" />,
+  },
+  INFLICT_BLEED: {
+    th: 'ทำให้เลือดไหล', en: 'Inflict Bleeding',
+    badgeClass: 'bg-rose-950/95 text-rose-200 border-rose-300/80', icon: <Heart className="w-2.5 h-2.5" />,
+  },
+  UNTAPPABLE: {
+    th: 'ไม่เหนื่อย (ไม่ถูก Tap)', en: 'Untappable',
+    badgeClass: 'bg-cyan-950/95 text-cyan-100 border-cyan-300/80', icon: <Shield className="w-2.5 h-2.5" />,
+  },
   UNTIRING: {
     th: 'ไม่รู้จักเหน็ดเหนื่อย (กัน Sleep)',
     en: 'Untiring',

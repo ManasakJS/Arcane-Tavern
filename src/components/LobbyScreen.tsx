@@ -51,7 +51,7 @@ const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
   );
 };
 
-export const LobbyScreen: React.FC<{onStartTutorial?: () => void}> = ({onStartTutorial}) => {
+export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoReview?: () => void}> = ({onStartTutorial,onOpenGlojoReview}) => {
   const { locale, setLocale, t } = useLocale();
   const settings = useGameStore((s) => s.settings);
   const customDecks = useGameStore((s) => s.customDecks);
@@ -245,6 +245,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void}> = ({onStartTu
             <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />{t("เด็ค")}</button>
             <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />{t("ตั้งค่า")}</button>
             <button type="button" onClick={() => setHowToPlayOpen(true)}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
+            {onOpenGlojoReview&&<button type="button" onClick={onOpenGlojoReview}><Layers aria-hidden="true" />{t('ตรวจการ์ด GLOJO','Review GLOJO')}</button>}
           </nav>
         </header>
 
