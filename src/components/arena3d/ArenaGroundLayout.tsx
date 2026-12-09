@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { Matrix4, PerspectiveCamera, SRGBColorSpace, TextureLoader, Vector3, type Texture } from 'three';
+import arenaDividerUrl from '@/assets/mtga/arena-divider.svg';
 import {
   areAnchorsClose,
   ARENA_HALF_DEPTH,
@@ -104,6 +105,30 @@ export function groundCssMatrix(points: Point[], width: number, height: number) 
   ].join(',')})`;
 }
 
+function ArenaDivider() {
+  const [texture, setTexture] = useState<Texture | null>(null);
+  useEffect(() => {
+    let active = true;
+    const map = new TextureLoader().load(arenaDividerUrl, (loaded) => {
+      if (active) setTexture(loaded);
+      else loaded.dispose();
+    });
+    map.colorSpace = SRGBColorSpace;
+    return () => {
+      active = false;
+      map.dispose();
+    };
+  }, []);
+
+  if (!texture) return null;
+  return (
+    <mesh position={[0, ARENA_SURFACE_Y + 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[ARENA_HALF_WIDTH * 1.95, 0.54]} />
+      <meshBasicMaterial map={texture} transparent opacity={0.90} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 export interface ArenaGroundLayoutProps {
   frameRef: RefObject<HTMLDivElement>;
   stageRef?: RefObject<HTMLDivElement>;
@@ -195,6 +220,7 @@ export function ArenaGroundLayout({
 
   return (
     <group renderOrder={1}>
+      {enable3DCards && <ArenaDivider />}
       {[-ARENA_HALF_DEPTH, ARENA_HALF_DEPTH].map((z) => (
         <mesh key={z} position={[0, ARENA_SURFACE_Y, z]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[ARENA_HALF_WIDTH * 2, 0.035]} />

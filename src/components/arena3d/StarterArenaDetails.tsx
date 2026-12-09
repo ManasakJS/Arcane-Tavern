@@ -77,10 +77,6 @@ export function StarterArenaInlay() {
       <planeGeometry args={[4.03,4.03]}/>
       <meshBasicMaterial map={texture} transparent opacity={.76} depthWrite={false}/>
     </mesh>
-    <mesh position={[0,.039,0]} rotation={flat}>
-      <planeGeometry args={[10.34,.019]}/>
-      <meshBasicMaterial color="#b99754" transparent opacity={.75}/>
-    </mesh>
     {gemColors.map((color,i)=>{
       const a=i*2*Math.PI/5-Math.PI/2;
       return <group key={color} position={[Math.cos(a)*runeRadius,.036,Math.sin(a)*runeRadius]}>
