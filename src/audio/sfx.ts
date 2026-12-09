@@ -12,7 +12,6 @@ export type SfxName =
   | 'victory'
   | 'defeat'
   | 'click'
-  | 'coin'
   | 'armor'
   | 'legendary'
   | 'tap'
@@ -107,10 +106,6 @@ class ProceduralSfx {
           break;
         case 'rope_tick':
           this.playTone(ctx, now, 'square', 1120, 760, 0.035, 0.06);
-          break;
-        case 'coin':
-          this.playTone(ctx, now, 'sine', 1318.5, 1318.5, 0.2, 0.13);
-          this.playTone(ctx, now + 0.03, 'sine', 1975.5, 1975.5, 0.22, 0.1);
           break;
         case 'armor':
           this.playNoise(ctx, now, 0.06, 2400, 'bandpass', 0.12);
