@@ -1,6 +1,6 @@
 {
-  "name": "Arcane Tavern",
-  "short_name": "ArcaneTavern",
+  "name": "Project Arcane TCG",
+  "short_name": "Arcane TCG",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",

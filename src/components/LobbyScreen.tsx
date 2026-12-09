@@ -1,7 +1,10 @@
 import { ManaCrest } from './ManaCrest';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play,
+  Sparkle,
+  Cog,
+  ChevronRight,
   BookOpen,
   Volume2,
   VolumeX,
@@ -28,6 +31,10 @@ import { CardView, ManaCostPips } from './CardView';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { DeckBuilderModal } from './DeckBuilderModal';
 import { OnlineLobbyModal } from './OnlineLobbyModal';
+import './LobbyScreen.css';
+
+type LobbyPage = 'home' | 'decks' | 'settings';
+type DeckGroup = 'mono' | 'guild' | 'custom';
 
 const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
   const colors = deck.colors.length > 0 ? deck.colors : (['WHITE'] as ManaColor[]);
@@ -52,6 +59,20 @@ export const LobbyScreen: React.FC = () => {
   const setHowToPlayOpen = useGameStore((s) => s.setHowToPlayOpen);
 
   const { isMobile, isTouch } = useViewportMode();
+  const [page, setPage] = useState<LobbyPage>('home');
+  const [deckGroup, setDeckGroup] = useState<DeckGroup | null>(null);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  const changedPage = useRef(false);
+  const goToPage = (next: LobbyPage) => {
+    if (page === next) return;
+    changedPage.current = true;
+    setPage(next);
+  };
+  useEffect(() => {
+    if (!changedPage.current) return;
+    pageHeading.current?.focus();
+    window.scrollTo(0, 0);
+  }, [page]);
   const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
   const [onlineLobbyOpen, setOnlineLobbyOpen] = useState(false);
 
@@ -81,6 +102,14 @@ export const LobbyScreen: React.FC = () => {
     selectedDeck?.cardIds[0] ?? 'inferno_hellkite',
   );
 
+  const activeGroup = deckGroup ?? (selectedDeck?.isCustom ? 'custom' : selectedDeck?.color === 'MULTI' ? 'guild' : 'mono');
+  const groups = [
+    { id: 'mono' as const, label: 'สีเดี่ยว', decks: monoDecks },
+    { id: 'guild' as const, label: 'กิลด์สองสี', decks: guildDecks },
+    { id: 'custom' as const, label: 'สร้างเอง', decks: customDecks },
+  ];
+  const visibleDecks = groups.find((group) => group.id === activeGroup)?.decks ?? [];
+  const activePreviewId = selectedDeck?.cardIds.includes(previewCardId) ? previewCardId : selectedDeck?.cardIds[0];
   const { cardEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const counts = new Map<string, number>();
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -131,7 +160,7 @@ export const LobbyScreen: React.FC = () => {
           type="button"
           aria-pressed={isSelected}
           onClick={() => handleSelectDeck(deck)}
-          className={`tavern-deck-choice w-full text-left p-2.5 rounded-xl border-2 transition-all ${
+          className={`tavern-deck-choice w-full text-left p-2.5 rounded-xl border-2 transition-all ${deck.isCustom ? 'pr-12' : ''} ${
             isSelected
               ? 'border-tavern-gold-bright bg-tavern-wood-light/95 shadow-tavern-glow'
               : 'border-tavern-gold/25 bg-tavern-wood/70 hover:border-tavern-gold/60'
@@ -173,7 +202,7 @@ export const LobbyScreen: React.FC = () => {
               deleteCustomDeck(deck.id);
             }}
             aria-label={`ลบเด็ค ${deck.name}`}
-            className="absolute top-2 right-2 p-1.5 rounded-lg bg-rose-950/85 border border-rose-400/60 text-rose-200 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-rose-900"
+            className="absolute top-1/2 right-1 -translate-y-1/2 min-w-[44px] min-h-[44px] grid place-items-center rounded-lg bg-rose-950/85 border border-rose-400/60 text-rose-200 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-rose-900"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -182,118 +211,92 @@ export const LobbyScreen: React.FC = () => {
     );
   };
 
+  const selectedDeckSummary = selectedDeck && (
+    <>
+      <DeckAvatarBadge deck={selectedDeck} />
+      <span className="lobby-active-deck__copy">
+        <small>เด็คที่ใช้อยู่</small>
+        <strong>{selectedDeck.name}</strong>
+      </span>
+    </>
+  );
+
   return (
     <>
-      <div className="tavern-lobby min-h-[100dvh] w-full tavern-wood-bg flex flex-col justify-between px-3 py-4 sm:p-5 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-x-hidden overflow-y-auto tavern-scroll">
-        {/* Header Banner */}
-        <header className="tavern-masthead max-w-7xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-tavern-gold/30">
-          <div className="min-w-0">
-            <span className="tavern-kicker">THE SEVEN CRESTS</span>
-            <h1 className="tavern-wordmark font-display font-extrabold text-2xl sm:text-3xl md:text-4xl text-tavern-gold-bright tracking-wider drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]">
-              ARCANE TAVERN
-            </h1>
-            <p className="text-xs sm:text-sm text-tavern-parchment/80 mt-0.5">
-              ศึกการ์ดเจ็ดสี • อารีน่า 3D • ดวลออนไลน์หรือฝึกฝีมือกับบอท
-            </p>
-          </div>
+      <div className="tavern-lobby lobby-shell">
+        <header className="lobby-header lobby-frame-width">
+          <button type="button" className="lobby-brand" onClick={() => goToPage('home')} aria-label="Project Arcane TCG หน้าหลัก">
+            <span className="lobby-brand__seal"><Sparkle aria-hidden="true" /></span>
+            <span><strong>Project Arcane TCG</strong><small>TRADING CARD GAME</small></span>
+          </button>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setDeckBuilderOpen(true)}
-              className="tavern-control flex-1 sm:flex-initial tavern-control min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600/90 via-sky-600/90 to-indigo-600/90 hover:brightness-110 border border-cyan-300/80 text-xs sm:text-sm font-extrabold text-white shadow-[0_0_18px_rgba(34,211,238,0.35)] transition-all"
-            >
-              <Layers className="w-4 h-4 text-cyan-200 flex-shrink-0" />
-              <span>สร้างเด็คเอง (Deck Builder)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setHowToPlayOpen(true)}
-              className="tavern-control min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 hover:border-tavern-gold-bright text-xs sm:text-sm font-semibold text-tavern-parchment transition-colors"
-            >
-              <BookOpen className="w-4 h-4 text-tavern-gold-bright flex-shrink-0" />
-              <span>วิธีเล่น</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => updateSettings({ muted: !settings.muted })}
-              aria-label={settings.muted ? 'เปิดเสียงเอฟเฟกต์' : 'ปิดเสียงเอฟเฟกต์'}
-              className="tavern-control min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 hover:border-tavern-gold-bright text-tavern-gold-bright transition-colors"
-            >
-              {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
-          </div>
+          <nav aria-label="เมนูหลัก" className="lobby-nav">
+            <button type="button" aria-current={page === 'home' ? 'page' : undefined} onClick={() => goToPage('home')}><Play aria-hidden="true" />เล่น</button>
+            <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />เด็ค</button>
+            <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />ตั้งค่า</button>
+            <button type="button" onClick={() => setHowToPlayOpen(true)}><BookOpen aria-hidden="true" />วิธีเล่น</button>
+          </nav>
         </header>
 
-        {/* Top Dual-Mode CTA Bar */}
-        <section
-          aria-label="เลือกโหมดการเล่น"
-          className="max-w-7xl w-full mx-auto mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
-        >
-          <button
-            type="button"
-            onClick={() => setOnlineLobbyOpen(true)}
-            className="tavern-mode tavern-mode-pvp min-h-[56px] w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-cyan-600 via-sky-500 to-indigo-600 hover:brightness-110 active:scale-[0.99] text-white font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(14,165,233,0.38)] border-2 border-cyan-200/90 flex items-center justify-center gap-2.5 transition-all"
-          >
-            <Swords className="w-5 h-5 flex-shrink-0" />
-            <span>แบทเทิลออนไลน์ (Online PvP)</span>
-            {online.connectionStatus === 'CONNECTED' && (
-              <span className="ml-1 px-2 py-0.5 rounded-full bg-black/35 border border-cyan-200/60 text-[11px] font-sans font-bold text-cyan-100 tabular-nums">
-                {online.onlineCount} ออนไลน์
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => startMatch()}
-            className="tavern-mode tavern-mode-ai min-h-[56px] w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 active:scale-[0.99] text-tavern-ink font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(212,168,79,0.4)] border-2 border-tavern-gold-bright flex items-center justify-center gap-2.5 transition-all"
-          >
-            <Play className="w-5 h-5 fill-current flex-shrink-0" />
-            <span>เล่นกับบอท (Vs AI)</span>
-          </button>
-        </section>
-
-        {/* Main Content Grid */}
-        <main className="max-w-7xl w-full mx-auto my-4 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 flex-1 items-start">
-          {/* Left: Choose Deck (5 Mono + 5 Dual-Color Guilds + Custom) + Mana Curve */}
-          <section className="lg:col-span-5 space-y-4">
-            <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3 max-h-[520px] overflow-y-auto tavern-scroll">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display font-bold text-base text-tavern-gold-bright">
-                  1. เลือกเด็คของคุณ (Choose Deck)
-                </h2>
-                <span className="text-[11px] text-tavern-parchment/70">
-                  {allDecks.length} เด็ค
-                </span>
-              </div>
-
-              {customDecks.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">
-                    เด็คสร้างเอง (Custom Decks)
+        <main className="lobby-frame-width lobby-main">
+          {page === 'home' && (
+            <>
+              <section className="lobby-hero" aria-label="เลือกโหมดการเล่น">
+                <div className="lobby-hero__copy">
+                  <span className="lobby-hero__eyebrow"><span aria-hidden="true">◆</span> THE SEVEN CRESTS</span>
+                  <h1 ref={pageHeading} tabIndex={-1} aria-label="Project Arcane TCG">
+                    <span className="lobby-title__project">Project</span>{' '}
+                    <span className="lobby-title__arcane">Arcane</span>{' '}
+                    <span className="lobby-title__tcg">TCG</span>
+                  </h1>
+                  <p>ศึกการ์ดเจ็ดสี</p>
+                  <div className="lobby-play">
+                    <button type="button" aria-label="แบทเทิลออนไลน์ (Online PvP)" className="lobby-play__button lobby-play__button--online" onClick={() => setOnlineLobbyOpen(true)}>
+                      <span className="lobby-play__icon"><Swords aria-hidden="true" /></span>
+                      <span><strong>แบทเทิลออนไลน์</strong><small>{online.connectionStatus === 'CONNECTED' ? `${online.onlineCount} คนออนไลน์` : 'จับคู่หรือสร้างห้องกับเพื่อน'}</small></span>
+                      <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
+                    </button>
+                    <button type="button" aria-label="เล่นกับบอท (Vs AI)" className="lobby-play__button" onClick={() => startMatch()}>
+                      <span className="lobby-play__icon"><Bot aria-hidden="true" /></span>
+                      <span><strong>เล่นกับบอท</strong><small>ฝึกมือและลองเด็ค</small></span>
+                      <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
+                    </button>
                   </div>
-                  <div className="space-y-1.5">{customDecks.map(renderDeckButton)}</div>
                 </div>
-              )}
+                <span className="lobby-hero__corner" aria-hidden="true">✦</span>
+              </section>
 
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">
-                  {monoDecks.length} เด็คสีเดี่ยว (Mono-Color)
-                </div>
-                <div className="space-y-1.5">{monoDecks.map(renderDeckButton)}</div>
+              <button type="button" className="lobby-active-deck" onClick={() => goToPage('decks')}>
+                {selectedDeckSummary}
+                <span className="lobby-active-deck__change">เปลี่ยนเด็ค <ChevronRight aria-hidden="true" /></span>
+              </button>
+            </>
+          )}
+
+          {page === 'decks' && (
+            <>
+              <div className="lobby-section-heading">
+                <div><span className="tavern-kicker">DECKS</span><h1 ref={pageHeading} tabIndex={-1}>คลังเด็ค</h1><p>เลือกเด็คสำหรับลงสนาม หรือประกอบเด็คของคุณเอง</p></div>
+                <button type="button" className="lobby-gold-button" onClick={() => setDeckBuilderOpen(true)}><Layers aria-hidden="true" /> สร้างเด็คเอง</button>
               </div>
-
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-bold text-sky-300 uppercase tracking-wider">
-                  {guildDecks.length} เด็คกิลด์ผสม 2 สี (Dual-Color Guilds)
-                </div>
-                <div className="space-y-1.5">{guildDecks.map(renderDeckButton)}</div>
-              </div>
-            </div>
-
+              <div className="lobby-deck-grid">
+                <section className="space-y-4 min-w-0">
+                  <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-3.5 sm:p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-display font-bold text-base text-tavern-gold-bright">เลือกเด็ค</h2>
+                      <span className="text-xs text-tavern-parchment/70">{allDecks.length} เด็ค</span>
+                    </div>
+                    <div className="lobby-deck-tabs" role="group" aria-label="ประเภทเด็ค">
+                      {groups.map((group) => (
+                        <button key={group.id} type="button" aria-pressed={activeGroup === group.id} onClick={() => setDeckGroup(group.id)}>
+                          {group.label} <span>{group.decks.length}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="lobby-deck-list max-h-[360px] overflow-y-auto tavern-scroll py-1 px-1 space-y-1.5">
+                      {visibleDecks.length > 0 ? visibleDecks.map(renderDeckButton) : <p className="lobby-empty">ยังไม่มีเด็คสร้างเอง กด «สร้างเด็คเอง» เพื่อเริ่มจัดเด็ค</p>}
+                    </div>
+                  </div>
             {/* Mana Curve & Color Distribution */}
             {selectedDeck && (
               <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3">
@@ -330,7 +333,7 @@ export const LobbyScreen: React.FC = () => {
                   })}
                 </div>
                 <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-tavern-gold/20 text-[10px] text-tavern-parchment/80">
-                  <span>สัดส่วน Pips:</span>
+                  <span>มานาที่ใช้:</span>
                   <div className="flex items-center gap-2">
                     {MANA_COLOR_ORDER.map((c) =>
                       pipCounts[c] > 0 ? (
@@ -344,24 +347,22 @@ export const LobbyScreen: React.FC = () => {
                 </div>
               </div>
             )}
-          </section>
-
-          {/* Middle: Deck Card List & Live Card Zoom Preview */}
-          <section className="lg:col-span-4 tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+                </section>
+          <section className="lobby-card-panel tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display font-bold text-base text-tavern-gold-bright truncate">
-                รายการการ์ด ({selectedDeck?.name})
+                การ์ดในเด็ค
               </h2>
               <span className="text-[11px] text-tavern-parchment/70 flex-shrink-0">
-                {isTouch ? 'แตะเพื่อดู' : 'Hover เพื่อดู'}
+                {isTouch ? 'แตะเพื่อดู' : 'ชี้เพื่อดู'}
               </span>
             </div>
 
             <div className="flex justify-center py-1">
-              <CardView cardId={previewCardId} paintedFrame size={isMobile ? 'md' : 'lg'} />
+              {activePreviewId && <CardView cardId={activePreviewId} paintedFrame size={isMobile ? 'md' : 'lg'} />}
             </div>
 
-            <div className="max-h-[215px] overflow-y-auto tavern-scroll pr-1 space-y-1">
+            <div className="max-h-[280px] overflow-y-auto tavern-scroll pr-1 space-y-1">
               {cardEntries.map(({ card, count }) => {
                 const isLegendary = card.rarity === 'LEGENDARY';
                 return (
@@ -373,8 +374,8 @@ export const LobbyScreen: React.FC = () => {
                     }}
                     onFocus={() => setPreviewCardId(card.id)}
                     onClick={() => setPreviewCardId(card.id)}
-                    className={`w-full min-h-[38px] flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
-                      previewCardId === card.id
+                    className={`w-full min-h-[44px] flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
+                      activePreviewId === card.id
                         ? 'bg-tavern-wood-light border-tavern-gold-bright text-white'
                         : isLegendary
                         ? 'bg-amber-950/45 border-amber-400/55 text-amber-100 hover:border-amber-300'
@@ -397,12 +398,20 @@ export const LobbyScreen: React.FC = () => {
             </div>
           </section>
 
-          {/* Right: AI Config, Settings & Play Match */}
-          <section className="lg:col-span-3 space-y-4">
+              </div>
+            </>
+          )}
+
+          {page === 'settings' && (
+            <>
+              <div className="lobby-section-heading">
+                <div><span className="tavern-kicker">SETTINGS</span><h1 ref={pageHeading} tabIndex={-1}>ตั้งค่า</h1><p>ปรับคู่ต่อสู้และการแสดงผลตามที่ถนัด</p></div>
+              </div>
+              <div className="lobby-settings-grid">
             <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-4">
               <h2 className="font-display font-bold text-base text-tavern-gold-bright flex items-center gap-1.5">
                 <Bot className="w-4 h-4" />
-                <span>2. ตั้งค่าคู่ต่อสู้ AI</span>
+                <span>คู่ต่อสู้บอท</span>
               </h2>
 
               {/* AI Deck Selector (All 10 Presets + Custom Decks) */}
@@ -473,12 +482,14 @@ export const LobbyScreen: React.FC = () => {
                 </div>
               </div>
 
-              {/* Settings Toggles */}
-              <div className="pt-2 border-t border-tavern-gold/25 space-y-2.5">
+            </div>
+            <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 lobby-settings-options">
+              <h2 className="font-display font-bold text-base text-tavern-gold-bright flex items-center gap-2"><Cog className="w-4 h-4" /> การเล่นและการแสดงผล</h2>
+              <div className="space-y-1">
                 <label className="flex items-center justify-between gap-2 cursor-pointer text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-tavern-parchment/85">
                     <Zap className="w-3.5 h-3.5 text-cyan-300" />
-                    <span>Auto-Pick มานาสีหลักอัตโนมัติ</span>
+                    <span>เลือกมานาสีหลักอัตโนมัติ</span>
                   </span>
                   <input
                     type="checkbox"
@@ -493,7 +504,7 @@ export const LobbyScreen: React.FC = () => {
                 <label className="flex items-center justify-between gap-2 cursor-pointer text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-tavern-parchment/85">
                     <Clock className="w-3.5 h-3.5 text-amber-400" />
-                    <span>จับเวลาเทิร์น (60 วินาที)</span>
+                    <span>จับเวลาเทิร์น</span>
                   </span>
                   <input
                     type="checkbox"
@@ -523,7 +534,7 @@ export const LobbyScreen: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-tavern-parchment/85">
                     <Sparkles className="w-3.5 h-3.5 text-sky-300" />
-                    <span>เอฟเฟกต์ภาพ (FX Quality)</span>
+                    <span>คุณภาพเอฟเฟกต์ภาพ</span>
                   </span>
                   <button
                     type="button"
@@ -547,25 +558,16 @@ export const LobbyScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Start Match CTA */}
-            <button
-              type="button"
-              onClick={() => startMatch()}
-              className="tavern-mode tavern-mode-ai w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 active:scale-[0.99] text-tavern-ink font-display font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(212,168,79,0.45)] border-2 border-tavern-gold-bright flex items-center justify-center gap-2 transition-all"
-            >
-              <Play className="w-5 h-5 fill-current" />
-              <span>เล่นกับบอท (Vs AI)</span>
-            </button>
-          </section>
+              </div>
+            </>
+          )}
         </main>
       </div>
 
       <OnlineLobbyModal
         open={onlineLobbyOpen}
         onClose={() => setOnlineLobbyOpen(false)}
-        onOpenDeckBuilder={() => {
-          setDeckBuilderOpen(true);
-        }}
+        onOpenDeckBuilder={() => setDeckBuilderOpen(true)}
       />
 
       <DeckBuilderModal
@@ -573,6 +575,7 @@ export const LobbyScreen: React.FC = () => {
         onClose={() => setDeckBuilderOpen(false)}
         onSelectDeck={(deckId) => {
           updateSettings({ playerDeckId: deckId });
+          setDeckGroup(null);
           const created = useGameStore
             .getState()
             .getDeckList()

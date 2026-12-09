@@ -1,0 +1,139 @@
+.tavern-lobby.lobby-shell {
+  min-height: 100dvh;
+  padding: 0 clamp(12px, 3vw, 44px) max(26px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 52% 0%, #372920 0%, #1b161a 48%, #110e13 100%);
+  color: #f5e9d3;
+}
+.lobby-frame-width { width: min(100%, 1130px); margin-inline: auto; }
+.lobby-header {
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  padding: max(14px, env(safe-area-inset-top)) 0 13px;
+  border-bottom:1px solid #a77c484f;
+}
+.lobby-brand, .lobby-nav, .lobby-nav button, .lobby-active-deck, .lobby-active-deck__change, .lobby-gold-button { display:flex; align-items:center; }
+.lobby-brand { gap:11px; text-align:left; min-height:44px; }
+.lobby-brand__seal, .lobby-play__icon {
+  display:grid; place-items:center; flex:none;
+  width:41px; height:41px; color:#efcc83; border:1px solid #c19356;
+  border-radius:10px 10px 14px 14px;
+  background: radial-gradient(ellipse at 40% 0%, #795231, #2d2020 75%);
+  box-shadow:inset 0 0 0 3px #2d1a1769, 0 3px 7px #0005;
+}
+.lobby-brand__seal svg { width:22px; height:22px; }
+.lobby-brand strong { display:block; color:#ffe1a0; font:700 1.19rem/1.2 Georgia,serif; letter-spacing:.045em; }
+.lobby-brand small { display:block; color:#c6ad8c; font-size:.57rem; font-weight:800; letter-spacing:.19em; }
+.lobby-nav { gap:3px; padding:3px; border:1px solid #8d6a424d; border-radius:12px; background:#171317b8; }
+.lobby-nav button {
+  justify-content:center; gap:6px; min-height:44px; padding:5px 13px;
+  border:1px solid transparent; border-radius:8px; color:#d9c6ac; font-weight:700; white-space:nowrap;
+}
+.lobby-nav button svg { width:16px; height:16px; flex:none; color:#d5b275; }
+.lobby-nav button[aria-current] { background:linear-gradient(#493527,#2d2222); border-color:#af864f91; color:#ffe2a3; }
+.lobby-nav button:hover { background-color:#463426; color:#fff1cf; }
+.lobby-main { padding-top:clamp(13px,2.5vw,32px); }
+.lobby-hero {
+  position:relative; isolation:isolate; overflow:hidden; min-height:465px; display:flex; align-items:center;
+  padding:clamp(22px,5vw,69px);
+  border:1px solid #bd915dbe; border-radius:19px;
+  background:
+    linear-gradient(90deg,#120e16f4 0%,#160f19e2 24%,#20172d5e 61%,#140d2422 100%),
+    linear-gradient(0deg,#1a1119a6,transparent 42%),
+    url('../assets/tavern/arcane-sanctum.webp') 67% center / cover no-repeat,#27191a;
+  box-shadow:inset 0 0 0 5px #21191d8a,0 12px 34px #0007;
+}
+.lobby-hero::after {
+  content:''; position:absolute; inset:8px; pointer-events:none; border:1px solid #d8ae7666; border-radius:12px;
+  mask-image:linear-gradient(120deg, #000, transparent 58%, #000 99%);
+}
+.lobby-hero__copy { position:relative; z-index:1; width:min(100%,540px); }
+.lobby-hero__eyebrow { display:block; color:#f0c986; font-size:clamp(.61rem,1.7vw,.74rem); font-weight:800; letter-spacing:.28em; }
+.lobby-hero__eyebrow span { color:#f5d39b; font-size:.75em; margin-right:5px; }
+.lobby-hero h1 { margin:.28em 0 .13em; color:#fff0c8; font:700 clamp(2.7rem,7vw,6rem)/.91 Georgia,serif; letter-spacing:.026em; text-shadow:0 3px #593520,0 10px 22px #0b070ce0; }
+/* The subtitle remains HTML text; the backdrop is scenery only. */
+.lobby-title__project {
+  display:block; margin:.44em 0 .23em;
+  color:#e9c688; font-size:.31em; font-weight:600; line-height:1.05; letter-spacing:.24em;
+  text-transform:uppercase; text-shadow:0 2px 8px #0d0911;
+}
+.lobby-title__arcane {
+  font-family: Cinzel, Georgia, serif; font-weight:800; text-transform:uppercase;
+  color:#fff0ce;
+}
+.lobby-title__tcg {
+  display:inline-block; vertical-align:middle;
+  margin-inline-start:.2em; padding:.34em .45em;
+  border:1px solid #d0a972a6; border-radius:5px;
+  background:linear-gradient(140deg,#493329db,#241a29e6);
+  color:#ffe0a1; font:700 .22em/1 Georgia,serif; letter-spacing:.15em;
+  text-shadow:none; box-shadow:inset 0 1px #fff2b533,0 2px 8px #0c0610;
+}
+.lobby-hero p { color:#e6c999; font-size:1.02rem; line-height:1.5; font-weight:600; }
+.lobby-hero__corner { position:absolute; right:17px; bottom:10px; font:400 1.6rem Georgia,serif; color:#f0cb87; text-shadow:0 0 10px #ffb741; }
+.lobby-play { margin-top:20px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.lobby-play__button {
+  display:grid; grid-template-columns:34px minmax(0,1fr) 16px; align-items:center; gap:8px;
+  min-height:62px; min-width:0; padding:7px 9px; text-align:left;
+  border:1px solid #a07a50; border-radius:10px;
+  background:linear-gradient(155deg,#473027,#2c2022); color:#ffefce;
+  box-shadow:inset 0 1px #eecd9633,0 2px 7px #0c080cb3;
+}
+.lobby-play__button--online { background:linear-gradient(150deg,#f3d394,#c29250); color:#211710; border-color:#ffe8b5; }
+.lobby-play__button strong,.lobby-play__button small { display:block; }
+.lobby-play__button strong { font-size:15px; font-weight:800; line-height:1.35; }
+.lobby-play__button small { margin-top:2px; color:#dcc09a; font-size:11px; line-height:1.3; }
+.lobby-play__button--online small { color:#493018; }
+.lobby-play__icon { width:34px; height:34px; border-radius:7px; }
+.lobby-play__icon svg,.lobby-play__arrow { width:18px; height:18px; }
+.lobby-play__button:hover,.lobby-active-deck:hover,.lobby-gold-button:hover { filter:brightness(1.12); }
+.lobby-play__button:active,.lobby-active-deck:active { filter:brightness(.93); }
+.lobby-active-deck {
+  gap:12px; width:100%; margin-top:12px; min-height:62px; padding:9px 15px;
+  border:1px solid #91694395; border-radius:12px;
+  background:linear-gradient(120deg,#352622,#211a21 75%); text-align:left;
+}
+.lobby-active-deck__copy { min-width:0; }
+.lobby-active-deck__copy small { display:block; color:#d2b994; font-size:11px; }
+.lobby-active-deck__copy strong { display:block; color:#ffe1a7; font-size:clamp(.9rem,2.1vw,1.05rem); overflow-wrap:anywhere; }
+.lobby-active-deck__change { margin-left:auto; gap:5px; white-space:nowrap; font-weight:700; font-size:12px; color:#f6d390; }
+.lobby-active-deck__change svg,.lobby-gold-button svg { width:17px; height:17px; flex:none; }
+.lobby-section-heading {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px;
+  margin-bottom:16px; padding:14px 0 16px; border-bottom:1px solid #a77c484f;
+}
+.lobby-section-heading h1 { font-size:clamp(1.65rem,4vw,2.45rem); font-weight:800; color:#ffe7ad; line-height:1.3; margin:3px 0 5px; }
+.lobby-section-heading p { color:#dec8aa; font-size:14px; }
+.lobby-gold-button { justify-content:center; gap:7px; min-height:44px; padding:6px 14px; border:1px solid #f9d68d; border-radius:9px; background:linear-gradient(#f2d695,#bb8a48); color:#241815; font-weight:800; }
+.lobby-deck-grid,.lobby-settings-grid { display:grid; gap:14px; align-items:start; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.lobby-deck-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.lobby-deck-tabs button { min-height:44px; padding:4px 1px; font-size:12px; font-weight:750; border:1px solid #765638; border-radius:8px; color:#e7d4b7; background:#231a1a; }
+.lobby-deck-tabs button span { color:#d6b784; font-size:10px; }
+.lobby-deck-tabs button[aria-pressed=true] { background:#563a25; color:#ffe8b7; border-color:#d9b579; }
+.lobby-empty { padding:16px 4px; font-size:14px; color:#dbc5a8; }
+.lobby-settings-options { display:grid; gap:10px; }
+.lobby-settings-options :is(label, div):has(> :is(input,button)) { min-height:44px; padding:5px 7px; border-bottom:1px solid #98724938; }
+@media(max-width:680px) {
+  .lobby-header { flex-direction:column; align-items:stretch; gap:8px; padding-bottom:8px; }
+  .lobby-brand { align-self:flex-start; }
+  .lobby-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .lobby-nav button { gap:4px; padding:3px 1px; font-size:12px; }
+  .lobby-nav button svg { width:13px; height:13px; }
+  .lobby-hero {
+    min-height:0; display:block; padding:clamp(108px,31vw,171px) 17px 19px;
+    background:
+      linear-gradient(0deg,#221822 0%,#211925 30%,#1b142460 67%,#22152615 100%),
+      url('../assets/tavern/arcane-sanctum-portrait.webp') center 24% / 100% auto no-repeat,#27191a;
+  }
+  .lobby-hero h1 { font-size:clamp(2.1rem,10.5vw,4.25rem); }
+
+  .lobby-play { grid-template-columns:1fr; margin-top:14px; }
+  .lobby-hero__corner { display:none; }
+  .lobby-deck-grid,.lobby-settings-grid { grid-template-columns:minmax(0,1fr); }
+  .lobby-active-deck { padding-inline:10px; }
+}
+@media (max-height:500px) and (min-width:681px) {
+  .lobby-main { padding-top:12px; }
+  .lobby-hero { min-height:0; padding:22px 36px; }
+  .lobby-hero h1 { font-size:2.75rem; }
+
+  .lobby-play { margin-top:12px; }
+}
