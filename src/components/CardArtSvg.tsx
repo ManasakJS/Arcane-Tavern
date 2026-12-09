@@ -5,6 +5,7 @@ interface CardArtSvgProps {
   art: ArtMeta;
   cardId?: string;
   className?: string;
+  framed?: boolean;
 }
 
 const CARD_ILLUSTRATIONS = import.meta.glob<string>('./card-art/*.webp', {
@@ -416,19 +417,35 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
   }
 }
 
-export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className = '' }) => {
-  const src = cardId ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.webp`] : undefined;
+export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className = '', framed = false }) => {
+  const originalSrc = cardId ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.webp`] : undefined;
+  const fittedSrc = framed && cardId ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.fitted.webp`] : undefined;
   const [failedSrc, setFailedSrc] = React.useState<string>();
+  const src = fittedSrc && fittedSrc !== failedSrc ? fittedSrc : originalSrc;
+  const [panoramicSrc, setPanoramicSrc] = React.useState<string>();
   if (src && failedSrc !== src) {
     return (
-      <div className={`relative overflow-hidden select-none ${className}`} style={{ background: art.bgGradient }}>
+      <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} style={{ background: art.bgGradient }}>
+        {framed && (
+          <img src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false}
+            className="art-edge-fill" />
+        )}
+        {framed && panoramicSrc === src && (
+          <>
+            <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} className="art-edge-reflection art-edge-reflection--top" />
+            <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} className="art-edge-reflection art-edge-reflection--bottom" />
+          </>
+        )}
         <img
           src={src}
           alt=""
-          className="block w-full h-full object-cover pointer-events-none"
+          className={framed ? "art-foreground" : "block w-full h-full object-cover pointer-events-none"}
           loading="lazy"
           decoding="async"
           draggable={false}
+          onLoad={framed ? ({ currentTarget: image }) => {
+            if (image.naturalWidth / image.naturalHeight > 1.7) setPanoramicSrc(src);
+          } : undefined}
           onError={() => setFailedSrc(src)}
         />
       </div>
