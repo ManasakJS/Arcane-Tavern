@@ -6,7 +6,7 @@ import type { ArenaBiome } from './FieldBiomeTerrain3D';
 
 type Profile = { edge:number; dune:number; trim:string; ground:string; accent:string; ledges:number; }
 export const sculpt: Record<ArenaBiome,Profile>={
- STONE:{edge:.19,dune:.23,trim:'#474051',ground:'#514959',accent:'#9f85bc',ledges:2},
+ STONE:{edge:.19,dune:.23,trim:'#6e5035',ground:'#514e4c',accent:'#bd9858',ledges:2},
  CITADEL:{edge:.13,dune:.15,trim:'#9f7844',ground:'#775b3e',accent:'#ddbc72',ledges:3},
  SANCTUARY:{edge:.29,dune:.09,trim:'#aba7be',ground:'#7c7899',accent:'#f1d5ac',ledges:3},
  OCEAN:{edge:.34,dune:.19,trim:'#398384',ground:'#205f70',accent:'#a5ead9',ledges:2},
@@ -74,8 +74,8 @@ export function sculptRim(biome:ArenaBiome,side:number){
  const sea=biome==='OCEAN', outerZ=(sea?1.66:2.01)*side;
  for(let j=0;j<p.ledges;j++){
   const h=.075-j*.016;
-  append(list,new RoundedBoxGeometry((sea?10.73:11.56)-j*.15,h,.18+(j%2)*.048,2,Math.min(.033,h*.42)),0,.101-j*.065,outerZ-j*.028*side,j===0?p.accent:p.trim);
-  for(const s of [-1,1])append(list,new RoundedBoxGeometry(.16-(j%2)*.02,h,(sea?3.26:4.02)-j*.10,2,Math.min(.033,h*.42)),s*((sea?5.32:5.70)-j*.036),.101-j*.065,0,j===0?p.accent:p.trim);
+  append(list,new RoundedBoxGeometry((sea?10.73:11.56)-j*.15,h,(biome==='STONE'?.088:.18)+(j%2)*.048,2,Math.min(.033,h*.42)),0,.101-j*.065,outerZ-j*.028*side,j===0?p.accent:p.trim);
+  for(const s of [-1,1])append(list,new RoundedBoxGeometry((biome==='STONE'?.095:.16)-(j%2)*.02,h,(sea?3.26:4.02)-j*.10,2,Math.min(.033,h*.42)),s*((sea?5.32:5.70)-j*.036),.101-j*.065,0,j===0?p.accent:p.trim);
  }
  for(let i=0;i<16;i++){
   const x=lerp(-5.05,5.05,i/15);
