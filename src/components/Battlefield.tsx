@@ -1,3 +1,4 @@
+import arenaDividerUrl from '@/assets/mtga/arena-divider.svg';
 import { useLocale } from '../i18n/Locale';
 import { AtmosphereFx } from './AtmosphereFx';
 import React, { useEffect, useRef } from 'react';
@@ -1002,12 +1003,15 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         {renderSlotLaneRow(gameState.players.ai.board, 'ai')}
       </div>
 
-      {/* Carved Guild Circle Central Divider OR Targeting/Slot-Pick Hint */}
-      <div className="relative flex items-center justify-center my-0.5">
-        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-amber-400/45 to-transparent" />
-        <div className="pointer-events-none absolute w-14 h-14 rounded-full border border-amber-400/25 bg-black/25 flex items-center justify-center">
-          <div className="w-9 h-9 rounded-full border border-amber-300/20" />
-        </div>
+      {/* Keep the engraved divider and targeting hint out of the slot hit areas. */}
+      <div className="relative flex items-center justify-center my-0.5 min-h-px">
+        <img
+          data-arena-divider="flat"
+          aria-hidden="true"
+          alt=""
+          src={arenaDividerUrl}
+          className="pointer-events-none absolute w-full h-4 object-fill opacity-85"
+        />
 
         {interaction.mode !== 'IDLE' && (
           <span className="pointer-events-none relative z-10 px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
