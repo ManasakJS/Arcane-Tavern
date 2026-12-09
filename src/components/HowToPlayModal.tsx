@@ -156,7 +156,7 @@ export const HowToPlayModal: React.FC = () => {
             id="how-to-play-title"
             className="font-display font-extrabold text-lg sm:text-xl text-tavern-gold-bright"
           >
-            คู่มือการเล่น Arcane Tavern v3 — อารีน่า 3D, 7 สี &amp; Chess Clock
+            คู่มือการเล่น Project Arcane TCG — อารีน่า 3D, 7 สี &amp; Chess Clock
           </h2>
           <button
             type="button"
