@@ -22,6 +22,7 @@ export interface GraveyardResourceBarProps {
   gameState: GameState;
   isHumanPriority: boolean;
   compact?: boolean;
+  inSideRail?: boolean;
 }
 
 const RESOURCE_ICON: Record<ManaColor, React.ReactNode> = {
@@ -67,6 +68,7 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
   gameState,
   isHumanPriority,
   compact = false,
+  inSideRail = false,
 }) => {
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
@@ -203,13 +205,15 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
     <div
       onClick={(e) => e.stopPropagation()}
       aria-label="แถบทรัพยากรจากสุสาน (Graveyard Resources)"
-      className={`tavern-counter flex items-center flex-wrap gap-1 rounded-xl bg-slate-950/85 border border-purple-400/35 backdrop-blur-md shadow-md ${
-        compact ? 'px-1.5 py-0.5' : 'px-2 py-1'
+      className={`tavern-counter items-center rounded-xl bg-slate-950/85 border border-purple-400/35 backdrop-blur-md shadow-md ${
+        inSideRail ? 'grid grid-cols-4 gap-0.5 px-0.5 py-0.5' : compact ? 'flex flex-wrap gap-1 px-1.5 py-0.5' : 'flex flex-wrap gap-1 px-2 py-1'
       }`}
     >
-      <span className="hidden xl:inline-block text-[9px] font-bold uppercase tracking-wider text-purple-200/75 pr-1.5 border-r border-purple-400/25">
-        สุสาน+
-      </span>
+      {!inSideRail && (
+        <span className="hidden xl:inline-block text-[9px] font-bold uppercase tracking-wider text-purple-200/75 pr-1.5 border-r border-purple-400/25">
+          สุสาน+
+        </span>
+      )}
 
       {MANA_COLOR_ORDER.map((color) => {
         const meta = getResourceMeta(color);
@@ -263,8 +267,8 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
                 },
               });
             }}
-            className={`group relative flex items-center gap-1 rounded-lg border transition-all tabular-nums ${
-              compact ? 'px-1.5 py-0.5 text-[9px]' : 'px-2 py-0.5 text-[10px]'
+            className={`group relative flex items-center rounded-lg border transition-all tabular-nums ${
+              inSideRail ? 'min-h-[22px] justify-center gap-0.5 text-[9px]' : compact ? 'gap-1 px-1.5 py-0.5 text-[9px]' : 'gap-1 px-2 py-0.5 text-[10px]'
             } ${
               isSelectedTarget
                 ? 'border-cyan-300 bg-cyan-950/90 text-cyan-100 ring-2 ring-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.85)] cursor-pointer'
@@ -275,13 +279,13 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
                 : 'border-stone-700/60 bg-stone-900/65 text-stone-400/70 opacity-60 cursor-not-allowed'
             }`}
           >
-            <span className="flex-shrink-0">{RESOURCE_ICON[color]}</span>
-            <span className="font-bold hidden md:inline">{meta.name}</span>
+            <span className={inSideRail ? 'flex-shrink-0 [&>svg]:size-2.5' : 'flex-shrink-0'}>{RESOURCE_ICON[color]}</span>
+            {!inSideRail && <span className="font-bold hidden md:inline">{meta.name}</span>}
             <span className="font-display font-black">{count}</span>
-            <span className="text-[8px] opacity-80 hidden sm:inline">
-              /{check.effectiveCost}
-            </span>
-            {canActivate && (
+            {!inSideRail && (
+              <span className="text-[8px] opacity-80 hidden sm:inline">/{check.effectiveCost}</span>
+            )}
+            {canActivate && !inSideRail && (
               <span
                 aria-hidden="true"
                 className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"

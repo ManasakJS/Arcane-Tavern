@@ -1,0 +1,49 @@
+/* Side rails free up vertical space on short landscape viewports. Keep
+   card lanes and their hitboxes within the remaining width and height. */
+.arena-side-hud-lanes {
+  container-type: size;
+}
+
+.arena-side-hud-lanes :is(div, button)[data-slot-kind="CREATURE"] {
+  --slot-width: min(96px, max(0px, calc((100cqw - 80px) / 7)));
+  --slot-height: min(114px, max(32px, calc((100cqh - 34px) / 2)));
+  width: var(--slot-width);
+  height: var(--slot-height);
+}
+
+.arena-side-hud-compact :is(div, button)[data-slot-kind="CREATURE"] {
+  --slot-width: min(60px, max(0px, calc((100cqw - 48px) / 7)));
+  --slot-height: min(72px, max(32px, calc((100cqh - 20px) / 2)));
+}
+
+.arena-side-hud-lanes [data-slot-kind="CREATURE"] div:has(> button[data-target-kind="MINION"]) {
+  width: var(--slot-width);
+  height: calc(var(--slot-height) - 4px);
+}
+
+.arena-side-hud-lanes [data-board-side]:not([data-slot-kind]) {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.arena-side-hud-controls > [data-board-side="ai"] {
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 3px;
+}
+
+.arena-side-hud-controls > [data-board-side="ai"] > :first-child {
+  border: 0;
+  padding: 0;
+}
+
+.arena-side-hud-controls > [data-board-side="ai"] [aria-label] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.arena-side-hud-controls [data-land-color] {
+  justify-content: center;
+  padding-inline: 0;
+}

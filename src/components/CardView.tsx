@@ -422,7 +422,7 @@ export const CardView: React.FC<CardViewProps> = ({
           <div
             className={`rarity-art relative w-full overflow-hidden border ${isLarge ? 'h-[112px]' : isSmall ? 'h-[58px]' : 'h-[72px]'}`}
           >
-            <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
+            <CardArtSvg framed={paintedFrame} art={card.art} cardId={card.id} className="w-full h-full" />
 
             {/* Bottom-left Daybreak / Nightfall / Position tags */}
             <div className="rarity-art-context absolute bottom-1 left-1 z-20 flex flex-col gap-0.5">
@@ -502,7 +502,12 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
 
         {/* Parchment Rules & Lore Box */}
-        <div className={`rarity-rules flex-1 mx-1.5 mt-1 ${isCreature ? 'mb-4' : 'mb-2'} rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center justify-center text-center overflow-hidden`}>
+        <div
+          tabIndex={isLarge ? 0 : undefined}
+          aria-label={isLarge ? `ข้อความการ์ด: ${card.name}` : undefined}
+          role={isLarge ? 'region' : undefined}
+          className={`rarity-rules flex-1 mx-1.5 mt-1 ${isCreature ? 'mb-4' : 'mb-2'} rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center text-center ${isLarge ? 'overflow-y-auto overflow-x-hidden justify-start' : 'overflow-hidden justify-center'}`}
+        >
           {isLarge && displayKeywords.length > 0 && (
             <div className="flex flex-wrap items-center justify-center gap-0.5 mb-1">
               {displayKeywords.map((kw) => (
@@ -520,7 +525,7 @@ export const CardView: React.FC<CardViewProps> = ({
           <p
             className={`rarity-description text-tavern-ink font-medium leading-snug ${
               isLarge
-                ? 'text-[11px] line-clamp-5'
+                ? 'text-[11px]'
                 : isSmall
                 ? 'text-[8.5px] line-clamp-3'
                 : 'text-[9.5px] line-clamp-3'
@@ -585,16 +590,6 @@ export const CardView: React.FC<CardViewProps> = ({
         </div>
 
         <span className="rarity-finial" aria-hidden="true" />
-        {paintedFrame && !isCreature && (
-          <>
-            <span className="painted-type-seal painted-type-seal--left" aria-hidden="true">
-              {card.type === 'FIELD' ? <Gem /> : <Sparkles />}
-            </span>
-            <span className="painted-type-seal painted-type-seal--right" aria-hidden="true">
-              {card.type === 'FIELD' ? <Diamond /> : <Zap />}
-            </span>
-          </>
-        )}
         {isCreature && (
           <>
             <div className="rarity-stat rarity-stat--attack" title={`ATK ${displayAtk}`}>

@@ -42,6 +42,7 @@ import { FieldZone } from './FieldZone';
 import { Arena3DCanvas, SunMoonDial } from './arena3d';
 import { ChessClockBar } from './ChessClockBar';
 import { GraveyardResourceBar } from './GraveyardResourceBar';
+import './GameBoardHud.css';
 import { DeckGraveyardPile } from './DeckGraveyardPile';
 import { GraveyardModal } from './GraveyardModal';
 import { HandFan, OpponentHandBar, type HandDragStatus } from './HandFan';
@@ -104,7 +105,8 @@ export const GameBoard: React.FC = () => {
   const setInspectedCard = useGameStore((s) => s.setInspectedCard);
   const setHowToPlayOpen = useGameStore((s) => s.setHowToPlayOpen);
 
-  const { isTouch, isMobile, isPortrait, isCompactLandscape } = useViewportMode();
+  const { height, isTouch, isMobile, isPortrait, isCompactLandscape } = useViewportMode();
+  const useSideHud = !isPortrait && height <= 720;
   const isMobilePortrait = isMobile && isPortrait;
 
   const [dragStatus, setDragStatus] = useState<HandDragStatus>({
@@ -819,7 +821,7 @@ export const GameBoard: React.FC = () => {
       >
         <div
           className={`tavern-arena-frame relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 bg-transparent ${
-            isCompactLandscape
+            useSideHud
               ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
               : isMobilePortrait
               ? 'arena-tabletop-portrait rounded-[20px] px-1.5 py-1'
@@ -836,10 +838,10 @@ export const GameBoard: React.FC = () => {
             <div className="arena-tabletop-night" />
           </div>
 
-          {isCompactLandscape ? (
+          {useSideHud ? (
             <div className="relative z-10 flex-1 min-h-0 flex flex-row items-stretch gap-1.5">
               {/* Left Column: AI ManaTray (top) + Player GraveyardResourceBar (bottom) */}
-              <div className="w-[104px] flex-shrink-0 flex flex-col justify-between py-0.5 overflow-hidden">
+              <div className="arena-side-hud-controls w-[104px] flex-shrink-0 flex flex-col justify-between gap-0.5 py-0.5">
                 <ManaTray
                   playerId="ai"
                   manaPool={state.players.ai.manaPool}
@@ -853,11 +855,12 @@ export const GameBoard: React.FC = () => {
                   gameState={state}
                   isHumanPriority={isHumanPriority && !isAnimating}
                   compact
+                  inSideRail
                 />
               </div>
 
               {/* Center Column: 7-Slot Creature Battlefield */}
-              <div className="flex-1 min-w-0 flex items-center justify-center">
+              <div className={`${isCompactLandscape ? 'arena-side-hud-compact' : ''} arena-side-hud-lanes flex-1 min-w-0 flex items-center justify-center`}>
                 <Battlefield
                   gameState={state}
                   isDraggingCard={dragStatus.isDragging}
