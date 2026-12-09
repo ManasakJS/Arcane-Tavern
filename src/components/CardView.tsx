@@ -52,6 +52,7 @@ import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 import { CardArtSvg } from './CardArtSvg';
 import { FloatingIndicatorBadge } from './FloatingEffects';
 import './card-rarity.css';
+import './board-card-depth.css';
 
 const COLOR_HEX: Record<CardColor, string> = {
   YELLOW: '#eab308',
@@ -797,6 +798,9 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           type="button"
           data-target-kind="MINION"
           data-target-id={minion.instanceId}
+          data-board-depth={
+            isAttacking ? 'strike' : isSelectedAttacker || isDeclaredAttacker || isAssignedBlocker ? 'raised' : 'rest'
+          }
           onClick={onClick}
           onPointerDown={onPointerDown}
           onMouseEnter={() => onHoverChange?.(true)}
@@ -810,14 +814,15 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
             isBlockable ||
             isTargetable ||
             isAssignedBlocker
-              ? 'cursor-pointer hover:-translate-y-1'
+              ? 'cursor-pointer'
               : 'cursor-default'
           }`}
         >
-          {/* Compact frame keeps board interactions and overlays unchanged. */}
+          <span className="board-card-ground-shadow" aria-hidden="true" />
+          {/* Depth stays on the artwork shell, leaving the click target and HUD in place. */}
           <div
             data-board-rarity={boardRarity}
-            className={`rarity-board relative ${
+            className={`rarity-board board-card-depth-face relative ${
               isCompactLandscape
                 ? 'w-[50px] h-[60px]'
                 : 'w-[72px] h-[86px] sm:w-[90px] sm:h-[102px]'
