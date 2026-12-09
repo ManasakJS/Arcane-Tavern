@@ -9,6 +9,7 @@ import {
   BookOpen,
   Volume2,
   VolumeX,
+  Music,
   Clock,
   Sparkles,
   Bot,
@@ -560,13 +561,86 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                     ) : (
                       <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
                     )}
-                    <span>{t("เปิดเสียงเอฟเฟกต์")}</span>
+                    <span>{t("เปิดเสียงเกมทั้งหมด")}</span>
                   </span>
                   <input
                     type="checkbox"
                     checked={!settings.muted}
-                    onChange={(e) => updateSettings({ muted: !e.target.checked })}
+                    onChange={(e) => {
+                      updateSettings({ muted: !e.target.checked });
+                      if (e.target.checked) sfx.play('click');
+                    }}
                     className="w-4 h-4 accent-emerald-500 rounded"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-2 cursor-pointer text-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-tavern-parchment/85">
+                    <Music
+                      className={`w-3.5 h-3.5 ${
+                        settings.muted || settings.bgmMuted ? 'text-rose-400' : 'text-amber-300'
+                      }`}
+                    />
+                    <span>{t("เปิดเพลงพื้นหลัง (BGM)")}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={!settings.bgmMuted}
+                    disabled={settings.muted}
+                    onChange={(e) => updateSettings({ bgmMuted: !e.target.checked })}
+                    className="w-4 h-4 accent-amber-400 rounded disabled:opacity-45"
+                  />
+                </label>
+
+                <label className="block space-y-1 text-xs">
+                  <div className="flex items-center justify-between text-tavern-parchment/85">
+                    <span className="font-semibold">{t("ความดังเพลง BGM")}</span>
+                    <span className="tabular-nums text-[11px] text-tavern-parchment/70">
+                      {settings.muted || settings.bgmMuted
+                        ? 'OFF'
+                        : `${Math.round(settings.bgmVolume * 100)}%`}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round(settings.bgmVolume * 100)}
+                    aria-label={t("ความดังเพลง BGM")}
+                    disabled={settings.muted}
+                    onChange={(e) => {
+                      const next = Number(e.target.value) / 100;
+                      updateSettings({
+                        bgmVolume: next,
+                        bgmMuted: next === 0 ? true : false,
+                      });
+                    }}
+                    className="w-full accent-amber-400 cursor-pointer disabled:opacity-45"
+                  />
+                </label>
+
+                <label className="block space-y-1 text-xs">
+                  <div className="flex items-center justify-between text-tavern-parchment/85">
+                    <span className="font-semibold">{t("ความดังเสียงเอฟเฟกต์")}</span>
+                    <span className="tabular-nums text-[11px] text-tavern-parchment/70">
+                      {settings.muted ? 'OFF' : `${Math.round(settings.sfxVolume * 100)}%`}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round(settings.sfxVolume * 100)}
+                    aria-label={t("ความดังเสียงเอฟเฟกต์")}
+                    disabled={settings.muted}
+                    onChange={(e) =>
+                      updateSettings({ sfxVolume: Number(e.target.value) / 100 })
+                    }
+                    onPointerUp={() => sfx.play('click')}
+                    onKeyUp={() => sfx.play('click')}
+                    className="w-full accent-emerald-400 cursor-pointer disabled:opacity-45"
                   />
                 </label>
 

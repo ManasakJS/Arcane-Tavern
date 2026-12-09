@@ -6,8 +6,6 @@ import { motion, useAnimationControls } from 'framer-motion';
 import {
   BookOpen,
   Flag,
-  Volume2,
-  VolumeX,
   Hourglass,
   Sparkles,
   Swords,
@@ -43,6 +41,8 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { Arena3DCanvas, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { AudioControlsPopover } from './AudioControlsPopover';
+import { sfx } from '@/audio/sfx';
 import { ChessClockBar } from './ChessClockBar';
 import { GraveyardResourceBar } from './GraveyardResourceBar';
 import './GameBoardHud.css';
@@ -628,17 +628,13 @@ export const GameBoard: React.FC = () => {
               >
                 <Sparkles className="w-4 h-4" />
               </button>
+              <AudioControlsPopover buttonClassName="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright" />
               <button
                 type="button"
-                onClick={() => updateSettings({ muted: !settings.muted })}
-                aria-label={settings.muted ? t("เปิดเสียง") : t("ปิดเสียง")}
-                className="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
-              >
-                {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setHowToPlayOpen(true)}
+                onClick={() => {
+                  sfx.play('click');
+                  setHowToPlayOpen(true);
+                }}
                 aria-label={t("เปิดคู่มือการเล่น")}
                 className="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
               >
@@ -646,7 +642,10 @@ export const GameBoard: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmConcedeOpen(true)}
+                onClick={() => {
+                  sfx.play('click');
+                  setConfirmConcedeOpen(true);
+                }}
                 disabled={state.phase === 'GAME_OVER'}
                 aria-label={t("ยอมแพ้ (Concede)")}
                 className="arena-hud-button arena-hud-danger min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-100 disabled:opacity-40"
@@ -716,18 +715,14 @@ export const GameBoard: React.FC = () => {
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => updateSettings({ muted: !settings.muted })}
-              aria-label={settings.muted ? t("เปิดเสียง") : t("ปิดเสียง")}
-              className="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
-            >
-              {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
+            <AudioControlsPopover buttonClassName="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright" />
 
             <button
               type="button"
-              onClick={() => setHowToPlayOpen(true)}
+              onClick={() => {
+                sfx.play('click');
+                setHowToPlayOpen(true);
+              }}
               aria-label={t("เปิดคู่มือการเล่น")}
               className="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
             >
@@ -736,7 +731,10 @@ export const GameBoard: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setConfirmConcedeOpen(true)}
+              onClick={() => {
+                sfx.play('click');
+                setConfirmConcedeOpen(true);
+              }}
               disabled={state.phase === 'GAME_OVER'}
               aria-label={t("ยอมแพ้ (Concede)")}
               title={t("ยอมแพ้")}
