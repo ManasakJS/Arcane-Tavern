@@ -1,3 +1,4 @@
+import { makeFieldBrickDeck } from './fieldBrickDeck';
 import { makeStarterSlate } from './starterSlate';
 import { StarterArenaInlay } from './StarterArenaDetails';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -79,8 +80,8 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
     metalness: 0.12,
   },
   OCEAN: {
-    surfaceDay: '#3b4a59',
-    surfaceNight: '#182438',
+    surfaceDay: '#526472',
+    surfaceNight: '#2a3a52',
     surroundDay: '#074e6c',
     surroundNight: '#041d33',
     trimDay: '#5eead4',
@@ -91,8 +92,8 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
     metalness: 0.22,
   },
   VOLCANO: {
-    surfaceDay: '#281d1d',
-    surfaceNight: '#181014',
+    surfaceDay: '#4e3b3a',
+    surfaceNight: '#2e2228',
     surroundDay: '#1a0c0a',
     surroundNight: '#120709',
     trimDay: '#ea580c',
@@ -103,8 +104,8 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
     metalness: 0.18,
   },
   FOREST: {
-    surfaceDay: '#2b4530',
-    surfaceNight: '#132726',
+    surfaceDay: '#405c44',
+    surfaceNight: '#243c37',
     surroundDay: '#1a2e1c',
     surroundNight: '#091716',
     trimDay: '#84cc16',
@@ -116,7 +117,7 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
   },
   CITADEL: {
     surfaceDay: '#9c7e54',
-    surfaceNight: '#333146',
+    surfaceNight: '#49445a',
     surroundDay: '#685031',
     surroundNight: '#1c1b2b',
     trimDay: '#fbbf24',
@@ -128,7 +129,7 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
   },
   SANCTUARY: {
     surfaceDay: '#dcd8e6',
-    surfaceNight: '#2d3252',
+    surfaceNight: '#465070',
     surroundDay: '#a8a2bc',
     surroundNight: '#161a32',
     trimDay: '#facc15',
@@ -139,8 +140,8 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
     metalness: 0.3,
   },
   NECROPOLIS: {
-    surfaceDay: '#2b2434',
-    surfaceNight: '#151021',
+    surfaceDay: '#453b51',
+    surfaceNight: '#292337',
     surroundDay: '#181220',
     surroundNight: '#090611',
     trimDay: '#9333ea',
@@ -151,8 +152,8 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
     metalness: 0.2,
   },
   CHRONOS: {
-    surfaceDay: '#2e384d',
-    surfaceNight: '#11182c',
+    surfaceDay: '#46566a',
+    surfaceNight: '#263348',
     surroundDay: '#1c2333',
     surroundNight: '#080c1a',
     trimDay: '#d97706',
@@ -163,115 +164,6 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
     metalness: 0.55,
   },
 };
-
-// Generates a crisp procedural stone/tile texture with mortar seams & surface grain
-function createTileCanvasTexture(biome: ArenaBiome): THREE.CanvasTexture {
-  if (biome === 'STONE') return makeStarterSlate();
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#c8c8c8';
-    ctx.fillRect(0, 0, size, size);
-
-    // Subtle noise grain
-    for (let i = 0; i < 4200; i++) {
-      const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const y = (Math.sin(i * 78.233) * 43758.5453) % 1;
-      const px = Math.abs(x) * size;
-      const py = Math.abs(y) * size;
-      const shade = i % 2 === 0 ? 235 : 155;
-      ctx.fillStyle = `rgba(${shade},${shade},${shade},0.14)`;
-      ctx.fillRect(px, py, 2 + (i % 3), 2 + (i % 3));
-    }
-
-    // Tile grid seams
-    ctx.strokeStyle = 'rgba(40,40,40,0.55)';
-    ctx.lineWidth = biome === 'SANCTUARY' ? 2 : 3.5;
-    const step = biome === 'CITADEL' || biome === 'SANCTUARY' ? 128 : 85.33;
-    for (let x = 0; x <= size; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, size);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= size; y += step) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(size, y);
-      ctx.stroke();
-    }
-
-    // Carved wear follows the stones rather than repeating a uniform grid.
-    const fracture: Record<ArenaBiome,string> = {
-      STONE:'rgba(29,24,29,.45)', CITADEL:'rgba(72,48,28,.29)',
-      SANCTUARY:'rgba(87,79,106,.24)', OCEAN:'rgba(20,82,94,.36)',
-      NECROPOLIS:'rgba(44,22,61,.53)', VOLCANO:'rgba(255,118,58,.57)',
-      FOREST:'rgba(49,79,42,.47)', CHRONOS:'rgba(72,105,126,.36)',
-    };
-    for(let i=0;i<18;i++){
-      const x=(i*119+37)%size, y=(i*171+44)%size, direction=i%2===0?1:-1;
-      ctx.strokeStyle=fracture[biome];
-      ctx.lineWidth=biome==='VOLCANO'?2.2:1.35;
-      ctx.beginPath();ctx.moveTo(x,y);
-      ctx.lineTo(x+17*direction,y+8+i%6);ctx.lineTo(x+27*direction,y+6+i%8);
-      ctx.lineTo(x+50*direction,y+17+i%6);ctx.stroke();
-      ctx.lineWidth=.85;
-      ctx.beginPath();ctx.moveTo(x+27*direction,y+6+i%8);
-      ctx.lineTo(x+30*direction,y-9+i%5);ctx.stroke();
-      if(biome==='OCEAN'||biome==='SANCTUARY'){
-        ctx.strokeStyle='rgba(212,249,252,.25)';
-        ctx.beginPath();ctx.moveTo(x,y);
-        ctx.bezierCurveTo(x+23,y-3,x+44,y+23,x+63,y+11);ctx.stroke();
-      }
-      if(biome==='CITADEL'||biome==='NECROPOLIS'||biome==='CHRONOS'){
-        ctx.fillStyle=fracture[biome];
-        ctx.fillRect(x-3,y-3,5,5);
-      }
-    }
-
-    // Biome-specific decorative inlays
-    if (biome === 'CHRONOS') {
-      ctx.strokeStyle = 'rgba(255,235,190,0.45)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, 160, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, 95, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (biome === 'SANCTUARY') {
-      // Marble veins
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 1.6;
-      for (let v = 0; v < 7; v++) {
-        ctx.beginPath();
-        ctx.moveTo(0, v * 76);
-        ctx.bezierCurveTo(170, v * 76 + 30, 340, v * 76 - 35, size, v * 76 + 10);
-        ctx.stroke();
-      }
-    } else if (biome === 'FOREST') {
-      // Soft mossy patches
-      for (let m = 0; m < 18; m++) {
-        const mx = Math.abs((Math.sin(m * 91.7) * 43758.5) % 1) * size;
-        const my = Math.abs((Math.sin(m * 37.3) * 43758.5) % 1) * size;
-        const grad = ctx.createRadialGradient(mx, my, 2, mx, my, 36);
-        grad.addColorStop(0, 'rgba(90,150,80,0.28)');
-        grad.addColorStop(1, 'rgba(90,150,80,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(mx - 36, my - 36, 72, 72);
-      }
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 1.5);
-  tex.needsUpdate = true;
-  return tex;
-}
 
 // Custom GLSL Ocean Water Shader
 const OCEAN_VERTEX_SHADER = `
@@ -427,7 +319,7 @@ const MAGMA_FRAGMENT_SHADER = `
     vec2 p = vWorldPos.xz * 0.55;
     float flow = fbm(p + vec2(uTime * 0.08, -uTime * 0.06));
     float cracks = abs(fbm(p * 1.9 + vec2(flow * 1.4)) - 0.5);
-    float vein = smoothstep(0.11, 0.015, cracks);
+    float vein = 1.0 - smoothstep(0.012, 0.079, cracks);
     float emberPulse = 0.8 + 0.2 * sin(uTime * 2.4 + flow * 6.0);
 
     vec3 obsidian = mix(vec3(0.06, 0.04, 0.06), vec3(0.13, 0.09, 0.09), uDayFactor);
@@ -435,7 +327,7 @@ const MAGMA_FRAGMENT_SHADER = `
     vec3 magmaEdge = vec3(0.92, 0.22, 0.04);
     vec3 lava = mix(magmaEdge, magmaCore, smoothstep(0.04, 0.0, cracks)) * emberPulse;
 
-    vec3 col = mix(obsidian, lava * 1.35, vein);
+    vec3 col = mix(obsidian, lava * mix(0.65, 1.03, uDayFactor), vein);
     // Subtle outer vignette
     float vig = smoothstep(14.0, 7.5, length(vWorldPos.xz * vec2(0.65, 1.0)));
     col *= mix(0.45, 1.0, vig);
@@ -523,7 +415,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
     [palette],
   );
 
-  const tileTexture = useMemo(() => createTileCanvasTexture(biome), [biome]);
+  const tileTexture = useMemo(() => biome === 'STONE' ? makeStarterSlate() : makeFieldBrickDeck(biome), [biome]);
   const deckGeometry=useMemo(()=>sculptDeck(biome),[biome]);
   const groundGeometry=useMemo(()=>sculptSurround(biome,zSign),[biome,zSign]);
   useEffect(()=>()=>{deckGeometry.dispose();groundGeometry.dispose();},[deckGeometry,groundGeometry]);
@@ -647,6 +539,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
           <mesh geometry={deckGeometry} castShadow={fxQuality==='high'} receiveShadow={fxQuality==='high'}>
             <meshStandardMaterial ref={slabMatRef} map={tileTexture} color={palette.surfaceDay}
               roughness={palette.roughness} metalness={palette.metalness}
+              bumpMap={biome === 'STONE' ? undefined : tileTexture} bumpScale={.021}
               onBeforeCompile={shader=>arenaSurfaceMaterial(shader,biome)} />
           </mesh>
           <ArenaSculptedRim3D biome={biome} side={zSign} shadow={fxQuality==='high'} />
