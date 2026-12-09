@@ -83,10 +83,13 @@ describe('server/deckValidator & server/roomManager', () => {
       ).toThrow(/30/);
 
       // Act & Assert: non-collectible card
-      const withCoin = ['the_coin', ...presetCards.slice(1)];
+      const withToken = ['squire_token', ...presetCards.slice(1)];
       expect(() =>
-        validateDeckSubmission({ deckId: 'bad_collectible', cardIds: withCoin }),
+        validateDeckSubmission({ deckId: 'bad_collectible', cardIds: withToken }),
       ).toThrow(/not collectible/i);
+      expect(() =>
+        validateDeckSubmission({deckId:'retired_coin',cardIds:['the_coin',...presetCards.slice(1)]}),
+      ).toThrow(/Unknown card ID/i);
 
       // Act & Assert: >1 legendary
       const withTwoLegendaries = ['archangel_aurelia', 'archangel_aurelia', ...presetCards.slice(2)];
