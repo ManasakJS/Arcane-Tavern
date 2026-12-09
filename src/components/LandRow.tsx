@@ -1,11 +1,12 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Check } from 'lucide-react';
+import { Sparkles, Check, Sun, Droplets, Skull, Flame, Sprout, Gem, Sparkle } from 'lucide-react';
 import type { ManaColor } from '@/engine/types';
 import { getColorDef, getTurnManaGain, MANA_COLOR_ORDER } from '@/engine';
 
 export interface ManaColorPickerStripProps {
   visible: boolean;
+  ornate?: boolean;
   deckColors: ManaColor[];
   roundNumber: number;
   autoPickPrimaryMana: boolean;
@@ -23,6 +24,8 @@ const ORB_GRADIENT: Record<ManaColor, string> = {
   GRAY: 'from-slate-200 via-slate-400 to-slate-700 border-slate-200 text-slate-950 shadow-[0_0_16px_rgba(148,163,184,0.55)]',
 };
 
+const MANA_ICON = { YELLOW: Sun, WHITE: Sparkle, BLUE: Droplets, BLACK: Skull, RED: Flame, GREEN: Sprout, GRAY: Gem };
+
 const ORB_SHORT: Record<ManaColor, string> = {
   YELLOW: 'Y',
   WHITE: 'W',
@@ -35,6 +38,7 @@ const ORB_SHORT: Record<ManaColor, string> = {
 
 export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
   visible,
+  ornate = false,
   deckColors,
   roundNumber,
   autoPickPrimaryMana,
@@ -68,6 +72,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
             {MANA_COLOR_ORDER.map((color) => {
               const isDeckColor = deckColors.includes(color);
               const def = getColorDef(color);
+              const ManaIcon = MANA_ICON[color];
 
               return (
                 <button
@@ -75,6 +80,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
                   type="button"
                   data-board-side="player"
                   data-land-color={color}
+                  data-starter-mana={ornate ? 'true' : undefined}
                   onClick={() => onPickColor(color)}
                   title={`เลือกมานาสี${def.name} (${def.nameEn}) +${turnGain}`}
                   aria-label={`เลือกมานาสี${def.name} (+${turnGain})`}
@@ -87,7 +93,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
                   <div
                     className={`relative w-8 h-8 rounded-full border-2 bg-gradient-to-br flex items-center justify-center font-display font-black text-xs transition-transform group-hover:scale-105 ${ORB_GRADIENT[color]}`}
                   >
-                    <span className="drop-shadow-sm">{ORB_SHORT[color]}</span>
+                    {ornate ? <ManaIcon className="h-[21px] w-[21px] drop-shadow-sm" aria-hidden="true"/> : <span className="drop-shadow-sm">{ORB_SHORT[color]}</span>}
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute top-1 left-1.5 w-2.5 h-1.5 rounded-full bg-white/55 blur-[0.5px] -rotate-12"

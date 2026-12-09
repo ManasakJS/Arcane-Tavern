@@ -1,3 +1,5 @@
+import { makeStarterSlate } from './starterSlate';
+import { StarterArenaInlay } from './StarterArenaDetails';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -65,8 +67,8 @@ export interface BiomePalette {
 
 export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
   STONE: {
-    surfaceDay: '#4c4036',
-    surfaceNight: '#1d2438',
+    surfaceDay: '#d2c4b1',
+    surfaceNight: '#7184b0',
     surroundDay: '#2a201a',
     surroundNight: '#0c1122',
     trimDay: '#c79b47',
@@ -164,6 +166,7 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
 
 // Generates a crisp procedural stone/tile texture with mortar seams & surface grain
 function createTileCanvasTexture(biome: ArenaBiome): THREE.CanvasTexture {
+  if (biome === 'STONE') return makeStarterSlate();
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -843,7 +846,8 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
         fxQuality={fxQuality}
       />
 
-      {/* Rotating Central 3D Arcane Magic Circle */}
+      {/* Starter has a quiet physical inlay; active Field maps retain their existing magic circle. */}
+      {topBiome === 'STONE' && bottomBiome === 'STONE' ? <StarterArenaInlay/> : <>
       <mesh
         ref={circleOuterRef}
         position={[0, 0.032, 0]}
@@ -874,6 +878,8 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
           blending={THREE.AdditiveBlending}
         />
       </mesh>
+
+      </>}
 
       {/* Split-Biome Animated Arcane Rift Energy Seam along z = 0 */}
       {hasRift && riftMat && (

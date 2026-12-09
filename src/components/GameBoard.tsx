@@ -190,6 +190,7 @@ export const GameBoard: React.FC = () => {
   const isDay = state.timeOfDay === 'DAY';
   const playerFieldBiome: FieldBiome = state.players.player.field?.biome ?? 'STONE';
   const aiFieldBiome: FieldBiome = state.players.ai.field?.biome ?? 'STONE';
+  const starterArena = playerFieldBiome === 'STONE' && aiFieldBiome === 'STONE';
   const turnsUntilShift = Math.max(0, DAY_NIGHT_CYCLE_TURNS - state.dayNightTurnsElapsed);
   const cycleProgress = Math.max(0, Math.min(1, state.dayNightTurnsElapsed / DAY_NIGHT_CYCLE_TURNS));
 
@@ -443,6 +444,7 @@ export const GameBoard: React.FC = () => {
     <motion.div
       animate={shakeControls}
       data-time-of-day={state.timeOfDay}
+      data-arena-starter={starterArena ? 'true' : undefined}
       onClick={() => {
         if (performance.now() - lastDragEndRef.current < 160) {
           return;
@@ -1192,6 +1194,7 @@ export const GameBoard: React.FC = () => {
       >
         <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex justify-center w-max max-w-[calc(100vw-16px)]">
           <ManaColorPickerStrip
+            ornate={starterArena}
             visible={isHumanPriority && !isAnimating && state.turnStep === 'MANA_PICK'}
             deckColors={state.players.player.deckColors}
             roundNumber={state.roundNumber}

@@ -124,12 +124,14 @@ interface DayNightLighting3DProps {
   dayFactorRef: React.MutableRefObject<number>;
   fxQuality: ArenaFxQuality;
   cycleProgress: number;
+  starter?: boolean;
 }
 
 export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
   dayFactorRef,
   fxQuality,
   cycleProgress,
+  starter = false,
 }) => {
   const mainLightRef = useRef<THREE.DirectionalLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
@@ -140,22 +142,22 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
   // Pre-allocated color pairs to prevent GC allocations inside useFrame
   const colors = useMemo(
     () => ({
-      sunMain: new THREE.Color('#ffd89b'),
+      sunMain: new THREE.Color(starter ? '#fff0d9' : '#ffd89b'),
       moonMain: new THREE.Color('#7dd3fc'),
       moonIndigo: new THREE.Color('#6366f1'),
       moonBlended: new THREE.Color('#7dd3fc').lerp(new THREE.Color('#6366f1'), 0.35),
-      dayRim: new THREE.Color('#f59e0b'),
+      dayRim: new THREE.Color(starter ? '#c79b66' : '#f59e0b'),
       nightRim: new THREE.Color('#818cf8'),
-      dayAmbient: new THREE.Color('#ffe7c2'),
-      nightAmbient: new THREE.Color('#0b1024'),
-      dayHemiSky: new THREE.Color('#ffe4b5'),
-      nightHemiSky: new THREE.Color('#3b4cca'),
+      dayAmbient: new THREE.Color(starter ? '#e8e9eb' : '#ffe7c2'),
+      nightAmbient: new THREE.Color(starter ? '#242b43' : '#0b1024'),
+      dayHemiSky: new THREE.Color(starter ? '#d8deed' : '#ffe4b5'),
+      nightHemiSky: new THREE.Color(starter ? '#43517e' : '#3b4cca'),
       dayHemiGround: new THREE.Color('#2a1d14'),
       nightHemiGround: new THREE.Color('#070a18'),
       dayPoint: new THREE.Color('#ffb85c'),
       nightPoint: new THREE.Color('#38bdf8'),
     }),
-    [],
+    [starter],
   );
 
   const visibleBeamCount = fxQuality === 'high' ? 5 : fxQuality === 'medium' ? 3 : 0;

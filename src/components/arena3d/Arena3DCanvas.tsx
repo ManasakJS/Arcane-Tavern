@@ -204,6 +204,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   return (
     <>
       <DayNightLighting3D
+        starter={playerBiome === 'STONE' && aiBiome === 'STONE'}
         dayFactorRef={dayFactorRef}
         fxQuality={fxQuality}
         cycleProgress={cycleProgress}

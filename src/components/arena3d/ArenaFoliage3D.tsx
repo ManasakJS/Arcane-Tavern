@@ -1,5 +1,6 @@
 import type { MutableRefObject } from 'react';
 import { resolveEffectiveBiomes, type ArenaBiome, type ArenaFxQuality } from './FieldBiomeTerrain3D';
+import { StarterArenaBorder } from './StarterArenaDetails';
 import { ArenaLandmark3D } from './ArenaLandmark3D';
 import { ArenaBackdropSculpt3D } from './ArenaBackdropSculpt3D';
 import { VolcanicOutcrop3D } from './VolcanicOutcrop3D';
@@ -30,6 +31,7 @@ export function ArenaFoliage3D({playerBiome,aiBiome,fxQuality}:Props){
  const castShadow=fxQuality==='high';
  return <group>
    {([[-1,topBiome],[1,bottomBiome]] as const).map(([half,biome])=>{
+    if (biome === 'STONE') return <StarterArenaBorder key={half} half={half}/>;
     const layout=staging[biome];
     return (
     <group key={half} name={`arena-sculpt-${biome.toLowerCase()}`}>

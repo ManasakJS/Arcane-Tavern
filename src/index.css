@@ -360,3 +360,36 @@
 @media(max-width: 420px) {
   [aria-expanded] [data-mobile-opponent-summary] { display: none; }
 }
+
+/* Starter reference: muted slate, bronze, and a celestial hour dial. */
+[data-arena-starter='true'] .arena-tabletop-mood .arena-tabletop-day {
+  background: radial-gradient(ellipse at 97% 1%, #e6b06d4d, #8a6f4326 34%, transparent 66%);
+}
+[data-arena-starter='true'] .arena-tabletop-mood .arena-tabletop-night {
+  background: radial-gradient(ellipse at 97% 10%, #7389ce56, #273b732c 35%, #151a31aa 95%);
+}
+[data-arena-starter='true'] .tavern-arena-frame {
+  border-color: #c29c64b8;
+  box-shadow: inset 0 0 17px #211c1b73, 0 0 0 1px #664f35;
+}
+[data-arena-starter='true'][data-time-of-day='NIGHT'] .tavern-arena-frame {
+  border-color: #9da8c8b8;
+  box-shadow: inset 0 0 18px #0e162772, 0 0 0 1px #4b5368;
+}
+[data-arena-starter='true'] [data-slot-kind='CREATURE'].tavern-slot-engraved {
+  box-shadow: inset 0 1px #c4c8d125, inset 0 -8px 18px #15171e43;
+  background-color: #171a2277;
+}
+[data-arena-starter='true'] [data-slot-kind='CREATURE'][data-slot-index='0'].tavern-slot-engraved,
+[data-arena-starter='true'] [data-slot-kind='CREATURE'][data-slot-index='6'].tavern-slot-engraved {
+  border-color: #ba8a5099;
+}
+[data-arena-starter='true'] [data-slot-kind='CREATURE'][data-slot-index='3'].tavern-slot-engraved {
+  border-color: #65adbb88;
+}
+[data-starter-mana='true'] > div:first-child {
+  border-radius: 6px;
+  width: 34px;
+  height: 31px;
+  border-width: 1px;
+}
