@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { RefreshCw, Check, Coins, Loader2 } from 'lucide-react';
+import { RefreshCw, Check, Coins, Loader2 } from '@/components/ArcaneIcons';
 import type { GameState } from '@/engine/types';
 import { getCardDef } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';

@@ -1,13 +1,80 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Trophy, Skull, Scale, RotateCcw, Home, Palette, Loader2, Swords } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { RotateCcw, Home, Palette, Loader2, Swords } from 'lucide-react';
 import type { GameState } from '@/engine/types';
 import { getColorDef } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { HeroSelectModal } from './HeroSelectModal';
+import './GameOverModal.css';
+import victoryScene from '@/assets/match-end-victory.webp';
+import defeatScene from '@/assets/match-end-defeat.webp';
+import drawScene from '@/assets/match-end-draw.webp';
 
 interface GameOverModalProps {
   gameState: GameState;
+}
+
+type Verdict = 'victory' | 'defeat' | 'draw';
+const sceneByVerdict = { victory: victoryScene, defeat: defeatScene, draw: drawScene };
+const motes = [[10,27],[16,59],[25,14],[33,76],[38,34],[45,19],[50,61],[54,42],[61,18],[70,60],[76,24],[86,50]] as const;
+const crestColors = ['#f8cd61', '#f8eee1', '#7be2f6', '#b296f5', '#ff8f7d', '#9ddd8c', '#b9bfcb'];
+
+function VerdictSeal({ verdict }: { verdict: Verdict }) {
+  const gradient = useId();
+  const bloom = useId();
+  const shape = verdict === 'victory'
+    ? 'M86 71 99 83 110 64 121 83 134 71 130 100H90Z M93 106h34'
+    : verdict === 'defeat'
+    ? 'M110 64 136 76V91Q136 109 110 119Q84 109 84 91V76Z M115 68 101 88 115 91 103 111'
+    : 'M110 65v50m-14 0h28m-38-35h48m-38 0-11 20h22Zm28 0-11 20h22Z';
+  return (
+    <svg className="match-end-seal" viewBox="0 0 220 186" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={gradient} x1="0" x2=".78" y1="0" y2="1" gradientUnits="objectBoundingBox">
+          <stop stopColor="var(--end-bright)" />
+          <stop offset=".46" stopColor="var(--end-accent)" />
+          <stop offset="1" stopColor="var(--end-metal)" />
+        </linearGradient>
+        <radialGradient id={bloom}>
+          <stop stopColor="var(--end-accent)" stopOpacity=".30" />
+          <stop offset="1" stopColor="var(--end-accent)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="110" cy="92" rx="106" ry="90" fill={`url(#${bloom})`}/>
+      <g className="match-end-seal-rays" fill="currentColor">
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={i} d={i%3===0 ? 'M110 4l3 33h-6Z' : 'M110 12l1.1 28h-2.2Z'}
+            opacity={i%3===0 ? .30 : .18} transform={`rotate(${i*30} 110 92)`}/>
+        ))}
+      </g>
+      <g fill="none" stroke="currentColor">
+        <circle cx="110" cy="92" r="80" strokeOpacity=".27" strokeDasharray="1.4 4.8" />
+        <circle cx="110" cy="92" r="68" strokeOpacity=".56" />
+        <circle cx="110" cy="92" r="75" strokeOpacity=".3" />
+        <path d="M18 92h28m128 0h28M110 1v23m0 136v23M47 30l20 20m86 84 20 20m0-124-20 20m-86 84-20 20" strokeOpacity=".38" />
+        <path d="M110 37 158 64v55l-48 27-48-27V64Z" stroke={`url(#${gradient})`} strokeWidth="2" fill="#100f19" />
+        <path d="M110 44 152 68v47l-42 24-42-24V68Z" strokeOpacity=".35" />
+        <path d={shape} stroke={`url(#${gradient})`} strokeWidth="4.1" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      {verdict === 'victory' && (
+        <g fill="currentColor" opacity=".76">
+          {[1, -1].map((side) => (
+            <g key={side} transform={side === 1 ? undefined : 'translate(220 0) scale(-1 1)'}>
+              <path d="M98 143Q67 133 61 104" fill="none" stroke="currentColor" strokeWidth="1.25"/>
+              <path d="M91 140q-14 4-22-4 13-2 22 4Zm-11-6q-12 0-17-10 12 1 17 10Zm-9-8q-11-3-13-14 11 5 13 14Zm11 8q-7-5-6-13 8 4 6 13Zm-10-8q-5-8-2-15 7 6 2 15Z"/>
+            </g>
+          ))}
+        </g>
+      )}
+      <g stroke="#130e16" strokeWidth="1.4">
+        {crestColors.map((color, i) => {
+          const angle = -Math.PI/2 + (i * 2 * Math.PI)/crestColors.length;
+          return <rect key={color} x={-4} y={-4} width="8" height="8" rx="1.2" fill={color}
+            transform={`translate(${110+68*Math.cos(angle)} ${92+68*Math.sin(angle)}) rotate(45)`}/>;
+        })}
+      </g>
+    </svg>
+  );
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
@@ -19,6 +86,18 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const leaveOnlineMatch = useGameStore((s) => s.leaveOnlineMatch);
   const getDeckList = useGameStore((s) => s.getDeckList);
   const [heroSelectOpen, setHeroSelectOpen] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const reduceMotion = useReducedMotion();
+  const titleId = useId();
+  const detailId = useId();
+  useEffect(() => {
+    if (!heroSelectOpen) {
+      headingRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    document.getElementById('hero-select-title')?.closest('[role="dialog"]')
+      ?.querySelector('button')?.focus({ preventScroll: true });
+  }, [heroSelectOpen]);
 
   const isOnline = gameMode === 'ONLINE';
   const { winner, endReason, stats } = gameState;
@@ -37,11 +116,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
     ? online.opponentName?.trim() || 'คู่ต่อสู้'
     : aiTitle;
 
-  const title = isWin
-    ? 'ชัยชนะ! (VICTORY)'
-    : isDraw
-    ? 'เสมอ! (DRAW)'
-    : 'พ่ายแพ้ (DEFEAT)';
+  const verdict: Verdict = isWin ? 'victory' : isDraw ? 'draw' : 'defeat';
+  const title = isWin ? 'ชัยชนะ!' : isDraw ? 'เสมอ!' : 'พ่ายแพ้';
 
   const subtitle =
     endReason === 'CLOCK_EXPIRED'
@@ -82,148 +158,108 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
 
   return (
     <>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="gameover-title"
-        className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      <div className="match-end-overlay" data-verdict={verdict} role={heroSelectOpen ? undefined : 'dialog'}
+        aria-modal={heroSelectOpen ? undefined : true} aria-labelledby={titleId} aria-describedby={detailId}
+        aria-hidden={heroSelectOpen || undefined}
+        onKeyDown={(event) => {
+          if (event.key !== 'Tab' || heroSelectOpen) return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
+          const first = buttons[0], last = buttons[buttons.length - 1];
+          if (!first || !last) return;
+          if (event.shiftKey && (document.activeElement === first || document.activeElement === headingRef.current)) {
+            event.preventDefault(); last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault(); first.focus();
+          }
+        }}
       >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.85, y: 20 }}
+        <motion.div className="match-end-frame"
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className={`w-[calc(100vw-24px)] max-w-md max-h-[92dvh] overflow-y-auto tavern-scroll rounded-3xl tavern-dialog tavern-wood-bg border-2 p-4 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.95)] space-y-4 sm:space-y-5 ${
-            isWin
-              ? 'border-tavern-gold-bright'
-              : isDraw
-              ? 'border-amber-400'
-              : 'border-rose-500/80'
-          }`}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         >
-          {/* Banner */}
-          <div className="text-center space-y-2">
-            <div
-              className={`mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 flex items-center justify-center shadow-lg ${
-                isWin
-                  ? 'bg-amber-500/20 border-tavern-gold-bright text-tavern-gold-bright'
-                  : isDraw
-                  ? 'bg-sky-500/20 border-sky-300 text-sky-300'
-                  : 'bg-rose-500/20 border-rose-400 text-rose-400'
-              }`}
-            >
-              {isWin ? (
-                <Trophy className="w-7 h-7 sm:w-8 sm:h-8" />
-              ) : isDraw ? (
-                <Scale className="w-7 h-7 sm:w-8 sm:h-8" />
-              ) : (
-                <Skull className="w-7 h-7 sm:w-8 sm:h-8" />
-              )}
+          <div className="match-end-cinematic" aria-hidden="true">
+            <img src={sceneByVerdict[verdict]} alt="" decoding="async" />
+            <div className="match-end-motes">
+              {motes.map(([x,y],i) => (
+                <i key={x} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * -.38}s` }} />
+              ))}
             </div>
-            <h2 id="gameover-title" className="font-display font-extrabold text-2xl sm:text-3xl text-tavern-parchment">
-              {title}
-            </h2>
-            <p className="text-xs text-tavern-parchment/80">{subtitle}</p>
           </div>
+          <span className="match-end-corner" data-corner="tl" aria-hidden="true" />
+          <span className="match-end-corner" data-corner="tr" aria-hidden="true" />
+          <span className="match-end-corner" data-corner="bl" aria-hidden="true" />
+          <span className="match-end-corner" data-corner="br" aria-hidden="true" />
+          <div className="match-end-layout">
+            <div className="match-end-banner">
+              <div className="match-end-brand">THE SEVEN CRESTS</div>
+              <VerdictSeal verdict={verdict}/>
+              <div className="match-end-kicker" aria-hidden="true">{verdict}</div>
+              <h2 id={titleId} tabIndex={-1} ref={headingRef}>{title}</h2>
+              <p id={detailId}>{subtitle}</p>
+            </div>
 
-          {/* Statistics Table */}
-          <div className="rounded-2xl bg-black/35 border border-tavern-gold/30 overflow-hidden">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-black/30 text-tavern-gold-bright border-b border-tavern-gold/25">
-                  <th className="py-2 px-3 text-left font-bold">สถิติแมตช์ (Stats)</th>
-                  <th className="py-2 px-3 text-center font-bold">คุณ</th>
-                  <th className="py-2 px-3 text-center font-bold truncate max-w-[120px]">
-                    {isOnline ? opponentLabel : 'AI'}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-tavern-gold/15">
-                {statRows.map((row) => (
-                  <tr key={row.label}>
-                    <td className="py-2 px-3 text-tavern-parchment/85">{row.label}</td>
-                    <td className="py-2 px-3 text-center font-display font-bold text-emerald-300 tabular-nums">
-                      {row.player}
-                    </td>
-                    <td className="py-2 px-3 text-center font-display font-bold text-rose-300 tabular-nums">
-                      {row.ai}
-                    </td>
+            <div className="match-end-report">
+              <div className="match-end-report-heading">
+                <span className="match-end-kicker">BATTLE RECORD</span>
+                <h3>สถิติแมตช์</h3>
+              </div>
+              <table className="match-end-stats">
+                <thead>
+                  <tr>
+                    <th scope="col">รายการ</th>
+                    <th scope="col">คุณ</th>
+                    <th scope="col" title={isOnline ? opponentLabel : undefined}>{isOnline ? opponentLabel : 'AI'}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {statRows.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row">{row.label}</th>
+                      <td>{row.player}</td>
+                      <td>{row.ai}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-
-          {/* Action Buttons */}
-          {isOnline ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                disabled={online.rematchRequestedBySelf}
-                onClick={() => requestRematch()}
-                className={`min-h-[46px] py-3 px-4 rounded-xl font-display font-extrabold text-xs sm:text-sm border flex items-center justify-center gap-2 shadow-lg transition-all ${
-                  online.rematchRequestedBySelf
-                    ? 'bg-sky-950/80 border-sky-400/60 text-sky-200 cursor-wait'
+          <div className="match-end-actions" data-mode={isOnline ? 'online' : 'bot'}>
+            {isOnline ? (
+              <>
+                <button type="button" className="match-end-action match-end-action-primary"
+                  data-ready={online.rematchRequestedByOpponent && !online.rematchRequestedBySelf || undefined}
+                  disabled={online.rematchRequestedBySelf || heroSelectOpen} onClick={() => requestRematch()}>
+                  {online.rematchRequestedBySelf
+                    ? <Loader2 className="match-end-spinner" aria-hidden="true" />
                     : online.rematchRequestedByOpponent
-                    ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 border-emerald-200 text-slate-950 animate-pulse'
-                    : 'bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 border-tavern-gold-bright text-tavern-ink'
-                }`}
-              >
-                {online.rematchRequestedBySelf ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : online.rematchRequestedByOpponent ? (
-                  <Swords className="w-4 h-4" />
-                ) : (
-                  <RotateCcw className="w-4 h-4" />
-                )}
-                <span>{rematchLabel}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => leaveOnlineMatch()}
-                className="min-h-[46px] py-3 px-4 rounded-xl bg-tavern-wood-light hover:bg-tavern-wood text-tavern-parchment font-bold text-xs sm:text-sm border border-tavern-gold/50 flex items-center justify-center gap-2"
-              >
-                <Home className="w-4 h-4" />
-                <span>กลับหน้าล็อบบี้</span>
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => rematch()}
-                className="min-h-[44px] py-3 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 text-tavern-ink font-display font-extrabold text-xs border border-tavern-gold-bright flex items-center justify-center gap-1.5 shadow-lg"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>เล่นซ้ำเด็คเดิม</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setHeroSelectOpen(true)}
-                className="min-h-[44px] py-3 px-3 rounded-xl bg-indigo-900/90 hover:bg-indigo-800 text-sky-100 font-bold text-xs border border-sky-400/60 flex items-center justify-center gap-1.5 shadow"
-              >
-                <Palette className="w-4 h-4" />
-                <span>เปลี่ยนเด็ค / เล่นอีกครั้ง</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => returnToLobby()}
-                className="min-h-[44px] py-3 px-3 rounded-xl bg-tavern-wood-light hover:bg-tavern-wood text-tavern-parchment font-bold text-xs border border-tavern-gold/50 flex items-center justify-center gap-1.5"
-              >
-                <Home className="w-4 h-4" />
-                <span>กลับหน้าหลัก</span>
-              </button>
-            </div>
-          )}
+                    ? <Swords aria-hidden="true" />
+                    : <RotateCcw aria-hidden="true" />}
+                  <span aria-live="polite">{rematchLabel}</span>
+                </button>
+                <button type="button" className="match-end-action" onClick={() => leaveOnlineMatch()}>
+                  <Home aria-hidden="true" /> กลับหน้าล็อบบี้
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="match-end-action match-end-action-primary"
+                  disabled={heroSelectOpen} onClick={() => rematch()}>
+                  <RotateCcw aria-hidden="true" /> เล่นซ้ำเด็คเดิม
+                </button>
+                <button type="button" className="match-end-action match-end-action-alt"
+                  disabled={heroSelectOpen} onClick={() => setHeroSelectOpen(true)}>
+                  <Palette aria-hidden="true" /> เปลี่ยนเด็ค / เล่นอีกครั้ง
+                </button>
+                <button type="button" className="match-end-action" disabled={heroSelectOpen} onClick={() => returnToLobby()}>
+                  <Home aria-hidden="true" /> กลับหน้าหลัก
+                </button>
+              </>
+            )}
+          </div>
         </motion.div>
       </div>
-
-      {!isOnline && (
-        <HeroSelectModal
-          open={heroSelectOpen}
-          onClose={() => setHeroSelectOpen(false)}
-        />
-      )}
+      {!isOnline && <HeroSelectModal open={heroSelectOpen} onClose={() => setHeroSelectOpen(false)} />}
     </>
   );
 };

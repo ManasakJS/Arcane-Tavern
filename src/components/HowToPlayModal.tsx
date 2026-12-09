@@ -23,7 +23,7 @@ import {
   Smartphone,
   Snowflake,
   Clock,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import { useGameStore } from '@/store/useGameStore';
 
 export const HowToPlayModal: React.FC = () => {

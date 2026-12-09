@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Skull, X } from 'lucide-react';
+import { Skull, X } from '@/components/ArcaneIcons';
 import type { GameState, PlayerId } from '@/engine/types';
 import { getCardDef } from '@/engine';
 import { CardView } from './CardView';

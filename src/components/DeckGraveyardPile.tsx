@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Skull } from 'lucide-react';
+import { AlertTriangle, Skull } from '@/components/ArcaneIcons';
 import type { CardInstance, PlayerId } from '@/engine/types';
 import { findCardDef } from '@/engine';
 import { CARD_BACK_URL } from '@/assets/mtga';

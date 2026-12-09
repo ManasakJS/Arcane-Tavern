@@ -1,7 +1,7 @@
 import { AtmosphereFx } from './AtmosphereFx';
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Compass, Shield, Eye } from 'lucide-react';
+import { Sparkles, Compass, Shield, Eye } from '@/components/ArcaneIcons';
 import type {
   CardEffect,
   CombatState,

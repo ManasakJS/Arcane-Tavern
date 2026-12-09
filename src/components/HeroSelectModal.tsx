@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Play, Crown, Layers, Zap } from 'lucide-react';
+import { X, Play, Crown, Layers, Zap } from '@/components/ArcaneIcons';
 import type { AiDifficulty, DeckPreset, ManaColor } from '@/engine/types';
 import { getAllDecks, getCardDef, getColorDef } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';

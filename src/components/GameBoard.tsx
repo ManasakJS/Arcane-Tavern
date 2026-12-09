@@ -22,7 +22,7 @@ import {
   Skull,
   Smartphone,
   Loader2,
-} from 'lucide-react';
+} from '@/components/ArcaneIcons';
 import type { FieldBiome, ManaColor, PlayerId, TargetRef } from '@/engine/types';
 import {
   canAttackCreature,
