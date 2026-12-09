@@ -1,0 +1,104 @@
+{
+  "cards": {
+    "GLO-GRN-017": {
+      "onDamageStatuses": {
+        "bleeding": 1
+      },
+      "creatureDeathReaction": {
+        "trigger": "ENEMY_COMBAT_DEATH",
+        "usesPerTurn": 1,
+        "action": {
+          "type": "PERMANENT_SELF_BUFF",
+          "attack": 1,
+          "health": 0
+        }
+      }
+    },
+    "GLO-GRN-020": {
+      "creatureDeathReaction": {
+        "trigger": "FRIENDLY_DEATH",
+        "usesPerTurn": 3,
+        "action": {
+          "type": "PERMANENT_SELF_BUFF",
+          "attack": 1,
+          "health": 1
+        }
+      }
+    },
+    "GLO-YEL-021": {
+      "creatureDeathReaction": {
+        "trigger": "FRIENDLY_DEATH",
+        "usesPerTurn": 1,
+        "action": {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "glo_yellow_soldier_token"
+        }
+      }
+    },
+    "GLO-YEL-023": {
+      "ownerTurnStartEffects": [
+        {
+          "type": "BUFF_ALL_FRIENDLY",
+          "attack": 1,
+          "health": 0,
+          "temporary": true
+        }
+      ]
+    },
+    "GLO-GRN-019": {
+      "keywords": [
+        "HASTE"
+      ],
+      "namedFriendlyAura": {
+        "cardId": "glo-grn-003",
+        "attack": 1,
+        "health": 1
+      }
+    },
+    "GLO-GRN-022": {
+      "keywords": [
+        "ETB"
+      ],
+      "effects": [
+        {
+          "type": "BUFF_ALL_FRIENDLY",
+          "attack": 1,
+          "health": 1
+        }
+      ],
+      "onAttackSummonTokenCardId": "glo_green_beast_token"
+    },
+    "GLO-GRN-003": {
+      "onDamageStatuses": {
+        "bleeding": 1
+      }
+    }
+  },
+  "tokens": {
+    "glo_yellow_soldier_token": {
+      "attack": 2,
+      "health": 2,
+      "collectible": false
+    },
+    "glo_green_beast_token": {
+      "attack": 2,
+      "health": 2,
+      "collectible": false
+    }
+  },
+  "completeCardMappings": [
+    "GLO-GRN-017",
+    "GLO-GRN-020",
+    "GLO-GRN-019",
+    "GLO-GRN-022",
+    "GLO-GRN-003"
+  ],
+  "partialCardMappings": {
+    "GLO-YEL-021": "Only death trigger supported here; named-card ETB source/placement not mapped.",
+    "GLO-YEL-023": "Only owner-turn trigger supported here; named-card ETB source/placement and GLO-YEL-006's untiring rules not mapped."
+  },
+  "mappingNotes": {
+    "GLO-GRN-019": "Exact printed name หมาป่า (only GLO-GRN-003 in the source); does not include หมาป่าอัลฟ่า or unapproved namesakes from another set.",
+    "GLO-GRN-022": "When declared as an attacker (not selected in UI or on hit), before declaration-related bleeding; no token if the board is full."
+  }
+}

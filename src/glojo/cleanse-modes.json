@@ -1,0 +1,10 @@
+{
+  "GLO-CTL-WHT-04": {
+    "type": "INSTANT", "targetRequirement": "FRIENDLY_MINION",
+    "cleanseModes": [{ "status": "wet", "amount": 2 }, { "status": "freeze", "amount": 1 }]
+  },
+  "GLO-CTL-WHT-07": {
+    "type": "INSTANT", "targetRequirement": "FRIENDLY_MINION",
+    "cleanseModes": [{ "status": "poison", "amount": "ALL" }, { "status": "laceration", "amount": "ALL" }]
+  }
+}
