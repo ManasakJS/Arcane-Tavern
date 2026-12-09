@@ -232,6 +232,8 @@ export const GameBoard: React.FC = () => {
       : state.activePlayer;
 
   const isHumanPriority = isPlaying && priorityPlayer === 'player';
+  const canPickMana = isPlayerTurn && !isAnimating && state.turnStep === 'MANA_PICK'
+    && !state.players.player.manaPickedThisTurn;
 
   const validTargets =
     interaction.mode === 'CARD_TARGET' ||
@@ -326,7 +328,7 @@ export const GameBoard: React.FC = () => {
           className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(251,191,36,0.55)] flex items-center gap-1.5 transition-all`}
         >
           <Sparkles className="w-4 h-4" />
-          <span>เลือกสีมานา</span>
+          <span className="whitespace-nowrap">{isMobilePortrait ? 'สีหลัก' : 'เลือกสีมานา'}</span>
         </button>
       );
     }
@@ -779,9 +781,11 @@ export const GameBoard: React.FC = () => {
               type="button"
               onClick={() => setUtilityDrawerOpen((prev) => !prev)}
               aria-expanded={showMobileUtilities}
+              aria-label={showMobileUtilities ? 'ซ่อนแผงทรัพยากร' : 'เปิดแผงทรัพยากร'}
               className="tavern-counter min-h-[44px] flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/55 border border-amber-500/35 text-[11px] font-bold text-tavern-parchment"
             >
               <span className="flex items-center gap-2 flex-wrap">
+                <span className="text-amber-200">ทรัพยากร</span>
                 <span className="text-emerald-300">มานา: {playerManaTotal}</span>
                 <span className="text-teal-300">Field: {playerHasField ? '1/1' : '0/1'}</span>
                 <span className="text-purple-300">สุสาน: {state.players.player.graveyard.length}</span>
@@ -1195,7 +1199,7 @@ export const GameBoard: React.FC = () => {
         <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex justify-center w-max max-w-[calc(100vw-16px)]">
           <ManaColorPickerStrip
             ornate={starterArena}
-            visible={isHumanPriority && !isAnimating && state.turnStep === 'MANA_PICK'}
+            visible={canPickMana}
             deckColors={state.players.player.deckColors}
             roundNumber={state.roundNumber}
             autoPickPrimaryMana={settings.autoPickPrimaryMana}
@@ -1253,6 +1257,7 @@ export const GameBoard: React.FC = () => {
               deckCount={state.players.player.deck.length}
               fatigueCounter={state.players.player.fatigueCounter}
               compact={isCompactLandscape || isMobilePortrait}
+              onPickColor={canPickMana ? pickTurnMana : undefined}
             />
 
             {renderActionButtons()}

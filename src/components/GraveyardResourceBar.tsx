@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import './GraveyardResourceBar.css';
 import {
   Cog,
+  Crosshair,
   Droplet,
   Flame,
   Hourglass,
@@ -33,16 +35,6 @@ const RESOURCE_ICON: Record<ManaColor, React.ReactNode> = {
   RED: <Flame className="w-3.5 h-3.5" />,
   GREEN: <Leaf className="w-3.5 h-3.5" />,
   GRAY: <Hourglass className="w-3.5 h-3.5" />,
-};
-
-const RESOURCE_STYLE: Record<ManaColor, string> = {
-  YELLOW: 'border-yellow-400/70 bg-yellow-950/80 text-yellow-200',
-  WHITE: 'border-amber-200/70 bg-slate-800/85 text-amber-100',
-  BLUE: 'border-sky-400/70 bg-sky-950/80 text-sky-200',
-  BLACK: 'border-purple-400/70 bg-purple-950/80 text-purple-200',
-  RED: 'border-red-400/70 bg-red-950/80 text-red-200',
-  GREEN: 'border-emerald-400/70 bg-emerald-950/80 text-emerald-200',
-  GRAY: 'border-slate-400/70 bg-slate-900/85 text-slate-200',
 };
 
 interface ResourceDragState {
@@ -201,34 +193,35 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
     window.addEventListener('pointercancel', onCancel);
   };
 
+  const slots = MANA_COLOR_ORDER.map((color) => {
+    const meta = getResourceMeta(color);
+    const count = player.resources[color] ?? 0;
+    const usesUsed = player.resourceUsesThisTurn[color] ?? 0;
+    const check = canUseGraveyardResource(gameState, 'player', color);
+    const remainingUses = Math.max(0, check.effectiveMaxUses - usesUsed);
+    const canActivate = isHumanPriority && !isAnimating && interaction.mode === 'IDLE' && check.valid;
+    const isSelectedTarget = interaction.mode === 'RESOURCE_TARGET' && interaction.color === color;
+    return { color, meta, count, check, remainingUses, canActivate, isSelectedTarget };
+  });
+  const selecting = slots.some((slot) => slot.isSelectedTarget);
+  const available = slots.some((slot) => slot.canActivate);
+
   return (
     <div
       onClick={(e) => e.stopPropagation()}
+      role="group"
       aria-label="แถบทรัพยากรจากสุสาน (Graveyard Resources)"
-      className={`tavern-counter items-center rounded-xl bg-slate-950/85 border border-purple-400/35 backdrop-blur-md shadow-md ${
-        inSideRail ? 'grid grid-cols-4 gap-0.5 px-0.5 py-0.5' : compact ? 'flex flex-wrap gap-1 px-1.5 py-0.5' : 'flex flex-wrap gap-1 px-2 py-1'
-      }`}
+      className={`grave-resource tavern-counter ${inSideRail ? 'grave-resource--rail' : ''} ${compact ? 'grave-resource--compact' : ''}`}
+      data-tray-state={selecting ? 'aiming' : available ? 'ready' : 'quiet'}
     >
-      {!inSideRail && (
-        <span className="hidden xl:inline-block text-[9px] font-bold uppercase tracking-wider text-purple-200/75 pr-1.5 border-r border-purple-400/25">
-          สุสาน+
+      <div className="grave-resource__head">
+        <span className="grave-resource__title"><Skull aria-hidden="true" />ทรัพยากรสุสาน</span>
+        <span className="grave-resource__hint" role="status">
+          {selecting ? 'เลือกเป้าหมายบนสนาม' : available ? 'แตะตราที่สว่าง' : 'ยังใช้ไม่ได้'}
         </span>
-      )}
-
-      {MANA_COLOR_ORDER.map((color) => {
-        const meta = getResourceMeta(color);
-        const count = player.resources[color] ?? 0;
-        const usesUsed = player.resourceUsesThisTurn[color] ?? 0;
-        const check = canUseGraveyardResource(gameState, 'player', color);
-        const remainingUses = Math.max(0, check.effectiveMaxUses - usesUsed);
-        const canActivate =
-          isHumanPriority &&
-          !isAnimating &&
-          interaction.mode === 'IDLE' &&
-          check.valid;
-        const isSelectedTarget =
-          interaction.mode === 'RESOURCE_TARGET' && interaction.color === color;
-
+      </div>
+      <div className="grave-resource__keys">
+      {slots.map(({ color, meta, count, check, remainingUses, canActivate, isSelectedTarget }) => {
         const tooltip = [
           `${meta.name} (${meta.nameEn}) — มี ${count} หน่วย`,
           meta.description,
@@ -244,7 +237,8 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
             type="button"
             disabled={!canActivate && !isSelectedTarget}
             title={tooltip}
-            aria-label={`${meta.name} (${meta.nameEn}) มี ${count} ใช้ ${check.effectiveCost} เหลือ ${remainingUses}/${check.effectiveMaxUses}`}
+            aria-label={`${isSelectedTarget ? 'ยกเลิกเลือกเป้าหมาย: ' : canActivate ? 'ใช้ ' : ''}${meta.name} (${meta.nameEn}) มี ${count} ใช้ ${check.effectiveCost} เหลือ ${remainingUses}/${check.effectiveMaxUses} ครั้ง`}
+            aria-pressed={isSelectedTarget}
             onPointerDown={(e) =>
               handlePointerDown(e, color, canActivate, check.requiresTarget)
             }
@@ -267,33 +261,24 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
                 },
               });
             }}
-            className={`group relative flex items-center rounded-lg border transition-all tabular-nums ${
-              inSideRail ? 'min-h-[22px] justify-center gap-0.5 text-[9px]' : compact ? 'gap-1 px-1.5 py-0.5 text-[9px]' : 'gap-1 px-2 py-0.5 text-[10px]'
-            } ${
-              isSelectedTarget
-                ? 'border-cyan-300 bg-cyan-950/90 text-cyan-100 ring-2 ring-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.85)] cursor-pointer'
-                : canActivate
-                ? `${RESOURCE_STYLE[color]} ring-1 ring-amber-300/75 shadow-[0_0_10px_rgba(251,191,36,0.35)] hover:-translate-y-0.5 hover:brightness-110 cursor-pointer`
-                : count > 0
-                ? `${RESOURCE_STYLE[color]} opacity-70 cursor-not-allowed`
-                : 'border-stone-700/60 bg-stone-900/65 text-stone-400/70 opacity-60 cursor-not-allowed'
-            }`}
+            className="grave-resource__key"
+            data-resource-color={color}
+            data-resource-state={isSelectedTarget ? 'aiming' : canActivate ? 'ready' : 'quiet'}
           >
-            <span className={inSideRail ? 'flex-shrink-0 [&>svg]:size-2.5' : 'flex-shrink-0'}>{RESOURCE_ICON[color]}</span>
-            {!inSideRail && <span className="font-bold hidden md:inline">{meta.name}</span>}
-            <span className="font-display font-black">{count}</span>
-            {!inSideRail && (
-              <span className="text-[8px] opacity-80 hidden sm:inline">/{check.effectiveCost}</span>
-            )}
-            {canActivate && !inSideRail && (
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"
-              />
+            <span className="grave-resource__seal" aria-hidden="true">{RESOURCE_ICON[color]}</span>
+            <span className="grave-resource__label" aria-hidden="true">
+              <span className="grave-resource__name">{meta.name}</span>
+              <span className="grave-resource__amount"><b>{count}</b><span>/{check.effectiveCost}</span></span>
+            </span>
+            {(canActivate || isSelectedTarget) && (
+              <span className="grave-resource__action" aria-hidden="true">
+                {isSelectedTarget ? <Crosshair /> : 'ใช้'}
+              </span>
             )}
           </button>
         );
       })}
+      </div>
     </div>
   );
 };

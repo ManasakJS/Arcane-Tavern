@@ -1,7 +1,7 @@
 import { ManaCrest } from './ManaCrest';
 import React from 'react';
 import { AlertTriangle, Layers } from '@/components/ArcaneIcons';
-import type { ManaPool, PlayerId } from '@/engine/types';
+import type { ManaColor, ManaPool, PlayerId } from '@/engine/types';
 import { getColorDef, getTotalAvailableMana, MANA_COLOR_ORDER } from '@/engine';
 import { useViewportMode } from '@/hooks/useViewportMode';
 
@@ -13,6 +13,7 @@ export interface ManaTrayProps {
   compact?: boolean;
   playerId?: PlayerId;
   showDeck?: boolean;
+  onPickColor?: (color: ManaColor) => void;
 }
 
 export const ManaTray: React.FC<ManaTrayProps> = ({
@@ -23,6 +24,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
   compact = false,
   playerId = 'player',
   showDeck = true,
+  onPickColor,
 }) => {
   const { isMobile, isCompactLandscape } = useViewportMode();
   const isCompact = compact || isMobile || isCompactLandscape;
@@ -32,6 +34,8 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
   return (
     <div
       data-board-side={playerId}
+      data-mana-tray
+      data-mana-pick={onPickColor ? 'true' : undefined}
       className={`tavern-counter flex items-center gap-1.5 rounded-2xl bg-slate-950/85 border border-amber-500/45 shadow-inner backdrop-blur-sm ${
         isCompact ? 'px-2 py-0.5' : 'px-2.5 py-1 gap-2'
       }`}
@@ -54,20 +58,40 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
 
       {/* All 7 Color Mana Gems */}
       <div
-        className="flex items-center gap-1 flex-wrap"
+        className="flex items-center gap-1 flex-wrap min-w-0"
         aria-label={`มานารวม ${totalAvailable} จาก ${totalMax}`}
       >
+        {onPickColor && <span className="mana-tray__hint">แตะสีเพื่อรับมานา</span>}
         {MANA_COLOR_ORDER.map((color) => {
           const avail = manaPool[color] ?? 0;
           const max = maxManaPool[color] ?? 0;
           const def = getColorDef(color);
 
-          return (
+          const contents = (
+            <>
+              <ManaCrest color={color} className={isCompact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+              <span>{avail}/{max}</span>
+            </>
+          );
+          const title = `${def.name} (${def.nameEn}): ${avail}/${max}`;
+          const data = { 'data-board-side': playerId, 'data-land-color': color };
+          return onPickColor ? (
+            <button
+              key={color}
+              type="button"
+              {...data}
+              className="mana-tray__choice font-bold tabular-nums"
+              title={`แตะเพื่อรับมานาสี${def.name} • ${title}`}
+              aria-label={`รับมานาสี${def.name} จากแถบมานา`}
+              onClick={() => onPickColor(color)}
+            >
+              {contents}
+            </button>
+          ) : (
             <div
               key={color}
-              data-board-side={playerId}
-              data-land-color={color}
-              title={`${def.name} (${def.nameEn}): ${avail}/${max}`}
+              {...data}
+              title={title}
               className={`flex items-center gap-0.5 rounded-full border font-bold tabular-nums transition-opacity ${
                 isCompact ? 'px-1 py-0 text-[9px]' : 'px-1.5 py-0.5 text-[10px]'
               } ${
@@ -78,10 +102,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
                   : 'bg-stone-950/75 border-stone-800/80 text-stone-500 opacity-60'
               }`}
             >
-              <ManaCrest color={color} className={isCompact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
-              <span>
-                {avail}/{max}
-              </span>
+              {contents}
             </div>
           );
         })}
