@@ -102,8 +102,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
   const [mobileTab, setMobileTab] = useState<'GALLERY' | 'DECK'>('GALLERY');
   const [editingDeckId, setEditingDeckId] = useState<string | null>(null);
-  const [deckName, setDeckName] = useState<string>('เด็คผสมพลังใหม่');
-  const [draftCardIds, setDraftCardIds] = useState<string[]>([]);
+  const [deckName, setDeckName] = useState(() =>
+    presetDecks[0] ? `${presetDecks[0].name} (Custom)` : 'เด็คผสมพลังใหม่',
+  );
+  const [draftCardIds, setDraftCardIds] = useState(() => [...(presetDecks[0]?.cardIds ?? [])]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [colorFilter, setColorFilter] = useState<ColorFilter>('ALL');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
@@ -112,14 +114,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    setStatusMessage(null);
-    if (draftCardIds.length === 0 && presetDecks.length > 0 && !editingDeckId) {
-      const initial = presetDecks[0];
-      setDeckName(`${initial.name} (Custom)`);
-      setDraftCardIds([...initial.cardIds]);
-    }
-  }, [open, presetDecks, editingDeckId, draftCardIds.length]);
+    if (open) setStatusMessage(null);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -205,10 +201,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   if (!open) return null;
 
   const addCard = (card: CardDefinition) => {
-    const current = cardCounts.get(card.id) ?? 0;
     const maxCopies = maxCopiesPerCard(card.rarity);
-    if (current >= maxCopies || draftCardIds.length >= DECK_SIZE) return;
-    setDraftCardIds((prev) => [...prev, card.id]);
+    setDraftCardIds((prev) =>
+      prev.length >= DECK_SIZE || prev.filter((id) => id === card.id).length >= maxCopies
+        ? prev
+        : [...prev, card.id],
+    );
     setStatusMessage(null);
   };
 
