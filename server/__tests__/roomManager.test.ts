@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { placeMinionInSlot, resolveEffects } from '../../src/engine/effects';
 import { getCardDef, getDeckPreset } from '../../src/engine/cardRegistry';
 import { validateCustomDeck } from '../../src/storage/customDecks';
 import { MATCH_CLOCK_MS } from '../../src/engine/types';
@@ -321,6 +322,120 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(afterEndTurnTimeout?.state.activePlayer).toBe('player');
       expect(afterEndTurnTimeout?.state.turnStep).toBe('MANA_PICK');
       expect(activeCid).toBeDefined();
+    });
+
+    it('retires both board choices in order through timeout and reconnect without leaking keepers', () => {
+      vi.useFakeTimers();
+      const manager = createTestManager({turnSeconds:2,shortTurnSeconds:2});
+      const sockets = [new MockSocket(),new MockSocket()];
+      const clients = sockets.map(socket => manager.registerConnection(socket));
+      for (const [i,id] of clients.entries()) {
+        manager.handleMessage(id,{type:'QUEUE_JOIN',displayName:'Dual '+i,deck:{deckId:'white_deck'}});
+      }
+      for (const id of clients) {
+        manager.handleMessage(id,{type:'ACTION',action:{type:'CONFIRM_MULLIGAN',playerId:'player',replaceInstanceIds:[]}});
+      }
+      const match = manager['matches'].get(sockets[0].lastOfType('MATCH_START')!.matchId)!;
+      const actor=match.state.activePlayer;
+      const who=actor==='player'?0:1;
+      const other=1-who;
+      manager.handleMessage(clients[who],{type:'ACTION',action:{type:'PICK_TURN_MANA',playerId:'player',color:'WHITE'}});
+      for (const side of ['player','ai'] as const) {
+        for(let i=0;i<3;i++) placeMinionInSlot(match.state,side,getCardDef('squire_token'),side+i,i);
+      }
+      resolveEffects(match.state,actor,getCardDef('dawn_squire'),'dual-source',undefined,[],0,
+        [{type:'BOTH_CHOOSE_SURVIVORS',limit:2,outcome:'DESTROY'}]);
+      const originalTurn = match.state.turnNumber;
+
+      manager.handleMessage(clients[other],{type:'ACTION',action:{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[]}});
+      expect(sockets[other].lastOfType('ERROR')?.code).toBe('NOT_YOUR_TURN');
+      vi.advanceTimersByTime(2000);
+      const waiting=sockets[other].lastOfType('STATE_UPDATE')!;
+      expect(waiting.state.pendingBoardKeepChoice?.playerId).toBe('player');
+      expect(waiting.state.pendingBoardKeepChoice?.casterKept).toBeUndefined();
+      expect(waiting.state.players.ai.board.filter(Boolean)).toHaveLength(3);
+      expect(waiting.state.players.player.board.filter(Boolean)).toHaveLength(3);
+
+      const sessionToken=sockets[other].lastOfType('MATCH_START')!.sessionToken;
+      manager.unregisterConnection(clients[other]);
+      const reconnected=new MockSocket();
+      const cid=manager.registerConnection(reconnected);
+      manager.handleMessage(cid,{type:'RECONNECT',sessionToken});
+      expect(reconnected.lastOfType('MATCH_START')?.state.pendingBoardKeepChoice?.playerId).toBe('player');
+      expect(reconnected.lastOfType('MATCH_START')?.state.pendingBoardKeepChoice?.casterKept).toBeUndefined();
+
+      vi.advanceTimersByTime(2000);
+      const done=reconnected.lastOfType('STATE_UPDATE')!;
+      expect(done.state.pendingBoardKeepChoice).toBeUndefined();
+      expect(done.state.turnNumber).toBe(originalTurn);
+      expect(done.state.players.player.board.filter(Boolean)).toHaveLength(2);
+      expect(done.state.players.ai.board.filter(Boolean)).toHaveLength(2);
+    });
+
+    it('preserves a private post-draw choice on reconnect and resolves it before the authoritative timeout', () => {
+      vi.useFakeTimers();
+      const manager = createTestManager({ turnSeconds: 2, shortTurnSeconds: 2 });
+      const sockets = [new MockSocket(), new MockSocket()];
+      const clients = sockets.map((socket) => manager.registerConnection(socket));
+      for (const [i, id] of clients.entries()) {
+        manager.handleMessage(id, { type: 'QUEUE_JOIN', displayName: 'Player ' + i, deck: { deckId: 'white_deck' } });
+      }
+      for (const id of clients) {
+        manager.handleMessage(id, {
+          type: 'ACTION',
+          action: { type: 'CONFIRM_MULLIGAN', playerId: 'player', replaceInstanceIds: [] },
+        });
+      }
+      const start = sockets[0].lastOfType('MATCH_START')!;
+      const match = manager['matches'].get(start.matchId)!;
+      const actor = match.state.activePlayer;
+      const who = actor === 'player' ? 0 : 1;
+      const other = 1 - who;
+      manager.handleMessage(clients[who], {
+        type: 'ACTION', action: { type: 'PICK_TURN_MANA', playerId: 'player', color: 'WHITE' },
+      });
+
+      // Scope the transport fixture to the engine-produced pending choice;
+      // card definitions are owned by the release's separate registration step.
+      resolveEffects(match.state, actor, getCardDef('dawn_squire'), 'spell-choice', undefined, [], 0, [
+        { type: 'DRAW_THEN_CHOOSE_HAND_CARD', count: 3, destination: 'BOTTOM' },
+      ]);
+      const chosen = match.state.players[actor].hand[0];
+      const originalTurn = match.state.turnNumber;
+      const sessionToken = sockets[who].lastOfType('MATCH_START')!.sessionToken;
+      manager.unregisterConnection(clients[who]);
+      const reconnectSocket = new MockSocket();
+      const reconnected = manager.registerConnection(reconnectSocket);
+      manager.handleMessage(reconnected, { type: 'RECONNECT', sessionToken });
+      const afterReconnect = reconnectSocket.lastOfType('MATCH_START')!;
+      expect(afterReconnect.state.pendingDrawHandChoice?.playerId).toBe('player');
+      expect(afterReconnect.state.players.player.hand[0]).toEqual(chosen);
+
+      manager.handleMessage(clients[other], {
+        type: 'ACTION',
+        action: { type: 'RESOLVE_DRAW_HAND_CHOICE', playerId: 'player', instanceId: chosen.instanceId },
+      });
+      expect(sockets[other].lastOfType('ERROR')?.code).toBe('NOT_YOUR_TURN');
+      manager.handleMessage(reconnected, {
+        type: 'ACTION', action: { type: 'END_TURN', playerId: 'player' },
+      });
+      expect(reconnectSocket.lastOfType('ERROR')?.code).toBe('ILLEGAL_ACTION');
+
+      vi.advanceTimersByTime(2_000);
+      const actorUpdate = reconnectSocket.lastOfType('STATE_UPDATE')!;
+      const opponentUpdate = sockets[other].lastOfType('STATE_UPDATE')!;
+      expect(actorUpdate.state.turnNumber).toBe(originalTurn + 1);
+      expect(actorUpdate.state.pendingDrawHandChoice).toBeUndefined();
+      const ownerDeck = actorUpdate.state.players.player.deck;
+      expect(ownerDeck[ownerDeck.length - 1]).toEqual(chosen);
+      const hiddenDeck = opponentUpdate.state.players.ai.deck;
+      expect(hiddenDeck[hiddenDeck.length - 1].cardId).toBe(HIDDEN_CARD_ID);
+      expect(hiddenDeck[hiddenDeck.length - 1].instanceId).not.toBe(chosen.instanceId);
+      expect(opponentUpdate.state.players.ai.hand.every((card) => card.instanceId.startsWith('fog-1-hand-'))).toBe(true);
+      const choiceEvent = opponentUpdate.events.find((event) => event.type === 'DRAW_HAND_CHOICE_RESOLVED');
+      expect(choiceEvent).toMatchObject({ playerId: 'ai', destination: 'BOTTOM' });
+      expect(choiceEvent).not.toHaveProperty('cardId');
+      expect(choiceEvent).not.toHaveProperty('instanceId');
     });
 
     it('ticks authoritative TICK_CLOCK, syncs TURN_TIMER_SYNC with state.clock, rejects client TICK_CLOCK, and ends match on CLOCK_EXPIRED', async () => {
