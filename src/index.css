@@ -420,3 +420,19 @@
 @media(max-width: 420px) {
   [aria-expanded] [data-mobile-opponent-summary] { display: none; }
 }
+
+/* Only faces are leveled; floor slots, their engravings, and drop geometry
+   continue to follow the physical arena. */
+[data-arena-ground-aligned='true'] [data-arena-upright-face] {
+  transform-origin: 0 0;
+  transform: var(--arena-upright-matrix, none);
+}
+/* Compact lanes can also be shorter before projection. Fit the artwork into
+   that height without letting flexbox compress just its vertical dimension. */
+[data-arena-ground-aligned='true'] .arena-ground-mobile-lanes .board-card-depth-face,
+[data-arena-ground-aligned='true'] .arena-side-hud-lanes .board-card-depth-face {
+  width: min(100%, calc((var(--ground-mobile-slot-height, var(--slot-height)) - 6px) * 0.84));
+  height: auto;
+  aspect-ratio: 0.84;
+  flex: none;
+}

@@ -738,9 +738,11 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-slot-index={idx}
                 className={`${slotPadBase} border border-emerald-400/65 bg-emerald-950/20`}
               >
-                <AnimatePresence initial={false}>
-                  {renderPreviewMinion(placedPreviewCardId, placedPreviewId)}
-                </AnimatePresence>
+                <div data-arena-upright-face className="relative">
+                  <AnimatePresence initial={false}>
+                    {renderPreviewMinion(placedPreviewCardId, placedPreviewId)}
+                  </AnimatePresence>
+                </div>
               </div>
             );
           }
