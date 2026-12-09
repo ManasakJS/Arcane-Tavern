@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   canPlayCard, getBoardSlotPairOptions, getCardDef, getEffectiveCreatureStats, getMultiCreatureSelections,
   type BoardSlotPair, type GameState, type SelectedCreatureRef,
 } from '@/engine';
+import { Check, Shield, Swords } from '@/components/ArcaneIcons';
+import { sfx } from '@/audio/sfx';
 import { cardText, useLocale } from '@/i18n/Locale';
 import { isPlayerPriority, useGameStore } from '@/store/useGameStore';
 import { CardView } from './CardView';
+import './MultiTargetPicker.css';
 
 type Picker = NonNullable<ReturnType<typeof useGameStore.getState>['multiTargetPicker']>;
 
@@ -53,19 +56,144 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
     return () => { if (typeof elem.close === 'function') elem.close(); };
   }, []);
 
+  const updateCardTilt = (event: React.PointerEvent<HTMLButtonElement>, enabled: boolean) => {
+    if (!enabled || event.pointerType === 'touch') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+    event.currentTarget.style.setProperty('--tilt-x', `${(-ny * 10).toFixed(2)}deg`);
+    event.currentTarget.style.setProperty('--tilt-y', `${(nx * 10).toFixed(2)}deg`);
+  };
+
+  const resetCardTilt = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.style.removeProperty('--tilt-x');
+    event.currentTarget.style.removeProperty('--tilt-y');
+  };
+
+  const enemyMinions = state.players.ai.board.flatMap((minion) =>
+    minion && legalIds.has(minion.instanceId) ? [minion] : [],
+  );
+  const allyMinions = state.players.player.board.flatMap((minion) =>
+    minion && legalIds.has(minion.instanceId) ? [minion] : [],
+  );
+
+  const renderSideZone = (side: 'ai' | 'player', minions: typeof enemyMinions) => {
+    if (minions.length === 0) return null;
+    const isEnemy = side === 'ai';
+    const owner = isEnemy ? t('ศัตรู', 'Enemy') : t('ฝ่ายเรา', 'Ally');
+    const selectedOnSide = minions.filter((m) =>
+      current.some((target) => target.instanceId === m.instanceId),
+    ).length;
+
+    return (
+      <section
+        data-target-side={side}
+        aria-label={isEnemy ? t('ฝั่งศัตรู', 'Enemy Side') : t('ฝั่งเรา', 'Your Side')}
+        className={`mtp-zone ${isEnemy ? 'mtp-zone--enemy' : 'mtp-zone--ally'}`}
+      >
+        <header className="mtp-zone__header">
+          <span className="mtp-zone__title">
+            {isEnemy ? <Swords className="w-3.5 h-3.5" /> : <Shield className="w-3.5 h-3.5" />}
+            <span>{isEnemy ? t('ฝั่งศัตรู', 'Enemy Side') : t('ฝั่งเรา', 'Your Side')}</span>
+          </span>
+          <span className="mtp-zone__count">
+            {selectedOnSide > 0
+              ? t(`เลือกแล้ว ${selectedOnSide}`, `Selected ${selectedOnSide}`)
+              : t(`${minions.length} เป้าหมาย`, `${minions.length} targets`)}
+          </span>
+        </header>
+
+        <div className="mtp-card-stage">
+          {minions.map((minion, idx) => {
+            const selectedIndex = current.findIndex((target) => target.instanceId === minion.instanceId);
+            const active = selectedIndex >= 0;
+            const candidate: SelectedCreatureRef = { kind: 'MINION', instanceId: minion.instanceId };
+            const next = active
+              ? ordered
+                ? current.slice(0, selectedIndex)
+                : current.filter((target) => target.instanceId !== minion.instanceId)
+              : [...current, candidate];
+            const enabled = active || groups.some((group) => matches(next, group));
+            const card = getCardDef(minion.cardId);
+            const stats = getEffectiveCreatureStats(state, minion);
+            const slot = t('ช่อง', 'Slot') + ' ' + (minion.slotIndex + 1);
+            const badgeLabel = ordered
+              ? selectedIndex === 0
+                ? rule.sacrificeFirstForHalfBaseStats
+                  ? t('สังเวย', 'Sacrifice')
+                  : t('หลัก', 'Primary')
+                : rule.sacrificeFirstForHalfBaseStats
+                ? t('รับพลัง', 'Recipient')
+                : t('เสริม', 'Secondary')
+              : `#${selectedIndex + 1}`;
+
+            return (
+              <button
+                type="button"
+                key={minion.instanceId}
+                aria-pressed={active}
+                disabled={!enabled}
+                aria-label={`${cardText(locale, card).name}, ${owner}, ${slot}`}
+                style={{ '--float-delay': `${((idx % 5) * 0.22).toFixed(2)}s` } as React.CSSProperties}
+                onPointerEnter={(e) => {
+                  if (enabled && e.pointerType === 'mouse') sfx.play('hover');
+                }}
+                onPointerMove={(e) => updateCardTilt(e, enabled)}
+                onPointerLeave={resetCardTilt}
+                onClick={() => {
+                  sfx.play('click');
+                  setSelected(next);
+                }}
+                className="mtp-card-btn"
+              >
+                {active && (
+                  <span className="mtp-badge">
+                    <Check className="w-3 h-3" />
+                    <span>{badgeLabel}</span>
+                  </span>
+                )}
+                <div className="mtp-card-body">
+                  <CardView
+                    card={card}
+                    size="sm"
+                    paintedFrame
+                    readOnlyPreview
+                    selected={active}
+                    attackOverride={stats.attack}
+                    healthOverride={stats.health}
+                    maxHealthOverride={stats.maxHealth}
+                    armorOverride={stats.armor}
+                    statusesOverride={minion.statuses}
+                  />
+                </div>
+                <span className="mtp-card-shadow" aria-hidden="true" />
+                <span className="mtp-slot-pill">{slot}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
   return (
     <dialog
       ref={dialog}
       aria-labelledby="multi-target-title"
       aria-describedby="multi-target-copy"
       aria-modal="true"
-      onCancel={(event) => { event.preventDefault(); cancel(); }}
-      className="w-[calc(100%-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto tavern-dialog tavern-wood-bg rounded-2xl border-2 border-tavern-gold-bright text-tavern-parchment p-4 backdrop:bg-black/75"
+      onCancel={(event) => {
+        event.preventDefault();
+        sfx.play('click');
+        cancel();
+      }}
+      className="mtp-dialog w-[calc(100%-1rem)] max-w-4xl max-h-[90dvh] overflow-y-auto tavern-scroll rounded-2xl border-2 border-tavern-gold-bright text-tavern-parchment p-4 sm:p-5"
     >
-      <h2 id="multi-target-title" className="font-display font-extrabold text-lg text-tavern-gold-bright">
+      <h2 id="multi-target-title" className="font-display font-extrabold text-lg sm:text-xl text-tavern-gold-bright">
         {t('เลือกครีเชอร์เป้าหมาย', 'Choose target creatures')}: {cardText(locale, def).name}
       </h2>
-      <p id="multi-target-copy" className="text-sm mt-1">
+      <p id="multi-target-copy" className="text-sm mt-1 text-tavern-parchment/85">
         {rule.coordinatedClash ? t('เลือกครีเชอร์ฝ่ายเราที่พร้อมสู้ 1–3 ตัว และศัตรู 1 ตัว','Choose 1–3 ready allies and one enemy')
           : rule.sacrificeFirstForHalfBaseStats ? t(
           'เลือกตัวที่จะสังเวยก่อน แล้วเลือกตัวที่จะรับ ATK และ HP',
@@ -87,7 +215,7 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
         {!rule.adjacent && rule.sameRow && t(' • ต้องอยู่ในแถวเดียวกัน', ' • Use the same row')}
       </p>
       {ordered && (
-        <p aria-live="polite" className="mt-1 text-xs text-amber-200">
+        <p aria-live="polite" className="mt-1.5 text-xs font-semibold text-amber-200">
           {current.length === 0
             ? (rule.sacrificeFirstForHalfBaseStats ? t('กำลังเลือก: ตัวสังเวย','Selecting: Sacrifice') : t('กำลังเลือก: เป้าหมายหลัก', 'Selecting: Primary target'))
             : current.length === 1
@@ -95,54 +223,39 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
               : t('เลือกครบแล้ว', 'Both targets selected')}
         </p>
       )}
-      <div className="flex flex-wrap justify-center gap-2 py-3">
-        {(['player', 'ai'] as const).flatMap((side) =>
-          state.players[side].board.flatMap((minion) => {
-            if (!minion || !legalIds.has(minion.instanceId)) return [];
-            const selectedIndex = current.findIndex((target) => target.instanceId === minion.instanceId);
-            const active = selectedIndex >= 0;
-            const candidate: SelectedCreatureRef = { kind: 'MINION', instanceId: minion.instanceId };
-            const next = active
-              ? ordered ? current.slice(0, selectedIndex)
-                : current.filter((target) => target.instanceId !== minion.instanceId)
-              : [...current, candidate];
-            const enabled = active || groups.some((group) => matches(next, group));
-            const card = getCardDef(minion.cardId);
-            const stats = getEffectiveCreatureStats(state, minion);
-            const owner = side === 'player' ? t('ฝ่ายเรา', 'Ally') : t('ศัตรู', 'Enemy');
-            const slot = t('ช่อง', 'Slot') + ' ' + (minion.slotIndex + 1);
-            return [(
-              <button
-                type="button"
-                key={minion.instanceId}
-                aria-pressed={active}
-                disabled={!enabled}
-                aria-label={`${cardText(locale, card).name}, ${owner}, ${slot}`}
-                onClick={() => setSelected(next)}
-                className="rounded-lg p-1 text-center focus-visible:ring-2 ring-amber-400 aria-pressed:ring-2 disabled:opacity-40"
-              >
-                <span className="block text-xs mb-1">{owner} · {slot}</span>
-                {ordered && active && <span className="block text-xs text-amber-200 mb-1">
-                  {selectedIndex === 0 ? t('หลัก', 'Primary') : t('เสริม', 'Secondary')}
-                </span>}
-                <CardView card={card} size="xs" selected={active} attackOverride={stats.attack}
-                  healthOverride={stats.health} maxHealthOverride={stats.maxHealth}
-                  armorOverride={stats.armor} statusesOverride={minion.statuses} />
-              </button>
-            )];
-          }),
+      <div className="mtp-zones">
+        {renderSideZone('ai', enemyMinions)}
+        {enemyMinions.length > 0 && allyMinions.length > 0 && (
+          <div className="mtp-divider" aria-hidden="true">
+            <span className="mtp-divider__gem" />
+          </div>
         )}
+        {renderSideZone('player', allyMinions)}
       </div>
-      <p aria-live="polite" className="text-sm text-center tabular-nums">
+      <p aria-live="polite" className="text-sm text-center font-semibold tabular-nums">
         {t(`เลือกแล้ว ${current.length}/${rule.max}`, `Selected ${current.length}/${rule.max}`)}
       </p>
       <div className="mt-3 flex justify-end gap-2">
-        <button type="button" onClick={cancel} autoFocus className="px-3 py-2 rounded bg-stone-800">
+        <button
+          type="button"
+          onClick={() => {
+            sfx.play('click');
+            cancel();
+          }}
+          autoFocus
+          className="px-3.5 py-2 rounded-lg bg-stone-800/90 hover:bg-stone-700 border border-stone-600/60 text-sm font-semibold transition-colors"
+        >
           {t('ยกเลิก', 'Cancel')}
         </button>
-        <button type="button" disabled={!canFinish}
-          onClick={() => playCard(picker.instanceId, { targets: current, xValue: picker.xValue, slotIndex: picker.slotIndex })}
-          className="px-3 py-2 rounded bg-amber-300 text-black font-bold disabled:opacity-50">
+        <button
+          type="button"
+          disabled={!canFinish}
+          onClick={() => {
+            sfx.play('click');
+            playCard(picker.instanceId, { targets: current, xValue: picker.xValue, slotIndex: picker.slotIndex });
+          }}
+          className="px-4 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-110 text-black text-sm font-bold shadow-md disabled:opacity-45 transition-all"
+        >
           {current.length === 0 ? t('ร่ายโดยไม่เลือกเป้าหมาย', 'Cast with no targets') : t('ยืนยันและร่าย', 'Confirm and cast')}
         </button>
       </div>
