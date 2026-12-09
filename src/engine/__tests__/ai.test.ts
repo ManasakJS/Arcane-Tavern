@@ -190,6 +190,59 @@ function createCleanAiTurnState(difficulty: AiDifficulty = 'hard'): GameState {
 }
 
 describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => {
+  it('varies between similarly scored legal cards without becoming nondeterministic', () => {
+    const initial = createCleanAiTurnState('normal');
+    const ai = initial.players.ai;
+    ai.hand = [
+      { instanceId: 'option-a', cardId: 'abyssal_martyr' },
+      { instanceId: 'option-b', cardId: 'venom_viper' },
+    ];
+    ai.manaPool = poolOf({ BLACK: 5 });
+    const options = new Set<string>();
+    for (let rngState = 0; rngState < 32; rngState++) {
+      const state = { ...initial, rngState };
+      const choice = computeNextAiAction(state);
+      expect(choice).toEqual(computeNextAiAction(state));
+      expect(choice?.type).toBe('PLAY_CARD');
+      if (choice?.type === 'PLAY_CARD') {
+        options.add(choice.instanceId);
+        const next = dispatchAction(state, choice).state;
+        expect(next.players.ai.hand.some((card) => card.instanceId === choice.instanceId)).toBe(false);
+      }
+    }
+    expect(options).toEqual(new Set(['option-a', 'option-b']));
+  });
+
+  it('varies lethal combat spells without losing the lethal play', () => {
+    const initial = createCleanAiTurnState('hard');
+    const state: GameState = {
+      ...initial,
+      turnStep: 'COMBAT_TRICKS',
+      combat: {
+        attackingPlayer: 'ai', defendingPlayer: 'player', attackers: [], blockers: {},
+        blockedSnapshot: {}, priorityPlayer: 'ai', tricksPassedBy: [],
+      },
+      players: {
+        player: { ...initial.players.player, hero: { ...initial.players.player.hero, hp: 1 } },
+        ai: { ...initial.players.ai, manaPool: poolOf({ RED: 4 }), hand: [
+          { instanceId: 'bolt', cardId: 'lightning_bolt' },
+          { instanceId: 'ignition', cardId: 'searing_ignition' },
+        ] },
+      },
+    };
+    const used = new Set<string>();
+    for (let rngState = 0; rngState < 16; rngState++) {
+      const match = { ...state, rngState };
+      const action = computeNextAiAction(match);
+      expect(action).toMatchObject({ type: 'PLAY_CARD', target: { kind: 'HERO', playerId: 'player' } });
+      if (action?.type === 'PLAY_CARD') {
+        used.add(action.instanceId);
+        expect(dispatchAction(match, action).state.winner).toBe('AI_WIN');
+      }
+    }
+    expect(used).toEqual(new Set(['bolt', 'ignition']));
+  });
+
   it('completes full AI-vs-AI games across all 28 current presets', () => {
     const allDeckIds = getAllDecks().map((deck) => deck.id);
     const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
