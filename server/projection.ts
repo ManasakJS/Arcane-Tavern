@@ -1,3 +1,4 @@
+import { MAX_CREATURE_SLOTS } from '../src/engine/types';
 import { cloneGameState } from '../src/engine/effects';
 import type { GameEvent } from '../src/engine/events';
 import type {
@@ -77,6 +78,10 @@ function rewritePlayerSeatIdentity(playerState: PlayerState, newId: PlayerId): v
   }
 }
 
+function hiddenSlotId(epoch: number, zone: 'hand' | 'deck', index: number): string {
+  return `fog-${epoch}-${zone}-${index}`;
+}
+
 /**
  * Projects authoritative GameState for a specific seat:
  * - Mirrors 'player' <-> 'ai' when seat === 'ai' so the recipient is always 'player'.
@@ -84,6 +89,15 @@ function rewritePlayerSeatIdentity(playerState: PlayerState, newId: PlayerId): v
  */
 export function projectStateForSeat(state: GameState, seat: PlayerId): GameState {
   const projected = cloneGameState(state);
+
+  const pendingBoard = projected.pendingBoardKeepChoice;
+  if (pendingBoard) {
+    delete pendingBoard.casterKept;
+    if (seat === 'ai') {
+      pendingBoard.playerId = flipPlayerId(pendingBoard.playerId);
+      pendingBoard.casterId = flipPlayerId(pendingBoard.casterId);
+    }
+  }
 
   if (seat === 'ai') {
     const seatA = projected.players.player;
@@ -93,6 +107,10 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
 
     rewritePlayerSeatIdentity(projected.players.player, 'player');
     rewritePlayerSeatIdentity(projected.players.ai, 'ai');
+
+    if (projected.pendingDrawHandChoice) {
+      projected.pendingDrawHandChoice.playerId = flipPlayerId(projected.pendingDrawHandChoice.playerId);
+    }
 
     projected.activePlayer = flipPlayerId(projected.activePlayer);
     projected.firstPlayer = flipPlayerId(projected.firstPlayer);
@@ -126,19 +144,21 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
 
-  projected.players.ai.hand = projected.players.ai.hand.map((card) => ({
-    instanceId: card.instanceId,
+  const hiddenOpponent = projected.players.ai;
+  const hiddenEpoch = hiddenOpponent.hiddenZoneEpoch;
+  hiddenOpponent.hand = hiddenOpponent.hand.map((card, i) => ({
+    instanceId: hiddenEpoch === undefined ? card.instanceId : hiddenSlotId(hiddenEpoch, 'hand', i),
     cardId: HIDDEN_CARD_ID,
   }));
-  projected.players.ai.deck = projected.players.ai.deck.map((card) => ({
-    instanceId: card.instanceId,
+  hiddenOpponent.deck = hiddenOpponent.deck.map((card, i) => ({
+    instanceId: hiddenEpoch === undefined ? card.instanceId : hiddenSlotId(hiddenEpoch, 'deck', i),
     cardId: HIDDEN_CARD_ID,
   }));
 
   return projected;
 }
 
-function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
+function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoch?: number): GameEvent {
   const mapPid = (id: PlayerId): PlayerId => (seat === 'ai' ? flipPlayerId(id) : id);
 
   switch (event.type) {
@@ -209,9 +229,13 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         ...event,
         playerId: projectedPlayerId,
         cardId: projectedPlayerId === 'ai' ? HIDDEN_CARD_ID : event.cardId,
+        instanceId: projectedPlayerId === 'ai' && opponentHiddenEpoch !== undefined
+          ? hiddenSlotId(opponentHiddenEpoch, 'hand', Math.max(0, event.handCount - 1))
+          : event.instanceId,
       };
     }
 
+    case 'DRAW_HAND_CHOICE_RESOLVED':
     case 'CARD_BURNED':
       return {
         ...event,
@@ -229,6 +253,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         ...event,
         playerId: mapPid(event.playerId),
         ...(event.target !== undefined ? { target: mirrorTarget(event.target, seat) } : {}),
+        ...(event.targets !== undefined ? { targets: event.targets.map((target) => mirrorTarget(target, seat)!) } : {}),
       };
 
     case 'MINION_SUMMONED':
@@ -256,6 +281,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         ...event,
         playerId: mapPid(event.playerId),
         ...(event.target !== undefined ? { target: mirrorTarget(event.target, seat) } : {}),
+        ...(event.targets !== undefined ? { targets: event.targets.map((target) => mirrorTarget(target, seat)!) } : {}),
       };
 
     case 'FINAL_TRIGGER_FIRED':
@@ -269,6 +295,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         ...event,
         playerId: mapPid(event.playerId),
         ...(event.target !== undefined ? { target: mirrorTarget(event.target, seat) } : {}),
+        ...(event.targets !== undefined ? { targets: event.targets.map((target) => mirrorTarget(target, seat)!) } : {}),
       };
 
     case 'ATTACKERS_CONFIRMED':
@@ -296,6 +323,8 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         ownerId: mapPid(event.ownerId),
       };
 
+    case 'CREATURE_MOVED':
+    case 'CREATURE_LEFT_BOARD':
     case 'CREATURE_BOUNCED':
       return {
         ...event,
@@ -342,6 +371,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
       };
 
     case 'ARMOR_GAINED':
+    case 'ARMOR_REMOVED':
       return {
         ...event,
         sourcePlayerId: mapPid(event.sourcePlayerId),
@@ -349,6 +379,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
       };
 
     case 'STATUS_APPLIED':
+    case 'STATUS_REMOVED':
       return {
         ...event,
         sourcePlayerId: mapPid(event.sourcePlayerId),
@@ -447,8 +478,9 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
  * - Mirrors PlayerIds, Hero TargetRefs, winner, and GAME_STARTED metadata when seat === 'ai'.
  * - Redacts opponent's CARD_DRAWN.cardId to HIDDEN_CARD_ID while keeping public zone events visible.
  */
-export function projectEventsForSeat(events: GameEvent[], seat: PlayerId): GameEvent[] {
-  return events.map((event) => projectSingleEvent(event, seat));
+export function projectEventsForSeat(events: GameEvent[], seat: PlayerId, authoritativeState?: GameState): GameEvent[] {
+  const opponentHiddenEpoch = authoritativeState?.players[flipPlayerId(seat)].hiddenZoneEpoch;
+  return events.map((event) => projectSingleEvent(event, seat, opponentHiddenEpoch));
 }
 
 /**
@@ -457,11 +489,34 @@ export function projectEventsForSeat(events: GameEvent[], seat: PlayerId): GameE
  */
 export function remapActionFromClient(action: GameAction, seat: PlayerId): GameAction {
   switch (action.type) {
+    case 'RESOLVE_BOARD_KEEP_CHOICE':
+      return {...action, playerId: seat};
+
     case 'PLAY_CARD':
+      if (action.boardSlotPair !== undefined &&
+        (!action.boardSlotPair || !['player', 'ai', 'BOTH'].includes(action.boardSlotPair.side) ||
+          !Number.isInteger(action.boardSlotPair.startIndex) ||
+          action.boardSlotPair.startIndex < 0 || action.boardSlotPair.startIndex >= MAX_CREATURE_SLOTS - 1)) {
+        throw new Error('Invalid board-slot pair payload');
+      }
+      // A multi-creature client payload cannot contain hero or private-zone refs.
+      if (action.targets !== undefined && (!Array.isArray(action.targets) ||
+          action.targets.length > MAX_CREATURE_SLOTS || action.targets.some((target) =>
+            !target || target.kind !== 'MINION' || typeof target.instanceId !== 'string'))) {
+        throw new Error('Invalid creature selection payload');
+      }
       return {
         ...action,
         playerId: seat,
         ...(action.target !== undefined ? { target: mirrorTarget(action.target, seat) } : {}),
+        ...(action.boardSlotPair ? { boardSlotPair: {
+          side: seat === 'ai' && action.boardSlotPair.side !== 'BOTH'
+            ? flipPlayerId(action.boardSlotPair.side) : action.boardSlotPair.side,
+          startIndex: action.boardSlotPair.startIndex,
+        } } : {}),
+        ...(action.targets !== undefined ? { targets: action.targets.map(({ instanceId }) => ({
+          kind: 'MINION' as const, instanceId,
+        })) } : {}),
       };
 
     case 'ACTIVATE_ABILITY':

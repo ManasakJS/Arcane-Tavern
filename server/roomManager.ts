@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { createMatch, dispatchAction } from '../src/engine/reducer';
+import { createMatch, dispatchAction, resolveMandatoryChoiceOnTimeout } from '../src/engine/reducer';
 import type { GameEvent } from '../src/engine/events';
 import {
   TURN_GUIDELINE_MS,
@@ -114,6 +114,8 @@ function sanitizeEmote(text: string): string {
 }
 
 function getActingSeat(state: GameState): PlayerId {
+  if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId;
+  if (state.pendingDrawHandChoice) return state.pendingDrawHandChoice.playerId;
   if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat) {
     return state.combat.defendingPlayer;
   }
@@ -706,10 +708,9 @@ export class RoomManager {
       return;
     }
 
-    const serverAction = remapActionFromClient(msg.action, client.seat);
-
     let result: { state: GameState; events: GameEvent[] };
     try {
+      const serverAction = remapActionFromClient(msg.action, client.seat);
       result = dispatchAction(match.state, serverAction);
     } catch (err) {
       this.sendError(
@@ -983,7 +984,7 @@ export class RoomManager {
       seat: 'player',
       opponentName: p2.displayName,
       state: projectStateForSeat(state, 'player'),
-      events: projectEventsForSeat(events, 'player'),
+      events: projectEventsForSeat(events, 'player', state),
       turnSecondsLeft: this.getTurnSecondsLeft(match),
       turnDurationSeconds: match.turnDurationSeconds,
     });
@@ -996,7 +997,7 @@ export class RoomManager {
       seat: 'ai',
       opponentName: p1.displayName,
       state: projectStateForSeat(state, 'ai'),
-      events: projectEventsForSeat(events, 'ai'),
+      events: projectEventsForSeat(events, 'ai', state),
       turnSecondsLeft: this.getTurnSecondsLeft(match),
       turnDurationSeconds: match.turnDurationSeconds,
     });
@@ -1010,8 +1011,8 @@ export class RoomManager {
     events: GameEvent[],
   ): void {
     const prevState = match.state;
-    const prevPriority = prevState.combat?.priorityPlayer ?? null;
-    const nextPriority = nextState.combat?.priorityPlayer ?? null;
+    const prevPriority = prevState.pendingBoardKeepChoice?.playerId ?? prevState.combat?.priorityPlayer ?? null;
+    const nextPriority = nextState.pendingBoardKeepChoice?.playerId ?? nextState.combat?.priorityPlayer ?? null;
 
     match.state = nextState;
     match.lastClockTickMs = Date.now();
@@ -1044,7 +1045,7 @@ export class RoomManager {
           type: 'STATE_UPDATE',
           matchId: match.matchId,
           state: projectStateForSeat(nextState, seat),
-          events: projectEventsForSeat(events, seat),
+          events: projectEventsForSeat(events, seat, nextState),
           turnSecondsLeft,
           turnDurationSeconds: match.turnDurationSeconds,
         });
@@ -1095,7 +1096,8 @@ export class RoomManager {
     });
 
     const hasGameplayEvents = result.events.some((event) => event.type !== 'CLOCK_UPDATED');
-    if (result.state.phase === 'GAME_OVER' || hasGameplayEvents) {
+    const choiceHandoff = match.state.pendingBoardKeepChoice?.playerId !== result.state.pendingBoardKeepChoice?.playerId;
+    if (result.state.phase === 'GAME_OVER' || hasGameplayEvents || choiceHandoff) {
       this.applyMatchTransition(match, result.state, result.events);
       return true;
     }
@@ -1196,11 +1198,17 @@ export class RoomManager {
     }
 
     const actingSeat = getActingSeat(match.state);
+    const settled = resolveMandatoryChoiceOnTimeout(match.state);
+    const settledState = settled.state;
+    if (settledState.phase === 'GAME_OVER' || getActingSeat(settledState) !== actingSeat) {
+      this.applyMatchTransition(match, settledState, settled.events);
+      return;
+    }
     let timeoutAction: GameAction;
 
-    switch (match.state.turnStep) {
+    switch (settledState.turnStep) {
       case 'MANA_PICK': {
-        const activePlayer = match.state.players[actingSeat];
+        const activePlayer = settledState.players[actingSeat];
         timeoutAction = {
           type: 'PICK_TURN_MANA',
           playerId: actingSeat,
@@ -1238,8 +1246,8 @@ export class RoomManager {
     }
 
     try {
-      const result = dispatchAction(match.state, timeoutAction);
-      this.applyMatchTransition(match, result.state, result.events);
+      const result = dispatchAction(settledState, timeoutAction);
+      this.applyMatchTransition(match, result.state, [...settled.events, ...result.events]);
     } catch {
       // Fallback safely if state transitioned concurrently
     }
