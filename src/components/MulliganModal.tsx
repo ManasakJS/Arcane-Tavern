@@ -48,13 +48,11 @@ export const MulliganModal: React.FC<MulliganModalProps> = ({ gameState }) => {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-tavern-wood-light border border-tavern-gold/60 text-xs font-bold text-tavern-gold-bright">
             {isFirst ? (
-              <span>คุณได้เล่นเป็นคนแรก (First Player • {hand.length}{" " + t("ใบ)")}</span>
+              <span>{t("คุณได้เล่นเป็นคนแรก (First Player •") + " "}{hand.length}{" " + t("ใบ)")}</span>
             ) : (
               <span className="flex items-center gap-1.5">
                 <Coins className="w-3.5 h-3.5 text-amber-300" />
-                <span>
-                  คุณได้เล่นเป็นคนที่สอง (Second Player • {hand.length} ใบ + เหรียญทองนำโชค)
-                </span>
+                <span>{t("คุณได้เล่นเป็นคนที่สอง (Second Player •") + " "}{hand.length}{" " + t("ใบ + เหรียญทองนำโชค)")}</span>
               </span>
             )}
           </div>

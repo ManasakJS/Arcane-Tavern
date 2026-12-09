@@ -16,6 +16,11 @@ describe('Action Log public card previews', () => {
       { ...played, id: 'hidden-play', cardId: HIDDEN_CARD_ID },
       { ...played, id: 'bad-id', cardId: 'unknown-card' },
     ], game, game, true);
+    expect(logs[0].textEn).toContain('Opponent played Lightning Bolt');
+    expect(logs[1].textEn).toBe('Opponent drew a card');
+    expect(logs[1].textEn).not.toContain('Fire Elemental');
+    expect(logs[2].textEn).toBe('You drew Fire Elemental');
+    expect(logs.every((entry) => !/[ก-๛]/.test(entry.textEn ?? ''))).toBe(true);
     expect(logs.map(x => x.previewCardId)).toEqual(['lightning_bolt', undefined, undefined, undefined, undefined, undefined]);
   });
 

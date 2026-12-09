@@ -34,19 +34,19 @@ const COLOR_BADGE_CLS: Record<ManaColor, string> = {
 
 
 
-function summarizeXEffects(effects: readonly CardEffect[], xValue: number): string[] {
+function summarizeXEffects(effects: readonly CardEffect[], xValue: number, en: boolean): string[] {
   const lines: string[] = [];
   for (const eff of effects) {
     switch (eff.type) {
       case 'X_DAMAGE':
-        lines.push(`สร้างความเสียหาย ${eff.multiplier * xValue} หน่วย (${eff.multiplier} × ${xValue})`);
+        lines.push(en ? `Deal ${eff.multiplier * xValue} damage (${eff.multiplier} × ${xValue})` : `สร้างความเสียหาย ${eff.multiplier * xValue} หน่วย (${eff.multiplier} × ${xValue})`);
         break;
       case 'X_GAIN_ARMOR':
-        lines.push(`ฮีโร่ได้รับเกราะ +${eff.multiplier * xValue} (${eff.multiplier} × ${xValue})`);
+        lines.push(en ? `Your hero gains ${eff.multiplier * xValue} Armor (${eff.multiplier} × ${xValue})` : `ฮีโร่ได้รับเกราะ +${eff.multiplier * xValue} (${eff.multiplier} × ${xValue})`);
         break;
       case 'X_BUFF_SELF':
         lines.push(
-          `ได้รับ +${eff.attackPerX * xValue}/+${eff.healthPerX * xValue}${
+          en ? `Gain +${eff.attackPerX * xValue}/+${eff.healthPerX * xValue}${eff.temporary ? ' this turn' : ' permanently'}` : `ได้รับ +${eff.attackPerX * xValue}/+${eff.healthPerX * xValue}${
             eff.temporary ? ' เทิร์นนี้' : ' ถาวร'
           }`,
         );
@@ -54,17 +54,17 @@ function summarizeXEffects(effects: readonly CardEffect[], xValue: number): stri
       case 'X_DRAW': {
         const div = eff.divisor ?? 1;
         const drawn = Math.floor(xValue / div);
-        lines.push(`จั่วการ์ด ${drawn} ใบ (${xValue}${div > 1 ? ` ÷ ${div}` : ''})`);
+        lines.push(en ? `Draw ${drawn} card(s) (${xValue}${div > 1 ? ` ÷ ${div}` : ''})` : `จั่วการ์ด ${drawn} ใบ (${xValue}${div > 1 ? ` ÷ ${div}` : ''})`);
         break;
       }
       case 'HEAL_HERO':
-        lines.push(`ฟื้นฟู Life ฮีโร่ +${eff.amount}`);
+        lines.push(en ? `Restore ${eff.amount} Life to your hero` : `ฟื้นฟู Life ฮีโร่ +${eff.amount}`);
         break;
       case 'GAIN_ARMOR':
-        lines.push(`เพิ่มเกราะ +${eff.amount}`);
+        lines.push(en ? `Gain ${eff.amount} Armor` : `เพิ่มเกราะ +${eff.amount}`);
         break;
       case 'DRAW_CARDS':
-        lines.push(`จั่วการ์ด +${eff.count} ใบ`);
+        lines.push(en ? `Draw ${eff.count} card(s)` : `จั่วการ์ด +${eff.count} ใบ`);
         break;
       default:
         break;
@@ -158,8 +158,8 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       picker.mode === 'ACTIVATE_ABILITY' && activeAbility
         ? activeAbility.effects
         : cardDef.effects;
-    return summarizeXEffects(effects, xValue);
-  }, [cardDef, picker, activeAbility, xValue]);
+    return summarizeXEffects(effects, xValue, locale === 'en');
+  }, [cardDef, picker, activeAbility, xValue, locale]);
 
   if (!picker || !cardDef || !baseCost) return null;
 
@@ -201,12 +201,11 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
               </h2>
             </div>
             <div className="flex items-center gap-2 mt-1">
-              <span className="text-[11px] text-tavern-parchment/75">ค่าร่ายพื้นฐาน:</span>
+              <span className="text-[11px] text-tavern-parchment/75">{t("ค่าร่ายพื้นฐาน:")}</span>
               <ManaCostPips manaCost={baseCost} size="sm" />
               {nightDiscount > 0 && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-950/90 border border-indigo-400/60 text-[10px] font-bold text-indigo-200">
-                  <Moon className="w-2.5 h-2.5" />
-                  ลด X -{nightDiscount}
+                  <Moon className="w-2.5 h-2.5" />{t("ลด X -")}{nightDiscount}
                 </span>
               )}
             </div>
@@ -214,7 +213,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            aria-label="ยกเลิกการเลือกค่า X"
+            aria-label={t("ยกเลิกการเลือกค่า X")}
             className="p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white"
           >
             <X className="w-4 h-4" />
@@ -224,15 +223,14 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
         {/* X Value Stepper + Slider */}
         <div className="rounded-2xl bg-black/35 border border-cyan-400/35 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-tavern-parchment/85">
-              เลือกค่า X (สูงสุด {maxX})
+            <span className="text-xs font-bold text-tavern-parchment/85">{t("เลือกค่า X (สูงสุด") + " "}{maxX})
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setXValue((v) => Math.max(0, v - 1))}
                 disabled={clampedX <= 0}
-                aria-label="ลดค่า X"
+                aria-label={t("ลดค่า X")}
                 className="w-8 h-8 rounded-lg bg-tavern-wood-light border border-tavern-gold/45 flex items-center justify-center text-tavern-parchment disabled:opacity-35 hover:border-cyan-300"
               >
                 <Minus className="w-4 h-4" />
@@ -244,7 +242,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
                 type="button"
                 onClick={() => setXValue((v) => Math.min(maxX, v + 1))}
                 disabled={clampedX >= maxX}
-                aria-label="เพิ่มค่า X"
+                aria-label={t("เพิ่มค่า X")}
                 className="w-8 h-8 rounded-lg bg-tavern-wood-light border border-tavern-gold/45 flex items-center justify-center text-tavern-parchment disabled:opacity-35 hover:border-cyan-300"
               >
                 <Plus className="w-4 h-4" />
@@ -259,7 +257,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
             step={1}
             value={clampedX}
             onChange={(e) => setXValue(Number(e.target.value))}
-            aria-label="สไลเดอร์กำหนดค่า X"
+            aria-label={t("สไลเดอร์กำหนดค่า X")}
             className="w-full accent-cyan-400 cursor-pointer"
           />
 
@@ -285,12 +283,8 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
         {/* Auto-Pay Mana Preview */}
         <div className="rounded-2xl bg-black/30 border border-tavern-gold/30 p-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-tavern-gold-bright">
-              มานาที่จะถูกใช้งาน (Auto-Pay)
-            </span>
-            <span className="font-display font-bold text-sky-200 tabular-nums">
-              รวม {autoTapPreview?.totalSpent ?? 0} มานา
-            </span>
+            <span className="font-bold text-tavern-gold-bright">{t("มานาที่จะถูกใช้งาน (Auto-Pay)")}</span>
+            <span className="font-display font-bold text-sky-200 tabular-nums">{t("รวม") + " "}{autoTapPreview?.totalSpent ?? 0}{" " + t("มานา")}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -310,16 +304,14 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
               );
             })}
             {autoTapPreview && autoTapPreview.totalSpent === 0 && (
-              <span className="text-[11px] text-tavern-parchment/70">
-                ไม่ต้องใช้มานาเพิ่มเติม (0 มานา)
-              </span>
+              <span className="text-[11px] text-tavern-parchment/70">{t("ไม่ต้องใช้มานาเพิ่มเติม (0 มานา)")}</span>
             )}
           </div>
         </div>
 
         {/* Dynamic Effect Preview */}
         <div className="rounded-2xl bg-emerald-950/30 border border-emerald-400/35 p-3 space-y-1">
-          <div className="text-xs font-bold text-emerald-300">ผลลัพธ์เมื่อ X = {clampedX}</div>
+          <div className="text-xs font-bold text-emerald-300">{t("ผลลัพธ์เมื่อ X =") + " "}{clampedX}</div>
           {effectLines.length > 0 ? (
             <ul className="text-xs text-tavern-parchment/90 space-y-0.5 list-disc list-inside">
               {effectLines.map((line, i) => (
@@ -345,8 +337,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
             disabled={!autoTapPreview}
             onClick={() => onConfirm(clampedX)}
             className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-400 to-amber-300 hover:brightness-110 disabled:opacity-40 text-slate-950 font-display font-extrabold text-sm border border-white shadow-[0_6px_20px_rgba(34,211,238,0.45)]"
-          >
-            ยืนยันจ่าย X = {clampedX}
+          >{t("ยืนยันจ่าย X =") + " "}{clampedX}
           </button>
         </div>
       </motion.div>

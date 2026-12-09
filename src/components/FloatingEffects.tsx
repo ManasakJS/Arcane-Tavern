@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Flame, Shield } from '@/components/ArcaneIcons';
@@ -8,6 +9,7 @@ export const FloatingIndicatorBadge: React.FC<{
   indicator: FloatingIndicator;
   className?: string;
 }> = ({ indicator, className = '' }) => {
+  const { t } = useLocale();
   const reduceMotion = useReducedMotion();
   const isDamage = indicator.kind === 'damage';
   const isGuard = indicator.kind === 'guard';
@@ -35,12 +37,13 @@ export const FloatingIndicatorBadge: React.FC<{
       } ${className}`}
     >
       {isShield && <Shield className="h-3 w-3 fill-sky-300/25 text-sky-100" />}
-      <span>{isGuard ? (indicator.amount > 0 ? `เกราะรับ ${indicator.amount}` : 'บล็อก') : isDamage ? `-${indicator.amount}` : `+${indicator.amount}`}</span>
+      <span>{isGuard ? (indicator.amount > 0 ? t(`เกราะรับ ${indicator.amount}`, `Armor absorbed ${indicator.amount}`) : t("บล็อก")) : isDamage ? `-${indicator.amount}` : `+${indicator.amount}`}</span>
     </motion.div>
   );
 };
 
 export const FloatingEffects: React.FC = () => {
+  const { t } = useLocale();
   const turnBanner = useGameStore((s) => s.turnBanner);
   const burnedCardAlert = useGameStore((s) => s.burnedCardAlert);
 
@@ -65,10 +68,10 @@ export const FloatingEffects: React.FC = () => {
               }`}
             >
               <div className="font-display font-extrabold text-sm sm:text-2xl text-tavern-gold-bright tracking-wide">
-                {turnBanner.text}
+                {t(turnBanner.text, turnBanner.subtext)}
               </div>
               <div className="text-[10px] sm:text-xs font-semibold text-tavern-parchment/85 mt-0.5">
-                {turnBanner.subtext}
+                {t(turnBanner.subtext, '')}
               </div>
             </div>
           </motion.div>
@@ -88,10 +91,10 @@ export const FloatingEffects: React.FC = () => {
             <Flame className="w-4 h-4 text-orange-400 animate-pulse" />
             <span className="text-xs font-bold">
               {burnedCardAlert.playerId === 'player'
-                ? 'มือเต็ม! การ์ดถูกเผา:'
-                : 'มือคู่ต่อสู้เต็ม! เผาการ์ด:'}{' '}
+                ? t("มือเต็ม! การ์ดถูกเผา:")
+                : t("มือคู่ต่อสู้เต็ม! เผาการ์ด:")}{' '}
               <span className="text-amber-300">
-                {findCardDef(burnedCardAlert.cardId)?.name ?? 'การ์ด'}
+                {(() => { const card = findCardDef(burnedCardAlert.cardId); return card ? t(card.name, card.nameEn) : t('การ์ด'); })()}
               </span>
             </span>
           </motion.div>

@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import { AtmosphereFx } from './AtmosphereFx';
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -102,6 +103,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   dragInsertIndex = null,
   projectedAnchors = null,
 }) => {
+  const { t } = useLocale();
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
   const landingId = useGameStore((s) =>
@@ -404,9 +406,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         >
           <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
           <div className="absolute inset-x-0 bottom-2.5 bg-black/80 px-1 py-0.5 text-center border-t border-emerald-400/60">
-            <span className="block text-[9px] font-bold text-emerald-200 truncate">
-              เลือกเป้า...
-            </span>
+            <span className="block text-[9px] font-bold text-emerald-200 truncate">{t("เลือกเป้า...")}</span>
           </div>
         </div>
         <div className="absolute bottom-0 right-0 z-20 rounded-lg border-2 border-tavern-gold-bright px-2 py-0.5 font-display font-extrabold text-xs bg-stone-900 text-amber-100 shadow">
@@ -615,11 +615,11 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 );
               } else if (interaction.mode === 'BLOCK_TARGET') {
                 if (ownerId === 'player') {
-                  targetRejectionReason = 'ต้องเลือกตัวโจมตีฝ่ายศัตรูเพื่อบล็อก';
+                  targetRejectionReason = t('ต้องเลือกตัวโจมตีฝ่ายศัตรูเพื่อบล็อก');
                 } else if (!(gameState.combat?.attackers.includes(minion.instanceId))) {
-                  targetRejectionReason = 'ไม่ได้สั่งโจมตีในรอบนี้';
+                  targetRejectionReason = t('ไม่ได้สั่งโจมตีในรอบนี้');
                 } else {
-                  targetRejectionReason = 'ติด Flying (ต้องใช้ Flying หรือ Reach บล็อก)';
+                  targetRejectionReason = t('ติด Flying (ต้องใช้ Flying หรือ Reach บล็อก)');
                 }
               }
             } else if (
@@ -639,14 +639,14 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               !isAssignedBlocker
             ) {
               if (minion.statuses.freeze > 0) {
-                targetRejectionReason = 'ถูกแช่แข็ง (Freeze) ไม่สามารถบล็อกได้';
+                targetRejectionReason = t('ถูกแช่แข็ง (Freeze) ไม่สามารถบล็อกได้');
               } else if (minion.tapped) {
-                targetRejectionReason = 'ยูนิตถูก Tap แล้ว ไม่สามารถบล็อกได้';
+                targetRejectionReason = t('ยูนิตถูก Tap แล้ว ไม่สามารถบล็อกได้');
               } else if (
                 (gameState.combat?.attackers.length ?? 0) > 0 &&
                 getValidBlockTargets(gameState, minion.instanceId).length === 0
               ) {
-                targetRejectionReason = 'ไม่สามารถบล็อกตัวโจมตี Flying ได้';
+                targetRejectionReason = t('ไม่สามารถบล็อกตัวโจมตี Flying ได้');
               }
             }
 
@@ -752,7 +752,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                         ownerId,
                       });
                     }}
-                    aria-label={`ดูรายละเอียด ${cardDef.name}`}
+                    aria-label={t(`ดูรายละเอียด ${cardDef.name}`, `Inspect ${cardDef.nameEn}`)}
                     className="absolute -top-1.5 -left-1.5 z-30 w-6 h-6 rounded-full bg-stone-950/95 border border-amber-300/80 text-amber-200 flex items-center justify-center shadow-md active:scale-95"
                   >
                     <Eye className="w-3 h-3" />
@@ -794,9 +794,9 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                   e.stopPropagation();
                   commitSlotPlacement(idx);
                 }}
-                aria-label={`วางครีเจอร์ลงช่องที่ ${idx + 1}${
+                aria-label={t(`วางครีเจอร์ลงช่องที่ ${idx + 1}${
                   isFlank ? ' (Flank)' : isCenter ? ' (Center)' : ''
-                }`}
+                }`, `Play creature in slot ${idx + 1}${isFlank ? ' (Flank)' : isCenter ? ' (Center)' : ''}`)}
                 className={`${slotPadBase} tavern-placement-available border-2 border-dashed border-emerald-300 bg-emerald-950/45 cursor-pointer flex-col gap-1 ${
                   showAuraShimmer ? 'adjacent-aura-shimmer' : ''
                 }`}
@@ -813,8 +813,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                   </span>
                 )}
                 <Sparkles className="w-4 h-4 text-emerald-300" />
-                <span className="text-[10px] font-bold text-emerald-100">
-                  วางช่อง {idx + 1}
+                <span className="text-[10px] font-bold text-emerald-100">{t("วางช่อง") + " "}{idx + 1}
                 </span>
               </button>
             );
@@ -851,7 +850,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               {isDragHoveredEmpty ? (
                 <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">
                   <Sparkles className="w-4 h-4" />
-                  <span className="text-[10px] font-bold">ลงช่อง {idx + 1}</span>
+                  <span className="text-[10px] font-bold">{t("ลงช่อง") + " "}{idx + 1}</span>
                 </div>
               ) : isFlank ? (
                 <div className={`flex flex-col items-center gap-0.5 pointer-events-none ${slotStyle ? 'opacity-55' : 'opacity-70'} text-amber-200/90`}>
@@ -936,12 +935,12 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           >
             <span className="px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
               {interaction.mode === 'BLOCK_TARGET'
-                ? 'คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+                ? t("คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
                 : interaction.mode === 'SLOT_PICK'
-                ? 'เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+                ? t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
                 : interaction.mode === 'RESOURCE_TARGET'
-                ? `เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`
-                : 'เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'}
+                ? t(`เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`, `Choose a target for ${getResourceMeta(interaction.color).nameEn}. Right-click or press Esc to cancel.`)
+                : t("เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")}
             </span>
           </div>
         )}
@@ -1013,12 +1012,12 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         {interaction.mode !== 'IDLE' && (
           <span className="pointer-events-none relative z-10 px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
             {interaction.mode === 'BLOCK_TARGET'
-              ? 'คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+              ? t("คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
               : interaction.mode === 'SLOT_PICK'
-              ? 'เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+              ? t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
               : interaction.mode === 'RESOURCE_TARGET'
-              ? `เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`
-              : 'เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'}
+              ? t(`เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`, `Choose a target for ${getResourceMeta(interaction.color).nameEn}. Right-click or press Esc to cancel.`)
+              : t("เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)")}
           </span>
         )}
       </div>

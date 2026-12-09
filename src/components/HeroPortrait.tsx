@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -70,6 +71,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
   connectionStatus = null,
   compact = false,
 }) => {
+  const { t } = useLocale();
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
   const { isMobile, isCompactLandscape, isTouch } = useViewportMode();
   const isCompact = compact || isMobile || isCompactLandscape;
@@ -92,9 +94,9 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
   const colorDef = getColorDef(hero.color);
   const displayColors =
     hero.colors && hero.colors.length > 1
-      ? hero.colors.map((c) => getColorDef(c).name).join(' / ')
-      : colorDef.name;
-  const fallbackTitle = isAi ? colorDef.aiTitle : `ผู้ท้าชิง (${displayColors})`;
+      ? hero.colors.map((c) => t(getColorDef(c).name, getColorDef(c).nameEn)).join(' / ')
+      : t(colorDef.name, colorDef.nameEn);
+  const fallbackTitle = isAi ? t(colorDef.aiTitle) : t(`ผู้ท้าชิง (${displayColors})`, `Challenger (${displayColors})`);
   const displayTitle =
     displayNameOverride && displayNameOverride.trim().length > 0
       ? displayNameOverride
@@ -195,7 +197,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           {/* Metallic Armor Shield Badge */}
           {hero.armor > 0 && (
             <div
-              title={`เกราะ (Armor): ${hero.armor}`}
+              title={t(`เกราะ (Armor): ${hero.armor}`, `Armor: ${hero.armor}`)}
               className="pointer-events-none absolute -bottom-1.5 -right-2 z-20 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-slate-300 via-slate-500 to-slate-700 border border-slate-100 text-slate-950 font-display font-extrabold text-[11px] shadow-md tabular-nums"
             >
               <Shield className="w-3 h-3 fill-slate-100 text-slate-900" />
@@ -208,7 +210,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
             <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">
               {hasPoison && (
                 <span
-                  title={`พิษ (Poison) ${hero.statuses.poison} เทิร์น`}
+                  title={t(`พิษ (Poison) ${hero.statuses.poison} เทิร์น`, `Poison: ${hero.statuses.poison} turns`)}
                   className="px-1 py-0 rounded-full bg-emerald-950/95 border border-emerald-400 text-[9px] font-bold text-emerald-200 flex items-center gap-0.5 shadow"
                 >
                   <Skull className="w-2.5 h-2.5" />
@@ -217,7 +219,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               )}
               {hasBleeding && (
                 <span
-                  title={`เลือดไหล (Bleeding) ${hero.statuses.bleeding}`}
+                  title={t(`เลือดไหล (Bleeding) ${hero.statuses.bleeding}`, `Bleeding: ${hero.statuses.bleeding}`)}
                   className="px-1 py-0 rounded-full bg-rose-950/95 border border-rose-400 text-[9px] font-bold text-rose-200 flex items-center gap-0.5 shadow"
                 >
                   <Droplet className="w-2.5 h-2.5" />
@@ -226,7 +228,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               )}
               {hasLaceration && (
                 <span
-                  title={`ฉีกขาด (Laceration) ${hero.statuses.laceration}`}
+                  title={t(`ฉีกขาด (Laceration) ${hero.statuses.laceration}`, `Laceration: ${hero.statuses.laceration}`)}
                   className="px-1 py-0 rounded-full bg-orange-950/95 border border-orange-400 text-[9px] font-bold text-orange-200 flex items-center gap-0.5 shadow"
                 >
                   <Scissors className="w-2.5 h-2.5" />
@@ -235,7 +237,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               )}
               {hasBurn && (
                 <span
-                  title={`เผาไหม้ (Burn) ${hero.statuses.burn} (${Math.ceil(hero.statuses.burnRemainingMs / 1000)}s)`}
+                  title={t(`เผาไหม้ (Burn) ${hero.statuses.burn} (${Math.ceil(hero.statuses.burnRemainingMs / 1000)}s)`, `Burn: ${hero.statuses.burn} (${Math.ceil(hero.statuses.burnRemainingMs / 1000)}s)`)}
                   className="px-1 py-0 rounded-full bg-orange-900/95 border border-amber-300 text-[9px] font-bold text-amber-100 flex items-center gap-0.5 shadow"
                 >
                   <Flame className="w-2.5 h-2.5" />
@@ -244,7 +246,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               )}
               {hasWet && (
                 <span
-                  title={`เปียกน้ำ (Wet) ${hero.statuses.wet}`}
+                  title={t(`เปียกน้ำ (Wet) ${hero.statuses.wet}`, `Wet: ${hero.statuses.wet}`)}
                   className="px-1 py-0 rounded-full bg-sky-950/95 border border-sky-400 text-[9px] font-bold text-sky-200 flex items-center gap-0.5 shadow"
                 >
                   <Waves className="w-2.5 h-2.5" />
@@ -253,7 +255,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               )}
               {hasFreeze && (
                 <span
-                  title={`แช่แข็ง (Freeze) ${hero.statuses.freeze}`}
+                  title={t(`แช่แข็ง (Freeze) ${hero.statuses.freeze}`, `Freeze: ${hero.statuses.freeze}`)}
                   className="px-1 py-0 rounded-full bg-cyan-950/95 border border-cyan-300 text-[9px] font-bold text-cyan-100 flex items-center gap-0.5 shadow"
                 >
                   <Snowflake className="w-2.5 h-2.5" />
@@ -287,13 +289,13 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                 }`}
                 title={
                   connectionStatus === 'connected'
-                    ? 'เชื่อมต่ออยู่'
-                    : 'หลุดการเชื่อมต่อ'
+                    ? t("เชื่อมต่ออยู่")
+                    : t("หลุดการเชื่อมต่อ")
                 }
                 aria-label={
                   connectionStatus === 'connected'
-                    ? 'เชื่อมต่ออยู่'
-                    : 'หลุดการเชื่อมต่อ'
+                    ? t("เชื่อมต่ออยู่")
+                    : t("หลุดการเชื่อมต่อ")
                 }
               />
             )}
@@ -307,11 +309,10 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
             {isPriorityPlayer && (
               <span
                 className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shadow-[0_0_8px_rgba(252,211,77,0.95)] flex-shrink-0"
-                title="กำลังถือสิทธิ์ดำเนินการ (Priority)"
+                title={t("กำลังถือสิทธิ์ดำเนินการ (Priority)")}
               />
             )}
-            <span className="text-[10px] text-tavern-parchment/65 tabular-nums whitespace-nowrap">
-              • มือ {handCount} • เด็ค {deckCount}
+            <span className="text-[10px] text-tavern-parchment/65 tabular-nums whitespace-nowrap">{t("• มือ") + " "}{handCount}{" " + t("• เด็ค") + " "}{deckCount}
             </span>
           </div>
 
@@ -322,7 +323,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                 className={`${
                   isCompact ? 'hidden lg:flex' : 'flex'
                 } items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-black/55 border border-amber-500/30 w-fit`}
-                aria-label={`เฟสปัจจุบัน: ${turnStep}`}
+                aria-label={t(`เฟสปัจจุบัน: ${turnStep}`, `Current phase: ${currentPhasePip?.label ? t(currentPhasePip.label) : turnStep}`)}
               >
                 {PHASE_PIPS.map((pip, idx) => {
                   const isCurrent = turnStep === pip.step;
@@ -334,7 +335,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                         <span className="text-[8px] text-amber-500/35 px-0.5">›</span>
                       )}
                       <span
-                        title={pip.label}
+                        title={t(pip.label)}
                         className={`px-1.5 py-0 rounded-full text-[9px] font-bold transition-all ${
                           highlight
                             ? 'bg-amber-400 text-stone-950 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
@@ -353,7 +354,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               {isCompact && currentPhasePip && (
                 <div
                   className="inline-flex lg:hidden items-center gap-1 px-1.5 py-0 rounded-full bg-black/55 border border-amber-500/30 w-fit text-[9px] font-bold"
-                  aria-label={`เฟสปัจจุบัน: ${turnStep}`}
+                  aria-label={t(`เฟสปัจจุบัน: ${turnStep}`, `Current phase: ${currentPhasePip?.label ? t(currentPhasePip.label) : turnStep}`)}
                 >
                   <span
                     className={
@@ -362,7 +363,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                         : 'text-stone-300/80'
                     }
                   >
-                    {currentPhasePip.short} • {currentPhasePip.label}
+                    {currentPhasePip.short} • {t(currentPhasePip.label)}
                   </span>
                 </div>
               )}
@@ -379,9 +380,9 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                 e.stopPropagation();
                 setEmoteMenuOpen((prev) => !prev);
               }}
-              aria-label="ส่งข้อความ Emote"
+              aria-label={t("ส่งข้อความ Emote")}
               aria-expanded={emoteMenuOpen}
-              title="ส่งข้อความ Emote"
+              title={t("ส่งข้อความ Emote")}
               className={`flex items-center justify-center rounded-full border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                 isCompact || isTouch
                   ? 'min-w-[44px] min-h-[44px] p-2'

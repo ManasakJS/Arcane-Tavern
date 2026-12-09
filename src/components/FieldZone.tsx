@@ -311,7 +311,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             onFocus={(event) => setShowRichTooltip(event.currentTarget.matches(':focus-visible'))}
             onBlur={() => setShowRichTooltip(false)}
             title={onHoverCard ? undefined : tooltipSummary}
-            aria-label={`Field ${cardText(locale, cardDef).name} (${t(biomeMeta.labelTh, biomeMeta.label)})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
+            aria-label={t(`Field ${cardText(locale, cardDef).name} (${t(biomeMeta.labelTh, biomeMeta.label)})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`, `${cardDef.nameEn} (${biomeMeta.label})${canActivate ? ' — Select to activate' : ''}`)}
             className={`relative w-full h-full rounded-lg transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
               canActivate
                 ? 'cursor-pointer ring-2 ring-sky-300/80'
@@ -467,7 +467,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             onFocus={(event) => setShowRichTooltip(event.currentTarget.matches(':focus-visible'))}
             onBlur={() => setShowRichTooltip(false)}
             title={onHoverCard ? undefined : tooltipSummary}
-            aria-label={`Field ${cardText(locale, cardDef).name} (${t(biomeMeta.labelTh, biomeMeta.label)})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
+            aria-label={t(`Field ${cardText(locale, cardDef).name} (${t(biomeMeta.labelTh, biomeMeta.label)})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`, `${cardDef.nameEn} (${biomeMeta.label})${canActivate ? ' — Select to activate' : ''}`)}
             className={`field-zone-hit relative ${slotSize} rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
               canActivate
                 ? 'border-sky-300 relic-activatable-glow cursor-pointer hover:-translate-y-0.5'

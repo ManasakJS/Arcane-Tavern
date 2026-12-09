@@ -86,6 +86,7 @@ export interface ActionLogEntry {
   turn: number;
   playerId: PlayerId;
   text: string;
+  textEn?: string;
   kind: ActionLogKind;
   previewCardId?: string;
 }
@@ -440,7 +441,8 @@ function isTargetInList(target: TargetRef, list: TargetRef[]): boolean {
   return list.some((candidate) => isSameTarget(candidate, target));
 }
 
-function actorLabel(playerId: PlayerId, isOnline = false): string {
+function actorLabel(playerId: PlayerId, isOnline = false, en = false): string {
+  if (en) return playerId === 'player' ? 'You' : isOnline ? 'Opponent' : 'AI';
   if (playerId === 'player') return 'คุณ';
   return isOnline ? 'คู่ต่อสู้' : 'AI';
 }
@@ -474,21 +476,23 @@ function findFieldOnAnyBoard(
   return undefined;
 }
 
-function findMinionName(state: GameState | null, instanceId: string): string {
+function findMinionName(state: GameState | null, instanceId: string, en = false): string {
   const found = findMinionOnAnyBoard(state, instanceId);
   if (found) {
-    if (found.cardId === HIDDEN_CARD_ID) return 'การ์ดลับ';
+    if (found.cardId === HIDDEN_CARD_ID) return en ? 'Hidden Card' : 'การ์ดลับ';
     const def = findCardDef(found.cardId);
-    return def?.name ?? found.cardId;
+    return (en ? def?.nameEn : def?.name) ?? found.cardId;
   }
-  return 'ครีเจอร์';
+  return en ? 'Creature' : 'ครีเจอร์';
 }
 
 function formatTargetLabel(
   state: GameState | null,
   target: TargetRef,
-  isOnline = false
+  isOnline = false,
+  en = false,
 ): string {
+  if (en && target.kind === 'HERO') return target.playerId === 'player' ? 'Your hero' : isOnline ? 'Opponent’s hero' : 'AI hero';
   if (target.kind === 'HERO') {
     return target.playerId === 'player'
       ? 'ผู้เล่น'
@@ -496,7 +500,7 @@ function formatTargetLabel(
         ? 'คู่ต่อสู้'
         : 'คู่ต่อสู้ (AI)';
   }
-  return findMinionName(state, target.instanceId);
+  return findMinionName(state, target.instanceId, en);
 }
 
 function safeCardName(cardId: string): { name: string; nameEn: string } {
@@ -510,7 +514,8 @@ function safeCardName(cardId: string): { name: string; nameEn: string } {
   return { name: cardId, nameEn: cardId };
 }
 
-function formatStatusLabel(status: StatusKind): string {
+function formatStatusLabel(status: StatusKind, en = false): string {
+  if (en) return status[0].toUpperCase() + status.slice(1);
   switch (status) {
     case 'poison':
       return 'พิษ (Poison)';
@@ -672,6 +677,18 @@ export function buildLogEntries(
   afterState: GameState,
   isOnline = false
 ): ActionLogEntry[] {
+  const thai = buildLogLanguage(events, beforeState, afterState, isOnline, false);
+  const english = buildLogLanguage(events, beforeState, afterState, isOnline, true);
+  return thai.map((entry, index) => ({ ...entry, textEn: english[index]?.text }));
+}
+
+function buildLogLanguage(
+  events: GameEvent[],
+  beforeState: GameState | null,
+  afterState: GameState,
+  isOnline: boolean,
+  en: boolean,
+): ActionLogEntry[] {
   const entries: ActionLogEntry[] = [];
   let currentTurn = afterState.turnNumber;
 
@@ -680,22 +697,22 @@ export function buildLogEntries(
     switch (event.type) {
       case 'GAME_STARTED': {
         const pColors = (event.playerColors.length > 0 ? event.playerColors : [event.playerColor])
-          .map((c) => getColorDef(c).name)
+          .map((c) => (en ? getColorDef(c).nameEn : getColorDef(c).name))
           .join('/');
         const aColors = (event.aiColors.length > 0 ? event.aiColors : [event.aiColor])
-          .map((c) => getColorDef(c).name)
+          .map((c) => (en ? getColorDef(c).nameEn : getColorDef(c).name))
           .join('/');
         entries.push({
           id: `log_${event.id}`,
           turn: 0,
           playerId: event.firstPlayer,
-          text: `เริ่มเกม [${pColors} vs ${aColors}] (${
+          text: (en ? `Match started [${pColors} vs ${aColors}] (${event.firstPlayer === 'player' ? 'You go first' : isOnline ? 'Opponent goes first' : 'AI goes first'})` : `เริ่มเกม [${pColors} vs ${aColors}] (${
             event.firstPlayer === 'player'
               ? 'คุณเล่นก่อน / First'
               : isOnline
                 ? 'คู่ต่อสู้เล่นก่อน / Opponent First'
                 : 'AI เล่นก่อน / AI First'
-          })`,
+          })`),
           kind: 'system',
         });
         break;
@@ -706,37 +723,38 @@ export function buildLogEntries(
           turn: currentTurn,
           playerId: event.playerId,
           text: event.burned
-            ? `${actorLabel(event.playerId, isOnline)} มือเต็ม เผา The Coin`
-            : `${actorLabel(event.playerId, isOnline)} ได้รับ The Coin`,
+            ? (en ? `${actorLabel(event.playerId, isOnline, en)} burned The Coin because their hand was full` : `${actorLabel(event.playerId, isOnline, en)} มือเต็ม เผา The Coin`)
+            : (en ? `${actorLabel(event.playerId, isOnline, en)} received The Coin` : `${actorLabel(event.playerId, isOnline, en)} ได้รับ The Coin`),
           kind: 'system',
         });
         break;
       }
       case 'TURN_STARTED': {
         currentTurn = event.turnNumber;
-        const todLabel = event.timeOfDay === 'DAY' ? '☀️ กลางวัน' : '🌙 กลางคืน';
+        const todLabel = event.timeOfDay === 'DAY' ? (en ? "☀️ Day" : '☀️ กลางวัน') : (en ? "🌙 Night" : '🌙 กลางคืน');
         entries.push({
           id: `log_${event.id}`,
           turn: event.turnNumber,
           playerId: event.activePlayer,
-          text: `เทิร์น ${event.turnNumber} (${todLabel}): ${
+          text: (en ? `Turn ${event.turnNumber} (${todLabel}): ${event.activePlayer === 'player' ? 'Your Turn' : isOnline ? 'Opponent Turn' : 'AI Turn'}` : `เทิร์น ${event.turnNumber} (${todLabel}): ${
             event.activePlayer === 'player'
               ? 'เทิร์นของคุณ / Your Turn'
               : isOnline
                 ? 'เทิร์นคู่ต่อสู้ / Opponent Turn'
                 : 'เทิร์นคู่ต่อสู้ / AI Turn'
-          }`,
+          }`),
           kind: 'turn',
         });
         break;
       }
       case 'TURN_MANA_PICKED': {
-        const colorName = getColorDef(event.color).name;
+        const color = getColorDef(event.color);
+        const colorName = en ? color.nameEn : color.name;
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} เลือกสีมานา ${colorName} (+${event.amount} Mana)`,
+          text: (en ? `${actorLabel(event.playerId, isOnline, en)} chose ${colorName} (+${event.amount} Mana)` : `${actorLabel(event.playerId, isOnline, en)} เลือกสีมานา ${colorName} (+${event.amount} Mana)`),
           kind: 'system',
         });
         break;
@@ -747,7 +765,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: event.turnNumber,
             playerId: event.priorityPlayer,
-            text: `ช่วงร่าย Instant (${actorLabel(event.priorityPlayer, isOnline)} ได้สิทธิ์)`,
+            text: (en ? `Instant window (${actorLabel(event.priorityPlayer, isOnline, en)} has priority)` : `ช่วงร่าย Instant (${actorLabel(event.priorityPlayer, isOnline, en)} ได้สิทธิ์)`),
             kind: 'combat',
           });
         }
@@ -759,7 +777,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: currentTurn,
             playerId: event.playerId,
-            text: `${event.playerId === 'ai' ? 'คู่ต่อสู้' : actorLabel(event.playerId, isOnline)} จั่วการ์ด 1 ใบ`,
+            text: (en ? `${event.playerId === 'ai' ? 'Opponent' : actorLabel(event.playerId, isOnline, en)} drew a card` : `${event.playerId === 'ai' ? 'คู่ต่อสู้' : actorLabel(event.playerId, isOnline, en)} จั่วการ์ด 1 ใบ`),
             kind: 'card',
           });
         } else if (event.playerId === 'ai') {
@@ -767,7 +785,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: currentTurn,
             playerId: event.playerId,
-            text: `${actorLabel(event.playerId, isOnline)} จั่วการ์ด 1 ใบ`,
+            text: (en ? `${actorLabel(event.playerId, isOnline, en)} drew a card` : `${actorLabel(event.playerId, isOnline, en)} จั่วการ์ด 1 ใบ`),
             kind: 'card',
           });
         } else {
@@ -776,7 +794,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: currentTurn,
             playerId: event.playerId,
-            text: `${actorLabel(event.playerId, isOnline)} จั่ว ${card.name}`,
+            text: (en ? `${actorLabel(event.playerId, isOnline, en)} drew ${card.nameEn}` : `${actorLabel(event.playerId, isOnline, en)} จั่ว ${card.name}`),
             kind: 'card',
           });
         }
@@ -788,7 +806,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: currentTurn,
             playerId: event.playerId,
-            text: `${actorLabel(event.playerId, isOnline)} การ์ดล้นมือ! เผาการ์ด 1 ใบ`,
+            text: (en ? `${actorLabel(event.playerId, isOnline, en)} burned a card (hand full)` : `${actorLabel(event.playerId, isOnline, en)} การ์ดล้นมือ! เผาการ์ด 1 ใบ`),
             kind: 'system',
           });
         } else {
@@ -797,7 +815,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: currentTurn,
             playerId: event.playerId,
-            text: `${actorLabel(event.playerId, isOnline)} การ์ดล้นมือ! เผา ${card.name} (${card.nameEn})`,
+            text: (en ? `${actorLabel(event.playerId, isOnline, en)} burned ${card.nameEn} (hand full)` : `${actorLabel(event.playerId, isOnline, en)} การ์ดล้นมือ! เผา ${card.name} (${card.nameEn})`),
             kind: 'system',
           });
         }
@@ -808,7 +826,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} การ์ดหมด! โดน Fatigue -${event.amount} (เหลือ ${event.remainingHp} Life)`,
+          text: (en ? `${actorLabel(event.playerId, isOnline, en)} took ${event.amount} Fatigue damage (${event.remainingHp} Life left)` : `${actorLabel(event.playerId, isOnline, en)} การ์ดหมด! โดน Fatigue -${event.amount} (เหลือ ${event.remainingHp} Life)`),
           kind: 'damage',
         });
         break;
@@ -819,7 +837,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} เล่น ${card.name} (${card.nameEn}) [${event.manaSpent} Mana]`,
+          text: (en ? `${actorLabel(event.playerId, isOnline, en)} played ${card.nameEn} [${event.manaSpent} Mana]` : `${actorLabel(event.playerId, isOnline, en)} เล่น ${card.name} (${card.nameEn}) [${event.manaSpent} Mana]`),
           kind: 'card',
         });
         break;
@@ -831,7 +849,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: currentTurn,
             playerId: event.playerId,
-            text: `${actorLabel(event.playerId, isOnline)} เรียก ${card.name} ลงสนาม`,
+            text: (en ? `${actorLabel(event.playerId, isOnline, en)} summoned ${card.nameEn}` : `${actorLabel(event.playerId, isOnline, en)} เรียก ${card.name} ลงสนาม`),
             kind: 'card',
           });
         }
@@ -840,13 +858,13 @@ export function buildLogEntries(
       case 'FIELD_PLAYED': {
         const card = safeCardName(event.cardId);
         const replacedNote = event.replacedCardId
-          ? ` (แทน ${safeCardName(event.replacedCardId).name})`
+          ? (en ? ` (replacing ${safeCardName(event.replacedCardId).nameEn})` : ` (แทน ${safeCardName(event.replacedCardId).name})`)
           : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} เปิดใช้ Field ${card.name}${replacedNote}`,
+          text: (en ? `${actorLabel(event.playerId, isOnline, en)} played the Field ${card.nameEn}${replacedNote}` : `${actorLabel(event.playerId, isOnline, en)} เปิดใช้ Field ${card.name}${replacedNote}`),
           kind: 'card',
         });
         break;
@@ -858,7 +876,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} ใช้สกิลของ ${card.name}${xNote}`,
+          text: (en ? `${actorLabel(event.playerId, isOnline, en)} activated ${card.nameEn}${xNote}` : `${actorLabel(event.playerId, isOnline, en)} ใช้สกิลของ ${card.name}${xNote}`),
           kind: 'card',
         });
         break;
@@ -869,7 +887,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${card.name} ทำงาน Final Trigger!`,
+          text: (en ? `${card.nameEn} activated its Final Trigger!` : `${card.name} ทำงาน Final Trigger!`),
           kind: 'system',
         });
         break;
@@ -880,7 +898,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.ownerId,
-          text: `${card.name} เฟสหายตัวออกจากสนาม (${event.turns} เทิร์น)`,
+          text: (en ? `${card.nameEn} phased out (${event.turns} turns)` : `${card.name} เฟสหายตัวออกจากสนาม (${event.turns} เทิร์น)`),
           kind: 'system',
         });
         break;
@@ -892,8 +910,8 @@ export function buildLogEntries(
           turn: currentTurn,
           playerId: event.ownerId,
           text: event.bounced
-            ? `${card.name} กลับจากเฟส (สนามเต็ม → ขึ้นมือ)`
-            : `${card.name} กลับจากเฟสเข้าสู่สนาม (${event.attack}/${event.health})`,
+            ? (en ? `${card.nameEn} phased back to hand (battlefield full)` : `${card.name} กลับจากเฟส (สนามเต็ม → ขึ้นมือ)`)
+            : (en ? `${card.nameEn} phased back onto the battlefield (${event.attack}/${event.health})` : `${card.name} กลับจากเฟสเข้าสู่สนาม (${event.attack}/${event.health})`),
           kind: 'buff',
         });
         break;
@@ -905,8 +923,8 @@ export function buildLogEntries(
           playerId: afterState.activePlayer,
           text:
             event.to === 'NIGHT'
-              ? '🌙 เข้าสู่ช่วงกลางคืน (Nightfall)'
-              : '☀️ เข้าสู่ช่วงกลางวัน (Daybreak)',
+              ? (en ? "🌙 Nightfall" : '🌙 เข้าสู่ช่วงกลางคืน (Nightfall)')
+              : (en ? "☀️ Daybreak" : '☀️ เข้าสู่ช่วงกลางวัน (Daybreak)'),
           kind: 'system',
         });
         break;
@@ -919,8 +937,8 @@ export function buildLogEntries(
           playerId: event.attackingPlayer,
           text:
             count > 0
-              ? `${actorLabel(event.attackingPlayer, isOnline)} ประกาศโจมตีด้วยครีเจอร์ ${count} ตัว`
-              : `${actorLabel(event.attackingPlayer, isOnline)} ข้ามการโจมตี`,
+              ? (en ? `${actorLabel(event.attackingPlayer, isOnline, en)} attacked with ${count} creature(s)` : `${actorLabel(event.attackingPlayer, isOnline, en)} ประกาศโจมตีด้วยครีเจอร์ ${count} ตัว`)
+              : (en ? `${actorLabel(event.attackingPlayer, isOnline, en)} skipped attacking` : `${actorLabel(event.attackingPlayer, isOnline, en)} ข้ามการโจมตี`),
           kind: 'combat',
         });
         break;
@@ -936,8 +954,8 @@ export function buildLogEntries(
           playerId: event.defendingPlayer,
           text:
             totalBlockers > 0
-              ? `${actorLabel(event.defendingPlayer, isOnline)} ส่งครีเจอร์ ${totalBlockers} ตัวเข้าบล็อก`
-              : `${actorLabel(event.defendingPlayer, isOnline)} ไม่บล็อก (รับดาเมจเต็ม)`,
+              ? (en ? `${actorLabel(event.defendingPlayer, isOnline, en)} assigned ${totalBlockers} blocker(s)` : `${actorLabel(event.defendingPlayer, isOnline, en)} ส่งครีเจอร์ ${totalBlockers} ตัวเข้าบล็อก`)
+              : (en ? `${actorLabel(event.defendingPlayer, isOnline, en)} did not block` : `${actorLabel(event.defendingPlayer, isOnline, en)} ไม่บล็อก (รับดาเมจเต็ม)`),
           kind: 'combat',
         });
         break;
@@ -949,8 +967,8 @@ export function buildLogEntries(
           turn: currentTurn,
           playerId: event.ownerId,
           text: event.burned
-            ? `${card.name} ถูกส่งกลับมือแต่มือเต็ม (เผาการ์ด)`
-            : `${card.name} ถูกส่งกลับขึ้นมือ ${actorLabel(event.ownerId, isOnline)}`,
+            ? (en ? `${card.nameEn} was burned because the owner’s hand was full` : `${card.name} ถูกส่งกลับมือแต่มือเต็ม (เผาการ์ด)`)
+            : (en ? `${card.nameEn} returned to ${actorLabel(event.ownerId, isOnline, en)} (hand)` : `${card.name} ถูกส่งกลับขึ้นมือ ${actorLabel(event.ownerId, isOnline, en)}`),
           kind: 'card',
         });
         break;
@@ -959,97 +977,97 @@ export function buildLogEntries(
         const strikerOwner =
           findMinionOnAnyBoard(beforeState ?? afterState, event.attackerInstanceId)?.ownerId ??
           afterState.activePlayer;
-        const attackerName = findMinionName(beforeState ?? afterState, event.attackerInstanceId);
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
+        const attackerName = findMinionName(beforeState ?? afterState, event.attackerInstanceId, en);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline, en);
         const stepTag = event.step === 'FIRST_STRIKE' ? '[First Strike] ' : '';
         const trampleTag = event.isTrampleOverflow ? ' (Trample)' : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: strikerOwner,
-          text: `${stepTag}${attackerName} โจมตี ${targetLabel} ${event.amount} ดาเมจ${trampleTag}`,
+          text: (en ? `${stepTag}${attackerName} hit ${targetLabel} for ${event.amount} damage${trampleTag}` : `${stepTag}${attackerName} โจมตี ${targetLabel} ${event.amount} ดาเมจ${trampleTag}`),
           kind: 'combat',
         });
         break;
       }
       case 'ATTACK_DECLARED': {
-        const attackerName = findMinionName(beforeState ?? afterState, event.attackerInstanceId);
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
+        const attackerName = findMinionName(beforeState ?? afterState, event.attackerInstanceId, en);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline, en);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${attackerName} โจมตี ${targetLabel}`,
+          text: (en ? `${attackerName} attacked ${targetLabel}` : `${attackerName} โจมตี ${targetLabel}`),
           kind: 'combat',
         });
         break;
       }
       case 'DAMAGE_DEALT': {
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
-        const armorNote = event.armorAbsorbed ? ` (เกราะกัน ${event.armorAbsorbed})` : '';
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline, en);
+        const armorNote = event.armorAbsorbed ? (en ? ` (Armor absorbed ${event.armorAbsorbed})` : ` (เกราะกัน ${event.armorAbsorbed})`) : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.sourcePlayerId,
-          text: `${targetLabel} รับดาเมจ -${event.amount}${armorNote} (เหลือ ${event.remainingHp})`,
+          text: (en ? `${targetLabel} took ${event.amount} damage${armorNote} (${event.remainingHp} HP left)` : `${targetLabel} รับดาเมจ -${event.amount}${armorNote} (เหลือ ${event.remainingHp})`),
           kind: 'damage',
         });
         break;
       }
       case 'HEALING_DONE': {
-        const targetLabel = formatTargetLabel(afterState, event.target, isOnline);
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline, en);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.sourcePlayerId,
-          text: `${targetLabel} ฟื้นฟู +${event.amount} Life (เป็น ${event.newHp})`,
+          text: (en ? `${targetLabel} recovered ${event.amount} Life (now ${event.newHp})` : `${targetLabel} ฟื้นฟู +${event.amount} Life (เป็น ${event.newHp})`),
           kind: 'heal',
         });
         break;
       }
       case 'ARMOR_GAINED': {
-        const targetLabel = formatTargetLabel(afterState, event.target, isOnline);
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline, en);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.sourcePlayerId,
-          text: `${targetLabel} ได้รับเกราะ +${event.amount} (รวม ${event.newArmor})`,
+          text: (en ? `${targetLabel} gained ${event.amount} Armor (${event.newArmor} total)` : `${targetLabel} ได้รับเกราะ +${event.amount} (รวม ${event.newArmor})`),
           kind: 'buff',
         });
         break;
       }
       case 'STATUS_APPLIED': {
-        const targetLabel = formatTargetLabel(afterState, event.target, isOnline);
+        const targetLabel = formatTargetLabel(afterState, event.target, isOnline, en);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.sourcePlayerId,
-          text: `${targetLabel} ติดสถานะ ${formatStatusLabel(event.status)} +${event.amount} (สะสม ${event.totalStacks})`,
+          text: (en ? `${targetLabel} gained ${formatStatusLabel(event.status, en)} +${event.amount} (${event.totalStacks} stacks)` : `${targetLabel} ติดสถานะ ${formatStatusLabel(event.status)} +${event.amount} (สะสม ${event.totalStacks})`),
           kind: 'damage',
         });
         break;
       }
       case 'STATUS_TRIGGERED': {
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline, en);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${targetLabel} โดนสถานะ ${formatStatusLabel(event.status)} -${event.amount} (เหลือ ${event.remainingHp})`,
+          text: (en ? `${targetLabel} took ${event.amount} ${formatStatusLabel(event.status, en)} damage (${event.remainingHp} HP left)` : `${targetLabel} โดนสถานะ ${formatStatusLabel(event.status)} -${event.amount} (เหลือ ${event.remainingHp})`),
           kind: 'damage',
         });
         break;
       }
       case 'STATUS_EVOLVED': {
-        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline, en);
         const evoLabel =
-          event.toStatus === 'combustion' ? 'ระเบิดเพลิง (Combustion)' : 'ฉีกขาด (Laceration)';
-        const dmgNote = event.damage ? ` -${event.damage} ดาเมจ` : '';
+          event.toStatus === 'combustion' ? (en ? "Combustion" : 'ระเบิดเพลิง (Combustion)') : (en ? "Laceration" : 'ฉีกขาด (Laceration)');
+        const dmgNote = event.damage ? (en ? ` — ${event.damage} damage` : ` -${event.damage} ดาเมจ`) : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${targetLabel} สถานะวิวัฒนาการเป็น ${evoLabel}${dmgNote}`,
+          text: (en ? `${targetLabel}: Status evolved into ${evoLabel}${dmgNote}` : `${targetLabel} สถานะวิวัฒนาการเป็น ${evoLabel}${dmgNote}`),
           kind: 'damage',
         });
         break;
@@ -1060,7 +1078,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.ownerId,
-          text: `${card.name} เสียชีวิตจากพิษครบกำหนด (Poison Lethal)!`,
+          text: (en ? `${card.nameEn} died from Poison!` : `${card.name} เสียชีวิตจากพิษครบกำหนด (Poison Lethal)!`),
           kind: 'death',
         });
         break;
@@ -1071,7 +1089,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} ได้รับ ${meta.name} +${event.amount} (รวม ${event.newTotal})`,
+          text: (en ? `${actorLabel(event.playerId, isOnline, en)} gained ${event.amount} ${meta.nameEn} (${event.newTotal} total)` : `${actorLabel(event.playerId, isOnline, en)} ได้รับ ${meta.name} +${event.amount} (รวม ${event.newTotal})`),
           kind: 'buff',
         });
         break;
@@ -1082,30 +1100,30 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} ใช้ทรัพยากร ${meta.name} (${event.costPaid})`,
+          text: (en ? `${actorLabel(event.playerId, isOnline, en)} spent ${event.costPaid} ${meta.nameEn}` : `${actorLabel(event.playerId, isOnline, en)} ใช้ทรัพยากร ${meta.name} (${event.costPaid})`),
           kind: 'card',
         });
         break;
       }
       case 'COMBAT_WEAR_APPLIED': {
-        const minionName = findMinionName(beforeState ?? afterState, event.instanceId);
+        const minionName = findMinionName(beforeState ?? afterState, event.instanceId, en);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.ownerId,
-          text: `${minionName} สึกหรอจากการต่อสู้ (${event.attackDelta}/${event.healthDelta} → ${event.newAttack}/${event.newHealth})`,
+          text: (en ? `${minionName}: Combat Wear (${event.attackDelta}/${event.healthDelta} → ${event.newAttack}/${event.newHealth})` : `${minionName} สึกหรอจากการต่อสู้ (${event.attackDelta}/${event.healthDelta} → ${event.newAttack}/${event.newHealth})`),
           kind: 'system',
         });
         break;
       }
       case 'MINION_BUFFED': {
-        const minionName = findMinionName(afterState, event.targetInstanceId);
-        const tempNote = event.temporary ? ' (จบเทิร์น)' : '';
+        const minionName = findMinionName(afterState, event.targetInstanceId, en);
+        const tempNote = event.temporary ? (en ? " (until end of turn)" : ' (จบเทิร์น)') : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${minionName} ได้รับบัฟ +${event.attackDelta}/+${event.healthDelta}${tempNote} (${event.newAttack}/${event.newHealth})`,
+          text: (en ? `${minionName} got +${event.attackDelta}/+${event.healthDelta}${tempNote} (${event.newAttack}/${event.newHealth})` : `${minionName} ได้รับบัฟ +${event.attackDelta}/+${event.healthDelta}${tempNote} (${event.newAttack}/${event.newHealth})`),
           kind: 'buff',
         });
         break;
@@ -1116,7 +1134,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.ownerId,
-          text: `${card.name} (${actorLabel(event.ownerId, isOnline)}) ถูกทำลาย`,
+          text: (en ? `${card.nameEn} (${actorLabel(event.ownerId, isOnline, en)}) was destroyed` : `${card.name} (${actorLabel(event.ownerId, isOnline, en)}) ถูกทำลาย`),
           kind: 'death',
         });
         break;
@@ -1127,7 +1145,7 @@ export function buildLogEntries(
             id: `log_${event.id}`,
             turn: event.turnNumber,
             playerId: afterState.activePlayer,
-            text: `จบเทิร์น: ล้างบัฟชั่วคราว (${event.clearedBuffCount})`,
+            text: (en ? `End of turn: Removed temporary buffs (${event.clearedBuffCount})` : `จบเทิร์น: ล้างบัฟชั่วคราว (${event.clearedBuffCount})`),
             kind: 'system',
           });
         }
@@ -1136,21 +1154,21 @@ export function buildLogEntries(
       case 'GAME_OVER': {
         const winnerText =
           event.winner === 'PLAYER_WIN'
-            ? 'คุณชนะ! / Victory'
+            ? (en ? "Victory" : 'คุณชนะ! / Victory')
             : event.winner === 'AI_WIN'
-              ? 'พ่ายแพ้ / Defeat'
-              : 'เสมอ / Draw';
+              ? (en ? "Defeat" : 'พ่ายแพ้ / Defeat')
+              : (en ? "Draw" : 'เสมอ / Draw');
         const reasonNote =
           event.reason === 'CLOCK_EXPIRED'
-            ? ' (หมดเวลาการแข่งขัน)'
+            ? (en ? " (time expired)" : ' (หมดเวลาการแข่งขัน)')
             : event.reason === 'CONCEDE'
-              ? ' (ยอมแพ้)'
+              ? (en ? " (conceded)" : ' (ยอมแพ้)')
               : '';
         entries.push({
           id: `log_${event.id}`,
           turn: event.turnNumber,
           playerId: event.winner === 'AI_WIN' ? 'ai' : 'player',
-          text: `จบเกม: ${winnerText}${reasonNote}`,
+          text: (en ? `Match ended: ${winnerText}${reasonNote}` : `จบเกม: ${winnerText}${reasonNote}`),
           kind: 'system',
         });
         break;

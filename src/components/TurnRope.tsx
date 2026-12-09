@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React from 'react';
 import { Flame, Clock } from '@/components/ArcaneIcons';
 
@@ -12,6 +13,7 @@ export const TurnRope: React.FC<TurnRopeProps> = ({
   secondsLeft,
   isPlayerTurn,
 }) => {
+  const { t } = useLocale();
   if (!enabled || !isPlayerTurn) return null;
 
   const showRope = secondsLeft <= 15;
@@ -33,7 +35,7 @@ export const TurnRope: React.FC<TurnRopeProps> = ({
       {showRope && (
         <div
           className="relative w-32 h-2.5 rounded-full bg-stone-900 border border-amber-700/70 overflow-visible"
-          aria-label={`เหลือเวลา ${secondsLeft} วินาที`}
+          aria-label={t(`เหลือเวลา ${secondsLeft} วินาที`, `${secondsLeft} seconds left`)}
         >
           <div
             className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 transition-all duration-300"

@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -24,6 +25,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
   onPickColor,
   onToggleAutoPick,
 }) => {
+  const { t } = useLocale();
   const turnGain = getTurnManaGain(roundNumber);
 
   return (
@@ -39,9 +41,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
         >
           <div className="flex items-center gap-1.5 pr-2 border-r border-amber-400/30">
             <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-            <span className="text-[11px] font-bold text-amber-200 whitespace-nowrap">
-              เลือกสีมานา
-            </span>
+            <span className="text-[11px] font-bold text-amber-200 whitespace-nowrap">{t("เลือกสีมานา")}</span>
             <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-stone-950 font-display font-extrabold text-[10px] leading-none tabular-nums">
               +{turnGain}
             </span>
@@ -60,8 +60,8 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
                   data-land-color={color}
                   data-starter-mana={ornate ? 'true' : undefined}
                   onClick={() => onPickColor(color)}
-                  title={`เลือกมานาสี${def.name} (${def.nameEn}) +${turnGain}`}
-                  aria-label={`เลือกมานาสี${def.name} (+${turnGain})`}
+                  title={t(`เลือกมานาสี${def.name} (${def.nameEn}) +${turnGain}`, `Choose ${def.nameEn} Mana (+${turnGain})`)}
+                  aria-label={t(`เลือกมานาสี${def.name} (+${turnGain})`, `Choose ${def.nameEn} Mana (+${turnGain})`)}
                   className={`mana-crest-choice group relative flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl border transition-all hover:-translate-y-1 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer ${
                     isDeckColor
                       ? 'border-amber-300/90 bg-amber-950/45 ring-1 ring-amber-300/60'
@@ -70,7 +70,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
                 >
                   <ManaCrest color={color} className="w-8 h-8" />
                   <span className="text-[9px] font-bold text-tavern-parchment leading-none">
-                    {def.name}
+                    {t(def.name, def.nameEn)}
                   </span>
                   {isDeckColor && (
                     <span
@@ -93,7 +93,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
                 ? 'bg-emerald-900/80 border-emerald-400 text-emerald-100'
                 : 'bg-stone-900/80 border-stone-600 text-stone-300 hover:border-amber-400/60'
             }`}
-            title="เลือกสีมานาหลักของเด็คให้อัตโนมัติเมื่อเริ่มเทิร์น"
+            title={t("เลือกสีมานาหลักของเด็คให้อัตโนมัติเมื่อเริ่มเทิร์น")}
           >
             <span
               className={`w-3 h-3 rounded flex items-center justify-center border ${
@@ -104,7 +104,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
             >
               {autoPickPrimaryMana && <Check className="w-2.5 h-2.5 stroke-[3]" />}
             </span>
-            <span>Auto-Pick สีหลัก</span>
+            <span>{t("Auto-Pick สีหลัก")}</span>
           </button>
         </motion.div>
       )}
