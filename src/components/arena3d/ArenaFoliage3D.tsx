@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { ArenaBiome, ArenaFxQuality } from './FieldBiomeTerrain3D';
+import { resolveEffectiveBiomes, type ArenaBiome, type ArenaFxQuality } from './FieldBiomeTerrain3D';
+import { VolcanicOutcrop3D } from './VolcanicOutcrop3D';
+import { ArenaLandmark3D } from './ArenaLandmark3D';
 
 interface PropAnchor {
   x: number;
@@ -216,16 +218,20 @@ const BiomeFoliageHalf: React.FC<HalfFoliageProps> = ({
       {anchors.map((anchor, idx) => {
         const key = `${biome}-${idx}`;
         const isCorner = anchor.variant === 'corner';
+        const landmark = isCorner && anchor.z < 0;
+        const featured = biome !== 'VOLCANO' && isCorner;
 
         return (
           <group
             key={key}
-            position={[anchor.x, -0.18, anchor.z]}
-            rotation={[0, anchor.rotY, 0]}
-            scale={anchor.scale}
+            position={[anchor.x + (landmark ? -Math.sign(anchor.x) * .24 : biome === 'VOLCANO' ? Math.sign(anchor.x) * .19 : 0), -0.18, anchor.z + (landmark ? .32 : 0)]}
+            rotation={[0, featured ? Math.sign(anchor.x) * -.23 : anchor.rotY, 0]}
+            scale={featured && !landmark ? anchor.scale * .78 : anchor.scale}
           >
             {/* Base island / mound pedestal */}
-            {biome === 'OCEAN' ? (
+            {featured ? (
+              <ArenaLandmark3D biome={biome} castShadow={castShadow} />
+            ) : biome === 'OCEAN' ? (
               <group>
                 {/* Sculpted sandy/rocky 3D island */}
                 <mesh position={[0, 0.02, 0]} material={mats.sand} receiveShadow={castShadow}>
@@ -285,40 +291,12 @@ const BiomeFoliageHalf: React.FC<HalfFoliageProps> = ({
                 </group>
               </group>
             ) : biome === 'VOLCANO' ? (
-              <group>
-                <mesh position={[0, 0.05, 0]} material={mats.rock} receiveShadow={castShadow}>
-                  <cylinderGeometry args={[1.05, 1.38, 0.3, 8]} />
-                </mesh>
-                {/* Jagged charred basalt spires */}
-                <mesh
-                  position={[-0.18, 1.05, 0]}
-                  rotation={[0.08, 0.2, 0.12]}
-                  material={mats.stone}
-                  castShadow={castShadow}
-                >
-                  <coneGeometry args={[0.42, 2.2, 6]} />
-                </mesh>
-                <mesh
-                  position={[0.42, 0.72, 0.22]}
-                  rotation={[-0.15, 0.5, -0.22]}
-                  material={mats.stone}
-                  castShadow={castShadow}
-                >
-                  <coneGeometry args={[0.3, 1.45, 6]} />
-                </mesh>
-                {/* Glowing magma crystals */}
-                <mesh
-                  ref={setAnimRef(idx)}
-                  position={[-0.48, 0.58, 0.36]}
-                  rotation={[0.3, 0.2, 0.35]}
-                  material={mats.accent}
-                >
-                  <octahedronGeometry args={[0.28, 0]} />
-                </mesh>
-                <mesh position={[0.25, 0.42, -0.42]} rotation={[-0.25, 0.7, -0.2]} material={mats.accent}>
-                  <octahedronGeometry args={[0.2, 0]} />
-                </mesh>
-              </group>
+              <VolcanicOutcrop3D
+                seed={41 + idx * 53 + (anchor.z > 0 ? 107 : 0)}
+                corner={isCorner}
+                landmark={landmark}
+                castShadow={castShadow}
+              />
             ) : biome === 'CITADEL' ? (
               <group>
                 <mesh position={[0, 0.06, 0]} material={mats.stone} receiveShadow={castShadow}>
@@ -486,19 +464,19 @@ export const ArenaFoliage3D: React.FC<ArenaFoliage3DProps> = ({
   aiBiome,
   fxQuality,
 }) => {
+  const { topBiome, bottomBiome } = resolveEffectiveBiomes(playerBiome, aiBiome);
   return (
     <group>
-      {/* Top half (z < 0) renders aiBiome perimeter props */}
+      {/* Match perimeter props to the same effective biomes as the terrain. */}
       <BiomeFoliageHalf
         anchors={TOP_ANCHORS}
-        biome={aiBiome}
+        biome={topBiome}
         dayFactorRef={dayFactorRef}
         fxQuality={fxQuality}
       />
-      {/* Bottom half (z > 0) renders playerBiome perimeter props */}
       <BiomeFoliageHalf
         anchors={BOTTOM_ANCHORS}
-        biome={playerBiome}
+        biome={bottomBiome}
         dayFactorRef={dayFactorRef}
         fxQuality={fxQuality}
       />
