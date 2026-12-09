@@ -179,7 +179,7 @@ describe('UI/client regressions (U4/U5/U6/U7)', () => {
         <DeckCardDetail card={card} onClose={() => {}} />
       </LocaleProvider>,
     );
-    const rulesRegion = screen.getByRole('region', { name: 'Card rules' });
+    const rulesRegion = screen.getByRole('region', { name: 'Card effects' });
     const paragraphs = rulesRegion.querySelectorAll('p');
     expect(paragraphs.length).toBe(1);
     expect(within(rulesRegion).getByText(/Restore 3 HP to your hero/)).toBeTruthy();

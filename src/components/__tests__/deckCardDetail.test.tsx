@@ -33,8 +33,11 @@ describe('Deck Builder card detail', () => {
     fireEvent.click(card);
     const dialog = screen.getByRole('dialog', { name: english.name });
     expect(within(dialog).getByRole('heading', { name: english.name })).toBe(document.activeElement);
-    expect(within(dialog).getByRole('region', { name: 'Card rules' }).querySelector('p')?.textContent)
-      .toBe(english.description);
+    const cardFace = dialog.querySelector('[data-card-size="lg"][data-painted-frame]');
+    const effects = within(dialog).getByRole('region', { name: 'Card effects' });
+    expect(cardFace?.parentElement?.nextElementSibling).toBe(effects);
+    expect(effects.querySelector('p')?.textContent).toBe(english.description);
+    expect(effects.querySelector('.line-clamp-3')).toBeNull();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: english.name })).toBeNull();
     expect(closeBuilder).not.toHaveBeenCalled();
