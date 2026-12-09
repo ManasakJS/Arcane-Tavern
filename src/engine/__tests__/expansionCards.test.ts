@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest';
+import base from '@/data/cards.json';
+import glojo from '@/data/glojo-cards.json';
+import expansion from '@/data/expansion-cards.json';
+import {
+  canPlayCard, createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction,
+  getAdjacentMoveSlots, getAllCards, getAllDecks, getBoardSlotPairOptions, getCardDef, getCollectibleCards,
+  getFreeBoardSlots, getMultiCreatureSelections, getValidTargetsForCard, isCenterSlot,
+  MAX_CREATURE_SLOTS, type CardDefinition, type GameAction, type GameState, type MinionInstance, type PlayerId,
+} from '@/engine';
+import { validateDeckSubmission } from '../../../server/deckValidator';
+
+const setOf = (list: string[]) => new Set(list);
+const normalized = (s: string) => s.trim().normalize('NFC').toLowerCase();
+const rarities = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'];
+const seats: PlayerId[] = ['player', 'ai'];
+const group = (card: CardDefinition) => card.colors.slice().sort().join('+');
+
+function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = false): GameState {
+  const {state} = createMatch({ playerDeckId: 'red_deck', aiDeckId: 'blue_deck', aiDifficulty: 'normal', seed: 261 });
+  const defendingPlayer = attackingPlayer === 'player' ? 'ai' : 'player';
+  state.phase = 'PLAYING';
+  state.timeOfDay = card.effects.some(effect => ('onlyAt' in effect) && effect.onlyAt === 'NIGHT') ? 'NIGHT' : 'DAY';
+  state.activePlayer = card.castWindow ? attackingPlayer : 'player';
+  state.turnStep = card.castWindow ? 'COMBAT_TRICKS' : 'MAIN_1';
+  state.turnNumber = 8;
+  state.roundNumber = 4;
+  state.clock.remainingMs = { player: 150_000, ai: 210_000 };
+  for (const seat of seats) {
+    const side = state.players[seat];
+    side.hero.hp = 24;
+    side.manaPool = createEmptyManaPool();
+    for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
+      side.manaPool[color] = 12;
+    }
+    const board = Array<MinionInstance | null>(MAX_CREATURE_SLOTS).fill(null);
+    for (const slotIndex of [0, 1, Math.floor(MAX_CREATURE_SLOTS / 2), MAX_CREATURE_SLOTS - 1]) {
+      const hp = slotIndex === 1 ? 4 : 2;
+      board[slotIndex] = {
+        instanceId: `${seat}-fixture-${slotIndex}`,
+        cardId: slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin',
+        ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
+        armor: armored ? 2 : 0, keywords: ['FLYING', 'REACH', 'WALL'], tempAttackBonus: 0, tempHealthBonus: 0,
+        tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: 1, freeze: 1, poison: 1},
+        tapped: true, summoningSickness: false, activatedUsedThisTurn: false,
+      };
+    }
+    side.board = board;
+  }
+  if (card.castWindow) {
+    const attackers = state.players[attackingPlayer].board.flatMap(m => m ? [m.instanceId] : []);
+    const blockers = state.players[defendingPlayer].board.flatMap(m => m ? [m.instanceId] : []);
+    state.combat = {
+      attackingPlayer, defendingPlayer, attackers,
+      blockers: Object.fromEntries(attackers.map((attacker, i) => [attacker, [blockers[i]]])),
+      blockedSnapshot: Object.fromEntries(attackers.map(attacker => [attacker, true])),
+      priorityPlayer: 'player', tricksPassedBy: [],
+    };
+  }
+  state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  return state;
+}
+
+function play(card: CardDefinition, state: GameState) {
+  const instanceId = state.players.player.hand[0].instanceId;
+  const free = getFreeBoardSlots(state.players.player);
+  let slotIndex = card.type === 'CREATURE' ? free[0] : undefined;
+  // Test the center-only trigger with the intended positioning.
+  if (card.etbCenterOnly) {
+    const center = Math.floor(MAX_CREATURE_SLOTS / 2);
+    state.players.player.board[center] = null;
+    slotIndex = center;
+    expect(isCenterSlot(slotIndex)).toBe(true);
+  }
+  const check = canPlayCard(state, 'player', instanceId);
+  if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
+  const targets = card.multiCreatureTargets ? getMultiCreatureSelections(state, 'player', instanceId)[0] : undefined;
+  const targetPool = check.requiresTarget && !targets ? getValidTargetsForCard(state, 'player', instanceId) : [];
+  const target = card.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')
+    ? targetPool.find(t => getAdjacentMoveSlots(state, t).length > 0)
+    : targetPool[0];
+  if (card.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT') && target) {
+    slotIndex = getAdjacentMoveSlots(state, target)[0];
+  }
+  // A targeted Creature may legally enter without firing its secondary effect.
+  // For this test require a proper target so it exercises the actual effect too.
+  if (card.targetRequirement !== 'NONE' && !target && !targets) {
+    throw Error('No legal target in test setup');
+  }
+  const action: GameAction = {
+    type: 'PLAY_CARD', playerId: 'player', instanceId, slotIndex, target, targets,
+    ...(card.cleanseModes?.[0] ? {castMode: card.cleanseModes[0].status} : {}),
+    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair)[0]} : {}),
+  };
+  return dispatchAction(state, action);
+}
+
+describe('Expansion catalog and balance constraints', () => {
+  it('preserves the base catalog and every preset and matches the requested tiers', () => {
+    const cards = getCollectibleCards();
+    expect(getAllCards()).toHaveLength(536);
+    expect(cards).toHaveLength(522);
+    expect(expansion).toHaveLength(216);
+    expect(setOf(getAllCards().map(c => c.id)).size).toBe(536);
+    expect(getAllDecks()).toHaveLength(28);
+    const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
+    for (const color of ['BLUE','BLACK','WHITE','RED','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
+    expect(split('YELLOW')).toEqual([18,23,14,6]);
+    expect(split('GREEN')).toEqual([23,25,13,5]);
+    expect(split('MULTI')).toEqual([12,14,8,6]);
+    expect(split('COLORLESS')).toEqual([13,15,8,4]);
+    expect(setOf(cards.filter(c => c.color === 'MULTI').map(group)).size).toBe(21);
+    for (const attr of ['name', 'nameEn'] as const) {
+      const initial = setOf([...base, ...glojo].map(c => normalized(c[attr])));
+      for (const card of expansion) {
+        expect(initial.has(normalized(card[attr])), card.id + ' duplicate ' + attr).toBe(false);
+        initial.add(normalized(card[attr]));
+      }
+    }
+  });
+
+  it('validates expansion cards through the actual online 30-card deck path', () => {
+    const cards = expansion.map(c => getCardDef(c.id));
+    for (let i = 0; i < cards.length; i += 30) {
+      const ids = [...cards.slice(i, i + 30), ...cards.slice(0, Math.max(0, 30 - (cards.length - i)))].map(c => c.id);
+      expect(validateDeckSubmission({ deckId: 'qa-expansion', cardIds: ids }).cardIds).toEqual(ids);
+    }
+  });
+
+  it('keeps neutral cards payable with any mana and avoids color-exclusive advantages', () => {
+    for (const raw of expansion.filter(c => c.color === 'COLORLESS')) {
+      const card = getCardDef(raw.id);
+      expect(card.manaCost).toEqual({ generic: card.cost, colored: {} });
+      expect(card.colors).toEqual([]);
+      expect(card.effects.some(e => ['GAIN_COLOR_MANA','GAIN_MAX_MANA','DESTROY_MINION','AOE_ALL_ENEMIES','HEAL_HERO','DRAIN_TARGET','SUMMON_TOKEN'].includes(e.type))).toBe(false);
+      if (card.type === 'CREATURE') expect((card.attack ?? 0) + (card.health ?? 0) + (card.baseArmor ?? 0)).toBeLessThanOrEqual(card.cost * 2);
+      expect(card.keywords.some(k => ['HASTE','DEATHTOUCH','LIFELINK','ARMOR_PIERCE'].includes(k))).toBe(false);
+    }
+  });
+});
+
+describe.each(expansion.map(c => [c.id, c.nameEn] as const))('%s %s', (id) => {
+  it('casts legally, obeys mana/timing gates, and executes targeted entry effects', () => {
+    const card = getCardDef(id);
+    expect(card.descriptionEn?.trim()).toBeTruthy();
+    expect(card.collectible).toBe(true);
+    const invalid = makeFixture(card, 'ai');
+    invalid.players.player.manaPool = createEmptyManaPool();
+    expect(canPlayCard(invalid, 'player', 'cast-expansion').valid).toBe(false);
+    const pipTotal = Object.values(card.manaCost.colored).reduce((a,b) => a + (b ?? 0), 0);
+    expect(pipTotal + card.manaCost.generic).toBe(card.cost);
+    if (card.color === 'MULTI') {
+      expect(card.colors).toHaveLength(2);
+      for (const color of card.colors) expect(card.manaCost.colored[color]).toBeGreaterThanOrEqual(1);
+    }
+    if (card.castWindow) {
+      const wrongPhase = makeFixture(card, 'ai');
+      wrongPhase.activePlayer = 'player';
+      wrongPhase.turnStep = 'MAIN_1';
+      expect(canPlayCard(wrongPhase, 'player', 'cast-expansion').valid).toBe(false);
+    }
+    const errors: string[] = [];
+    for (const attacker of seats) {
+      for (const armor of [true, false]) {
+        try {
+          const result = play(card, makeFixture(card, attacker, armor));
+          expect(result.events.some(e => e.type === 'CARD_PLAYED' && e.cardId === id)).toBe(true);
+          expect(result.state.players.player.hand.some(c => c.instanceId === 'cast-expansion')).toBe(false);
+          if (card.type === 'CREATURE') {
+            // One entry effect temporarily phases itself out; placement is still emitted.
+            if (card.keywords.includes('ETB') && card.effects.length) {
+              expect(result.events.some(e => e.type === 'BATTLECRY_TRIGGERED' && e.cardId === id)).toBe(true);
+            }
+          }
+          return;
+        } catch (error) {
+          errors.push(error instanceof Error ? error.message : String(error));
+        }
+      }
+    }
+    throw new Error(errors.join('; '));
+  });
+});

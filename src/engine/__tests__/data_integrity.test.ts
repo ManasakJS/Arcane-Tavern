@@ -1,3 +1,4 @@
+import expansionCards from '@/data/expansion-cards.json';
 import glojoCards from '../../data/glojo-cards.json';
 /// <reference types="vite/client" />
 import { maxCopiesPerCard } from '../deckRules';
@@ -212,7 +213,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
         break;
       case 'GAIN_ARMOR':
         expect(effect.amount).toBeGreaterThan(0);
-        expect(['SELF_HERO', 'TARGET']).toContain(effect.target);
+        expect(['SELF_HERO', 'TARGET', 'BOTH_HEROES']).toContain(effect.target);
         break;
       case 'APPLY_STATUS':
         expect(VALID_STATUS_KINDS.has(effect.status)).toBe(true);
@@ -295,11 +296,11 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(121);
-    expect(allCards).toHaveLength(121+glojoCards.length);
-    expect(collectible).toHaveLength(116+190);
+    expect(allCards).toHaveLength(121 + glojoCards.length + expansionCards.length);
+    expect(collectible).toHaveLength(116 + 190 + expansionCards.length);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
-    expect(uniqueIds.size).toBe(121+glojoCards.length);
+    expect(uniqueIds.size).toBe(121 + glojoCards.length + expansionCards.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
     expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id)].sort());

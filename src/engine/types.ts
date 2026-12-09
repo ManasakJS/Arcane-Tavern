@@ -407,6 +407,7 @@ export interface CardDefinition {
   targetRequirement: TargetRequirement;
   effects: CardEffect[];
   description: string;
+  descriptionEn?: string;
   collectible: boolean;
   art: ArtMeta;
   combatWear?: CombatWear;
