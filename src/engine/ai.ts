@@ -1,5 +1,6 @@
 import { getBoardKeepChoiceCandidates } from './reducer';
 import { findCardDef, getCardDef } from './cardRegistry';
+import { nextRandom, shuffleWithRng } from './rng';
 import {
   canAffordManaCost,
   cloneManaPool,
@@ -1332,6 +1333,12 @@ function chooseMultiCreaturePlay(state: GameState, card: PlayableCardInfo) {
   return targets;
 }
 
+// The engine stays deterministic for a replay: variation depends on the match
+// seed and the current decision, without consuming the card-draw RNG stream.
+function aiDecisionSeed(state: GameState): number {
+  return state.rngState ^ Math.imul(state.nextEventNum, 0x9e3779b9);
+}
+
 function computeCombatTrickAction(state: GameState): GameAction {
   if (!state.combat) {
     return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
@@ -1343,13 +1350,15 @@ function computeCombatTrickAction(state: GameState): GameAction {
   const enemyBoard = getBoardMinions(enemy);
   const combat = state.combat;
   const isAiAttacking = combat.attackingPlayer === 'ai';
-  const playableInstants = getPlayableCards(state, 'ai').filter(
+  // Preserve tactical priority tiers, but vary the order of spells within a tier.
+  const playable = shuffleWithRng(getPlayableCards(state, 'ai'), aiDecisionSeed(state)).items;
+  const playableInstants = playable.filter(
     (c) => c.def.type === 'INSTANT' && !c.def.multiCreatureTargets && !c.def.cleanseModes,
   );
 
   // Only spend combat mana on multi-target cards tied to this fight, rather than
   // unfocused buffs. Main-phase scoring considers the remaining multi-target instants.
-  for (const card of getPlayableCards(state, 'ai')) {
+  for (const card of playable) {
     if (!card.def.multiCreatureTargets || card.def.castWindow !== 'COMBAT_TRICKS') continue;
     const targets = chooseMultiCreaturePlay(state, card);
     if (targets) return {
@@ -1358,7 +1367,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
     };
   }
 
-  const cleanse = getPlayableCards(state, 'ai')
+  const cleanse = playable
     .filter((card) => card.def.type === 'INSTANT' && card.def.cleanseModes)
     .flatMap((card) => {
       const choice = chooseCleanseMode(state, card);
@@ -2207,7 +2216,15 @@ export function computeNextAiAction(
       target: res.target,
     }));
 
-    const combined = [...cardCandidates, ...abilityCandidates, ...resourceCandidates].sort(
+    const spread = effectiveDifficulty === 'hard' ? 0.65 : 1.5;
+    let decisionSeed = aiDecisionSeed(state);
+    // Only nudge positive card plays; clear tactical preferences still rank higher.
+    const variedCards = cardCandidates.map((candidate) => {
+      const random = nextRandom(decisionSeed);
+      decisionSeed = random.nextState;
+      return { ...candidate, score: candidate.score + random.value * spread };
+    });
+    const combined = [...variedCards, ...abilityCandidates, ...resourceCandidates].sort(
       (a, b) => b.score - a.score,
     );
 

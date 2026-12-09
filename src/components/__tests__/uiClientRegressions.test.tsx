@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getCardDef } from '@/engine';
 import { LocaleProvider, localeKey } from '@/i18n/Locale';
@@ -48,6 +48,29 @@ afterEach(() => {
 });
 
 describe('UI/client regressions (U4/U5/U6/U7)', () => {
+  it('starts a fresh deal from the Vs AI button without changing either selected deck', () => {
+    let seed = 101;
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((out) => {
+      if (out instanceof Uint32Array) out[0] = seed++;
+      return out;
+    });
+    useGameStore.getState().updateSettings({
+      playerDeckId: 'red_deck', aiDeckId: 'blue_deck', muted: true, turnTimerEnabled: false,
+    });
+    render(<LocaleProvider><App /></LocaleProvider>);
+    fireEvent.click(screen.getByRole('button', { name: /Vs AI/ }));
+    const first = useGameStore.getState().gameState!;
+    act(() => useGameStore.getState().returnToLobby());
+    fireEvent.click(screen.getByRole('button', { name: /Vs AI/ }));
+    const second = useGameStore.getState().gameState!;
+    expect(second.matchId).not.toBe(first.matchId);
+    for (const seat of ['player', 'ai'] as const) {
+      expect(second.players[seat].deckId).toBe(first.players[seat].deckId);
+      expect(second.players[seat].hand.map((card) => card.cardId))
+        .not.toEqual(first.players[seat].hand.map((card) => card.cardId));
+    }
+  });
+
   it('U4: App tracks pointermove and cancels RESOURCE_TARGET on Escape and right-click', () => {
     localStorage.setItem(localeKey, 'en');
     render(

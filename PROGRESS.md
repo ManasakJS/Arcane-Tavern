@@ -10,7 +10,8 @@
 - **ระบบสี & ทรัพยากรสุสาน:**
   - **7 สีหลัก:** `YELLOW` (เหลือง), `WHITE` (ขาว), `BLUE` (ฟ้า), `BLACK` (ดำ), `RED` (แดง), `GREEN` (เขียว), `GRAY` (เทา — กาลเวลา/Phasing/Echoes)
   - **7 Graveyard Resources:** `scrap` (อะไหล่), `light` (แสง), `water_drop` (หยดน้ำ), `corpse` (ซากศพ), `flame` (เปลวไฟ), `fertilizer` (ปุ๋ย), `time` (เวลา)
-- **เด็คมาตรฐาน:** **16 เด็ค × 30 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (7 Mono-color + `gray_chrono_deck` + 8 Dual-color Guilds) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
+- **เด็คมาตรฐาน:** **28 เด็ค × 30 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (7 สีเดี่ยว + 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
+- **Bot match RNG:** แมตช์ใหม่และรีแมตช์ใช้ seed ใหม่เพื่อสับทั้งสองเด็ค; โหมดสุ่มเลือกได้ทั้งพรีเซ็ตสีเดี่ยวและคู่สีที่ไม่มีสีหลักของผู้เล่น ส่วนบอทมีความหลากหลายเมื่อการ์ดมีคะแนนใกล้กัน โดยยังเล่นซ้ำได้ด้วย seed เดิม
 - **การ์ดทั้งหมด:** **320 นิยามการ์ด (306 Collectible)** + **138 dynamic `glo-echo-*` tokens**
   - [src/data/cards.json](./src/data/cards.json): **121 ใบ** (116 Collectible + 5 Tokens: `squire_token`, `wolf_pup_token`, `skeleton_token`, `ember_spark_token`, `obsidian_titan`)
   - [src/data/glojo-cards.json](./src/data/glojo-cards.json): **199 ใบ** (190 Collectible + 9 Tokens/Support)
