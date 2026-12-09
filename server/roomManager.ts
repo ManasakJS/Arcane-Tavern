@@ -1,9 +1,15 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createMatch, dispatchAction } from '../src/engine/reducer';
 import type { GameEvent } from '../src/engine/events';
-import type { GameAction, GameState, PlayerId } from '../src/engine/types';
+import {
+  TURN_GUIDELINE_MS,
+  type GameAction,
+  type GameState,
+  type PlayerId,
+} from '../src/engine/types';
 import { validateDeckSubmission, type ValidatedDeck } from './deckValidator';
 import {
+  projectClockForSeat,
   projectEventsForSeat,
   projectStateForSeat,
   remapActionFromClient,
@@ -30,6 +36,8 @@ export interface ClientConnection {
 export interface RoomManagerConfig {
   turnSeconds?: number;
   shortTurnSeconds?: number;
+  clockTickMs?: number;
+  turnSyncIntervalMs?: number;
   reconnectGraceMs?: number;
   idleRoomTimeoutMs?: number;
   playerRepo?: IPlayerRepository;
@@ -85,8 +93,10 @@ interface MatchSession {
   summarySaved: boolean;
   turnDurationSeconds: number;
   turnDeadlineMs: number;
+  lastClockTickMs: number;
   turnTimer: ReturnType<typeof setTimeout> | null;
   turnSyncInterval: ReturnType<typeof setInterval> | null;
+  clockTickInterval: ReturnType<typeof setInterval> | null;
 }
 
 function sanitizeDisplayName(name: string | undefined): string {
@@ -122,6 +132,10 @@ function canSeatExecuteAction(
     return { allowed: false, reason: 'Match is already over' };
   }
 
+  if (action.type === 'TICK_CLOCK') {
+    return { allowed: false, reason: 'TICK_CLOCK is server-authoritative' };
+  }
+
   if (action.type === 'CONCEDE') {
     return { allowed: true };
   }
@@ -147,6 +161,8 @@ function canSeatExecuteAction(
 export class RoomManager {
   private readonly turnSeconds: number;
   private readonly shortTurnSeconds: number;
+  private readonly clockTickMs: number;
+  private readonly turnSyncIntervalMs: number;
   private readonly reconnectGraceMs: number;
   private readonly idleRoomTimeoutMs: number;
   private readonly playerRepo: IPlayerRepository;
@@ -164,8 +180,10 @@ export class RoomManager {
   private disposed = false;
 
   constructor(config: RoomManagerConfig = {}) {
-    this.turnSeconds = config.turnSeconds ?? 60;
+    this.turnSeconds = config.turnSeconds ?? Math.round(TURN_GUIDELINE_MS / 1000);
     this.shortTurnSeconds = config.shortTurnSeconds ?? 30;
+    this.clockTickMs = Math.max(50, config.clockTickMs ?? 1_000);
+    this.turnSyncIntervalMs = Math.max(250, config.turnSyncIntervalMs ?? 10_000);
     this.reconnectGraceMs = config.reconnectGraceMs ?? 60_000;
     this.idleRoomTimeoutMs = config.idleRoomTimeoutMs ?? 15 * 60_000;
     this.playerRepo = config.playerRepo ?? new InMemoryPlayerRepository();
@@ -607,6 +625,8 @@ export class RoomManager {
       seatInfo.graceTimer = null;
     }
 
+    this.syncMatchClock(match);
+
     if (seatInfo.clientId && seatInfo.clientId !== client.clientId) {
       const prevClient = this.clients.get(seatInfo.clientId);
       if (prevClient) {
@@ -673,6 +693,8 @@ export class RoomManager {
       this.sendError(client.clientId, 'INVALID_ACTION', 'Invalid action payload');
       return;
     }
+
+    this.syncMatchClock(match);
 
     const authCheck = canSeatExecuteAction(match.state, client.seat, msg.action);
     if (!authCheck.allowed) {
@@ -918,17 +940,20 @@ export class RoomManager {
       },
     };
 
+    const now = Date.now();
     const match: MatchSession = {
       matchId,
       roomCode,
       state,
       seats,
-      startedAt: Date.now(),
+      startedAt: now,
       summarySaved: false,
       turnDurationSeconds: this.shortTurnSeconds,
-      turnDeadlineMs: Date.now() + this.shortTurnSeconds * 1000,
+      turnDeadlineMs: now + this.shortTurnSeconds * 1000,
+      lastClockTickMs: now,
       turnTimer: null,
       turnSyncInterval: null,
+      clockTickInterval: null,
     };
 
     this.matches.set(matchId, match);
@@ -989,11 +1014,16 @@ export class RoomManager {
     const nextPriority = nextState.combat?.priorityPlayer ?? null;
 
     match.state = nextState;
+    match.lastClockTickMs = Date.now();
 
     if (nextState.phase === 'GAME_OVER') {
       this.clearMatchTimers(match);
       this.recordMatchCompletion(match);
     } else {
+      if (nextState.phase === 'PLAYING') {
+        this.ensureClockTickInterval(match);
+      }
+
       const shouldResetTimer =
         prevState.phase !== nextState.phase ||
         prevState.turnNumber !== nextState.turnNumber ||
@@ -1026,6 +1056,54 @@ export class RoomManager {
     }
   }
 
+  private ensureClockTickInterval(match: MatchSession): void {
+    if (match.clockTickInterval || match.state.phase !== 'PLAYING') return;
+
+    match.lastClockTickMs = Date.now();
+    match.clockTickInterval = setInterval(() => {
+      if (this.disposed || match.state.phase !== 'PLAYING') {
+        if (match.clockTickInterval) {
+          clearInterval(match.clockTickInterval);
+          match.clockTickInterval = null;
+        }
+        return;
+      }
+      this.syncMatchClock(match);
+    }, this.clockTickMs);
+  }
+
+  private syncMatchClock(match: MatchSession): boolean {
+    if (
+      this.disposed ||
+      match.state.phase !== 'PLAYING' ||
+      !match.state.clock.activeClockPlayer
+    ) {
+      match.lastClockTickMs = Date.now();
+      return false;
+    }
+
+    const now = Date.now();
+    const deltaMs = now - match.lastClockTickMs;
+    if (deltaMs <= 0) {
+      return false;
+    }
+    match.lastClockTickMs = now;
+
+    const result = dispatchAction(match.state, {
+      type: 'TICK_CLOCK',
+      deltaMs,
+    });
+
+    const hasGameplayEvents = result.events.some((event) => event.type !== 'CLOCK_UPDATED');
+    if (result.state.phase === 'GAME_OVER' || hasGameplayEvents) {
+      this.applyMatchTransition(match, result.state, result.events);
+      return true;
+    }
+
+    match.state = result.state;
+    return false;
+  }
+
   private resetTurnTimer(match: MatchSession): void {
     if (match.turnTimer) {
       clearTimeout(match.turnTimer);
@@ -1043,21 +1121,29 @@ export class RoomManager {
         ? this.shortTurnSeconds
         : this.turnSeconds;
 
-    match.turnDurationSeconds = durationSeconds;
-    match.turnDeadlineMs = Date.now() + durationSeconds * 1000;
+    const baseTimeoutMs = Math.max(10, Math.round(durationSeconds * 1000));
+    const effectiveTimeoutMs =
+      match.state.phase === 'PLAYING' && match.state.turnStep !== 'COMBAT_TRICKS'
+        ? Math.min(baseTimeoutMs, Math.max(10, match.state.clock.turnRemainingMs))
+        : baseTimeoutMs;
 
-    const timeoutMs = Math.max(10, Math.round(durationSeconds * 1000));
+    match.turnDurationSeconds = durationSeconds;
+    match.turnDeadlineMs = Date.now() + effectiveTimeoutMs;
+
     match.turnTimer = setTimeout(() => {
       this.handleTurnTimeout(match.matchId);
-    }, timeoutMs);
+    }, effectiveTimeoutMs);
 
-    if (durationSeconds >= 10) {
+    if (durationSeconds >= 10 || this.turnSyncIntervalMs < effectiveTimeoutMs) {
       match.turnSyncInterval = setInterval(() => {
         if (this.disposed || match.state.phase === 'GAME_OVER') {
           if (match.turnSyncInterval) {
             clearInterval(match.turnSyncInterval);
             match.turnSyncInterval = null;
           }
+          return;
+        }
+        if (this.syncMatchClock(match)) {
           return;
         }
         const left = this.getTurnSecondsLeft(match);
@@ -1068,10 +1154,11 @@ export class RoomManager {
               type: 'TURN_TIMER_SYNC',
               turnSecondsLeft: left,
               turnDurationSeconds: match.turnDurationSeconds,
+              clock: projectClockForSeat(match.state.clock, seat),
             });
           }
         }
-      }, 10_000);
+      }, this.turnSyncIntervalMs);
     }
   }
 
@@ -1081,6 +1168,10 @@ export class RoomManager {
     if (!match || match.state.phase === 'GAME_OVER') return;
 
     match.turnTimer = null;
+
+    if (this.syncMatchClock(match)) {
+      return;
+    }
 
     if (match.state.phase === 'MULLIGAN') {
       let currentState = match.state;
@@ -1108,13 +1199,15 @@ export class RoomManager {
     let timeoutAction: GameAction;
 
     switch (match.state.turnStep) {
-      case 'MANA_PICK':
+      case 'MANA_PICK': {
+        const activePlayer = match.state.players[actingSeat];
         timeoutAction = {
           type: 'PICK_TURN_MANA',
           playerId: actingSeat,
-          color: match.state.players[actingSeat].hero.color,
+          color: activePlayer.deckColors[0] ?? activePlayer.hero.color,
         };
         break;
+      }
       case 'DECLARE_ATTACKERS':
         timeoutAction = {
           type: 'CONFIRM_ATTACKERS',
@@ -1248,6 +1341,10 @@ export class RoomManager {
       clearInterval(match.turnSyncInterval);
       match.turnSyncInterval = null;
     }
+    if (match.clockTickInterval) {
+      clearInterval(match.clockTickInterval);
+      match.clockTickInterval = null;
+    }
     for (const seat of ['player', 'ai'] as const) {
       if (match.seats[seat].graceTimer) {
         clearTimeout(match.seats[seat].graceTimer!);
@@ -1345,7 +1442,12 @@ export class RoomManager {
 
   private getTurnSecondsLeft(match: MatchSession): number {
     if (match.state.phase === 'GAME_OVER') return 0;
-    return Math.max(0, Math.ceil((match.turnDeadlineMs - Date.now()) / 1000));
+    const deadlineLeftMs = Math.max(0, match.turnDeadlineMs - Date.now());
+    const effectiveLeftMs =
+      match.state.phase === 'PLAYING'
+        ? Math.min(deadlineLeftMs, Math.max(0, match.state.clock.turnRemainingMs))
+        : deadlineLeftMs;
+    return Math.max(0, Math.ceil(effectiveLeftMs / 1000));
   }
 
   private broadcastLobbyStats(): void {

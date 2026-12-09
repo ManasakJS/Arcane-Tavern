@@ -1,11 +1,13 @@
 import type {
   AiDifficulty,
   EndReason,
+  FieldBiome,
   Keyword,
   ManaColor,
   ManaPool,
   MatchResult,
   PlayerId,
+  StatusKind,
   TargetRef,
   TimeOfDay,
   TurnStep,
@@ -46,6 +48,7 @@ export type GameEvent =
       roundNumber: number;
       activePlayer: PlayerId;
       timeOfDay: TimeOfDay;
+      dayNightTurnsElapsed?: number;
     }
   | {
       id: string;
@@ -125,17 +128,18 @@ export type GameEvent =
     }
   | {
       id: string;
-      type: 'RELIC_PLAYED';
+      type: 'FIELD_PLAYED';
       playerId: PlayerId;
       instanceId: string;
       cardId: string;
-      slotIndex: number;
+      biome: FieldBiome;
+      replacedCardId?: string;
     }
   | {
       id: string;
       type: 'ABILITY_ACTIVATED';
       playerId: PlayerId;
-      sourceKind: 'MINION' | 'RELIC';
+      sourceKind: 'MINION' | 'FIELD';
       instanceId: string;
       cardId: string;
       abilityId: string;
@@ -149,6 +153,13 @@ export type GameEvent =
       sourceInstanceId: string;
       cardId: string;
       target?: TargetRef;
+    }
+  | {
+      id: string;
+      type: 'FINAL_TRIGGER_FIRED';
+      playerId: PlayerId;
+      sourceInstanceId: string;
+      cardId: string;
     }
   | {
       id: string;
@@ -184,6 +195,25 @@ export type GameEvent =
       instanceId: string;
       cardId: string;
       burned: boolean;
+    }
+  | {
+      id: string;
+      type: 'CREATURE_PHASED_OUT';
+      ownerId: PlayerId;
+      instanceId: string;
+      cardId: string;
+      turns: number;
+    }
+  | {
+      id: string;
+      type: 'CREATURE_PHASED_IN';
+      ownerId: PlayerId;
+      instanceId: string;
+      cardId: string;
+      slotIndex: number;
+      attack: number;
+      health: number;
+      bounced?: boolean;
     }
   | {
       id: string;
@@ -235,7 +265,7 @@ export type GameEvent =
       type: 'STATUS_APPLIED';
       sourcePlayerId: PlayerId;
       target: TargetRef;
-      status: 'poison' | 'bleeding' | 'laceration';
+      status: StatusKind;
       amount: number;
       totalStacks: number;
     }
@@ -244,9 +274,27 @@ export type GameEvent =
       type: 'STATUS_TRIGGERED';
       playerId: PlayerId;
       target: TargetRef;
-      status: 'poison' | 'bleeding' | 'laceration';
+      status: StatusKind;
       amount: number;
       remainingHp: number;
+    }
+  | {
+      id: string;
+      type: 'STATUS_EVOLVED';
+      playerId: PlayerId;
+      target: TargetRef;
+      fromStatus: StatusKind;
+      toStatus: 'laceration' | 'combustion';
+      stacks: number;
+      totalStacks: number;
+      damage?: number;
+    }
+  | {
+      id: string;
+      type: 'POISON_LETHAL';
+      ownerId: PlayerId;
+      instanceId: string;
+      cardId: string;
     }
   | {
       id: string;
@@ -261,20 +309,11 @@ export type GameEvent =
     }
   | {
       id: string;
-      type: 'CREATURE_REANIMATED';
-      playerId: PlayerId;
-      instanceId: string;
-      cardId: string;
-      slotIndex: number;
-      attack: number;
-      health: number;
-    }
-  | {
-      id: string;
       type: 'TIME_OF_DAY_CHANGED';
       from: TimeOfDay;
       to: TimeOfDay;
       roundNumber: number;
+      turnNumber?: number;
       reason: 'AUTO_CYCLE' | 'CARD_EFFECT';
     }
   | {
@@ -284,6 +323,32 @@ export type GameEvent =
       count: number;
       addedCardIds?: string[];
       removedCardIds?: string[];
+    }
+  | {
+      id: string;
+      type: 'RESOURCE_GAINED';
+      playerId: PlayerId;
+      color: ManaColor;
+      amount: number;
+      newTotal: number;
+      sourceCardId?: string;
+    }
+  | {
+      id: string;
+      type: 'RESOURCE_USED';
+      playerId: PlayerId;
+      color: ManaColor;
+      costPaid: number;
+      remaining: number;
+      usesThisTurn: number;
+      target?: TargetRef;
+    }
+  | {
+      id: string;
+      type: 'CLOCK_UPDATED';
+      remainingMs: Record<PlayerId, number>;
+      turnRemainingMs: number;
+      activeClockPlayer: PlayerId | null;
     }
   | {
       id: string;

@@ -53,14 +53,14 @@ function mirrorStateForPlayerAi(state: GameState): GameState {
         id: 'player',
         hero: { ...state.players.ai.hero, playerId: 'player' },
         board: state.players.ai.board.map((m) => (m ? { ...m, ownerId: 'player' } : null)),
-        relics: state.players.ai.relics.map((r) => (r ? { ...r, ownerId: 'player' } : null)),
+        field: state.players.ai.field ? { ...state.players.ai.field, ownerId: 'player' } : null,
       },
       ai: {
         ...state.players.player,
         id: 'ai',
         hero: { ...state.players.player.hero, playerId: 'ai' },
         board: state.players.player.board.map((m) => (m ? { ...m, ownerId: 'ai' } : null)),
-        relics: state.players.player.relics.map((r) => (r ? { ...r, ownerId: 'ai' } : null)),
+        field: state.players.player.field ? { ...state.players.player.field, ownerId: 'ai' } : null,
       },
     },
   };
@@ -82,6 +82,14 @@ function unmirrorAction(action: GameAction): GameAction {
         playerId: 'player',
         target: action.target ? swapTarget(action.target) : undefined,
       };
+    case 'USE_GRAVEYARD_RESOURCE':
+      return {
+        ...action,
+        playerId: 'player',
+        target: action.target ? swapTarget(action.target) : undefined,
+      };
+    case 'TICK_CLOCK':
+      return action;
     case 'ENTER_COMBAT':
       return { type: 'ENTER_COMBAT', playerId: 'player' };
     case 'TOGGLE_ATTACKER':
@@ -170,43 +178,37 @@ function createCleanAiTurnState(difficulty: AiDifficulty = 'hard'): GameState {
 }
 
 describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => {
-  it('completes 20 full 30-HP AI-vs-AI games across all 5 mono-color and 5 dual-color guild decks with 0 illegal actions or infinite loops', () => {
-    const monoDecks = ['white_deck', 'blue_deck', 'black_deck', 'red_deck', 'green_deck'];
-    const guildDecks = ['wu_aegis', 'ub_abyss', 'br_bloodflame', 'rg_wildfire', 'gw_sunfang'];
+  it('completes full 30-HP AI-vs-AI games across all 16 decks (7 mono + gray_chrono_deck + 8 guilds) with 0 illegal actions or infinite loops', () => {
+    const allDeckIds = [
+      'yellow_deck',
+      'white_deck',
+      'blue_deck',
+      'black_deck',
+      'red_deck',
+      'green_deck',
+      'gray_deck',
+      'gray_chrono_deck',
+      'yw_bastion',
+      'wu_aegis',
+      'ub_abyss',
+      'br_bloodflame',
+      'rg_wildfire',
+      'gw_sunfang',
+      'yg_chronomech',
+      'gg_primordial',
+    ];
     const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
 
     let seed = 201;
-    for (let i = 0; i < 5; i++) {
-      // Mono vs Mono
+    for (let i = 0; i < allDeckIds.length; i++) {
       matchups.push({
-        pDeck: monoDecks[i],
-        aiDeck: monoDecks[(i + 1) % 5],
+        pDeck: allDeckIds[i],
+        aiDeck: allDeckIds[(i + 5) % allDeckIds.length],
         diff: i % 2 === 0 ? 'hard' : 'normal',
         seed: seed++,
       });
-      // Guild vs Guild
-      matchups.push({
-        pDeck: guildDecks[i],
-        aiDeck: guildDecks[(i + 2) % 5],
-        diff: i % 2 === 0 ? 'normal' : 'hard',
-        seed: seed++,
-      });
-      // Mono vs Guild
-      matchups.push({
-        pDeck: monoDecks[i],
-        aiDeck: guildDecks[i],
-        diff: 'hard',
-        seed: seed++,
-      });
-      // Guild vs Mono
-      matchups.push({
-        pDeck: guildDecks[i],
-        aiDeck: monoDecks[(i + 2) % 5],
-        diff: 'normal',
-        seed: seed++,
-      });
     }
-    expect(matchups).toHaveLength(20);
+    expect(matchups).toHaveLength(16);
 
     for (const { pDeck, aiDeck, diff, seed: mSeed } of matchups) {
       // Arrange
@@ -312,15 +314,15 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       expect([0, 6]).toContain(flankAction.slotIndex);
     }
 
-    // 2. Center creature -> slot 3
+    // 2. Center creature (sanctum_armorer is YELLOW) -> slot 3
     const centerState: GameState = {
       ...base,
       players: {
         ...base.players,
         ai: {
           ...base.players.ai,
-          manaPool: poolOf({ WHITE: 4 }),
-          maxManaPool: poolOf({ WHITE: 4 }),
+          manaPool: poolOf({ YELLOW: 4 }),
+          maxManaPool: poolOf({ YELLOW: 4 }),
           hand: [{ instanceId: 'h_armorer', cardId: 'sanctum_armorer' }],
         },
       },
@@ -400,7 +402,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       attack: 4,
       health: 2,
       maxHealth: 2,
-      statuses: { poison: 0, bleeding: 2, laceration: 0 },
+      statuses: { ...createEmptyStatuses(), bleeding: 2 },
     });
     const declareState: GameState = {
       ...base,

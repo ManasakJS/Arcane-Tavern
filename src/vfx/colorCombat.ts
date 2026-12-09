@@ -4,17 +4,19 @@ import { drawStrikeMotes } from './strikeParticles';
 import { drawFlameImpact, drawFlameRing, drawFlameSparks, drawFlameSprite } from './flameSparks';
 
 export const COLOR_ATTACK_COLORS = ['WHITE','BLUE','BLACK','RED','GREEN','COLORLESS'] as const;
-export const ALL_COLOR_ATTACK_COLORS = ['WHITE','BLUE','BLACK','RED','GREEN','COLORLESS','MULTI'] as const;
+export const ALL_COLOR_ATTACK_COLORS = ['YELLOW','WHITE','BLUE','BLACK','RED','GREEN','GRAY','COLORLESS','MULTI'] as const;
 export const COLOR_CONTACT_MS = 190;
 export const COLOR_EFFECT_MS = 670;
 const TAU = Math.PI * 2;
 
 const styles = {
+  YELLOW: {cell:0,kind:'sun-cleave', core:'#fefce8', edge:'#facc15', shadow:'#ca8a04'},
   WHITE: {cell:0,kind:'solar-slash', core:'#fffdf0', edge:'#ffd469', shadow:'#e99938'},
   BLUE: {cell:1,kind:'frost-cyclone', core:'#edfcff', edge:'#8ddcff', shadow:'#367aff'},
   BLACK: {cell:2,kind:'shadow-rake', core:'#f8ddff', edge:'#c18aff', shadow:'#6d2bd9'},
   RED: {cell:3,kind:'ember-volley', core:'#fff2b5', edge:'#ff933e', shadow:'#ef4626'},
   GREEN: {cell:4,kind:'thorn-claw', core:'#eeffc3', edge:'#a3f266', shadow:'#24aa5a'},
+  GRAY: {cell:5,kind:'chrono-pulse', core:'#f8fafc', edge:'#cbd5e1', shadow:'#6366f1'},
   COLORLESS: {cell:5,kind:'iron-impact', core:'#feecd1', edge:'#dcb489', shadow:'#bd7951'},
   MULTI: {cell:0,kind:'prismatic-surge', core:'#fffdf5', edge:'#f4cf75', shadow:'#818cf8'},
 } as const satisfies Record<CardColor, {cell:number;kind:string;core:string;edge:string;shadow:string}>;
@@ -43,13 +45,13 @@ export function getColorAttackFrame(color:CardColor, from:Point, to:Point, ms:nu
 
 export function getCreatureStrikeMotion(color:CardColor,dx:number,dy:number,baseRotate:number) {
   const n=Math.max(1,Math.hypot(dx,dy)), ux=dx/n,uy=dy/n;
-  const melee=color==='WHITE'||color==='GREEN'||color==='COLORLESS'||color==='MULTI';
+  const melee=color==='YELLOW'||color==='WHITE'||color==='GREEN'||color==='COLORLESS'||color==='MULTI';
   const strike=color==='MULTI' ? Math.max(0,n-28) : melee ? Math.max(0,n-32) : Math.min(23,n*.15);
-  const prep=color==='COLORLESS'?14:color==='MULTI'?11:9;
+  const prep=color==='COLORLESS'||color==='GRAY'?14:color==='MULTI'?11:9;
   return {
     x:[0,-ux*prep,ux*strike,0],
     y:[0,-uy*prep+(color==='BLUE'||color==='BLACK'?-12:0),uy*strike,0],
-    rotate:[baseRotate,baseRotate+(color==='WHITE'?-10:color==='BLACK'?7:color==='MULTI'?-7:0),baseRotate+(color==='MULTI'?4:0),baseRotate],
+    rotate:[baseRotate,baseRotate+(color==='WHITE'||color==='YELLOW'?-10:color==='BLACK'?7:color==='MULTI'?-7:0),baseRotate+(color==='MULTI'?4:0),baseRotate],
     scale:[1,1.06,melee?1.12:1.03,1],
   };
 }

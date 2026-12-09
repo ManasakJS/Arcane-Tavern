@@ -5,7 +5,6 @@ import {
   createEmptyStatuses,
   createMatch,
   MAX_CREATURE_SLOTS,
-  MAX_RELIC_SLOTS,
   STARTING_HERO_HP,
   type DeckPreset,
   type GameState,
@@ -158,7 +157,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(s.gameState?.players.ai.hero.color).toBe('BLUE');
     expect(s.gameState?.players.player.hero.hp).toBe(STARTING_HERO_HP);
     expect(s.gameState?.players.player.board).toHaveLength(MAX_CREATURE_SLOTS);
-    expect(s.gameState?.players.player.relics).toHaveLength(MAX_RELIC_SLOTS);
+    expect(s.gameState?.players.player.field).toBeNull();
     expect(s.actionLog.length).toBeGreaterThanOrEqual(1);
 
     // 2. confirmMulligan -> Turn 1 starts in MANA_PICK
@@ -446,7 +445,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(afterCommit.players.player.board[0]).toMatchObject({ attack: 3, health: 4 });
   });
 
-  it('supports xPicker, activateAbility (X & non-X), startSlotPlacement/commitSlotPlacement, graveyard modal, and emotes', () => {
+  it('supports xPicker, activateAbility (MINION & FIELD), Field replacement, useGraveyardResource, tickClock, graveyard modal, and emotes', () => {
     vi.useFakeTimers();
     const seed = findSeedWithFirstPlayer('player');
     useGameStore.getState().startMatch({ instantAnimations: true, seed });
@@ -463,8 +462,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       health: 6,
       maxHealth: 6,
     });
-    const relics = Array.from({ length: MAX_RELIC_SLOTS }, () => null);
-    const pool = { ...createEmptyManaPool(), WHITE: 6, BLUE: 6 };
+    const pool = { ...createEmptyManaPool(), YELLOW: 6, WHITE: 6, BLUE: 6 };
     const seeded: GameState = {
       ...current,
       turnStep: 'MAIN_1',
@@ -472,37 +470,37 @@ describe('Zustand MTG v2 GameStore Integration', () => {
         ...current.players,
         player: {
           ...current.players.player,
+          hero: { ...current.players.player.hero, hp: 26, maxHp: STARTING_HERO_HP },
           manaPickedThisTurn: true,
           manaPool: pool,
           maxManaPool: { ...pool },
           hand: [
             { instanceId: 'c_aegis_x', cardId: 'radiant_aegis_x' },
-            { instanceId: 'c_sanctuary', cardId: 'solar_sanctuary' },
+            { instanceId: 'c_citadel', cardId: 'golden_citadel_field' },
           ],
           board,
-          relics,
+          field: null,
           graveyard: [{ instanceId: 'gy_1', cardId: 'dawn_squire' }],
+          resources: { ...createEmptyManaPool(), YELLOW: 2, RED: 2 },
         },
       },
     };
     useGameStore.setState({ gameState: seeded, displayState: seeded });
 
-    // 1. X card via playCard -> opens xPicker -> confirmXPicker(2)
+    // 1. X card via playCard -> opens xPicker -> confirmXPicker(2) (heals 26 -> 28, +4 Armor)
     useGameStore.getState().playCard('c_aegis_x');
     const xp = useGameStore.getState().xPicker;
     expect(xp).not.toBeNull();
     expect(xp?.mode).toBe('PLAY_CARD');
-    expect(xp?.maxX).toBe(11); // 12 total mana - 1 WHITE required = 11 max X
+    expect(xp?.maxX).toBe(17); // 18 total mana - 1 WHITE required = 17 max X
     useGameStore.getState().confirmXPicker(2);
     expect(useGameStore.getState().xPicker).toBeNull();
     expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(4);
-    expect(useGameStore.getState().gameState!.players.player.hero.hp).toBe(STARTING_HERO_HP + 2);
+    expect(useGameStore.getState().gameState!.players.player.hero.hp).toBe(28);
 
-    // 2. Relic placement via startSlotPlacement -> commitSlotPlacement(1)
-    useGameStore.getState().startSlotPlacement('c_sanctuary', { x: 100, y: 600 });
-    expect(useGameStore.getState().interaction.mode).toBe('SLOT_PICK');
-    useGameStore.getState().commitSlotPlacement(1);
-    expect(useGameStore.getState().gameState!.players.player.relics[1]?.cardId).toBe('solar_sanctuary');
+    // 2. Field placement via playCard('c_citadel') -> occupies 1-slot Field & adds +2 armor (4 -> 6)
+    useGameStore.getState().playCard('c_citadel');
+    expect(useGameStore.getState().gameState!.players.player.field?.cardId).toBe('golden_citadel_field');
     expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(6);
 
     // 3. Activate X ability on creature (aegis_archmage -> aegis_ward)
@@ -512,13 +510,31 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     useGameStore.getState().confirmXPicker(1);
     expect(useGameStore.getState().gameState!.players.player.board[3]?.activatedUsedThisTurn).toBe(true);
 
-    // 3b. Activate targeted ability on relic (solar_sanctuary -> solar_blessing -> ABILITY_TARGET -> commitTarget)
-    useGameStore.getState().activateAbility('RELIC', 'c_sanctuary', 'solar_blessing', { x: 80, y: 500 });
+    // 3b. Activate targeted ability on Field (golden_citadel_field -> citadel_ward -> ABILITY_TARGET -> commitTarget)
+    useGameStore.getState().activateAbility('FIELD', 'c_citadel', 'citadel_ward', { x: 80, y: 500 });
     expect(useGameStore.getState().interaction.mode).toBe('ABILITY_TARGET');
     useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'archmage_1' });
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
     expect(useGameStore.getState().gameState!.players.player.board[3]?.armor).toBe(2);
-    expect(useGameStore.getState().gameState!.players.player.relics[1]?.tapped).toBe(true);
+    expect(useGameStore.getState().gameState!.players.player.field?.tapped).toBe(true);
+
+    // 3c. Graveyard Resource usage (non-targeted YELLOW Scrap +2 armor; targeted RED Flame -> RESOURCE_TARGET -> commitTarget)
+    const armorBeforeScrap = useGameStore.getState().gameState!.players.player.hero.armor;
+    useGameStore.getState().useGraveyardResource('YELLOW');
+    expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(armorBeforeScrap + 2);
+    expect(useGameStore.getState().gameState!.players.player.resources.YELLOW).toBe(0);
+
+    useGameStore.getState().useGraveyardResource('RED', { origin: { x: 50, y: 300 } });
+    expect(useGameStore.getState().interaction.mode).toBe('RESOURCE_TARGET');
+    const aiHpBeforeFlame = useGameStore.getState().gameState!.players.ai.hero.hp;
+    useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
+    expect(useGameStore.getState().interaction.mode).toBe('IDLE');
+    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(aiHpBeforeFlame - 1);
+
+    // 3d. Chess clock tickClock updates activeClockPlayer remainingMs
+    const clockBefore = useGameStore.getState().gameState!.clock.remainingMs.player;
+    useGameStore.getState().tickClock(500);
+    expect(useGameStore.getState().gameState!.clock.remainingMs.player).toBe(clockBefore - 500);
 
     // 4. Graveyard modal & Emotes
     useGameStore.getState().openGraveyard('player');

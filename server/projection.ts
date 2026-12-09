@@ -3,6 +3,7 @@ import type { GameEvent } from '../src/engine/events';
 import type {
   GameAction,
   GameState,
+  MatchClockState,
   MatchResult,
   PlayerId,
   PlayerState,
@@ -15,6 +16,32 @@ import { HIDDEN_CARD_ID } from './protocol';
  */
 export function flipPlayerId(id: PlayerId): PlayerId {
   return id === 'player' ? 'ai' : 'player';
+}
+
+/**
+ * Mirrors MatchClockState for a given seat ('player' or 'ai').
+ */
+export function projectClockForSeat(
+  clock: MatchClockState,
+  seat: PlayerId,
+): MatchClockState {
+  if (seat === 'ai') {
+    return {
+      remainingMs: {
+        player: clock.remainingMs.ai,
+        ai: clock.remainingMs.player,
+      },
+      turnRemainingMs: clock.turnRemainingMs,
+      activeClockPlayer: clock.activeClockPlayer
+        ? flipPlayerId(clock.activeClockPlayer)
+        : null,
+    };
+  }
+  return {
+    remainingMs: { ...clock.remainingMs },
+    turnRemainingMs: clock.turnRemainingMs,
+    activeClockPlayer: clock.activeClockPlayer,
+  };
 }
 
 function flipWinner(winner: MatchResult): MatchResult {
@@ -42,10 +69,11 @@ function rewritePlayerSeatIdentity(playerState: PlayerState, newId: PlayerId): v
       minion.ownerId = newId;
     }
   }
-  for (const relic of playerState.relics) {
-    if (relic) {
-      relic.ownerId = newId;
-    }
+  if (playerState.field) {
+    playerState.field.ownerId = newId;
+  }
+  for (const phased of playerState.phasedOut) {
+    phased.minion.ownerId = newId;
   }
 }
 
@@ -69,6 +97,10 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     projected.activePlayer = flipPlayerId(projected.activePlayer);
     projected.firstPlayer = flipPlayerId(projected.firstPlayer);
     projected.winner = flipWinner(projected.winner);
+    projected.lastFieldPlayedBy = projected.lastFieldPlayedBy
+      ? flipPlayerId(projected.lastFieldPlayedBy)
+      : null;
+    projected.clock = projectClockForSeat(state.clock, 'ai');
 
     projected.stats = {
       turnsPlayed: projected.stats.turnsPlayed,
@@ -206,7 +238,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         keywords: [...event.keywords],
       };
 
-    case 'RELIC_PLAYED':
+    case 'FIELD_PLAYED':
       return {
         ...event,
         playerId: mapPid(event.playerId),
@@ -224,6 +256,12 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         ...event,
         playerId: mapPid(event.playerId),
         ...(event.target !== undefined ? { target: mirrorTarget(event.target, seat) } : {}),
+      };
+
+    case 'FINAL_TRIGGER_FIRED':
+      return {
+        ...event,
+        playerId: mapPid(event.playerId),
       };
 
     case 'SPELL_CAST':
@@ -259,6 +297,18 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
       };
 
     case 'CREATURE_BOUNCED':
+      return {
+        ...event,
+        ownerId: mapPid(event.ownerId),
+      };
+
+    case 'CREATURE_PHASED_OUT':
+      return {
+        ...event,
+        ownerId: mapPid(event.ownerId),
+      };
+
+    case 'CREATURE_PHASED_IN':
       return {
         ...event,
         ownerId: mapPid(event.ownerId),
@@ -312,16 +362,23 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         target: mirrorTarget(event.target, seat)!,
       };
 
-    case 'COMBAT_WEAR_APPLIED':
+    case 'STATUS_EVOLVED':
+      return {
+        ...event,
+        playerId: mapPid(event.playerId),
+        target: mirrorTarget(event.target, seat)!,
+      };
+
+    case 'POISON_LETHAL':
       return {
         ...event,
         ownerId: mapPid(event.ownerId),
       };
 
-    case 'CREATURE_REANIMATED':
+    case 'COMBAT_WEAR_APPLIED':
       return {
         ...event,
-        playerId: mapPid(event.playerId),
+        ownerId: mapPid(event.ownerId),
       };
 
     case 'TIME_OF_DAY_CHANGED':
@@ -333,6 +390,32 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId): GameEvent {
         playerId: mapPid(event.playerId),
         ...(event.addedCardIds ? { addedCardIds: [...event.addedCardIds] } : {}),
         ...(event.removedCardIds ? { removedCardIds: [...event.removedCardIds] } : {}),
+      };
+
+    case 'RESOURCE_GAINED':
+      return {
+        ...event,
+        playerId: mapPid(event.playerId),
+      };
+
+    case 'RESOURCE_USED':
+      return {
+        ...event,
+        playerId: mapPid(event.playerId),
+        ...(event.target !== undefined ? { target: mirrorTarget(event.target, seat) } : {}),
+      };
+
+    case 'CLOCK_UPDATED':
+      return {
+        ...event,
+        ...projectClockForSeat(
+          {
+            remainingMs: event.remainingMs,
+            turnRemainingMs: event.turnRemainingMs,
+            activeClockPlayer: event.activeClockPlayer,
+          },
+          seat,
+        ),
       };
 
     case 'MINION_BUFFED':
@@ -387,6 +470,16 @@ export function remapActionFromClient(action: GameAction, seat: PlayerId): GameA
         playerId: seat,
         ...(action.target !== undefined ? { target: mirrorTarget(action.target, seat) } : {}),
       };
+
+    case 'USE_GRAVEYARD_RESOURCE':
+      return {
+        ...action,
+        playerId: seat,
+        ...(action.target !== undefined ? { target: mirrorTarget(action.target, seat) } : {}),
+      };
+
+    case 'TICK_CLOCK':
+      return { ...action };
 
     case 'CONFIRM_MULLIGAN':
       return {

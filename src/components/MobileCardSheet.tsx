@@ -14,6 +14,10 @@ import {
   Droplet,
   AlertTriangle,
   RotateCw,
+  Flame,
+  Waves,
+  Snowflake,
+  Clock,
 } from 'lucide-react';
 import type { PlayerId, TargetRef } from '@/engine/types';
 import {
@@ -39,7 +43,6 @@ function translatePlayReason(reason?: string): string {
   const lower = reason.toLowerCase();
   if (lower.includes('mana')) return 'มานาไม่เพียงพอ';
   if (lower.includes('board is full')) return 'สนามครีเจอร์เต็มแล้ว (7/7)';
-  if (lower.includes('relic slots are full')) return 'ช่อง Relic เต็มแล้ว (3/3)';
   if (lower.includes('no valid targets')) return 'ไม่มีเป้าหมายที่ถูกต้อง';
   if (lower.includes('main phase')) return 'ร่ายได้เฉพาะช่วง Main Phase';
   if (lower.includes('priority')) return 'รอสิทธิ์ดำเนินการ (Priority)';
@@ -115,16 +118,10 @@ export const MobileCardSheet: React.FC = () => {
         }) ?? undefined
       : undefined;
 
-  let relicSlotIndex = -1;
-  const boardRelic =
-    inspectedCard.source === 'RELIC'
-      ? state.players[ownerId].relics.find((r, idx) => {
-          if (r !== null && r.instanceId === inspectedCard.instanceId) {
-            relicSlotIndex = idx;
-            return true;
-          }
-          return false;
-        }) ?? undefined
+  const boardField =
+    inspectedCard.source === 'FIELD' &&
+    state.players[ownerId].field?.instanceId === inspectedCard.instanceId
+      ? state.players[ownerId].field
       : undefined;
 
   const effective = boardMinion ? getEffectiveCreatureStats(state, boardMinion) : null;
@@ -159,6 +156,7 @@ export const MobileCardSheet: React.FC = () => {
   const validTargets =
     interaction.mode === 'CARD_TARGET' ||
     interaction.mode === 'ABILITY_TARGET' ||
+    interaction.mode === 'RESOURCE_TARGET' ||
     interaction.mode === 'BLOCK_TARGET'
       ? interaction.validTargets
       : [];
@@ -216,14 +214,14 @@ export const MobileCardSheet: React.FC = () => {
       isAssignedBlocker,
   );
 
-  const canUseRelicAbility = Boolean(
-    inspectedCard.source === 'RELIC' &&
+  const canUseFieldAbility = Boolean(
+    inspectedCard.source === 'FIELD' &&
       isPlayerOwner &&
       isHumanPriority &&
       interaction.mode === 'IDLE' &&
-      boardRelic &&
+      boardField &&
       abilityDef &&
-      canActivateAbility(state, 'player', 'RELIC', boardRelic.instanceId, abilityDef.id)
+      canActivateAbility(state, 'player', 'FIELD', boardField.instanceId, abilityDef.id)
         .valid,
   );
 
@@ -239,6 +237,10 @@ export const MobileCardSheet: React.FC = () => {
         boardMinion.statuses.poison > 0 ||
         boardMinion.statuses.bleeding > 0 ||
         boardMinion.statuses.laceration > 0 ||
+        boardMinion.statuses.burn > 0 ||
+        boardMinion.statuses.wet > 0 ||
+        boardMinion.statuses.freeze > 0 ||
+        boardMinion.statuses.sleep > 0 ||
         hasCombatWear ||
         boardMinion.tapped ||
         boardMinion.summoningSickness),
@@ -296,9 +298,9 @@ export const MobileCardSheet: React.FC = () => {
                   </span>
                 </span>
               )}
-              {relicSlotIndex >= 0 && (
+              {boardField && (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-teal-400/50 text-teal-200">
-                  Relic ช่อง {relicSlotIndex + 1}
+                  Field ({boardField.biome})
                 </span>
               )}
             </div>
@@ -375,6 +377,30 @@ export const MobileCardSheet: React.FC = () => {
                       Laceration {boardMinion.statuses.laceration}
                     </span>
                   )}
+                  {boardMinion.statuses.burn > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-900 border border-amber-300/70 text-amber-100 font-bold">
+                      <Flame className="w-3.5 h-3.5" />
+                      Burn {boardMinion.statuses.burn} ({Math.ceil(boardMinion.statuses.burnRemainingMs / 1000)}s)
+                    </span>
+                  )}
+                  {boardMinion.statuses.wet > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-950 border border-sky-400/70 text-sky-200 font-bold">
+                      <Waves className="w-3.5 h-3.5" />
+                      Wet {boardMinion.statuses.wet}
+                    </span>
+                  )}
+                  {boardMinion.statuses.freeze > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-950 border border-cyan-300/70 text-cyan-100 font-bold">
+                      <Snowflake className="w-3.5 h-3.5" />
+                      Freeze {boardMinion.statuses.freeze}
+                    </span>
+                  )}
+                  {boardMinion.statuses.sleep > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950 border border-indigo-400/70 text-indigo-200 font-bold">
+                      <Clock className="w-3.5 h-3.5" />
+                      Sleep {boardMinion.statuses.sleep}
+                    </span>
+                  )}
                   {hasCombatWear && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">
                       Combat Wear (สึกหรอถาวร)
@@ -395,16 +421,16 @@ export const MobileCardSheet: React.FC = () => {
                 </div>
               )}
 
-              {/* Relic Status */}
-              {boardRelic && (
+              {/* Field Status */}
+              {boardField && (
                 <div className="rounded-xl bg-black/35 border border-teal-500/30 p-2.5 flex flex-wrap gap-1.5">
-                  {cardDef.relicAura && (
+                  {cardDef.fieldAura && (
                     <div className="w-full text-teal-200">
-                      <span className="font-bold">Aura: </span>
-                      {cardDef.relicAura.description}
+                      <span className="font-bold">Field Aura: </span>
+                      {cardDef.fieldAura.description}
                     </div>
                   )}
-                  {boardRelic.tapped && (
+                  {boardField.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-stone-500 text-stone-200 font-bold">
                       <RotateCw className="w-3 h-3" />
                       แท็ปแล้วในเทิร์นนี้
@@ -566,17 +592,17 @@ export const MobileCardSheet: React.FC = () => {
                   </button>
                 )}
 
-                {canUseRelicAbility && boardRelic && abilityDef && (
+                {canUseFieldAbility && boardField && abilityDef && (
                   <button
                     type="button"
                     onClick={() => {
                       closeSheet();
-                      activateAbility('RELIC', boardRelic.instanceId, abilityDef.id);
+                      activateAbility('FIELD', boardField.instanceId, abilityDef.id);
                     }}
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 border border-cyan-100 text-slate-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Gem className="w-4 h-4" />
-                    <span>เปิดใช้งาน Relic</span>
+                    <span>เปิดใช้งาน Field</span>
                   </button>
                 )}
 

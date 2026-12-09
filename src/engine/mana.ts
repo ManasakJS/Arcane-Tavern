@@ -7,36 +7,42 @@ import {
 } from './types';
 
 export const MANA_COLOR_ORDER: readonly ManaColor[] = [
+  'YELLOW',
   'WHITE',
   'BLUE',
   'BLACK',
   'RED',
   'GREEN',
+  'GRAY',
 ];
 
 /**
- * Creates a zeroed 5-color ManaPool.
+ * Creates a zeroed 7-color ManaPool.
  */
 export function createEmptyManaPool(): ManaPool {
   return {
+    YELLOW: 0,
     WHITE: 0,
     BLUE: 0,
     BLACK: 0,
     RED: 0,
     GREEN: 0,
+    GRAY: 0,
   };
 }
 
 /**
- * Shallow-clones a ManaPool.
+ * Shallow-clones a 7-color ManaPool.
  */
-export function cloneManaPool(pool: ManaPool): ManaPool {
+export function cloneManaPool(pool: Partial<ManaPool>): ManaPool {
   return {
-    WHITE: pool.WHITE,
-    BLUE: pool.BLUE,
-    BLACK: pool.BLACK,
-    RED: pool.RED,
-    GREEN: pool.GREEN,
+    YELLOW: pool.YELLOW ?? 0,
+    WHITE: pool.WHITE ?? 0,
+    BLUE: pool.BLUE ?? 0,
+    BLACK: pool.BLACK ?? 0,
+    RED: pool.RED ?? 0,
+    GREEN: pool.GREEN ?? 0,
+    GRAY: pool.GRAY ?? 0,
   };
 }
 
@@ -55,11 +61,19 @@ export function getTurnManaGain(roundNumber: number): number {
 }
 
 /**
- * Sums total available mana across all 5 colors from a ManaPool or PlayerState.
+ * Sums total available mana across all 7 colors from a ManaPool or PlayerState.
  */
 export function getTotalAvailableMana(poolOrPlayer: ManaPool | PlayerState): number {
   const pool = 'manaPool' in poolOrPlayer ? poolOrPlayer.manaPool : poolOrPlayer;
-  return pool.WHITE + pool.BLUE + pool.BLACK + pool.RED + pool.GREEN;
+  return (
+    (pool.YELLOW ?? 0) +
+    (pool.WHITE ?? 0) +
+    (pool.BLUE ?? 0) +
+    (pool.BLACK ?? 0) +
+    (pool.RED ?? 0) +
+    (pool.GREEN ?? 0) +
+    (pool.GRAY ?? 0)
+  );
 }
 
 /**
@@ -76,11 +90,12 @@ export function canAffordManaCost(
 
   let remainingTotal = 0;
   for (const color of MANA_COLOR_ORDER) {
+    const avail = pool[color] ?? 0;
     const required = Math.max(0, cost.colored[color] ?? 0);
-    if (pool[color] < required) {
+    if (avail < required) {
       return false;
     }
-    remainingTotal += pool[color] - required;
+    remainingTotal += avail - required;
   }
 
   const effectiveX = cost.hasX ? xValue : 0;
@@ -99,8 +114,9 @@ export function getMaxAffordableX(pool: ManaPool, cost: ManaCost): number {
 
   let remainingTotal = 0;
   for (const color of MANA_COLOR_ORDER) {
+    const avail = pool[color] ?? 0;
     const required = Math.max(0, cost.colored[color] ?? 0);
-    remainingTotal += pool[color] - required;
+    remainingTotal += avail - required;
   }
 
   return Math.max(0, remainingTotal - Math.max(0, cost.generic));
@@ -192,17 +208,17 @@ export function spendManaAutoTap(
 }
 
 /**
- * Returns a cloned PlayerState with turn-start untap & mana refill applied:
+ * Returns a cloned PlayerState with turn-start untap, resource-use reset & mana refill applied:
  * - Refills manaPool from maxManaPool (clamped to MAX_MANA_PER_COLOR)
- * - Resets tappedLands and manaPickedThisTurn
- * - Untaps all creatures & relics, clears summoning sickness, resets activatedUsedThisTurn
+ * - Resets tappedLands, manaPickedThisTurn, and resourceUsesThisTurn
+ * - Untaps all creatures & active Field, clears summoning sickness, resets activatedUsedThisTurn
  */
 export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
   const refilledPool = createEmptyManaPool();
   const cappedMax = createEmptyManaPool();
 
   for (const color of MANA_COLOR_ORDER) {
-    const val = Math.min(MAX_MANA_PER_COLOR, Math.max(0, player.maxManaPool[color]));
+    const val = Math.min(MAX_MANA_PER_COLOR, Math.max(0, player.maxManaPool[color] ?? 0));
     cappedMax[color] = val;
     refilledPool[color] = val;
   }
@@ -218,9 +234,21 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
     maxManaPool: cappedMax,
     tappedLands: createEmptyManaPool(),
     manaPickedThisTurn: false,
+    resources: cloneManaPool(player.resources),
+    resourceUsesThisTurn: createEmptyManaPool(),
     deck: player.deck.map((c) => ({ ...c })),
     hand: player.hand.map((c) => ({ ...c })),
     graveyard: player.graveyard.map((c) => ({ ...c })),
+    phasedOut: player.phasedOut.map((p) => ({
+      ...p,
+      minion: {
+        ...p.minion,
+        keywords: [...p.minion.keywords],
+        tempKeywords: [...p.minion.tempKeywords],
+        statuses: { ...p.minion.statuses },
+        combatWear: p.minion.combatWear ? { ...p.minion.combatWear } : undefined,
+      },
+    })),
     deckColors: [...player.deckColors],
     board: player.board.map((m) =>
       m
@@ -236,14 +264,12 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
           }
         : null,
     ),
-    relics: player.relics.map((r) =>
-      r
-        ? {
-            ...r,
-            tapped: false,
-            activatedUsedThisTurn: false,
-          }
-        : null,
-    ),
+    field: player.field
+      ? {
+          ...player.field,
+          tapped: false,
+          activatedUsedThisTurn: false,
+        }
+      : null,
   };
 }

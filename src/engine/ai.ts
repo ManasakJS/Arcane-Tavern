@@ -8,22 +8,24 @@ import {
   MANA_COLOR_ORDER,
 } from './mana';
 import {
-  getActiveRelics,
+  getActiveField,
   getBoardMinions,
   getEffectiveCreatureStats,
   getFreeBoardSlots,
-  getFreeRelicSlots,
   isCenterSlot,
   isFlankSlot,
 } from './positioning';
 import {
+  MATCH_CLOCK_MS,
   MAX_HAND_SIZE,
   MAX_MANA_PER_COLOR,
+  MAX_TIME_EXTENSIONS_PER_MATCH,
   type ActivatedAbility,
   type AiDifficulty,
   type CardDefinition,
   type CardEffect,
   type CardInstance,
+  type FieldInstance,
   type GameAction,
   type GameState,
   type HeroState,
@@ -32,7 +34,6 @@ import {
   type ManaCost,
   type MinionInstance,
   type PlayerId,
-  type RelicInstance,
   type TargetRef,
   type TargetRequirement,
 } from './types';
@@ -41,6 +42,7 @@ import {
   canAttackCreature,
   canBlockAttacker,
   canPlayCard,
+  canUseGraveyardResource,
   getValidTargetsForCard,
   getValidTargetsForRequirement,
   hasKeyword,
@@ -66,7 +68,7 @@ interface PlayableCardInfo {
 }
 
 interface ActivatableAbilityInfo {
-  sourceKind: 'MINION' | 'RELIC';
+  sourceKind: 'MINION' | 'FIELD';
   instanceId: string;
   def: CardDefinition;
   ability: ActivatedAbility;
@@ -131,7 +133,9 @@ function getCombatWearHealthDelta(minion: MinionInstance, role: 'ATTACK' | 'BLOC
     triggersBoth ||
     (role === 'ATTACK' && Boolean(wear.onAttack)) ||
     (role === 'BLOCK' && Boolean(wear.onBlock));
-  return shouldTrigger ? wear.healthDelta : 0;
+  if (!shouldTrigger) return 0;
+  // Combat wear never lowers health below 1
+  return Math.max(1 - minion.health, wear.healthDelta);
 }
 
 function getCreatureValueScore(state: GameState, minion: MinionInstance): number {
@@ -146,11 +150,19 @@ function getCreatureValueScore(state: GameState, minion: MinionInstance): number
   if (hasKeyword(minion, 'LIFELINK', state)) bonus += 1.2;
   if (hasKeyword(minion, 'TRAMPLE', state)) bonus += 1.0;
   if (hasKeyword(minion, 'VIGILANCE', state)) bonus += 1.0;
+  if (hasKeyword(minion, 'WALL', state)) bonus += 0.8;
+  if (hasKeyword(minion, 'UNTIRING', state)) bonus += 0.7;
+  if (hasKeyword(minion, 'FINAL_TRIGGER', state) || (def?.finalTrigger?.length ?? 0) > 0) {
+    bonus += 1.1;
+  }
 
   if (def?.onDamageStatuses) {
     bonus += (def.onDamageStatuses.poison ?? 0) * 1.2;
     bonus += (def.onDamageStatuses.bleeding ?? 0) * 0.8;
     bonus += (def.onDamageStatuses.laceration ?? 0) * 0.9;
+    bonus += (def.onDamageStatuses.burn ?? 0) * 1.1;
+    bonus += (def.onDamageStatuses.wet ?? 0) * 0.7;
+    bonus += (def.onDamageStatuses.freeze ?? 0) * 1.3;
   }
   if (def?.positionRule?.kind === 'ADJACENT_AURA') {
     bonus += 1.5;
@@ -159,10 +171,15 @@ function getCreatureValueScore(state: GameState, minion: MinionInstance): number
     bonus += 1.2;
   }
 
+  const poisonThreat =
+    minion.statuses.poison > 0 ? Math.max(0.5, 4 - minion.statuses.poison) * 1.1 : 0;
   const statusPenalty =
-    minion.statuses.poison * 1.1 +
+    poisonThreat +
     minion.statuses.bleeding * 0.6 +
-    minion.statuses.laceration * 0.7;
+    minion.statuses.laceration * 0.7 +
+    minion.statuses.burn * 0.9 +
+    minion.statuses.freeze * 1.2 +
+    minion.statuses.sleep * 0.5;
 
   return Math.max(
     0.5,
@@ -175,17 +192,38 @@ function getCreatureValueScore(state: GameState, minion: MinionInstance): number
   );
 }
 
+function getCardClockCostMs(def: CardDefinition): number {
+  let ms = def.selfClockCostMs ?? 0;
+  for (const eff of def.effects) {
+    if (eff.type === 'SPEND_CLOCK_BUFF' || eff.type === 'TIME_FOR_MANA') {
+      ms += eff.seconds * 1000;
+    }
+  }
+  return ms;
+}
+
+function getCardSelfHpCost(def: CardDefinition): number {
+  let hpCost = 0;
+  for (const eff of def.effects) {
+    if (eff.type === 'PAY_HP') {
+      hpCost += eff.amount;
+    }
+  }
+  return hpCost;
+}
+
 function pickTurnManaColor(state: GameState): ManaColor {
   const ai = state.players.ai;
   const gain = getTurnManaGain(state.roundNumber);
-  let relicBonus = 0;
-  for (const relic of getActiveRelics(ai)) {
-    const def = findCardDef(relic.cardId);
-    if (def?.relicAura?.kind === 'MANA_BONUS_ON_PICK') {
-      relicBonus += def.relicAura.amount;
+  let fieldBonus = 0;
+  const activeField = getActiveField(ai);
+  if (activeField) {
+    const def = findCardDef(activeField.cardId);
+    if (def?.fieldAura?.kind === 'MANA_BONUS_ON_PICK') {
+      fieldBonus += def.fieldAura.amount;
     }
   }
-  const totalGain = gain + relicBonus;
+  const totalGain = gain + fieldBonus;
 
   const candidateSet = new Set<ManaColor>(ai.deckColors);
   for (const card of ai.hand) {
@@ -213,7 +251,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
   let bestColor = candidates[0];
   let bestScore = -Infinity;
 
-  const nextRoundGain = getTurnManaGain(state.roundNumber + 1) + relicBonus;
+  const nextRoundGain = getTurnManaGain(state.roundNumber + 1) + fieldBonus;
   const avgDeckMax =
     ai.deckColors.length > 0
       ? ai.deckColors.reduce((s, c) => s + ai.maxManaPool[c], 0) / ai.deckColors.length
@@ -236,7 +274,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
 
       if (!wasAffordable && nowAffordable) {
         let cardWeight = 25 + Math.max(0, 8 - def.cost) * 1.5;
-        if (def.type === 'CREATURE' || def.type === 'RELIC') cardWeight += 6;
+        if (def.type === 'CREATURE' || def.type === 'FIELD') cardWeight += 6;
         if (def.effects.some((e) => e.type === 'GAIN_COLOR_MANA' || e.type === 'GAIN_MAX_MANA')) {
           cardWeight += 8;
         }
@@ -254,7 +292,6 @@ function pickTurnManaColor(state: GameState): ManaColor {
           score += Math.min(totalGain, pipGap) * (4 + closeness * 0.5);
         }
 
-        // Next-turn lookahead
         const futurePool = cloneManaPool(nextPool);
         for (const dc of ai.deckColors) {
           if (dc === color || ai.deckColors.length === 1) {
@@ -270,7 +307,6 @@ function pickTurnManaColor(state: GameState): ManaColor {
       }
     }
 
-    // Balance multi-color mana base so dual-color guild decks unlock 2W+2U / 2B+2R etc.
     if (ai.deckColors.includes(color) && ai.deckColors.length > 1) {
       score += (avgDeckMax - ai.maxManaPool[color]) * 4;
     }
@@ -290,11 +326,15 @@ function chooseCreatureSlotIndex(state: GameState, def: CardDefinition): number 
   if (freeSlots.length === 0) return 0;
 
   const hasFlankInHand = ai.hand.some(
-    (c) => getCardDef(c.cardId).positionRule?.kind === 'FLANK',
+    (c) => {
+      const cd = getCardDef(c.cardId);
+      return cd.positionRule?.kind === 'FLANK' || cd.keywords.includes('VIGILANCE');
+    },
   );
   const hasCenterInHand = ai.hand.some(
     (c) => getCardDef(c.cardId).positionRule?.kind === 'CENTER',
   );
+  const wantsFlank = def.positionRule?.kind === 'FLANK' || def.keywords.includes('VIGILANCE');
 
   let bestSlot = freeSlots[0];
   let bestScore = -Infinity;
@@ -302,7 +342,7 @@ function chooseCreatureSlotIndex(state: GameState, def: CardDefinition): number 
   for (const slot of freeSlots) {
     let score = 0;
 
-    if (def.positionRule?.kind === 'FLANK') {
+    if (wantsFlank) {
       if (isFlankSlot(slot)) {
         score += 120;
       } else {
@@ -328,7 +368,6 @@ function chooseCreatureSlotIndex(state: GameState, def: CardDefinition): number 
         }
       }
     } else {
-      // Reserve flank/center if holding a card that wants them
       if (hasFlankInHand && isFlankSlot(slot) && freeSlots.some((s) => !isFlankSlot(s))) {
         score -= 8;
       }
@@ -337,7 +376,6 @@ function chooseCreatureSlotIndex(state: GameState, def: CardDefinition): number 
       }
     }
 
-    // Bonus for landing next to an existing friendly ADJACENT_AURA creature
     for (const neighborIdx of [slot - 1, slot + 1]) {
       if (neighborIdx < 0 || neighborIdx >= ai.board.length) continue;
       const neighbor = ai.board[neighborIdx];
@@ -346,7 +384,6 @@ function chooseCreatureSlotIndex(state: GameState, def: CardDefinition): number 
       if (neighborDef?.positionRule?.kind === 'ADJACENT_AURA') {
         score += 45;
       } else {
-        // Mild grouping preference so future ADJACENT_AURA cards get double neighbors
         score += 3;
       }
     }
@@ -360,11 +397,6 @@ function chooseCreatureSlotIndex(state: GameState, def: CardDefinition): number 
   }
 
   return bestSlot;
-}
-
-function chooseRelicSlotIndex(state: GameState): number {
-  const free = getFreeRelicSlots(state.players.ai);
-  return free[0] ?? 0;
 }
 
 function chooseOptimalPlayXValue(
@@ -400,7 +432,6 @@ function chooseOptimalPlayXValue(
   }
 
   if (def.id === 'radiant_aegis_x') {
-    // At X=0 it's just heal 2 for 1W; prefer X >= 1 unless emergency
     if (maxX === 0 && ai.hero.hp > 5) return null;
     return maxX;
   }
@@ -441,8 +472,8 @@ function getActivatableAbilities(
   const result: ActivatableAbilityInfo[] = [];
 
   const checkSource = (
-    sourceKind: 'MINION' | 'RELIC',
-    instance: MinionInstance | RelicInstance,
+    sourceKind: 'MINION' | 'FIELD',
+    instance: MinionInstance | FieldInstance,
   ) => {
     const def = findCardDef(instance.cardId);
     const ability = def?.activatedAbility;
@@ -453,9 +484,8 @@ function getActivatableAbilities(
       const maxX = getMaxPayableX(state, playerId, def, ability.cost);
       if (maxX < 1) return;
       if (ability.id === 'aegis_ward') {
-        // Prefer drawing cards with X >= 2 when possible
         if (maxX >= 2) {
-          xValue = maxX % 2 === 1 && player.deck.length > 0 ? maxX : maxX;
+          xValue = maxX;
         } else if (player.hero.hp <= 10 || getTotalAvailableMana(player) <= 3) {
           xValue = 1;
         } else {
@@ -489,8 +519,9 @@ function getActivatableAbilities(
   for (const m of getBoardMinions(player)) {
     checkSource('MINION', m);
   }
-  for (const r of getActiveRelics(player)) {
-    checkSource('RELIC', r);
+  const activeField = getActiveField(player);
+  if (activeField) {
+    checkSource('FIELD', activeField);
   }
 
   return result;
@@ -509,8 +540,10 @@ function selectBestFriendlyBuffTarget(
     const inCombatB = combatIds?.has(b.instanceId) ? 5 : 0;
     const flyA = hasKeyword(a, 'FLYING', state) ? 2 : 0;
     const flyB = hasKeyword(b, 'FLYING', state) ? 2 : 0;
-    const scoreA = inCombatA + flyA + effA.attack * 1.4 + effA.health;
-    const scoreB = inCombatB + flyB + effB.attack * 1.4 + effB.health;
+    const wallA = hasKeyword(a, 'WALL', state) ? -3 : 0;
+    const wallB = hasKeyword(b, 'WALL', state) ? -3 : 0;
+    const scoreA = inCombatA + flyA + wallA + effA.attack * 1.4 + effA.health;
+    const scoreB = inCombatB + flyB + wallB + effB.attack * 1.4 + effB.health;
     return scoreB - scoreA;
   })[0];
 }
@@ -525,28 +558,23 @@ function selectBestSacrificeTarget(
   if (pool.length === 0) return undefined;
 
   return [...pool].sort((a, b) => {
-    const dyingA = diesToBleedOnCombat(state, a) || a.statuses.poison >= a.health ? -50 : 0;
-    const dyingB = diesToBleedOnCombat(state, b) || b.statuses.poison >= b.health ? -50 : 0;
-    const scoreA = dyingA + getCreatureValueScore(state, a);
-    const scoreB = dyingB + getCreatureValueScore(state, b);
+    const dyingA =
+      diesToBleedOnCombat(state, a) || a.statuses.poison === 1 ? -50 : 0;
+    const dyingB =
+      diesToBleedOnCombat(state, b) || b.statuses.poison === 1 ? -50 : 0;
+    const ftA = (findCardDef(a.cardId)?.finalTrigger?.length ?? 0) > 0 ? -4 : 0;
+    const ftB = (findCardDef(b.cardId)?.finalTrigger?.length ?? 0) > 0 ? -4 : 0;
+    const scoreA = dyingA + ftA + getCreatureValueScore(state, a);
+    const scoreB = dyingB + ftB + getCreatureValueScore(state, b);
     return scoreA - scoreB;
   })[0];
 }
 
-function hasReanimatableCreatureInGraveyard(
+function isSpellPointlessInMain(
   state: GameState,
-  maxCost?: number,
+  def: CardDefinition,
+  validTargets?: readonly TargetRef[],
 ): boolean {
-  const ai = state.players.ai;
-  if (getFreeBoardSlots(ai).length === 0) return false;
-  return ai.graveyard.some((entry) => {
-    const def = findCardDef(entry.cardId);
-    if (!def || def.type !== 'CREATURE') return false;
-    return maxCost === undefined || def.cost <= maxCost;
-  });
-}
-
-function isSpellPointlessInMain(state: GameState, def: CardDefinition): boolean {
   const ai = state.players.ai;
   const enemy = state.players.player;
   const aiBoard = getBoardMinions(ai);
@@ -570,6 +598,28 @@ function isSpellPointlessInMain(state: GameState, def: CardDefinition): boolean 
     });
   }
 
+  // Black HP safety: avoid killing self with PAY_HP unless no other play or immediate lethal
+  const selfHpCost = getCardSelfHpCost(def);
+  if (selfHpCost > 0 && ai.hero.hp <= selfHpCost + 2) {
+    return true;
+  }
+
+  // Gray clock conservation: avoid spending too much clock when remaining time is low
+  const clockCostMs = getCardClockCostMs(def);
+  if (clockCostMs > 0 && state.clock.remainingMs.ai - clockCostMs < 60_000) {
+    return true;
+  }
+
+  // Don't waste GAIN_CLOCK_TIME when extensions are maxed or clock is still > 14:00
+  if (def.effects.some((e) => e.type === 'GAIN_CLOCK_TIME') && def.type !== 'CREATURE') {
+    if (
+      ai.timeExtensionsUsed >= MAX_TIME_EXTENSIONS_PER_MATCH ||
+      state.clock.remainingMs.ai > MATCH_CLOCK_MS - 60_000
+    ) {
+      return true;
+    }
+  }
+
   for (const effect of def.effects) {
     if (effect.type === 'AOE_ENEMY_MINIONS' && def.type !== 'CREATURE' && enemyBoard.length === 0) {
       return true;
@@ -589,25 +639,36 @@ function isSpellPointlessInMain(state: GameState, def: CardDefinition): boolean 
     if (effect.type === 'TAP_MINION' && def.type !== 'CREATURE') {
       if (enemyBoard.every((m) => m.tapped)) return true;
     }
-    if (effect.type === 'REANIMATE_CREATURE' && def.type !== 'CREATURE') {
-      if (!hasReanimatableCreatureInGraveyard(state, effect.maxCost)) return true;
+    if (effect.type === 'PHASE_OUT_RETURN' && def.type !== 'CREATURE' && aiBoard.length === 0) {
+      return true;
+    }
+    if (effect.type === 'SWAP_ATK_HP' && def.type !== 'CREATURE') {
+      const hasWorthwhileSwap = [...aiBoard, ...enemyBoard].some((m) => m.health > m.attack + 1);
+      if (!hasWorthwhileSwap) return true;
+    }
+    if (effect.type === 'MANA_CONVERSION' && def.type !== 'CREATURE') {
+      if (getTotalAvailableMana(ai.maxManaPool) <= 2) return true;
     }
   }
 
-  // Don't bounce or murder our own creatures!
   if (
     def.targetRequirement === 'ANY_MINION' &&
-    def.effects.some((e) => e.type === 'BOUNCE_MINION' || e.type === 'DESTROY_MINION') &&
-    enemyBoard.length === 0
+    def.effects.some((e) => e.type === 'BOUNCE_MINION' || e.type === 'DESTROY_MINION')
   ) {
-    return true;
+    const validEnemyIds = new Set(enemyBoard.map((m) => m.instanceId));
+    const hasLegalEnemyTarget =
+      validTargets !== undefined
+        ? validTargets.some((t) => t.kind === 'MINION' && validEnemyIds.has(t.instanceId))
+        : enemyBoard.length > 0;
+    if (!hasLegalEnemyTarget) {
+      return true;
+    }
   }
 
   if (def.id === 'giant_growth' && aiBoard.length === 0) {
     return true;
   }
 
-  // Don't sacrifice our only huge creature for blood_ritual unless we have fodder
   if (def.id === 'blood_ritual') {
     const fodder = selectBestSacrificeTarget(state, aiBoard);
     if (!fodder) return true;
@@ -631,6 +692,9 @@ function pickTargetForEffects(
   const enemy = state.players.player;
   const aiBoard = getBoardMinions(ai);
   const enemyBoard = getBoardMinions(enemy);
+  const legalEnemyBoard = enemyBoard.filter((m) =>
+    isTargetInList(validTargets, { kind: 'MINION', instanceId: m.instanceId }),
+  );
 
   if (effects.some((e) => e.type === 'SACRIFICE_FRIENDLY_FOR')) {
     const sac = selectBestSacrificeTarget(state, aiBoard, sourceMinionId);
@@ -641,9 +705,38 @@ function pickTargetForEffects(
     return validTargets[0];
   }
 
+  if (effects.some((e) => e.type === 'SWAP_ATK_HP')) {
+    const friendlyGain = aiBoard
+      .filter((m) => isTargetInList(validTargets, { kind: 'MINION', instanceId: m.instanceId }))
+      .sort((a, b) => (b.health - b.attack) - (a.health - a.attack))[0];
+    if (friendlyGain && friendlyGain.health > friendlyGain.attack) {
+      return { kind: 'MINION', instanceId: friendlyGain.instanceId };
+    }
+    const enemyWeak = legalEnemyBoard.sort((a, b) => (b.attack - b.health) - (a.attack - a.health))[0];
+    if (enemyWeak) {
+      return { kind: 'MINION', instanceId: enemyWeak.instanceId };
+    }
+    return validTargets[0];
+  }
+
+  if (effects.some((e) => e.type === 'PHASE_OUT_RETURN')) {
+    const bestFriendly = selectBestFriendlyBuffTarget(state, aiBoard);
+    if (bestFriendly) {
+      const ref: TargetRef = { kind: 'MINION', instanceId: bestFriendly.instanceId };
+      if (isTargetInList(validTargets, ref)) return ref;
+    }
+    return validTargets[0];
+  }
+
   if (
     req === 'FRIENDLY_MINION' ||
-    effects.some((e) => e.type === 'TEMP_BUFF_MINION' || e.type === 'BUFF_MINION')
+    effects.some(
+      (e) =>
+        e.type === 'TEMP_BUFF_MINION' ||
+        e.type === 'BUFF_MINION' ||
+        e.type === 'SPEND_CLOCK_BUFF' ||
+        e.type === 'HEAL_TARGET',
+    )
   ) {
     const best = selectBestFriendlyBuffTarget(state, aiBoard);
     if (best) {
@@ -654,27 +747,25 @@ function pickTargetForEffects(
   }
 
   if (effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')) {
-    const topEnemy = [...enemyBoard].sort(
+    const topEnemy = [...legalEnemyBoard].sort(
       (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
     )[0];
     if (topEnemy) {
-      const ref: TargetRef = { kind: 'MINION', instanceId: topEnemy.instanceId };
-      if (isTargetInList(validTargets, ref)) return ref;
+      return { kind: 'MINION', instanceId: topEnemy.instanceId };
     }
     return validTargets[0];
   }
 
   if (effects.some((e) => e.type === 'TAP_MINION')) {
-    const untappedEnemy = enemyBoard
+    const untappedEnemy = legalEnemyBoard
       .filter((m) => !m.tapped)
       .sort((a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a))[0];
-    const anyEnemy = [...enemyBoard].sort(
+    const anyEnemy = [...legalEnemyBoard].sort(
       (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
     )[0];
     const chosen = untappedEnemy ?? anyEnemy;
     if (chosen) {
-      const ref: TargetRef = { kind: 'MINION', instanceId: chosen.instanceId };
-      if (isTargetInList(validTargets, ref)) return ref;
+      return { kind: 'MINION', instanceId: chosen.instanceId };
     }
     return validTargets[0];
   }
@@ -682,47 +773,73 @@ function pickTargetForEffects(
   if (effects.some((e) => e.type === 'APPLY_STATUS')) {
     const statusEff = effects.find((e) => e.type === 'APPLY_STATUS');
     if (statusEff && statusEff.type === 'APPLY_STATUS') {
-      if (req === 'ENEMY' && statusEff.status === 'poison') {
-        // Prefer killing/pressuring high-armor enemy creature or poisoning enemy hero
-        if (enemy.hero.statuses.poison >= 2 || enemyBoard.length === 0) {
+      if (statusEff.status === 'freeze') {
+        // Prioritize wet & high-value untapped enemy creatures
+        const bestFreeze = [...legalEnemyBoard].sort((a, b) => {
+          const wetA = a.statuses.wet > 0 ? 8 : 0;
+          const wetB = b.statuses.wet > 0 ? 8 : 0;
+          const tapA = a.tapped ? -4 : 3;
+          const tapB = b.tapped ? -4 : 3;
+          return (
+            wetB + tapB + getCreatureValueScore(state, b) -
+            (wetA + tapA + getCreatureValueScore(state, a))
+          );
+        })[0];
+        if (bestFreeze) return { kind: 'MINION', instanceId: bestFreeze.instanceId };
+      }
+
+      if (statusEff.status === 'burn') {
+        // Prioritize targets close to 3 stacks (Combustion!) or enemy Hero
+        const nearCombust = legalEnemyBoard
+          .filter((m) => m.statuses.burn >= 1)
+          .sort((a, b) => b.statuses.burn - a.statuses.burn)[0];
+        if (nearCombust) return { kind: 'MINION', instanceId: nearCombust.instanceId };
+        if (
+          (req === 'ANY' || req === 'ENEMY') &&
+          isTargetInList(validTargets, { kind: 'HERO', playerId: 'player' })
+        ) {
           return { kind: 'HERO', playerId: 'player' };
         }
-        const armoredOrTanky = [...enemyBoard].sort((a, b) => {
+      }
+
+      if (req === 'ENEMY' && statusEff.status === 'poison') {
+        const tanky = [...legalEnemyBoard].sort((a, b) => {
           const effA = getEffectiveCreatureStats(state, a);
           const effB = getEffectiveCreatureStats(state, b);
           return (effB.armor * 2 + effB.health) - (effA.armor * 2 + effA.health);
         })[0];
-        if (armoredOrTanky && getCreatureValueScore(state, armoredOrTanky) >= 8) {
-          return { kind: 'MINION', instanceId: armoredOrTanky.instanceId };
+        if (tanky && getCreatureValueScore(state, tanky) >= 6) {
+          return { kind: 'MINION', instanceId: tanky.instanceId };
         }
         return { kind: 'HERO', playerId: 'player' };
       }
-      const topEnemy = [...enemyBoard].sort(
+
+      const topEnemy = [...legalEnemyBoard].sort(
         (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
       )[0];
       if (topEnemy) {
-        const ref: TargetRef = { kind: 'MINION', instanceId: topEnemy.instanceId };
-        if (isTargetInList(validTargets, ref)) return ref;
+        return { kind: 'MINION', instanceId: topEnemy.instanceId };
       }
     }
   }
 
-  // Damage / Drain (including X_DAMAGE)
   let rawDmg = 0;
   for (const e of effects) {
     if (e.type === 'DAMAGE' || e.type === 'DRAIN_TARGET') rawDmg += e.amount;
     if (e.type === 'X_DAMAGE') rawDmg += xValue * e.multiplier;
+    if (e.type === 'MANA_CONVERSION') rawDmg += e.maxSacrifice * e.damagePerMana;
   }
   if (rawDmg <= 0) rawDmg = 1;
 
   if (
     (req === 'ANY' || req === 'ENEMY') &&
-    getEffectiveDamageDealt(rawDmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp
+    getEffectiveDamageDealt(rawDmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp &&
+    isTargetInList(validTargets, { kind: 'HERO', playerId: 'player' })
   ) {
     return { kind: 'HERO', playerId: 'player' };
   }
 
-  const killableEnemy = enemyBoard
+  const killableEnemy = legalEnemyBoard
     .filter((m) => {
       const eff = getEffectiveCreatureStats(state, m);
       return getEffectiveDamageDealt(rawDmg, eff.armor, m.statuses.laceration) >= eff.health;
@@ -730,22 +847,20 @@ function pickTargetForEffects(
     .sort((a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a))[0];
 
   if (killableEnemy) {
-    const ref: TargetRef = { kind: 'MINION', instanceId: killableEnemy.instanceId };
-    if (isTargetInList(validTargets, ref)) return ref;
+    return { kind: 'MINION', instanceId: killableEnemy.instanceId };
   }
 
   if (req === 'ENEMY_MINION') {
-    const topThreat = [...enemyBoard].sort(
+    const topThreat = [...legalEnemyBoard].sort(
       (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
     )[0];
     if (topThreat) {
-      const ref: TargetRef = { kind: 'MINION', instanceId: topThreat.instanceId };
-      if (isTargetInList(validTargets, ref)) return ref;
+      return { kind: 'MINION', instanceId: topThreat.instanceId };
     }
     return validTargets[0];
   }
 
-  if (req === 'ANY' || req === 'ENEMY') {
+  if ((req === 'ANY' || req === 'ENEMY') && isTargetInList(validTargets, { kind: 'HERO', playerId: 'player' })) {
     return { kind: 'HERO', playerId: 'player' };
   }
 
@@ -780,10 +895,9 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
   );
   if (ready.length === 0) return [];
 
-  const untappedBlockers = enemyBoard.filter((m) => !m.tapped);
+  const untappedBlockers = enemyBoard.filter((m) => !m.tapped && m.statuses.freeze <= 0);
   const enemyEffectiveHp = getEffectiveHeroSurvivability(enemy.hero);
 
-  // Check unblockable damage for immediate lethal
   let guaranteedUnblockedDmg = 0;
   const unblockableIds: string[] = [];
   for (const att of ready) {
@@ -798,7 +912,6 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
     return unblockableIds;
   }
 
-  // Alpha strike if wide enough to guarantee lethal even if enemy blocks biggest attackers
   if (ready.length > untappedBlockers.length) {
     const sortedAttacks = ready
       .map((m) => getEffectiveCreatureStats(state, m).attack)
@@ -839,7 +952,6 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
       .map((m) => m.instanceId);
   }
 
-  // Hard AI attacker evaluation
   const chosen: string[] = [];
   for (const att of ready) {
     const effAtt = getEffectiveCreatureStats(state, att);
@@ -848,9 +960,6 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
     const attBleed = getBleedDamageOnCombat(att);
     const attWearHp = getCombatWearHealthDelta(att, 'ATTACK');
     const attPostBleedHp = effAtt.health - attBleed;
-
-    // Avoid suiciding to combatWear unless it pushes lethal or has huge value
-    if (attPostBleedHp + attWearHp <= 0) continue;
 
     const legalBlockers = untappedBlockers.filter((b) => canBlockAttacker(b, att, state));
     if (legalBlockers.length === 0) {
@@ -864,7 +973,6 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
 
     let badBlockExists = false;
     for (const blk of legalBlockers) {
-      // If blocker dies to its own Bleeding on block, it deals 0 combat damage!
       if (diesToBleedOnCombat(state, blk)) continue;
 
       const effBlk = getEffectiveCreatureStats(state, blk);
@@ -881,20 +989,15 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
       const blkKillsAtt =
         (blkDt && dmgBlkToAtt > 0) || dmgBlkToAtt - attWearHp >= attPostBleedHp;
 
-      if (attFs && !blkFs && attKillsBlk) {
-        continue;
-      }
-
+      if (attFs && !blkFs && attKillsBlk) continue;
       if (blkFs && !attFs && blkKillsAtt) {
         badBlockExists = true;
         break;
       }
-
       if (blkKillsAtt && !attKillsBlk) {
         badBlockExists = true;
         break;
       }
-
       if (blkKillsAtt && attKillsBlk) {
         if (getCreatureValueScore(state, att) > getCreatureValueScore(state, blk) + 2 && !attVig) {
           badBlockExists = true;
@@ -928,7 +1031,8 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
     assignments[att.instanceId] = [];
   }
 
-  const availableBlockers = aiBoard.filter((m) => !m.tapped);
+  // WALL and SLEEP creatures CAN block; frozen and tapped CANNOT block
+  const availableBlockers = aiBoard.filter((m) => !m.tapped && m.statuses.freeze <= 0);
   if (availableBlockers.length === 0 || attackers.length === 0) {
     return assignments;
   }
@@ -958,7 +1062,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
     return scoreB - scoreA;
   });
 
-  // Pass 1: Profitable 1-on-1 kills / Deathtouch trades / safe stalls
+  // Pass 1: Profitable blocks (WALL defenders excel at stalling!)
   for (const att of sortedAttackers) {
     const effAtt = getEffectiveCreatureStats(state, att);
     const attFs = hasKeyword(att, 'FIRST_STRIKE', state);
@@ -991,16 +1095,18 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
       const blkKillsAtt = !attKillsFirst && blkCanKillAtt;
       const attKillsBlk = !blkKillsFirst && attCanKillBlk;
 
+      const wallBonus = hasKeyword(blk, 'WALL', state) ? 12 : 0;
+
       let score = 0;
       if (blkKillsAtt && !attKillsBlk) {
-        score = 100 + getCreatureValueScore(state, att) * 2 - effBlk.attack;
+        score = 100 + getCreatureValueScore(state, att) * 2 - effBlk.attack + wallBonus;
       } else if (blkKillsAtt && attKillsBlk) {
         const valDiff = getCreatureValueScore(state, att) - getCreatureValueScore(state, blk);
         if (valDiff >= 0 || (blkDt && effAtt.attack >= 3)) {
           score = 50 + valDiff * 3;
         }
       } else if (!attKillsBlk && !hasKeyword(att, 'TRAMPLE', state) && effAtt.attack >= 2) {
-        score = 20 + effAtt.attack;
+        score = 20 + effAtt.attack + wallBonus;
       }
 
       if (score > bestScore) {
@@ -1016,7 +1122,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
     }
   }
 
-  // Pass 2 (Hard AI): 2-creature Multi-Block to bring down huge threats
+  // Pass 2 (Hard AI): 2-creature Multi-Block
   if (difficulty === 'hard') {
     for (const att of sortedAttackers) {
       if (blockedAttackers.has(att.instanceId)) continue;
@@ -1101,7 +1207,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
     }
   }
 
-  // Pass 3: Prevent lethal damage (factoring in Hero Armor & Laceration) by chump blocking
+  // Pass 3: Prevent lethal damage by chump blocking
   const calcRemainingHpDamage = (): number => {
     let armorLeft = Math.max(0, ai.hero.armor);
     let hpDmg = 0;
@@ -1146,7 +1252,6 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
       const chump = availableBlockers
         .filter((b) => {
           if (usedBlockers.has(b.instanceId) || !canBlockAttacker(b, att, state)) return false;
-          // Dying to Bleed still stops non-Trample attackers via blockedSnapshot, but adds 0 soak vs Trample
           if (isTrample && diesToBleedOnCombat(state, b)) return false;
           return true;
         })
@@ -1234,7 +1339,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
     return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
   }
 
-  // 1. Immediate lethal burn spell (DAMAGE, DRAIN_TARGET, or X_DAMAGE)
+  // 1. Immediate lethal burn spell
   for (const card of playableInstants) {
     const dmgEffect = card.def.effects.find(
       (e) => e.type === 'DAMAGE' || e.type === 'DRAIN_TARGET' || e.type === 'X_DAMAGE',
@@ -1278,7 +1383,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
     }
   }
 
-  // 2. Buff tricks (giant_growth / valiant_stance) on blocked attackers or blocking defenders
+  // 2. Buff tricks
   const buffTricks = playableInstants.filter((c) =>
     c.def.effects.some((e) => e.type === 'TEMP_BUFF_MINION'),
   );
@@ -1322,7 +1427,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
     }
   }
 
-  // 3. Removal / Damage / X-Damage Instants during combat
+  // 3. Removal / Damage Instants during combat
   const combatEnemyMinions = isAiAttacking
     ? Object.values(combat.blockers)
         .flat()
@@ -1362,20 +1467,21 @@ function computeCombatTrickAction(state: GameState): GameAction {
         })
       : combatEnemyMinions;
 
-    const topRemovalTarget = [...removalTargets].sort(
-      (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
-    )[0];
-
     for (const card of playableInstants) {
+      const validCardTargets = getValidTargetsForCard(state, 'ai', card.instance.instanceId);
+      const legalRemoval = [...removalTargets]
+        .filter((m) => isTargetInList(validCardTargets, { kind: 'MINION', instanceId: m.instanceId }))
+        .sort((a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a))[0];
+
       if (
-        topRemovalTarget &&
+        legalRemoval &&
         card.def.effects.some((e) => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION')
       ) {
         return {
           type: 'PLAY_CARD',
           playerId: 'ai',
           instanceId: card.instance.instanceId,
-          target: { kind: 'MINION', instanceId: topRemovalTarget.instanceId },
+          target: { kind: 'MINION', instanceId: legalRemoval.instanceId },
         };
       }
 
@@ -1392,7 +1498,10 @@ function computeCombatTrickAction(state: GameState): GameAction {
         const killable = [...combatEnemyMinions]
           .filter((m) => {
             const eff = getEffectiveCreatureStats(state, m);
-            return getEffectiveDamageDealt(rawAvail, eff.armor, m.statuses.laceration) >= eff.health;
+            return (
+              isTargetInList(validCardTargets, { kind: 'MINION', instanceId: m.instanceId }) &&
+              getEffectiveDamageDealt(rawAvail, eff.armor, m.statuses.laceration) >= eff.health
+            );
           })
           .sort((a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a))[0];
 
@@ -1423,7 +1532,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
     }
   }
 
-  // 4. Emergency survival shield (radiant_aegis_x) when defending against lethal
+  // 4. Emergency survival shield
   if (!isAiAttacking) {
     let incomingRaw = 0;
     for (const attId of combat.attackers) {
@@ -1461,6 +1570,32 @@ function computeCombatTrickAction(state: GameState): GameAction {
   return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
 }
 
+function scoreFieldCard(state: GameState, def: CardDefinition): number {
+  const ai = state.players.ai;
+  const aiBoard = getBoardMinions(ai);
+  let score = 15 + def.cost * 1.8;
+
+  if (def.fieldAura?.kind === 'MANA_BONUS_ON_PICK') score += 8;
+  if (def.fieldAura?.kind === 'FRIENDLY_CREATURES_BUFF') score += 6 + aiBoard.length * 2.5;
+  if (def.fieldAura?.kind === 'END_OF_TURN_ARMOR' || def.fieldAura?.kind === 'END_OF_TURN_DAMAGE') {
+    score += 5;
+  }
+  if (def.fieldAura?.kind === 'HEALING_BONUS' || def.fieldAura?.kind === 'BURN_AMPLIFY') {
+    score += 6;
+  }
+  if (
+    def.effects.some(
+      (e) =>
+        e.type === 'SET_TIME_OF_DAY' &&
+        e.timeOfDay !== state.timeOfDay &&
+        state.dayNightShiftCooldownRounds === 0,
+    )
+  ) {
+    score += 4;
+  }
+  return score;
+}
+
 function scoreMainPhaseCard(
   state: GameState,
   cardInfo: PlayableCardInfo,
@@ -1473,15 +1608,20 @@ function scoreMainPhaseCard(
   const enemy = state.players.player;
   const aiBoard = getBoardMinions(ai);
   const enemyBoard = getBoardMinions(enemy);
+  const validTargets = cardInfo.requiresTarget
+    ? getValidTargetsForCard(state, 'ai', cardInfo.instance.instanceId)
+    : undefined;
 
-  if (isSpellPointlessInMain(state, def)) {
+  if (isSpellPointlessInMain(state, def, validTargets)) {
     return -10;
   }
 
-  // In Hard AI MAIN_1 before combat, save non-setup Instants & vanilla creatures for tricks/MAIN_2
   if (difficulty === 'hard' && step === 'MAIN_1' && willEnterCombat) {
     if (def.type === 'INSTANT') {
-      if (def.id === 'frost_bind' && enemyBoard.some((m) => !m.tapped)) {
+      if (
+        def.effects.some((e) => e.type === 'TAP_MINION' || (e.type === 'APPLY_STATUS' && e.status === 'freeze')) &&
+        enemyBoard.some((m) => !m.tapped && m.statuses.freeze <= 0)
+      ) {
         return 12;
       }
       return -1;
@@ -1489,6 +1629,7 @@ function scoreMainPhaseCard(
     if (
       def.type === 'CREATURE' &&
       !def.keywords.includes('HASTE') &&
+      !def.keywords.includes('CHARGE') &&
       !def.keywords.includes('ETB')
     ) {
       return -1;
@@ -1499,64 +1640,15 @@ function scoreMainPhaseCard(
     return 18;
   }
 
-  if (def.id === 'flame_sweep') {
-    const kills = enemyBoard.filter((m) => {
-      const eff = getEffectiveCreatureStats(state, m);
-      return getEffectiveDamageDealt(2, eff.armor, m.statuses.laceration) >= eff.health;
-    }).length;
-    return kills * 8 + enemyBoard.length * 3.5;
-  }
-
-  if (def.id === 'meteor_cataclysm') {
-    const kills = enemyBoard.filter((m) => {
-      const eff = getEffectiveCreatureStats(state, m);
-      return getEffectiveDamageDealt(4, eff.armor, m.statuses.laceration) >= eff.health;
-    }).length;
-    return kills * 7 + enemyBoard.length * 3 + 6;
-  }
-
-  if (def.id === 'inferno_hellkite') {
-    const kills = enemyBoard.filter((m) => {
-      const eff = getEffectiveCreatureStats(state, m);
-      return getEffectiveDamageDealt(3, eff.armor, m.statuses.laceration) >= eff.health;
-    }).length;
-    return 30 + kills * 5 + enemyBoard.length * 2;
-  }
-
-  if (def.id === 'archangel_aurelia') {
-    return 28 + aiBoard.length * 4;
-  }
-
-  if (def.id === 'leviathan_tempest') {
-    const untapped = enemyBoard.filter((m) => !m.tapped).length;
-    return 24 + untapped * 4;
-  }
-
-  if (def.id === 'dreadlord_malakor') {
-    return 25 + (enemyBoard.length > 0 ? 10 : 0);
-  }
-
-  if (def.id === 'worldspine_behemoth') {
-    return 27 + aiBoard.length * 3;
-  }
-
-  if (def.type === 'RELIC') {
-    let score = 14 + def.cost * 2;
-    if (def.relicAura?.kind === 'MANA_BONUS_ON_PICK') score += 8;
-    if (def.relicAura?.kind === 'FRIENDLY_CREATURES_BUFF') score += 6 + aiBoard.length * 2;
-    if (def.relicAura?.kind === 'END_OF_TURN_ARMOR' || def.relicAura?.kind === 'END_OF_TURN_DAMAGE') {
-      score += 5;
+  if (def.type === 'FIELD') {
+    const newScore = scoreFieldCard(state, def);
+    const currentField = getActiveField(ai);
+    if (!currentField) {
+      return newScore;
     }
-    if (
-      def.effects.some(
-        (e) =>
-          e.type === 'SET_TIME_OF_DAY' &&
-          e.timeOfDay !== state.timeOfDay,
-      )
-    ) {
-      score += 3;
-    }
-    return score;
+    const currentDef = findCardDef(currentField.cardId);
+    const currentScore = currentDef ? scoreFieldCard(state, currentDef) : 0;
+    return newScore > currentScore + 3 ? newScore - 6 : -1;
   }
 
   if (def.type === 'CREATURE') {
@@ -1570,92 +1662,124 @@ function scoreMainPhaseCard(
       atk += def.nightBonus.attackBonus ?? 0;
       hp += def.nightBonus.healthBonus ?? 0;
     }
+    if (def.lowHpBonus && ai.hero.hp <= def.lowHpBonus.threshold) {
+      atk += def.lowHpBonus.attackBonus ?? 0;
+      hp += def.lowHpBonus.healthBonus ?? 0;
+    }
 
     let score = atk * 2 + hp * 1.6 + def.cost * 1.5 + (def.baseArmor ?? 0) * 0.8;
-    if (def.keywords.includes('HASTE')) score += 4;
+    if (def.keywords.includes('HASTE') || def.keywords.includes('CHARGE')) score += 4;
     if (def.keywords.includes('ETB')) score += 3;
     if (def.keywords.includes('FLYING')) score += 2.5;
+    if (def.keywords.includes('WALL')) score += enemyBoard.length > aiBoard.length ? 3 : 1;
+    if (def.keywords.includes('FINAL_TRIGGER') || (def.finalTrigger?.length ?? 0) > 0) score += 2.5;
+    if (def.keywords.includes('UNTIRING')) score += 1.5;
     if (def.onDamageStatuses) score += 2.5;
     if (def.positionRule) score += 2;
     if (
-      def.effects.some((e) => e.type === 'REANIMATE_CREATURE') &&
-      hasReanimatableCreatureInGraveyard(state, 4)
-    ) {
-      score += 7;
-    }
-    if (
       def.effects.some(
         (e) => e.type === 'SET_TIME_OF_DAY' && e.timeOfDay !== state.timeOfDay,
-      )
+      ) &&
+      state.dayNightShiftCooldownRounds === 0
     ) {
       score += 3;
     }
     return score;
   }
 
-  if (def.type === 'SORCERY') {
-    if (def.id === 'mind_tide_x') {
-      return cardInfo.xValue >= 2 ? 16 + cardInfo.xValue * 2 : 9;
+  // Generic Sorcery / Instant scoring (works across all 7 colors + new v3 cards)
+  let score = def.cost * 2.4 + 4;
+  for (const eff of def.effects) {
+    switch (eff.type) {
+      case 'AOE_ENEMY_MINIONS':
+      case 'AOE_ALL_ENEMIES': {
+        const kills = enemyBoard.filter((m) => {
+          const stats = getEffectiveCreatureStats(state, m);
+          return getEffectiveDamageDealt(eff.amount, stats.armor, m.statuses.laceration) >= stats.health;
+        }).length;
+        score += kills * 7 + enemyBoard.length * 3;
+        break;
+      }
+      case 'DESTROY_MINION':
+      case 'BOUNCE_MINION': {
+        if ((validTargets?.length ?? 0) > 0) score += 12;
+        break;
+      }
+      case 'APPLY_STATUS': {
+        if (eff.status === 'freeze') {
+          const wetTargets = enemyBoard.some((m) => m.statuses.wet > 0);
+          score += enemyBoard.length > 0 ? (wetTargets ? 15 : 10) : -5;
+        } else if (eff.status === 'wet') {
+          score += enemyBoard.length > 0 ? 8 : -5;
+        } else if (eff.status === 'burn') {
+          const burning = enemyBoard.some((m) => m.statuses.burn >= 2) || enemy.hero.statuses.burn >= 2;
+          score += burning ? 14 : 9;
+        } else {
+          score += enemyBoard.length > 0 ? 8 : 5;
+        }
+        break;
+      }
+      case 'DAMAGE':
+      case 'DRAIN_TARGET': {
+        const lethalHero =
+          getEffectiveDamageDealt(eff.amount, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
+        const killsCreature = enemyBoard.some((m) => {
+          const stats = getEffectiveCreatureStats(state, m);
+          return getEffectiveDamageDealt(eff.amount, stats.armor, m.statuses.laceration) >= stats.health;
+        });
+        score += lethalHero ? 40 : killsCreature ? 12 : 4;
+        break;
+      }
+      case 'X_DAMAGE': {
+        const dmg = cardInfo.xValue * eff.multiplier;
+        const lethalHero =
+          getEffectiveDamageDealt(dmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
+        score += lethalHero ? 40 : cardInfo.xValue >= 2 ? 10 : 3;
+        break;
+      }
+      case 'HEAL_HERO':
+      case 'INCREASE_MAX_HP': {
+        const missing = Math.max(0, ai.hero.maxHp - ai.hero.hp);
+        score += eff.type === 'INCREASE_MAX_HP' ? 11 : missing >= eff.amount ? 10 : 2;
+        break;
+      }
+      case 'DRAW_CARDS':
+      case 'X_DRAW': {
+        score += 10;
+        break;
+      }
+      case 'GAIN_COLOR_MANA':
+      case 'GAIN_MAX_MANA':
+      case 'TIME_FOR_MANA': {
+        score += 11;
+        break;
+      }
+      case 'GAIN_CLOCK_TIME': {
+        score += state.clock.remainingMs.ai < 450_000 ? 14 : 5;
+        break;
+      }
+      case 'PHASE_OUT_RETURN': {
+        score += aiBoard.length > 0 ? 9 : -5;
+        break;
+      }
+      case 'SPEND_CLOCK_BUFF': {
+        score += aiBoard.length > 0 ? 11 : -5;
+        break;
+      }
+      case 'MANA_CONVERSION': {
+        score += enemyBoard.length > 0 || enemy.hero.hp <= 12 ? 11 : -2;
+        break;
+      }
+      default:
+        break;
     }
-    if (def.id === 'dark_resurrection') {
-      return hasReanimatableCreatureInGraveyard(state) ? 20 : -1;
-    }
-    if (def.id === 'blood_ritual') {
-      const fodder = selectBestSacrificeTarget(state, aiBoard);
-      if (!fodder) return -1;
-      return getCreatureValueScore(state, fodder) <= 6 ? 14 : 4;
-    }
-    if (def.id === 'radiant_smite') {
-      const kill = enemyBoard.some((m) => {
-        const eff = getEffectiveCreatureStats(state, m);
-        return getEffectiveDamageDealt(4, eff.armor, m.statuses.laceration) >= eff.health;
-      });
-      return kill ? 15 : 4;
-    }
-    if (def.id === 'arcane_conduit' || def.id === 'wild_heart_infusion') {
-      return 16;
-    }
-    return def.cost * 3 + 4;
   }
 
-  // Remaining Instants in MAIN_2 (or MAIN_1 when not entering combat)
-  const totalMana = getTotalAvailableMana(ai.manaPool);
-  if (def.id === 'lightning_bolt' || def.id === 'soul_drain' || def.id === 'blaze_x_invocation') {
-    const dmg =
-      def.id === 'lightning_bolt'
-        ? 3
-        : def.id === 'soul_drain'
-          ? 2
-          : cardInfo.xValue * 2;
-    const lethalHero =
-      getEffectiveDamageDealt(dmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
-    const killsCreature = enemyBoard.some((m) => {
-      const eff = getEffectiveCreatureStats(state, m);
-      return getEffectiveDamageDealt(dmg, eff.armor, m.statuses.laceration) >= eff.health;
-    });
-    if (lethalHero || killsCreature) {
-      return 14;
-    }
-    return step === 'MAIN_2' && totalMana <= 2 ? 7 : -1;
+  if (def.type === 'INSTANT' && step === 'MAIN_1') {
+    score -= 3;
   }
 
-  if (def.id === 'frost_bind' && enemyBoard.some((m) => !m.tapped)) {
-    return 10;
-  }
-
-  if ((def.id === 'murder_blade' || def.id === 'unsummon_wave') && enemyBoard.length > 0) {
-    return 11;
-  }
-
-  if (def.id === 'toxic_spore_burst') {
-    return step === 'MAIN_2' ? 9 : -1;
-  }
-
-  if (def.id === 'radiant_aegis_x') {
-    return step === 'MAIN_2' && ai.hero.hp <= 15 && cardInfo.xValue >= 1 ? 10 : -1;
-  }
-
-  return -1;
+  return score;
 }
 
 function scoreActivatableAbility(
@@ -1671,7 +1795,6 @@ function scoreActivatableAbility(
   const enemyBoard = getBoardMinions(enemy);
   const validTargets = getValidTargetsForRequirement(state, 'ai', info.ability.targetRequirement);
 
-  // Don't tap a creature in MAIN_1 if it wants to attack this turn
   if (
     step === 'MAIN_1' &&
     willEnterCombat &&
@@ -1683,13 +1806,11 @@ function scoreActivatableAbility(
   }
 
   if (info.ability.id === 'geode_spark' || info.ability.id === 'tide_channel') {
-    // Only tap mana geode if we have a playable card or unaffordable card in hand we could cast with +1/+2 mana
     const simPool = cloneManaPool(ai.manaPool);
     const gainColor = info.ability.id === 'tide_channel' ? 'BLUE' : (ai.deckColors[0] ?? ai.hero.color);
     const cost = info.ability.cost;
     if (!canAffordManaCost(simPool, cost, 0)) return { score: -1 };
-    const netGain = 1;
-    simPool[gainColor] = Math.min(MAX_MANA_PER_COLOR, simPool[gainColor] + netGain);
+    simPool[gainColor] = Math.min(MAX_MANA_PER_COLOR, simPool[gainColor] + 1);
     const helpsCard = ai.hand.some((c) => {
       const cDef = getCardDef(c.cardId);
       return (
@@ -1707,11 +1828,6 @@ function scoreActivatableAbility(
     return { score: step === 'MAIN_1' ? 19 : 13 };
   }
 
-  if (info.ability.id === 'crypt_raise') {
-    if (!hasReanimatableCreatureInGraveyard(state, 3)) return { score: -1 };
-    return { score: 16 };
-  }
-
   if (info.ability.id === 'astral_surge') {
     if (info.xValue < 1) return { score: -1 };
     if (step === 'MAIN_1' && willEnterCombat && ai.hand.some((c) => getCardDef(c.cardId).type === 'INSTANT')) {
@@ -1726,70 +1842,136 @@ function scoreActivatableAbility(
     return { score: 14 + info.xValue };
   }
 
-  if (info.ability.id === 'solar_blessing') {
-    const target = pickTargetForEffects(
-      state,
-      info.ability.targetRequirement,
-      info.ability.effects,
-      validTargets,
-      info.xValue,
-    );
-    return target ? { score: 12, target } : { score: -1 };
+  if (info.ability.effects.some((e) => e.type === 'SACRIFICE_FRIENDLY_FOR')) {
+    const sac = selectBestSacrificeTarget(state, aiBoard, info.instanceId);
+    if (!sac) return { score: -1 };
+    if (sac.instanceId !== info.instanceId && (getCreatureValueScore(state, sac) <= 5 || ai.hero.hp <= 12)) {
+      return { score: 13, target: { kind: 'MINION', instanceId: sac.instanceId } };
+    }
+    return { score: -1 };
   }
 
-  if (info.ability.id === 'chrono_freeze' || info.ability.id === 'crystal_lock') {
-    const untapped = enemyBoard.filter((m) => !m.tapped);
+  if (info.ability.effects.some((e) => e.type === 'TAP_MINION' || (e.type === 'APPLY_STATUS' && e.status === 'freeze'))) {
+    const untapped = enemyBoard.filter((m) => !m.tapped && m.statuses.freeze <= 0);
     if (untapped.length === 0) return { score: -1 };
-    const target = pickTargetForEffects(
-      state,
-      info.ability.targetRequirement,
-      info.ability.effects,
-      validTargets,
-      info.xValue,
-    );
-    return target ? { score: step === 'MAIN_1' ? 15 : 11, target } : { score: -1 };
   }
 
-  if (info.ability.id === 'totem_venom') {
-    if (enemyBoard.length === 0) return { score: -1 };
-    const target = pickTargetForEffects(
-      state,
-      info.ability.targetRequirement,
-      info.ability.effects,
-      validTargets,
-      info.xValue,
-    );
-    return target ? { score: 13, target } : { score: -1 };
-  }
+  const target = info.requiresTarget
+    ? pickTargetForEffects(
+        state,
+        info.ability.targetRequirement,
+        info.ability.effects,
+        validTargets,
+        info.xValue,
+        info.instanceId,
+      )
+    : undefined;
 
-  if (info.ability.id === 'harvest_pact') {
-    const sac = selectBestSacrificeTarget(state, aiBoard, info.instanceId);
-    if (!sac) return { score: -1 };
-    if (
-      sac.instanceId !== info.instanceId &&
-      (getCreatureValueScore(state, sac) <= 5 || ai.hero.hp <= 12)
-    ) {
-      return { score: 12, target: { kind: 'MINION', instanceId: sac.instanceId } };
-    }
+  if (info.requiresTarget && !target) {
     return { score: -1 };
   }
 
-  if (info.ability.id === 'blood_pact_burn') {
-    const sac = selectBestSacrificeTarget(state, aiBoard, info.instanceId);
-    if (!sac) return { score: -1 };
-    const lethalHero =
-      getEffectiveDamageDealt(3, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
-    const killsAny = enemyBoard.some((m) => {
-      const eff = getEffectiveCreatureStats(state, m);
-      return getEffectiveDamageDealt(3, eff.armor, m.statuses.laceration) >= eff.health;
-    });
-    if (lethalHero || (sac.instanceId !== info.instanceId && (killsAny || getCreatureValueScore(state, sac) <= 5))) {
-      return { score: lethalHero ? 40 : 15, target: { kind: 'MINION', instanceId: sac.instanceId } };
+  return { score: step === 'MAIN_2' ? 12 : 10, target };
+}
+
+function evaluateGraveyardResourceActions(
+  state: GameState,
+  step: 'MAIN_1' | 'MAIN_2',
+): Array<{ color: ManaColor; score: number; target?: TargetRef }> {
+  const ai = state.players.ai;
+  const enemy = state.players.player;
+  const aiBoard = getBoardMinions(ai);
+  const enemyBoard = getBoardMinions(enemy);
+  const candidates: Array<{ color: ManaColor; score: number; target?: TargetRef }> = [];
+
+  for (const color of MANA_COLOR_ORDER) {
+    const check = canUseGraveyardResource(state, 'ai', color);
+    if (!check.valid) continue;
+
+    switch (color) {
+      case 'YELLOW': {
+        candidates.push({ color, score: ai.hero.hp <= 15 ? 15 : 11 });
+        break;
+      }
+      case 'GREEN': {
+        const target = selectBestFriendlyBuffTarget(state, aiBoard);
+        if (target) {
+          candidates.push({
+            color,
+            score: step === 'MAIN_1' ? 14 : 10,
+            target: { kind: 'MINION', instanceId: target.instanceId },
+          });
+        }
+        break;
+      }
+      case 'BLUE': {
+        const damagedOrBest =
+          aiBoard.find((m) => m.health < m.maxHealth) ??
+          selectBestFriendlyBuffTarget(state, aiBoard);
+        if (damagedOrBest) {
+          candidates.push({
+            color,
+            score: damagedOrBest.health < damagedOrBest.maxHealth ? 13 : 9,
+            target: { kind: 'MINION', instanceId: damagedOrBest.instanceId },
+          });
+        }
+        break;
+      }
+      case 'RED': {
+        const dmg = 1 + check.bonusAmount;
+        const heroLethal =
+          getEffectiveDamageDealt(dmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
+        if (heroLethal) {
+          candidates.push({
+            color,
+            score: 45,
+            target: { kind: 'HERO', playerId: 'player' },
+          });
+        } else {
+          const killable = enemyBoard.find((m) => {
+            const eff = getEffectiveCreatureStats(state, m);
+            return getEffectiveDamageDealt(dmg, eff.armor, m.statuses.laceration) >= eff.health;
+          });
+          if (killable) {
+            candidates.push({
+              color,
+              score: 16,
+              target: { kind: 'MINION', instanceId: killable.instanceId },
+            });
+          } else if (step === 'MAIN_2') {
+            candidates.push({
+              color,
+              score: 8,
+              target: { kind: 'HERO', playerId: 'player' },
+            });
+          }
+        }
+        break;
+      }
+      case 'BLACK': {
+        // Black HP safety: never draw-burn self below 7 HP unless desperate
+        if (ai.hero.hp >= 8 && ai.hand.length < MAX_HAND_SIZE - 1 && ai.deck.length > 0) {
+          candidates.push({ color, score: ai.hand.length <= 3 ? 13 : 8 });
+        }
+        break;
+      }
+      case 'WHITE': {
+        if (ai.hero.hp < ai.hero.maxHp) {
+          candidates.push({ color, score: ai.hero.hp <= 15 ? 16 : 10 });
+        }
+        break;
+      }
+      case 'GRAY': {
+        // Conserve Gray Time resource unless clock has actually run down
+        if (state.clock.remainingMs.ai < MATCH_CLOCK_MS - 120_000) {
+          candidates.push({ color, score: state.clock.remainingMs.ai < 300_000 ? 18 : 9 });
+        }
+        break;
+      }
     }
-    return { score: -1 };
   }
 
-  return { score: -1 };
+  return candidates;
 }
 
 /**
@@ -1806,7 +1988,6 @@ export function computeNextAiAction(
 
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
 
-  // Priority during defending DECLARE_BLOCKERS (can occur on Player's turn)
   if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat?.defendingPlayer === 'ai') {
     const assignments = selectBlockers(state, effectiveDifficulty);
     return {
@@ -1816,7 +1997,6 @@ export function computeNextAiAction(
     };
   }
 
-  // Priority during COMBAT_TRICKS
   if (state.turnStep === 'COMBAT_TRICKS' && state.combat?.priorityPlayer === 'ai') {
     return computeCombatTrickAction(state);
   }
@@ -1875,7 +2055,16 @@ export function computeNextAiAction(
       })
       .filter((entry) => entry.score > 0);
 
-    const combined = [...cardCandidates, ...abilityCandidates].sort((a, b) => b.score - a.score);
+    const resourceCandidates = evaluateGraveyardResourceActions(state, step).map((res) => ({
+      kind: 'RESOURCE' as const,
+      color: res.color,
+      score: res.score,
+      target: res.target,
+    }));
+
+    const combined = [...cardCandidates, ...abilityCandidates, ...resourceCandidates].sort(
+      (a, b) => b.score - a.score,
+    );
 
     for (const best of combined) {
       if (best.kind === 'CARD') {
@@ -1886,9 +2075,7 @@ export function computeNextAiAction(
         const slotIndex =
           chosen.def.type === 'CREATURE'
             ? chooseCreatureSlotIndex(state, chosen.def)
-            : chosen.def.type === 'RELIC'
-              ? chooseRelicSlotIndex(state)
-              : undefined;
+            : undefined;
 
         const check = canPlayCard(
           state,
@@ -1906,6 +2093,19 @@ export function computeNextAiAction(
           target,
           ...(slotIndex !== undefined ? { slotIndex } : {}),
           ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
+        };
+      }
+
+      if (best.kind === 'RESOURCE') {
+        const resCheck = canUseGraveyardResource(state, 'ai', best.color);
+        if (!resCheck.valid) continue;
+        if (resCheck.requiresTarget && !best.target) continue;
+
+        return {
+          type: 'USE_GRAVEYARD_RESOURCE',
+          playerId: 'ai',
+          color: best.color,
+          ...(best.target ? { target: best.target } : {}),
         };
       }
 

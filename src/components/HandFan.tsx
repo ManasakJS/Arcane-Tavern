@@ -14,7 +14,7 @@ interface DragState {
   cardId: string;
   canPlay: boolean;
   isCreature: boolean;
-  isRelic: boolean;
+  isField: boolean;
   isTargetedSpell: boolean;
   startX: number;
   startY: number;
@@ -109,25 +109,11 @@ function computeBoardSlotIndex(clientX: number, clientY: number): number | null 
   return 3;
 }
 
-function computeRelicSlotIndex(clientX: number, clientY: number): number | undefined {
-  const relicZone = document.querySelector('[data-drop-zone="player-relics"]');
-  if (!relicZone) return undefined;
+function isOverFieldZone(clientX: number, clientY: number): boolean {
+  const fieldZone = document.querySelector('[data-drop-zone="player-field"]');
+  if (!fieldZone) return false;
   const elements = document.elementsFromPoint(clientX, clientY);
-  for (const el of elements) {
-    if (relicZone.contains(el)) {
-      const slotEl = el.hasAttribute('data-slot-index')
-        ? el
-        : el.closest('[data-slot-index]');
-      if (slotEl && relicZone.contains(slotEl)) {
-        const raw = slotEl.getAttribute('data-slot-index');
-        const idx = raw !== null ? Number(raw) : NaN;
-        if (Number.isInteger(idx) && idx >= 0 && idx <= 2) {
-          return idx;
-        }
-      }
-    }
-  }
-  return undefined;
+  return elements.some((el) => fieldZone.contains(el));
 }
 
 export const HandFan: React.FC<HandFanProps> = ({
@@ -292,15 +278,14 @@ export const HandFan: React.FC<HandFanProps> = ({
 
         const finalSlotIndex = curr.isCreature
           ? computeBoardSlotIndex(e.clientX, e.clientY) ?? undefined
-          : curr.isRelic
-          ? computeRelicSlotIndex(e.clientX, e.clientY)
           : undefined;
 
-        const overBoard = elements.some(
-          (el) =>
-            el.getAttribute('data-drop-zone') === 'player-board' ||
-            el.getAttribute('data-drop-zone') === 'player-relics',
-        );
+        const overBoard =
+          elements.some(
+            (el) =>
+              el.getAttribute('data-drop-zone') === 'player-board' ||
+              el.getAttribute('data-drop-zone') === 'player-field',
+          ) || (curr.isField && isOverFieldZone(e.clientX, e.clientY));
         const aboveHandArea = curr.startY - e.clientY >= 56;
 
         if (droppedTarget) {
@@ -550,7 +535,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                     cardId: cardInst.cardId,
                     canPlay: check.valid,
                     isCreature: cardDef.type === 'CREATURE',
-                    isRelic: cardDef.type === 'RELIC',
+                    isField: cardDef.type === 'FIELD',
                     isTargetedSpell,
                     startX: e.clientX,
                     startY: e.clientY,

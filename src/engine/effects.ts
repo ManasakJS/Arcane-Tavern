@@ -8,19 +8,27 @@ import {
   spendManaAutoTap,
 } from './mana';
 import {
-  getActiveRelics,
   getBoardMinions,
   getEffectiveCreatureStats,
   getFreeBoardSlots,
 } from './positioning';
+import { nextInt } from './rng';
 import {
   applyDamageWithArmorAndLaceration,
   applyHealingWithLaceration,
   createEmptyStatuses,
+  resolveStartOfTurnStatuses,
 } from './status';
 import {
+  BURN_COMBUSTION_DAMAGE,
+  BURN_COMBUSTION_STACKS,
+  BURN_DURATION_MS,
+  DAY_NIGHT_CYCLE_TURNS,
+  DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS,
   MAX_HAND_SIZE,
   MAX_MANA_PER_COLOR,
+  MAX_TIME_EXTENSIONS_PER_MATCH,
+  TURN_GUIDELINE_MS,
   type CardDefinition,
   type CardEffect,
   type CardInstance,
@@ -32,7 +40,7 @@ import {
   type MinionInstance,
   type PlayerId,
   type PlayerState,
-  type RelicInstance,
+  type StatusKind,
   type TargetRef,
 } from './types';
 import { getOpponentId, hasKeyword } from './validation';
@@ -48,9 +56,21 @@ function clonePlayerState(player: PlayerState): PlayerState {
     manaPool: cloneManaPool(player.manaPool),
     maxManaPool: cloneManaPool(player.maxManaPool),
     tappedLands: cloneManaPool(player.tappedLands),
+    resources: cloneManaPool(player.resources),
+    resourceUsesThisTurn: cloneManaPool(player.resourceUsesThisTurn),
     deck: player.deck.map((c) => ({ ...c })),
     hand: player.hand.map((c) => ({ ...c })),
     graveyard: player.graveyard.map((c) => ({ ...c })),
+    phasedOut: player.phasedOut.map((p) => ({
+      ...p,
+      minion: {
+        ...p.minion,
+        keywords: [...p.minion.keywords],
+        tempKeywords: [...p.minion.tempKeywords],
+        statuses: { ...p.minion.statuses },
+        combatWear: p.minion.combatWear ? { ...p.minion.combatWear } : undefined,
+      },
+    })),
     deckColors: [...player.deckColors],
     board: player.board.map((m) =>
       m
@@ -63,7 +83,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
           }
         : null,
     ),
-    relics: player.relics.map((r) => (r ? { ...r } : null)),
+    field: player.field ? { ...player.field } : null,
   };
 }
 
@@ -89,6 +109,11 @@ export function cloneGameState(state: GameState): GameState {
   return {
     ...state,
     combat: cloneCombatState(state.combat),
+    clock: {
+      remainingMs: { ...state.clock.remainingMs },
+      turnRemainingMs: state.clock.turnRemainingMs,
+      activeClockPlayer: state.clock.activeClockPlayer,
+    },
     players: {
       player: clonePlayerState(state.players.player),
       ai: clonePlayerState(state.players.ai),
@@ -121,7 +146,70 @@ export function allocInstanceId(draft: GameState): string {
 }
 
 /**
- * Emits a standardized MANA_UPDATED event reflecting both v2 pools and total scalar mana.
+ * Updates `clock.activeClockPlayer` to whoever currently holds decision responsibility.
+ */
+export function syncActiveClockPlayer(draft: GameState): void {
+  if (draft.phase !== 'PLAYING') {
+    draft.clock.activeClockPlayer = null;
+    return;
+  }
+  if (draft.turnStep === 'DECLARE_BLOCKERS' && draft.combat) {
+    draft.clock.activeClockPlayer = draft.combat.defendingPlayer;
+    return;
+  }
+  if (draft.turnStep === 'COMBAT_TRICKS' && draft.combat) {
+    draft.clock.activeClockPlayer = draft.combat.priorityPlayer;
+    return;
+  }
+  draft.clock.activeClockPlayer = draft.activePlayer;
+}
+
+/**
+ * Emits a CLOCK_UPDATED event reflecting current remaining match & turn guideline timers.
+ */
+export function emitClockUpdated(draft: GameState, events: GameEvent[]): void {
+  events.push({
+    id: allocEventId(draft),
+    type: 'CLOCK_UPDATED',
+    remainingMs: { ...draft.clock.remainingMs },
+    turnRemainingMs: draft.clock.turnRemainingMs,
+    activeClockPlayer: draft.clock.activeClockPlayer,
+  });
+}
+
+/**
+ * Checks whether either player's match chess clock has hit <= 0 and ends the match if so.
+ */
+export function checkClockExpiration(draft: GameState, events: GameEvent[]): void {
+  if (draft.phase === 'GAME_OVER') {
+    return;
+  }
+  const playerOut = draft.clock.remainingMs.player <= 0;
+  const aiOut = draft.clock.remainingMs.ai <= 0;
+  if (!playerOut && !aiOut) {
+    return;
+  }
+
+  const winner =
+    playerOut && aiOut ? 'DRAW' : aiOut ? 'PLAYER_WIN' : 'AI_WIN';
+
+  draft.winner = winner;
+  draft.endReason = 'CLOCK_EXPIRED';
+  draft.phase = 'GAME_OVER';
+  draft.combat = null;
+  draft.clock.activeClockPlayer = null;
+
+  events.push({
+    id: allocEventId(draft),
+    type: 'GAME_OVER',
+    winner,
+    reason: 'CLOCK_EXPIRED',
+    turnNumber: draft.turnNumber,
+  });
+}
+
+/**
+ * Emits a standardized MANA_UPDATED event reflecting both 7-color pools and total scalar mana.
  */
 export function emitManaUpdated(
   draft: GameState,
@@ -152,7 +240,7 @@ export function emitManaUpdated(
 
 /**
  * Spends a ManaCost (+ optional effectiveX) using auto-tap, updating manaPool & tappedLands
- * while consuming temporary mana before tapping lands. Returns total mana spent.
+ * while consuming temporary mana before tapping permanent mana. Returns total mana spent.
  */
 export function spendPlayerMana(
   draft: GameState,
@@ -210,25 +298,6 @@ export function findMinionOnBoard(
   return undefined;
 }
 
-/**
- * Finds a relic across both players' relic zones along with its owner and slot index.
- */
-export function findRelicOnBoard(
-  draft: GameState,
-  instanceId: string,
-): { ownerId: PlayerId; relic: RelicInstance; index: number } | undefined {
-  for (const ownerId of ['player', 'ai'] as const) {
-    const relics = draft.players[ownerId].relics;
-    for (let i = 0; i < relics.length; i++) {
-      const relic = relics[i];
-      if (relic && relic.instanceId === instanceId) {
-        return { ownerId, relic, index: i };
-      }
-    }
-  }
-  return undefined;
-}
-
 function removeCreatureFromCombatTracking(draft: GameState, instanceId: string): void {
   if (!draft.combat) return;
   draft.combat.attackers = draft.combat.attackers.filter((id) => id !== instanceId);
@@ -241,7 +310,51 @@ function removeCreatureFromCombatTracking(draft: GameState, instanceId: string):
 }
 
 /**
- * Appends a card to `ownerId`'s graveyard and emits GRAVEYARD_UPDATED.
+ * Determines which Graveyard Resource color a card converts into based on majority colored pips
+ * (deterministic RNG tiebreak via `nextInt`, colorless fallback to `player.hero.color`).
+ */
+function resolveResourceColorForCard(
+  draft: GameState,
+  ownerId: PlayerId,
+  cardId: string,
+): ManaColor {
+  const player = draft.players[ownerId];
+  const def = findCardDef(cardId);
+  if (!def) {
+    return player.hero.color;
+  }
+
+  let maxPip = 0;
+  for (const color of MANA_COLOR_ORDER) {
+    const pip = def.manaCost.colored[color] ?? 0;
+    if (pip > maxPip) {
+      maxPip = pip;
+    }
+  }
+
+  if (maxPip <= 0) {
+    return player.hero.color;
+  }
+
+  const tied: ManaColor[] = [];
+  for (const color of MANA_COLOR_ORDER) {
+    if ((def.manaCost.colored[color] ?? 0) === maxPip) {
+      tied.push(color);
+    }
+  }
+
+  if (tied.length === 1) {
+    return tied[0];
+  }
+
+  const roll = nextInt(draft.rngState, tied.length);
+  draft.rngState = roll.nextState;
+  return tied[roll.value];
+}
+
+/**
+ * Appends a card to `ownerId`'s graveyard, emits GRAVEYARD_UPDATED, converts it into
+ * +1 Graveyard Resource of its majority colored pip, and emits RESOURCE_GAINED.
  */
 export function addCardToGraveyard(
   draft: GameState,
@@ -260,6 +373,18 @@ export function addCardToGraveyard(
     playerId: ownerId,
     count: player.graveyard.length,
     addedCardIds: [card.cardId],
+  });
+
+  const resourceColor = resolveResourceColorForCard(draft, ownerId, card.cardId);
+  player.resources[resourceColor] = (player.resources[resourceColor] ?? 0) + 1;
+  events.push({
+    id: allocEventId(draft),
+    type: 'RESOURCE_GAINED',
+    playerId: ownerId,
+    color: resourceColor,
+    amount: 1,
+    newTotal: player.resources[resourceColor],
+    sourceCardId: card.cardId,
   });
 }
 
@@ -321,8 +446,8 @@ export function drawCards(
 }
 
 /**
- * Heals a Hero (uncapped above maxHp) or Creature (capped at maxHealth),
- * factoring in Laceration healing reduction.
+ * Heals a Hero (strictly capped at maxHp) or Creature (strictly capped at maxHealth),
+ * factoring in Laceration healing reduction and friendly HEALING_BONUS Field auras.
  */
 export function healTarget(
   draft: GameState,
@@ -336,9 +461,18 @@ export function healTarget(
     return;
   }
 
+  let effectiveAmount = amount;
+  const sourceField = draft.players[sourcePlayerId].field;
+  if (sourceField) {
+    const fieldDef = findCardDef(sourceField.cardId);
+    if (fieldDef?.fieldAura?.kind === 'HEALING_BONUS') {
+      effectiveAmount += fieldDef.fieldAura.amount;
+    }
+  }
+
   if (target.kind === 'HERO') {
     const hero = draft.players[target.playerId].hero;
-    const res = applyHealingWithLaceration(hero, amount);
+    const res = applyHealingWithLaceration(hero, effectiveAmount);
     if (res.healedAmount > 0) {
       events.push({
         id: allocEventId(draft),
@@ -357,7 +491,7 @@ export function healTarget(
   if (!found) {
     return;
   }
-  const res = applyHealingWithLaceration(found.minion, amount);
+  const res = applyHealingWithLaceration(found.minion, effectiveAmount);
   if (res.healedAmount > 0) {
     events.push({
       id: allocEventId(draft),
@@ -391,7 +525,9 @@ export function applyDamage(
   if (target.kind === 'HERO') {
     const hero = draft.players[target.playerId].hero;
     const res = applyDamageWithArmorAndLaceration(hero, amount, opts);
-    draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
+    if (target.playerId !== sourcePlayerId) {
+      draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
+    }
 
     events.push({
       id: allocEventId(draft),
@@ -414,7 +550,9 @@ export function applyDamage(
   }
 
   const res = applyDamageWithArmorAndLaceration(found.minion, amount, opts);
-  draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
+  if (found.ownerId !== sourcePlayerId) {
+    draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
+  }
 
   events.push({
     id: allocEventId(draft),
@@ -475,13 +613,15 @@ export function gainArmor(
 }
 
 /**
- * Applies Poison, Bleeding, or Laceration status stacks to a Hero or Minion.
+ * Applies any StatusKind (poison, bleeding, laceration, burn, wet, freeze, sleep)
+ * to a Hero or Minion, handling Poison countdown shortening, Bleeding->Laceration (>=3),
+ * and Burn->Combustion (>=3).
  */
 export function applyStatus(
   draft: GameState,
   sourcePlayerId: PlayerId,
   target: TargetRef,
-  status: 'poison' | 'bleeding' | 'laceration',
+  status: StatusKind,
   amount: number,
   events: GameEvent[],
 ): void {
@@ -489,9 +629,29 @@ export function applyStatus(
     return;
   }
 
+  let statuses = undefined;
+  let targetOwnerId: PlayerId = sourcePlayerId;
+  let isMinion = false;
+
   if (target.kind === 'HERO') {
-    const hero = draft.players[target.playerId].hero;
-    hero.statuses[status] += amount;
+    statuses = draft.players[target.playerId].hero.statuses;
+    targetOwnerId = target.playerId;
+  } else {
+    const found = findMinionOnBoard(draft, target.instanceId);
+    if (!found) {
+      return;
+    }
+    statuses = found.minion.statuses;
+    targetOwnerId = found.ownerId;
+    isMinion = true;
+  }
+
+  if (status === 'poison' && isMinion) {
+    if (statuses.poison <= 0) {
+      statuses.poison = Math.max(1, 3 - (amount - 1));
+    } else {
+      statuses.poison = Math.max(1, statuses.poison - amount);
+    }
     events.push({
       id: allocEventId(draft),
       type: 'STATUS_APPLIED',
@@ -499,16 +659,17 @@ export function applyStatus(
       target,
       status,
       amount,
-      totalStacks: hero.statuses[status],
+      totalStacks: statuses.poison,
     });
     return;
   }
 
-  const found = findMinionOnBoard(draft, target.instanceId);
-  if (!found) {
-    return;
+  statuses[status] += amount;
+
+  if (status === 'burn') {
+    statuses.burnRemainingMs = BURN_DURATION_MS;
   }
-  found.minion.statuses[status] += amount;
+
   events.push({
     id: allocEventId(draft),
     type: 'STATUS_APPLIED',
@@ -516,8 +677,49 @@ export function applyStatus(
     target,
     status,
     amount,
-    totalStacks: found.minion.statuses[status],
+    totalStacks: statuses[status],
   });
+
+  if (status === 'bleeding' && statuses.bleeding >= 3) {
+    const evolvedStacks = statuses.bleeding;
+    statuses.laceration += evolvedStacks;
+    statuses.bleeding = 0;
+    events.push({
+      id: allocEventId(draft),
+      type: 'STATUS_EVOLVED',
+      playerId: targetOwnerId,
+      target,
+      fromStatus: 'bleeding',
+      toStatus: 'laceration',
+      stacks: evolvedStacks,
+      totalStacks: statuses.laceration,
+    });
+  } else if (status === 'burn' && statuses.burn >= BURN_COMBUSTION_STACKS) {
+    const evolvedStacks = statuses.burn;
+    statuses.burn = 0;
+    statuses.burnRemainingMs = 0;
+    statuses.burnTickAccumMs = 0;
+    events.push({
+      id: allocEventId(draft),
+      type: 'STATUS_EVOLVED',
+      playerId: targetOwnerId,
+      target,
+      fromStatus: 'burn',
+      toStatus: 'combustion',
+      stacks: evolvedStacks,
+      totalStacks: 0,
+      damage: BURN_COMBUSTION_DAMAGE,
+    });
+    applyDamage(
+      draft,
+      sourcePlayerId,
+      undefined,
+      undefined,
+      target,
+      BURN_COMBUSTION_DAMAGE,
+      events,
+    );
+  }
 }
 
 /**
@@ -579,7 +781,7 @@ export function bounceCreature(
   });
 }
 
-function buffCreature(
+export function buffCreature(
   draft: GameState,
   minion: MinionInstance,
   attackDelta: number,
@@ -588,9 +790,9 @@ function buffCreature(
   grantKeywords: Keyword[] | undefined,
   events: GameEvent[],
 ): void {
-  minion.attack += attackDelta;
+  minion.attack = Math.max(0, minion.attack + attackDelta);
   minion.health += healthDelta;
-  minion.maxHealth += healthDelta;
+  minion.maxHealth = Math.max(1, minion.maxHealth + healthDelta);
 
   if (temporary) {
     minion.tempAttackBonus += attackDelta;
@@ -635,7 +837,6 @@ export function chooseFreeBoardSlot(
     return preferredSlot;
   }
   if (preferredSlot !== undefined) {
-    // Prefer nearest free slot to the right, then closest overall
     const sorted = [...free].sort((a, b) => {
       const da = Math.abs(a - preferredSlot);
       const db = Math.abs(b - preferredSlot);
@@ -713,20 +914,26 @@ export function placeMinionInSlot(
   return minion;
 }
 
-export function getNightDrainBonus(draft: GameState, playerId: PlayerId, cardDef?: CardDefinition): number {
+export function getNightDrainBonus(
+  draft: GameState,
+  playerId: PlayerId,
+  cardDef?: CardDefinition,
+): number {
   if (draft.timeOfDay !== 'NIGHT') return 0;
   let bonus = cardDef?.nightBonus?.drainBonus ?? 0;
-  for (const relic of getActiveRelics(draft.players[playerId])) {
-    const relicDef = findCardDef(relic.cardId);
-    if (relicDef?.relicAura?.kind === 'NIGHT_DRAIN_BONUS') {
-      bonus += relicDef.relicAura.amount;
+  const field = draft.players[playerId].field;
+  if (field) {
+    const fieldDef = findCardDef(field.cardId);
+    if (fieldDef?.fieldAura?.kind === 'NIGHT_DRAIN_BONUS') {
+      bonus += fieldDef.fieldAura.amount;
     }
   }
   return bonus;
 }
 
 /**
- * Resolves a list of CardEffects (either from cardDef.effects, an activated ability, or bonusEffects).
+ * Resolves a list of CardEffects (either from cardDef.effects, an activated ability,
+ * bonusEffects, or finalTrigger).
  */
 export function resolveEffects(
   draft: GameState,
@@ -1082,89 +1289,6 @@ export function resolveEffects(
         break;
       }
 
-      case 'REANIMATE_CREATURE': {
-        const slot = chooseFreeBoardSlot(player);
-        if (slot === undefined) {
-          break;
-        }
-        let bestIdx = -1;
-        let bestCost = -1;
-        for (let i = 0; i < player.graveyard.length; i++) {
-          const entry = player.graveyard[i];
-          const def = findCardDef(entry.cardId);
-          if (!def || def.type !== 'CREATURE') continue;
-          if (effect.maxCost !== undefined && def.cost > effect.maxCost) continue;
-          if (def.cost >= bestCost) {
-            bestCost = def.cost;
-            bestIdx = i;
-          }
-        }
-        if (bestIdx === -1) {
-          break;
-        }
-        const [reanimatedCard] = player.graveyard.splice(bestIdx, 1);
-        events.push({
-          id: allocEventId(draft),
-          type: 'GRAVEYARD_UPDATED',
-          playerId: sourcePlayerId,
-          count: player.graveyard.length,
-          removedCardIds: [reanimatedCard.cardId],
-        });
-
-        const reanimatedDef = getCardDef(reanimatedCard.cardId);
-        const minion = placeMinionInSlot(
-          draft,
-          sourcePlayerId,
-          reanimatedDef,
-          reanimatedCard.instanceId,
-          slot,
-          {
-            bonusAttack: effect.bonusAttack,
-            bonusHealth: effect.bonusHealth,
-            isToken: false,
-          },
-          events,
-        );
-
-        events.push({
-          id: allocEventId(draft),
-          type: 'CREATURE_REANIMATED',
-          playerId: sourcePlayerId,
-          instanceId: minion.instanceId,
-          cardId: minion.cardId,
-          slotIndex: slot,
-          attack: minion.attack,
-          health: minion.health,
-        });
-
-        if (
-          reanimatedDef.keywords.includes('ETB') &&
-          reanimatedDef.targetRequirement === 'NONE' &&
-          reanimatedDef.effects.length > 0
-        ) {
-          events.push({
-            id: allocEventId(draft),
-            type: 'BATTLECRY_TRIGGERED',
-            playerId: sourcePlayerId,
-            sourceInstanceId: minion.instanceId,
-            cardId: reanimatedDef.id,
-          });
-          const nestedDestroyed = resolveEffects(
-            draft,
-            sourcePlayerId,
-            reanimatedDef,
-            minion.instanceId,
-            undefined,
-            events,
-            0,
-          );
-          for (const id of nestedDestroyed) {
-            destroyMarked.add(id);
-          }
-        }
-        break;
-      }
-
       case 'SACRIFICE_FRIENDLY_FOR': {
         let sacrificed:
           | { ownerId: PlayerId; minion: MinionInstance; index: number }
@@ -1211,6 +1335,28 @@ export function resolveEffects(
               events,
             );
           }
+          if (def?.finalTrigger && def.finalTrigger.length > 0) {
+            events.push({
+              id: allocEventId(draft),
+              type: 'FINAL_TRIGGER_FIRED',
+              playerId: sourcePlayerId,
+              sourceInstanceId: minion.instanceId,
+              cardId: minion.cardId,
+            });
+            const ftDestroy = resolveEffects(
+              draft,
+              sourcePlayerId,
+              def,
+              minion.instanceId,
+              undefined,
+              events,
+              0,
+              def.finalTrigger,
+            );
+            for (const id of ftDestroy) {
+              destroyMarked.add(id);
+            }
+          }
 
           const bonusDestroy = resolveEffects(
             draft,
@@ -1230,16 +1376,21 @@ export function resolveEffects(
       }
 
       case 'SET_TIME_OF_DAY': {
-        if (draft.timeOfDay !== effect.timeOfDay) {
+        if (
+          draft.dayNightShiftCooldownRounds === 0 &&
+          draft.timeOfDay !== effect.timeOfDay
+        ) {
           const prev = draft.timeOfDay;
           draft.timeOfDay = effect.timeOfDay;
-          draft.dayNightRoundsElapsed = 0;
+          draft.dayNightTurnsElapsed = 0;
+          draft.dayNightShiftCooldownRounds = DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS;
           events.push({
             id: allocEventId(draft),
             type: 'TIME_OF_DAY_CHANGED',
             from: prev,
             to: effect.timeOfDay,
             roundNumber: draft.roundNumber,
+            turnNumber: draft.turnNumber,
             reason: 'CARD_EFFECT',
           });
         }
@@ -1262,6 +1413,212 @@ export function resolveEffects(
         }
         break;
       }
+
+      case 'SWAP_ATK_HP': {
+        const swapRef =
+          target && target.kind === 'MINION'
+            ? findMinionOnBoard(draft, target.instanceId)
+            : findMinionOnBoard(draft, sourceInstanceId);
+        if (swapRef) {
+          const m = swapRef.minion;
+          const prevAtk = m.attack;
+          const prevHp = m.health;
+          const nextAtk = Math.max(0, prevHp);
+          const nextHp = prevAtk;
+          m.attack = nextAtk;
+          m.health = nextHp;
+          if (nextHp >= 1) {
+            m.maxHealth = nextHp;
+          }
+          events.push({
+            id: allocEventId(draft),
+            type: 'MINION_BUFFED',
+            playerId: m.ownerId,
+            targetInstanceId: m.instanceId,
+            attackDelta: nextAtk - prevAtk,
+            healthDelta: nextHp - prevHp,
+            newAttack: m.attack,
+            newHealth: m.health,
+            newMaxHealth: m.maxHealth,
+          });
+        }
+        break;
+      }
+
+      case 'MANA_CONVERSION': {
+        let sacrificed = 0;
+        const cap = Math.max(0, effect.maxSacrifice);
+
+        if (effect.color === 'ANY') {
+          while (sacrificed < cap) {
+            let bestColor: ManaColor | null = null;
+            let bestMax = 0;
+            for (const c of MANA_COLOR_ORDER) {
+              const val = player.maxManaPool[c] ?? 0;
+              if (val > bestMax) {
+                bestMax = val;
+                bestColor = c;
+              }
+            }
+            if (!bestColor || bestMax <= 0) break;
+            player.maxManaPool[bestColor] -= 1;
+            player.manaPool[bestColor] = Math.min(
+              player.manaPool[bestColor],
+              player.maxManaPool[bestColor],
+            );
+            player.tappedLands[bestColor] = Math.min(
+              player.tappedLands[bestColor],
+              player.maxManaPool[bestColor],
+            );
+            sacrificed += 1;
+          }
+        } else {
+          const targetColor: ManaColor =
+            effect.color === 'PRIMARY'
+              ? (player.deckColors[0] ?? player.hero.color)
+              : effect.color;
+          const avail = player.maxManaPool[targetColor] ?? 0;
+          sacrificed = Math.min(avail, cap);
+          if (sacrificed > 0) {
+            player.maxManaPool[targetColor] -= sacrificed;
+            player.manaPool[targetColor] = Math.min(
+              player.manaPool[targetColor],
+              player.maxManaPool[targetColor],
+            );
+            player.tappedLands[targetColor] = Math.min(
+              player.tappedLands[targetColor],
+              player.maxManaPool[targetColor],
+            );
+          }
+        }
+
+        if (sacrificed > 0) {
+          emitManaUpdated(draft, sourcePlayerId, events);
+          const dmgTarget: TargetRef = target ?? { kind: 'HERO', playerId: opponentId };
+          applyDamage(
+            draft,
+            sourcePlayerId,
+            sourceInstanceId,
+            cardDef.id,
+            dmgTarget,
+            sacrificed * effect.damagePerMana,
+            events,
+          );
+        }
+        break;
+      }
+
+      case 'PAY_HP': {
+        if (effect.amount > 0) {
+          applyDamage(
+            draft,
+            sourcePlayerId,
+            sourceInstanceId,
+            cardDef.id,
+            { kind: 'HERO', playerId: sourcePlayerId },
+            effect.amount,
+            events,
+            { piercing: true },
+          );
+        }
+        break;
+      }
+
+      case 'SPEND_CLOCK_BUFF': {
+        const costMs = Math.max(0, effect.seconds * 1000);
+        draft.clock.remainingMs[sourcePlayerId] = Math.max(
+          0,
+          draft.clock.remainingMs[sourcePlayerId] - costMs,
+        );
+        emitClockUpdated(draft, events);
+        checkClockExpiration(draft, events);
+
+        const targetMinion =
+          target && target.kind === 'MINION'
+            ? findMinionOnBoard(draft, target.instanceId)
+            : findMinionOnBoard(draft, sourceInstanceId);
+        if (targetMinion) {
+          buffCreature(
+            draft,
+            targetMinion.minion,
+            effect.attack,
+            effect.health,
+            false,
+            undefined,
+            events,
+          );
+        }
+        break;
+      }
+
+      case 'PHASE_OUT_RETURN': {
+        const found =
+          target && target.kind === 'MINION'
+            ? findMinionOnBoard(draft, target.instanceId)
+            : findMinionOnBoard(draft, sourceInstanceId);
+        if (found) {
+          const { ownerId, minion, index } = found;
+          const owner = draft.players[ownerId];
+          owner.board[index] = null;
+          removeCreatureFromCombatTracking(draft, minion.instanceId);
+          minion.tapped = false;
+          minion.summoningSickness = false;
+          owner.phasedOut.push({
+            minion,
+            turnsRemaining: Math.max(1, effect.turns),
+            bonusAttack: effect.bonusAttack,
+            bonusHealth: effect.bonusHealth,
+          });
+          events.push({
+            id: allocEventId(draft),
+            type: 'CREATURE_PHASED_OUT',
+            ownerId,
+            instanceId: minion.instanceId,
+            cardId: minion.cardId,
+            turns: Math.max(1, effect.turns),
+          });
+        }
+        break;
+      }
+
+      case 'GAIN_CLOCK_TIME': {
+        if (
+          effect.seconds > 0 &&
+          player.timeExtensionsUsed < MAX_TIME_EXTENSIONS_PER_MATCH
+        ) {
+          player.timeExtensionsUsed += 1;
+          draft.clock.remainingMs[sourcePlayerId] += effect.seconds * 1000;
+          emitClockUpdated(draft, events);
+        }
+        break;
+      }
+
+      case 'TIME_FOR_MANA': {
+        const costMs = Math.max(0, effect.seconds * 1000);
+        draft.clock.remainingMs[sourcePlayerId] = Math.max(
+          0,
+          draft.clock.remainingMs[sourcePlayerId] - costMs,
+        );
+        emitClockUpdated(draft, events);
+        checkClockExpiration(draft, events);
+
+        if (effect.manaAmount > 0) {
+          const targetColor: ManaColor =
+            !effect.color || effect.color === 'PRIMARY'
+              ? (player.deckColors[0] ?? player.hero.color)
+              : effect.color;
+          player.maxManaPool[targetColor] = Math.min(
+            MAX_MANA_PER_COLOR,
+            player.maxManaPool[targetColor] + effect.manaAmount,
+          );
+          player.manaPool[targetColor] = Math.min(
+            MAX_MANA_PER_COLOR,
+            player.manaPool[targetColor] + effect.manaAmount,
+          );
+          emitManaUpdated(draft, sourcePlayerId, events);
+        }
+        break;
+      }
     }
   }
 
@@ -1270,23 +1627,27 @@ export function resolveEffects(
 
 /**
  * Removes all creatures with effective health <= 0 or marked for lethal destruction
- * from both boards (iterating until aura cascade deaths stabilize), moves dead collectible
- * creatures to owner's graveyard, cleans combat tracking, and emits MINION_DIED events.
+ * from both boards (iterating until aura cascade deaths & Final Triggers stabilize,
+ * with recursion guard <= 8), moves dead collectible creatures to owner's graveyard
+ * (granting resources), cleans combat tracking, and emits MINION_DIED + FINAL_TRIGGER_FIRED.
  */
 export function resolveDeaths(
   draft: GameState,
   events: GameEvent[],
   markedForDeath?: ReadonlySet<string>,
 ): void {
-  let anyDied = true;
+  const pendingMarked = new Set<string>(markedForDeath ?? []);
+  let cascadeDepth = 0;
 
-  while (anyDied) {
-    anyDied = false;
+  while (cascadeDepth <= 8) {
+    const deadList: Array<{
+      ownerId: PlayerId;
+      slotIndex: number;
+      minion: MinionInstance;
+    }> = [];
 
     for (const ownerId of ['player', 'ai'] as const) {
       const player = draft.players[ownerId];
-      const opponentId = getOpponentId(ownerId);
-
       for (let slotIndex = 0; slotIndex < player.board.length; slotIndex++) {
         const minion = player.board[slotIndex];
         if (!minion) continue;
@@ -1295,35 +1656,76 @@ export function resolveDeaths(
         if (
           minion.health <= 0 ||
           effective.health <= 0 ||
-          markedForDeath?.has(minion.instanceId)
+          pendingMarked.has(minion.instanceId)
         ) {
-          anyDied = true;
-          player.board[slotIndex] = null;
-          draft.stats.minionsDestroyed[opponentId] += 1;
-          removeCreatureFromCombatTracking(draft, minion.instanceId);
+          deadList.push({ ownerId, slotIndex, minion });
+        }
+      }
+    }
 
+    if (deadList.length === 0) {
+      break;
+    }
+
+    pendingMarked.clear();
+
+    for (const { ownerId, slotIndex, minion } of deadList) {
+      const player = draft.players[ownerId];
+      const opponentId = getOpponentId(ownerId);
+      player.board[slotIndex] = null;
+      draft.stats.minionsDestroyed[opponentId] += 1;
+      removeCreatureFromCombatTracking(draft, minion.instanceId);
+
+      events.push({
+        id: allocEventId(draft),
+        type: 'MINION_DIED',
+        ownerId,
+        instanceId: minion.instanceId,
+        cardId: minion.cardId,
+        boardIndex: slotIndex,
+        slotIndex,
+      });
+
+      const def = findCardDef(minion.cardId);
+      if (def?.collectible) {
+        addCardToGraveyard(
+          draft,
+          ownerId,
+          { instanceId: minion.instanceId, cardId: minion.cardId },
+          events,
+        );
+      }
+    }
+
+    if (cascadeDepth < 8) {
+      for (const { ownerId, minion } of deadList) {
+        const def = findCardDef(minion.cardId);
+        if (def?.finalTrigger && def.finalTrigger.length > 0) {
           events.push({
             id: allocEventId(draft),
-            type: 'MINION_DIED',
-            ownerId,
-            instanceId: minion.instanceId,
+            type: 'FINAL_TRIGGER_FIRED',
+            playerId: ownerId,
+            sourceInstanceId: minion.instanceId,
             cardId: minion.cardId,
-            boardIndex: slotIndex,
-            slotIndex,
           });
-
-          const def = findCardDef(minion.cardId);
-          if (def?.collectible) {
-            addCardToGraveyard(
-              draft,
-              ownerId,
-              { instanceId: minion.instanceId, cardId: minion.cardId },
-              events,
-            );
+          const nested = resolveEffects(
+            draft,
+            ownerId,
+            def,
+            minion.instanceId,
+            undefined,
+            events,
+            0,
+            def.finalTrigger,
+          );
+          for (const id of nested) {
+            pendingMarked.add(id);
           }
         }
       }
     }
+
+    cascadeDepth += 1;
   }
 }
 
@@ -1349,6 +1751,7 @@ export function checkHeroDeath(draft: GameState, events: GameEvent[]): void {
   draft.endReason = 'HP_ZERO';
   draft.phase = 'GAME_OVER';
   draft.combat = null;
+  draft.clock.activeClockPlayer = null;
 
   events.push({
     id: allocEventId(draft),
@@ -1360,49 +1763,52 @@ export function checkHeroDeath(draft: GameState, events: GameEvent[]): void {
 }
 
 /**
- * Triggers END_OF_TURN_ARMOR and END_OF_TURN_DAMAGE Relics belonging to `playerId`.
+ * Triggers END_OF_TURN_ARMOR and END_OF_TURN_DAMAGE for the active Field belonging to `playerId`.
  */
-export function triggerEndOfTurnRelics(
+export function triggerEndOfTurnFields(
   draft: GameState,
   playerId: PlayerId,
   events: GameEvent[],
 ): void {
-  const player = draft.players[playerId];
+  const field = draft.players[playerId].field;
+  if (!field) return;
+
   const opponentId = getOpponentId(playerId);
+  const def = findCardDef(field.cardId);
+  const aura = def?.fieldAura;
+  if (!aura) return;
 
-  for (const relic of getActiveRelics(player)) {
-    const def = findCardDef(relic.cardId);
-    const aura = def?.relicAura;
-    if (!aura) continue;
-
-    if (aura.kind === 'END_OF_TURN_ARMOR' && aura.amount > 0) {
-      gainArmor(
-        draft,
-        playerId,
-        { kind: 'HERO', playerId },
-        aura.amount,
-        events,
-      );
-    } else if (aura.kind === 'END_OF_TURN_DAMAGE' && aura.amount > 0) {
-      applyDamage(
-        draft,
-        playerId,
-        relic.instanceId,
-        relic.cardId,
-        { kind: 'HERO', playerId: opponentId },
-        aura.amount,
-        events,
-      );
-    }
+  if (aura.kind === 'END_OF_TURN_ARMOR' && aura.amount > 0) {
+    gainArmor(
+      draft,
+      playerId,
+      { kind: 'HERO', playerId },
+      aura.amount,
+      events,
+    );
+  } else if (aura.kind === 'END_OF_TURN_DAMAGE' && aura.amount > 0) {
+    applyDamage(
+      draft,
+      playerId,
+      field.instanceId,
+      field.cardId,
+      { kind: 'HERO', playerId: opponentId },
+      aura.amount,
+      events,
+    );
   }
 }
 
 /**
- * Clears all temporary end-of-turn buffs/keywords and heals all surviving creatures on both
- * boards back to full maxHealth (MTG cleanup step).
+ * Clears all temporary end-of-turn buffs/keywords across both boards, clamps health <= maxHealth
+ * (NO auto-heal at EOT!), and clears Sleep on `activePlayerId`'s creatures so each player
+ * experiences exactly 1 restrained attack turn.
  */
-export function cleanupEndOfTurn(draft: GameState, events: GameEvent[]): void {
-  let healedCount = 0;
+export function cleanupEndOfTurn(
+  draft: GameState,
+  events: GameEvent[],
+  activePlayerId?: PlayerId,
+): void {
   let clearedBuffCount = 0;
 
   for (const ownerId of ['player', 'ai'] as const) {
@@ -1420,10 +1826,13 @@ export function cleanupEndOfTurn(draft: GameState, events: GameEvent[]): void {
         minion.tempKeywords = [];
       }
 
-      if (minion.health < minion.maxHealth) {
-        healedCount += 1;
+      if (minion.health > minion.maxHealth) {
+        minion.health = minion.maxHealth;
       }
-      minion.health = minion.maxHealth;
+
+      if (activePlayerId === ownerId && minion.statuses.sleep > 0) {
+        minion.statuses.sleep = 0;
+      }
     }
   }
 
@@ -1431,15 +1840,19 @@ export function cleanupEndOfTurn(draft: GameState, events: GameEvent[]): void {
     id: allocEventId(draft),
     type: 'END_OF_TURN_CLEANUP',
     turnNumber: draft.turnNumber,
-    healedCount,
+    healedCount: 0,
     clearedBuffCount,
   });
 }
 
 /**
- * Starts a turn for `playerId`: sets turnStep = 'MANA_PICK', clears combat,
- * untaps creatures/relics/lands, refills manaPool from maxManaPool, draws 1 card,
- * and checks hero death.
+ * Starts a turn for `playerId`:
+ * - Advances `dayNightTurnsElapsed` (10-turn Day/Night cycle; flips timeOfDay & applies Sleep)
+ * - Resets turnStep = 'MANA_PICK', clears combat, resets turnRemainingMs & syncs clock
+ * - Untaps creatures/Field, refills manaPool, resets resourceUsesThisTurn
+ * - Returns phasedOut minions whose countdown expired
+ * - Resolves start-of-turn Laceration & Freeze/Wet triggers
+ * - Draws 1 card & checks deaths/hero death
  */
 export function startTurn(
   draft: GameState,
@@ -1455,6 +1868,43 @@ export function startTurn(
 
   draft.turnStep = 'MANA_PICK';
   draft.combat = null;
+  draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+  syncActiveClockPlayer(draft);
+
+  // Day/Night 10-turn cycle
+  draft.dayNightTurnsElapsed += 1;
+  if (draft.dayNightTurnsElapsed >= DAY_NIGHT_CYCLE_TURNS) {
+    const prevTime = draft.timeOfDay;
+    draft.timeOfDay = prevTime === 'DAY' ? 'NIGHT' : 'DAY';
+    draft.dayNightTurnsElapsed = 0;
+
+    events.push({
+      id: allocEventId(draft),
+      type: 'TIME_OF_DAY_CHANGED',
+      from: prevTime,
+      to: draft.timeOfDay,
+      roundNumber: draft.roundNumber,
+      turnNumber: draft.turnNumber,
+      reason: 'AUTO_CYCLE',
+    });
+
+    for (const boardOwner of ['player', 'ai'] as const) {
+      for (const minion of getBoardMinions(draft.players[boardOwner])) {
+        if (!hasKeyword(minion, 'UNTIRING', draft)) {
+          minion.statuses.sleep = 1;
+          events.push({
+            id: allocEventId(draft),
+            type: 'STATUS_APPLIED',
+            sourcePlayerId: playerId,
+            target: { kind: 'MINION', instanceId: minion.instanceId },
+            status: 'sleep',
+            amount: 1,
+            totalStacks: minion.statuses.sleep,
+          });
+        }
+      }
+    }
+  }
 
   const updatedPlayer = applyTurnStartManaAndUntap(draft.players[playerId]);
   draft.players[playerId] = updatedPlayer;
@@ -1471,6 +1921,61 @@ export function startTurn(
     }
   }
 
+  // Return phasedOut creatures whose countdown reached 0
+  if (updatedPlayer.phasedOut.length > 0) {
+    const remainingPhased = [];
+    for (const entry of updatedPlayer.phasedOut) {
+      entry.turnsRemaining -= 1;
+      if (entry.turnsRemaining > 0) {
+        remainingPhased.push(entry);
+        continue;
+      }
+
+      const slot = chooseFreeBoardSlot(updatedPlayer, entry.minion.slotIndex);
+      if (slot !== undefined) {
+        const returning = entry.minion;
+        returning.slotIndex = slot;
+        returning.attack = Math.max(0, returning.attack + entry.bonusAttack);
+        returning.health = Math.max(1, returning.health + entry.bonusHealth);
+        returning.maxHealth = Math.max(1, returning.maxHealth + entry.bonusHealth);
+        returning.tapped = false;
+        returning.summoningSickness = false;
+        returning.activatedUsedThisTurn = false;
+        updatedPlayer.board[slot] = returning;
+
+        events.push({
+          id: allocEventId(draft),
+          type: 'CREATURE_PHASED_IN',
+          ownerId: playerId,
+          instanceId: returning.instanceId,
+          cardId: returning.cardId,
+          slotIndex: slot,
+          attack: returning.attack,
+          health: returning.health,
+        });
+      } else {
+        if (updatedPlayer.hand.length < MAX_HAND_SIZE) {
+          updatedPlayer.hand.push({
+            instanceId: entry.minion.instanceId,
+            cardId: entry.minion.cardId,
+          });
+        }
+        events.push({
+          id: allocEventId(draft),
+          type: 'CREATURE_PHASED_IN',
+          ownerId: playerId,
+          instanceId: entry.minion.instanceId,
+          cardId: entry.minion.cardId,
+          slotIndex: -1,
+          attack: entry.minion.attack,
+          health: entry.minion.health,
+          bounced: true,
+        });
+      }
+    }
+    updatedPlayer.phasedOut = remainingPhased;
+  }
+
   events.push({
     id: allocEventId(draft),
     type: 'TURN_STARTED',
@@ -1478,9 +1983,18 @@ export function startTurn(
     roundNumber: draft.roundNumber,
     activePlayer: playerId,
     timeOfDay: draft.timeOfDay,
+    dayNightTurnsElapsed: draft.dayNightTurnsElapsed,
   });
 
   emitManaUpdated(draft, playerId, events);
-  drawCards(draft, playerId, 1, events);
+  emitClockUpdated(draft, events);
+
+  resolveStartOfTurnStatuses(draft, playerId, events);
+  resolveDeaths(draft, events);
   checkHeroDeath(draft, events);
+
+  if (draft.phase === 'PLAYING') {
+    drawCards(draft, playerId, 1, events);
+    checkHeroDeath(draft, events);
+  }
 }

@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, Shield, Skull, Droplet, Scissors } from 'lucide-react';
+import {
+  Crosshair,
+  Droplet,
+  Flame,
+  MessageSquare,
+  Scissors,
+  Shield,
+  Skull,
+  Snowflake,
+  Waves,
+} from 'lucide-react';
 import type { HeroState, PlayerId, TurnStep } from '@/engine/types';
 import { getColorDef } from '@/engine/index';
 import type { EmoteBanner, FloatingIndicator } from '@/store/useGameStore';
@@ -94,6 +104,9 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
   const hasPoison = hero.statuses.poison > 0;
   const hasBleeding = hero.statuses.bleeding > 0;
   const hasLaceration = hero.statuses.laceration > 0;
+  const hasBurn = hero.statuses.burn > 0;
+  const hasWet = hero.statuses.wet > 0;
+  const hasFreeze = hero.statuses.freeze > 0;
 
   return (
     <div
@@ -139,7 +152,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           }`}
           className={`group relative flex items-center justify-center rounded-full p-1 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright ${
             isTargetable
-              ? 'ring-4 ring-red-400 bg-red-950/60 targetable-glow cursor-pointer hover:scale-105'
+              ? 'ring-4 ring-red-500 bg-red-950/65 targetable-glow cursor-pointer hover:scale-105'
               : isPriorityPlayer
               ? 'ring-2 ring-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.5)]'
               : isActiveTurn
@@ -147,6 +160,14 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               : 'ring-1 ring-amber-500/45'
           } ${!isTargetable ? 'cursor-default' : ''}`}
         >
+          {isTargetable && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 -right-1 z-30 w-5 h-5 rounded-full bg-red-600 border-2 border-white text-white flex items-center justify-center shadow-[0_0_12px_rgba(239,68,68,0.95)] animate-pulse"
+            >
+              <Crosshair className="w-3 h-3" />
+            </span>
+          )}
           <div className="arena-hero-bezel relative rounded-full p-0.5 border-2 shadow-[0_8px_22px_rgba(0,0,0,0.85)]">
             <HeroAvatarSvg color={hero.color} isAi={isAi} size={isCompact ? 'sm' : 'md'} />
           </div>
@@ -183,12 +204,12 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           )}
 
           {/* Hero Status Pills */}
-          {(hasPoison || hasBleeding || hasLaceration) && (
+          {(hasPoison || hasBleeding || hasLaceration || hasBurn || hasWet || hasFreeze) && (
             <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">
               {hasPoison && (
                 <span
-                  title={`พิษ (Poison) ${hero.statuses.poison}`}
-                  className="px-1 py-0 rounded-full bg-purple-950/95 border border-purple-400 text-[9px] font-bold text-purple-200 flex items-center gap-0.5 shadow"
+                  title={`พิษ (Poison) ${hero.statuses.poison} เทิร์น`}
+                  className="px-1 py-0 rounded-full bg-emerald-950/95 border border-emerald-400 text-[9px] font-bold text-emerald-200 flex items-center gap-0.5 shadow"
                 >
                   <Skull className="w-2.5 h-2.5" />
                   {hero.statuses.poison}
@@ -210,6 +231,33 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                 >
                   <Scissors className="w-2.5 h-2.5" />
                   {hero.statuses.laceration}
+                </span>
+              )}
+              {hasBurn && (
+                <span
+                  title={`เผาไหม้ (Burn) ${hero.statuses.burn} (${Math.ceil(hero.statuses.burnRemainingMs / 1000)}s)`}
+                  className="px-1 py-0 rounded-full bg-orange-900/95 border border-amber-300 text-[9px] font-bold text-amber-100 flex items-center gap-0.5 shadow"
+                >
+                  <Flame className="w-2.5 h-2.5" />
+                  {hero.statuses.burn}
+                </span>
+              )}
+              {hasWet && (
+                <span
+                  title={`เปียกน้ำ (Wet) ${hero.statuses.wet}`}
+                  className="px-1 py-0 rounded-full bg-sky-950/95 border border-sky-400 text-[9px] font-bold text-sky-200 flex items-center gap-0.5 shadow"
+                >
+                  <Waves className="w-2.5 h-2.5" />
+                  {hero.statuses.wet}
+                </span>
+              )}
+              {hasFreeze && (
+                <span
+                  title={`แช่แข็ง (Freeze) ${hero.statuses.freeze}`}
+                  className="px-1 py-0 rounded-full bg-cyan-950/95 border border-cyan-300 text-[9px] font-bold text-cyan-100 flex items-center gap-0.5 shadow"
+                >
+                  <Snowflake className="w-2.5 h-2.5" />
+                  {hero.statuses.freeze}
                 </span>
               )}
             </div>

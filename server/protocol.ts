@@ -1,5 +1,5 @@
 import type { GameEvent } from '../src/engine/events';
-import type { GameAction, GameState, ManaColor, PlayerId } from '../src/engine/types';
+import type { GameAction, GameState, ManaColor, MatchClockState, PlayerId } from '../src/engine/types';
 
 export const HIDDEN_CARD_ID = 'hidden_card';
 
@@ -48,7 +48,12 @@ export type ServerMessage =
       turnSecondsLeft: number;
       turnDurationSeconds: number;
     }
-  | { type: 'TURN_TIMER_SYNC'; turnSecondsLeft: number; turnDurationSeconds: number }
+  | {
+      type: 'TURN_TIMER_SYNC';
+      turnSecondsLeft: number;
+      turnDurationSeconds: number;
+      clock: MatchClockState;
+    }
   | { type: 'OPPONENT_DISCONNECTED'; graceSeconds: number }
   | { type: 'OPPONENT_RECONNECTED'; opponentName: string }
   | { type: 'EMOTE_RECEIVED'; from: 'opponent' | 'self'; text: string }

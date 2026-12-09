@@ -21,6 +21,7 @@ import type {
   ManaColor,
 } from '@/engine/types';
 import {
+  createEmptyManaPool,
   DECK_SIZE,
   getAllCards,
   getAllDecks,
@@ -45,11 +46,13 @@ type CostFilter = 'ALL' | '0' | '1' | '2' | '3' | '4' | '5+';
 
 const COLOR_FILTERS: { id: ColorFilter; label: string; dot: string }[] = [
   { id: 'ALL', label: 'ทั้งหมด', dot: 'bg-stone-300' },
-  { id: 'WHITE', label: 'W', dot: 'bg-amber-200' },
+  { id: 'YELLOW', label: 'Y', dot: 'bg-yellow-400' },
+  { id: 'WHITE', label: 'W', dot: 'bg-slate-100' },
   { id: 'BLUE', label: 'U', dot: 'bg-sky-400' },
   { id: 'BLACK', label: 'B', dot: 'bg-purple-400' },
   { id: 'RED', label: 'R', dot: 'bg-red-500' },
   { id: 'GREEN', label: 'G', dot: 'bg-emerald-500' },
+  { id: 'GRAY', label: 'C', dot: 'bg-slate-400' },
   { id: 'MULTI', label: 'Multi', dot: 'bg-gradient-to-r from-amber-300 to-sky-400' },
   { id: 'COLORLESS', label: 'ไร้สี', dot: 'bg-stone-500' },
 ];
@@ -59,17 +62,19 @@ const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
   { id: 'CREATURE', label: 'Creature' },
   { id: 'INSTANT', label: 'Instant' },
   { id: 'SORCERY', label: 'Sorcery' },
-  { id: 'RELIC', label: 'Relic' },
+  { id: 'FIELD', label: 'Field' },
 ];
 
 const COST_FILTERS: CostFilter[] = ['ALL', '0', '1', '2', '3', '4', '5+'];
 
 const PIP_BAR_COLOR: Record<ManaColor, string> = {
-  WHITE: 'bg-amber-200 text-amber-950 border-amber-100',
+  YELLOW: 'bg-yellow-400 text-amber-950 border-yellow-100',
+  WHITE: 'bg-slate-100 text-slate-900 border-white',
   BLUE: 'bg-sky-500 text-white border-sky-200',
   BLACK: 'bg-purple-600 text-white border-purple-300',
   RED: 'bg-red-600 text-white border-red-300',
   GREEN: 'bg-emerald-600 text-white border-emerald-300',
+  GRAY: 'bg-slate-500 text-white border-slate-300',
 };
 
 export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
@@ -161,13 +166,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
   const { deckEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
-    const pips: Record<ManaColor, number> = {
-      WHITE: 0,
-      BLUE: 0,
-      BLACK: 0,
-      RED: 0,
-      GREEN: 0,
-    };
+    const pips = createEmptyManaPool();
 
     for (const id of draftCardIds) {
       const def = getCardDef(id);
@@ -308,7 +307,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 id="deck-builder-title"
                 className="font-display font-extrabold text-base sm:text-xl text-tavern-gold-bright truncate"
               >
-                Deck Builder — จัดเด็ค 5 สี (30 ใบ)
+                Deck Builder — จัดเด็ค 7 สี (30 ใบ)
               </h2>
               <p className="text-[11px] text-tavern-parchment/75 hidden sm:block">
                 ใส่การ์ดซ้ำได้สูงสุด 2 ใบต่อชื่อ (ระดับ Legendary ใส่ได้สูงสุด 1 ใบ)
@@ -341,7 +340,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     ))}
                   </optgroup>
                 )}
-                <optgroup label="เด็คมาตรฐาน 10 ชุด (Presets)">
+                <optgroup label={`เด็คมาตรฐาน ${presetDecks.length} ชุด (Presets)`}>
                   {presetDecks.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
@@ -625,21 +624,23 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     : 'Colorless'}
                 </span>
               </div>
-              <div className="grid grid-cols-5 gap-1">
+              <div className="grid grid-cols-7 gap-1">
                 {MANA_COLOR_ORDER.map((c) => {
                   const pipLetter = {
+                    YELLOW: 'Y',
                     WHITE: 'W',
                     BLUE: 'U',
                     BLACK: 'B',
                     RED: 'R',
                     GREEN: 'G',
+                    GRAY: 'C',
                   }[c];
                   return (
                     <div
                       key={c}
-                      className={`px-1.5 py-1 rounded-lg border text-center text-[10px] font-display font-extrabold tabular-nums ${PIP_BAR_COLOR[c]}`}
+                      className={`px-1 py-1 rounded-lg border text-center text-[10px] font-display font-extrabold tabular-nums ${PIP_BAR_COLOR[c]}`}
                     >
-                      {pipLetter}: {pipCounts[c]}
+                      {pipLetter}:{pipCounts[c]}
                     </div>
                   );
                 })}

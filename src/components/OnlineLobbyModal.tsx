@@ -28,11 +28,13 @@ export interface OnlineLobbyModalProps {
 type OnlineTab = 'QUICK' | 'PRIVATE';
 
 const COLOR_DOT_CLS: Record<ManaColor, string> = {
-  WHITE: 'bg-amber-200 border-amber-50',
+  YELLOW: 'bg-yellow-400 border-yellow-100',
+  WHITE: 'bg-slate-100 border-white',
   BLUE: 'bg-sky-400 border-sky-100',
   BLACK: 'bg-purple-500 border-purple-200',
   RED: 'bg-red-500 border-red-200',
   GREEN: 'bg-emerald-500 border-emerald-200',
+  GRAY: 'bg-slate-400 border-slate-100',
 };
 
 export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({

@@ -44,7 +44,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
     : 'พ่ายแพ้ (DEFEAT)';
 
   const subtitle =
-    endReason === 'CONCEDE'
+    endReason === 'CLOCK_EXPIRED'
+      ? isWin
+        ? `${opponentLabel} หมดเวลาการแข่งขัน (Clock Expired)! คุณได้รับชัยชนะ`
+        : isDraw
+        ? 'ทั้งสองฝ่ายหมดเวลาการแข่งขันพร้อมกัน'
+        : 'เวลาการแข่งขันของคุณหมดลงแล้ว (Clock Expired)'
+      : endReason === 'CONCEDE'
       ? isWin
         ? `${opponentLabel} ขอยอมแพ้! คุณได้รับชัยชนะ`
         : 'คุณยอมแพ้ในแมตช์นี้'

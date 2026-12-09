@@ -16,10 +16,11 @@ describe('card pace budgets', () => {
 
   it('limits direct damage and repeat mana without disabling the archetypes', () => {
     expect(findCardDef('blaze_x_invocation')?.effects).toContainEqual({type: 'X_DAMAGE', multiplier: 1});
-    expect(findCardDef('ember_forge')?.relicAura).toMatchObject({kind: 'END_OF_TURN_DAMAGE', amount: 1});
+    expect(findCardDef('golden_citadel_field')?.fieldAura).toMatchObject({kind: 'END_OF_TURN_ARMOR', amount: 1});
+    expect(findCardDef('volcanic_caldera_field')?.fieldAura).toMatchObject({kind: 'BURN_AMPLIFY', amount: 1});
     expect(findCardDef('volcanic_burst')?.effects).toContainEqual({type: 'DAMAGE', amount: 3});
     expect(findCardDef('lightning_bolt')?.effects).toContainEqual({type: 'DAMAGE', amount: 3});
-    expect(findCardDef('mana_geode')?.cost).toBe(3);
-    expect(findCardDef('tidal_mana_geode')?.cost).toBe(2);
+    expect(findCardDef('ocean_archipelago_field')?.cost).toBe(3);
+    expect(findCardDef('arcane_conduit')?.cost).toBe(3);
   });
 });

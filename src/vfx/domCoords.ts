@@ -45,7 +45,7 @@ export function getGuardAnchor(target: TargetRef): Point | null {
 }
 
 const CARD_FACE_SELECTOR =
-  '[data-vfx-card-face], [data-card-id], [data-target-kind="MINION"], [data-target-kind="RELIC"], [data-target-kind="HERO"]';
+  '[data-vfx-card-face], [data-card-id], [data-target-kind="MINION"], [data-target-kind="FIELD"], [data-target-kind="HERO"]';
 
 export function forEachCardFace(
   viewport: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
@@ -108,9 +108,18 @@ export function getBoardSideCenter(side: PlayerId): Point | null {
   return getElementCenter(`[data-board-side="${escapeAttrValue(side)}"]`);
 }
 
+export function getFieldCenter(fieldInstanceId: string): Point | null {
+  const escaped = escapeAttrValue(fieldInstanceId);
+  return (
+    getElementCenter(`[data-field-id="${escaped}"]`) ??
+    getElementCenter(`[data-target-kind="FIELD"][data-target-id="${escaped}"]`)
+  );
+}
+
 export function getRelicCenter(relicInstanceId: string): Point | null {
   const escaped = escapeAttrValue(relicInstanceId);
   return (
+    getFieldCenter(relicInstanceId) ??
     getElementCenter(`[data-relic-id="${escaped}"]`) ??
     getElementCenter(`[data-target-kind="RELIC"][data-target-id="${escaped}"]`)
   );
@@ -119,7 +128,7 @@ export function getRelicCenter(relicInstanceId: string): Point | null {
 export function getSlotCenter(
   side: PlayerId,
   slotIndex: number,
-  kind?: 'CREATURE' | 'RELIC'
+  kind?: 'CREATURE' | 'FIELD'
 ): Point | null {
   const safeSide = escapeAttrValue(side);
   const safeSlot = escapeAttrValue(String(slotIndex));

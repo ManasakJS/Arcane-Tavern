@@ -9,7 +9,7 @@ import {
   getAllDecks,
   getCollectibleCards,
   GUILD_PAIRS,
-  LAND_INFO,
+  RESOURCE_META,
   type CardDefinition,
   type CardEffect,
   type DeckPreset,
@@ -37,30 +37,46 @@ const EXPECTED_NON_COLLECTIBLE_IDS = [
 ];
 
 const EXPECTED_DECK_IDS = [
+  'yellow_deck',
   'white_deck',
   'blue_deck',
   'black_deck',
   'red_deck',
   'green_deck',
+  'gray_deck',
+  'gray_chrono_deck',
+  'yw_bastion',
   'wu_aegis',
   'ub_abyss',
   'br_bloodflame',
   'rg_wildfire',
   'gw_sunfang',
+  'yg_chronomech',
+  'gg_primordial',
 ];
 
-const VALID_MANA_COLORS = new Set<string>(['WHITE', 'BLUE', 'BLACK', 'RED', 'GREEN']);
-const VALID_CARD_COLORS = new Set<string>([
+const VALID_MANA_COLORS = new Set<string>([
+  'YELLOW',
   'WHITE',
   'BLUE',
   'BLACK',
   'RED',
   'GREEN',
+  'GRAY',
+]);
+const VALID_CARD_COLORS = new Set<string>([
+  'YELLOW',
+  'WHITE',
+  'BLUE',
+  'BLACK',
+  'RED',
+  'GREEN',
+  'GRAY',
   'COLORLESS',
   'MULTI',
 ]);
-const VALID_CARD_TYPES = new Set<string>(['CREATURE', 'INSTANT', 'SORCERY', 'RELIC']);
-const VALID_RARITIES = new Set<string>(['COMMON', 'RARE', 'LEGENDARY']);
+const VALID_CARD_TYPES = new Set<string>(['CREATURE', 'INSTANT', 'SORCERY', 'FIELD']);
+const VALID_RARITIES = new Set<string>(['COMMON', 'RARE', 'EPIC', 'LEGENDARY']);
 const VALID_ART_THEMES = new Set<string>([
   'fire',
   'frost',
@@ -70,6 +86,8 @@ const VALID_ART_THEMES = new Set<string>([
   'holy',
   'shadow',
   'gold',
+  'divine',
+  'temporal',
 ]);
 const VALID_TARGET_REQS = new Set<string>([
   'NONE',
@@ -90,15 +108,40 @@ const VALID_KEYWORDS = new Set<string>([
   'DEATHTOUCH',
   'ETB',
   'CHARGE',
+  'WALL',
+  'HEALING',
+  'FINAL_TRIGGER',
+  'UNTIRING',
 ]);
 const VALID_POSITION_RULES = new Set<string>(['FLANK', 'CENTER', 'ADJACENT_AURA']);
-const VALID_RELIC_AURAS = new Set<string>([
+const VALID_FIELD_BIOMES = new Set<string>([
+  'STONE',
+  'OCEAN',
+  'VOLCANO',
+  'FOREST',
+  'CITADEL',
+  'SANCTUARY',
+  'NECROPOLIS',
+  'CHRONOS',
+]);
+const VALID_FIELD_AURAS = new Set<string>([
   'FRIENDLY_CREATURES_BUFF',
   'MANA_BONUS_ON_PICK',
   'END_OF_TURN_ARMOR',
   'END_OF_TURN_DAMAGE',
   'NIGHT_DRAIN_BONUS',
   'POISON_AMPLIFY',
+  'BURN_AMPLIFY',
+  'HEALING_BONUS',
+]);
+const VALID_STATUS_KINDS = new Set<string>([
+  'poison',
+  'bleeding',
+  'laceration',
+  'burn',
+  'wet',
+  'freeze',
+  'sleep',
 ]);
 
 function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlySet<string>): void {
@@ -113,6 +156,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
       case 'GAIN_TEMP_MANA':
       case 'GAIN_MAX_MANA':
       case 'INCREASE_MAX_HP':
+      case 'PAY_HP':
         expect(effect.amount).toBeGreaterThan(0);
         break;
       case 'DRAW_CARDS':
@@ -134,7 +178,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
         expect(['SELF_HERO', 'TARGET']).toContain(effect.target);
         break;
       case 'APPLY_STATUS':
-        expect(['poison', 'bleeding', 'laceration']).toContain(effect.status);
+        expect(VALID_STATUS_KINDS.has(effect.status)).toBe(true);
         expect(effect.amount).toBeGreaterThan(0);
         break;
       case 'GAIN_COLOR_MANA':
@@ -153,9 +197,40 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
           expect(effect.divisor).toBeGreaterThan(0);
         }
         break;
-      case 'REANIMATE_CREATURE':
+      case 'DESTROY_MINION':
+        expect(
+          effect.maxRarity !== undefined || effect.maxCost !== undefined,
+          'DESTROY_MINION must enforce maxRarity or maxCost limit',
+        ).toBe(true);
+        if (effect.maxRarity !== undefined) {
+          expect(VALID_RARITIES.has(effect.maxRarity)).toBe(true);
+        }
         if (effect.maxCost !== undefined) {
           expect(effect.maxCost).toBeGreaterThan(0);
+        }
+        break;
+      case 'MANA_CONVERSION':
+        expect(
+          effect.color === 'ANY' || effect.color === 'PRIMARY' || VALID_MANA_COLORS.has(effect.color),
+        ).toBe(true);
+        expect(effect.maxSacrifice).toBeGreaterThan(0);
+        expect(effect.damagePerMana).toBeGreaterThan(0);
+        break;
+      case 'SPEND_CLOCK_BUFF':
+        expect(effect.seconds).toBeGreaterThan(0);
+        expect(effect.attack + effect.health).toBeGreaterThan(0);
+        break;
+      case 'PHASE_OUT_RETURN':
+        expect(effect.turns).toBeGreaterThan(0);
+        break;
+      case 'GAIN_CLOCK_TIME':
+        expect(effect.seconds).toBeGreaterThan(0);
+        break;
+      case 'TIME_FOR_MANA':
+        expect(effect.seconds).toBeGreaterThan(0);
+        expect(effect.manaAmount).toBeGreaterThan(0);
+        if (effect.color !== undefined) {
+          expect(effect.color === 'PRIMARY' || VALID_MANA_COLORS.has(effect.color)).toBe(true);
         }
         break;
       case 'SACRIFICE_FRIENDLY_FOR':
@@ -168,32 +243,41 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
       case 'TAP_MINION':
       case 'TAP_ALL_ENEMIES':
       case 'BOUNCE_MINION':
-      case 'DESTROY_MINION':
+      case 'SWAP_ATK_HP':
         break;
     }
   }
 }
 
-describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
-  it('verifies cards.json contains all 82 valid v2 card definitions (76 collectible + 6 non-collectible) with zero "มินเนียน"', () => {
+describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
+  it('verifies cards.json contains valid v3 7-color definitions, 0 RELICs, >=7 FIELDs, rarity keyword caps & DESTROY_MINION limits', () => {
     // Arrange
     const rawCards = cardsJson as CardDefinition[];
     const allCards = getAllCards();
     const collectible = getCollectibleCards();
 
     // Assert
-    expect(rawCards).toHaveLength(82);
-    expect(allCards).toHaveLength(82);
-    expect(collectible).toHaveLength(76);
+    expect(rawCards).toHaveLength(122);
+    expect(allCards).toHaveLength(122);
+    expect(collectible).toHaveLength(116);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
-    expect(uniqueIds.size).toBe(82);
+    expect(uniqueIds.size).toBe(122);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
     expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS].sort());
 
+    const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
+    expect(relics).toHaveLength(0);
+
+    const fields = allCards.filter((c) => c.type === 'FIELD');
+    expect(fields.length).toBeGreaterThanOrEqual(7);
+
+    const epics = allCards.filter((c) => c.rarity === 'EPIC');
+    expect(epics.length).toBeGreaterThanOrEqual(4);
+
     const legendaries = allCards.filter((c) => c.rarity === 'LEGENDARY');
-    expect(legendaries.length).toBeGreaterThanOrEqual(5);
+    expect(legendaries.length).toBeGreaterThanOrEqual(7);
 
     for (const card of allCards) {
       expect(card.id.trim().length).toBeGreaterThan(0);
@@ -206,6 +290,16 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
       expect(VALID_CARD_TYPES.has(card.type)).toBe(true);
       if (card.rarity !== undefined) {
         expect(VALID_RARITIES.has(card.rarity)).toBe(true);
+      }
+
+      // Keyword rarity gates
+      if (card.keywords.includes('DEATHTOUCH')) {
+        expect(card.rarity, `${card.id} DEATHTOUCH must be LEGENDARY only`).toBe('LEGENDARY');
+      }
+      if (card.keywords.includes('LIFELINK')) {
+        expect(['EPIC', 'LEGENDARY'], `${card.id} LIFELINK must be EPIC or LEGENDARY`).toContain(
+          card.rarity,
+        );
       }
 
       // manaCost & colors validation
@@ -251,8 +345,16 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
         expect(card.attack).toBeUndefined();
         expect(card.health).toBeUndefined();
         expect(
-          card.effects.length > 0 || Boolean(card.relicAura) || Boolean(card.activatedAbility),
+          card.effects.length > 0 ||
+            Boolean(card.fieldAura) ||
+            Boolean(card.activatedAbility) ||
+            Boolean(card.resourceUpgrade),
         ).toBe(true);
+      }
+
+      if (card.type === 'FIELD') {
+        expect(card.fieldBiome).toBeDefined();
+        expect(VALID_FIELD_BIOMES.has(card.fieldBiome!)).toBe(true);
       }
 
       if (card.positionRule) {
@@ -260,10 +362,10 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
         expect(card.positionRule.description.trim().length).toBeGreaterThan(0);
       }
 
-      if (card.relicAura) {
-        expect(VALID_RELIC_AURAS.has(card.relicAura.kind)).toBe(true);
-        expect(card.relicAura.amount).toBeGreaterThan(0);
-        expect(card.relicAura.description.trim().length).toBeGreaterThan(0);
+      if (card.fieldAura) {
+        expect(VALID_FIELD_AURAS.has(card.fieldAura.kind)).toBe(true);
+        expect(card.fieldAura.amount).toBeGreaterThan(0);
+        expect(card.fieldAura.description.trim().length).toBeGreaterThan(0);
       }
 
       if (card.activatedAbility) {
@@ -272,6 +374,11 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
         expect(VALID_TARGET_REQS.has(card.activatedAbility.targetRequirement)).toBe(true);
         expect(card.activatedAbility.effects.length).toBeGreaterThan(0);
         validateEffectList(card.activatedAbility.effects, uniqueIds);
+      }
+
+      if (card.finalTrigger) {
+        expect(card.finalTrigger.length).toBeGreaterThan(0);
+        validateEffectList(card.finalTrigger, uniqueIds);
       }
 
       // Target requirement consistency with effects
@@ -287,6 +394,10 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
         'APPLY_STATUS',
         'X_DAMAGE',
         'SACRIFICE_FRIENDLY_FOR',
+        'SWAP_ATK_HP',
+        'MANA_CONVERSION',
+        'SPEND_CLOCK_BUFF',
+        'PHASE_OUT_RETURN',
       ]);
       const hasTargetedEffect =
         card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
@@ -299,7 +410,7 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
     }
   });
 
-  it('verifies decks.json has 10 30-card decks (5 mono-color + 5 dual-color guilds) respecting color identity and copy limits', () => {
+  it('verifies decks.json has 16 valid 30-card decks (7 mono + gray_chrono_deck + 8 dual-color guilds) respecting color identity & copy limits', () => {
     // Arrange
     const rawDecks = decksJson as DeckPreset[];
     const allDecks = getAllDecks();
@@ -307,11 +418,11 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
     const cardById = new Map(getAllCards().map((c) => [c.id, c]));
 
     // Assert
-    expect(rawDecks).toHaveLength(10);
-    expect(allDecks).toHaveLength(10);
-    expect(allColors).toHaveLength(5);
-    expect(GUILD_PAIRS).toHaveLength(5);
-    expect(Object.keys(LAND_INFO).sort()).toEqual([...VALID_MANA_COLORS].sort());
+    expect(rawDecks).toHaveLength(16);
+    expect(allDecks).toHaveLength(16);
+    expect(allColors).toHaveLength(7);
+    expect(GUILD_PAIRS).toHaveLength(8);
+    expect(Object.keys(RESOURCE_META).sort()).toEqual([...VALID_MANA_COLORS].sort());
     expect(allDecks.map((d) => d.id).sort()).toEqual([...EXPECTED_DECK_IDS].sort());
 
     for (const colorDef of allColors) {
@@ -355,7 +466,7 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
     }
   });
 
-  it('enforces pure TypeScript architecture in src/engine/ and src/data/colors.ts with zero UI/DOM/Canvas/storage imports', () => {
+  it('enforces pure TypeScript architecture in src/engine/ and src/data/colors.ts with zero UI/DOM/Date.now/Math.random/setInterval', () => {
     // Arrange
     const entries = [...Object.entries(engineSources), ...Object.entries(colorSources)];
     expect(entries.length).toBeGreaterThanOrEqual(13);
@@ -369,6 +480,9 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
       /\bsessionStorage\b/,
       /\bHTMLCanvasElement\b/,
       /\bCanvasRenderingContext2D\b/,
+      /\bDate\.now\b/,
+      /\bMath\.random\b/,
+      /\bsetInterval\b/,
     ];
 
     // Act & Assert
@@ -378,7 +492,7 @@ describe('Data Integrity & Pure MTG v2 Engine Architecture', () => {
         forbiddenImportPattern,
       );
       for (const pattern of forbiddenGlobals) {
-        expect(source, `Forbidden DOM/Canvas/storage global ${pattern} in ${filePath}`).not.toMatch(
+        expect(source, `Forbidden DOM/Canvas/storage/non-deterministic global ${pattern} in ${filePath}`).not.toMatch(
           pattern,
         );
       }

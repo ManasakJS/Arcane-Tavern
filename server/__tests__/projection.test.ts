@@ -5,6 +5,7 @@ import type { GameEvent } from '../../src/engine/events';
 import type { GameAction } from '../../src/engine/types';
 import {
   flipPlayerId,
+  projectClockForSeat,
   projectEventsForSeat,
   projectStateForSeat,
   remapActionFromClient,
@@ -39,7 +40,7 @@ describe('server/projection', () => {
     expect(state.players.ai.hand[0].cardId).toBe(originalAiHandFirst);
   });
 
-  it('mirrors state for seat "ai" across players, board/relics, combat, winner, and stats while redacting opponent hand/deck', () => {
+  it('mirrors state for seat "ai" across players, board/field, resources, phasedOut, clock, combat, winner, and stats while redacting opponent hand/deck', () => {
     // Arrange
     const { state } = createMatch({
       playerDeckId: 'white_deck',
@@ -50,11 +51,28 @@ describe('server/projection', () => {
     state.firstPlayer = 'ai';
     state.activePlayer = 'ai';
     state.winner = 'AI_WIN';
+    state.lastFieldPlayedBy = 'player';
+    state.clock = {
+      remainingMs: { player: 720_000, ai: 845_000 },
+      turnRemainingMs: 55_000,
+      activeClockPlayer: 'ai',
+    };
     state.stats = {
       turnsPlayed: 6,
       cardsPlayed: { player: 4, ai: 9 },
       damageDealt: { player: 12, ai: 30 },
       minionsDestroyed: { player: 3, ai: 1 },
+    };
+    const emptyStatuses = {
+      poison: 0,
+      bleeding: 0,
+      laceration: 0,
+      burn: 0,
+      burnRemainingMs: 0,
+      burnTickAccumMs: 0,
+      wet: 0,
+      freeze: 0,
+      sleep: 0,
     };
     state.players.ai.board[0] = {
       instanceId: 'm_ai_1',
@@ -71,19 +89,60 @@ describe('server/projection', () => {
       tempAttackBonus: 0,
       tempHealthBonus: 0,
       tempKeywords: [],
-      statuses: { poison: 0, bleeding: 0, laceration: 0 },
+      statuses: { ...emptyStatuses },
       tapped: false,
       summoningSickness: false,
       activatedUsedThisTurn: false,
     };
-    state.players.player.relics[0] = {
-      instanceId: 'r_p_1',
-      cardId: 'solar_sanctuary',
+    state.players.player.field = {
+      instanceId: 'f_p_1',
+      cardId: 'celestial_sanctuary_field',
       ownerId: 'player',
-      slotIndex: 0,
+      biome: 'SANCTUARY',
       tapped: false,
       activatedUsedThisTurn: false,
     };
+    state.players.ai.field = {
+      instanceId: 'f_ai_1',
+      cardId: 'chronos_observatory_field',
+      ownerId: 'ai',
+      biome: 'CHRONOS',
+      tapped: true,
+      activatedUsedThisTurn: true,
+    };
+    state.players.player.resources.WHITE = 3;
+    state.players.ai.resources.GRAY = 4;
+    state.players.player.resourceUsesThisTurn.WHITE = 1;
+    state.players.ai.resourceUsesThisTurn.GRAY = 1;
+    state.players.player.timeExtensionsUsed = 2;
+    state.players.ai.timeExtensionsUsed = 1;
+    state.players.ai.phasedOut = [
+      {
+        turnsRemaining: 2,
+        bonusAttack: 1,
+        bonusHealth: 1,
+        minion: {
+          instanceId: 'm_phased_ai',
+          cardId: 'chronos_rex',
+          ownerId: 'ai',
+          slotIndex: 2,
+          attack: 5,
+          health: 5,
+          maxHealth: 5,
+          baseAttack: 5,
+          baseHealth: 5,
+          armor: 0,
+          keywords: ['TRAMPLE'],
+          tempAttackBonus: 0,
+          tempHealthBonus: 0,
+          tempKeywords: [],
+          statuses: { ...emptyStatuses },
+          tapped: false,
+          summoningSickness: false,
+          activatedUsedThisTurn: false,
+        },
+      },
+    ];
     state.combat = {
       attackingPlayer: 'ai',
       defendingPlayer: 'player',
@@ -101,6 +160,12 @@ describe('server/projection', () => {
     expect(projected.firstPlayer).toBe('player');
     expect(projected.activePlayer).toBe('player');
     expect(projected.winner).toBe('PLAYER_WIN');
+    expect(projected.lastFieldPlayedBy).toBe('ai');
+    expect(projected.clock).toEqual({
+      remainingMs: { player: 845_000, ai: 720_000 },
+      turnRemainingMs: 55_000,
+      activeClockPlayer: 'player',
+    });
     expect(projected.players.player.id).toBe('player');
     expect(projected.players.player.hero.playerId).toBe('player');
     expect(projected.players.player.deckId).toBe('blue_deck');
@@ -109,7 +174,17 @@ describe('server/projection', () => {
     expect(projected.players.ai.deckId).toBe('white_deck');
 
     expect(projected.players.player.board[0]?.ownerId).toBe('player');
-    expect(projected.players.ai.relics[0]?.ownerId).toBe('ai');
+    expect(projected.players.player.field?.ownerId).toBe('player');
+    expect(projected.players.player.field?.biome).toBe('CHRONOS');
+    expect(projected.players.ai.field?.ownerId).toBe('ai');
+    expect(projected.players.ai.field?.biome).toBe('SANCTUARY');
+    expect(projected.players.player.resources.GRAY).toBe(4);
+    expect(projected.players.ai.resources.WHITE).toBe(3);
+    expect(projected.players.player.resourceUsesThisTurn.GRAY).toBe(1);
+    expect(projected.players.ai.resourceUsesThisTurn.WHITE).toBe(1);
+    expect(projected.players.player.timeExtensionsUsed).toBe(1);
+    expect(projected.players.ai.timeExtensionsUsed).toBe(2);
+    expect(projected.players.player.phasedOut[0]?.minion.ownerId).toBe('player');
 
     expect(projected.stats.cardsPlayed).toEqual({ player: 9, ai: 4 });
     expect(projected.stats.damageDealt).toEqual({ player: 30, ai: 12 });
@@ -229,16 +304,28 @@ describe('server/projection', () => {
     const abilityAction: GameAction = {
       type: 'ACTIVATE_ABILITY',
       playerId: 'player',
-      sourceKind: 'MINION',
-      instanceId: 'm1',
+      sourceKind: 'FIELD',
+      instanceId: 'f1',
       abilityId: 'ping',
       target: { kind: 'HERO', playerId: 'player' },
+    };
+    const resourceAction: GameAction = {
+      type: 'USE_GRAVEYARD_RESOURCE',
+      playerId: 'player',
+      color: 'RED',
+      target: { kind: 'HERO', playerId: 'ai' },
+    };
+    const tickAction: GameAction = {
+      type: 'TICK_CLOCK',
+      deltaMs: 1000,
     };
 
     // Act
     const remappedForPlayer = remapActionFromClient(playAction, 'player');
     const remappedPlayForAi = remapActionFromClient(playAction, 'ai');
     const remappedAbilityForAi = remapActionFromClient(abilityAction, 'ai');
+    const remappedResourceForAi = remapActionFromClient(resourceAction, 'ai');
+    const remappedTick = remapActionFromClient(tickAction, 'ai');
 
     // Assert
     expect(remappedForPlayer).toEqual({
@@ -256,10 +343,142 @@ describe('server/projection', () => {
     expect(remappedAbilityForAi).toEqual({
       type: 'ACTIVATE_ABILITY',
       playerId: 'ai',
-      sourceKind: 'MINION',
-      instanceId: 'm1',
+      sourceKind: 'FIELD',
+      instanceId: 'f1',
       abilityId: 'ping',
       target: { kind: 'HERO', playerId: 'ai' },
     });
+    expect(remappedResourceForAi).toEqual({
+      type: 'USE_GRAVEYARD_RESOURCE',
+      playerId: 'ai',
+      color: 'RED',
+      target: { kind: 'HERO', playerId: 'player' },
+    });
+    expect(remappedTick).toEqual({ type: 'TICK_CLOCK', deltaMs: 1000 });
+  });
+
+  it('mirrors all v3 GameEvent variants (Field, Resources, Phasing, Status, Clock) for seat "ai"', () => {
+    // Arrange
+    const v3Events: GameEvent[] = [
+      {
+        id: 'e10',
+        type: 'FIELD_PLAYED',
+        playerId: 'player',
+        instanceId: 'f1',
+        cardId: 'golden_citadel_field',
+        biome: 'CITADEL',
+      },
+      {
+        id: 'e11',
+        type: 'ABILITY_ACTIVATED',
+        playerId: 'ai',
+        sourceKind: 'FIELD',
+        instanceId: 'f2',
+        cardId: 'chronos_observatory_field',
+        abilityId: 'time_shift',
+        target: { kind: 'HERO', playerId: 'player' },
+      },
+      {
+        id: 'e12',
+        type: 'FINAL_TRIGGER_FIRED',
+        playerId: 'player',
+        sourceInstanceId: 'm1',
+        cardId: 'dread_acolyte',
+      },
+      {
+        id: 'e13',
+        type: 'STATUS_EVOLVED',
+        playerId: 'ai',
+        target: { kind: 'HERO', playerId: 'player' },
+        fromStatus: 'bleeding',
+        toStatus: 'laceration',
+        stacks: 3,
+        totalStacks: 1,
+      },
+      {
+        id: 'e14',
+        type: 'POISON_LETHAL',
+        ownerId: 'player',
+        instanceId: 'm2',
+        cardId: 'dawn_squire',
+      },
+      {
+        id: 'e15',
+        type: 'RESOURCE_GAINED',
+        playerId: 'ai',
+        color: 'GRAY',
+        amount: 1,
+        newTotal: 2,
+      },
+      {
+        id: 'e16',
+        type: 'RESOURCE_USED',
+        playerId: 'player',
+        color: 'RED',
+        costPaid: 2,
+        remaining: 0,
+        usesThisTurn: 1,
+        target: { kind: 'HERO', playerId: 'ai' },
+      },
+      {
+        id: 'e17',
+        type: 'CREATURE_PHASED_OUT',
+        ownerId: 'ai',
+        instanceId: 'm3',
+        cardId: 'chronos_rex',
+        turns: 2,
+      },
+      {
+        id: 'e18',
+        type: 'CREATURE_PHASED_IN',
+        ownerId: 'ai',
+        instanceId: 'm3',
+        cardId: 'chronos_rex',
+        slotIndex: 3,
+        attack: 6,
+        health: 6,
+      },
+      {
+        id: 'e19',
+        type: 'CLOCK_UPDATED',
+        remainingMs: { player: 800_000, ai: 890_000 },
+        turnRemainingMs: 42_000,
+        activeClockPlayer: 'player',
+      },
+    ];
+
+    // Act
+    const forAi = projectEventsForSeat(v3Events, 'ai');
+    const projectedClock = projectClockForSeat(
+      { remainingMs: { player: 800_000, ai: 890_000 }, turnRemainingMs: 42_000, activeClockPlayer: 'player' },
+      'ai',
+    );
+
+    // Assert
+    expect(forAi[0]).toMatchObject({ type: 'FIELD_PLAYED', playerId: 'ai', biome: 'CITADEL' });
+    expect(forAi[1]).toMatchObject({
+      type: 'ABILITY_ACTIVATED',
+      playerId: 'player',
+      sourceKind: 'FIELD',
+      target: { kind: 'HERO', playerId: 'ai' },
+    });
+    expect(forAi[2]).toMatchObject({ type: 'FINAL_TRIGGER_FIRED', playerId: 'ai' });
+    expect(forAi[3]).toMatchObject({
+      type: 'STATUS_EVOLVED',
+      playerId: 'player',
+      target: { kind: 'HERO', playerId: 'ai' },
+      toStatus: 'laceration',
+    });
+    expect(forAi[4]).toMatchObject({ type: 'POISON_LETHAL', ownerId: 'ai' });
+    expect(forAi[5]).toMatchObject({ type: 'RESOURCE_GAINED', playerId: 'player', color: 'GRAY' });
+    expect(forAi[6]).toMatchObject({
+      type: 'RESOURCE_USED',
+      playerId: 'ai',
+      color: 'RED',
+      target: { kind: 'HERO', playerId: 'player' },
+    });
+    expect(forAi[7]).toMatchObject({ type: 'CREATURE_PHASED_OUT', ownerId: 'player', turns: 2 });
+    expect(forAi[8]).toMatchObject({ type: 'CREATURE_PHASED_IN', ownerId: 'player', slotIndex: 3 });
+    expect(forAi[9]).toMatchObject({ type: 'CLOCK_UPDATED', ...projectedClock });
   });
 });

@@ -89,21 +89,30 @@ function poolOf(partial: Partial<ManaPool>): ManaPool {
 }
 
 describe('MTG v2 Combat Rules & Keywords', () => {
-  it('taps attackers on confirmation except VIGILANCE creatures, which stay untapped', () => {
+  it('taps attackers on confirmation except VIGILANCE creatures on FLANK slots (0/6), which stay untapped', () => {
     // Arrange
     const base = createPlayingState();
     const normalAttacker = makeCreature({
       instanceId: 'p_norm',
       ownerId: 'player',
-      slotIndex: 0,
+      slotIndex: 1,
       attack: 2,
       health: 3,
     });
-    const vigAttacker = makeCreature({
-      instanceId: 'p_vig',
+    const vigFlankAttacker = makeCreature({
+      instanceId: 'p_vig_flank',
       cardId: 'sunblade_knight',
       ownerId: 'player',
-      slotIndex: 1,
+      slotIndex: 0,
+      attack: 4,
+      health: 3,
+      keywords: ['FIRST_STRIKE', 'VIGILANCE'],
+    });
+    const vigCenterAttacker = makeCreature({
+      instanceId: 'p_vig_center',
+      cardId: 'sunblade_knight',
+      ownerId: 'player',
+      slotIndex: 3,
       attack: 4,
       health: 3,
       keywords: ['FIRST_STRIKE', 'VIGILANCE'],
@@ -112,21 +121,24 @@ describe('MTG v2 Combat Rules & Keywords', () => {
       ...base,
       players: {
         ...base.players,
-        player: { ...base.players.player, board: makeBoard([normalAttacker, vigAttacker]) },
+        player: { ...base.players.player, board: makeBoard([normalAttacker, vigFlankAttacker, vigCenterAttacker]) },
       },
     };
 
     // Act
     let next = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     next = dispatchAction(next, { type: 'TOGGLE_ATTACKER', playerId: 'player', instanceId: 'p_norm' }).state;
-    next = dispatchAction(next, { type: 'TOGGLE_ATTACKER', playerId: 'player', instanceId: 'p_vig' }).state;
+    next = dispatchAction(next, { type: 'TOGGLE_ATTACKER', playerId: 'player', instanceId: 'p_vig_flank' }).state;
+    next = dispatchAction(next, { type: 'TOGGLE_ATTACKER', playerId: 'player', instanceId: 'p_vig_center' }).state;
     const confirmed = dispatchAction(next, { type: 'CONFIRM_ATTACKERS', playerId: 'player' });
 
-    // Assert
+    // Assert: FLANK VIGILANCE stays untapped; non-flank VIGILANCE & normal attackers tap
     const pNorm = getBoardMinions(confirmed.state.players.player).find((m) => m.instanceId === 'p_norm')!;
-    const pVig = getBoardMinions(confirmed.state.players.player).find((m) => m.instanceId === 'p_vig')!;
+    const pVigFlank = getBoardMinions(confirmed.state.players.player).find((m) => m.instanceId === 'p_vig_flank')!;
+    const pVigCenter = getBoardMinions(confirmed.state.players.player).find((m) => m.instanceId === 'p_vig_center')!;
     expect(pNorm.tapped).toBe(true);
-    expect(pVig.tapped).toBe(false);
+    expect(pVigFlank.tapped).toBe(false);
+    expect(pVigCenter.tapped).toBe(true);
     expect(confirmed.state.turnStep).toBe('DECLARE_BLOCKERS');
   });
 
@@ -411,7 +423,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     );
   });
 
-  it('resolves LIFELINK uncapped above 30 Life, DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
+  it('resolves LIFELINK capped at maxHp (30), DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
     // Arrange
     const base = createPlayingState();
     const hasteCard = { instanceId: 'h_gob', cardId: 'ember_goblin' }; // 1/1 HASTE (+1 Flank on slot 0/6)
@@ -447,6 +459,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
         ...base.players,
         player: {
           ...base.players.player,
+          hero: { ...base.players.player.hero, hp: 28, maxHp: STARTING_HERO_HP },
           manaPool: poolOf({ RED: 5 }),
           maxManaPool: poolOf({ RED: 5 }),
           hand: [hasteCard],
@@ -466,7 +479,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     expect(canAttackCreature(state, 'player', 'h_gob').valid).toBe(true);
 
     // Act 2: Attack with all 3; AI blocks 1/1 Deathtouch with 2/8 -> 8-HP blocker dies;
-    // Lifelinker + Haste hit face (4 + 1 = 5 dmg), Lifelink heals player 30 -> 34 (uncapped!)
+    // Lifelinker + Haste hit face (4 + 1 = 5 dmg), Lifelink heals player 28 -> 30 (strictly capped at maxHp!)
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
       type: 'CONFIRM_ATTACKERS',
@@ -481,14 +494,14 @@ describe('MTG v2 Combat Rules & Keywords', () => {
 
     // Assert
     expect(getBoardMinions(resolved.players.ai)).toHaveLength(0);
-    expect(resolved.players.player.hero.hp).toBe(34);
+    expect(resolved.players.player.hero.hp).toBe(STARTING_HERO_HP);
     expect(resolved.players.ai.hero.hp).toBe(25);
   });
 
-  it('heals damaged creatures to maxHealth and clears temp buffs/keywords at End of Turn', () => {
+  it('persists creature damage at End of Turn (no auto-heal) while clearing temp buffs/keywords and clamping <= maxHealth', () => {
     // Arrange
     const base = createPlayingState();
-    const creature = makeCreature({
+    const buffedCreature = makeCreature({
       instanceId: 'p_c',
       ownerId: 'player',
       slotIndex: 0,
@@ -498,6 +511,16 @@ describe('MTG v2 Combat Rules & Keywords', () => {
       baseAttack: 2,
       baseHealth: 3,
     });
+    const damagedCreature = makeCreature({
+      instanceId: 'p_dmg',
+      ownerId: 'player',
+      slotIndex: 1,
+      attack: 2,
+      health: 1,
+      maxHealth: 4,
+      baseAttack: 2,
+      baseHealth: 4,
+    });
 
     let state: GameState = {
       ...base,
@@ -505,10 +528,10 @@ describe('MTG v2 Combat Rules & Keywords', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          manaPool: poolOf({ WHITE: 5 }),
-          maxManaPool: poolOf({ WHITE: 5 }),
+          manaPool: poolOf({ YELLOW: 5 }),
+          maxManaPool: poolOf({ YELLOW: 5 }),
           hand: [{ instanceId: 'vs_1', cardId: 'valiant_stance' }], // +2/+3 + FIRST_STRIKE + 1 Armor
-          board: makeBoard([creature]),
+          board: makeBoard([buffedCreature, damagedCreature]),
         },
       },
     };
@@ -532,7 +555,8 @@ describe('MTG v2 Combat Rules & Keywords', () => {
 
     const afterEnd = dispatchAction(state, { type: 'END_TURN', playerId: 'player' });
 
-    // Assert: Temp buffs & temp keywords cleared, and creature healed to base maxHealth 3!
+    // Assert: Temp buffs & temp keywords cleared, p_c health clamped to maxHealth (3),
+    // and p_dmg stays damaged at 1/4 (no EOT auto-heal!)
     expect(afterEnd.state.players.player.board[0]).toMatchObject({
       attack: 2,
       health: 3,
@@ -541,8 +565,12 @@ describe('MTG v2 Combat Rules & Keywords', () => {
       tempHealthBonus: 0,
       tempKeywords: [],
     });
+    expect(afterEnd.state.players.player.board[1]).toMatchObject({
+      health: 1,
+      maxHealth: 4,
+    });
     expect(afterEnd.events).toContainEqual(
-      expect.objectContaining({ type: 'END_OF_TURN_CLEANUP', clearedBuffCount: 1 }),
+      expect.objectContaining({ type: 'END_OF_TURN_CLEANUP', healedCount: 0, clearedBuffCount: 1 }),
     );
   });
 });

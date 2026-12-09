@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDeckPreset } from '../../src/engine/cardRegistry';
+import { MATCH_CLOCK_MS } from '../../src/engine/types';
 import { validateDeckSubmission } from '../deckValidator';
 import type { ClientMessage, ServerMessage } from '../protocol';
 import { HIDDEN_CARD_ID } from '../protocol';
@@ -51,6 +52,7 @@ describe('server/deckValidator & server/roomManager', () => {
     for (const m of managers.splice(0)) {
       m.dispose();
     }
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -95,6 +97,65 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(() =>
         validateDeckSubmission({ deckId: 'bad_copies', cardIds: withThreeSquires }),
       ).toThrow(/2 copies/i);
+    });
+
+    it('supports all 7 ManaColors (including YELLOW & GRAY), EPIC rarity (max 2), and FIELD cards', () => {
+      // Arrange: real v3 presets & cards from cards.json / decks.json
+      const yellowPreset = validateDeckSubmission({ deckId: 'yellow_deck' });
+      const grayPreset = validateDeckSubmission({ deckId: 'gray_deck' });
+      expect(yellowPreset.cardIds).toHaveLength(30);
+      expect(yellowPreset.colors).toEqual(['YELLOW']);
+      expect(grayPreset.cardIds).toHaveLength(30);
+      expect(grayPreset.colors).toEqual(['GRAY']);
+
+      const presetCards = getDeckPreset('white_deck').cardIds.filter(
+        (id) => id !== 'ironclad_templar' && id !== 'chronos_observatory_field',
+      );
+      const validV3Cards = [
+        'ironclad_templar',
+        'ironclad_templar',
+        'chronos_observatory_field',
+        'chronos_observatory_field',
+        ...presetCards.slice(0, 26),
+      ];
+
+      // Act
+      const validResult = validateDeckSubmission({
+        deckId: 'custom_yg_v3',
+        deckName: 'Chrono Bastion',
+        cardIds: validV3Cards,
+      });
+
+      // Assert
+      expect(validResult.cardIds).toHaveLength(30);
+      expect(validResult.colors).toEqual(expect.arrayContaining(['YELLOW', 'GRAY', 'WHITE']));
+
+      // Reject >2 EPIC copies
+      const threeEpics = [
+        'ironclad_templar',
+        'ironclad_templar',
+        'ironclad_templar',
+        ...presetCards.slice(0, 27),
+      ];
+      expect(() =>
+        validateDeckSubmission({ deckId: 'bad_epic_copies', cardIds: threeEpics }),
+      ).toThrow(/2 copies/i);
+
+      // Accept explicit 7-color submission and reject invalid color
+      const sevenColorResult = validateDeckSubmission({
+        deckId: 'seven_color_custom',
+        cardIds: validV3Cards,
+        colors: ['YELLOW', 'WHITE', 'BLUE', 'BLACK', 'RED', 'GREEN', 'GRAY'],
+      });
+      expect(sevenColorResult.colors).toHaveLength(7);
+
+      expect(() =>
+        validateDeckSubmission({
+          deckId: 'bad_color',
+          cardIds: validV3Cards,
+          colors: ['PURPLE' as never],
+        }),
+      ).toThrow(/Invalid mana color/i);
     });
   });
 
@@ -245,6 +306,94 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(afterEndTurnTimeout?.state.activePlayer).toBe('player');
       expect(afterEndTurnTimeout?.state.turnStep).toBe('MANA_PICK');
       expect(activeCid).toBeDefined();
+    });
+
+    it('ticks authoritative TICK_CLOCK, syncs TURN_TIMER_SYNC with state.clock, rejects client TICK_CLOCK, and ends match on CLOCK_EXPIRED', async () => {
+      // Arrange
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+      const playerRepo = new InMemoryPlayerRepository();
+      const matchRepo = new InMemoryMatchRepository();
+      const manager = createTestManager({
+        turnSeconds: 90,
+        shortTurnSeconds: 30,
+        clockTickMs: 1_000,
+        turnSyncIntervalMs: 10_000,
+        playerRepo,
+        matchRepo,
+      });
+
+      const s1 = new MockSocket();
+      const s2 = new MockSocket();
+      const c1 = manager.registerConnection(s1);
+      const c2 = manager.registerConnection(s2);
+
+      manager.handleMessage(c1, { type: 'HELLO', displayName: 'Alice', playerId: 'alice_clock' });
+      manager.handleMessage(c2, { type: 'HELLO', displayName: 'Bob', playerId: 'bob_clock' });
+      manager.handleMessage(c1, { type: 'QUEUE_JOIN', displayName: 'Alice', deck: { deckId: 'white_deck' } });
+      manager.handleMessage(c2, { type: 'QUEUE_JOIN', displayName: 'Bob', deck: { deckId: 'red_deck' } });
+
+      // Transition out of MULLIGAN into PLAYING
+      manager.handleMessage(c1, {
+        type: 'ACTION',
+        action: { type: 'CONFIRM_MULLIGAN', playerId: 'player', replaceInstanceIds: [] },
+      });
+      manager.handleMessage(c2, {
+        type: 'ACTION',
+        action: { type: 'CONFIRM_MULLIGAN', playerId: 'player', replaceInstanceIds: [] },
+      });
+
+      const startUpdate1 = s1.lastOfType('STATE_UPDATE')!;
+      const p1Starts = startUpdate1.state.activePlayer === 'player';
+      const activeSock = p1Starts ? s1 : s2;
+      const activeCid = p1Starts ? c1 : c2;
+      const inactiveSock = p1Starts ? s2 : s1;
+
+      // Reject client-sent TICK_CLOCK
+      manager.handleMessage(activeCid, {
+        type: 'ACTION',
+        action: { type: 'TICK_CLOCK', deltaMs: 500_000 },
+      });
+      expect(activeSock.lastOfType('ERROR')?.message).toMatch(/server-authoritative/i);
+
+      // Act 1: Advance 10s -> TURN_TIMER_SYNC aligns turnSecondsLeft & projected clock
+      vi.advanceTimersByTime(10_000);
+      const activeSync = activeSock.lastOfType('TURN_TIMER_SYNC');
+      const inactiveSync = inactiveSock.lastOfType('TURN_TIMER_SYNC');
+      expect(activeSync).toBeDefined();
+      expect(activeSync!.turnSecondsLeft).toBe(80);
+      expect(activeSync!.clock).toEqual({
+        remainingMs: { player: MATCH_CLOCK_MS - 10_000, ai: MATCH_CLOCK_MS },
+        turnRemainingMs: 80_000,
+        activeClockPlayer: 'player',
+      });
+      expect(inactiveSync!.clock).toEqual({
+        remainingMs: { player: MATCH_CLOCK_MS, ai: MATCH_CLOCK_MS - 10_000 },
+        turnRemainingMs: 80_000,
+        activeClockPlayer: 'ai',
+      });
+
+      // Act 2: Let turns keep auto-advancing until the first player's 900_000ms clock expires
+      // (Each player consumes ~90s per turn; after ~1,800s total, a player's 900s clock reaches 0)
+      for (let i = 0; i < 185; i++) {
+        vi.advanceTimersByTime(10_000);
+        if (s1.lastOfType('STATE_UPDATE')?.state.phase === 'GAME_OVER') {
+          break;
+        }
+      }
+
+      const finalS1 = s1.lastOfType('STATE_UPDATE')!;
+      const finalS2 = s2.lastOfType('STATE_UPDATE')!;
+      expect(finalS1.state.phase).toBe('GAME_OVER');
+      expect(finalS1.state.endReason).toBe('CLOCK_EXPIRED');
+      expect(finalS2.state.phase).toBe('GAME_OVER');
+      expect(finalS2.state.endReason).toBe('CLOCK_EXPIRED');
+      expect(finalS1.state.winner).toBe(finalS2.state.winner === 'PLAYER_WIN' ? 'AI_WIN' : 'PLAYER_WIN');
+      expect(finalS1.events.some((e) => e.type === 'GAME_OVER' && e.reason === 'CLOCK_EXPIRED')).toBe(true);
+
+      await Promise.resolve();
+      const stats = await matchRepo.getStats();
+      expect(stats.totalMatches).toBe(1);
     });
   });
 

@@ -1,4 +1,4 @@
-import type { CardColor, ManaColor, PlayerId, TimeOfDay } from '@/engine';
+import type { CardColor, ManaColor, PlayerId, StatusKind, TimeOfDay } from '@/engine';
 
 export type VfxElement =
   | 'fire'
@@ -9,7 +9,9 @@ export type VfxElement =
   | 'nature'
   | 'iron'
   | 'shadow'
-  | 'gold';
+  | 'gold'
+  | 'divine'
+  | 'temporal';
 
 export type FxQuality = 'high' | 'low';
 
@@ -36,7 +38,7 @@ export type VfxCommand =
   | { type: 'CARD_BURN'; at: Point }
   | { type: 'DRAG_TRAIL'; at: Point; vx: number; vy: number; element: VfxElement }
   | { type: 'ARMOR_SHIELD'; at: Point; amount?: number }
-  | { type: 'STATUS_PROC'; at: Point; status: 'poison' | 'bleeding' | 'laceration' }
+  | { type: 'STATUS_PROC'; at: Point; status: StatusKind }
   | { type: 'REANIMATE_RISE'; at: Point; element?: VfxElement }
   | { type: 'DAY_NIGHT_SHIFT'; to: TimeOfDay }
   | { type: 'LAND_TAP_SHIMMER'; at: Point; color: ManaColor }

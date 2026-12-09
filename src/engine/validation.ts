@@ -1,17 +1,19 @@
+import { getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef } from './cardRegistry';
 import { canAffordManaCost } from './mana';
 import {
   getBoardMinions,
   getEffectiveCreatureStats,
   getFreeBoardSlots,
-  getFreeRelicSlots,
 } from './positioning';
 import {
   MAX_CREATURE_SLOTS,
-  MAX_RELIC_SLOTS,
   type CardDefinition,
+  type CardEffect,
+  type CardRarity,
   type GameState,
   type Keyword,
+  type ManaColor,
   type MinionInstance,
   type PlayerId,
   type TargetRef,
@@ -28,6 +30,19 @@ export interface ActionValidationResult {
   valid: boolean;
   reason?: string;
 }
+
+export interface ResourceUpgradeModifiers {
+  costDiscount: number;
+  bonusAmount: number;
+  maxUsesBonus: number;
+}
+
+const RARITY_RANK: Record<CardRarity, number> = {
+  COMMON: 0,
+  RARE: 1,
+  EPIC: 2,
+  LEGENDARY: 3,
+};
 
 /**
  * Returns the opposing player ID.
@@ -53,7 +68,7 @@ export function getEffectiveXCost(
 
 /**
  * Returns true if the creature currently has the specified keyword (base, temporary,
- * or positional/Day/Night aura when `state` is supplied).
+ * or positional/Day/Night/Low-HP aura when `state` is supplied).
  * Treats HASTE and CHARGE as equivalent.
  */
 export function hasKeyword(
@@ -93,6 +108,93 @@ export function isTargetInList(
   target: TargetRef,
 ): boolean {
   return validTargets.some((candidate) => isSameTarget(candidate, target));
+}
+
+function findMinionByInstanceId(
+  state: GameState,
+  instanceId: string,
+): MinionInstance | undefined {
+  for (const pid of ['player', 'ai'] as const) {
+    const found = state.players[pid].board.find((m) => m?.instanceId === instanceId);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function checkDestroyCaps(
+  state: GameState,
+  effects: readonly CardEffect[],
+  target: TargetRef,
+): string | null {
+  if (target.kind !== 'MINION') return null;
+
+  const minion = findMinionByInstanceId(state, target.instanceId);
+  if (!minion) return 'ไม่พบสิ่งมีชีวิตเป้าหมายบนสนาม';
+
+  const targetDef = findCardDef(minion.cardId);
+  const targetRarity: CardRarity = targetDef?.rarity ?? 'COMMON';
+  const targetCost = targetDef?.cost ?? 0;
+
+  for (const eff of effects) {
+    if (eff.type !== 'DESTROY_MINION') continue;
+    if (eff.maxRarity !== undefined && RARITY_RANK[targetRarity] > RARITY_RANK[eff.maxRarity]) {
+      return `ไม่สามารถทำลายการ์ดระดับ ${targetRarity} ได้ (จำกัดสูงสุด ${eff.maxRarity})`;
+    }
+    if (eff.maxCost !== undefined && targetCost > eff.maxCost) {
+      return `ไม่สามารถทำลายยูนิตค่าร่าย ${targetCost} ได้ (จำกัดค่าร่ายสูงสุด ${eff.maxCost})`;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Returns a human-readable Thai rejection reason if `target` cannot be targeted by
+ * `reqOrCardDef` from `playerId`'s perspective, or `null` when the target is legal.
+ */
+export function getTargetRejectionReason(
+  state: GameState,
+  playerId: PlayerId,
+  reqOrCardDef: TargetRequirement | CardDefinition,
+  target: TargetRef,
+): string | null {
+  const req: TargetRequirement =
+    typeof reqOrCardDef === 'string' ? reqOrCardDef : reqOrCardDef.targetRequirement;
+  const cardDef: CardDefinition | undefined =
+    typeof reqOrCardDef === 'string' ? undefined : reqOrCardDef;
+
+  if (req === 'NONE') {
+    return 'การ์ดนี้ไม่ต้องการเป้าหมาย';
+  }
+
+  if (target.kind === 'HERO') {
+    if (req === 'ANY_MINION' || req === 'ENEMY_MINION' || req === 'FRIENDLY_MINION') {
+      return 'เป้าหมายต้องเป็นสิ่งมีชีวิตบนสนามเท่านั้น';
+    }
+    if (req === 'ENEMY' && target.playerId === playerId) {
+      return 'ไม่สามารถเลือกฮีโร่ฝ่ายตัวเองเป็นเป้าหมายได้';
+    }
+    return null;
+  }
+
+  const minion = findMinionByInstanceId(state, target.instanceId);
+  if (!minion) {
+    return 'ไม่พบสิ่งมีชีวิตเป้าหมายบนสนาม';
+  }
+
+  if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
+    return 'ต้องเลือกสิ่งมีชีวิตฝ่ายศัตรูเท่านั้น';
+  }
+  if (req === 'FRIENDLY_MINION' && minion.ownerId !== playerId) {
+    return 'ต้องเลือกสิ่งมีชีวิตฝ่ายตัวเองเท่านั้น';
+  }
+
+  if (cardDef) {
+    const capReason = checkDestroyCaps(state, cardDef.effects, target);
+    if (capReason) return capReason;
+  }
+
+  return null;
 }
 
 /**
@@ -140,7 +242,8 @@ export function getValidTargetsForRequirement(
 }
 
 /**
- * Computes all valid targets for a card in the player's hand.
+ * Computes all valid targets for a card in the player's hand, enforcing Hard Removal
+ * caps (`maxRarity` / `maxCost`) on `DESTROY_MINION`.
  */
 export function getValidTargetsForCard(
   state: GameState,
@@ -153,14 +256,23 @@ export function getValidTargetsForCard(
     return [];
   }
   const cardDef = getCardDef(card.cardId);
-  return getValidTargetsForRequirement(state, playerId, cardDef.targetRequirement);
+  const baseTargets = getValidTargetsForRequirement(
+    state,
+    playerId,
+    cardDef.targetRequirement,
+  );
+  return baseTargets.filter(
+    (t) => getTargetRejectionReason(state, playerId, cardDef, t) === null,
+  );
 }
 
 /**
- * Validates whether a card in hand can currently be played, respecting MTG v2 timing & slot rules:
- * - CREATURE, SORCERY, RELIC: controller's MAIN_1 or MAIN_2 only (never MANA_PICK).
+ * Validates whether a card in hand can currently be played:
+ * - CREATURE, SORCERY, FIELD: controller's MAIN_1 or MAIN_2 only (never MANA_PICK).
  * - INSTANT: controller's MAIN_1 / MAIN_2 OR during COMBAT_TRICKS when player has priority.
  * - Targeted ETB creature with 0 valid targets is still playable as a vanilla body.
+ * - FIELD cards replace any existing active Field slot (never blocked by full slot).
+ * - Hard removal caps (`maxRarity`/`maxCost`) & Day/Night cooldown are enforced.
  */
 export function canPlayCard(
   state: GameState,
@@ -184,7 +296,7 @@ export function canPlayCard(
     state,
     playerId,
     cardDef.targetRequirement,
-  );
+  ).filter((t) => getTargetRejectionReason(state, playerId, cardDef, t) === null);
 
   const requiresTarget =
     cardDef.targetRequirement === 'NONE'
@@ -209,7 +321,7 @@ export function canPlayCard(
       reason:
         cardDef.type === 'INSTANT'
           ? 'Cannot cast Instant without priority'
-          : 'Creatures, Sorceries, and Relics can only be played in Main Phase',
+          : 'Creatures, Sorceries, and Fields can only be played in Main Phase',
       requiresTarget,
     };
   }
@@ -221,6 +333,18 @@ export function canPlayCard(
   const effectiveX = getEffectiveXCost(state, cardDef, xValue);
   if (!canAffordManaCost(player.manaPool, cardDef.manaCost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
+  }
+
+  if (
+    cardDef.type !== 'CREATURE' &&
+    cardDef.effects.some((e) => e.type === 'SET_TIME_OF_DAY') &&
+    state.dayNightShiftCooldownRounds > 0
+  ) {
+    return {
+      valid: false,
+      reason: `ยังไม่สามารถเปลี่ยนช่วงเวลากลางวัน/กลางคืนได้ (คูลดาวน์อีก ${state.dayNightShiftCooldownRounds} รอบ)`,
+      requiresTarget,
+    };
   }
 
   if (cardDef.type === 'CREATURE') {
@@ -242,25 +366,6 @@ export function canPlayCard(
     }
   }
 
-  if (cardDef.type === 'RELIC') {
-    const freeRelicSlots = getFreeRelicSlots(player);
-    if (freeRelicSlots.length === 0) {
-      return { valid: false, reason: 'Relic slots are full', requiresTarget };
-    }
-    if (slotIndex !== undefined) {
-      if (
-        !Number.isInteger(slotIndex) ||
-        slotIndex < 0 ||
-        slotIndex >= MAX_RELIC_SLOTS
-      ) {
-        return { valid: false, reason: 'Invalid relic slot index', requiresTarget };
-      }
-      if (player.relics[slotIndex] !== null) {
-        return { valid: false, reason: 'Relic slot is already occupied', requiresTarget };
-      }
-    }
-  }
-
   if (
     cardDef.type !== 'CREATURE' &&
     cardDef.targetRequirement !== 'NONE' &&
@@ -273,12 +378,12 @@ export function canPlayCard(
 }
 
 /**
- * Validates whether a creature or relic on the board can activate its ActivatedAbility.
+ * Validates whether a creature or Field card on the board can activate its ActivatedAbility.
  */
 export function canActivateAbility(
   state: GameState,
   playerId: PlayerId,
-  sourceKind: 'MINION' | 'RELIC',
+  sourceKind: 'MINION' | 'FIELD',
   instanceId: string,
   abilityId: string,
   xValue = 0,
@@ -302,11 +407,11 @@ export function canActivateAbility(
     sourceKind === 'MINION'
       ? player.board.find((m) => m?.instanceId === instanceId) ?? undefined
       : undefined;
-  const relicSource =
-    sourceKind === 'RELIC'
-      ? player.relics.find((r) => r?.instanceId === instanceId) ?? undefined
+  const fieldSource =
+    sourceKind === 'FIELD' && player.field?.instanceId === instanceId
+      ? player.field
       : undefined;
-  const source = minionSource ?? relicSource;
+  const source = minionSource ?? fieldSource;
 
   if (!source) {
     return { valid: false, reason: 'Ability source not found on board', requiresTarget: false };
@@ -322,8 +427,16 @@ export function canActivateAbility(
     state,
     playerId,
     ability.targetRequirement,
-  );
+  ).filter((t) => checkDestroyCaps(state, ability.effects, t) === null);
   const requiresTarget = ability.targetRequirement !== 'NONE';
+
+  if (minionSource && minionSource.statuses.freeze > 0) {
+    return {
+      valid: false,
+      reason: 'สิ่งมีชีวิตถูกแช่แข็ง (Freeze) ไม่สามารถใช้ความสามารถได้',
+      requiresTarget,
+    };
+  }
 
   if (ability.oncePerTurn && source.activatedUsedThisTurn) {
     return {
@@ -350,6 +463,17 @@ export function canActivateAbility(
     };
   }
 
+  if (
+    ability.effects.some((e) => e.type === 'SET_TIME_OF_DAY') &&
+    state.dayNightShiftCooldownRounds > 0
+  ) {
+    return {
+      valid: false,
+      reason: `ยังไม่สามารถเปลี่ยนช่วงเวลากลางวัน/กลางคืนได้ (คูลดาวน์อีก ${state.dayNightShiftCooldownRounds} รอบ)`,
+      requiresTarget,
+    };
+  }
+
   if (!Number.isInteger(xValue) || xValue < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
@@ -367,6 +491,141 @@ export function canActivateAbility(
 }
 
 /**
+ * Computes active `resourceUpgrade` bonuses from a player's board creatures and Field card.
+ */
+export function getResourceUpgradeModifiers(
+  state: GameState,
+  playerId: PlayerId,
+  color: ManaColor,
+): ResourceUpgradeModifiers {
+  const player = state.players[playerId];
+  let costDiscount = 0;
+  let bonusAmount = 0;
+  let maxUsesBonus = 0;
+
+  for (const m of getBoardMinions(player)) {
+    const def = findCardDef(m.cardId);
+    if (def?.resourceUpgrade?.color === color) {
+      costDiscount += def.resourceUpgrade.costDiscount ?? 0;
+      bonusAmount += def.resourceUpgrade.bonusAmount ?? 0;
+      maxUsesBonus += def.resourceUpgrade.maxUsesBonus ?? 0;
+    }
+  }
+
+  if (player.field) {
+    const fieldDef = findCardDef(player.field.cardId);
+    if (fieldDef?.resourceUpgrade?.color === color) {
+      costDiscount += fieldDef.resourceUpgrade.costDiscount ?? 0;
+      bonusAmount += fieldDef.resourceUpgrade.bonusAmount ?? 0;
+      maxUsesBonus += fieldDef.resourceUpgrade.maxUsesBonus ?? 0;
+    }
+  }
+
+  return { costDiscount, bonusAmount, maxUsesBonus };
+}
+
+/**
+ * Validates whether `playerId` can activate a Graveyard Resource of `color`.
+ */
+export function canUseGraveyardResource(
+  state: GameState,
+  playerId: PlayerId,
+  color: ManaColor,
+): PlayCardValidationResult & {
+  effectiveCost: number;
+  effectiveMaxUses: number;
+  bonusAmount: number;
+} {
+  const meta = getResourceMeta(color);
+  const mods = getResourceUpgradeModifiers(state, playerId, color);
+  const effectiveCost = Math.max(1, meta.cost - mods.costDiscount);
+  const effectiveMaxUses = meta.maxUsesPerTurn + mods.maxUsesBonus;
+  const requiresTarget = meta.targetRequirement !== 'NONE';
+
+  if (state.phase !== 'PLAYING') {
+    return {
+      valid: false,
+      reason: 'Match is not in PLAYING phase',
+      requiresTarget,
+      effectiveCost,
+      effectiveMaxUses,
+      bonusAmount: mods.bonusAmount,
+    };
+  }
+  if (state.activePlayer !== playerId) {
+    return {
+      valid: false,
+      reason: 'Not your turn',
+      requiresTarget,
+      effectiveCost,
+      effectiveMaxUses,
+      bonusAmount: mods.bonusAmount,
+    };
+  }
+  if (state.turnStep !== 'MAIN_1' && state.turnStep !== 'MAIN_2') {
+    return {
+      valid: false,
+      reason: 'Resources can only be used during Main Phase',
+      requiresTarget,
+      effectiveCost,
+      effectiveMaxUses,
+      bonusAmount: mods.bonusAmount,
+    };
+  }
+
+  const player = state.players[playerId];
+  const uses = player.resourceUsesThisTurn[color] ?? 0;
+  if (uses >= effectiveMaxUses) {
+    return {
+      valid: false,
+      reason: `ใช้ทรัพยากร ${meta.name} ครบจำนวนต่อเทิร์นแล้ว`,
+      requiresTarget,
+      effectiveCost,
+      effectiveMaxUses,
+      bonusAmount: mods.bonusAmount,
+    };
+  }
+
+  const available = player.resources[color] ?? 0;
+  if (available < effectiveCost) {
+    return {
+      valid: false,
+      reason: `ทรัพยากร ${meta.name} ไม่เพียงพอ (ต้องการ ${effectiveCost})`,
+      requiresTarget,
+      effectiveCost,
+      effectiveMaxUses,
+      bonusAmount: mods.bonusAmount,
+    };
+  }
+
+  if (requiresTarget) {
+    const validTargets = getValidTargetsForRequirement(
+      state,
+      playerId,
+      meta.targetRequirement,
+    );
+    if (validTargets.length === 0) {
+      return {
+        valid: false,
+        reason: 'ไม่มีเป้าหมายที่ถูกต้องสำหรับทรัพยากรนี้',
+        requiresTarget,
+        effectiveCost,
+        effectiveMaxUses,
+        bonusAmount: mods.bonusAmount,
+      };
+    }
+  }
+
+  return {
+    valid: true,
+    requiresTarget,
+    effectiveCost,
+    effectiveMaxUses,
+    bonusAmount: mods.bonusAmount,
+  };
+}
+
+/**
  * Returns true if the player has at least one playable INSTANT in hand right now.
  */
 export function hasPlayableInstant(state: GameState, playerId: PlayerId): boolean {
@@ -380,7 +639,11 @@ export function hasPlayableInstant(state: GameState, playerId: PlayerId): boolea
     if (def.type !== 'INSTANT') continue;
     if (!canAffordManaCost(player.manaPool, def.manaCost, 0)) continue;
     if (def.targetRequirement !== 'NONE') {
-      const targets = getValidTargetsForRequirement(state, playerId, def.targetRequirement);
+      const targets = getValidTargetsForRequirement(
+        state,
+        playerId,
+        def.targetRequirement,
+      ).filter((t) => getTargetRejectionReason(state, playerId, def, t) === null);
       if (targets.length === 0) continue;
     }
     return true;
@@ -413,6 +676,24 @@ export function canAttackCreature(
   if (!minion) {
     return { valid: false, reason: 'Creature not found on board' };
   }
+  if (hasKeyword(minion, 'WALL', state)) {
+    return {
+      valid: false,
+      reason: 'ยูนิตที่มีคีย์เวิร์ดกำแพง (Wall) ไม่สามารถโจมตีได้',
+    };
+  }
+  if (minion.statuses.freeze > 0) {
+    return {
+      valid: false,
+      reason: 'ยูนิตถูกแช่แข็ง (Freeze) ไม่สามารถโจมตีได้',
+    };
+  }
+  if (minion.statuses.sleep > 0) {
+    return {
+      valid: false,
+      reason: 'ยูนิตกำลังหลับ (Sleep) จากการเปลี่ยนกลางวัน/กลางคืน ไม่สามารถโจมตีได้',
+    };
+  }
   if (minion.tapped) {
     return { valid: false, reason: 'Tapped creature cannot attack' };
   }
@@ -424,14 +705,15 @@ export function canAttackCreature(
 }
 
 /**
- * Returns true if `blocker` can legally block `attacker` under MTG Flying/Reach/Tapped rules.
+ * Returns true if `blocker` can legally block `attacker` under Flying/Reach/Tapped/Freeze rules.
+ * Note: WALL and Sleep creatures CAN still block!
  */
 export function canBlockAttacker(
   blocker: MinionInstance,
   attacker: MinionInstance,
   state?: GameState,
 ): boolean {
-  if (blocker.tapped) {
+  if (blocker.tapped || blocker.statuses.freeze > 0) {
     return false;
   }
   if (hasKeyword(attacker, 'FLYING', state)) {
@@ -456,7 +738,7 @@ export function getValidBlockTargets(
   const blocker = getBoardMinions(defender).find(
     (m) => m.instanceId === blockerInstanceId,
   );
-  if (!blocker || blocker.tapped) {
+  if (!blocker || blocker.tapped || blocker.statuses.freeze > 0) {
     return [];
   }
 

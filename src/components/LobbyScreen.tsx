@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { AiDifficulty, DeckPreset, ManaColor } from '@/engine/types';
 import {
+  createEmptyManaPool,
   getAllDecks,
   getCardDef,
   getColorDef,
@@ -28,11 +29,13 @@ import { DeckBuilderModal } from './DeckBuilderModal';
 import { OnlineLobbyModal } from './OnlineLobbyModal';
 
 const COLOR_DOT_CLS: Record<ManaColor, string> = {
-  WHITE: 'bg-amber-200 border-amber-50',
+  YELLOW: 'bg-yellow-400 border-yellow-100',
+  WHITE: 'bg-slate-100 border-white',
   BLUE: 'bg-sky-400 border-sky-100',
   BLACK: 'bg-purple-500 border-purple-200',
   RED: 'bg-red-500 border-red-200',
   GREEN: 'bg-emerald-500 border-emerald-200',
+  GRAY: 'bg-slate-400 border-slate-100',
 };
 
 const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
@@ -90,13 +93,7 @@ export const LobbyScreen: React.FC = () => {
   const { cardEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const counts = new Map<string, number>();
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
-    const pips: Record<ManaColor, number> = {
-      WHITE: 0,
-      BLUE: 0,
-      BLACK: 0,
-      RED: 0,
-      GREEN: 0,
-    };
+    const pips = createEmptyManaPool();
 
     if (selectedDeck) {
       for (const id of selectedDeck.cardIds) {
@@ -204,12 +201,12 @@ export const LobbyScreen: React.FC = () => {
         {/* Header Banner */}
         <header className="tavern-masthead max-w-7xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-tavern-gold/30">
           <div className="min-w-0">
-            <span className="tavern-kicker">THE FIVE CRESTS</span>
+            <span className="tavern-kicker">THE SEVEN CRESTS</span>
             <h1 className="tavern-wordmark font-display font-extrabold text-2xl sm:text-3xl md:text-4xl text-tavern-gold-bright tracking-wider drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]">
               ARCANE TAVERN
             </h1>
             <p className="text-xs sm:text-sm text-tavern-parchment/80 mt-0.5">
-              ศึกการ์ดห้าสี • ดวลออนไลน์หรือฝึกฝีมือกับบอท
+              ศึกการ์ดเจ็ดสี • อารีน่า 3D • ดวลออนไลน์หรือฝึกฝีมือกับบอท
             </p>
           </div>
 
@@ -297,14 +294,14 @@ export const LobbyScreen: React.FC = () => {
 
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">
-                  5 เด็คสีเดี่ยว (Mono-Color)
+                  {monoDecks.length} เด็คสีเดี่ยว (Mono-Color)
                 </div>
                 <div className="space-y-1.5">{monoDecks.map(renderDeckButton)}</div>
               </div>
 
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold text-sky-300 uppercase tracking-wider">
-                  5 เด็คกิลด์ผสม 2 สี (Dual-Color Guilds)
+                  {guildDecks.length} เด็คกิลด์ผสม 2 สี (Dual-Color Guilds)
                 </div>
                 <div className="space-y-1.5">{guildDecks.map(renderDeckButton)}</div>
               </div>
@@ -436,14 +433,14 @@ export const LobbyScreen: React.FC = () => {
                   className="w-full rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-2 text-xs sm:text-sm text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
                 >
                   <option value="random">สุ่มต่างสี (Random Mono/Guild)</option>
-                  <optgroup label="5 เด็คสีเดี่ยว (Mono-Color)">
+                  <optgroup label={`${monoDecks.length} เด็คสีเดี่ยว (Mono-Color)`}>
                     {monoDecks.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name} ({d.nameEn})
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="5 เด็คกิลด์ (Dual-Color Guilds)">
+                  <optgroup label={`${guildDecks.length} เด็คกิลด์ (Dual-Color Guilds)`}>
                     {guildDecks.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}

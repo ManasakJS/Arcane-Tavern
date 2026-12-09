@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Compass, Shield, Eye } from 'lucide-react';
 import type {
+  CardEffect,
   CombatState,
   GameState,
   MinionInstance,
@@ -15,6 +16,8 @@ import {
   findCardDef,
   getCardDef,
   getEffectiveCreatureStats,
+  getResourceMeta,
+  getTargetRejectionReason,
   getValidBlockTargets,
   isCenterSlot,
   isFlankSlot,
@@ -63,6 +66,20 @@ function hasNeighborAdjacentAura(
     const def = findCardDef(n.cardId);
     return def?.positionRule?.kind === 'ADJACENT_AURA';
   });
+}
+
+function isFriendlyBeneficialEffects(effects: readonly CardEffect[]): boolean {
+  if (effects.length === 0) return false;
+  return effects.every(
+    (e) =>
+      e.type === 'HEAL_TARGET' ||
+      e.type === 'HEAL_HERO' ||
+      e.type === 'BUFF_MINION' ||
+      e.type === 'TEMP_BUFF_MINION' ||
+      e.type === 'GAIN_ARMOR' ||
+      e.type === 'PHASE_OUT_RETURN' ||
+      e.type === 'INCREASE_MAX_HP',
+  );
 }
 
 interface BlockerDragState {
@@ -135,6 +152,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const validTargets =
     interaction.mode === 'CARD_TARGET' ||
     interaction.mode === 'ABILITY_TARGET' ||
+    interaction.mode === 'RESOURCE_TARGET' ||
     interaction.mode === 'BLOCK_TARGET'
       ? interaction.validTargets
       : [];
@@ -486,6 +504,29 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             const isTargetable =
               interaction.mode !== 'IDLE' &&
               isTargetInList(validTargets, minion.instanceId);
+
+            let targetIntent: 'hostile' | 'friendly' | null = null;
+            if (isTargetable) {
+              if (interaction.mode === 'BLOCK_TARGET') {
+                targetIntent = 'hostile';
+              } else if (interaction.mode === 'RESOURCE_TARGET') {
+                targetIntent = interaction.color === 'RED' ? 'hostile' : 'friendly';
+              } else if (interaction.mode === 'CARD_TARGET') {
+                const targetCard = findCardDef(interaction.cardId);
+                const isFriendly =
+                  targetCard?.targetRequirement === 'FRIENDLY_MINION' ||
+                  (ownerId === 'player' &&
+                    Boolean(targetCard && isFriendlyBeneficialEffects(targetCard.effects)));
+                targetIntent = isFriendly ? 'friendly' : 'hostile';
+              } else if (interaction.mode === 'ABILITY_TARGET') {
+                const ab = findCardDef(interaction.cardId)?.activatedAbility;
+                const isFriendly =
+                  ab?.targetRequirement === 'FRIENDLY_MINION' ||
+                  (ownerId === 'player' && Boolean(ab && isFriendlyBeneficialEffects(ab.effects)));
+                targetIntent = isFriendly ? 'friendly' : 'hostile';
+              }
+            }
+
             const isDeclaredAttacker =
               gameState.combat?.attackers.includes(minion.instanceId) ?? false;
             const isAssignedBlocker = isBlockerAssigned(
@@ -514,8 +555,77 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               isBlockingStep &&
               !isAnimating &&
               !minion.tapped &&
+              minion.statuses.freeze === 0 &&
               !isAssignedBlocker &&
               getValidBlockTargets(gameState, minion.instanceId).length > 0;
+
+            let targetRejectionReason: string | null = null;
+            if (!isTargetable && interaction.mode !== 'IDLE' && interaction.mode !== 'SLOT_PICK') {
+              const targetRef: TargetRef = { kind: 'MINION', instanceId: minion.instanceId };
+              if (interaction.mode === 'CARD_TARGET') {
+                const targetCard = findCardDef(interaction.cardId);
+                if (targetCard) {
+                  targetRejectionReason = getTargetRejectionReason(
+                    gameState,
+                    'player',
+                    targetCard,
+                    targetRef,
+                  );
+                }
+              } else if (interaction.mode === 'ABILITY_TARGET') {
+                const ab = findCardDef(interaction.cardId)?.activatedAbility;
+                if (ab) {
+                  targetRejectionReason = getTargetRejectionReason(
+                    gameState,
+                    'player',
+                    ab.targetRequirement,
+                    targetRef,
+                  );
+                }
+              } else if (interaction.mode === 'RESOURCE_TARGET') {
+                const meta = getResourceMeta(interaction.color);
+                targetRejectionReason = getTargetRejectionReason(
+                  gameState,
+                  'player',
+                  meta.targetRequirement,
+                  targetRef,
+                );
+              } else if (interaction.mode === 'BLOCK_TARGET') {
+                if (ownerId === 'player') {
+                  targetRejectionReason = 'ต้องเลือกตัวโจมตีฝ่ายศัตรูเพื่อบล็อก';
+                } else if (!(gameState.combat?.attackers.includes(minion.instanceId))) {
+                  targetRejectionReason = 'ไม่ได้สั่งโจมตีในรอบนี้';
+                } else {
+                  targetRejectionReason = 'ติด Flying (ต้องใช้ Flying หรือ Reach บล็อก)';
+                }
+              }
+            } else if (
+              interaction.mode === 'IDLE' &&
+              isAttackingStep &&
+              isPlayerRow &&
+              !isAttackable &&
+              !isDeclaredAttacker
+            ) {
+              targetRejectionReason =
+                canAttackCreature(gameState, 'player', minion.instanceId).reason ?? null;
+            } else if (
+              interaction.mode === 'IDLE' &&
+              isBlockingStep &&
+              isPlayerRow &&
+              !isBlockable &&
+              !isAssignedBlocker
+            ) {
+              if (minion.statuses.freeze > 0) {
+                targetRejectionReason = 'ถูกแช่แข็ง (Freeze) ไม่สามารถบล็อกได้';
+              } else if (minion.tapped) {
+                targetRejectionReason = 'ยูนิตถูก Tap แล้ว ไม่สามารถบล็อกได้';
+              } else if (
+                (gameState.combat?.attackers.length ?? 0) > 0 &&
+                getValidBlockTargets(gameState, minion.instanceId).length === 0
+              ) {
+                targetRejectionReason = 'ไม่สามารถบล็อกตัวโจมตี Flying ได้';
+              }
+            }
 
             const isSelectedBlocker =
               interaction.mode === 'BLOCK_TARGET' &&
@@ -568,6 +678,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                       isDeclaredAttacker={isDeclaredAttacker}
                       isAssignedBlocker={isAssignedBlocker}
                       isTargetable={isTargetable}
+                      targetIntent={targetIntent}
+                      targetRejectionReason={targetRejectionReason}
                       isSelectedAttacker={isSelectedBlocker}
                       isAttacking={attackingMinionId === minion.instanceId}
                       attackTargetRef={
@@ -595,7 +707,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                     />
                   </AnimatePresence>
                 </PlacementLanding>
-                {touchFirst && (
+                {touchFirst && !isTargetable && !isAttackable && !isBlockable && interaction.mode === 'IDLE' && (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -764,10 +876,10 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             {interaction.mode === 'BLOCK_TARGET'
               ? 'คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
               : interaction.mode === 'SLOT_PICK'
-              ? interaction.slotKind === 'RELIC'
-                ? 'เลือกช่อง Relic ที่ไฮไลต์เพื่อติดตั้ง (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
-                : 'เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
-              : 'เลือกเป้าหมายที่ไฮไลต์สีแดง (คลิกขวา หรือกด Esc เพื่อยกเลิก)'}
+              ? 'เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'
+              : interaction.mode === 'RESOURCE_TARGET'
+              ? `เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`
+              : 'เลือกเป้าหมายที่ไฮไลต์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)'}
           </span>
         )}
       </div>

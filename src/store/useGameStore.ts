@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import {
+  BURN_DURATION_MS,
   canActivateAbility,
   canAttackCreature,
   canPlayCard,
+  canUseGraveyardResource,
   chooseFreeBoardSlot,
   cloneManaPool,
   computeAiMulligan,
@@ -17,9 +19,9 @@ import {
   getCardDef,
   getColorDef,
   getFreeBoardSlots,
-  getFreeRelicSlots,
   getMaxAffordableX,
   getOpponentId,
+  getResourceMeta,
   getValidBlockTargets,
   getValidTargetsForCard,
   getValidTargetsForRequirement,
@@ -29,6 +31,7 @@ import type {
   AiDifficulty,
   CardDefinition,
   DeckPreset,
+  FieldInstance,
   GameAction,
   GameEvent,
   GameState,
@@ -37,7 +40,7 @@ import type {
   MinionInstance,
   PlayerId,
   PlayerState,
-  RelicInstance,
+  StatusKind,
   TargetRef,
 } from '@/engine';
 import {
@@ -58,8 +61,8 @@ import {
 } from '@/net/onlineClient';
 import {
   getBoardSideCenter,
+  getFieldCenter,
   getLandCenter,
-  getRelicCenter,
   getSlotCenter,
   getTargetCenter,
   reactToCardHit,
@@ -111,7 +114,7 @@ export type InteractionState =
       mode: 'SLOT_PICK';
       instanceId: string;
       cardId: string;
-      slotKind: 'CREATURE' | 'RELIC';
+      slotKind: 'CREATURE';
       validSlots: number[];
       origin: Point;
       pendingXValue?: number;
@@ -119,13 +122,19 @@ export type InteractionState =
     }
   | {
       mode: 'ABILITY_TARGET';
-      sourceKind: 'MINION' | 'RELIC';
+      sourceKind: 'MINION' | 'FIELD';
       instanceId: string;
       cardId: string;
       abilityId: string;
       validTargets: TargetRef[];
       origin: Point;
       pendingXValue?: number;
+    }
+  | {
+      mode: 'RESOURCE_TARGET';
+      color: ManaColor;
+      validTargets: TargetRef[];
+      origin: Point;
     }
   | {
       mode: 'BLOCK_TARGET';
@@ -138,7 +147,7 @@ export interface XPickerState {
   mode: 'PLAY_CARD' | 'ACTIVATE_ABILITY';
   cardId: string;
   instanceId: string;
-  sourceKind?: 'MINION' | 'RELIC';
+  sourceKind?: 'MINION' | 'FIELD';
   abilityId?: string;
   maxX: number;
   slotIndex?: number;
@@ -191,7 +200,7 @@ export interface HoveredCardInfo {
 export type GameMode = 'BOT' | 'ONLINE';
 
 export interface InspectedCardInfo {
-  source: 'HAND' | 'BOARD' | 'RELIC';
+  source: 'HAND' | 'BOARD' | 'FIELD';
   instanceId: string;
   cardId: string;
   ownerId: PlayerId;
@@ -281,11 +290,16 @@ export interface GameStoreState {
   confirmXPicker: (xValue: number) => void;
   cancelXPicker: () => void;
   activateAbility: (
-    sourceKind: 'MINION' | 'RELIC',
+    sourceKind: 'MINION' | 'FIELD',
     instanceId: string,
     abilityId: string,
     origin?: Point
   ) => void;
+  useGraveyardResource: (
+    color: ManaColor,
+    opts?: { target?: TargetRef; origin?: Point }
+  ) => void;
+  tickClock: (deltaMs: number) => void;
   enterCombat: () => void;
   toggleAttacker: (attackerInstanceId: string) => void;
   attackWithAll: () => void;
@@ -381,8 +395,8 @@ function isInstanceVisibleOnTable(state: GameState, instanceId: string): boolean
     state.players.player.hand.some((c) => c.instanceId === instanceId) ||
     state.players.player.board.some((m) => m !== null && m.instanceId === instanceId) ||
     state.players.ai.board.some((m) => m !== null && m.instanceId === instanceId) ||
-    state.players.player.relics.some((r) => r !== null && r.instanceId === instanceId) ||
-    state.players.ai.relics.some((r) => r !== null && r.instanceId === instanceId)
+    state.players.player.field?.instanceId === instanceId ||
+    state.players.ai.field?.instanceId === instanceId
   );
 }
 
@@ -444,19 +458,18 @@ function findMinionOnAnyBoard(
   );
 }
 
-function findRelicOnAnyBoard(
+function findFieldOnAnyBoard(
   state: GameState | null,
   instanceId: string
-): RelicInstance | undefined {
+): FieldInstance | undefined {
   if (!state) return undefined;
-  return (
-    state.players.player.relics.find(
-      (r): r is RelicInstance => r !== null && r.instanceId === instanceId
-    ) ??
-    state.players.ai.relics.find(
-      (r): r is RelicInstance => r !== null && r.instanceId === instanceId
-    )
-  );
+  if (state.players.player.field?.instanceId === instanceId) {
+    return state.players.player.field;
+  }
+  if (state.players.ai.field?.instanceId === instanceId) {
+    return state.players.ai.field;
+  }
+  return undefined;
 }
 
 function findMinionName(state: GameState | null, instanceId: string): string {
@@ -495,7 +508,7 @@ function safeCardName(cardId: string): { name: string; nameEn: string } {
   return { name: cardId, nameEn: cardId };
 }
 
-function formatStatusLabel(status: 'poison' | 'bleeding' | 'laceration'): string {
+function formatStatusLabel(status: StatusKind): string {
   switch (status) {
     case 'poison':
       return 'พิษ (Poison)';
@@ -503,6 +516,14 @@ function formatStatusLabel(status: 'poison' | 'bleeding' | 'laceration'): string
       return 'เลือดไหล (Bleeding)';
     case 'laceration':
       return 'ฉีกขาด (Laceration)';
+    case 'burn':
+      return 'เผาไหม้ (Burn)';
+    case 'wet':
+      return 'เปียกน้ำ (Wet)';
+    case 'freeze':
+      return 'แช่แข็ง (Freeze)';
+    case 'sleep':
+      return 'หลับ (Sleep)';
   }
 }
 
@@ -513,13 +534,7 @@ function chooseAutoPrimaryManaColor(state: GameState, playerId: PlayerId): ManaC
     return fallback;
   }
 
-  const deficits: Record<ManaColor, number> = {
-    WHITE: 0,
-    BLUE: 0,
-    BLACK: 0,
-    RED: 0,
-    GREEN: 0,
-  };
+  const deficits = createEmptyManaPool();
 
   for (const card of player.hand) {
     const def = findCardDef(card.cardId);
@@ -619,13 +634,19 @@ function getLogPreviewCardId(event: GameEvent, before: GameState | null, after: 
   let id: string | undefined;
   switch (event.type) {
     case 'CARD_PLAYED':
-    case 'RELIC_PLAYED':
+    case 'FIELD_PLAYED':
     case 'ABILITY_ACTIVATED':
-    case 'CREATURE_REANIMATED':
+    case 'FINAL_TRIGGER_FIRED':
+    case 'POISON_LETHAL':
+    case 'CREATURE_PHASED_OUT':
+    case 'CREATURE_PHASED_IN':
     case 'CREATURE_BOUNCED':
     case 'MINION_SUMMONED':
     case 'MINION_DIED':
       id = event.cardId;
+      break;
+    case 'RESOURCE_GAINED':
+      id = event.sourceCardId;
       break;
     case 'COMBAT_STRIKE':
     case 'ATTACK_DECLARED':
@@ -713,7 +734,7 @@ export function buildLogEntries(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} เลือก Land สี${colorName} (+${event.amount} Mana)`,
+          text: `${actorLabel(event.playerId, isOnline)} เลือกสีมานา ${colorName} (+${event.amount} Mana)`,
           kind: 'system',
         });
         break;
@@ -814,13 +835,16 @@ export function buildLogEntries(
         }
         break;
       }
-      case 'RELIC_PLAYED': {
+      case 'FIELD_PLAYED': {
         const card = safeCardName(event.cardId);
+        const replacedNote = event.replacedCardId
+          ? ` (แทน ${safeCardName(event.replacedCardId).name})`
+          : '';
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} ติดตั้ง Relic ${card.name} (ช่อง ${event.slotIndex + 1})`,
+          text: `${actorLabel(event.playerId, isOnline)} เปิดใช้ Field ${card.name}${replacedNote}`,
           kind: 'card',
         });
         break;
@@ -837,13 +861,37 @@ export function buildLogEntries(
         });
         break;
       }
-      case 'CREATURE_REANIMATED': {
+      case 'FINAL_TRIGGER_FIRED': {
         const card = safeCardName(event.cardId);
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: `${actorLabel(event.playerId, isOnline)} ปลุกชีพ ${card.name} จากสุสาน (${event.attack}/${event.health})`,
+          text: `${card.name} ทำงาน Final Trigger!`,
+          kind: 'system',
+        });
+        break;
+      }
+      case 'CREATURE_PHASED_OUT': {
+        const card = safeCardName(event.cardId);
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.ownerId,
+          text: `${card.name} เฟสหายตัวออกจากสนาม (${event.turns} เทิร์น)`,
+          kind: 'system',
+        });
+        break;
+      }
+      case 'CREATURE_PHASED_IN': {
+        const card = safeCardName(event.cardId);
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.ownerId,
+          text: event.bounced
+            ? `${card.name} กลับจากเฟส (สนามเต็ม → ขึ้นมือ)`
+            : `${card.name} กลับจากเฟสเข้าสู่สนาม (${event.attack}/${event.health})`,
           kind: 'buff',
         });
         break;
@@ -990,6 +1038,53 @@ export function buildLogEntries(
         });
         break;
       }
+      case 'STATUS_EVOLVED': {
+        const targetLabel = formatTargetLabel(beforeState ?? afterState, event.target, isOnline);
+        const evoLabel =
+          event.toStatus === 'combustion' ? 'ระเบิดเพลิง (Combustion)' : 'ฉีกขาด (Laceration)';
+        const dmgNote = event.damage ? ` -${event.damage} ดาเมจ` : '';
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.playerId,
+          text: `${targetLabel} สถานะวิวัฒนาการเป็น ${evoLabel}${dmgNote}`,
+          kind: 'damage',
+        });
+        break;
+      }
+      case 'POISON_LETHAL': {
+        const card = safeCardName(event.cardId);
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.ownerId,
+          text: `${card.name} เสียชีวิตจากพิษครบกำหนด (Poison Lethal)!`,
+          kind: 'death',
+        });
+        break;
+      }
+      case 'RESOURCE_GAINED': {
+        const meta = getResourceMeta(event.color);
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.playerId,
+          text: `${actorLabel(event.playerId, isOnline)} ได้รับ ${meta.name} +${event.amount} (รวม ${event.newTotal})`,
+          kind: 'buff',
+        });
+        break;
+      }
+      case 'RESOURCE_USED': {
+        const meta = getResourceMeta(event.color);
+        entries.push({
+          id: `log_${event.id}`,
+          turn: currentTurn,
+          playerId: event.playerId,
+          text: `${actorLabel(event.playerId, isOnline)} ใช้ทรัพยากร ${meta.name} (${event.costPaid})`,
+          kind: 'card',
+        });
+        break;
+      }
       case 'COMBAT_WEAR_APPLIED': {
         const minionName = findMinionName(beforeState ?? afterState, event.instanceId);
         entries.push({
@@ -1025,12 +1120,12 @@ export function buildLogEntries(
         break;
       }
       case 'END_OF_TURN_CLEANUP': {
-        if (event.healedCount > 0 || event.clearedBuffCount > 0) {
+        if (event.clearedBuffCount > 0) {
           entries.push({
             id: `log_${event.id}`,
             turn: event.turnNumber,
             playerId: afterState.activePlayer,
-            text: `จบเทิร์น: ครีเจอร์ฟื้นเลือดเต็ม (${event.healedCount}) / ล้างบัฟชั่วคราว (${event.clearedBuffCount})`,
+            text: `จบเทิร์น: ล้างบัฟชั่วคราว (${event.clearedBuffCount})`,
             kind: 'system',
           });
         }
@@ -1043,11 +1138,17 @@ export function buildLogEntries(
             : event.winner === 'AI_WIN'
               ? 'พ่ายแพ้ / Defeat'
               : 'เสมอ / Draw';
+        const reasonNote =
+          event.reason === 'CLOCK_EXPIRED'
+            ? ' (หมดเวลาการแข่งขัน)'
+            : event.reason === 'CONCEDE'
+              ? ' (ยอมแพ้)'
+              : '';
         entries.push({
           id: `log_${event.id}`,
           turn: event.turnNumber,
           playerId: event.winner === 'AI_WIN' ? 'ai' : 'player',
-          text: `จบเกม: ${winnerText}`,
+          text: `จบเกม: ${winnerText}${reasonNote}`,
           kind: 'system',
         });
         break;
@@ -1112,12 +1213,18 @@ function clonePlayer(player: PlayerState): PlayerState {
     manaPool: cloneManaPool(player.manaPool),
     maxManaPool: cloneManaPool(player.maxManaPool),
     tappedLands: cloneManaPool(player.tappedLands),
+    resources: cloneManaPool(player.resources),
+    resourceUsesThisTurn: cloneManaPool(player.resourceUsesThisTurn),
+    phasedOut: player.phasedOut.map((p) => ({
+      ...p,
+      minion: cloneMinion(p.minion),
+    })),
     deck: player.deck.map((c) => ({ ...c })),
     hand: player.hand.map((c) => ({ ...c })),
     graveyard: player.graveyard.map((c) => ({ ...c })),
     deckColors: [...player.deckColors],
     board: player.board.map((m) => (m ? cloneMinion(m) : null)),
-    relics: player.relics.map((r) => (r ? { ...r } : null)),
+    field: player.field ? { ...player.field } : null,
   };
 }
 
@@ -1125,6 +1232,11 @@ function cloneStateShallow(state: GameState): GameState {
   return {
     ...state,
     combat: cloneCombatState(state.combat),
+    clock: {
+      remainingMs: { ...state.clock.remainingMs },
+      turnRemainingMs: state.clock.turnRemainingMs,
+      activeClockPlayer: state.clock.activeClockPlayer,
+    },
     players: {
       player: clonePlayer(state.players.player),
       ai: clonePlayer(state.players.ai),
@@ -1175,6 +1287,9 @@ function applyVisualEventToDisplayState(
       next.turnNumber = event.turnNumber;
       next.roundNumber = event.roundNumber;
       next.timeOfDay = event.timeOfDay;
+      if (event.dayNightTurnsElapsed !== undefined) {
+        next.dayNightTurnsElapsed = event.dayNightTurnsElapsed;
+      }
       next.turnStep = 'MANA_PICK';
       next.combat = null;
 
@@ -1182,6 +1297,7 @@ function applyVisualEventToDisplayState(
       activeP.manaPickedThisTurn = false;
       activeP.tappedLands = createEmptyManaPool();
       activeP.manaPool = cloneManaPool(activeP.maxManaPool);
+      activeP.resourceUsesThisTurn = createEmptyManaPool();
       activeP.board = activeP.board.map((m) =>
         m
           ? {
@@ -1192,15 +1308,13 @@ function applyVisualEventToDisplayState(
             }
           : null
       );
-      activeP.relics = activeP.relics.map((r) =>
-        r
-          ? {
-              ...r,
-              tapped: false,
-              activatedUsedThisTurn: false,
-            }
-          : null
-      );
+      if (activeP.field) {
+        activeP.field = {
+          ...activeP.field,
+          tapped: false,
+          activatedUsedThisTurn: false,
+        };
+      }
 
       if (event.turnNumber === 1) {
         next.players.player.hand = finalState.players.player.hand.map((c) => ({ ...c }));
@@ -1356,17 +1470,17 @@ function applyVisualEventToDisplayState(
       }
       break;
     }
-    case 'RELIC_PLAYED': {
+    case 'FIELD_PLAYED': {
       const p = next.players[event.playerId];
-      const slotIdx = Math.max(0, Math.min(event.slotIndex, p.relics.length - 1));
-      p.relics[slotIdx] = {
+      p.field = {
         instanceId: event.instanceId,
         cardId: event.cardId,
         ownerId: event.playerId,
-        slotIndex: slotIdx,
+        biome: event.biome,
         tapped: false,
         activatedUsedThisTurn: false,
       };
+      next.lastFieldPlayedBy = event.playerId;
       break;
     }
     case 'ABILITY_ACTIVATED': {
@@ -1378,55 +1492,58 @@ function applyVisualEventToDisplayState(
         );
         if (m) {
           m.activatedUsedThisTurn = true;
-        }
-      } else {
-        const r = p.relics.find(
-          (item): item is RelicInstance => item !== null && item.instanceId === event.instanceId
-        );
-        if (r) {
-          r.activatedUsedThisTurn = true;
           if (abilityDef?.tapSelf) {
-            r.tapped = true;
+            m.tapped = true;
           }
+        }
+      } else if (p.field && p.field.instanceId === event.instanceId) {
+        p.field.activatedUsedThisTurn = true;
+        if (abilityDef?.tapSelf) {
+          p.field.tapped = true;
         }
       }
       break;
     }
-    case 'CREATURE_REANIMATED': {
-      const p = next.players[event.playerId];
-      const existing = p.board.find(
-        (m): m is MinionInstance => m !== null && m.instanceId === event.instanceId
-      );
-      if (existing) {
-        existing.attack = event.attack;
-        existing.health = event.health;
+    case 'CREATURE_PHASED_OUT': {
+      const p = next.players[event.ownerId];
+      for (let i = 0; i < p.board.length; i++) {
+        const m = p.board[i];
+        if (m && m.instanceId === event.instanceId) {
+          p.board[i] = null;
+          p.phasedOut.push({
+            minion: m,
+            turnsRemaining: event.turns,
+            bonusAttack: 0,
+            bonusHealth: 0,
+          });
+        }
+      }
+      removeFromCombat(next.combat, event.instanceId);
+      break;
+    }
+    case 'CREATURE_PHASED_IN': {
+      const p = next.players[event.ownerId];
+      const idx = p.phasedOut.findIndex((entry) => entry.minion.instanceId === event.instanceId);
+      const removed = idx >= 0 ? p.phasedOut.splice(idx, 1)[0] : undefined;
+      if (event.bounced) {
+        if (!p.hand.some((c) => c.instanceId === event.instanceId)) {
+          p.hand.push({ instanceId: event.instanceId, cardId: event.cardId });
+        }
       } else {
-        const cardDef = findCardDef(event.cardId);
-        const slotIdx = Math.max(0, Math.min(event.slotIndex, p.board.length - 1));
-        const hasHaste = Boolean(
-          cardDef?.keywords.includes('HASTE') || cardDef?.keywords.includes('CHARGE')
+        const finalBoardMinion = finalState.players[event.ownerId].board.find(
+          (m) => m !== null && m.instanceId === event.instanceId
         );
-        p.board[slotIdx] = {
-          instanceId: event.instanceId,
-          cardId: event.cardId,
-          ownerId: event.playerId,
-          slotIndex: slotIdx,
-          attack: event.attack,
-          health: event.health,
-          maxHealth: event.health,
-          baseAttack: cardDef?.attack ?? event.attack,
-          baseHealth: cardDef?.health ?? event.health,
-          armor: cardDef?.baseArmor ?? 0,
-          keywords: [...(cardDef?.keywords ?? [])],
-          tempAttackBonus: 0,
-          tempHealthBonus: 0,
-          tempKeywords: [],
-          statuses: createEmptyStatuses(),
-          tapped: false,
-          summoningSickness: !hasHaste,
-          activatedUsedThisTurn: false,
-          ...(cardDef?.combatWear ? { combatWear: { ...cardDef.combatWear } } : {}),
-        };
+        const slotIdx = Math.max(0, Math.min(event.slotIndex, p.board.length - 1));
+        if (finalBoardMinion) {
+          p.board[slotIdx] = cloneMinion(finalBoardMinion);
+        } else if (removed) {
+          p.board[slotIdx] = {
+            ...removed.minion,
+            slotIndex: slotIdx,
+            attack: event.attack,
+            health: event.health,
+          };
+        }
       }
       break;
     }
@@ -1472,11 +1589,20 @@ function applyVisualEventToDisplayState(
     }
     case 'STATUS_APPLIED': {
       if (event.target.kind === 'HERO') {
-        next.players[event.target.playerId].hero.statuses[event.status] = event.totalStacks;
+        const statuses = next.players[event.target.playerId].hero.statuses;
+        statuses[event.status] = event.totalStacks;
+        if (event.status === 'burn') {
+          statuses.burnRemainingMs = BURN_DURATION_MS;
+          statuses.burnTickAccumMs = 0;
+        }
       } else {
         const m = findMinionOnAnyBoard(next, event.target.instanceId);
         if (m) {
           m.statuses[event.status] = event.totalStacks;
+          if (event.status === 'burn') {
+            m.statuses.burnRemainingMs = BURN_DURATION_MS;
+            m.statuses.burnTickAccumMs = 0;
+          }
         }
       }
       break;
@@ -1488,6 +1614,23 @@ function applyVisualEventToDisplayState(
         const m = findMinionOnAnyBoard(next, event.target.instanceId);
         if (m) {
           m.health = event.remainingHp;
+        }
+      }
+      break;
+    }
+    case 'STATUS_EVOLVED': {
+      const targetStatuses =
+        event.target.kind === 'HERO'
+          ? next.players[event.target.playerId].hero.statuses
+          : findMinionOnAnyBoard(next, event.target.instanceId)?.statuses;
+      if (targetStatuses) {
+        if (event.toStatus === 'laceration') {
+          targetStatuses.bleeding = 0;
+          targetStatuses.laceration = event.totalStacks;
+        } else if (event.toStatus === 'combustion') {
+          targetStatuses.burn = 0;
+          targetStatuses.burnRemainingMs = 0;
+          targetStatuses.burnTickAccumMs = 0;
         }
       }
       break;
@@ -1505,6 +1648,26 @@ function applyVisualEventToDisplayState(
     }
     case 'TIME_OF_DAY_CHANGED': {
       next.timeOfDay = event.to;
+      next.dayNightTurnsElapsed = 0;
+      next.dayNightShiftCooldownRounds = finalState.dayNightShiftCooldownRounds;
+      break;
+    }
+    case 'RESOURCE_GAINED': {
+      next.players[event.playerId].resources[event.color] = event.newTotal;
+      break;
+    }
+    case 'RESOURCE_USED': {
+      const p = next.players[event.playerId];
+      p.resources[event.color] = event.remaining;
+      p.resourceUsesThisTurn[event.color] = event.usesThisTurn;
+      break;
+    }
+    case 'CLOCK_UPDATED': {
+      next.clock = {
+        remainingMs: { ...event.remainingMs },
+        turnRemainingMs: event.turnRemainingMs,
+        activeClockPlayer: event.activeClockPlayer,
+      };
       break;
     }
     case 'GRAVEYARD_UPDATED': {
@@ -1576,7 +1739,8 @@ function applyVisualEventToDisplayState(
             m.tempHealthBonus = 0;
             m.tempKeywords = [];
           }
-          m.health = m.maxHealth;
+          m.health = Math.min(m.health, m.maxHealth);
+          m.statuses.sleep = 0;
         }
       }
       break;
@@ -1617,12 +1781,20 @@ function getEventDurationMs(event: GameEvent): number {
       return 220;
     case 'MINION_SUMMONED':
       return 200;
-    case 'RELIC_PLAYED':
-      return 200;
+    case 'FIELD_PLAYED':
+      return 240;
     case 'ABILITY_ACTIVATED':
       return 200;
-    case 'CREATURE_REANIMATED':
-      return 260;
+    case 'FINAL_TRIGGER_FIRED':
+      return 240;
+    case 'CREATURE_PHASED_OUT':
+    case 'CREATURE_PHASED_IN':
+      return 220;
+    case 'RESOURCE_USED':
+      return 190;
+    case 'STATUS_EVOLVED':
+    case 'POISON_LETHAL':
+      return 220;
     case 'TIME_OF_DAY_CHANGED':
       return 380;
     case 'TURN_MANA_PICKED':
@@ -2008,13 +2180,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
-          case 'RELIC_PLAYED': {
-            sfx.play('play_minion');
-            const emitRelicVfx = () => {
+          case 'FIELD_PLAYED': {
+            sfx.play('field_play');
+            const emitFieldVfx = () => {
               if (sessionId !== activeSessionId) return;
               const pos =
-                getRelicCenter(event.instanceId) ??
-                getSlotCenter(event.playerId, event.slotIndex, 'RELIC') ??
+                getFieldCenter(event.instanceId) ??
+                getSlotCenter(event.playerId, 0, 'FIELD') ??
                 getBoardSideCenter(event.playerId);
               if (pos) {
                 vfxBus.emit({
@@ -2025,9 +2197,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               }
             };
             if (typeof requestAnimationFrame !== 'undefined') {
-              requestAnimationFrame(emitRelicVfx);
+              requestAnimationFrame(emitFieldVfx);
             } else {
-              emitRelicVfx();
+              emitFieldVfx();
             }
             break;
           }
@@ -2035,8 +2207,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             sfx.play('play_spell');
             const abElement = resolveCardVfxElement(event.cardId);
             const from =
-              event.sourceKind === 'RELIC'
-                ? (getRelicCenter(event.instanceId) ?? getBoardSideCenter(event.playerId))
+              event.sourceKind === 'FIELD'
+                ? (getFieldCenter(event.instanceId) ?? getBoardSideCenter(event.playerId))
                 : (getTargetCenter({ kind: 'MINION', instanceId: event.instanceId }) ??
                   getBoardSideCenter(event.playerId));
             const to = event.target ? getTargetCenter(event.target) : null;
@@ -2053,26 +2225,45 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
-          case 'CREATURE_REANIMATED': {
-            sfx.play('reanimate');
-            const emitReanimateVfx = () => {
-              if (sessionId !== activeSessionId) return;
-              const pos =
-                getTargetCenter({ kind: 'MINION', instanceId: event.instanceId }) ??
-                getSlotCenter(event.playerId, event.slotIndex, 'CREATURE') ??
-                getBoardSideCenter(event.playerId);
-              if (pos) {
-                vfxBus.emit({
-                  type: 'REANIMATE_RISE',
-                  at: pos,
-                  element: resolveCardVfxElement(event.cardId),
-                });
-              }
-            };
-            if (typeof requestAnimationFrame !== 'undefined') {
-              requestAnimationFrame(emitReanimateVfx);
-            } else {
-              emitReanimateVfx();
+          case 'FINAL_TRIGGER_FIRED': {
+            sfx.play('final_trigger');
+            const pos =
+              getTargetCenter({ kind: 'MINION', instanceId: event.sourceInstanceId }) ??
+              getBoardSideCenter(event.playerId);
+            if (pos) {
+              vfxBus.emit({
+                type: 'REANIMATE_RISE',
+                at: pos,
+                element: resolveCardVfxElement(event.cardId),
+              });
+            }
+            break;
+          }
+          case 'CREATURE_PHASED_OUT':
+          case 'CREATURE_PHASED_IN': {
+            sfx.play('phase_out');
+            const pos =
+              getTargetCenter({ kind: 'MINION', instanceId: event.instanceId }) ??
+              getBoardSideCenter(event.ownerId);
+            if (pos) {
+              vfxBus.emit({ type: 'BUFF_RING', at: pos, element: 'temporal' });
+            }
+            break;
+          }
+          case 'RESOURCE_USED': {
+            sfx.play('resource_use');
+            const to = event.target ? getTargetCenter(event.target) : getTargetCenter({ kind: 'HERO', playerId: event.playerId });
+            if (to) {
+              const elMap: Record<ManaColor, VfxElement> = {
+                YELLOW: 'gold',
+                WHITE: 'divine',
+                BLUE: 'frost',
+                BLACK: 'shadow',
+                RED: 'fire',
+                GREEN: 'nature',
+                GRAY: 'temporal',
+              };
+              vfxBus.emit({ type: 'BUFF_RING', at: to, element: elMap[event.color] });
             }
             break;
           }
@@ -2364,7 +2555,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'STATUS_APPLIED': {
-            sfx.play(event.status === 'poison' ? 'poison' : 'bleed');
+            sfx.play(
+              event.status === 'poison'
+                ? 'poison'
+                : event.status === 'burn'
+                ? 'burn'
+                : event.status === 'freeze'
+                ? 'freeze'
+                : 'bleed'
+            );
             const statusAt = getTargetCenter(event.target);
             if (statusAt) {
               vfxBus.emit({
@@ -2376,7 +2575,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'STATUS_TRIGGERED': {
-            sfx.play(event.status === 'poison' ? 'poison' : 'bleed');
+            sfx.play(
+              event.status === 'poison'
+                ? 'poison'
+                : event.status === 'burn'
+                ? 'burn'
+                : event.status === 'freeze'
+                ? 'freeze'
+                : 'bleed'
+            );
             const procAt = getTargetCenter(event.target);
             if (procAt) {
               vfxBus.emit({
@@ -2395,6 +2602,39 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 },
                 sessionId
               );
+            }
+            break;
+          }
+          case 'STATUS_EVOLVED': {
+            sfx.play(event.toStatus === 'combustion' ? 'burn' : 'bleed');
+            const evoAt = getTargetCenter(event.target);
+            if (evoAt) {
+              vfxBus.emit({
+                type: 'IMPACT_BURST',
+                at: evoAt,
+                element: event.toStatus === 'combustion' ? 'fire' : 'shadow',
+                intensity: 'heavy',
+              });
+            }
+            if (event.damage && event.damage > 0) {
+              pushFloatingIndicator(
+                {
+                  id: `evo_${event.id}`,
+                  target: event.target,
+                  amount: event.damage,
+                  kind: 'damage',
+                },
+                sessionId
+              );
+            }
+            break;
+          }
+          case 'POISON_LETHAL': {
+            sfx.play('poison');
+            sfx.play('death');
+            const lethalAt = getTargetCenter({ kind: 'MINION', instanceId: event.instanceId });
+            if (lethalAt) {
+              vfxBus.emit({ type: 'DEATH_SHATTER', at: lethalAt, element: 'nature' });
             }
             break;
           }
@@ -3823,17 +4063,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = getCardDef(card.cardId);
-      if (cardDef.type !== 'CREATURE' && cardDef.type !== 'RELIC') {
+      if (cardDef.type !== 'CREATURE') {
         get().selectHandCard(instanceId, origin);
         return;
       }
 
-      const slotKind = cardDef.type === 'RELIC' ? 'RELIC' : 'CREATURE';
-      const validSlots =
-        slotKind === 'RELIC'
-          ? getFreeRelicSlots(gameState.players.player)
-          : getFreeBoardSlots(gameState.players.player);
-
+      const validSlots = getFreeBoardSlots(gameState.players.player);
       if (validSlots.length === 0) return;
 
       sfx.play('click');
@@ -3844,7 +4079,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           mode: 'SLOT_PICK',
           instanceId,
           cardId: cardDef.id,
-          slotKind,
+          slotKind: 'CREATURE',
           validSlots,
           origin: origin ?? pointerPos,
         },
@@ -3866,11 +4101,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (interaction.mode === 'CARD_TARGET') {
-        const cardDef = findCardDef(interaction.cardId);
-        const freeSlots =
-          cardDef?.type === 'RELIC'
-            ? getFreeRelicSlots(gameState.players.player)
-            : getFreeBoardSlots(gameState.players.player);
+        const freeSlots = getFreeBoardSlots(gameState.players.player);
         if (!freeSlots.includes(slotIndex)) return;
         set({
           interaction: {
@@ -4046,7 +4277,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const source =
         sourceKind === 'MINION'
           ? findMinionOnAnyBoard(gameState, instanceId)
-          : findRelicOnAnyBoard(gameState, instanceId);
+          : findFieldOnAnyBoard(gameState, instanceId);
       if (!source) return;
 
       const cardDef = getCardDef(source.cardId);
@@ -4105,6 +4336,114 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         instanceId,
         abilityId,
       });
+    },
+
+    useGraveyardResource: (color, opts) => {
+      const { gameState, isAnimating, pointerPos } = get();
+      if (!gameState || !isPlayerPriority(gameState) || isAnimating) {
+        return;
+      }
+
+      const check = canUseGraveyardResource(gameState, 'player', color);
+      if (!check.valid) return;
+
+      if (check.requiresTarget) {
+        const meta = getResourceMeta(color);
+        const validTargets = getValidTargetsForRequirement(
+          gameState,
+          'player',
+          meta.targetRequirement
+        );
+        if (opts?.target && isTargetInList(opts.target, validTargets)) {
+          sfx.play('click');
+          executePlayerAction({
+            type: 'USE_GRAVEYARD_RESOURCE',
+            playerId: 'player',
+            color,
+            target: opts.target,
+          });
+          return;
+        }
+        if (validTargets.length > 0) {
+          sfx.play('click');
+          set({
+            hoveredCard: null,
+            ...(opts?.origin ? { pointerPos: opts.origin } : {}),
+            interaction: {
+              mode: 'RESOURCE_TARGET',
+              color,
+              validTargets,
+              origin: opts?.origin ?? pointerPos,
+            },
+          });
+        }
+        return;
+      }
+
+      sfx.play('click');
+      executePlayerAction({
+        type: 'USE_GRAVEYARD_RESOURCE',
+        playerId: 'player',
+        color,
+      });
+    },
+
+    tickClock: (deltaMs) => {
+      const { gameMode, gameState, isAnimating } = get();
+      if (gameMode === 'ONLINE' || !gameState || gameState.phase !== 'PLAYING' || isAnimating) {
+        return;
+      }
+      if (!Number.isFinite(deltaMs) || deltaMs <= 0) return;
+
+      const result = dispatchAction(gameState, { type: 'TICK_CLOCK', deltaMs });
+      const onlyClockUpdate =
+        result.events.length <= 1 &&
+        result.events.every((e) => e.type === 'CLOCK_UPDATED');
+
+      if (onlyClockUpdate) {
+        set((state) => ({
+          gameState: result.state,
+          displayState: state.displayState
+            ? {
+                ...state.displayState,
+                clock: {
+                  remainingMs: { ...result.state.clock.remainingMs },
+                  turnRemainingMs: result.state.clock.turnRemainingMs,
+                  activeClockPlayer: result.state.clock.activeClockPlayer,
+                },
+                players: {
+                  player: {
+                    ...state.displayState.players.player,
+                    hero: {
+                      ...state.displayState.players.player.hero,
+                      statuses: { ...result.state.players.player.hero.statuses },
+                    },
+                    board: state.displayState.players.player.board.map((m, idx) =>
+                      m && result.state.players.player.board[idx]
+                        ? { ...m, statuses: { ...result.state.players.player.board[idx]!.statuses } }
+                        : m
+                    ),
+                  },
+                  ai: {
+                    ...state.displayState.players.ai,
+                    hero: {
+                      ...state.displayState.players.ai.hero,
+                      statuses: { ...result.state.players.ai.hero.statuses },
+                    },
+                    board: state.displayState.players.ai.board.map((m, idx) =>
+                      m && result.state.players.ai.board[idx]
+                        ? { ...m, statuses: { ...result.state.players.ai.board[idx]!.statuses } }
+                        : m
+                    ),
+                  },
+                },
+              }
+            : result.state,
+        }));
+        return;
+      }
+
+      commitPlayerTransition(gameState, result.state, result.events);
     },
 
     enterCombat: () => {
@@ -4356,6 +4695,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             instanceId: interaction.instanceId,
             abilityId: interaction.abilityId,
             xValue: interaction.pendingXValue,
+            target,
+          });
+          break;
+        case 'RESOURCE_TARGET':
+          executePlayerAction({
+            type: 'USE_GRAVEYARD_RESOURCE',
+            playerId: 'player',
+            color: interaction.color,
             target,
           });
           break;

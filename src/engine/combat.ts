@@ -5,16 +5,26 @@ import {
   applyStatus,
   checkHeroDeath,
   cloneGameState,
+  emitClockUpdated,
   findMinionOnBoard,
   getNightDrainBonus,
   healTarget,
   resolveDeaths,
   setCreatureTapped,
+  syncActiveClockPlayer,
 } from './effects';
 import type { GameEvent } from './events';
 import { getBoardMinions, getEffectiveCreatureStats } from './positioning';
 import { resolveBleedingOnCombatAction, resolveCombatWear } from './status';
-import type { GameAction, GameState, MinionInstance, PlayerId, TargetRef } from './types';
+import {
+  TURN_GUIDELINE_MS,
+  type GameAction,
+  type GameState,
+  type MinionInstance,
+  type PlayerId,
+  type StatusKind,
+  type TargetRef,
+} from './types';
 import {
   canAttackCreature,
   canBlockAttacker,
@@ -22,6 +32,16 @@ import {
   hasKeyword,
   hasPlayableInstant,
 } from './validation';
+
+const ON_DAMAGE_STATUS_KEYS: readonly StatusKind[] = [
+  'poison',
+  'bleeding',
+  'laceration',
+  'burn',
+  'wet',
+  'freeze',
+  'sleep',
+];
 
 function hasAnyFirstStrikeInCombat(state: GameState): boolean {
   if (!state.combat) return false;
@@ -54,14 +74,11 @@ function applyOnDamageStatuses(
   const statuses = def?.onDamageStatuses;
   if (!statuses) return;
 
-  if (statuses.poison && statuses.poison > 0) {
-    applyStatus(draft, sourcePlayerId, target, 'poison', statuses.poison, events);
-  }
-  if (statuses.bleeding && statuses.bleeding > 0) {
-    applyStatus(draft, sourcePlayerId, target, 'bleeding', statuses.bleeding, events);
-  }
-  if (statuses.laceration && statuses.laceration > 0) {
-    applyStatus(draft, sourcePlayerId, target, 'laceration', statuses.laceration, events);
+  for (const key of ON_DAMAGE_STATUS_KEYS) {
+    const amt = statuses[key];
+    if (amt && amt > 0) {
+      applyStatus(draft, sourcePlayerId, target, key, amt, events);
+    }
   }
 }
 
@@ -77,7 +94,6 @@ function resolveStrikeStep(
   const attBoard = getBoardMinions(draft.players[attackingPlayer]);
   const defBoard = getBoardMinions(draft.players[defendingPlayer]);
 
-  // Snapshot surviving attackers and their surviving blockers before damage mutates anything
   const strikingAttackers: Array<{
     att: MinionInstance;
     power: number;
@@ -333,7 +349,7 @@ function resolveStrikeStep(
 }
 
 /**
- * Resolves MTG combat damage across First Strike and Regular Strike steps, then transitions to MAIN_2.
+ * Resolves combat damage across First Strike and Regular Strike steps, then transitions to MAIN_2.
  */
 export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void {
   if (!draft.combat || draft.phase === 'GAME_OVER') return;
@@ -353,6 +369,8 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
     const activePlayer = draft.activePlayer;
     draft.combat = null;
     draft.turnStep = 'MAIN_2';
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
     events.push({
       id: allocEventId(draft),
       type: 'PHASE_CHANGED',
@@ -361,6 +379,7 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
       to: 'MAIN_2',
       priorityPlayer: activePlayer,
     });
+    emitClockUpdated(draft, events);
   }
 }
 
@@ -385,6 +404,8 @@ export function advanceCombatTricksAfterInstant(
 
   if (otherCanCast) {
     draft.combat.priorityPlayer = otherPlayer;
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
     events.push({
       id: allocEventId(draft),
       type: 'PHASE_CHANGED',
@@ -393,12 +414,14 @@ export function advanceCombatTricksAfterInstant(
       to: 'COMBAT_TRICKS',
       priorityPlayer: otherPlayer,
     });
+    emitClockUpdated(draft, events);
     return;
   }
 
   if (casterCanCast) {
     draft.combat.tricksPassedBy = [otherPlayer];
     draft.combat.priorityPlayer = casterId;
+    syncActiveClockPlayer(draft);
     return;
   }
 
@@ -433,6 +456,7 @@ export function handleEnterCombat(
     priorityPlayer: action.playerId,
     tricksPassedBy: [],
   };
+  syncActiveClockPlayer(draft);
 
   events.push({
     id: allocEventId(draft),
@@ -515,6 +539,8 @@ export function handleConfirmAttackers(
   if (attackerIds.length === 0) {
     draft.combat = null;
     draft.turnStep = 'MAIN_2';
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
     events.push({
       id: allocEventId(draft),
       type: 'PHASE_CHANGED',
@@ -523,6 +549,7 @@ export function handleConfirmAttackers(
       to: 'MAIN_2',
       priorityPlayer: action.playerId,
     });
+    emitClockUpdated(draft, events);
     return { state: draft, events };
   }
 
@@ -549,6 +576,8 @@ export function handleConfirmAttackers(
   if (survivingAttackers.length === 0) {
     draft.combat = null;
     draft.turnStep = 'MAIN_2';
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
     events.push({
       id: allocEventId(draft),
       type: 'PHASE_CHANGED',
@@ -557,6 +586,7 @@ export function handleConfirmAttackers(
       to: 'MAIN_2',
       priorityPlayer: action.playerId,
     });
+    emitClockUpdated(draft, events);
     return { state: draft, events };
   }
 
@@ -569,6 +599,8 @@ export function handleConfirmAttackers(
 
   draft.turnStep = 'DECLARE_BLOCKERS';
   draft.combat!.priorityPlayer = defendingPlayer;
+  draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+  syncActiveClockPlayer(draft);
 
   events.push({
     id: allocEventId(draft),
@@ -578,6 +610,7 @@ export function handleConfirmAttackers(
     to: 'DECLARE_BLOCKERS',
     priorityPlayer: defendingPlayer,
   });
+  emitClockUpdated(draft, events);
 
   return { state: draft, events };
 }
@@ -601,6 +634,9 @@ export function handleAssignBlocker(
   if (blocker.tapped) {
     throw new Error('Tapped creature cannot block');
   }
+  if (blocker.statuses.freeze > 0) {
+    throw new Error('Frozen creature cannot block');
+  }
 
   if (action.attackerInstanceId !== null) {
     if (!state.combat.attackers.includes(action.attackerInstanceId)) {
@@ -610,7 +646,7 @@ export function handleAssignBlocker(
       state.players[state.combat.attackingPlayer],
     ).find((m) => m.instanceId === action.attackerInstanceId);
     if (!attacker || !canBlockAttacker(blocker, attacker, state)) {
-      throw new Error('Blocker cannot legally block this attacker (Flying/Reach check)');
+      throw new Error('Blocker cannot legally block this attacker (Flying/Reach/Freeze check)');
     }
   }
 
@@ -742,6 +778,8 @@ export function handleConfirmBlockers(
   draft.turnStep = 'COMBAT_TRICKS';
   combat.tricksPassedBy = defHasTrick ? [] : [defendingPlayer];
   combat.priorityPlayer = defHasTrick ? defendingPlayer : attackingPlayer;
+  draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+  syncActiveClockPlayer(draft);
 
   events.push({
     id: allocEventId(draft),
@@ -751,6 +789,7 @@ export function handleConfirmBlockers(
     to: 'COMBAT_TRICKS',
     priorityPlayer: combat.priorityPlayer,
   });
+  emitClockUpdated(draft, events);
 
   return { state: draft, events };
 }
@@ -782,6 +821,8 @@ export function handlePassCombatTricks(
     resolveCombatDamage(draft, events);
   } else {
     combat.priorityPlayer = otherPlayer;
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
     events.push({
       id: allocEventId(draft),
       type: 'PHASE_CHANGED',
@@ -790,6 +831,7 @@ export function handlePassCombatTricks(
       to: 'COMBAT_TRICKS',
       priorityPlayer: otherPlayer,
     });
+    emitClockUpdated(draft, events);
   }
 
   return { state: draft, events };

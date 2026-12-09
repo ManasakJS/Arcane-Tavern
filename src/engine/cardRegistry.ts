@@ -20,11 +20,13 @@ type RawDeckPreset = Omit<DeckPreset, 'colors'> & {
 
 function isManaColor(color: string): color is ManaColor {
   return (
+    color === 'YELLOW' ||
     color === 'WHITE' ||
     color === 'BLUE' ||
     color === 'BLACK' ||
     color === 'RED' ||
-    color === 'GREEN'
+    color === 'GREEN' ||
+    color === 'GRAY'
   );
 }
 
@@ -138,7 +140,27 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
     ...(raw.activatedAbility
       ? { activatedAbility: cloneActivatedAbility(raw.activatedAbility) }
       : {}),
-    ...(raw.relicAura ? { relicAura: { ...raw.relicAura } } : {}),
+    ...(raw.fieldBiome !== undefined ? { fieldBiome: raw.fieldBiome } : {}),
+    ...(raw.fieldAura ? { fieldAura: { ...raw.fieldAura } } : {}),
+    ...(raw.finalTrigger
+      ? { finalTrigger: raw.finalTrigger.map(cloneEffect) }
+      : {}),
+    ...(raw.selfClockCostMs !== undefined
+      ? { selfClockCostMs: raw.selfClockCostMs }
+      : {}),
+    ...(raw.lowHpBonus
+      ? {
+          lowHpBonus: {
+            ...raw.lowHpBonus,
+            ...(raw.lowHpBonus.grantKeywords
+              ? { grantKeywords: [...raw.lowHpBonus.grantKeywords] }
+              : {}),
+          },
+        }
+      : {}),
+    ...(raw.resourceUpgrade
+      ? { resourceUpgrade: { ...raw.resourceUpgrade } }
+      : {}),
   };
 }
 
@@ -148,7 +170,7 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
       ? [...raw.colors]
       : isManaColor(raw.color)
         ? [raw.color]
-        : ['WHITE'];
+        : ['YELLOW'];
 
   return {
     ...raw,

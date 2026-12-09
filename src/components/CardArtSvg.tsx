@@ -7,7 +7,7 @@ interface CardArtSvgProps {
   className?: string;
 }
 
-const CARD_ILLUSTRATIONS = import.meta.glob<string>('./card-art/*.webp', {
+const CARD_ILLUSTRATIONS = import.meta.glob<string>('./card-art/*.{webp,png}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -22,6 +22,8 @@ const THEME_GLOW: Record<ArtMeta['theme'], string> = {
   holy: 'rgba(250, 204, 21, 0.48)',
   shadow: 'rgba(168, 85, 247, 0.48)',
   gold: 'rgba(244, 207, 117, 0.48)',
+  divine: 'rgba(254, 240, 138, 0.52)',
+  temporal: 'rgba(148, 163, 184, 0.52)',
 };
 
 function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
@@ -406,6 +408,25 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
           <circle cx="58" cy="42" r="3" fill="#fde047" />
         </g>
       );
+    case 'divine':
+    case 'angel':
+      return (
+        <g>
+          <circle cx="50" cy="44" r="18" fill="none" stroke="#fef08a" strokeWidth="2.5" strokeDasharray="3 2" />
+          <path d="M18 46 Q34 22 50 38 Q66 22 82 46 Q68 58 56 52 L50 78 L44 52 Q32 58 18 46 Z" fill={accent} fillOpacity="0.82" stroke="#ffffff" strokeWidth="2" />
+          <circle cx="50" cy="44" r="6" fill="#ffffff" />
+        </g>
+      );
+    case 'temporal':
+    case 'hourglass':
+      return (
+        <g>
+          <circle cx="50" cy="50" r="27" fill="none" stroke={accent} strokeWidth="2.2" strokeDasharray="4 3" />
+          <path d="M34 24 H66 L52 50 L66 76 H34 L48 50 Z" fill="#1e293b" stroke="#cbd5e1" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M40 30 H60 L50 45 Z" fill="#38bdf8" fillOpacity="0.7" />
+          <path d="M40 70 H60 L50 57 Z" fill={accent} fillOpacity="0.85" />
+        </g>
+      );
     default:
       return (
         <g>
@@ -417,7 +438,10 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
 }
 
 export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className = '' }) => {
-  const src = cardId ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.webp`] : undefined;
+  const src = cardId
+    ? CARD_ILLUSTRATIONS[`./card-art/${cardId}.webp`] ??
+      CARD_ILLUSTRATIONS[`./card-art/${cardId}.png`]
+    : undefined;
   const [failedSrc, setFailedSrc] = React.useState<string>();
   if (src && failedSrc !== src) {
     return (

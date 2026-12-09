@@ -11,7 +11,6 @@ import {
   spendManaAutoTap,
 } from '@/engine/index';
 import type { XPickerState } from '@/store/useGameStore';
-import { LAND_ART_URLS } from '@/assets/mtga';
 import { ManaCostPips } from './CardView';
 
 export interface XCostPickerModalProps {
@@ -22,11 +21,33 @@ export interface XCostPickerModalProps {
 }
 
 const COLOR_BADGE_CLS: Record<ManaColor, string> = {
-  WHITE: 'border-amber-200 bg-amber-950/70 text-amber-100',
+  YELLOW: 'border-yellow-200 bg-yellow-950/70 text-yellow-100',
+  WHITE: 'border-slate-200 bg-slate-800/80 text-slate-100',
   BLUE: 'border-sky-300 bg-sky-950/70 text-sky-100',
   BLACK: 'border-purple-300 bg-purple-950/70 text-purple-100',
   RED: 'border-red-300 bg-red-950/70 text-red-100',
   GREEN: 'border-emerald-300 bg-emerald-950/70 text-emerald-100',
+  GRAY: 'border-slate-400 bg-slate-900/80 text-slate-200',
+};
+
+const COLOR_ORB_CLS: Record<ManaColor, string> = {
+  YELLOW: 'bg-yellow-400 text-amber-950',
+  WHITE: 'bg-slate-100 text-slate-900',
+  BLUE: 'bg-sky-400 text-white',
+  BLACK: 'bg-purple-500 text-white',
+  RED: 'bg-red-500 text-white',
+  GREEN: 'bg-emerald-500 text-white',
+  GRAY: 'bg-slate-400 text-slate-950',
+};
+
+const COLOR_ORB_CHAR: Record<ManaColor, string> = {
+  YELLOW: 'Y',
+  WHITE: 'W',
+  BLUE: 'U',
+  BLACK: 'B',
+  RED: 'R',
+  GREEN: 'G',
+  GRAY: 'C',
 };
 
 function summarizeXEffects(effects: readonly CardEffect[], xValue: number): string[] {
@@ -276,11 +297,11 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
           </div>
         </div>
 
-        {/* Auto-Tap Land Preview */}
+        {/* Auto-Pay Mana Preview */}
         <div className="rounded-2xl bg-black/30 border border-tavern-gold/30 p-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-tavern-gold-bright">
-              แลนด์ที่จะถูก Auto-Tap
+              มานาที่จะถูกใช้งาน (Auto-Pay)
             </span>
             <span className="font-display font-bold text-sky-200 tabular-nums">
               รวม {autoTapPreview?.totalSpent ?? 0} มานา
@@ -297,11 +318,11 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
                   key={color}
                   className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-xs font-bold ${COLOR_BADGE_CLS[color]}`}
                 >
-                  <img
-                    src={LAND_ART_URLS[color]}
-                    alt={def.nameEn}
-                    className="w-5 h-5 rounded object-cover border border-white/30"
-                  />
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-display font-black border border-white/40 ${COLOR_ORB_CLS[color]}`}
+                  >
+                    {COLOR_ORB_CHAR[color]}
+                  </span>
                   <span>{def.nameEn}</span>
                   <span className="font-display font-black">×{spentAmt}</span>
                 </div>
@@ -309,7 +330,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
             })}
             {autoTapPreview && autoTapPreview.totalSpent === 0 && (
               <span className="text-[11px] text-tavern-parchment/70">
-                ไม่ต้องใช้แลนด์เพิ่มเติม (0 มานา)
+                ไม่ต้องใช้มานาเพิ่มเติม (0 มานา)
               </span>
             )}
           </div>

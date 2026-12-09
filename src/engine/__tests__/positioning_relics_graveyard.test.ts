@@ -5,11 +5,11 @@ import {
   createEmptyStatuses,
   createMatch,
   dispatchAction,
-  getActiveRelics,
+  getActiveField,
   getBoardMinions,
   getEffectiveCreatureStats,
   MAX_CREATURE_SLOTS,
-  MAX_RELIC_SLOTS,
+  MAX_FIELD_SLOTS,
   type GameState,
   type ManaPool,
   type MinionInstance,
@@ -81,8 +81,8 @@ function poolOf(partial: Partial<ManaPool>): ManaPool {
   return { ...createEmptyManaPool(), ...partial };
 }
 
-describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities', () => {
-  it('supports free 7-slot placement and applies Flank (0/6), Center (3), and Adjacent Auras', () => {
+describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abilities', () => {
+  it('supports free 7-slot placement and applies Flank (0/6), Center (3), Adjacent Auras, and FLANK-only Vigilance', () => {
     const base = createPlayingState();
     let state: GameState = {
       ...base,
@@ -90,12 +90,13 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
         ...base.players,
         player: {
           ...base.players.player,
-          manaPool: poolOf({ RED: 4, GREEN: 10, WHITE: 6 }),
-          maxManaPool: poolOf({ RED: 4, GREEN: 10, WHITE: 6 }),
+          manaPool: poolOf({ RED: 4, GREEN: 10, YELLOW: 6 }),
+          maxManaPool: poolOf({ RED: 4, GREEN: 10, YELLOW: 6 }),
           hand: [
             { instanceId: 'h_raider', cardId: 'cinder_raider' }, // 3/2 FLANK (+1 atk)
-            { instanceId: 'h_colossus', cardId: 'heartwood_colossus' }, // 5/6 CENTER (+1/+1 + VIGILANCE)
+            { instanceId: 'h_colossus', cardId: 'heartwood_colossus' }, // 5/6 CENTER (+1/+1)
             { instanceId: 'h_wolf', cardId: 'timber_wolf_alpha' }, // 2/3 ADJACENT_AURA (+1/+1) + token 1/1
+            { instanceId: 'h_knight', cardId: 'sunblade_knight' }, // VIGILANCE only active on Flank (0/6)
           ],
         },
       },
@@ -115,7 +116,7 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
     // Attempting to play onto already-occupied slot 6 fails
     expect(canPlayCard(state, 'player', 'h_colossus', 0, 6).valid).toBe(false);
 
-    // 2. Place Center creature on slot 3 -> 6/7 + VIGILANCE
+    // 2. Place Center creature on slot 3 -> 6/7 (VIGILANCE is strictly FLANK-only in v3!)
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -126,27 +127,37 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
     const effColossus = getEffectiveCreatureStats(state, colossus);
     expect(effColossus.attack).toBe(6);
     expect(effColossus.health).toBe(7);
-    expect(effColossus.keywords).toContain('VIGILANCE');
+    expect(effColossus.keywords).not.toContain('VIGILANCE');
 
-    // 3. Place Timber Wolf Alpha on slot 2 -> adjacent to slot 3 (colossus) and summons 1/1 pup to slot 4? Wait: preferredSlot is index+1 = 3 (occupied), nearest free is 4 or 1 -> let's check chooseFreeBoardSlot: abs(2-3)=1, abs(4-3)=1 -> 2 is occupied, 4 wins! Wait: if placed on slot 4, adjacent to 3 AND token goes to slot 5!
+    // 3. Place Timber Wolf Alpha on slot 4 -> buffs Colossus at slot 3 (+1/+1 -> 7/8) & Wolf Pup at slot 5 (+1/+1 -> 2/2)
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'h_wolf',
       slotIndex: 4,
     }).state;
-    // Wolf Alpha at slot 4 buffs Colossus at slot 3 (+1/+1 -> 7/8) AND Wolf Pup token at slot 5 (+1/+1 -> 2/2)!
     const effColossusBuffed = getEffectiveCreatureStats(state, state.players.player.board[3]!);
     expect(effColossusBuffed.attack).toBe(7);
     expect(effColossusBuffed.health).toBe(8);
     const pup = state.players.player.board[5]!;
     expect(pup.cardId).toBe('wolf_pup_token');
     expect(getEffectiveCreatureStats(state, pup)).toMatchObject({ attack: 2, health: 2 });
+
+    // 4. Place Sunblade Knight on Flank slot 0 -> keeps VIGILANCE
+    state = dispatchAction(state, {
+      type: 'PLAY_CARD',
+      playerId: 'player',
+      instanceId: 'h_knight',
+      slotIndex: 0,
+    }).state;
+    expect(getEffectiveCreatureStats(state, state.players.player.board[0]!).keywords).toContain(
+      'VIGILANCE',
+    );
   });
 
-  it('enforces 3 Relic slots, applies Relic Auras (FRIENDLY_CREATURES_BUFF, MANA_BONUS_ON_PICK, EOT Armor/Damage)', () => {
+  it('enforces 1-slot Field replacement (old Field -> graveyard -> resource) and applies Field Auras', () => {
+    expect(MAX_FIELD_SLOTS).toBe(1);
     const base = createPlayingState();
-    const ally = makeCreature({ instanceId: 'p_ally', ownerId: 'player', slotIndex: 1, attack: 2, health: 2 });
 
     let state: GameState = {
       ...base,
@@ -154,52 +165,77 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
         ...base.players,
         player: {
           ...base.players.player,
-          manaPool: poolOf({ WHITE: 4, BLUE: 4, RED: 4, GREEN: 4 }),
-          maxManaPool: poolOf({ WHITE: 4, BLUE: 4, RED: 4, GREEN: 4 }),
-          board: makeBoard([ally]),
+          manaPool: poolOf({ YELLOW: 5, BLUE: 5 }),
+          maxManaPool: poolOf({ YELLOW: 5, BLUE: 5 }),
           hand: [
-            { instanceId: 'r_totem', cardId: 'primal_totem' }, // +1/+1 friendly aura, +4 maxHP
-            { instanceId: 'r_geode', cardId: 'mana_geode' }, // MANA_BONUS_ON_PICK +1, +1 temp mana
-            { instanceId: 'r_solar', cardId: 'solar_sanctuary' }, // END_OF_TURN_ARMOR +1
-            { instanceId: 'r_crystal', cardId: 'prison_crystal' },
+            { instanceId: 'f_citadel', cardId: 'golden_citadel_field' }, // EOT armor +1
+            { instanceId: 'f_ocean', cardId: 'ocean_archipelago_field' }, // MANA_BONUS_ON_PICK +1 BLUE
           ],
         },
       },
     };
 
-    state = dispatchAction(state, { type: 'PLAY_CARD', playerId: 'player', instanceId: 'r_totem', slotIndex: 0 }).state;
-    state = dispatchAction(state, { type: 'PLAY_CARD', playerId: 'player', instanceId: 'r_geode', slotIndex: 1 }).state;
-    state = dispatchAction(state, { type: 'PLAY_CARD', playerId: 'player', instanceId: 'r_solar', slotIndex: 2 }).state;
-
-    expect(getActiveRelics(state.players.player)).toHaveLength(MAX_RELIC_SLOTS);
-    expect(state.players.player.hero.maxHp).toBe(34);
-    expect(getEffectiveCreatureStats(state, state.players.player.board[1]!)).toMatchObject({
-      attack: 3,
-      health: 3,
+    // 1. Play Golden Citadel -> occupies single Field slot, gives +2 armor ETB
+    const firstFieldRes = dispatchAction(state, {
+      type: 'PLAY_CARD',
+      playerId: 'player',
+      instanceId: 'f_citadel',
     });
+    state = firstFieldRes.state;
+    expect(getActiveField(state.players.player)?.cardId).toBe('golden_citadel_field');
+    expect(state.players.player.hero.armor).toBe(2);
+    expect(firstFieldRes.events).toContainEqual(
+      expect.objectContaining({
+        type: 'FIELD_PLAYED',
+        cardId: 'golden_citadel_field',
+        biome: 'CITADEL',
+      }),
+    );
 
-    // 4th Relic blocked by 3-slot cap
-    const fourthCheck = canPlayCard(state, 'player', 'r_crystal');
-    expect(fourthCheck.valid).toBe(false);
-    expect(fourthCheck.reason).toBe('Relic slots are full');
-
-    // End turn triggers Solar Sanctuary (+1 Armor, 2 from ETB + 1 from EOT = 3)
+    // End turn triggers Golden Citadel END_OF_TURN_ARMOR (+1 -> 3)
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
     expect(state.players.player.hero.armor).toBe(3);
 
-    // Next turn MANA_PICK with Mana Geode gives base +1 + relicBonus +1 = +2 mana!
+    // AI turn -> back to player
     state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLACK' }).state;
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'ai' }).state;
-    const redBefore = state.players.player.manaPool.RED;
+    state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'player', color: 'BLUE' }).state;
+
+    // 2. Replace with Ocean Archipelago -> old Citadel sent to graveyard + grants +1 YELLOW Scrap resource!
+    const replaceRes = dispatchAction(state, {
+      type: 'PLAY_CARD',
+      playerId: 'player',
+      instanceId: 'f_ocean',
+    });
+    state = replaceRes.state;
+    expect(getActiveField(state.players.player)?.cardId).toBe('ocean_archipelago_field');
+    expect(state.players.player.graveyard.some((c) => c.cardId === 'golden_citadel_field')).toBe(
+      true,
+    );
+    expect(state.players.player.resources.YELLOW).toBe(1);
+    expect(replaceRes.events).toContainEqual(
+      expect.objectContaining({
+        type: 'FIELD_PLAYED',
+        cardId: 'ocean_archipelago_field',
+        replacedCardId: 'golden_citadel_field',
+      }),
+    );
+
+    // Next turn MANA_PICK BLUE with Ocean Archipelago gives base +1 + fieldBonus +1 = +2 BLUE mana!
+    state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
+    state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLACK' }).state;
+    state = dispatchAction(state, { type: 'END_TURN', playerId: 'ai' }).state;
+
+    const blueBefore = state.players.player.manaPool.BLUE;
     const afterPick = dispatchAction(state, {
       type: 'PICK_TURN_MANA',
       playerId: 'player',
-      color: 'RED',
+      color: 'BLUE',
     }).state;
-    expect(afterPick.players.player.manaPool.RED).toBe(redBefore + 2);
+    expect(afterPick.players.player.manaPool.BLUE).toBe(blueBefore + 2);
   });
 
-  it('tracks collectible creatures & spells in Graveyard (excluding tokens) and reanimates via Black effects', () => {
+  it('tracks collectible cards in Graveyard (excluding tokens), converts them to Resources, and uses Black PAY_HP + FINAL_TRIGGER', () => {
     const base = createPlayingState();
     let state: GameState = {
       ...base,
@@ -209,23 +245,39 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
           ...base.players.player,
           manaPool: poolOf({ BLACK: 10 }),
           maxManaPool: poolOf({ BLACK: 10 }),
-          graveyard: [
-            { instanceId: 'gy_1', cardId: 'shadow_reaper' }, // cost 4 (3/4)
-            { instanceId: 'gy_2', cardId: 'dreadlord_malakor' }, // cost 6 (5/6)
-          ],
           board: makeBoard([
-            makeCreature({ instanceId: 'tok_1', cardId: 'skeleton_token', ownerId: 'player', slotIndex: 0, attack: 1, health: 1, maxHealth: 1 }),
+            makeCreature({
+              instanceId: 'tok_1',
+              cardId: 'skeleton_token',
+              ownerId: 'player',
+              slotIndex: 0,
+              attack: 1,
+              health: 1,
+              maxHealth: 1,
+            }),
           ]),
           hand: [
             { instanceId: 'h_ritual', cardId: 'blood_ritual' }, // sacrifice friendly -> draw 2 + 2B
-            { instanceId: 'h_necro', cardId: 'dread_necromancer' }, // maxCost 4, +1/+1
-            { instanceId: 'h_res', cardId: 'dark_resurrection' }, // any cost, +2/+2 +2 armor
+            { instanceId: 'h_necro', cardId: 'dread_necromancer' }, // PAY_HP 2 + summon 2 skeletons + FINAL_TRIGGER 1 skeleton
           ],
+        },
+        ai: {
+          ...base.players.ai,
+          board: makeBoard([
+            makeCreature({
+              instanceId: 'ai_5_5',
+              ownerId: 'ai',
+              slotIndex: 0,
+              attack: 5,
+              health: 5,
+              maxHealth: 5,
+            }),
+          ]),
         },
       },
     };
 
-    // Sacrifice token: token is non-collectible -> NOT added to graveyard; blood_ritual IS added to graveyard!
+    // Sacrifice token: token is non-collectible -> NOT added to graveyard; blood_ritual IS added & grants +1 BLACK Corpse resource!
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -234,33 +286,21 @@ describe('v2 7-Slot Positioning, Relics, Graveyard Reanimate & Blue X Abilities'
     }).state;
     expect(state.players.player.graveyard.some((c) => c.cardId === 'skeleton_token')).toBe(false);
     expect(state.players.player.graveyard.some((c) => c.cardId === 'blood_ritual')).toBe(true);
+    expect(state.players.player.resources.BLACK).toBe(1);
 
-    // Dread Necromancer (maxCost: 4) reanimates shadow_reaper (cost 4) with +1/+1 (4/5), ignoring Malakor (cost 6)
+    // Dread Necromancer pays 2 HP (30 -> 28) and summons 2 skeletons
+    const hpBefore = state.players.player.hero.hp;
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'h_necro',
       slotIndex: 0,
     }).state;
-    const reanimatedReaper = getBoardMinions(state.players.player).find(
-      (m) => m.cardId === 'shadow_reaper',
-    )!;
-    expect(reanimatedReaper).toBeDefined();
-    expect(reanimatedReaper).toMatchObject({ attack: 4, health: 5 });
-    expect(state.players.player.graveyard.some((c) => c.cardId === 'shadow_reaper')).toBe(false);
-
-    // Dark Resurrection reanimates dreadlord_malakor (cost 6) with +2/+2 (7/8) + 2 hero armor
-    state = dispatchAction(state, {
-      type: 'PLAY_CARD',
-      playerId: 'player',
-      instanceId: 'h_res',
-    }).state;
-    const reanimatedMalakor = getBoardMinions(state.players.player).find(
-      (m) => m.cardId === 'dreadlord_malakor',
-    )!;
-    expect(reanimatedMalakor).toBeDefined();
-    expect(reanimatedMalakor).toMatchObject({ attack: 7, health: 8 });
-    expect(state.players.player.hero.armor).toBe(2);
+    expect(state.players.player.hero.hp).toBe(hpBefore - 2);
+    const skeletons = getBoardMinions(state.players.player).filter(
+      (m) => m.cardId === 'skeleton_token',
+    );
+    expect(skeletons).toHaveLength(2);
   });
 
   it('activates Blue X abilities (Astral Scholar & Aegis Archmage) once per turn', () => {

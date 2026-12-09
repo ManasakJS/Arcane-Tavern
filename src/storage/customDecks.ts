@@ -1,14 +1,18 @@
+import { findCardDef } from '../engine/cardRegistry';
 import { DECK_SIZE, type CardDefinition, type DeckPreset, type ManaColor } from '../engine/types';
 
-export const CUSTOM_DECKS_STORAGE_KEY = 'arcane_tavern_custom_decks_v2';
+export const CUSTOM_DECKS_STORAGE_KEY = 'arcane_tavern_custom_decks_v3';
+const LEGACY_CUSTOM_DECKS_STORAGE_KEY_V2 = 'arcane_tavern_custom_decks_v2';
 export const REQUIRED_CUSTOM_DECK_SIZE = DECK_SIZE;
 
 const CANONICAL_COLOR_ORDER: readonly ManaColor[] = [
+  'YELLOW',
   'WHITE',
   'BLUE',
   'BLACK',
   'RED',
   'GREEN',
+  'GRAY',
 ];
 
 export interface CustomDeckValidationResult {
@@ -26,8 +30,27 @@ function getStorage(): Storage | null {
   }
 }
 
+function isCanonicalColor(color: string): color is ManaColor {
+  return (CANONICAL_COLOR_ORDER as readonly string[]).includes(color);
+}
+
+function sanitizeCardIds(
+  cardIds: readonly unknown[],
+  lookupCard: (cardId: string) => CardDefinition | undefined,
+): string[] {
+  const sanitized: string[] = [];
+  for (const id of cardIds) {
+    if (typeof id !== 'string') continue;
+    const def = lookupCard(id);
+    if (def && def.collectible) {
+      sanitized.push(id);
+    }
+  }
+  return sanitized;
+}
+
 /**
- * Derives canonical WUBRG ManaColor list from a collection of card definitions.
+ * Derives canonical 7-color ManaColor list from a collection of card definitions.
  */
 export function deriveDeckColors(
   cardIds: readonly string[],
@@ -58,11 +81,11 @@ export function deriveDeckColors(
 }
 
 /**
- * Validates a custom deck list against v2 deckbuilding rules:
- * - Exactly 30 cards
+ * Validates a custom deck list against v3 deckbuilding rules:
+ * - Exactly 30 cards (supports CREATURE, INSTANT, SORCERY, and FIELD)
  * - Every card exists and is collectible
- * - Max 1 copy per LEGENDARY, max 2 copies per non-LEGENDARY
- * - Derives canonical color identity array
+ * - Max 1 copy per LEGENDARY, max 2 copies per COMMON / RARE / EPIC
+ * - Derives canonical 7-color identity array
  */
 export function validateCustomDeck(
   cardIds: readonly string[],
@@ -133,45 +156,78 @@ export function validateCustomDeck(
   };
 }
 
+function normalizeStoredDecks(
+  parsed: unknown,
+  lookupCard: (cardId: string) => CardDefinition | undefined,
+): DeckPreset[] {
+  if (!Array.isArray(parsed)) return [];
+
+  return parsed
+    .filter(
+      (item): item is DeckPreset =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as DeckPreset).id === 'string' &&
+        typeof (item as DeckPreset).name === 'string' &&
+        Array.isArray((item as DeckPreset).cardIds),
+    )
+    .map((deck) => {
+      const validCardIds = sanitizeCardIds(deck.cardIds, lookupCard);
+      const derivedColors = deriveDeckColors(validCardIds, (id) => {
+        const def = lookupCard(id);
+        if (!def) throw new Error(`Unknown card ${id}`);
+        return def;
+      });
+      const rawColors = Array.isArray(deck.colors)
+        ? deck.colors.filter((c): c is ManaColor => isCanonicalColor(c))
+        : [];
+      const fallbackColor =
+        deck.color !== 'COLORLESS' &&
+        deck.color !== 'MULTI' &&
+        isCanonicalColor(deck.color)
+          ? [deck.color]
+          : [];
+      const colors =
+        derivedColors.length > 0
+          ? derivedColors
+          : rawColors.length > 0
+            ? rawColors
+            : fallbackColor;
+
+      return {
+        ...deck,
+        color: colors.length > 1 ? 'MULTI' : (colors[0] ?? deck.color ?? 'COLORLESS'),
+        cardIds: validCardIds,
+        colors,
+        isCustom: true,
+      };
+    });
+}
+
 /**
- * Loads all user-created custom decks from localStorage.
+ * Loads all user-created custom decks from localStorage (v3 key),
+ * safely migrating legacy v2 decks while filtering out unknown or removed card IDs.
  */
-export function loadCustomDecks(): DeckPreset[] {
+export function loadCustomDecks(
+  lookupCard: (cardId: string) => CardDefinition | undefined = findCardDef,
+): DeckPreset[] {
   const storage = getStorage();
   if (!storage) return [];
 
   try {
-    const raw = storage.getItem(CUSTOM_DECKS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
+    const rawV3 = storage.getItem(CUSTOM_DECKS_STORAGE_KEY);
+    if (rawV3) {
+      const parsed: unknown = JSON.parse(rawV3);
+      return normalizeStoredDecks(parsed, lookupCard);
+    }
 
-    return parsed
-      .filter(
-        (item): item is DeckPreset =>
-          typeof item === 'object' &&
-          item !== null &&
-          typeof (item as DeckPreset).id === 'string' &&
-          typeof (item as DeckPreset).name === 'string' &&
-          Array.isArray((item as DeckPreset).cardIds),
-      )
-      .map((deck) => {
-        const rawColors = Array.isArray(deck.colors)
-          ? deck.colors.filter((c): c is ManaColor => CANONICAL_COLOR_ORDER.includes(c))
-          : [];
-        const fallbackColor =
-          deck.color !== 'COLORLESS' &&
-          deck.color !== 'MULTI' &&
-          CANONICAL_COLOR_ORDER.includes(deck.color)
-            ? [deck.color]
-            : [];
-        return {
-          ...deck,
-          cardIds: [...deck.cardIds],
-          colors: rawColors.length > 0 ? rawColors : fallbackColor,
-          isCustom: true,
-        };
-      });
+    const rawV2 = storage.getItem(LEGACY_CUSTOM_DECKS_STORAGE_KEY_V2);
+    if (!rawV2) return [];
+
+    const parsedV2: unknown = JSON.parse(rawV2);
+    const migrated = normalizeStoredDecks(parsedV2, lookupCard);
+    storage.setItem(CUSTOM_DECKS_STORAGE_KEY, JSON.stringify(migrated));
+    return migrated;
   } catch {
     return [];
   }

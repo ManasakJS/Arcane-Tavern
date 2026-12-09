@@ -1,0 +1,408 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Castle,
+  Clock,
+  Eye,
+  Flame,
+  Mountain,
+  RotateCw,
+  Skull,
+  Sparkles,
+  Sun,
+  Trees,
+  Waves,
+  Zap,
+} from 'lucide-react';
+import type { FieldBiome, FieldInstance, GameState, PlayerId } from '@/engine/types';
+import { canActivateAbility, findCardDef } from '@/engine';
+import { useGameStore, type HoveredCardInfo } from '@/store/useGameStore';
+import { useViewportMode } from '@/hooks/useViewportMode';
+import type { Point } from '@/vfx';
+import { CardArtSvg } from './CardArtSvg';
+import { PlacementLanding } from './PlacementLanding';
+
+export interface FieldInspectInfo {
+  source: 'FIELD';
+  instanceId: string;
+  cardId: string;
+  ownerId: PlayerId;
+}
+
+export interface FieldZoneProps {
+  playerId: PlayerId;
+  field: FieldInstance | null;
+  gameState: GameState;
+  isHumanPriority: boolean;
+  isDropAvailable?: boolean;
+  onSelectEmptyField?: () => void;
+  onActivateField?: (field: FieldInstance, origin: Point) => void;
+  onHoverCard?: (info: HoveredCardInfo | null) => void;
+  onInspectField?: (info: FieldInspectInfo) => void;
+  compact?: boolean;
+}
+
+interface BiomeBadgeStyle {
+  label: string;
+  labelTh: string;
+  pillClass: string;
+  borderClass: string;
+  icon: React.ReactNode;
+}
+
+const BIOME_BADGE_MAP: Record<FieldBiome, BiomeBadgeStyle> = {
+  STONE: {
+    label: 'Stone',
+    labelTh: 'ศิลาโบราณ',
+    pillClass: 'bg-stone-800/90 border-stone-400/50 text-stone-200',
+    borderClass: 'border-amber-500/70',
+    icon: <Mountain className="w-2.5 h-2.5" />,
+  },
+  OCEAN: {
+    label: 'Ocean',
+    labelTh: 'มหาสมุทร',
+    pillClass: 'bg-cyan-950/90 border-cyan-400/65 text-cyan-200',
+    borderClass: 'border-cyan-400/80',
+    icon: <Waves className="w-2.5 h-2.5" />,
+  },
+  VOLCANO: {
+    label: 'Volcano',
+    labelTh: 'ภูเขาไฟ',
+    pillClass: 'bg-orange-950/90 border-orange-400/70 text-orange-200',
+    borderClass: 'border-orange-500/85',
+    icon: <Flame className="w-2.5 h-2.5" />,
+  },
+  FOREST: {
+    label: 'Forest',
+    labelTh: 'พงไพร',
+    pillClass: 'bg-emerald-950/90 border-emerald-400/65 text-emerald-200',
+    borderClass: 'border-emerald-400/80',
+    icon: <Trees className="w-2.5 h-2.5" />,
+  },
+  CITADEL: {
+    label: 'Citadel',
+    labelTh: 'ป้อมปราการ',
+    pillClass: 'bg-amber-950/90 border-amber-400/70 text-amber-200',
+    borderClass: 'border-amber-400/85',
+    icon: <Castle className="w-2.5 h-2.5" />,
+  },
+  SANCTUARY: {
+    label: 'Sanctuary',
+    labelTh: 'วิหารศักดิ์สิทธิ์',
+    pillClass: 'bg-yellow-950/90 border-yellow-300/70 text-yellow-100',
+    borderClass: 'border-yellow-300/85',
+    icon: <Sun className="w-2.5 h-2.5" />,
+  },
+  NECROPOLIS: {
+    label: 'Necropolis',
+    labelTh: 'สุสานวิญญาณ',
+    pillClass: 'bg-purple-950/90 border-purple-400/70 text-purple-200',
+    borderClass: 'border-purple-400/85',
+    icon: <Skull className="w-2.5 h-2.5" />,
+  },
+  CHRONOS: {
+    label: 'Chronos',
+    labelTh: 'ห้วงกาลเวลา',
+    pillClass: 'bg-indigo-950/90 border-sky-400/70 text-sky-200',
+    borderClass: 'border-sky-400/85',
+    icon: <Clock className="w-2.5 h-2.5" />,
+  },
+};
+
+export const FieldZone: React.FC<FieldZoneProps> = ({
+  playerId,
+  field,
+  gameState,
+  isHumanPriority,
+  isDropAvailable = false,
+  onSelectEmptyField,
+  onActivateField,
+  onHoverCard,
+  onInspectField,
+  compact = false,
+}) => {
+  const isPlayerSide = playerId === 'player';
+  const [showRichTooltip, setShowRichTooltip] = useState(false);
+
+  const landingId = useGameStore((s) =>
+    s.activeEvent?.type === 'FIELD_PLAYED' ? s.activeEvent.instanceId : null,
+  );
+  const { isTouch, isMobile, isCompactLandscape } = useViewportMode();
+  const touchFirst = isTouch || isMobile;
+  const isCompact = compact || isCompactLandscape;
+  const slotSize = isCompactLandscape
+    ? 'w-11 h-9'
+    : isCompact
+      ? 'w-14 h-12'
+      : 'w-16 h-14';
+
+  const containerLabel = isPlayerSide ? 'โซน Field ของคุณ' : 'โซน Field ของคู่ต่อสู้';
+
+  if (!field) {
+    const emptyBiome = BIOME_BADGE_MAP.STONE;
+    return (
+      <div
+        data-board-side={playerId}
+        data-drop-zone={isPlayerSide ? 'player-field' : undefined}
+        className={`tavern-counter flex items-center rounded-xl bg-black/35 border border-amber-500/25 backdrop-blur-sm ${
+          isCompactLandscape ? 'gap-1 px-1.5 py-0.5' : 'gap-2 px-2 py-1'
+        }`}
+        aria-label={containerLabel}
+      >
+        <span className="hidden xl:inline-block text-[9px] font-bold uppercase tracking-wider text-amber-300/65 pr-1.5 border-r border-amber-500/20">
+          Field
+        </span>
+
+        {isPlayerSide && isDropAvailable ? (
+          <button
+            type="button"
+            data-board-side={playerId}
+            data-slot-kind="FIELD"
+            data-slot-index={0}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectEmptyField?.();
+            }}
+            aria-label="เปิดใช้งานการ์ด Field"
+            className={`${slotSize} tavern-placement-available relative rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-950/55 flex flex-col items-center justify-center text-emerald-100 cursor-pointer`}
+          >
+            <Sparkles className="w-3.5 h-3.5 mb-0.5 text-emerald-300" />
+            <span className="text-[8px] font-bold leading-none">ลง Field</span>
+          </button>
+        ) : (
+          <div
+            data-board-side={playerId}
+            data-slot-kind="FIELD"
+            data-slot-index={0}
+            title="ช่อง Field (ว่าง — ภูมิประเทศเริ่มต้น: ศิลาโบราณ)"
+            className={`${slotSize} rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner flex flex-col items-center justify-center text-stone-500 gap-0.5`}
+          >
+            <span className="opacity-45">{emptyBiome.icon}</span>
+            <span className="text-[8px] font-semibold opacity-50 leading-none">Field</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const cardDef = findCardDef(field.cardId);
+  if (!cardDef) return null;
+
+  const activeBiome: FieldBiome = field.biome ?? cardDef.fieldBiome ?? 'STONE';
+  const biomeMeta = BIOME_BADGE_MAP[activeBiome] ?? BIOME_BADGE_MAP.STONE;
+  const ability = cardDef.activatedAbility;
+  const fieldAura = cardDef.fieldAura;
+
+  const canActivate =
+    isPlayerSide &&
+    isHumanPriority &&
+    Boolean(ability) &&
+    canActivateAbility(gameState, playerId, 'FIELD', field.instanceId, ability!.id).valid;
+
+  const isUsed = field.tapped || field.activatedUsedThisTurn;
+  const inspectPayload: FieldInspectInfo = {
+    source: 'FIELD',
+    instanceId: field.instanceId,
+    cardId: field.cardId,
+    ownerId: playerId,
+  };
+
+  const tooltipSummary = [
+    `${cardDef.name} (${cardDef.nameEn})`,
+    `ภูมิประเทศ: ${biomeMeta.labelTh} (${biomeMeta.label})`,
+    fieldAura ? `ออร่า: ${fieldAura.description}` : null,
+    ability ? `สกิล: ${ability.name} — ${ability.description}` : null,
+  ]
+    .filter(Boolean)
+    .join(' | ');
+
+  return (
+    <div
+      data-board-side={playerId}
+      data-drop-zone={isPlayerSide ? 'player-field' : undefined}
+      className={`tavern-counter relative flex items-center rounded-xl bg-black/40 border border-amber-500/30 backdrop-blur-sm ${
+        isCompactLandscape ? 'gap-1 px-1.5 py-0.5' : 'gap-2 px-2 py-1'
+      }`}
+      aria-label={containerLabel}
+    >
+      <span className="hidden xl:inline-block text-[9px] font-bold uppercase tracking-wider text-amber-300/70 pr-1.5 border-r border-amber-500/20">
+        Field
+      </span>
+
+      <div className="relative flex items-center gap-1.5">
+        <PlacementLanding animate={landingId === field.instanceId}>
+          <motion.button
+            type="button"
+            layout
+            initial={false}
+            animate={{
+              scale: 1,
+              opacity: field.tapped ? 0.82 : 1,
+              rotate: field.tapped ? 6 : 0,
+            }}
+            data-board-side={playerId}
+            data-slot-kind="FIELD"
+            data-slot-index={0}
+            data-field-id={field.instanceId}
+            data-field-biome={activeBiome}
+            data-target-kind="FIELD"
+            data-target-id={field.instanceId}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (canActivate) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                onActivateField?.(field, {
+                  x: rect.left + rect.width / 2,
+                  y: rect.top + rect.height / 2,
+                });
+                return;
+              }
+              if (touchFirst) {
+                onInspectField?.(inspectPayload);
+              }
+            }}
+            onMouseEnter={() => {
+              if (!touchFirst) {
+                setShowRichTooltip(true);
+                onHoverCard?.({ cardId: field.cardId, instanceId: field.instanceId });
+              }
+            }}
+            onMouseLeave={() => {
+              if (!touchFirst) {
+                setShowRichTooltip(false);
+                onHoverCard?.(null);
+              }
+            }}
+            onFocus={() => setShowRichTooltip(true)}
+            onBlur={() => setShowRichTooltip(false)}
+            title={tooltipSummary}
+            aria-label={`Field ${cardDef.name} (${biomeMeta.labelTh})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
+            className={`relative ${slotSize} rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+              canActivate
+                ? 'border-sky-300 relic-activatable-glow cursor-pointer hover:-translate-y-0.5'
+                : touchFirst
+                  ? `${biomeMeta.borderClass} cursor-pointer shadow-[0_4px_14px_rgba(0,0,0,0.7)]`
+                  : `${biomeMeta.borderClass} cursor-default shadow-[0_4px_14px_rgba(0,0,0,0.7)]`
+            }`}
+          >
+            <CardArtSvg art={cardDef.art} cardId={cardDef.id} className="w-full h-full" />
+
+            {/* Metallic Frame Rim */}
+            <div className="pointer-events-none absolute inset-0 border border-white/15 rounded-md" />
+
+            {/* Biome Badge Top-Left */}
+            <span
+              className={`absolute top-0.5 left-0.5 inline-flex items-center gap-0.5 px-1 py-0 rounded border text-[8px] font-bold leading-tight shadow ${biomeMeta.pillClass}`}
+            >
+              {biomeMeta.icon}
+              {!isCompactLandscape && (
+                <span className="hidden sm:inline">{biomeMeta.label}</span>
+              )}
+            </span>
+
+            {/* Activated Ability / Passive Aura Badge Top-Right */}
+            {canActivate ? (
+              <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-sky-500 border border-white text-white flex items-center justify-center shadow">
+                <Zap className="w-2.5 h-2.5" />
+              </span>
+            ) : fieldAura ? (
+              <span
+                title={`ออร่าติดตัว: ${fieldAura.description}`}
+                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-amber-950/90 border border-amber-300/75 text-amber-300 flex items-center justify-center"
+              >
+                <Sparkles className="w-2 h-2" />
+              </span>
+            ) : null}
+
+            {/* Tapped / Used-this-turn indicator */}
+            {isUsed && (
+              <span
+                title={field.tapped ? 'แท็ปแล้ว' : 'ใช้สกิลเทิร์นนี้แล้ว'}
+                className="absolute bottom-4 right-0.5 px-1 py-0 rounded bg-stone-950/90 border border-stone-400/70 text-[8px] font-bold text-stone-200 flex items-center"
+              >
+                <RotateCw className="w-2 h-2" />
+              </span>
+            )}
+
+            {/* Field Name Strip */}
+            <div className="absolute inset-x-0 bottom-0 bg-black/82 px-1 py-0.5 text-center border-t border-amber-400/35">
+              <span className="block text-[8px] font-bold text-amber-100 truncate">
+                {cardDef.name}
+              </span>
+            </div>
+          </motion.button>
+        </PlacementLanding>
+
+        {/* Compact Passive Aura & Biome Summary Chip on wide screens */}
+        {!isCompact && (fieldAura || ability) && (
+          <div className="hidden lg:flex flex-col max-w-[140px] text-left">
+            <span className="text-[9px] font-bold text-amber-200/90 truncate flex items-center gap-1">
+              {biomeMeta.icon}
+              {biomeMeta.labelTh}
+            </span>
+            {fieldAura && (
+              <span className="text-[9px] text-emerald-200/85 line-clamp-2 leading-tight">
+                {fieldAura.description}
+              </span>
+            )}
+            {!fieldAura && ability && (
+              <span className="text-[9px] text-sky-200/85 line-clamp-2 leading-tight">
+                {ability.name}: {ability.description}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Touch Inspect Button */}
+        {touchFirst && canActivate && onInspectField && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onInspectField(inspectPayload);
+            }}
+            aria-label={`ดูรายละเอียด Field ${cardDef.name}`}
+            className="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full bg-stone-950/95 border border-amber-300/80 text-amber-200 flex items-center justify-center shadow"
+          >
+            <Eye className="w-3 h-3" />
+          </button>
+        )}
+      </div>
+
+      {/* Desktop Hover / Focus Rich Tooltip */}
+      {showRichTooltip && !touchFirst && (
+        <div
+          role="tooltip"
+          className={`pointer-events-none absolute left-0 z-40 w-64 rounded-xl border border-amber-400/45 bg-[#120d16]/95 px-3 py-2.5 text-left text-xs text-[#f3e7cf] shadow-[0_12px_30px_rgba(0,0,0,0.88)] backdrop-blur-md ${
+            isPlayerSide ? 'bottom-full mb-2' : 'top-full mt-2'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 pb-1 mb-1.5 border-b border-white/10">
+            <span className="font-bold text-amber-200 truncate">{cardDef.name}</span>
+            <span
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${biomeMeta.pillClass}`}
+            >
+              {biomeMeta.icon}
+              {biomeMeta.labelTh}
+            </span>
+          </div>
+          {fieldAura && (
+            <div className="mb-1.5 rounded-md bg-emerald-950/45 border border-emerald-500/30 px-2 py-1 text-[11px] text-emerald-100">
+              <span className="font-semibold text-emerald-300">ออร่าสนาม: </span>
+              {fieldAura.description}
+            </div>
+          )}
+          {ability && (
+            <div className="rounded-md bg-sky-950/45 border border-sky-400/30 px-2 py-1 text-[11px] text-sky-100">
+              <span className="font-semibold text-sky-300">สกิล ({ability.name}): </span>
+              {ability.description}
+            </div>
+          )}
+          {!fieldAura && !ability && (
+            <p className="text-[11px] text-stone-300">{cardDef.description}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

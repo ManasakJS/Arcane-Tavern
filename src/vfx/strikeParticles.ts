@@ -4,11 +4,13 @@ const TAU=Math.PI*2;
 const clamp=(x:number)=>Math.min(1,Math.max(0,x));
 const smooth=(x:number)=>x*x*(3-2*x);
 const visual = {
+  YELLOW: { spread:.40, gravity:6, lift:10 },
   WHITE: { spread:.39, gravity:3, lift:5 },
   BLUE: { spread:.45, gravity:17, lift:4 },
   BLACK: { spread:.32, gravity:1, lift:23 },
   RED: { spread:.41, gravity:4, lift:19 },
   GREEN: { spread:.37, gravity:12, lift:12 },
+  GRAY: { spread:.42, gravity:10, lift:14 },
   COLORLESS: { spread:.40, gravity:46, lift:5 },
   MULTI: { spread:.44, gravity:7, lift:18 },
 } satisfies Record<CardColor,{spread:number;gravity:number;lift:number}>;

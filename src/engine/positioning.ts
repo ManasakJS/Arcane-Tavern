@@ -2,12 +2,11 @@ import { findCardDef } from './cardRegistry';
 import { getDayNightCrestBonus } from './status';
 import {
   MAX_CREATURE_SLOTS,
-  MAX_RELIC_SLOTS,
+  type FieldInstance,
   type GameState,
   type Keyword,
   type MinionInstance,
   type PlayerState,
-  type RelicInstance,
   type StatusEffects,
 } from './types';
 
@@ -41,23 +40,10 @@ export function getFreeBoardSlots(player: PlayerState): number[] {
 }
 
 /**
- * Returns all non-null relics currently occupying relic slots for `player`.
+ * Returns the active FieldInstance for `player` (1 slot per player), or null if empty.
  */
-export function getActiveRelics(player: PlayerState): RelicInstance[] {
-  return player.relics.filter((r): r is RelicInstance => r !== null);
-}
-
-/**
- * Returns the indices (0..2) of empty relic slots on `player.relics`.
- */
-export function getFreeRelicSlots(player: PlayerState): number[] {
-  const free: number[] = [];
-  for (let i = 0; i < MAX_RELIC_SLOTS; i++) {
-    if (player.relics[i] === null || player.relics[i] === undefined) {
-      free.push(i);
-    }
-  }
-  return free;
+export function getActiveField(player: PlayerState): FieldInstance | null {
+  return player.field ?? null;
 }
 
 /**
@@ -98,8 +84,9 @@ export function getAdjacentMinions(
  * - Current instance stats & temporary buffs
  * - Its own Flank / Center position rule
  * - Adjacent friendly ADJACENT_AURA creatures
- * - Friendly FRIENDLY_CREATURES_BUFF relics
- * - Active Day / Night crest bonuses
+ * - Friendly FRIENDLY_CREATURES_BUFF Field aura
+ * - Active Day / Night crest bonuses & Low-HP bonuses
+ * - Enforces Vigilance as FLANK-only (slot 0 or 6)
  */
 export function getEffectiveCreatureStats(
   state: GameState,
@@ -144,13 +131,18 @@ export function getEffectiveCreatureStats(
     }
   }
 
-  // 3. Friendly Relic aura buffs
-  for (const relic of getActiveRelics(owner)) {
-    const relicDef = findCardDef(relic.cardId);
-    const aura = relicDef?.relicAura;
+  // 3. Friendly Field aura buffs
+  const activeField = getActiveField(owner);
+  if (activeField) {
+    const fieldDef = findCardDef(activeField.cardId);
+    const aura = fieldDef?.fieldAura;
     if (aura?.kind === 'FRIENDLY_CREATURES_BUFF') {
-      attackBonus += aura.attackBonus ?? aura.amount ?? 0;
-      healthBonus += aura.healthBonus ?? 0;
+      const colorMatches =
+        !aura.targetColor || Boolean(cardDef?.colors.includes(aura.targetColor));
+      if (colorMatches) {
+        attackBonus += aura.attackBonus ?? aura.amount ?? 0;
+        healthBonus += aura.healthBonus ?? 0;
+      }
     }
   }
 
@@ -160,6 +152,20 @@ export function getEffectiveCreatureStats(
   healthBonus += dayNight.healthBonus;
   for (const kw of dayNight.grantKeywords) {
     keywordSet.add(kw);
+  }
+
+  // 5. Low-HP bonus (Black risk-reward creatures)
+  if (cardDef?.lowHpBonus && owner.hero.hp <= cardDef.lowHpBonus.threshold) {
+    attackBonus += cardDef.lowHpBonus.attackBonus ?? 0;
+    healthBonus += cardDef.lowHpBonus.healthBonus ?? 0;
+    for (const kw of cardDef.lowHpBonus.grantKeywords ?? []) {
+      keywordSet.add(kw);
+    }
+  }
+
+  // 6. Vigilance is strictly FLANK-only (slots 0 and 6)
+  if (!isFlankSlot(minion.slotIndex)) {
+    keywordSet.delete('VIGILANCE');
   }
 
   return {

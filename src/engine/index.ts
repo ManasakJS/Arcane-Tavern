@@ -12,11 +12,12 @@ export * from './reducer';
 export * from './ai';
 export {
   MANA_COLORS,
-  LAND_INFO,
+  RESOURCE_META,
   GUILD_PAIRS,
   getColorDef,
   getAllColors,
   getStarterDeckForColor,
-  type LandInfo,
+  getResourceMeta,
+  type ResourceMeta,
   type GuildPairMeta,
 } from '../data/colors';

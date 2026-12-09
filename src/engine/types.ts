@@ -2,13 +2,30 @@ export type PlayerId = 'player' | 'ai';
 
 export type AiDifficulty = 'normal' | 'hard';
 
-export type ManaColor = 'WHITE' | 'BLUE' | 'BLACK' | 'RED' | 'GREEN';
+export type ManaColor =
+  | 'YELLOW'
+  | 'WHITE'
+  | 'BLUE'
+  | 'BLACK'
+  | 'RED'
+  | 'GREEN'
+  | 'GRAY';
 
 export type CardColor = ManaColor | 'COLORLESS' | 'MULTI';
 
-export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY' | 'RELIC';
+export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY' | 'FIELD';
 
 export type TimeOfDay = 'DAY' | 'NIGHT';
+
+export type FieldBiome =
+  | 'STONE'
+  | 'OCEAN'
+  | 'VOLCANO'
+  | 'FOREST'
+  | 'CITADEL'
+  | 'SANCTUARY'
+  | 'NECROPOLIS'
+  | 'CHRONOS';
 
 export type ManaPool = Record<ManaColor, number>;
 
@@ -18,10 +35,25 @@ export interface ManaCost {
   hasX?: boolean;
 }
 
+export type StatusKind =
+  | 'poison'
+  | 'bleeding'
+  | 'laceration'
+  | 'burn'
+  | 'wet'
+  | 'freeze'
+  | 'sleep';
+
 export interface StatusEffects {
   poison: number;
   bleeding: number;
   laceration: number;
+  burn: number;
+  burnRemainingMs: number;
+  burnTickAccumMs: number;
+  wet: number;
+  freeze: number;
+  sleep: number;
 }
 
 export interface CombatWear {
@@ -41,9 +73,13 @@ export type Keyword =
   | 'LIFELINK'
   | 'DEATHTOUCH'
   | 'ETB'
-  | 'CHARGE';
+  | 'CHARGE'
+  | 'WALL'
+  | 'HEALING'
+  | 'FINAL_TRIGGER'
+  | 'UNTIRING';
 
-export type CardRarity = 'COMMON' | 'RARE' | 'LEGENDARY';
+export type CardRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
 export type TargetRequirement =
   | 'NONE'
@@ -77,17 +113,20 @@ export interface ActivatedAbility {
   description: string;
 }
 
-export interface RelicAura {
+export interface FieldAura {
   kind:
     | 'FRIENDLY_CREATURES_BUFF'
     | 'MANA_BONUS_ON_PICK'
     | 'END_OF_TURN_ARMOR'
     | 'END_OF_TURN_DAMAGE'
     | 'NIGHT_DRAIN_BONUS'
-    | 'POISON_AMPLIFY';
+    | 'POISON_AMPLIFY'
+    | 'BURN_AMPLIFY'
+    | 'HEALING_BONUS';
   amount: number;
   attackBonus?: number;
   healthBonus?: number;
+  targetColor?: ManaColor;
   description: string;
 }
 
@@ -118,18 +157,29 @@ export type CardEffect =
   | { type: 'TAP_MINION' }
   | { type: 'TAP_ALL_ENEMIES' }
   | { type: 'BOUNCE_MINION' }
-  | { type: 'DESTROY_MINION' }
+  | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET'; amount: number }
-  | { type: 'APPLY_STATUS'; status: 'poison' | 'bleeding' | 'laceration'; amount: number }
+  | { type: 'APPLY_STATUS'; status: StatusKind; amount: number }
   | { type: 'GAIN_COLOR_MANA'; color: ManaColor | 'PRIMARY'; amount: number; permanent?: boolean }
   | { type: 'X_BUFF_SELF'; attackPerX: number; healthPerX: number; temporary?: boolean }
   | { type: 'X_DAMAGE'; multiplier: number }
   | { type: 'X_GAIN_ARMOR'; multiplier: number }
   | { type: 'X_DRAW'; divisor?: number }
-  | { type: 'REANIMATE_CREATURE'; maxCost?: number; bonusAttack?: number; bonusHealth?: number }
   | { type: 'SACRIFICE_FRIENDLY_FOR'; bonusEffects: CardEffect[] }
   | { type: 'SET_TIME_OF_DAY'; timeOfDay: TimeOfDay }
-  | { type: 'INCREASE_MAX_HP'; amount: number };
+  | { type: 'INCREASE_MAX_HP'; amount: number }
+  | { type: 'SWAP_ATK_HP' }
+  | {
+      type: 'MANA_CONVERSION';
+      color: ManaColor | 'ANY' | 'PRIMARY';
+      maxSacrifice: number;
+      damagePerMana: number;
+    }
+  | { type: 'PAY_HP'; amount: number }
+  | { type: 'SPEND_CLOCK_BUFF'; seconds: number; attack: number; health: number }
+  | { type: 'PHASE_OUT_RETURN'; turns: number; bonusAttack: number; bonusHealth: number }
+  | { type: 'GAIN_CLOCK_TIME'; seconds: number }
+  | { type: 'TIME_FOR_MANA'; seconds: number; manaAmount: number; color?: ManaColor | 'PRIMARY' };
 
 export type ArtTheme =
   | 'fire'
@@ -139,7 +189,9 @@ export type ArtTheme =
   | 'iron'
   | 'holy'
   | 'shadow'
-  | 'gold';
+  | 'gold'
+  | 'divine'
+  | 'temporal';
 
 export interface ArtMeta {
   theme: ArtTheme;
@@ -178,6 +230,22 @@ export interface NightBonus {
   description: string;
 }
 
+export interface LowHpBonus {
+  threshold: number;
+  attackBonus?: number;
+  healthBonus?: number;
+  grantKeywords?: Keyword[];
+  description: string;
+}
+
+export interface ResourceUpgrade {
+  color: ManaColor;
+  bonusAmount?: number;
+  costDiscount?: number;
+  maxUsesBonus?: number;
+  description: string;
+}
+
 export interface CardDefinition {
   id: string;
   name: string;
@@ -198,16 +266,17 @@ export interface CardDefinition {
   collectible: boolean;
   art: ArtMeta;
   combatWear?: CombatWear;
-  onDamageStatuses?: {
-    poison?: number;
-    bleeding?: number;
-    laceration?: number;
-  };
+  onDamageStatuses?: Partial<Record<StatusKind, number>>;
   positionRule?: PositionRule;
   dayBonus?: DayBonus;
   nightBonus?: NightBonus;
   activatedAbility?: ActivatedAbility;
-  relicAura?: RelicAura;
+  fieldBiome?: FieldBiome;
+  fieldAura?: FieldAura;
+  finalTrigger?: CardEffect[];
+  selfClockCostMs?: number;
+  lowHpBonus?: LowHpBonus;
+  resourceUpgrade?: ResourceUpgrade;
 }
 
 export interface DeckPreset {
@@ -249,13 +318,20 @@ export interface MinionInstance {
   combatWear?: CombatWear;
 }
 
-export interface RelicInstance {
+export interface FieldInstance {
   instanceId: string;
   cardId: string;
   ownerId: PlayerId;
-  slotIndex: number;
+  biome: FieldBiome;
   tapped: boolean;
   activatedUsedThisTurn: boolean;
+}
+
+export interface PhasedOutMinion {
+  minion: MinionInstance;
+  turnsRemaining: number;
+  bonusAttack: number;
+  bonusHealth: number;
 }
 
 export interface HeroState {
@@ -278,8 +354,12 @@ export interface PlayerState {
   deck: CardInstance[];
   hand: CardInstance[];
   board: (MinionInstance | null)[];
-  relics: (RelicInstance | null)[];
+  field: FieldInstance | null;
   graveyard: CardInstance[];
+  resources: ManaPool;
+  resourceUsesThisTurn: ManaPool;
+  phasedOut: PhasedOutMinion[];
+  timeExtensionsUsed: number;
   deckColors: ManaColor[];
   fatigueCounter: number;
   mulliganDone: boolean;
@@ -306,9 +386,15 @@ export interface CombatState {
   tricksPassedBy: PlayerId[];
 }
 
+export interface MatchClockState {
+  remainingMs: Record<PlayerId, number>;
+  turnRemainingMs: number;
+  activeClockPlayer: PlayerId | null;
+}
+
 export type MatchResult = 'PLAYER_WIN' | 'AI_WIN' | 'DRAW' | null;
 
-export type EndReason = 'HP_ZERO' | 'CONCEDE';
+export type EndReason = 'HP_ZERO' | 'CONCEDE' | 'CLOCK_EXPIRED';
 
 export interface MatchStats {
   turnsPlayed: number;
@@ -327,7 +413,10 @@ export interface GameState {
   turnNumber: number;
   roundNumber: number;
   timeOfDay: TimeOfDay;
-  dayNightRoundsElapsed: number;
+  dayNightTurnsElapsed: number;
+  dayNightShiftCooldownRounds: number;
+  lastFieldPlayedBy: PlayerId | null;
+  clock: MatchClockState;
   winner: MatchResult;
   endReason: EndReason | null;
   players: Record<PlayerId, PlayerState>;
@@ -366,12 +455,19 @@ export type GameAction =
   | {
       type: 'ACTIVATE_ABILITY';
       playerId: PlayerId;
-      sourceKind: 'MINION' | 'RELIC';
+      sourceKind: 'MINION' | 'FIELD';
       instanceId: string;
       abilityId: string;
       xValue?: number;
       target?: TargetRef;
     }
+  | {
+      type: 'USE_GRAVEYARD_RESOURCE';
+      playerId: PlayerId;
+      color: ManaColor;
+      target?: TargetRef;
+    }
+  | { type: 'TICK_CLOCK'; deltaMs: number }
   | { type: 'ENTER_COMBAT'; playerId: PlayerId }
   | { type: 'TOGGLE_ATTACKER'; playerId: PlayerId; instanceId: string }
   | { type: 'CONFIRM_ATTACKERS'; playerId: PlayerId; attackerInstanceIds?: string[] }
@@ -394,7 +490,16 @@ export const STARTING_HERO_HP = 30;
 export const MAX_MANA_PER_COLOR = 40;
 export const MAX_CREATURE_SLOTS = 7;
 export const MAX_BOARD_SIZE = 7;
-export const MAX_RELIC_SLOTS = 3;
-export const MAX_TOTAL_SLOTS = 10;
+export const MAX_FIELD_SLOTS = 1;
+export const MAX_TOTAL_SLOTS = 8;
 export const DECK_SIZE = 30;
 export const MAX_HAND_SIZE = 10;
+export const DAY_NIGHT_CYCLE_TURNS = 10;
+export const DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS = 2;
+export const MATCH_CLOCK_MS = 900_000;
+export const TURN_GUIDELINE_MS = 90_000;
+export const BURN_TICK_INTERVAL_MS = 10_000;
+export const BURN_DURATION_MS = 30_000;
+export const BURN_COMBUSTION_STACKS = 3;
+export const BURN_COMBUSTION_DAMAGE = 3;
+export const MAX_TIME_EXTENSIONS_PER_MATCH = 3;

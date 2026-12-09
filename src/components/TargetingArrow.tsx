@@ -47,8 +47,7 @@ function resolveEffectsPalette(
     effects.some(
       (ef) =>
         ef.type === 'DRAIN_TARGET' ||
-        ef.type === 'DESTROY_MINION' ||
-        ef.type === 'REANIMATE_CREATURE',
+        ef.type === 'DESTROY_MINION',
     )
   ) {
     return 'shadow';
@@ -98,10 +97,18 @@ function getArrowPalette(mode: 'block' | VfxElement): ArrowPalette {
       };
     case 'gold':
     case 'holy':
+    case 'divine':
       return {
         stroke: '#facc15',
         core: '#fef9c3',
         glow: 'rgba(250, 204, 21, 0.85)',
+        jagged: false,
+      };
+    case 'temporal':
+      return {
+        stroke: '#94a3b8',
+        core: '#f8fafc',
+        glow: 'rgba(148, 163, 184, 0.85)',
         jagged: false,
       };
     case 'nature':
@@ -159,6 +166,13 @@ export const TargetingArrow: React.FC<TargetingArrowProps> = ({ dragArrow }) => 
       const cardDef = getCardDef(interaction.cardId);
       const abilityEffects = cardDef.activatedAbility?.effects ?? [];
       paletteMode = resolveEffectsPalette(cardDef.id, cardDef.color, abilityEffects);
+    } else if (interaction.mode === 'RESOURCE_TARGET') {
+      paletteMode =
+        interaction.color === 'RED'
+          ? 'fire'
+          : interaction.color === 'BLUE'
+          ? 'frost'
+          : 'nature';
     }
   } else {
     return null;

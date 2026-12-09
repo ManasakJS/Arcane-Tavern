@@ -21,6 +21,8 @@ import {
   Gem,
   Wifi,
   Smartphone,
+  Snowflake,
+  Clock,
 } from 'lucide-react';
 import { useGameStore } from '@/store/useGameStore';
 
@@ -63,8 +65,8 @@ export const HowToPlayModal: React.FC = () => {
       icon: <Zap className="w-3.5 h-3.5 text-amber-300" />,
     },
     {
-      name: 'Vigilance (เฝ้าระวัง)',
-      desc: 'สั่งโจมตีได้โดยไม่ถูกแท็ป จึงเหลือไว้บล็อกในเทิร์นศัตรูได้',
+      name: 'Vigilance (เฝ้าระวัง — Flank เท่านั้น)',
+      desc: 'สั่งโจมตีได้โดยไม่ถูกแท็ป ทำงานเฉพาะเมื่ออยู่ช่องริม (0 หรือ 6)',
       icon: <Eye className="w-3.5 h-3.5 text-yellow-200" />,
     },
     {
@@ -83,32 +85,57 @@ export const HowToPlayModal: React.FC = () => {
       icon: <Flame className="w-3.5 h-3.5 text-orange-300" />,
     },
     {
-      name: 'ETB (เข้าสนาม)',
-      desc: 'ความสามารถทำงานทันทีเมื่อลงครีเจอร์จากมือ',
-      icon: <Sparkles className="w-3.5 h-3.5 text-indigo-300" />,
+      name: 'Wall (กำแพง)',
+      desc: 'ไม่สามารถสั่งโจมตีได้ แต่ยังคงสามารถบล็อกการโจมตีได้',
+      icon: <Shield className="w-3.5 h-3.5 text-stone-300" />,
+    },
+    {
+      name: 'Healing (ฟื้นฟู)',
+      desc: 'สายฟื้นฟูและเพิ่ม Max HP (ฟื้นฟูไม่เกิน Max HP เว้นแต่มีผลเพิ่ม Max HP)',
+      icon: <Heart className="w-3.5 h-3.5 text-amber-200" />,
+    },
+    {
+      name: 'Final Trigger (เสียงสุดท้าย)',
+      desc: 'ความสามารถทำงานอัตโนมัติทันทีเมื่อครีเจอร์นี้ถูกทำลาย',
+      icon: <Sparkles className="w-3.5 h-3.5 text-fuchsia-300" />,
+    },
+    {
+      name: 'Untiring (ไม่รู้จักเหน็ดเหนื่อย)',
+      desc: 'ป้องกันสถานะ Sleep เมื่อสนามเปลี่ยนช่วงเวลากลางวัน/กลางคืน',
+      icon: <Sun className="w-3.5 h-3.5 text-cyan-300" />,
     },
   ];
 
   const statuses = [
     {
-      name: 'Poison (พิษ)',
-      desc: 'สร้างความเสียหายตอนจบเทิร์นตามสแต็ก (ทะลุเกราะ)',
+      name: 'Poison (พิษนับถอยหลัง)',
+      desc: 'นับถอยหลัง 3 เทิร์น — สแต็กเพิ่มจะย่นเวลาให้เร็วขึ้น และสังหารทันทีเมื่อครบกำหนดตอนจบเทิร์น',
       icon: <Skull className="w-3.5 h-3.5 text-emerald-300" />,
     },
     {
-      name: 'Bleeding (เลือดไหล)',
-      desc: 'เสีย HP ทุกครั้งที่ครีเจอร์นั้นสั่งโจมตีหรือบล็อก',
+      name: 'Bleeding → Laceration (เลือดไหล → ฉีกขาด)',
+      desc: 'โจมตี/บล็อกโดน 1 ดาเมจ เมื่อสะสมครบ 3 จะวิวัฒนาการเป็น Laceration ที่ทะลุเกราะต้นเทิร์น',
       icon: <Droplet className="w-3.5 h-3.5 text-rose-300" />,
     },
     {
-      name: 'Laceration (บาดแผลฉกรรจ์)',
-      desc: 'รับความเสียหายทุกชนิดแรงขึ้น +1 ต่อสแต็ก และลดผลฟื้นฟูเลือด',
-      icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />,
+      name: 'Burn → Combustion (เผาไหม้เรียลไทม์)',
+      desc: 'ทำดาเมจทุกๆ 10 วินาที (นาน 30 วิ) เมื่อสะสมครบ 3 จะระเบิด Combustion (+3 ดาเมจ)',
+      icon: <Flame className="w-3.5 h-3.5 text-orange-300" />,
     },
     {
-      name: 'Combat Wear (สึกหรอ)',
-      desc: 'พลังโจมตี/พลังชีวิตลดถาวรจากการเข้าปะทะ (เอกลักษณ์สายสีขาว)',
-      icon: <Shield className="w-3.5 h-3.5 text-amber-100" />,
+      name: 'Wet & Freeze (เปียกน้ำ & แช่แข็ง)',
+      desc: 'Wet ทำให้โดน Freeze ง่ายขึ้น ส่วน Freeze ห้ามโจมตี บล็อก หรือใช้สกิล และโดนดาเมจตอนละลาย',
+      icon: <Snowflake className="w-3.5 h-3.5 text-cyan-300" />,
+    },
+    {
+      name: 'Sleep (หลับจากเปลี่ยนวัน/คืน)',
+      desc: 'เกิดเมื่อสนามสลับ Day/Night ทุก 10 เทิร์น (ห้ามโจมตี 1 เทิร์น เว้นแต่มี Untiring)',
+      icon: <Clock className="w-3.5 h-3.5 text-indigo-300" />,
+    },
+    {
+      name: 'Combat Wear (สึกหรอถาวร)',
+      desc: 'ATK/HP ลดถาวรจากการเข้าปะทะ (ต่ำสุดไม่ต่ำกว่า 1) และเลือดครีเจอร์ไม่รีเต็มเองตอนจบเทิร์น!',
+      icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />,
     },
   ];
 
@@ -129,7 +156,7 @@ export const HowToPlayModal: React.FC = () => {
             id="how-to-play-title"
             className="font-display font-extrabold text-lg sm:text-xl text-tavern-gold-bright"
           >
-            คู่มือการเล่น Arcane Tavern v3 — Online PvP, มือถือ &amp; MTG 5 สี
+            คู่มือการเล่น Arcane Tavern v3 — อารีน่า 3D, 7 สี &amp; Chess Clock
           </h2>
           <button
             type="button"
@@ -142,112 +169,89 @@ export const HowToPlayModal: React.FC = () => {
         </div>
 
         <div className="p-4 sm:p-6 overflow-y-auto tavern-scroll space-y-5 text-sm text-tavern-parchment/90">
-          {/* 1. Life, Armor & Multi-Color Mana */}
+          {/* 1. Life, Armor & 7-Color Mana */}
           <section className="space-y-2">
             <h3 className="font-bold text-base text-tavern-gold-bright flex items-center gap-1.5">
               <Shield className="w-4 h-4 text-sky-300" />
-              <span>1. พลังชีวิต 30 Life, เกราะ (Armor) &amp; มานาแยก 5 สี</span>
+              <span>1. พลังชีวิต 30 Life, เกราะ (Armor) &amp; มานา 7 สี</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-xl bg-black/30 border border-tavern-gold/30 space-y-1">
-                <div className="font-bold text-rose-300">30 Life &amp; ระบบเกราะ (Armor)</div>
+                <div className="font-bold text-rose-300">30 Life &amp; ระบบเกราะ (ไม่มีฮีลจบเทิร์น)</div>
                 <p className="leading-relaxed text-tavern-parchment/85">
                   ฮีโร่เริ่มเกมด้วย <strong>30 Life</strong> (ผู้เล่นคนที่สองได้รับ{' '}
                   <strong className="text-amber-300">เหรียญทองนำโชค</strong>)
-                  ทั้งฮีโร่และครีเจอร์สามารถสะสมค่า <strong>Armor</strong>{' '}
-                  เพื่อดูดซับดาเมจก่อนหัก HP จริง (ยกเว้นพิษที่ทะลุเกราะ)
+                  ดาเมจบนครีเจอร์จะค้างข้ามเทิร์นและไม่ฟื้นฟูเองตอนจบเทิร์น ต้องใช้สกิลหรือทรัพยากรฟื้นฟู!
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-black/30 border border-tavern-gold/30 space-y-1">
-                <div className="font-bold text-sky-300">มานาแยก 5 สี &amp; Land Auto-Tap</div>
+                <div className="font-bold text-sky-300">ลูกแก้วมานา 7 สี (Y / W / U / B / R / G / C)</div>
                 <p className="leading-relaxed text-tavern-parchment/85">
-                  มานาแยกตามสี (W/U/B/R/G สูงสุด <strong>40 ต่อสี</strong>) ช่วงต้นเทิร์นเข้าสู่{' '}
-                  <strong>Mana Pick</strong> เพื่อเลือกเพิ่มแลนด์ประจำสี: รอบ 1–9 เพิ่ม{' '}
+                  มานาแยก 7 สี (สูงสุด <strong>40 ต่อสี</strong>) ช่วงต้นเทิร์นเข้าสู่{' '}
+                  <strong>Mana Pick</strong> เพื่อเลือกเพิ่มลูกแก้วมานา: รอบ 1–9 เพิ่ม{' '}
                   <strong>+1</strong>, รอบ 10–19 <strong>+2</strong>, รอบ 20–29{' '}
-                  <strong>+3</strong>, รอบ 30+ <strong>+4</strong> และระบบจะ{' '}
-                  <strong>Auto-Tap</strong> แลนด์ให้อัตโนมัติเมื่อร่ายการ์ด!
+                  <strong>+3</strong>, รอบ 30+ <strong>+4</strong> และระบบจ่ายมานาให้อัตโนมัติ!
                 </p>
               </div>
             </div>
           </section>
 
-          {/* 2. 10-Slot Battlefield */}
+          {/* 2. 8-Slot Battlefield & Field Biomes */}
           <section className="p-3.5 rounded-xl bg-black/30 border border-cyan-400/35 space-y-1.5">
             <h3 className="font-bold text-sm text-cyan-300 flex items-center gap-1.5">
               <Compass className="w-4 h-4" />
-              <span>2. สนามรบ 10 ช่อง (7 ช่องครีเจอร์ + 3 ช่อง Relic)</span>
+              <span>2. สนามรบ 3D (7 ช่องครีเจอร์ + 1 ช่อง Field ต่อฝั่ง)</span>
             </h3>
             <ul className="text-xs space-y-1 list-disc list-inside text-tavern-parchment/85">
               <li>
                 <strong>7 ช่องครีเจอร์ (Lane 0–6):</strong> ช่องริมซ้าย-ขวาสุด (0, 6) คือ{' '}
-                <strong className="text-cyan-200">Flank</strong>, ช่องตรงกลาง (3) คือ{' '}
+                <strong className="text-cyan-200">Flank</strong> (เปิดใช้ Vigilance), ช่องตรงกลาง (3) คือ{' '}
                 <strong className="text-amber-200">Center</strong> และการวางข้างกันเปิดใช้{' '}
                 <strong>Adjacent Aura</strong>
               </li>
               <li>
-                <strong>3 ช่อง Relic:</strong> วางการ์ด Artifact/Relic ไว้หลังแนวรบเพื่อรับ{' '}
-                <strong>Aura ต่อเนื่อง</strong> หรือกดปุ่ม <strong>ใช้สกิล</strong> บน Relic ได้
+                <strong>1 ช่อง Field ต่อฝั่ง:</strong> วางการ์ด Field เพื่อเปลี่ยนภูมิประเทศ 3D (Ocean, Volcano, Forest, Citadel, Sanctuary, Necropolis, Chronos) พร้อม Field Aura และสกิลเปิดใช้งาน (ลง Field ใหม่จะแทนที่อันเดิมทันที)
               </li>
             </ul>
           </section>
 
-          {/* 3. Turn Phases */}
+          {/* 3. Turn Phases & Chess Clock */}
           <section className="p-3.5 rounded-xl bg-black/30 border border-tavern-gold/35 space-y-2">
             <div className="flex items-center gap-1.5 font-bold text-tavern-gold-bright">
               <Swords className="w-4 h-4" />
-              <span>3. ลำดับ 6 ขั้นตอนต่อเทิร์น (Turn Phases)</span>
+              <span>3. ลำดับเทิร์น (Turn Phases) &amp; นาฬิกา 15:00</span>
             </div>
             <ul className="text-xs space-y-1 list-disc list-inside text-tavern-parchment/85">
               <li>
-                <strong>Mana Pick:</strong> เลือก 1 ใน 5 สีเพื่อเพิ่มแลนด์ถาวร (เปิด{' '}
-                <em>Auto-Pick สีหลัก</em> เพื่อเลือกให้อัตโนมัติได้)
+                <strong>Chess Clock 15:00 &amp; เทิร์นละ 1:30:</strong> แต่ละฝ่ายมีเวลารวม 15 นาทีและแถบเตือนเทิร์น 1:30 (สีเหลือง ≤30วิ, สีแดง ≤20วิ) — หยุดอัตโนมัติระหว่างดูคู่มือ/สุสาน/แอนิเมชัน
               </li>
               <li>
-                <strong>Main 1:</strong> ลง Creature (เลือกช่อง 0–6), วาง Relic, ร่าย Sorcery /
-                Instant หรือกดใช้ <strong>Activated Ability</strong>
-              </li>
-              <li>
-                <strong>Declare Attackers:</strong> เลือกครีเจอร์ที่พร้อมสั่งโจมตี (ตัวที่ไม่มี
-                Vigilance จะถูก <strong>Tap เอียง -12°</strong>)
-              </li>
-              <li>
-                <strong>Declare Blockers:</strong> ฝ่ายตั้งรับเลือกครีเจอร์ที่ยัง Untap เพื่อสกัดตัวบุก
-                (รุมบล็อก Multi-Block ได้)
-              </li>
-              <li>
-                <strong>Combat Tricks (Instant):</strong> ทั้งสองฝ่ายสลับกันร่าย{' '}
-                <strong className="text-sky-300">Instant</strong> ก่อนคำนวณดาเมจ!
-              </li>
-              <li>
-                <strong>Main 2 &amp; Cleanup:</strong> ลงการ์ดเพิ่มหลังปะทะ แล้วจบเทิร์น (เช็กพิษ,
-                Relic จบเทิร์น, และฟื้นฟูเลือดครีเจอร์ที่รอดเต็ม)
+                <strong>Mana Pick → Main 1 → Declare Attackers → Blockers → Combat Tricks → Main 2:</strong> ร่ายการ์ด, สั่งโจมตี, รุมบล็อก และสลับใช้ Instant ก่อนคำนวณดาเมจ
               </li>
             </ul>
           </section>
 
-          {/* 4. Day / Night, X-Costs & Graveyard */}
+          {/* 4. Day / Night & Graveyard Resources */}
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
             <div className="p-3 rounded-xl bg-black/30 border border-amber-400/35 space-y-1">
               <div className="font-bold text-amber-200 flex items-center gap-1.5">
                 <Sun className="w-3.5 h-3.5 text-amber-300" />
                 <Moon className="w-3.5 h-3.5 text-indigo-300" />
-                <span>4. วัฏจักรกลางวัน / กลางคืน (Day / Night)</span>
+                <span>4. วัฏจักร 10 เทิร์น Day / Night &amp; Sleep</span>
               </div>
               <p className="leading-relaxed text-tavern-parchment/85">
-                สลับระหว่าง <strong>Day (กลางวัน)</strong> และ <strong>Night (กลางคืน)</strong>{' '}
-                ทุกๆ 2 รอบ การ์ดที่มีตรา Daybreak/Nightfall จะได้รับบัฟสแตท คีย์เวิร์ด ดูดเลือดแรงขึ้น
-                หรือลดค่าร่าย X!
+                สนามจะสลับระหว่าง <strong>Day (กลางวัน)</strong> และ <strong>Night (กลางคืน)</strong>{' '}
+                อัตโนมัติทุกๆ <strong>10 เทิร์น</strong> ครีเจอร์ที่ไม่มี Untiring จะติด <strong>Sleep 1 เทิร์น</strong>{' '}
+                (เวทสลับวัน/คืนมีคูลดาวน์ 2 รอบ)
               </p>
             </div>
             <div className="p-3 rounded-xl bg-black/30 border border-purple-400/35 space-y-1">
               <div className="font-bold text-purple-200 flex items-center gap-1.5">
                 <Gem className="w-3.5 h-3.5 text-cyan-300" />
-                <span>5. ค่าร่าย X, สกิลเปิดใช้งาน &amp; สุสาน (Reanimate)</span>
+                <span>5. ทรัพยากรสุสาน 7 ชนิด (Graveyard Resources)</span>
               </div>
               <p className="leading-relaxed text-tavern-parchment/85">
-                การ์ดที่มีสัญลักษณ์ <strong className="text-cyan-300">X</strong>{' '}
-                สามารถเลื่อนกำหนดจำนวนมานาที่จะทุ่มจ่ายได้ การ์ดที่ตายจะถูกเก็บใน{' '}
-                <strong>สุสาน (Graveyard)</strong> เพื่อคลิกดูหรือปลุกชีพกลับสนามด้วยเวทสายสีดำ!
+                ทุกครั้งที่การ์ดลง <strong>สุสาน</strong> จะแปลงเป็นทรัพยากรตามสีการ์ด (Scrap, Light, Water Drop, Corpse, Flame, Fertilizer, Time) เพื่อกดใช้เสริมเกราะ ฮีล บัฟ ยิงดาเมจ จั่วการ์ด หรือเพิ่มเวลาได้!
               </p>
             </div>
           </section>
@@ -255,7 +259,7 @@ export const HowToPlayModal: React.FC = () => {
           {/* 5. Statuses & Combat Wear */}
           <section className="space-y-2">
             <h3 className="font-bold text-base text-tavern-gold-bright">
-              6. สถานะผิดปกติ &amp; การสึกหรอ (Statuses &amp; Combat Wear)
+              6. สถานะทั้ง 7 แบบ &amp; การสึกหรอ (Statuses &amp; Combat Wear)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {statuses.map((st) => (
@@ -276,7 +280,7 @@ export const HowToPlayModal: React.FC = () => {
           {/* 6. Keywords */}
           <section className="space-y-2">
             <h3 className="font-bold text-base text-tavern-gold-bright">
-              7. คีย์เวิร์ดทั้งหมด (9 MTG Keywords)
+              7. คีย์เวิร์ดทั้งหมด ({keywords.length} Keywords)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {keywords.map((kw) => (
@@ -302,11 +306,10 @@ export const HowToPlayModal: React.FC = () => {
             </div>
             <ul className="text-xs space-y-1 list-disc list-inside text-tavern-parchment/85">
               <li>
-                <strong>ลากการ์ดจากมือลงช่อง (Lane 0–6)</strong> หรือคลิกการ์ดเพื่อเลือกเป้า / กำหนดค่า X
+                <strong>ลากการ์ดจากมือลงช่อง (Lane 0–6)</strong> หรือคลิกการ์ดเพื่อเลือกเป้า / กำหนดค่า X / วาง Field
               </li>
               <li>
-                <strong>ปุ่ม &quot;ใช้สกิล&quot;:</strong> กดเหนือครีเจอร์หรือ Relic ที่มี Activated Ability
-                เมื่อพร้อมใช้งาน
+                <strong>ปุ่ม &quot;ใช้สกิล&quot; &amp; แถบทรัพยากรสุสาน:</strong> กดหรือลากจากแถบทรัพยากรสุสานไปที่เป้าหมายได้ทันที
               </li>
               <li>
                 <strong>ขั้นประกาศบุก / บล็อก:</strong> คลิกครีเจอร์ฝ่ายเราเพื่อเลือกโจมตี หรือลาก/คลิกเพื่อบล็อกตัวบุก
@@ -347,7 +350,7 @@ export const HowToPlayModal: React.FC = () => {
               </div>
               <ul className="text-xs space-y-1 list-disc list-inside text-tavern-parchment/85">
                 <li>
-                  <strong>Tap-to-Inspect:</strong> แตะการ์ดบนมือ ครีเจอร์บนสนาม หรือ Relic เพื่อเปิดแผ่นดูรายละเอียดและกดปุ่ม <em>ร่ายการ์ด / โจมตี / บล็อก / ใช้สกิล</em>
+                  <strong>Tap-to-Inspect:</strong> แตะการ์ดบนมือ ครีเจอร์บนสนาม หรือ Field เพื่อเปิดแผ่นดูรายละเอียดและกดปุ่ม <em>ร่ายการ์ด / โจมตี / บล็อก / ใช้สกิล</em>
                 </li>
                 <li>
                   <strong>ลากขึ้นเพื่อร่าย:</strong> บนหน้าจอสัมผัสสามารถลากการ์ดจากมือขึ้นเหนือสนามเพื่อวางช่องหรือเล็งเป้าได้ทันที

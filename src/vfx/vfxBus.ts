@@ -103,6 +103,14 @@ const CARD_VFX_OVERRIDES: Record<string, VfxElement> = {
   tavern_captain: 'gold',
   iron_colossus: 'gold',
   aegis_archmage: 'gold',
+  // Divine & Temporal (v3)
+  celestial_sanctuary_field: 'divine',
+  seraph_lumina: 'divine',
+  aegis_paladin_marshal: 'divine',
+  chronos_observatory_field: 'temporal',
+  aeon_chronomancer: 'temporal',
+  timeless_dragon: 'temporal',
+  chronos_rex: 'temporal',
 };
 
 export function resolveCardVfxElement(cardId?: string): VfxElement {

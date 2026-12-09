@@ -11,6 +11,10 @@ interface HeroAvatarSvgProps {
 const SIZE_CLASSES = { sm: 'w-9 h-9', md: 'w-12 h-12', lg: 'w-16 h-16' };
 
 const CRESTS: Record<ManaColor, { bright: string; ink: string; mid: string; glyph: string }> = {
+  YELLOW: {
+    bright: '#fef08a', ink: '#422006', mid: '#ca8a04',
+    glyph: 'M50 22 72 30 69 55 C67 68 50 78 50 78 C50 78 33 68 31 55 L28 30 Z M50 32v34 M37 46h26',
+  },
   WHITE: {
     bright: '#fff1bb', ink: '#403018', mid: '#ad7934',
     glyph: 'M50 23 55 38 68 32 62 45 77 50 62 55 68 68 55 62 50 77 45 62 32 68 38 55 23 50 38 45 32 32 45 38Z M50 42a8 8 0 1 0 0 16 8 8 0 1 0 0-16Z',
@@ -30,6 +34,10 @@ const CRESTS: Record<ManaColor, { bright: string; ink: string; mid: string; glyp
   GREEN: {
     bright: '#c8f5b5', ink: '#183624', mid: '#488757',
     glyph: 'M50 23 66 43h-7l13 15H55v10l10 5H35l10-5V58H28l13-15h-7Z M50 39l-4 8h3v6h2v-6h3Z',
+  },
+  GRAY: {
+    bright: '#e2e8f0', ink: '#0f172a', mid: '#475569',
+    glyph: 'M33 24 H67 L52 50 L67 76 H33 L48 50 Z M40 31 H60 L50 46 Z M40 69 H60 L50 56 Z',
   },
 };
 

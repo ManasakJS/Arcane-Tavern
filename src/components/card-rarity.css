@@ -14,6 +14,13 @@
   --seal: #6bdcff;
   --edge-ink: #0b3541;
 }
+:is([data-card-rarity="EPIC"], [data-board-rarity="EPIC"]) {
+  --trim-light: #f3dcff;
+  --trim-mid: #a855f7;
+  --trim-deep: #3b0764;
+  --seal: #d8b4fe;
+  --edge-ink: #270b47;
+}
 :is([data-card-rarity="LEGENDARY"], [data-board-rarity="LEGENDARY"]) {
   --trim-light: #fff0ab;
   --trim-mid: #d89937;
@@ -71,6 +78,7 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 31V14C1 7 7 1 14 1H31C17 5 8 10 1 31ZM3 24C6 11 14 5 25 3M4 17C9 9 13 6 19 5' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") left top / var(--corner, 12px) var(--corner, 12px) no-repeat;
 }
 [data-card-rarity="RARE"] .rarity-art { --corner: 17px; }
+[data-card-rarity="EPIC"] .rarity-art { --corner: 21px; }
 [data-card-rarity="LEGENDARY"] .rarity-art { --corner: 24px; }
 .rarity-ribbon { border-color: var(--trim-mid); background: #201817; }
 .rarity-label { color: var(--seal); font: 700 8px/1.2 system-ui; letter-spacing: .06em; }
@@ -86,6 +94,7 @@
   pointer-events: none;
 }
 [data-card-rarity="RARE"] .rarity-finial { scale: 1.2; }
+[data-card-rarity="EPIC"] .rarity-finial { scale: 1.38; filter: brightness(1.1); }
 [data-card-rarity="LEGENDARY"] .rarity-finial { scale: 1.55; filter: brightness(1.2); }
 .rarity-stat {
   position: absolute;

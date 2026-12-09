@@ -4,7 +4,7 @@ import { createMatch } from '@/engine';
 import { useGameStore } from '@/store/useGameStore';
 import { Battlefield } from '../Battlefield';
 import { PlacementLanding } from '../PlacementLanding';
-import { RelicZone } from '../RelicZone';
+import { FieldZone } from '../FieldZone';
 
 const original = useGameStore.getState();
 afterEach(() => act(() => useGameStore.setState(original, true)));
@@ -36,7 +36,7 @@ describe('Tabletop placement', () => {
     expect(container.querySelector('.tavern-placement-glint')).toBeNull();
   });
 
-  it('marks only legal creature and relic choices without changing placement callbacks', () => {
+  it('marks only legal creature and field choices without changing placement callbacks', () => {
     const commit = vi.fn();
     const gameState = newMatch();
     act(() => useGameStore.setState({
@@ -51,10 +51,19 @@ describe('Tabletop placement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'วางครีเจอร์ลงช่องที่ 2' }));
     expect(commit).toHaveBeenCalledWith(1);
 
-    const pickRelic = vi.fn();
-    const relics = render(<RelicZone playerId="player" gameState={gameState} relics={[]} isHumanPriority validSlotPicks={[2]} onPickRelicSlot={pickRelic} />);
-    expect(relics.container.querySelectorAll('.tavern-placement-available')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'ติดตั้ง Relic ช่องที่ 3' }));
-    expect(pickRelic).toHaveBeenCalledWith(2);
+    const pickField = vi.fn();
+    const fieldZone = render(
+      <FieldZone
+        playerId="player"
+        gameState={gameState}
+        field={null}
+        isHumanPriority
+        isDropAvailable
+        onSelectEmptyField={pickField}
+      />
+    );
+    expect(fieldZone.container.querySelectorAll('.tavern-placement-available')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'เปิดใช้งานการ์ด Field' }));
+    expect(pickField).toHaveBeenCalledTimes(1);
   });
 });

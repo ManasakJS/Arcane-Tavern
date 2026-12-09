@@ -1,4 +1,4 @@
-import { getColorDef } from '../data/colors';
+import { getColorDef, getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef, getDeckPreset } from './cardRegistry';
 import {
   advanceCombatTricksAfterInstant,
@@ -13,47 +13,71 @@ import {
   addCardToGraveyard,
   allocEventId,
   allocInstanceId,
+  applyDamage,
+  buffCreature,
+  checkClockExpiration,
   checkHeroDeath,
   chooseFreeBoardSlot,
   cleanupEndOfTurn,
   cloneGameState,
+  drawCards,
+  emitClockUpdated,
   emitManaUpdated,
+  gainArmor,
+  healTarget,
   placeMinionInSlot,
   resolveDeaths,
   resolveEffects,
   setCreatureTapped,
   spendPlayerMana,
   startTurn,
-  triggerEndOfTurnRelics,
+  syncActiveClockPlayer,
+  triggerEndOfTurnFields,
 } from './effects';
 import type { GameEvent } from './events';
 import { cloneManaPool, createEmptyManaPool, getTurnManaGain } from './mana';
-import { getActiveRelics, getFreeRelicSlots } from './positioning';
 import { nextInt, shuffleWithRng } from './rng';
-import { createEmptyStatuses, resolveEndOfTurnPoison } from './status';
 import {
+  createEmptyStatuses,
+  resolveBurnTick,
+  resolveEndOfTurnPoison,
+} from './status';
+import {
+  MATCH_CLOCK_MS,
   MAX_CREATURE_SLOTS,
   MAX_HAND_SIZE,
   MAX_MANA_PER_COLOR,
-  MAX_RELIC_SLOTS,
   STARTING_HERO_HP,
+  TURN_GUIDELINE_MS,
   type CardInstance,
+  type FieldInstance,
   type GameAction,
   type GameState,
   type ManaColor,
   type MatchConfig,
   type PlayerId,
   type PlayerState,
-  type RelicInstance,
 } from './types';
 import {
   canActivateAbility,
   canPlayCard,
+  canUseGraveyardResource,
   getEffectiveXCost,
   getOpponentId,
+  getTargetRejectionReason,
   getValidTargetsForRequirement,
   isTargetInList,
 } from './validation';
+
+function hashConfigSeed(config: MatchConfig): number {
+  const raw = `${config.playerDeckId}|${config.aiDeckId}|${config.aiDifficulty}`;
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) || 1337;
+}
 
 function buildInitialDeck(
   cardIds: readonly string[],
@@ -108,8 +132,12 @@ function createInitialPlayerState(
     deck: remainingDeck,
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
-    relics: Array.from({ length: MAX_RELIC_SLOTS }, () => null),
+    field: null,
     graveyard: [],
+    resources: createEmptyManaPool(),
+    resourceUsesThisTurn: createEmptyManaPool(),
+    phasedOut: [],
+    timeExtensionsUsed: 0,
     deckColors: [...colors],
     fatigueCounter: 0,
     mulliganDone: false,
@@ -132,13 +160,13 @@ function resolveDeckColors(
           ? [...presetColors]
           : presetColor !== 'MULTI' && presetColor !== 'COLORLESS'
             ? [presetColor as ManaColor]
-            : ['WHITE' as ManaColor];
+            : ['YELLOW' as ManaColor];
 
   const uniqueColors: ManaColor[] = [];
   for (const c of rawColors) {
     if (!uniqueColors.includes(c)) uniqueColors.push(c);
   }
-  const primary = explicitColor ?? uniqueColors[0] ?? 'WHITE';
+  const primary = explicitColor ?? uniqueColors[0] ?? 'YELLOW';
   getColorDef(primary);
   for (const c of uniqueColors) {
     getColorDef(c);
@@ -147,7 +175,7 @@ function resolveDeckColors(
 }
 
 /**
- * Creates a new deterministic MTG v2 match from MatchConfig, dealing Mulligan hands
+ * Creates a new deterministic v3 match from MatchConfig, dealing Mulligan hands
  * (3 cards for firstPlayer, 4 cards for secondPlayer) and emitting GAME_STARTED.
  */
 export function createMatch(config: MatchConfig): { state: GameState; events: GameEvent[] } {
@@ -167,7 +195,7 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
     config.playerColors,
     config.playerColor,
     playerDeckPreset?.colors,
-    playerDeckPreset?.color ?? 'WHITE',
+    playerDeckPreset?.color ?? 'YELLOW',
   );
   const resolvedAiColors = resolveDeckColors(
     config.aiColors,
@@ -176,7 +204,7 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
     aiDeckPreset?.color ?? 'RED',
   );
 
-  const initialSeed = (config.seed ?? Date.now()) >>> 0;
+  const initialSeed = (config.seed ?? hashConfigSeed(config)) >>> 0;
   const coinFlip = nextInt(initialSeed, 2);
   const firstPlayer: PlayerId = coinFlip.value === 0 ? 'player' : 'ai';
 
@@ -206,7 +234,17 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
     turnNumber: 0,
     roundNumber: 1,
     timeOfDay: 'DAY',
-    dayNightRoundsElapsed: 0,
+    dayNightTurnsElapsed: 0,
+    dayNightShiftCooldownRounds: 0,
+    lastFieldPlayedBy: null,
+    clock: {
+      remainingMs: {
+        player: MATCH_CLOCK_MS,
+        ai: MATCH_CLOCK_MS,
+      },
+      turnRemainingMs: TURN_GUIDELINE_MS,
+      activeClockPlayer: null,
+    },
     winner: null,
     endReason: null,
     players: {
@@ -367,11 +405,15 @@ function handlePickTurnMana(
   const player = draft.players[action.playerId];
 
   const baseGain = getTurnManaGain(draft.roundNumber);
-  let relicBonus = 0;
-  for (const relic of getActiveRelics(player)) {
-    const def = findCardDef(relic.cardId);
-    if (def?.relicAura?.kind === 'MANA_BONUS_ON_PICK') {
-      relicBonus += def.relicAura.amount;
+  let fieldBonus = 0;
+  if (player.field) {
+    const def = findCardDef(player.field.cardId);
+    const aura = def?.fieldAura;
+    if (
+      aura?.kind === 'MANA_BONUS_ON_PICK' &&
+      (!aura.targetColor || aura.targetColor === action.color)
+    ) {
+      fieldBonus += aura.amount;
     }
   }
 
@@ -381,17 +423,18 @@ function handlePickTurnMana(
   );
   player.manaPool[action.color] = Math.min(
     MAX_MANA_PER_COLOR,
-    player.manaPool[action.color] + baseGain + relicBonus,
+    player.manaPool[action.color] + baseGain + fieldBonus,
   );
   player.manaPickedThisTurn = true;
   draft.turnStep = 'MAIN_1';
+  syncActiveClockPlayer(draft);
 
   events.push({
     id: allocEventId(draft),
     type: 'TURN_MANA_PICKED',
     playerId: action.playerId,
     color: action.color,
-    amount: baseGain + relicBonus,
+    amount: baseGain + fieldBonus,
     roundNumber: draft.roundNumber,
     manaPool: cloneManaPool(player.manaPool),
     maxManaPool: cloneManaPool(player.maxManaPool),
@@ -437,11 +480,14 @@ function handlePlayCard(
     state,
     action.playerId,
     cardDef.targetRequirement,
-  );
+  ).filter((t) => getTargetRejectionReason(state, action.playerId, cardDef, t) === null);
 
   if (playCheck.requiresTarget) {
     if (!action.target || !isTargetInList(validTargets, action.target)) {
-      throw new Error(`Invalid or missing target for card "${cardDef.id}"`);
+      const rejection = action.target
+        ? getTargetRejectionReason(state, action.playerId, cardDef, action.target)
+        : null;
+      throw new Error(rejection ?? `Invalid or missing target for card "${cardDef.id}"`);
     }
   }
 
@@ -464,6 +510,14 @@ function handlePlayCard(
     effectiveXCost,
     events,
   );
+
+  if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
+    draft.clock.remainingMs[action.playerId] = Math.max(
+      0,
+      draft.clock.remainingMs[action.playerId] - cardDef.selfClockCostMs,
+    );
+    emitClockUpdated(draft, events);
+  }
 
   events.push({
     id: allocEventId(draft),
@@ -514,30 +568,39 @@ function handlePlayCard(
         xValue,
       );
     }
-  } else if (cardDef.type === 'RELIC') {
-    const freeRelics = getFreeRelicSlots(player);
-    const slotIndex =
-      requestedSlot !== undefined && freeRelics.includes(requestedSlot)
-        ? requestedSlot
-        : freeRelics[0];
+  } else if (cardDef.type === 'FIELD') {
+    const oldField = player.field;
+    if (oldField) {
+      const oldDef = findCardDef(oldField.cardId);
+      if (oldDef?.collectible) {
+        addCardToGraveyard(
+          draft,
+          action.playerId,
+          { instanceId: oldField.instanceId, cardId: oldField.cardId },
+          events,
+        );
+      }
+    }
 
-    const relic: RelicInstance = {
+    const field: FieldInstance = {
       instanceId: playedCard.instanceId,
       cardId: cardDef.id,
       ownerId: action.playerId,
-      slotIndex,
+      biome: cardDef.fieldBiome ?? 'STONE',
       tapped: false,
       activatedUsedThisTurn: false,
     };
-    player.relics[slotIndex] = relic;
+    player.field = field;
+    draft.lastFieldPlayedBy = action.playerId;
 
     events.push({
       id: allocEventId(draft),
-      type: 'RELIC_PLAYED',
+      type: 'FIELD_PLAYED',
       playerId: action.playerId,
-      instanceId: relic.instanceId,
-      cardId: relic.cardId,
-      slotIndex,
+      instanceId: field.instanceId,
+      cardId: field.cardId,
+      biome: field.biome,
+      ...(oldField ? { replacedCardId: oldField.cardId } : {}),
     });
 
     if (cardDef.effects.length > 0) {
@@ -545,7 +608,7 @@ function handlePlayCard(
         draft,
         action.playerId,
         cardDef,
-        relic.instanceId,
+        field.instanceId,
         effectiveTarget,
         events,
         xValue,
@@ -578,6 +641,7 @@ function handlePlayCard(
 
   resolveDeaths(draft, events, destroyMarked);
   checkHeroDeath(draft, events);
+  checkClockExpiration(draft, events);
 
   if (draft.phase === 'PLAYING' && draft.turnStep === 'COMBAT_TRICKS') {
     advanceCombatTricksAfterInstant(draft, action.playerId, events);
@@ -607,7 +671,7 @@ function handleActivateAbility(
   const source =
     action.sourceKind === 'MINION'
       ? player.board.find((m) => m?.instanceId === action.instanceId)!
-      : player.relics.find((r) => r?.instanceId === action.instanceId)!;
+      : player.field!;
 
   const cardDef = getCardDef(source.cardId);
   const ability = cardDef.activatedAbility!;
@@ -630,11 +694,9 @@ function handleActivateAbility(
     action.sourceKind === 'MINION'
       ? draftPlayer.board.find((m) => m?.instanceId === action.instanceId)!
       : undefined;
-  const draftRelic =
-    action.sourceKind === 'RELIC'
-      ? draftPlayer.relics.find((r) => r?.instanceId === action.instanceId)!
-      : undefined;
-  const draftSource = (draftMinion ?? draftRelic)!;
+  const draftField =
+    action.sourceKind === 'FIELD' ? draftPlayer.field! : undefined;
+  const draftSource = (draftMinion ?? draftField)!;
 
   const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
   spendPlayerMana(draft, action.playerId, ability.cost, effectiveXCost, events);
@@ -642,8 +704,8 @@ function handleActivateAbility(
   if (ability.tapSelf) {
     if (draftMinion) {
       setCreatureTapped(draft, action.playerId, draftMinion, true, events);
-    } else if (draftRelic) {
-      draftRelic.tapped = true;
+    } else if (draftField) {
+      draftField.tapped = true;
     }
   }
   if (ability.oncePerTurn) {
@@ -677,6 +739,248 @@ function handleActivateAbility(
 
   resolveDeaths(draft, events, destroyMarked);
   checkHeroDeath(draft, events);
+  checkClockExpiration(draft, events);
+
+  return { state: draft, events };
+}
+
+function handleUseGraveyardResource(
+  state: GameState,
+  action: Extract<GameAction, { type: 'USE_GRAVEYARD_RESOURCE' }>,
+): { state: GameState; events: GameEvent[] } {
+  const check = canUseGraveyardResource(state, action.playerId, action.color);
+  if (!check.valid) {
+    throw new Error(check.reason ?? 'Cannot use graveyard resource');
+  }
+
+  const meta = getResourceMeta(action.color);
+  const validTargets = getValidTargetsForRequirement(
+    state,
+    action.playerId,
+    meta.targetRequirement,
+  );
+
+  if (check.requiresTarget) {
+    if (!action.target || !isTargetInList(validTargets, action.target)) {
+      throw new Error(`Invalid or missing target for resource "${meta.id}"`);
+    }
+  }
+
+  const draft = cloneGameState(state);
+  const events: GameEvent[] = [];
+  const player = draft.players[action.playerId];
+  const effectiveTarget = check.requiresTarget ? action.target : undefined;
+
+  player.resources[action.color] -= check.effectiveCost;
+  player.resourceUsesThisTurn[action.color] =
+    (player.resourceUsesThisTurn[action.color] ?? 0) + 1;
+
+  events.push({
+    id: allocEventId(draft),
+    type: 'RESOURCE_USED',
+    playerId: action.playerId,
+    color: action.color,
+    costPaid: check.effectiveCost,
+    remaining: player.resources[action.color],
+    usesThisTurn: player.resourceUsesThisTurn[action.color],
+    target: effectiveTarget,
+  });
+
+  switch (action.color) {
+    case 'YELLOW': {
+      gainArmor(
+        draft,
+        action.playerId,
+        { kind: 'HERO', playerId: action.playerId },
+        2 + check.bonusAmount,
+        events,
+      );
+      break;
+    }
+    case 'GREEN': {
+      if (effectiveTarget && effectiveTarget.kind === 'MINION') {
+        const targetMinion = player.board.find(
+          (m) => m?.instanceId === effectiveTarget.instanceId,
+        );
+        if (targetMinion) {
+          buffCreature(
+            draft,
+            targetMinion,
+            1 + check.bonusAmount,
+            0,
+            false,
+            undefined,
+            events,
+          );
+        }
+      }
+      break;
+    }
+    case 'BLUE': {
+      if (effectiveTarget && effectiveTarget.kind === 'MINION') {
+        const targetMinion = player.board.find(
+          (m) => m?.instanceId === effectiveTarget.instanceId,
+        );
+        if (targetMinion) {
+          buffCreature(
+            draft,
+            targetMinion,
+            0,
+            1 + check.bonusAmount,
+            false,
+            undefined,
+            events,
+          );
+        }
+      }
+      break;
+    }
+    case 'RED': {
+      if (effectiveTarget) {
+        applyDamage(
+          draft,
+          action.playerId,
+          undefined,
+          undefined,
+          effectiveTarget,
+          1 + check.bonusAmount,
+          events,
+        );
+      }
+      break;
+    }
+    case 'BLACK': {
+      drawCards(draft, action.playerId, 1, events);
+      applyDamage(
+        draft,
+        action.playerId,
+        undefined,
+        undefined,
+        { kind: 'HERO', playerId: action.playerId },
+        2,
+        events,
+      );
+      break;
+    }
+    case 'WHITE': {
+      healTarget(
+        draft,
+        action.playerId,
+        undefined,
+        { kind: 'HERO', playerId: action.playerId },
+        2 + check.bonusAmount,
+        events,
+      );
+      break;
+    }
+    case 'GRAY': {
+      const addedMs = (10 + check.bonusAmount * 5) * 1000;
+      draft.clock.remainingMs[action.playerId] += addedMs;
+      emitClockUpdated(draft, events);
+      break;
+    }
+  }
+
+  resolveDeaths(draft, events);
+  checkHeroDeath(draft, events);
+
+  return { state: draft, events };
+}
+
+function handleTickClock(
+  state: GameState,
+  action: Extract<GameAction, { type: 'TICK_CLOCK' }>,
+): { state: GameState; events: GameEvent[] } {
+  if (
+    state.phase !== 'PLAYING' ||
+    !state.clock.activeClockPlayer ||
+    !Number.isFinite(action.deltaMs) ||
+    action.deltaMs <= 0
+  ) {
+    return { state: cloneGameState(state), events: [] };
+  }
+
+  const draft = cloneGameState(state);
+  const events: GameEvent[] = [];
+  const clockPlayer = draft.clock.activeClockPlayer!;
+
+  draft.clock.remainingMs[clockPlayer] = Math.max(
+    0,
+    draft.clock.remainingMs[clockPlayer] - action.deltaMs,
+  );
+  draft.clock.turnRemainingMs = Math.max(0, draft.clock.turnRemainingMs - action.deltaMs);
+
+  // Real-time Burn tick on activeClockPlayer's creatures and Hero
+  resolveBurnTick(draft, clockPlayer, action.deltaMs, events);
+  resolveDeaths(draft, events);
+  checkHeroDeath(draft, events);
+
+  if ((draft as GameState).phase === 'GAME_OVER') {
+    return { state: draft, events };
+  }
+
+  checkClockExpiration(draft, events);
+  if ((draft as GameState).phase === 'GAME_OVER') {
+    return { state: draft, events };
+  }
+
+  emitClockUpdated(draft, events);
+
+  if (draft.clock.turnRemainingMs <= 0) {
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    let advanced: { state: GameState; events: GameEvent[] };
+
+    switch (draft.turnStep) {
+      case 'MANA_PICK': {
+        const active = draft.players[draft.activePlayer];
+        const fallbackColor = active.deckColors[0] ?? active.hero.color;
+        advanced = handlePickTurnMana(draft, {
+          type: 'PICK_TURN_MANA',
+          playerId: draft.activePlayer,
+          color: fallbackColor,
+        });
+        break;
+      }
+      case 'MAIN_1':
+      case 'MAIN_2': {
+        advanced = handleEndTurn(draft, {
+          type: 'END_TURN',
+          playerId: draft.activePlayer,
+        });
+        break;
+      }
+      case 'DECLARE_ATTACKERS': {
+        advanced = handleConfirmAttackers(draft, {
+          type: 'CONFIRM_ATTACKERS',
+          playerId: draft.activePlayer,
+          attackerInstanceIds: [],
+        });
+        break;
+      }
+      case 'DECLARE_BLOCKERS': {
+        advanced = handleConfirmBlockers(draft, {
+          type: 'CONFIRM_BLOCKERS',
+          playerId: draft.combat!.defendingPlayer,
+          assignments: {},
+        });
+        break;
+      }
+      case 'COMBAT_TRICKS': {
+        advanced = handlePassCombatTricks(draft, {
+          type: 'PASS_COMBAT_TRICKS',
+          playerId: draft.combat!.priorityPlayer,
+        });
+        break;
+      }
+    }
+
+    advanced.state.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(advanced.state);
+    return {
+      state: advanced.state,
+      events: [...events, ...advanced.events],
+    };
+  }
 
   return { state: draft, events };
 }
@@ -700,38 +1004,25 @@ function handleEndTurn(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
 
-  // 1. Poison ticks & End-of-Turn Relic triggers for active player
-  resolveEndOfTurnPoison(draft, action.playerId, events);
-  triggerEndOfTurnRelics(draft, action.playerId, events);
-  resolveDeaths(draft, events);
+  // 1. Poison countdown & End-of-Turn Field triggers for active player
+  const poisonLethalIds = resolveEndOfTurnPoison(draft, action.playerId, events);
+  triggerEndOfTurnFields(draft, action.playerId, events);
+  resolveDeaths(draft, events, poisonLethalIds);
   checkHeroDeath(draft, events);
 
   if (draft.phase === 'GAME_OVER') {
     return { state: draft, events };
   }
 
-  // 2. Cleanup temp buffs & heal surviving creatures
-  cleanupEndOfTurn(draft, events);
+  // 2. Cleanup temp buffs & clear Sleep on active player's creatures (NO auto-heal!)
+  cleanupEndOfTurn(draft, events, action.playerId);
 
-  // 3. Advance turn/round & Day/Night cycle (flips every 2 full rounds)
+  // 3. Advance turn/round & Day/Night cooldown
   draft.stats.turnsPlayed += 1;
   const nextPlayer = getOpponentId(action.playerId);
 
-  if (action.playerId !== draft.firstPlayer) {
-    draft.dayNightRoundsElapsed += 1;
-    if (draft.dayNightRoundsElapsed >= 2) {
-      const prev = draft.timeOfDay;
-      draft.timeOfDay = prev === 'DAY' ? 'NIGHT' : 'DAY';
-      draft.dayNightRoundsElapsed = 0;
-      events.push({
-        id: allocEventId(draft),
-        type: 'TIME_OF_DAY_CHANGED',
-        from: prev,
-        to: draft.timeOfDay,
-        roundNumber: draft.roundNumber,
-        reason: 'AUTO_CYCLE',
-      });
-    }
+  if (action.playerId !== draft.firstPlayer && draft.dayNightShiftCooldownRounds > 0) {
+    draft.dayNightShiftCooldownRounds -= 1;
   }
 
   draft.activePlayer = nextPlayer;
@@ -762,6 +1053,7 @@ function handleConcede(
   draft.endReason = 'CONCEDE';
   draft.phase = 'GAME_OVER';
   draft.combat = null;
+  draft.clock.activeClockPlayer = null;
 
   events.push({
     id: allocEventId(draft),
@@ -775,7 +1067,7 @@ function handleConcede(
 }
 
 /**
- * Pure, deterministic state transition function for all MTG v2 GameActions.
+ * Pure, deterministic state transition function for all v3 GameActions.
  * Never mutates the input state; throws an explicit Error on illegal actions.
  */
 export function dispatchAction(
@@ -791,6 +1083,10 @@ export function dispatchAction(
       return handlePlayCard(state, action);
     case 'ACTIVATE_ABILITY':
       return handleActivateAbility(state, action);
+    case 'USE_GRAVEYARD_RESOURCE':
+      return handleUseGraveyardResource(state, action);
+    case 'TICK_CLOCK':
+      return handleTickClock(state, action);
     case 'ENTER_COMBAT':
       return handleEnterCombat(state, action);
     case 'TOGGLE_ATTACKER':

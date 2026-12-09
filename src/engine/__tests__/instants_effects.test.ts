@@ -182,8 +182,8 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
         ...base.players,
         player: {
           ...base.players.player,
-          manaPool: poolOf({ RED: 2, BLUE: 4, WHITE: 3, BLACK: 3, GREEN: 3 }),
-          maxManaPool: poolOf({ RED: 2, BLUE: 4, WHITE: 3, BLACK: 3, GREEN: 3 }),
+          manaPool: poolOf({ YELLOW: 3, RED: 2, BLUE: 4, WHITE: 3, BLACK: 3, GREEN: 3 }),
+          maxManaPool: poolOf({ YELLOW: 3, RED: 2, BLUE: 4, WHITE: 3, BLACK: 3, GREEN: 3 }),
           board: makeBoard([friendly]),
           hand: [
             { instanceId: 'c_bolt', cardId: 'lightning_bolt' },

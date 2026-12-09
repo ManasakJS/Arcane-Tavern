@@ -1,4 +1,4 @@
-import type { ManaColor, PlayerId, TimeOfDay } from '@/engine';
+import type { ManaColor, PlayerId, StatusKind, TimeOfDay } from '@/engine';
 import type { FxQuality, Point, VfxCommand, VfxElement } from './types';
 
 import { COLOR_EFFECT_MS, drawColorStrike } from './colorCombat';
@@ -28,14 +28,18 @@ const ELEMENT_PALETTES: Record<VfxElement, ElementPalette> = {
   iron: { core: '#f8fafc', mid: '#cbd5e1', glow: '#64748b', dark: '#1e293b' },
   shadow: { core: '#faf5ff', mid: '#c084fc', glow: '#7e22ce', dark: '#3b0764' },
   gold: { core: '#fffbeb', mid: '#fbbf24', glow: '#d97706', dark: '#78350f' },
+  divine: { core: '#fffdf5', mid: '#fef08a', glow: '#f59e0b', dark: '#78350f' },
+  temporal: { core: '#f0f9ff', mid: '#cbd5e1', glow: '#6366f1', dark: '#1e1b4b' },
 };
 
 const MANA_COLOR_PALETTES: Record<ManaColor, ElementPalette> = {
+  YELLOW: ELEMENT_PALETTES.gold,
   WHITE: ELEMENT_PALETTES.holy,
   BLUE: ELEMENT_PALETTES.frost,
   BLACK: ELEMENT_PALETTES.shadow,
   RED: ELEMENT_PALETTES.fire,
   GREEN: ELEMENT_PALETTES.nature,
+  GRAY: ELEMENT_PALETTES.temporal,
 };
 
 const MAX_PARTICLES = 600;
@@ -1030,13 +1034,18 @@ export class ParticleEngine {
 
   private spawnStatusProc(
     at: Point,
-    status: 'poison' | 'bleeding' | 'laceration'
+    status: StatusKind
   ): void {
-    const colorMap = {
+    const colorMap: Record<StatusKind, { mid: string; glow: string; core: string }> = {
       poison: { mid: '#4ade80', glow: '#16a34a', core: '#ecfdf5' },
       bleeding: { mid: '#f87171', glow: '#b91c1c', core: '#fef2f2' },
       laceration: { mid: '#fb7185', glow: '#9f1239', core: '#fff1f2' },
-    }[status];
+      burn: { mid: '#fb923c', glow: '#ea580c', core: '#fff7ed' },
+      wet: { mid: '#38bdf8', glow: '#0284c7', core: '#f0f9ff' },
+      freeze: { mid: '#bae6fd', glow: '#0ea5e9', core: '#ffffff' },
+      sleep: { mid: '#a78bfa', glow: '#6366f1', core: '#f5f3ff' },
+    };
+    const palette = colorMap[status];
 
     this.rings.push({
       x: at.x,
@@ -1044,8 +1053,8 @@ export class ParticleEngine {
       startR: 10,
       endR: 54,
       lineWidth: 3.2,
-      color: colorMap.mid,
-      coreColor: colorMap.core,
+      color: palette.mid,
+      coreColor: palette.core,
       life: 0,
       maxLife: 0.34,
     });
@@ -1056,32 +1065,33 @@ export class ParticleEngine {
         y: at.y,
         angleRad: status === 'bleeding' ? -0.55 : 0.65,
         radius: this.quality === 'high' ? 46 : 36,
-        color: colorMap.mid,
-        coreColor: colorMap.core,
+        color: palette.mid,
+        coreColor: palette.core,
         life: 0,
         maxLife: 0.24,
       });
     }
 
+    const isRising = status === 'poison' || status === 'burn' || status === 'sleep';
     const count = this.scaleCount(14);
     for (let i = 0; i < count; i++) {
       const ang = randRange(0, Math.PI * 2);
-      const spd = status === 'poison' ? randRange(25, 85) : randRange(75, 200);
+      const spd = isRising ? randRange(25, 85) : randRange(75, 200);
       this.pushParticle({
-        kind: status === 'poison' ? 'mote' : 'spark',
+        kind: status === 'freeze' ? 'shard' : status === 'burn' ? 'ember' : isRising ? 'mote' : 'spark',
         x: at.x + randRange(-14, 14),
         y: at.y + randRange(-12, 12),
         vx: Math.cos(ang) * spd,
-        vy: status === 'poison' ? randRange(-95, -35) : Math.sin(ang) * spd + 25,
+        vy: isRising ? randRange(-95, -35) : Math.sin(ang) * spd + 25,
         ax: 0,
-        ay: status === 'poison' ? -18 : 130,
+        ay: isRising ? -18 : 130,
         size: randRange(2.8, 5.2),
         endSize: 0.4,
         alpha: 0.92,
         life: 0,
         maxLife: randRange(0.28, 0.54),
-        color: i % 2 === 0 ? colorMap.mid : colorMap.glow,
-        coreColor: colorMap.core,
+        color: i % 2 === 0 ? palette.mid : palette.glow,
+        coreColor: palette.core,
         drag: 0.92,
         rotation: ang,
         vRot: randRange(-5, 5),

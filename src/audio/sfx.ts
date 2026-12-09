@@ -23,6 +23,12 @@ export type SfxName =
   | 'day_shift'
   | 'night_shift'
   | 'land_tap'
+  | 'field_play'
+  | 'resource_use'
+  | 'burn'
+  | 'freeze'
+  | 'phase_out'
+  | 'final_trigger'
   | 'emote';
 
 type WindowWithWebkitAudio = Window & {
@@ -203,6 +209,29 @@ class ProceduralSfx {
           this.playTone(ctx, now, 'sine', 784, 1174.66, 0.14, 0.1);
           this.playTone(ctx, now + 0.02, 'triangle', 587.33, 880, 0.12, 0.07);
           this.playNoise(ctx, now, 0.06, 2800, 'highpass', 0.04);
+          break;
+        case 'field_play':
+          this.playTone(ctx, now, 'triangle', 130.81, 261.63, 0.34, 0.18);
+          this.playChord(ctx, now + 0.04, [392.0, 523.25, 659.25], 0.06, 0.36, 'sine', 0.12);
+          break;
+        case 'resource_use':
+          this.playTone(ctx, now, 'sine', 523.25, 1046.5, 0.15, 0.12);
+          this.playTone(ctx, now + 0.03, 'triangle', 783.99, 1318.5, 0.14, 0.08);
+          break;
+        case 'burn':
+          this.playNoise(ctx, now, 0.18, 1200, 'bandpass', 0.14);
+          this.playTone(ctx, now, 'sawtooth', 260, 110, 0.18, 0.1);
+          break;
+        case 'freeze':
+          this.playTone(ctx, now, 'sine', 1480, 2093, 0.14, 0.1);
+          this.playNoise(ctx, now, 0.09, 3200, 'highpass', 0.07);
+          break;
+        case 'phase_out':
+          this.playTone(ctx, now, 'sine', 660, 330, 0.24, 0.12);
+          this.playTone(ctx, now + 0.04, 'triangle', 990, 440, 0.22, 0.08);
+          break;
+        case 'final_trigger':
+          this.playChord(ctx, now, [220, 329.63, 440, 659.25], 0.05, 0.32, 'triangle', 0.12);
           break;
         case 'emote':
           this.playTone(ctx, now, 'sine', 587.33, 880, 0.09, 0.1);

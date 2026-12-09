@@ -23,22 +23,25 @@ import {
   Smartphone,
   Loader2,
 } from 'lucide-react';
-import type { ManaColor, PlayerId, TargetRef } from '@/engine/types';
+import type { FieldBiome, ManaColor, PlayerId, TargetRef } from '@/engine/types';
 import {
   canAttackCreature,
+  DAY_NIGHT_CYCLE_TURNS,
   findCardDef,
   getEffectiveCreatureStats,
+  getTotalAvailableMana,
   hasPlayableInstant,
-  MANA_COLOR_ORDER,
 } from '@/engine/index';
-import { ARENA_STONE_BG_URL } from '@/assets/mtga';
 import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { HeroPortrait } from './HeroPortrait';
 import { ManaTray } from './ManaTray';
 import { Battlefield } from './Battlefield';
-import { LandRow, ManaColorPickerStrip } from './LandRow';
-import { RelicZone } from './RelicZone';
+import { ManaColorPickerStrip } from './LandRow';
+import { FieldZone } from './FieldZone';
+import { Arena3DCanvas, SunMoonDial } from './arena3d';
+import { ChessClockBar } from './ChessClockBar';
+import { GraveyardResourceBar } from './GraveyardResourceBar';
 import { DeckGraveyardPile } from './DeckGraveyardPile';
 import { GraveyardModal } from './GraveyardModal';
 import { HandFan, OpponentHandBar, type HandDragStatus } from './HandFan';
@@ -73,15 +76,16 @@ export const GameBoard: React.FC = () => {
   const settings = useGameStore((s) => s.settings);
   const turnSecondsLeft = useGameStore((s) => s.turnSecondsLeft);
   const graveyardModalPlayer = useGameStore((s) => s.graveyardModalPlayer);
+  const howToPlayOpen = useGameStore((s) => s.howToPlayOpen);
   const activeEmotes = useGameStore((s) => s.activeEmotes);
   const gameMode = useGameStore((s) => s.gameMode);
   const online = useGameStore((s) => s.online);
 
   const pickTurnMana = useGameStore((s) => s.pickTurnMana);
   const commitTarget = useGameStore((s) => s.commitTarget);
-  const commitSlotPlacement = useGameStore((s) => s.commitSlotPlacement);
   const activateAbility = useGameStore((s) => s.activateAbility);
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
+  const tickClock = useGameStore((s) => s.tickClock);
   const confirmXPicker = useGameStore((s) => s.confirmXPicker);
   const cancelXPicker = useGameStore((s) => s.cancelXPicker);
   const openGraveyard = useGameStore((s) => s.openGraveyard);
@@ -156,9 +160,31 @@ export const GameBoard: React.FC = () => {
   }, [confirmConcedeOpen, interaction.mode, cancelInteraction]);
 
   const state = displayState ?? gameState;
+
+  const clockPaused =
+    !state ||
+    isAnimating ||
+    state.phase !== 'PLAYING' ||
+    howToPlayOpen ||
+    confirmConcedeOpen ||
+    graveyardModalPlayer !== null ||
+    gameMode === 'ONLINE';
+
+  useEffect(() => {
+    if (clockPaused) return;
+    const id = window.setInterval(() => {
+      tickClock(250);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [clockPaused, tickClock]);
+
   if (!state) return null;
 
   const isDay = state.timeOfDay === 'DAY';
+  const playerFieldBiome: FieldBiome = state.players.player.field?.biome ?? 'STONE';
+  const aiFieldBiome: FieldBiome = state.players.ai.field?.biome ?? 'STONE';
+  const turnsUntilShift = Math.max(0, DAY_NIGHT_CYCLE_TURNS - state.dayNightTurnsElapsed);
+  const cycleProgress = Math.max(0, Math.min(1, state.dayNightTurnsElapsed / DAY_NIGHT_CYCLE_TURNS));
 
   const hoveredStillPresent =
     hoveredCard !== null &&
@@ -170,12 +196,8 @@ export const GameBoard: React.FC = () => {
       state.players.ai.board.some(
         (m) => m !== null && m.instanceId === hoveredCard.instanceId,
       ) ||
-      state.players.player.relics.some(
-        (r) => r !== null && r.instanceId === hoveredCard.instanceId,
-      ) ||
-      state.players.ai.relics.some(
-        (r) => r !== null && r.instanceId === hoveredCard.instanceId,
-      ));
+      state.players.player.field?.instanceId === hoveredCard.instanceId ||
+      state.players.ai.field?.instanceId === hoveredCard.instanceId);
 
   const hoveredBoardMinion =
     hoveredStillPresent && hoveredCard?.instanceId
@@ -206,13 +228,9 @@ export const GameBoard: React.FC = () => {
   const validTargets =
     interaction.mode === 'CARD_TARGET' ||
     interaction.mode === 'ABILITY_TARGET' ||
+    interaction.mode === 'RESOURCE_TARGET' ||
     interaction.mode === 'BLOCK_TARGET'
       ? interaction.validTargets
-      : [];
-
-  const validRelicSlotPicks =
-    interaction.mode === 'SLOT_PICK' && interaction.slotKind === 'RELIC'
-      ? interaction.validSlots
       : [];
 
   const handleHeroClick = (playerId: PlayerId) => {
@@ -256,19 +274,11 @@ export const GameBoard: React.FC = () => {
     ? online.displayName || 'คุณ'
     : undefined;
 
-  const playerLandTotal = MANA_COLOR_ORDER.reduce(
-    (acc, c) => acc + (state.players.player.maxManaPool[c] ?? 0),
-    0,
-  );
-  const playerRelicCount = state.players.player.relics.filter(Boolean).length;
-  const opponentLandTotal = MANA_COLOR_ORDER.reduce(
-    (acc, c) => acc + (state.players.ai.maxManaPool[c] ?? 0),
-    0,
-  );
-  const opponentRelicCount = state.players.ai.relics.filter(Boolean).length;
-  const showMobileUtilities =
-    utilityDrawerOpen ||
-    (interaction.mode === 'SLOT_PICK' && interaction.slotKind === 'RELIC');
+  const playerManaTotal = getTotalAvailableMana(state.players.player.maxManaPool);
+  const playerHasField = state.players.player.field !== null;
+  const opponentManaTotal = getTotalAvailableMana(state.players.ai.maxManaPool);
+  const opponentHasField = state.players.ai.field !== null;
+  const showMobileUtilities = utilityDrawerOpen;
 
   const actionBtnSize = isCompactLandscape
     ? 'min-h-[44px] px-4 py-1.5 text-xs'
@@ -440,22 +450,31 @@ export const GameBoard: React.FC = () => {
           cancelInteraction();
         }
       }}
-      className="tavern-battle relative isolate h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none bg-[#110e10]"
+      className="tavern-battle relative isolate h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none bg-[#0a090d]"
     >
-      <div className="arena-tavern" aria-hidden="true">
-        <div className="arena-tavern-day" />
-        <div className="arena-tavern-night">
-          {settings.fxQuality === 'high' && (
-            <span className="arena-lanterns">
-              <span className="arena-lantern arena-lantern-left" />
-              <span className="arena-lantern arena-lantern-right" />
-            </span>
-          )}
-        </div>
-      </div>
+      <Arena3DCanvas
+        timeOfDay={state.timeOfDay}
+        playerBiome={playerFieldBiome}
+        aiBiome={aiFieldBiome}
+        fxQuality={settings.fxQuality}
+        turnsUntilShift={turnsUntilShift}
+        cycleProgress={cycleProgress}
+      />
+
+      <SunMoonDial
+        timeOfDay={state.timeOfDay}
+        turnsUntilShift={turnsUntilShift}
+        cycleProgress={cycleProgress}
+      />
+
+      {/* Top/Bottom subtle readability scrims over bright 3D horizon */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 h-28 z-[5] bg-gradient-to-b from-slate-950/75 via-slate-950/35 to-transparent"
+      />
 
       <div
-        className={`relative flex-1 min-h-0 w-full flex flex-col justify-between ${
+        className={`relative z-10 flex-1 min-h-0 w-full flex flex-col justify-between ${
           isCompactLandscape
             ? 'px-1.5 py-0'
             : isMobilePortrait
@@ -502,6 +521,13 @@ export const GameBoard: React.FC = () => {
             <div className="tavern-counter px-2 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-[11px] sm:text-xs font-display font-bold text-tavern-gold-bright whitespace-nowrap">
               รอบ {state.roundNumber} • T{state.turnNumber}
             </div>
+
+            <ChessClockBar
+              clock={state.clock}
+              paused={clockPaused}
+              compact={isCompactLandscape || isMobilePortrait}
+              opponentName={isOnlineMode ? opponentDisplayName : 'AI'}
+            />
 
             {isOnlineMode ? (
               <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/85 border border-emerald-400/60 text-[11px] font-bold text-emerald-100">
@@ -746,11 +772,11 @@ export const GameBoard: React.FC = () => {
               className="tavern-counter min-h-[44px] flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/55 border border-amber-500/35 text-[11px] font-bold text-tavern-parchment"
             >
               <span className="flex items-center gap-2 flex-wrap">
-                <span className="text-emerald-300">Land: {playerLandTotal}</span>
-                <span className="text-teal-300">Relic: {playerRelicCount}/3</span>
+                <span className="text-emerald-300">มานา: {playerManaTotal}</span>
+                <span className="text-teal-300">Field: {playerHasField ? '1/1' : '0/1'}</span>
                 <span className="text-purple-300">สุสาน: {state.players.player.graveyard.length}</span>
                 <span className="text-stone-400 text-[10px]">
-                  (คู่แข่ง L:{opponentLandTotal} R:{opponentRelicCount}/3)
+                  (คู่แข่ง M:{opponentManaTotal} F:{opponentHasField ? '1/1' : '0/1'})
                 </span>
               </span>
               {showMobileUtilities ? (
@@ -783,7 +809,7 @@ export const GameBoard: React.FC = () => {
         </div>
       )}
 
-      {/* CENTER 3D TILTED STONE TABLETOP */}
+      {/* CENTER 3D TRANSPARENT TABLETOP OVER 3D ARENA */}
       <main
         className={`relative ${
           attackingMinionId !== null ? 'z-30' : 'z-10'
@@ -792,7 +818,7 @@ export const GameBoard: React.FC = () => {
         }`}
       >
         <div
-          className={`tavern-arena-frame relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 ${
+          className={`tavern-arena-frame relative w-full max-w-6xl h-full border-2 flex flex-col justify-between transition-all duration-700 bg-transparent ${
             isCompactLandscape
               ? 'arena-tabletop-compact rounded-[20px] px-2 py-1'
               : isMobilePortrait
@@ -803,11 +829,6 @@ export const GameBoard: React.FC = () => {
               ? 'border-amber-400/50 shadow-[0_0_40px_rgba(251,191,36,0.14)]'
               : 'border-cyan-400/40 shadow-[0_0_40px_rgba(34,211,238,0.16)]'
           }`}
-          style={{
-            backgroundImage: `url("${ARENA_STONE_BG_URL}")`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
         >
           <div aria-hidden="true" className="tavern-arena-engraving" />
           <div aria-hidden="true" className="arena-tabletop-mood">
@@ -817,26 +838,20 @@ export const GameBoard: React.FC = () => {
 
           {isCompactLandscape ? (
             <div className="relative z-10 flex-1 min-h-0 flex flex-row items-stretch gap-1.5">
-              {/* Left Column: AI LandRow (top) + Player LandRow (bottom) */}
-              <div className="w-[88px] flex-shrink-0 flex flex-col justify-between py-0.5 overflow-hidden">
-                <LandRow
+              {/* Left Column: AI ManaTray (top) + Player GraveyardResourceBar (bottom) */}
+              <div className="w-[104px] flex-shrink-0 flex flex-col justify-between py-0.5 overflow-hidden">
+                <ManaTray
                   playerId="ai"
-                  player={state.players.ai}
-                  isHumanPickStep={false}
-                  roundNumber={state.roundNumber}
-                  autoPickPrimaryMana={settings.autoPickPrimaryMana}
-                  onPickColor={pickTurnMana}
-                  onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
+                  manaPool={state.players.ai.manaPool}
+                  maxManaPool={state.players.ai.maxManaPool}
+                  deckCount={state.players.ai.deck.length}
+                  fatigueCounter={state.players.ai.fatigueCounter}
+                  showDeck={false}
                   compact
                 />
-                <LandRow
-                  playerId="player"
-                  player={state.players.player}
-                  isHumanPickStep={false}
-                  roundNumber={state.roundNumber}
-                  autoPickPrimaryMana={settings.autoPickPrimaryMana}
-                  onPickColor={pickTurnMana}
-                  onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
+                <GraveyardResourceBar
+                  gameState={state}
+                  isHumanPriority={isHumanPriority && !isAnimating}
                   compact
                 />
               </div>
@@ -850,16 +865,16 @@ export const GameBoard: React.FC = () => {
                 />
               </div>
 
-              {/* Right Column: AI RelicZone + Deck/Graveyard (top) + Player RelicZone + Deck/Graveyard (bottom) */}
+              {/* Right Column: AI FieldZone + Deck/Graveyard (top) + Player FieldZone + Deck/Graveyard (bottom) */}
               <div className="w-[118px] flex-shrink-0 flex flex-col justify-between items-end py-0.5">
                 <div className="flex flex-col items-end gap-0.5">
-                  <RelicZone
+                  <FieldZone
                     playerId="ai"
-                    relics={state.players.ai.relics}
+                    field={state.players.ai.field}
                     gameState={state}
                     isHumanPriority={false}
                     onHoverCard={setHoveredCard}
-                    onInspectRelic={setInspectedCard}
+                    onInspectField={setInspectedCard}
                     compact
                   />
                   <DeckGraveyardPile
@@ -872,21 +887,19 @@ export const GameBoard: React.FC = () => {
                   />
                 </div>
                 <div className="flex flex-col items-end gap-0.5">
-                  <RelicZone
+                  <FieldZone
                     playerId="player"
-                    relics={state.players.player.relics}
+                    field={state.players.player.field}
                     gameState={state}
                     isHumanPriority={isHumanPriority && !isAnimating}
-                    validSlotPicks={validRelicSlotPicks}
-                    onPickRelicSlot={commitSlotPlacement}
-                    onActivateRelic={(relic, origin) => {
-                      const ab = findCardDef(relic.cardId)?.activatedAbility;
+                    onActivateField={(field, origin) => {
+                      const ab = findCardDef(field.cardId)?.activatedAbility;
                       if (ab) {
-                        activateAbility('RELIC', relic.instanceId, ab.id, origin);
+                        activateAbility('FIELD', field.instanceId, ab.id, origin);
                       }
                     }}
                     onHoverCard={setHoveredCard}
-                    onInspectRelic={setInspectedCard}
+                    onInspectField={setInspectedCard}
                     compact
                   />
                   <DeckGraveyardPile
@@ -901,28 +914,27 @@ export const GameBoard: React.FC = () => {
             </div>
           ) : (
             <>
-              {/* AI Back Row: LandRow (Left) + RelicZone & Deck/Graveyard (Right) */}
+              {/* AI Back Row: AI 7-Color ManaTray (Left) + FieldZone & Deck/Graveyard (Right) */}
               {(!isMobilePortrait || showMobileUtilities) && (
                 <div className="relative z-10 flex items-center justify-between gap-2 px-1 flex-wrap">
-                  <LandRow
+                  <ManaTray
                     playerId="ai"
-                    player={state.players.ai}
-                    isHumanPickStep={false}
-                    roundNumber={state.roundNumber}
-                    autoPickPrimaryMana={settings.autoPickPrimaryMana}
-                    onPickColor={pickTurnMana}
-                    onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
+                    manaPool={state.players.ai.manaPool}
+                    maxManaPool={state.players.ai.maxManaPool}
+                    deckCount={state.players.ai.deck.length}
+                    fatigueCounter={state.players.ai.fatigueCounter}
+                    showDeck={false}
                     compact
                   />
 
                   <div className="flex items-center gap-1.5 sm:gap-2">
-                    <RelicZone
+                    <FieldZone
                       playerId="ai"
-                      relics={state.players.ai.relics}
+                      field={state.players.ai.field}
                       gameState={state}
                       isHumanPriority={false}
                       onHoverCard={setHoveredCard}
-                      onInspectRelic={setInspectedCard}
+                      onInspectField={setInspectedCard}
                       compact={isMobilePortrait}
                     />
                     <DeckGraveyardPile
@@ -946,36 +958,29 @@ export const GameBoard: React.FC = () => {
                 />
               </div>
 
-              {/* Player Back Row: LandRow (Left) + RelicZone & Deck/Graveyard (Right) */}
+              {/* Player Back Row: GraveyardResourceBar (Left) + FieldZone & Deck/Graveyard (Right) */}
               {(!isMobilePortrait || showMobileUtilities) && (
                 <div className="relative z-10 flex items-end justify-between gap-2 px-1 flex-wrap">
-                  <LandRow
-                    playerId="player"
-                    player={state.players.player}
-                    isHumanPickStep={false}
-                    roundNumber={state.roundNumber}
-                    autoPickPrimaryMana={settings.autoPickPrimaryMana}
-                    onPickColor={pickTurnMana}
-                    onToggleAutoPick={(val) => updateSettings({ autoPickPrimaryMana: val })}
-                    compact
+                  <GraveyardResourceBar
+                    gameState={state}
+                    isHumanPriority={isHumanPriority && !isAnimating}
+                    compact={isMobilePortrait}
                   />
 
                   <div className="flex items-center gap-1.5 sm:gap-2">
-                    <RelicZone
+                    <FieldZone
                       playerId="player"
-                      relics={state.players.player.relics}
+                      field={state.players.player.field}
                       gameState={state}
                       isHumanPriority={isHumanPriority && !isAnimating}
-                      validSlotPicks={validRelicSlotPicks}
-                      onPickRelicSlot={commitSlotPlacement}
-                      onActivateRelic={(relic, origin) => {
-                        const ab = findCardDef(relic.cardId)?.activatedAbility;
+                      onActivateField={(field, origin) => {
+                        const ab = findCardDef(field.cardId)?.activatedAbility;
                         if (ab) {
-                          activateAbility('RELIC', relic.instanceId, ab.id, origin);
+                          activateAbility('FIELD', field.instanceId, ab.id, origin);
                         }
                       }}
                       onHoverCard={setHoveredCard}
-                      onInspectRelic={setInspectedCard}
+                      onInspectField={setInspectedCard}
                       compact={isMobilePortrait}
                     />
                     <DeckGraveyardPile
@@ -993,7 +998,7 @@ export const GameBoard: React.FC = () => {
         </div>
       </main>
 
-      {/* UPRIGHT 5-COLOR MANA PICKER STRIP (Floating centered right above footer HUD) */}
+      {/* UPRIGHT 7-COLOR MANA PICKER STRIP (Floating centered right above footer HUD) */}
       <div
         className="relative z-30 w-full max-w-7xl mx-auto h-0 pointer-events-none"
         onClick={(e) => e.stopPropagation()}
@@ -1052,6 +1057,7 @@ export const GameBoard: React.FC = () => {
             />
 
             <ManaTray
+              playerId="player"
               manaPool={state.players.player.manaPool}
               maxManaPool={state.players.player.maxManaPool}
               deckCount={state.players.player.deck.length}

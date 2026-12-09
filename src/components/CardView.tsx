@@ -21,6 +21,10 @@ import {
   AlertTriangle,
   Compass,
   Gem,
+  Snowflake,
+  Waves,
+  Clock,
+  Ban,
 } from 'lucide-react';
 import type {
   CardColor,
@@ -35,7 +39,12 @@ import type {
   TargetRef,
 } from '@/engine/types';
 import type { FloatingIndicator } from '@/store/useGameStore';
-import { findCardDef, getEffectiveCreatureStats, MANA_COLOR_ORDER } from '@/engine/index';
+import {
+  BURN_DURATION_MS,
+  findCardDef,
+  getEffectiveCreatureStats,
+  MANA_COLOR_ORDER,
+} from '@/engine/index';
 import { HIDDEN_CARD_ID } from '@/net/onlineClient';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { getAttackVector, type Point } from '@/vfx';
@@ -45,11 +54,13 @@ import { FloatingIndicatorBadge } from './FloatingEffects';
 import './card-rarity.css';
 
 const COLOR_HEX: Record<CardColor, string> = {
+  YELLOW: '#eab308',
   WHITE: '#f5e6b3',
   BLUE: '#38bdf8',
   BLACK: '#a855f7',
   RED: '#ef4444',
   GREEN: '#22c55e',
+  GRAY: '#94a3b8',
   MULTI: '#f5d061',
   COLORLESS: '#a8a29e',
 };
@@ -67,8 +78,8 @@ const TYPE_BADGE: Record<CardType, { label: string; style: string }> = {
     label: 'Sorcery',
     style: 'bg-purple-950/90 text-purple-200 border-purple-400/55',
   },
-  RELIC: {
-    label: 'Relic ✦',
+  FIELD: {
+    label: 'Field ✦',
     style: 'bg-teal-950/90 text-teal-200 border-teal-400/60',
   },
 };
@@ -102,7 +113,7 @@ const KEYWORD_META: Record<
     icon: <Zap className="w-2.5 h-2.5" />,
   },
   VIGILANCE: {
-    th: 'เฝ้าระวัง',
+    th: 'เฝ้าระวัง (Flank เท่านั้น)',
     en: 'Vigilance',
     badgeClass: 'bg-yellow-900/95 text-yellow-100 border-yellow-300/80',
     icon: <Eye className="w-2.5 h-2.5" />,
@@ -137,12 +148,41 @@ const KEYWORD_META: Record<
     badgeClass: 'bg-indigo-900/95 text-indigo-100 border-indigo-400/80',
     icon: <Sparkles className="w-2.5 h-2.5" />,
   },
+  WALL: {
+    th: 'กำแพง (บล็อกเท่านั้น)',
+    en: 'Wall',
+    badgeClass: 'bg-stone-800/95 text-stone-200 border-stone-300/80',
+    icon: <Shield className="w-2.5 h-2.5" />,
+  },
+  HEALING: {
+    th: 'ฟื้นฟู',
+    en: 'Healing',
+    badgeClass: 'bg-amber-800/95 text-amber-100 border-amber-200/80',
+    icon: <Heart className="w-2.5 h-2.5" />,
+  },
+  FINAL_TRIGGER: {
+    th: 'เสียงสุดท้าย (เมื่อตาย)',
+    en: 'Final Trigger',
+    badgeClass: 'bg-fuchsia-950/95 text-fuchsia-200 border-fuchsia-400/80',
+    icon: <Sparkles className="w-2.5 h-2.5" />,
+  },
+  UNTIRING: {
+    th: 'ไม่รู้จักเหน็ดเหนื่อย (กัน Sleep)',
+    en: 'Untiring',
+    badgeClass: 'bg-cyan-950/95 text-cyan-200 border-cyan-300/80',
+    icon: <Sun className="w-2.5 h-2.5" />,
+  },
 };
 
 const MANA_PIP_SHORT: Record<ManaColor, { letter: string; cls: string; label: string }> = {
+  YELLOW: {
+    letter: 'Y',
+    cls: 'bg-gradient-to-br from-yellow-200 to-amber-500 text-amber-950 border-yellow-50',
+    label: 'Yellow',
+  },
   WHITE: {
     letter: 'W',
-    cls: 'bg-gradient-to-br from-amber-100 to-amber-400 text-amber-950 border-amber-50',
+    cls: 'bg-gradient-to-br from-slate-50 to-slate-300 text-slate-900 border-white',
     label: 'White',
   },
   BLUE: {
@@ -165,6 +205,11 @@ const MANA_PIP_SHORT: Record<ManaColor, { letter: string; cls: string; label: st
     cls: 'bg-gradient-to-br from-emerald-300 to-green-700 text-white border-emerald-100',
     label: 'Green',
   },
+  GRAY: {
+    letter: 'C',
+    cls: 'bg-gradient-to-br from-slate-300 to-slate-600 text-slate-950 border-slate-100',
+    label: 'Gray',
+  },
 };
 
 function RaritySeal({ rarity }: { rarity: NonNullable<CardDefinition['rarity']> }) {
@@ -172,6 +217,8 @@ function RaritySeal({ rarity }: { rarity: NonNullable<CardDefinition['rarity']> 
     <span className="rarity-seal" title={rarity} aria-label={rarity} role="img">
       {rarity === 'LEGENDARY' ? (
         <Crown aria-hidden="true" />
+      ) : rarity === 'EPIC' ? (
+        <Gem aria-hidden="true" />
       ) : rarity === 'RARE' ? (
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
           <path d="M12 2 22 20H2L12 2Z M12 2v12m10 6-10-6L2 20" />
@@ -319,7 +366,11 @@ export const CardView: React.FC<CardViewProps> = ({
     statusesOverride &&
     (statusesOverride.poison > 0 ||
       statusesOverride.bleeding > 0 ||
-      statusesOverride.laceration > 0);
+      statusesOverride.laceration > 0 ||
+      statusesOverride.burn > 0 ||
+      statusesOverride.wet > 0 ||
+      statusesOverride.freeze > 0 ||
+      statusesOverride.sleep > 0);
 
   return (
     <div
@@ -481,10 +532,10 @@ export const CardView: React.FC<CardViewProps> = ({
             </div>
           )}
 
-          {isLarge && card.relicAura && (
+          {isLarge && card.fieldAura && (
             <div className="mt-1 w-full rounded bg-teal-950/15 border border-teal-900/35 px-1.5 py-0.5 text-[9px] text-teal-950 font-semibold leading-tight">
-              <span className="font-bold">Aura: </span>
-              {card.relicAura.description}
+              <span className="font-bold">Field Aura: </span>
+              {card.fieldAura.description}
             </div>
           )}
 
@@ -503,6 +554,26 @@ export const CardView: React.FC<CardViewProps> = ({
               {statusesOverride.laceration > 0 && (
                 <span className="px-1.5 py-0.5 rounded bg-amber-800 text-amber-100 text-[9px] font-bold">
                   Lacerate {statusesOverride.laceration}
+                </span>
+              )}
+              {statusesOverride.burn > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-orange-700 text-orange-100 text-[9px] font-bold">
+                  Burn {statusesOverride.burn} ({Math.ceil(statusesOverride.burnRemainingMs / 1000)}s)
+                </span>
+              )}
+              {statusesOverride.wet > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-sky-700 text-sky-100 text-[9px] font-bold">
+                  Wet {statusesOverride.wet}
+                </span>
+              )}
+              {statusesOverride.freeze > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-cyan-800 text-cyan-100 text-[9px] font-bold">
+                  Freeze {statusesOverride.freeze}
+                </span>
+              )}
+              {statusesOverride.sleep > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-indigo-800 text-indigo-100 text-[9px] font-bold">
+                  Sleep {statusesOverride.sleep}
                 </span>
               )}
             </div>
@@ -534,6 +605,8 @@ export interface BoardMinionTokenProps {
   isDeclaredAttacker?: boolean;
   isAssignedBlocker?: boolean;
   isTargetable: boolean;
+  targetIntent?: 'hostile' | 'friendly' | null;
+  targetRejectionReason?: string | null;
   isSelectedAttacker?: boolean;
   isAttacking: boolean;
   attackTargetRef?: TargetRef | null;
@@ -563,6 +636,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   isDeclaredAttacker = false,
   isAssignedBlocker = false,
   isTargetable,
+  targetIntent = null,
+  targetRejectionReason = null,
   isSelectedAttacker = false,
   isAttacking,
   attackTargetRef,
@@ -651,8 +726,12 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
         zIndex: isSelectedAttacker || isDeclaredAttacker ? 30 : 1,
       };
 
-  const interactiveGlow = isTargetable
-    ? 'ring-2 ring-red-400 shadow-[0_0_22px_rgba(248,113,113,0.9)]'
+  const isFriendlyTarget = isTargetable && targetIntent === 'friendly';
+  const isHostileTarget = isTargetable && !isFriendlyTarget;
+  const interactiveGlow = isFriendlyTarget
+    ? 'ring-4 ring-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.95),0_0_12px_rgba(251,191,36,0.75)]'
+    : isHostileTarget
+    ? 'ring-4 ring-red-500 targetable-glow shadow-[0_0_26px_rgba(239,68,68,0.95)]'
     : isDeclaredAttacker
     ? 'ring-3 ring-rose-400 shadow-[0_0_22px_rgba(244,63,94,0.85)]'
     : isAssignedBlocker
@@ -663,9 +742,25 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     ? 'ring-2 ring-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.8),0_0_12px_rgba(251,191,36,0.55)]'
     : isBuffed
     ? 'ring-2 ring-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.75)]'
+    : card.rarity === 'EPIC'
+    ? 'shadow-[0_0_15px_rgba(168,85,247,0.52)]'
     : card.rarity === 'LEGENDARY'
     ? 'shadow-[0_0_16px_rgba(251,191,36,0.55)]'
     : 'shadow-[0_8px_18px_rgba(0,0,0,0.85)]';
+
+  const burnPct =
+    minion.statuses.burn > 0
+      ? Math.max(0, Math.min(100, Math.round((minion.statuses.burnRemainingMs / BURN_DURATION_MS) * 100)))
+      : 0;
+  const hasAnyStatus =
+    minion.statuses.poison > 0 ||
+    minion.statuses.bleeding > 0 ||
+    minion.statuses.laceration > 0 ||
+    minion.statuses.burn > 0 ||
+    minion.statuses.wet > 0 ||
+    minion.statuses.freeze > 0 ||
+    minion.statuses.sleep > 0 ||
+    hasCombatWear;
 
   return (
     <motion.div
@@ -781,8 +876,43 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   />
                 </div>
               )}
+
+              {/* Freeze / Wet / Sleep subtle visual overlays */}
+              {minion.statuses.freeze > 0 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-10 bg-cyan-400/20 border-2 border-cyan-200/70"
+                />
+              )}
+              {minion.statuses.sleep > 0 && minion.statuses.freeze === 0 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-10 bg-indigo-950/35"
+                />
+              )}
             </div>
           </div>
+
+          {/* Pulsing Hostile Crosshair Badge */}
+          {isHostileTarget && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-30 w-5 h-5 rounded-full bg-red-600 border-2 border-white text-white flex items-center justify-center shadow-[0_0_12px_rgba(239,68,68,0.95)] animate-pulse"
+            >
+              <Crosshair className="w-3 h-3" />
+            </span>
+          )}
+
+          {/* Hover Rejection Tooltip when not targetable during targeting/attack/block */}
+          {!isTargetable && targetRejectionReason && (
+            <div
+              role="tooltip"
+              className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-100 absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 px-2 py-1 rounded-lg bg-stone-950/95 border border-rose-400/80 text-[10px] font-bold text-rose-100 shadow-xl whitespace-nowrap flex items-center gap-1"
+            >
+              <Ban className="w-3 h-3 text-rose-400 flex-shrink-0" />
+              <span>{targetRejectionReason}</span>
+            </div>
+          )}
 
           {/* Bottom-Left Hexagonal Keyword Badges */}
           {resolvedKeywords.length > 0 && (
@@ -809,24 +939,21 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
             </div>
           )}
 
-          {/* Top-Right Status Counters (Poison, Bleeding, Laceration, Combat Wear) */}
-          {(minion.statuses.poison > 0 ||
-            minion.statuses.bleeding > 0 ||
-            minion.statuses.laceration > 0 ||
-            hasCombatWear) && (
+          {/* Top-Right Status Counters (Poison, Bleeding, Laceration, Burn+Bar, Wet, Freeze, Sleep, Wear) */}
+          {hasAnyStatus && (
             <div className="absolute -top-1.5 -right-1 z-20 flex flex-col items-end gap-0.5">
               {minion.statuses.poison > 0 && (
                 <span
-                  title={`Poison ${minion.statuses.poison}`}
+                  title={`Poison: ตายอัตโนมัติใน ${minion.statuses.poison} เทิร์น`}
                   className="px-1 py-0 rounded-full bg-emerald-900/95 border border-emerald-300 text-[8px] font-display font-extrabold text-emerald-100 flex items-center gap-0.5 shadow"
                 >
                   <Skull className="w-2.5 h-2.5 text-emerald-300" />
-                  {minion.statuses.poison}
+                  <span>{minion.statuses.poison}T</span>
                 </span>
               )}
               {minion.statuses.bleeding > 0 && (
                 <span
-                  title={`Bleeding ${minion.statuses.bleeding}`}
+                  title={`Bleeding ${minion.statuses.bleeding} (ครบ 3 → Laceration)`}
                   className="px-1 py-0 rounded-full bg-rose-900/95 border border-rose-300 text-[8px] font-display font-extrabold text-rose-100 flex items-center gap-0.5 shadow"
                 >
                   <Droplet className="w-2.5 h-2.5 text-rose-300" />
@@ -835,11 +962,55 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.laceration > 0 && (
                 <span
-                  title={`Laceration ${minion.statuses.laceration}`}
+                  title={`Laceration ${minion.statuses.laceration} (ทะลุเกราะต้นเทิร์น)`}
                   className="px-1 py-0 rounded-full bg-amber-900/95 border border-amber-300 text-[8px] font-display font-extrabold text-amber-100 flex items-center gap-0.5 shadow"
                 >
                   <AlertTriangle className="w-2.5 h-2.5 text-amber-300" />
                   {minion.statuses.laceration}
+                </span>
+              )}
+              {minion.statuses.burn > 0 && (
+                <div
+                  title={`Burn ${minion.statuses.burn} (${Math.ceil(minion.statuses.burnRemainingMs / 1000)}s)`}
+                  className="flex flex-col items-end gap-[1px]"
+                >
+                  <span className="px-1 py-0 rounded-full bg-orange-900/95 border border-orange-300 text-[8px] font-display font-extrabold text-orange-100 flex items-center gap-0.5 shadow">
+                    <Flame className="w-2.5 h-2.5 text-orange-300" />
+                    {minion.statuses.burn}
+                  </span>
+                  <span className="w-7 h-1 rounded-full bg-black/70 overflow-hidden border border-orange-400/50">
+                    <span
+                      className="block h-full bg-gradient-to-r from-red-500 to-amber-300"
+                      style={{ width: `${burnPct}%` }}
+                    />
+                  </span>
+                </div>
+              )}
+              {minion.statuses.wet > 0 && (
+                <span
+                  title={`Wet ${minion.statuses.wet} (เปียกน้ำ — โดน Freeze ง่ายขึ้น)`}
+                  className="px-1 py-0 rounded-full bg-sky-900/95 border border-sky-300 text-[8px] font-display font-extrabold text-sky-100 flex items-center gap-0.5 shadow"
+                >
+                  <Waves className="w-2.5 h-2.5 text-sky-300" />
+                  {minion.statuses.wet}
+                </span>
+              )}
+              {minion.statuses.freeze > 0 && (
+                <span
+                  title={`Freeze ${minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`}
+                  className="px-1 py-0 rounded-full bg-cyan-900/95 border border-cyan-200 text-[8px] font-display font-extrabold text-cyan-100 flex items-center gap-0.5 shadow"
+                >
+                  <Snowflake className="w-2.5 h-2.5 text-cyan-200" />
+                  {minion.statuses.freeze}
+                </span>
+              )}
+              {minion.statuses.sleep > 0 && (
+                <span
+                  title={`Sleep ${minion.statuses.sleep} (หลับจากการสลับวัน/คืน — ห้ามโจมตี)`}
+                  className="px-1 py-0 rounded-full bg-indigo-900/95 border border-indigo-300 text-[8px] font-display font-extrabold text-indigo-100 flex items-center gap-0.5 shadow"
+                >
+                  <Clock className="w-2.5 h-2.5 text-indigo-200" />
+                  {minion.statuses.sleep}
                 </span>
               )}
               {hasCombatWear && (
