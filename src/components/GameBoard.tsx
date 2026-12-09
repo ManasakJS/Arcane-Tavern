@@ -225,7 +225,7 @@ export const GameBoard: React.FC = () => {
         )
       : undefined;
 
-  const hoveredBattlefieldCard = hoveredStillPresent && hoveredCard?.previewSide
+  const hoveredCardDef = hoveredStillPresent && hoveredCard
     ? findCardDef(hoveredCard.cardId)
     : undefined;
 
@@ -1289,11 +1289,11 @@ export const GameBoard: React.FC = () => {
             data-card-hover-preview={hoveredCard.previewSide ? 'battlefield' : 'hand'}
             data-preview-side={hoveredCard.previewSide ?? 'left'}
             className="arcane-card-hover-preview"
-            aria-hidden={hoveredBattlefieldCard ? undefined : true}
+            aria-hidden={hoveredCardDef ? undefined : true}
           >
-            {hoveredBattlefieldCard ? (
+            {hoveredCardDef ? (
               <BattlefieldCardPreview
-                card={hoveredBattlefieldCard}
+                card={hoveredCardDef}
                 attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
                 healthOverride={hoveredEffective?.health ?? hoveredCard.health}
                 maxHealthOverride={hoveredEffective?.maxHealth ?? hoveredCard.maxHealth}
