@@ -47,3 +47,43 @@
   justify-content: center;
   padding-inline: 0;
 }
+
+/* The player's counters only become controls during the existing mana pick. */
+[data-mana-pick="true"] {
+  border-color: #9b7549;
+  background: linear-gradient(165deg, #302522, #171521);
+}
+.mana-tray__hint {
+  flex-basis: 100%;
+  font-size: 9px;
+  line-height: 1.1;
+  font-weight: 800;
+  color: #f2d491;
+}
+.mana-tray__choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 29px;
+  padding: 2px 5px;
+  border: 1px solid #bb955e;
+  border-radius: 6px;
+  background: linear-gradient(#473533, #241e27);
+  color: #fff1d3;
+  font-size: 10px;
+  box-shadow: inset 0 1px #fff0c43a, 0 2px #120d13;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .mana-tray__choice:hover { background: linear-gradient(#6a4c39, #3b2a32); }
+}
+.mana-tray__choice:active { transform: translateY(1px); }
+.mana-tray__choice:focus-visible { outline: 2px solid #fff0b6; outline-offset: 1px; }
+@media (max-width: 750px) and (orientation: portrait) {
+  [data-mana-pick="true"] { padding-inline: 4px; }
+  .mana-tray__choice { min-height: 38px; padding-inline: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mana-tray__choice:active { transform: none; }
+}
