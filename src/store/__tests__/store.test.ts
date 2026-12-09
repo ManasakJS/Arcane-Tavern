@@ -4,6 +4,7 @@ import {
   createEmptyManaPool,
   createEmptyStatuses,
   createMatch,
+  getAllDecks,
   MAX_CREATURE_SLOTS,
   STARTING_HERO_HP,
   type DeckPreset,
@@ -143,6 +144,52 @@ describe('Zustand MTG v2 GameStore Integration', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('shuffles both fixed decks again on rematch without changing their contents', () => {
+    let seed = 31;
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((out) => {
+      if (out instanceof Uint32Array) out[0] = seed++;
+      return out;
+    });
+    const store = useGameStore.getState();
+    store.updateSettings({ playerDeckId: 'red_deck', aiDeckId: 'blue_deck' });
+    const view = () => {
+      const match = useGameStore.getState().gameState!;
+      const cards = (p: 'player' | 'ai') =>
+        [...match.players[p].hand, ...match.players[p].deck].map((card) => card.cardId);
+      return { id: match.matchId, player: cards('player'), ai: cards('ai') };
+    };
+
+    store.startMatch({ instantAnimations: true });
+    const first = view();
+    store.rematch();
+    const second = view();
+    expect(second.id).not.toBe(first.id);
+    for (const seat of ['player', 'ai'] as const) {
+      expect(second[seat]).not.toEqual(first[seat]);
+      expect([...second[seat]].sort()).toEqual([...first[seat]].sort());
+    }
+
+    store.startMatch({ instantAnimations: true, seed: 42 });
+    const fixed = view();
+    store.startMatch({ instantAnimations: true, seed: 42 });
+    expect(view()).toEqual(fixed);
+    expect(seed).toBe(33); // seeded games bypass fresh entropy
+  });
+
+  it('draws random opponents from all eligible mono and two-color presets', () => {
+    const store = useGameStore.getState();
+    store.updateSettings({ playerDeckId: 'red_deck', aiDeckId: 'random' });
+    const expected = getAllDecks().filter((deck) => !(deck.colors ?? [deck.color]).includes('RED'));
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 256; seed++) {
+      store.startMatch({ instantAnimations: true, seed });
+      const opponent = useGameStore.getState().gameState!.players.ai;
+      seen.add(opponent.deckId);
+    }
+    expect(seen).toEqual(new Set(expected.map((deck) => deck.id)));
+    expect(expected.filter((deck) => deck.colors?.length === 2)).toHaveLength(15);
   });
 
   it('walks v2 30-HP flow: MANA_PICK -> pickTurnMana -> slot playCard -> combat -> AI turn -> instant -> concede -> rematch -> lobby', () => {
