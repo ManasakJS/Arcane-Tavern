@@ -1,5 +1,4 @@
 {
-  "the_coin": "Gain 1 temporary mana this turn.",
   "squire_token": "A volunteer soldier of the Golden Citadel.",
   "wolf_pup_token": "A young wolf that guards the forest.",
   "skeleton_token": "The skeleton of a warrior of the night.",
@@ -120,5 +119,10 @@
   "iron_golem": "1 Armor: A loyal golem clad in steel.",
   "stone_sentinel": "1 Armor • Reach: A towering stone bulwark that can block flyers.",
   "clockwork_knight": "First Strike: Deals combat damage before ordinary creatures.",
-  "war_hornblower": "ETB: Give an allied creature +1/+1 permanently."
+  "war_hornblower": "ETB: Give an allied creature +1/+1 permanently.",
+  "glo-grn-014": "Bleeding • Final Trigger: Summon two 6/6 Hydras. Each 6/6 summons two 3/3 Hydras when it dies, and each 3/3 summons one 1/1 Hydra when it dies. • Armor Pierce • Laceration",
+  "glo-tok-grn-hydra-6": "Final Trigger: Summon two 3/3 Hydras when this creature dies.",
+  "glo-tok-grn-hydra-3": "Final Trigger: Summon one 1/1 Hydra when this creature dies.",
+  "glo-grn-029": "Heal your hero for 3, then summon two 2/2 Beast tokens.",
+  "glo-ctl-blk-09": "Choose an enemy creature. If it dies by the end of its owner’s next turn, it goes to the graveyard as normal, but its owner gains no resource from that death."
 }
