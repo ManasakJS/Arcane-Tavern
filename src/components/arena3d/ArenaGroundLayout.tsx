@@ -12,6 +12,60 @@ const CORNERS = [
 ] as const;
 type Point = { x: number; y: number };
 
+const CAMERA_HORIZONTAL = 9.05;
+const CAMERA_HEIGHT = 10.75;
+const CAMERA_DISTANCE = Math.hypot(CAMERA_HORIZONTAL, CAMERA_HEIGHT);
+const DEG = Math.PI / 180;
+
+function setCameraPitch(camera: PerspectiveCamera, pitch: number) {
+  camera.position.set(0, -0.25 + CAMERA_DISTANCE * Math.sin(pitch),
+    0.15 + CAMERA_DISTANCE * Math.cos(pitch));
+  camera.lookAt(0, -0.25, 0.15);
+  camera.updateMatrixWorld();
+}
+
+function resetCamera(camera: PerspectiveCamera) {
+  setCameraPitch(camera, Math.atan2(CAMERA_HEIGHT, CAMERA_HORIZONTAL));
+  camera.updateProjectionMatrix();
+}
+
+export function fitGroundCamera(camera: PerspectiveCamera, viewport: { width: number; height: number },
+  rect: { left: number; top: number; width: number; height: number }) {
+  // Keep natural optics: choose a usable camera pitch and then zoom uniformly,
+  // leaving some space around the board on exceptionally tall or short screens.
+  const project = () => CORNERS.map(([x, z]) => {
+    const v = new Vector3(x, SURFACE_Y, z).project(camera);
+    return { x: (v.x + 1) / 2 * viewport.width, y: (1 - v.y) / 2 * viewport.height };
+  });
+  let minPitch = 29 * DEG;
+  let maxPitch = 77 * DEG;
+  const desiredAspect = rect.width / rect.height;
+  camera.updateProjectionMatrix();
+  for (let i = 0; i < 12; i++) {
+    const pitch = (minPitch + maxPitch) / 2;
+    setCameraPitch(camera, pitch);
+    const [tl, , br, bl] = project();
+    if ((br.x - bl.x) / (br.y - tl.y) > desiredAspect) minPitch = pitch;
+    else maxPitch = pitch;
+  }
+
+  setCameraPitch(camera, (minPitch + maxPitch) / 2);
+  const [tl, , br, bl] = project();
+  const scale = Math.min(rect.width / (br.x - bl.x), rect.height / (br.y - tl.y));
+  const centerY = (br.y + tl.y) / 2;
+  const shiftX = 2 * (rect.left + rect.width / 2) / viewport.width - 1;
+  const shiftY = 1 - 2 * (rect.top + rect.height / 2 -
+    scale * (centerY - viewport.height / 2)) / viewport.height;
+  camera.projectionMatrix.premultiply(new Matrix4().set(
+    scale, 0, 0, shiftX,
+    0, scale, 0, shiftY,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  ));
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  return project();
+}
+
 export function groundCssMatrix(points: Point[], width: number, height: number) {
   const [tl, tr, br, bl] = points;
   const dx1 = tr.x - br.x, dx2 = bl.x - br.x;
@@ -37,10 +91,6 @@ export function ArenaGroundLayout({ frameRef }: { frameRef: RefObject<HTMLDivEle
     const stage = frame?.parentElement;
     if (!frame || !stage || !(camera instanceof PerspectiveCamera)) return;
     const canvas = gl.domElement;
-    const project = () => CORNERS.map(([x, z]) => {
-      const v = new Vector3(x, SURFACE_Y, z).project(camera);
-      return { x: (v.x + 1) / 2 * size.width, y: (1 - v.y) / 2 * size.height };
-    });
     const align = () => {
       if (!size.width || !size.height) return;
       // Measure the untransformed layout and reserve the hand and HUD margins.
@@ -50,30 +100,17 @@ export function ArenaGroundLayout({ frameRef }: { frameRef: RefObject<HTMLDivEle
       if (width < 200 || height < 135) {
         delete stage.dataset.arenaGroundAligned;
         frame.style.removeProperty('--arena-ground-matrix');
-        camera.updateProjectionMatrix();
+        resetCamera(camera);
         return;
       }
       const left = box.left - surface.left + frame.offsetLeft;
       const top = box.top - surface.top + frame.offsetTop;
       const insetX = Math.min(width * 0.017, 16);
       const insetY = Math.min(height * 0.025, 10);
-      camera.updateMatrixWorld();
-      camera.updateProjectionMatrix();
-      const base = project();
-      const sx = (width - 2 * insetX) / (base[2].x - base[3].x);
-      const sy = (height - 2 * insetY) / (base[2].y - base[0].y);
-      const centerY = (base[2].y + base[0].y) / 2;
-      const shiftX = 2 * (left + width / 2) / size.width - 1;
-      const shiftY = 1 - 2 * (top + height / 2 - sy * (centerY - size.height / 2)) / size.height;
-      // Reframe the entire rendered arena, then project its actual four corners.
-      camera.projectionMatrix.premultiply(new Matrix4().set(
-        sx, 0, 0, shiftX,
-        0, sy, 0, shiftY,
-        0, 0, 1, 0,
-        0, 0, 0, 1,
-      ));
-      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      const corners = project();
+      const corners = fitGroundCamera(camera, size, {
+        left: left + insetX, top: top + insetY,
+        width: width - 2 * insetX, height: height - 2 * insetY,
+      });
       const css = groundCssMatrix(corners.map(({ x, y }) => ({ x: x - left, y: y - top })), width, height);
       if (!css) return;
       frame.style.setProperty('--arena-ground-matrix', css);
@@ -93,7 +130,7 @@ export function ArenaGroundLayout({ frameRef }: { frameRef: RefObject<HTMLDivEle
       resize.disconnect();
       delete stage.dataset.arenaGroundAligned;
       frame.style.removeProperty('--arena-ground-matrix');
-      camera.updateProjectionMatrix();
+      resetCamera(camera);
     };
   }, [camera, frameRef, gl, invalidate, size.width, size.height]);
 
