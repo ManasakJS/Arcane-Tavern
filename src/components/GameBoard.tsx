@@ -1194,6 +1194,7 @@ export const GameBoard: React.FC = () => {
       >
         <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex justify-center w-max max-w-[calc(100vw-16px)]">
           <ManaColorPickerStrip
+            ornate={starterArena}
             visible={isHumanPriority && !isAnimating && state.turnStep === 'MANA_PICK'}
             deckColors={state.players.player.deckColors}
             roundNumber={state.roundNumber}
