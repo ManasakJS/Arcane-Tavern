@@ -22,8 +22,8 @@
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (59/59 Test Files, 526/526 Tests Passed, 0 Failed, 0 Skipped)**
-  - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs` 690.6kb)
+  - `npm.cmd test -- --run` → **Exit 0 (61/61 Test Files, 562/562 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs` 718.8kb)
 
 ---
 
@@ -43,7 +43,7 @@
 | **Guided Tutorial** | `src/tutorial/` (`TutorialScreen.tsx`, `guidedMatch.ts`, `guidedMatch.test.ts`, `tutorial.css`) | โหมดฝึกสอน Step-by-Step บนกฎจริง (Mana, Combat, Field, Graveyard Resources, Burn, Clock, Day/Night) |
 | **i18n (TH/EN)** | `src/i18n/` (`Locale.tsx`, `menu.en.json`, `card-descriptions.en.json`, `card-details.en.json`, `Locale.test.ts`) | ระบบสลับภาษาไทย/อังกฤษ + `translateDynamicEn()` สำหรับข้อความแจ้งเตือนจาก Engine |
 | **Data & Art** | `src/data/` (`colors.ts`, `cards.json`, `glojo-cards.json`, `decks.json`), `src/components/card-art/`, `src/assets/` | ข้อมูลการ์ด/เด็ค/สี/ทรัพยากร, ภาพการ์ด 338 `.webp`, Painted Rarity Frames, Tavern/MTGA SVGs |
-| **Tests & Setup** | [src/test/setup.ts](./src/test/setup.ts), `src/engine/__tests__/` (29), `src/components/__tests__/` (13), `src/vfx/__tests__/` (5), `src/store/__tests__/` (4), `server/__tests__/` (3), `src/audio/*.test.ts` (1), `src/glojo/*.test.ts` (2), `src/tutorial/*.test.ts` (1), `src/i18n/*.test.ts` (1) | รวม **59 ไฟล์ทดสอบ (526 เคส)** + in-memory `localStorage` polyfill สำหรับ Node 26 |
+| **Tests & Setup** | [src/test/setup.ts](./src/test/setup.ts), `src/engine/__tests__/` (29), `src/components/__tests__/` (14), `src/vfx/__tests__/` (5), `src/store/__tests__/` (4), `server/__tests__/` (4), `src/audio/*.test.ts` (1), `src/glojo/*.test.ts` (2), `src/tutorial/*.test.ts` (1), `src/i18n/*.test.ts` (1) | รวม **61 ไฟล์ทดสอบ (562 เคส)** + in-memory `localStorage` polyfill สำหรับ Node 26 |
 | **Design Docs** | `docs/` (`fantasy-audio.md`, `glojo-release-notes.md`, `glojo-draw-rules.md`, `glojo-board-keep-choice.md`, `glojo-gray-phasing.md`, `glojo-adjacent-move-and-bottom.md`) | เอกสารเสียง Dark RPG Audio และกติกาเฉพาะของ GLOJO Expansion (6 ไฟล์) |
 
 ---
@@ -90,6 +90,7 @@
 | **U8** | **Validation i18n (EN)** | เพิ่มคำแปล static rejection 23 ข้อความใน `menu.en.json` + `translateDynamicEn()` สำหรับข้อความแบบมีพารามิเตอร์จาก `validation.ts` | [src/i18n/menu.en.json](./src/i18n/menu.en.json), [src/i18n/Locale.tsx](./src/i18n/Locale.tsx), [src/i18n/Locale.test.ts](./src/i18n/Locale.test.ts) |
 | **A1** | **Dark RPG Audio & Server Range** | เพิ่มชุดเสียง Dark RPG Audio (19 `.mp3` + `FantasySamples` + UI/Store cues) และรองรับ audio MIME types + HTTP `206 Range` + `Cache-Control` บน Static Server | [docs/fantasy-audio.md](./docs/fantasy-audio.md), [src/audio/fantasySamples.ts](./src/audio/fantasySamples.ts), [src/audio/fantasySamples.test.ts](./src/audio/fantasySamples.test.ts), [src/audio/sfx.ts](./src/audio/sfx.ts), [src/components/LobbyScreen.tsx](./src/components/LobbyScreen.tsx), [src/store/useGameStore.ts](./src/store/useGameStore.ts), [server/index.ts](./server/index.ts), [server/__tests__/staticAudio.test.ts](./server/__tests__/staticAudio.test.ts) |
 | **B6** | **Combat Wear & Laceration** | ย้าย `resolveCombatWear` ไปหลัง `resolveDeaths` (กัน wear ผีเมื่อโดน lethal trigger) และแก้ `rawLethalNeeded >= 1` สำหรับตัวบล็อกติด Laceration เมื่อโดน Trample / Multi-block (ทั้ง Engine และ AI) | [src/engine/combat.ts](./src/engine/combat.ts), [src/engine/ai.ts](./src/engine/ai.ts), [src/engine/__tests__/status_armor_daynight.test.ts](./src/engine/__tests__/status_armor_daynight.test.ts) |
+| **U9** | **Card Rules Auto-Fit & Hover Panel** | Auto-fit ขนาดตัวอักษร `.rarity-rules` (ย่ออัตโนมัติ + fallback `line-clamp`), ซ่อน scrollbar & ถอด `tabIndex` บนหน้าการ์ด, ซ่อนกล่อง `สกิล:`/`Field Aura:` ซ้ำซ้อนเมื่อมี `description` และแสดงกล่อง "เอฟเฟกต์การ์ด" ด้านล่างให้ Hand Hover Preview ด้วย | [src/components/CardView.tsx](./src/components/CardView.tsx), [src/components/card-rarity.css](./src/components/card-rarity.css), [src/components/GameBoard.tsx](./src/components/GameBoard.tsx), [src/components/GameBoardHud.css](./src/components/GameBoardHud.css), [src/components/__tests__/CardViewAutoFit.test.tsx](./src/components/__tests__/CardViewAutoFit.test.tsx) |
 
 ---
 

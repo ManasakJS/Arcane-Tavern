@@ -254,14 +254,32 @@
   font-size: 8px;
   line-height: 1.17;
 }
+.rarity-rules {
+  overflow: hidden;
+  scrollbar-width: none;
+}
+.rarity-rules::-webkit-scrollbar {
+  display: none;
+}
+[data-card-size="lg"] .rarity-description {
+  font-size: var(--card-rules-fs, 11px);
+  line-height: var(--card-rules-lh, 1.3);
+  overflow-wrap: anywhere;
+}
+[data-card-size="lg"] .rarity-rules[data-rules-compact="true"] {
+  gap: 1px;
+}
+[data-card-size="lg"] .rarity-rules[data-rules-compact="true"] > div {
+  margin-top: 1px;
+  margin-bottom: 1px;
+}
 [data-painted-frame][data-card-size="lg"] .rarity-rules {
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  overflow: hidden;
+  scrollbar-width: none;
   gap: 2px;
 }
 [data-painted-frame][data-card-size="lg"] .rarity-rules > * { flex: none; }
-[data-painted-frame][data-card-size="lg"] .rarity-description {
+[data-painted-frame][data-card-size="lg"] .rarity-rules:not([data-rules-clamped="true"]) .rarity-description {
   display: block;
   overflow: visible;
 }

@@ -1,7 +1,7 @@
 import { cardText, useLocale } from '../i18n/Locale';
 import { getColorDef } from '@/engine';
 import { ManaCrest } from './ManaCrest';
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Wind,
@@ -273,6 +273,60 @@ const SIZE_CLASSES: Record<NonNullable<CardViewProps['size']>, string> = {
   lg: 'w-[224px] h-[324px]',
 };
 
+const LARGE_RULES_FIT_STEPS: readonly { fontSize: number; lineHeight: number }[] = [
+  { fontSize: 11, lineHeight: 1.3 },
+  { fontSize: 10, lineHeight: 1.26 },
+  { fontSize: 9.25, lineHeight: 1.22 },
+  { fontSize: 8.5, lineHeight: 1.18 },
+  { fontSize: 8, lineHeight: 1.15 },
+  { fontSize: 7.5, lineHeight: 1.12 },
+];
+
+/**
+ * Shrinks large-card rules typography step-by-step to fit inside `.rarity-rules`
+ * without scrollbars, falling back to clean line-clamping only for ultra-long text.
+ */
+function fitLargeCardRules(rulesEl: HTMLDivElement, descEl: HTMLParagraphElement | null): void {
+  rulesEl.style.removeProperty('--card-rules-fs');
+  rulesEl.style.removeProperty('--card-rules-lh');
+  rulesEl.removeAttribute('data-rules-compact');
+  rulesEl.removeAttribute('data-rules-clamped');
+  if (descEl) {
+    descEl.style.display = '';
+    descEl.style.webkitLineClamp = '';
+    descEl.style.webkitBoxOrient = '';
+    descEl.style.overflow = '';
+  }
+
+  if (rulesEl.clientHeight <= 0) return;
+
+  for (const step of LARGE_RULES_FIT_STEPS) {
+    rulesEl.style.setProperty('--card-rules-fs', `${step.fontSize}px`);
+    rulesEl.style.setProperty('--card-rules-lh', String(step.lineHeight));
+    if (step.fontSize <= 9.25) {
+      rulesEl.setAttribute('data-rules-compact', 'true');
+    } else {
+      rulesEl.removeAttribute('data-rules-compact');
+    }
+    if (rulesEl.scrollHeight <= rulesEl.clientHeight + 1) {
+      return;
+    }
+  }
+
+  if (descEl && rulesEl.scrollHeight > rulesEl.clientHeight + 1) {
+    const lastStep = LARGE_RULES_FIT_STEPS[LARGE_RULES_FIT_STEPS.length - 1];
+    const linePx = lastStep.fontSize * lastStep.lineHeight;
+    const otherHeight = Math.max(0, rulesEl.scrollHeight - descEl.scrollHeight);
+    const availDescHeight = Math.max(linePx, rulesEl.clientHeight - otherHeight);
+    const maxLines = Math.max(1, Math.floor(availDescHeight / linePx));
+    rulesEl.setAttribute('data-rules-clamped', 'true');
+    descEl.style.display = '-webkit-box';
+    descEl.style.webkitBoxOrient = 'vertical';
+    descEl.style.webkitLineClamp = String(maxLines);
+    descEl.style.overflow = 'hidden';
+  }
+}
+
 export const CardView: React.FC<CardViewProps> = ({
   card: cardProp,
   cardId,
@@ -289,9 +343,39 @@ export const CardView: React.FC<CardViewProps> = ({
   className = '',
   onClick,
   paintedFrame = false,
-  readOnlyPreview = false,
 }) => {
   const { locale, t } = useLocale();
+  const rulesRef = useRef<HTMLDivElement>(null);
+  const descRef = useRef<HTMLParagraphElement>(null);
+  const isLarge = size === 'lg';
+  const resolvedCard = cardProp ?? (cardId && cardId !== HIDDEN_CARD_ID ? findCardDef(cardId) : undefined);
+  const resolvedDescText = resolvedCard ? cardText(locale, resolvedCard).description.trim() : '';
+  const resolvedKeywordsCount = (effectiveKeywordsOverride ?? resolvedCard?.keywords ?? []).length;
+  const statusSignature = statusesOverride
+    ? `${statusesOverride.poison}:${statusesOverride.bleeding}:${statusesOverride.laceration}:${statusesOverride.burn}:${statusesOverride.wet}:${statusesOverride.freeze}:${statusesOverride.sleep}`
+    : '';
+
+  useLayoutEffect(() => {
+    const rulesEl = rulesRef.current;
+    if (!isLarge || !rulesEl || !resolvedCard) return;
+
+    const runFit = () => fitLargeCardRules(rulesEl, descRef.current);
+    runFit();
+
+    if (typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(runFit);
+    observer.observe(rulesEl);
+    return () => observer.disconnect();
+  }, [
+    isLarge,
+    resolvedCard?.id,
+    locale,
+    resolvedDescText,
+    resolvedKeywordsCount,
+    statusSignature,
+    paintedFrame,
+  ]);
+
   if (!cardProp && cardId === HIDDEN_CARD_ID) {
     return (
       <div
@@ -307,7 +391,7 @@ export const CardView: React.FC<CardViewProps> = ({
     );
   }
 
-  const card = cardProp ?? (cardId ? findCardDef(cardId) : undefined);
+  const card = resolvedCard;
   if (!card) return null;
 
   const isCreature = card.type === 'CREATURE';
@@ -318,11 +402,11 @@ export const CardView: React.FC<CardViewProps> = ({
   const displayMaxHp = maxHealthOverride ?? baseHp;
   const displayArmor = armorOverride ?? card.baseArmor ?? 0;
   const displayKeywords = effectiveKeywordsOverride ?? card.keywords;
+  const descText = resolvedDescText;
 
   const isBuffed = isCreature && (displayAtk > baseAtk || displayHp > baseHp);
   const isDamaged = isCreature && displayHp < displayMaxHp;
 
-  const isLarge = size === 'lg';
   const isSmall = size === 'xs' || size === 'sm';
   const isLegendary = card.rarity === 'LEGENDARY';
   const typeBadge = TYPE_BADGE[card.type];
@@ -467,10 +551,10 @@ export const CardView: React.FC<CardViewProps> = ({
 
         {/* Parchment Rules & Lore Box */}
         <div
-          tabIndex={isLarge && !readOnlyPreview ? 0 : undefined}
+          ref={rulesRef}
           aria-label={isLarge ? t(`ข้อความการ์ด: ${cardText(locale, card).name}`, `Card text: ${cardText(locale, card).name}`) : undefined}
           role={isLarge ? 'region' : undefined}
-          className={`rarity-rules flex-1 mx-1.5 mt-1 ${isCreature ? 'mb-4' : 'mb-2'} rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center text-center ${isLarge ? 'overflow-y-auto overflow-x-hidden justify-start' : 'overflow-hidden justify-center'}`}
+          className={`rarity-rules flex-1 mx-1.5 mt-1 ${isCreature ? 'mb-4' : 'mb-2'} rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center text-center overflow-hidden ${isLarge ? 'justify-start' : 'justify-center'}`}
         >
           {isLarge && displayKeywords.length > 0 && (
             <div className="flex flex-wrap items-center justify-center gap-0.5 mb-1">
@@ -486,26 +570,29 @@ export const CardView: React.FC<CardViewProps> = ({
             </div>
           )}
 
-          <p
-            className={`rarity-description text-tavern-ink font-medium leading-snug ${
-              isLarge
-                ? 'text-[11px]'
-                : isSmall
-                ? 'text-[8.5px] line-clamp-3'
-                : 'text-[9.5px] line-clamp-3'
-            }`}
-          >
-            {cardText(locale, card).description}
-          </p>
+          {descText && (
+            <p
+              ref={descRef}
+              className={`rarity-description text-tavern-ink font-medium leading-snug break-words ${
+                isLarge
+                  ? 'text-[11px]'
+                  : isSmall
+                  ? 'text-[8.5px] line-clamp-3'
+                  : 'text-[9.5px] line-clamp-3'
+              }`}
+            >
+              {descText}
+            </p>
+          )}
 
-          {isLarge && card.activatedAbility && (
+          {isLarge && !descText && card.activatedAbility && (
             <div className="mt-1 w-full rounded bg-sky-950/15 border border-sky-900/35 px-1.5 py-0.5 text-[9px] text-sky-950 font-semibold leading-tight">
               <span className="font-bold">{t("สกิล:") + " "}</span>
               {t(card.activatedAbility.description)}
             </div>
           )}
 
-          {isLarge && card.fieldAura && (
+          {isLarge && !descText && card.fieldAura && (
             <div className="mt-1 w-full rounded bg-teal-950/15 border border-teal-900/35 px-1.5 py-0.5 text-[9px] text-teal-950 font-semibold leading-tight">
               <span className="font-bold">Field Aura: </span>
               {t(card.fieldAura.description)}
