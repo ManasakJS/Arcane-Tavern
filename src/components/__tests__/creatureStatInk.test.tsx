@@ -13,14 +13,15 @@ const minion: MinionInstance = {
 };
 
 describe('creature stat ink', () => {
-  it.each([false, true])('retains live icon and exact creature figures (painted=%s)', (paintedFrame) => {
+  it.each([false, true])('retains live values on the card and keeps armor separate (painted=%s)', (paintedFrame) => {
     render(<CardView cardId="dawn_squire" size="lg" paintedFrame={paintedFrame}
       attackOverride={7} healthOverride={2} maxHealthOverride={4} armorOverride={3}/>);
     for (const [label, value] of [['ATK', 7], ['HP', 2], ['Armor', 3]] as const) {
       const stat = screen.getByTitle(`${label} ${value}`);
       expect(stat.textContent).toBe(String(value));
       expect(stat.querySelector('svg')).not.toBeNull();
-      expect(stat.classList.contains('creature-stat-ink')).toBe(true);
+      expect(stat.classList.contains('creature-stat-ink')).toBe(label === 'Armor');
+      if (label !== 'Armor') expect(stat.classList.contains('rarity-stat')).toBe(true);
       expect(stat.className).not.toMatch(/bg-|shadow|border/);
     }
   });
@@ -41,7 +42,7 @@ describe('creature stat ink', () => {
 
   it('does not show combat figures on spells, leaving mana pips intact', () => {
     const { container } = render(<CardView cardId="flame_sweep" size="lg" paintedFrame armorOverride={3}/>);
-    expect(container.querySelector('.creature-stat-ink')).toBeNull();
+    expect(container.querySelector('.creature-stat-ink, .rarity-stat')).toBeNull();
     expect(container.querySelector('[data-mana-crest]')).not.toBeNull();
   });
 });
