@@ -225,7 +225,9 @@ function resolveStrikeStep(
         const blockingArmor = pierces ? 0 : effBlk.armor;
         const rawLethalNeeded = hasDeathtouch
           ? Math.max(1, blockingArmor + 1 - blk.statuses.laceration)
-          : Math.max(0, effBlk.health + blockingArmor - blk.statuses.laceration);
+          : effBlk.health <= 0
+            ? 0
+            : Math.max(1, effBlk.health + blockingArmor - blk.statuses.laceration);
         const isLast = i === survivingBlockers.length - 1;
         const assigned = isLast && !hasTrample ? remaining : Math.min(remaining, rawLethalNeeded);
 
@@ -338,15 +340,23 @@ function resolveStrikeStep(
     }
   }
 
-  // 4. Apply Combat Wear after strike before state-based death sweep
+  // 4. Resolve state-based deaths before applying Combat Wear to survivors
+  resolveDeaths(draft, events, deathtouchMarked, 'COMBAT');
+
+  // 5. Apply Combat Wear only to creatures that survived combat and remain on board
   for (const { att } of strikingAttackers) {
-    resolveCombatWear(draft, att, 'ATTACK', events);
+    const survivor = findMinionOnBoard(draft, att.instanceId)?.minion;
+    if (survivor) {
+      resolveCombatWear(draft, survivor, 'ATTACK', events);
+    }
   }
   for (const { blk } of strikingBlockers) {
-    resolveCombatWear(draft, blk, 'BLOCK', events);
+    const survivor = findMinionOnBoard(draft, blk.instanceId)?.minion;
+    if (survivor) {
+      resolveCombatWear(draft, survivor, 'BLOCK', events);
+    }
   }
 
-  resolveDeaths(draft, events, deathtouchMarked, 'COMBAT');
   checkHeroDeath(draft, events);
 }
 

@@ -1,3 +1,6 @@
+import type { CardColor } from '@/engine/types';
+import { FantasySamples } from './fantasySamples';
+
 export type SfxName =
   | 'draw'
   | 'play_minion'
@@ -12,6 +15,8 @@ export type SfxName =
   | 'victory'
   | 'defeat'
   | 'click'
+  | 'hover'
+  | 'invalid'
   | 'armor'
   | 'legendary'
   | 'tap'
@@ -38,32 +43,48 @@ class ProceduralSfx {
   private ctx: AudioContext | null = null;
   private muted = false;
   private noiseBuffer: AudioBuffer | null = null;
+  private samples = new FantasySamples();
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
+    if (muted) this.samples.stop();
   }
 
   public isMuted(): boolean {
     return this.muted;
   }
 
-  public play(name: SfxName): void {
+  public play(name: SfxName, color?: CardColor): void {
     if (this.muted) return;
 
+    // Hover only after a gesture has unlocked audio, never as an autoplay attempt.
+    if (name === 'hover' && this.ctx?.state !== 'running') return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
+    const ready = () => {
+      if (!this.muted && ctx.state === 'running') this.playSound(ctx, name, color);
+    };
     try {
-      if (ctx.state === 'closed') {
-        return;
-      }
-      if (ctx.state === 'suspended') {
-        void ctx.resume().catch(() => {});
-        return;
-      }
+      if (ctx.state === 'running') ready();
+      else if (ctx.state !== 'closed') void ctx.resume().then(ready).catch(() => {});
+    } catch {
+      // Audio playback must never break game state transitions.
+    }
+  }
+
+  private playSound(ctx: AudioContext, name: SfxName, color?: CardColor): void {
+    try {
+      this.samples.warm(ctx);
+      if (this.samples.play(ctx, name, color)) return;
 
       const now = ctx.currentTime;
       switch (name) {
+        case 'hover':
+          break;
+        case 'invalid':
+          this.playTone(ctx, now, 'triangle', 210, 105, 0.12, 0.1);
+          break;
         case 'click':
           this.playTone(ctx, now, 'triangle', 680, 320, 0.045, 0.12);
           break;
@@ -244,6 +265,7 @@ class ProceduralSfx {
     }
     this.ctx = null;
     this.noiseBuffer = null;
+    this.samples = new FantasySamples();
     if (typeof window === 'undefined') return null;
 
     const AudioCtx =
