@@ -58,6 +58,24 @@ const BURN_EMISSIVE = new THREE.Color('#f97316');
 const SLEEP_EMISSIVE = new THREE.Color('#6366f1');
 const NO_EMISSIVE = new THREE.Color('#000000');
 
+const CARD_NIGHT_FILL = 0.64;
+
+/** Adds neutral, art-shaped fill after the normal lighting and status emissive.
+ * It follows the face tint (including tapped/graveyard states), not the table's shadows.
+ */
+function addCardFaceFill(material: THREE.MeshStandardMaterial, fill: THREE.IUniform<number>) {
+  material.customProgramCacheKey = () => 'readable-tabletop-card-face';
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.tabletopCardNightFill = fill;
+    shader.fragmentShader = 'uniform float tabletopCardNightFill;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * tabletopCardNightFill;',
+      );
+  };
+}
+
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -274,6 +292,7 @@ interface CreatureCardMesh3DProps {
   isTakingDamage: boolean;
   isBuffed: boolean;
   fxQuality: ArenaFxQuality;
+  faceFill: THREE.IUniform<number>;
 }
 
 function resolveTargetWorldPos(
@@ -321,6 +340,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
   isTakingDamage,
   isBuffed,
   fxQuality,
+  faceFill,
 }) => {
   const { invalidate } = useThree();
   const groupRef = useRef<THREE.Group>(null);
@@ -363,8 +383,9 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
       roughness: 0.55,
       metalness: 0.12,
     });
+    addCardFaceFill(topMat, faceFill);
     return [edgeMat, edgeMat, topMat, bottomMat, edgeMat, edgeMat];
-  }, [cardDef?.rarity, frontTexture, backTexture]);
+  }, [cardDef?.rarity, frontTexture, backTexture, faceFill]);
 
   useEffect(() => {
     return () => {
@@ -566,6 +587,7 @@ interface DeckStack3DProps {
   deckCount: number;
   maxAnisotropy: number;
   fxQuality: ArenaFxQuality;
+  faceFill: THREE.IUniform<number>;
 }
 
 const DeckStack3D: React.FC<DeckStack3DProps> = ({
@@ -573,6 +595,7 @@ const DeckStack3D: React.FC<DeckStack3DProps> = ({
   deckCount,
   maxAnisotropy,
   fxQuality,
+  faceFill,
 }) => {
   const { invalidate } = useThree();
   const [x, , z] = getDeckWorldPos(side);
@@ -600,8 +623,9 @@ const DeckStack3D: React.FC<DeckStack3DProps> = ({
       roughness: 0.45,
       metalness: 0.16,
     });
+    addCardFaceFill(topMat, faceFill);
     return [sideMat, sideMat, topMat, topMat, sideMat, sideMat];
-  }, [backTexture, edgeTexture]);
+  }, [backTexture, edgeTexture, faceFill]);
 
   useEffect(() => {
     return () => {
@@ -629,6 +653,7 @@ interface GraveyardPile3DProps {
   graveyard: GameState['players']['player']['graveyard'];
   maxAnisotropy: number;
   fxQuality: ArenaFxQuality;
+  faceFill: THREE.IUniform<number>;
 }
 
 const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
@@ -636,6 +661,7 @@ const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
   graveyard,
   maxAnisotropy,
   fxQuality,
+  faceFill,
 }) => {
   const { invalidate } = useThree();
   const [x, , z] = getGraveyardWorldPos(side);
@@ -667,8 +693,9 @@ const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
       roughness: 0.56,
       metalness: 0.12,
     });
+    addCardFaceFill(topMat, faceFill);
     return [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
-  }, [topTexture, edgeTexture]);
+  }, [topTexture, edgeTexture, faceFill]);
 
   useEffect(() => {
     return () => {
@@ -700,6 +727,7 @@ interface FieldCard3DProps {
   isHovered: boolean;
   maxAnisotropy: number;
   fxQuality: ArenaFxQuality;
+  faceFill: THREE.IUniform<number>;
 }
 
 const FieldCard3D: React.FC<FieldCard3DProps> = ({
@@ -710,6 +738,7 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
   isHovered,
   maxAnisotropy,
   fxQuality,
+  faceFill,
 }) => {
   const { invalidate } = useThree();
   const meshRef = useRef<THREE.Mesh>(null);
@@ -743,8 +772,9 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
       roughness: 0.44,
       metalness: 0.16,
     });
+    addCardFaceFill(topMat, faceFill);
     return [edgeMat, edgeMat, topMat, edgeMat, edgeMat, edgeMat];
-  }, [cardDef?.rarity, frontTexture, isUsed]);
+  }, [cardDef?.rarity, frontTexture, isUsed, faceFill]);
 
   useEffect(() => {
     return () => {
@@ -811,6 +841,12 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
 }) => {
   const { gl } = useThree();
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
+  const faceFill = useRef({ value: gameState.timeOfDay === 'NIGHT' ? CARD_NIGHT_FILL : 0 }).current;
+  useFrame((_, delta) => {
+    const next = gameState.timeOfDay === 'NIGHT' ? CARD_NIGHT_FILL : 0;
+    faceFill.value = THREE.MathUtils.damp(faceFill.value, next, 3.6, Math.min(delta, 0.08));
+  });
+
 
   const interaction = useGameStore((s) => s.interaction);
   const isAnimating = useGameStore((s) => s.isAnimating);
@@ -960,6 +996,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
           isTakingDamage={isTakingDamage}
           isBuffed={buffedMinionIds.includes(minion.instanceId)}
           fxQuality={fxQuality}
+          faceFill={faceFill}
         />
       );
     });
@@ -982,12 +1019,14 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
             deckCount={gameState.players[side].deck.length}
             maxAnisotropy={maxAnisotropy}
             fxQuality={fxQuality}
+            faceFill={faceFill}
           />
           <GraveyardPile3D
             side={side}
             graveyard={gameState.players[side].graveyard}
             maxAnisotropy={maxAnisotropy}
             fxQuality={fxQuality}
+            faceFill={faceFill}
           />
           {gameState.players[side].field && (
             <FieldCard3D
@@ -998,6 +1037,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
               isHovered={hoveredCard?.instanceId === gameState.players[side].field!.instanceId}
               maxAnisotropy={maxAnisotropy}
               fxQuality={fxQuality}
+              faceFill={faceFill}
             />
           )}
         </React.Fragment>
