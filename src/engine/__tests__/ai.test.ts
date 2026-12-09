@@ -7,6 +7,7 @@ import {
   createMatch,
   dispatchAction,
   getBoardMinions,
+  getAllDecks,
   MAX_CREATURE_SLOTS,
   type AiDifficulty,
   type GameAction,
@@ -47,6 +48,15 @@ function mirrorStateForPlayerAi(state: GameState): GameState {
     combat: mirroredCombat,
     activePlayer: swapPlayerId(state.activePlayer),
     firstPlayer: swapPlayerId(state.firstPlayer),
+    pendingDrawHandChoice: state.pendingDrawHandChoice && {
+      ...state.pendingDrawHandChoice,
+      playerId: swapPlayerId(state.pendingDrawHandChoice.playerId),
+    },
+    pendingBoardKeepChoice: state.pendingBoardKeepChoice && {
+      ...state.pendingBoardKeepChoice,
+      playerId: swapPlayerId(state.pendingBoardKeepChoice.playerId),
+      casterId: swapPlayerId(state.pendingBoardKeepChoice.casterId),
+    },
     players: {
       player: {
         ...state.players.ai,
@@ -180,25 +190,8 @@ function createCleanAiTurnState(difficulty: AiDifficulty = 'hard'): GameState {
 }
 
 describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => {
-  it('completes full 30-HP AI-vs-AI games across all 16 decks (7 mono + gray_chrono_deck + 8 guilds) with 0 illegal actions or infinite loops', () => {
-    const allDeckIds = [
-      'yellow_deck',
-      'white_deck',
-      'blue_deck',
-      'black_deck',
-      'red_deck',
-      'green_deck',
-      'gray_deck',
-      'gray_chrono_deck',
-      'yw_bastion',
-      'wu_aegis',
-      'ub_abyss',
-      'br_bloodflame',
-      'rg_wildfire',
-      'gw_sunfang',
-      'yg_chronomech',
-      'gg_primordial',
-    ];
+  it('completes full AI-vs-AI games across all 28 current presets', () => {
+    const allDeckIds = getAllDecks().map((deck) => deck.id);
     const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
 
     let seed = 201;
@@ -210,7 +203,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
         seed: seed++,
       });
     }
-    expect(matchups).toHaveLength(16);
+    expect(matchups).toHaveLength(28);
 
     for (const { pDeck, aiDeck, diff, seed: mSeed } of matchups) {
       // Arrange
@@ -749,8 +742,8 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       activePlayer: 'player',
       players: {
         ...base.players,
-        player: { ...base.players.player, board: makeBoard([pFsAtt]) },
-        ai: { ...base.players.ai, hero: { ...base.players.ai.hero, hp: 30 }, board: makeBoard([aiB1, aiB2]) },
+        player: { ...base.players.player, hand: [], board: makeBoard([pFsAtt]) },
+        ai: { ...base.players.ai, hand: [], hero: { ...base.players.ai.hero, hp: 30 }, board: makeBoard([aiB1, aiB2]) },
       },
     };
     lethalFsState = dispatchAction(lethalFsState, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
@@ -773,9 +766,10 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       activePlayer: 'player',
       players: {
         ...base.players,
-        player: { ...base.players.player, board: makeBoard([pFsAtt]) },
+        player: { ...base.players.player, hand: [], board: makeBoard([pFsAtt]) },
         ai: {
           ...base.players.ai,
+          hand: [],
           hero: { ...base.players.ai.hero, hp: 30 },
           board: makeBoard([aiSac, aiFinisher]),
         },

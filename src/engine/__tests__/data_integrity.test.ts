@@ -48,7 +48,6 @@ const EXPECTED_DECK_IDS = [
   'red_deck',
   'green_deck',
   'gray_deck',
-  'gray_chrono_deck',
   'yw_bastion',
   'wu_aegis',
   'ub_abyss',
@@ -491,7 +490,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     }
   });
 
-  it('verifies decks.json has 16 valid 30-card decks (7 mono + gray_chrono_deck + 8 dual-color guilds) respecting color identity & copy limits', () => {
+  it('ships one valid 30-card deck per mono color and unordered two-color pair', () => {
     // Arrange
     const rawDecks = decksJson as DeckPreset[];
     const allDecks = getAllDecks();
@@ -499,12 +498,21 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const cardById = new Map(getAllCards().map((c) => [c.id, c]));
 
     // Assert
-    expect(rawDecks).toHaveLength(16);
-    expect(allDecks).toHaveLength(16);
+    expect(rawDecks).toHaveLength(28);
+    expect(allDecks).toHaveLength(28);
     expect(allColors).toHaveLength(7);
     expect(GUILD_PAIRS).toHaveLength(8);
     expect(Object.keys(RESOURCE_META).sort()).toEqual([...VALID_MANA_COLORS].sort());
-    expect(allDecks.map((d) => d.id).sort()).toEqual([...EXPECTED_DECK_IDS].sort());
+    expect(new Set(allDecks.map((d) => d.id)).size).toBe(28);
+    expect(allDecks.map((d) => d.id)).toEqual(expect.arrayContaining(EXPECTED_DECK_IDS));
+    expect(allDecks.filter((deck) => deck.colors.length === 1)).toHaveLength(7);
+    const colors = [...VALID_MANA_COLORS];
+    const expectedPairs = colors.flatMap((first, index) =>
+      colors.slice(index + 1).map((second) => [first, second].sort().join('+')));
+    const pairDecks = allDecks.filter((deck) => deck.colors.length === 2);
+    expect(pairDecks.map((deck) => [...deck.colors].sort().join('+')).sort()).toEqual(expectedPairs.sort());
+    expect(pairDecks.every((deck) => deck.color === 'MULTI')).toBe(true);
+    expect(getDeckPreset('gray_chrono_deck')).toEqual(getDeckPreset('yg_chronomech'));
 
     for (const colorDef of allColors) {
       expect(VALID_MANA_COLORS.has(colorDef.id)).toBe(true);
@@ -532,12 +540,20 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       expect(deck.cardIds).toHaveLength(DECK_SIZE);
 
       const allowedColors = new Set<ManaColor>(deck.colors);
+      expect(deck.cardIds.some((id) => id.startsWith('glo-')), deck.id).toBe(true);
+      for (const color of deck.colors) {
+        const copies = deck.cardIds.filter((id) => cardById.get(id)?.color === color).length;
+        expect(copies, `${deck.id}: meaningful ${color} presence`).toBeGreaterThanOrEqual(8);
+      }
       const copyCounts = new Map<string, number>();
       for (const cardId of deck.cardIds) {
         const card = cardById.get(cardId);
         expect(card).toBeDefined();
         expect(card!.collectible).toBe(true);
         expect(card!.colors.every((col) => allowedColors.has(col))).toBe(true);
+        for (const [color, pips] of Object.entries(card!.manaCost.colored)) {
+          if (pips > 0) expect(allowedColors.has(color as ManaColor), `${deck.id}: ${cardId}`).toBe(true);
+        }
 
         const nextCount = (copyCounts.get(cardId) ?? 0) + 1;
         copyCounts.set(cardId, nextCount);
