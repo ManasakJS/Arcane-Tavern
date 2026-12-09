@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { arenaSurfaceMaterial } from './arenaSurfaceMaterial';
+import { sculptDeck, sculptSurround } from './arenaWorldGeometry';
+import { ArenaSculptedRim3D } from './ArenaSculptedRim3D';
 
 export type ArenaBiome =
   | 'STONE'
@@ -198,6 +201,34 @@ function createTileCanvasTexture(biome: ArenaBiome): THREE.CanvasTexture {
       ctx.stroke();
     }
 
+    // Carved wear follows the stones rather than repeating a uniform grid.
+    const fracture: Record<ArenaBiome,string> = {
+      STONE:'rgba(29,24,29,.45)', CITADEL:'rgba(72,48,28,.29)',
+      SANCTUARY:'rgba(87,79,106,.24)', OCEAN:'rgba(20,82,94,.36)',
+      NECROPOLIS:'rgba(44,22,61,.53)', VOLCANO:'rgba(255,118,58,.57)',
+      FOREST:'rgba(49,79,42,.47)', CHRONOS:'rgba(72,105,126,.36)',
+    };
+    for(let i=0;i<18;i++){
+      const x=(i*119+37)%size, y=(i*171+44)%size, direction=i%2===0?1:-1;
+      ctx.strokeStyle=fracture[biome];
+      ctx.lineWidth=biome==='VOLCANO'?2.2:1.35;
+      ctx.beginPath();ctx.moveTo(x,y);
+      ctx.lineTo(x+17*direction,y+8+i%6);ctx.lineTo(x+27*direction,y+6+i%8);
+      ctx.lineTo(x+50*direction,y+17+i%6);ctx.stroke();
+      ctx.lineWidth=.85;
+      ctx.beginPath();ctx.moveTo(x+27*direction,y+6+i%8);
+      ctx.lineTo(x+30*direction,y-9+i%5);ctx.stroke();
+      if(biome==='OCEAN'||biome==='SANCTUARY'){
+        ctx.strokeStyle='rgba(212,249,252,.25)';
+        ctx.beginPath();ctx.moveTo(x,y);
+        ctx.bezierCurveTo(x+23,y-3,x+44,y+23,x+63,y+11);ctx.stroke();
+      }
+      if(biome==='CITADEL'||biome==='NECROPOLIS'||biome==='CHRONOS'){
+        ctx.fillStyle=fracture[biome];
+        ctx.fillRect(x-3,y-3,5,5);
+      }
+    }
+
     // Biome-specific decorative inlays
     if (biome === 'CHRONOS') {
       ctx.strokeStyle = 'rgba(255,235,190,0.45)';
@@ -346,9 +377,13 @@ const OCEAN_FRAGMENT_SHADER = `
 
 // Custom GLSL Magma Shader (VOLCANO)
 const MAGMA_VERTEX_SHADER = `
+  uniform float uTime;
   varying vec3 vWorldPos;
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
+    float rim = smoothstep(4.8, 6.4, abs(wp.x)) + smoothstep(3.6, 5.6, abs(wp.z));
+    wp.y += rim * (0.045*sin(wp.x*3.2 + wp.z*2.6 + uTime*.49)
+      + 0.024*cos(wp.x*6.0 - wp.z*4.4 + uTime*.37));
     vWorldPos = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
@@ -468,9 +503,6 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
 
   const surroundMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const slabMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const trimMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const trimLeftMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const trimRightMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const runeMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const platformGroupRef = useRef<THREE.Group>(null);
 
@@ -489,6 +521,9 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
   );
 
   const tileTexture = useMemo(() => createTileCanvasTexture(biome), [biome]);
+  const deckGeometry=useMemo(()=>sculptDeck(biome),[biome]);
+  const groundGeometry=useMemo(()=>sculptSurround(biome,zSign),[biome,zSign]);
+  useEffect(()=>()=>{deckGeometry.dispose();groundGeometry.dispose();},[deckGeometry,groundGeometry]);
 
   useEffect(() => {
     return () => {
@@ -551,22 +586,6 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
     if (slabMatRef.current) {
       slabMatRef.current.color.lerpColors(dayColors.surfaceNight, dayColors.surfaceDay, df);
     }
-    const trimEmissiveIntensity = biome === 'STONE' ? 0.08 : 0.25;
-    if (trimMatRef.current) {
-      trimMatRef.current.color.lerpColors(dayColors.trimNight, dayColors.trimDay, df);
-      trimMatRef.current.emissive.lerpColors(dayColors.runeNight, dayColors.runeDay, df);
-      trimMatRef.current.emissiveIntensity = trimEmissiveIntensity;
-    }
-    if (trimLeftMatRef.current) {
-      trimLeftMatRef.current.color.lerpColors(dayColors.trimNight, dayColors.trimDay, df);
-      trimLeftMatRef.current.emissive.lerpColors(dayColors.runeNight, dayColors.runeDay, df);
-      trimLeftMatRef.current.emissiveIntensity = trimEmissiveIntensity;
-    }
-    if (trimRightMatRef.current) {
-      trimRightMatRef.current.color.lerpColors(dayColors.trimNight, dayColors.trimDay, df);
-      trimRightMatRef.current.emissive.lerpColors(dayColors.runeNight, dayColors.runeDay, df);
-      trimRightMatRef.current.emissiveIntensity = trimEmissiveIntensity;
-    }
     if (runeMatRef.current) {
       runeMatRef.current.color.lerpColors(dayColors.runeNight, dayColors.runeDay, df);
     }
@@ -600,18 +619,18 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
           material={magmaShaderMat}
           receiveShadow={fxQuality === 'high'}
         >
-          <planeGeometry args={[32, 13, 1, 1]} />
+          <planeGeometry args={[32, 13, waterSegments, Math.round(waterSegments / 2)]} />
         </mesh>
       ) : (
         <mesh
           key={`surround-std-${side}-${biome}`}
           position={[0, -0.22, 6.5 * zSign]}
-          rotation={[-Math.PI / 2, 0, 0]}
+          geometry={groundGeometry}
           receiveShadow={fxQuality === 'high'}
         >
-          <planeGeometry args={[32, 13]} />
           <meshStandardMaterial
             ref={surroundMatRef}
+            onBeforeCompile={shader=>arenaSurfaceMaterial(shader,biome)}
             color={palette.surroundDay}
             roughness={0.92}
             metalness={0.05}
@@ -619,91 +638,27 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         </mesh>
       )}
 
-      {/* Play slab / floating platform for this half */}
+      {/* Sculpted plinth preserves the board's playable footprint and the ocean bob. */}
       <group key={`platform-${side}-${biome}`} ref={platformGroupRef}>
-        {isOcean ? (
-          // Floating rune-carved stone play platform hovering over the ocean
-          <group position={[0, -0.04, 2.05 * zSign]}>
-            <mesh castShadow={fxQuality === 'high'} receiveShadow={fxQuality === 'high'}>
-              <boxGeometry args={[10.7, 0.24, 3.3]} />
-              <meshStandardMaterial
-                ref={slabMatRef}
-                map={tileTexture}
-                color={palette.surfaceDay}
-                roughness={palette.roughness}
-                metalness={palette.metalness}
-              />
+        <group position={[0,isOcean ? -.04 : -.09,2.02*zSign]}>
+          <mesh geometry={deckGeometry} castShadow={fxQuality==='high'} receiveShadow={fxQuality==='high'}>
+            <meshStandardMaterial ref={slabMatRef} map={tileTexture} color={palette.surfaceDay}
+              roughness={palette.roughness} metalness={palette.metalness}
+              onBeforeCompile={shader=>arenaSurfaceMaterial(shader,biome)} />
+          </mesh>
+          <ArenaSculptedRim3D biome={biome} side={zSign} shadow={fxQuality==='high'} />
+          {isOcean ? (
+            <mesh position={[0,-.14,0]}>
+              <boxGeometry args={[10.2,.045,2.95]} />
+              <meshBasicMaterial ref={runeMatRef} color={palette.runeDay} transparent opacity={.49}/>
             </mesh>
-            {/* Glowing arcane levitation rim underneath */}
-            <mesh position={[0, -0.14, 0]}>
-              <boxGeometry args={[10.2, 0.05, 2.95]} />
-              <meshBasicMaterial ref={runeMatRef} color={palette.runeDay} transparent opacity={0.55} />
+          ):(
+            <mesh position={[0,.134,1.82*zSign]} rotation={[-Math.PI/2,0,0]}>
+              <planeGeometry args={[10.48,.041]} />
+              <meshBasicMaterial ref={runeMatRef} color={palette.runeDay} transparent opacity={.40}/>
             </mesh>
-            {/* Outer beveled stone/gold edge */}
-            <mesh position={[0, 0.08, 1.65 * zSign]}>
-              <boxGeometry args={[10.9, 0.14, 0.14]} />
-              <meshStandardMaterial
-                ref={trimMatRef}
-                color={palette.trimDay}
-                roughness={0.35}
-                metalness={0.65}
-              />
-            </mesh>
-          </group>
-        ) : (
-          // Grounded engraved tabletop slab
-          <group position={[0, -0.09, 2.02 * zSign]}>
-            <mesh castShadow={fxQuality === 'high'} receiveShadow={fxQuality === 'high'}>
-              <boxGeometry args={[11.4, 0.22, 4.04]} />
-              <meshStandardMaterial
-                ref={slabMatRef}
-                map={tileTexture}
-                color={palette.surfaceDay}
-                roughness={palette.roughness}
-                metalness={palette.metalness}
-              />
-            </mesh>
-            {/* Metallic outer border rail */}
-            <mesh position={[0, 0.11, 2.0 * zSign]}>
-              <boxGeometry args={[11.64, 0.14, 0.16]} />
-              <meshStandardMaterial
-                ref={trimMatRef}
-                color={palette.trimDay}
-                roughness={0.35}
-                metalness={0.72}
-              />
-            </mesh>
-            {/* Side borders */}
-            <mesh position={[-5.74, 0.11, 0]}>
-              <boxGeometry args={[0.16, 0.14, 4.08]} />
-              <meshStandardMaterial
-                ref={trimLeftMatRef}
-                color={palette.trimDay}
-                roughness={0.38}
-                metalness={0.72}
-              />
-            </mesh>
-            <mesh position={[5.74, 0.11, 0]}>
-              <boxGeometry args={[0.16, 0.14, 4.08]} />
-              <meshStandardMaterial
-                ref={trimRightMatRef}
-                color={palette.trimDay}
-                roughness={0.38}
-                metalness={0.72}
-              />
-            </mesh>
-            {/* Subtle glowing lane rune accent strip */}
-            <mesh position={[0, 0.125, 1.82 * zSign]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[10.8, 0.045]} />
-              <meshBasicMaterial
-                ref={runeMatRef}
-                color={palette.runeDay}
-                transparent
-                opacity={0.45}
-              />
-            </mesh>
-          </group>
-        )}
+          )}
+        </group>
       </group>
     </group>
   );
