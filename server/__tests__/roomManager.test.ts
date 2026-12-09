@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getDeckPreset } from '../../src/engine/cardRegistry';
+import { getCardDef, getDeckPreset } from '../../src/engine/cardRegistry';
+import { validateCustomDeck } from '../../src/storage/customDecks';
 import { MATCH_CLOCK_MS } from '../../src/engine/types';
 import { validateDeckSubmission } from '../deckValidator';
 import type { ClientMessage, ServerMessage } from '../protocol';
@@ -92,11 +93,25 @@ describe('server/deckValidator & server/roomManager', () => {
         validateDeckSubmission({ deckId: 'bad_leg', cardIds: withTwoLegendaries }),
       ).toThrow(/Legendary/i);
 
-      // Act & Assert: >2 regular copies
-      const withThreeSquires = ['dawn_squire', 'dawn_squire', 'dawn_squire', ...presetCards.slice(3)];
-      expect(() =>
-        validateDeckSubmission({ deckId: 'bad_copies', cardIds: withThreeSquires }),
-      ).toThrow(/2 copies/i);
+    });
+
+    it.each([
+      ['Common', 'dawn_squire', 4],
+      ['Rare', 'valiant_stance', 3],
+      ['Epic', 'ironclad_templar', 2],
+      ['Legendary', 'aegis_paladin_marshal', 1],
+    ] as const)('enforces the %s copy cap on both client and PvP', (_rarity, cardId, limit) => {
+      const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
+      const withCopies = (count: number) => [
+        ...Array<string>(count).fill(cardId),
+        ...others.slice(0, 30 - count),
+      ];
+      expect(validateDeckSubmission({ deckId: 'at_limit', cardIds: withCopies(limit) }).cardIds).toHaveLength(30);
+      expect(validateCustomDeck(withCopies(limit), getCardDef).valid).toBe(true);
+      expect(() => validateDeckSubmission({ deckId: 'over_limit', cardIds: withCopies(limit + 1) }))
+        .toThrow(new RegExp(limit === 1 ? '1 copy' : `${limit} copies`, 'i'));
+      expect(validateCustomDeck(withCopies(limit + 1), getCardDef).errors)
+        .toContainEqual(expect.stringContaining(`สูงสุด ${limit} ใบ`));
     });
 
     it('supports all 7 ManaColors (including YELLOW & GRAY), EPIC rarity (max 2), and FIELD cards', () => {

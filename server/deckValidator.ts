@@ -1,20 +1,13 @@
+import { maxCopiesPerCard } from '../src/engine/deckRules';
 import { findCardDef, getDeckPreset } from '../src/engine/cardRegistry';
 import { MANA_COLOR_ORDER } from '../src/engine/mana';
 import {
   DECK_SIZE,
-  type CardRarity,
   type ManaColor,
 } from '../src/engine/types';
 import type { OnlineDeckSubmission } from './protocol';
 
 const VALID_MANA_COLORS = new Set<ManaColor>(MANA_COLOR_ORDER);
-const RARITY_MAX_COPIES: Record<CardRarity, number> = {
-  COMMON: 2,
-  RARE: 2,
-  EPIC: 2,
-  LEGENDARY: 1,
-};
-
 export interface ValidatedDeck {
   deckId: string;
   deckName: string;
@@ -76,10 +69,9 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
       }
 
       const nextCount = (counts.get(rawId) ?? 0) + 1;
-      const rarity: CardRarity = cardDef.rarity ?? 'COMMON';
-      const maxCopies = RARITY_MAX_COPIES[rarity] ?? 2;
+      const maxCopies = maxCopiesPerCard(cardDef.rarity);
       if (nextCount > maxCopies) {
-        if (rarity === 'LEGENDARY') {
+        if (cardDef.rarity === 'LEGENDARY') {
           throw new Error(`Legendary card "${rawId}" cannot exceed 1 copy per deck`);
         }
         throw new Error(`Card "${rawId}" cannot exceed ${maxCopies} copies per deck`);

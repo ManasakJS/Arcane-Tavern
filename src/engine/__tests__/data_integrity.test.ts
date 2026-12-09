@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { maxCopiesPerCard } from '../deckRules';
 import { describe, expect, it } from 'vitest';
 import cardsJson from '@/data/cards.json';
 import decksJson from '@/data/decks.json';
@@ -460,7 +461,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
         const nextCount = (copyCounts.get(cardId) ?? 0) + 1;
         copyCounts.set(cardId, nextCount);
-        const maxCopies = card!.rarity === 'LEGENDARY' ? 1 : 2;
+        const maxCopies = maxCopiesPerCard(card!.rarity);
         expect(nextCount).toBeLessThanOrEqual(maxCopies);
       }
     }

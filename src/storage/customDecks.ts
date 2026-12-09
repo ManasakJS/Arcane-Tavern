@@ -1,3 +1,4 @@
+import { maxCopiesPerCard } from '../engine/deckRules';
 import { findCardDef } from '../engine/cardRegistry';
 import { DECK_SIZE, type CardDefinition, type DeckPreset, type ManaColor } from '../engine/types';
 
@@ -84,12 +85,13 @@ export function deriveDeckColors(
  * Validates a custom deck list against v3 deckbuilding rules:
  * - Exactly 30 cards (supports CREATURE, INSTANT, SORCERY, and FIELD)
  * - Every card exists and is collectible
- * - Max 1 copy per LEGENDARY, max 2 copies per COMMON / RARE / EPIC
+ * - Max copies of each card by rarity: Common 4, Rare 3, Epic 2, Legendary 1
  * - Derives canonical 7-color identity array
  */
 export function validateCustomDeck(
   cardIds: readonly string[],
   getCardDef: (cardId: string) => CardDefinition,
+  language: 'th' | 'en' = 'th',
 ): CustomDeckValidationResult {
   const errors: string[] = [];
   const counts = new Map<string, number>();
@@ -98,7 +100,9 @@ export function validateCustomDeck(
 
   if (cardIds.length !== REQUIRED_CUSTOM_DECK_SIZE) {
     errors.push(
-      `เด็คต้องมีการ์ดครบ ${REQUIRED_CUSTOM_DECK_SIZE} ใบ (ปัจจุบันมี ${cardIds.length} ใบ)`,
+      language === 'en'
+        ? `Deck must contain exactly ${REQUIRED_CUSTOM_DECK_SIZE} cards (currently ${cardIds.length}).`
+        : `เด็คต้องมีการ์ดครบ ${REQUIRED_CUSTOM_DECK_SIZE} ใบ (ปัจจุบันมี ${cardIds.length} ใบ)`,
     );
   }
 
@@ -111,24 +115,26 @@ export function validateCustomDeck(
     }
 
     if (!def) {
-      errors.push(`ไม่พบข้อมูลการ์ดรหัส "${cardId}"`);
+      errors.push(language === 'en' ? `Unknown card ID "${cardId}".` : `ไม่พบข้อมูลการ์ดรหัส "${cardId}"`);
       continue;
     }
 
     if (!def.collectible) {
-      errors.push(`การ์ด "${def.name}" (${cardId}) เป็นการ์ดพิเศษที่ไม่สามารถใส่ในเด็คได้`);
+      errors.push(language === 'en'
+        ? `"${def.nameEn}" is not collectible and cannot be included in a deck.`
+        : `การ์ด "${def.name}" (${cardId}) เป็นการ์ดพิเศษที่ไม่สามารถใส่ในเด็คได้`);
     }
 
     const nextCount = (counts.get(cardId) ?? 0) + 1;
     counts.set(cardId, nextCount);
 
-    const maxCopies = def.rarity === 'LEGENDARY' ? 1 : 2;
+    const maxCopies = maxCopiesPerCard(def.rarity);
     if (nextCount > maxCopies && !reportedOverLimit.has(cardId)) {
       reportedOverLimit.add(cardId);
       errors.push(
-        def.rarity === 'LEGENDARY'
-          ? `การ์ดระดับ Legendary "${def.name}" ใส่ได้สูงสุด 1 ใบ`
-          : `การ์ด "${def.name}" ใส่ได้สูงสุด 2 ใบ`,
+        language === 'en'
+          ? `"${def.nameEn}" can have at most ${maxCopies} ${maxCopies === 1 ? 'copy' : 'copies'} per deck.`
+          : `การ์ด "${def.name}" ใส่ได้สูงสุด ${maxCopies} ใบ`,
       );
     }
 
