@@ -69,3 +69,17 @@
   .deck-card-detail__header { padding-block: 6px; }
   .deck-card-detail .deck-card-detail__face { width: 224px; }
 }
+
+.deck-card-detail__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 29;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 9px clamp(12px, 3vw, 22px) max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #d7a86555;
+  background: linear-gradient(165deg, #30231e, #1d1717 75%);
+}

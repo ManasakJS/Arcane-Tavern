@@ -10,7 +10,7 @@
 - **ระบบสี & ทรัพยากรสุสาน:**
   - **7 สีหลัก:** `YELLOW` (เหลือง), `WHITE` (ขาว), `BLUE` (ฟ้า), `BLACK` (ดำ), `RED` (แดง), `GREEN` (เขียว), `GRAY` (เทา — กาลเวลา/Phasing/Echoes)
   - **7 Graveyard Resources:** `scrap` (อะไหล่), `light` (แสง), `water_drop` (หยดน้ำ), `corpse` (ซากศพ), `flame` (เปลวไฟ), `fertilizer` (ปุ๋ย), `time` (เวลา)
-- **เด็คมาตรฐาน:** **28 เด็ค × 30 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (7 สีเดี่ยว + 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
+- **เด็คมาตรฐาน:** **33 เด็ค × 30 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (9 สีเดี่ยว + 24 เด็คสองสี ครบ 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
 - **Bot match RNG:** แมตช์ใหม่และรีแมตช์ใช้ seed ใหม่เพื่อสับทั้งสองเด็ค; โหมดสุ่มเลือกได้ทั้งพรีเซ็ตสีเดี่ยวและคู่สีที่ไม่มีสีหลักของผู้เล่น ส่วนบอทมีความหลากหลายเมื่อการ์ดมีคะแนนใกล้กัน โดยยังเล่นซ้ำได้ด้วย seed เดิม
 - **การ์ดทั้งหมด:** **536 นิยามการ์ด (522 Collectible)** ไม่นับ Echo tokens ที่สร้างระหว่างเกม
   - [src/data/expansion-cards.json](./src/data/expansion-cards.json): เพิ่ม 216 ใบ; ฟ้า/ดำ/ขาว/แดง/เทาเป็น 63 ใบต่อสี และหลายสี/ไร้สีเป็น 40 ใบต่อกลุ่ม
@@ -18,13 +18,13 @@
   - [src/data/glojo-cards.json](./src/data/glojo-cards.json): **199 ใบ** (190 Collectible + 9 Tokens/Support)
   - [src/engine/cardRegistry.ts](./src/engine/cardRegistry.ts): สร้าง `glo-echo-<creatureId>` tokens อัตโนมัติ **254 แบบ** เมื่อมี `glo-grn-025`
   - **ขีดจำกัดจำนวนการ์ดซ้ำ/เด็ค:** `COMMON 4 / RARE 3 / EPIC 2 / LEGENDARY 1` ([src/engine/deckRules.ts](./src/engine/deckRules.ts))
-- **ภาพประกอบ & กรอบการ์ด:** **338 ไฟล์ `.webp`** ใน `src/components/card-art/` + Painted Rarity Frames (`painted-frame-*.webp`, `painted-noncreature-*.webp`)
+- **ภาพประกอบ & กรอบการ์ด:** **554 ไฟล์ `.webp`** ใน `src/components/card-art/` + Painted Rarity Frames (`painted-frame-*.webp`, `painted-noncreature-*.webp`)
 - **3D Arena & เอกสาร GLOJO:** **26 ไฟล์** ใน `src/components/arena3d/` และ **5 ไฟล์** ใน `docs/glojo-*.md`
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (63/63 Test Files, 567/567 Tests Passed, 0 Failed, 0 Skipped)**
-  - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs` 718.8kb)
+  - `npm.cmd test -- --run` → **Exit 0 (64/64 Test Files, 793/793 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs` 948.5kb)
 
 ---
 

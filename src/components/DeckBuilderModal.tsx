@@ -800,7 +800,15 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
           </aside>
         </div>
       </div>
-      {detailCard && <DeckCardDetail card={detailCard} onClose={closeCardDetail} />}
+      {detailCard && (
+        <DeckCardDetail card={detailCard} onClose={closeCardDetail} deckAction={{
+          onAdd: () => addCard(detailCard),
+          copies: cardCounts.get(detailCard.id) ?? 0,
+          copyLimit: maxCopiesPerCard(detailCard.rarity),
+          total: draftCardIds.length,
+          deckLimit: DECK_SIZE,
+        }} />
+      )}
     </div>
   );
 };
