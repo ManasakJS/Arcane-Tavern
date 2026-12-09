@@ -2,7 +2,7 @@ import { getBoardSlotPairOptions } from '../engine/validation';
 import { describe, expect, it } from 'vitest';
 import candidates from '../data/glojo-cards.json';
 import {
-  createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction, getCardDef, getAdjacentMoveSlots, getMultiCreatureSelections,
+  createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction, getCardDef, placeMinionInSlot, resolveDeaths, getAllCards, getAdjacentMoveSlots, getMultiCreatureSelections,
   type GameState, type MinionInstance, type TargetRef,
 } from '@/engine';
 
@@ -32,8 +32,6 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
     const card=getCardDef(id);
     const s=makeState();
     s.players.player.hand=[{instanceId:'card-to-test',cardId:id}];
-    if (card.effects.some(e => e.type==='BOTH_CHOOSE_SURVIVORS' && e.outcome==='REVIVE'))
-      s.players.player.graveyard.push({cardId:'iron_golem',instanceId:'grave-creature',diedOnBoard:true});
     let target:TargetRef|undefined;
     if(card.targetRequirement==='ENEMY_MINION'||card.targetRequirement==='ANY_MINION')target={kind:'MINION',instanceId:'test-ai'};
     if(card.targetRequirement==='FRIENDLY_MINION')target={kind:'MINION',instanceId:'test-player'};
@@ -153,20 +151,40 @@ describe('GLOJO production effect outcomes',()=>{
     expect(()=>spell({...s,timeOfDay:'NIGHT'},'glo-clr-wht-03')).toThrow();
   });
 
-  it('revives only a chosen dead creature and never triggers the creature’s ETB',()=>{
+  it('turns Cycle of Nature into token growth without removing any creature from the graveyard', () => {
     const s=makeState();
-    s.players.player.graveyard=[
-      {cardId:'glo-yel-013',instanceId:'died',diedOnBoard:true},
-      {cardId:'glo-yel-013',instanceId:'discarded'},
-      {cardId:'glo-yel-013',instanceId:'locked',diedOnBoard:true,reviveFromTurn:s.turnNumber+1},
-    ];
-    const cast=spell(s,'glo-grn-029').state;
-    expect(()=>choose(cast,'player','discarded')).toThrow();
-    expect(()=>choose(cast,'player','locked')).toThrow();
-    const done=choose(cast,'player','died');
-    expect(done.state.players.player.board.filter(Boolean)).toHaveLength(2);
-    expect(done.state.players.player.graveyard.map(c=>c.instanceId)).toEqual(['discarded','locked','spell']);
-    expect(done.events.filter(e=>e.type==='BATTLECRY_TRIGGERED')).toHaveLength(0);
+    s.players.player.graveyard=[{cardId:'glo-yel-013',instanceId:'dead-creature'}];
+    const lifeBefore=s.players.player.hero.hp;
+    const cast=spell(s,'glo-grn-029');
+    expect(cast.state.pendingBoardKeepChoice).toBeUndefined();
+    expect(cast.state.players.player.graveyard).toContainEqual({cardId:'glo-yel-013',instanceId:'dead-creature'});
+    expect(cast.state.players.player.board.filter(m=>m?.cardId==='glo-tok-grn-beast')).toHaveLength(2);
+    expect(cast.state.players.player.hero.hp-lifeBefore).toBe(3);
+    expect(cast.state.players.player.board.some(m=>m?.instanceId==='dead-creature')).toBe(false);
+  });
+
+  it('denies only the marked creature’s graveyard resource during the curse window', () => {
+    const s=makeState();
+    creature(s,'ai','unmarked',3,{cardId:'iron_golem'});
+    const cast=spell(s,'glo-ctl-blk-09',{target:ref('test-ai')}).state;
+    const events: Parameters<typeof resolveDeaths>[1]=[];
+    resolveDeaths(cast,events,new Set(['test-ai','unmarked']));
+    expect(cast.players.ai.graveyard.map(c=>c.instanceId)).toEqual(expect.arrayContaining(['test-ai','unmarked']));
+    expect(events.filter(e=>e.type==='RESOURCE_GAINED'&&e.playerId==='ai')).toHaveLength(1);
+  });
+
+  it('honors normal graveyard resource gains after the mark expires', () => {
+    const s=makeState();
+    const cast=spell(s,'glo-ctl-blk-09',{target:ref('test-ai')}).state;
+    cast.turnNumber += 2;
+    const events: Parameters<typeof resolveDeaths>[1]=[];
+    resolveDeaths(cast,events,new Set(['test-ai']));
+    expect(events.filter(e=>e.type==='RESOURCE_GAINED'&&e.playerId==='ai')).toHaveLength(1);
+  });
+
+  it('has no revival effect in any playable card or sub-card', () => {
+    const effects=JSON.stringify(getAllCards());
+    expect(effects).not.toMatch(/"outcome":"REVIVE"|"type":"MARK_GRAVE_LOCK"/);
   });
 
   it('hands off only the Green sacrifice’s printed attack and HP, rounded down',()=>{
@@ -203,5 +221,41 @@ describe('GLOJO production effect outcomes',()=>{
     expect(buffed.players.player.hand.find(c=>c.instanceId==='not-creature')?.handAttackBonus).toBeUndefined();
     const next=dispatchAction(buffed,{type:'PLAY_CARD',playerId:'player',instanceId:'in-hand',slotIndex:4}).state;
     expect(next.players.player.board[4]?.attack).toBe(getCardDef('glo-yel-001').attack!+2);
+  });
+});
+
+describe('Hydra death chain', () => {
+  const original = 'glo-grn-014';
+  const six = 'glo-tok-grn-hydra-6';
+  const three = 'glo-tok-grn-hydra-3';
+  const one = 'glo-tok-grn-hydra-1';
+  const hydras = (state: GameState, id: string) =>
+    state.players.player.board.filter((unit): unit is MinionInstance => unit?.cardId === id);
+
+  it('the original summons two 6/6s, each 6/6 summons two 3/3s, and each 3/3 still summons one 1/1', () => {
+    const state = makeState();
+    const source = placeMinionInSlot(state, 'player', getCardDef(original), 'original-hydra', 3);
+    resolveDeaths(state, [], new Set([source.instanceId]));
+    const firstSplit = hydras(state, six);
+    expect(firstSplit).toHaveLength(2);
+    expect(firstSplit.map(unit => [unit.attack, unit.health])).toEqual([[6, 6], [6, 6]]);
+
+    resolveDeaths(state, [], new Set(firstSplit.map(unit => unit.instanceId)));
+    const secondSplit = hydras(state, three);
+    expect(secondSplit).toHaveLength(4);
+    expect(secondSplit.map(unit => [unit.attack, unit.health])).toEqual([[3, 3], [3, 3], [3, 3], [3, 3]]);
+
+    resolveDeaths(state, [], new Set(secondSplit.map(unit => unit.instanceId)));
+    expect(hydras(state, one).map(unit => [unit.attack, unit.health])).toEqual([[1, 1], [1, 1], [1, 1], [1, 1]]);
+  });
+
+  it('does not replace allies or spawn off the board if only the dying Hydra slot is free', () => {
+    const state = makeState();
+    state.players.player.board.forEach((_, index) =>
+      placeMinionInSlot(state, 'player', getCardDef(index === 3 ? six : 'iron_golem'), `test-slot-${index}`, index),
+    );
+    resolveDeaths(state, [], new Set(['test-slot-3']));
+    expect(hydras(state, three)).toHaveLength(1);
+    expect(hydras(state, 'iron_golem')).toHaveLength(6);
   });
 });
