@@ -1,5 +1,5 @@
-import { maxCopiesPerCard } from '../deckRules';
 /// <reference types="vite/client" />
+import { maxCopiesPerCard } from '../deckRules';
 import { describe, expect, it } from 'vitest';
 import cardsJson from '@/data/cards.json';
 import decksJson from '@/data/decks.json';
