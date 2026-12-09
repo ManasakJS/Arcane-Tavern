@@ -25,7 +25,7 @@ export const App: React.FC = () => {
 
   // Prevent hoveredCard flicker on touch devices
   useEffect(() => {
-    if (isTouch && hoveredCard !== null) {
+    if (isTouch && hoveredCard !== null && !hoveredCard.previewSide) {
       setHoveredCard(null);
     }
   }, [isTouch, hoveredCard, setHoveredCard]);
