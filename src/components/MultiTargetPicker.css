@@ -1,0 +1,265 @@
+.mtp-dialog {
+  background: linear-gradient(165deg, rgba(22, 16, 29, 0.86), rgba(12, 10, 20, 0.9));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(251, 224, 150, 0.16),
+    inset 0 0 32px rgba(20, 12, 34, 0.55);
+}
+
+.mtp-dialog::backdrop {
+  background: rgba(6, 4, 12, 0.56);
+  backdrop-filter: blur(2.5px);
+}
+
+.mtp-zones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+
+.mtp-zone {
+  position: relative;
+  border-radius: 14px;
+  padding: 10px 12px 14px;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.mtp-zone--enemy {
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.24), rgba(69, 10, 26, 0.2));
+  border-color: rgba(251, 113, 133, 0.36);
+  --mtp-glow: rgba(251, 113, 133, 0.65);
+  --mtp-ring: #fda4af;
+}
+
+.mtp-zone--ally {
+  background: linear-gradient(180deg, rgba(12, 74, 110, 0.22), rgba(30, 58, 138, 0.16));
+  border-color: rgba(56, 189, 248, 0.38);
+  --mtp-glow: rgba(56, 189, 248, 0.65);
+  --mtp-ring: #7dd3fc;
+}
+
+.mtp-zone__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mtp-zone__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.mtp-zone--enemy .mtp-zone__title {
+  color: #fda4af;
+}
+
+.mtp-zone--ally .mtp-zone__title {
+  color: #7dd3fc;
+}
+
+.mtp-zone__count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.32);
+  color: rgba(245, 234, 213, 0.88);
+  font-variant-numeric: tabular-nums;
+}
+
+.mtp-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+}
+
+.mtp-divider::before {
+  content: '';
+  position: absolute;
+  inset: 50% 6% auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(251, 113, 133, 0.55) 28%,
+    rgba(251, 191, 36, 0.85) 50%,
+    rgba(56, 189, 248, 0.55) 72%,
+    transparent
+  );
+}
+
+.mtp-divider__gem {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(253, 224, 136, 0.9);
+  background: radial-gradient(circle, #fde68a, #b45309);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+}
+
+.mtp-card-stage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 14px;
+  padding: 8px 4px 4px;
+  perspective: 920px;
+}
+
+.mtp-card-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px;
+  border-radius: 14px;
+  transform-style: preserve-3d;
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 190ms ease,
+    opacity 190ms ease;
+  will-change: transform;
+  transform: rotateX(var(--tilt-x, 5deg)) rotateY(var(--tilt-y, 0deg)) translateZ(0px);
+  animation: mtp-float 3.4s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+}
+
+.mtp-card-btn:hover:not(:disabled),
+.mtp-card-btn:focus-visible:not(:disabled) {
+  animation-play-state: paused;
+  transform:
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg))
+    translateY(-10px)
+    translateZ(28px)
+    scale(1.06);
+  outline: none;
+}
+
+.mtp-card-btn[aria-pressed='true'] {
+  animation-play-state: paused;
+  transform:
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg))
+    translateY(-14px)
+    translateZ(36px)
+    scale(1.08);
+}
+
+.mtp-card-btn:disabled {
+  opacity: 0.36;
+  filter: grayscale(0.4);
+  animation: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.mtp-card-body {
+  position: relative;
+  border-radius: 12px;
+  transition: box-shadow 200ms ease;
+}
+
+.mtp-card-btn:hover:not(:disabled) .mtp-card-body {
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.62),
+    0 0 22px var(--mtp-glow, rgba(251, 191, 36, 0.55));
+}
+
+.mtp-card-btn[aria-pressed='true'] .mtp-card-body {
+  box-shadow:
+    0 18px 34px rgba(0, 0, 0, 0.72),
+    0 0 26px var(--mtp-glow, rgba(251, 191, 36, 0.75)),
+    0 0 0 2px var(--mtp-ring, #fde68a);
+}
+
+.mtp-card-shadow {
+  width: 78%;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, transparent 72%);
+  filter: blur(2px);
+  transition:
+    transform 190ms ease,
+    opacity 190ms ease;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.mtp-card-btn:hover:not(:disabled) .mtp-card-shadow,
+.mtp-card-btn[aria-pressed='true'] .mtp-card-shadow {
+  transform: scaleX(1.14) translateY(4px);
+  opacity: 0.9;
+}
+
+.mtp-slot-pill {
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(245, 234, 213, 0.85);
+}
+
+.mtp-badge {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) translateZ(42px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 1px solid rgba(254, 240, 138, 0.9);
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  color: #1c1205;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+@keyframes mtp-float {
+  0%,
+  100% {
+    transform: rotateX(var(--tilt-x, 5deg)) rotateY(var(--tilt-y, 0deg)) translateY(0px);
+  }
+  50% {
+    transform: rotateX(var(--tilt-x, 5deg)) rotateY(var(--tilt-y, 0deg)) translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mtp-card-btn {
+    animation: none;
+    transition: opacity 150ms ease, filter 150ms ease;
+    transform: none;
+  }
+  .mtp-card-btn:hover:not(:disabled),
+  .mtp-card-btn[aria-pressed='true'] {
+    transform: translateY(-4px);
+  }
+}
