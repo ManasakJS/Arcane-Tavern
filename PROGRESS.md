@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Current Snapshot (2026-12-09)
+## 1. Current Snapshot (2026-12-10)
 
 - **สถานะภาพรวม:** พร้อมใช้งานเต็มรูปแบบ (Bot AI, Authoritative Online PvP, Three.js 3D Arena, Mobile/PWA, EN/TH i18n, Guided Tutorial, GLOJO Expansion + Deep Bug Audit & Regression Tests)
 - **ระบบสี & ทรัพยากรสุสาน:**
@@ -18,11 +18,11 @@
   - **ขีดจำกัดจำนวนการ์ดซ้ำ/เด็ค:** `COMMON 4 / RARE 3 / EPIC 2 / LEGENDARY 1` ([src/engine/deckRules.ts](./src/engine/deckRules.ts))
 - **ภาพประกอบ & กรอบการ์ด:** **338 ไฟล์ `.webp`** ใน `src/components/card-art/` + Painted Rarity Frames (`painted-frame-*.webp`, `painted-noncreature-*.webp`)
 - **3D Arena & เอกสาร GLOJO:** **26 ไฟล์** ใน `src/components/arena3d/` และ **5 ไฟล์** ใน `docs/glojo-*.md`
-- **Quality Gate ล่าสุด (2026-12-09):**
+- **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (57/57 Test Files, 511/511 Tests Passed, 0 Failed, 0 Skipped)**
-  - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs` 687.6kb)
+  - `npm.cmd test -- --run` → **Exit 0 (59/59 Test Files, 526/526 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs` 690.6kb)
 
 ---
 
@@ -32,18 +32,18 @@
 |---|---|---|
 | **Pure Engine: Core** | `src/engine/types.ts`, `reducer.ts`, `effects.ts`, `combat.ts`, `validation.ts` | ประเภทข้อมูล, Action Reducer, Effect Resolution, Combat/Block/Tricks, Targeting Validation |
 | **Pure Engine: Rules & AI** | `src/engine/mana.ts`, `status.ts`, `positioning.ts`, `cardRegistry.ts`, `deckRules.ts`, `events.ts`, `rng.ts`, `ai.ts` | คลังมานา 7 สี (`+1..+4`/รอบ), Statuses/Burn/Wear, Positioning, Registry, Mulberry32 RNG, Heuristic AI |
-| **Multiplayer Server** | `server/index.ts`, `protocol.ts`, `projection.ts`, `deckValidator.ts`, `roomManager.ts`, `repositories/` | Node + `ws` Authoritative Server, Fog-of-War (`HIDDEN_CARD_ID`), 6-char Rooms, 60s Reconnect, Turn Timers, Repo Seam |
+| **Multiplayer Server** | `server/index.ts`, `protocol.ts`, `projection.ts`, `deckValidator.ts`, `roomManager.ts`, `repositories/` | Node + `ws` Authoritative Server, Static Audio MIME + HTTP `206 Range`, Fog-of-War (`HIDDEN_CARD_ID`), 6-char Rooms, 60s Reconnect, Turn Timers, Repo Seam |
 | **Client Store** | [src/store/useGameStore.ts](./src/store/useGameStore.ts) | Zustand Store (`BOT` / `ONLINE`), Sequential Event Queue, Chess Clock (`tickClock` / `tickTurnTimer`), `activeAiSessionId` lock |
 | **Client Net & Storage** | [src/net/onlineClient.ts](./src/net/onlineClient.ts), [src/storage/customDecks.ts](./src/storage/customDecks.ts), [src/hooks/useViewportMode.ts](./src/hooks/useViewportMode.ts) | WS Client (20s PING, backoff reconnect, `sessionStorage`), Custom Decks CRUD v3, Dual-Orientation Viewport Hook |
 | **3D Arena** | `src/components/arena3d/` (26 ไฟล์: `Arena3DCanvas.tsx`, `ArenaCards3D.tsx`, `FieldBiomeTerrain3D.tsx`, `DayNightLighting3D.tsx`, `ArenaFoliage3D.tsx`, `cardTextureCache.ts`, `SunMoonDial.tsx`, ฯลฯ) | Three.js + React Three Fiber 3D Tabletop, 8 Field Biomes, Day/Night Lighting, Texture Cache & WebGL Context Guard |
 | **Game UI & Modals** | `src/components/` (`GameBoard.tsx`, `Battlefield.tsx`, `HandFan.tsx`, `CardView.tsx`, `ChessClockBar.tsx`, `ActionLog.tsx`, `GraveyardResourceBar.tsx`, `BoardKeepChoiceModal.tsx`, `DrawHandChoiceModal.tsx`, `XCostPickerModal.tsx`, `CastModePicker.tsx`, `MultiTargetPicker.tsx`, `DeckBuilderModal.tsx`, `OnlineLobbyModal.tsx`, `MobileCardSheet.tsx`, ฯลฯ) | UI หลัก, Mobile Tap-to-Inspect, Targeting Arrow, Choice Modals, Deck Builder, Lobby |
-| **Audio & VFX** | [src/audio/sfx.ts](./src/audio/sfx.ts), `src/vfx/` (`particleEngine.ts`, `vfxBus.ts`, `colorCombat.ts`, `flameSparks.ts`, `strikeParticles.ts`, `domCoords.ts`) | Web Audio API Synthesizer (30 cues) และ HTML5 Canvas 2D Particle / Color-Strike VFX |
+| **Audio & VFX** | [src/audio/sfx.ts](./src/audio/sfx.ts), [src/audio/fantasySamples.ts](./src/audio/fantasySamples.ts), `public/audio/`, `src/vfx/` (`particleEngine.ts`, `vfxBus.ts`, `colorCombat.ts`, `flameSparks.ts`, `strikeParticles.ts`, `domCoords.ts`) | Web Audio API + Dark RPG MP3 Sample Bank (19 clips) และ HTML5 Canvas 2D Particle / Color-Strike VFX |
 | **GLOJO Expansion** | `src/glojo/` (`GlojoReview.tsx`, `reviewCards.ts`, `source-cards.json`, `clear-cards.json`, `creature-triggers.json`, `cleanse-modes.json`, `candidateRules.test.ts`, `reviewCards.test.ts`) | แหล่งข้อมูล GLOJO ต้นทาง และหน้าตรวจทานการ์ดชุดเสริม |
 | **Guided Tutorial** | `src/tutorial/` (`TutorialScreen.tsx`, `guidedMatch.ts`, `guidedMatch.test.ts`, `tutorial.css`) | โหมดฝึกสอน Step-by-Step บนกฎจริง (Mana, Combat, Field, Graveyard Resources, Burn, Clock, Day/Night) |
 | **i18n (TH/EN)** | `src/i18n/` (`Locale.tsx`, `menu.en.json`, `card-descriptions.en.json`, `card-details.en.json`, `Locale.test.ts`) | ระบบสลับภาษาไทย/อังกฤษ + `translateDynamicEn()` สำหรับข้อความแจ้งเตือนจาก Engine |
 | **Data & Art** | `src/data/` (`colors.ts`, `cards.json`, `glojo-cards.json`, `decks.json`), `src/components/card-art/`, `src/assets/` | ข้อมูลการ์ด/เด็ค/สี/ทรัพยากร, ภาพการ์ด 338 `.webp`, Painted Rarity Frames, Tavern/MTGA SVGs |
-| **Tests & Setup** | [src/test/setup.ts](./src/test/setup.ts), `src/engine/__tests__/` (29), `src/components/__tests__/` (13), `src/vfx/__tests__/` (5), `src/store/__tests__/` (4), `server/__tests__/` (2), `src/glojo/*.test.ts` (2), `src/tutorial/*.test.ts` (1), `src/i18n/*.test.ts` (1) | รวม **57 ไฟล์ทดสอบ (511 เคส)** + in-memory `localStorage` polyfill สำหรับ Node 26 |
-| **Design Docs** | `docs/` (`glojo-release-notes.md`, `glojo-draw-rules.md`, `glojo-board-keep-choice.md`, `glojo-gray-phasing.md`, `glojo-adjacent-move-and-bottom.md`) | เอกสารกำหนดกติกาเฉพาะของ GLOJO Expansion (5 ไฟล์) |
+| **Tests & Setup** | [src/test/setup.ts](./src/test/setup.ts), `src/engine/__tests__/` (29), `src/components/__tests__/` (13), `src/vfx/__tests__/` (5), `src/store/__tests__/` (4), `server/__tests__/` (3), `src/audio/*.test.ts` (1), `src/glojo/*.test.ts` (2), `src/tutorial/*.test.ts` (1), `src/i18n/*.test.ts` (1) | รวม **59 ไฟล์ทดสอบ (526 เคส)** + in-memory `localStorage` polyfill สำหรับ Node 26 |
+| **Design Docs** | `docs/` (`fantasy-audio.md`, `glojo-release-notes.md`, `glojo-draw-rules.md`, `glojo-board-keep-choice.md`, `glojo-gray-phasing.md`, `glojo-adjacent-move-and-bottom.md`) | เอกสารเสียง Dark RPG Audio และกติกาเฉพาะของ GLOJO Expansion (6 ไฟล์) |
 
 ---
 
@@ -87,6 +87,8 @@
 | **U6** | **GLOJO Review Banner** | อัปเดตข้อความใน `GlojoReview.tsx` ให้สะท้อนว่า GLOJO อยู่ใน playable card pool แล้ว | [src/glojo/GlojoReview.tsx](./src/glojo/GlojoReview.tsx), [src/components/__tests__/uiClientRegressions.test.tsx](./src/components/__tests__/uiClientRegressions.test.tsx) |
 | **U7** | **DeckBuilder & Detail EN** | ห่อ `t()` รอบปุ่ม filter ใน `DeckBuilderModal.tsx` และแก้ `DeckCardDetail.tsx` ไม่ให้แสดงความสามารถซ้ำในโหมด EN | [src/components/DeckBuilderModal.tsx](./src/components/DeckBuilderModal.tsx), [src/components/DeckCardDetail.tsx](./src/components/DeckCardDetail.tsx), [src/components/__tests__/uiClientRegressions.test.tsx](./src/components/__tests__/uiClientRegressions.test.tsx) |
 | **U8** | **Validation i18n (EN)** | เพิ่มคำแปล static rejection 23 ข้อความใน `menu.en.json` + `translateDynamicEn()` สำหรับข้อความแบบมีพารามิเตอร์จาก `validation.ts` | [src/i18n/menu.en.json](./src/i18n/menu.en.json), [src/i18n/Locale.tsx](./src/i18n/Locale.tsx), [src/i18n/Locale.test.ts](./src/i18n/Locale.test.ts) |
+| **A1** | **Dark RPG Audio & Server Range** | เพิ่มชุดเสียง Dark RPG Audio (19 `.mp3` + `FantasySamples` + UI/Store cues) และรองรับ audio MIME types + HTTP `206 Range` + `Cache-Control` บน Static Server | [docs/fantasy-audio.md](./docs/fantasy-audio.md), [src/audio/fantasySamples.ts](./src/audio/fantasySamples.ts), [src/audio/fantasySamples.test.ts](./src/audio/fantasySamples.test.ts), [src/audio/sfx.ts](./src/audio/sfx.ts), [src/components/LobbyScreen.tsx](./src/components/LobbyScreen.tsx), [src/store/useGameStore.ts](./src/store/useGameStore.ts), [server/index.ts](./server/index.ts), [server/__tests__/staticAudio.test.ts](./server/__tests__/staticAudio.test.ts) |
+| **B6** | **Combat Wear & Laceration** | ย้าย `resolveCombatWear` ไปหลัง `resolveDeaths` (กัน wear ผีเมื่อโดน lethal trigger) และแก้ `rawLethalNeeded >= 1` สำหรับตัวบล็อกติด Laceration เมื่อโดน Trample / Multi-block (ทั้ง Engine และ AI) | [src/engine/combat.ts](./src/engine/combat.ts), [src/engine/ai.ts](./src/engine/ai.ts), [src/engine/__tests__/status_armor_daynight.test.ts](./src/engine/__tests__/status_armor_daynight.test.ts) |
 
 ---
 

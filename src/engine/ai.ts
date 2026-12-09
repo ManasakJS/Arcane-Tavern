@@ -1168,10 +1168,14 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
 
           const b1LethalNeeded = attDt
             ? Math.max(1, effB1.armor + 1 - b1.statuses.laceration)
-            : Math.max(0, b1PostBleedHp + effB1.armor - b1.statuses.laceration);
+            : b1PostBleedHp <= 0
+              ? 0
+              : Math.max(1, b1PostBleedHp + effB1.armor - b1.statuses.laceration);
           const b2LethalNeeded = attDt
             ? Math.max(1, effB2.armor + 1 - b2.statuses.laceration)
-            : Math.max(0, b2PostBleedHp + effB2.armor - b2.statuses.laceration);
+            : b2PostBleedHp <= 0
+              ? 0
+              : Math.max(1, b2PostBleedHp + effB2.armor - b2.statuses.laceration);
 
           const attFsRem = attFs ? Math.max(0, effAtt.attack - b1LethalNeeded) : 0;
           const b1DiesInFs = attFs && effAtt.attack > 0 && effAtt.attack >= b1LethalNeeded;
@@ -1239,7 +1243,9 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
           const effB = getEffectiveCreatureStats(state, blk);
           const needed = hasKeyword(att, 'DEATHTOUCH', state)
             ? Math.max(1, effB.armor + 1 - blk.statuses.laceration)
-            : Math.max(0, effB.health + effB.armor - blk.statuses.laceration);
+            : effB.health <= 0
+              ? 0
+              : Math.max(1, effB.health + effB.armor - blk.statuses.laceration);
           return sum + needed;
         }, 0);
         takeHeroStrike(Math.max(0, effAtt.attack - totalBlkLethal));

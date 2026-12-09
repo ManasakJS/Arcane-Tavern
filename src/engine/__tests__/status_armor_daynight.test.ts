@@ -386,6 +386,196 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
     },
   );
 
+  it('kills Militia Recruit via POISON_LETHAL on END_TURN and sends it to graveyard without clamping to 1 HP', () => {
+    const state = createPlayingState();
+    const recruit = placeMinionInSlot(state, 'player', getCardDef('glo-yel-001'), 'recruit_poison', 0);
+    recruit.statuses = { ...createEmptyStatuses(), poison: 1 };
+
+    const result = dispatchAction(state, { type: 'END_TURN', playerId: 'player' });
+
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'POISON_LETHAL', instanceId: recruit.instanceId }),
+    );
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'MINION_DIED', instanceId: recruit.instanceId }),
+    );
+    expect(result.state.players.player.board[0]).toBeNull();
+    expect(result.state.players.player.graveyard).toContainEqual({
+      cardId: 'glo-yel-001',
+      instanceId: recruit.instanceId,
+    });
+  });
+
+  it('moves Militia Recruit killed by blocker finalTrigger during resolveDeaths to graveyard without COMBAT_WEAR_APPLIED', () => {
+    const state = createPlayingState();
+    const recruit = placeMinionInSlot(state, 'player', getCardDef('glo-yel-001'), 'recruit_dr', 0);
+    const martyr = placeMinionInSlot(state, 'ai', getCardDef('abyssal_martyr'), 'martyr', 0);
+    recruit.summoningSickness = false;
+    martyr.summoningSickness = false;
+
+    const started = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+    const attacking = dispatchAction(started, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: [recruit.instanceId],
+    }).state;
+    const result = dispatchAction(attacking, {
+      type: 'CONFIRM_BLOCKERS',
+      playerId: 'ai',
+      assignments: { [recruit.instanceId]: [martyr.instanceId] },
+    });
+
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'FINAL_TRIGGER_FIRED', sourceInstanceId: martyr.instanceId }),
+    );
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'MINION_DIED', instanceId: recruit.instanceId }),
+    );
+    expect(result.events).not.toContainEqual(
+      expect.objectContaining({ type: 'COMBAT_WEAR_APPLIED', instanceId: recruit.instanceId }),
+    );
+    expect(result.state.players.player.board[0]).toBeNull();
+    expect(result.state.players.player.graveyard).toContainEqual({
+      cardId: 'glo-yel-001',
+      instanceId: recruit.instanceId,
+    });
+  });
+
+  it('assigns at least 1 raw damage to a 1 HP blocker with Laceration on TRAMPLE and overflows the rest to hero', () => {
+    const base = createPlayingState();
+    const attacker = makeCreature({
+      instanceId: 'p_trample',
+      ownerId: 'player',
+      slotIndex: 0,
+      attack: 4,
+      health: 4,
+      maxHealth: 4,
+      keywords: ['TRAMPLE'],
+    });
+    const state: GameState = {
+      ...base,
+      players: {
+        ...base.players,
+        player: { ...base.players.player, board: makeBoard([attacker]) },
+      },
+    };
+    const recruit = placeMinionInSlot(state, 'ai', getCardDef('glo-yel-001'), 'ai_recruit_lac', 0);
+    recruit.health = 1;
+    recruit.statuses = { ...createEmptyStatuses(), laceration: 1 };
+
+    const started = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+    const attacking = dispatchAction(started, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: ['p_trample'],
+    }).state;
+    const result = dispatchAction(attacking, {
+      type: 'CONFIRM_BLOCKERS',
+      playerId: 'ai',
+      assignments: { p_trample: [recruit.instanceId] },
+    });
+
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        type: 'COMBAT_STRIKE',
+        attackerInstanceId: 'p_trample',
+        target: { kind: 'MINION', instanceId: recruit.instanceId },
+        amount: 1,
+      }),
+    );
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        type: 'COMBAT_STRIKE',
+        attackerInstanceId: 'p_trample',
+        target: { kind: 'HERO', playerId: 'ai' },
+        amount: 3,
+        isTrampleOverflow: true,
+      }),
+    );
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'MINION_DIED', instanceId: recruit.instanceId }),
+    );
+    expect(result.state.players.ai.board[0]).toBeNull();
+    expect(result.state.players.ai.graveyard).toContainEqual({
+      cardId: 'glo-yel-001',
+      instanceId: recruit.instanceId,
+    });
+    expect(result.state.players.ai.hero.hp).toBe(27);
+  });
+
+  it('assigns at least 1 raw damage to a 1 HP lacerated first blocker in multi-block so both blockers die', () => {
+    const base = createPlayingState();
+    const attacker = makeCreature({
+      instanceId: 'p_att_multi',
+      ownerId: 'player',
+      slotIndex: 0,
+      attack: 3,
+      health: 3,
+      maxHealth: 3,
+    });
+    const blk1 = makeCreature({
+      instanceId: 'ai_blk1',
+      ownerId: 'ai',
+      slotIndex: 0,
+      attack: 1,
+      health: 1,
+      maxHealth: 1,
+      statuses: { ...createEmptyStatuses(), laceration: 2 },
+    });
+    const blk2 = makeCreature({
+      instanceId: 'ai_blk2',
+      ownerId: 'ai',
+      slotIndex: 1,
+      attack: 2,
+      health: 2,
+      maxHealth: 2,
+    });
+    const state: GameState = {
+      ...base,
+      players: {
+        ...base.players,
+        player: { ...base.players.player, board: makeBoard([attacker]) },
+        ai: { ...base.players.ai, board: makeBoard([blk1, blk2]) },
+      },
+    };
+
+    const started = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
+    const attacking = dispatchAction(started, {
+      type: 'CONFIRM_ATTACKERS',
+      playerId: 'player',
+      attackerInstanceIds: ['p_att_multi'],
+    }).state;
+    const result = dispatchAction(attacking, {
+      type: 'CONFIRM_BLOCKERS',
+      playerId: 'ai',
+      assignments: { p_att_multi: ['ai_blk1', 'ai_blk2'] },
+    });
+
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        type: 'COMBAT_STRIKE',
+        attackerInstanceId: 'p_att_multi',
+        target: { kind: 'MINION', instanceId: 'ai_blk1' },
+        amount: 1,
+      }),
+    );
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        type: 'COMBAT_STRIKE',
+        attackerInstanceId: 'p_att_multi',
+        target: { kind: 'MINION', instanceId: 'ai_blk2' },
+        amount: 2,
+      }),
+    );
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'MINION_DIED', instanceId: 'ai_blk1' }),
+    );
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'MINION_DIED', instanceId: 'ai_blk2' }),
+    );
+    expect(getBoardMinions(result.state.players.ai)).toHaveLength(0);
+  });
+
   it('applies White/Yellow Combat Wear-down on Attack and Block with strict HP floor >= 1', () => {
     const base = createPlayingState();
     const sunblade = makeCreature({
