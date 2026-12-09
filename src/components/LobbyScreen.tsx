@@ -64,6 +64,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const { isMobile, isTouch } = useViewportMode();
   const [page, setPage] = useState<LobbyPage>('home');
   const [deckGroup, setDeckGroup] = useState<DeckGroup | null>(null);
+  const [guildColor, setGuildColor] = useState<ManaColor | 'ALL'>('ALL');
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const changedPage = useRef(false);
   const goToPage = (next: LobbyPage) => {
@@ -111,7 +112,10 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     { id: 'guild' as const, label: 'กิลด์สองสี', decks: guildDecks },
     { id: 'custom' as const, label: 'สร้างเอง', decks: customDecks },
   ];
-  const visibleDecks = groups.find((group) => group.id === activeGroup)?.decks ?? [];
+  const groupDecks = groups.find((group) => group.id === activeGroup)?.decks ?? [];
+  const visibleDecks = activeGroup === 'guild' && guildColor !== 'ALL'
+    ? groupDecks.filter((deck) => deck.colors.includes(guildColor))
+    : groupDecks;
   const activePreviewId = selectedDeck?.cardIds.includes(previewCardId) ? previewCardId : selectedDeck?.cardIds[0];
   const { cardEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const counts = new Map<string, number>();
@@ -191,7 +195,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                 )}
               </div>
               <p className="text-[10.5px] text-tavern-parchment/75 truncate mt-0.5">
-                {t(deck.description)}
+                {t(deck.description, deck.descriptionEn)}
               </p>
             </div>
           </div>
@@ -311,6 +315,18 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                         </button>
                       ))}
                     </div>
+                    {activeGroup === 'guild' && (
+                      <label className="lobby-guild-filter">
+                        <span id="lobby-guild-filter-label">{t('กรองคู่สี', 'Filter pair decks')}</span>
+                        <select aria-labelledby="lobby-guild-filter-label" value={guildColor} onChange={(event) => setGuildColor(event.target.value as ManaColor | 'ALL')}>
+                          <option value="ALL">{t('ทุกคู่สี', 'All pairs')} ({guildDecks.length})</option>
+                          {MANA_COLOR_ORDER.map((color) => {
+                            const def = getColorDef(color);
+                            return <option key={color} value={color}>{t(def.name, def.nameEn)}</option>;
+                          })}
+                        </select>
+                      </label>
+                    )}
                     <div className="lobby-deck-list max-h-[360px] overflow-y-auto tavern-scroll py-1 px-1 space-y-1.5">
                       {visibleDecks.length > 0 ? visibleDecks.map(renderDeckButton) : <p className="lobby-empty">{t("ยังไม่มีเด็คสร้างเอง กด «สร้างเด็คเอง» เพื่อเริ่มจัดเด็ค")}</p>}
                     </div>
@@ -324,6 +340,12 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                   <span className="text-xs text-tavern-parchment/70 flex-shrink-0">
                     {selectedDeck.cardIds.length}{" " + t("ใบ")}</span>
                 </div>
+                {!selectedDeck.isCustom && (
+                  <div className="lobby-deck-plan">
+                    <h4>{t('แนวทางคอมโบ', 'Combo plan')}</h4>
+                    <p>{t(selectedDeck.description, selectedDeck.descriptionEn)}</p>
+                  </div>
+                )}
                 <div className="grid grid-cols-8 gap-1.5 items-end h-16 pt-1">
                   {manaCurve.map((count, idx) => {
                     const pct = Math.round((count / maxBucket) * 100);

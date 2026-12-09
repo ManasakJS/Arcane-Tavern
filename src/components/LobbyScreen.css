@@ -105,6 +105,11 @@
 .lobby-deck-tabs button { min-height:44px; padding:4px 1px; font-size:12px; font-weight:750; border:1px solid #765638; border-radius:8px; color:#e7d4b7; background:#231a1a; }
 .lobby-deck-tabs button span { color:#d6b784; font-size:10px; }
 .lobby-deck-tabs button[aria-pressed=true] { background:#563a25; color:#ffe8b7; border-color:#d9b579; }
+.lobby-guild-filter { display:flex; gap:10px; align-items:center; color:#e7d4b7; font-size:12px; font-weight:750; }
+.lobby-guild-filter select { flex:1; min-width:0; min-height:44px; padding:4px 10px; border:1px solid #765638; border-radius:8px; color:#ffe8b7; background:#231a1a; }
+.lobby-guild-filter select:focus-visible { outline:2px solid #d9b579; outline-offset:2px; }
+.lobby-deck-plan { border-left:2px solid #c1975e; padding:3px 0 3px 9px; color:#f5e5cb; font-size:13px; line-height:1.55; }
+.lobby-deck-plan h4 { color:#f3ce8f; font-size:12px; font-weight:750; margin-bottom:3px; }
 .lobby-empty { padding:16px 4px; font-size:14px; color:#dbc5a8; }
 .lobby-settings-options { display:grid; gap:10px; }
 .lobby-settings-options :is(label, div):has(> :is(input,button)) { min-height:44px; padding:5px 7px; border-bottom:1px solid #98724938; }
