@@ -7,6 +7,7 @@ export interface SunMoonDialProps {
   turnsUntilShift: number;
   cycleProgress: number;
   className?: string;
+  docked?: boolean;
 }
 
 const TOTAL_CYCLE_TURNS = 10;
@@ -16,6 +17,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   turnsUntilShift,
   cycleProgress,
   className = '',
+  docked = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const tooltipId = useId();
@@ -31,7 +33,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
 
   return (
     <div
-      className={`fixed right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-20 pointer-events-auto select-none ${className}`}
+      className={`${docked ? 'relative z-20 shrink-0' : 'fixed right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-20'} pointer-events-auto select-none ${className}`}
       onMouseEnter={() => setIsOpen(true)}
       onMouseLeave={() => setIsOpen(false)}
     >
@@ -43,7 +45,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
         onClick={() => setIsOpen((prev) => !prev)}
         onFocus={() => setIsOpen(true)}
         onBlur={() => setIsOpen(false)}
-        className={`group relative flex flex-col items-center gap-1.5 px-1.5 py-2 rounded-full border backdrop-blur-md transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+        className={`group relative flex ${docked ? 'gap-1.5 p-1' : 'flex-col gap-1.5 px-1.5 py-2'} items-center rounded-full border backdrop-blur-md transition-all duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
           isUrgent
             ? isDay
               ? 'border-amber-300/90 bg-amber-950/75 shadow-[0_0_20px_rgba(251,191,36,0.6)] animate-pulse'
@@ -55,7 +57,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
       >
         {/* Top Active Celestial Orb (Sun in Day, Crescent Moon in Night) */}
         <div
-          className={`relative flex items-center justify-center w-9 h-9 rounded-full border transition-all duration-700 ${
+          className={`relative flex items-center justify-center ${docked ? 'w-6 h-6' : 'w-9 h-9'} rounded-full border transition-all duration-700 ${
             isDay
               ? 'border-amber-300/80 bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 text-amber-950 shadow-[0_0_16px_rgba(251,191,36,0.75)]'
               : 'border-cyan-300/80 bg-gradient-to-br from-indigo-900 via-slate-900 to-cyan-950 text-cyan-200 shadow-[0_0_16px_rgba(56,189,248,0.65)]'
@@ -69,7 +71,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
         </div>
 
         {/* Vertical Orbital Chain (10-turn cycle) */}
-        <div className="relative flex flex-col items-center py-1">
+        {!docked && <div className="relative flex flex-col items-center py-1">
           {/* Continuous background progress rail */}
           <div className="absolute top-1 bottom-1 w-[2px] rounded-full bg-white/10 overflow-hidden">
             <div
@@ -106,7 +108,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
               );
             })}
           </div>
-        </div>
+        </div>}
 
         {/* Turns Remaining Counter Badge */}
         <div
@@ -122,7 +124,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
         </div>
 
         {/* Bottom Upcoming Celestial Emblem */}
-        <div
+        {!docked && <div
           className={`flex items-center justify-center w-6 h-6 rounded-full border opacity-80 transition-colors duration-500 ${
             isDay
               ? 'border-indigo-400/40 bg-indigo-950/70 text-cyan-300'
@@ -130,7 +132,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
           }`}
         >
           {isDay ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-        </div>
+        </div>}
       </button>
 
       {/* Thai Tooltip Explaining Day/Night Shift & Sleep Rule */}
