@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React from 'react';
 import { AlertTriangle, Layers } from '@/components/ArcaneIcons';
@@ -26,6 +27,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
   showDeck = true,
   onPickColor,
 }) => {
+  const { t } = useLocale();
   const { isMobile, isCompactLandscape } = useViewportMode();
   const isCompact = compact || isMobile || isCompactLandscape;
   const totalAvailable = getTotalAvailableMana(manaPool);
@@ -46,7 +48,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
           isCompact ? 'pr-1.5' : 'pr-2'
         } border-r border-amber-500/25`}
       >
-        <ManaCrest color="TOTAL" className={isCompact ? 'w-4 h-4' : 'w-5 h-5'} title="มานารวม" />
+        <ManaCrest color="TOTAL" className={isCompact ? 'w-4 h-4' : 'w-5 h-5'} title={t("มานารวม")} />
         <span
           className={`font-display font-extrabold text-sky-200 tabular-nums ${
             isCompact ? 'text-[11px]' : 'text-xs'
@@ -59,9 +61,9 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
       {/* All 7 Color Mana Gems */}
       <div
         className="flex items-center gap-1 flex-wrap min-w-0"
-        aria-label={`มานารวม ${totalAvailable} จาก ${totalMax}`}
+        aria-label={t(`มานารวม ${totalAvailable} จาก ${totalMax}`, `Total Mana: ${totalAvailable} of ${totalMax}`)}
       >
-        {onPickColor && <span className="mana-tray__hint">แตะสีเพื่อรับมานา</span>}
+        {onPickColor && <span className="mana-tray__hint">{t("แตะสีเพื่อรับมานา")}</span>}
         {MANA_COLOR_ORDER.map((color) => {
           const avail = manaPool[color] ?? 0;
           const max = maxManaPool[color] ?? 0;
@@ -73,7 +75,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
               <span>{avail}/{max}</span>
             </>
           );
-          const title = `${def.name} (${def.nameEn}): ${avail}/${max}`;
+          const title = t(`${def.name} (${def.nameEn}): ${avail}/${max}`, `${def.nameEn}: ${avail}/${max}`);
           const data = { 'data-board-side': playerId, 'data-land-color': color };
           return onPickColor ? (
             <button
@@ -81,8 +83,8 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
               type="button"
               {...data}
               className="mana-tray__choice font-bold tabular-nums"
-              title={`แตะเพื่อรับมานาสี${def.name} • ${title}`}
-              aria-label={`รับมานาสี${def.name} จากแถบมานา`}
+              title={t(`แตะเพื่อรับมานาสี${def.name} • ${title}`, `Tap to gain ${def.nameEn} Mana • ${title}`)}
+              aria-label={t(`รับมานาสี${def.name} จากแถบมานา`, `Gain ${def.nameEn} Mana`)}
               onClick={() => onPickColor(color)}
             >
               {contents}
@@ -114,7 +116,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
           {deckCount > 0 ? (
             <div
               className="flex items-center gap-1 text-tavern-parchment/85"
-              title={`เหลือการ์ดในเด็ค ${deckCount} ใบ`}
+              title={t(`เหลือการ์ดในเด็ค ${deckCount} ใบ`, `${deckCount} cards left in deck`)}
             >
               <Layers className="w-3.5 h-3.5 text-tavern-gold" />
               <span className="font-semibold tabular-nums text-[11px]">{deckCount}</span>
@@ -122,10 +124,10 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
           ) : (
             <div
               className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/60 text-rose-200 text-[10px] font-bold animate-pulse"
-              title="เด็คหมดแล้ว! จะโดนดาเมจความล้า (Fatigue) เมื่อจั่วการ์ด"
+              title={t("เด็คหมดแล้ว! จะโดนดาเมจความล้า (Fatigue) เมื่อจั่วการ์ด")}
             >
               <AlertTriangle className="w-3 h-3 text-rose-400" />
-              <span>ล้า {fatigueCounter + 1}</span>
+              <span>{t("ล้า") + " "}{fatigueCounter + 1}</span>
             </div>
           )}
         </div>

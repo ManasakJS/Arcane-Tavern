@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useRef } from 'react';
 import './GraveyardResourceBar.css';
 import {
@@ -62,6 +63,7 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
   compact = false,
   inSideRail = false,
 }) => {
+  const { t } = useLocale();
   const isAnimating = useGameStore((s) => s.isAnimating);
   const interaction = useGameStore((s) => s.interaction);
   const useGraveyardResource = useGameStore((s) => s.useGraveyardResource);
@@ -210,23 +212,30 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
     <div
       onClick={(e) => e.stopPropagation()}
       role="group"
-      aria-label="แถบทรัพยากรจากสุสาน (Graveyard Resources)"
+      aria-label={t("แถบทรัพยากรจากสุสาน (Graveyard Resources)")}
       className={`grave-resource tavern-counter ${inSideRail ? 'grave-resource--rail' : ''} ${compact ? 'grave-resource--compact' : ''}`}
       data-tray-state={selecting ? 'aiming' : available ? 'ready' : 'quiet'}
     >
       <div className="grave-resource__head">
-        <span className="grave-resource__title"><Skull aria-hidden="true" />ทรัพยากรสุสาน</span>
+        <span className="grave-resource__title"><Skull aria-hidden="true" />{t("ทรัพยากรสุสาน")}</span>
         <span className="grave-resource__hint" role="status">
-          {selecting ? 'เลือกเป้าหมายบนสนาม' : available ? 'แตะตราที่สว่าง' : 'ยังใช้ไม่ได้'}
+          {selecting ? t("เลือกเป้าหมายบนสนาม") : available ? t("แตะตราที่สว่าง") : t("ยังใช้ไม่ได้")}
         </span>
       </div>
       <div className="grave-resource__keys">
       {slots.map(({ color, meta, count, check, remainingUses, canActivate, isSelectedTarget }) => {
+        const resourceReason = check.reason
+          ? t(check.reason, check.reason.startsWith('ใช้ทรัพยากร ')
+            ? `No ${meta.nameEn} uses left this turn.`
+            : check.reason.startsWith('ทรัพยากร ')
+              ? `Not enough ${meta.nameEn} (requires ${check.effectiveCost}).`
+              : t(check.reason))
+          : '';
         const tooltip = [
-          `${meta.name} (${meta.nameEn}) — มี ${count} หน่วย`,
-          meta.description,
-          `ใช้ ${check.effectiveCost} หน่วย | เหลือสิทธิ์เทิร์นนี้ ${remainingUses}/${check.effectiveMaxUses}`,
-          !check.valid && check.reason ? `สถานะ: ${check.reason}` : null,
+          t(`${meta.name} (${meta.nameEn}) — มี ${count} หน่วย`, `${meta.nameEn} — ${count} available`),
+          t(meta.description),
+          t(`ใช้ ${check.effectiveCost} หน่วย | เหลือสิทธิ์เทิร์นนี้ ${remainingUses}/${check.effectiveMaxUses}`, `Cost: ${check.effectiveCost}. Uses left this turn: ${remainingUses}/${check.effectiveMaxUses}`),
+          !check.valid && check.reason ? t(`สถานะ: ${check.reason}`, `Status: ${resourceReason}`) : null,
         ]
           .filter(Boolean)
           .join('\n');
@@ -237,7 +246,7 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
             type="button"
             disabled={!canActivate && !isSelectedTarget}
             title={tooltip}
-            aria-label={`${isSelectedTarget ? 'ยกเลิกเลือกเป้าหมาย: ' : canActivate ? 'ใช้ ' : ''}${meta.name} (${meta.nameEn}) มี ${count} ใช้ ${check.effectiveCost} เหลือ ${remainingUses}/${check.effectiveMaxUses} ครั้ง`}
+            aria-label={t(`${isSelectedTarget ? 'ยกเลิกเลือกเป้าหมาย: ' : canActivate ? 'ใช้ ' : ''}${meta.name} (${meta.nameEn}) มี ${count} ใช้ ${check.effectiveCost} เหลือ ${remainingUses}/${check.effectiveMaxUses} ครั้ง`, `${isSelectedTarget ? 'Cancel targeting: ' : canActivate ? 'Use ' : ''}${meta.nameEn}. Available: ${count}. Cost: ${check.effectiveCost}. Uses left: ${remainingUses}/${check.effectiveMaxUses}.`)}
             aria-pressed={isSelectedTarget}
             onPointerDown={(e) =>
               handlePointerDown(e, color, canActivate, check.requiresTarget)
@@ -267,12 +276,12 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
           >
             <span className="grave-resource__seal" aria-hidden="true">{RESOURCE_ICON[color]}</span>
             <span className="grave-resource__label" aria-hidden="true">
-              <span className="grave-resource__name">{meta.name}</span>
+              <span className="grave-resource__name">{t(meta.name, meta.nameEn)}</span>
               <span className="grave-resource__amount"><b>{count}</b><span>/{check.effectiveCost}</span></span>
             </span>
             {(canActivate || isSelectedTarget) && (
               <span className="grave-resource__action" aria-hidden="true">
-                {isSelectedTarget ? <Crosshair /> : 'ใช้'}
+                {isSelectedTarget ? <Crosshair /> : t("ใช้")}
               </span>
             )}
           </button>

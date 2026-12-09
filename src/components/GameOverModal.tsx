@@ -111,11 +111,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const aiTitle = aiDeck
     ? `${t(aiDeck.name, aiDeck.nameEn)} (AI)`
     : aiColors.length > 1
-    ? `${aiColors.map((c) => getColorDef(c).name).join(' / ')} (AI)`
-    : getColorDef(gameState.players.ai.hero.color).aiTitle;
+    ? `${aiColors.map((c) => t(getColorDef(c).name, getColorDef(c).nameEn)).join(' / ')} (AI)`
+    : t(getColorDef(gameState.players.ai.hero.color).aiTitle);
 
   const opponentLabel = isOnline
-    ? online.opponentName?.trim() || 'คู่ต่อสู้'
+    ? online.opponentName?.trim() || t('คู่ต่อสู้')
     : aiTitle;
 
   const verdict: Verdict = isWin ? 'victory' : isDraw ? 'draw' : 'defeat';

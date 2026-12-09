@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React from 'react';
 import { AlertTriangle, Skull } from '@/components/ArcaneIcons';
 import type { CardInstance, PlayerId } from '@/engine/types';
@@ -29,6 +30,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
   opponentNameOverride,
   projectedOverlay,
 }) => {
+  const { t } = useLocale();
   const { isCompactLandscape } = useViewportMode();
   const isCompact = compact || isCompactLandscape;
   const pileSize = isCompactLandscape
@@ -41,10 +43,10 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
   const topGraveDef = topGraveCard ? findCardDef(topGraveCard.cardId) : null;
   const sideLabel =
     playerId === 'player'
-      ? 'ของคุณ'
+      ? t("ของคุณ")
       : opponentNameOverride
-      ? `ของ ${opponentNameOverride}`
-      : 'ของ AI';
+      ? t(`ของ ${opponentNameOverride}`, `${opponentNameOverride}’s`)
+      : t("ของ AI");
 
   if (projectedOverlay) {
     const { deckRect, graveyardRect } = projectedOverlay;
@@ -52,8 +54,8 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
       <>
         <div
           data-board-side={playerId}
-          title={`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`}
-          aria-label={`กองการ์ด${sideLabel} ${deckCount} ใบ`}
+          title={t(`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
+          aria-label={t(`กองการ์ด${sideLabel} ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
           style={{
             left: deckRect.left,
             top: deckRect.top,
@@ -65,7 +67,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
           {deckCount === 0 && (
             <div className="w-full h-full rounded-lg border-2 border-rose-500/80 bg-rose-950/60 flex flex-col items-center justify-center text-rose-300">
               <AlertTriangle className="w-4 h-4 animate-pulse" />
-              <span className="text-[8px] font-bold mt-0.5">หมด</span>
+              <span className="text-[8px] font-bold mt-0.5">{t("หมด")}</span>
             </div>
           )}
           <span
@@ -86,8 +88,8 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
             e.stopPropagation();
             onOpenGraveyard(playerId);
           }}
-          title={`เปิดดูสุสาน${sideLabel} (${graveyard.length} ใบ)`}
-          aria-label={`เปิดสุสาน${sideLabel} ${graveyard.length} ใบ`}
+          title={t(`เปิดดูสุสาน${sideLabel} (${graveyard.length} ใบ)`, `Open ${sideLabel} Graveyard (${graveyard.length} cards)`)}
+          aria-label={t(`เปิดสุสาน${sideLabel} ${graveyard.length} ใบ`, `Open ${sideLabel} Graveyard (${graveyard.length} cards)`)}
           style={{
             left: graveyardRect.left,
             top: graveyardRect.top,
@@ -99,7 +101,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
           {graveyard.length === 0 && (
             <div className="w-full h-full flex flex-col items-center justify-center text-stone-400/60">
               <Skull className="w-3.5 h-3.5 opacity-60" />
-              <span className="text-[8px] font-semibold mt-0.5">สุสาน</span>
+              <span className="text-[8px] font-semibold mt-0.5">{t("สุสาน")}</span>
             </div>
           )}
           <span className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-black/85 border border-purple-400/75 flex items-center justify-center text-purple-200 shadow">
@@ -120,8 +122,8 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
     >
       {/* Library (Deck Stack) */}
       <div
-        title={`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`}
-        aria-label={`กองการ์ด${sideLabel} ${deckCount} ใบ`}
+        title={t(`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
+        aria-label={t(`กองการ์ด${sideLabel} ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
         className={`relative ${pileSize}`}
       >
         {deckCount > 8 && (
@@ -148,7 +150,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-rose-300">
               <AlertTriangle className="w-4 h-4 animate-pulse" />
-              <span className="text-[8px] font-bold mt-0.5">หมด</span>
+              <span className="text-[8px] font-bold mt-0.5">{t("หมด")}</span>
             </div>
           )}
 
@@ -171,8 +173,8 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
           e.stopPropagation();
           onOpenGraveyard(playerId);
         }}
-        title={`เปิดดูสุสาน${sideLabel} (${graveyard.length} ใบ)`}
-        aria-label={`เปิดสุสาน${sideLabel} ${graveyard.length} ใบ`}
+        title={t(`เปิดดูสุสาน${sideLabel} (${graveyard.length} ใบ)`, `Open ${sideLabel} Graveyard (${graveyard.length} cards)`)}
+        aria-label={t(`เปิดสุสาน${sideLabel} ${graveyard.length} ใบ`, `Open ${sideLabel} Graveyard (${graveyard.length} cards)`)}
         className={`group relative ${pileSize} rounded-lg overflow-hidden border-2 border-purple-400/55 bg-stone-950/85 hover:border-amber-300 hover:-translate-y-0.5 transition-all shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
       >
         {topGraveDef ? (
@@ -183,7 +185,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-stone-500">
             <Skull className="w-4 h-4 opacity-50" />
-            <span className="text-[8px] font-semibold mt-0.5 opacity-60">สุสาน</span>
+            <span className="text-[8px] font-semibold mt-0.5 opacity-60">{t("สุสาน")}</span>
           </div>
         )}
 

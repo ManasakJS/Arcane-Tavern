@@ -42,20 +42,20 @@ export const ActionLog: React.FC = () => {
     >
       {open && (
         <aside
-          aria-label="บันทึกการต่อสู้ (Action Log)"
+          aria-label={t("บันทึกการต่อสู้ (Action Log)")}
           className="tavern-dialog flex max-h-[min(54dvh,calc(100dvh-112px))] w-[min(18rem,calc(100vw-4rem))] flex-col overflow-hidden rounded-2xl border-2 bg-tavern-wood/95 mr-1"
         >
           <div className="px-3 py-2 border-b border-tavern-gold/30 flex items-center justify-between bg-black/25">
             <div className="flex items-center gap-1.5 text-xs font-bold text-tavern-gold-bright">
               <ScrollText className="w-4 h-4" />
-              <span>บันทึกการต่อสู้ / Action Log</span>
+              <span>{t("บันทึกการต่อสู้ / Action Log")}</span>
             </div>
             <span className="text-[10px] text-tavern-parchment/60">{actionLog.length}</span>
           </div>
 
           <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto tavern-scroll p-2 space-y-1.5 text-xs">
             {actionLog.length === 0 ? (
-              <p className="text-tavern-parchment/50 text-center py-6">ยังไม่มีเหตุการณ์ในแมตช์นี้</p>
+              <p className="text-tavern-parchment/50 text-center py-6">{t("ยังไม่มีเหตุการณ์ในแมตช์นี้")}</p>
             ) : (
               actionLog.map((entry) => {
                 const relatedCard = entry.previewCardId ? findCardDef(entry.previewCardId) : undefined;
@@ -80,7 +80,7 @@ export const ActionLog: React.FC = () => {
                       <button
                         type="button"
                         className="flex w-full items-start justify-between gap-2 rounded-lg px-2 pb-1.5 pt-0.5 text-start text-tavern-parchment"
-                        aria-label={`ดูการ์ด ${relatedCard.name}: ${entry.text}`}
+                        aria-label={t(`ดูการ์ด ${relatedCard.name}: ${t(entry.text, entry.textEn)}`, `View ${relatedCard.nameEn}: ${entry.textEn ?? entry.text}`)}
                         aria-expanded={card !== undefined && activeEntry?.id === entry.id}
                         aria-controls={card && activeEntry?.id === entry.id ? previewId : undefined}
                         onFocus={(event) => {
@@ -92,11 +92,11 @@ export const ActionLog: React.FC = () => {
                           setPinnedId((id) => id === entry.id ? undefined : entry.id);
                         }}
                       >
-                        <span>{entry.text}</span>
+                        <span>{t(entry.text, entry.textEn)}</span>
                         <Layers aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-tavern-gold-bright" />
                       </button>
                     ) : (
-                      <p className="px-2 pb-1.5 pt-0.5 text-tavern-parchment">{entry.text}</p>
+                      <p className="px-2 pb-1.5 pt-0.5 text-tavern-parchment">{t(entry.text, entry.textEn)}</p>
                     )}
                   </div>
                 );
@@ -109,7 +109,7 @@ export const ActionLog: React.FC = () => {
       <button
         type="button"
         onClick={() => { dismiss(); setOpen(!open); }}
-        aria-label={open ? 'ซ่อนบันทึกการต่อสู้' : 'เปิดบันทึกการต่อสู้'}
+        aria-label={open ? t("ซ่อนบันทึกการต่อสู้") : t("เปิดบันทึกการต่อสู้")}
         aria-expanded={open}
         className="flex items-center gap-1 px-2 py-2.5 rounded-xl bg-tavern-wood/90 border border-tavern-gold/60 text-tavern-gold-bright hover:bg-tavern-wood-light shadow-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright"
       >
@@ -126,7 +126,7 @@ export const ActionLog: React.FC = () => {
           {pinnedId && (
             <button
               type="button"
-              aria-label="ปิดตัวอย่างการ์ด"
+              aria-label={t("ปิดตัวอย่างการ์ด")}
               className="absolute right-1 top-1 z-10 rounded-lg border border-tavern-gold/60 bg-stone-950 p-2 text-tavern-gold-bright"
               onClick={dismiss}
             >

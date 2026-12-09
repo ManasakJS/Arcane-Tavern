@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useAnimationControls } from 'framer-motion';
@@ -66,6 +67,7 @@ function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolea
 }
 
 export const GameBoard: React.FC = () => {
+  const { t } = useLocale();
   const displayState = useGameStore((s) => s.displayState);
   const gameState = useGameStore((s) => s.gameState);
   const isAnimating = useGameStore((s) => s.isAnimating);
@@ -279,10 +281,10 @@ export const GameBoard: React.FC = () => {
 
   const isOnlineMode = gameMode === 'ONLINE';
   const opponentDisplayName = isOnlineMode
-    ? online.opponentName || 'คู่ต่อสู้'
+    ? online.opponentName || t('คู่ต่อสู้')
     : undefined;
   const playerDisplayName = isOnlineMode
-    ? online.displayName || 'คุณ'
+    ? online.displayName || t('คุณ')
     : undefined;
 
   const playerManaTotal = getTotalAvailableMana(state.players.player.maxManaPool);
@@ -307,15 +309,15 @@ export const GameBoard: React.FC = () => {
           <span>
             {isAnimating && isPlayerTurn
               ? isMobilePortrait
-                ? 'กำลังร่าย...'
-                : 'กำลังดำเนินการ...'
+                ? t("กำลังร่าย...")
+                : t("กำลังดำเนินการ...")
               : isPlayerTurn
-              ? 'รอคู่ต่อสู้...'
+              ? t("รอคู่ต่อสู้...")
               : isMobilePortrait
-              ? 'รอคู่แข่ง...'
+              ? t("รอคู่แข่ง...")
               : isOnlineMode
-              ? 'เทิร์นคู่ต่อสู้...'
-              : 'เทิร์น AI...'}
+              ? t("เทิร์นคู่ต่อสู้...")
+              : t("เทิร์น AI...")}
           </span>
         </button>
       );
@@ -329,7 +331,7 @@ export const GameBoard: React.FC = () => {
           className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(251,191,36,0.55)] flex items-center gap-1.5 transition-all`}
         >
           <Sparkles className="w-4 h-4" />
-          <span className="whitespace-nowrap">{isMobilePortrait ? 'สีหลัก' : 'เลือกสีมานา'}</span>
+          <span className="whitespace-nowrap">{isMobilePortrait ? t("สีหลัก") : t("เลือกสีมานา")}</span>
         </button>
       );
     }
@@ -342,16 +344,14 @@ export const GameBoard: React.FC = () => {
               type="button"
               onClick={() => endTurn()}
               className="min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs border border-amber-500/45 bg-stone-900/90 hover:brightness-110 text-tavern-parchment transition-all"
-            >
-              จบเทิร์น
-            </button>
+            >{t("จบเทิร์น")}</button>
             <button
               type="button"
               onClick={() => enterCombat()}
               className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(239,68,68,0.55)] flex items-center gap-1.5 transition-all`}
             >
               <Swords className="w-4 h-4" />
-              <span>เข้าสู่การต่อสู้</span>
+              <span>{t("เข้าสู่การต่อสู้")}</span>
             </button>
           </div>
         );
@@ -364,7 +364,7 @@ export const GameBoard: React.FC = () => {
           className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all`}
         >
           <Hourglass className="w-4 h-4" />
-          <span>จบเทิร์น</span>
+          <span>{t("จบเทิร์น")}</span>
         </button>
       );
     }
@@ -378,8 +378,8 @@ export const GameBoard: React.FC = () => {
             className="min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs border border-rose-400/70 bg-rose-950/90 hover:bg-rose-900 text-rose-100 transition-all flex items-center gap-1"
           >
             <Swords className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">โจมตีทั้งหมด</span>
-            <span className="sm:hidden">ทั้งหมด</span>
+            <span className="hidden sm:inline">{t("โจมตีทั้งหมด")}</span>
+            <span className="sm:hidden">{t("ทั้งหมด")}</span>
           </button>
           <button
             type="button"
@@ -389,8 +389,8 @@ export const GameBoard: React.FC = () => {
             <Swords className="w-4 h-4" />
             <span>
               {declaredAttackersCount > 0
-                ? `ยืนยัน (${declaredAttackersCount})`
-                : 'ยืนยันการโจมตี'}
+                ? t(`ยืนยัน (${declaredAttackersCount})`, `Confirm (${declaredAttackersCount})`)
+                : t("ยืนยันการโจมตี")}
             </span>
           </button>
         </div>
@@ -405,7 +405,7 @@ export const GameBoard: React.FC = () => {
           className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white hover:brightness-110 active:scale-95 shadow-[0_0_24px_rgba(56,189,248,0.55)] flex items-center gap-1.5 transition-all`}
         >
           <Shield className="w-4 h-4" />
-          <span>{hasAnyBlockers ? 'ยืนยันการบล็อก' : 'ยืนยัน (ไม่บล็อก)'}</span>
+          <span>{hasAnyBlockers ? t("ยืนยันการบล็อก") : t("ยืนยัน (ไม่บล็อก)")}</span>
         </button>
       );
     }
@@ -416,7 +416,7 @@ export const GameBoard: React.FC = () => {
           {canCastTrickNow && (
             <span className="hidden sm:flex px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-400 text-sky-200 text-[11px] font-bold animate-pulse items-center gap-1">
               <Zap className="w-3 h-3 text-sky-300" />
-              <span>ใช้ Instant บนมือได้!</span>
+              <span>{t("ใช้ Instant บนมือได้!")}</span>
             </span>
           )}
           <button
@@ -425,7 +425,7 @@ export const GameBoard: React.FC = () => {
             className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_22px_rgba(212,168,79,0.55)] flex items-center gap-1.5 transition-all`}
           >
             <Zap className="w-4 h-4" />
-            <span>ผ่าน / คำนวณดาเมจ</span>
+            <span>{t("ผ่าน / คำนวณดาเมจ")}</span>
           </button>
         </div>
       );
@@ -438,7 +438,7 @@ export const GameBoard: React.FC = () => {
         className={`mtga-action-btn ${actionBtnSize} font-display font-extrabold bg-gradient-to-r from-amber-500 via-tavern-gold-bright to-amber-500 text-stone-950 hover:brightness-110 active:scale-95 shadow-[0_0_20px_rgba(212,168,79,0.5)] flex items-center gap-1.5 transition-all`}
       >
         <Hourglass className="w-4 h-4" />
-        <span>จบเทิร์น</span>
+        <span>{t("จบเทิร์น")}</span>
       </button>
     );
   };
@@ -514,8 +514,8 @@ export const GameBoard: React.FC = () => {
             <div
               title={
                 isDay
-                  ? 'ช่วงกลางวัน (Day) — ครีเจอร์ Daybound / Day Crest ได้รับโบนัส'
-                  : 'ช่วงกลางคืน (Night) — ครีเจอร์ Nightbound / Night Crest ได้รับโบนัส'
+                  ? t("ช่วงกลางวัน (Day) — ครีเจอร์ Daybound / Day Crest ได้รับโบนัส")
+                  : t("ช่วงกลางคืน (Night) — ครีเจอร์ Nightbound / Night Crest ได้รับโบนัส")
               }
               className={`flex items-center gap-1 px-2 py-1 rounded-xl border text-[11px] sm:text-xs font-display font-bold shadow-md transition-colors duration-500 ${
                 isDay
@@ -528,11 +528,10 @@ export const GameBoard: React.FC = () => {
               ) : (
                 <Moon className="w-3.5 h-3.5 text-cyan-300" />
               )}
-              <span>{isDay ? 'กลางวัน' : 'กลางคืน'}</span>
+              <span>{isDay ? t("กลางวัน") : t("กลางคืน")}</span>
             </div>
 
-            <div className="tavern-counter px-2 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-[11px] sm:text-xs font-display font-bold text-tavern-gold-bright whitespace-nowrap">
-              รอบ {state.roundNumber} • T{state.turnNumber}
+            <div className="tavern-counter px-2 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-[11px] sm:text-xs font-display font-bold text-tavern-gold-bright whitespace-nowrap">{t("รอบ") + " "}{state.roundNumber} • T{state.turnNumber}
             </div>
 
             <ChessClockBar
@@ -549,7 +548,7 @@ export const GameBoard: React.FC = () => {
                 ) : (
                   <WifiOff className="w-3 h-3 text-rose-400 animate-pulse" />
                 )}
-                <span>PvP ออนไลน์</span>
+                <span>{t("PvP ออนไลน์")}</span>
                 {online.roomCode && (
                   <span className="px-1.5 py-0 rounded bg-black/45 border border-emerald-400/40 font-mono text-[10px] text-amber-200">
                     {online.roomCode}
@@ -569,7 +568,7 @@ export const GameBoard: React.FC = () => {
                 </span>
                 <span className="text-amber-400">vs</span>
                 <span className="text-rose-300 font-bold truncate max-w-[90px]">
-                  {online.opponentName || 'คู่ต่อสู้'}
+                  {online.opponentName || t('คู่ต่อสู้')}
                 </span>
               </span>
             )}
@@ -581,7 +580,7 @@ export const GameBoard: React.FC = () => {
               onClick={() =>
                 updateSettings({ autoPickPrimaryMana: !settings.autoPickPrimaryMana })
               }
-              title="Auto-Pick สีมานาหลักเมื่อเริ่มเทิร์น"
+              title={t("Auto-Pick สีมานาหลักเมื่อเริ่มเทิร์น")}
               className={`hidden md:flex items-center gap-1 px-2 py-1 rounded-xl border text-[11px] font-bold transition-colors ${
                 settings.autoPickPrimaryMana
                   ? 'bg-emerald-950/85 border-emerald-400/70 text-emerald-200'
@@ -611,7 +610,7 @@ export const GameBoard: React.FC = () => {
                     fxQuality: settings.fxQuality === 'high' ? 'low' : 'high',
                   })
                 }
-                aria-label={`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`}
+                aria-label={t(`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`, `FX Quality: ${settings.fxQuality === 'high' ? 'High' : 'Low'}`)}
                 className={`arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl border text-xs font-bold ${
                   settings.fxQuality === 'high'
                     ? 'bg-indigo-950/80 border-sky-400/60 text-sky-200'
@@ -623,7 +622,7 @@ export const GameBoard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateSettings({ muted: !settings.muted })}
-                aria-label={settings.muted ? 'เปิดเสียง' : 'ปิดเสียง'}
+                aria-label={settings.muted ? t("เปิดเสียง") : t("ปิดเสียง")}
                 className="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
               >
                 {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -631,7 +630,7 @@ export const GameBoard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setHowToPlayOpen(true)}
-                aria-label="เปิดคู่มือการเล่น"
+                aria-label={t("เปิดคู่มือการเล่น")}
                 className="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright"
               >
                 <BookOpen className="w-4 h-4" />
@@ -640,7 +639,7 @@ export const GameBoard: React.FC = () => {
                 type="button"
                 onClick={() => setConfirmConcedeOpen(true)}
                 disabled={state.phase === 'GAME_OVER'}
-                aria-label="ยอมแพ้ (Concede)"
+                aria-label={t("ยอมแพ้ (Concede)")}
                 className="arena-hud-button arena-hud-danger min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-100 disabled:opacity-40"
               >
                 <Flag className="w-4 h-4" />
@@ -692,8 +691,8 @@ export const GameBoard: React.FC = () => {
                   fxQuality: settings.fxQuality === 'high' ? 'low' : 'high',
                 })
               }
-              aria-label={`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`}
-              title="สลับคุณภาพเอฟเฟกต์ (FX Quality)"
+              aria-label={t(`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`, `FX Quality: ${settings.fxQuality === 'high' ? 'High' : 'Low'}`)}
+              title={t("สลับคุณภาพเอฟเฟกต์ (FX Quality)")}
               className={`arena-hud-button flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
                 isCompactLandscape ? 'min-h-[40px]' : ''
               } ${
@@ -704,14 +703,14 @@ export const GameBoard: React.FC = () => {
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">
-                FX: {settings.fxQuality === 'high' ? 'สูง' : 'เบา'}
+                FX: {settings.fxQuality === 'high' ? t("สูง") : t("เบา")}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => updateSettings({ muted: !settings.muted })}
-              aria-label={settings.muted ? 'เปิดเสียง' : 'ปิดเสียง'}
+              aria-label={settings.muted ? t("เปิดเสียง") : t("ปิดเสียง")}
               className="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
             >
               {settings.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -720,7 +719,7 @@ export const GameBoard: React.FC = () => {
             <button
               type="button"
               onClick={() => setHowToPlayOpen(true)}
-              aria-label="เปิดคู่มือการเล่น"
+              aria-label={t("เปิดคู่มือการเล่น")}
               className="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright"
             >
               <BookOpen className="w-4 h-4" />
@@ -730,12 +729,12 @@ export const GameBoard: React.FC = () => {
               type="button"
               onClick={() => setConfirmConcedeOpen(true)}
               disabled={state.phase === 'GAME_OVER'}
-              aria-label="ยอมแพ้ (Concede)"
-              title="ยอมแพ้"
+              aria-label={t("ยอมแพ้ (Concede)")}
+              title={t("ยอมแพ้")}
               className="arena-hud-button arena-hud-danger flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-950/80 border border-rose-500/50 hover:bg-rose-900 text-rose-100 text-xs font-bold disabled:opacity-40"
             >
               <Flag className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">ยอมแพ้</span>
+              <span className="hidden sm:inline">{t("ยอมแพ้")}</span>
             </button>
           </div>
         )}
@@ -748,8 +747,7 @@ export const GameBoard: React.FC = () => {
           className="relative z-30 mx-auto my-0.5 px-3 py-1 rounded-full bg-rose-950/95 border border-rose-400/80 text-rose-100 text-xs font-bold flex items-center gap-1.5 shadow-lg animate-pulse"
         >
           <WifiOff className="w-3.5 h-3.5 text-rose-300" />
-          <span>
-            คู่แข่งหลุดการเชื่อมต่อ — รอกลับมาใน {online.reconnectCountdown ?? 60}s
+          <span>{t("คู่แข่งหลุดการเชื่อมต่อ — รอกลับมาใน") + " "}{online.reconnectCountdown ?? 60}s
           </span>
         </div>
       )}
@@ -764,12 +762,12 @@ export const GameBoard: React.FC = () => {
             <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-amber-950/75 border border-amber-400/45 text-[11px] text-amber-100">
               <div className="flex items-center gap-1.5">
                 <Smartphone className="w-3.5 h-3.5 text-amber-300 rotate-90 flex-shrink-0" />
-                <span>หมุนแนวนอนเพื่อมุมมอง 3D เต็มตา</span>
+                <span>{t("หมุนแนวนอนเพื่อมุมมอง 3D เต็มตา")}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setPortraitTipDismissed(true)}
-                aria-label="ปิดคำแนะนำการหมุนหน้าจอ"
+                aria-label={t("ปิดคำแนะนำการหมุนหน้าจอ")}
                 className="p-1 rounded-lg hover:bg-white/10 text-amber-200"
               >
                 <X className="w-3.5 h-3.5" />
@@ -782,16 +780,15 @@ export const GameBoard: React.FC = () => {
               type="button"
               onClick={() => setUtilityDrawerOpen((prev) => !prev)}
               aria-expanded={showMobileUtilities}
-              aria-label={showMobileUtilities ? 'ซ่อนแผงทรัพยากร' : 'เปิดแผงทรัพยากร'}
+              aria-label={showMobileUtilities ? t("ซ่อนแผงทรัพยากร") : t("เปิดแผงทรัพยากร")}
               className="tavern-counter min-h-[44px] flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/55 border border-amber-500/35 text-[11px] font-bold text-tavern-parchment"
             >
               <span className="flex items-center gap-2 flex-wrap">
-                <span className="text-amber-200">ทรัพยากร</span>
-                <span className="text-emerald-300">มานา: {playerManaTotal}</span>
+                <span className="text-amber-200">{t("ทรัพยากร")}</span>
+                <span className="text-emerald-300">{t("มานา:") + " "}{playerManaTotal}</span>
                 <span className="text-teal-300">Field: {playerHasField ? '1/1' : '0/1'}</span>
-                <span className="text-purple-300">สุสาน: {state.players.player.graveyard.length}</span>
-                <span data-mobile-opponent-summary className="text-stone-400 text-[10px]">
-                  (คู่แข่ง M:{opponentManaTotal} F:{opponentHasField ? '1/1' : '0/1'})
+                <span className="text-purple-300">{t("สุสาน:") + " "}{state.players.player.graveyard.length}</span>
+                <span data-mobile-opponent-summary className="text-stone-400 text-[10px]">{t("(คู่แข่ง M:")}{opponentManaTotal} F:{opponentHasField ? '1/1' : '0/1'})
                 </span>
               </span>
               {showMobileUtilities ? (
@@ -804,7 +801,7 @@ export const GameBoard: React.FC = () => {
             <button
               type="button"
               onClick={() => openGraveyard('player')}
-              aria-label="เปิดสุสานของคุณ"
+              aria-label={t("เปิดสุสานของคุณ")}
               className="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-purple-950/75 border border-purple-400/50 text-purple-100 text-[11px] font-bold flex items-center gap-1"
             >
               <Skull className="w-3.5 h-3.5" />
@@ -814,7 +811,7 @@ export const GameBoard: React.FC = () => {
             <button
               type="button"
               onClick={() => openGraveyard('ai')}
-              aria-label="เปิดสุสานคู่ต่อสู้"
+              aria-label={t("เปิดสุสานคู่ต่อสู้")}
               className="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-stone-900/85 border border-rose-400/45 text-rose-200 text-[11px] font-bold flex items-center gap-1"
             >
               <Layers className="w-3.5 h-3.5" />
@@ -1314,19 +1311,13 @@ export const GameBoard: React.FC = () => {
           >
             <div className="max-w-xs w-full rounded-2xl tavern-dialog tavern-wood-bg border-2 border-amber-400/80 p-5 text-center space-y-3 shadow-2xl">
               <Loader2 className="w-8 h-8 text-amber-300 animate-spin mx-auto" />
-              <h2 className="font-display font-extrabold text-base text-tavern-gold-bright">
-                กำลังเชื่อมต่อใหม่...
-              </h2>
-              <p className="text-xs text-tavern-parchment/80">
-                ระบบกำลังกู้คืนสถานะแมตช์ของคุณจากเซิร์ฟเวอร์อัตโนมัติ
-              </p>
+              <h2 className="font-display font-extrabold text-base text-tavern-gold-bright">{t("กำลังเชื่อมต่อใหม่...")}</h2>
+              <p className="text-xs text-tavern-parchment/80">{t("ระบบกำลังกู้คืนสถานะแมตช์ของคุณจากเซิร์ฟเวอร์อัตโนมัติ")}</p>
               <button
                 type="button"
                 onClick={() => leaveOnlineMatch()}
                 className="w-full min-h-[44px] py-2 px-4 rounded-xl bg-stone-900 border border-amber-500/45 text-tavern-parchment text-xs font-bold hover:brightness-110"
-              >
-                กลับหน้าล็อบบี้
-              </button>
+              >{t("กลับหน้าล็อบบี้")}</button>
             </div>
           </div>
         )}
@@ -1347,20 +1338,14 @@ export const GameBoard: React.FC = () => {
             <h2
               id="concede-confirm-title"
               className="font-display font-extrabold text-lg text-tavern-parchment"
-            >
-              ยืนยันการยอมแพ้?
-            </h2>
-            <p className="text-xs text-tavern-parchment/75">
-              หากคุณยอมแพ้ แมตช์นี้จะสิ้นสุดลงทันทีและนับเป็นความพ่ายแพ้
-            </p>
+            >{t("ยืนยันการยอมแพ้?")}</h2>
+            <p className="text-xs text-tavern-parchment/75">{t("หากคุณยอมแพ้ แมตช์นี้จะสิ้นสุดลงทันทีและนับเป็นความพ่ายแพ้")}</p>
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => setConfirmConcedeOpen(false)}
                 className="min-h-[44px] py-2.5 px-4 rounded-xl bg-tavern-wood-light border border-tavern-gold/50 text-tavern-parchment text-xs font-bold hover:brightness-110"
-              >
-                ยกเลิก
-              </button>
+              >{t("ยกเลิก")}</button>
               <button
                 type="button"
                 onClick={() => {
@@ -1368,9 +1353,7 @@ export const GameBoard: React.FC = () => {
                   concede();
                 }}
                 className="min-h-[44px] py-2.5 px-4 rounded-xl bg-rose-700 border border-rose-400 text-white text-xs font-bold hover:bg-rose-600"
-              >
-                ยืนยันยอมแพ้
-              </button>
+              >{t("ยืนยันยอมแพ้")}</button>
             </div>
           </div>
         </div>

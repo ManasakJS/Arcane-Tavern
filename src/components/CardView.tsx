@@ -937,7 +937,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-100 absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 px-2 py-1 rounded-lg bg-stone-950/95 border border-rose-400/80 text-[10px] font-bold text-rose-100 shadow-xl whitespace-nowrap flex items-center gap-1"
             >
               <Ban className="w-3 h-3 text-rose-400 flex-shrink-0" />
-              <span>{targetRejectionReason}</span>
+              <span>{t(targetRejectionReason)}</span>
             </div>
           )}
 
@@ -962,7 +962,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
             <div className="absolute -top-1.5 -right-1 z-20 flex flex-col items-end gap-0.5">
               {minion.statuses.poison > 0 && (
                 <span
-                  title={`Poison: ตายอัตโนมัติใน ${minion.statuses.poison} เทิร์น`}
+                  title={t(`Poison: ตายอัตโนมัติใน ${minion.statuses.poison} เทิร์น`, `Poison: Dies in ${minion.statuses.poison} turns`)}
                   className="px-1 py-0 rounded-full bg-emerald-900/95 border border-emerald-300 text-[8px] font-display font-extrabold text-emerald-100 flex items-center gap-0.5 shadow"
                 >
                   <Skull className="w-2.5 h-2.5 text-emerald-300" />
@@ -971,7 +971,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.bleeding > 0 && (
                 <span
-                  title={`Bleeding ${minion.statuses.bleeding} (ครบ 3 → Laceration)`}
+                  title={t(`Bleeding ${minion.statuses.bleeding} (ครบ 3 → Laceration)`, `Bleeding ${minion.statuses.bleeding} (3 stacks → Laceration)`)}
                   className="px-1 py-0 rounded-full bg-rose-900/95 border border-rose-300 text-[8px] font-display font-extrabold text-rose-100 flex items-center gap-0.5 shadow"
                 >
                   <Droplet className="w-2.5 h-2.5 text-rose-300" />
@@ -980,7 +980,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.laceration > 0 && (
                 <span
-                  title={`Laceration ${minion.statuses.laceration} (ทะลุเกราะต้นเทิร์น)`}
+                  title={t(`Laceration ${minion.statuses.laceration} (ทะลุเกราะต้นเทิร์น)`, `Laceration ${minion.statuses.laceration} (bypasses Armor at turn start)`)}
                   className="px-1 py-0 rounded-full bg-amber-900/95 border border-amber-300 text-[8px] font-display font-extrabold text-amber-100 flex items-center gap-0.5 shadow"
                 >
                   <AlertTriangle className="w-2.5 h-2.5 text-amber-300" />
@@ -1006,7 +1006,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.wet > 0 && (
                 <span
-                  title={`Wet ${minion.statuses.wet} (เปียกน้ำ — โดน Freeze ง่ายขึ้น)`}
+                  title={t(`Wet ${minion.statuses.wet} (เปียกน้ำ — โดน Freeze ง่ายขึ้น)`, `Wet ${minion.statuses.wet} (more vulnerable to Freeze)`)}
                   className="px-1 py-0 rounded-full bg-sky-900/95 border border-sky-300 text-[8px] font-display font-extrabold text-sky-100 flex items-center gap-0.5 shadow"
                 >
                   <Waves className="w-2.5 h-2.5 text-sky-300" />
@@ -1015,7 +1015,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.freeze > 0 && (
                 <span
-                  title={`Freeze ${minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`}
+                  title={t(`Freeze ${minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`, `Freeze ${minion.statuses.freeze} (cannot attack, block or use abilities)`)}
                   className="px-1 py-0 rounded-full bg-cyan-900/95 border border-cyan-200 text-[8px] font-display font-extrabold text-cyan-100 flex items-center gap-0.5 shadow"
                 >
                   <Snowflake className="w-2.5 h-2.5 text-cyan-200" />
@@ -1024,7 +1024,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.sleep > 0 && (
                 <span
-                  title={`Sleep ${minion.statuses.sleep} (หลับจากการสลับวัน/คืน — ห้ามโจมตี)`}
+                  title={t(`Sleep ${minion.statuses.sleep} (หลับจากการสลับวัน/คืน — ห้ามโจมตี)`, `Sleep ${minion.statuses.sleep} (Day/Night change; cannot attack)`)}
                   className="px-1 py-0 rounded-full bg-indigo-900/95 border border-indigo-300 text-[8px] font-display font-extrabold text-indigo-100 flex items-center gap-0.5 shadow"
                 >
                   <Clock className="w-2.5 h-2.5 text-indigo-200" />

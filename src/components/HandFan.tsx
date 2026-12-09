@@ -652,11 +652,12 @@ export const OpponentHandBar: React.FC<{ count: number; hand?: CardInstance[] }>
   count,
   hand,
 }) => {
+  const { t } = useLocale();
   const displayCount = Math.max(0, hand ? hand.length : count);
   return (
     <div
       className="flex items-center justify-center gap-0.5 h-7 sm:h-8"
-      aria-label={`การ์ดบนมือคู่ต่อสู้ ${displayCount} ใบ`}
+      aria-label={t(`การ์ดบนมือคู่ต่อสู้ ${displayCount} ใบ`, `${displayCount} cards in opponent’s hand`)}
     >
       {Array.from({ length: displayCount }).map((_, idx) => (
         <div

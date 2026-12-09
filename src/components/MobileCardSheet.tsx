@@ -39,7 +39,7 @@ function isMinionTargetable(validTargets: TargetRef[], instanceId: string): bool
   return validTargets.some((t) => t.kind === 'MINION' && t.instanceId === instanceId);
 }
 
-function translatePlayReason(reason: string | undefined, t: (th: string) => string): string {
+function translatePlayReason(reason: string | undefined, t: (th: string, en?: string) => string): string {
   if (!reason) return t('ยังไม่สามารถร่ายได้ในขณะนี้');
   const lower = reason.toLowerCase();
   if (lower.includes('mana')) return t('มานาไม่เพียงพอ');
@@ -47,7 +47,8 @@ function translatePlayReason(reason: string | undefined, t: (th: string) => stri
   if (lower.includes('no valid targets')) return t('ไม่มีเป้าหมายที่ถูกต้อง');
   if (lower.includes('main phase')) return t('ร่ายได้เฉพาะช่วง Main Phase');
   if (lower.includes('priority')) return t('รอสิทธิ์ดำเนินการ (Priority)');
-  return reason;
+  const remaining = reason.match(/^ยังไม่สามารถเปลี่ยนช่วงเวลากลางวัน\/กลางคืนได้ \(คูลดาวน์อีก (\d+) รอบ\)$/);
+  return remaining ? t(reason, `Day/Night cannot change yet (${remaining[1]} rounds until ready).`) : t(reason);
 }
 
 export const MobileCardSheet: React.FC = () => {
@@ -230,7 +231,7 @@ export const MobileCardSheet: React.FC = () => {
   const ownerLabel = isPlayerOwner
     ? t("การ์ดของคุณ")
     : gameMode === 'ONLINE'
-    ? `การ์ดของ ${online.opponentName || 'คู่ต่อสู้'}`
+    ? t(`การ์ดของ ${online.opponentName || 'คู่ต่อสู้'}`, `${online.opponentName ? online.opponentName + '’s Card' : 'Opponent’s Card'}`)
     : t("การ์ดของ AI");
 
   const hasStatuses = Boolean(
