@@ -463,11 +463,11 @@ export const GameBoard: React.FC = () => {
         cycleProgress={cycleProgress}
       />
 
-      <SunMoonDial
+      {!useSideHud && <SunMoonDial
         timeOfDay={state.timeOfDay}
         turnsUntilShift={turnsUntilShift}
         cycleProgress={cycleProgress}
-      />
+      />}
 
       {/* Top/Bottom subtle readability scrims over bright 3D horizon */}
       <div
@@ -889,6 +889,12 @@ export const GameBoard: React.FC = () => {
                     opponentNameOverride={opponentDisplayName}
                   />
                 </div>
+                <SunMoonDial
+                  docked
+                  timeOfDay={state.timeOfDay}
+                  turnsUntilShift={turnsUntilShift}
+                  cycleProgress={cycleProgress}
+                />
                 <div className="flex flex-col items-end gap-0.5">
                   <FieldZone
                     playerId="player"
@@ -919,7 +925,7 @@ export const GameBoard: React.FC = () => {
             <>
               {/* AI Back Row: AI 7-Color ManaTray (Left) + FieldZone & Deck/Graveyard (Right) */}
               {(!isMobilePortrait || showMobileUtilities) && (
-                <div className="relative z-10 flex items-center justify-between gap-2 px-1 flex-wrap">
+                <div className={`relative flex items-center justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
                   <ManaTray
                     playerId="ai"
                     manaPool={state.players.ai.manaPool}
@@ -963,7 +969,7 @@ export const GameBoard: React.FC = () => {
 
               {/* Player Back Row: GraveyardResourceBar (Left) + FieldZone & Deck/Graveyard (Right) */}
               {(!isMobilePortrait || showMobileUtilities) && (
-                <div className="relative z-10 flex items-end justify-between gap-2 px-1 flex-wrap">
+                <div className={`relative flex items-end justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
                   <GraveyardResourceBar
                     gameState={state}
                     isHumanPriority={isHumanPriority && !isAnimating}

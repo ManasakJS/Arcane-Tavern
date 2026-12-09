@@ -277,18 +277,18 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             onBlur={() => setShowRichTooltip(false)}
             title={tooltipSummary}
             aria-label={`Field ${cardDef.name} (${biomeMeta.labelTh})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`}
-            className={`relative ${slotSize} rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+            className={`field-zone-hit relative ${slotSize} rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
               canActivate
                 ? 'border-sky-300 relic-activatable-glow cursor-pointer hover:-translate-y-0.5'
                 : touchFirst
-                  ? `${biomeMeta.borderClass} cursor-pointer shadow-[0_4px_14px_rgba(0,0,0,0.7)]`
-                  : `${biomeMeta.borderClass} cursor-default shadow-[0_4px_14px_rgba(0,0,0,0.7)]`
+                  ? `border-stone-500/40 cursor-pointer shadow-[0_4px_14px_rgba(0,0,0,0.7)]`
+                  : `border-stone-500/40 cursor-default shadow-[0_4px_14px_rgba(0,0,0,0.7)]`
             }`}
           >
-            <CardArtSvg art={cardDef.art} cardId={cardDef.id} className="w-full h-full" />
-
-            {/* Metallic Frame Rim */}
-            <div className="pointer-events-none absolute inset-0 border border-white/15 rounded-md" />
+            {/* Keep the button and its UI on the tabletop; only the card face follows the arena plane. */}
+            <div className={`field-zone-card-plane ${canActivate ? 'border-sky-300' : biomeMeta.borderClass}`} aria-hidden="true">
+              <CardArtSvg art={cardDef.art} cardId={cardDef.id} className="w-full h-full" />
+            </div>
 
             {/* Biome Badge Top-Left */}
             <span
