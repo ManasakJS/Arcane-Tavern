@@ -1,3 +1,4 @@
+import expansionCards from '../data/expansion-cards.json';
 import glojoCards from '../data/glojo-cards.json';
 import cardsJson from '../data/cards.json';
 import decksJson from '../data/decks.json';
@@ -239,7 +240,7 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
   };
 }
 
-const allCardsList = [...cardsJson, ...glojoCards].map(card => cloneCardDef(card as RawCardDefinition));
+const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards].map(card => cloneCardDef(card as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
   generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE').map(card => ({
