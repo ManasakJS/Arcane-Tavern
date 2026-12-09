@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -83,6 +84,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   onClose,
   onSelectDeck,
 }) => {
+  const { locale, t } = useLocale();
   const customDecks = useGameStore((s) => s.customDecks);
   const saveCustomDeck = useGameStore((s) => s.saveCustomDeck);
   const deleteCustomDeck = useGameStore((s) => s.deleteCustomDeck);
@@ -158,12 +160,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
         }
       }
       if (q) {
-        const hay = `${card.name} ${card.nameEn} ${card.description}`.toLowerCase();
+        const hay = `${cardText(locale, card).name} ${card.nameEn} ${card.description} ${cardText(locale, card).description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [collectibleCards, colorFilter, typeFilter, costFilter, searchQuery]);
+  }, [collectibleCards, colorFilter, typeFilter, costFilter, searchQuery, locale]);
 
   const { deckEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -226,7 +228,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
       setEditingDeckId(custom.id);
       setDeckName(custom.name);
       setDraftCardIds([...custom.cardIds]);
-      setStatusMessage(`โหลดเด็ค "${custom.name}" เพื่อแก้ไข`);
+      setStatusMessage(t(`โหลดเด็ค "${custom.name}" เพื่อแก้ไข`, `Load "${custom.name}" to edit`));
       return;
     }
     const preset = presetDecks.find((d) => d.id === deckId);
@@ -234,7 +236,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
       setEditingDeckId(null);
       setDeckName(`${preset.name} (Custom)`);
       setDraftCardIds([...preset.cardIds]);
-      setStatusMessage(`คัดลอกต้นแบบจาก "${preset.name}"`);
+      setStatusMessage(t(`คัดลอกต้นแบบจาก "${preset.name}"`, `Copy the "${preset.name}" preset`));
     }
   };
 
@@ -242,7 +244,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     setEditingDeckId(null);
     setDeckName('เด็คใหม่ของฉัน');
     setDraftCardIds([]);
-    setStatusMessage('เริ่มสร้างเด็คใหม่ (0/30)');
+    setStatusMessage(t("เริ่มสร้างเด็คใหม่ (0/30)"));
   };
 
   const handleSave = (andSelect = false) => {
@@ -269,7 +271,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
     saveCustomDeck(newDeck);
     setEditingDeckId(id);
-    setStatusMessage(`บันทึกเด็ค "${trimmedName}" เรียบร้อย!`);
+    setStatusMessage(t(`บันทึกเด็ค "${trimmedName}" เรียบร้อย!`, `Saved "${trimmedName}"!`));
     if (andSelect) {
       onSelectDeck?.(id);
       onClose();
@@ -282,7 +284,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     setEditingDeckId(null);
     setDeckName('เด็คใหม่ของฉัน');
     setDraftCardIds([]);
-    setStatusMessage('ลบเด็คเรียบร้อยแล้ว');
+    setStatusMessage(t("ลบเด็คเรียบร้อยแล้ว"));
   };
 
   const progressPct = Math.min(100, Math.round((draftCardIds.length / DECK_SIZE) * 100));
@@ -307,20 +309,14 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               <h2
                 id="deck-builder-title"
                 className="font-display font-extrabold text-base sm:text-xl text-tavern-gold-bright truncate"
-              >
-                Deck Builder — จัดเด็ค 7 สี (30 ใบ)
-              </h2>
-              <p className="text-[11px] text-tavern-parchment/75 hidden sm:block">
-                ใส่การ์ดซ้ำได้สูงสุด 2 ใบต่อชื่อ (ระดับ Legendary ใส่ได้สูงสุด 1 ใบ)
-              </p>
+              >{t("Deck Builder — จัดเด็ค 7 สี (30 ใบ)")}</h2>
+              <p className="text-[11px] text-tavern-parchment/75 hidden sm:block">{t("ใส่การ์ดซ้ำได้สูงสุด 2 ใบต่อชื่อ (ระดับ Legendary ใส่ได้สูงสุด 1 ใบ)")}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end">
             {/* Load Preset or Custom Deck Selector */}
-            <label className="sr-only" htmlFor="load-template-select">
-              โหลดเด็คตัวอย่างหรือเด็คที่บันทึกไว้
-            </label>
+            <label className="sr-only" htmlFor="load-template-select">{t("โหลดเด็คตัวอย่างหรือเด็คที่บันทึกไว้")}</label>
             <div className="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
               <CopyPlus className="w-4 h-4 text-sky-300 hidden sm:block flex-shrink-0" />
               <select
@@ -331,20 +327,20 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 }}
                 className="w-full sm:w-auto min-h-[38px] rounded-xl bg-tavern-wood border border-tavern-gold/50 px-2.5 py-1.5 text-xs text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright sm:max-w-[230px]"
               >
-                <option value="">-- โหลดเด็คตัวอย่าง / เด็คที่บันทึก --</option>
+                <option value="">{t("-- โหลดเด็คตัวอย่าง / เด็คที่บันทึก --")}</option>
                 {customDecks.length > 0 && (
-                  <optgroup label="เด็คที่สร้างเอง (Custom)">
+                  <optgroup label={t("เด็คที่สร้างเอง (Custom)")}>
                     {customDecks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        ★ {d.name} ({d.cardIds.length}/30)
+                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/30)
                       </option>
                     ))}
                   </optgroup>
                 )}
-                <optgroup label={`เด็คมาตรฐาน ${presetDecks.length} ชุด (Presets)`}>
+                <optgroup label={t(`เด็คมาตรฐาน ${presetDecks.length} ชุด (Presets)`, `${presetDecks.length} Preset Decks`)}>
                   {presetDecks.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.name}
+                      {t(d.name, d.nameEn)}
                     </option>
                   ))}
                 </optgroup>
@@ -357,13 +353,13 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-tavern-wood-light border border-tavern-gold/45 text-xs font-bold text-tavern-parchment hover:border-tavern-gold-bright flex items-center gap-1 flex-shrink-0"
             >
               <FilePlus2 className="w-3.5 h-3.5 text-emerald-300" />
-              <span className="hidden sm:inline">เด็คว่าง</span>
+              <span className="hidden sm:inline">{t("เด็คว่าง")}</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="ปิดหน้าต่างจัดเด็ค"
+              aria-label={t("ปิดหน้าต่างจัดเด็ค")}
               className="min-w-[38px] min-h-[38px] flex items-center justify-center p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white flex-shrink-0"
             >
               <X className="w-5 h-5" />
@@ -381,8 +377,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 ? 'bg-tavern-gold text-tavern-ink border-tavern-gold-bright shadow'
                 : 'bg-tavern-wood/70 text-tavern-parchment/80 border-tavern-gold/30'
             }`}
-          >
-            คลังการ์ด ({filteredGallery.length})
+          >{t("คลังการ์ด (")}{filteredGallery.length})
           </button>
           <button
             type="button"
@@ -392,8 +387,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 ? 'bg-gradient-to-r from-cyan-600 to-sky-600 text-white border-cyan-300 shadow'
                 : 'bg-tavern-wood/70 text-tavern-parchment/80 border-tavern-gold/30'
             }`}
-          >
-            เด็คของฉัน ({draftCardIds.length}/{DECK_SIZE})
+          >{t("เด็คของฉัน (")}{draftCardIds.length}/{DECK_SIZE})
           </button>
         </div>
 
@@ -414,7 +408,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ค้นหาชื่อการ์ด หรือความสามารถ..."
+                    placeholder={t("ค้นหาชื่อการ์ด หรือความสามารถ...")}
                     className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-tavern-wood border border-tavern-gold/45 text-xs text-tavern-parchment placeholder:text-tavern-parchment/45 focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
                   />
                 </div>
@@ -474,7 +468,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           : 'bg-tavern-wood/60 text-tavern-parchment/80 border-tavern-gold/25 hover:border-tavern-gold/60'
                       }`}
                     >
-                      {cost === 'ALL' ? 'ทั้งหมด' : cost}
+                      {cost === 'ALL' ? t("ทั้งหมด") : cost}
                     </button>
                   ))}
                 </div>
@@ -484,9 +478,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             {/* Gallery Grid */}
             <div className="flex-1 min-h-0 overflow-y-auto tavern-scroll p-3 sm:p-4">
               {filteredGallery.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm text-tavern-parchment/60">
-                  ไม่พบการ์ดที่ตรงกับเงื่อนไขการค้นหา
-                </div>
+                <div className="h-full flex items-center justify-center text-sm text-tavern-parchment/60">{t("ไม่พบการ์ดที่ตรงกับเงื่อนไขการค้นหา")}</div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 justify-items-center">
                   {filteredGallery.map((card) => {
@@ -512,8 +504,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           disabled={!canAdd}
                           title={
                             canAdd
-                              ? `คลิกเพื่อเพิ่ม ${card.name} เข้าเด็ค`
-                              : 'ครบจำนวนสูงสุดแล้ว'
+                              ? t(`คลิกเพื่อเพิ่ม ${cardText(locale, card).name} เข้าเด็ค`, `Add ${cardText(locale, card).name} to deck`)
+                              : t("ครบจำนวนสูงสุดแล้ว")
                           }
                           className={`group relative rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright ${
                             canAdd ? 'hover:-translate-y-1 cursor-pointer' : 'cursor-not-allowed'
@@ -532,7 +524,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                             type="button"
                             onClick={() => removeCard(card.id)}
                             disabled={count <= 0}
-                            aria-label={`ลด ${card.name}`}
+                            aria-label={t(`ลด ${cardText(locale, card).name}`, `Remove ${cardText(locale, card).name}`)}
                             className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-rose-400"
                           >
                             <Minus className="w-3 h-3" />
@@ -552,7 +544,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                             type="button"
                             onClick={() => addCard(card)}
                             disabled={!canAdd}
-                            aria-label={`เพิ่ม ${card.name}`}
+                            aria-label={t(`เพิ่ม ${cardText(locale, card).name}`, `Add ${cardText(locale, card).name}`)}
                             className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-tavern-wood-light border border-tavern-gold/40 flex items-center justify-center text-tavern-parchment disabled:opacity-30 hover:border-emerald-400"
                           >
                             <Plus className="w-3 h-3" />
@@ -578,9 +570,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 <label
                   htmlFor="custom-deck-name"
                   className="text-xs font-bold text-tavern-gold-bright"
-                >
-                  ชื่อเด็ค (Deck Name)
-                </label>
+                >{t("ชื่อเด็ค (Deck Name)")}</label>
                 <span
                   className={`font-display font-extrabold text-sm tabular-nums ${
                     draftCardIds.length === DECK_SIZE
@@ -588,8 +578,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                       : 'text-amber-300'
                   }`}
                 >
-                  {draftCardIds.length}/{DECK_SIZE} ใบ
-                </span>
+                  {draftCardIds.length}/{DECK_SIZE}{" " + t("ใบ")}</span>
               </div>
 
               <input
@@ -616,9 +605,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             {/* Color Pip Distribution & Derived Identity */}
             <div className="rounded-xl bg-black/30 border border-tavern-gold/25 p-2.5 space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-bold text-tavern-parchment/85">
-                  อัตลักษณ์สี & สัดส่วน Pip มานา
-                </span>
+                <span className="font-bold text-tavern-parchment/85">{t("อัตลักษณ์สี & สัดส่วน Pip มานา")}</span>
                 <span className="text-tavern-gold/90 font-semibold">
                   {derivedColors.length > 0
                     ? derivedColors.map((c) => getColorDef(c).nameEn).join(' / ')
@@ -642,9 +629,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
             {/* Mana Curve Mini Chart */}
             <div className="rounded-xl bg-black/30 border border-tavern-gold/25 p-2.5">
-              <div className="text-[11px] font-bold text-tavern-parchment/85 mb-1.5">
-                กราฟค่าร่าย (Mana Curve)
-              </div>
+              <div className="text-[11px] font-bold text-tavern-parchment/85 mb-1.5">{t("กราฟค่าร่าย (Mana Curve)")}</div>
               <div className="grid grid-cols-8 gap-1 items-end h-14">
                 {manaCurve.map((count, idx) => {
                   const pct = Math.round((count / maxBucket) * 100);
@@ -681,9 +666,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             {/* Deck Card List */}
             <div className="flex-1 min-h-[150px] overflow-y-auto tavern-scroll pr-1 space-y-1">
               {deckEntries.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-xs text-tavern-parchment/55 text-center p-4 border border-dashed border-tavern-gold/25 rounded-xl">
-                  คลิกการ์ดทางซ้ายเพื่อเพิ่มเข้าเด็คของคุณ
-                </div>
+                <div className="h-full flex items-center justify-center text-xs text-tavern-parchment/55 text-center p-4 border border-dashed border-tavern-gold/25 rounded-xl">{t("คลิกการ์ดทางซ้ายเพื่อเพิ่มเข้าเด็คของคุณ")}</div>
               ) : (
                 deckEntries.map(({ card, count }) => {
                   const isLegendary = card.rarity === 'LEGENDARY';
@@ -704,13 +687,13 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                         {isLegendary && (
                           <Crown className="w-3 h-3 text-amber-300 flex-shrink-0" />
                         )}
-                        <span className="font-semibold truncate">{card.name}</span>
+                        <span className="font-semibold truncate">{cardText(locale, card).name}</span>
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button
                           type="button"
                           onClick={() => removeCard(card.id)}
-                          aria-label={`เอา ${card.name} ออก 1 ใบ`}
+                          aria-label={t(`เอา ${cardText(locale, card).name} ออก 1 ใบ`, `Remove one copy of ${cardText(locale, card).name}`)}
                           className="w-5 h-5 rounded bg-black/40 border border-tavern-gold/30 flex items-center justify-center hover:border-rose-400"
                         >
                           <Minus className="w-2.5 h-2.5" />
@@ -722,7 +705,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           type="button"
                           onClick={() => addCard(card)}
                           disabled={count >= maxCopies || draftCardIds.length >= DECK_SIZE}
-                          aria-label={`เพิ่ม ${card.name} 1 ใบ`}
+                          aria-label={t(`เพิ่ม ${cardText(locale, card).name} 1 ใบ`, `Add one copy of ${cardText(locale, card).name}`)}
                           className="w-5 h-5 rounded bg-black/40 border border-tavern-gold/30 flex items-center justify-center disabled:opacity-30 hover:border-emerald-400"
                         >
                           <Plus className="w-2.5 h-2.5" />
@@ -743,7 +726,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             ) : (
               <div className="rounded-xl bg-emerald-950/45 border border-emerald-400/50 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300 flex-shrink-0" />
-                <span>เด็คพร้อมใช้งาน ({DECK_SIZE}/{DECK_SIZE} ใบ)!</span>
+                <span>{t("เด็คพร้อมใช้งาน (")}{DECK_SIZE}/{DECK_SIZE}{" " + t("ใบ)!")}</span>
               </div>
             )}
 
@@ -762,7 +745,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white font-bold text-xs border border-emerald-300/70 flex items-center justify-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>บันทึกเด็ค</span>
+                <span>{t("บันทึกเด็ค")}</span>
               </button>
 
               {onSelectDeck && (
@@ -773,7 +756,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                   className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-gradient-to-r from-amber-600 to-tavern-gold hover:brightness-110 disabled:opacity-40 text-tavern-ink font-display font-extrabold text-xs border border-tavern-gold-bright flex items-center justify-center gap-1.5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>บันทึก &amp; เลือกใช้</span>
+                  <span>{t("บันทึก & เลือกใช้")}</span>
                 </button>
               )}
 
@@ -781,7 +764,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 <button
                   type="button"
                   onClick={handleDelete}
-                  aria-label="ลบเด็คที่เลือก"
+                  aria-label={t("ลบเด็คที่เลือก")}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-400/60"
                 >
                   <Trash2 className="w-4 h-4" />

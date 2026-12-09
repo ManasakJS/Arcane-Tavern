@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -38,18 +39,19 @@ function isMinionTargetable(validTargets: TargetRef[], instanceId: string): bool
   return validTargets.some((t) => t.kind === 'MINION' && t.instanceId === instanceId);
 }
 
-function translatePlayReason(reason?: string): string {
-  if (!reason) return 'ยังไม่สามารถร่ายได้ในขณะนี้';
+function translatePlayReason(reason: string | undefined, t: (th: string) => string): string {
+  if (!reason) return t('ยังไม่สามารถร่ายได้ในขณะนี้');
   const lower = reason.toLowerCase();
-  if (lower.includes('mana')) return 'มานาไม่เพียงพอ';
-  if (lower.includes('board is full')) return 'สนามครีเจอร์เต็มแล้ว (7/7)';
-  if (lower.includes('no valid targets')) return 'ไม่มีเป้าหมายที่ถูกต้อง';
-  if (lower.includes('main phase')) return 'ร่ายได้เฉพาะช่วง Main Phase';
-  if (lower.includes('priority')) return 'รอสิทธิ์ดำเนินการ (Priority)';
+  if (lower.includes('mana')) return t('มานาไม่เพียงพอ');
+  if (lower.includes('board is full')) return t('สนามครีเจอร์เต็มแล้ว (7/7)');
+  if (lower.includes('no valid targets')) return t('ไม่มีเป้าหมายที่ถูกต้อง');
+  if (lower.includes('main phase')) return t('ร่ายได้เฉพาะช่วง Main Phase');
+  if (lower.includes('priority')) return t('รอสิทธิ์ดำเนินการ (Priority)');
   return reason;
 }
 
 export const MobileCardSheet: React.FC = () => {
+  const { locale, t } = useLocale();
   const inspectedCard = useGameStore((s) => s.inspectedCard);
   const displayState = useGameStore((s) => s.displayState);
   const gameState = useGameStore((s) => s.gameState);
@@ -226,10 +228,10 @@ export const MobileCardSheet: React.FC = () => {
   );
 
   const ownerLabel = isPlayerOwner
-    ? 'การ์ดของคุณ'
+    ? t("การ์ดของคุณ")
     : gameMode === 'ONLINE'
     ? `การ์ดของ ${online.opponentName || 'คู่ต่อสู้'}`
-    : 'การ์ดของ AI';
+    : t("การ์ดของ AI");
 
   const hasStatuses = Boolean(
     boardMinion &&
@@ -254,7 +256,7 @@ export const MobileCardSheet: React.FC = () => {
         key="mobile-card-sheet-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-label={`รายละเอียดการ์ด ${cardDef.name}`}
+        aria-label={t(`รายละเอียดการ์ด ${cardText(locale, cardDef).name}`, `Card details: ${cardText(locale, cardDef).name}`)}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -288,8 +290,7 @@ export const MobileCardSheet: React.FC = () => {
               {boardSlotIndex >= 0 && (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-amber-500/40 text-amber-200 flex items-center gap-1">
                   <Compass className="w-3 h-3 text-amber-300" />
-                  <span>
-                    ช่อง {boardSlotIndex + 1}
+                  <span>{t("ช่อง") + " "}{boardSlotIndex + 1}
                     {isFlankSlot(boardSlotIndex)
                       ? ' • FLANK'
                       : isCenterSlot(boardSlotIndex)
@@ -308,7 +309,7 @@ export const MobileCardSheet: React.FC = () => {
             <button
               type="button"
               onClick={closeSheet}
-              aria-label="ปิดหน้าต่างดูการ์ด"
+              aria-label={t("ปิดหน้าต่างดูการ์ด")}
               className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-stone-900/90 border border-amber-500/40 text-tavern-parchment hover:border-amber-300"
             >
               <X className="w-5 h-5" />
@@ -340,14 +341,12 @@ export const MobileCardSheet: React.FC = () => {
               <div className="rounded-xl bg-black/35 border border-amber-500/25 p-2.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-display font-bold text-sm text-tavern-gold-bright truncate">
-                    {cardDef.name}
+                    {cardText(locale, cardDef).name}
                   </span>
-                  <span className="text-[11px] text-tavern-parchment/60 truncate">
-                    {cardDef.nameEn}
-                  </span>
+                  {locale === 'th' && <span className="text-[11px] text-tavern-parchment/60 truncate">{cardDef.nameEn}</span>}
                 </div>
                 <p className="text-tavern-parchment/90 leading-relaxed">
-                  {cardDef.description}
+                  {cardText(locale, cardDef).description}
                 </p>
               </div>
 
@@ -403,15 +402,11 @@ export const MobileCardSheet: React.FC = () => {
                     </span>
                   )}
                   {hasCombatWear && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">
-                      Combat Wear (สึกหรอถาวร)
-                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("Combat Wear (สึกหรอถาวร)")}</span>
                   )}
                   {boardMinion.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">
-                      <RotateCw className="w-3.5 h-3.5" />
-                      Tapped (แท็ป)
-                    </span>
+                      <RotateCw className="w-3.5 h-3.5" />{t("Tapped (แท็ป)")}</span>
                   )}
                   {boardMinion.summoningSickness && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950 border border-indigo-400/60 text-indigo-200 font-bold">
@@ -428,14 +423,12 @@ export const MobileCardSheet: React.FC = () => {
                   {cardDef.fieldAura && (
                     <div className="w-full text-teal-200">
                       <span className="font-bold">Field Aura: </span>
-                      {cardDef.fieldAura.description}
+                      {t(cardDef.fieldAura.description)}
                     </div>
                   )}
                   {boardField.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-stone-500 text-stone-200 font-bold">
-                      <RotateCw className="w-3 h-3" />
-                      แท็ปแล้วในเทิร์นนี้
-                    </span>
+                      <RotateCw className="w-3 h-3" />{t("แท็ปแล้วในเทิร์นนี้")}</span>
                   )}
                 </div>
               )}
@@ -449,7 +442,7 @@ export const MobileCardSheet: React.FC = () => {
                     ) : (
                       <Moon className="w-3.5 h-3.5 text-cyan-300" />
                     )}
-                    <span>สภาพเวลาปัจจุบัน: {isDay ? 'กลางวัน (Day)' : 'กลางคืน (Night)'}</span>
+                    <span>{t("สภาพเวลาปัจจุบัน:") + " "}{isDay ? t("กลางวัน (Day)") : t("กลางคืน (Night)")}</span>
                   </div>
                   {cardDef.dayBonus && (
                     <div
@@ -460,7 +453,7 @@ export const MobileCardSheet: React.FC = () => {
                       }`}
                     >
                       <span className="font-bold">Daybreak: </span>
-                      {cardDef.dayBonus.description}
+                      {t(cardDef.dayBonus.description)}
                     </div>
                   )}
                   {cardDef.nightBonus && (
@@ -472,13 +465,13 @@ export const MobileCardSheet: React.FC = () => {
                       }`}
                     >
                       <span className="font-bold">Nightfall: </span>
-                      {cardDef.nightBonus.description}
+                      {t(cardDef.nightBonus.description)}
                     </div>
                   )}
                   {cardDef.positionRule && (
                     <div className="px-2 py-1 rounded-lg border bg-cyan-950/60 border-cyan-400/50 text-cyan-100 text-[11px]">
                       <span className="font-bold">Position ({cardDef.positionRule.kind}): </span>
-                      {cardDef.positionRule.description}
+                      {t(cardDef.positionRule.description)}
                     </div>
                   )}
                 </div>
@@ -488,14 +481,14 @@ export const MobileCardSheet: React.FC = () => {
               {abilityDef && (
                 <div className="rounded-xl bg-sky-950/40 border border-sky-400/40 p-2.5 text-sky-100">
                   <span className="font-bold text-sky-300">Activated Ability: </span>
-                  {abilityDef.description}
+                  {t(abilityDef.description)}
                 </div>
               )}
 
               {/* Unplayable Hand Reason */}
               {inspectedCard.source === 'HAND' && isPlayerOwner && !canCastFromHand && playCheck && (
                 <div className="px-3 py-2 rounded-xl bg-stone-900/85 border border-stone-600/70 text-stone-300 text-center font-semibold">
-                  {translatePlayReason(playCheck.reason)}
+                  {translatePlayReason(playCheck.reason, t)}
                 </div>
               )}
 
@@ -511,7 +504,7 @@ export const MobileCardSheet: React.FC = () => {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 border border-rose-300 text-white font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Crosshair className="w-4 h-4" />
-                    <span>เลือกเป้าหมายนี้</span>
+                    <span>{t("เลือกเป้าหมายนี้")}</span>
                   </button>
                 )}
 
@@ -525,7 +518,7 @@ export const MobileCardSheet: React.FC = () => {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 border border-emerald-200 text-stone-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Sparkles className="w-4 h-4" />
-                    <span>ร่ายการ์ด</span>
+                    <span>{t("ร่ายการ์ด")}</span>
                   </button>
                 )}
 
@@ -539,7 +532,7 @@ export const MobileCardSheet: React.FC = () => {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 border border-cyan-100 text-slate-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Gem className="w-4 h-4" />
-                    <span>ใช้สกิล</span>
+                    <span>{t("ใช้สกิล")}</span>
                   </button>
                 )}
 
@@ -559,8 +552,8 @@ export const MobileCardSheet: React.FC = () => {
                     <Swords className="w-4 h-4" />
                     <span>
                       {isDeclaredAttacker
-                        ? 'เลือกโจมตี / ยกเลิก (กำลังโจมตี)'
-                        : 'เลือกโจมตี / ยกเลิก'}
+                        ? t("เลือกโจมตี / ยกเลิก (กำลังโจมตี)")
+                        : t("เลือกโจมตี / ยกเลิก")}
                     </span>
                   </button>
                 )}
@@ -575,7 +568,7 @@ export const MobileCardSheet: React.FC = () => {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 border border-sky-200 text-white font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Shield className="w-4 h-4" />
-                    <span>เลือกบล็อก</span>
+                    <span>{t("เลือกบล็อก")}</span>
                   </button>
                 )}
 
@@ -589,7 +582,7 @@ export const MobileCardSheet: React.FC = () => {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-stone-800 border border-sky-400 text-sky-100 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Shield className="w-4 h-4" />
-                    <span>ยกเลิกบล็อก</span>
+                    <span>{t("ยกเลิกบล็อก")}</span>
                   </button>
                 )}
 
@@ -603,7 +596,7 @@ export const MobileCardSheet: React.FC = () => {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 border border-cyan-100 text-slate-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Gem className="w-4 h-4" />
-                    <span>เปิดใช้งาน Field</span>
+                    <span>{t("เปิดใช้งาน Field")}</span>
                   </button>
                 )}
 
@@ -611,9 +604,7 @@ export const MobileCardSheet: React.FC = () => {
                   type="button"
                   onClick={closeSheet}
                   className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-stone-900/90 border border-amber-500/45 text-tavern-parchment font-bold text-sm hover:brightness-110"
-                >
-                  ปิด
-                </button>
+                >{t("ปิด")}</button>
               </div>
             </div>
           </div>

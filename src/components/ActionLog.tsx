@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ScrollText, ChevronRight, ChevronLeft, Layers, X } from '@/components/ArcaneIcons';
 import { useGameStore } from '@/store/useGameStore';
@@ -5,6 +6,7 @@ import { findCardDef } from '@/engine';
 import { CardView } from './CardView';
 
 export const ActionLog: React.FC = () => {
+  const { locale, t } = useLocale();
   const actionLog = useGameStore((s) => s.actionLog);
   const isOnline = useGameStore((s) => s.gameMode === 'ONLINE');
   const [open, setOpen] = useState(false);
@@ -71,7 +73,7 @@ export const ActionLog: React.FC = () => {
                     } ${relatedCard ? 'hover:border-tavern-gold/70' : ''}`}
                   >
                     <div className="flex items-center justify-between px-2 pt-1.5 text-[10px] text-tavern-gold/90">
-                      <span>{entry.playerId === 'player' ? 'คุณ' : isOnline ? 'คู่ต่อสู้' : 'AI'}</span>
+                      <span>{entry.playerId === 'player' ? t("คุณ") : isOnline ? t("คู่ต่อสู้") : 'AI'}</span>
                       <span>Turn {entry.turn}</span>
                     </div>
                     {relatedCard ? (
@@ -118,7 +120,7 @@ export const ActionLog: React.FC = () => {
       {open && card && (
         <section
           id={previewId}
-          aria-label={`ตัวอย่างการ์ด ${card.name}`}
+          aria-label={t(`ตัวอย่างการ์ด ${cardText(locale, card).name}`, `Preview card: ${cardText(locale, card).name}`)}
           className={`tavern-dialog absolute left-0 top-0 z-10 max-h-[calc(100dvh-112px)] w-52 overflow-auto rounded-xl border p-2 shadow-xl sm:left-full sm:ml-2 ${pinnedId ? '' : 'pointer-events-none'}`}
         >
           {pinnedId && (
@@ -134,7 +136,7 @@ export const ActionLog: React.FC = () => {
           <div className={`flex justify-center ${pinnedId ? 'pt-5' : ''}`}>
             <CardView card={card} paintedFrame size="md" />
           </div>
-          <p className="mt-2 px-1 text-xs text-tavern-parchment">{card.description}</p>
+          <p className="mt-2 px-1 text-xs text-tavern-parchment">{cardText(locale, card).description}</p>
         </section>
       )}
     </div>

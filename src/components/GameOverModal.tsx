@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Home, Palette, Loader2, Swords } from 'lucide-react';
@@ -78,6 +79,7 @@ function VerdictSeal({ verdict }: { verdict: Verdict }) {
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
+  const { t } = useLocale();
   const gameMode = useGameStore((s) => s.gameMode);
   const online = useGameStore((s) => s.online);
   const rematch = useGameStore((s) => s.rematch);
@@ -107,7 +109,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const aiDeck = getDeckList().find((d) => d.id === gameState.players.ai.deckId);
   const aiColors = gameState.players.ai.hero.colors;
   const aiTitle = aiDeck
-    ? `${aiDeck.name} (AI)`
+    ? `${t(aiDeck.name, aiDeck.nameEn)} (AI)`
     : aiColors.length > 1
     ? `${aiColors.map((c) => getColorDef(c).name).join(' / ')} (AI)`
     : getColorDef(gameState.players.ai.hero.color).aiTitle;
@@ -117,26 +119,26 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
     : aiTitle;
 
   const verdict: Verdict = isWin ? 'victory' : isDraw ? 'draw' : 'defeat';
-  const title = isWin ? 'ชัยชนะ!' : isDraw ? 'เสมอ!' : 'พ่ายแพ้';
+  const title = isWin ? t("ชัยชนะ!") : isDraw ? t("เสมอ!") : t("พ่ายแพ้");
 
   const subtitle =
     endReason === 'CLOCK_EXPIRED'
       ? isWin
-        ? `${opponentLabel} หมดเวลาการแข่งขัน (Clock Expired)! คุณได้รับชัยชนะ`
+        ? t(`${opponentLabel} หมดเวลาการแข่งขัน (Clock Expired)! คุณได้รับชัยชนะ`, `${opponentLabel} ran out of time. You win!`)
         : isDraw
-        ? 'ทั้งสองฝ่ายหมดเวลาการแข่งขันพร้อมกัน'
-        : 'เวลาการแข่งขันของคุณหมดลงแล้ว (Clock Expired)'
+        ? t("ทั้งสองฝ่ายหมดเวลาการแข่งขันพร้อมกัน")
+        : t("เวลาการแข่งขันของคุณหมดลงแล้ว (Clock Expired)")
       : endReason === 'CONCEDE'
       ? isWin
-        ? `${opponentLabel} ขอยอมแพ้! คุณได้รับชัยชนะ`
-        : 'คุณยอมแพ้ในแมตช์นี้'
+        ? t(`${opponentLabel} ขอยอมแพ้! คุณได้รับชัยชนะ`, `${opponentLabel} conceded. You win!`)
+        : t("คุณยอมแพ้ในแมตช์นี้")
       : isWin
-      ? `คุณเอาชนะ ${opponentLabel} ได้สำเร็จ!`
+      ? t(`คุณเอาชนะ ${opponentLabel} ได้สำเร็จ!`, `You defeated ${opponentLabel}!`)
       : isDraw
-      ? 'ทั้งสองฝ่ายพลังชีวิตหมดพร้อมกัน'
+      ? t("ทั้งสองฝ่ายพลังชีวิตหมดพร้อมกัน")
       : isOnline
-      ? `พ่ายแพ้ให้ ${opponentLabel} — ลองขอรีแมตช์หรือปรับเด็คใหม่ได้เลย!`
-      : 'พลังชีวิตของคุณหมดลงแล้ว ลองปรับกลยุทธ์หรือจัดเด็คใหม่ในแมตช์ถัดไป!';
+      ? t(`พ่ายแพ้ให้ ${opponentLabel} — ลองขอรีแมตช์หรือปรับเด็คใหม่ได้เลย!`, `You lost to ${opponentLabel}. Try a rematch or adjust your deck!`)
+      : t("พลังชีวิตของคุณหมดลงแล้ว ลองปรับกลยุทธ์หรือจัดเด็คใหม่ในแมตช์ถัดไป!");
 
   const statRows = [
     {
@@ -151,10 +153,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   ];
 
   const rematchLabel = online.rematchRequestedBySelf
-    ? 'รอคู่ต่อสู้ตอบรับ...'
+    ? t("รอคู่ต่อสู้ตอบรับ...")
     : online.rematchRequestedByOpponent
-    ? 'คู่ต่อสู้ขอรีแมตช์! กดเพื่อเริ่ม'
-    : 'ขอรีแมตช์ (Rematch)';
+    ? t("คู่ต่อสู้ขอรีแมตช์! กดเพื่อเริ่ม")
+    : t("ขอรีแมตช์ (Rematch)");
 
   return (
     <>
@@ -202,13 +204,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
             <div className="match-end-report">
               <div className="match-end-report-heading">
                 <span className="match-end-kicker">BATTLE RECORD</span>
-                <h3>สถิติแมตช์</h3>
+                <h3>{t("สถิติแมตช์")}</h3>
               </div>
               <table className="match-end-stats">
                 <thead>
                   <tr>
-                    <th scope="col">รายการ</th>
-                    <th scope="col">คุณ</th>
+                    <th scope="col">{t("รายการ")}</th>
+                    <th scope="col">{t("คุณ")}</th>
                     <th scope="col" title={isOnline ? opponentLabel : undefined}>{isOnline ? opponentLabel : 'AI'}</th>
                   </tr>
                 </thead>
@@ -238,22 +240,18 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
                   <span aria-live="polite">{rematchLabel}</span>
                 </button>
                 <button type="button" className="match-end-action" onClick={() => leaveOnlineMatch()}>
-                  <Home aria-hidden="true" /> กลับหน้าล็อบบี้
-                </button>
+                  <Home aria-hidden="true" />{" " + t("กลับหน้าล็อบบี้")}</button>
               </>
             ) : (
               <>
                 <button type="button" className="match-end-action match-end-action-primary"
                   disabled={heroSelectOpen} onClick={() => rematch()}>
-                  <RotateCcw aria-hidden="true" /> เล่นซ้ำเด็คเดิม
-                </button>
+                  <RotateCcw aria-hidden="true" />{" " + t("เล่นซ้ำเด็คเดิม")}</button>
                 <button type="button" className="match-end-action match-end-action-alt"
                   disabled={heroSelectOpen} onClick={() => setHeroSelectOpen(true)}>
-                  <Palette aria-hidden="true" /> เปลี่ยนเด็ค / เล่นอีกครั้ง
-                </button>
+                  <Palette aria-hidden="true" />{" " + t("เปลี่ยนเด็ค / เล่นอีกครั้ง")}</button>
                 <button type="button" className="match-end-action" disabled={heroSelectOpen} onClick={() => returnToLobby()}>
-                  <Home aria-hidden="true" /> กลับหน้าหลัก
-                </button>
+                  <Home aria-hidden="true" />{" " + t("กลับหน้าหลัก")}</button>
               </>
             )}
           </div>

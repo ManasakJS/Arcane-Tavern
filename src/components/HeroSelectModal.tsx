@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Play, Crown, Layers, Zap } from '@/components/ArcaneIcons';
 import type { AiDifficulty, DeckPreset, ManaColor } from '@/engine/types';
@@ -30,6 +31,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
   onClose,
   onConfirmStart,
 }) => {
+  const { locale, t } = useLocale();
   const settings = useGameStore((s) => s.settings);
   const customDecks = useGameStore((s) => s.customDecks);
   const updateSettings = useGameStore((s) => s.updateSettings);
@@ -125,7 +127,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
           <DeckMiniAvatars colors={deck.colors} />
           <div className="min-w-0">
             <div className="font-bold text-sm text-tavern-parchment truncate">
-              {deck.name}
+              {t(deck.name, deck.nameEn)}
             </div>
             <div className="text-[10.5px] font-display text-tavern-gold/85 truncate">
               {deck.colors.map((c) => getColorDef(c).nameEn).join(' / ') || 'Colorless'}
@@ -135,13 +137,13 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
         </div>
 
         <p className="text-[11px] text-tavern-parchment/75 leading-snug line-clamp-2">
-          {deck.description}
+          {t(deck.description)}
         </p>
 
         {legendaryCard && (
           <div className="flex items-center gap-1 text-[10.5px] text-amber-300 font-semibold mt-auto">
             <Crown className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="truncate">ตำนาน: {legendaryCard.name}</span>
+            <span className="truncate">{t("ตำนาน:") + " "}{cardText(locale, legendaryCard).name}</span>
           </div>
         )}
       </button>
@@ -166,12 +168,8 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
               <h2
                 id="hero-select-title"
                 className="font-display font-extrabold text-2xl text-tavern-gold-bright"
-              >
-                เลือกเด็คของคุณ (Choose Your Deck)
-              </h2>
-              <p className="text-xs text-tavern-parchment/75">
-                เลือกจาก 5 เด็คสีเดี่ยว, 5 เด็คกิลด์ผสม 2 สี หรือเด็คสร้างเองสำหรับแมตช์ถัดไป
-              </p>
+              >{t("เลือกเด็คของคุณ (Choose Your Deck)")}</h2>
+              <p className="text-xs text-tavern-parchment/75">{t("เลือกจาก 5 เด็คสีเดี่ยว, 5 เด็คกิลด์ผสม 2 สี หรือเด็คสร้างเองสำหรับแมตช์ถัดไป")}</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -180,12 +178,12 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:brightness-110 border border-cyan-300/80 text-xs font-extrabold text-white"
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>สร้างเด็คเอง (Deck Builder)</span>
+                <span>{t("สร้างเด็คเอง (Deck Builder)")}</span>
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="ปิดหน้าต่างเลือกเด็ค"
+                aria-label={t("ปิดหน้าต่างเลือกเด็ค")}
                 className="p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white"
               >
                 <X className="w-5 h-5" />
@@ -195,8 +193,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
 
           {customDecks.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-bold text-cyan-300 uppercase tracking-wider">
-                เด็คสร้างเอง ({customDecks.length})
+              <h3 className="text-xs font-bold text-cyan-300 uppercase tracking-wider">{t("เด็คสร้างเอง (")}{customDecks.length})
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {customDecks.map(renderDeckCard)}
@@ -205,18 +202,14 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
           )}
 
           <div className="space-y-2">
-            <h3 className="text-xs font-bold text-amber-300 uppercase tracking-wider">
-              5 เด็คสีเดี่ยว (Mono-Color)
-            </h3>
+            <h3 className="text-xs font-bold text-amber-300 uppercase tracking-wider">{t("5 เด็คสีเดี่ยว (Mono-Color)")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {monoDecks.map(renderDeckCard)}
             </div>
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs font-bold text-sky-300 uppercase tracking-wider">
-              5 เด็คกิลด์ผสม 2 สี (Dual-Color Guilds)
-            </h3>
+            <h3 className="text-xs font-bold text-sky-300 uppercase tracking-wider">{t("5 เด็คกิลด์ผสม 2 สี (Dual-Color Guilds)")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {guildDecks.map(renderDeckCard)}
             </div>
@@ -229,19 +222,17 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
                 <label
                   htmlFor="modal-ai-deck"
                   className="text-xs font-bold text-tavern-parchment/85"
-                >
-                  เด็ค AI:
-                </label>
+                >{t("เด็ค AI:")}</label>
                 <select
                   id="modal-ai-deck"
                   value={selectedAiDeckId}
                   onChange={(e) => setSelectedAiDeckId(e.target.value)}
                   className="rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-1.5 text-xs text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
                 >
-                  <option value="random">สุ่มต่างสี (Random)</option>
+                  <option value="random">{t("สุ่มต่างสี (Random)")}</option>
                   {allDecks.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.isCustom ? `★ ${d.name}` : d.name}
+                      {d.isCustom ? `★ ${t(d.name, d.nameEn)}` : d.name}
                     </option>
                   ))}
                 </select>
@@ -272,7 +263,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
                   className="w-4 h-4 accent-cyan-400 rounded"
                 />
                 <Zap className="w-3.5 h-3.5 text-cyan-300" />
-                <span>Auto-Pick มานาสีหลัก</span>
+                <span>{t("Auto-Pick มานาสีหลัก")}</span>
               </label>
             </div>
 
@@ -281,16 +272,14 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
                 type="button"
                 onClick={onClose}
                 className="min-h-[44px] px-4 py-2.5 rounded-xl bg-tavern-wood border border-tavern-gold/40 text-xs font-bold text-tavern-parchment hover:brightness-110"
-              >
-                ยกเลิก
-              </button>
+              >{t("ยกเลิก")}</button>
               <button
                 type="button"
                 onClick={handleStart}
                 className="min-h-[44px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 text-tavern-ink font-display font-extrabold text-sm border border-tavern-gold-bright flex items-center gap-1.5 shadow-lg"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>เริ่มแมตช์ใหม่</span>
+                <span>{t("เริ่มแมตช์ใหม่")}</span>
               </button>
             </div>
           </div>

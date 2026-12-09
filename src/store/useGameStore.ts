@@ -191,6 +191,8 @@ export interface TurnBannerState {
 
 export interface HoveredCardInfo {
   cardId: string;
+  /** Place battlefield previews on the opposite side of the viewport. */
+  previewSide?: 'left' | 'right';
   instanceId?: string;
   attack?: number;
   health?: number;

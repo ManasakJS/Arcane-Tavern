@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -51,6 +52,7 @@ const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
 };
 
 export const LobbyScreen: React.FC = () => {
+  const { locale, setLocale, t } = useLocale();
   const settings = useGameStore((s) => s.settings);
   const customDecks = useGameStore((s) => s.customDecks);
   const online = useGameStore((s) => s.online);
@@ -173,7 +175,7 @@ export const LobbyScreen: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="font-bold text-xs sm:text-sm text-tavern-parchment truncate">
-                    {deck.name}
+                    {t(deck.name, deck.nameEn)}
                   </span>
                   <div className="flex items-center gap-0.5 flex-shrink-0">
                     {deck.colors.map((c) => (
@@ -184,12 +186,12 @@ export const LobbyScreen: React.FC = () => {
                 {legendaryCard && (
                   <span className="hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-950/80 border border-amber-400/55 text-[9px] font-bold text-amber-200 truncate max-w-[130px]">
                     <Crown className="w-2.5 h-2.5 text-amber-300 flex-shrink-0" />
-                    <span className="truncate">{legendaryCard.name}</span>
+                    <span className="truncate">{cardText(locale, legendaryCard).name}</span>
                   </span>
                 )}
               </div>
               <p className="text-[10.5px] text-tavern-parchment/75 truncate mt-0.5">
-                {deck.description}
+                {t(deck.description)}
               </p>
             </div>
           </div>
@@ -202,7 +204,7 @@ export const LobbyScreen: React.FC = () => {
               e.stopPropagation();
               deleteCustomDeck(deck.id);
             }}
-            aria-label={`ลบเด็ค ${deck.name}`}
+            aria-label={t(`ลบเด็ค ${t(deck.name, deck.nameEn)}`, `Delete deck ${t(deck.name, deck.nameEn)}`)}
             className="absolute top-1/2 right-1 -translate-y-1/2 min-w-[44px] min-h-[44px] grid place-items-center rounded-lg bg-rose-950/85 border border-rose-400/60 text-rose-200 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-rose-900"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -216,8 +218,8 @@ export const LobbyScreen: React.FC = () => {
     <>
       <DeckAvatarBadge deck={selectedDeck} />
       <span className="lobby-active-deck__copy">
-        <small>เด็คที่ใช้อยู่</small>
-        <strong>{selectedDeck.name}</strong>
+        <small>{t("เด็คที่ใช้อยู่")}</small>
+        <strong>{t(selectedDeck.name, selectedDeck.nameEn)}</strong>
       </span>
     </>
   );
@@ -226,23 +228,30 @@ export const LobbyScreen: React.FC = () => {
     <>
       <div className="tavern-lobby lobby-shell">
         <header className="lobby-header lobby-frame-width">
-          <button type="button" className="lobby-brand" onClick={() => goToPage('home')} aria-label="Project Arcane TCG หน้าหลัก">
+          <div className="lobby-header__identity">
+          <button type="button" className="lobby-brand" onClick={() => goToPage('home')} aria-label={t("Project Arcane TCG หน้าหลัก")}>
             <span className="lobby-brand__seal"><Sparkle aria-hidden="true" /></span>
             <span><strong>Project Arcane TCG</strong><small>TRADING CARD GAME</small></span>
           </button>
 
-          <nav aria-label="เมนูหลัก" className="lobby-nav">
-            <button type="button" aria-current={page === 'home' ? 'page' : undefined} onClick={() => goToPage('home')}><Play aria-hidden="true" />เล่น</button>
-            <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />เด็ค</button>
-            <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />ตั้งค่า</button>
-            <button type="button" onClick={() => setHowToPlayOpen(true)}><BookOpen aria-hidden="true" />วิธีเล่น</button>
+          <div className="lobby-language" role="group" aria-label={t('ภาษา', 'Language')}>
+            <button type="button" lang="th" aria-label="ภาษาไทย" aria-pressed={locale === 'th'} onClick={() => setLocale('th')}>TH</button>
+            <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
+          </div>
+          </div>
+
+          <nav aria-label={t("เมนูหลัก")} className="lobby-nav">
+            <button type="button" aria-current={page === 'home' ? 'page' : undefined} onClick={() => goToPage('home')}><Play aria-hidden="true" />{t("เล่น")}</button>
+            <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />{t("เด็ค")}</button>
+            <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />{t("ตั้งค่า")}</button>
+            <button type="button" onClick={() => setHowToPlayOpen(true)}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
           </nav>
         </header>
 
         <main className="lobby-frame-width lobby-main">
           {page === 'home' && (
             <>
-              <section className="lobby-hero" aria-label="เลือกโหมดการเล่น">
+              <section className="lobby-hero" aria-label={t("เลือกโหมดการเล่น")}>
                 <LobbyIdleScene animate={settings.fxQuality === 'high'} />
                 <div className="lobby-hero__copy">
                   <span className="lobby-hero__eyebrow"><span aria-hidden="true">◆</span> THE SEVEN CRESTS</span>
@@ -251,16 +260,16 @@ export const LobbyScreen: React.FC = () => {
                     <span className="lobby-title__arcane">Arcane</span>{' '}
                     <span className="lobby-title__tcg">TCG</span>
                   </h1>
-                  <p>ศึกการ์ดเจ็ดสี</p>
+                  <p>{t("ศึกการ์ดเจ็ดสี")}</p>
                   <div className="lobby-play">
-                    <button type="button" aria-label="แบทเทิลออนไลน์ (Online PvP)" className="lobby-play__button lobby-play__button--online" onClick={() => setOnlineLobbyOpen(true)}>
+                    <button type="button" aria-label={t("แบทเทิลออนไลน์ (Online PvP)")} className="lobby-play__button lobby-play__button--online" onClick={() => setOnlineLobbyOpen(true)}>
                       <span className="lobby-play__icon"><Swords aria-hidden="true" /></span>
-                      <span><strong>แบทเทิลออนไลน์</strong><small>{online.connectionStatus === 'CONNECTED' ? `${online.onlineCount} คนออนไลน์` : 'จับคู่หรือสร้างห้องกับเพื่อน'}</small></span>
+                      <span><strong>{t("แบทเทิลออนไลน์")}</strong><small>{online.connectionStatus === 'CONNECTED' ? t(`${online.onlineCount} คนออนไลน์`, `${online.onlineCount} online`) : t("จับคู่หรือสร้างห้องกับเพื่อน")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
-                    <button type="button" aria-label="เล่นกับบอท (Vs AI)" className="lobby-play__button" onClick={() => startMatch()}>
+                    <button type="button" aria-label={t("เล่นกับบอท (Vs AI)")} className="lobby-play__button" onClick={() => startMatch()}>
                       <span className="lobby-play__icon"><Bot aria-hidden="true" /></span>
-                      <span><strong>เล่นกับบอท</strong><small>ฝึกมือและลองเด็ค</small></span>
+                      <span><strong>{t("เล่นกับบอท")}</strong><small>{t("ฝึกมือและลองเด็ค")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
                   </div>
@@ -270,7 +279,7 @@ export const LobbyScreen: React.FC = () => {
 
               <button type="button" className="lobby-active-deck" onClick={() => goToPage('decks')}>
                 {selectedDeckSummary}
-                <span className="lobby-active-deck__change">เปลี่ยนเด็ค <ChevronRight aria-hidden="true" /></span>
+                <span className="lobby-active-deck__change">{t("เปลี่ยนเด็ค") + " "}<ChevronRight aria-hidden="true" /></span>
               </button>
             </>
           )}
@@ -278,37 +287,35 @@ export const LobbyScreen: React.FC = () => {
           {page === 'decks' && (
             <>
               <div className="lobby-section-heading">
-                <div><span className="tavern-kicker">DECKS</span><h1 ref={pageHeading} tabIndex={-1}>คลังเด็ค</h1><p>เลือกเด็คสำหรับลงสนาม หรือประกอบเด็คของคุณเอง</p></div>
-                <button type="button" className="lobby-gold-button" onClick={() => setDeckBuilderOpen(true)}><Layers aria-hidden="true" /> สร้างเด็คเอง</button>
+                <div><span className="tavern-kicker">DECKS</span><h1 ref={pageHeading} tabIndex={-1}>{t("คลังเด็ค")}</h1><p>{t("เลือกเด็คสำหรับลงสนาม หรือประกอบเด็คของคุณเอง")}</p></div>
+                <button type="button" className="lobby-gold-button" onClick={() => setDeckBuilderOpen(true)}><Layers aria-hidden="true" />{" " + t("สร้างเด็คเอง")}</button>
               </div>
               <div className="lobby-deck-grid">
                 <section className="space-y-4 min-w-0">
                   <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-3.5 sm:p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-display font-bold text-base text-tavern-gold-bright">เลือกเด็ค</h2>
-                      <span className="text-xs text-tavern-parchment/70">{allDecks.length} เด็ค</span>
+                      <h2 className="font-display font-bold text-base text-tavern-gold-bright">{t("เลือกเด็ค")}</h2>
+                      <span className="text-xs text-tavern-parchment/70">{allDecks.length}{" " + t("เด็ค", "decks")}</span>
                     </div>
-                    <div className="lobby-deck-tabs" role="group" aria-label="ประเภทเด็ค">
+                    <div className="lobby-deck-tabs" role="group" aria-label={t("ประเภทเด็ค")}>
                       {groups.map((group) => (
                         <button key={group.id} type="button" aria-pressed={activeGroup === group.id} onClick={() => setDeckGroup(group.id)}>
-                          {group.label} <span>{group.decks.length}</span>
+                          {t(group.label)} <span>{group.decks.length}</span>
                         </button>
                       ))}
                     </div>
                     <div className="lobby-deck-list max-h-[360px] overflow-y-auto tavern-scroll py-1 px-1 space-y-1.5">
-                      {visibleDecks.length > 0 ? visibleDecks.map(renderDeckButton) : <p className="lobby-empty">ยังไม่มีเด็คสร้างเอง กด «สร้างเด็คเอง» เพื่อเริ่มจัดเด็ค</p>}
+                      {visibleDecks.length > 0 ? visibleDecks.map(renderDeckButton) : <p className="lobby-empty">{t("ยังไม่มีเด็คสร้างเอง กด «สร้างเด็คเอง» เพื่อเริ่มจัดเด็ค")}</p>}
                     </div>
                   </div>
             {/* Mana Curve & Color Distribution */}
             {selectedDeck && (
               <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-tavern-gold-bright truncate">
-                    กราฟค่าร่าย — {selectedDeck.name}
+                  <h3 className="text-sm font-bold text-tavern-gold-bright truncate">{t("กราฟค่าร่าย —") + " "}{t(selectedDeck.name, selectedDeck.nameEn)}
                   </h3>
                   <span className="text-xs text-tavern-parchment/70 flex-shrink-0">
-                    {selectedDeck.cardIds.length} ใบ
-                  </span>
+                    {selectedDeck.cardIds.length}{" " + t("ใบ")}</span>
                 </div>
                 <div className="grid grid-cols-8 gap-1.5 items-end h-16 pt-1">
                   {manaCurve.map((count, idx) => {
@@ -335,7 +342,7 @@ export const LobbyScreen: React.FC = () => {
                   })}
                 </div>
                 <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-tavern-gold/20 text-[10px] text-tavern-parchment/80">
-                  <span>มานาที่ใช้:</span>
+                  <span>{t("มานาที่ใช้:")}</span>
                   <div className="flex items-center gap-2">
                     {MANA_COLOR_ORDER.map((c) =>
                       pipCounts[c] > 0 ? (
@@ -352,11 +359,9 @@ export const LobbyScreen: React.FC = () => {
                 </section>
           <section className="lobby-card-panel tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display font-bold text-base text-tavern-gold-bright truncate">
-                การ์ดในเด็ค
-              </h2>
+              <h2 className="font-display font-bold text-base text-tavern-gold-bright truncate">{t("การ์ดในเด็ค")}</h2>
               <span className="text-[11px] text-tavern-parchment/70 flex-shrink-0">
-                {isTouch ? 'แตะเพื่อดู' : 'ชี้เพื่อดู'}
+                {isTouch ? t("แตะเพื่อดู") : t("ชี้เพื่อดู")}
               </span>
             </div>
 
@@ -389,7 +394,7 @@ export const LobbyScreen: React.FC = () => {
                       {isLegendary && (
                         <Crown className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
                       )}
-                      <span className="font-semibold truncate">{card.name}</span>
+                      <span className="font-semibold truncate">{cardText(locale, card).name}</span>
                     </div>
                     <span className="font-display font-bold text-tavern-gold-bright ml-2">
                       x{count}
@@ -407,13 +412,13 @@ export const LobbyScreen: React.FC = () => {
           {page === 'settings' && (
             <>
               <div className="lobby-section-heading">
-                <div><span className="tavern-kicker">SETTINGS</span><h1 ref={pageHeading} tabIndex={-1}>ตั้งค่า</h1><p>ปรับคู่ต่อสู้และการแสดงผลตามที่ถนัด</p></div>
+                <div><span className="tavern-kicker">SETTINGS</span><h1 ref={pageHeading} tabIndex={-1}>{t("ตั้งค่า")}</h1><p>{t("ปรับคู่ต่อสู้และการแสดงผลตามที่ถนัด")}</p></div>
               </div>
               <div className="lobby-settings-grid">
             <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 space-y-4">
               <h2 className="font-display font-bold text-base text-tavern-gold-bright flex items-center gap-1.5">
                 <Bot className="w-4 h-4" />
-                <span>คู่ต่อสู้บอท</span>
+                <span>{t("คู่ต่อสู้บอท")}</span>
               </h2>
 
               {/* AI Deck Selector (All 10 Presets + Custom Decks) */}
@@ -421,35 +426,33 @@ export const LobbyScreen: React.FC = () => {
                 <label
                   htmlFor="ai-deck-select"
                   className="block text-xs font-semibold text-tavern-parchment/80"
-                >
-                  เด็คของคู่ต่อสู้ AI
-                </label>
+                >{t("เด็คของคู่ต่อสู้ AI")}</label>
                 <select
                   id="ai-deck-select"
                   value={settings.aiDeckId}
                   onChange={(e) => updateSettings({ aiDeckId: e.target.value })}
                   className="w-full rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3 py-2 text-xs sm:text-sm text-tavern-parchment focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
                 >
-                  <option value="random">สุ่มต่างสี (Random Mono/Guild)</option>
-                  <optgroup label={`${monoDecks.length} เด็คสีเดี่ยว (Mono-Color)`}>
+                  <option value="random">{t("สุ่มต่างสี (Random Mono/Guild)")}</option>
+                  <optgroup label={t(`${monoDecks.length} เด็คสีเดี่ยว (Mono-Color)`, `${monoDecks.length} Mono-Color Decks`)}>
                     {monoDecks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} ({d.nameEn})
+                        {t(`${d.name} (${d.nameEn})`, d.nameEn)}
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label={`${guildDecks.length} เด็คกิลด์ (Dual-Color Guilds)`}>
+                  <optgroup label={t(`${guildDecks.length} เด็คกิลด์ (Dual-Color Guilds)`, `${guildDecks.length} Dual-Color Guild Decks`)}>
                     {guildDecks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name}
+                        {t(d.name, d.nameEn)}
                       </option>
                     ))}
                   </optgroup>
                   {customDecks.length > 0 && (
-                    <optgroup label="เด็คที่สร้างเอง (Custom)">
+                    <optgroup label={t("เด็คที่สร้างเอง (Custom)")}>
                       {customDecks.map((d) => (
                         <option key={d.id} value={d.id}>
-                          ★ {d.name}
+                          ★ {t(d.name, d.nameEn)}
                         </option>
                       ))}
                     </optgroup>
@@ -459,9 +462,7 @@ export const LobbyScreen: React.FC = () => {
 
               {/* AI Difficulty */}
               <div className="space-y-1.5">
-                <span className="block text-xs font-semibold text-tavern-parchment/80">
-                  ระดับความยาก (Difficulty)
-                </span>
+                <span className="block text-xs font-semibold text-tavern-parchment/80">{t("ระดับความยาก (Difficulty)")}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {(['normal', 'hard'] as AiDifficulty[]).map((diff) => {
                     const isSelected = settings.aiDifficulty === diff;
@@ -477,7 +478,7 @@ export const LobbyScreen: React.FC = () => {
                             : 'border-tavern-gold/25 bg-tavern-wood/60 text-tavern-parchment/75 hover:border-tavern-gold/50'
                         }`}
                       >
-                        {diff === 'normal' ? 'ปกติ (Normal)' : 'ท้าทาย (Hard)'}
+                        {diff === 'normal' ? t("ปกติ (Normal)") : t("ท้าทาย (Hard)")}
                       </button>
                     );
                   })}
@@ -486,12 +487,12 @@ export const LobbyScreen: React.FC = () => {
 
             </div>
             <div className="tavern-panel rounded-2xl bg-black/30 border border-tavern-gold/40 p-4 lobby-settings-options">
-              <h2 className="font-display font-bold text-base text-tavern-gold-bright flex items-center gap-2"><Cog className="w-4 h-4" /> การเล่นและการแสดงผล</h2>
+              <h2 className="font-display font-bold text-base text-tavern-gold-bright flex items-center gap-2"><Cog className="w-4 h-4" />{" " + t("การเล่นและการแสดงผล")}</h2>
               <div className="space-y-1">
                 <label className="flex items-center justify-between gap-2 cursor-pointer text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-tavern-parchment/85">
                     <Zap className="w-3.5 h-3.5 text-cyan-300" />
-                    <span>เลือกมานาสีหลักอัตโนมัติ</span>
+                    <span>{t("เลือกมานาสีหลักอัตโนมัติ")}</span>
                   </span>
                   <input
                     type="checkbox"
@@ -506,7 +507,7 @@ export const LobbyScreen: React.FC = () => {
                 <label className="flex items-center justify-between gap-2 cursor-pointer text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-tavern-parchment/85">
                     <Clock className="w-3.5 h-3.5 text-amber-400" />
-                    <span>จับเวลาเทิร์น</span>
+                    <span>{t("จับเวลาเทิร์น")}</span>
                   </span>
                   <input
                     type="checkbox"
@@ -523,7 +524,7 @@ export const LobbyScreen: React.FC = () => {
                     ) : (
                       <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
                     )}
-                    <span>เปิดเสียงเอฟเฟกต์</span>
+                    <span>{t("เปิดเสียงเอฟเฟกต์")}</span>
                   </span>
                   <input
                     type="checkbox"
@@ -536,7 +537,7 @@ export const LobbyScreen: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-tavern-parchment/85">
                     <Sparkles className="w-3.5 h-3.5 text-sky-300" />
-                    <span>คุณภาพเอฟเฟกต์ภาพ</span>
+                    <span>{t("คุณภาพเอฟเฟกต์ภาพ")}</span>
                   </span>
                   <button
                     type="button"
@@ -554,7 +555,7 @@ export const LobbyScreen: React.FC = () => {
                         : 'bg-tavern-wood border-tavern-gold/40 text-tavern-parchment/75'
                     }`}
                   >
-                    FX: {settings.fxQuality === 'high' ? 'สูง' : 'เบา'}
+                    FX: {settings.fxQuality === 'high' ? t("สูง") : t("เบา")}
                   </button>
                 </div>
               </div>

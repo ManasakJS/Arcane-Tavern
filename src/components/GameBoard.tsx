@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence, useAnimationControls } from 'framer-motion';
+import { createPortal } from 'react-dom';
+import { motion, useAnimationControls } from 'framer-motion';
 import {
   BookOpen,
   Flag,
@@ -1272,36 +1273,34 @@ export const GameBoard: React.FC = () => {
         />
       </footer>
 
-      {/* Card Zoom Inspector (Upright - Desktop/Non-Touch only) */}
-      <AnimatePresence>
-        {!isTouch &&
-          !isMobile &&
-          hoveredStillPresent &&
-          hoveredCard &&
-          interaction.mode === 'IDLE' &&
-          !dragStatus.isDragging && (
-            <motion.div
-              key={hoveredCard.instanceId ?? hoveredCard.cardId}
-              initial={{ opacity: 0, scale: 0.9, x: -12 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.12 }}
-              className="pointer-events-none fixed left-4 top-1/2 -translate-y-1/2 z-40 hidden lg:block drop-shadow-[0_18px_36px_rgba(0,0,0,0.9)]"
-            >
-              <CardView
-                cardId={hoveredCard.cardId}
-                paintedFrame
-                size="lg"
-                attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
-                healthOverride={hoveredEffective?.health ?? hoveredCard.health}
-                maxHealthOverride={hoveredEffective?.maxHealth ?? hoveredCard.maxHealth}
-                armorOverride={hoveredEffective?.armor ?? hoveredBoardMinion?.armor}
-                effectiveKeywordsOverride={hoveredEffective?.keywords}
-                statusesOverride={hoveredEffective?.statuses}
-              />
-            </motion.div>
-          )}
-      </AnimatePresence>
+      {/* Portal keeps the upright inspector out of the tilted board's transform. */}
+      {hoveredStillPresent && hoveredCard &&
+        (hoveredCard.previewSide || (!isTouch && !isMobile)) &&
+        interaction.mode === 'IDLE' && !dragStatus.isDragging &&
+        !howToPlayOpen && !graveyardModalPlayer && !xPicker &&
+        createPortal(
+          <div
+            data-card-hover-preview={hoveredCard.previewSide ? 'battlefield' : 'hand'}
+            data-preview-side={hoveredCard.previewSide ?? 'left'}
+            className="arcane-card-hover-preview"
+            aria-hidden="true"
+          >
+            <CardView
+              cardId={hoveredCard.cardId}
+              paintedFrame
+              size="lg"
+              readOnlyPreview
+              className="arcane-card-hover-preview__face"
+              attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
+              healthOverride={hoveredEffective?.health ?? hoveredCard.health}
+              maxHealthOverride={hoveredEffective?.maxHealth ?? hoveredCard.maxHealth}
+              armorOverride={hoveredEffective?.armor ?? hoveredBoardMinion?.armor}
+              effectiveKeywordsOverride={hoveredEffective?.keywords}
+              statusesOverride={hoveredEffective?.statuses}
+            />
+          </div>,
+          document.body,
+        )}
 
       {/* Reconnecting Overlay (Online PvP) */}
       {isOnlineMode &&

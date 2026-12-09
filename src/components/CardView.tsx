@@ -1,3 +1,4 @@
+import { cardText, useLocale } from '../i18n/Locale';
 import { getColorDef } from '@/engine';
 import { ManaCrest } from './ManaCrest';
 import React from 'react';
@@ -55,6 +56,7 @@ import { CardArtSvg } from './CardArtSvg';
 import { FloatingIndicatorBadge } from './FloatingEffects';
 import './card-rarity.css';
 import './board-card-depth.css';
+import './board-keyword-badges.css';
 
 const COLOR_HEX: Record<CardColor, string> = {
   YELLOW: '#eab308',
@@ -199,6 +201,7 @@ export const ManaCostPips: React.FC<{
   size?: 'xs' | 'sm' | 'md';
   crystals?: boolean;
 }> = ({ manaCost, size = 'sm', crystals = false }) => {
+  const { t } = useLocale();
   const pipDim =
     size === 'md'
       ? 'w-5 h-5 text-[11px]'
@@ -219,7 +222,7 @@ export const ManaCostPips: React.FC<{
 
   return (
     <div className={`inline-flex items-center gap-0.5 flex-wrap justify-end ${crystals ? 'rarity-crystals' : ''}`}>
-      {manaCost.hasX && <ManaCrest color="TOTAL" value="X" title="X มานา (เลือกจำนวนได้)" className={pipDim} />}
+      {manaCost.hasX && <ManaCrest color="TOTAL" value="X" title={t("X มานา (เลือกจำนวนได้)")} className={pipDim} />}
       {(manaCost.generic > 0 || showZero) && (
         <ManaCrest color="GENERIC" value={manaCost.generic} title={`Generic Mana: ${manaCost.generic}`} className={pipDim} />
       )}
@@ -248,6 +251,7 @@ export interface CardViewProps {
   className?: string;
   onClick?: () => void;
   paintedFrame?: boolean;
+  readOnlyPreview?: boolean;
 }
 
 const SIZE_CLASSES: Record<NonNullable<CardViewProps['size']>, string> = {
@@ -273,13 +277,15 @@ export const CardView: React.FC<CardViewProps> = ({
   className = '',
   onClick,
   paintedFrame = false,
+  readOnlyPreview = false,
 }) => {
+  const { locale, t } = useLocale();
   if (!cardProp && cardId === HIDDEN_CARD_ID) {
     return (
       <div
         data-vfx-card-face
         onClick={onClick}
-        aria-label="การ์ดคว่ำหน้า"
+        aria-label={t("การ์ดคว่ำหน้า")}
         className={`relative rounded-xl p-[2px] select-none flex flex-col ${SIZE_CLASSES[size]} shadow-tavern-card border border-tavern-gold/70 bg-gradient-to-br from-[#4f1b24] via-[#2c1218] to-[#190a0d] ${className}`}
       >
         <div className="w-full h-full rounded-[9px] border border-tavern-gold/40 bg-tavern-gold/10 flex items-center justify-center">
@@ -344,15 +350,15 @@ export const CardView: React.FC<CardViewProps> = ({
         {/* Top Header Bar: Card Name (left) & MTGA Multi-Color Mana Pips (right) */}
         <div className="rarity-header px-1.5 pt-1.5 pb-1 flex items-center justify-between gap-1">
           <RaritySeal rarity={rarity} />
-          <div className="rarity-name min-w-0 flex-1 py-0.5" title={card.name}>
+          <div className="rarity-name min-w-0 flex-1 py-0.5" title={cardText(locale, card).name}>
             <div
               className={`font-bold text-tavern-parchment leading-tight truncate ${
                 isLarge ? 'text-xs' : isSmall ? 'text-[9px]' : 'text-[10px]'
               }`}
             >
-              {card.name}
+              {cardText(locale, card).name}
             </div>
-            {isLarge && (
+            {isLarge && locale === 'th' && (
               <div className="text-[9px] text-tavern-gold-bright/80 font-display tracking-wide truncate">
                 {card.nameEn}
               </div>
@@ -374,7 +380,7 @@ export const CardView: React.FC<CardViewProps> = ({
             <div className="rarity-art-context absolute bottom-1 left-1 z-20 flex flex-col gap-0.5">
               {card.dayBonus && (
                 <span
-                  title={card.dayBonus.description}
+                  title={t(card.dayBonus.description)}
                   className="px-1 py-0.5 rounded bg-amber-950/85 border border-amber-300/70 text-[8px] font-bold text-amber-200 flex items-center gap-0.5 shadow"
                 >
                   <Sun className="w-2.5 h-2.5 text-amber-300" />
@@ -383,7 +389,7 @@ export const CardView: React.FC<CardViewProps> = ({
               )}
               {card.nightBonus && (
                 <span
-                  title={card.nightBonus.description}
+                  title={t(card.nightBonus.description)}
                   className="px-1 py-0.5 rounded bg-indigo-950/85 border border-indigo-300/70 text-[8px] font-bold text-indigo-200 flex items-center gap-0.5 shadow"
                 >
                   <Moon className="w-2.5 h-2.5 text-indigo-300" />
@@ -392,7 +398,7 @@ export const CardView: React.FC<CardViewProps> = ({
               )}
               {card.positionRule && (
                 <span
-                  title={card.positionRule.description}
+                  title={t(card.positionRule.description)}
                   className="px-1 py-0.5 rounded bg-cyan-950/85 border border-cyan-300/70 text-[8px] font-bold text-cyan-200 flex items-center gap-0.5 shadow"
                 >
                   <Compass className="w-2.5 h-2.5 text-cyan-300" />
@@ -415,7 +421,7 @@ export const CardView: React.FC<CardViewProps> = ({
                 {displayKeywords.map((kw) => (
                   <span
                     key={kw}
-                    title={`${KEYWORD_META[kw].en} / ${KEYWORD_META[kw].th}`}
+                    title={t(`${KEYWORD_META[kw].en} / ${KEYWORD_META[kw].th}`, KEYWORD_META[kw].en)}
                     className={`w-4 h-4 rounded-full border flex items-center justify-center shadow ${KEYWORD_META[kw].badgeClass}`}
                   >
                     {KEYWORD_META[kw].icon}
@@ -449,8 +455,8 @@ export const CardView: React.FC<CardViewProps> = ({
 
         {/* Parchment Rules & Lore Box */}
         <div
-          tabIndex={isLarge ? 0 : undefined}
-          aria-label={isLarge ? `ข้อความการ์ด: ${card.name}` : undefined}
+          tabIndex={isLarge && !readOnlyPreview ? 0 : undefined}
+          aria-label={isLarge ? t(`ข้อความการ์ด: ${cardText(locale, card).name}`, `Card text: ${cardText(locale, card).name}`) : undefined}
           role={isLarge ? 'region' : undefined}
           className={`rarity-rules flex-1 mx-1.5 mt-1 ${isCreature ? 'mb-4' : 'mb-2'} rounded-lg tavern-parchment border border-tavern-gold-dim/60 px-1.5 py-1 flex flex-col items-center text-center ${isLarge ? 'overflow-y-auto overflow-x-hidden justify-start' : 'overflow-hidden justify-center'}`}
         >
@@ -477,20 +483,20 @@ export const CardView: React.FC<CardViewProps> = ({
                 : 'text-[9.5px] line-clamp-3'
             }`}
           >
-            {card.description}
+            {cardText(locale, card).description}
           </p>
 
           {isLarge && card.activatedAbility && (
             <div className="mt-1 w-full rounded bg-sky-950/15 border border-sky-900/35 px-1.5 py-0.5 text-[9px] text-sky-950 font-semibold leading-tight">
-              <span className="font-bold">สกิล: </span>
-              {card.activatedAbility.description}
+              <span className="font-bold">{t("สกิล:") + " "}</span>
+              {t(card.activatedAbility.description)}
             </div>
           )}
 
           {isLarge && card.fieldAura && (
             <div className="mt-1 w-full rounded bg-teal-950/15 border border-teal-900/35 px-1.5 py-0.5 text-[9px] text-teal-950 font-semibold leading-tight">
               <span className="font-bold">Field Aura: </span>
-              {card.fieldAura.description}
+              {t(card.fieldAura.description)}
             </div>
           )}
 
@@ -614,6 +620,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   isCenter = false,
   render3DOverlay = false,
 }) => {
+  const { locale, t } = useLocale();
   const { isCompactLandscape } = useViewportMode();
   const card = findCardDef(minion.cardId);
   const computedEffective = React.useMemo(
@@ -633,6 +640,16 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       Array.from(new Set<Keyword>([...minion.keywords, ...minion.tempKeywords])),
     [effectiveKeywordsProp, computedEffective, minion.keywords, minion.tempKeywords],
   );
+
+  // Charge and Haste use the same icon and label; prioritize the most immediate combat cues.
+  const badgeKeywords = [...new Set(resolvedKeywords.map((kw) => kw === 'CHARGE' ? 'HASTE' : kw))];
+  const prominentKeywords = (['HASTE', 'FLYING'] as const).filter((kw) => badgeKeywords.includes(kw));
+  const orderedBadges = [...prominentKeywords, ...badgeKeywords.filter((kw) => kw !== 'HASTE' && kw !== 'FLYING')];
+  const keywordSummary = orderedBadges.map((kw) =>
+    t(`${KEYWORD_META[kw].en} (${KEYWORD_META[kw].th})`, KEYWORD_META[kw].en),
+  ).join(', ');
+  const visibleBadges = orderedBadges.length > 3 ? orderedBadges.slice(0, 2) : orderedBadges;
+  const extraBadges = orderedBadges.length - visibleBadges.length;
 
   const hasHaste =
     resolvedKeywords.includes('HASTE') || resolvedKeywords.includes('CHARGE');
@@ -769,9 +786,9 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           onPointerDown={onPointerDown}
           onMouseEnter={() => onHoverChange?.(true)}
           onMouseLeave={() => onHoverChange?.(false)}
-          aria-label={`${card.name} (${card.nameEn}) ${displayAtk}/${displayHp}${
-            displayArmor > 0 ? ` เกราะ ${displayArmor}` : ''
-          }${minion.tapped ? ' แท็ป' : ''}`}
+          aria-label={`${cardText(locale, card).name}${locale === 'th' ? ` (${card.nameEn})` : ''} ${displayAtk}/${displayHp}${
+            displayArmor > 0 ? t(` เกราะ ${displayArmor}`, ` Armor ${displayArmor}`) : ''
+          }${minion.tapped ? t(' แท็ป') : ''}${keywordSummary ? `, ${keywordSummary}` : ''}`}
           className={`group relative w-full h-full flex flex-col items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright transition-transform ${
             isAttackable ||
             canUndeclareAttacker ||
@@ -803,7 +820,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               {minion.tapped && (
                 <span
                   aria-hidden="true"
-                  title="แท็ปแล้ว"
+                  title={t("แท็ปแล้ว")}
                   className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-slate-950/60 border border-sky-300/60 flex items-center justify-center shadow"
                 >
                   <RotateCw className="w-3.5 h-3.5 text-sky-200 -rotate-45" />
@@ -867,7 +884,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                         isCompactLandscape ? 'text-[7px]' : 'text-[8.5px]'
                       } font-semibold text-tavern-parchment truncate`}
                     >
-                      {card.name}
+                      {cardText(locale, card).name}
                     </span>
                   </div>
 
@@ -924,28 +941,19 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
             </div>
           )}
 
-          {/* Bottom-Left Hexagonal Keyword Badges */}
-          {resolvedKeywords.length > 0 && (
-            <div
-              className={`absolute bottom-0.5 -left-1 z-20 flex flex-wrap items-center gap-0.5 ${
-                isCompactLandscape ? 'max-w-[26px]' : 'max-w-[38px] sm:max-w-[54px]'
-              }`}
-            >
-              {resolvedKeywords.map((kw) => (
-                <span
-                  key={kw}
-                  title={`${KEYWORD_META[kw].en} (${KEYWORD_META[kw].th})`}
-                  style={{
-                    clipPath:
-                      'polygon(25% 5%, 75% 5%, 98% 50%, 75% 95%, 25% 95%, 2% 50%)',
-                  }}
-                  className={`${
-                    isCompactLandscape ? 'w-[11px] h-[11px]' : 'w-[14px] h-[14px] sm:w-[17px] sm:h-[16px]'
-                  } border flex items-center justify-center shadow ${KEYWORD_META[kw].badgeClass}`}
-                >
+          {/* Side rail leaves the artwork, combat stats, and status counters unobstructed. */}
+          {visibleBadges.length > 0 && (
+            <div className="board-keyword-rail" aria-hidden="true">
+              {visibleBadges.map((kw) => (
+                <span key={kw} data-keyword={kw} className="board-keyword-crest">
                   {KEYWORD_META[kw].icon}
                 </span>
               ))}
+              {extraBadges > 0 && (
+                <span data-keyword-overflow className="board-keyword-crest board-keyword-crest--more">
+                  +{extraBadges}
+                </span>
+              )}
             </div>
           )}
 
@@ -1025,7 +1033,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {hasCombatWear && (
                 <span
-                  title="Combat Wear (สึกหรอจากการต่อสู้)"
+                  title={t("Combat Wear (สึกหรอจากการต่อสู้)")}
                   className="px-1 py-0 rounded-full bg-stone-800/95 border border-amber-200/70 text-[7px] font-display font-bold text-amber-200 shadow"
                 >
                   WEAR
@@ -1039,7 +1047,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
             <motion.span
               animate={{ y: [0, -2, 0], opacity: [0.8, 1, 0.8] }}
               transition={{ repeat: Infinity, duration: 2 }}
-              title="เพิ่งลงสนาม (รอเทิร์นถัดไป)"
+              title={t("เพิ่งลงสนาม (รอเทิร์นถัดไป)")}
               className={`absolute ${
                 isFlank || isCenter ? 'top-5 left-1' : 'top-1 left-1'
               } z-20 px-1.5 py-0.5 rounded-full bg-indigo-950/95 border border-indigo-400/70 text-[8px] font-bold text-indigo-200 flex items-center gap-0.5 shadow`}
@@ -1088,11 +1096,11 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                 y: rect.top + rect.height / 2,
               });
             }}
-            title={card.activatedAbility.description}
+            title={t(card.activatedAbility.description)}
             className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 via-sky-400 to-amber-300 hover:brightness-110 text-slate-950 font-bold text-[9px] border border-white shadow-[0_0_12px_rgba(34,211,238,0.9)] flex items-center gap-0.5 whitespace-nowrap"
           >
             <Gem className="w-2.5 h-2.5" />
-            <span>ใช้สกิล</span>
+            <span>{t("ใช้สกิล")}</span>
           </button>
         )}
       </div>
