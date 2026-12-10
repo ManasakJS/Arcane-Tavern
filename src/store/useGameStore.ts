@@ -1,3 +1,4 @@
+import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
 import {
   BURN_DURATION_MS,
@@ -75,6 +76,7 @@ import {
   getSlotCenter,
   getTargetCenter,
   reactToCardHit,
+  reactToHeroHit,
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
@@ -2275,25 +2277,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'FIELD_PLAYED': {
             sfx.play('field_play');
-            const emitFieldVfx = () => {
-              if (sessionId !== activeSessionId) return;
-              const pos =
-                getFieldCenter(event.instanceId) ??
-                getSlotCenter(event.playerId, 0, 'FIELD') ??
-                getBoardSideCenter(event.playerId);
-              if (pos) {
-                vfxBus.emit({
-                  type: 'BUFF_RING',
-                  at: pos,
-                  element: resolveCardVfxElement(event.cardId),
-                });
-              }
-            };
-            if (typeof requestAnimationFrame !== 'undefined') {
-              requestAnimationFrame(emitFieldVfx);
-            } else {
-              emitFieldVfx();
-            }
+            // The arena itself unfolds from the Field card; no extra flash layer.
             break;
           }
           case 'ABILITY_ACTIVATED': {
@@ -2479,7 +2463,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 side: 'ALL_ENEMIES',
                 element: 'fire',
               });
-              triggerBoardShake(event.id, 'heavy', sessionId);
+              if (!readViewportMode().isMobile) triggerBoardShake(event.id, 'heavy', sessionId);
               const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: 'ALL_ENEMIES' });
               scheduleTimeout(
@@ -2594,7 +2578,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
             }
             if (event.target.kind === 'HERO' && intensity === 'heavy') {
-              triggerBoardShake(event.id, intensity, sessionId);
+              if (readViewportMode().isMobile) reactToHeroHit(event.target);
+              else triggerBoardShake(event.id, intensity, sessionId);
             }
             pushFloatingIndicator({
               id: `dmg_${event.id}`, target: event.target, amount: event.amount, kind: 'damage',
