@@ -7,6 +7,8 @@ import type { ArenaBiome, ArenaFxQuality } from './FieldBiomeTerrain3D';
 import { weatheredStone } from './arenaLandmarkGeometry';
 import { StarterTreeSprites, type FoliageBiomeVariant } from './StarterTreeSprites';
 import { ArenaVolcanicMargin3D } from './ArenaVolcanicMargin3D';
+import { SkySanctuaryArchitecture3D } from './SkySanctuaryArchitecture3D';
+import { SkySanctuary25DProps } from './SkySanctuary25DProps';
 
 type Half = -1 | 1;
 type XYZ = [number, number, number];
@@ -336,8 +338,29 @@ export function BiomeEnvironmentProps({
         ? biome
         : null;
 
+  const isSkyBiome = biome !== 'OCEAN' && biome !== 'VOLCANO';
+
   return (
     <group name={`arena-biome-environment-${biome.toLowerCase()}-${half}`}>
+      {isSkyBiome && (
+        <>
+          <SkySanctuaryArchitecture3D
+            half={half}
+            dayFactorRef={dayFactorRef}
+            fxQuality={fxQuality}
+            biome={biome}
+            compact
+          />
+          <SkySanctuary25DProps
+            half={half}
+            dayFactorRef={dayFactorRef}
+            fxQuality={fxQuality}
+            biome={biome}
+            skyOnly
+          />
+        </>
+      )}
+
       {foliageVariant && (
         <StarterTreeSprites
           half={half}

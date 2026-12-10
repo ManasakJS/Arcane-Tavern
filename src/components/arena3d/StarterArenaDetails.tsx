@@ -5,7 +5,8 @@ import type { ManaColor } from '@/engine/types';
 import { createPainterlyTexture, PAINTERLY_ARENA_URLS } from './painterlyAssets';
 import type { ArenaFxQuality } from './FieldBiomeTerrain3D';
 import { StarterTreeSprites } from './StarterTreeSprites';
-import { StarterCourtyardProps } from './StarterCourtyardProps';
+import { SkySanctuaryArchitecture3D } from './SkySanctuaryArchitecture3D';
+import { SkySanctuary25DProps } from './SkySanctuary25DProps';
 
 const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 
@@ -238,7 +239,18 @@ export interface StarterArenaBorderProps {
 export function StarterArenaBorder({ half, dayFactorRef, fxQuality }: StarterArenaBorderProps) {
   return (
     <group name="starter-arena-low-border">
-      <StarterCourtyardProps half={half} dayFactorRef={dayFactorRef} />
+      <SkySanctuaryArchitecture3D
+        half={half}
+        dayFactorRef={dayFactorRef}
+        fxQuality={fxQuality}
+        biome="STONE"
+      />
+      <SkySanctuary25DProps
+        half={half}
+        dayFactorRef={dayFactorRef}
+        fxQuality={fxQuality}
+        biome="STONE"
+      />
       <StarterTreeSprites half={half} dayFactorRef={dayFactorRef} fxQuality={fxQuality} />
     </group>
   );

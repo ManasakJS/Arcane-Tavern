@@ -121,8 +121,10 @@ export const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
       style={{
         background: isStarter
           ? isDay
-            ? `linear-gradient(180deg, #1b1410aa 0%, #1b141066 50%, #16100dbb 100%), url(${PAINTERLY_ARENA_URLS.stoneDay}) center / cover no-repeat`
-            : `linear-gradient(180deg, #090e1fbb 0%, #0a102466 50%, #080c1bcc 100%), url(${PAINTERLY_ARENA_URLS.stoneNight}) center / cover no-repeat`
+            ? `radial-gradient(ellipse 85% 65% at 78% 12%, rgba(255, 226, 158, 0.42), transparent 62%),
+               linear-gradient(180deg, #2b6fd6 0%, #6cb2f2 44%, #9ed4ff 100%)`
+            : `radial-gradient(ellipse 85% 65% at 78% 12%, rgba(167, 139, 250, 0.28), transparent 60%),
+               linear-gradient(180deg, #050b21 0%, #0f1b45 48%, #1c2c63 100%)`
           : isDay
             ? `radial-gradient(ellipse 80% 55% at 78% 12%, rgba(255, 216, 155, 0.24), transparent 62%),
                linear-gradient(180deg, ${topTint} 0%, #1d1510 50%, ${bottomTint} 100%)`
@@ -130,6 +132,30 @@ export const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
                linear-gradient(180deg, ${topTint} 0%, #0b1024 50%, ${bottomTint} 100%)`,
       }}
     >
+      {/* Distant floating sky-castles & painterly stone tabletop silhouette in Low-FX fallback */}
+      {isStarter && (
+        <>
+          <img
+            src={isDay ? PAINTERLY_ARENA_URLS.skyCastleDay : PAINTERLY_ARENA_URLS.skyCastleNight}
+            alt=""
+            className="hidden sm:block absolute left-3 top-2 w-40 h-40 object-contain opacity-75 pointer-events-none"
+          />
+          <img
+            src={isDay ? PAINTERLY_ARENA_URLS.skyCastleDay : PAINTERLY_ARENA_URLS.skyCastleNight}
+            alt=""
+            className="hidden sm:block absolute right-3 top-2 w-40 h-40 object-contain opacity-70 -scale-x-100 pointer-events-none"
+          />
+          <div
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[72vw] max-w-[920px] h-[52vh] max-h-[420px] rounded-2xl border opacity-90 shadow-2xl"
+            style={{
+              backgroundImage: `url(${isDay ? PAINTERLY_ARENA_URLS.stoneDay : PAINTERLY_ARENA_URLS.stoneNight})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              borderColor: isDay ? 'rgba(214, 176, 107, 0.55)' : 'rgba(124, 148, 201, 0.5)',
+            }}
+          />
+        </>
+      )}
       {/* Top-right diagonal sun/moon glow */}
       <div
         className="absolute inset-0 transition-opacity duration-1000"
@@ -208,14 +234,14 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
 
   const skyColors = useMemo(() => {
     const voidHexByBiome: Record<ArenaBiome, { day: string; night: string }> = {
-      STONE:      { day: '#211711', night: '#0a1126' },
+      STONE:      { day: '#4e8ed6', night: '#091230' },
       VOLCANO:    { day: '#180907', night: '#120608' },
       OCEAN:      { day: '#052738', night: '#031224' },
-      FOREST:     { day: '#121f13', night: '#071714' },
-      CITADEL:    { day: '#241a10', night: '#0d1024' },
-      SANCTUARY:  { day: '#262133', night: '#0d132b' },
-      NECROPOLIS: { day: '#171024', night: '#090617' },
-      CHRONOS:    { day: '#121926', night: '#070d1f' },
+      FOREST:     { day: '#3a8474', night: '#061f1c' },
+      CITADEL:    { day: '#6b8cc2', night: '#0d132e' },
+      SANCTUARY:  { day: '#72a3e8', night: '#10173a' },
+      NECROPOLIS: { day: '#3d2d5c', night: '#0c061c' },
+      CHRONOS:    { day: '#3a6b99', night: '#071229' },
     };
     const topVoid = voidHexByBiome[topBiome];
     const botVoid = voidHexByBiome[bottomBiome];
@@ -225,7 +251,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
       dayBg,
       nightBg,
       currentBg: new THREE.Color().lerpColors(nightBg, dayBg, dayFactorRef.current),
-      fog: new THREE.Fog('#211711', 18, 36),
+      fog: new THREE.Fog('#4e8ed6', 24, 52),
     };
   }, [topBiome, bottomBiome]);
 
