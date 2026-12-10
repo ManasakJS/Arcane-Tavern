@@ -740,6 +740,7 @@ export const DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS = 2;
 export const MATCH_CLOCK_MS = 900_000;
 export const TURN_GUIDELINE_MS = 90_000;
 export const BURN_TICK_INTERVAL_MS = 10_000;
+export const BURN_TARGET_TURN_INTERVAL_MS = 15_000;
 export const BURN_DURATION_MS = 30_000;
 export const BURN_COMBUSTION_STACKS = 4;
 export const BURN_COMBUSTION_BONUS = 2;

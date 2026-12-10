@@ -2,6 +2,7 @@ import { findCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
   BURN_TICK_INTERVAL_MS,
+  BURN_TARGET_TURN_INTERVAL_MS,
   BURN_MAX_TICKS,
   type BurnStack,
   type TargetRef,
@@ -211,17 +212,24 @@ export function getBurnStacks(statuses: StatusEffects, source: PlayerId): BurnSt
     ticksLeft: statuses.burnRemainingMs > 0
       ? Math.min(BURN_MAX_TICKS, Math.max(1, Math.round((statuses.burnRemainingMs + statuses.burnTickAccumMs) / BURN_TICK_INTERVAL_MS)))
       : BURN_MAX_TICKS,
-    ownElapsedMs: 0, opposingElapsedMs: Math.min(BURN_TICK_INTERVAL_MS - 1, statuses.burnTickAccumMs),
+    ownElapsedMs: 0,
+    // Legacy HUD progress is normalized to a 10-second interval; its fallback source is the target's opponent.
+    opposingElapsedMs: Math.min(BURN_TARGET_TURN_INTERVAL_MS - 1,
+      statuses.burnTickAccumMs * BURN_TARGET_TURN_INTERVAL_MS / BURN_TICK_INTERVAL_MS),
   }));
 }
 
-export function setBurnStacks(statuses: StatusEffects, stacks: BurnStack[]): void {
+export function setBurnStacks(statuses: StatusEffects, stacks: BurnStack[], owner: PlayerId): void {
   statuses.burnStacks = stacks;
   statuses.burn = stacks.length;
   // Existing HUD fields are a summary, not the clock used to resolve ticks.
+  const scale = BURN_TICK_INTERVAL_MS / BURN_TARGET_TURN_INTERVAL_MS;
+  const progress = (s: BurnStack) => s.sourcePlayerId === owner
+    ? Math.max(s.ownElapsedMs * scale, s.opposingElapsedMs)
+    : Math.max(s.ownElapsedMs, s.opposingElapsedMs * scale);
   statuses.burnRemainingMs = Math.max(0, ...stacks.map(s =>
-    s.ticksLeft * BURN_TICK_INTERVAL_MS - Math.max(s.opposingElapsedMs, s.ownElapsedMs)));
-  statuses.burnTickAccumMs = Math.max(0, ...stacks.map(s => Math.max(s.opposingElapsedMs, s.ownElapsedMs)));
+    s.ticksLeft * BURN_TICK_INTERVAL_MS - progress(s)));
+  statuses.burnTickAccumMs = Math.max(0, ...stacks.map(progress));
 }
 
 function other(playerId: PlayerId): PlayerId {
@@ -442,15 +450,16 @@ export function resolveBurnTick(
       // Step to the next actual tick so independently applied stacks stay in chronological order.
       const clock = (stack: BurnStack) => stack.sourcePlayerId === activeTurn
         ? 'ownElapsedMs' : 'opposingElapsedMs';
+      const interval = activeTurn === owner ? BURN_TARGET_TURN_INTERVAL_MS : BURN_TICK_INTERVAL_MS;
       while (elapsed > 0 && stacks.length) {
-        const advance = Math.min(elapsed, ...stacks.map(s => BURN_TICK_INTERVAL_MS - s[clock(s)]));
+        const advance = Math.min(elapsed, ...stacks.map(s => interval - s[clock(s)]));
         elapsed -= advance;
         const due = new Map<PlayerId, number>();
         for (const stack of stacks) {
           const key = clock(stack);
           stack[key] += advance;
-          if (stack[key] < BURN_TICK_INTERVAL_MS) continue;
-          stack[key] -= BURN_TICK_INTERVAL_MS;
+          if (stack[key] < interval) continue;
+          stack[key] -= interval;
           stack.ticksLeft--;
           due.set(stack.sourcePlayerId, (due.get(stack.sourcePlayerId) ?? 0) + 1);
         }
@@ -462,7 +471,7 @@ export function resolveBurnTick(
           dealStatusDamage(draft, owner, target, ref, 'burn', damage + bonus, events, source);
         }
       }
-      setBurnStacks(target.statuses, stacks);
+      setBurnStacks(target.statuses, stacks, owner);
     };
     const {hero, board} = draft.players[owner];
     for (const minion of board) if (minion) tickTarget({kind:'MINION',instanceId:minion.instanceId},minion);

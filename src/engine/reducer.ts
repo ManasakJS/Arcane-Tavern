@@ -711,7 +711,7 @@ function handlePlayCard(
       cardDef,
       playedCard.instanceId,
       slotIndex,
-      { isToken: false, bonusAttack: playedCard.handAttackBonus },
+      { bonusAttack: playedCard.handAttackBonus },
       events,
     );
 

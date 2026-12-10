@@ -779,7 +779,7 @@ export function applyStatus(
       setBurnStacks(statuses, [...getBurnStacks(statuses, getOpponentId(targetOwnerId)),
         ...Array.from({length:amount}, () => ({
           sourcePlayerId, ticksLeft:BURN_MAX_TICKS, ownElapsedMs:0, opposingElapsedMs:0,
-        }))]);
+        }))], targetOwnerId);
       break;
     default: statuses[status] = (statuses[status] ?? 0) + amount;
   }
@@ -802,9 +802,9 @@ export function applyStatus(
       applyDamage(draft, sourcePlayerId, undefined, undefined, target, damage, events, {piercing:true});
     }
   } else if (status === 'burn' && statuses.burn >= BURN_COMBUSTION_STACKS) {
-    const stacks = getBurnStacks(statuses, sourcePlayerId).slice(0, BURN_COMBUSTION_STACKS);
+    const stacks = getBurnStacks(statuses, getOpponentId(targetOwnerId)).slice(0, BURN_COMBUSTION_STACKS);
     const damage = stacks.reduce((sum, s) => sum + s.ticksLeft, BURN_COMBUSTION_BONUS);
-    setBurnStacks(statuses, []);
+    setBurnStacks(statuses, [], targetOwnerId);
     statuses.burnImmunityOwnerTurns = BURN_IMMUNITY_OWNER_TURNS;
     events.push({
       id: allocEventId(draft), type: 'STATUS_EVOLVED', playerId: targetOwnerId,
@@ -989,8 +989,11 @@ export function placeMinionInSlot(
   const dayArmor =
     draft.timeOfDay === 'DAY' ? (cardDef.dayBonus?.armorOnEnter ?? 0) : 0;
 
-  let wear = opts?.isToken ? opts.tokenSource?.combatWear ?? cardDef.combatWear : cardDef.combatWear;
-  if (!wear && opts?.isToken && (opts.tokenSource?.color === 'YELLOW' || opts.tokenSource?.colors.includes('YELLOW'))) {
+  const isToken = opts?.isToken ?? !cardDef.collectible;
+  const hasYellow = (definition?: CardDefinition) =>
+    definition?.color === 'YELLOW' || definition?.colors.includes('YELLOW');
+  let wear = isToken ? opts?.tokenSource?.combatWear ?? cardDef.combatWear : cardDef.combatWear;
+  if (!wear && isToken && (hasYellow(cardDef) || hasYellow(opts?.tokenSource))) {
     const roll = nextInt(draft.rngState, 2);
     draft.rngState = roll.nextState;
     wear = roll.value === 0 ? {attackDelta:-1, healthDelta:0} : {attackDelta:0, healthDelta:-1};
@@ -1033,7 +1036,7 @@ export function placeMinionInSlot(
       attack: minion.attack,
       health: minion.health,
       keywords: [...minion.keywords],
-      isToken: Boolean(opts?.isToken),
+      isToken,
     });
   }
 
@@ -1723,7 +1726,7 @@ export function resolveEffects(
         if (effect.status === 'bleeding') status.bleedingDamage = getBleedingDamage(status).slice(removed);
         if (effect.status === 'wet') status.wetTurns = getWetTurns(status).slice(removed);
         if (effect.status === 'burn') {
-          setBurnStacks(status, getBurnStacks(status, getOpponentId(found.ownerId)).slice(removed));
+          setBurnStacks(status, getBurnStacks(status, getOpponentId(found.ownerId)).slice(removed), found.ownerId);
         } else {
           status[effect.status] -= removed;
         }
