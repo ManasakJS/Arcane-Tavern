@@ -6,6 +6,7 @@ import {
   canAffordManaCost,
   cloneManaPool,
   getMaxAffordableX,
+  getMinimumX,
   getTotalAvailableMana,
   getTurnManaGain,
   withInstanceManaCost,
@@ -48,6 +49,7 @@ import {
   canPlayCard,
   canUseGraveyardResource,
   getAdjacentMoveSlots,
+  getEffectiveXCost,
   getValidTargetsForCard,
   getMultiCreatureSelections,
   getBoardSlotPairOptions,
@@ -223,22 +225,22 @@ function getCardSelfHpCost(def: CardDefinition): number {
 function pickTurnManaColor(state: GameState): ManaColor {
   const ai = state.players.ai;
   const gain = getTurnManaGain(state.roundNumber);
-  let fieldBonus = 0;
   const activeField = getActiveField(ai);
-  if (activeField) {
-    const def = findCardDef(activeField.cardId);
-    if (def?.fieldAura?.kind === 'MANA_BONUS_ON_PICK') {
-      fieldBonus += def.fieldAura.amount;
-    }
-  }
-  const totalGain = gain + fieldBonus;
+  const aura = activeField && findCardDef(activeField.cardId)?.fieldAura;
+  const fieldBonusFor = (color: ManaColor) => aura?.kind === 'MANA_BONUS_ON_PICK' &&
+    (!aura.targetColor || aura.targetColor === color) ? aura.amount : 0;
 
+  const hand = ai.hand.map(card => {
+    const def = withInstanceManaCost(getCardDef(card.cardId), card);
+    const cost = def.manaCost;
+    const x = getEffectiveXCost(state, def, getMinimumX(cost));
+    return {def, cost, x};
+  });
   const candidateSet = new Set<ManaColor>(ai.deckColors);
-  for (const card of ai.hand) {
-    const def = getCardDef(card.cardId);
-    for (const c of MANA_COLOR_ORDER) {
-      if ((def.manaCost.colored[c] ?? 0) > 0) {
-        candidateSet.add(c);
+  for (const {cost, x} of hand) {
+    for (const color of MANA_COLOR_ORDER) {
+      if ((cost.colored[color] ?? 0) > 0 || (color === cost.xColor && x > 0)) {
+        candidateSet.add(color);
       }
     }
   }
@@ -259,7 +261,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
   let bestColor = candidates[0];
   let bestScore = -Infinity;
 
-  const nextRoundGain = getTurnManaGain(state.roundNumber + 1) + fieldBonus;
+  const nextRoundGain = getTurnManaGain(state.roundNumber + 1);
   const avgDeckMax =
     ai.deckColors.length > 0
       ? ai.deckColors.reduce((s, c) => s + ai.maxManaPool[c], 0) / ai.deckColors.length
@@ -269,16 +271,16 @@ function pickTurnManaColor(state: GameState): ManaColor {
     let score = ai.deckColors.includes(color) ? 5 : 0;
     if (color === ai.deckColors[0]) score += 0.5;
 
+    const totalGain = gain + fieldBonusFor(color);
     const simPool = cloneManaPool(ai.manaPool);
     simPool[color] = Math.min(MAX_MANA_PER_COLOR, simPool[color] + totalGain);
 
     const nextPool = cloneManaPool(ai.maxManaPool);
-    nextPool[color] = Math.min(MAX_MANA_PER_COLOR, nextPool[color] + totalGain);
+    nextPool[color] = Math.min(MAX_MANA_PER_COLOR, nextPool[color] + gain);
 
-    for (const card of ai.hand) {
-      const def = getCardDef(card.cardId);
-      const wasAffordable = canAffordManaCost(ai.manaPool, def.manaCost, 0);
-      const nowAffordable = canAffordManaCost(simPool, def.manaCost, 0);
+    for (const {def, cost, x} of hand) {
+      const wasAffordable = canAffordManaCost(ai.manaPool, cost, x);
+      const nowAffordable = canAffordManaCost(simPool, cost, x);
 
       if (!wasAffordable && nowAffordable) {
         let cardWeight = 25 + Math.max(0, 8 - def.cost) * 1.5;
@@ -288,13 +290,13 @@ function pickTurnManaColor(state: GameState): ManaColor {
         }
         score += cardWeight;
       } else if (!nowAffordable) {
-        const reqPip = def.manaCost.colored[color] ?? 0;
+        const reqPip = (cost.colored[color] ?? 0) + (cost.xColor === color ? x : 0);
         const currentPip = ai.manaPool[color];
         const pipGap = Math.max(0, reqPip - currentPip);
         if (pipGap > 0) {
           const totalNeeded =
-            Object.values(def.manaCost.colored).reduce((s, n) => s + (n ?? 0), 0) +
-            def.manaCost.generic;
+            Object.values(cost.colored).reduce((s, n) => s + (n ?? 0), 0) +
+            cost.generic + x;
           const totalHave = getTotalAvailableMana(ai.manaPool);
           const closeness = Math.max(1, 10 - Math.max(0, totalNeeded - totalHave));
           score += Math.min(totalGain, pipGap) * (4 + closeness * 0.5);
@@ -303,11 +305,11 @@ function pickTurnManaColor(state: GameState): ManaColor {
         const futurePool = cloneManaPool(nextPool);
         for (const dc of ai.deckColors) {
           if (dc === color || ai.deckColors.length === 1) {
-            futurePool[dc] = Math.min(MAX_MANA_PER_COLOR, futurePool[dc] + nextRoundGain);
+            futurePool[dc] = Math.min(MAX_MANA_PER_COLOR, futurePool[dc] + nextRoundGain + fieldBonusFor(dc));
             break;
           }
         }
-        if (canAffordManaCost(futurePool, def.manaCost, 0)) {
+        if (canAffordManaCost(futurePool, cost, x)) {
           score += 5;
         }
       } else if (def.manaCost.hasX) {

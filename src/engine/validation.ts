@@ -1,7 +1,7 @@
 import { getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
-import { canAffordManaCost, getMaxAffordableX, getMinimumX, withInstanceManaCost } from './mana';
+import { canAffordManaCost, getMinimumX, withInstanceManaCost } from './mana';
 import {
   getBoardMinions,
   getEffectiveCreatureStats,
@@ -489,7 +489,7 @@ export function canPlayCard(
   state: GameState,
   playerId: PlayerId,
   instanceId: string,
-  xValue = 0,
+  xValue?: number,
   slotIndex?: number,
 ): PlayCardValidationResult {
   if (state.phase !== 'PLAYING') {
@@ -573,17 +573,21 @@ export function canPlayCard(
     return { valid: false, reason: 'No valid creature target group', requiresTarget };
   }
 
-  if (!Number.isInteger(xValue) || xValue < 0) {
+  const minX = getMinimumX(cardDef.manaCost);
+  // Omitting X is a UI/priority preflight. A submitted cast must satisfy the printed minimum.
+  const chosenX = xValue ?? minX;
+  if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
+  }
+  if (chosenX < minX) {
+    return { valid: false, reason: `Choose an X of at least ${minX}`, requiresTarget };
   }
 
   if (cardDef.graveResourceCost && player.resources[cardDef.graveResourceCost.color] < cardDef.graveResourceCost.amount) {
-    return {valid:false, reason:'Not enough graveyard resources', requiresTarget};
+    return {valid:false,reason:'Not enough graveyard resources',requiresTarget};
   }
-  const effectiveX = getEffectiveXCost(state, cardDef, xValue);
-  const minX = getMinimumX(cardDef.manaCost);
-  if ((minX > 0 && getMaxAffordableX(player.manaPool, cardDef.manaCost) < minX) ||
-      !canAffordManaCost(player.manaPool, cardDef.manaCost, effectiveX)) {
+  const effectiveX = getEffectiveXCost(state, cardDef, chosenX);
+  if (!canAffordManaCost(player.manaPool, cardDef.manaCost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
@@ -908,38 +912,16 @@ export function hasPlayableInstant(state: GameState, playerId: PlayerId): boolea
     return false;
   }
 
-  // Blocker confirmation asks whether the upcoming window has legal plays.
-  const targetState = state.turnStep === 'DECLARE_BLOCKERS' && state.combat
-    ? { ...state, turnStep: 'COMBAT_TRICKS' as const } : state;
-  const player = state.players[playerId];
-  for (const card of player.hand) {
-    const def = getCardDef(card.cardId);
-    if (def.type !== 'INSTANT') continue;
-    if (def.graveResourceCost && player.resources[def.graveResourceCost.color] < def.graveResourceCost.amount) continue;
-    const minX = getMinimumX(def.manaCost);
-    if (minX > 0 && getMaxAffordableX(player.manaPool, def.manaCost) < minX) continue;
-    if (def.minEnemyBoardLead !== undefined &&
-      getBoardMinions(state.players[getOpponentId(playerId)]).length - getBoardMinions(player).length < def.minEnemyBoardLead) continue;
-    if (def.minEnemyAttackers !== undefined && (!state.combat ||
-        state.combat.attackingPlayer === playerId ||
-        state.combat.attackers.length < def.minEnemyAttackers)) continue;
-    if (def.multiCreatureTargets) {
-      if (!canAffordManaCost(player.manaPool, def.manaCost, 0) ||
-          getMultiCreatureSelections(targetState, playerId, card.instanceId).length === 0) continue;
-      return true;
-    }
-    if (!canAffordManaCost(player.manaPool, def.manaCost, 0)) continue;
-    if (def.targetRequirement !== 'NONE') {
-      const targets = getValidTargetsForRequirement(
-        targetState,
-        playerId,
-        def.targetRequirement,
-      ).filter((t) => getTargetRejectionReason(targetState, playerId, def, t) === null);
-      if (targets.length === 0) continue;
-    }
-    return true;
-  }
-  return false;
+  // When assigning combat priority, evaluate the prospective holder's legal plays
+  // rather than the player who happens to have priority on the current snapshot.
+  const targetState: GameState = state.combat &&
+    (state.turnStep === 'DECLARE_BLOCKERS' || state.turnStep === 'COMBAT_TRICKS')
+    ? { ...state, turnStep: 'COMBAT_TRICKS', combat: { ...state.combat, priorityPlayer: playerId } }
+    : state;
+  return state.players[playerId].hand.some(card =>
+    findCardDef(card.cardId)?.type === 'INSTANT' &&
+    canPlayCard(targetState, playerId, card.instanceId).valid,
+  );
 }
 
 /**
