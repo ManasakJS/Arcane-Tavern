@@ -187,6 +187,7 @@ export function getEffectiveCreatureStats(
     }
   }
 
+  if (minion.grantedFrontDamageFinal) keywordSet.add('FINAL_TRIGGER');
   if (minion.poisonGrantOwnerTurns) keywordSet.add('INFLICT_POISON');
 
   for (const modifier of minion.timedKeywords ?? []) {
@@ -209,6 +210,7 @@ export function getEffectiveCreatureStats(
     0,
   ) ?? 0;
 
+  if (minion.health < minion.maxHealth) attackBonus += cardDef?.damagedAttackBonus ?? 0;
   const effectiveAttack = Math.max(0, minion.attack + attackBonus - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   return {

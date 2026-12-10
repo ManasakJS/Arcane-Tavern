@@ -16,6 +16,7 @@ import {
   isCenterSlot,
 } from './positioning';
 import { nextInt, shuffleWithRng } from './rng';
+import { applyHandBurnMark, canChooseForgeDrill } from './handBurn';
 import {
   applyDamageWithArmorAndLaceration,
   applyHealingWithLaceration,
@@ -140,6 +141,9 @@ export function cloneGameState(state: GameState): GameState {
   return {
     ...state,
     combat: cloneCombatState(state.combat),
+    ...(state.searingCenterAuras && {searingCenterAuras: state.searingCenterAuras.map(aura => ({
+      ...aura, seenInstanceIds: [...aura.seenInstanceIds],
+    }))}),
     ...(state.pendingBoardKeepChoice ? { pendingBoardKeepChoice: {
       ...state.pendingBoardKeepChoice,
       ...(state.pendingBoardKeepChoice.casterKept ? {casterKept: [...state.pendingBoardKeepChoice.casterKept]} : {}),
@@ -148,6 +152,7 @@ export function cloneGameState(state: GameState): GameState {
     ...(state.pendingDrawHandChoice ? { pendingDrawHandChoice: { ...state.pendingDrawHandChoice } } : {}),
     clock: {
       remainingMs: { ...state.clock.remainingMs },
+      ...(state.clock.ownerTurnElapsedMs && { ownerTurnElapsedMs: { ...state.clock.ownerTurnElapsedMs } }),
       turnRemainingMs: state.clock.turnRemainingMs,
       activeClockPlayer: state.clock.activeClockPlayer,
     },
@@ -217,6 +222,7 @@ export function emitClockUpdated(draft: GameState, events: GameEvent[]): void {
     id: allocEventId(draft),
     type: 'CLOCK_UPDATED',
     remainingMs: { ...draft.clock.remainingMs },
+    ...(draft.clock.ownerTurnElapsedMs && { ownerTurnElapsedMs: { ...draft.clock.ownerTurnElapsedMs } }),
     turnRemainingMs: draft.clock.turnRemainingMs,
     activeClockPlayer: draft.clock.activeClockPlayer,
   });
@@ -730,6 +736,7 @@ export function applyStatus(
   amount: number,
   events: GameEvent[],
   bleedingSourceDamage?: number,
+  permanentBurn?: true,
 ): void {
   if (amount <= 0) {
     return;
@@ -747,6 +754,7 @@ export function applyStatus(
     if (!found) {
       return;
     }
+    if (status === 'burn' && findCardDef(found.minion.cardId)?.burnImmune) return;
     statuses = found.minion.statuses;
     targetOwnerId = found.ownerId;
     isMinion = true;
@@ -791,6 +799,7 @@ export function applyStatus(
       setBurnStacks(statuses, [...getBurnStacks(statuses, getOpponentId(targetOwnerId)),
         ...Array.from({length:amount}, () => ({
           sourcePlayerId, ticksLeft:BURN_MAX_TICKS, ownElapsedMs:0, opposingElapsedMs:0,
+          ...(permanentBurn && {permanent:permanentBurn}),
         }))], targetOwnerId);
       break;
     default: statuses[status] = (statuses[status] ?? 0) + amount;
@@ -888,6 +897,16 @@ export function bounceCreature(
   });
 }
 
+export function exileCreature(draft: GameState, instanceId: string, events: GameEvent[]): void {
+  const found = findMinionOnBoard(draft, instanceId);
+  if (!found) return;
+  const {ownerId, index, minion} = found;
+  draft.players[ownerId].board[index] = null;
+  removeCreatureFromCombatTracking(draft, instanceId);
+  events.push({id:allocEventId(draft), type:'CREATURE_LEFT_BOARD',
+    ownerId, instanceId, cardId:minion.cardId, destination:'EXILE'});
+}
+
 export function phaseCreature(
   draft: GameState, instanceId: string, events: GameEvent[],
   options: {turns?: number; bonusAttack?: number; bonusHealth?: number;
@@ -982,6 +1001,17 @@ export function chooseFreeBoardSlot(
 /**
  * Instantiates and places a MinionInstance into a specific board slot.
  */
+function applySearingCenter(draft: GameState, minion: MinionInstance, events: GameEvent[]): void {
+  if (!isCenterSlot(minion.slotIndex)) return;
+  for (const aura of draft.searingCenterAuras ?? []) {
+    if (draft.turnNumber > aura.throughTurn || aura.seenInstanceIds.includes(minion.instanceId)) continue;
+    // An aura touches an instance once, even if that creature resists or later cleanses the Burn.
+    aura.seenInstanceIds.push(minion.instanceId);
+    applyStatus(draft, aura.sourcePlayerId, {kind:'MINION', instanceId:minion.instanceId},
+      'burn', 1, events, undefined, true);
+  }
+}
+
 export function placeMinionInSlot(
   draft: GameState,
   ownerId: PlayerId,
@@ -991,6 +1021,7 @@ export function placeMinionInSlot(
   opts?: {
     bonusAttack?: number;
     bonusHealth?: number;
+    startingHealthPenalty?: number;
     coloredManaDiscount?: CardInstance['coloredManaDiscount'];
     isToken?: boolean;
     tokenSource?: CardDefinition;
@@ -1020,8 +1051,8 @@ export function placeMinionInSlot(
     ownerId,
     slotIndex,
     attack: atk,
-    health: hp,
-    maxHealth: hp,
+    health: Math.max(0, hp - (opts?.startingHealthPenalty ?? 0)),
+    maxHealth: Math.max(1, hp - (opts?.startingHealthPenalty ?? 0)),
     baseAttack: cardDef.attack ?? 0,
     baseHealth: cardDef.health ?? 1,
     armor: (cardDef.baseArmor ?? 0) + dayArmor,
@@ -1055,6 +1086,12 @@ export function placeMinionInSlot(
     });
   }
 
+  if (cardDef.selfBurnOnEnter) {
+    applyStatus(draft, ownerId, {kind:'MINION',instanceId}, 'burn',
+      cardDef.selfBurnOnEnter.stacks, events ?? [], undefined, cardDef.selfBurnOnEnter.permanent);
+  }
+
+  applySearingCenter(draft, minion, events ?? []);
   return minion;
 }
 
@@ -1108,6 +1145,61 @@ export function resolveEffects(
 
   for (const effect of effectsList) {
     switch (effect.type) {
+      case 'UPGRADE_FLAME_FOR_MATCH': {
+        player.flameUpgradedForMatch = true;
+        break;
+      }
+
+      case 'GRANT_FRONT_DAMAGE_FINAL': {
+        const ally = target?.kind === 'MINION' ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
+        if (ally?.ownerId === sourcePlayerId) ally.grantedFrontDamageFinal = (ally.grantedFrontDamageFinal ?? 0) + effect.amount;
+        break;
+      }
+      case 'REMOVE_ENEMY_RESOURCE': {
+        const lost = Math.min(enemy.resources[effect.color], effect.amount);
+        if (lost <= 0) break;
+        enemy.resources[effect.color] -= lost;
+        events.push({id:allocEventId(draft),type:'RESOURCE_USED',playerId:opponentId,color:effect.color,
+          costPaid:lost,remaining:enemy.resources[effect.color],usesThisTurn:enemy.resourceUsesThisTurn[effect.color],removedByOpponent:true});
+        if (effect.flamePer) resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,
+          [{type:'GAIN_GRAVEYARD_RESOURCE',color:'RED',amount:Math.floor(lost/effect.flamePer)}]);
+        break;
+      }
+      case 'EXILE_HASTE_FROM_GRAVEYARD': {
+        const picks = player.graveyard.filter(entry=>{
+          const def=findCardDef(entry.cardId);
+          return def?.type==='CREATURE' && def.keywords.includes('HASTE');
+        }).slice(0,effect.count);
+        if(picks.length!==effect.count) break;
+        const ids=new Set(picks.map(x=>x.instanceId));
+        player.graveyard=player.graveyard.filter(x=>!ids.has(x.instanceId));
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,count:player.graveyard.length,removedCardIds:picks.map(x=>x.cardId)});
+        drawCards(draft,sourcePlayerId,effect.draw,events);
+        break;
+      }
+      case 'RANDOM_SPLIT_DAMAGE_BOTH_SIDES': {
+        for(let i=0;i<effect.count;i++){
+          const choices:TargetRef[]=[];
+          for(const side of ['player','ai'] as const){
+            if(draft.players[side].hero.hp>0) choices.push({kind:'HERO',playerId:side});
+            for(const m of getBoardMinions(draft.players[side])){
+              if(m.health>0 && getEffectiveCreatureStats(draft,m).health>0)
+                choices.push({kind:'MINION',instanceId:m.instanceId});
+            }
+          }
+          if(!choices.length) break;
+          const draw=nextInt(draft.rngState,choices.length);draft.rngState=draw.nextState;
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,choices[draw.value],1,events);
+        }
+        break;
+      }
+      case 'RANDOM_ENEMY_CREATURE_STATUS': {
+        const choices=getBoardMinions(enemy).filter(m=>m.health>0 && getEffectiveCreatureStats(draft,m).health>0);
+        if(!choices.length) break;
+        const draw=nextInt(draft.rngState,choices.length);draft.rngState=draw.nextState;
+        applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:choices[draw.value].instanceId},effect.status,effect.amount,events);
+        break;
+      }
       case 'DAMAGE': {
         if (target) {
           const spill = effect.adjacentIfStatus;
@@ -1499,6 +1591,25 @@ export function resolveEffects(
         break;
       }
 
+      case 'DRAW_AND_MARK_BORROWED_EMBER': {
+        const drawn = drawCards(draft, sourcePlayerId, effect.count, events);
+        if (drawn.length) {
+          const roll = nextInt(draft.rngState, drawn.length);
+          draft.rngState = roll.nextState;
+          applyHandBurnMark(draft, sourcePlayerId, drawn[roll.value], 'BORROWED');
+        }
+        break;
+      }
+
+      case 'TRAIN_MARKED_HAND_CREATURE': {
+        if (draft.phase === 'PLAYING' && player.hand.some(canChooseForgeDrill)) {
+          if (draft.pendingDrawHandChoice) throw new Error('A hand choice is already pending');
+          draft.pendingDrawHandChoice = { playerId: sourcePlayerId, destination: 'FORGE_DRILL', sourceInstanceId };
+          syncActiveClockPlayer(draft);
+        }
+        break;
+      }
+
       case 'DRAW_THEN_CHOOSE_HAND_CARD': {
         if (draft.pendingDrawHandChoice) {
           throw new Error('A draw hand choice is already pending');
@@ -1571,6 +1682,33 @@ export function resolveEffects(
         break;
       }
 
+      case 'COOK_RANDOM_MEAT': {
+        const chef = findMinionOnBoard(draft, sourceInstanceId)?.minion;
+        if (!chef || chef.ownerId !== sourcePlayerId) break;
+        const roll = nextInt(draft.rngState, 3);
+        draft.rngState = roll.nextState;
+        if (roll.value === 2) {
+          // Burnt meat is an immediate mishap, rather than an extra inert card.
+          applyDamage(draft, sourcePlayerId, sourceInstanceId, cardDef.id,
+            { kind: 'HERO', playerId: sourcePlayerId }, getEffectiveCreatureStats(draft, chef).attack, events);
+        } else if (player.hand.length < MAX_HAND_SIZE) {
+          const cardId = roll.value === 0 ? effect.rawCardId : effect.excellentCardId;
+          if (findCardDef(cardId)) player.hand.push({ instanceId: allocInstanceId(draft), cardId });
+        }
+        break;
+      }
+
+      case 'TRANSFORM_MEAT_IN_HAND': {
+        if (!findCardDef(effect.intoCardId)) break;
+        player.hand = player.hand.map(instance => {
+          const current = findCardDef(instance.cardId);
+          return current?.type === 'SORCERY' && current.name.includes('เนื้อ')
+            ? { ...instance, cardId: effect.intoCardId }
+            : instance;
+        });
+        break;
+      }
+
       case 'ADD_GENERATED_CARD_TO_HAND': {
         if (!findCardDef(effect.cardId)) break;
         for (let i=0;i<(effect.count ?? 1) && player.hand.length<MAX_HAND_SIZE;i++) {
@@ -1617,17 +1755,28 @@ export function resolveEffects(
             && (filter.minCurrentHp === undefined || stats.health >= filter.minCurrentHp)
             && (filter.status === undefined || minion.statuses[filter.status] > 0)
             && (!filter.anyStatus || filter.anyStatus.some(status=>minion.statuses[status]>0))
-            && (!filter.flank || isFlankSlot(minion.slotIndex));
+            && (!filter.flank || isFlankSlot(minion.slotIndex))
+            && (!filter.center || isCenterSlot(minion.slotIndex))
+            && (!filter.keyword || stats.keywords.includes(filter.keyword));
         });
         // Snapshot all eligible creatures first. Individual resolution cannot
         // retroactively change who was selected for this single area effect.
+        let killedByDamage = 0;
         for (const minion of targets) {
           const ref: TargetRef = {kind:'MINION',instanceId:minion.instanceId};
           const action = effect.action;
-          if (action.kind === 'DAMAGE') applyDamage(draft, sourcePlayerId, sourceInstanceId, cardDef.id, ref, action.amount, events);
+          if (action.kind === 'DAMAGE') {
+            const alive = minion.health > 0 && getEffectiveCreatureStats(draft,minion).health > 0;
+            applyDamage(draft, sourcePlayerId, sourceInstanceId, cardDef.id, ref, action.amount, events);
+            if (action.flamePerKilled && alive && (minion.health <= 0 || getEffectiveCreatureStats(draft,minion).health <= 0)) killedByDamage++;
+          }
           else if (action.kind === 'STATUS') applyStatus(draft, sourcePlayerId, ref, action.status, action.amount, events, damageFromThisEffect(ref));
           else if(action.kind === 'BOUNCE') bounceCreature(draft,minion.instanceId,events);
           else destroyMarked.add(minion.instanceId);
+        }
+        if (effect.action.kind === 'DAMAGE' && effect.action.flamePerKilled && killedByDamage) {
+          resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,
+            [{type:'GAIN_GRAVEYARD_RESOURCE',color:'RED',amount:killedByDamage*effect.action.flamePerKilled}]);
         }
         if (effect.action.kind === 'DESTROY' && effect.action.resolveTogether) {
           resolveDeaths(draft, events, new Set(targets.map(minion=>minion.instanceId)));
@@ -1787,6 +1936,30 @@ export function resolveEffects(
         break;
       }
 
+      case 'SEARING_CENTER_BURN': {
+        (draft.searingCenterAuras ??= []).push({
+          sourcePlayerId, throughTurn:draft.turnNumber + 1, seenInstanceIds:[],
+        });
+        for (const owner of Object.values(draft.players)) {
+          for (const minion of getBoardMinions(owner)) applySearingCenter(draft, minion, events);
+        }
+        break;
+      }
+
+      case 'EXILE_SELECTED_DRAW': {
+        if (draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) throw new Error('A choice is already pending');
+        if (!getBoardMinions(player).length) {
+          drawCards(draft, sourcePlayerId, 4, events);
+          break;
+        }
+        draft.pendingBoardKeepChoice = {
+          casterId: sourcePlayerId, playerId: sourcePlayerId, sourceInstanceId,
+          outcome: 'EXILE_SELECTED_DRAW', limit: 4, casterCardId: cardDef.id,
+        };
+        syncActiveClockPlayer(draft);
+        break;
+      }
+
       case 'BOTH_CHOOSE_SURVIVORS': {
         if (draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) throw new Error('A choice is already pending');
         draft.pendingBoardKeepChoice = {
@@ -1843,6 +2016,7 @@ export function resolveEffects(
         events.push({id: allocEventId(draft), type: 'CREATURE_MOVED', ownerId: found.ownerId,
           instanceId: found.minion.instanceId, cardId: found.minion.cardId,
           fromSlot: found.index, toSlot: selectedSlot});
+        applySearingCenter(draft, found.minion, events);
         gainArmor(draft, sourcePlayerId, target, effect.armor, events);
         break;
       }
@@ -1942,6 +2116,16 @@ export function resolveEffects(
       }
 
       case 'REMOVE_CREATURE_STATUS': {
+        if (target?.kind === 'HERO' && effect.allowHero && (effect.status === 'wet' || effect.status === 'freeze')) {
+          const statuses=draft.players[target.playerId].hero.statuses;
+          const removed=effect.amount==='ALL'?statuses[effect.status]:Math.min(statuses[effect.status],Math.max(0,effect.amount));
+          if (!removed) break;
+          if(effect.status==='wet') statuses.wetTurns=getWetTurns(statuses).slice(removed);
+          statuses[effect.status]-=removed;
+          if(effect.status==='freeze' && !statuses.freeze) statuses.freezeHasTriggered=false;
+          events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId,target,status:effect.status,amount:removed,totalStacks:statuses[effect.status]});
+          break;
+        }
         if (target?.kind !== 'MINION') break;
         const found = findMinionOnBoard(draft, target.instanceId);
         if (!found) break;
@@ -2423,6 +2607,7 @@ export function resolveDeaths(
       ownerId: PlayerId;
       slotIndex: number;
       minion: MinionInstance;
+      replacement?: CardDefinition;
     }> = [];
 
     for (const ownerId of ['player', 'ai'] as const) {
@@ -2437,7 +2622,11 @@ export function resolveDeaths(
           effective.health <= 0 ||
           pendingMarked.has(minion.instanceId)
         ) {
-          deadList.push({ ownerId, slotIndex, minion });
+          const replacementId = findCardDef(minion.cardId)?.deathTransformCardId;
+          const replacement = replacementId ? findCardDef(replacementId) : undefined;
+          deadList.push({ownerId, slotIndex, minion,
+            ...(replacement?.type === 'CREATURE' && {replacement}),
+          });
         }
       }
     }
@@ -2449,7 +2638,7 @@ export function resolveDeaths(
     pendingMarked.clear();
     const deaths = { player: 0, ai: 0 };
 
-    for (const { ownerId, slotIndex, minion } of deadList) {
+    for (const { ownerId, slotIndex, minion, replacement } of deadList) {
       const player = draft.players[ownerId];
       const opponentId = getOpponentId(ownerId);
       player.board[slotIndex] = null;
@@ -2469,7 +2658,7 @@ export function resolveDeaths(
       });
 
       const def = findCardDef(minion.cardId);
-      if (def?.collectible) {
+      if (!replacement && def?.collectible) {
         addCardToGraveyard(
           draft,
           ownerId,
@@ -2480,9 +2669,24 @@ export function resolveDeaths(
       }
     }
 
+    // Reserve the dead creature's own slot before incidental death summons can
+    // use it. Clear all simultaneous deaths first so neither form is mistaken
+    // for one of the creatures in the same lethal batch.
+    for (const {ownerId, slotIndex, minion, replacement} of deadList) {
+      if (!replacement) continue;
+      events.push({
+        id: allocEventId(draft),
+        type: 'FINAL_TRIGGER_FIRED',
+        playerId: ownerId,
+        sourceInstanceId: minion.instanceId,
+        cardId: minion.cardId,
+      });
+      placeMinionInSlot(draft, ownerId, replacement, allocInstanceId(draft), slotIndex, undefined, events);
+    }
+
     if (cascadeDepth < 8) {
       reactToCreatureDeaths(draft, events, deaths, cause === 'COMBAT' && cascadeDepth === 0);
-      for (const { ownerId, minion } of deadList) {
+      for (const { ownerId, slotIndex, minion, replacement } of deadList) {
         const owner = draft.players[ownerId];
         for (const hook of minion.allyDeathSummons ?? []) {
           const usage = owner.allyDeathSummonUsage ??= {};
@@ -2494,14 +2698,18 @@ export function resolveDeaths(
           placeMinionInSlot(draft,ownerId,token,allocInstanceId(draft),slot,{isToken:true,tokenSource:hook.sourceCardId ? findCardDef(hook.sourceCardId) : undefined},events);
         }
         const def = findCardDef(minion.cardId);
-        if (def?.finalTrigger && def.finalTrigger.length > 0) {
-          events.push({
+        if (def && ((def.finalTrigger?.length ?? 0)>0 || minion.grantedFrontDamageFinal)) {
+          if (!replacement) events.push({
             id: allocEventId(draft),
             type: 'FINAL_TRIGGER_FIRED',
             playerId: ownerId,
             sourceInstanceId: minion.instanceId,
             cardId: minion.cardId,
           });
+          if (minion.grantedFrontDamageFinal) {
+            const opposite = draft.players[getOpponentId(ownerId)].board[slotIndex];
+            if (opposite) applyDamage(draft,ownerId,minion.instanceId,def.id,{kind:'MINION',instanceId:opposite.instanceId},minion.grantedFrontDamageFinal,events);
+          }
           const nested = resolveEffects(
             draft,
             ownerId,
@@ -2510,7 +2718,7 @@ export function resolveDeaths(
             undefined,
             events,
             0,
-            def.finalTrigger,
+            def.finalTrigger ?? [],
           );
           for (const id of nested) {
             pendingMarked.add(id);
@@ -2698,6 +2906,7 @@ export function returnPhasedCreatures(
           attack: returning.attack,
           health: returning.health,
         });
+        applySearingCenter(draft, returning, events);
       } else if (entry.retryIfBoardFull) {
         // Keep the original instance and board-only state even if both zones are full.
         // Retry at the next matching owner-turn boundary; neither draw, death nor ETB has occurred.
@@ -2757,6 +2966,11 @@ export function startTurn(
   playerId: PlayerId,
   events: GameEvent[],
 ): void {
+  if (draft.searingCenterAuras) {
+    const active = draft.searingCenterAuras.filter(aura => aura.throughTurn >= draft.turnNumber);
+    if (active.length) draft.searingCenterAuras = active;
+    else delete draft.searingCenterAuras;
+  }
   delete draft.players[playerId].combatAttackCap;
   const prevBoard = draft.players[playerId].board;
   const previouslyTappedIds = new Set(

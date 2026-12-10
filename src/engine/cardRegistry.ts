@@ -1,4 +1,5 @@
 import expansionCards from '../data/expansion-cards.json';
+import redReworkCards from '../data/red-rework-cards.json';
 import glojoCards from '../data/glojo-cards.json';
 import cardsJson from '../data/cards.json';
 import decksJson from '../data/decks.json';
@@ -49,25 +50,18 @@ function deriveColors(raw: RawCardDefinition): ManaColor[] {
 }
 
 function deriveManaCost(raw: RawCardDefinition, colors: ManaColor[]): ManaCost {
-  if (raw.manaCost) {
+  const cost = raw.manaCost ?? { colored: {}, generic: Math.max(0, raw.cost ?? 0) };
+  if (isManaColor(raw.color) && colors.length === 1) {
+    const color = colors[0];
+    const fixedCost = cost.generic + Object.values(cost.colored).reduce((sum, pips) => sum + pips, 0);
     return {
-      colored: { ...raw.manaCost.colored },
-      generic: raw.manaCost.generic,
-      ...(raw.manaCost.hasX !== undefined ? { hasX: raw.manaCost.hasX } : {}),
-      ...(raw.manaCost.xColor ? { xColor: raw.manaCost.xColor } : {}),
+      colored: fixedCost > 0 ? { [color]: fixedCost } : {},
+      generic: 0,
+      ...(cost.hasX !== undefined ? { hasX: cost.hasX } : {}),
+      ...(cost.hasX ? { xColor: color, minX: cost.minX ?? (cost.xColor ? 1 : 0) } : {}),
     };
   }
-  const cost = Math.max(0, raw.cost ?? 0);
-  if (colors.length === 1 && cost > 0) {
-    return {
-      colored: { [colors[0]]: 1 },
-      generic: cost - 1,
-    };
-  }
-  return {
-    colored: {},
-    generic: cost,
-  };
+  return { ...cost, colored: { ...cost.colored } };
 }
 
 function cloneEffect(effect: CardEffect): CardEffect {
@@ -243,7 +237,7 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
   };
 }
 
-const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards].map(card => cloneCardDef(card as RawCardDefinition));
+const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards].map(card => cloneCardDef(card as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
   generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE').map(card => ({

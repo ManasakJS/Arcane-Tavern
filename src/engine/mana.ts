@@ -18,6 +18,11 @@ export const MANA_COLOR_ORDER: readonly ManaColor[] = [
   'GRAY',
 ];
 
+/** A colored variable cost does not necessarily require choosing a positive X. */
+export function getMinimumX(cost: ManaCost): number {
+  return cost.minX ?? (cost.xColor ? 1 : 0);
+}
+
 /** Effective printed pips for a particular card instance; never changes the catalog. */
 export function withInstanceManaCost(def: CardDefinition, instance?: Pick<CardInstance, 'coloredManaDiscount'>): CardDefinition {
   if (!instance?.coloredManaDiscount) return def;
