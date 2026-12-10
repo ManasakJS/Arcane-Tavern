@@ -76,6 +76,8 @@ describe('server/projection', () => {
       wet: 0,
       freeze: 0,
       sleep: 0,
+        vulnerable: 0,
+        weakened: 0,
     };
     state.players.ai.board[0] = {
       instanceId: 'm_ai_1',
@@ -485,7 +487,7 @@ describe('server/projection', () => {
     expect(forAi[9]).toMatchObject({ type: 'CLOCK_UPDATED', ...projectedClock });
   });
 
-  it('accepts right-flank startIndex (MAX_CREATURE_SLOTS - 1) in boardSlotPair for ENEMY_CENTER_OR_FLANK (glo-ctl-grn-07)', () => {
+  it('preserves valid right-flank wire coordinates and resolves revised Plankway to all flank/center slots', () => {
     const rightFlank = MAX_CREATURE_SLOTS - 1;
     const clientAction: GameAction = {
       type: 'PLAY_CARD',
@@ -553,7 +555,10 @@ describe('server/projection', () => {
       activatedUsedThisTurn: false,
     };
 
-    const next = dispatchAction(state, remappedForAi).state;
+    expect(() => dispatchAction(state, remappedForAi)).toThrow(/does not accept a board-slot selection/);
+    const {boardSlotPair, ...autoTarget} = remappedForAi as Extract<GameAction,{type:'PLAY_CARD'}>;
+    expect(boardSlotPair).toBeDefined();
+    const next = dispatchAction(state, autoTarget).state;
     expect(getEffectiveCreatureStats(next, next.players.player.board[rightFlank]!).attack).toBe(2);
   });
 });

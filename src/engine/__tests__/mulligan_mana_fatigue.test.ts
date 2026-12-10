@@ -52,8 +52,8 @@ function poolOf(partial: Partial<ManaPool>): ManaPool {
   return { ...createEmptyManaPool(), ...partial };
 }
 
-describe('Mulligan, 30 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
-  it('starts both players at 30 Life and coin flip assigns firstPlayer deterministically', () => {
+describe('Mulligan, 40 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
+  it('starts both players at 40 Life and coin flip assigns firstPlayer deterministically', () => {
     // Arrange
     const playerSeed = findSeedWithFirstPlayer('player');
     const aiSeed = findSeedWithFirstPlayer('ai');
@@ -73,9 +73,9 @@ describe('Mulligan, 30 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     });
 
     // Assert
-    expect(STARTING_HERO_HP).toBe(30);
-    expect(pMatch.state.players.player.hero.hp).toBe(30);
-    expect(pMatch.state.players.ai.hero.hp).toBe(30);
+    expect(STARTING_HERO_HP) .toBe(40);
+    expect(pMatch.state.players.player.hero.hp) .toBe(40);
+    expect(pMatch.state.players.ai.hero.hp) .toBe(40);
     expect(pMatch.state.players.player.hero.armor).toBe(0);
     expect(pMatch.state.players.ai.hero.armor).toBe(0);
     expect(pMatch.state.firstPlayer).toBe('player');
@@ -92,7 +92,7 @@ describe('Mulligan, 30 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     });
   });
 
-  it('deals 3 mulligan cards to firstPlayer and 4 mulligan cards to secondPlayer from 30-card decks', () => {
+  it('deals 3 mulligan cards to firstPlayer and 4 mulligan cards to secondPlayer from 40-card decks', () => {
     // Arrange
     const seed = findSeedWithFirstPlayer('player');
 
@@ -105,12 +105,12 @@ describe('Mulligan, 30 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     });
 
     // Assert
-    expect(DECK_SIZE).toBe(30);
+    expect(DECK_SIZE) .toBe(40);
     expect(state.phase).toBe('MULLIGAN');
     expect(state.players.player.hand).toHaveLength(3);
-    expect(state.players.player.deck).toHaveLength(27);
+    expect(state.players.player.deck).toHaveLength(37);
     expect(state.players.ai.hand).toHaveLength(4);
-    expect(state.players.ai.deck).toHaveLength(26);
+    expect(state.players.ai.deck).toHaveLength(36);
   });
 
   it('replaces selected mulligan cards and reshuffles replaced cards back into the deck', () => {
@@ -136,7 +136,7 @@ describe('Mulligan, 30 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     const pState = result.state.players.player;
     expect(pState.mulliganDone).toBe(true);
     expect(pState.hand).toHaveLength(3);
-    expect(pState.deck).toHaveLength(27);
+    expect(pState.deck).toHaveLength(37);
     expect(pState.hand.some((c) => c.instanceId === keptId)).toBe(true);
     for (const oldId of toReplace) {
       expect(pState.hand.some((c) => c.instanceId === oldId)).toBe(false);
@@ -162,8 +162,8 @@ describe('Mulligan, 30 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     // First seat opened with 3 then drew 1; second seat opens with 4.
     expect(s.players[first].hand).toHaveLength(4);
     expect(s.players[second].hand).toHaveLength(4);
-    expect(s.players[first].deck).toHaveLength(26);
-    expect(s.players[second].deck).toHaveLength(26);
+    expect(s.players[first].deck).toHaveLength(36);
+    expect(s.players[second].deck).toHaveLength(36);
     expect([...s.players[first].hand,...s.players[second].hand].some(c => c.cardId === 'the_coin')).toBe(false);
     expect(findCardDef('the_coin')).toBeUndefined();
 

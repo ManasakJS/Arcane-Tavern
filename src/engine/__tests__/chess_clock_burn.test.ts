@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   BURN_COMBUSTION_DAMAGE,
+  applyStatus,
   BURN_DURATION_MS,
-  BURN_TICK_INTERVAL_MS,
+  BURN_TARGET_TURN_INTERVAL_MS,
   createEmptyManaPool,
   createEmptyStatuses,
   createMatch,
@@ -209,7 +210,7 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
           manaPool: poolOf({ RED: 10 }),
           maxManaPool: poolOf({ RED: 10 }),
           hand: [
-            { instanceId: 'c_ignition_1', cardId: 'searing_ignition' }, // 2 dmg + burn 1 + selfClockCostMs 5000
+            { instanceId: 'c_ignition_1', cardId: 'searing_ignition' }, // 1 damage and 1 Burn, no extra clock cost
             { instanceId: 'c_ignition_2', cardId: 'searing_ignition' },
             { instanceId: 'c_ignition_3', cardId: 'searing_ignition' },
           ],
@@ -221,15 +222,15 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
       },
     };
 
-    // Cast Searing Ignition #1 -> deducts 5,000ms from player clock, deals 2 dmg (10 -> 8), applies burn=1 (30s)
+    // Cast Searing Ignition #1: no clock cost, deals 1 damage and applies 1 Burn
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'c_ignition_1',
       target: { kind: 'MINION', instanceId: 'ai_burn_target' },
     }).state;
-    expect(state.clock.remainingMs.player).toBe(MATCH_CLOCK_MS - 5_000);
-    expect(state.players.ai.board[0]!.health).toBe(8);
+    expect(state.clock.remainingMs.player).toBe(MATCH_CLOCK_MS);
+    expect(state.players.ai.board[0]!.health).toBe(9);
     expect(state.players.ai.board[0]!.statuses.burn).toBe(1);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(BURN_DURATION_MS);
 
@@ -237,23 +238,23 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
     expect(state.clock.activeClockPlayer).toBe('ai');
 
-    // 10s tick -> 1 burn damage (8 -> 7)
-    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: BURN_TICK_INTERVAL_MS }).state;
-    expect(state.players.ai.board[0]!.health).toBe(7);
+    // 15s on the affected side -> 1 burn damage (9 -> 8)
+    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: BURN_TARGET_TURN_INTERVAL_MS }).state;
+    expect(state.players.ai.board[0]!.health).toBe(8);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(20_000);
 
-    // Remaining 20s -> 2 more burn ticks (7 -> 5) and Burn expires (burn = 0)!
-    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: 20_000 }).state;
-    expect(state.players.ai.board[0]!.health).toBe(5);
+    // Remaining 30s on the affected side -> 2 more burn ticks (8 -> 6) and Burn expires (burn = 0)!
+    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: 30_000 }).state;
+    expect(state.players.ai.board[0]!.health).toBe(6);
     expect(state.players.ai.board[0]!.statuses.burn).toBe(0);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(0);
 
-    // Advance back to player's MAIN_1 to test 3-stack Burn Combustion (+3 bonus damage)
+    // Advance back to player's MAIN_1 to test 4-stack Burn Combustion (up to 14 damage)
     state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLUE' }).state;
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'ai' }).state;
     state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'player', color: 'RED' }).state;
 
-    // Put fresh target with 10 HP & cast Hellfire Eruption (4 dmg + 3 burn -> immediate Combustion +3 dmg -> 3 HP left!)
+    // Put fresh target with 30 HP and one Burn, then cast Hellfire Eruption for 4 damage and 3 more stacks.
     state = {
       ...state,
       players: {
@@ -270,13 +271,14 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
               instanceId: 'ai_combust',
               ownerId: 'ai',
               slotIndex: 0,
-              health: 10,
-              maxHealth: 10,
+              health: 30,
+              maxHealth: 30,
             }),
           ]),
         },
       },
     };
+    applyStatus(state, 'player', {kind:'MINION',instanceId:'ai_combust'}, 'burn', 1, []);
     const combustRes = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -289,12 +291,12 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
         type: 'STATUS_EVOLVED',
         fromStatus: 'burn',
         toStatus: 'combustion',
-        stacks: 3,
+        stacks: 4,
         damage: BURN_COMBUSTION_DAMAGE,
       }),
     );
     const targetAfterCombust = getBoardMinions(combustRes.state.players.ai)[0];
-    expect(targetAfterCombust.health).toBe(10 - 4 - BURN_COMBUSTION_DAMAGE);
+    expect(targetAfterCombust.health).toBe(30 - 4 - BURN_COMBUSTION_DAMAGE);
     expect(targetAfterCombust.statuses.burn).toBe(0);
   });
 

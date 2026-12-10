@@ -2,6 +2,11 @@ import { findCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
   BURN_TICK_INTERVAL_MS,
+  BURN_TARGET_TURN_INTERVAL_MS,
+  BURN_MAX_TICKS,
+  WET_OWNER_TURNS,
+  type BurnStack,
+  type TargetRef,
   type GameState,
   type HeroState,
   type Keyword,
@@ -54,6 +59,8 @@ export function createEmptyStatuses(): StatusEffects {
     wet: 0,
     freeze: 0,
     sleep: 0,
+    vulnerable: 0,
+    weakened: 0,
   };
 }
 
@@ -115,7 +122,8 @@ export function applyDamageWithArmorAndLaceration(
   }
 
   const lacerationBonus = Math.max(0, target.statuses.laceration);
-  const effectiveDamage = rawAmount + lacerationBonus;
+  const effectiveDamage = (rawAmount + lacerationBonus) *
+    (!isHeroDamageTarget(target) && target.statuses.vulnerable > 0 ? 2 : 1);
   const piercing = Boolean(opts?.piercing);
 
   let armorAbsorbed = 0;
@@ -191,31 +199,114 @@ export function applyHealingWithLaceration(
   };
 }
 
-/**
- * Triggers Bleeding piercing damage when a creature is confirmed as an attacker or blocker.
- */
-export function resolveBleedingOnCombatAction(
-  draft: GameState,
-  minion: MinionInstance,
+export function getBleedingDamage(statuses: StatusEffects): number[] {
+  return statuses.bleedingDamage ?? Array.from({ length: statuses.bleeding }, () => 1);
+}
+
+export function getWetTurns(statuses: StatusEffects): number[] {
+  return statuses.wetTurns ?? Array.from({ length: statuses.wet }, () => WET_OWNER_TURNS);
+}
+
+export function getBurnStacks(statuses: StatusEffects, source: PlayerId): BurnStack[] {
+  return statuses.burnStacks ?? Array.from({ length: statuses.burn }, () => ({
+    sourcePlayerId: source,
+    ticksLeft: statuses.burnRemainingMs > 0
+      ? Math.min(BURN_MAX_TICKS, Math.max(1, Math.round((statuses.burnRemainingMs + statuses.burnTickAccumMs) / BURN_TICK_INTERVAL_MS)))
+      : BURN_MAX_TICKS,
+    ownElapsedMs: 0,
+    // Legacy HUD progress is normalized to a 10-second interval; its fallback source is the target's opponent.
+    opposingElapsedMs: Math.min(BURN_TARGET_TURN_INTERVAL_MS - 1,
+      statuses.burnTickAccumMs * BURN_TARGET_TURN_INTERVAL_MS / BURN_TICK_INTERVAL_MS),
+  }));
+}
+
+export function setBurnStacks(statuses: StatusEffects, stacks: BurnStack[], owner: PlayerId): void {
+  statuses.burnStacks = stacks;
+  statuses.burn = stacks.length;
+  // Existing HUD fields are a summary, not the clock used to resolve ticks.
+  const scale = BURN_TICK_INTERVAL_MS / BURN_TARGET_TURN_INTERVAL_MS;
+  const progress = (s: BurnStack) => s.sourcePlayerId === owner
+    ? Math.max(s.ownElapsedMs * scale, s.opposingElapsedMs)
+    : Math.max(s.ownElapsedMs, s.opposingElapsedMs * scale);
+  statuses.burnRemainingMs = Math.max(0, ...stacks.map(s =>
+    s.ticksLeft * BURN_TICK_INTERVAL_MS - (s.permanent ? 0 : progress(s))));
+  statuses.burnTickAccumMs = Math.max(0, ...stacks.map(progress));
+}
+
+function other(playerId: PlayerId): PlayerId {
+  return playerId === 'player' ? 'ai' : 'player';
+}
+
+function dealStatusDamage(
+  draft: GameState, owner: PlayerId, target: DamageableTarget, ref: TargetRef,
+  status: 'bleeding' | 'laceration' | 'wet' | 'burn', damage: number, events: GameEvent[],
+  source = other(owner),
+): void {
+  const res = applyDamageWithArmorAndLaceration(target, damage, {
+    piercing: status === 'bleeding' || status === 'laceration',
+  });
+  if (source !== owner) draft.stats.damageDealt[source] += res.hpDamage;
+  events.push({
+    id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,
+    target: ref, status, amount: res.hpDamage, remainingHp: res.remainingHp,
+  });
+}
+
+function consumeBleeding(
+  draft: GameState, owner: PlayerId, target: DamageableTarget, ref: TargetRef,
   events: GameEvent[],
 ): void {
-  if (minion.statuses.bleeding <= 0) {
-    return;
+  if (target.statuses.bleeding <= 0) return;
+  const damage = getBleedingDamage(target.statuses).reduce((sum, value) => sum + value, 0);
+  target.statuses.bleeding = 0;
+  target.statuses.bleedingDamage = [];
+  dealStatusDamage(draft, owner, target, ref, 'bleeding', damage, events);
+}
+
+export function resolveBleedingOnCombatAction(
+  draft: GameState, minion: MinionInstance, events: GameEvent[],
+): void {
+  consumeBleeding(draft, minion.ownerId, minion, {kind:'MINION',instanceId:minion.instanceId}, events);
+}
+
+export function resolveStatusEndOfTurn(draft: GameState, owner: PlayerId, events: GameEvent[]): void {
+  const { hero, board, phasedOut } = draft.players[owner];
+  const advanceBurnImmunity = (s: StatusEffects) => {
+    if (s.burnImmunityOwnerTurns === 1) delete s.burnImmunityOwnerTurns;
+    else if (s.burnImmunityOwnerTurns && s.burnImmunityOwnerTurns > 1) s.burnImmunityOwnerTurns--;
+  };
+  const resolve = (target: DamageableTarget, ref: TargetRef) => {
+    const s = target.statuses;
+    advanceBurnImmunity(s);
+    if (s.freeze > 0) {
+      if (!s.freezeHasTriggered) {
+        s.freezeHasTriggered = true;
+        if (s.wet > 0) {
+          const damage = s.wet * 2;
+          s.wet = 0;
+          s.wetTurns = [];
+          dealStatusDamage(draft, owner, target, ref, 'wet', damage, events);
+        }
+      }
+      s.freeze--;
+      if (s.freeze === 0) s.freezeHasTriggered = false;
+    }
+    if (s.wet > 0) {
+      s.wetTurns = getWetTurns(s).map(turns => turns - 1).filter(turns => turns > 0);
+      s.wet = s.wetTurns.length;
+    }
+    if (s.vulnerable > 0) s.vulnerable--;
+    if (s.weakened > 0) s.weakened--;
+  };
+  const heroRef = { kind: 'HERO', playerId: owner } as const;
+  consumeBleeding(draft, owner, hero, heroRef, events);
+  resolve(hero, heroRef);
+  for (const minion of board) if (minion) {
+    resolve(minion, {kind:'MINION',instanceId:minion.instanceId});
+    if (minion.poisonGrantOwnerTurns === 1) delete minion.poisonGrantOwnerTurns;
+    else if (minion.poisonGrantOwnerTurns) minion.poisonGrantOwnerTurns--;
   }
-
-  const res = applyDamageWithArmorAndLaceration(minion, minion.statuses.bleeding, {
-    piercing: true,
-  });
-
-  events.push({
-    id: nextEventId(draft),
-    type: 'STATUS_TRIGGERED',
-    playerId: minion.ownerId,
-    target: { kind: 'MINION', instanceId: minion.instanceId },
-    status: 'bleeding',
-    amount: res.hpDamage,
-    remainingHp: res.remainingHp,
-  });
+  for (const { minion } of phasedOut) advanceBurnImmunity(minion.statuses);
 }
 
 /**
@@ -332,149 +423,65 @@ export function resolveEndOfTurnPoison(
   return lethalIds;
 }
 
-/**
- * Resolves start-of-turn Laceration and Freeze/Wet triggers for `playerId`:
- * - Laceration: deals `laceration` piercing damage and clears `laceration = 0`.
- * - Freeze/Wet: if `freeze > 0`, deals `wet` damage, decrements `freeze`; on thaw (`freeze === 0`),
- *   deals `wet` damage again and decrements `wet` by 1.
- */
+/** Legacy explicit Laceration effects on cards retain their normal turn-start trigger.
+ * Bleeding's four-stack conversion resolves separately, immediately. */
 export function resolveStartOfTurnStatuses(
-  draft: GameState,
-  playerId: PlayerId,
-  events: GameEvent[],
+  draft: GameState, playerId: PlayerId, events: GameEvent[],
 ): void {
   const player = draft.players[playerId];
-  const opponentId: PlayerId = playerId === 'player' ? 'ai' : 'player';
-
-  const processTarget = (
-    targetRef: { kind: 'HERO'; playerId: PlayerId } | { kind: 'MINION'; instanceId: string },
-    target: DamageableTarget,
-  ) => {
-    if (target.statuses.laceration > 0) {
-      const lacerationDmg = target.statuses.laceration;
-      target.statuses.laceration = 0;
-      const res = applyDamageWithArmorAndLaceration(target, lacerationDmg, {
-        piercing: true,
-      });
-      draft.stats.damageDealt[opponentId] += res.hpDamage;
-      events.push({
-        id: nextEventId(draft),
-        type: 'STATUS_TRIGGERED',
-        playerId,
-        target: targetRef,
-        status: 'laceration',
-        amount: res.hpDamage,
-        remainingHp: res.remainingHp,
-      });
-    }
-
-    if (target.statuses.freeze > 0) {
-      if (target.statuses.wet > 0) {
-        const res = applyDamageWithArmorAndLaceration(target, target.statuses.wet);
-        draft.stats.damageDealt[opponentId] += res.hpDamage;
-        events.push({
-          id: nextEventId(draft),
-          type: 'STATUS_TRIGGERED',
-          playerId,
-          target: targetRef,
-          status: 'wet',
-          amount: res.hpDamage,
-          remainingHp: res.remainingHp,
-        });
-      }
-
-      target.statuses.freeze -= 1;
-
-      if (target.statuses.freeze === 0 && target.statuses.wet > 0) {
-        const res = applyDamageWithArmorAndLaceration(target, target.statuses.wet);
-        draft.stats.damageDealt[opponentId] += res.hpDamage;
-        target.statuses.wet = Math.max(0, target.statuses.wet - 1);
-        events.push({
-          id: nextEventId(draft),
-          type: 'STATUS_TRIGGERED',
-          playerId,
-          target: targetRef,
-          status: 'wet',
-          amount: res.hpDamage,
-          remainingHp: res.remainingHp,
-        });
-      }
-    }
+  const processTarget = (ref: TargetRef, target: DamageableTarget) => {
+    const damage = target.statuses.laceration;
+    if (damage <= 0) return;
+    target.statuses.laceration = 0;
+    dealStatusDamage(draft, playerId, target, ref, 'laceration', damage, events);
   };
-
-  for (const minion of player.board) {
-    if (!minion) continue;
-    processTarget({ kind: 'MINION', instanceId: minion.instanceId }, minion);
+  for (const minion of player.board) if (minion) {
+    processTarget({kind:'MINION',instanceId:minion.instanceId}, minion);
   }
-
-  processTarget({ kind: 'HERO', playerId }, player.hero);
+  processTarget({kind:'HERO',playerId},player.hero);
 }
 
-/**
- * Advances Burn real-time timers on `playerId`'s creatures and Hero by `deltaMs`.
- * Every 10,000ms deals Burn stack damage; expires when `burnRemainingMs <= 0`.
- */
+/** Timed stacks have three shared ticks. Permanent stacks use the same damage
+ * cadence without expiring; both preserve independent partial turn clocks. */
 export function resolveBurnTick(
-  draft: GameState,
-  playerId: PlayerId,
-  deltaMs: number,
-  events: GameEvent[],
+  draft: GameState, activeTurn: PlayerId, deltaMs: number, events: GameEvent[],
 ): void {
   if (deltaMs <= 0) return;
-
-  const player = draft.players[playerId];
-  const opponentId: PlayerId = playerId === 'player' ? 'ai' : 'player';
-  const opponent = draft.players[opponentId];
-
-  let burnAmplify = 0;
-  if (opponent.field) {
-    const def = findCardDef(opponent.field.cardId);
-    if (def?.fieldAura?.kind === 'BURN_AMPLIFY') {
-      burnAmplify += def.fieldAura.amount;
-    }
+  for (const owner of ['player','ai'] as const) {
+    const tickTarget = (ref: TargetRef, target: DamageableTarget) => {
+      if (target.statuses.burn <= 0) return;
+      let elapsed = deltaMs;
+      let stacks = getBurnStacks(target.statuses, other(owner)).map(stack => ({...stack}));
+      // Step to the next actual tick so independently applied stacks stay in chronological order.
+      const clock = (stack: BurnStack) => stack.sourcePlayerId === activeTurn
+        ? 'ownElapsedMs' : 'opposingElapsedMs';
+      const interval = activeTurn === owner ? BURN_TARGET_TURN_INTERVAL_MS : BURN_TICK_INTERVAL_MS;
+      while (elapsed > 0 && stacks.length) {
+        const advance = Math.min(elapsed, ...stacks.map(s => interval - s[clock(s)]));
+        elapsed -= advance;
+        const due = new Map<PlayerId, number>();
+        for (const stack of stacks) {
+          const key = clock(stack);
+          stack[key] += advance;
+          if (stack[key] < interval) continue;
+          stack[key] -= interval;
+          if (!stack.permanent) stack.ticksLeft--;
+          due.set(stack.sourcePlayerId, (due.get(stack.sourcePlayerId) ?? 0) + 1);
+        }
+        stacks = stacks.filter(s => s.ticksLeft > 0);
+        for (const [source, damage] of due) {
+          const field = draft.players[source].field;
+          const aura = field ? findCardDef(field.cardId)?.fieldAura : undefined;
+          const bonus = aura?.kind === 'BURN_AMPLIFY' ? aura.amount : 0;
+          dealStatusDamage(draft, owner, target, ref, 'burn', damage + bonus, events, source);
+        }
+      }
+      setBurnStacks(target.statuses, stacks, owner);
+    };
+    const {hero, board} = draft.players[owner];
+    for (const minion of board) if (minion) tickTarget({kind:'MINION',instanceId:minion.instanceId},minion);
+    tickTarget({kind:'HERO',playerId:owner},hero);
   }
-
-  const tickTarget = (
-    targetRef: { kind: 'HERO'; playerId: PlayerId } | { kind: 'MINION'; instanceId: string },
-    target: DamageableTarget,
-  ) => {
-    if (target.statuses.burn <= 0 || target.statuses.burnRemainingMs <= 0) {
-      return;
-    }
-
-    const effectiveMs = Math.min(deltaMs, target.statuses.burnRemainingMs);
-    target.statuses.burnTickAccumMs += effectiveMs;
-    target.statuses.burnRemainingMs -= effectiveMs;
-
-    while (target.statuses.burnTickAccumMs >= BURN_TICK_INTERVAL_MS) {
-      target.statuses.burnTickAccumMs -= BURN_TICK_INTERVAL_MS;
-      const burnDmg = target.statuses.burn + burnAmplify;
-      const res = applyDamageWithArmorAndLaceration(target, burnDmg);
-      draft.stats.damageDealt[opponentId] += res.hpDamage;
-      events.push({
-        id: nextEventId(draft),
-        type: 'STATUS_TRIGGERED',
-        playerId,
-        target: targetRef,
-        status: 'burn',
-        amount: res.hpDamage,
-        remainingHp: res.remainingHp,
-      });
-    }
-
-    if (target.statuses.burnRemainingMs <= 0) {
-      target.statuses.burn = 0;
-      target.statuses.burnRemainingMs = 0;
-      target.statuses.burnTickAccumMs = 0;
-    }
-  };
-
-  for (const minion of player.board) {
-    if (!minion) continue;
-    tickTarget({ kind: 'MINION', instanceId: minion.instanceId }, minion);
-  }
-
-  tickTarget({ kind: 'HERO', playerId }, player.hero);
 }
 
 /**

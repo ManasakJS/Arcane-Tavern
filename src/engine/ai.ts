@@ -1,12 +1,15 @@
 import { getBoardKeepChoiceCandidates } from './reducer';
 import { findCardDef, getCardDef } from './cardRegistry';
+import { canChooseForgeDrill } from './handBurn';
 import { nextRandom, shuffleWithRng } from './rng';
 import {
   canAffordManaCost,
   cloneManaPool,
   getMaxAffordableX,
+  getMinimumX,
   getTotalAvailableMana,
   getTurnManaGain,
+  withInstanceManaCost,
   MANA_COLOR_ORDER,
 } from './mana';
 import {
@@ -46,6 +49,7 @@ import {
   canPlayCard,
   canUseGraveyardResource,
   getAdjacentMoveSlots,
+  getEffectiveXCost,
   getValidTargetsForCard,
   getMultiCreatureSelections,
   getBoardSlotPairOptions,
@@ -221,22 +225,22 @@ function getCardSelfHpCost(def: CardDefinition): number {
 function pickTurnManaColor(state: GameState): ManaColor {
   const ai = state.players.ai;
   const gain = getTurnManaGain(state.roundNumber);
-  let fieldBonus = 0;
   const activeField = getActiveField(ai);
-  if (activeField) {
-    const def = findCardDef(activeField.cardId);
-    if (def?.fieldAura?.kind === 'MANA_BONUS_ON_PICK') {
-      fieldBonus += def.fieldAura.amount;
-    }
-  }
-  const totalGain = gain + fieldBonus;
+  const aura = activeField && findCardDef(activeField.cardId)?.fieldAura;
+  const fieldBonusFor = (color: ManaColor) => aura?.kind === 'MANA_BONUS_ON_PICK' &&
+    (!aura.targetColor || aura.targetColor === color) ? aura.amount : 0;
 
+  const hand = ai.hand.map(card => {
+    const def = withInstanceManaCost(getCardDef(card.cardId), card);
+    const cost = def.manaCost;
+    const x = getEffectiveXCost(state, def, getMinimumX(cost));
+    return {def, cost, x};
+  });
   const candidateSet = new Set<ManaColor>(ai.deckColors);
-  for (const card of ai.hand) {
-    const def = getCardDef(card.cardId);
-    for (const c of MANA_COLOR_ORDER) {
-      if ((def.manaCost.colored[c] ?? 0) > 0) {
-        candidateSet.add(c);
+  for (const {cost, x} of hand) {
+    for (const color of MANA_COLOR_ORDER) {
+      if ((cost.colored[color] ?? 0) > 0 || (color === cost.xColor && x > 0)) {
+        candidateSet.add(color);
       }
     }
   }
@@ -257,7 +261,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
   let bestColor = candidates[0];
   let bestScore = -Infinity;
 
-  const nextRoundGain = getTurnManaGain(state.roundNumber + 1) + fieldBonus;
+  const nextRoundGain = getTurnManaGain(state.roundNumber + 1);
   const avgDeckMax =
     ai.deckColors.length > 0
       ? ai.deckColors.reduce((s, c) => s + ai.maxManaPool[c], 0) / ai.deckColors.length
@@ -267,16 +271,16 @@ function pickTurnManaColor(state: GameState): ManaColor {
     let score = ai.deckColors.includes(color) ? 5 : 0;
     if (color === ai.deckColors[0]) score += 0.5;
 
+    const totalGain = gain + fieldBonusFor(color);
     const simPool = cloneManaPool(ai.manaPool);
     simPool[color] = Math.min(MAX_MANA_PER_COLOR, simPool[color] + totalGain);
 
     const nextPool = cloneManaPool(ai.maxManaPool);
-    nextPool[color] = Math.min(MAX_MANA_PER_COLOR, nextPool[color] + totalGain);
+    nextPool[color] = Math.min(MAX_MANA_PER_COLOR, nextPool[color] + gain);
 
-    for (const card of ai.hand) {
-      const def = getCardDef(card.cardId);
-      const wasAffordable = canAffordManaCost(ai.manaPool, def.manaCost, 0);
-      const nowAffordable = canAffordManaCost(simPool, def.manaCost, 0);
+    for (const {def, cost, x} of hand) {
+      const wasAffordable = canAffordManaCost(ai.manaPool, cost, x);
+      const nowAffordable = canAffordManaCost(simPool, cost, x);
 
       if (!wasAffordable && nowAffordable) {
         let cardWeight = 25 + Math.max(0, 8 - def.cost) * 1.5;
@@ -286,13 +290,13 @@ function pickTurnManaColor(state: GameState): ManaColor {
         }
         score += cardWeight;
       } else if (!nowAffordable) {
-        const reqPip = def.manaCost.colored[color] ?? 0;
+        const reqPip = (cost.colored[color] ?? 0) + (cost.xColor === color ? x : 0);
         const currentPip = ai.manaPool[color];
         const pipGap = Math.max(0, reqPip - currentPip);
         if (pipGap > 0) {
           const totalNeeded =
-            Object.values(def.manaCost.colored).reduce((s, n) => s + (n ?? 0), 0) +
-            def.manaCost.generic;
+            Object.values(cost.colored).reduce((s, n) => s + (n ?? 0), 0) +
+            cost.generic + x;
           const totalHave = getTotalAvailableMana(ai.manaPool);
           const closeness = Math.max(1, 10 - Math.max(0, totalNeeded - totalHave));
           score += Math.min(totalGain, pipGap) * (4 + closeness * 0.5);
@@ -301,11 +305,11 @@ function pickTurnManaColor(state: GameState): ManaColor {
         const futurePool = cloneManaPool(nextPool);
         for (const dc of ai.deckColors) {
           if (dc === color || ai.deckColors.length === 1) {
-            futurePool[dc] = Math.min(MAX_MANA_PER_COLOR, futurePool[dc] + nextRoundGain);
+            futurePool[dc] = Math.min(MAX_MANA_PER_COLOR, futurePool[dc] + nextRoundGain + fieldBonusFor(dc));
             break;
           }
         }
-        if (canAffordManaCost(futurePool, def.manaCost, 0)) {
+        if (canAffordManaCost(futurePool, cost, x)) {
           score += 5;
         }
       } else if (def.manaCost.hasX) {
@@ -466,7 +470,7 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
   const result: PlayableCardInfo[] = [];
 
   for (const instance of player.hand) {
-    const def = getCardDef(instance.cardId);
+    const def = withInstanceManaCost(getCardDef(instance.cardId), instance);
     let xValue = 0;
     if (def.manaCost.hasX) {
       const chosenX = chooseOptimalPlayXValue(state, def);
@@ -796,13 +800,14 @@ function pickTargetForEffects(
       }
 
       if (statusEff.status === 'burn') {
-        // Prioritize targets close to 3 stacks (Combustion!) or enemy Hero
+        // Prioritize live Burn stacks and never prefer an immune target for Burn alone.
         const nearCombust = legalEnemyBoard
-          .filter((m) => m.statuses.burn >= 1)
+          .filter((m) => m.statuses.burn >= 1 && (m.statuses.burnImmunityOwnerTurns ?? 0) === 0)
           .sort((a, b) => b.statuses.burn - a.statuses.burn)[0];
         if (nearCombust) return { kind: 'MINION', instanceId: nearCombust.instanceId };
         if (
           (req === 'ANY' || req === 'ENEMY') &&
+          (state.players.player.hero.statuses.burnImmunityOwnerTurns ?? 0) === 0 &&
           isTargetInList(validTargets, { kind: 'HERO', playerId: 'player' })
         ) {
           return { kind: 'HERO', playerId: 'player' };
@@ -1854,6 +1859,10 @@ function scoreMainPhaseCard(
         score += eff.type === 'INCREASE_MAX_HP' ? 11 : missing >= eff.amount ? 10 : 2;
         break;
       }
+      case 'EXILE_SELECTED_DRAW': {
+        score += ai.deck.length >= 4 && ai.hand.length <= 5 ? 13 : -18;
+        break;
+      }
       case 'DRAW_CARDS':
       case 'X_DRAW': {
         score += 10;
@@ -2049,7 +2058,8 @@ function evaluateGraveyardResourceActions(
       }
       case 'RED': {
         const dmg = 1 + check.bonusAmount;
-        const heroLethal =
+        const canTargetHero = ai.flameUpgradedForMatch === true;
+        const heroLethal = canTargetHero &&
           getEffectiveDamageDealt(dmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
         if (heroLethal) {
           candidates.push({
@@ -2068,7 +2078,7 @@ function evaluateGraveyardResourceActions(
               score: 16,
               target: { kind: 'MINION', instanceId: killable.instanceId },
             });
-          } else if (step === 'MAIN_2') {
+          } else if (step === 'MAIN_2' && canTargetHero) {
             candidates.push({
               color,
               score: 8,
@@ -2118,6 +2128,10 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    // Exile is optional and does not improve the draw; keep the creatures.
+    if (state.pendingBoardKeepChoice.outcome === 'EXILE_SELECTED_DRAW') {
+      return {type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai', instanceIds: []};
+    }
     const chooseLoss = state.pendingBoardKeepChoice.outcome === 'BOTTOM_SELECTED' ||
       state.pendingBoardKeepChoice.outcome === 'BOUNCE_HIGHEST';
     const ranked = getBoardKeepChoiceCandidates(state, 'ai')
@@ -2128,11 +2142,16 @@ export function computeNextAiAction(
 
   if (state.pendingDrawHandChoice) {
     if (state.pendingDrawHandChoice.playerId !== 'ai') return null;
-    const hand = state.players.ai.hand;
+    const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
+    const hand = state.players.ai.hand.filter(card => !training || canChooseForgeDrill(card));
     const availableMana = getTotalAvailableMana(state.players.ai);
-    // Prefer a card we cannot afford for several turns; otherwise give up a duplicate.
+    // Discard expensive cards; when training, prefer an affordable Creature that survives the penalty.
     const score = (card: CardInstance) => {
       const def = getCardDef(card.cardId);
+      if (training) {
+        const hp = (def.health ?? 0) - (card.handHealthPenalty ?? 0);
+        return (hp > 1 ? 20 : 0) - Math.max(0, def.cost - availableMana) * 2 + Math.min(5, hp);
+      }
       const duplicates = hand.filter((item) => item.cardId === card.cardId).length - 1;
       return Math.max(0, def.cost - availableMana) * 1.2 + duplicates;
     };
@@ -2249,7 +2268,7 @@ export function computeNextAiAction(
           chosen.def.type === 'CREATURE'
             ? chooseCreatureSlotIndex(state, chosen.def)
             : target && chosen.def.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')
-              ? getAdjacentMoveSlots(state, target)[0]
+              ? getAdjacentMoveSlots(state, target, chosen.def)[0]
               : undefined;
 
         const check = canPlayCard(

@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import {
+  canPlayCard, createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction,
+  getAdjacentMoveSlots, getAllCards, getBoardSlotPairOptions, getMultiCreatureSelections,
+  getValidTargetsForCard, MAX_CREATURE_SLOTS,
+  type CardDefinition, type GameAction, type GameState, type MinionInstance, type PlayerId,
+} from '@/engine';
+import { planSpellShowcase, spellShowcaseProfile, type SpellAnchors } from '../spellShowcase';
+import { drawSpellMotion } from '../spellMotion';
+import { projectEventsForSeat } from '../../../server/projection';
+
+const seats: PlayerId[] = ['player', 'ai'];
+
+function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = false): GameState {
+  const {state} = createMatch({ playerDeckId: 'red_deck', aiDeckId: 'blue_deck', aiDifficulty: 'normal', seed: 261 });
+  const defendingPlayer = attackingPlayer === 'player' ? 'ai' : 'player';
+  const combatCast = card.castWindow || card.creatureTargetFilter?.declaredAttacker || card.creatureTargetFilter?.declaredBlocker;
+  state.phase = 'PLAYING';
+  state.timeOfDay = card.effects.some(effect => ('onlyAt' in effect) && effect.onlyAt === 'NIGHT') ? 'NIGHT' : 'DAY';
+  state.activePlayer = combatCast ? attackingPlayer : 'player';
+  state.turnStep = combatCast ? 'COMBAT_TRICKS' : 'MAIN_1';
+  state.turnNumber = 8;
+  state.roundNumber = 4;
+  state.clock.remainingMs = { player: 150_000, ai: 210_000 };
+  for (const seat of seats) {
+    const side = state.players[seat];
+    side.hero.hp = 24;
+    side.manaPool = createEmptyManaPool();
+    for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
+      side.manaPool[color] = 12;
+    }
+    const board = Array<MinionInstance | null>(MAX_CREATURE_SLOTS).fill(null);
+    const variedSlots = seat === 'player' && card.multiCreatureTargets?.maxFriendlyBoardSize ? [0, 1]
+      : seat === 'ai' && card.multiCreatureTargets?.minEnemyBoardLead ? [0, 1, 2, 3, 4, 6]
+      : [0, 1, Math.floor(MAX_CREATURE_SLOTS / 2), MAX_CREATURE_SLOTS - 1];
+    for (const slotIndex of variedSlots) {
+      const hp = slotIndex === 1 ? 4 : 2;
+      board[slotIndex] = {
+        instanceId: `${seat}-fixture-${slotIndex}`,
+        cardId: slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin',
+        ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
+        armor: armored ? 2 : 0, keywords: card.multiCreatureTargets?.coordinatedClash ? ['FLYING'] : ['FLYING','REACH','WALL','HASTE','FIRST_STRIKE','LIFELINK'], tempAttackBonus: 0, tempHealthBonus: 0,
+        tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
+        tapped: !card.multiCreatureTargets?.coordinatedClash, summoningSickness: false, activatedUsedThisTurn: false,
+      };
+    }
+    side.board = board;
+  }
+  if (combatCast) {
+    const attackers = state.players[attackingPlayer].board.flatMap(m => m ? [m.instanceId] : []);
+    const blockers = state.players[defendingPlayer].board.flatMap(m => m ? [m.instanceId] : []);
+    state.combat = {
+      attackingPlayer, defendingPlayer, attackers,
+      blockers: Object.fromEntries(attackers.map((attacker, i) => [attacker, [blockers[i]]])),
+      blockedSnapshot: Object.fromEntries(attackers.map(attacker => [attacker, true])),
+      priorityPlayer: 'player', tricksPassedBy: [],
+    };
+  }
+  if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
+  state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  return state;
+}
+
+function play(card: CardDefinition, state: GameState) {
+  const instanceId = state.players.player.hand[0].instanceId;
+  let slotIndex: number | undefined;
+  const xValue = card.manaCost.hasX ? 3 : undefined;
+  const check = canPlayCard(state, 'player', instanceId, xValue);
+  if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
+  const targets = card.multiCreatureTargets ? getMultiCreatureSelections(state, 'player', instanceId).sort((a,b)=>b.length-a.length)[0] : undefined;
+  const targetPool = check.requiresTarget && !targets ? getValidTargetsForCard(state, 'player', instanceId) : [];
+  const target = card.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')
+    ? targetPool.find(t => getAdjacentMoveSlots(state, t).length > 0)
+    : targetPool[0];
+  if (card.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT') && target) {
+    slotIndex = getAdjacentMoveSlots(state, target)[0];
+  }
+  if (card.targetRequirement !== 'NONE' && !target && !targets) {
+    throw Error('No legal target in test setup');
+  }
+  const action: GameAction = {
+    type: 'PLAY_CARD', playerId: 'player', instanceId, slotIndex, target, targets, xValue,
+    ...(card.cleanseModes?.[0] ? {castMode: card.cleanseModes[0].status} : {}),
+    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair)[0]} : {}),
+  };
+  return dispatchAction(state, action);
+}
+
+
+function anchorsFor(state: GameState, mirrored: boolean): SpellAnchors {
+  const width = 600;
+  const anchor = (side: PlayerId, slot: number) => ({
+    x: 95 + slot * 87, y: side === 'player' ? 395 : 190,
+  });
+  const minions = seats.flatMap(id => state.players[id].board.filter(m => m !== null));
+  const owner = (id: PlayerId) => mirrored ? (id === 'player' ? 'ai' : 'player') : id;
+  return {
+    hero: side => ({ x: side === 'player' ? 680 : 82, y: side === 'player' ? 510 : 72 }),
+    board: side => ({ ...anchor(side, 3), width }),
+    flanks: side => [0, 6].map(slot => ({ ...anchor(side, slot), width: 92 })),
+    owner: ref => ref.kind === 'HERO' ? ref.playerId : (() => {
+      const m = minions.find(m => m.instanceId === ref.instanceId);
+      return m ? owner(m.ownerId) : undefined;
+    })(),
+    target(ref) {
+      if (ref.kind === 'HERO') return this.hero(ref.playerId);
+      const m = minions.find(m => m.instanceId === ref.instanceId);
+      return m ? anchor(owner(m.ownerId), m.slotIndex) : null;
+    },
+  };
+}
+function validateDraw(cues: ReturnType<typeof planSpellShowcase>) {
+  let drawingCalls = 0;
+  const c = new Proxy({}, { get: (_target, k) => {
+    if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
+    return (...p: unknown[]) => {
+      if (p.some(v => typeof v === 'number' && !Number.isFinite(v))) throw Error('Non-finite canvas coordinate');
+      if (k === 'fill' || k === 'stroke') drawingCalls++;
+    };
+  }}) as CanvasRenderingContext2D;
+  for (const cue of cues) {
+    for (const elapsed of [0, 100, 220, 395, 620, 830, 1000]) {
+      drawSpellMotion(c, cue, elapsed, 'high', false, false);
+      drawSpellMotion(c, cue, elapsed, 'low', false, true);
+      drawSpellMotion(c, cue, elapsed, 'low', true, true);
+    }
+  }
+  expect(drawingCalls).toBeGreaterThan(0);
+}
+
+const reviewed = getAllCards().filter(c => spellShowcaseProfile(c));
+
+describe.each(reviewed.map(card => [card.id, card] as const))('reviewed spell %s', (_id, card) => {
+  it('legally casts and renders from its actual event, for both PvP views and both FX settings', () => {
+    const errors: string[] = [];
+    for (const attacker of seats) for (const armor of [false, true]) {
+      const fixture = makeFixture(card, attacker, armor);
+      let played: ReturnType<typeof play>;
+      try { played = play(card, fixture); }
+      catch (e) { errors.push(e instanceof Error ? e.message : String(e)); continue; }
+      expect(played.state.players.player.hand.every(c => c.instanceId !== 'cast-expansion')).toBe(true);
+      for (const mirrored of [false, true]) {
+        const events = mirrored ? projectEventsForSeat(played.events, 'ai') : played.events;
+        const cast = events.find(e => e.type === 'SPELL_CAST' && e.cardId === card.id);
+        expect(cast).toBeDefined();
+        if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
+        const out = planSpellShowcase(card, cast, anchorsFor(fixture, mirrored));
+        expect(out.length).toBeGreaterThan(0);
+        expect(out.length).toBeLessThanOrEqual(8);
+        validateDraw(out);
+      }
+      return;
+    }
+    throw Error(card.id + ': ' + [...new Set(errors)].join('; '));
+  });
+});

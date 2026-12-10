@@ -31,7 +31,7 @@ function dedupeColors(colors: readonly ManaColor[]): ManaColor[] {
 }
 
 /**
- * Validates either a preset deckId or a custom 30-card deck submission against cards.json / decks.json.
+ * Validates either a preset deckId or a custom 40-card deck submission against cards.json / decks.json.
  * Throws a descriptive Error if the deck violates any deckbuilding rule.
  */
 export function validateDeckSubmission(submission: OnlineDeckSubmission): ValidatedDeck {
@@ -65,6 +65,7 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
       if (!cardDef) {
         throw new Error(`Unknown card ID in deck: "${rawId}"`);
       }
+      if (cardDef.retired) throw new Error(`Card "${cardDef.name}" has been retired. Replace it before playing.`);
       if (!cardDef.collectible) {
         throw new Error(`Card "${rawId}" is not collectible and cannot be included in a deck`);
       }

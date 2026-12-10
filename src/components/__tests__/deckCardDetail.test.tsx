@@ -6,15 +6,16 @@ import expansionCards from '@/data/expansion-cards.json';
 import { getCardIllustrationUrl } from '../cardArtRegistry';
 import { LocaleProvider, cardText, localeKey } from '@/i18n/Locale';
 import { DeckBuilderModal } from '../DeckBuilderModal';
+import { LobbyScreen } from '../LobbyScreen';
 
 // Use a real long expansion card without rendering the entire 321-card gallery in jsdom.
 vi.mock('@/engine/index', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/engine/index')>();
   return {
     ...actual,
-    getAllCards: () => actual.getAllCards()
+    getAllCards: () => [...actual.getAllCards()
       .filter((card) => card.collectible && card.id.startsWith('glo-'))
-      .sort((a, b) => b.description.length - a.description.length).slice(0, 1),
+      .sort((a, b) => b.description.length - a.description.length).slice(0, 1), actual.getCardDef('squire_token')],
   };
 });
 
@@ -71,11 +72,11 @@ describe('Deck Builder card detail', () => {
       expect(button.disabled).toBe(false);
       for (let n = 0; n < max; n++) fireEvent.click(button);
       expect(screen.getByRole('dialog', { name: english.name })).toBe(dialog);
-      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Copies in deck: ' + max + '/' + max + ' · Deck: ' + max + '/30');
+      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Copies in deck: ' + max + '/' + max + ' · Deck: ' + max + '/40');
       expect(button.disabled).toBe(true);
       expect(within(dialog).getByText('Copy limit reached')).toBeTruthy();
       fireEvent.click(button);
-      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Deck: ' + max + '/30');
+      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Deck: ' + max + '/40');
     } finally { Object.assign(window, {innerWidth: width, innerHeight: height}); }
   });
 
@@ -99,5 +100,38 @@ describe('Deck Builder card detail', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Remove one copy of ' + english.name }));
       expect(screen.queryByRole('button', { name: 'View details for ' + english.name + ' in deck' })).toBeNull();
     } finally { Object.assign(window, {innerWidth: width, innerHeight: height}); }
+  });
+});
+
+
+describe('Card Collection', () => {
+  it('opens from the lobby, filters the catalogue, and inspects even a token without any deck controls', async () => {
+    localStorage.setItem(localeKey, 'en');
+    render(<LocaleProvider><LobbyScreen /></LocaleProvider>);
+    const menu = screen.getByRole('button', { name: 'Collection' });
+    fireEvent.click(menu);
+    const collection = screen.getByRole('dialog', { name: 'Card Collection' });
+    const gallery = within(collection);
+    const search = gallery.getByRole('textbox', { name: 'Search cards' });
+    expect(document.activeElement).toBe(search);
+    expect(gallery.queryByRole('button', { name: /^Add |^Remove |^My Deck|New empty deck/ })).toBeNull();
+    const token = getAllCards().find(card => card.id === 'squire_token')!;
+    const tokenName = cardText('en', token).name;
+    fireEvent.change(search, { target: { value: tokenName } });
+    fireEvent.click(gallery.getByRole('button', { name: 'Field' }));
+    expect(gallery.queryByRole('button', { name: 'View details for ' + tokenName })).toBeNull();
+    fireEvent.click(gallery.getByRole('button', { name: 'Creature' }));
+    fireEvent.click(gallery.getByRole('button', { name: 'Y' }));
+    fireEvent.click(gallery.getByRole('button', { name: String(token.cost) }));
+    const entry = gallery.getByRole('button', { name: 'View details for ' + tokenName });
+    fireEvent.click(entry);
+    const detail = within(screen.getByRole('dialog', { name: tokenName }));
+    expect(detail.getByRole('region', { name: 'Card effects' })).toBeTruthy();
+    expect(detail.queryByRole('button', { name: 'Add to deck' })).toBeNull();
+    expect(detail.getByText('Combat Wear:')).toBeTruthy();
+    fireEvent.click(detail.getByRole('button', { name: 'Close card details' }));
+    await waitFor(() => expect(document.activeElement).toBe(entry));
+    fireEvent.click(gallery.getByRole('button', { name: 'Close collection' }));
+    await waitFor(() => expect(document.activeElement).toBe(menu));
   });
 });

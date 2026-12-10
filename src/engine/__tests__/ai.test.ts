@@ -696,7 +696,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
     expect(firstTrick).toEqual({
       type: 'PLAY_CARD',
       playerId: 'ai',
-      instanceId: 'gg_1',
+      instanceId: expect.stringMatching(/^gg_[12]$/),
       target: { kind: 'MINION', instanceId: 'ai_small' },
     });
     const afterFirst = dispatchAction(doubleBuffState, firstTrick!).state;

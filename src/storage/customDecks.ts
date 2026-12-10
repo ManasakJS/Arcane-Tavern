@@ -84,7 +84,7 @@ export function deriveDeckColors(
 
 /**
  * Validates a custom deck list against v3 deckbuilding rules:
- * - Exactly 30 cards (supports CREATURE, INSTANT, SORCERY, and FIELD)
+ * - Exactly 40 cards (supports CREATURE, INSTANT, SORCERY, and FIELD)
  * - Every card exists and is collectible
  * - Max copies of each card by rarity: Common 4, Rare 3, Epic 2, Legendary 1
  * - Derives canonical 7-color identity array
@@ -120,6 +120,12 @@ export function validateCustomDeck(
       continue;
     }
 
+    if (def.retired) {
+      errors.push(language === 'en'
+        ? `“${def.nameEn}” was retired. Replace it before playing.`
+        : `การ์ด “${def.name}” ถูกถอดออกแล้ว กรุณาเปลี่ยนเป็นใบอื่นก่อนเล่น`);
+      continue;
+    }
     if (!def.collectible) {
       errors.push(language === 'en'
         ? `"${def.nameEn}" is not collectible and cannot be included in a deck.`

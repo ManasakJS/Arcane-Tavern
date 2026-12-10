@@ -1,6 +1,7 @@
 import { getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef } from './cardRegistry';
-import { canAffordManaCost } from './mana';
+import { canChooseForgeDrill } from './handBurn';
+import { canAffordManaCost, getMinimumX, withInstanceManaCost } from './mana';
 import {
   getBoardMinions,
   getEffectiveCreatureStats,
@@ -51,6 +52,12 @@ const RARITY_RANK: Record<CardRarity, number> = {
 /**
  * Returns the opposing player ID.
  */
+export function flameAppliesBurn(state: GameState, playerId: PlayerId): boolean {
+  return state.players[playerId].board.some(creature =>
+    creature !== null && creature.health > 0 && getEffectiveCreatureStats(state, creature).health > 0 &&
+    findCardDef(creature.cardId)?.replacesFlameDamageWithBurn === true);
+}
+
 export function getOpponentId(playerId: PlayerId): PlayerId {
   return playerId === 'player' ? 'ai' : 'player';
 }
@@ -152,14 +159,16 @@ function checkDestroyCaps(
   return null;
 }
 
-export function getAdjacentMoveSlots(state: GameState, target: TargetRef): number[] {
+export function getAdjacentMoveSlots(state: GameState, target: TargetRef, cardDef?: CardDefinition): number[] {
   if (target.kind !== 'MINION') return [];
   const owner = findMinionByInstanceId(state, target.instanceId)?.ownerId;
   if (!owner) return [];
   const board = state.players[owner].board;
   const from = board.findIndex(minion => minion?.instanceId === target.instanceId);
   if (from < 0) return [];
-  return [from - 1, from + 1].filter(i => i >= 0 && i < MAX_CREATURE_SLOTS && board[i] === null);
+  const anywhere = cardDef?.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT' && e.anyEmptySlot);
+  const destinations = anywhere ? Array.from({ length: MAX_CREATURE_SLOTS }, (_, i) => i) : [from - 1, from + 1];
+  return destinations.filter(i => i >= 0 && i < MAX_CREATURE_SLOTS && board[i] === null);
 }
 
 function checkCreatureTargetFilter(
@@ -198,10 +207,11 @@ function checkCreatureTargetFilter(
     || !Object.values(state.combat?.blockers ?? {}).some(ids => ids.includes(minion.instanceId)))) {
     return 'เป้าหมายต้องเป็นตัวบล็อกที่ยืนยันแล้ว';
   }
-  if (filter.maxPrintedCost !== undefined || filter.nonToken) {
+  if (filter.maxPrintedCost !== undefined || filter.nonToken || filter.requiredManaColor) {
     const original = findCardDef(minion.cardId);
     if (!original) return 'ไม่พบข้อมูลเป้าหมาย';
     if (filter.maxPrintedCost !== undefined && original.cost > filter.maxPrintedCost) return 'เป้าหมายค่าร่ายสูงเกินกำหนด';
+    if (filter.requiredManaColor && !(original.manaCost.colored[filter.requiredManaColor] ?? 0)) return 'ครีเชอร์ต้องมีมานาสีที่ระบุในค่าร่าย';
     if (filter.nonToken && !original.collectible) return 'เป้าหมายต้องไม่ใช่โทเคน';
   }
   if (filter.declaredAttacker && (state.turnStep !== 'COMBAT_TRICKS' ||
@@ -231,7 +241,7 @@ export function getTargetRejectionReason(
   }
 
   if (target.kind === 'HERO') {
-    if (cardDef?.creatureTargetFilter || req === 'ANY_MINION' || req === 'ENEMY_MINION' || req === 'FRIENDLY_MINION') {
+    if ((cardDef?.creatureTargetFilter && !cardDef.creatureTargetFilter.allowHero) || req === 'ANY_MINION' || req === 'ENEMY_MINION' || req === 'FRIENDLY_MINION') {
       return 'เป้าหมายต้องเป็นสิ่งมีชีวิตบนสนามเท่านั้น';
     }
     if (req === 'FRIENDLY' && target.playerId !== playerId) return 'ต้องเลือกฮีโร่ฝ่ายตัวเองเท่านั้น';
@@ -272,7 +282,7 @@ export function getTargetRejectionReason(
     const capReason = checkDestroyCaps(state, [...cardDef.effects, ...(cardDef.multiCreatureTargets?.effects ?? []), ...(cardDef.multiCreatureTargets?.singleEffects ?? []), ...(sideEffects ?? [])], target);
     if (capReason) return capReason;
     if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT') &&
-        getAdjacentMoveSlots(state, target).length === 0) {
+        getAdjacentMoveSlots(state, target, cardDef).length === 0) {
       return 'เป้าหมายต้องอยู่ติดช่องว่างฝั่งเดิม';
     }
   }
@@ -479,7 +489,7 @@ export function canPlayCard(
   state: GameState,
   playerId: PlayerId,
   instanceId: string,
-  xValue = 0,
+  xValue?: number,
   slotIndex?: number,
 ): PlayCardValidationResult {
   if (state.phase !== 'PLAYING') {
@@ -496,7 +506,15 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
-  const cardDef = getCardDef(card.cardId);
+  const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
+  const sacrifice = cardDef.effects.find(effect=>effect.type==='EXILE_HASTE_FROM_GRAVEYARD');
+  if(sacrifice?.type==='EXILE_HASTE_FROM_GRAVEYARD' && player.graveyard.filter(entry=>{
+    const d=findCardDef(entry.cardId);return d?.type==='CREATURE' && d.keywords.includes('HASTE');
+  }).length<sacrifice.count) return {valid:false,reason:'ต้องมีครีเชอร์ Haste ในสุสานเพียงพอ',requiresTarget:false};
+  if (cardDef.effects.some(effect => effect.type === 'TRAIN_MARKED_HAND_CREATURE') &&
+      !player.hand.some(canChooseForgeDrill)) {
+    return { valid: false, reason: 'Choose a Creature in your current hand', requiresTarget: false };
+  }
   const validTargets = getValidTargetsForRequirement(
     state,
     playerId,
@@ -546,7 +564,7 @@ export function canPlayCard(
        state.combat.attackers.length < cardDef.minEnemyAttackers)) {
     return { valid: false, reason: 'Not enough declared enemy attackers', requiresTarget };
   }
-  const minimumBoardLead=cardDef.multiCreatureTargets?.minEnemyBoardLead;
+  const minimumBoardLead=cardDef.minEnemyBoardLead ?? cardDef.multiCreatureTargets?.minEnemyBoardLead;
   if (minimumBoardLead !== undefined && getBoardMinions(state.players[getOpponentId(playerId)]).length-getBoardMinions(player).length < minimumBoardLead) {
     return {valid:false,reason:'Opponent must have enough more creatures',requiresTarget};
   }
@@ -555,11 +573,20 @@ export function canPlayCard(
     return { valid: false, reason: 'No valid creature target group', requiresTarget };
   }
 
-  if (!Number.isInteger(xValue) || xValue < 0) {
+  const minX = getMinimumX(cardDef.manaCost);
+  // Omitting X is a UI/priority preflight. A submitted cast must satisfy the printed minimum.
+  const chosenX = xValue ?? minX;
+  if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
+  if (chosenX < minX) {
+    return { valid: false, reason: `Choose an X of at least ${minX}`, requiresTarget };
+  }
 
-  const effectiveX = getEffectiveXCost(state, cardDef, xValue);
+  if (cardDef.graveResourceCost && player.resources[cardDef.graveResourceCost.color] < cardDef.graveResourceCost.amount) {
+    return {valid:false,reason:'Not enough graveyard resources',requiresTarget};
+  }
+  const effectiveX = getEffectiveXCost(state, cardDef, chosenX);
   if (!canAffordManaCost(player.manaPool, cardDef.manaCost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
@@ -659,7 +686,7 @@ export function canActivateAbility(
   ).filter((t) => checkDestroyCaps(state, ability.effects, t) === null);
   const requiresTarget = ability.targetRequirement !== 'NONE';
 
-  if (minionSource && minionSource.statuses.freeze > 0) {
+  if (ability.tapSelf && minionSource && minionSource.statuses.freeze > 0) {
     return {
       valid: false,
       reason: 'สิ่งมีชีวิตถูกแช่แข็ง (Freeze) ไม่สามารถใช้ความสามารถได้',
@@ -711,6 +738,13 @@ export function canActivateAbility(
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
 
+  if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < ability.graveResourceCost.amount) {
+    return {valid:false, reason:'Not enough graveyard resources', requiresTarget};
+  }
+  if (ability.effects.some(e=>e.type==='RANDOM_GROUNDED_ENEMY_DAMAGE') &&
+      !getBoardMinions(state.players[getOpponentId(playerId)]).some(m=>!hasKeyword(m,'FLYING',state))) {
+    return {valid:false,reason:'No grounded enemy creature',requiresTarget};
+  }
   const effectiveX = getEffectiveXCost(state, cardDef, xValue);
   if (!canAffordManaCost(player.manaPool, ability.cost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
@@ -757,6 +791,20 @@ export function getResourceUpgradeModifiers(
   return { costDiscount, bonusAmount, maxUsesBonus };
 }
 
+/** Targets the active resource action is allowed to hit in this match. */
+export function getValidGraveyardResourceTargets(
+  state: GameState,
+  playerId: PlayerId,
+  color: ManaColor,
+): TargetRef[] {
+  const targets = getValidTargetsForRequirement(state, playerId, getResourceMeta(color).targetRequirement);
+  if (color === 'RED' && state.players[playerId].flameUpgradedForMatch) {
+    const opponent: TargetRef = { kind: 'HERO', playerId: getOpponentId(playerId) };
+    return [opponent, ...targets.filter((target) => target.kind === 'MINION')];
+  }
+  return targets;
+}
+
 /**
  * Validates whether `playerId` can activate a Graveyard Resource of `color`.
  */
@@ -772,7 +820,9 @@ export function canUseGraveyardResource(
   const meta = getResourceMeta(color);
   const mods = getResourceUpgradeModifiers(state, playerId, color);
   const effectiveCost = Math.max(1, meta.cost - mods.costDiscount);
-  const effectiveMaxUses = meta.maxUsesPerTurn + mods.maxUsesBonus;
+  const effectiveMaxUses = color === 'RED' && state.players[playerId].flameUpgradedForMatch
+    ? 4
+    : meta.maxUsesPerTurn + mods.maxUsesBonus;
   const requiresTarget = meta.targetRequirement !== 'NONE';
 
   if (state.phase !== 'PLAYING') {
@@ -832,11 +882,7 @@ export function canUseGraveyardResource(
   }
 
   if (requiresTarget) {
-    const validTargets = getValidTargetsForRequirement(
-      state,
-      playerId,
-      meta.targetRequirement,
-    );
+    const validTargets = getValidGraveyardResourceTargets(state, playerId, color);
     if (validTargets.length === 0) {
       return {
         valid: false,
@@ -866,33 +912,16 @@ export function hasPlayableInstant(state: GameState, playerId: PlayerId): boolea
     return false;
   }
 
-  // Blocker confirmation asks whether the upcoming window has legal plays.
-  const targetState = state.turnStep === 'DECLARE_BLOCKERS' && state.combat
-    ? { ...state, turnStep: 'COMBAT_TRICKS' as const } : state;
-  const player = state.players[playerId];
-  for (const card of player.hand) {
-    const def = getCardDef(card.cardId);
-    if (def.type !== 'INSTANT') continue;
-    if (def.minEnemyAttackers !== undefined && (!state.combat ||
-        state.combat.attackingPlayer === playerId ||
-        state.combat.attackers.length < def.minEnemyAttackers)) continue;
-    if (def.multiCreatureTargets) {
-      if (!canAffordManaCost(player.manaPool, def.manaCost, 0) ||
-          getMultiCreatureSelections(targetState, playerId, card.instanceId).length === 0) continue;
-      return true;
-    }
-    if (!canAffordManaCost(player.manaPool, def.manaCost, 0)) continue;
-    if (def.targetRequirement !== 'NONE') {
-      const targets = getValidTargetsForRequirement(
-        targetState,
-        playerId,
-        def.targetRequirement,
-      ).filter((t) => getTargetRejectionReason(targetState, playerId, def, t) === null);
-      if (targets.length === 0) continue;
-    }
-    return true;
-  }
-  return false;
+  // When assigning combat priority, evaluate the prospective holder's legal plays
+  // rather than the player who happens to have priority on the current snapshot.
+  const targetState: GameState = state.combat &&
+    (state.turnStep === 'DECLARE_BLOCKERS' || state.turnStep === 'COMBAT_TRICKS')
+    ? { ...state, turnStep: 'COMBAT_TRICKS', combat: { ...state.combat, priorityPlayer: playerId } }
+    : state;
+  return state.players[playerId].hand.some(card =>
+    findCardDef(card.cardId)?.type === 'INSTANT' &&
+    canPlayCard(targetState, playerId, card.instanceId).valid,
+  );
 }
 
 /**
@@ -920,6 +949,7 @@ export function canAttackCreature(
   if (!minion) {
     return { valid: false, reason: 'Creature not found on board' };
   }
+  if ((minion.cannotFightThroughTurn ?? -1) >= state.turnNumber) return {valid:false,reason:'คำสั่งห้าม: โจมตีหรือบล็อกไม่ได้'};
   if (hasKeyword(minion, 'WALL', state)) {
     return {
       valid: false,
@@ -957,7 +987,9 @@ export function canBlockAttacker(
   attacker: MinionInstance,
   state?: GameState,
 ): boolean {
-  if (blocker.tapped || blocker.statuses.freeze > 0) {
+  if (findCardDef(blocker.cardId)?.cannotBlock ||
+      blocker.tapped || blocker.statuses.freeze > 0 ||
+      (state !== undefined && (blocker.cannotFightThroughTurn ?? -1) >= state.turnNumber)) {
     return false;
   }
   if (hasKeyword(attacker, 'FLYING', state)) {

@@ -93,7 +93,13 @@ export type GameEvent =
       id: string;
       type: 'DRAW_HAND_CHOICE_RESOLVED';
       playerId: PlayerId;
-      destination: 'DISCARD' | 'BOTTOM';
+      destination: 'DISCARD' | 'BOTTOM' | 'FORGE_DRILL';
+    }
+  | {
+      id: string;
+      type: 'HAND_BURN_EXPIRED';
+      playerId: PlayerId;
+      count: number;
     }
   | {
       id: string;
@@ -193,7 +199,7 @@ export type GameEvent =
   | { id: string; type: 'CREATURE_MOVED'; ownerId: PlayerId; instanceId: string;
       cardId: string; fromSlot: number; toSlot: number }
   | { id: string; type: 'CREATURE_LEFT_BOARD'; ownerId: PlayerId; instanceId: string;
-      cardId: string; destination: 'DECK_BOTTOM' | 'DISSIPATED' }
+      cardId: string; destination: 'DECK_BOTTOM' | 'DISSIPATED' | 'EXILE' }
   | {
       id: string;
       type: 'CREATURE_BOUNCED';
@@ -356,12 +362,14 @@ export type GameEvent =
       costPaid: number;
       remaining: number;
       usesThisTurn: number;
+      removedByOpponent?: true;
       target?: TargetRef;
     }
   | {
       id: string;
       type: 'CLOCK_UPDATED';
       remainingMs: Record<PlayerId, number>;
+      ownerTurnElapsedMs?: Record<PlayerId, number>;
       turnRemainingMs: number;
       activeClockPlayer: PlayerId | null;
     }

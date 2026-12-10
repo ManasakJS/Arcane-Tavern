@@ -237,7 +237,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               )}
               {hasBurn && (
                 <span
-                  title={t(`เผาไหม้ (Burn) ${hero.statuses.burn} (${Math.ceil(hero.statuses.burnRemainingMs / 1000)}s)`, `Burn: ${hero.statuses.burn} (${Math.ceil(hero.statuses.burnRemainingMs / 1000)}s)`)}
+                  title={t(`เผาไหม้ (Burn) ${hero.statuses.burn} (${(hero.statuses.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? hero.statuses.burn * 3)} ticks)`, `Burn: ${hero.statuses.burn} (${(hero.statuses.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? hero.statuses.burn * 3)} ticks)`)}
                   className="px-1 py-0 rounded-full bg-orange-900/95 border border-amber-300 text-[9px] font-bold text-amber-100 flex items-center gap-0.5 shadow"
                 >
                   <Flame className="w-2.5 h-2.5" />

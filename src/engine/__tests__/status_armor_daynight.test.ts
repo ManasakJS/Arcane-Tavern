@@ -224,7 +224,7 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
     );
   });
 
-  it('triggers Bleeding piercing damage on attack/block and evolves 3 Bleeding -> Laceration', () => {
+  it('triggers Bleeding piercing damage on attack/block and evolves 4 Bleeding -> Laceration', () => {
     const base = createPlayingState();
     const bleedAtt = makeCreature({
       instanceId: 'p_bleed_att',
@@ -275,9 +275,9 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
     }).state;
     expect(getBoardMinions(afterBlk.players.ai)).toHaveLength(0);
     expect(afterBlk.players.player.board[0]!.health).toBe(3);
-    expect(afterBlk.players.ai.hero.hp).toBe(30);
+    expect(afterBlk.players.ai.hero.hp).toBe(40);
 
-    // Bleeding >= 3 evolves into Laceration via thorn_lacerator or on-damage/status application
+    // Bleeding >= 4 triggers immediate Laceration via thorn_lacerator or on-damage/status application
     const targetHeroState: GameState = {
       ...base,
       players: {
@@ -286,7 +286,7 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
           ...base.players.ai,
           hero: {
             ...base.players.ai.hero,
-            statuses: { ...createEmptyStatuses(), bleeding: 2 },
+            statuses: { ...createEmptyStatuses(), bleeding: 3 },
           },
         },
         player: {
@@ -317,13 +317,15 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
       assignments: {},
     });
     expect(evolved.state.players.ai.hero.statuses.bleeding).toBe(0);
-    expect(evolved.state.players.ai.hero.statuses.laceration).toBe(3);
+    expect(evolved.state.players.ai.hero.statuses.laceration).toBe(0)
+    expect(evolved.state.players.ai.hero.hp).toBe(34);
     expect(evolved.events).toContainEqual(
       expect.objectContaining({
         type: 'STATUS_EVOLVED',
         fromStatus: 'bleeding',
         toStatus: 'laceration',
-        stacks: 3,
+        stacks: 4,
+        damage: 4,
       }),
     );
   });
@@ -500,7 +502,7 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
       cardId: 'glo-yel-001',
       instanceId: recruit.instanceId,
     });
-    expect(result.state.players.ai.hero.hp).toBe(27);
+    expect(result.state.players.ai.hero.hp).toBe(37);
   });
 
   it('assigns at least 1 raw damage to a 1 HP lacerated first blocker in multi-block so both blockers die', () => {
@@ -762,17 +764,17 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
       ),
     ).toBe(true);
 
-    // SET_TIME_OF_DAY via golden_citadel_field flips NIGHT -> DAY & sets 2-round cooldown
+    // SET_TIME_OF_DAY via celestial_sanctuary_field flips NIGHT -> DAY & sets 2-round cooldown
     state = {
       ...state,
       players: {
         ...state.players,
         player: {
           ...state.players.player,
-          manaPool: poolOf({ YELLOW: 5, BLACK: 5 }),
-          maxManaPool: poolOf({ YELLOW: 5, BLACK: 5 }),
+          manaPool: poolOf({ WHITE: 5, BLACK: 5 }),
+          maxManaPool: poolOf({ WHITE: 5, BLACK: 5 }),
           hand: [
-            { instanceId: 'f_cit', cardId: 'golden_citadel_field' },
+            { instanceId: 'f_cit', cardId: 'celestial_sanctuary_field' },
             { instanceId: 'f_necro', cardId: 'midnight_necropolis_field' },
           ],
         },

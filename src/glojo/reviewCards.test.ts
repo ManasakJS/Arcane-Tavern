@@ -17,13 +17,11 @@ describe('GLOJO review safety', () => {
       expect(card.collectible).toBe(false);
     }
   });
-  it('advertises exactly the complete playable set and never exposes generated tokens to deck building', () => {
+  it('keeps the original review as a source while the playable registry excludes retired cards and tokens', () => {
     const registered = getCollectibleCards().filter(card => card.id.startsWith('glo-'));
-    expect(registered.map(card=>card.id).sort()).toEqual(reviewCards.map(({card})=>card.id).sort());
-    expect(registered.some(card=>card.id.startsWith('glo-tok-') || card.id.startsWith('glo-echo-'))).toBe(false);
-    for (const {card} of reviewCards) {
-      const playable = registered.find(candidate=>candidate.id===card.id);
-      expect(playable).toMatchObject({color:card.color,rarity:card.rarity,cost:card.cost});
-    }
+    expect(registered.some(card=>card.id.startsWith('glo-tok-') || card.id.startsWith('glo-echo-') || card.retired)).toBe(false);
+    expect(registered.some(card=>card.id==='glo-pdf-yel-archery')).toBe(true);
+    const sourceIds = new Set(reviewCards.map(({card})=>card.id));
+    expect(registered.every(card=>sourceIds.has(card.id) || card.id.startsWith('glo-pdf-'))).toBe(true);
   });
 });

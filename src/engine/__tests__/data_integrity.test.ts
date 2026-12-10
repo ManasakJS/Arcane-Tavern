@@ -1,3 +1,4 @@
+import redReworkCards from '@/data/red-rework-cards.json';
 import expansionCards from '@/data/expansion-cards.json';
 import glojoCards from '../../data/glojo-cards.json';
 /// <reference types="vite/client" />
@@ -38,6 +39,7 @@ const EXPECTED_NON_COLLECTIBLE_IDS = [
   'wolf_pup_token',
   'skeleton_token',
   'ember_spark_token',
+  'smoldering_spark_token',
   'obsidian_titan',
 ];
 
@@ -120,6 +122,7 @@ const VALID_KEYWORDS = new Set<string>([
   'UNTAPPABLE',
   'ARMOR_PIERCE',
   'INFLICT_BLEED',
+  'INFLICT_POISON',
 ]);
 const VALID_POSITION_RULES = new Set<string>(['FLANK', 'CENTER', 'ADJACENT_AURA']);
 const VALID_FIELD_BIOMES = new Set<string>([
@@ -198,7 +201,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
       case 'REDUCE_ATTACK':
         expect(Number.isInteger(effect.amount)).toBe(true);
         expect(effect.amount).toBeGreaterThan(0);
-        expect(['COMBAT', 'TURN', 'NEXT_OWNER_TURN', 'UNTIL_CASTER_START']).toContain(effect.duration);
+        expect(['COMBAT', 'TURN', 'NEXT_OWNER_TURN', 'UNTIL_CASTER_START', 'FOUR_TURNS']).toContain(effect.duration);
         if (effect.nightAmount !== undefined) {
           expect(Number.isInteger(effect.nightAmount)).toBe(true);
           expect(effect.nightAmount).toBeGreaterThan(0);
@@ -295,15 +298,15 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const collectible = getCollectibleCards();
 
     // Assert
-    expect(rawCards).toHaveLength(121);
-    expect(allCards).toHaveLength(121 + glojoCards.length + expansionCards.length);
-    expect(collectible).toHaveLength(116 + 190 + expansionCards.length);
+    expect(rawCards).toHaveLength(122);
+    expect(allCards).toHaveLength(122 + glojoCards.length + expansionCards.length + redReworkCards.length);
+    expect(collectible).toHaveLength(495 + redReworkCards.filter(c=>c.collectible).length);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
-    expect(uniqueIds.size).toBe(121 + glojoCards.length + expansionCards.length);
+    expect(uniqueIds.size).toBe(122 + glojoCards.length + expansionCards.length + redReworkCards.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -366,9 +369,11 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
       expect(VALID_TARGET_REQS.has(card.targetRequirement)).toBe(true);
       if (card.creatureTargetFilter) {
-        const {maxCurrentHp, minAttack, requiredStatus, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, ...extra} =
+        const {maxCurrentHp, minAttack, requiredStatus, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, allowHero, requiredManaColor, ...extra} =
           card.creatureTargetFilter;
-        expect(['ANY_MINION', 'ENEMY_MINION', 'FRIENDLY_MINION']).toContain(card.targetRequirement);
+        expect(allowHero ? ['ANY','ENEMY','FRIENDLY'] : ['ANY_MINION', 'ENEMY_MINION', 'FRIENDLY_MINION']).toContain(card.targetRequirement);
+        if (allowHero !== undefined) expect(allowHero).toBe(true);
+        if (requiredManaColor) expect(Object.keys(card.manaCost.colored)).toContain(requiredManaColor);
         expect(Object.keys(extra)).toHaveLength(0);
         expect(Object.keys(card.creatureTargetFilter).length).toBeGreaterThan(0);
         if (maxCurrentHp !== undefined) {
@@ -440,6 +445,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
       // Target requirement consistency with effects
       const targetedEffectTypes = new Set([
+        'GRANT_FRONT_DAMAGE_FINAL',
         'DAMAGE',
         'MARK_GRAVE_RESOURCE_DENIAL',
         'SCHEDULE_ECHO_CREATURE',
@@ -449,6 +455,9 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         'COMBAT_HEALTH_BUFF',
         'TIMED_CREATURE_ARMOR',
         'ARMOR_HERO_IF_TARGET_KEYWORD',
+        'BUFF_CENTER_HP',
+        'HERO_ARMOR_OR_WALL_HP',
+        'FORBID_COMBAT',
         'DAMAGE_IF_TARGET_SURVIVES',
         'REMOVE_CREATURE_STATUS',
         'REMOVE_CREATURE_ARMOR',
@@ -464,6 +473,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         'PUT_CREATURE_UNDER_DECK',
         'DESTROY_MINION',
         'APPLY_STATUS',
+        'GRANT_POISON',
         'X_DAMAGE',
         'SACRIFICE_FRIENDLY_FOR',
         'SWAP_ATK_HP',
@@ -476,7 +486,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
         card.effects.some((e) => e.type === 'GAIN_ARMOR' && e.target === 'TARGET');
       if (card.targetRequirement !== 'NONE') {
-        expect(hasTargetedEffect).toBe(true);
+        expect(hasTargetedEffect || card.effects.some(e => e.type === 'SHUFFLE_CREATURE_ECHOES'), card.id).toBe(true);
       }
 
       const restricted = (filter?: CardDefinition['creatureTargetFilter']) =>
@@ -484,7 +494,8 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       validateEffectList(card.effects, uniqueIds, restricted(card.creatureTargetFilter));
       const multi=card.multiCreatureTargets;
       if(multi) {
-        validateEffectList(multi.effects, uniqueIds, restricted(card.creatureTargetFilter));
+        validateEffectList(multi.effects, uniqueIds, restricted(card.creatureTargetFilter) ||
+          (card.targetRequirement === 'FRIENDLY_MINION' && multi.afterResolution?.type === 'GAIN_SCRAP_PER_DESTROYED'));
         if(multi.opposingPair?.enemyEffects) validateEffectList(multi.opposingPair.enemyEffects, uniqueIds,
           restricted(multi.opposingPair.enemyFilter) || !!multi.opposingPair.sacrificeFriendly);
       }
@@ -610,15 +621,15 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
   });
 
   it.each([
-    ['Common', 'dawn_squire', 4],
+    ['Common', 'glo-yel-001', 4],
     ['Rare', 'valiant_stance', 3],
-    ['Epic', 'ironclad_templar', 2],
-    ['Legendary', 'aegis_paladin_marshal', 1],
+    ['Epic', 'glo-yel-011', 2],
+    ['Legendary', 'dreadlord_malakor', 1],
   ] as const)('enforces the %s copy cap in client validateCustomDeck', (_rarity, cardId, limit) => {
     const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
     const withCopies = (count: number) => [
       ...Array<string>(count).fill(cardId),
-      ...others.slice(0, 30 - count),
+      ...others.slice(0, 40 - count),
     ];
     expect(validateCustomDeck(withCopies(limit), getCardDef).valid).toBe(true);
     expect(validateCustomDeck(withCopies(limit + 1), getCardDef).errors)

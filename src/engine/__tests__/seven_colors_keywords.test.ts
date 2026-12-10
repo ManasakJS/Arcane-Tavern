@@ -164,14 +164,14 @@ describe('v3 7-Color Mechanics, Keywords, Removal Caps & Target Rejection Reason
         ...state.players,
         player: {
           ...state.players.player,
-          hero: { ...state.players.player.hero, hp: 29, maxHp: STARTING_HERO_HP },
+          hero: { ...state.players.player.hero, hp: STARTING_HERO_HP - 1, maxHp: STARTING_HERO_HP },
           manaPool: poolOf({ WHITE: 10 }),
           maxManaPool: poolOf({ WHITE: 10 }),
           board: makeBoard([woundedAlly]),
           hand: [
-            { instanceId: 'h_chor', cardId: 'dawn_chorister' }, // HEAL_HERO(2) -> 29->30 (capped at 30!)
-            { instanceId: 'h_cleric', cardId: 'radiant_cleric' }, // HEAL_TARGET(3) on 2/4 woundedAlly -> 4/4 (capped at 4!)
-            { instanceId: 'h_vital', cardId: 'blessing_of_vitality' }, // INCREASE_MAX_HP(6) + HEAL_HERO(4) -> 36/36!
+            { instanceId: 'h_chor', cardId: 'dawn_chorister' }, // HEAL_HERO(1) -> 39->40 (capped at 40!)
+            { instanceId: 'h_cleric', cardId: 'radiant_cleric' }, // HEAL_TARGET(2) on 2/4 woundedAlly -> 4/4 (capped at 4!)
+            { instanceId: 'h_vital', cardId: 'blessing_of_vitality' }, // INCREASE_MAX_HP(3) + HEAL_HERO(3) -> 43/43!
           ],
         },
       },
@@ -183,7 +183,7 @@ describe('v3 7-Color Mechanics, Keywords, Removal Caps & Target Rejection Reason
       instanceId: 'h_chor',
       slotIndex: 0,
     }).state;
-    expect(state.players.player.hero).toMatchObject({ hp: 30, maxHp: 30 });
+    expect(state.players.player.hero).toMatchObject({ hp: 40, maxHp: 40 });
 
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
@@ -199,7 +199,7 @@ describe('v3 7-Color Mechanics, Keywords, Removal Caps & Target Rejection Reason
       playerId: 'player',
       instanceId: 'h_vital',
     }).state;
-    expect(state.players.player.hero).toMatchObject({ hp: 36, maxHp: 36 });
+    expect(state.players.player.hero).toMatchObject({ hp: 43, maxHp: 43 });
   });
 
   it('fires FINAL_TRIGGER on death (including cascade deaths)', () => {
@@ -259,7 +259,7 @@ describe('v3 7-Color Mechanics, Keywords, Removal Caps & Target Rejection Reason
     expect(ftEvents).toHaveLength(2);
   });
 
-  it('resolves Blue WET + FREEZE start-of-turn damage & thaw, SWAP_ATK_HP, and capped MANA_CONVERSION', () => {
+  it('resolves Blue WET + FREEZE end-of-owner-turn damage & thaw, SWAP_ATK_HP, and capped MANA_CONVERSION', () => {
     let state = createPlayingState('blue_deck', 'green_deck');
     const frozenWet = makeCreature({
       instanceId: 'ai_wet_frozen',
@@ -320,12 +320,15 @@ describe('v3 7-Color Mechanics, Keywords, Removal Caps & Target Rejection Reason
     expect(state.players.player.maxManaPool.BLUE).toBe(2); // 6 - 4 = 2!
     expect(state.players.ai.hero.hp).toBe(aiHpBefore - 8);
 
-    // 3. End turn -> AI startTurn triggers Wet + Freeze (2 dmg while frozen, freeze 1 -> 0, thaw triggers 2 more dmg & wet 2 -> 1 -> total 4 dmg: 7 -> 3 HP!)
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
+    expect(state.players.ai.board[0]!.statuses.freeze).toBe(1);
+    expect(state.players.ai.board[0]!.health).toBe(7);
+    state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLACK' }).state;
+    state = dispatchAction(state, { type: 'END_TURN', playerId: 'ai' }).state;
     const thawed = state.players.ai.board[0]!;
     expect(thawed.health).toBe(3);
     expect(thawed.statuses.freeze).toBe(0);
-    expect(thawed.statuses.wet).toBe(1);
+    expect(thawed.statuses.wet).toBe(0);
   });
 
   it('resolves Black PAY_HP + lowHpBonus, Hard Removal rarity/cost limits, and getTargetRejectionReason', () => {

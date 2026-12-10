@@ -70,7 +70,7 @@ function findSeedWithFirstPlayer(target: 'player' | 'ai'): number {
   throw new Error(`No seed found for firstPlayer=${target}`);
 }
 
-function findSeedWithRedEmberAndBolt(): number {
+function findSeedWithRedEmberAndIgnition(): number {
   for (let seed = 1; seed < 800; seed++) {
     const { state } = createMatch({
       playerDeckId: 'red_deck',
@@ -82,13 +82,13 @@ function findSeedWithRedEmberAndBolt(): number {
     });
     if (state.firstPlayer === 'player') {
       const hasGoblin = state.players.player.hand.some((c) => c.cardId === 'ember_goblin');
-      const hasBolt = state.players.player.hand.some((c) => c.cardId === 'lightning_bolt');
-      if (hasGoblin && hasBolt) {
+      const hasIgnition = state.players.player.hand.some((c) => c.cardId === 'searing_ignition');
+      if (hasGoblin && hasIgnition) {
         return seed;
       }
     }
   }
-  throw new Error('Could not find deterministic red_deck seed with ember_goblin + lightning_bolt');
+  throw new Error('Could not find deterministic red_deck seed with ember_goblin + searing_ignition');
 }
 
 function installMemoryStorage(prop: 'localStorage' | 'sessionStorage'): void {
@@ -193,7 +193,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
   });
 
   it('walks v2 30-HP flow: MANA_PICK -> pickTurnMana -> slot playCard -> combat -> AI turn -> instant -> concede -> rematch -> lobby', () => {
-    const seed = findSeedWithRedEmberAndBolt();
+    const seed = findSeedWithRedEmberAndIgnition();
 
     // 1. Lobby -> startMatch
     useGameStore.getState().startMatch({ instantAnimations: true, seed });
@@ -209,7 +209,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
 
     // 2. confirmMulligan -> Turn 1 starts in MANA_PICK
     const thirdCard = s.gameState!.players.player.hand.find(
-      (c) => c.cardId !== 'ember_goblin' && c.cardId !== 'lightning_bolt'
+      (c) => c.cardId !== 'ember_goblin' && c.cardId !== 'searing_ignition'
     )!;
     useGameStore.getState().confirmMulligan([thirdCard.instanceId]);
     s = useGameStore.getState();
@@ -241,7 +241,6 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     s = useGameStore.getState();
     expect(s.gameState!.turnStep).toBe('MAIN_2');
     expect(s.gameState!.players.ai.hero.hp).toBeLessThan(STARTING_HERO_HP);
-    const hpAfterSwing = s.gameState!.players.ai.hero.hp;
 
     // 6. End Turn -> AI plays Turn 2 -> returns to Player Turn 3 MANA_PICK -> pickTurnMana('RED')
     useGameStore.getState().endTurn();
@@ -253,9 +252,10 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(s.gameState!.turnStep).toBe('MAIN_1');
     expect(s.gameState!.players.player.maxManaPool.RED).toBe(2);
 
-    // 7. Cast targeted Instant Lightning Bolt via selectHandCard + commitTarget
-    const bolt = s.gameState!.players.player.hand.find((c) => c.cardId === 'lightning_bolt')!;
-    useGameStore.getState().selectHandCard(bolt.instanceId, { x: 200, y: 500 });
+    // 7. Cast targeted Instant Searing Ignition via selectHandCard + commitTarget
+    const hpBeforeSpell = s.gameState!.players.ai.hero.hp;
+    const ignition = s.gameState!.players.player.hand.find((c) => c.cardId === 'searing_ignition')!;
+    useGameStore.getState().selectHandCard(ignition.instanceId, { x: 200, y: 500 });
     const cardInt = useGameStore.getState().interaction;
     expect(cardInt.mode).toBe('CARD_TARGET');
     if (cardInt.mode === 'CARD_TARGET') {
@@ -263,7 +263,10 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
     }
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(hpAfterSwing - 3);
+    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(hpBeforeSpell - 1);
+    expect(useGameStore.getState().recapLog).toContainEqual(expect.objectContaining({
+      kind: 'damage', side: 'player', heroSide: 'ai', cardId: 'searing_ignition', amount: 1,
+    }));
 
     // 8. Concede -> Rematch -> Return to Lobby
     useGameStore.getState().concede();
@@ -273,6 +276,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     useGameStore.getState().rematch();
     expect(useGameStore.getState().screen).toBe('GAME');
     expect(useGameStore.getState().gameState?.phase).toBe('MULLIGAN');
+    expect(useGameStore.getState().recapLog).toEqual([]);
 
     useGameStore.getState().returnToLobby();
     expect(useGameStore.getState().screen).toBe('LOBBY');
@@ -512,7 +516,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       health: 6,
       maxHealth: 6,
     });
-    const pool = { ...createEmptyManaPool(), YELLOW: 6, WHITE: 6, BLUE: 6 };
+    const pool = { ...createEmptyManaPool(), YELLOW: 9, WHITE: 6, BLUE: 6 };
     const seeded: GameState = {
       ...current,
       turnStep: 'MAIN_1',
@@ -531,7 +535,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
           board,
           field: null,
           graveyard: [{ instanceId: 'gy_1', cardId: 'dawn_squire' }],
-          resources: { ...createEmptyManaPool(), YELLOW: 2, RED: 2 },
+          resources: { ...createEmptyManaPool(), YELLOW: 6, RED: 4 },
         },
       },
     };
@@ -542,16 +546,17 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     const xp = useGameStore.getState().xPicker;
     expect(xp).not.toBeNull();
     expect(xp?.mode).toBe('PLAY_CARD');
-    expect(xp?.maxX).toBe(17); // 18 total mana - 1 WHITE required = 17 max X
+    expect(xp?.maxX).toBe(5); // 6 WHITE mana - 1 WHITE required
     useGameStore.getState().confirmXPicker(2);
     expect(useGameStore.getState().xPicker).toBeNull();
     expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(4);
     expect(useGameStore.getState().gameState!.players.player.hero.hp).toBe(28);
 
-    // 2. Field placement via playCard('c_citadel') -> occupies 1-slot Field & adds +2 armor (4 -> 6)
+    // 2. Field placement: Citadel buffs an allied creature on entry without giving hero armor.
     useGameStore.getState().playCard('c_citadel');
     expect(useGameStore.getState().gameState!.players.player.field?.cardId).toBe('golden_citadel_field');
-    expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(6);
+    expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(4);
+    expect(useGameStore.getState().gameState!.players.player.board[3]?.maxHealth).toBe(8);
 
     // 3. Activate X ability on creature (aegis_archmage -> aegis_ward)
     useGameStore.getState().activateAbility('MINION', 'archmage_1', 'aegis_ward', { x: 400, y: 400 });
@@ -560,12 +565,12 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     useGameStore.getState().confirmXPicker(1);
     expect(useGameStore.getState().gameState!.players.player.board[3]?.activatedUsedThisTurn).toBe(true);
 
-    // 3b. Activate targeted ability on Field (golden_citadel_field -> citadel_ward -> ABILITY_TARGET -> commitTarget)
+    // 3b. Citadel ability spends 4 Scrap and grants 6 Hero armor without targeting.
+    const armorBeforeCitadel = useGameStore.getState().gameState!.players.player.hero.armor;
     useGameStore.getState().activateAbility('FIELD', 'c_citadel', 'citadel_ward', { x: 80, y: 500 });
-    expect(useGameStore.getState().interaction.mode).toBe('ABILITY_TARGET');
-    useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'archmage_1' });
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.players.player.board[3]?.armor).toBe(2);
+    expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(armorBeforeCitadel+6);
+    expect(useGameStore.getState().gameState!.players.player.resources.YELLOW).toBe(2);
     expect(useGameStore.getState().gameState!.players.player.field?.tapped).toBe(true);
 
     // 3c. Graveyard Resource usage (non-targeted YELLOW Scrap +2 armor; targeted RED Flame -> RESOURCE_TARGET -> commitTarget)
@@ -575,7 +580,26 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(useGameStore.getState().gameState!.players.player.resources.YELLOW).toBe(0);
 
     useGameStore.getState().useGraveyardResource('RED', { origin: { x: 50, y: 300 } });
-    expect(useGameStore.getState().interaction.mode).toBe('RESOURCE_TARGET');
+    const baseFlame = useGameStore.getState().interaction;
+    expect(baseFlame.mode).toBe('RESOURCE_TARGET');
+    if (baseFlame.mode === 'RESOURCE_TARGET') {
+      expect(baseFlame.validTargets).toContainEqual({ kind: 'MINION', instanceId: 'archmage_1' });
+      expect(baseFlame.validTargets.some(target => target.kind === 'HERO')).toBe(false);
+    }
+    const archmageBeforeFlame = useGameStore.getState().gameState!.players.player.board[3]!;
+    useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'archmage_1' });
+    expect(useGameStore.getState().gameState!.players.player.board[3]!.health).toBe(archmageBeforeFlame.health - 1);
+
+    const afterBaseFlame = structuredClone(useGameStore.getState().gameState!);
+    afterBaseFlame.players.player.flameUpgradedForMatch = true;
+    useGameStore.setState({ gameState: afterBaseFlame, displayState: afterBaseFlame });
+    useGameStore.getState().useGraveyardResource('RED');
+    const upgradedFlame = useGameStore.getState().interaction;
+    expect(upgradedFlame.mode).toBe('RESOURCE_TARGET');
+    if (upgradedFlame.mode === 'RESOURCE_TARGET') {
+      expect(upgradedFlame.validTargets).toContainEqual({ kind: 'HERO', playerId: 'ai' });
+      expect(upgradedFlame.validTargets).not.toContainEqual({ kind: 'HERO', playerId: 'player' });
+    }
     const aiHpBeforeFlame = useGameStore.getState().gameState!.players.ai.hero.hp;
     useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');

@@ -2,7 +2,8 @@ import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { CardInstance, GameState, TargetRef } from '@/engine/types';
-import { canPlayCard, findCardDef, getValidTargetsForCard } from '@/engine/index';
+import { getHandBurnSeconds } from '@/engine/handBurn';
+import { canPlayCard, findCardDef, getValidTargetsForCard, withInstanceManaCost } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { HIDDEN_CARD_ID } from '@/net/onlineClient';
 import { resolveCardVfxElement, vfxBus, type VfxElement } from '@/vfx';
@@ -428,7 +429,9 @@ export const HandFan: React.FC<HandFanProps> = ({
         <AnimatePresence initial={false}>
           {visibleHand.map((cardInst, idx) => {
             const isHiddenCard = cardInst.cardId === HIDDEN_CARD_ID;
-            const cardDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
+            const burnSeconds = isHiddenCard ? undefined : getHandBurnSeconds(gameState, 'player', cardInst);
+            const baseDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
+            const cardDef = baseDef ? withInstanceManaCost(baseDef, cardInst) : undefined;
             const check =
               !isAnimating && cardDef
                 ? canPlayCard(gameState, 'player', cardInst.instanceId)
@@ -614,6 +617,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                   <CardView
                     card={cardDef}
                     attackOverride={cardInst.handAttackBonus !== undefined ? (cardDef?.attack ?? 0) + cardInst.handAttackBonus : undefined}
+                    healthOverride={cardInst.handHealthPenalty !== undefined ? Math.max(0, (cardDef?.health ?? 0) - cardInst.handHealthPenalty) : undefined}
                     cardId={cardDef ? undefined : cardInst.cardId}
                     paintedFrame
                     size={cardSize}
@@ -621,7 +625,12 @@ export const HandFan: React.FC<HandFanProps> = ({
                     selected={isSelected || isInspectedOnTouch}
                     dimmed={hasPlayerPriority && !check.valid}
                   />
-                  {cardInst.expiresAtTurn !== undefined && (
+                  {burnSeconds !== undefined && (
+                    <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1.5 py-0.5 text-[10px] font-bold text-rose-100">
+                      {t(`สลายใน ${burnSeconds} วิ`, `Expires in ${burnSeconds}s`)}
+                    </span>
+                  )}
+                  {burnSeconds === undefined && cardInst.expiresAtTurn !== undefined && (
                     <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1.5 py-0.5 text-[10px] font-bold text-rose-100">
                       {t(
                         `สลายใน ${Math.max(0, cardInst.expiresAtTurn - gameState.turnNumber)} เทิร์น`,
@@ -645,7 +654,10 @@ export const HandFan: React.FC<HandFanProps> = ({
             transform: `translate(-50%, -50%) rotate(${dragState.tiltDeg.toFixed(1)}deg)`,
           }}
         >
-          <CardView cardId={dragState.cardId} size={cardSize} paintedFrame playable />
+          <CardView cardId={dragState.cardId} card={(() => {
+            const def = findCardDef(dragState.cardId);
+            return def ? withInstanceManaCost(def, hand.find(c=>c.instanceId===dragState.instanceId)) : undefined;
+          })()} size={cardSize} paintedFrame playable />
         </div>
       )}
 

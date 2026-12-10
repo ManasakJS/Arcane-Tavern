@@ -6,25 +6,49 @@
 
 ## 1. Current Snapshot (2026-12-10)
 
+- **ปรับชุดแดง:** ใช้รายการใหม่และกติกาที่ได้รับการยืนยัน รวม Phoenix ฟักกลับจากไข่, การ์ดไหม้ในมือ 90 วินาทีของเจ้าของ, เมนูอาหาร, ออร่า Center และ Meteor พร้อมแยกคิวร่าย; ถอดการ์ดเหลืองเพิ่มสองใบและซ่อมพรีเซ็ตเดิม ค่าร่ายการ์ดสีเดียวทุกประเภทใช้สีตัวเองทั้งหมดโดยไม่เปลี่ยนค่าร่ายรวม; สีผสม/ไร้สีและค่ากดใช้ความสามารถคงเดิม ไม่รวมเสียงทดลอง Legendary
+
+- **ถอนการ์ดตามลิสต์รอบถัดไป:** ถอนจากคลังและเด็คใหม่ 25 ใบ (Legendary 8) ปรับ 14 พรีเซ็ตให้ครบเด็คละ 40 ใบ คงกฎและ ID เดิมเพื่อให้เด็คเก่ายังเปิดแก้ได้ และยังไม่รวมเสียงใหม่
+
+- **GLOJO PDF (สาขาทดสอบ ยังไม่ปล่อย):** แก้การ์ดที่สเปกชัดในไฟล์ GLOJO (1).pdf เพิ่มการ์ดสะสม 12 ใบ โทเคน 1 ใบ ถอดการ์ด 20 ใบจากคลังและเด็คใหม่ คงเด็คจัดเองไว้ให้แก้และคง Legendary ทั้งหมด รวมรอบคำยืนยันสีเขียว: สปอร์พิษกำหนดเวลาแบบ Wet, แยกชื่อ Sorcery ออกจาก Field และฟาดเถาหนามให้เลือดไหลสแต็กละ 1 รายการพักอยู่ที่ [docs/glojo-pdf-revision.md](./docs/glojo-pdf-revision.md)
+
 - **สถานะภาพรวม:** พร้อมใช้งานเต็มรูปแบบ (Bot AI, Authoritative Online PvP, Three.js 3D Arena, Mobile/PWA, EN/TH i18n, Guided Tutorial, GLOJO Expansion, **Firebase Auth + Cloud Firestore User Profiles/Decks/Quick-Match MMR** + Deep Bug Audit & Regression Tests)
+- **อัปเดตกติกาการต่อสู้:** เริ่ม 40/40 HP และใช้เด็ค 40 ใบ ทั้ง 33 พรีเซ็ตเพิ่มเด็คละ 10 ใบโดยคงการ์ดและเพดานสำเนาเดิม
+- **สถานะ:** Bleeding แยกดาเมจรายสแต็กและ Laceration ทันทีที่ 4; Trample ส่วนเกินไม่ใส่ Bleeding; Wet/Freeze นับเทิร์นฝ่ายที่ติดและใช้แล้วลบ Wet; Burn ติ๊กละ 1 ดาเมจทุก 15 วินาทีในเทิร์นฝ่ายที่ติด และ 10 วินาทีในเทิร์นอีกฝั่ง แชร์โควตา 3 ติ๊กต่อสแต็กและเก็บเวลาสะสมแยกฝั่ง, Combustion สูงสุด 14 ก่อนตัวปรับดาเมจและกันซ้ำจนครบ 5 เทิร์นของฝ่ายที่ติด; โทเคนเหลืองและโทเคนที่สร้างจากการ์ดเหลืองทุกตัวมี Wear พร้อมป้ายบนสนามและรายละเอียดการ์ดและรองรับ Vulnerable, Weakened, Evolution; ทรัพยากรสุสานเพิ่มตามค่าร่าย 8–30
+- **ความเข้ากันได้:** เด็คจัดเองเก่า 30 ใบยังเปิดแก้ไขได้ ต้องเติมให้ครบก่อนเล่น คู่มือไทย/อังกฤษปรับตามกติกาและลบ Deathtouch ออกจากคู่มือเท่านั้น การ์ดเดิมและ Android ไม่เปลี่ยน
+- **ค่าร่ายครีเชอร์สีเดียว:** ใช้มานาสีประจำการ์ดทั้งหมดโดยไม่เปลี่ยนค่าร่ายรวม (ปรับ 172 จาก 203 ใบ); ไม่เปลี่ยนการ์ดหลายสี ไร้สี หรือไม่ใช่ครีเชอร์
+- **Legendary Summon VFX:** ครีเชอร์ Legendary ทั้ง 31 แบบมีภาพ WebP พื้นโปร่งใสและเอฟเฟกต์ขึ้นจากช่องที่ลงแล้วสลายเป็นละอองจากเงาร่าง พร้อมพาเลตตามสีการ์ด (การ์ดผสมใช้ทั้งสองสี) รองรับ Low FX และ Reduced Motion โดยไม่แก้กฎเกม
+- **Spell Showcase:** เวท 160 ใบในกลุ่ม AOE / บัฟ / ดาเมจมีภาพ Sprite WebP ร่วมกับริ้วโค้ง คลื่น วงรูน และม่านพลังตามกลไกและสีอ้างอิงตำแหน่งจริง; คง Engine, PvP protocol และจังหวะเกมเดิม มี Low FX และ Reduced Motion
+  - Renderer: `src/vfx/spellShowcase.ts`, `src/vfx/spellMotion.ts`, atlas และ Canvas overlay; ทดสอบ coverage 160 ใบ, เป้าหมายจริง, ครึ่งสนาม, แนว Flank และ PvP projection ใน `src/vfx/__tests__/spellShowcase.test.ts`
+  - V2: ชิ้นภาพเปลวไฟ หัวคลื่น สายฟ้า เศษผลึก ใบไม้ และม่านเงา; ใช้ wave-front ไล่ตามแถว เส้นโค้งเติบโตตามเวลา และช่วงละลาย ไม่ใช้วงแหวนเดียวทุกธาตุ
+  - V3: จัดจังหวะหลัก–รองแบบไม่เท่ากัน ทั้งตำแหน่ง ขนาด ความเอียง และดีเลย์ เพิ่มสะเก็ดไฟ หยดน้ำ และฝุ่นเงาตามรูปทรง พร้อมปรับจำนวนอนุภาคใน Low FX
+  - V4: เวทที่มีแรงกระแทกเปิดคลื่นเป็นช่วงโค้ง แล้วแตกเป็นสะเก็ดตามรูปทรงคลื่น; บัฟและเวทคุมสนามที่ไม่โจมตียังนุ่มตามเดิม ไม่เพิ่มการสั่น
+  - ตรวจครบ 160 ใบ: ร่ายด้วยตัวแก้กฎจริง ตรวจการฉายตำแหน่งทั้งสองฝั่ง PvP และเรียกเรนเดอร์ทุกใบแบบ High / Low / Reduced Motion ใน `src/vfx/__tests__/spellCatalogue.test.ts`; เวทดวลและประสานโจมตีเริ่มจากครีเชอร์ที่เลือก
+- **บาลานซ์เด็คและสี:** ลดแรงกดดันต้นเกมของสีแดงและการฮีลสะสมของสีขาว; เพิ่มนางฟ้า Flying ต้นเกมให้สีขาว ส่วนสีฟ้าใช้ Wet/Freeze เป็นแกน ลด Flying; ปรับองค์ประกอบเฉพาะพรีเซ็ตที่ต้องแก้ โดยคง Legendary ทั้ง 51 นิยามและโควตา Legendary เดิมของทุกเด็ค
+  - เวท/ความสามารถลด ATK แบบต่อเนื่องของสีขาว 7 ใบนับ 4 เทิร์นรวมทั้งสองฝ่าย (รวมเทิร์นที่ร่าย); การ์ดชื่อเดียวกันจากผู้เล่นเดิมต่ออายุบนเป้าหมายเดิม ไม่สะสม; แบบเฉพาะการต่อสู้และ Legendary ไม่เปลี่ยน
+  - Magma Berserker สร้าง Smoldering Spark 2/1 แบบไม่มี Haste; Ember Spark เดิมไม่เปลี่ยน
+- **ปรับพรีเซ็ตรอบสอง:** ปรับเด็คที่ต้องการเครื่องมือรับมือในช่วงต้นเกมด้วยการ์ดเดิม; หุ่นสังเกตการณ์สูงไร้สี (1/3 Reach) ใช้มานาทั่วไป 2 แทน 3 ไม่เพิ่มค่าพลังหรือเกราะ คงเด็คที่ใช้เขียวหรือเหลืองและ Legendary ทุกใบ
+- **บาลานซ์รอบสาม:** ลดฮีลซ้ำและความทนของตัวบินขาวโดยคง Flying และระยะลด ATK 4 เทิร์น; ลดดาเมจต้นเกมแดงและเลื่อนค่าร่าย Fire Elemental โดยคง Haste/Burn; เพิ่มเครื่องมือกัน Flying ให้เทา คงการ์ดเขียว เหลือง และ Legendary
+- **สรุปจุดเปลี่ยนหลังแมตช์:** เปิดดูเทิร์นเด่นสูงสุด 3 เทิร์นจาก HP ที่เสีย/ฟื้นและครีเชอร์ที่ออกจากสนาม พร้อมการ์ดทำดาเมจ/ฮีลสูงสุดที่ยืนยันแหล่งได้ ใช้เหตุการณ์สาธารณะของ Bot และ PvP เปิดรายละเอียดการ์ดได้ ไม่แตะกติกา/ข้อมูลการ์ดในมือ
 - **Flying บนเว็บ:** ครีเชอร์ที่มี Flying จริงบนสนามมีริ้วลมและขนนกหมุนรอบ พร้อมลอยขึ้นเล็กน้อย ทั้ง 2D และ 3D; Low FX ลดจำนวนอนุภาคและ Reduced Motion ใช้สัญลักษณ์นิ่ง ไม่แตะกฎหรือแอป Android
 - **ระบบสี & ทรัพยากรสุสาน:**
   - **7 สีหลัก:** `YELLOW` (เหลือง), `WHITE` (ขาว), `BLUE` (ฟ้า), `BLACK` (ดำ), `RED` (แดง), `GREEN` (เขียว), `GRAY` (เทา — กาลเวลา/Phasing/Echoes)
   - **7 Graveyard Resources:** `scrap` (อะไหล่), `light` (แสง), `water_drop` (หยดน้ำ), `corpse` (ซากศพ), `flame` (เปลวไฟ), `fertilizer` (ปุ๋ย), `time` (เวลา)
-- **เด็คมาตรฐาน:** **33 เด็ค × 30 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (9 สีเดี่ยว + 24 เด็คสองสี ครบ 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
+- **คลังการ์ด:** เมนู Collection ในล็อบบี้เปิดดูการ์ดทุกใบในแค็ตตาล็อก รวมโทเคน ค้นหาและกรองสี/ประเภท/ค่าร่าย เปิดรายละเอียดแบบเดียวกับหน้าจัดเด็คโดยไม่แก้ไขเด็ค
+- **เด็คมาตรฐาน:** **33 เด็ค × 40 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (9 สีเดี่ยว + 24 เด็คสองสี ครบ 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
 - **Bot match RNG:** แมตช์ใหม่และรีแมตช์ใช้ seed ใหม่เพื่อสับทั้งสองเด็ค; โหมดสุ่มเลือกได้ทั้งพรีเซ็ตสีเดี่ยวและคู่สีที่ไม่มีสีหลักของผู้เล่น ส่วนบอทมีความหลากหลายเมื่อการ์ดมีคะแนนใกล้กัน โดยยังเล่นซ้ำได้ด้วย seed เดิม
-- **การ์ดทั้งหมด:** **536 นิยามการ์ด (522 Collectible)** ไม่นับ Echo tokens ที่สร้างระหว่างเกม
+- **การ์ดทั้งหมด:** **537 นิยามการ์ด (522 Collectible)** ไม่นับ Echo tokens ที่สร้างระหว่างเกม
   - [src/data/expansion-cards.json](./src/data/expansion-cards.json): เพิ่ม 216 ใบ; ฟ้า/ดำ/ขาว/แดง/เทาเป็น 63 ใบต่อสี และหลายสี/ไร้สีเป็น 40 ใบต่อกลุ่ม
-  - [src/data/cards.json](./src/data/cards.json): **121 ใบ** (116 Collectible + 5 Tokens: `squire_token`, `wolf_pup_token`, `skeleton_token`, `ember_spark_token`, `obsidian_titan`)
+  - [src/data/cards.json](./src/data/cards.json): **122 ใบ** (116 Collectible + 6 Tokens: `squire_token`, `wolf_pup_token`, `skeleton_token`, `ember_spark_token`, `smoldering_spark_token`, `obsidian_titan`)
   - [src/data/glojo-cards.json](./src/data/glojo-cards.json): **199 ใบ** (190 Collectible + 9 Tokens/Support)
-  - [src/engine/cardRegistry.ts](./src/engine/cardRegistry.ts): สร้าง `glo-echo-<creatureId>` tokens อัตโนมัติ **254 แบบ** เมื่อมี `glo-grn-025`
+  - [src/engine/cardRegistry.ts](./src/engine/cardRegistry.ts): สร้าง `glo-echo-<creatureId>` tokens อัตโนมัติ **255 แบบ** เมื่อมี `glo-grn-025`
   - **ขีดจำกัดจำนวนการ์ดซ้ำ/เด็ค:** `COMMON 4 / RARE 3 / EPIC 2 / LEGENDARY 1` ([src/engine/deckRules.ts](./src/engine/deckRules.ts))
-- **ภาพประกอบ & กรอบการ์ด:** **554 ไฟล์ `.webp`** ใน `src/components/card-art/` + Painted Rarity Frames (`painted-frame-*.webp`, `painted-noncreature-*.webp`)
+- **ภาพประกอบ & กรอบการ์ด:** **555 ไฟล์ `.webp`** ใน `src/components/card-art/` + Painted Rarity Frames (`painted-frame-*.webp`, `painted-noncreature-*.webp`)
 - **3D Arena & เอกสาร GLOJO:** **27 ไฟล์** ใน `src/components/arena3d/` (+ **12 โมเดล `.glb`** ใน `public/models/arena/`, **24 ภาพ** Painterly Arena ใน `src/assets/arena-painterly/`) และ **5 ไฟล์** ใน `docs/glojo-*.md`
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (73/73 Test Files, 831/831 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd test -- --run` → **Exit 0 (82/82 Test Files, 1,037/1,037 Tests Passed, 0 Failed, 0 Skipped)**
   - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs`)
 
 ---

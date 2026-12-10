@@ -22,6 +22,7 @@ export function DeckCardDetail({
   const { name, description } = cardText(locale, card);
   const activated = card.activatedAbility ? t(card.activatedAbility.description) : undefined;
   const aura = card.fieldAura ? t(card.fieldAura.description) : undefined;
+  const yellowToken = !card.collectible && card.type === 'CREATURE' && card.colors.includes('YELLOW');
   const addBlocked = deckAction && (deckAction.total >= deckAction.deckLimit
     ? t('เด็คเต็มแล้ว', 'Deck is full')
     : deckAction.copies >= deckAction.copyLimit
@@ -93,6 +94,13 @@ export function DeckCardDetail({
             )}
             {aura && !description.includes(aura) && (
               <p><strong>{t('ออร่าสนาม', 'Field aura')}: </strong>{aura}</p>
+            )}
+            {(card.combatWear || yellowToken) && (
+              <p><strong>{t('สึกหรอ', 'Combat Wear')}: </strong>
+                {card.combatWear
+                  ? `ATK ${card.combatWear.attackDelta} / DEF ${card.combatWear.healthDelta}`
+                  : t('สุ่ม ATK −1 หรือ DEF −1 เมื่อสร้างโทเคน', 'Rolls either ATK −1 or DEF −1 when summoned')}
+              </p>
             )}
           </section>
         </div>

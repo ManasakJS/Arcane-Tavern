@@ -177,6 +177,10 @@ const KEYWORD_META: Record<
     th: 'เจาะเกราะ', en: 'Armor Pierce',
     badgeClass: 'bg-stone-900/95 text-stone-100 border-stone-300/80', icon: <Shield className="w-2.5 h-2.5" />,
   },
+  INFLICT_POISON: {
+    th: 'ทำให้ติดพิษ', en: 'Inflict Poison',
+    badgeClass: 'bg-emerald-950/95 text-emerald-100 border-emerald-300/80', icon: <Sparkles className="w-2.5 h-2.5" />,
+  },
   INFLICT_BLEED: {
     th: 'ทำให้เลือดไหล', en: 'Inflict Bleeding',
     badgeClass: 'bg-rose-950/95 text-rose-200 border-rose-300/80', icon: <Heart className="w-2.5 h-2.5" />,
@@ -236,7 +240,7 @@ export const ManaCostPips: React.FC<{
 
   return (
     <div className={`inline-flex items-center gap-0.5 flex-wrap justify-end ${crystals ? 'rarity-crystals' : ''}`}>
-      {manaCost.hasX && <ManaCrest color="TOTAL" value="X" title={t("X มานา (เลือกจำนวนได้)")} className={pipDim} />}
+      {manaCost.hasX && <ManaCrest color={manaCost.xColor ?? "TOTAL"} value="X" title={t("X มานา (เลือกจำนวนได้)")} className={pipDim} />}
       {(manaCost.generic > 0 || showZero) && (
         <ManaCrest color="GENERIC" value={manaCost.generic} title={`Generic Mana: ${manaCost.generic}`} className={pipDim} />
       )}
@@ -620,7 +624,7 @@ export const CardView: React.FC<CardViewProps> = ({
               )}
               {statusesOverride.burn > 0 && (
                 <span className="px-1.5 py-0.5 rounded bg-orange-700 text-orange-100 text-[9px] font-bold">
-                  Burn {statusesOverride.burn} ({Math.ceil(statusesOverride.burnRemainingMs / 1000)}s)
+                  Burn {statusesOverride.burn} ({(statusesOverride.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? statusesOverride.burn * 3)} ticks)
                 </span>
               )}
               {statusesOverride.wet > 0 && (
@@ -848,6 +852,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     minion.statuses.wet > 0 ||
     minion.statuses.freeze > 0 ||
     minion.statuses.sleep > 0 ||
+    minion.statuses.vulnerable > 0 || minion.statuses.weakened > 0 ||
     hasCombatWear;
 
   return (
@@ -1080,7 +1085,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.bleeding > 0 && (
                 <span
-                  title={t(`Bleeding ${minion.statuses.bleeding} (ครบ 3 → Laceration)`, `Bleeding ${minion.statuses.bleeding} (3 stacks → Laceration)`)}
+                  title={t(`Bleeding ${minion.statuses.bleeding} (ครบ 4 → Laceration)`, `Bleeding ${minion.statuses.bleeding} (4 stacks → Laceration)`)}
                   className="px-1 py-0 rounded-full bg-rose-900/95 border border-rose-300 text-[8px] font-display font-extrabold text-rose-100 flex items-center gap-0.5 shadow"
                 >
                   <Droplet className="w-2.5 h-2.5 text-rose-300" />
@@ -1098,7 +1103,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.burn > 0 && (
                 <div
-                  title={`Burn ${minion.statuses.burn} (${Math.ceil(minion.statuses.burnRemainingMs / 1000)}s)`}
+                  title={`Burn ${minion.statuses.burn} (${(minion.statuses.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? minion.statuses.burn * 3)} ticks)`}
                   className="flex flex-col items-end gap-[1px]"
                 >
                   <span className="px-1 py-0 rounded-full bg-orange-900/95 border border-orange-300 text-[8px] font-display font-extrabold text-orange-100 flex items-center gap-0.5 shadow">
@@ -1115,7 +1120,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.wet > 0 && (
                 <span
-                  title={t(`Wet ${minion.statuses.wet} (เปียกน้ำ — โดน Freeze ง่ายขึ้น)`, `Wet ${minion.statuses.wet} (more vulnerable to Freeze)`)}
+                  title={t(`Wet ${minion.statuses.wet} (เปียกน้ำ — +2 ดาเมจต่อสแต็กเมื่อ Freeze ทริกเกอร์)`, `Wet ${minion.statuses.wet} (+2 damage per stack when Freeze triggers)`)}
                   className="px-1 py-0 rounded-full bg-sky-900/95 border border-sky-300 text-[8px] font-display font-extrabold text-sky-100 flex items-center gap-0.5 shadow"
                 >
                   <Waves className="w-2.5 h-2.5 text-sky-300" />
@@ -1124,7 +1129,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.statuses.freeze > 0 && (
                 <span
-                  title={t(`Freeze ${minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`, `Freeze ${minion.statuses.freeze} (cannot attack, block or use abilities)`)}
+                  title={t(`Freeze ${minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`, `Freeze ${minion.statuses.freeze} (cannot attack, block or use tap abilities)`)}
                   className="px-1 py-0 rounded-full bg-cyan-900/95 border border-cyan-200 text-[8px] font-display font-extrabold text-cyan-100 flex items-center gap-0.5 shadow"
                 >
                   <Snowflake className="w-2.5 h-2.5 text-cyan-200" />
@@ -1140,12 +1145,16 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.sleep}
                 </span>
               )}
+              {minion.statuses.vulnerable > 0 && <span title={t("เปราะบาง: รับดาเมจสองเท่า", "Vulnerable: takes double damage")} className="px-1 rounded-full bg-rose-950 text-rose-200 text-[8px]">×2</span>}
+              {minion.statuses.weakened > 0 && <span title={t("อ่อนกำลัง: ATK ลดครึ่งหนึ่ง", "Weakened: ATK halved")} className="px-1 rounded-full bg-violet-950 text-violet-200 text-[8px]">ATK½</span>}
               {hasCombatWear && (
                 <span
-                  title={t("Combat Wear (สึกหรอจากการต่อสู้)")}
+                  title={minion.combatWear
+                    ? t(`สึกหรอ ATK ${minion.combatWear.attackDelta} / DEF ${minion.combatWear.healthDelta}`, `Combat Wear: ATK ${minion.combatWear.attackDelta} / DEF ${minion.combatWear.healthDelta}`)
+                    : t("สึกหรอจากการต่อสู้", "Combat Wear")}
                   className="px-1 py-0 rounded-full bg-stone-800/95 border border-amber-200/70 text-[7px] font-display font-bold text-amber-200 shadow"
                 >
-                  WEAR
+                  {t("สึกหรอ", "Wear")} {minion.combatWear && `${minion.combatWear.attackDelta}/${minion.combatWear.healthDelta}`}
                 </span>
               )}
             </div>

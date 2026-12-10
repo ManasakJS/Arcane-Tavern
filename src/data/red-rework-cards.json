@@ -1,0 +1,1152 @@
+[
+  {
+    "id": "red-rework-phoenix",
+    "name": "นกฟรีนิกซ์",
+    "nameEn": "Phoenix",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "RED": 18
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "keywords": [
+      "FLYING",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Flying • Final Trigger: เมื่อตาย ไม่ลงสุสาน แต่กลายเป็นไข่นกฟรีนิกซ์ 0/9 ในช่องเดิม",
+    "descriptionEn": "Flying. Final Trigger: On death, transform into a 0/9 Phoenix Egg in the same slot instead of going to the graveyard.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "phoenix",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 9,
+    "health": 1,
+    "baseArmor": 0,
+    "deathTransformCardId": "red-rework-phoenix-egg"
+  },
+  {
+    "id": "red-rework-phoenix-egg",
+    "name": "ไข่นกฟรีนิกซ์",
+    "nameEn": "Phoenix Egg",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "บล็อกไม่ได้ • ลงสนามพร้อม Burn 1 Stack ที่ไม่มีวันหมด • Final Trigger: เมื่อตาย กลายเป็นนกฟรีนิกซ์ในช่องเดิม",
+    "descriptionEn": "Cannot block. Enters with one persistent Burn stack. Final Trigger: On death, hatch into Phoenix in the same slot.",
+    "collectible": false,
+    "art": {
+      "theme": "fire",
+      "emblem": "phoenix",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 0,
+    "health": 9,
+    "baseArmor": 0,
+    "cannotBlock": true,
+    "selfBurnOnEnter": {
+      "stacks": 1,
+      "permanent": true
+    },
+    "deathTransformCardId": "red-rework-phoenix"
+  },
+  {
+    "id": "red-rework-blazing-bird",
+    "name": "นกไฟลุก",
+    "nameEn": "Blazing Bird",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "RED": 2
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "FLYING",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "burn",
+        "amount": 1,
+        "applyToSource": true
+      }
+    ],
+    "description": "Flying • เมื่อลงสนาม ครีเชอร์ตัวนี้ติด Burn 1 Stack",
+    "descriptionEn": "Flying. When this enters play, it gains 1 Burn stack.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "hawk",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "red-rework-fire-hawk",
+    "name": "เหยี่ยวไฟ",
+    "nameEn": "Fire Hawk",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 4
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "keywords": [
+      "FLYING",
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 2
+      }
+    ],
+    "description": "Flying • ETB: สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ศัตรู 1 ตัว",
+    "descriptionEn": "Flying. ETB: Deal 2 damage to one enemy creature.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "hawk",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 4,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "red-rework-blazing-serpent",
+    "name": "งูไฟลุก",
+    "nameEn": "Blazing Serpent",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [
+      "INFLICT_POISON",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "burn",
+        "amount": 1,
+        "applyToSource": true
+      }
+    ],
+    "description": "Poison • เมื่อโจมตีและสร้างความเสียหาย ให้เป้าหมายติด Burn 1 Stack • เมื่อลงสนาม ครีเชอร์ตัวนี้ติด Burn 1 Stack",
+    "descriptionEn": "Poison. When it deals combat damage, apply 1 Burn stack to the target. It gains 1 Burn stack when it enters play.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "snake",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 7,
+    "health": 5,
+    "baseArmor": 0,
+    "onDamageStatuses": {
+      "burn": 1
+    }
+  },
+  {
+    "id": "red-rework-great-foundry",
+    "name": "โรงหลอมยักษ์",
+    "nameEn": "Great Foundry",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "RED": 5
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "FIELD",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "red-rework-foundry-spirit",
+        "count": 2
+      }
+    ],
+    "description": "เมื่อลงสนาม: เรียกวิญญาณโรงหลอม 1/1 ที่มี Haste สองตัว วิญญาณไม่ให้ทรัพยากร • Tap และจ่าย Flame 4: มอบ Burn 2 Stack แก่ครีเชอร์ 1 ตัว",
+    "descriptionEn": "On entry: Summon two 1/1 Foundry Spirits with Haste. The spirits do not provide graveyard resources. Tap and spend 4 Flame: Apply 2 Burn stacks to one creature.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "forge",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "fieldBiome": "VOLCANO",
+    "activatedAbility": {
+      "id": "searing-foundry",
+      "name": "เร่งไฟโรงหลอม",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 4
+      },
+      "tapSelf": true,
+      "targetRequirement": "ANY_MINION",
+      "effects": [
+        {
+          "type": "APPLY_STATUS",
+          "status": "burn",
+          "amount": 2
+        }
+      ],
+      "description": "Tap และจ่าย Flame 4: มอบ Burn 2 Stack แก่ครีเชอร์ 1 ตัว"
+    }
+  },
+  {
+    "id": "red-rework-foundry-spirit",
+    "name": "วิญญาณโรงหลอม",
+    "nameEn": "Foundry Spirit",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "HASTE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Haste • โทเคนนี้ไม่ให้ทรัพยากรเมื่อตาย",
+    "descriptionEn": "Haste. This token does not provide graveyard resources when it dies.",
+    "collectible": false,
+    "art": {
+      "theme": "fire",
+      "emblem": "spirit",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "red-rework-fire-turtle",
+    "name": "เต่าไฟ",
+    "nameEn": "Fire Turtle",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 4
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [
+      "WALL",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Wall • Final Trigger: เพิ่มการ์ดสะเก็ดฝังโล่ 1 ใบขึ้นมือ",
+    "descriptionEn": "Wall. Final Trigger: Add one Shield-Seam Flare to your hand.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "shield",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 0,
+    "health": 4,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "ex-red-015",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "red-rework-drying-fire-unit",
+    "name": "หน่วยเพลิงไล่หยาดน้ำ",
+    "nameEn": "Flame-Drying Unit",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "RED": 3
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "ex-red-009",
+        "count": 4
+      }
+    ],
+    "description": "เพิ่มการ์ดพัดไฟไล่หยาดน้ำ 4 ใบขึ้นมือ",
+    "descriptionEn": "Add four copies of Fan the Damp Coals to your hand.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "flamewave",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-pyrewall-purge",
+    "name": "กวาดล้างกำแพงอัคคลี",
+    "nameEn": "Pyrewall Purge",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "RED": 7
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "AOE_ENEMY_MINIONS",
+        "amount": 6
+      }
+    ],
+    "description": "สร้างความเสียหาย 6 หน่วยแก่ครีเชอร์ศัตรูทุกตัว",
+    "descriptionEn": "Deal 6 damage to every enemy creature.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "flamewave",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-lava-eruption",
+    "name": "หินลาวาปะทุ",
+    "nameEn": "Lava Eruption",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RANDOM_SPLIT_DAMAGE_BOTH_SIDES",
+        "count": 8
+      }
+    ],
+    "description": "สร้างความเสียหาย 1 หน่วย 8 ครั้ง แต่ละครั้งสุ่มครีเชอร์ที่ยังอยู่หรือฮีโร่จากทั้งสองฝั่งใหม่",
+    "descriptionEn": "Deal 1 damage eight times, rerolling a random living creature or hero on either side for each hit.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "meteor",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-gravefire-energy",
+    "name": "พลังงานจากสุสานไฟ",
+    "nameEn": "Gravefire Energy",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 4
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EXILE_HASTE_FROM_GRAVEYARD",
+        "count": 4,
+        "draw": 2
+      }
+    ],
+    "description": "นำการ์ดครีเชอร์ที่มี Haste จากสุสานฝ่ายเรา 4 ใบออกจากเกม แล้วจั่วการ์ด 2 ใบ",
+    "descriptionEn": "Exile four creature cards with Haste from your graveyard, then draw two cards.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "flamewave",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-charcoal-kiln",
+    "name": "เตาเผาถ่าน",
+    "nameEn": "Charcoal Kiln",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "REMOVE_ENEMY_RESOURCE",
+        "color": "GREEN",
+        "amount": 4,
+        "flamePer": 2
+      }
+    ],
+    "description": "ทำลายทรัพยากรปุ๋ยฝ่ายตรงข้ามสูงสุด 4 หน่วย รับ Flame 1 หน่วยต่อปุ๋ย 2 หน่วยที่ถูกทำลาย",
+    "descriptionEn": "Remove up to 4 Fertilizer from your opponent. Gain 1 Flame for every 2 Fertilizer removed.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "forge",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-flame-eater",
+    "name": "ผู้กลืนกินเปลวเพลิง",
+    "nameEn": "Flame Eater",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "RED": 2
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ครีเชอร์ตัวนี้ติด Burn ไม่ได้",
+    "descriptionEn": "This creature cannot gain Burn.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "flamewave",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0,
+    "burnImmune": true
+  },
+  {
+    "id": "red-rework-central-fireline",
+    "name": "แนวไฟระหว่างกลาง",
+    "nameEn": "Central Fireline",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 4
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "center": true
+        },
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 3
+        }
+      }
+    ],
+    "description": "สร้างความเสียหาย 3 หน่วยแก่ครีเชอร์ในช่อง Center ของทั้งสองฝั่ง",
+    "descriptionEn": "Deal 3 damage to each creature in either center slot.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "flamewave",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-fire-scorpion",
+    "name": "แมงป่องไฟ",
+    "nameEn": "Fire Scorpion",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 4
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อสร้างความเสียหาย เป้าหมายติด Burn 1 Stack • Final Trigger: สุ่มมอบ Burn 1 Stack แก่ครีเชอร์ศัตรู 1 ตัว",
+    "descriptionEn": "When this deals damage, apply 1 Burn stack. Final Trigger: Apply 1 Burn stack to a random enemy creature.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "scorpion",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 3,
+    "health": 1,
+    "baseArmor": 0,
+    "onDamageStatuses": {
+      "burn": 1
+    },
+    "finalTrigger": [
+      {
+        "type": "RANDOM_ENEMY_CREATURE_STATUS",
+        "status": "burn",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "red-rework-giant-fire-scorpion",
+    "name": "แมงป่องไฟยักษ์",
+    "nameEn": "Giant Fire Scorpion",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Final Trigger: เรียกแมงป่องไฟ 2 ตัวลงสนามฝ่ายเรา",
+    "descriptionEn": "Final Trigger: Summon two Fire Scorpions onto your board.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "scorpion",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 6,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "red-rework-fire-scorpion",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "red-rework-mobile-forge",
+    "name": "เตาหลอมเคลื่อนที่",
+    "nameEn": "Mobile Forge",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เหนื่อยล้า: เลือกครีเชอร์ฝ่ายเราสูงสุด 4 ตัวแล้วนำออกจากเกม โดยไม่ได้ Flame และไม่ทำงาน Final Trigger จากนั้นจั่ว 4 ใบ",
+    "descriptionEn": "Tap: Exile up to four friendly creatures without gaining Flame or triggering Final Trigger, then draw four cards.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "anvil",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 4,
+    "health": 2,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "mobile-forge",
+      "name": "เตาหลอมเคลื่อนที่",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "EXILE_SELECTED_DRAW"
+        }
+      ]
+    }
+  },
+  {
+    "id": "red-rework-meteor",
+    "name": "อุกบาต",
+    "nameEn": "Meteor",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "RED": 10
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "keywords": [],
+    "targetRequirement": "ANY",
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 12
+      }
+    ],
+    "description": "เลือกเป้าหมาย 1 ตัว สร้างความเสียหาย 12 หน่วย",
+    "descriptionEn": "Choose one target and deal 12 damage to it.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "meteor",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-camping-flame",
+    "name": "เปลวไฟแคมป์ปิ้ง",
+    "nameEn": "Camping Flame",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "เปลี่ยนการ์ด Sorcery ทุกใบในมือเราที่มีคำว่า «เนื้อ» ในชื่อให้เป็นเนื้อแสนอร่อย",
+    "descriptionEn": "Transform all Sorceries in your hand with “meat” in their name into Delicious Meat.",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TRANSFORM_MEAT_IN_HAND",
+        "intoCardId": "red-rework-delicious-meat"
+      }
+    ],
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "rune",
+      "accentColor": "#fbb085",
+      "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
+    }
+  },
+  {
+    "id": "red-rework-flaming-chef",
+    "name": "พ่อครัวหัวไฟลุก",
+    "nameEn": "Flaming Chef",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "Tap: สุ่มรับเนื้อดิบหรือเนื้อสุกดีเยี่ยม 1 ใบขึ้นมือ หรือหากสุ่มได้เนื้อไหม้ พ่อครัวสร้างความเสียหายเท่ากับ ATK ปัจจุบันแก่ฮีโร่ฝ่ายเราก่อน Tap",
+    "descriptionEn": "Tap: Randomly add Raw Meat or Perfectly Cooked Meat to your hand, or roll Burnt Meat: this creature deals damage equal to its current ATK to your Hero before tapping.",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "rune",
+      "accentColor": "#fbb085",
+      "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
+    },
+    "attack": 6,
+    "health": 2,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "cook-meat",
+      "name": "สุ่มปรุงอาหาร",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "description": "สุ่มอาหาร หากไหม้พ่อครัวโจมตีฮีโร่ฝ่ายเราก่อน Tap",
+      "effects": [
+        {
+          "type": "COOK_RANDOM_MEAT",
+          "rawCardId": "red-rework-raw-meat",
+          "excellentCardId": "red-rework-perfect-meat"
+        }
+      ]
+    }
+  },
+  {
+    "id": "red-rework-raw-meat",
+    "name": "เนื้อดิบ",
+    "nameEn": "Raw Meat",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "ฮีโร่ฝ่ายเราเสีย HP 3 หน่วย",
+    "descriptionEn": "Your Hero loses 3 HP.",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 3
+      }
+    ],
+    "collectible": false,
+    "keywords": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "rune",
+      "accentColor": "#fbb085",
+      "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
+    }
+  },
+  {
+    "id": "red-rework-perfect-meat",
+    "name": "เนื้อสุกดีเยี่ยม",
+    "nameEn": "Perfectly Cooked Meat",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "ฮีโร่ฝ่ายเราฟื้น HP 5 หน่วย",
+    "descriptionEn": "Restore 5 HP to your Hero.",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 5
+      }
+    ],
+    "collectible": false,
+    "keywords": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "rune",
+      "accentColor": "#fbb085",
+      "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
+    }
+  },
+  {
+    "id": "red-rework-delicious-meat",
+    "name": "เนื้อแสนอร่อย",
+    "nameEn": "Delicious Meat",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "ฟื้นฟู HP 6 หน่วยให้ฮีโร่หรือครีเชอร์เป้าหมาย 1 ตัว",
+    "descriptionEn": "Restore 6 HP to a target Hero or creature.",
+    "targetRequirement": "ANY",
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 6
+      }
+    ],
+    "collectible": false,
+    "keywords": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "rune",
+      "accentColor": "#fbb085",
+      "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
+    }
+  },
+  {
+    "id": "red-rework-explosive-collar",
+    "name": "ปลอกคอระเบิด",
+    "nameEn": "Explosive Collar",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "INSTANT",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "GRANT_FRONT_DAMAGE_FINAL",
+        "amount": 6
+      }
+    ],
+    "description": "ให้ครีเชอร์ฝ่ายเรา 1 ตัวมี Final Trigger: ทำความเสียหาย 6 แก่ครีเชอร์ตรงข้ามช่องของมัน",
+    "descriptionEn": "Grant a friendly creature Final Trigger: deal 6 damage to the creature across from its slot.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-muscular-lava-crab",
+    "name": "ปูลาวากล้ามใหญ่",
+    "nameEn": "Mighty Lava Crab",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 4
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Final Trigger: รับกล้ามปู 1 ใบ",
+    "descriptionEn": "Final Trigger: Add a Crab Claw to your hand.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 3,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "red-rework-crab-claw"
+      }
+    ]
+  },
+  {
+    "id": "red-rework-crab-claw",
+    "name": "กล้ามปู",
+    "nameEn": "Crab Claw",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 2,
+        "health": 0
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "burn",
+        "amount": 1
+      }
+    ],
+    "description": "ครีเชอร์เป้าหมายได้ +2 ATK ถาวร และติด Burn 1 Stack",
+    "descriptionEn": "Target creature permanently gains +2 ATK and receives one Burn stack.",
+    "collectible": false,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-searing-center",
+    "name": "ย่างสด",
+    "nameEn": "Live Roast",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEARING_CENTER_BURN"
+      }
+    ],
+    "description": "สร้างออร่าในช่อง Center ทั้งสองฝั่งนาน 2 เทิร์น ครีเชอร์ที่อยู่ในช่องนั้นระหว่างออร่าทำงานได้รับ Burn 1 Stack แบบไม่หมดเวลา",
+    "descriptionEn": "For two turns, both center slots give each creature that occupies them one Burn stack without a time limit.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
+  },
+  {
+    "id": "red-rework-flame-wizard",
+    "name": "จอมเวทเพลิงไฟ",
+    "nameEn": "Flame Wizard",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "RED": 3
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY",
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "burn",
+        "amount": 1
+      }
+    ],
+    "description": "ETB: ให้ศัตรูเป้าหมายติด Burn 1 Stack • ตราบใดที่ตัวนี้อยู่บนสนาม การใช้ Flame ของเรามอบ Burn 1 Stack แทนความเสียหาย",
+    "descriptionEn": "ETB: Apply one Burn stack to an enemy target. While this creature is on your board, your Flame resource applies one Burn stack instead of dealing damage.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "mage",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    },
+    "attack": 3,
+    "health": 1,
+    "baseArmor": 0,
+    "replacesFlameDamageWithBurn": true
+  }
+]

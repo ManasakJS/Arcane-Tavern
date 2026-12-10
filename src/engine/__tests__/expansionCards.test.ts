@@ -1,3 +1,4 @@
+import redReworkCards from '@/data/red-rework-cards.json';
 import { describe, expect, it } from 'vitest';
 import base from '@/data/cards.json';
 import glojo from '@/data/glojo-cards.json';
@@ -29,6 +30,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   for (const seat of seats) {
     const side = state.players[seat];
     side.hero.hp = 24;
+    if (card.graveResourceCost) side.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
     side.manaPool = createEmptyManaPool();
     for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
       side.manaPool[color] = 12;
@@ -58,6 +60,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     };
   }
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  if(card.effects.some(e=>e.type==='TRAIN_MARKED_HAND_CREATURE')) state.players.player.hand.push({instanceId:'trainable',cardId:'ember_goblin'});
   return state;
 }
 
@@ -98,16 +101,17 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    expect(getAllCards()).toHaveLength(536);
-    expect(cards).toHaveLength(522);
+    expect(getAllCards()).toHaveLength(561 + redReworkCards.length);
+    expect(cards).toHaveLength(495 + redReworkCards.filter(c=>c.collectible).length);
     expect(expansion).toHaveLength(216);
-    expect(setOf(getAllCards().map(c => c.id)).size).toBe(536);
+    expect(setOf(getAllCards().map(c => c.id)).size).toBe(561 + redReworkCards.length);
     expect(getAllDecks()).toHaveLength(33);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
-    for (const color of ['BLUE','BLACK','WHITE','RED','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
-    expect(split('YELLOW')).toEqual([18,23,14,6]);
-    expect(split('GREEN')).toEqual([23,25,13,5]);
-    expect(split('MULTI')).toEqual([12,14,8,6]);
+    for (const color of ['BLUE','BLACK','WHITE','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
+    expect(split('RED')).toEqual([15,19,8,4].map((n,i)=>n + redReworkCards.filter(c=>c.collectible && c.rarity===rarities[i]).length));
+    expect(split('YELLOW')).toEqual([15,19,19,3]);
+    expect(split('GREEN')).toEqual([15,31,16,5]);
+    expect(split('MULTI')).toEqual([11,14,6,3]);
     expect(split('COLORLESS')).toEqual([13,15,8,4]);
     expect(setOf(cards.filter(c => c.color === 'MULTI').map(group)).size).toBe(21);
     for (const attr of ['name', 'nameEn'] as const) {
@@ -119,10 +123,10 @@ describe('Expansion catalog and balance constraints', () => {
     }
   });
 
-  it('validates expansion cards through the actual online 30-card deck path', () => {
-    const cards = expansion.map(c => getCardDef(c.id));
-    for (let i = 0; i < cards.length; i += 30) {
-      const ids = [...cards.slice(i, i + 30), ...cards.slice(0, Math.max(0, 30 - (cards.length - i)))].map(c => c.id);
+  it('validates expansion cards through the actual online 40-card deck path', () => {
+    const cards = expansion.map(c => getCardDef(c.id)).filter(c => !c.retired);
+    for (let i = 0; i < cards.length; i += 40) {
+      const ids = [...cards.slice(i, i + 40), ...cards.slice(0, Math.max(0, 40 - (cards.length - i)))].map(c => c.id);
       expect(validateDeckSubmission({ deckId: 'qa-expansion', cardIds: ids }).cardIds).toEqual(ids);
     }
   });

@@ -143,9 +143,9 @@ export const RESOURCE_META: Record<ManaColor, ResourceMeta> = {
     name: 'เปลวไฟ',
     nameEn: 'Flame',
     cost: 2,
-    maxUsesPerTurn: 1,
-    targetRequirement: 'ANY',
-    description: 'จ่ายเปลวไฟ 2 หน่วย: สร้างความเสียหาย 1 หน่วยแก่เป้าหมายใดก็ได้ (ใช้ได้ 1 ครั้ง/เทิร์น)',
+    maxUsesPerTurn: 2,
+    targetRequirement: 'ANY_MINION',
+    description: 'จ่ายเปลวไฟ 2 หน่วย: สร้างความเสียหาย 1 หน่วยแก่ครีเชอร์เป้าหมาย (ใช้ได้ 2 ครั้ง/เทิร์น)',
     icon: 'flame',
     accentColor: '#f87171',
   },
@@ -207,7 +207,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'ทัพนักรบเกราะเหล็ก ผสานการฟื้นฟูและเพิ่ม Max HP แห่งเทวทูต',
     accentColor: '#fde047',
     frameGradient: 'linear-gradient(135deg, #422006 0%, #a16207 55%, #f8fafc 100%)',
-    signatureCardId: 'aegis_paladin_marshal',
+    signatureCardId: 'ex-white-030',
   },
   {
     id: 'wu_aegis',
@@ -237,7 +237,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'สังเวย HP และเผาไหม้ต่อเนื่อง ปิดเกมด้วยระเบิดเพลิง',
     accentColor: '#fb7185',
     frameGradient: 'linear-gradient(135deg, #2e0622 0%, #991b1b 55%, #a855f7 100%)',
-    signatureCardId: 'bloodflame_reaver',
+    signatureCardId: 'ex-black-026',
   },
   {
     id: 'rg_wildfire',
@@ -247,7 +247,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'อสูรยักษ์ Trample ผสานแผลฉกรรจ์และเปลวไฟเผาผลาญ',
     accentColor: '#fb923c',
     frameGradient: 'linear-gradient(135deg, #450a0a 0%, #15803d 55%, #f97316 100%)',
-    signatureCardId: 'wildfire_behemoth',
+    signatureCardId: 'worldspine_behemoth',
   },
   {
     id: 'gw_sunfang',
@@ -257,7 +257,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'อสูรศักดิ์สิทธิ์แห่งป่าใหญ่ ฟื้นฟูพลังชีวิตและเกราะหมู่',
     accentColor: '#bef264',
     frameGradient: 'linear-gradient(135deg, #0b291e 0%, #a16207 55%, #4ade80 100%)',
-    signatureCardId: 'sunfang_warden',
+    signatureCardId: 'archangel_aurelia',
   },
   {
     id: 'yg_chronomech',

@@ -1,0 +1,33 @@
+Project Arcane TCG | Summon Overtures
+27 short music-only edits. Sources released under CC0 1.0. No AI music generation.
+Music is mixed beneath the original R2 creature voice and SFX at summon. Voice and SFX licenses are documented separately in legendary-summon-credits.txt. The music is not synthesized.
+
+01 | เมริดาคลื่นเหนือแนว | Enemy Ship Approaching by yd | https://opengameart.org/content/enemy-ship-approaching | cut at 8.1s
+02 | ธีลผู้ปิดท่าเหมันต์ | Cold Silence by Eponasoft | https://opengameart.org/content/cold-silence | cut at 15.3s
+03 | คาเรส ผู้สำรวจสุสาน | Forgoten tomb ambience by kindland | https://opengameart.org/content/forgoten-tomb-ambience | cut at 6.6s
+04 | เอเรซา ผู้เฝ้าบ่อน้ำหมึก | Col Legno by Vehicle | https://opengameart.org/content/col-legno | cut at 5.8s
+05 | อาเรล ผู้พิทักษ์คำสาบาน | Fantasy Choir 3 by cesisco | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | cut at 2.25s
+06 | วาราก์ ผู้หักคอปล่อง | Hope by MintoDog | https://opengameart.org/content/hopeorchestral-battle-music | cut at 12.0s
+07 | ซีร์เรน ราชันเขม่าทมิฬ | Fantasy Choir 3 by cesisco | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | cut at 17.0s
+08 | อัลรา นายกองเตาหลวง | Hope by MintoDog | https://opengameart.org/content/hopeorchestral-battle-music | cut at 25.1s
+09 | นาฬิการาชันเวสเปอร์ | Galactic Temple by yd | https://opengameart.org/content/galactic-temple | cut at 27.25s
+10 | อัลดัน ผู้เฝ้าเส้นทางค้า | Great Labyrinth by MintoDog | https://opengameart.org/content/great-labyrinthorchestral-dungeon-music | cut at 5.2s
+11 | โคลอสซัสเมืองสัญญา | Col Legno by Vehicle | https://opengameart.org/content/col-legno | cut at 18.1s
+12 | อัศวินวีรชน | Hope by MintoDog | https://opengameart.org/content/hopeorchestral-battle-music | cut at 4.1s
+13 | นักรบระดับตำนาน | Hope by MintoDog | https://opengameart.org/content/hopeorchestral-battle-music | cut at 16.25s
+14 | จักรพรรดิแห่งสมรภูมิ | Fantasy Choir 3 by cesisco | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | cut at 30.15s
+15 | ไฮดรา | Ancient Power Of Serpents by josepharaoh99 | https://opengameart.org/content/ancient-power-of-serpents | cut at 16.4s
+16 | ลิงราชันแห่งพงไพร | Col Legno by Vehicle | https://opengameart.org/content/col-legno | cut at 28.45s
+17 | มหาเทวทูตออเรเลีย | Fantasy Choir 3 by cesisco | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | cut at 20.65s
+18 | เซราฟลูมินาแห่งแสงนิรันดร์ | Fantasy Choir 3 by cesisco | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | cut at 6.7s
+19 | เลวีอาธานแห่งพายุ | Enemy Ship Approaching by yd | https://opengameart.org/content/enemy-ship-approaching | cut at 12.1s
+20 | จ้าวอเวจีมาลาคอร์ | Forgoten tomb ambience by kindland | https://opengameart.org/content/forgoten-tomb-ambience | cut at 8.6s
+21 | อสูรยักษ์สันโลก | Great Labyrinth by MintoDog | https://opengameart.org/content/great-labyrinthorchestral-dungeon-music | cut at 16.7s
+22 | จอมเวทเหนือกาลเวลาอิออน | Galactic Temple by yd | https://opengameart.org/content/galactic-temple | cut at 2.2s
+23 | มังกรเหนือกาลเวลา | Cold Silence by Eponasoft | https://opengameart.org/content/cold-silence | cut at 25.7s
+24 | มหาจอมเวทอีจิส | Fantasy Choir 3 by cesisco | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | cut at 24.2s
+25 | ผู้ทอคลื่นห้วงลึก | Enemy Ship Approaching by yd | https://opengameart.org/content/enemy-ship-approaching | cut at 22.1s
+26 | โครนอสเร็กซ์ดึกดำบรรพ์ | Ancient Power Of Serpents by josepharaoh99 | https://opengameart.org/content/ancient-power-of-serpents | cut at 25.4s
+27 | นกฟรีนิกซ์ | Hope by MintoDog | https://opengameart.org/content/hopeorchestral-battle-music | cut at 31.65s
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/

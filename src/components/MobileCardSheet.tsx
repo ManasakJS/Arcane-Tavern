@@ -30,6 +30,7 @@ import {
   getValidBlockTargets,
   isCenterSlot,
   isFlankSlot,
+  withInstanceManaCost,
 } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
@@ -83,7 +84,11 @@ export const MobileCardSheet: React.FC = () => {
   }, [inspectedCard, setInspectedCard]);
 
   const state = displayState ?? gameState;
-  const cardDef = inspectedCard ? findCardDef(inspectedCard.cardId) : undefined;
+  const printed = inspectedCard ? findCardDef(inspectedCard.cardId) : undefined;
+  const handInstance = inspectedCard?.source === 'HAND'
+    ? state?.players[inspectedCard.ownerId].hand.find(c=>c.instanceId===inspectedCard.instanceId)
+    : undefined;
+  const cardDef = printed ? withInstanceManaCost(printed, handInstance) : undefined;
 
   if (!inspectedCard || !state || !cardDef) {
     return null;
@@ -328,8 +333,8 @@ export const MobileCardSheet: React.FC = () => {
                 card={cardDef}
                 paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
-                attackOverride={effective?.attack}
-                healthOverride={effective?.health}
+                attackOverride={effective?.attack ?? (handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + handInstance.handAttackBonus : undefined)}
+                healthOverride={effective?.health ?? (handInstance?.handHealthPenalty !== undefined ? Math.max(0, (cardDef.health ?? 0) - handInstance.handHealthPenalty) : undefined)}
                 maxHealthOverride={effective?.maxHealth}
                 armorOverride={effective?.armor ?? boardMinion?.armor}
                 effectiveKeywordsOverride={effective?.keywords}
@@ -381,7 +386,7 @@ export const MobileCardSheet: React.FC = () => {
                   {boardMinion.statuses.burn > 0 && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-900 border border-amber-300/70 text-amber-100 font-bold">
                       <Flame className="w-3.5 h-3.5" />
-                      Burn {boardMinion.statuses.burn} ({Math.ceil(boardMinion.statuses.burnRemainingMs / 1000)}s)
+                      Burn {boardMinion.statuses.burn} ({(boardMinion.statuses.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? boardMinion.statuses.burn * 3)} ticks)
                     </span>
                   )}
                   {boardMinion.statuses.wet > 0 && (
@@ -403,7 +408,7 @@ export const MobileCardSheet: React.FC = () => {
                     </span>
                   )}
                   {hasCombatWear && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("Combat Wear (สึกหรอถาวร)")}</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("สึกหรอ", "Combat Wear")} {boardMinion.combatWear && `${boardMinion.combatWear.attackDelta}/${boardMinion.combatWear.healthDelta}`}</span>
                   )}
                   {boardMinion.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">

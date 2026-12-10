@@ -111,7 +111,7 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
     }).state;
     const raider = state.players.player.board[6]!;
     expect(raider.slotIndex).toBe(6);
-    expect(getEffectiveCreatureStats(state, raider).attack).toBe(4);
+    expect(getEffectiveCreatureStats(state, raider).attack).toBe(3);
 
     // Attempting to play onto already-occupied slot 6 fails
     expect(canPlayCard(state, 'player', 'h_colossus', 0, 6).valid).toBe(false);
@@ -168,14 +168,14 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
           manaPool: poolOf({ YELLOW: 5, BLUE: 5 }),
           maxManaPool: poolOf({ YELLOW: 5, BLUE: 5 }),
           hand: [
-            { instanceId: 'f_citadel', cardId: 'golden_citadel_field' }, // EOT armor +1
+            { instanceId: 'f_citadel', cardId: 'golden_citadel_field' }, // Permanently buffs allied creatures on entry
             { instanceId: 'f_ocean', cardId: 'ocean_archipelago_field' }, // MANA_BONUS_ON_PICK +1 BLUE
           ],
         },
       },
     };
 
-    // 1. Play Golden Citadel -> occupies single Field slot, gives +2 armor ETB
+    // 1. Play Golden Citadel -> occupies single Field slot
     const firstFieldRes = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -183,7 +183,7 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
     });
     state = firstFieldRes.state;
     expect(getActiveField(state.players.player)?.cardId).toBe('golden_citadel_field');
-    expect(state.players.player.hero.armor).toBe(2);
+    expect(state.players.player.hero.armor).toBe(0);
     expect(firstFieldRes.events).toContainEqual(
       expect.objectContaining({
         type: 'FIELD_PLAYED',
@@ -192,9 +192,9 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
       }),
     );
 
-    // End turn triggers Golden Citadel END_OF_TURN_ARMOR (+1 -> 3)
+    // No automatic end-turn Armor on the revised Citadel.
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
-    expect(state.players.player.hero.armor).toBe(3);
+    expect(state.players.player.hero.armor).toBe(0);
 
     // AI turn -> back to player
     state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLACK' }).state;

@@ -284,3 +284,67 @@
 @media (max-height:500px) and (min-width:621px) {
   .match-end-cinematic img {object-position:48% 56%}
 }
+
+.match-recap {
+  margin-top: 16px;
+  border: 1px solid rgb(var(--end-rgb) / .3);
+  border-radius: 10px;
+  background: rgb(12 10 17 / .75);
+  overflow: hidden;
+}
+.match-recap-toggle {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem .9rem;
+  text-align: left;
+  color: var(--end-bright);
+  font-weight: 700;
+}
+.match-recap-toggle:hover, .match-recap-card:hover { background: rgb(var(--end-rgb) / .13); }
+.match-recap-toggle:focus-visible, .match-recap-card:focus-visible {
+  outline: 2px solid var(--end-bright);
+  outline-offset: -2px;
+}
+.match-recap-toggle svg, .match-recap h4 svg { width: 1rem; height: 1rem; flex: none; }
+.match-recap-chevron { margin-left: auto; }
+.match-recap-toggle[aria-expanded="true"] .match-recap-chevron { transform: rotate(180deg); }
+.match-recap-body { padding: .25rem .9rem .85rem; font-size: .875rem; }
+.match-recap-body[hidden] { display: none; }
+.match-recap-note { color: #c6b9aa; font-size: .75rem; margin-bottom: .65rem; }
+.match-recap-timeline { margin: 0; list-style: none; padding: 0; }
+.match-recap-timeline li {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  gap: .6rem;
+  align-items: start;
+  padding: .65rem 0;
+  border-top: 1px solid rgb(var(--end-rgb) / .17);
+}
+.match-recap-timeline strong, .match-recap h4, .match-recap-leaders strong { color: var(--end-bright); }
+.match-recap-details { min-width: 0; overflow-wrap: anywhere; }
+.match-recap h4 { display: flex; align-items: center; gap: .4rem; margin: .65rem 0 .4rem; font-weight: 700; }
+.match-recap-cards { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+.match-recap-card {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .3rem .5rem;
+  border-radius: 6px;
+  border: 1px solid rgb(var(--end-rgb) / .32);
+  background: rgb(var(--end-rgb) / .07);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.match-recap-card small { color: var(--end-bright); font-weight: 700; }
+.match-recap-leaders { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.match-recap-leaders > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 510px) {
+  .match-recap-timeline li, .match-recap-leaders { grid-template-columns: minmax(0,1fr); }
+  .match-recap-timeline li { gap: .15rem; }
+}

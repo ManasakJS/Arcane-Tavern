@@ -43,6 +43,8 @@ const ON_DAMAGE_STATUS_KEYS: readonly StatusKind[] = [
   'wet',
   'freeze',
   'sleep',
+  'vulnerable',
+  'weakened',
 ];
 
 function hasAnyFirstStrikeInCombat(state: GameState): boolean {
@@ -70,6 +72,7 @@ export function applyOnDamageStatuses(
   target: TargetRef,
   hpDamageDealt: number,
   events: GameEvent[],
+  overflow = false,
 ): void {
   if (hpDamageDealt <= 0) return;
   const def = findCardDef(sourceMinion.cardId);
@@ -77,9 +80,11 @@ export function applyOnDamageStatuses(
   const extraBleed = hasKeyword(sourceMinion, 'INFLICT_BLEED', draft) ? 1 : 0;
 
   for (const key of ON_DAMAGE_STATUS_KEYS) {
-    const amt = (statuses?.[key] ?? 0) + (key === 'bleeding' ? extraBleed : 0);
+    if (overflow && key === 'bleeding') continue;
+    const grantedPoison = key === 'poison' && hasKeyword(sourceMinion,'INFLICT_POISON',draft) ? 1 : 0;
+    const amt = Math.max(statuses?.[key] ?? 0, grantedPoison) + (key === 'bleeding' ? extraBleed : 0);
     if (amt && amt > 0) {
-      applyStatus(draft, sourcePlayerId, target, key, amt, events);
+      applyStatus(draft, sourcePlayerId, target, key, amt, events, hpDamageDealt);
     }
   }
 }
@@ -136,10 +141,10 @@ function resolveStrikeStep(
     const blkIds = blockers[attId] ?? [];
     const survivingBlockers = blkIds
       .map((id) => defBoard.find((m) => m.instanceId === id))
-      .filter((m): m is MinionInstance => m !== undefined);
+      .filter((m): m is MinionInstance => m !== undefined && m.statuses.freeze <= 0);
 
     const attStrikesNow =
-      !dealtIds.has(att.instanceId) &&
+      att.statuses.freeze <= 0 && !dealtIds.has(att.instanceId) &&
       (step === 'REGULAR' || hasKeyword(att, 'FIRST_STRIKE', draft));
 
     if (attStrikesNow) {
@@ -210,7 +215,7 @@ function resolveStrikeStep(
         const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, power, events, pierces);
         if (dealt > 0) {
           attackerDealtAnyHpDamage = true;
-          applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
+          applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events, true);
         }
         if (hasLifelink) {
           lifelinkGain[attackingPlayer] += dealt;
@@ -223,11 +228,9 @@ function resolveStrikeStep(
         const blk = survivingBlockers[i];
         const effBlk = getEffectiveCreatureStats(draft, blk);
         const blockingArmor = pierces ? 0 : effBlk.armor;
-        const rawLethalNeeded = hasDeathtouch
-          ? Math.max(1, blockingArmor + 1 - blk.statuses.laceration)
-          : effBlk.health <= 0
-            ? 0
-            : Math.max(1, effBlk.health + blockingArmor - blk.statuses.laceration);
+        const multiplier = blk.statuses.vulnerable > 0 ? 2 : 1;
+        const rawLethalNeeded = effBlk.health <= 0 ? 0 : Math.max(1,
+          Math.ceil(((hasDeathtouch ? 1 : effBlk.health) + blockingArmor) / multiplier) - blk.statuses.laceration);
         const isLast = i === survivingBlockers.length - 1;
         const assigned = isLast && !hasTrample ? remaining : Math.min(remaining, rawLethalNeeded);
 
@@ -279,7 +282,7 @@ function resolveStrikeStep(
         const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, remaining, events, pierces);
         if (dealt > 0) {
           attackerDealtAnyHpDamage = true;
-          applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
+          applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events, true);
         }
         if (hasLifelink) {
           lifelinkGain[attackingPlayer] += dealt;
@@ -610,7 +613,7 @@ export function handleConfirmAttackers(
     const found = findMinionOnBoard(draft, id);
     if (!found) continue;
     if (!hasKeyword(found.minion, 'VIGILANCE', draft)) {
-      setCreatureTapped(draft, action.playerId, found.minion, true, events);
+      setCreatureTapped(draft, action.playerId, found.minion, true, events, true);
     }
     resolveBleedingOnCombatAction(draft, found.minion, events);
   }
@@ -808,11 +811,11 @@ export function handleConfirmBlockers(
   for (const blkId of assignedBlockerIds) {
     const found = findMinionOnBoard(draft, blkId);
     if (found) {
-      const buff = findCardDef(found.minion.cardId)?.adjacentBlockBuff;
-      if (buff) for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
-        if (Math.abs(neighbor.slotIndex - found.minion.slotIndex) === 1) {
-          buffCreature(draft, neighbor, buff.attack, buff.health, true, undefined, events);
-        }
+      for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
+        const buff=findCardDef(neighbor.cardId)?.adjacentBlockBuff;
+        if (!buff || Math.abs(neighbor.slotIndex-found.minion.slotIndex)!==1) continue;
+        buffCreature(draft,found.minion,0,buff.health,false,undefined,events);
+        found.minion.combatHealthBonus=(found.minion.combatHealthBonus??0)+buff.health;
       }
       resolveBleedingOnCombatAction(draft, found.minion, events);
     }

@@ -2,10 +2,12 @@ import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Home, Palette, Loader2, Swords } from 'lucide-react';
-import type { GameState } from '@/engine/types';
+import type { CardDefinition, GameState } from '@/engine/types';
 import { getColorDef } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { HeroSelectModal } from './HeroSelectModal';
+import { DeckCardDetail } from './DeckCardDetail';
+import { MatchTurningPoints } from './MatchTurningPoints';
 import './GameOverModal.css';
 import victoryScene from '@/assets/match-end-victory.webp';
 import defeatScene from '@/assets/match-end-defeat.webp';
@@ -88,6 +90,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const leaveOnlineMatch = useGameStore((s) => s.leaveOnlineMatch);
   const getDeckList = useGameStore((s) => s.getDeckList);
   const [heroSelectOpen, setHeroSelectOpen] = useState(false);
+  const [recapCard, setRecapCard] = useState<CardDefinition | null>(null);
+  const recapTrigger = useRef<HTMLButtonElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reduceMotion = useReducedMotion();
   const titleId = useId();
@@ -100,6 +104,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
     document.getElementById('hero-select-title')?.closest('[role="dialog"]')
       ?.querySelector('button')?.focus({ preventScroll: true });
   }, [heroSelectOpen]);
+
+  const closeRecapCard = () => {
+    setRecapCard(null);
+    requestAnimationFrame(() => recapTrigger.current?.focus({ preventScroll: true }));
+  };
 
   const isOnline = gameMode === 'ONLINE';
   const { winner, endReason, stats } = gameState;
@@ -142,7 +151,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
 
   const statRows = [
     {
-      label: 'HP คงเหลือ (จาก 30)',
+      label: t('HP คงเหลือ', 'Remaining HP'),
       player: `${Math.max(0, gameState.players.player.hero.hp)} HP`,
       ai: `${Math.max(0, gameState.players.ai.hero.hp)} HP`,
     },
@@ -160,12 +169,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
 
   return (
     <>
-      <div className="match-end-overlay" data-verdict={verdict} role={heroSelectOpen ? undefined : 'dialog'}
-        aria-modal={heroSelectOpen ? undefined : true} aria-labelledby={titleId} aria-describedby={detailId}
-        aria-hidden={heroSelectOpen || undefined}
+      <div className="match-end-overlay" data-verdict={verdict} role={heroSelectOpen || recapCard ? undefined : 'dialog'}
+        aria-modal={heroSelectOpen || recapCard ? undefined : true} aria-labelledby={titleId} aria-describedby={detailId}
+        aria-hidden={heroSelectOpen || !!recapCard || undefined}
         onKeyDown={(event) => {
-          if (event.key !== 'Tab' || heroSelectOpen) return;
-          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
+          if (event.key !== 'Tab' || heroSelectOpen || recapCard) return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([hidden] *)'));
           const first = buttons[0], last = buttons[buttons.length - 1];
           if (!first || !last) return;
           if (event.shiftKey && (document.activeElement === first || document.activeElement === headingRef.current)) {
@@ -226,6 +235,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               </table>
             </div>
           </div>
+          <MatchTurningPoints key={gameState.matchId} opponentLabel={isOnline ? opponentLabel : 'AI'} onInspect={(card, trigger) => {
+            recapTrigger.current = trigger;
+            setRecapCard(card);
+          }} />
           <div className="match-end-actions" data-mode={isOnline ? 'online' : 'bot'}>
             {isOnline ? (
               <>
@@ -257,6 +270,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
           </div>
         </motion.div>
       </div>
+      {recapCard && <DeckCardDetail card={recapCard} onClose={closeRecapCard} />}
       {!isOnline && <HeroSelectModal open={heroSelectOpen} onClose={() => setHeroSelectOpen(false)} />}
     </>
   );

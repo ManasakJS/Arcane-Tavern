@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMatch, createEmptyStatuses, getCardDef, resolveEffects, type GameEvent, type MinionInstance } from '../index';
+import { createMatch, createEmptyStatuses, applyStatus, getCardDef, resolveEffects, resolveBurnTick, type GameEvent, type MinionInstance } from '../index';
 
 const target = {kind:'MINION',instanceId:'to-cleanse'} as const;
 function setup(){
@@ -17,10 +17,14 @@ function setup(){
 describe('GLOJO limited cleanses',()=>{
   it('keeps the Burn timer with a remaining stack and clears it when the last stack is removed',()=>{
     const {state,minion,card,events}=setup();
-    Object.assign(minion.statuses,{burn:2,burnRemainingMs:1234,burnTickAccumMs:456});
+    applyStatus(state,'ai',target,'burn',1,events);
+    resolveBurnTick(state,'player',1000,events);
+    applyStatus(state,'ai',target,'burn',1,events);
+    resolveBurnTick(state,'player',456,events);
     const run=()=>resolveEffects(state,'player',card,'glojo-cleanse',target,events,0,[{type:'REMOVE_CREATURE_STATUS',status:'burn',amount:1}]);
     run();
-    expect(minion.statuses).toMatchObject({burn:1,burnRemainingMs:1234,burnTickAccumMs:456});
+    expect(minion.statuses).toMatchObject({burn:1,burnRemainingMs:29696,burnTickAccumMs:304});
+    expect(minion.statuses.burnStacks?.[0].opposingElapsedMs).toBe(456);
     run();
     expect(minion.statuses).toMatchObject({burn:0,burnRemainingMs:0,burnTickAccumMs:0});
     expect(events.filter(e=>e.type==='STATUS_REMOVED')).toHaveLength(2);
