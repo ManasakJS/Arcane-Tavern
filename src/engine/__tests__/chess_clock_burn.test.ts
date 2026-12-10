@@ -3,7 +3,7 @@ import {
   BURN_COMBUSTION_DAMAGE,
   applyStatus,
   BURN_DURATION_MS,
-  BURN_TICK_INTERVAL_MS,
+  BURN_TARGET_TURN_INTERVAL_MS,
   createEmptyManaPool,
   createEmptyStatuses,
   createMatch,
@@ -238,13 +238,13 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
     expect(state.clock.activeClockPlayer).toBe('ai');
 
-    // 10s tick -> 1 burn damage (8 -> 7)
-    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: BURN_TICK_INTERVAL_MS }).state;
+    // 15s on the affected side -> 1 burn damage (8 -> 7)
+    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: BURN_TARGET_TURN_INTERVAL_MS }).state;
     expect(state.players.ai.board[0]!.health).toBe(7);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(20_000);
 
-    // Remaining 20s -> 2 more burn ticks (7 -> 5) and Burn expires (burn = 0)!
-    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: 20_000 }).state;
+    // Remaining 30s on the affected side -> 2 more burn ticks (7 -> 5) and Burn expires (burn = 0)!
+    state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: 30_000 }).state;
     expect(state.players.ai.board[0]!.health).toBe(5);
     expect(state.players.ai.board[0]!.statuses.burn).toBe(0);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(0);

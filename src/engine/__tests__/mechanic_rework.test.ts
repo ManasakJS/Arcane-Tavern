@@ -25,7 +25,7 @@ describe('mechanic rework', () => {
 import {
   addCardToGraveyard, applyDamage, buffCreature, cloneGameState, dispatchAction, getAllDecks,
   getCardDef, getEffectiveCreatureStats, getGraveResourceAmount,
-  placeMinionInSlot, resolveBurnTick, resolveEffects, resolveStatusEndOfTurn, setCreatureTapped,
+  placeMinionInSlot, resolveBurnTick, resolveCombatWear, resolveEffects, resolveStatusEndOfTurn, setCreatureTapped,
 } from '@/engine';
 import {maxCopiesPerCard} from '../deckRules';
 import {projectStateForSeat} from '../../../server/projection';
@@ -85,11 +85,11 @@ describe('status interactions, temporary modifiers, and mirrored multiplayer sta
     expect(events.filter(e=>e.type==='STATUS_TRIGGERED' && e.status==='wet')).toHaveLength(2);
   });
 
-  it('deals one damage per ten seconds on either side, with three shared ticks and separate partial clocks', () => {
+  it('deals one damage per 10 seconds on the other side and 15 on the target side, with separate partial clocks', () => {
     const s=make(), events:GameEvent[]=[];
     applyStatus(s,'player',rival,'burn',1,events);
     resolveBurnTick(s,'player',9000,events);
-    resolveBurnTick(s,'ai',9000,events);
+    resolveBurnTick(s,'ai',14000,events);
     expect(s.players.ai.hero.hp).toBe(40);
     const projected=projectStateForSeat(s,'ai');
     expect(projected.players.player.hero.statuses.burnStacks?.[0].sourcePlayerId).toBe('ai');
@@ -139,6 +139,17 @@ describe('status interactions, temporary modifiers, and mirrored multiplayer sta
     expect(s.players.ai.board[3]?.statuses.burn).toBe(1);
   });
 
+  it('uses the target’s 15-second interval even for self-inflicted Burn', () => {
+    const s=make(), events:GameEvent[]=[];
+    applyStatus(s,'ai',rival,'burn',1,events);
+    resolveBurnTick(s,'ai',14999,events);
+    expect(s.players.ai.hero.hp).toBe(40);
+    resolveBurnTick(s,'ai',1,events);
+    expect(s.players.ai.hero.hp).toBe(39);
+    resolveBurnTick(s,'player',10000,events);
+    expect(s.players.ai.hero.hp).toBe(38);
+  });
+
   it('applies Vulnerable once on creatures, and Weakened halves modified ATK and expires without mutating base values', () => {
     const s=make(), m=addUnit(s), events:GameEvent[]=[];
     applyStatus(s,'player',unitRef,'vulnerable',1,events);
@@ -172,6 +183,22 @@ describe('status interactions, temporary modifiers, and mirrored multiplayer sta
     ]);
     const explicit={attackDelta:-1,healthDelta:-1,onBlock:true};
     expect(placeMinionInSlot(s,'player',token,'explicit',0,{isToken:true,tokenSource:{...yellow,combatWear:explicit}}).combatWear).toEqual(explicit);
+  });
+
+  it('gives intrinsically Yellow creature tokens Wear even without a Yellow summoner', () => {
+    const s=make(), events:GameEvent[]=[];
+    const gray=getCardDef('iron_golem');
+    for (const [index,id] of ['squire_token','glo-tok-yel-soldier','glo-echo-dawn_squire'].entries()) {
+      const token=placeMinionInSlot(s,'player',getCardDef(id),id,index,{isToken:true,tokenSource:gray});
+      const wear=token.combatWear!;
+      expect(wear).toBeDefined();
+      const before=[token.attack,token.maxHealth];
+      resolveCombatWear(s,token,'BLOCK',events);
+      expect(token.attack).toBe(Math.max(0,before[0]+wear.attackDelta));
+      expect(token.maxHealth).toBe(Math.max(1,before[1]+wear.healthDelta));
+    }
+    expect(placeMinionInSlot(s,'player',getCardDef('wolf_pup_token'),'wolf',4,{isToken:true,tokenSource:gray}).combatWear).toBeUndefined();
+    expect(placeMinionInSlot(s,'player',{...getCardDef('dawn_squire'),combatWear:undefined},'regular',5).combatWear).toBeUndefined();
   });
 
   it('evolves without replacing the board instance, preserving wounds and temporary status', () => {
