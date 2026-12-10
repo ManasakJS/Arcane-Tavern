@@ -185,7 +185,7 @@ export type CardEffect =
       type: 'REDUCE_ATTACK';
       amount: number;
       nightAmount?: number;
-      duration: 'COMBAT' | 'TURN' | 'NEXT_OWNER_TURN' | 'UNTIL_CASTER_START';
+      duration: 'COMBAT' | 'TURN' | 'NEXT_OWNER_TURN' | 'UNTIL_CASTER_START' | 'FOUR_TURNS';
       target?: 'ALL_ENEMY_MINIONS' | 'BOTH_FLANKS' | 'TARGET_AND_ALLIED_NEIGHBORS' | 'BOTH_ROWS';
       replaceSameCard?: true;
       perDeclaredFriendlyAttacker?: true;
