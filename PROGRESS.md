@@ -14,6 +14,7 @@
 - **ระบบสี & ทรัพยากรสุสาน:**
   - **7 สีหลัก:** `YELLOW` (เหลือง), `WHITE` (ขาว), `BLUE` (ฟ้า), `BLACK` (ดำ), `RED` (แดง), `GREEN` (เขียว), `GRAY` (เทา — กาลเวลา/Phasing/Echoes)
   - **7 Graveyard Resources:** `scrap` (อะไหล่), `light` (แสง), `water_drop` (หยดน้ำ), `corpse` (ซากศพ), `flame` (เปลวไฟ), `fertilizer` (ปุ๋ย), `time` (เวลา)
+- **คลังการ์ด:** เมนู Collection ในล็อบบี้เปิดดูการ์ดทุกใบในแค็ตตาล็อก รวมโทเคน ค้นหาและกรองสี/ประเภท/ค่าร่าย เปิดรายละเอียดแบบเดียวกับหน้าจัดเด็คโดยไม่แก้ไขเด็ค
 - **เด็คมาตรฐาน:** **33 เด็ค × 40 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (9 สีเดี่ยว + 24 เด็คสองสี ครบ 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
 - **Bot match RNG:** แมตช์ใหม่และรีแมตช์ใช้ seed ใหม่เพื่อสับทั้งสองเด็ค; โหมดสุ่มเลือกได้ทั้งพรีเซ็ตสีเดี่ยวและคู่สีที่ไม่มีสีหลักของผู้เล่น ส่วนบอทมีความหลากหลายเมื่อการ์ดมีคะแนนใกล้กัน โดยยังเล่นซ้ำได้ด้วย seed เดิม
 - **การ์ดทั้งหมด:** **536 นิยามการ์ด (522 Collectible)** ไม่นับ Echo tokens ที่สร้างระหว่างเกม
@@ -27,7 +28,7 @@
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (74/74 Test Files, 836/836 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd test -- --run` → **Exit 0 (74/74 Test Files, 837/837 Tests Passed, 0 Failed, 0 Skipped)**
   - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs`)
 
 ---
