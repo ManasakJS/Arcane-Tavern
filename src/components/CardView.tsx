@@ -1150,7 +1150,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                     : t("สึกหรอจากการต่อสู้", "Combat Wear")}
                   className="px-1 py-0 rounded-full bg-stone-800/95 border border-amber-200/70 text-[7px] font-display font-bold text-amber-200 shadow"
                 >
-                  ◇ {minion.combatWear && `${minion.combatWear.attackDelta}/${minion.combatWear.healthDelta}`}
+                  {t("สึกหรอ", "Wear")} {minion.combatWear && `${minion.combatWear.attackDelta}/${minion.combatWear.healthDelta}`}
                 </span>
               )}
             </div>

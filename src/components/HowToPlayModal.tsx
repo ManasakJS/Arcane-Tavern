@@ -116,7 +116,7 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Burn → Combustion (เผาไหม้เรียลไทม์)"),
-      desc: t("สแต็กละ 3 ติ๊ก ติ๊กละ 1 ดาเมจทุก 10 วินาทีทั้งสองฝั่ง สลับเทิร์นไม่รีเซ็ตนาฬิกาแต่ละฝั่ง ครบ 4 สแต็กปะทุเป็นดาเมจจากติ๊กที่เหลือ +2 (สูงสุด 14 ก่อนตัวคูณ) แล้วกัน Burn ซ้ำเฉพาะเป้าหมายนั้นจนจบเทิร์นของฝ่ายที่ติดครบ 5 เทิร์น", "Each stack has three shared ticks of 1 damage: every 10 seconds on either side’s turn. Partial clocks carry over separately. Four stacks combust for remaining ticks +2 (14 maximum before modifiers), then block Burn on that target until the affected side ends five turns."),
+      desc: t("สแต็กละ 3 ติ๊ก ติ๊กละ 1 ดาเมจทุก 15 วินาทีในเทิร์นของฝ่ายที่ติด และทุก 10 วินาทีในเทิร์นอีกฝั่ง สลับเทิร์นไม่รีเซ็ตนาฬิกาแต่ละฝั่ง ครบ 4 สแต็กปะทุเป็นดาเมจจากติ๊กที่เหลือ +2 (สูงสุด 14 ก่อนตัวคูณ) แล้วกัน Burn ซ้ำเฉพาะเป้าหมายนั้นจนจบเทิร์นของฝ่ายที่ติดครบ 5 เทิร์น", "Each stack has three shared ticks of 1 damage: every 15 seconds on the affected side’s turn and every 10 seconds on the other side’s turn. Partial clocks carry over separately. Four stacks combust for remaining ticks +2 (14 maximum before modifiers), then block Burn on that target until the affected side ends five turns."),
       icon: <Flame className="w-3.5 h-3.5 text-orange-300" />,
     },
     {
@@ -131,7 +131,7 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Combat Wear (สึกหรอถาวร)"),
-      desc: t("ATK หรือ DEF สึกหรอหลังโจมตีหรือบล็อกตามการ์ด โทเคนจากการ์ดเหลืองที่ไม่ได้กำหนดค่าไว้จะสุ่มทุกตัว: −1/0 หรือ 0/−1", "Combat can permanently reduce ATK or DEF. Where unspecified, each token summoned by a Yellow card independently rolls −1/0 or 0/−1."),
+      desc: t("ATK หรือ DEF สึกหรอหลังโจมตีหรือบล็อกตามการ์ด โทเคนทุกตัวที่เป็นสีเหลืองหรือถูกสร้างจากการ์ดเหลืองจะมีสึกหรอ หากไม่กำหนดค่าไว้จะสุ่มแยกแต่ละตัว: −1/0 หรือ 0/−1", "Combat can permanently reduce ATK or DEF. Every Yellow token and every token summoned by a Yellow card has Combat Wear. Where unspecified, each token independently rolls −1/0 or 0/−1."),
       icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />,
     },
     {
