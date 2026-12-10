@@ -108,7 +108,7 @@ describe('Card Collection', () => {
   it('opens from the lobby, filters the catalogue, and inspects even a token without any deck controls', async () => {
     localStorage.setItem(localeKey, 'en');
     render(<LocaleProvider><LobbyScreen /></LocaleProvider>);
-    const menu = screen.getByRole('button', { name: 'Collection', exact: true });
+    const menu = screen.getByRole('button', { name: 'Collection' });
     fireEvent.click(menu);
     const collection = screen.getByRole('dialog', { name: 'Card Collection' });
     const gallery = within(collection);
@@ -121,8 +121,8 @@ describe('Card Collection', () => {
     fireEvent.click(gallery.getByRole('button', { name: 'Field' }));
     expect(gallery.queryByRole('button', { name: 'View details for ' + tokenName })).toBeNull();
     fireEvent.click(gallery.getByRole('button', { name: 'Creature' }));
-    fireEvent.click(gallery.getByRole('button', { name: 'Y', exact: true }));
-    fireEvent.click(gallery.getByRole('button', { name: String(token.cost), exact: true }));
+    fireEvent.click(gallery.getByRole('button', { name: 'Y' }));
+    fireEvent.click(gallery.getByRole('button', { name: String(token.cost) }));
     const entry = gallery.getByRole('button', { name: 'View details for ' + tokenName });
     fireEvent.click(entry);
     const detail = within(screen.getByRole('dialog', { name: tokenName }));
