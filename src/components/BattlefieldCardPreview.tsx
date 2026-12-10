@@ -1,13 +1,13 @@
 import type { ComponentProps } from 'react';
-import type { CardDefinition } from '@/engine';
+import type { CardDefinition, CombatWear } from '@/engine';
 import { cardText, useLocale } from '@/i18n/Locale';
 import { CardView } from './CardView';
 
 type Props = Pick<ComponentProps<typeof CardView>,
   'attackOverride' | 'healthOverride' | 'maxHealthOverride' | 'armorOverride' |
-  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition };
+  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear };
 
-export function BattlefieldCardPreview({ card, ...stats }: Props) {
+export function BattlefieldCardPreview({ card, combatWear, ...stats }: Props) {
   const { locale, t } = useLocale();
   const { description } = cardText(locale, card);
   return (
@@ -17,6 +17,11 @@ export function BattlefieldCardPreview({ card, ...stats }: Props) {
       <section className="arcane-card-effect-note" aria-label={t('เอฟเฟกต์การ์ด', 'Card effects')}>
         <h3>{t('เอฟเฟกต์การ์ด', 'Card effects')}</h3>
         <p>{description}</p>
+        {combatWear && (
+          <p><strong>{t('สึกหรอ', 'Combat Wear')}: </strong>
+            {`ATK ${combatWear.attackDelta} / DEF ${combatWear.healthDelta}`}
+          </p>
+        )}
         {card.activatedAbility && (
           <p><strong>{t('ความสามารถกดใช้', 'Activated ability')}: </strong>{t(card.activatedAbility.description)}</p>
         )}

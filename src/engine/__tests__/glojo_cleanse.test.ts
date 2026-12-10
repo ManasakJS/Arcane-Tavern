@@ -23,7 +23,8 @@ describe('GLOJO limited cleanses',()=>{
     resolveBurnTick(state,'player',456,events);
     const run=()=>resolveEffects(state,'player',card,'glojo-cleanse',target,events,0,[{type:'REMOVE_CREATURE_STATUS',status:'burn',amount:1}]);
     run();
-    expect(minion.statuses).toMatchObject({burn:1,burnRemainingMs:29544,burnTickAccumMs:456});
+    expect(minion.statuses).toMatchObject({burn:1,burnRemainingMs:29696,burnTickAccumMs:304});
+    expect(minion.statuses.burnStacks?.[0].opposingElapsedMs).toBe(456);
     run();
     expect(minion.statuses).toMatchObject({burn:0,burnRemainingMs:0,burnTickAccumMs:0});
     expect(events.filter(e=>e.type==='STATUS_REMOVED')).toHaveLength(2);

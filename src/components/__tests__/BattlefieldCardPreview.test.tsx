@@ -15,6 +15,13 @@ describe('BattlefieldCardPreview', () => {
     expect(panel.querySelector('.line-clamp-3')).toBeNull();
   });
 
+  it('labels an on-field token’s assigned Combat Wear with its actual penalty', () => {
+    render(<BattlefieldCardPreview card={getCardDef('squire_token')} combatWear={{attackDelta:-1,healthDelta:0}} />);
+    const panel = within(screen.getByRole('region', { name: 'เอฟเฟกต์การ์ด' }));
+    expect(panel.getByText('สึกหรอ:')).toBeTruthy();
+    expect(panel.getByText('ATK -1 / DEF 0')).toBeTruthy();
+  });
+
   it('includes a field aura and an activated ability in the separate panel', () => {
     const field = getAllCards().find(card => card.type === 'FIELD' && card.fieldAura && card.activatedAbility)!;
     render(<BattlefieldCardPreview card={field} />);

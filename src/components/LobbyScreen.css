@@ -116,7 +116,7 @@
 @media(max-width:680px) {
   .lobby-header { flex-direction:column; align-items:stretch; gap:8px; padding-bottom:8px; }
   .lobby-brand { align-self:flex-start; }
-  .lobby-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .lobby-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
   .lobby-nav button { gap:4px; padding:3px 1px; font-size:12px; }
   .lobby-nav button svg { width:13px; height:13px; }
   .lobby-hero {

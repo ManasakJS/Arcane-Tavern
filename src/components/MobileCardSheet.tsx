@@ -403,7 +403,7 @@ export const MobileCardSheet: React.FC = () => {
                     </span>
                   )}
                   {hasCombatWear && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("สึกหรอ", "Wear")} {boardMinion.combatWear && `${boardMinion.combatWear.attackDelta}/${boardMinion.combatWear.healthDelta}`}</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("สึกหรอ", "Combat Wear")} {boardMinion.combatWear && `${boardMinion.combatWear.attackDelta}/${boardMinion.combatWear.healthDelta}`}</span>
                   )}
                   {boardMinion.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">

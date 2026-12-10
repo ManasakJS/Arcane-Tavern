@@ -90,6 +90,12 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     window.scrollTo(0, 0);
   }, [page]);
   const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
+  const [collectionOpen, setCollectionOpen] = useState(false);
+  const collectionMenu = useRef<HTMLButtonElement>(null);
+  const closeCollection = () => {
+    setCollectionOpen(false);
+    requestAnimationFrame(() => collectionMenu.current?.focus());
+  };
   const [onlineLobbyOpen, setOnlineLobbyOpen] = useState(false);
 
   const presetDecks = useMemo(() => getAllDecks(), []);
@@ -290,6 +296,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
           }}>
             <button type="button" aria-current={page === 'home' ? 'page' : undefined} onClick={() => goToPage('home')}><Play aria-hidden="true" />{t("เล่น")}</button>
             <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />{t("เด็ค")}</button>
+            <button type="button" ref={collectionMenu} aria-haspopup="dialog" onClick={() => { sfx.play('click'); setCollectionOpen(true); }}><BookOpen aria-hidden="true" />{t("คลังการ์ด", "Collection")}</button>
             <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />{t("ตั้งค่า")}</button>
             <button type="button" onClick={() => { sfx.play('click'); setHowToPlayOpen(true); }}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
             {onOpenGlojoReview&&<button type="button" onClick={onOpenGlojoReview}><Layers aria-hidden="true" />{t('ตรวจการ์ด GLOJO','Review GLOJO')}</button>}
@@ -748,6 +755,8 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
         onClose={() => setOnlineLobbyOpen(false)}
         onOpenDeckBuilder={() => setDeckBuilderOpen(true)}
       />
+
+      {collectionOpen && <DeckBuilderModal open mode="collection" onClose={closeCollection} />}
 
       <DeckBuilderModal
         open={deckBuilderOpen}
