@@ -27,7 +27,7 @@
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (73/73 Test Files, 821/821 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd test -- --run` → **Exit 0 (74/74 Test Files, 833/833 Tests Passed, 0 Failed, 0 Skipped)**
   - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs`)
 
 ---
