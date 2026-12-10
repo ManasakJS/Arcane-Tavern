@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {createEmptyManaPool, createMatch, dispatchAction, getAllDecks, getCardDef, placeMinionInSlot} from '@/engine';
+import {createEmptyManaPool, createMatch, dispatchAction, getAllDecks, getCardDef, getCollectibleCards, placeMinionInSlot} from '@/engine';
 import {validateDeckSubmission} from '../../../server/deckValidator';
 import {applyOnDamageStatuses} from "../combat";
 import {resolveStatusEndOfTurn, resolveEndOfTurnPoison} from "../status";
@@ -23,6 +23,45 @@ describe('GLOJO PDF card revision', () => {
     expect(getCardDef('glo-yel-004').combatWear).toEqual({attackDelta:0,healthDelta:-1});
     expect(getCardDef('glo-grn-014').rarity).toBe('LEGENDARY');
     expect(getCardDef('glo-grn-029').effects.map(effect=>effect.type)).toEqual(['HEAL_HERO','SUMMON_TOKEN']);
+  });
+
+  it('hides the requested cards, including Legendary, without breaking existing saved-deck IDs', () => {
+    const removed = [
+      'aegis_paladin_marshal',
+      'bloodflame_reaver',
+      'cinder_pyromancer',
+      'ex-multi-027',
+      'ex-red-003',
+      'ex-red-010',
+      'ex-red-012',
+      'ex-red-021',
+      'ex-red-024',
+      'ex-red-027',
+      'ex-red-031',
+      'fire_elemental',
+      'glo-clr-yel-03',
+      'glo-ctl-red-02',
+      'glo-ctl-red-08',
+      'glo-ctl-red-09',
+      'glo-ctl-red-12',
+      'glo-ctl-red-13',
+      'glo-ctl-red-14',
+      'glo-ctl-yel-15',
+      'glo-yel-025',
+      'inferno_hellkite',
+      'sunfang_warden',
+      'volcanic_caldera_field',
+      'wildfire_behemoth',
+    ];
+    const activeIds = new Set(getCollectibleCards().map(card => card.id));
+    const starterIds = getAllDecks().find(deck => deck.id === 'red_deck')!.cardIds;
+    for (const id of removed) {
+      expect(getCardDef(id).retired, id).toBe(true);
+      expect(activeIds.has(id), id).toBe(false);
+      expect(() => validateDeckSubmission({ deckId: 'retired-card', cardIds: [id, ...starterIds.slice(1)] }))
+        .toThrow(/has been retired/);
+    }
+    expect(activeIds.has('dreadlord_malakor')).toBe(true);
   });
 
   it('makes every preset legal after retirement and copy cap changes', () => {
