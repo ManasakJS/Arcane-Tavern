@@ -210,7 +210,7 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
           manaPool: poolOf({ RED: 10 }),
           maxManaPool: poolOf({ RED: 10 }),
           hand: [
-            { instanceId: 'c_ignition_1', cardId: 'searing_ignition' }, // 2 dmg + burn 1 + selfClockCostMs 5000
+            { instanceId: 'c_ignition_1', cardId: 'searing_ignition' }, // 1 damage and 1 Burn, no extra clock cost
             { instanceId: 'c_ignition_2', cardId: 'searing_ignition' },
             { instanceId: 'c_ignition_3', cardId: 'searing_ignition' },
           ],
@@ -222,15 +222,15 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
       },
     };
 
-    // Cast Searing Ignition #1 -> deducts 5,000ms from player clock, deals 2 dmg (10 -> 8), applies burn=1 (30s)
+    // Cast Searing Ignition #1: no clock cost, deals 1 damage and applies 1 Burn
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'c_ignition_1',
       target: { kind: 'MINION', instanceId: 'ai_burn_target' },
     }).state;
-    expect(state.clock.remainingMs.player).toBe(MATCH_CLOCK_MS - 5_000);
-    expect(state.players.ai.board[0]!.health).toBe(8);
+    expect(state.clock.remainingMs.player).toBe(MATCH_CLOCK_MS);
+    expect(state.players.ai.board[0]!.health).toBe(9);
     expect(state.players.ai.board[0]!.statuses.burn).toBe(1);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(BURN_DURATION_MS);
 
@@ -238,14 +238,14 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'player' }).state;
     expect(state.clock.activeClockPlayer).toBe('ai');
 
-    // 15s on the affected side -> 1 burn damage (8 -> 7)
+    // 15s on the affected side -> 1 burn damage (9 -> 8)
     state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: BURN_TARGET_TURN_INTERVAL_MS }).state;
-    expect(state.players.ai.board[0]!.health).toBe(7);
+    expect(state.players.ai.board[0]!.health).toBe(8);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(20_000);
 
-    // Remaining 30s on the affected side -> 2 more burn ticks (7 -> 5) and Burn expires (burn = 0)!
+    // Remaining 30s on the affected side -> 2 more burn ticks (8 -> 6) and Burn expires (burn = 0)!
     state = dispatchAction(state, { type: 'TICK_CLOCK', deltaMs: 30_000 }).state;
-    expect(state.players.ai.board[0]!.health).toBe(5);
+    expect(state.players.ai.board[0]!.health).toBe(6);
     expect(state.players.ai.board[0]!.statuses.burn).toBe(0);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(0);
 

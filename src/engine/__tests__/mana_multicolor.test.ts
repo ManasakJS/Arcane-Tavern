@@ -3,7 +3,7 @@ import {
   applyTurnStartManaAndUntap,
   canAffordManaCost,
   canPlayCard,
-  createEmptyManaPool,
+  createEmptyManaPool, createEmptyStatuses,
   createMatch,
   dispatchAction,
   getBoardMinions,
@@ -197,27 +197,35 @@ describe('v2 5-Color Mana System, Turn Brackets, 40/Color Cap & Dual-Color Casti
     expect(state.players.player.tappedLands).toEqual(poolOf({ WHITE: 2, BLUE: 2 }));
     expect(getTotalAvailableMana(state.players.player)).toBe(0);
 
-    // Cast Blaze X Invocation (1R + X) for X=4 -> deals 4 damage to AI hero
+    // Revised Blaze pays X entirely in red and may only hit a creature.
     state = {
       ...state,
       players: {
         ...state.players,
         player: {
           ...state.players.player,
-          manaPool: poolOf({ RED: 3, GREEN: 2 }),
-          maxManaPool: poolOf({ RED: 3, GREEN: 2 }),
+          manaPool: poolOf({ RED: 4, GREEN: 2 }),
+          maxManaPool: poolOf({ RED: 4, GREEN: 2 }),
           tappedLands: createEmptyManaPool(),
         },
       },
     };
+    state.players.ai.board[0] = {
+      instanceId:'blaze-target',cardId:'iron_golem',ownerId:'ai',slotIndex:0,attack:2,health:5,maxHealth:5,
+      baseAttack:2,baseHealth:5,armor:0,keywords:[],tempAttackBonus:0,tempHealthBonus:0,tempKeywords:[],
+      statuses:createEmptyStatuses(),tapped:false,summoningSickness:false,activatedUsedThisTurn:false,
+    };
+    state.players.player.manaPool.RED = 3;
+    expect(canPlayCard(state,'player','h_blaze',4).valid).toBe(false);
+    state.players.player.manaPool.RED = 4;
     const afterBlaze = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'h_blaze',
       xValue: 4,
-      target: { kind: 'HERO', playerId: 'ai' },
+      target: {kind:'MINION',instanceId:'blaze-target'},
     }).state;
-    expect(afterBlaze.players.ai.hero.hp).toBe(36);
-    expect(getTotalAvailableMana(afterBlaze.players.player)).toBe(0);
+    expect(afterBlaze.players.ai.board[0]?.health).toBe(1);
+    expect(afterBlaze.players.player.manaPool).toEqual(poolOf({GREEN:2}));
   });
 });
