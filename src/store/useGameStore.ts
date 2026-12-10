@@ -2029,6 +2029,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
   const cancelSession = () => {
     activeSessionId += 1;
+    sfx.stopLegendaryVoices();
     activeAiSessionId = null;
     aoePulseSeq += 1;
     buffedMinionSeq.clear();
@@ -2344,7 +2345,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             sfx.play('play_minion');
             const summonedDef = findCardDef(event.cardId);
             if (summonedDef?.rarity === 'LEGENDARY') {
-              sfx.play('legendary');
+              sfx.playLegendarySummon(event.cardId);
               const emitLegendaryVfx = () => {
                 if (sessionId !== activeSessionId) return;
                 const pos =
