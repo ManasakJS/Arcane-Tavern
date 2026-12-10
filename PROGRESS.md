@@ -7,6 +7,7 @@
 ## 1. Current Snapshot (2026-12-10)
 
 - **สถานะภาพรวม:** พร้อมใช้งานเต็มรูปแบบ (Bot AI, Authoritative Online PvP, Three.js 3D Arena, Mobile/PWA, EN/TH i18n, Guided Tutorial, GLOJO Expansion + Deep Bug Audit & Regression Tests)
+- **Flying บนเว็บ:** ครีเชอร์ที่มี Flying จริงบนสนามมีริ้วลมและขนนกหมุนรอบ พร้อมลอยขึ้นเล็กน้อย ทั้ง 2D และ 3D; Low FX ลดจำนวนอนุภาคและ Reduced Motion ใช้สัญลักษณ์นิ่ง ไม่แตะกฎหรือแอป Android
 - **ระบบสี & ทรัพยากรสุสาน:**
   - **7 สีหลัก:** `YELLOW` (เหลือง), `WHITE` (ขาว), `BLUE` (ฟ้า), `BLACK` (ดำ), `RED` (แดง), `GREEN` (เขียว), `GRAY` (เทา — กาลเวลา/Phasing/Echoes)
   - **7 Graveyard Resources:** `scrap` (อะไหล่), `light` (แสง), `water_drop` (หยดน้ำ), `corpse` (ซากศพ), `flame` (เปลวไฟ), `fertilizer` (ปุ๋ย), `time` (เวลา)
@@ -23,7 +24,7 @@
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (65/65 Test Files, 795/795 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd test -- --run` → **Exit 0 (70/70 Test Files, 812/812 Tests Passed, 0 Failed, 0 Skipped)**
   - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs` 948.5kb)
 
 ---
@@ -38,13 +39,13 @@
 | **Client Store** | [src/store/useGameStore.ts](./src/store/useGameStore.ts) | Zustand Store (`BOT` / `ONLINE`), Sequential Event Queue, Chess Clock (`tickClock` / `tickTurnTimer`), `activeAiSessionId` lock |
 | **Client Net & Storage** | [src/net/onlineClient.ts](./src/net/onlineClient.ts), [src/storage/customDecks.ts](./src/storage/customDecks.ts), [src/storage/audioSettings.ts](./src/storage/audioSettings.ts), [src/hooks/useViewportMode.ts](./src/hooks/useViewportMode.ts) | WS Client (20s PING, backoff reconnect, `sessionStorage`), Custom Decks CRUD v3, Audio Settings persistence (`arcane_tavern_audio_v1`), Dual-Orientation Viewport Hook |
 | **3D Arena** | `src/components/arena3d/` (26 ไฟล์: `Arena3DCanvas.tsx`, `ArenaCards3D.tsx`, `FieldBiomeTerrain3D.tsx`, `DayNightLighting3D.tsx`, `ArenaFoliage3D.tsx`, `cardTextureCache.ts`, `SunMoonDial.tsx`, ฯลฯ) | Three.js + React Three Fiber 3D Tabletop, 8 Field Biomes, Day/Night Lighting, Texture Cache & WebGL Context Guard |
-| **Game UI & Modals** | `src/components/` (`GameBoard.tsx`, `Battlefield.tsx`, `HandFan.tsx`, `CardView.tsx`, `AudioControlsPopover.tsx`, `ChessClockBar.tsx`, `ActionLog.tsx`, `GraveyardResourceBar.tsx`, `BoardKeepChoiceModal.tsx`, `DrawHandChoiceModal.tsx`, `XCostPickerModal.tsx`, `CastModePicker.tsx`, `MultiTargetPicker.tsx`, `MultiTargetPicker.css`, `DeckBuilderModal.tsx`, `OnlineLobbyModal.tsx`, `MobileCardSheet.tsx`, ฯลฯ) | UI หลัก, Audio Mixer Popover, Mobile Tap-to-Inspect, Targeting Arrow, Choice Modals (2.5D Side-Separated Multi-Target), Deck Builder, Lobby |
+| **Game UI & Modals** | `src/components/` (`GameBoard.tsx`, `Battlefield.tsx`, `HandFan.tsx`, `CardView.tsx`, `AudioControlsPopover.tsx`, `ChessClockBar.tsx`, `ActionLog.tsx`, `GraveyardResourceBar.tsx`, `BoardKeepChoiceModal.tsx`, `DrawHandChoiceModal.tsx`, `XCostPickerModal.tsx`, `CastModePicker.tsx`, `MultiTargetPicker.tsx`, `MultiTargetPicker.css`, `DeckBuilderModal.tsx`, `OnlineLobbyModal.tsx`, `MobileCardSheet.tsx`, ฯลฯ) | UI หลัก, เอฟเฟกต์ Flying แยกจาก hitbox ใน `BoardFlightAura.tsx`, Audio Mixer Popover, Mobile Tap-to-Inspect, Targeting Arrow, Choice Modals (2.5D Side-Separated Multi-Target), Deck Builder, Lobby |
 | **Audio & VFX** | [src/audio/audioBus.ts](./src/audio/audioBus.ts), [src/audio/bgm.ts](./src/audio/bgm.ts), [src/audio/sfx.ts](./src/audio/sfx.ts), [src/audio/fantasySamples.ts](./src/audio/fantasySamples.ts), `public/audio/`, `src/vfx/` (`particleEngine.ts`, `vfxBus.ts`, `colorCombat.ts`, `flameSparks.ts`, `strikeParticles.ts`, `domCoords.ts`) | Master Mixer Bus (Limiter + Reverb + Ducking), Adaptive Dark-Fantasy BGM (5 moods), Dark RPG MP3 Bank (19 clips) + Layered Procedural SFX และ HTML5 Canvas 2D Particle / Color-Strike VFX |
 | **GLOJO Expansion** | `src/glojo/` (`GlojoReview.tsx`, `reviewCards.ts`, `source-cards.json`, `clear-cards.json`, `creature-triggers.json`, `cleanse-modes.json`, `candidateRules.test.ts`, `reviewCards.test.ts`) | แหล่งข้อมูล GLOJO ต้นทาง และหน้าตรวจทานการ์ดชุดเสริม |
 | **Guided Tutorial** | `src/tutorial/` (`TutorialScreen.tsx`, `guidedMatch.ts`, `guidedMatch.test.ts`, `tutorial.css`) | โหมดฝึกสอน Step-by-Step บนกฎจริง (Mana, Combat, Field, Graveyard Resources, Burn, Clock, Day/Night) |
 | **i18n (TH/EN)** | `src/i18n/` (`Locale.tsx`, `menu.en.json`, `card-descriptions.en.json`, `card-details.en.json`, `Locale.test.ts`) | ระบบสลับภาษาไทย/อังกฤษ + `translateDynamicEn()` สำหรับข้อความแจ้งเตือนจาก Engine |
 | **Data & Art** | `src/data/` (`colors.ts`, `cards.json`, `glojo-cards.json`, `decks.json`), `src/components/card-art/`, `src/assets/` | ข้อมูลการ์ด/เด็ค/สี/ทรัพยากร, ภาพการ์ด 338 `.webp`, Painted Rarity Frames, Tavern/MTGA SVGs |
-| **Tests & Setup** | [src/test/setup.ts](./src/test/setup.ts), `src/engine/__tests__/` (29), `src/components/__tests__/` (15), `src/vfx/__tests__/` (5), `src/store/__tests__/` (4), `server/__tests__/` (4), `src/audio/*.test.ts` (3), `src/glojo/*.test.ts` (2), `src/tutorial/*.test.ts` (1), `src/i18n/*.test.ts` (1), `src/engine/*.test.ts` (1) | รวม **65 ไฟล์ทดสอบ (795 เคส)** + in-memory `localStorage` polyfill สำหรับ Node 26 |
+| **Tests & Setup** | [src/test/setup.ts](./src/test/setup.ts), `src/engine/__tests__/` (29), `src/components/__tests__/` (15), `src/vfx/__tests__/` (5), `src/store/__tests__/` (4), `server/__tests__/` (4), `src/audio/*.test.ts` (3), `src/glojo/*.test.ts` (2), `src/tutorial/*.test.ts` (1), `src/i18n/*.test.ts` (1), `src/engine/*.test.ts` (1) | รวม **70 ไฟล์ทดสอบ (812 เคส)** + in-memory `localStorage` polyfill สำหรับ Node 26 |
 | **Design Docs** | `docs/` (`fantasy-audio.md`, `glojo-release-notes.md`, `glojo-draw-rules.md`, `glojo-board-keep-choice.md`, `glojo-gray-phasing.md`, `glojo-adjacent-move-and-bottom.md`) | เอกสารเสียง Dark RPG Audio และกติกาเฉพาะของ GLOJO Expansion (6 ไฟล์) |
 
 ---
@@ -59,6 +60,8 @@
 ---
 
 ## 4. Completed Milestones
+
+- **Flying Visuals:** เอฟเฟกต์ตาม keyword ที่มีผลจริง ไม่ขึ้นกับภาพหรือชื่อการ์ด; การเคลื่อนไหวและตำแหน่งรับคลิกแยกกัน
 
 - **Phase 1 — Hearthstone-Style MVP:** Prototype 1v1 พื้นฐาน vs Heuristic AI, Event Queue, Framer Motion (ดูประวัติใน [AGENT_RULES.md](./AGENT_RULES.md))
 - **v2 — MTGA 5-Color GDD:** 30 Life + Armor, Color-Separated Mana (`+1..+4`/รอบ), Combat (`DECLARE_ATTACKERS` / `DECLARE_BLOCKERS` / `COMBAT_TRICKS`), Statuses, Day/Night Cycle
