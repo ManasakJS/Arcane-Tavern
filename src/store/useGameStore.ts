@@ -24,6 +24,9 @@ import {
   getFreeBoardSlots,
   getAdjacentMoveSlots,
   getMaxAffordableX,
+  getEffectiveXCost,
+  getMinimumX,
+  withInstanceManaCost,
   getOpponentId,
   getResourceMeta,
   getValidBlockTargets,
@@ -592,10 +595,13 @@ function chooseAutoPrimaryManaColor(state: GameState, playerId: PlayerId): ManaC
   const deficits = createEmptyManaPool();
 
   for (const card of player.hand) {
-    const def = findCardDef(card.cardId);
-    if (!def) continue;
+    const printed = findCardDef(card.cardId);
+    if (!printed) continue;
+    const def = withInstanceManaCost(printed, card);
     for (const color of MANA_COLOR_ORDER) {
-      const req = def.manaCost.colored[color] ?? 0;
+      const {manaCost: cost} = def;
+      const req = (cost.colored[color] ?? 0) +
+        (cost.xColor === color ? Math.max(0, getEffectiveXCost(state, def, getMinimumX(cost))) : 0);
       const missing = Math.max(0, req - player.maxManaPool[color]);
       if (missing > 0) {
         deficits[color] += missing * 2 + 1;
@@ -4126,7 +4132,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      const requestedX = opts?.xValue ?? 0;
+      const requestedX = opts?.xValue;
       const check = canPlayCard(
         gameState,
         'player',
@@ -4141,7 +4147,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
       if (!card) return;
 
-      const cardDef = getCardDef(card.cardId);
+      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
 
       if (cardDef.manaCost.hasX && opts?.xValue === undefined) {
         const maxX = computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
@@ -4309,7 +4315,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
       if (!card) return;
 
-      const cardDef = getCardDef(card.cardId);
+      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
       if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
@@ -4367,7 +4373,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      const check = canPlayCard(gameState, 'player', instanceId, 0, boardIndex);
+      const check = canPlayCard(gameState, 'player', instanceId, undefined, boardIndex);
       if (!check.valid) return;
 
       const card = gameState.players.player.hand.find(
@@ -4375,7 +4381,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
       if (!card) return;
 
-      const cardDef = getCardDef(card.cardId);
+      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
       if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex });
       if (cardDef.manaCost.hasX) {
         const maxX = computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);

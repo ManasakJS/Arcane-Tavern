@@ -10,6 +10,7 @@ import {
   getColorDef,
   getEffectiveXCost,
   getMinimumX,
+  withInstanceManaCost,
   MANA_COLOR_ORDER,
   spendManaAutoTap,
 } from '@/engine/index';
@@ -86,8 +87,8 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
 
   useEffect(() => {
     if (!picker) return;
-    setXValue(picker.maxX >= 1 ? 1 : 0);
-  }, [picker]);
+    setXValue(Math.max(minX, picker.maxX >= 1 ? 1 : 0));
+  }, [picker, minX]);
 
   useEffect(() => {
     if (!picker) return;
@@ -102,10 +103,14 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [picker, onCancel, onConfirm, xValue, minX]);
 
-  const cardDef = useMemo(
-    () => (picker ? getCardDef(picker.cardId) : null),
-    [picker],
-  );
+  const hand = gameState.players.player.hand;
+  const cardDef = useMemo(() => {
+    if (!picker) return null;
+    const printed = getCardDef(picker.cardId);
+    return picker.mode === 'PLAY_CARD'
+      ? withInstanceManaCost(printed, hand.find(card => card.instanceId === picker.instanceId))
+      : printed;
+  }, [picker, hand]);
 
   const activeAbility = useMemo(() => {
     if (!picker || !cardDef || picker.mode !== 'ACTIVATE_ABILITY') return null;
@@ -121,15 +126,11 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   }, [cardDef, picker, activeAbility]);
 
   const effectiveX = useMemo(() => {
-    if (!cardDef || !picker) return xValue;
-    if (picker.mode === 'PLAY_CARD') {
-      return getEffectiveXCost(gameState, cardDef, xValue);
-    }
-    return xValue;
+    return cardDef ? getEffectiveXCost(gameState, cardDef, xValue) : xValue;
   }, [cardDef, picker, gameState, xValue]);
 
   const nightDiscount =
-    picker?.mode === 'PLAY_CARD' &&
+    picker &&
     gameState.timeOfDay === 'NIGHT' &&
     cardDef?.nightBonus?.xDiscount
       ? cardDef.nightBonus.xDiscount
@@ -172,9 +173,9 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   if (maxX <= 8) {
     for (let i = minX; i <= maxX; i++) quickButtons.push(i);
   } else {
-    quickButtons.push(1, 2, 3, 4, 5, Math.floor(maxX / 2), maxX);
+    quickButtons.push(minX, 1, 2, 3, 4, 5, Math.floor(maxX / 2), maxX);
   }
-  const uniqueQuickButtons = Array.from(new Set(quickButtons)).sort((a, b) => a - b);
+  const uniqueQuickButtons = Array.from(new Set(quickButtons)).filter(n => n >= minX && n <= maxX).sort((a, b) => a - b);
 
   return (
     <div
