@@ -368,7 +368,7 @@ describe('useGameStore UI/client regressions (U1/U2/U3)', () => {
     });
     burningAiMinion.statuses.burn = 1;
     burningAiMinion.statuses.burnRemainingMs = 30000;
-    burningAiMinion.statuses.burnTickAccumMs = 9500;
+    burningAiMinion.statuses.burnStacks = [{ sourcePlayerId: 'player', ticksLeft: 1, ownElapsedMs: 0, opposingElapsedMs: 14_500 }];
     state.players.ai.board[2] = burningAiMinion;
     state.players.ai.hand = [];
 
