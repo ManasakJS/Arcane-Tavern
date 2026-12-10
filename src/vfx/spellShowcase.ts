@@ -14,11 +14,11 @@ const palette: Record<ManaColor | 'COLORLESS', Tint> = {
   GRAY: { glow: '#91a6ff', core: '#dff4ff', motif: 'time' },
   COLORLESS: { glow: '#9cafca', core: '#f3f7ff', motif: 'arcane' },
 };
-const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES']);
+const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED']);
 const guard = new Set(['GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
-  'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR']);
+  'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR', 'HERO_ARMOR_OR_WALL_HP']);
 const growth = new Set(['BUFF_ALL_FRIENDLY', 'BUFF_MINION', 'COMBAT_HEALTH_BUFF', 'INCREASE_MAX_HP',
-  'PHASE_OUT_RETURN', 'SPEND_CLOCK_BUFF', 'TEMP_BUFF_MINION']);
+  'PHASE_OUT_RETURN', 'SPEND_CLOCK_BUFF', 'TEMP_BUFF_MINION', 'BUFF_CENTER_HP', 'BUFF_WALL_FORMATION']);
 
 const activatesDamage = (e: CardEffect) => damage.has(e.type) ||
   (e.type === 'AFFECT_FILTERED_CREATURES' && e.action.kind === 'DAMAGE') ||
@@ -39,8 +39,11 @@ function allEffects(card: CardDefinition): CardEffect[] {
 
 function rowScope(e: CardEffect): 'own' | 'enemy' | 'both' | undefined {
   switch (e.type) {
+    case 'WEAKEN_HIGH_ATTACK_THIS_TURN':
+    case 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED':
     case 'AOE_ALL_ENEMIES':
     case 'AOE_ENEMY_MINIONS': return 'enemy';
+    case 'BUFF_WALL_FORMATION': return 'own';
     case 'BUFF_ALL_FRIENDLY': return e.includeEnemies ? 'both' : 'own';
     case 'CAP_COMBAT_ATTACK_UNTIL_CASTER_START':
     case 'BOTH_CHOOSE_SURVIVORS': return 'both';
@@ -64,7 +67,7 @@ export function spellShowcaseProfile(card: CardDefinition) {
     effects.some(e => rowScope(e) || (e.type === 'DAMAGE' && e.adjacentIfStatus) ||
       (e.type === 'REDUCE_ATTACK' && e.target === 'TARGET_AND_ALLIED_NEIGHBORS')),
   );
-  if (!direct && !buff && !area) return;
+  if (!direct && !buff && !area && !effects.some(e=>e.type==='FORBID_COMBAT')) return;
   return { effects, direct, buff: Boolean(buff), area };
 }
 
