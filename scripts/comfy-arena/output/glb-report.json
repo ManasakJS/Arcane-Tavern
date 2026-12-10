@@ -1,0 +1,459 @@
+{
+  "generatedAt": "2026-12-10T16:54:44.396Z",
+  "biome": "STONE",
+  "totalAssets": 12,
+  "generatedAssets": 12,
+  "totalSizeBytes": 14601640,
+  "totalSizeMb": 13.925,
+  "targetBundleMb": 15,
+  "withinBundleBudget": true,
+  "totalInstancedTriangles": 75224,
+  "maxTotalInstancedTriangles": 80000,
+  "withinTriBudget": true,
+  "assets": [
+    {
+      "id": "temple_column_tall",
+      "conceptSource": "hero",
+      "file": "public/models/arena/temple_column_tall.glb",
+      "exists": true,
+      "sizeBytes": 839448,
+      "sizeKb": 819.8,
+      "targetTriangles": 2800,
+      "actualTriangles": 2800,
+      "vertices": 2409,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 4,
+      "instancedTriangles": 11200,
+      "emissiveNight": false,
+      "meshBounds": {
+        "width": 0.2984,
+        "height": 0.9991,
+        "depth": 0.2983,
+        "min": [
+          -0.149,
+          -0.4995,
+          -0.149
+        ],
+        "max": [
+          0.1494,
+          0.4996,
+          0.1493
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 1.25,
+        "height": 4.3,
+        "depth": 1.25,
+        "topY": 4.1
+      }
+    },
+    {
+      "id": "temple_pillar_broken",
+      "conceptSource": "hero",
+      "file": "public/models/arena/temple_pillar_broken.glb",
+      "exists": true,
+      "sizeBytes": 914448,
+      "sizeKb": 893,
+      "targetTriangles": 2200,
+      "actualTriangles": 2200,
+      "vertices": 1883,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 3,
+      "instancedTriangles": 6600,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.6906,
+        "height": 1.0001,
+        "depth": 0.6901,
+        "min": [
+          -0.3456,
+          -0.501,
+          -0.3452
+        ],
+        "max": [
+          0.345,
+          0.4992,
+          0.345
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 1.35,
+        "height": 1.45,
+        "depth": 1.35,
+        "topY": 1.35
+      }
+    },
+    {
+      "id": "temple_balustrade",
+      "conceptSource": "hero",
+      "file": "public/models/arena/temple_balustrade.glb",
+      "exists": true,
+      "sizeBytes": 896724,
+      "sizeKb": 875.7,
+      "targetTriangles": 1800,
+      "actualTriangles": 1800,
+      "vertices": 1627,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 6,
+      "instancedTriangles": 10800,
+      "emissiveNight": false,
+      "meshBounds": {
+        "width": 0.9998,
+        "height": 0.3912,
+        "depth": 0.175,
+        "min": [
+          -0.5006,
+          -0.1954,
+          -0.0872
+        ],
+        "max": [
+          0.4992,
+          0.1958,
+          0.0878
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 2.75,
+        "height": 1.05,
+        "depth": 0.42,
+        "topY": 0.95
+      }
+    },
+    {
+      "id": "heraldic_compass_banner",
+      "conceptSource": "hero",
+      "file": "public/models/arena/heraldic_compass_banner.glb",
+      "exists": true,
+      "sizeBytes": 762344,
+      "sizeKb": 744.5,
+      "targetTriangles": 2800,
+      "actualTriangles": 2800,
+      "vertices": 2466,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 1,
+      "instancedTriangles": 2800,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.363,
+        "height": 0.9957,
+        "depth": 0.0532,
+        "min": [
+          -0.1815,
+          -0.4988,
+          -0.0259
+        ],
+        "max": [
+          0.1815,
+          0.4969,
+          0.0273
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 1.15,
+        "height": 3.3,
+        "depth": 0.85,
+        "topY": 3.15
+      }
+    },
+    {
+      "id": "wildflower_vine_cluster",
+      "conceptSource": "hero",
+      "file": "public/models/arena/wildflower_vine_cluster.glb",
+      "exists": true,
+      "sizeBytes": 1156124,
+      "sizeKb": 1129,
+      "targetTriangles": 2400,
+      "actualTriangles": 2055,
+      "vertices": 2172,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 8,
+      "instancedTriangles": 16440,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.9667,
+        "height": 0.6076,
+        "depth": 0.8759,
+        "min": [
+          -0.4901,
+          -0.3112,
+          -0.4365
+        ],
+        "max": [
+          0.4767,
+          0.2964,
+          0.4393
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 2.1,
+        "height": 0.95,
+        "depth": 1.75,
+        "topY": 0.85
+      }
+    },
+    {
+      "id": "angel_sanctuary_cliff",
+      "conceptSource": "hero",
+      "file": "public/models/arena/angel_sanctuary_cliff.glb",
+      "exists": true,
+      "sizeBytes": 3467732,
+      "sizeKb": 3386.5,
+      "targetTriangles": 5000,
+      "actualTriangles": 4998,
+      "vertices": 4583,
+      "textures": 3,
+      "textureSize": 1024,
+      "instances": 1,
+      "instancedTriangles": 4998,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.3642,
+        "height": 0.9939,
+        "depth": 0.4257,
+        "min": [
+          -0.1756,
+          -0.4995,
+          -0.2056
+        ],
+        "max": [
+          0.1886,
+          0.4944,
+          0.2202
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 5.2,
+        "height": 6.4,
+        "depth": 4.4,
+        "topY": 5.6
+      }
+    },
+    {
+      "id": "astrolabe_compass_ring",
+      "conceptSource": "hero",
+      "file": "public/models/arena/astrolabe_compass_ring.glb",
+      "exists": true,
+      "sizeBytes": 2265532,
+      "sizeKb": 2212.4,
+      "targetTriangles": 4200,
+      "actualTriangles": 4200,
+      "vertices": 3373,
+      "textures": 3,
+      "textureSize": 1024,
+      "instances": 1,
+      "instancedTriangles": 4200,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.9999,
+        "height": 0.0802,
+        "depth": 0.9998,
+        "min": [
+          -0.5001,
+          -0.0401,
+          -0.5001
+        ],
+        "max": [
+          0.4998,
+          0.0401,
+          0.4997
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 4.35,
+        "height": 0.08,
+        "depth": 4.35,
+        "topY": 0.125
+      }
+    },
+    {
+      "id": "board_corner_ornament",
+      "conceptSource": "sdxl",
+      "file": "public/models/arena/board_corner_ornament.glb",
+      "exists": true,
+      "sizeBytes": 859200,
+      "sizeKb": 839.1,
+      "targetTriangles": 1500,
+      "actualTriangles": 1500,
+      "vertices": 1206,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 4,
+      "instancedTriangles": 6000,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.7219,
+        "height": 1.0007,
+        "depth": 0.7231,
+        "min": [
+          -0.3605,
+          -0.4999,
+          -0.3614
+        ],
+        "max": [
+          0.3615,
+          0.5008,
+          0.3616
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 0.68,
+        "height": 0.24,
+        "depth": 0.68,
+        "topY": 0.16
+      }
+    },
+    {
+      "id": "deck_pedestal_cradle",
+      "conceptSource": "hero",
+      "file": "public/models/arena/deck_pedestal_cradle.glb",
+      "exists": true,
+      "sizeBytes": 722080,
+      "sizeKb": 705.2,
+      "targetTriangles": 1600,
+      "actualTriangles": 1600,
+      "vertices": 1299,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 2,
+      "instancedTriangles": 3200,
+      "emissiveNight": false,
+      "meshBounds": {
+        "width": 0.8822,
+        "height": 0.1624,
+        "depth": 1.0007,
+        "min": [
+          -0.4423,
+          -0.0828,
+          -0.5004
+        ],
+        "max": [
+          0.4399,
+          0.0796,
+          0.5003
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 0.96,
+        "height": 0.14,
+        "depth": 1.22,
+        "topY": 0.114
+      }
+    },
+    {
+      "id": "graveyard_crypt_tray",
+      "conceptSource": "sdxl",
+      "file": "public/models/arena/graveyard_crypt_tray.glb",
+      "exists": true,
+      "sizeBytes": 802800,
+      "sizeKb": 784,
+      "targetTriangles": 1600,
+      "actualTriangles": 1600,
+      "vertices": 1250,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 2,
+      "instancedTriangles": 3200,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.9856,
+        "height": 0.384,
+        "depth": 0.9947,
+        "min": [
+          -0.492,
+          -0.1925,
+          -0.4972
+        ],
+        "max": [
+          0.4935,
+          0.1914,
+          0.4975
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 0.96,
+        "height": 0.14,
+        "depth": 1.22,
+        "topY": 0.114
+      }
+    },
+    {
+      "id": "field_shrine_pedestal",
+      "conceptSource": "hero",
+      "file": "public/models/arena/field_shrine_pedestal.glb",
+      "exists": true,
+      "sizeBytes": 915924,
+      "sizeKb": 894.5,
+      "targetTriangles": 1800,
+      "actualTriangles": 1796,
+      "vertices": 1617,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 2,
+      "instancedTriangles": 3592,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.9983,
+        "height": 0.1002,
+        "depth": 0.9993,
+        "min": [
+          -0.4993,
+          -0.0338,
+          -0.4996
+        ],
+        "max": [
+          0.499,
+          0.0665,
+          0.4997
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 1.18,
+        "height": 0.1,
+        "depth": 1.12,
+        "topY": 0.114
+      }
+    },
+    {
+      "id": "sun_obelisk_marker",
+      "conceptSource": "hero",
+      "file": "public/models/arena/sun_obelisk_marker.glb",
+      "exists": true,
+      "sizeBytes": 999284,
+      "sizeKb": 975.9,
+      "targetTriangles": 2200,
+      "actualTriangles": 2194,
+      "vertices": 1855,
+      "textures": 3,
+      "textureSize": 512,
+      "instances": 1,
+      "instancedTriangles": 2194,
+      "emissiveNight": true,
+      "meshBounds": {
+        "width": 0.4298,
+        "height": 0.9832,
+        "depth": 0.4294,
+        "min": [
+          -0.2153,
+          -0.4945,
+          -0.2142
+        ],
+        "max": [
+          0.2144,
+          0.4887,
+          0.2152
+        ]
+      },
+      "targetWorldBounds": {
+        "width": 0.72,
+        "height": 2.35,
+        "depth": 0.72,
+        "topY": 2.2
+      }
+    }
+  ]
+}
