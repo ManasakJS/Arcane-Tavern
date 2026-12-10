@@ -20,11 +20,13 @@ import {
   createEmptyStatuses,
   consumeArmor,
   resolveStartOfTurnStatuses,
+  resolveBleedingOnCombatAction,
+  getBleedingDamage, getWetTurns, getBurnStacks, setBurnStacks,
 } from './status';
 import {
-  BURN_COMBUSTION_DAMAGE,
+  BURN_COMBUSTION_BONUS,
+  BURN_MAX_TICKS,
   BURN_COMBUSTION_STACKS,
-  BURN_DURATION_MS,
   DAY_NIGHT_CYCLE_TURNS,
   DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS,
   MAX_HAND_SIZE,
@@ -47,6 +49,14 @@ import {
 } from './types';
 import { getOpponentId, hasKeyword } from './validation';
 
+function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
+  return { ...s,
+    ...(s.bleedingDamage && {bleedingDamage:[...s.bleedingDamage]}),
+    ...(s.wetTurns && {wetTurns:[...s.wetTurns]}),
+    ...(s.burnStacks && {burnStacks:s.burnStacks.map(stack => ({...stack}))}),
+  };
+}
+
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
@@ -55,7 +65,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
     hero: {
       ...player.hero,
       colors: [...player.hero.colors],
-      statuses: { ...player.hero.statuses },
+      statuses: cloneStatuses(player.hero.statuses),
     },
     manaPool: cloneManaPool(player.manaPool),
     ...(player.oncePerMatchEffectsUsed ? { oncePerMatchEffectsUsed: [...player.oncePerMatchEffectsUsed] } : {}),
@@ -72,7 +82,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
         ...p.minion,
         keywords: [...p.minion.keywords],
         tempKeywords: [...p.minion.tempKeywords],
-        statuses: { ...p.minion.statuses },
+        statuses: cloneStatuses(p.minion.statuses),
         combatWear: p.minion.combatWear ? { ...p.minion.combatWear } : undefined,
         ...(p.minion.timedArmor ? { timedArmor: p.minion.timedArmor.map((e) => ({ ...e })) } : {}),
         ...(p.minion.timedKeywords ? { timedKeywords: p.minion.timedKeywords.map((e) => ({ ...e })) } : {}),
@@ -88,7 +98,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
             ...m,
             keywords: [...m.keywords],
             tempKeywords: [...m.tempKeywords],
-            statuses: { ...m.statuses },
+            statuses: cloneStatuses(m.statuses),
             combatWear: m.combatWear ? { ...m.combatWear } : undefined,
             ...(m.timedArmor ? { timedArmor: m.timedArmor.map((e) => ({ ...e })) } : {}),
             ...(m.timedKeywords ? { timedKeywords: m.timedKeywords.map((e) => ({ ...e })) } : {}),
@@ -385,9 +395,13 @@ function resolveResourceColorForCard(
   return tied[roll.value];
 }
 
+export function getGraveResourceAmount(printedCost: number): number {
+  return 1 + [8, 12, 16, 20, 24, 30].filter(threshold => printedCost >= threshold).length;
+}
+
 /**
  * Appends a card to `ownerId`'s graveyard, emits GRAVEYARD_UPDATED, converts it into
- * +1 Graveyard Resource of its majority colored pip when eligible, and emits RESOURCE_GAINED.
+ * Graveyard Resources of its majority colored pip when eligible, and emits RESOURCE_GAINED.
  */
 export function addCardToGraveyard(
   draft: GameState,
@@ -411,13 +425,14 @@ export function addCardToGraveyard(
 
   if (!grantResource) return;
   const resourceColor = resolveResourceColorForCard(draft, ownerId, card.cardId);
-  player.resources[resourceColor] = (player.resources[resourceColor] ?? 0) + 1;
+  const amount = getGraveResourceAmount(findCardDef(card.cardId)?.cost ?? 0);
+  player.resources[resourceColor] = (player.resources[resourceColor] ?? 0) + amount;
   events.push({
     id: allocEventId(draft),
     type: 'RESOURCE_GAINED',
     playerId: ownerId,
     color: resourceColor,
-    amount: 1,
+    amount,
     newTotal: player.resources[resourceColor],
     sourceCardId: card.cardId,
   });
@@ -692,9 +707,7 @@ export function gainArmor(
 }
 
 /**
- * Applies any StatusKind (poison, bleeding, laceration, burn, wet, freeze, sleep)
- * to a Hero or Minion, handling Poison countdown shortening, Bleeding->Laceration (>=3),
- * and Burn->Combustion (>=3).
+ * Applies statuses and resolves four-stack conversions immediately.
  */
 export function applyStatus(
   draft: GameState,
@@ -703,6 +716,7 @@ export function applyStatus(
   status: StatusKind,
   amount: number,
   events: GameEvent[],
+  bleedingSourceDamage?: number,
 ): void {
   if (amount <= 0) {
     return;
@@ -725,6 +739,8 @@ export function applyStatus(
     isMinion = true;
   }
 
+  if (status === 'vulnerable' && !isMinion) return;
+  if (status === 'burn' && draft.turnNumber < (statuses.burnImmuneUntilTurn ?? 0)) return;
   if (status === 'poison' && isMinion) {
     if (statuses.poison <= 0) {
       statuses.poison = Math.max(1, 3 - (amount - 1));
@@ -743,61 +759,57 @@ export function applyStatus(
     return;
   }
 
-  statuses[status] += amount;
-
-  if (status === 'burn') {
-    statuses.burnRemainingMs = BURN_DURATION_MS;
+  switch (status) {
+    case 'bleeding': {
+      const damage = Math.max(1, Math.floor((bleedingSourceDamage ?? 0) / 3));
+      statuses.bleedingDamage = [...getBleedingDamage(statuses), ...Array.from({length:amount}, () => damage)];
+      statuses.bleeding = statuses.bleedingDamage.length;
+      break;
+    }
+    case 'wet':
+      statuses.wetTurns = [...getWetTurns(statuses), ...Array.from({length:amount}, () => 2)];
+      statuses.wet = statuses.wetTurns.length;
+      break;
+    case 'freeze':
+      if (!statuses.freeze) statuses.freezeHasTriggered = false;
+      statuses.freeze += amount;
+      break;
+    case 'burn':
+      setBurnStacks(statuses, [...getBurnStacks(statuses, getOpponentId(targetOwnerId)),
+        ...Array.from({length:amount}, () => ({
+          sourcePlayerId, ticksLeft:BURN_MAX_TICKS, ownElapsedMs:0, opposingElapsedMs:0,
+        }))]);
+      break;
+    default: statuses[status] = (statuses[status] ?? 0) + amount;
   }
 
   events.push({
-    id: allocEventId(draft),
-    type: 'STATUS_APPLIED',
-    sourcePlayerId,
-    target,
-    status,
-    amount,
-    totalStacks: statuses[status],
+    id: allocEventId(draft), type: 'STATUS_APPLIED', sourcePlayerId, target,
+    status, amount, totalStacks: statuses[status],
   });
 
-  if (status === 'bleeding' && statuses.bleeding >= 3) {
-    const evolvedStacks = statuses.bleeding;
-    statuses.laceration += evolvedStacks;
-    statuses.bleeding = 0;
-    events.push({
-      id: allocEventId(draft),
-      type: 'STATUS_EVOLVED',
-      playerId: targetOwnerId,
-      target,
-      fromStatus: 'bleeding',
-      toStatus: 'laceration',
-      stacks: evolvedStacks,
-      totalStacks: statuses.laceration,
-    });
+  if (status === 'bleeding') {
+    while (statuses.bleeding >= 4) {
+      const all = getBleedingDamage(statuses);
+      const damage = all.slice(0, 4).reduce((sum, d) => sum + d, 0);
+      statuses.bleedingDamage = all.slice(4);
+      statuses.bleeding = statuses.bleedingDamage.length;
+      events.push({
+        id: allocEventId(draft), type: 'STATUS_EVOLVED', playerId: targetOwnerId,
+        target, fromStatus: 'bleeding', toStatus: 'laceration', stacks: 4, totalStacks: 0, damage,
+      });
+      applyDamage(draft, sourcePlayerId, undefined, undefined, target, damage, events, {piercing:true});
+    }
   } else if (status === 'burn' && statuses.burn >= BURN_COMBUSTION_STACKS) {
-    const evolvedStacks = statuses.burn;
-    statuses.burn = 0;
-    statuses.burnRemainingMs = 0;
-    statuses.burnTickAccumMs = 0;
+    const stacks = getBurnStacks(statuses, sourcePlayerId).slice(0, BURN_COMBUSTION_STACKS);
+    const damage = stacks.reduce((sum, s) => sum + s.ticksLeft, BURN_COMBUSTION_BONUS);
+    setBurnStacks(statuses, []);
+    statuses.burnImmuneUntilTurn = draft.turnNumber + 5;
     events.push({
-      id: allocEventId(draft),
-      type: 'STATUS_EVOLVED',
-      playerId: targetOwnerId,
-      target,
-      fromStatus: 'burn',
-      toStatus: 'combustion',
-      stacks: evolvedStacks,
-      totalStacks: 0,
-      damage: BURN_COMBUSTION_DAMAGE,
+      id: allocEventId(draft), type: 'STATUS_EVOLVED', playerId: targetOwnerId,
+      target, fromStatus: 'burn', toStatus: 'combustion', stacks: stacks.length, totalStacks: 0, damage,
     });
-    applyDamage(
-      draft,
-      sourcePlayerId,
-      undefined,
-      undefined,
-      target,
-      BURN_COMBUSTION_DAMAGE,
-      events,
-    );
+    applyDamage(draft, sourcePlayerId, undefined, undefined, target, damage, events);
   }
 }
 
@@ -810,6 +822,7 @@ export function setCreatureTapped(
   minion: MinionInstance,
   tapped: boolean,
   events: GameEvent[],
+  combatDeclaration = false,
 ): void {
   if (minion.tapped === tapped || (tapped && hasKeyword(minion, 'UNTAPPABLE', draft))) {
     return;
@@ -822,6 +835,7 @@ export function setCreatureTapped(
     instanceId: minion.instanceId,
     tapped,
   });
+  if (tapped && !combatDeclaration) resolveBleedingOnCombatAction(draft, minion, events);
 }
 
 /**
@@ -964,6 +978,7 @@ export function placeMinionInSlot(
     bonusAttack?: number;
     bonusHealth?: number;
     isToken?: boolean;
+    tokenSource?: CardDefinition;
   },
   events?: GameEvent[],
 ): MinionInstance {
@@ -972,6 +987,13 @@ export function placeMinionInSlot(
   const hp = Math.max(1, (cardDef.health ?? 1) + (opts?.bonusHealth ?? 0));
   const dayArmor =
     draft.timeOfDay === 'DAY' ? (cardDef.dayBonus?.armorOnEnter ?? 0) : 0;
+
+  let wear = opts?.isToken ? opts.tokenSource?.combatWear ?? cardDef.combatWear : cardDef.combatWear;
+  if (!wear && opts?.isToken && (opts.tokenSource?.color === 'YELLOW' || opts.tokenSource?.colors.includes('YELLOW'))) {
+    const roll = nextInt(draft.rngState, 2);
+    draft.rngState = roll.nextState;
+    wear = roll.value === 0 ? {attackDelta:-1, healthDelta:0} : {attackDelta:0, healthDelta:-1};
+  }
 
   const minion: MinionInstance = {
     instanceId,
@@ -992,7 +1014,7 @@ export function placeMinionInSlot(
     tapped: false,
     summoningSickness: false,
     activatedUsedThisTurn: false,
-    ...(cardDef.combatWear ? { combatWear: { ...cardDef.combatWear } } : {}),
+    ...(wear ? {combatWear:{...wear}} : {}),
   };
 
   player.board[slotIndex] = minion;
@@ -1054,6 +1076,16 @@ export function resolveEffects(
   const opponentId = getOpponentId(sourcePlayerId);
   const enemy = draft.players[opponentId];
   const effectsList = effectsOverride ?? cardDef.effects;
+  const fromEvent = events.length;
+  const damageFromThisEffect = (ref: TargetRef) => {
+    if (cardDef.type !== 'CREATURE') return undefined;
+    return events.slice(fromEvent).reverse().find((e): e is Extract<GameEvent, {type:'DAMAGE_DEALT'}> =>
+      e.type === 'DAMAGE_DEALT' && e.sourceInstanceId === sourceInstanceId &&
+      (ref.kind === 'HERO'
+        ? e.target.kind === 'HERO' && e.target.playerId === ref.playerId
+        : e.target.kind === 'MINION' && e.target.instanceId === ref.instanceId)
+    )?.amount;
+  };
 
   for (const effect of effectsList) {
     switch (effect.type) {
@@ -1390,7 +1422,7 @@ export function resolveEffects(
             tokenDef,
             tokenId,
             slot,
-            { isToken: true },
+            { isToken: true, tokenSource: cardDef },
             events,
           );
           preferredSlot = slot + 1;
@@ -1416,7 +1448,7 @@ export function resolveEffects(
           const ref: TargetRef = {kind:'MINION',instanceId:minion.instanceId};
           const action = effect.action;
           if (action.kind === 'DAMAGE') applyDamage(draft, sourcePlayerId, sourceInstanceId, cardDef.id, ref, action.amount, events);
-          else if (action.kind === 'STATUS') applyStatus(draft, sourcePlayerId, ref, action.status, action.amount, events);
+          else if (action.kind === 'STATUS') applyStatus(draft, sourcePlayerId, ref, action.status, action.amount, events, damageFromThisEffect(ref));
           else if(action.kind === 'BOUNCE') bounceCreature(draft,minion.instanceId,events);
           else destroyMarked.add(minion.instanceId);
         }
@@ -1507,7 +1539,7 @@ export function resolveEffects(
 
       case 'MARK_ALLY_DEATH_SUMMON': {
         for (const minion of getBoardMinions(player)) {
-          minion.allyDeathSummons = [...(minion.allyDeathSummons ?? []), {sourceId:sourceInstanceId,cardId:effect.tokenCardId,limit:effect.limit}];
+          minion.allyDeathSummons = [...(minion.allyDeathSummons ?? []), {sourceId:sourceInstanceId,cardId:effect.tokenCardId,limit:effect.limit,sourceCardId:cardDef.id}];
         }
         break;
       }
@@ -1667,7 +1699,7 @@ export function resolveEffects(
           const found = findMinionOnBoard(draft,receiver.instanceId);
           if (!found || destroyMarked.has(receiver.instanceId) || getEffectiveCreatureStats(draft,found.minion).health <= 0) break;
         }
-        applyStatus(draft,sourcePlayerId,receiver,effect.status,effect.amount,events);
+        applyStatus(draft,sourcePlayerId,receiver,effect.status,effect.amount,events,damageFromThisEffect(receiver));
         break;
       }
 
@@ -1676,7 +1708,7 @@ export function resolveEffects(
         const found=findMinionOnBoard(draft,target.instanceId);
         if (!found) break;
         const status = found.minion.statuses[effect.ifStatus] > 0 ? effect.present : effect.absent;
-        applyStatus(draft,sourcePlayerId,target,status,effect.amount,events);
+        applyStatus(draft,sourcePlayerId,target,status,effect.amount,events,damageFromThisEffect(target));
         break;
       }
 
@@ -1687,11 +1719,14 @@ export function resolveEffects(
         const status = found.minion.statuses;
         const removed = effect.amount === 'ALL' ? status[effect.status] : Math.min(status[effect.status], Math.max(0, effect.amount));
         if (removed === 0) break;
-        status[effect.status] -= removed;
-        if (effect.status === 'burn' && status.burn === 0) {
-          status.burnRemainingMs = 0;
-          status.burnTickAccumMs = 0;
+        if (effect.status === 'bleeding') status.bleedingDamage = getBleedingDamage(status).slice(removed);
+        if (effect.status === 'wet') status.wetTurns = getWetTurns(status).slice(removed);
+        if (effect.status === 'burn') {
+          setBurnStacks(status, getBurnStacks(status, getOpponentId(found.ownerId)).slice(removed));
+        } else {
+          status[effect.status] -= removed;
         }
+        if (effect.status === 'freeze' && !status.freeze) status.freezeHasTriggered = false;
         events.push({
           id: allocEventId(draft), type: 'STATUS_REMOVED', sourcePlayerId,
           target, status: effect.status, amount: removed, totalStacks: status[effect.status],
@@ -1857,6 +1892,30 @@ export function resolveEffects(
             newHp: player.hero.hp,
           });
         }
+        break;
+      }
+
+      case 'EVOLVE_CREATURE': {
+        const id = effect.recipient === 'TARGET'
+          ? target?.kind === 'MINION' ? target.instanceId : undefined
+          : sourceInstanceId;
+        const evolving = id ? findMinionOnBoard(draft, id)?.minion : undefined;
+        const form = findCardDef(effect.intoCardId);
+        if (!evolving || form?.type !== 'CREATURE') break;
+
+        // Keep the same board object with its wounds, modifiers and status durations.
+        // Future abilities and combat triggers are resolved from the new definition.
+        const nextAttack = form.attack ?? 0;
+        const nextHealth = form.health ?? 1;
+        const healthDelta = nextHealth - evolving.baseHealth;
+        evolving.attack = Math.max(0, evolving.attack + nextAttack - evolving.baseAttack);
+        evolving.maxHealth = Math.max(1, evolving.maxHealth + healthDelta);
+        evolving.health = Math.min(evolving.maxHealth, evolving.health + healthDelta);
+        evolving.baseAttack = nextAttack;
+        evolving.baseHealth = nextHealth;
+        evolving.cardId = form.id;
+        evolving.keywords = [...form.keywords];
+        evolving.combatWear = form.combatWear ? {...form.combatWear} : undefined;
         break;
       }
 
@@ -2188,7 +2247,7 @@ export function resolveDeaths(
           const slot = chooseFreeBoardSlot(owner);
           if (previous >= hook.limit || !token || slot === undefined) continue;
           usage[hook.sourceId] = {turnNumber:draft.turnNumber,count:previous+1};
-          placeMinionInSlot(draft,ownerId,token,allocInstanceId(draft),slot,{isToken:true},events);
+          placeMinionInSlot(draft,ownerId,token,allocInstanceId(draft),slot,{isToken:true,tokenSource:hook.sourceCardId ? findCardDef(hook.sourceCardId) : undefined},events);
         }
         const def = findCardDef(minion.cardId);
         if (def?.finalTrigger && def.finalTrigger.length > 0) {

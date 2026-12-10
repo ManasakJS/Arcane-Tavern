@@ -42,7 +42,9 @@ export type StatusKind =
   | 'burn'
   | 'wet'
   | 'freeze'
-  | 'sleep';
+  | 'sleep'
+  | 'vulnerable'
+  | 'weakened';
 
 export interface StatusEffects {
   poison: number;
@@ -54,6 +56,20 @@ export interface StatusEffects {
   wet: number;
   freeze: number;
   sleep: number;
+  vulnerable: number;
+  weakened: number;
+  bleedingDamage?: number[];
+  wetTurns?: number[];
+  freezeHasTriggered?: boolean;
+  burnStacks?: BurnStack[];
+  burnImmuneUntilTurn?: number;
+}
+
+export interface BurnStack {
+  sourcePlayerId: PlayerId;
+  ticksLeft: number;
+  ownElapsedMs: number;
+  opposingElapsedMs: number;
 }
 
 export interface CombatWear {
@@ -234,6 +250,7 @@ export type CardEffect =
   | { type: 'SACRIFICE_FRIENDLY_FOR'; bonusEffects: CardEffect[] }
   | { type: 'SET_TIME_OF_DAY'; timeOfDay: TimeOfDay }
   | { type: 'INCREASE_MAX_HP'; amount: number }
+  | { type: 'EVOLVE_CREATURE'; intoCardId: string; recipient?: 'TARGET' | 'SELF' }
   | { type: 'SWAP_ATK_HP' }
   | {
       type: 'MANA_CONVERSION';
@@ -501,7 +518,7 @@ export interface MinionInstance {
   keywords: Keyword[];
   combatHealthBonus?: number;
   heldTime?: {timeOfDay:TimeOfDay; throughTurn:number};
-  allyDeathSummons?: {sourceId:string;cardId:string;limit:number}[];
+  allyDeathSummons?: {sourceId:string;cardId:string;limit:number;sourceCardId?:string}[];
   denyGraveResourceThroughTurn?: number;
   nextHealPrevention?: { amount: number; throughTurn: number };
   pendingEndTurnArmor?: readonly { atTurn: number; ownerId: PlayerId; amount: number }[];
@@ -709,13 +726,13 @@ export type GameAction =
   | { type: 'END_TURN'; playerId: PlayerId }
   | { type: 'CONCEDE'; playerId: PlayerId };
 
-export const STARTING_HERO_HP = 30;
+export const STARTING_HERO_HP = 40;
 export const MAX_MANA_PER_COLOR = 40;
 export const MAX_CREATURE_SLOTS = 7;
 export const MAX_BOARD_SIZE = 7;
 export const MAX_FIELD_SLOTS = 1;
 export const MAX_TOTAL_SLOTS = 8;
-export const DECK_SIZE = 30;
+export const DECK_SIZE = 40;
 export const MAX_HAND_SIZE = 10;
 export const DAY_NIGHT_CYCLE_TURNS = 10;
 export const DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS = 2;
@@ -723,6 +740,8 @@ export const MATCH_CLOCK_MS = 900_000;
 export const TURN_GUIDELINE_MS = 90_000;
 export const BURN_TICK_INTERVAL_MS = 10_000;
 export const BURN_DURATION_MS = 30_000;
-export const BURN_COMBUSTION_STACKS = 3;
-export const BURN_COMBUSTION_DAMAGE = 3;
+export const BURN_COMBUSTION_STACKS = 4;
+export const BURN_COMBUSTION_BONUS = 2;
+export const BURN_MAX_TICKS = 3;
+export const BURN_COMBUSTION_DAMAGE = BURN_COMBUSTION_STACKS * BURN_MAX_TICKS + BURN_COMBUSTION_BONUS;
 export const MAX_TIME_EXTENSIONS_PER_MATCH = 3;

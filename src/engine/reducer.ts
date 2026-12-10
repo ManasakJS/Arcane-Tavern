@@ -46,6 +46,7 @@ import {
   createEmptyStatuses,
   resolveBurnTick,
   resolveEndOfTurnPoison,
+  resolveStatusEndOfTurn,
 } from './status';
 import {
   MATCH_CLOCK_MS,
@@ -1058,9 +1059,9 @@ function handleTickClock(
   );
   draft.clock.turnRemainingMs = Math.max(0, draft.clock.turnRemainingMs - action.deltaMs);
 
-  // Real-time Burn tick on activeClockPlayer's creatures and Hero
+  // Real-time Burn on both boards; use the actual turn, not temporary combat priority.
   if (!draft.pendingBoardKeepChoice) {
-    resolveBurnTick(draft, clockPlayer, action.deltaMs, events);
+    resolveBurnTick(draft, draft.activePlayer, action.deltaMs, events);
     resolveDeaths(draft, events);
     checkHeroDeath(draft, events);
   }
@@ -1162,6 +1163,7 @@ function handleEndTurn(
 
   // 1. Poison countdown & End-of-Turn Field triggers for active player
   const poisonLethalIds = resolveEndOfTurnPoison(draft, action.playerId, events);
+  resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
   resolveDeaths(draft, events, poisonLethalIds);
   checkHeroDeath(draft, events);

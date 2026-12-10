@@ -659,7 +659,7 @@ export function canActivateAbility(
   ).filter((t) => checkDestroyCaps(state, ability.effects, t) === null);
   const requiresTarget = ability.targetRequirement !== 'NONE';
 
-  if (minionSource && minionSource.statuses.freeze > 0) {
+  if (ability.tapSelf && minionSource && minionSource.statuses.freeze > 0) {
     return {
       valid: false,
       reason: 'สิ่งมีชีวิตถูกแช่แข็ง (Freeze) ไม่สามารถใช้ความสามารถได้',
