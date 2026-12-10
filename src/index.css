@@ -407,3 +407,43 @@
   height: 31px;
   border-width: 1px;
 }
+
+@keyframes dialSunSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-dial-sun-spin {
+  animation: dialSunSpin 28s linear infinite;
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+}
+
+@keyframes dialTwinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-dial-twinkle {
+  animation: dialTwinkle 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dial-sun-spin,
+  .animate-dial-twinkle {
+    animation: none;
+  }
+}

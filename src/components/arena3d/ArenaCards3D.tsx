@@ -109,31 +109,31 @@ const CARVED_SLOT_PALETTES: Record<
   }
 > = {
   normal_day: {
-    border: 'rgba(207, 193, 170, 0.42)',
-    innerBevel: 'rgba(255, 240, 214, 0.14)',
-    recessTop: 'rgba(14, 10, 7, 0.24)',
-    recessBottom: 'rgba(28, 21, 16, 0.14)',
+    border: 'rgba(134, 102, 56, 0.58)',
+    innerBevel: 'rgba(255, 248, 226, 0.52)',
+    recessTop: 'rgba(58, 40, 20, 0.34)',
+    recessBottom: 'rgba(36, 24, 12, 0.16)',
     accents: false,
   },
   normal_night: {
     border: 'rgba(142, 168, 216, 0.44)',
-    innerBevel: 'rgba(191, 219, 254, 0.15)',
-    recessTop: 'rgba(6, 10, 24, 0.30)',
-    recessBottom: 'rgba(15, 23, 46, 0.18)',
+    innerBevel: 'rgba(191, 219, 254, 0.18)',
+    recessTop: 'rgba(6, 10, 24, 0.36)',
+    recessBottom: 'rgba(15, 23, 46, 0.20)',
     accents: false,
   },
   flank: {
-    border: 'rgba(230, 186, 98, 0.72)',
-    innerBevel: 'rgba(253, 230, 138, 0.22)',
-    recessTop: 'rgba(24, 16, 8, 0.28)',
-    recessBottom: 'rgba(42, 28, 12, 0.16)',
+    border: 'rgba(198, 146, 56, 0.84)',
+    innerBevel: 'rgba(254, 243, 199, 0.42)',
+    recessTop: 'rgba(42, 26, 10, 0.38)',
+    recessBottom: 'rgba(54, 34, 14, 0.18)',
     accents: true,
   },
   center: {
-    border: 'rgba(91, 212, 255, 0.74)',
-    innerBevel: 'rgba(186, 230, 253, 0.24)',
-    recessTop: 'rgba(8, 20, 32, 0.30)',
-    recessBottom: 'rgba(14, 34, 52, 0.18)',
+    border: 'rgba(56, 178, 226, 0.82)',
+    innerBevel: 'rgba(224, 242, 254, 0.36)',
+    recessTop: 'rgba(8, 24, 38, 0.36)',
+    recessBottom: 'rgba(14, 38, 56, 0.18)',
     accents: true,
   },
   pick: {
@@ -160,24 +160,24 @@ const CARVED_SLOT_PALETTES: Record<
     accents: true,
   },
   field: {
-    border: 'rgba(196, 154, 91, 0.56)',
-    innerBevel: 'rgba(253, 230, 138, 0.14)',
-    recessTop: 'rgba(17, 12, 9, 0.34)',
-    recessBottom: 'rgba(30, 22, 16, 0.20)',
+    border: 'rgba(168, 126, 62, 0.72)',
+    innerBevel: 'rgba(254, 243, 199, 0.34)',
+    recessTop: 'rgba(34, 22, 12, 0.40)',
+    recessBottom: 'rgba(44, 30, 18, 0.22)',
     accents: true,
   },
   deck: {
-    border: 'rgba(217, 119, 6, 0.52)',
-    innerBevel: 'rgba(251, 191, 36, 0.14)',
-    recessTop: 'rgba(17, 12, 9, 0.34)',
-    recessBottom: 'rgba(30, 22, 16, 0.20)',
+    border: 'rgba(184, 118, 34, 0.66)',
+    innerBevel: 'rgba(253, 230, 138, 0.28)',
+    recessTop: 'rgba(32, 20, 10, 0.38)',
+    recessBottom: 'rgba(42, 28, 16, 0.22)',
     accents: false,
   },
   graveyard: {
-    border: 'rgba(168, 85, 247, 0.52)',
-    innerBevel: 'rgba(216, 180, 254, 0.14)',
-    recessTop: 'rgba(18, 11, 24, 0.36)',
-    recessBottom: 'rgba(28, 16, 38, 0.22)',
+    border: 'rgba(147, 82, 216, 0.64)',
+    innerBevel: 'rgba(233, 213, 255, 0.24)',
+    recessTop: 'rgba(24, 14, 36, 0.40)',
+    recessBottom: 'rgba(34, 18, 48, 0.22)',
     accents: false,
   },
 };
@@ -223,6 +223,49 @@ function createCarvedSlotTexture(variant: CarvedSlotVariant): THREE.CanvasTextur
     drawRoundedRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.fillStyle = grad;
     ctx.fill();
+
+    // Directional sunken stone shadow (top & right edges cast by upper-right sunlight)
+    ctx.save();
+    drawRoundedRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
+    ctx.clip();
+    const topLip = ctx.createLinearGradient(0, pad, 0, pad + 26);
+    topLip.addColorStop(0, 'rgba(18, 11, 5, 0.42)');
+    topLip.addColorStop(1, 'rgba(18, 11, 5, 0)');
+    ctx.fillStyle = topLip;
+    ctx.fillRect(pad, pad, w - pad * 2, 28);
+
+    const rightLip = ctx.createLinearGradient(w - pad, 0, w - pad - 24, 0);
+    rightLip.addColorStop(0, 'rgba(18, 11, 5, 0.32)');
+    rightLip.addColorStop(1, 'rgba(18, 11, 5, 0)');
+    ctx.fillStyle = rightLip;
+    ctx.fillRect(w - pad - 26, pad, 26, h - pad * 2);
+
+    // Subtle chiselled catchlight along bottom & left interior step
+    const botCatch = ctx.createLinearGradient(0, h - pad, 0, h - pad - 18);
+    botCatch.addColorStop(0, pal.innerBevel);
+    botCatch.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = botCatch;
+    ctx.fillRect(pad, h - pad - 18, w - pad * 2, 18);
+
+    // Subtle inner engraved stone frame & temple diamond watermark at slot center
+    drawRoundedRectPath(ctx, pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2, radius - 6);
+    ctx.strokeStyle = pal.border;
+    ctx.globalAlpha = 0.24;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = pal.border;
+    const mx = w * 0.5;
+    const my = h * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(mx, my - 15);
+    ctx.lineTo(mx + 11, my);
+    ctx.lineTo(mx, my + 15);
+    ctx.lineTo(mx - 11, my);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
 
     // Inner stone bevel catchlight
     drawRoundedRectPath(ctx, pad + 3, pad + 3, w - (pad + 3) * 2, h - (pad + 3) * 2, radius - 3);

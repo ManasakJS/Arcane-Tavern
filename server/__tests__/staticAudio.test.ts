@@ -48,6 +48,8 @@ describe('server static audio & range support', () => {
   const oggPayload = Buffer.from('OggS-test-payload');
   const wavPayload = Buffer.from('RIFF-wave-payload');
   const jsPayload = Buffer.from('console.log("arcane");');
+  const glbPayload = Buffer.from('glTF\x02\x00\x00\x00test-glb');
+  const gltfPayload = Buffer.from('{"asset":{"version":"2.0"}}');
   const htmlPayload = Buffer.from('<!doctype html><html><body>Arcane</body></html>');
   const manifestPayload = Buffer.from('{"name":"Arcane Tavern"}');
 
@@ -59,11 +61,14 @@ describe('server static audio & range support', () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'arcane-static-audio-'));
     await fs.mkdir(path.join(tempDir, 'audio'), { recursive: true });
     await fs.mkdir(path.join(tempDir, 'assets'), { recursive: true });
+    await fs.mkdir(path.join(tempDir, 'models', 'arena'), { recursive: true });
 
     await fs.writeFile(path.join(tempDir, 'audio', 'theme.mp3'), mp3Payload);
     await fs.writeFile(path.join(tempDir, 'audio', 'hit.ogg'), oggPayload);
     await fs.writeFile(path.join(tempDir, 'audio', 'click.wav'), wavPayload);
     await fs.writeFile(path.join(tempDir, 'assets', 'app-abc123.js'), jsPayload);
+    await fs.writeFile(path.join(tempDir, 'models', 'arena', 'temple_column_tall.glb'), glbPayload);
+    await fs.writeFile(path.join(tempDir, 'models', 'arena', 'temple_column_tall.gltf'), gltfPayload);
     await fs.writeFile(path.join(tempDir, 'index.html'), htmlPayload);
     await fs.writeFile(path.join(tempDir, 'manifest.json'), manifestPayload);
 
@@ -204,5 +209,20 @@ describe('server static audio & range support', () => {
     const manifestRes = await sendRequest(baseUrl, '/manifest.json');
     expect(manifestRes.statusCode).toBe(200);
     expect(manifestRes.headers['cache-control']).toBe('public, max-age=3600');
+  });
+
+  it('serves .glb and .gltf under /models/ with glTF MIME types and 1-day Cache-Control', async () => {
+    const glbRes = await sendRequest(baseUrl, '/models/arena/temple_column_tall.glb');
+    expect(glbRes.statusCode).toBe(200);
+    expect(glbRes.headers['content-type']).toBe('model/gltf-binary');
+    expect(glbRes.headers['cache-control']).toBe('public, max-age=86400');
+    expect(glbRes.headers['accept-ranges']).toBe('bytes');
+    expect(glbRes.body.equals(glbPayload)).toBe(true);
+
+    const gltfRes = await sendRequest(baseUrl, '/models/arena/temple_column_tall.gltf');
+    expect(gltfRes.statusCode).toBe(200);
+    expect(gltfRes.headers['content-type']).toBe('model/gltf+json');
+    expect(gltfRes.headers['cache-control']).toBe('public, max-age=86400');
+    expect(gltfRes.body.equals(gltfPayload)).toBe(true);
   });
 });

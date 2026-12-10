@@ -6,7 +6,7 @@ import type { ArenaBiome } from './FieldBiomeTerrain3D';
 
 type Profile = { edge:number; dune:number; trim:string; ground:string; accent:string; ledges:number; }
 export const sculpt: Record<ArenaBiome,Profile>={
- STONE:{edge:.16,dune:.14,trim:'#3b3027',ground:'#2a2420',accent:'#c9a45e',ledges:2},
+ STONE:{edge:.16,dune:.14,trim:'#cbb68e',ground:'#b39c74',accent:'#dfc07a',ledges:2},
  CITADEL:{edge:.13,dune:.15,trim:'#9f7844',ground:'#775b3e',accent:'#ddbc72',ledges:3},
  SANCTUARY:{edge:.29,dune:.09,trim:'#aba7be',ground:'#7c7899',accent:'#f1d5ac',ledges:3},
  OCEAN:{edge:.34,dune:.19,trim:'#398384',ground:'#205f70',accent:'#a5ead9',ledges:2},
@@ -42,7 +42,7 @@ function pack(list:T.BufferGeometry[]) {
 
 type RimPalette = { curb: string; molding: string; filament: string };
 const BIOME_RIM_COLORS: Record<ArenaBiome, RimPalette> = {
- STONE:      { curb: '#322922', molding: '#cca458', filament: '#ffe6aa' },
+ STONE:      { curb: '#d8c5a0', molding: '#e2be72', filament: '#fff2c6' },
  VOLCANO:    { curb: '#26181a', molding: '#c85a2b', filament: '#ff9e52' },
  OCEAN:      { curb: '#1b3540', molding: '#4ea8a8', filament: '#99f6e4' },
  FOREST:     { curb: '#243322', molding: '#79a853', filament: '#bef264' },
@@ -87,9 +87,10 @@ export function sculptRim(biome:ArenaBiome,side:number){
  const glowParts: T.BufferGeometry[] = [];
 
  // 1. Recessed inner shadow channel (sits just below stone deck surface +0.120)
- append(solidParts, new RoundedBoxGeometry(11.42, 0.024, 0.08, 1, 0.006), 0, 0.104, 1.985 * side, '#181411');
+ const innerChannelColor = biome === 'STONE' ? '#7b6545' : '#181411';
+ append(solidParts, new RoundedBoxGeometry(11.42, 0.024, 0.08, 1, 0.006), 0, 0.104, 1.985 * side, innerChannelColor);
  for (const sx of [-1, 1]) {
-  append(solidParts, new RoundedBoxGeometry(0.08, 0.024, 3.98, 1, 0.006), sx * 5.67, 0.104, -0.01 * side, '#181411');
+  append(solidParts, new RoundedBoxGeometry(0.08, 0.024, 3.98, 1, 0.006), sx * 5.67, 0.104, -0.01 * side, innerChannelColor);
  }
 
  // 2. Stepped outer carved stone curb grounding the board into the biome courtyard
