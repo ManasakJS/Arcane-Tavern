@@ -180,6 +180,7 @@ function buildBoltPath(from: Point, to: Point, displacement: number, depth: numb
 
 export class ParticleEngine {
   private quality: FxQuality = 'high';
+  private compactCombat = false;
   private timeOfDay: TimeOfDay = 'DAY';
   private viewportW = 1280;
   private viewportH = 800;
@@ -227,6 +228,20 @@ export class ParticleEngine {
       this.particles = this.particles.filter((p) => p.kind !== 'ambient');
       this.ambientCount = 0;
     }
+  }
+
+  setCompactCombat(compact: boolean): void {
+    if (this.compactCombat === compact) return;
+    this.compactCombat = compact;
+    if (compact) {
+      this.particles = this.particles.filter((p) => p.kind !== 'ambient');
+      this.ambientCount = 0;
+      this.ambientSpawnAcc = 0;
+    }
+  }
+
+  isAmbientEnabled(): boolean {
+    return this.quality === 'high' && !this.compactCombat;
   }
 
   setTimeOfDay(timeOfDay: TimeOfDay): void {
@@ -305,7 +320,7 @@ export class ParticleEngine {
         this.clear();
         break;
       case 'COLOR_STRIKE':
-        if (this.colorStrikes.length >= 4) this.colorStrikes.shift();
+        if (this.colorStrikes.length >= (this.compactCombat ? 2 : 4)) this.colorStrikes.shift();
         this.colorStrikes.push({ ...cmd, elapsed: 0 });
         break;
       case 'PROJECTILE':
@@ -315,7 +330,11 @@ export class ParticleEngine {
         this.spawnLightningBolt(cmd.from, cmd.to, cmd.color, cmd.branches);
         break;
       case 'IMPACT_BURST':
-        this.spawnImpactBurst(cmd.at, cmd.element, cmd.intensity ?? 'medium');
+        // The color strike already draws a contact effect at this point.
+        if (this.compactCombat && this.colorStrikes.some(({ to, elapsed }) =>
+          elapsed < 520 && (to.x - cmd.at.x) ** 2 + (to.y - cmd.at.y) ** 2 < 12 ** 2,
+        )) break;
+        this.spawnImpactBurst(cmd.at, cmd.element, this.compactCombat ? 'light' : cmd.intensity ?? 'medium');
         break;
       case 'SLASH_ARC':
         this.spawnSlashArc(cmd.at, cmd.angleRad, cmd.element);
@@ -516,7 +535,7 @@ export class ParticleEngine {
   ): void {
     const palette = ELEMENT_PALETTES[element];
     const baseCount = intensity === 'heavy' ? 34 : intensity === 'medium' ? 20 : 11;
-    const count = this.scaleCount(baseCount);
+    const count = this.compactCombat ? Math.min(6, this.scaleCount(baseCount)) : this.scaleCount(baseCount);
 
     const maxR = intensity === 'heavy' ? 88 : intensity === 'medium' ? 62 : 42;
     this.rings.push({
@@ -1296,8 +1315,8 @@ export class ParticleEngine {
     const dt = clamp(dtSec, 0, 0.05);
     if (dt <= 0) return;
 
-    // Ambient tavern fireplace embers in high quality
-    if (this.quality === 'high') {
+    // Ambient tavern fireplace embers in desktop high quality only.
+    if (this.isAmbientEnabled()) {
       this.ambientSpawnAcc += dt;
       while (this.ambientSpawnAcc >= 0.16) {
         this.ambientSpawnAcc -= 0.16;
@@ -1448,7 +1467,7 @@ export class ParticleEngine {
     const flameArt = readyImage(this.flameArt);
     const flameRing = readyImage(this.flameRing);
     for (const strike of this.colorStrikes) {
-      drawColorStrike(ctx, { ...strike, ms: strike.elapsed, light: this.quality === 'low', art: atlas, clawArt: claws, flameArt, flameRing });
+      drawColorStrike(ctx, { ...strike, ms: strike.elapsed, light: this.compactCombat || this.quality === 'low', art: atlas, clawArt: claws, flameArt, flameRing });
     }
 
     // AoE wave sweeps
