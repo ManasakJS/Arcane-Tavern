@@ -6,6 +6,8 @@
 
 ## 1. Current Snapshot (2026-12-10)
 
+- **ถอนการ์ดตามลิสต์รอบถัดไป:** ถอนจากคลังและเด็คใหม่ 24 ใบ (Legendary 8) ปรับ 14 พรีเซ็ตให้ครบเด็คละ 40 ใบ คงกฎและ ID เดิมเพื่อให้เด็คเก่ายังเปิดแก้ได้ และยังไม่รวมเสียงใหม่
+
 - **GLOJO PDF (สาขาทดสอบ ยังไม่ปล่อย):** แก้การ์ดที่สเปกชัดในไฟล์ GLOJO (1).pdf เพิ่มการ์ดสะสม 12 ใบ โทเคน 1 ใบ ถอดการ์ด 20 ใบจากคลังและเด็คใหม่ คงเด็คจัดเองไว้ให้แก้และคง Legendary ทั้งหมด รวมรอบคำยืนยันสีเขียว: สปอร์พิษกำหนดเวลาแบบ Wet, แยกชื่อ Sorcery ออกจาก Field และฟาดเถาหนามให้เลือดไหลสแต็กละ 1 รายการพักอยู่ที่ [docs/glojo-pdf-revision.md](./docs/glojo-pdf-revision.md)
 
 - **สถานะภาพรวม:** พร้อมใช้งานเต็มรูปแบบ (Bot AI, Authoritative Online PvP, Three.js 3D Arena, Mobile/PWA, EN/TH i18n, Guided Tutorial, GLOJO Expansion, **Firebase Auth + Cloud Firestore User Profiles/Decks/Quick-Match MMR** + Deep Bug Audit & Regression Tests)
