@@ -709,6 +709,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                       minion={minion}
                       gameState={gameState}
                       render3DOverlay={Boolean(slotStyle)}
+                      fxQuality={fxQuality}
                       effectiveAttack={effective.attack}
                       effectiveHealth={effective.health}
                       effectiveKeywords={effective.keywords}

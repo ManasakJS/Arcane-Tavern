@@ -1,0 +1,87 @@
+/* Separate from combat motion, stats and input hitboxes. */
+.board-flight-aura {
+  position: absolute;
+  inset: -13% -17%;
+  width: 134%;
+  height: 126%;
+  overflow: visible;
+  z-index: 2;
+  pointer-events: none;
+}
+.board-flight-ribbon {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 1.28;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 64 136;
+  animation: board-flight-breeze 3.6s linear infinite;
+}
+.board-flight-ribbon--far { animation-delay: -1.8s; }
+.board-flight-ribbon--fine {
+  stroke-width: .65;
+  --wind-opacity: .56;
+  animation-delay: -.27s;
+}
+.board-flight-ribbon--fine.board-flight-ribbon--far { animation-delay: -2.07s; }
+.board-flight-quill {
+  fill: none;
+  stroke: #6f8c98;
+  stroke-width: .43;
+  stroke-linecap: round;
+  opacity: .84;
+}
+.board-flight-drift {
+  offset-path: path('M 13 31 C 18 18 31 10 45 7 C 66 2 88 5 104 17 C 117 27 119 42 114 57 C 109 70 118 85 108 99 C 97 115 78 116 60 114 C 42 112 24 115 13 104 C 3 92 3 75 7 60 C 11 48 8 44 13 31 Z');
+  offset-anchor: 0 0;
+  offset-rotate: auto;
+  animation: board-flight-drift 7.2s linear infinite;
+}
+.board-flight-drift--far {
+  offset-path: path('M 12 34 C 19 17 33 6 50 6 C 70 6 90 7 104 19 C 116 30 111 43 111 54 C 111 73 116 88 104 100 C 91 113 77 110 60 113 C 42 116 28 112 16 100 C 6 89 6 78 10 65 C 13 53 5 51 12 34 Z');
+  animation-delay: -3.5s;
+  opacity: .73;
+}
+.board-flight-tumble {
+  animation: board-flight-tumble 2.4s ease-in-out infinite;
+}
+.board-flight-drift--far .board-flight-tumble {
+  animation-delay: -1.33s;
+  scale: .76;
+}
+.board-flight-still { display: none; }
+[data-board-flight="idle"] > .board-card-depth-face {
+  animation: board-flight-hover 3.6s ease-in-out infinite;
+}
+[data-board-flight="idle"] > .board-card-ground-shadow { opacity: .59; }
+[data-board-flight="strike"] > .board-flight-aura { visibility: hidden; }
+@keyframes board-flight-breeze {
+  0% { stroke-dashoffset: -105; opacity: 0; }
+  20% { opacity: var(--wind-opacity, .95); }
+  72% { opacity: var(--wind-opacity, .95); }
+  100% { stroke-dashoffset: 65; opacity: 0; }
+}
+@keyframes board-flight-drift { to { offset-distance: 100%; } }
+@keyframes board-flight-tumble {
+  0%, 100% { transform: translateY(-.7px) rotate(-17deg) scaleY(.92); }
+  33% { transform: translateY(1px) rotate(13deg) scaleY(.37); }
+  68% { transform: translateY(.2px) rotate(-8deg) scaleY(1); }
+}
+@keyframes board-flight-hover {
+  0%, 100% { translate: 0 -3px; }
+  50% { translate: 0 -6px; }
+}
+@media (max-width: 767px), (max-height: 530px) {
+  @keyframes board-flight-hover {
+    0%, 100% { translate: 0 -2px; }
+    50% { translate: 0 -4px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-flight-aura :is(.board-flight-ribbons, .board-flight-drift) { display: none; }
+  .board-flight-aura .board-flight-still { display: inline; }
+  [data-board-flight="idle"] > .board-card-depth-face { animation: none; }
+}
+@supports not (offset-path: path('M0 0L1 1')) {
+  .board-flight-drift { display: none; }
+  .board-flight-still { display: inline; }
+}

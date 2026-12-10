@@ -42,6 +42,7 @@ import type {
   TargetRef,
 } from '@/engine/types';
 import type { FloatingIndicator } from '@/store/useGameStore';
+import type { FxQuality } from '@/vfx/types';
 import {
   BURN_DURATION_MS,
   findCardDef,
@@ -54,6 +55,7 @@ import { getAttackVector, type Point } from '@/vfx';
 import { getCreatureStrikeMotion, COLOR_CONTACT_MS } from '@/vfx/colorCombat';
 import { CardArtSvg } from './CardArtSvg';
 import { FloatingIndicatorBadge } from './FloatingEffects';
+import { BoardFlightAura } from './BoardFlightAura';
 import './card-rarity.css';
 import './board-card-depth.css';
 import './board-keyword-badges.css';
@@ -686,6 +688,7 @@ export interface BoardMinionTokenProps {
   isFlank?: boolean;
   isCenter?: boolean;
   render3DOverlay?: boolean;
+  fxQuality?: FxQuality;
 }
 
 export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
@@ -718,6 +721,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   isFlank = false,
   isCenter = false,
   render3DOverlay = false,
+  fxQuality = 'high',
 }) => {
   const { locale, t } = useLocale();
   const { isCompactLandscape } = useViewportMode();
@@ -739,6 +743,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       Array.from(new Set<Keyword>([...minion.keywords, ...minion.tempKeywords])),
     [effectiveKeywordsProp, computedEffective, minion.keywords, minion.tempKeywords],
   );
+
+  const flying = resolvedKeywords.includes('FLYING');
 
   // Charge and Haste use the same icon and label; prioritize the most immediate combat cues.
   const badgeKeywords = [...new Set(resolvedKeywords.map((kw) => kw === 'CHARGE' ? 'HASTE' : kw))];
@@ -872,6 +878,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           type="button"
           data-target-kind="MINION"
           data-target-id={minion.instanceId}
+          data-board-flight={flying ? (isAttacking ? 'strike' : 'idle') : undefined}
           data-board-depth={
             render3DOverlay
               ? undefined
@@ -1019,6 +1026,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               </div>
             </>
           )}
+
+          {flying && <BoardFlightAura quiet={fxQuality === 'low'} />}
 
           {/* Pulsing Hostile Crosshair Badge */}
           {isHostileTarget && (
