@@ -81,6 +81,7 @@ import {
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
+import { planSpellShowcase } from '@/vfx/spellShowcase';
 import type { FxQuality, Point, VfxElement } from '@/vfx';
 
 export type ActionLogKind =
@@ -2370,6 +2371,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
             sfx.play('play_spell', spellCard?.color);
+            const spellCues = spellCard ? planSpellShowcase(spellCard, event, {
+              hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
+              target: getTargetCenter,
+              owner: (ref) => ref.kind === 'HERO' ? ref.playerId
+                : ref.kind === 'MINION' ? findMinionOnAnyBoard(prevVisualState, ref.instanceId)?.ownerId : undefined,
+              flanks: (side) => {
+                const first = getSlotCenter(side, 0, 'CREATURE');
+                const last = getSlotCenter(side, 6, 'CREATURE');
+                const width = first && last ? Math.min(128, Math.max(60, Math.abs(first.x - last.x) / 6)) : 85;
+                return [first, last].flatMap(at => at ? [{ ...at, width }] : []);
+              },
+              board: (side) => {
+                const first = getSlotCenter(side, 0, 'CREATURE');
+                const last = getSlotCenter(side, 6, 'CREATURE');
+                if (first && last && Math.abs(first.x - last.x) > 24) {
+                  const dx = Math.abs(first.x - last.x);
+                  return { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2, width: dx * 7 / 6 };
+                }
+                const row = getBoardSideCenter(side);
+                return row ? { ...row, width: Math.min(window.innerWidth * .67, 580) } : null;
+              },
+            }) : [];
+            if (spellCues.length) {
+              vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: spellCues });
+              break;
+            }
             const spellElement: VfxElement = resolveCardVfxElement(event.cardId);
             const casterCenter = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
 
