@@ -22,8 +22,8 @@ const plan = (cardId: string, fields?: Parameters<typeof cast>[1]) =>
 describe('spell showcase', () => {
   it('profiles every reviewed collectible, without touching other spells, tokens or creatures', () => {
     const modified = getAllCards().filter(c => spellShowcaseProfile(c));
-    expect(modified).toHaveLength(160);
-    expect(new Set(modified.map(c => c.id)).size).toBe(160);
+    expect(modified).toHaveLength(166);
+    expect(new Set(modified.map(c => c.id)).size).toBe(166);
     expect(modified.every(c => c.collectible && ['INSTANT', 'SORCERY'].includes(c.type))).toBe(true);
   });
   it('aims a lightning trail at the real chosen target', () => {
@@ -61,10 +61,10 @@ describe('spell showcase', () => {
   it('casts both halves for a two-sided board wipe', () => {
     expect(plan('glo-clr-blk-03').map(c => c.at.y).sort((a,b)=>a-b)).toEqual([205,394]);
   });
-  it('uses distinct applied effects for ordered spell selections', () => {
+  it('shows Bleeding on both actual Flank targets of Thornside', () => {
     expect(plan('glo-ctl-grn-03', { target: minion, targets: [minion, second] })).toMatchObject([
       { kind: 'veil', at: anchors.target(minion) },
-      { kind: 'shield', at: anchors.target(second) },
+      { kind: 'veil', at: anchors.target(second) },
     ]);
   });
   it('follows an actual legal cast, including the mirrored PvP projection', () => {

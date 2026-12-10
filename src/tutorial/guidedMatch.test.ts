@@ -32,7 +32,8 @@ describe('guided match', () => {
     expect(player('blue-target').board[2].maxHealth).toBeGreaterThan(player('blue-resource').board[2].maxHealth);
     expect(player('white-resource').hero.hp).toBeGreaterThan(player('black-resource').hero.hp);
     expect(frames.get('gray-resource').clock.remainingMs.player - frames.get('white-resource').clock.remainingMs.player).toBe(10_000);
-    expect(frames.get('clock-target').clock.remainingMs.player).toBeLessThan(frames.get('clock').clock.remainingMs.player);
+    expect(frames.get('creature-ability').clock.remainingMs.player).toBe(frames.get('gray-resource').clock.remainingMs.player - 15_000);
+    expect(frames.get('clock-target').clock.remainingMs.player).toBe(frames.get('clock').clock.remainingMs.player);
     expect(enemy('burn-tick').hero.hp).toBeLessThan(enemy('clock-target').hero.hp);
     expect(frames.get('night').timeOfDay).toBe('NIGHT');
     expect(frames.get('instant').turnStep).toBe('COMBAT_TRICKS');

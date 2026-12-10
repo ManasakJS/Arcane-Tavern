@@ -3916,6 +3916,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const { settings, getDeckList } = get();
       const decks = getDeckList().filter(deck => deck.cardIds.length === DECK_SIZE);
+      if (decks.some(deck => [settings.playerDeckId, settings.aiDeckId].includes(deck.id) &&
+          deck.cardIds.some(id => getCardDef(id).retired))) return;
       // The pure engine is reproducible for a provided seed; ordinary Bot matches
       // (including rematches) need fresh entropy rather than its deterministic default.
       const matchSeed = options?.seed ?? (
@@ -4184,7 +4186,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         const validTargets = getValidTargetsForCard(gameState, 'player', instanceId);
         if (opts?.target && isTargetInList(opts.target, validTargets)) {
           if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')) {
-            const validSlots = getAdjacentMoveSlots(gameState, opts.target);
+            const validSlots = getAdjacentMoveSlots(gameState, opts.target, cardDef);
             if (opts.slotIndex === undefined) {
               const owner = opts.target.kind === 'MINION'
                 ? findMinionOnAnyBoard(gameState, opts.target.instanceId)?.ownerId : undefined;

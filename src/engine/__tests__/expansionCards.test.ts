@@ -29,6 +29,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   for (const seat of seats) {
     const side = state.players[seat];
     side.hero.hp = 24;
+    if (card.graveResourceCost) side.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
     side.manaPool = createEmptyManaPool();
     for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
       side.manaPool[color] = 12;
@@ -98,16 +99,17 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    expect(getAllCards()).toHaveLength(537);
+    expect(getAllCards()).toHaveLength(561);
     expect(cards).toHaveLength(522);
     expect(expansion).toHaveLength(216);
-    expect(setOf(getAllCards().map(c => c.id)).size).toBe(537);
+    expect(setOf(getAllCards().map(c => c.id)).size).toBe(561);
     expect(getAllDecks()).toHaveLength(33);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
-    for (const color of ['BLUE','BLACK','WHITE','RED','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
-    expect(split('YELLOW')).toEqual([18,23,14,6]);
-    expect(split('GREEN')).toEqual([23,25,13,5]);
-    expect(split('MULTI')).toEqual([12,14,8,6]);
+    for (const color of ['BLUE','BLACK','WHITE','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
+    expect(split('RED')).toEqual([19,25,13,6]);
+    expect(split('YELLOW')).toEqual([15,22,19,6]);
+    expect(split('GREEN')).toEqual([15,31,16,5]);
+    expect(split('MULTI')).toEqual([11,14,7,6]);
     expect(split('COLORLESS')).toEqual([13,15,8,4]);
     expect(setOf(cards.filter(c => c.color === 'MULTI').map(group)).size).toBe(21);
     for (const attr of ['name', 'nameEn'] as const) {
@@ -120,7 +122,7 @@ describe('Expansion catalog and balance constraints', () => {
   });
 
   it('validates expansion cards through the actual online 40-card deck path', () => {
-    const cards = expansion.map(c => getCardDef(c.id));
+    const cards = expansion.map(c => getCardDef(c.id)).filter(c => !c.retired);
     for (let i = 0; i < cards.length; i += 40) {
       const ids = [...cards.slice(i, i + 40), ...cards.slice(0, Math.max(0, 40 - (cards.length - i)))].map(c => c.id);
       expect(validateDeckSubmission({ deckId: 'qa-expansion', cardIds: ids }).cardIds).toEqual(ids);

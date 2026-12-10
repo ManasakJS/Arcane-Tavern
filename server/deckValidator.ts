@@ -65,6 +65,7 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
       if (!cardDef) {
         throw new Error(`Unknown card ID in deck: "${rawId}"`);
       }
+      if (cardDef.retired) throw new Error(`Card "${cardDef.name}" has been retired. Replace it before playing.`);
       if (!cardDef.collectible) {
         throw new Error(`Card "${rawId}" is not collectible and cannot be included in a deck`);
       }

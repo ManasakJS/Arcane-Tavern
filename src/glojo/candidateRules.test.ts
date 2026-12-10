@@ -28,13 +28,15 @@ function makeState():GameState {
 }
 
 describe('GLOJO cards are castable in the integrated engine',()=>{
-  it.each(candidates.filter(x=>x.collectible))('can cast $id in the integrated registry',({id})=>{
+  it.each(candidates.filter(x=>x.collectible && !('retired' in x && x.retired)))('can cast $id in the integrated registry',({id})=>{
     const card=getCardDef(id);
     const s=makeState();
+    if (card.graveResourceCost) s.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
     s.players.player.hand=[{instanceId:'card-to-test',cardId:id}];
     let target:TargetRef|undefined;
     if(card.targetRequirement==='ENEMY_MINION'||card.targetRequirement==='ANY_MINION')target={kind:'MINION',instanceId:'test-ai'};
     if(card.targetRequirement==='FRIENDLY_MINION')target={kind:'MINION',instanceId:'test-player'};
+    if(card.targetRequirement==='ANY')target={kind:'HERO',playerId:'ai'};
     if(card.targetRequirement==='FRIENDLY')target={kind:'HERO',playerId:'player'};
     const filter=card.creatureTargetFilter;
     if(filter && target?.kind==='MINION') {
@@ -49,7 +51,7 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
       if(filter.requiredAnyStatuses?.length) minion.statuses[filter.requiredAnyStatuses[0]]=1;
       if(filter.requiredKeyword) minion.keywords.push(filter.requiredKeyword);
       if(filter.hasActivatedAbility) minion.cardId='astral_scholar';
-      if(filter.maxPrintedCost!==undefined) minion.cardId='dawn_squire';
+      if(filter.maxPrintedCost!==undefined) minion.cardId='glo-yel-001';
       if(filter.tapped) minion.tapped=true;
       if(filter.noArmor) minion.armor=0;
       if(filter.center) {s.players[side].board[2]=null;minion.slotIndex=3;s.players[side].board[3]=minion;}
@@ -63,6 +65,7 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
       s.activePlayer='ai';s.turnStep='COMBAT_TRICKS';
       s.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:['test-ai'],blockers:{'test-ai':['test-player']},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
     }
+    if (card.minEnemyBoardLead) s.players.ai.board[3]={...s.players.ai.board[2]!,instanceId:'extra-opponent',slotIndex:3};
     const multi=card.multiCreatureTargets;
     if (multi?.orderedRoles?.primary.filter?.requiredStatus) s.players.ai.board[2]!.statuses[multi.orderedRoles.primary.filter.requiredStatus]=1;
     const grown=s.players[card.targetRequirement==='FRIENDLY_MINION'?'player':'ai'];
@@ -80,7 +83,7 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
       }
     }
     const selection=multi ? getMultiCreatureSelections(s,'player','card-to-test')[0] : undefined;
-    const adjacent=card.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT')&&target ? getAdjacentMoveSlots(s,target)[0] : undefined;
+    const adjacent=card.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT')&&target ? getAdjacentMoveSlots(s,target,card)[0] : undefined;
     const result=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'card-to-test',...(multi?{targets:selection}:card.boardSlotPair ? {boardSlotPair:getBoardSlotPairOptions('player',card.boardSlotPair)[0]} : {target}),
       ...(card.cleanseModes?{castMode:card.cleanseModes[0].status}:{}),
       ...(card.type==='CREATURE'?{slotIndex:3}:adjacent!==undefined?{slotIndex:adjacent}:{})});

@@ -7,6 +7,7 @@ import {
   getMaxAffordableX,
   getTotalAvailableMana,
   getTurnManaGain,
+  withInstanceManaCost,
   MANA_COLOR_ORDER,
 } from './mana';
 import {
@@ -466,7 +467,7 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
   const result: PlayableCardInfo[] = [];
 
   for (const instance of player.hand) {
-    const def = getCardDef(instance.cardId);
+    const def = withInstanceManaCost(getCardDef(instance.cardId), instance);
     let xValue = 0;
     if (def.manaCost.hasX) {
       const chosenX = chooseOptimalPlayXValue(state, def);
@@ -2250,7 +2251,7 @@ export function computeNextAiAction(
           chosen.def.type === 'CREATURE'
             ? chooseCreatureSlotIndex(state, chosen.def)
             : target && chosen.def.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')
-              ? getAdjacentMoveSlots(state, target)[0]
+              ? getAdjacentMoveSlots(state, target, chosen.def)[0]
               : undefined;
 
         const check = canPlayCard(

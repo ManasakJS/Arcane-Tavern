@@ -39,7 +39,7 @@ const cards = ['ember_goblin','lightning_bolt','volcanic_burst','blaze_x_invocat
 function match() {
   const {state:s}=createMatch({playerDeckId:'practice-player',aiDeckId:'practice-ai',
     playerDeckCardIds:Array.from({length:DECK_SIZE},(_,i)=>cards[i%cards.length]),
-    aiDeckCardIds:Array.from({length:DECK_SIZE},()=> 'dawn_squire'),
+    aiDeckCardIds:Array.from({length:DECK_SIZE},()=> 'glo-yel-001'),
     playerColors:['RED','BLUE'],aiColor:'YELLOW',seed:42,aiDifficulty:'normal'});
   s.firstPlayer=s.activePlayer='player';
   s.players.player.hand=[hand('ember_goblin'),hand('lightning_bolt'),hand('volcanic_burst')];
@@ -53,7 +53,7 @@ const opening: Run = chain(
 );
 const defense: Run = s => {
   const n=structuredClone(s);
-  n.players.ai.board[3]=creature('dawn_squire','ai',3,'practice-squire');
+  n.players.ai.board[3]=creature('glo-yel-001','ai',3,'practice-squire');
   n.players.player.board[3]=creature('aegis_bastion_guard','player',3,'practice-guard');
   return chain(end('player'),pick('ai','YELLOW'),act({type:'ENTER_COMBAT',playerId:'ai'}),
     act({type:'CONFIRM_ATTACKERS',playerId:'ai',attackerInstanceIds:['practice-squire']}))(n);
@@ -66,6 +66,7 @@ const casting: Run = s => {
   n.players.player.resources={YELLOW:2,BLUE:1,GREEN:1,RED:2,WHITE:2,BLACK:2,GRAY:2};
   n.players.player.board[2]=creature('chrono_apprentice','player',2,'practice-apprentice');
   n.players.ai.board[1]=creature('sky_griffin','ai',1,'practice-field-target');
+  n.players.ai.board[5]=creature('iron_golem','ai',5,'practice-x-target');
   n.players.ai.field={instanceId:'practice-opponent-field',cardId:'golden_citadel_field',ownerId:'ai',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false};
   n.players.ai.hero.hp=14;
   n.players.ai.hero.armor=1;
@@ -90,10 +91,10 @@ export const lessons: readonly Lesson[] = [
   step('place','lane:0',pair('ลงครีเจอร์ที่ช่องริม','Play into a flank'),pair('แต่ละฝั่งมี 7 ช่องครีเจอร์ ช่องริมคือ Flank ทำให้ก็อบลินใบนี้ได้พลังโจมตีเพิ่ม บางใบใช้ช่อง Center หรือส่งออร่าให้ตัวที่อยู่ข้างกัน','Each side has seven creature lanes. This Goblin gets extra attack in a Flank. Other cards use Center or buff adjacent allies.'),play('ember_goblin',{slotIndex:0})),
   step('combat','command',pair('เข้าสู่ช่วงโจมตี','Enter combat'),pair('Main 1 คือช่วงลงการ์ดก่อนสู้ กดเข้าสู่ช่วงโจมตีเมื่อพร้อม','Main 1 is your window to play cards before combat. Enter combat when ready.'),act({type:'ENTER_COMBAT',playerId:'player'}),pair('เข้าสู่ช่วงโจมตี','Enter combat')),
   step('attacker','lane:0',pair('เลือกตัวโจมตี','Choose an attacker'),pair('แตะก็อบลินเพื่อเลือกเป็นตัวโจมตี ครีเจอร์ที่ Tap หรือติด Sleep โจมตีไม่ได้','Select the Goblin. Tapped or Sleeping creatures cannot attack.'),s=>act({type:'TOGGLE_ATTACKER',playerId:'player',instanceId:fromBoard(s,'player',0).instanceId})(s)),
-  step('attack','command',pair('ยืนยันการโจมตี','Confirm the attack'),pair('ตอนนี้ฝั่งตรงข้ามไม่บล็อก ดาเมจจึงเข้าฮีโร่ สังเกตพลังชีวิตของคู่ต่อสู้','The opponent has no blocker, so the attack hits their hero. Watch the enemy life total.'),chain(act({type:'CONFIRM_ATTACKERS',playerId:'player'}),act({type:'CONFIRM_BLOCKERS',playerId:'ai'})),pair('ยืนยันโจมตี','Confirm attackers')),
+  step('attack','command',pair('ยืนยันการโจมตี','Confirm the attack'),pair('ตอนนี้ฝั่งตรงข้ามไม่บล็อก ดาเมจจึงเข้าฮีโร่ สังเกตพลังชีวิตของคู่ต่อสู้','The opponent has no blocker, so the attack hits their hero. Watch the enemy life total.'),chain(act({type:'CONFIRM_ATTACKERS',playerId:'player'}),act({type:'CONFIRM_BLOCKERS',playerId:'ai'}),passPlayer),pair('ยืนยันโจมตี','Confirm attackers')),
   step('main2','command',pair('Main 2 และจบเทิร์น','Main 2 and end turn'),pair('หลังสู้ยังร่ายการ์ดใน Main 2 ได้ รอบฝึกนี้กดจบเทิร์นเพื่อให้คู่ต่อสู้โจมตีกลับ','You can still play cards in Main 2. End your turn to practice defending against the opponent.'),defense,pair('จบเทิร์น','End turn')),
   step('choose-blocker','lane:3',pair('เลือกตัวบล็อก','Select a blocker'),pair('แตะผู้พิทักษ์ในช่องกลาง ฝ่ายรับเป็นคนจับคู่ตัวบล็อกกับตัวโจมตี','Select the guard in your center lane. The defender assigns blockers to attackers.')),
-  step('assign','enemy:3',pair('จับคู่กับตัวโจมตี','Assign the block'),pair('แตะศิษย์แห่งรุ่งอรุณเพื่อบล็อก หลายตัวช่วยกันบล็อกได้ แต่ Flying ต้องใช้ตัวที่มี Flying หรือ Reach','Tap Dawn Squire to block. Multiple creatures may block one attacker; Flying needs a blocker with Flying or Reach.'),act({type:'ASSIGN_BLOCKER',playerId:'player',blockerInstanceId:'practice-guard',attackerInstanceId:'practice-squire'})),
+  step('assign','enemy:3',pair('จับคู่กับตัวโจมตี','Assign the block'),pair('แตะทหารฝึกหัดเพื่อบล็อก หลายตัวช่วยกันบล็อกได้ แต่ Flying ต้องใช้ตัวที่มี Flying หรือ Reach','Tap Trainee Soldier to block. Multiple creatures may block one attacker; Flying needs a blocker with Flying or Reach.'),act({type:'ASSIGN_BLOCKER',playerId:'player',blockerInstanceId:'practice-guard',attackerInstanceId:'practice-squire'})),
   step('block','command',pair('ยืนยันการบล็อก','Confirm blockers'),pair('ดาเมจจะเข้าตัวบล็อกแทนฮีโร่เมื่อไม่มีความสามารถทะลุ และบาดแผลไม่หายเองเมื่อจบเทิร์น','Blocked damage goes to the blocker rather than the hero unless a keyword lets it through. Damage does not automatically heal at turn end.'),act({type:'CONFIRM_BLOCKERS',playerId:'player'}),pair('ยืนยันตัวบล็อก','Confirm blockers')),
   step('next-drill','command',pair('เปิดช่วงฝึกร่ายการ์ด','Start the casting drill'),pair('สนามฝึกเติมมานาและจัดมือไว้ให้ ลองดูค่าร่าย ประเภท และข้อความบนการ์ดก่อนใช้','This drill refills your mana and sets up the hand. Look at each card’s cost, type and rules before casting.'),casting,pair('เริ่มช่วงฝึกเวท','Start casting drill')),
   step('sorcery','hand:volcanic_burst',pair('ร่าย Sorcery ใน Main','Cast a Sorcery in Main'),pair('Sorcery ใช้ได้ในช่วง Main ของเทิร์นตัวเอง เลือกปะทุภูเขาไฟ','Sorceries are played during a Main phase on your own turn. Select Volcanic Burst.')),
@@ -115,10 +116,10 @@ export const lessons: readonly Lesson[] = [
   step('gray-resource','resource:GRAY',pair('เติมเวลานาฬิกา','Add time to your clock'),pair('แตะทรัพยากรเวลาเพื่อเพิ่มเวลาแข่ง 10 วินาที แล้วดูนาฬิกาของเรา','Tap Time to add ten seconds to your match clock.'),resource('GRAY')),
   step('creature-ability','lane:2',pair('ใช้ความสามารถครีเจอร์','Activate a creature ability'),pair('แตะศิษย์กาลเวลาเพื่อใช้ความสามารถของมัน: แลกเวลา 15 วินาทีเป็นพลังโจมตีและพลังชีวิตเพิ่ม','Tap Chrono Apprentice to activate its ability, trading fifteen seconds for more Attack and Health.'),act({type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'practice-apprentice',abilityId:'apprentice_invest'})),
   step('spell-x','hand:blaze_x_invocation',pair('เลือกเวทที่มีค่า X','Select a spell with X'),pair('Blaze Invocation ให้กำหนด X เอง ยิ่งลงทุนมานามาก ดาเมจยิ่งสูง','Blaze Invocation asks you to choose X. Spending more mana increases its damage.')),
-  step('choose-x','x:2',pair('กำหนด X = 2','Set X to 2'),pair('จ่ายมานาแดงตามค่าเริ่มต้นของใบนี้ และจ่ายมานาเพิ่ม 2 ให้กับ X','Pay the printed red pip plus two extra mana for X.')),
-  step('x-target','enemyHero',pair('ยิงเวท X ใส่คู่ต่อสู้','Aim the X spell at the opponent'),pair('แตะฮีโร่ฝั่งตรงข้าม ระบบจะจ่ายมานาตามที่เลือกและสร้างดาเมจ 2','Tap the opponent. The game pays the selected cost and deals two damage.'),play('blaze_x_invocation',{xValue:2,target:enemyHero})),
-  step('clock','hand:searing_ignition',pair('อ่านต้นทุนที่เป็นเวลา','Read a clock cost'),pair('บางใบจ่ายทั้งมานาและเวลา เช่น ประกายเผาผลาญหักเวลาเรา 5 วินาที แมตช์จริงยังมีเวลารวมฝ่ายละ 15 นาที และเวลาแนะนำต่อเทิร์น','Some cards spend time as well as mana. Searing Ignition costs five seconds from your 15-minute match clock. Real matches also have a turn timer.')),
-  step('clock-target','enemyHero',pair('ลองจ่ายเวลา 5 วินาที','Spend five seconds to cast'),pair('เลือกฮีโร่ฝั่งตรงข้าม แล้วดูเวลาของเราลดลงพร้อมดาเมจและ Burn','Target the enemy hero and see your clock drop while the spell deals damage and applies Burn.'),play('searing_ignition',{target:enemyHero})),
+  step('choose-x','x:2',pair('กำหนด X = 2','Set X to 2'),pair('จ่ายมานาสีแดง 2 หน่วย ไม่ใช้มานาสีอื่น','Pay two red mana for X. Other colors cannot pay this cost.')),
+  step('x-target','enemy:5',pair('ยิงเวท X ใส่ครีเชอร์','Aim the X spell at a creature'),pair('แตะครีเชอร์ศัตรูช่อง 6 เพื่อทำดาเมจ 2 เวทนี้ยิงฮีโร่ไม่ได้','Tap the enemy creature in lane six to deal two damage. This spell cannot target a hero.'),play('blaze_x_invocation',{xValue:2,target:{kind:'MINION',instanceId:'practice-x-target'}})),
+  step('clock','hand:searing_ignition',pair('อ่านค่าร่ายและ Burn','Read the mana cost and Burn'),pair('ประกายเผาผลาญทำดาเมจ 1 และให้ Burn 1 โดยไม่สละเวลา ต่างจากความสามารถศิษย์กาลเวลาที่เพิ่งลองใช้','Searing Ignition deals one damage and applies one Burn without spending time, unlike the Chrono Apprentice ability you just tried.')),
+  step('clock-target','enemyHero',pair('ร่ายประกายเผาผลาญ','Cast Searing Ignition'),pair('เลือกฮีโร่ฝั่งตรงข้ามเพื่อทำดาเมจ 1 และให้ติด Burn','Target the enemy hero to deal one damage and apply Burn.'),play('searing_ignition',{target:enemyHero})),
   step('burn-tick','command',pair('รอดูดาเมจ Burn','Watch Burn tick'),pair('ดาเมจจาก Burn เกิดเมื่อเวลาผ่านไป บทฝึกไม่เดินนาฬิกาเอง ให้กดจำลองเทิร์นศัตรูผ่าน 15 วินาทีแล้วดูพลังชีวิตของเขา','Burn deals damage as time passes. The practice clock is paused; advance the enemy’s turn fifteen seconds to see them lose Life.'),chain(end('player'),act({type:'TICK_CLOCK',deltaMs:BURN_TARGET_TURN_INTERVAL_MS}),pick('ai','YELLOW'),end('ai'),pick('player','RED')),pair('จำลองผ่าน 15 วินาที','Advance fifteen seconds')),
   step('night','command',pair('เปลี่ยนจากกลางวันเป็นกลางคืน','Let day turn to night'),pair('สนามฝึกตั้งไว้ก่อนเปลี่ยนหนึ่งเทิร์น กดจบเทิร์นเพื่อดูรอบกลางวัน–กลางคืนที่เกิดทุก 10 เทิร์น ครีเจอร์ที่ไม่มี Untiring จะติด Sleep','The drill is set one turn before the shift. End the turn to see the ten-turn cycle flip; creatures without Untiring fall Asleep.'),night,pair('จบเทิร์นและดูการเปลี่ยนเวลา','End turn and watch the shift')),
   step('night-result','command',pair('สังเกตสนามและสถานะ','Inspect the night board'),pair('บางใบได้โบนัสเฉพาะกลางวันหรือกลางคืน นอกจาก Sleep และ Burn ยังมี Bleeding ที่ทำให้เสียเลือดเมื่อต่อสู้, Poison ที่นับถอยหลัง, Wet ที่เพิ่มดาเมจเมื่อ Freeze ครบเทิร์นแรก, Freeze ที่ขัดการโจมตี/บล็อก/ใช้สกิล และ Laceration ที่ทำดาเมจทะลุเกราะ','Some cards gain day or night bonuses. Other statuses include Bleeding, Poison, Wet, Freeze, and Laceration; see the game guide for the full rules.'),finish,pair('ไปช่วงปิดเกม','Continue to the final drill')),

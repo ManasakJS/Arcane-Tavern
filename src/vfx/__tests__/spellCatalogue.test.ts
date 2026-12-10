@@ -56,6 +56,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
       priorityPlayer: 'player', tricksPassedBy: [],
     };
   }
+  if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
   return state;
 }

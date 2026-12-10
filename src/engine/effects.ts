@@ -6,14 +6,16 @@ import {
   getTotalAvailableMana,
   MANA_COLOR_ORDER,
   spendManaAutoTap,
+  withInstanceManaCost,
 } from './mana';
 import {
   getBoardMinions,
   getEffectiveCreatureStats,
   getFreeBoardSlots,
   isFlankSlot,
+  isCenterSlot,
 } from './positioning';
-import { nextInt } from './rng';
+import { nextInt, shuffleWithRng } from './rng';
 import {
   applyDamageWithArmorAndLaceration,
   applyHealingWithLaceration,
@@ -34,6 +36,7 @@ import {
   MAX_MANA_PER_COLOR,
   MAX_TIME_EXTENSIONS_PER_MATCH,
   TURN_GUIDELINE_MS,
+  WET_OWNER_TURNS,
   type CardDefinition,
   type CardEffect,
   type CardInstance,
@@ -377,7 +380,7 @@ function resolveResourceColorForCard(
   }
 
   if (maxPip <= 0) {
-    return player.hero.color;
+    return def.manaCost.xColor ?? player.hero.color;
   }
 
   const tied: ManaColor[] = [];
@@ -394,6 +397,13 @@ function resolveResourceColorForCard(
   const roll = nextInt(draft.rngState, tied.length);
   draft.rngState = roll.nextState;
   return tied[roll.value];
+}
+
+export function spendSupplementalResource(draft:GameState,playerId:PlayerId,color:ManaColor,amount:number,events:GameEvent[]) {
+  const player=draft.players[playerId];
+  player.resources[color]-=amount;
+  events.push({id:allocEventId(draft),type:'RESOURCE_USED',playerId,color,costPaid:amount,
+    remaining:player.resources[color],usesThisTurn:player.resourceUsesThisTurn[color]});
 }
 
 export function getGraveResourceAmount(printedCost: number): number {
@@ -415,6 +425,7 @@ export function addCardToGraveyard(
   player.graveyard.push({
     instanceId: card.instanceId,
     cardId: card.cardId,
+    ...(card.coloredManaDiscount && {coloredManaDiscount: {...card.coloredManaDiscount}}),
   });
   events.push({
     id: allocEventId(draft),
@@ -447,6 +458,7 @@ export function drawCards(
   playerId: PlayerId,
   count: number,
   events: GameEvent[],
+  firstIndex = 0,
 ): CardInstance[] {
   const player = draft.players[playerId];
   const addedToHand: CardInstance[] = [];
@@ -468,7 +480,7 @@ export function drawCards(
       continue;
     }
 
-    const drawn = player.deck.shift()!;
+    const drawn = player.deck.splice(i === 0 ? firstIndex : 0, 1)[0]!;
     if (player.hand.length >= MAX_HAND_SIZE) {
       events.push({
         id: allocEventId(draft),
@@ -768,7 +780,7 @@ export function applyStatus(
       break;
     }
     case 'wet':
-      statuses.wetTurns = [...getWetTurns(statuses), ...Array.from({length:amount}, () => 2)];
+      statuses.wetTurns = [...getWetTurns(statuses), ...Array.from({length:amount}, () => WET_OWNER_TURNS)];
       statuses.wet = statuses.wetTurns.length;
       break;
     case 'freeze':
@@ -862,6 +874,7 @@ export function bounceCreature(
     owner.hand.push({
       instanceId: minion.instanceId,
       cardId: minion.cardId,
+      ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),
     });
   }
 
@@ -978,6 +991,7 @@ export function placeMinionInSlot(
   opts?: {
     bonusAttack?: number;
     bonusHealth?: number;
+    coloredManaDiscount?: CardInstance['coloredManaDiscount'];
     isToken?: boolean;
     tokenSource?: CardDefinition;
   },
@@ -1002,6 +1016,7 @@ export function placeMinionInSlot(
   const minion: MinionInstance = {
     instanceId,
     cardId: cardDef.id,
+    ...(opts?.coloredManaDiscount && {coloredManaDiscount: {...opts.coloredManaDiscount}}),
     ownerId,
     slotIndex,
     attack: atk,
@@ -1140,6 +1155,103 @@ export function resolveEffects(
         break;
       }
 
+      case 'BUFF_CENTER_HP': {
+        const found=target?.kind === 'MINION' ? findMinionOnBoard(draft,target.instanceId) : undefined;
+        if (found?.ownerId===sourcePlayerId)
+          buffCreature(draft,found.minion,0,isCenterSlot(found.index)?effect.center:effect.normal,false,undefined,events);
+        break;
+      }
+      case 'HERO_ARMOR_OR_WALL_HP': {
+        if (target?.kind==='HERO' && target.playerId===sourcePlayerId)
+          gainArmor(draft,sourcePlayerId,target,effect.amount,events);
+        else if (target?.kind==='MINION') {
+          const found=findMinionOnBoard(draft,target.instanceId);
+          if (found?.ownerId===sourcePlayerId && hasKeyword(found.minion,'WALL',draft))
+            buffCreature(draft,found.minion,0,effect.amount,false,undefined,events);
+        }
+        break;
+      }
+      case 'BUFF_WALL_FORMATION': {
+        const walls=getBoardMinions(player).filter(m=>hasKeyword(m,'WALL',draft));
+        const slots=new Set(walls.map(m=>m.slotIndex));
+        for (const wall of walls) buffCreature(draft,wall,0,
+          slots.has(wall.slotIndex-1)||slots.has(wall.slotIndex+1)?effect.adjacent:effect.normal,false,undefined,events);
+        break;
+      }
+      case 'FORBID_COMBAT': {
+        const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+        if (found) found.minion.cannotFightThroughTurn=Math.max(found.minion.cannotFightThroughTurn??0,
+          draft.turnNumber+(found.ownerId===draft.activePlayer?0:1));
+        break;
+      }
+      case 'WEAKEN_HIGH_ATTACK_THIS_TURN': {
+        for (const minion of getBoardMinions(enemy)) {
+          if (getEffectiveCreatureStats(draft,minion).attack<effect.minAttack) continue;
+          minion.weakenedThisTurn=draft.turnNumber;
+          events.push({id:allocEventId(draft),type:'STATUS_APPLIED',sourcePlayerId,
+            target:{kind:'MINION',instanceId:minion.instanceId},status:'weakened',amount:1,
+            totalStacks:Math.max(1,minion.statuses.weakened)});
+        }
+        break;
+      }
+      case 'RANDOM_GROUNDED_ENEMY_DAMAGE': {
+        const targets=getBoardMinions(enemy).filter(m=>!hasKeyword(m,'FLYING',draft));
+        if (!targets.length) break;
+        const roll=nextInt(draft.rngState,targets.length);draft.rngState=roll.nextState;
+        applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,
+          {kind:'MINION',instanceId:targets[roll.value].instanceId},effect.amount,events);
+        break;
+      }
+      case 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED': {
+        const walls=getBoardMinions(player).filter(m=>hasKeyword(m,'WALL',draft));
+        const damage=walls.filter(m=>m.tapped).length*effect.damagePerTapped;
+        for (const wall of walls) destroyMarked.add(wall.instanceId);
+        if (damage) {
+          for (const minion of getBoardMinions(enemy).filter(m=>!hasKeyword(m,'FLYING',draft))) {
+            applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,{kind:'MINION',instanceId:minion.instanceId},damage,events);
+          }
+        }
+        break;
+      }
+      case 'PAY_SCRAP_FOR_ARMOR_AND_SORCERY': {
+        if (player.resources.YELLOW < effect.cost) break;
+        spendSupplementalResource(draft,sourcePlayerId,'YELLOW',effect.cost,events);
+        gainArmor(draft,sourcePlayerId,{kind:'HERO',playerId:sourcePlayerId},effect.armor,events);
+        const index=player.deck.findIndex(c=>findCardDef(c.cardId)?.type==='SORCERY');
+        if (index>=0) {
+          drawCards(draft,sourcePlayerId,1,events,index);
+          player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        }
+        break;
+      }
+
+      case 'HEAL_ALL_FRIENDLY_CREATURES': {
+        for (const minion of getBoardMinions(player)) {
+          healTarget(draft, sourcePlayerId, cardDef.id, {kind:'MINION',instanceId:minion.instanceId}, effect.amount, events);
+        }
+        break;
+      }
+
+      case 'EXILE_OWN_HYDRAS_FOR_BLEEDING': {
+        const isHydra = (card: CardInstance) => {
+          const def = findCardDef(card.cardId);
+          return def?.type === 'CREATURE' && (/ไฮดรา/.test(def.name) || /\bhydra\b/i.test(def.nameEn));
+        };
+        const banished = player.graveyard.filter(isHydra);
+        if (!banished.length) break;
+        player.graveyard = player.graveyard.filter(card => !isHydra(card));
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
+          count:player.graveyard.length,removedCardIds:banished.map(card=>card.cardId)});
+        const targets: TargetRef[] = [{kind:'HERO',playerId:getOpponentId(sourcePlayerId)},
+          ...getBoardMinions(enemy).map(minion=>({kind:'MINION' as const,instanceId:minion.instanceId}))];
+        for (const _ of banished) {
+          const roll = nextInt(draft.rngState, targets.length);
+          draft.rngState = roll.nextState;
+          applyStatus(draft, sourcePlayerId, targets[roll.value], 'bleeding', 1, events);
+        }
+        break;
+      }
+
       case 'HEAL_HERO_IF_TARGET_SURVIVES': {
         if (target?.kind !== 'MINION' || destroyMarked.has(target.instanceId)) break;
         const selected = findMinionOnBoard(draft, target.instanceId)?.minion;
@@ -1230,6 +1342,15 @@ export function resolveEffects(
         const selected = target?.kind === 'MINION' ? findMinionOnBoard(draft, target.instanceId)?.minion : undefined;
         const board = [...getBoardMinions(player),...getBoardMinions(enemy)];
         const targets = effect.target === 'ALL_ENEMY_MINIONS' ? getBoardMinions(enemy)
+          : effect.target === 'HIGHEST_ATTACK_ENEMIES' ? getBoardMinions(enemy)
+              .filter(m => getEffectiveCreatureStats(draft, m).health > 0)
+              .sort((a,b) => getEffectiveCreatureStats(draft,b).attack - getEffectiveCreatureStats(draft,a).attack || a.slotIndex-b.slotIndex)
+              .slice(0,2)
+          : effect.target === 'BLOCKED_ENEMY_ATTACKERS' ? getBoardMinions(enemy).filter(m =>
+              draft.combat?.attackingPlayer === opponentId && draft.combat.blockedSnapshot[m.instanceId])
+          : effect.target === 'BLEEDING_ENEMIES' ? getBoardMinions(enemy).filter(m => m.statuses.bleeding > 0)
+          : effect.target === 'ENEMY_FLANKS' ? getBoardMinions(enemy).filter(m => isFlankSlot(m.slotIndex))
+          : effect.target === 'ENEMY_CENTER_AND_FLANKS' ? getBoardMinions(enemy).filter(m => isCenterSlot(m.slotIndex) || isFlankSlot(m.slotIndex))
           : effect.target === 'BOTH_ROWS' ? board
           : effect.target === 'BOTH_FLANKS' ? board.filter(m=>isFlankSlot(m.slotIndex))
           : effect.target === 'TARGET_AND_ALLIED_NEIGHBORS' && selected
@@ -1362,6 +1483,7 @@ export function resolveEffects(
       }
 
       case 'DRAW_CARDS': {
+        if (effect.minGraveResource && player.resources[effect.minGraveResource.color] < effect.minGraveResource.amount) break;
         drawCards(draft, sourcePlayerId, effect.count, events);
         break;
       }
@@ -1393,6 +1515,54 @@ export function resolveEffects(
         break;
       }
 
+      case 'DRAW_HIGHEST_CREATURE_BOTH_SIDES': {
+        for (const ownerId of [sourcePlayerId, getOpponentId(sourcePlayerId)]) {
+          const owner = draft.players[ownerId];
+          let highest = -1;
+          let tied: number[] = [];
+          owner.deck.forEach((card,index)=>{
+            const def = findCardDef(card.cardId);
+            if (def?.type !== 'CREATURE') return;
+            const cost = withInstanceManaCost(def,card).cost;
+            if (cost > highest) { highest = cost; tied = [index]; }
+            else if (cost === highest) tied.push(index);
+          });
+          if (!tied.length) continue;
+          const select = (count: number) => {
+            if (count === 1) return 0;
+            const roll = nextInt(draft.rngState,count);
+            draft.rngState = roll.nextState;
+            return roll.value;
+          };
+          const index = tied[select(tied.length)];
+          const [drawn] = drawCards(draft,ownerId,1,events,index);
+          owner.hiddenZoneEpoch = (owner.hiddenZoneEpoch ?? 0) + 1;
+          if (!drawn) continue;
+          const cost = withInstanceManaCost(getCardDef(drawn.cardId),drawn).manaCost;
+          const colors = MANA_COLOR_ORDER.filter(color=>(cost.colored[color] ?? 0)>0);
+          if (!colors.length) continue;
+          const color = colors[select(colors.length)];
+          drawn.coloredManaDiscount = {...drawn.coloredManaDiscount,
+            [color]:(drawn.coloredManaDiscount?.[color] ?? 0)+Math.min(2,cost.colored[color]!)};
+        }
+        break;
+      }
+
+      case 'FETCH_OR_GENERATE_DISCOUNTED_CREATURE': {
+        if (player.hand.length >= MAX_HAND_SIZE) break;
+        const index = player.deck.findIndex(c=>c.cardId === effect.deckCardId);
+        const card: CardInstance = index < 0
+          ? {instanceId:allocInstanceId(draft),cardId:effect.generatedCardId}
+          : player.deck.splice(index,1)[0];
+        if (index >= 0) player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+        card.coloredManaDiscount = {...card.coloredManaDiscount,
+          [effect.color]:(card.coloredManaDiscount?.[effect.color] ?? 0)+2};
+        player.hand.push(card);
+        if (index >= 0) events.push({id:allocEventId(draft),type:'CARD_DRAWN',playerId:sourcePlayerId,
+          cardId:card.cardId,instanceId:card.instanceId,handCount:player.hand.length,deckRemaining:player.deck.length});
+        break;
+      }
+
       case 'SCHEDULE_DRAW_CARDS': {
         (player.scheduledDraws ??= []).push({
           dueTurn: draft.turnNumber + effect.turns,
@@ -1402,7 +1572,8 @@ export function resolveEffects(
       }
 
       case 'ADD_GENERATED_CARD_TO_HAND': {
-        if (player.hand.length < MAX_HAND_SIZE && findCardDef(effect.cardId)) {
+        if (!findCardDef(effect.cardId)) break;
+        for (let i=0;i<(effect.count ?? 1) && player.hand.length<MAX_HAND_SIZE;i++) {
           player.hand.push({ instanceId: allocInstanceId(draft), cardId: effect.cardId });
         }
         break;
@@ -1537,6 +1708,55 @@ export function resolveEffects(
         break;
       }
 
+      case 'FLANKS_STRIKE_ADJACENT': {
+        const board = getBoardMinions(enemy);
+        const impacts = board.filter(m => isFlankSlot(m.slotIndex)).flatMap(m => {
+          const neighbor = board.find(n => Math.abs(n.slotIndex - m.slotIndex) === 1);
+          return neighbor ? [{ source: m, neighbor, amount: getEffectiveCreatureStats(draft,m).attack }] : [];
+        });
+        for (const {source,neighbor,amount} of impacts) applyDamage(draft,opponentId,source.instanceId,source.cardId,{kind:'MINION',instanceId:neighbor.instanceId},amount,events);
+        break;
+      }
+
+      case 'GRANT_POISON': {
+        const ally = target?.kind === 'MINION' ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
+        if (ally?.ownerId === sourcePlayerId) ally.poisonGrantOwnerTurns = WET_OWNER_TURNS;
+        break;
+      }
+
+      case 'RALLY_ALLIES': {
+        for (const minion of getBoardMinions(player)) {
+          setCreatureTapped(draft,sourcePlayerId,minion,false,events);
+          minion.statuses.sleep = 0;
+          buffCreature(draft,minion,0,effect.health,true,undefined,events);
+        }
+        break;
+      }
+
+      case 'SHUFFLE_CREATURE_ECHOES': {
+        const minion = target?.kind === 'MINION' ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
+        const id = minion ? 'glo-echo-' + minion.cardId.replace(/^glo-echo-/, '') : '';
+        if (!findCardDef(id)) break;
+        for (let i=0; i<effect.count; i++) player.deck.push({cardId:id,instanceId:allocInstanceId(draft)});
+        const shuffled = shuffleWithRng(player.deck,draft.rngState);
+        player.deck = shuffled.items;
+        draft.rngState = shuffled.nextState;
+        player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+        break;
+      }
+
+      case 'TAKE_NAMED_CARDS': {
+        for (let i = 0; i < effect.count && player.hand.length < MAX_HAND_SIZE; i++) {
+          const index = effect.fromDeck ? player.deck.findIndex(c => c.cardId === effect.cardId) : -1;
+          if (effect.fromDeck && index < 0) break;
+          const card = index < 0 ? {cardId:effect.cardId,instanceId:allocInstanceId(draft)} : player.deck.splice(index,1)[0];
+          player.hand.push(card);
+          if (index >= 0) player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+          events.push({ id:allocEventId(draft), type:'CARD_DRAWN', playerId:sourcePlayerId, cardId:card.cardId, instanceId:card.instanceId, handCount:player.hand.length, deckRemaining:player.deck.length });
+        }
+        break;
+      }
+
       case 'SCHEDULE_ECHO_CREATURE': {
         const minion = target?.kind === 'MINION' ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
         if (minion) (player.pendingCreatureEchoes ??= []).push(minion.cardId.replace(/^glo-echo-/, ''));
@@ -1602,7 +1822,7 @@ export function resolveEffects(
         removeCreatureFromCombatTracking(draft, minion.instanceId);
         const bottomed = findCardDef(minion.cardId)?.collectible === true;
         if (bottomed) {
-          owner.deck.push({instanceId: minion.instanceId, cardId: minion.cardId});
+          owner.deck.push({instanceId: minion.instanceId, cardId: minion.cardId, ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}})});
           owner.hiddenZoneEpoch = (owner.hiddenZoneEpoch ?? 0) + 1;
         }
         events.push({id: allocEventId(draft), type: 'CREATURE_LEFT_BOARD', ownerId,
@@ -1614,7 +1834,7 @@ export function resolveEffects(
       case 'MOVE_CREATURE_ADJACENT': {
         if (target?.kind !== 'MINION' || selectedSlot === undefined) break;
         const found = findMinionOnBoard(draft, target.instanceId);
-        if (!found || Math.abs(found.index - selectedSlot) !== 1 ||
+        if (!found || (!effect.anyEmptySlot && Math.abs(found.index - selectedSlot) !== 1) ||
             draft.players[found.ownerId].board[selectedSlot] !== null) break;
         const board = draft.players[found.ownerId].board;
         board[found.index] = null;
@@ -1685,18 +1905,21 @@ export function resolveEffects(
             ? { kind: 'HERO', playerId: sourcePlayerId }
             : target;
         if (armorTarget) {
+          const blockers = draft.combat?.defendingPlayer === sourcePlayerId
+            ? new Set(Object.values(draft.combat.blockers).flat()).size : 0;
           const bonus=player.lastCreatureDeathTurn===draft.turnNumber ? (effect.bonusIfFriendlyDeath ?? 0) : 0;
-          gainArmor(draft, sourcePlayerId, armorTarget, effect.amount+bonus, events);
+          gainArmor(draft, sourcePlayerId, armorTarget, effect.amount+bonus+blockers*(effect.bonusPerDeclaredFriendlyBlocker ?? 0), events);
         }
         break;
       }
 
       case 'APPLY_STATUS': {
-        if (!target || (effect.onlyAt && draft.timeOfDay !== effect.onlyAt)) break;
-        let receiver = target;
+        const statusTarget: TargetRef | undefined = effect.applyToSource ? { kind:'MINION', instanceId:sourceInstanceId } : target;
+        if (!statusTarget || (effect.onlyAt && draft.timeOfDay !== effect.onlyAt)) break;
+        let receiver = statusTarget;
         if (effect.onBlockedAttacker) {
-          if (target.kind !== 'MINION') break;
-          const blockerId = target.instanceId;
+          if (statusTarget.kind !== 'MINION') break;
+          const blockerId = statusTarget.instanceId;
           const opponent = Object.entries(draft.combat?.blockers ?? {}).find(([,blockers])=>blockers.includes(blockerId))?.[0];
           if (!opponent || !draft.combat?.attackers.includes(opponent)) break;
           receiver = {kind:'MINION',instanceId:opponent};
@@ -1723,14 +1946,18 @@ export function resolveEffects(
         const found = findMinionOnBoard(draft, target.instanceId);
         if (!found) break;
         const status = found.minion.statuses;
-        const removed = effect.amount === 'ALL' ? status[effect.status] : Math.min(status[effect.status], Math.max(0, effect.amount));
+        const temporaryWeakened=effect.status==='weakened' && found.minion.weakenedThisTurn===draft.turnNumber;
+        const raw=status[effect.status];
+        const total=raw+(temporaryWeakened?1:0);
+        const removed=effect.amount==='ALL'?total:Math.min(total,Math.max(0,effect.amount));
+        if (temporaryWeakened && removed) delete found.minion.weakenedThisTurn;
         if (removed === 0) break;
         if (effect.status === 'bleeding') status.bleedingDamage = getBleedingDamage(status).slice(removed);
         if (effect.status === 'wet') status.wetTurns = getWetTurns(status).slice(removed);
         if (effect.status === 'burn') {
           setBurnStacks(status, getBurnStacks(status, getOpponentId(found.ownerId)).slice(removed), found.ownerId);
         } else {
-          status[effect.status] -= removed;
+          status[effect.status] -= removed - (temporaryWeakened ? 1 : 0);
         }
         if (effect.status === 'freeze' && !status.freeze) status.freezeHasTriggered = false;
         events.push({
@@ -1776,6 +2003,17 @@ export function resolveEffects(
               events,
             );
           }
+        }
+        break;
+      }
+
+      case 'RANDOM_ENEMY_CREATURE_DAMAGE': {
+        const candidates = getBoardMinions(enemy).filter(minion => getEffectiveCreatureStats(draft, minion).health > 0);
+        for (let i = 0; i < effect.count && candidates.length > 0; i++) {
+          const roll = nextInt(draft.rngState, candidates.length);
+          draft.rngState = roll.nextState;
+          const [minion] = candidates.splice(roll.value, 1);
+          applyDamage(draft, sourcePlayerId, sourceInstanceId, cardDef.id, { kind:'MINION', instanceId:minion.instanceId }, effect.amount, events);
         }
         break;
       }
@@ -2235,7 +2473,7 @@ export function resolveDeaths(
         addCardToGraveyard(
           draft,
           ownerId,
-          { instanceId: minion.instanceId, cardId: minion.cardId },
+          { instanceId: minion.instanceId, cardId: minion.cardId, coloredManaDiscount: minion.coloredManaDiscount },
           events,
           (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
         );
@@ -2372,6 +2610,8 @@ export function cleanupEndOfTurn(
   for (const ownerId of ['player', 'ai'] as const) {
     const owner = draft.players[ownerId];
     for (const minion of [...getBoardMinions(owner), ...owner.phasedOut.map(({ minion }) => minion)]) {
+      if ((minion.cannotFightThroughTurn ?? Infinity) <= draft.turnNumber) delete minion.cannotFightThroughTurn;
+      if ((minion.weakenedThisTurn ?? Infinity) <= draft.turnNumber) delete minion.weakenedThisTurn;
       for (const pending of minion.pendingEndTurnArmor ?? []) {
         if (pending.atTurn !== draft.turnNumber || pending.ownerId !== activePlayerId ||
           !owner.board.some((entry) => entry === minion)) continue;

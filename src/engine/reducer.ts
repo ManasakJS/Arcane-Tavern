@@ -34,13 +34,14 @@ import {
   returnPhasedCreatures,
   setCreatureTapped,
   spendPlayerMana,
+  spendSupplementalResource,
   startTurn,
   syncActiveClockPlayer,
   triggerEndOfTurnFields,
 } from './effects';
 import type { GameEvent } from './events';
 import { getBoardMinions, getEffectiveCreatureStats, isCenterSlot } from './positioning';
-import { cloneManaPool, createEmptyManaPool, getTurnManaGain } from './mana';
+import { cloneManaPool, createEmptyManaPool, getTurnManaGain, withInstanceManaCost } from './mana';
 import { nextInt, shuffleWithRng } from './rng';
 import {
   createEmptyStatuses,
@@ -466,7 +467,7 @@ function handlePlayCard(
   const cardInHand = state.players[action.playerId].hand.find(
     (c) => c.instanceId === action.instanceId,
   )!;
-  const cardDef = getCardDef(cardInHand.cardId);
+  const cardDef = withInstanceManaCost(getCardDef(cardInHand.cardId), cardInHand);
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
   if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
@@ -503,10 +504,12 @@ function handlePlayCard(
     }
   }
 
+  if (cardDef.manaCost.xColor && xValue < 1) throw new Error('Choose an X of at least 1');
+
   if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT') &&
       (!action.target || requestedSlot === undefined ||
-        !getAdjacentMoveSlots(state, action.target).includes(requestedSlot))) {
-    throw new Error('Choose an empty adjacent slot for the selected creature');
+        !getAdjacentMoveSlots(state, action.target, cardDef).includes(requestedSlot))) {
+    throw new Error('Choose a legal empty slot for the selected creature');
   }
 
   const draft = cloneGameState(state);
@@ -515,6 +518,12 @@ function handlePlayCard(
 
   const handIndex = player.hand.findIndex((c) => c.instanceId === action.instanceId);
   const [playedCard] = player.hand.splice(handIndex, 1);
+  // Supplemental spell costs do not consume a use of the resource bar action.
+  if (cardDef.graveResourceCost) {
+    const {color, amount: minimum, spendUpTo} = cardDef.graveResourceCost;
+    const amount = Math.min(spendUpTo ?? minimum, player.resources[color]);
+    spendSupplementalResource(draft,action.playerId,color,amount,events);
+  }
 
   const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
   const effectiveTargets = cardDef.boardSlotPair && action.boardSlotPair
@@ -531,6 +540,7 @@ function handlePlayCard(
     target: effectiveTarget ?? effectiveTargets?.[0],
     ...(effectiveTargets ? { targets: effectiveTargets } : {}),
   };
+  const originalHandIds=new Set(player.hand.map(c=>c.instanceId));
   const resolvePlayedEffects = (sourceInstanceId: string): Set<string> => {
     const destroyed = resolveEffects(
       draft, action.playerId, cardDef, sourceInstanceId, effectiveTarget, events, xValue, cleanseMode
@@ -645,12 +655,14 @@ function handlePlayCard(
     const followup=multi?.afterResolution;
     if (followup && effectiveTargets) {
       const picked = new Set(effectiveTargets.map(ref=>ref.instanceId));
-      if (followup.type === 'SELF_DAMAGE_PER_DESTROYED') {
+      if (followup.type === 'SELF_DAMAGE_PER_DESTROYED' || followup.type === 'GAIN_SCRAP_PER_DESTROYED') {
         resolveDeaths(draft,events,destroyed);
         destroyed.clear();
         const defeated=events.slice(actionEventStart).filter(event=>event.type==='MINION_DIED' && picked.has(event.instanceId)).length;
-        if (defeated) applyDamage(draft,action.playerId,sourceInstanceId,cardDef.id,
+        if (defeated && followup.type === 'SELF_DAMAGE_PER_DESTROYED') applyDamage(draft,action.playerId,sourceInstanceId,cardDef.id,
           {kind:'HERO',playerId:action.playerId},defeated*followup.amount,events);
+        else if (defeated) resolveEffects(draft,action.playerId,cardDef,sourceInstanceId,undefined,events,0,
+          [{type:'GAIN_GRAVEYARD_RESOURCE',color:'YELLOW',amount:defeated*followup.amount}]);
       } else {
         const returned=events.slice(actionEventStart).filter(
           (event):event is Extract<GameEvent,{type:'CREATURE_BOUNCED'}> =>
@@ -658,6 +670,14 @@ function handlePlayCard(
         );
         if (followup.type === 'GAIN_ARMOR_PER_RETURNED' && returned.length) {
           gainArmor(draft,action.playerId,{kind:'HERO',playerId:action.playerId},returned.length*followup.amount,events);
+        }
+        if (followup.type === 'DISCOUNT_EXISTING_HAND_PER_RETURNED' && returned.length) {
+          for (const instance of player.hand) {
+            if (!originalHandIds.has(instance.instanceId) ||
+                !(getCardDef(instance.cardId).manaCost.colored[followup.color] ?? 0)) continue;
+            instance.coloredManaDiscount={...instance.coloredManaDiscount,
+              [followup.color]:(instance.coloredManaDiscount?.[followup.color]??0)+returned.length*followup.amount};
+          }
         }
         if (followup.type === 'OWNER_DRAWS_IF_RETURNED') {
           for(const owner of ['player','ai'] as const) {
@@ -711,7 +731,7 @@ function handlePlayCard(
       cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus },
+      { bonusAttack: playedCard.handAttackBonus, coloredManaDiscount: playedCard.coloredManaDiscount },
       events,
     );
 
@@ -849,6 +869,7 @@ function handleActivateAbility(
 
   const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
   spendPlayerMana(draft, action.playerId, ability.cost, effectiveXCost, events);
+  if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
 
   if (ability.tapSelf) {
     if (draftMinion) {

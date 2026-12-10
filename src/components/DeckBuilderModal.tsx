@@ -102,7 +102,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const galleryCards = useMemo(
     () =>
       getAllCards()
-        .filter((c) => collection || c.collectible)
+        .filter((c) => !c.retired && (collection || c.collectible))
         .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)),
     [collection],
   );

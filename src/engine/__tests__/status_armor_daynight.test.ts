@@ -764,17 +764,17 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
       ),
     ).toBe(true);
 
-    // SET_TIME_OF_DAY via golden_citadel_field flips NIGHT -> DAY & sets 2-round cooldown
+    // SET_TIME_OF_DAY via celestial_sanctuary_field flips NIGHT -> DAY & sets 2-round cooldown
     state = {
       ...state,
       players: {
         ...state.players,
         player: {
           ...state.players.player,
-          manaPool: poolOf({ YELLOW: 5, BLACK: 5 }),
-          maxManaPool: poolOf({ YELLOW: 5, BLACK: 5 }),
+          manaPool: poolOf({ WHITE: 5, BLACK: 5 }),
+          maxManaPool: poolOf({ WHITE: 5, BLACK: 5 }),
           hand: [
-            { instanceId: 'f_cit', cardId: 'golden_citadel_field' },
+            { instanceId: 'f_cit', cardId: 'celestial_sanctuary_field' },
             { instanceId: 'f_necro', cardId: 'midnight_necropolis_field' },
           ],
         },

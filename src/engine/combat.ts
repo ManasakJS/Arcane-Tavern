@@ -81,7 +81,8 @@ export function applyOnDamageStatuses(
 
   for (const key of ON_DAMAGE_STATUS_KEYS) {
     if (overflow && key === 'bleeding') continue;
-    const amt = (statuses?.[key] ?? 0) + (key === 'bleeding' ? extraBleed : 0);
+    const grantedPoison = key === 'poison' && hasKeyword(sourceMinion,'INFLICT_POISON',draft) ? 1 : 0;
+    const amt = Math.max(statuses?.[key] ?? 0, grantedPoison) + (key === 'bleeding' ? extraBleed : 0);
     if (amt && amt > 0) {
       applyStatus(draft, sourcePlayerId, target, key, amt, events, hpDamageDealt);
     }
@@ -810,11 +811,11 @@ export function handleConfirmBlockers(
   for (const blkId of assignedBlockerIds) {
     const found = findMinionOnBoard(draft, blkId);
     if (found) {
-      const buff = findCardDef(found.minion.cardId)?.adjacentBlockBuff;
-      if (buff) for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
-        if (Math.abs(neighbor.slotIndex - found.minion.slotIndex) === 1) {
-          buffCreature(draft, neighbor, buff.attack, buff.health, true, undefined, events);
-        }
+      for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
+        const buff=findCardDef(neighbor.cardId)?.adjacentBlockBuff;
+        if (!buff || Math.abs(neighbor.slotIndex-found.minion.slotIndex)!==1) continue;
+        buffCreature(draft,found.minion,0,buff.health,false,undefined,events);
+        found.minion.combatHealthBonus=(found.minion.combatHealthBonus??0)+buff.health;
       }
       resolveBleedingOnCombatAction(draft, found.minion, events);
     }

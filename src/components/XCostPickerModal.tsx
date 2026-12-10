@@ -80,6 +80,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   onCancel,
 }) => {
   const { locale, t } = useLocale();
+  const minX = picker?.mode === 'PLAY_CARD' && getCardDef(picker.cardId).manaCost.xColor ? 1 : 0;
   const [xValue, setXValue] = useState<number>(1);
 
   useEffect(() => {
@@ -93,12 +94,12 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       if (e.key === 'Escape') {
         onCancel();
       } else if (e.key === 'Enter') {
-        onConfirm(xValue);
+        if (xValue >= minX && xValue <= picker.maxX) onConfirm(xValue);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [picker, onCancel, onConfirm, xValue]);
+  }, [picker, onCancel, onConfirm, xValue, minX]);
 
   const cardDef = useMemo(
     () => (picker ? getCardDef(picker.cardId) : null),
@@ -164,11 +165,11 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   if (!picker || !cardDef || !baseCost) return null;
 
   const maxX = Math.max(0, picker.maxX);
-  const clampedX = Math.max(0, Math.min(maxX, xValue));
+  const clampedX = Math.max(minX, Math.min(maxX, xValue));
 
   const quickButtons: number[] = [];
   if (maxX <= 8) {
-    for (let i = 0; i <= maxX; i++) quickButtons.push(i);
+    for (let i = minX; i <= maxX; i++) quickButtons.push(i);
   } else {
     quickButtons.push(1, 2, 3, 4, 5, Math.floor(maxX / 2), maxX);
   }
@@ -228,8 +229,8 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setXValue((v) => Math.max(0, v - 1))}
-                disabled={clampedX <= 0}
+                onClick={() => setXValue((v) => Math.max(minX, v - 1))}
+                disabled={clampedX <= minX}
                 aria-label={t("ลดค่า X")}
                 className="w-8 h-8 rounded-lg bg-tavern-wood-light border border-tavern-gold/45 flex items-center justify-center text-tavern-parchment disabled:opacity-35 hover:border-cyan-300"
               >
@@ -252,7 +253,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
 
           <input
             type="range"
-            min={0}
+            min={minX}
             max={maxX}
             step={1}
             value={clampedX}
@@ -334,7 +335,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
           >{t("ยกเลิก")}</button>
           <button
             type="button"
-            disabled={!autoTapPreview}
+            disabled={!autoTapPreview || maxX < minX}
             onClick={() => onConfirm(clampedX)}
             className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-400 to-amber-300 hover:brightness-110 disabled:opacity-40 text-slate-950 font-display font-extrabold text-sm border border-white shadow-[0_6px_20px_rgba(34,211,238,0.45)]"
           >{t("ยืนยันจ่าย X =") + " "}{clampedX}

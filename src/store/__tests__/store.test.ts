@@ -263,9 +263,9 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
     }
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(hpBeforeSpell - 2);
+    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(hpBeforeSpell - 1);
     expect(useGameStore.getState().recapLog).toContainEqual(expect.objectContaining({
-      kind: 'damage', side: 'player', heroSide: 'ai', cardId: 'searing_ignition', amount: 2,
+      kind: 'damage', side: 'player', heroSide: 'ai', cardId: 'searing_ignition', amount: 1,
     }));
 
     // 8. Concede -> Rematch -> Return to Lobby
@@ -516,7 +516,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       health: 6,
       maxHealth: 6,
     });
-    const pool = { ...createEmptyManaPool(), YELLOW: 6, WHITE: 6, BLUE: 6 };
+    const pool = { ...createEmptyManaPool(), YELLOW: 9, WHITE: 6, BLUE: 6 };
     const seeded: GameState = {
       ...current,
       turnStep: 'MAIN_1',
@@ -535,7 +535,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
           board,
           field: null,
           graveyard: [{ instanceId: 'gy_1', cardId: 'dawn_squire' }],
-          resources: { ...createEmptyManaPool(), YELLOW: 2, RED: 2 },
+          resources: { ...createEmptyManaPool(), YELLOW: 6, RED: 2 },
         },
       },
     };
@@ -546,16 +546,17 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     const xp = useGameStore.getState().xPicker;
     expect(xp).not.toBeNull();
     expect(xp?.mode).toBe('PLAY_CARD');
-    expect(xp?.maxX).toBe(17); // 18 total mana - 1 WHITE required = 17 max X
+    expect(xp?.maxX).toBe(20); // 21 total mana - 1 WHITE required
     useGameStore.getState().confirmXPicker(2);
     expect(useGameStore.getState().xPicker).toBeNull();
     expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(4);
     expect(useGameStore.getState().gameState!.players.player.hero.hp).toBe(28);
 
-    // 2. Field placement via playCard('c_citadel') -> occupies 1-slot Field & adds +2 armor (4 -> 6)
+    // 2. Field placement: Citadel buffs an allied creature on entry without giving hero armor.
     useGameStore.getState().playCard('c_citadel');
     expect(useGameStore.getState().gameState!.players.player.field?.cardId).toBe('golden_citadel_field');
-    expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(6);
+    expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(4);
+    expect(useGameStore.getState().gameState!.players.player.board[3]?.maxHealth).toBe(8);
 
     // 3. Activate X ability on creature (aegis_archmage -> aegis_ward)
     useGameStore.getState().activateAbility('MINION', 'archmage_1', 'aegis_ward', { x: 400, y: 400 });
@@ -564,12 +565,12 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     useGameStore.getState().confirmXPicker(1);
     expect(useGameStore.getState().gameState!.players.player.board[3]?.activatedUsedThisTurn).toBe(true);
 
-    // 3b. Activate targeted ability on Field (golden_citadel_field -> citadel_ward -> ABILITY_TARGET -> commitTarget)
+    // 3b. Citadel ability spends 4 Scrap and grants 6 Hero armor without targeting.
+    const armorBeforeCitadel = useGameStore.getState().gameState!.players.player.hero.armor;
     useGameStore.getState().activateAbility('FIELD', 'c_citadel', 'citadel_ward', { x: 80, y: 500 });
-    expect(useGameStore.getState().interaction.mode).toBe('ABILITY_TARGET');
-    useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'archmage_1' });
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.players.player.board[3]?.armor).toBe(2);
+    expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(armorBeforeCitadel+6);
+    expect(useGameStore.getState().gameState!.players.player.resources.YELLOW).toBe(2);
     expect(useGameStore.getState().gameState!.players.player.field?.tapped).toBe(true);
 
     // 3c. Graveyard Resource usage (non-targeted YELLOW Scrap +2 armor; targeted RED Flame -> RESOURCE_TARGET -> commitTarget)
