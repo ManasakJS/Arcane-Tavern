@@ -5,6 +5,20 @@ import { vfxBus } from '@/vfx';
 import type { FxQuality } from '@/vfx';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
+import { getSlotCenter, getTargetCenter } from '@/vfx/domCoords';
+import {
+  drawLegendarySummon, getLegendarySummon, legendaryParticles,
+  LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, type LegendarySummon,
+} from '@/vfx/legendarySummon';
+import type { PlayerId } from '@/engine/types';
+import type { Point } from '@/vfx/types';
+
+type SummonFx = {
+  instanceId: string; side: PlayerId; slot: number; queuedAt: number;
+  summon: LegendarySummon; image?: HTMLImageElement;
+  particles: ReturnType<typeof legendaryParticles>; startedAt?: number; at?: Point;
+};
+
 
 export function VfxCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -70,6 +84,31 @@ export function VfxCanvas() {
     });
 
     const crests: GuardCrest[] = [];
+    const summonFx: SummonFx[] = [];
+    const seenSummons = new Set<string>();
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const unsubscribeSummons = useGameStore.subscribe((next, previous) => {
+      if (next.gameState?.matchId !== previous.gameState?.matchId) {
+        summonFx.length = 0;
+        seenSummons.clear();
+      }
+      const event = next.activeEvent;
+      if (!event || event.id === previous.activeEvent?.id) return;
+      if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
+        prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);
+      } else if (event.type === 'MINION_SUMMONED' && !seenSummons.has(event.id)) {
+        const summon = getLegendarySummon(event.cardId);
+        if (!summon) return;
+        if(seenSummons.size >= 128) seenSummons.delete(seenSummons.values().next().value!);
+        seenSummons.add(event.id);
+        if (summonFx.length >= 3) summonFx.shift();
+        summonFx.push({ instanceId: event.instanceId, side: event.playerId,
+          slot: event.slotIndex ?? event.boardIndex, summon,
+          image: reduceMotion?.matches ? undefined : prepareLegendaryImage(summon.url),
+          particles: legendaryParticles(event.id), queuedAt: performance.now() });
+      }
+    });
+
     const unsubscribeGuard = useGameStore.subscribe((next, previous) => {
       if (next.gameState?.matchId !== previous.gameState?.matchId) crests.length = 0;
       if (next.damagedTargets === previous.damagedTargets) return;
@@ -92,12 +131,33 @@ export function VfxCanvas() {
       lastTime = nowMs;
 
       const isActive =
-        engine.getActiveCount() > 0 || crests.length > 0 || engine.isAmbientEnabled();
+        engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || engine.isAmbientEnabled();
 
       if (isActive) {
         engine.step(dtSec, nowMs);
         ctx.clearRect(0, 0, viewportW, viewportH);
         engine.render(ctx);
+        for (let i = summonFx.length - 1; i >= 0; i--) {
+          const fx = summonFx[i];
+          // Store publishes before React commits the new card. Use the actual card
+          // center when available; never guess from raw grid indices or mouse position.
+          if (!fx.at) {
+            const at = getTargetCenter({ kind: 'MINION', instanceId: fx.instanceId }) ??
+              (nowMs - fx.queuedAt > 72 ? getSlotCenter(fx.side, fx.slot, 'CREATURE') : null);
+            if (at && at.x > 0 && at.y > 0 && at.x < viewportW && at.y < viewportH) {
+              fx.at = at;
+              fx.startedAt = nowMs;
+            } else if (nowMs - fx.queuedAt > 260) summonFx.splice(i, 1);
+          }
+          if (!fx.at || fx.startedAt === undefined) continue;
+          const age = (nowMs - fx.startedAt) / 1000;
+          if (age >= (reduceMotion?.matches ? .45 : LEGENDARY_SUMMON_DURATION)) {
+            summonFx.splice(i, 1);
+            continue;
+          }
+          drawLegendarySummon(ctx, fx.summon, fx.image, fx.particles, fx.at, age, viewportW, viewportH,
+            qualityRef.current, Boolean(reduceMotion?.matches));
+        }
         drawGuardCrests(ctx, crests, qualityRef.current);
         for (let i = crests.length - 1; i >= 0; i--) {
           crests[i].age += dtSec;
@@ -120,6 +180,7 @@ export function VfxCanvas() {
       resizeObserver?.disconnect();
       unsubscribe();
       unsubscribeGuard();
+      unsubscribeSummons();
       engine.clear();
       engineRef.current = null;
     };
