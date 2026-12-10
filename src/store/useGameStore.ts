@@ -31,6 +31,7 @@ import {
   isValidMultiCreatureSelection,
   getBoardSlotPairOptions,
   getValidTargetsForRequirement,
+  getValidGraveyardResourceTargets,
   MANA_COLOR_ORDER,
   nextInt,
 } from '@/engine';
@@ -888,9 +889,11 @@ function buildLogLanguage(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: event.destination === 'BOTTOM'
-            ? (en ? `${actor} put a card on the bottom of their deck` : `${actor} วางการ์ด 1 ใบใต้เด็ค`)
-            : (en ? `${actor} discarded a card` : `${actor} ทิ้งการ์ด 1 ใบ`),
+          text: event.destination === 'FORGE_DRILL'
+            ? (en ? `${actor} trained a Creature in hand` : `${actor} ฝึกครีเชอร์บนมือ 1 ใบ`)
+            : event.destination === 'BOTTOM'
+              ? (en ? `${actor} put a card on the bottom of their deck` : `${actor} วางการ์ด 1 ใบใต้เด็ค`)
+              : (en ? `${actor} discarded a card` : `${actor} ทิ้งการ์ด 1 ใบ`),
           kind: 'card',
         });
         break;
@@ -1063,7 +1066,9 @@ function buildLogLanguage(
             : `${card.name} ย้ายจากช่อง ${event.fromSlot + 1} ไปช่อง ${event.toSlot + 1}`)
           : event.destination === 'DECK_BOTTOM'
             ? (en ? `${card.nameEn} returned to the bottom of its owner's deck` : `${card.name} ถูกส่งไปใต้เด็คเจ้าของ`)
-            : (en ? `${card.nameEn} dissipated` : `${card.name} สลายไป`);
+            : event.destination === 'EXILE'
+              ? (en ? `${card.nameEn} was exiled` : `${card.name} ถูกนำออกจากเกม`)
+              : (en ? `${card.nameEn} dissipated` : `${card.name} สลายไป`);
         entries.push({id: `log_${event.id}`, turn: currentTurn, playerId: event.ownerId,
           text, kind: 'card'});
         break;
@@ -1230,7 +1235,9 @@ function buildLogLanguage(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.playerId,
-          text: (en ? `${actorLabel(event.playerId, isOnline, en)} spent ${event.costPaid} ${meta.nameEn}` : `${actorLabel(event.playerId, isOnline, en)} ใช้ทรัพยากร ${meta.name} (${event.costPaid})`),
+          text: event.removedByOpponent
+            ? (en ? `${actorLabel(event.playerId, isOnline, en)} lost ${event.costPaid} ${meta.nameEn}` : `${actorLabel(event.playerId, isOnline, en)} เสียทรัพยากร ${meta.name} (${event.costPaid})`)
+            : (en ? `${actorLabel(event.playerId, isOnline, en)} spent ${event.costPaid} ${meta.nameEn}` : `${actorLabel(event.playerId, isOnline, en)} ใช้ทรัพยากร ${meta.name} (${event.costPaid})`),
           kind: 'card',
         });
         break;
@@ -1384,6 +1391,7 @@ function cloneStateShallow(state: GameState): GameState {
     combat: cloneCombatState(state.combat),
     clock: {
       remainingMs: { ...state.clock.remainingMs },
+      ...(state.clock.ownerTurnElapsedMs && { ownerTurnElapsedMs: { ...state.clock.ownerTurnElapsedMs } }),
       turnRemainingMs: state.clock.turnRemainingMs,
       activeClockPlayer: state.clock.activeClockPlayer,
     },
@@ -1573,6 +1581,12 @@ function applyVisualEventToDisplayState(
         p.hand.push({ instanceId: event.instanceId, cardId: event.cardId });
       }
       p.deck = p.deck.slice(0, event.deckRemaining);
+      break;
+    }
+    case 'HAND_BURN_EXPIRED': {
+      const p = next.players[event.playerId];
+      p.hand = finalState.players[event.playerId].hand.map(card => ({ ...card }));
+      p.deck = finalState.players[event.playerId].deck.map(card => ({ ...card }));
       break;
     }
     case 'CARD_BURNED': {
@@ -1829,6 +1843,7 @@ function applyVisualEventToDisplayState(
     case 'CLOCK_UPDATED': {
       next.clock = {
         remainingMs: { ...event.remainingMs },
+        ...(event.ownerTurnElapsedMs && { ownerTurnElapsedMs: { ...event.ownerTurnElapsedMs } }),
         turnRemainingMs: event.turnRemainingMs,
         activeClockPlayer: event.activeClockPlayer,
       };
@@ -3391,7 +3406,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       case 'TURN_TIMER_SYNC':
         if (get().gameMode === 'ONLINE') {
-          set({ turnSecondsLeft: msg.turnSecondsLeft });
+          const elapsed = msg.clock?.ownerTurnElapsedMs;
+          const update = (state: GameState | null) => state && elapsed
+            ? { ...state, clock: { ...state.clock, ownerTurnElapsedMs: { ...elapsed } } }
+            : state;
+          set((state) => ({
+            turnSecondsLeft: msg.turnSecondsLeft,
+            gameState: update(state.gameState),
+            displayState: update(state.displayState),
+          }));
         }
         break;
 
@@ -4719,12 +4742,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!check.valid) return;
 
       if (check.requiresTarget) {
-        const meta = getResourceMeta(color);
-        const validTargets = getValidTargetsForRequirement(
-          gameState,
-          'player',
-          meta.targetRequirement
-        );
+        const validTargets = getValidGraveyardResourceTargets(gameState, 'player', color);
         if (opts?.target && isTargetInList(opts.target, validTargets)) {
           sfx.play('click');
           executePlayerAction({
@@ -4780,6 +4798,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 ...state.displayState,
                 clock: {
                   remainingMs: { ...result.state.clock.remainingMs },
+                  ...(result.state.clock.ownerTurnElapsedMs && {
+                    ownerTurnElapsedMs: { ...result.state.clock.ownerTurnElapsedMs },
+                  }),
                   turnRemainingMs: result.state.clock.turnRemainingMs,
                   activeClockPlayer: result.state.clock.activeClockPlayer,
                 },
