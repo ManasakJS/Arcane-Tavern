@@ -100,6 +100,39 @@
     }
   },
   {
+    "id": "smoldering_spark_token",
+    "name": "ประกายไฟคุกรุ่น",
+    "nameEn": "Smoldering Spark",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "โทเคนประกายไฟ 2/1 ไม่มี Haste",
+    "collectible": false,
+    "art": {
+      "theme": "fire",
+      "emblem": "spark",
+      "accentColor": "#fb923c",
+      "bgGradient": "linear-gradient(135deg, #431407 0%, #9a3412 55%, #f97316 100%)"
+    },
+    "descriptionEn": "A 2/1 Spark token without Haste."
+  },
+  {
     "id": "obsidian_titan",
     "name": "ยักษ์ออบซิเดียน",
     "nameEn": "Obsidian Titan",
@@ -523,44 +556,69 @@
     "name": "นักร้องประสานรุ่งอรุณ",
     "nameEn": "Dawn Chorister",
     "cost": 1,
-    "manaCost": { "colored": { "WHITE": 1 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 1,
-    "health": 3,
+    "health": 2,
     "baseArmor": 0,
-    "keywords": ["HEALING", "ETB"],
+    "keywords": [
+      "HEALING",
+      "ETB"
+    ],
     "targetRequirement": "NONE",
-    "effects": [{ "type": "HEAL_HERO", "amount": 2 }],
+    "effects": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 1
+      }
+    ],
     "dayBonus": {
       "healthBonus": 1,
       "description": "กลางวัน: +0/+1"
     },
-    "description": "Healing • ETB: ฟื้นฟู HP ฮีโร่ +2 • กลางวัน: +0/+1",
+    "description": "Healing • ETB: ฟื้นฟู HP ฮีโร่ +1 • กลางวัน: +0/+1",
     "collectible": true,
     "art": {
       "theme": "divine",
       "emblem": "healer",
       "accentColor": "#f8fafc",
       "bgGradient": "linear-gradient(135deg, #334155 0%, #64748b 55%, #f8fafc 100%)"
-    }
+    },
+    "descriptionEn": "Healing • ETB: Restore 1 HP to your hero • Day: +0/+1."
   },
   {
     "id": "sky_griffin",
     "name": "กริฟฟินเวหา",
     "nameEn": "Sky Griffin",
     "cost": 2,
-    "manaCost": { "colored": { "WHITE": 2 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 2,
-    "health": 3,
+    "health": 2,
     "baseArmor": 0,
-    "keywords": ["FLYING"],
+    "keywords": [
+      "FLYING"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "description": "Flying: บล็อกได้เฉพาะครีเจอร์ที่มี Flying หรือ Reach",
@@ -577,30 +635,46 @@
     "name": "นักบวชแห่งแสงศักดิ์สิทธิ์",
     "nameEn": "Radiant Cleric",
     "cost": 2,
-    "manaCost": { "colored": { "WHITE": 2 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 2,
-    "health": 4,
+    "health": 3,
     "baseArmor": 0,
-    "keywords": ["HEALING", "ETB"],
+    "keywords": [
+      "HEALING",
+      "ETB"
+    ],
     "targetRequirement": "FRIENDLY_MINION",
-    "effects": [{ "type": "HEAL_TARGET", "amount": 3 }],
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      }
+    ],
     "resourceUpgrade": {
       "color": "WHITE",
       "bonusAmount": 2,
       "description": "อัปเกรด Light: ฟื้นฟู HP ฮีโร่เพิ่ม +2 (รวมเป็น +4)"
     },
-    "description": "Healing • ETB: ฟื้นฟู HP +3 ให้ครีเจอร์ฝ่ายเรา • อัปเกรด Light: ฟื้นฟูฮีโร่เพิ่ม +2",
+    "description": "Healing • ETB: ฟื้น HP 2 ให้ครีเชอร์ฝ่ายเรา 1 ตัว • อัปเกรด Light: ฟื้น HP ฮีโร่เพิ่ม 2",
     "collectible": true,
     "art": {
       "theme": "divine",
       "emblem": "healer",
       "accentColor": "#f8fafc",
       "bgGradient": "linear-gradient(135deg, #1e293b 0%, #64748b 55%, #e2e8f0 100%)"
-    }
+    },
+    "descriptionEn": "Healing • ETB: Heal a friendly creature for 2 HP. Light upgrade: Heal your hero for 2 more HP."
   },
   {
     "id": "divine_intervention_heal",
@@ -682,160 +756,255 @@
     "name": "ผู้พิทักษ์แห่งแสงอรุณ",
     "nameEn": "Sunlit Sentinel",
     "cost": 3,
-    "manaCost": { "colored": { "WHITE": 3 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 2,
-    "health": 6,
+    "health": 5,
     "baseArmor": 0,
-    "keywords": ["WALL", "UNTIRING", "HEALING"],
+    "keywords": [
+      "WALL",
+      "UNTIRING",
+      "HEALING"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "dayBonus": {
-      "healthBonus": 2,
-      "description": "กลางวัน: +0/+2"
+      "healthBonus": 1,
+      "description": "กลางวัน: +0/+1"
     },
-    "description": "Wall • Untiring (ไม่หลับเมื่อเปลี่ยนกลางวัน/กลางคืน) • Healing • กลางวัน: +0/+2",
+    "description": "Wall • Untiring (ไม่หลับเมื่อเปลี่ยนกลางวัน/กลางคืน) • Healing • กลางวัน: +0/+1",
     "collectible": true,
     "art": {
       "theme": "divine",
       "emblem": "sentinel",
       "accentColor": "#e2e8f0",
       "bgGradient": "linear-gradient(135deg, #1e293b 0%, #64748b 55%, #f8fafc 100%)"
-    }
+    },
+    "descriptionEn": "Wall • Untiring • Healing • Day: +0/+1."
   },
   {
     "id": "blessing_of_vitality",
     "name": "พรแห่งชีวันนิรันดร์",
     "nameEn": "Blessing of Vitality",
     "cost": 3,
-    "manaCost": { "colored": { "WHITE": 2 }, "generic": 1 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 1
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "SORCERY",
     "rarity": "RARE",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [
-      { "type": "INCREASE_MAX_HP", "amount": 6 },
-      { "type": "HEAL_HERO", "amount": 4 },
-      { "type": "DRAW_CARDS", "count": 1 }
+      {
+        "type": "INCREASE_MAX_HP",
+        "amount": 3
+      },
+      {
+        "type": "HEAL_HERO",
+        "amount": 3
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
     ],
-    "description": "Sorcery: เพิ่ม Max HP +6, ฟื้นฟู HP +4 และจั่วการ์ด 1 ใบ",
+    "description": "Sorcery: เพิ่ม HP สูงสุด +3 ฟื้น HP 3 แล้วจั่วการ์ด 1 ใบ",
     "collectible": true,
     "art": {
       "theme": "divine",
       "emblem": "blessing",
       "accentColor": "#fef9c3",
       "bgGradient": "linear-gradient(135deg, #334155 0%, #94a3b8 55%, #fef9c3 100%)"
-    }
+    },
+    "descriptionEn": "Sorcery: Increase your max HP by 3, heal 3 HP, and draw a card."
   },
   {
     "id": "celestial_sanctuary_field",
     "name": "วิหารศักดิ์สิทธิ์แห่งสวรรค์",
     "nameEn": "Celestial Sanctuary",
     "cost": 3,
-    "manaCost": { "colored": { "WHITE": 2 }, "generic": 1 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 1
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "FIELD",
     "rarity": "RARE",
-    "keywords": ["ETB"],
+    "keywords": [
+      "ETB"
+    ],
     "targetRequirement": "NONE",
     "effects": [
-      { "type": "SET_TIME_OF_DAY", "timeOfDay": "DAY" },
-      { "type": "HEAL_HERO", "amount": 3 }
+      {
+        "type": "SET_TIME_OF_DAY",
+        "timeOfDay": "DAY"
+      },
+      {
+        "type": "HEAL_HERO",
+        "amount": 3
+      }
     ],
     "fieldBiome": "SANCTUARY",
     "fieldAura": {
       "kind": "HEALING_BONUS",
-      "amount": 2,
-      "description": "Aura: การฟื้นฟู HP ของฝ่ายเราแรงขึ้น +2"
+      "amount": 1,
+      "description": "Aura: การฟื้น HP ของฝ่ายเราแรงขึ้น +1"
     },
     "activatedAbility": {
       "id": "sanctuary_grace",
       "name": "พรแห่งวิหารเทพ",
-      "cost": { "colored": { "WHITE": 1 }, "generic": 1 },
+      "cost": {
+        "colored": {
+          "WHITE": 1
+        },
+        "generic": 1
+      },
       "tapSelf": true,
       "oncePerTurn": true,
       "targetRequirement": "FRIENDLY_MINION",
-      "effects": [{ "type": "HEAL_TARGET", "amount": 3 }],
+      "effects": [
+        {
+          "type": "HEAL_TARGET",
+          "amount": 3
+        }
+      ],
       "description": "Tap 1W+1: ฟื้นฟู HP +3 ให้ครีเจอร์ฝ่ายเรา 1 ตัว"
     },
-    "description": "Field (Sanctuary) • ETB: เปลี่ยนเป็นกลางวันและฟื้นฟู HP +3 • Aura: ฟื้นฟูแรงขึ้น +2",
+    "description": "Field (Sanctuary) • ETB: เปลี่ยนเป็นกลางวันและฟื้น HP 3 • Aura: การฟื้น HP แรงขึ้น +1",
     "collectible": true,
     "art": {
       "theme": "divine",
       "emblem": "holy",
       "accentColor": "#f8fafc",
       "bgGradient": "linear-gradient(135deg, #334155 0%, #94a3b8 55%, #fef9c3 100%)"
-    }
+    },
+    "descriptionEn": "Field (Sanctuary) • ETB: Set to Day and heal 3 HP. Aura: Your healing is increased by 1."
   },
   {
     "id": "halo_valkyrie",
     "name": "วาลคิรีรัศมีแสง",
     "nameEn": "Halo Valkyrie",
     "cost": 4,
-    "manaCost": { "colored": { "WHITE": 4 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "CREATURE",
     "rarity": "RARE",
-    "attack": 3,
-    "health": 5,
+    "attack": 2,
+    "health": 4,
     "baseArmor": 0,
-    "keywords": ["FLYING", "UNTIRING", "HEALING"],
+    "keywords": [
+      "FLYING",
+      "UNTIRING",
+      "HEALING"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "activatedAbility": {
       "id": "valkyrie_mend",
       "name": "แสงเยียวยา",
-      "cost": { "colored": { "WHITE": 1 }, "generic": 0 },
+      "cost": {
+        "colored": {
+          "WHITE": 1
+        },
+        "generic": 0
+      },
       "tapSelf": true,
       "oncePerTurn": true,
       "targetRequirement": "NONE",
-      "effects": [{ "type": "HEAL_HERO", "amount": 3 }],
-      "description": "Tap 1W: ฟื้นฟู HP ฮีโร่ฝ่ายเรา +3"
+      "effects": [
+        {
+          "type": "HEAL_HERO",
+          "amount": 1
+        }
+      ],
+      "description": "จ่าย 1W และทำให้เหนื่อยล้า: ฟื้น HP ฮีโร่ฝ่ายเรา 1"
     },
-    "description": "Flying • Untiring • Healing • Tap 1W: ฟื้นฟู HP ฮีโร่ +3",
+    "description": "Flying • Untiring • Healing • เหนื่อยล้า 1W: ฟื้น HP ฮีโร่ 1",
     "collectible": true,
     "art": {
       "theme": "divine",
       "emblem": "seraphina",
       "accentColor": "#fef9c3",
       "bgGradient": "linear-gradient(135deg, #334155 0%, #64748b 55%, #f8fafc 100%)"
-    }
+    },
+    "descriptionEn": "Flying • Untiring • Healing • Exhaust, 1W: Restore 1 HP to your hero."
   },
   {
     "id": "angelic_guardian",
     "name": "เทวทูตผู้พิทักษ์",
     "nameEn": "Angelic Guardian",
     "cost": 5,
-    "manaCost": { "colored": { "WHITE": 5 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
     "color": "WHITE",
-    "colors": ["WHITE"],
+    "colors": [
+      "WHITE"
+    ],
     "type": "CREATURE",
     "rarity": "EPIC",
     "attack": 4,
-    "health": 6,
+    "health": 5,
     "baseArmor": 0,
-    "keywords": ["FLYING", "UNTIRING", "LIFELINK", "ETB"],
+    "keywords": [
+      "FLYING",
+      "UNTIRING",
+      "LIFELINK",
+      "ETB"
+    ],
     "targetRequirement": "NONE",
-    "effects": [{ "type": "INCREASE_MAX_HP", "amount": 3 }],
+    "effects": [
+      {
+        "type": "INCREASE_MAX_HP",
+        "amount": 1
+      }
+    ],
     "dayBonus": {
       "attackBonus": 1,
       "description": "กลางวัน: +1 พลังโจมตี"
     },
-    "description": "Flying • Untiring • Lifelink • ETB: เพิ่ม Max HP +3 • กลางวัน: +1 โจมตี",
+    "description": "Flying • Untiring • Lifelink • ETB: เพิ่ม Max HP +1 • กลางวัน: +1 โจมตี",
     "collectible": true,
     "art": {
       "theme": "divine",
       "emblem": "seraphina",
       "accentColor": "#f8fafc",
       "bgGradient": "linear-gradient(135deg, #1e293b 0%, #94a3b8 55%, #fef9c3 100%)"
-    }
+    },
+    "descriptionEn": "Flying • Untiring • Lifelink • ETB: Increase max HP by 1 • Day: +1 ATK."
   },
   {
     "id": "archangel_aurelia",
@@ -978,28 +1147,43 @@
   },
   {
     "id": "cloud_seer",
-    "name": "นักพยากรณ์เมฆา",
-    "nameEn": "Cloud Seer",
+    "name": "ผู้พยากรณ์กระแสน้ำ",
+    "nameEn": "Tide Seer",
     "cost": 2,
-    "manaCost": { "colored": { "BLUE": 2 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
     "color": "BLUE",
-    "colors": ["BLUE"],
+    "colors": [
+      "BLUE"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 2,
     "health": 3,
     "baseArmor": 0,
-    "keywords": ["FLYING", "ETB"],
+    "keywords": [
+      "ETB"
+    ],
     "targetRequirement": "NONE",
-    "effects": [{ "type": "DRAW_CARDS", "count": 1 }],
-    "description": "Flying • ETB: จั่วการ์ด 1 ใบ",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "description": "ETB: จั่วการ์ด 1 ใบ",
     "collectible": true,
     "art": {
       "theme": "arcane",
       "emblem": "book",
       "accentColor": "#93c5fd",
       "bgGradient": "linear-gradient(135deg, #172554 0%, #1d4ed8 55%, #60a5fa 100%)"
-    }
+    },
+    "descriptionEn": "ETB: Draw a card."
   },
   {
     "id": "frost_bind",
@@ -1131,19 +1315,34 @@
     "name": "จอมเวทเหมันต์",
     "nameEn": "Frost Mage",
     "cost": 3,
-    "manaCost": { "colored": { "BLUE": 3 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
     "color": "BLUE",
-    "colors": ["BLUE"],
+    "colors": [
+      "BLUE"
+    ],
     "type": "CREATURE",
     "rarity": "RARE",
     "attack": 2,
-    "health": 5,
+    "health": 4,
     "baseArmor": 0,
-    "keywords": ["ETB"],
+    "keywords": [
+      "ETB"
+    ],
     "targetRequirement": "ENEMY_MINION",
     "effects": [
-      { "type": "TAP_MINION" },
-      { "type": "APPLY_STATUS", "status": "freeze", "amount": 1 }
+      {
+        "type": "TAP_MINION"
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "freeze",
+        "amount": 1
+      }
     ],
     "nightBonus": {
       "attackBonus": 1,
@@ -1156,32 +1355,44 @@
       "emblem": "archmage",
       "accentColor": "#38bdf8",
       "bgGradient": "linear-gradient(135deg, #082f49 0%, #0284c7 55%, #7dd3fc 100%)"
-    }
+    },
+    "descriptionEn": "ETB: Exhaust the target enemy creature and apply Freeze 1. Night: +1 ATK."
   },
   {
     "id": "wind_drake",
-    "name": "มังกรลมกรด",
-    "nameEn": "Wind Drake",
+    "name": "มังกรกระแสน้ำ",
+    "nameEn": "Tide Drake",
     "cost": 3,
-    "manaCost": { "colored": { "BLUE": 3 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
     "color": "BLUE",
-    "colors": ["BLUE"],
+    "colors": [
+      "BLUE"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 3,
     "health": 4,
     "baseArmor": 0,
-    "keywords": ["FLYING"],
+    "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Flying: โจมตีข้ามแนวรับภาคพื้นดิน",
+    "description": "เมื่อทำดาเมจจากการต่อสู้ถึง HP ให้เป้าหมายติด Wet 1",
     "collectible": true,
     "art": {
       "theme": "arcane",
       "emblem": "drake",
       "accentColor": "#60a5fa",
       "bgGradient": "linear-gradient(135deg, #0f172a 0%, #1e40af 55%, #38bdf8 100%)"
-    }
+    },
+    "onDamageStatuses": {
+      "wet": 1
+    },
+    "descriptionEn": "When this deals combat damage to HP, apply Wet 1 to that target."
   },
   {
     "id": "arcane_conduit",
@@ -1280,33 +1491,49 @@
     "name": "จอมเวทจันทราตก",
     "nameEn": "Moonfall Spellweaver",
     "cost": 4,
-    "manaCost": { "colored": { "BLUE": 4 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
     "color": "BLUE",
-    "colors": ["BLUE"],
+    "colors": [
+      "BLUE"
+    ],
     "type": "CREATURE",
     "rarity": "RARE",
     "attack": 3,
     "health": 5,
     "baseArmor": 0,
-    "keywords": ["FLYING", "ETB"],
+    "keywords": [
+      "ETB"
+    ],
     "targetRequirement": "NONE",
     "effects": [
-      { "type": "SET_TIME_OF_DAY", "timeOfDay": "NIGHT" },
-      { "type": "DRAW_CARDS", "count": 1 }
+      {
+        "type": "SET_TIME_OF_DAY",
+        "timeOfDay": "NIGHT"
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
     ],
     "nightBonus": {
       "attackBonus": 1,
       "healthBonus": 1,
       "description": "กลางคืน: +1/+1"
     },
-    "description": "Flying • ETB: เปลี่ยนเวลาเป็นกลางคืนและจั่วการ์ด 1 ใบ • กลางคืน: +1/+1",
+    "description": "ETB: เปลี่ยนเวลาเป็นกลางคืนและจั่วการ์ด 1 ใบ • กลางคืน: +1/+1",
     "collectible": true,
     "art": {
       "theme": "frost",
       "emblem": "tempest",
       "accentColor": "#7dd3fc",
       "bgGradient": "linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #38bdf8 100%)"
-    }
+    },
+    "descriptionEn": "ETB: Set to Night and draw a card. Night: +1/+1."
   },
   {
     "id": "arcane_mana_blast",
@@ -1966,15 +2193,25 @@
     "name": "นักรบประกายอัคคี",
     "nameEn": "Spark Striker",
     "cost": 2,
-    "manaCost": { "colored": { "RED": 2 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "RED": 2
+      },
+      "generic": 0
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "CREATURE",
     "rarity": "RARE",
-    "attack": 2,
+    "attack": 1,
     "health": 1,
     "baseArmor": 0,
-    "keywords": ["HASTE", "FIRST_STRIKE"],
+    "keywords": [
+      "HASTE",
+      "FIRST_STRIKE"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "description": "Haste • First Strike: บุกทันทีและโจมตีก่อนในการปะทะ",
@@ -1991,15 +2228,24 @@
     "name": "โจรเถ้าถ่านปีกข้าง",
     "nameEn": "Cinder Raider",
     "cost": 2,
-    "manaCost": { "colored": { "RED": 2 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "RED": 2
+      },
+      "generic": 0
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
-    "attack": 3,
+    "attack": 2,
     "health": 2,
     "baseArmor": 0,
-    "keywords": ["HASTE"],
+    "keywords": [
+      "HASTE"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "positionRule": {
@@ -2014,7 +2260,8 @@
       "emblem": "charger",
       "accentColor": "#fb7185",
       "bgGradient": "linear-gradient(135deg, #450a0a 0%, #881337 55%, #e11d48 100%)"
-    }
+    },
+    "descriptionEn": "Haste • Flank: +1 ATK in a flank slot."
   },
   {
     "id": "volcanic_burst",
@@ -2074,7 +2321,7 @@
     "colors": ["RED"],
     "type": "CREATURE",
     "rarity": "COMMON",
-    "attack": 3,
+    "attack": 2,
     "health": 2,
     "baseArmor": 0,
     "keywords": ["ETB"],
@@ -2094,27 +2341,42 @@
     "name": "เบอร์เซิร์กเกอร์แมกมา",
     "nameEn": "Magma Berserker",
     "cost": 3,
-    "manaCost": { "colored": { "RED": 3 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "RED": 3
+      },
+      "generic": 0
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 3,
     "health": 3,
     "baseArmor": 0,
-    "keywords": ["HASTE", "ETB"],
+    "keywords": [
+      "HASTE",
+      "ETB"
+    ],
     "targetRequirement": "NONE",
     "effects": [
-      { "type": "SUMMON_TOKEN", "tokenCardId": "ember_spark_token", "count": 1 }
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "smoldering_spark_token",
+        "count": 1
+      }
     ],
-    "description": "Haste • ETB: เรียกประกายไฟ 2/1 (Haste) ลงสนาม 1 ตัว",
+    "description": "Haste • ETB: เรียกประกายไฟคุกรุ่น 2/1 (ไม่มี Haste) ลงสนาม 1 ตัว",
     "collectible": true,
     "art": {
       "theme": "fire",
       "emblem": "warlord_strike",
       "accentColor": "#ef4444",
       "bgGradient": "linear-gradient(135deg, #2d0606 0%, #991b1b 55%, #f97316 100%)"
-    }
+    },
+    "descriptionEn": "Haste • ETB: Summon one 2/1 Smoldering Spark (without Haste)."
   },
   {
     "id": "cinder_pyromancer",
@@ -2127,7 +2389,7 @@
     "type": "CREATURE",
     "rarity": "RARE",
     "attack": 3,
-    "health": 3,
+    "health": 2,
     "baseArmor": 0,
     "keywords": ["ETB"],
     "targetRequirement": "ENEMY",
@@ -2151,15 +2413,29 @@
     "id": "volcanic_caldera_field",
     "name": "ปากปล่องภูเขาไฟพิโรธ",
     "nameEn": "Volcanic Caldera",
-    "cost": 3,
-    "manaCost": { "colored": { "RED": 2 }, "generic": 1 },
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 2
+      },
+      "generic": 2
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "FIELD",
     "rarity": "RARE",
-    "keywords": ["ETB"],
+    "keywords": [
+      "ETB"
+    ],
     "targetRequirement": "NONE",
-    "effects": [{ "type": "AOE_ENEMY_MINIONS", "amount": 1 }],
+    "effects": [
+      {
+        "type": "AOE_ENEMY_MINIONS",
+        "amount": 1
+      }
+    ],
     "fieldBiome": "VOLCANO",
     "fieldAura": {
       "kind": "BURN_AMPLIFY",
@@ -2169,14 +2445,25 @@
     "activatedAbility": {
       "id": "caldera_ember",
       "name": "สะเก็ดเพลิงภูเขาไฟ",
-      "cost": { "colored": { "RED": 1 }, "generic": 1 },
+      "cost": {
+        "colored": {
+          "RED": 1
+        },
+        "generic": 1
+      },
       "tapSelf": true,
       "oncePerTurn": true,
       "targetRequirement": "ENEMY",
-      "effects": [{ "type": "APPLY_STATUS", "status": "burn", "amount": 1 }],
+      "effects": [
+        {
+          "type": "APPLY_STATUS",
+          "status": "burn",
+          "amount": 1
+        }
+      ],
       "description": "Tap 1R+1: ติดสถานะ Burn +1 แก่ศัตรูเป้าหมาย"
     },
-    "description": "Field (Volcano) • ETB: ยิงครีเจอร์ศัตรูทุกตัว 1 • Aura: Burn แรงขึ้น +1 • Tap 1R+1: ติด Burn +1",
+    "description": "Field (Volcano) • ETB: ยิงครีเชอร์ศัตรูทุกตัว 1 • Aura: Burn แรงขึ้น +1 • Tap 1R+1: ติด Burn +1",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -2189,16 +2476,26 @@
     "id": "fire_elemental",
     "name": "ภูตเพลิงโลกันตร์",
     "nameEn": "Fire Elemental",
-    "cost": 4,
-    "manaCost": { "colored": { "RED": 4 }, "generic": 0 },
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "RED": 5
+      },
+      "generic": 0
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "CREATURE",
     "rarity": "RARE",
-    "attack": 5,
+    "attack": 4,
     "health": 4,
     "baseArmor": 0,
-    "keywords": ["HASTE", "TRAMPLE"],
+    "keywords": [
+      "HASTE",
+      "TRAMPLE"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "description": "Haste • Trample: ดาเมจส่วนเกินจากการบล็อกทะลุเข้าฮีโร่ศัตรู",
@@ -2208,7 +2505,8 @@
       "emblem": "fireball",
       "accentColor": "#ef4444",
       "bgGradient": "linear-gradient(135deg, #450a0a 0%, #991b1b 55%, #ef4444 100%)"
-    }
+    },
+    "descriptionEn": "Haste • Trample: Excess combat damage dealt to blockers reaches the enemy hero."
   },
   {
     "id": "flame_sweep",
@@ -2237,26 +2535,41 @@
     "name": "ปะทุอเวจีเผาไหม้",
     "nameEn": "Hellfire Eruption",
     "cost": 4,
-    "manaCost": { "colored": { "RED": 2 }, "generic": 2 },
+    "manaCost": {
+      "colored": {
+        "RED": 2
+      },
+      "generic": 2
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "SORCERY",
     "rarity": "EPIC",
     "keywords": [],
     "targetRequirement": "ENEMY",
     "selfClockCostMs": 15000,
     "effects": [
-      { "type": "DAMAGE", "amount": 4 },
-      { "type": "APPLY_STATUS", "status": "burn", "amount": 3 }
+      {
+        "type": "DAMAGE",
+        "amount": 4
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "burn",
+        "amount": 3
+      }
     ],
-    "description": "Sorcery (สละเวลา 15 วิ): สร้างความเสียหาย 4 และติด Burn +3 (ระเบิด Combustion ทันที!) แก่ศัตรูเป้าหมาย",
+    "description": "Sorcery (สละเวลา 15 วิ): ทำดาเมจ 4 และให้ Burn +3 แก่ศัตรูเป้าหมาย เกิด Combustion เมื่อ Burn ครบ 4 สแต็ก",
     "collectible": true,
     "art": {
       "theme": "fire",
       "emblem": "dragon",
       "accentColor": "#fb923c",
       "bgGradient": "linear-gradient(135deg, #2d0606 0%, #991b1b 55%, #f97316 100%)"
-    }
+    },
+    "descriptionEn": "Sorcery (spend 15 seconds): Deal 4 damage and apply Burn +3 to target enemy. Combustion only triggers at 4 Burn stacks."
   },
   {
     "id": "inferno_hellkite",
