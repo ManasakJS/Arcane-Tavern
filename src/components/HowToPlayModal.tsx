@@ -116,7 +116,7 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Burn → Combustion (เผาไหม้เรียลไทม์)"),
-      desc: t("สแต็กละ 3 ติ๊ก ติ๊กละ 1 ดาเมจ เทิร์นผู้ใส่ทุก 5 วิ เทิร์นอีกฝั่งทุก 10 วิ สลับเทิร์นไม่รีเซ็ต ครบ 4 สแต็กปะทุเป็นดาเมจจากติ๊กที่เหลือ +2 (สูงสุด 14 ก่อนตัวคูณ) แล้วกัน Burn ซ้ำเฉพาะเป้าหมายนั้น 5 เทิร์นรวมสองฝั่ง", "Each stack has three shared ticks of 1 damage: every 5s on its source’s turn and every 10s on the opposing turn. Partial clocks carry over separately. Four stacks combust for remaining ticks +2 (14 maximum before modifiers), then block Burn on that target for five turns counted across both sides."),
+      desc: t("สแต็กละ 3 ติ๊ก ติ๊กละ 1 ดาเมจทุก 10 วินาทีทั้งสองฝั่ง สลับเทิร์นไม่รีเซ็ตนาฬิกาแต่ละฝั่ง ครบ 4 สแต็กปะทุเป็นดาเมจจากติ๊กที่เหลือ +2 (สูงสุด 14 ก่อนตัวคูณ) แล้วกัน Burn ซ้ำเฉพาะเป้าหมายนั้นจนจบเทิร์นของฝ่ายที่ติดครบ 5 เทิร์น", "Each stack has three shared ticks of 1 damage: every 10 seconds on either side’s turn. Partial clocks carry over separately. Four stacks combust for remaining ticks +2 (14 maximum before modifiers), then block Burn on that target until the affected side ends five turns."),
       icon: <Flame className="w-3.5 h-3.5 text-orange-300" />,
     },
     {
