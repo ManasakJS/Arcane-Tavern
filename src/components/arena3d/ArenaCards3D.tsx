@@ -13,6 +13,7 @@ import {
   canAttackCreature,
   findCardDef,
   getValidBlockTargets,
+  getEffectiveCreatureStats,
   isCenterSlot,
   isFlankSlot,
   MAX_CREATURE_SLOTS,
@@ -354,6 +355,10 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
   const cardDef = findCardDef(minion.cardId);
   const [targetX, , targetZ] = getCreatureSlotWorldPos(side, slotIndex);
   const restY = ARENA_SURFACE_Y + CARD_THICKNESS / 2;
+  const flying = useMemo(
+    () => getEffectiveCreatureStats(gameState, minion).keywords.includes('FLYING'),
+    [gameState, minion],
+  );
 
   const frontTexture = useMemo(() => {
     if (!cardDef) return null;
@@ -486,6 +491,9 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
 
     let goalX = targetX;
     let goalY = restY + (isRaised ? (isHovered ? 0.24 : 0.16) : 0);
+    if (flying && !reduced) {
+      goalY += 0.13 + 0.04 * Math.sin(state.clock.elapsedTime * 2 + slotIndex);
+    }
     let goalZ = targetZ;
     let goalRotX = isRaised && !reduced ? 0.19 : 0;
     const goalRotY = minion.tapped ? -0.25 : 0;
