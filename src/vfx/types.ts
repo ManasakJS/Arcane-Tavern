@@ -1,5 +1,7 @@
 import type { CardColor, ManaColor, PlayerId, StatusKind, TimeOfDay } from '@/engine';
 
+import type { SpellCue } from './spellShowcase';
+
 export type VfxElement =
   | 'fire'
   | 'lightning'
@@ -21,6 +23,7 @@ export interface Point {
 }
 
 export type VfxCommand =
+  | { type: 'SPELL_SHOWCASE'; cues: readonly SpellCue[] }
   | { type: 'COLOR_STRIKE'; color: CardColor; from: Point; to: Point; damage: number }
   | { type: 'PROJECTILE'; from: Point; to: Point; element: VfxElement; durationMs?: number }
   | { type: 'LIGHTNING_BOLT'; from: Point; to: Point; color?: string; branches?: number }
