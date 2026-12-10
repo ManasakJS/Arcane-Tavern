@@ -299,7 +299,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     // Assert
     expect(rawCards).toHaveLength(122);
     expect(allCards).toHaveLength(122 + glojoCards.length + expansionCards.length);
-    expect(collectible).toHaveLength(522);
+    expect(collectible).toHaveLength(497);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
     expect(uniqueIds.size).toBe(122 + glojoCards.length + expansionCards.length);
@@ -622,7 +622,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     ['Common', 'glo-yel-001', 4],
     ['Rare', 'valiant_stance', 3],
     ['Epic', 'glo-yel-011', 2],
-    ['Legendary', 'aegis_paladin_marshal', 1],
+    ['Legendary', 'dreadlord_malakor', 1],
   ] as const)('enforces the %s copy cap in client validateCustomDeck', (_rarity, cardId, limit) => {
     const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
     const withCopies = (count: number) => [

@@ -534,6 +534,7 @@
   },
   {
     "id": "glo-ctl-yel-15",
+    "retired": true,
     "name": "สัญญาสงบศึกชายแดน",
     "nameEn": "สัญญาสงบศึกชายแดน",
     "cost": 6,
@@ -1849,6 +1850,7 @@
   },
   {
     "id": "glo-ctl-red-02",
+    "retired": true,
     "name": "คลื่นเถ้ากวาดลาน",
     "nameEn": "คลื่นเถ้ากวาดลาน",
     "cost": 4,
@@ -2095,6 +2097,7 @@
   },
   {
     "id": "glo-ctl-red-08",
+    "retired": true,
     "name": "แผลไฟลาม",
     "nameEn": "แผลไฟลาม",
     "cost": 3,
@@ -2133,6 +2136,7 @@
   },
   {
     "id": "glo-ctl-red-09",
+    "retired": true,
     "name": "เปลวไฟกดหัว",
     "nameEn": "เปลวไฟกดหัว",
     "cost": 3,
@@ -2247,6 +2251,7 @@
   },
   {
     "id": "glo-ctl-red-12",
+    "retired": true,
     "name": "ฝนถ่านร้อน",
     "nameEn": "ฝนถ่านร้อน",
     "cost": 4,
@@ -2299,6 +2304,7 @@
   },
   {
     "id": "glo-ctl-red-13",
+    "retired": true,
     "name": "ระงับปล่องภูเขาไฟ",
     "nameEn": "ระงับปล่องภูเขาไฟ",
     "cost": 5,
@@ -2353,6 +2359,7 @@
   },
   {
     "id": "glo-ctl-red-14",
+    "retired": true,
     "name": "อัคคีกินกำแพง",
     "nameEn": "อัคคีกินกำแพง",
     "cost": 5,
@@ -5187,6 +5194,7 @@
   },
   {
     "id": "glo-yel-025",
+    "retired": true,
     "name": "คำสั่งถอยทัพ",
     "nameEn": "คำสั่งถอยทัพ",
     "cost": 3,
@@ -7256,6 +7264,7 @@
   },
   {
     "id": "glo-clr-yel-03",
+    "retired": true,
     "name": "คำสั่งถอยทั้งกอง",
     "nameEn": "คำสั่งถอยทั้งกอง",
     "cost": 7,

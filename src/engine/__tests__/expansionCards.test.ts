@@ -100,16 +100,16 @@ describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
     expect(getAllCards()).toHaveLength(561);
-    expect(cards).toHaveLength(522);
+    expect(cards).toHaveLength(497);
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(561);
     expect(getAllDecks()).toHaveLength(33);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
     for (const color of ['BLUE','BLACK','WHITE','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
-    expect(split('RED')).toEqual([19,25,13,6]);
-    expect(split('YELLOW')).toEqual([15,22,19,6]);
+    expect(split('RED')).toEqual([18,18,6,4]);
+    expect(split('YELLOW')).toEqual([15,21,19,3]);
     expect(split('GREEN')).toEqual([15,31,16,5]);
-    expect(split('MULTI')).toEqual([11,14,7,6]);
+    expect(split('MULTI')).toEqual([11,14,6,3]);
     expect(split('COLORLESS')).toEqual([13,15,8,4]);
     expect(setOf(cards.filter(c => c.color === 'MULTI').map(group)).size).toBe(21);
     for (const attr of ['name', 'nameEn'] as const) {

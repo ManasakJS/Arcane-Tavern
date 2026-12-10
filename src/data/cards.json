@@ -634,6 +634,7 @@
   },
   {
     "id": "aegis_paladin_marshal",
+    "retired": true,
     "name": "จอมพลพาลาดินอีจิส",
     "nameEn": "Aegis Paladin Marshal",
     "cost": 6,
@@ -2534,6 +2535,7 @@
   },
   {
     "id": "cinder_pyromancer",
+    "retired": true,
     "name": "จอมเวทเพลิงถ่าน",
     "nameEn": "Cinder Pyromancer",
     "cost": 3,
@@ -2565,6 +2567,7 @@
   },
   {
     "id": "volcanic_caldera_field",
+    "retired": true,
     "name": "ปากปล่องภูเขาไฟพิโรธ",
     "nameEn": "Volcanic Caldera",
     "cost": 4,
@@ -2628,6 +2631,7 @@
   },
   {
     "id": "fire_elemental",
+    "retired": true,
     "name": "ภูตเพลิงโลกันตร์",
     "nameEn": "Fire Elemental",
     "cost": 5,
@@ -2727,6 +2731,7 @@
   },
   {
     "id": "inferno_hellkite",
+    "retired": true,
     "name": "มังกรนรกอเวจี",
     "nameEn": "Inferno Hellkite",
     "cost": 6,
@@ -3818,6 +3823,7 @@
   },
   {
     "id": "bloodflame_reaver",
+    "retired": true,
     "name": "นักล่าโลหิตอัคคี",
     "nameEn": "Bloodflame Reaver",
     "cost": 5,
@@ -3862,6 +3868,7 @@
   },
   {
     "id": "wildfire_behemoth",
+    "retired": true,
     "name": "อสูรไฟป่าพิโรธ",
     "nameEn": "Wildfire Behemoth",
     "cost": 6,
@@ -3896,6 +3903,7 @@
   },
   {
     "id": "sunfang_warden",
+    "retired": true,
     "name": "ผู้พิทักษ์เขี้ยวสุริยัน",
     "nameEn": "Sunfang Warden",
     "cost": 6,
