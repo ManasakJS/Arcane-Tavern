@@ -133,6 +133,8 @@ export interface ArenaGroundLayoutProps {
   frameRef: RefObject<HTMLDivElement>;
   stageRef?: RefObject<HTMLDivElement>;
   enable3DCards?: boolean;
+  timeOfDay?: 'DAY' | 'NIGHT';
+  hideOuterBorder?: boolean;
   onAnchorsChange?: (anchors: ArenaProjectedAnchors | null) => void;
 }
 
@@ -140,6 +142,8 @@ export function ArenaGroundLayout({
   frameRef,
   stageRef,
   enable3DCards = true,
+  timeOfDay = 'DAY',
+  hideOuterBorder = false,
   onAnchorsChange,
 }: ArenaGroundLayoutProps) {
   const { camera, size, gl, invalidate } = useThree();
@@ -218,19 +222,21 @@ export function ArenaGroundLayout({
     };
   }, [camera, enable3DCards, frameRef, gl, invalidate, size.height, size.width, stageRef]);
 
+  const borderColor = timeOfDay === 'NIGHT' ? '#8295bd' : '#d6b06b';
+
   return (
     <group renderOrder={1}>
       {enable3DCards && <ArenaDivider />}
-      {[-ARENA_HALF_DEPTH, ARENA_HALF_DEPTH].map((z) => (
+      {!hideOuterBorder && [-ARENA_HALF_DEPTH, ARENA_HALF_DEPTH].map((z) => (
         <mesh key={z} position={[0, ARENA_SURFACE_Y, z]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[ARENA_HALF_WIDTH * 2, 0.035]} />
-          <meshBasicMaterial color="#ae8553" transparent opacity={0.81} depthWrite={false} />
+          <planeGeometry args={[ARENA_HALF_WIDTH * 2, 0.038]} />
+          <meshBasicMaterial color={borderColor} transparent opacity={0.86} depthWrite={false} />
         </mesh>
       ))}
-      {[-ARENA_HALF_WIDTH, ARENA_HALF_WIDTH].map((x) => (
+      {!hideOuterBorder && [-ARENA_HALF_WIDTH, ARENA_HALF_WIDTH].map((x) => (
         <mesh key={x} position={[x, ARENA_SURFACE_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.035, ARENA_HALF_DEPTH * 2]} />
-          <meshBasicMaterial color="#ae8553" transparent opacity={0.81} depthWrite={false} />
+          <planeGeometry args={[0.038, ARENA_HALF_DEPTH * 2]} />
+          <meshBasicMaterial color={borderColor} transparent opacity={0.86} depthWrite={false} />
         </mesh>
       ))}
     </group>

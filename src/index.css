@@ -203,8 +203,10 @@
 }
 
 .arena-hud-button {
-  background-image: linear-gradient(155deg, #fff2ce21, #f7d9a205 43%, #0c080b45);
-  box-shadow: inset 0 1px #ffe7b53b, 0 2px 5px #0008;
+  background-color: rgba(15, 20, 31, 0.88);
+  background-image: linear-gradient(160deg, rgba(255, 236, 189, 0.14), rgba(20, 26, 40, 0.12) 48%, rgba(8, 10, 16, 0.55));
+  border-color: rgba(200, 163, 98, 0.55);
+  box-shadow: inset 0 1px rgba(255, 232, 182, 0.28), 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
 .arena-hud-button:focus-visible {
@@ -361,31 +363,43 @@
   [aria-expanded] [data-mobile-opponent-summary] { display: none; }
 }
 
-/* Starter reference: muted slate, bronze, and a celestial hour dial. */
+/* Starter reference: painterly limestone/indigo slate, antique gold trim, and celestial hour dial. */
 [data-arena-starter='true'] .arena-tabletop-mood .arena-tabletop-day {
-  background: radial-gradient(ellipse at 97% 1%, #e6b06d4d, #8a6f4326 34%, transparent 66%);
+  background: radial-gradient(ellipse at 96% 2%, rgba(246, 198, 126, 0.30), rgba(156, 118, 66, 0.14) 36%, transparent 68%);
 }
 [data-arena-starter='true'] .arena-tabletop-mood .arena-tabletop-night {
-  background: radial-gradient(ellipse at 97% 10%, #7389ce56, #273b732c 35%, #151a31aa 95%);
+  background: radial-gradient(ellipse at 96% 8%, rgba(128, 154, 236, 0.34), rgba(42, 62, 124, 0.18) 38%, rgba(14, 19, 38, 0.58) 95%);
 }
 [data-arena-starter='true'] .tavern-arena-frame {
-  border-color: #c29c64b8;
-  box-shadow: inset 0 0 17px #211c1b73, 0 0 0 1px #664f35;
+  border-color: #d4ad69c9;
+  box-shadow: inset 0 0 20px #1512106e, 0 0 0 1px #6a5235;
 }
 [data-arena-starter='true'][data-time-of-day='NIGHT'] .tavern-arena-frame {
-  border-color: #9da8c8b8;
-  box-shadow: inset 0 0 18px #0e162772, 0 0 0 1px #4b5368;
+  border-color: #96a9d2c4;
+  box-shadow: inset 0 0 22px #0910247a, 0 0 0 1px #4b5c80;
 }
 [data-arena-starter='true'] [data-slot-kind='CREATURE'].tavern-slot-engraved {
-  box-shadow: inset 0 1px #c4c8d125, inset 0 -8px 18px #15171e43;
-  background-color: #171a2277;
+  border-radius: 12px;
+  box-shadow: inset 0 1px rgba(255, 240, 210, 0.10), inset 0 -10px 18px rgba(10, 12, 18, 0.36);
+  background-color: rgba(16, 20, 29, 0.26);
+  border-color: rgba(204, 173, 122, 0.24);
+  transition: border-color 0.35s ease, background-color 0.35s ease;
+}
+[data-arena-starter='true'][data-time-of-day='NIGHT'] [data-slot-kind='CREATURE'].tavern-slot-engraved {
+  background-color: rgba(12, 17, 32, 0.30);
+  border-color: rgba(142, 168, 218, 0.24);
 }
 [data-arena-starter='true'] [data-slot-kind='CREATURE'][data-slot-index='0'].tavern-slot-engraved,
 [data-arena-starter='true'] [data-slot-kind='CREATURE'][data-slot-index='6'].tavern-slot-engraved {
-  border-color: #ba8a5099;
+  border-color: rgba(212, 168, 96, 0.44);
+}
+[data-arena-starter='true'][data-time-of-day='NIGHT'] [data-slot-kind='CREATURE'][data-slot-index='0'].tavern-slot-engraved,
+[data-arena-starter='true'][data-time-of-day='NIGHT'] [data-slot-kind='CREATURE'][data-slot-index='6'].tavern-slot-engraved {
+  border-color: rgba(176, 162, 126, 0.38);
 }
 [data-arena-starter='true'] [data-slot-kind='CREATURE'][data-slot-index='3'].tavern-slot-engraved {
-  border-color: #65adbb88;
+  border-color: rgba(102, 200, 224, 0.52);
+  box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.12), inset 0 -10px 18px rgba(10, 12, 18, 0.36);
 }
 [data-starter-mana='true'] > div:first-child {
   border-radius: 6px;

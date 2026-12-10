@@ -1,7 +1,7 @@
 import { addFieldFlowShaders, useFieldFlowShader, type FlowUniforms } from './fieldFlowMaterial';
-import { makeFieldBrickDeck } from './fieldBrickDeck';
-import { makeStarterSlate } from './starterSlate';
+import { createPainterlyTexture, PAINTERLY_ARENA_URLS } from './painterlyAssets';
 import { StarterArenaInlay } from './StarterArenaDetails';
+import type { ManaColor } from '@/engine/types';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -80,101 +80,124 @@ export interface BiomePalette {
 
 export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
   STONE: {
-    surfaceDay: '#d2c4b1',
-    surfaceNight: '#7184b0',
-    surroundDay: '#2a201a',
-    surroundNight: '#0c1122',
-    trimDay: '#c79b47',
-    trimNight: '#64748b',
+    surfaceDay: '#f7f1e7',
+    surfaceNight: '#dce4f8',
+    surroundDay: '#c9b79e',
+    surroundNight: '#7f93c2',
+    trimDay: '#d6b06b',
+    trimNight: '#7b8db8',
     runeDay: '#f59e0b',
-    runeNight: '#38bdf8',
-    roughness: 0.78,
-    metalness: 0.12,
+    runeNight: '#60a5fa',
+    roughness: 0.80,
+    metalness: 0.10,
   },
   OCEAN: {
-    surfaceDay: '#526472',
-    surfaceNight: '#2a3a52',
+    surfaceDay: '#eaf4f6',
+    surfaceNight: '#cadff2',
     surroundDay: '#074e6c',
     surroundNight: '#041d33',
     trimDay: '#5eead4',
     trimNight: '#38bdf8',
     runeDay: '#2dd4bf',
     runeNight: '#38bdf8',
-    roughness: 0.65,
-    metalness: 0.22,
+    roughness: 0.76,
+    metalness: 0.12,
   },
   VOLCANO: {
-    surfaceDay: '#4e3b3a',
-    surfaceNight: '#2e2228',
+    surfaceDay: '#f5e4d6',
+    surfaceNight: '#d4c6dc',
     surroundDay: '#1a0c0a',
     surroundNight: '#120709',
     trimDay: '#ea580c',
     trimNight: '#f97316',
     runeDay: '#fb923c',
     runeNight: '#ef4444',
-    roughness: 0.85,
-    metalness: 0.18,
+    roughness: 0.82,
+    metalness: 0.12,
   },
   FOREST: {
-    surfaceDay: '#405c44',
-    surfaceNight: '#243c37',
-    surroundDay: '#1a2e1c',
-    surroundNight: '#091716',
+    surfaceDay: '#eef4e6',
+    surfaceNight: '#cbe2db',
+    surroundDay: '#5c7a49',
+    surroundNight: '#1f453c',
     trimDay: '#84cc16',
     trimNight: '#34d399',
     runeDay: '#a3e635',
     runeNight: '#2dd4bf',
-    roughness: 0.84,
+    roughness: 0.82,
     metalness: 0.08,
   },
   CITADEL: {
-    surfaceDay: '#9c7e54',
-    surfaceNight: '#49445a',
-    surroundDay: '#685031',
-    surroundNight: '#1c1b2b',
+    surfaceDay: '#faf0dc',
+    surfaceNight: '#d6d4e8',
+    surroundDay: '#c9a468',
+    surroundNight: '#4c4866',
     trimDay: '#fbbf24',
     trimNight: '#94a3b8',
     runeDay: '#fde047',
     runeNight: '#93c5fd',
-    roughness: 0.62,
-    metalness: 0.25,
+    roughness: 0.76,
+    metalness: 0.14,
   },
   SANCTUARY: {
-    surfaceDay: '#dcd8e6',
-    surfaceNight: '#465070',
-    surroundDay: '#a8a2bc',
-    surroundNight: '#161a32',
+    surfaceDay: '#fbf7ff',
+    surfaceNight: '#dce3fa',
+    surroundDay: '#e4dcef',
+    surroundNight: '#54628c',
     trimDay: '#facc15',
     trimNight: '#c4b5fd',
     runeDay: '#fef08a',
     runeNight: '#e0e7ff',
-    roughness: 0.42,
-    metalness: 0.3,
+    roughness: 0.72,
+    metalness: 0.14,
   },
   NECROPOLIS: {
-    surfaceDay: '#453b51',
-    surfaceNight: '#292337',
-    surroundDay: '#181220',
-    surroundNight: '#090611',
+    surfaceDay: '#e3daf0',
+    surfaceNight: '#c3c4e6',
+    surroundDay: '#524269',
+    surroundNight: '#22193b',
     trimDay: '#9333ea',
     trimNight: '#a855f7',
     runeDay: '#c084fc',
     runeNight: '#34d399',
     roughness: 0.82,
-    metalness: 0.2,
+    metalness: 0.12,
   },
   CHRONOS: {
-    surfaceDay: '#46566a',
-    surfaceNight: '#263348',
-    surroundDay: '#1c2333',
-    surroundNight: '#080c1a',
+    surfaceDay: '#e6eef5',
+    surfaceNight: '#c7d9f2',
+    surroundDay: '#667c96',
+    surroundNight: '#253759',
     trimDay: '#d97706',
     trimNight: '#60a5fa',
     runeDay: '#fbbf24',
     runeNight: '#38bdf8',
-    roughness: 0.48,
-    metalness: 0.55,
+    roughness: 0.74,
+    metalness: 0.18,
   },
+};
+
+const BIOME_VOID_COLORS: Record<ArenaBiome, { day: string; night: string }> = {
+  STONE:      { day: '#211711', night: '#0a1126' },
+  VOLCANO:    { day: '#180907', night: '#120608' },
+  OCEAN:      { day: '#052738', night: '#031224' },
+  FOREST:     { day: '#121f13', night: '#071714' },
+  CITADEL:    { day: '#241a10', night: '#0d1024' },
+  SANCTUARY:  { day: '#262133', night: '#0d132b' },
+  NECROPOLIS: { day: '#171024', night: '#090617' },
+  CHRONOS:    { day: '#121926', night: '#070d1f' },
+};
+
+const BIOME_SURROUND_WASH: Record<
+  Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>,
+  { day: readonly [number, number, number]; night: readonly [number, number, number] }
+> = {
+  STONE:      { day: [0.26, 0.17, 0.07], night: [0.06, 0.11, 0.26] },
+  FOREST:     { day: [0.16, 0.24, 0.08], night: [0.04, 0.18, 0.14] },
+  CITADEL:    { day: [0.30, 0.20, 0.06], night: [0.08, 0.12, 0.28] },
+  SANCTUARY:  { day: [0.28, 0.24, 0.16], night: [0.12, 0.14, 0.30] },
+  NECROPOLIS: { day: [0.18, 0.09, 0.24], night: [0.10, 0.06, 0.22] },
+  CHRONOS:    { day: [0.16, 0.20, 0.26], night: [0.06, 0.16, 0.30] },
 };
 
 // Custom GLSL Ocean Water Shader
@@ -252,18 +275,10 @@ const OCEAN_FRAGMENT_SHADER = `
       uDayFactor
     );
 
-    // Foamy rings lapping around perimeter islands and floating platform shadow
-    float dIsland1 = length(p - vec2(-7.3, 2.4 * uZSign));
-    float dIsland2 = length(p - vec2(7.3, 2.4 * uZSign));
-    float dIsland3 = length(p - vec2(-7.8, 4.2 * uZSign));
-    float dIsland4 = length(p - vec2(7.8, 4.2 * uZSign));
-    float islandDist = min(min(dIsland1, dIsland2), min(dIsland3, dIsland4));
-    float islandFoam = smoothstep(0.18, 0.0, abs(islandDist - 1.55 - sin(uTime * 2.0 + islandDist) * 0.12));
-
-    // Foam around floating platform footprint
-    vec2 platBox = abs(p - vec2(0.0, 2.05 * uZSign)) - vec2(5.35, 1.65);
+    // Foam around unified 11.4 x 4.04 stone platform footprint
+    vec2 platBox = abs(p - vec2(0.0, 2.02 * uZSign)) - vec2(5.78, 2.04);
     float platDist = length(max(platBox, 0.0)) + min(max(platBox.x, platBox.y), 0.0);
-    float platFoam = smoothstep(0.32, 0.02, abs(platDist - 0.18 - sin(uTime * 1.8) * 0.06)) * 0.65;
+    float platFoam = smoothstep(0.32, 0.02, abs(platDist - 0.16 - sin(uTime * 1.8) * 0.05)) * 0.65;
 
     vec3 specColor = mix(vec3(0.45, 0.85, 1.0), vec3(1.0, 0.88, 0.62), uDayFactor);
     vec3 foamColor = mix(vec3(0.45, 0.78, 0.95), vec3(0.88, 0.97, 1.0), uDayFactor);
@@ -272,7 +287,7 @@ const OCEAN_FRAGMENT_SHADER = `
     col += caustic * mix(vec3(0.04, 0.16, 0.28), vec3(0.08, 0.28, 0.30), uDayFactor);
     col = mix(col, specColor, fresnel * 0.28);
     col += specColor * spec * mix(0.65, 1.05, uDayFactor);
-    col = mix(col, foamColor, clamp((islandFoam + platFoam) * 0.72, 0.0, 0.85));
+    col = mix(col, foamColor, clamp(platFoam * 0.72, 0.0, 0.85));
 
     // Distance fade at outer edge
     float edgeFade = smoothstep(14.5, 9.5, length(p * vec2(0.65, 1.0)));
@@ -412,8 +427,6 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
 
   const surroundMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const slabMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const runeMatRef = useRef<THREE.MeshBasicMaterial>(null);
-  const platformGroupRef = useRef<THREE.Group>(null);
 
   const dayColors = useMemo(
     () => ({
@@ -421,24 +434,76 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
       surfaceNight: new THREE.Color(palette.surfaceNight),
       surroundDay: new THREE.Color(palette.surroundDay),
       surroundNight: new THREE.Color(palette.surroundNight),
-      trimDay: new THREE.Color(palette.trimDay),
-      trimNight: new THREE.Color(palette.trimNight),
-      runeDay: new THREE.Color(palette.runeDay),
-      runeNight: new THREE.Color(palette.runeNight),
+      topDay: new THREE.Color(palette.runeDay),
+      topNight: new THREE.Color(palette.runeNight),
     }),
     [palette],
   );
 
-  const tileTexture = useMemo(() => biome === 'STONE' ? makeStarterSlate() : makeFieldBrickDeck(biome), [biome]);
-  const deckGeometry=useMemo(()=>sculptDeck(biome),[biome]);
-  const groundGeometry=useMemo(()=>sculptSurround(biome,zSign),[biome,zSign]);
-  useEffect(()=>()=>{deckGeometry.dispose();groundGeometry.dispose();},[deckGeometry,groundGeometry]);
+  // Unified painterly STONE tabletop textures across ALL 8 biomes so the board stays readable and cohesive
+  const stonePair = useMemo(
+    () => ({
+      day: createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneDay, { anisotropy: 8 }),
+      night: createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneNight, { anisotropy: 8 }),
+    }),
+    [],
+  );
+
+  const isOcean = biome === 'OCEAN';
+  const isVolcano = biome === 'VOLCANO';
+
+  const stoneSurroundPair = useMemo(() => {
+    if (isOcean || isVolcano) return null;
+    const day = createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneDay, { anisotropy: 4 });
+    const night = createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneNight, { anisotropy: 4 });
+    day.wrapS = day.wrapT = THREE.MirroredRepeatWrapping;
+    night.wrapS = night.wrapT = THREE.MirroredRepeatWrapping;
+    return { day, night };
+  }, [isOcean, isVolcano]);
+
+  const deckGeometry = useMemo(() => sculptDeck(biome), [biome]);
+  const groundGeometry = useMemo(() => sculptSurround(biome, zSign), [biome, zSign]);
+  useEffect(() => () => { deckGeometry.dispose(); groundGeometry.dispose(); }, [deckGeometry, groundGeometry]);
 
   useEffect(() => {
     return () => {
-      tileTexture.dispose();
+      stonePair.day.dispose();
+      stonePair.night.dispose();
+      stoneSurroundPair?.day.dispose();
+      stoneSurroundPair?.night.dispose();
     };
-  }, [tileTexture]);
+  }, [stonePair, stoneSurroundPair]);
+
+  const stoneMixUniforms = useMemo(
+    () => ({
+      uNightStoneMap: { value: stonePair.night },
+      uDayFactor: { value: dayFactorRef.current },
+      uStoneHalfOffset: { value: side === 'top' ? 1.0 : 0.5 },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stonePair, side],
+  );
+
+  const stoneSurroundUniforms = useMemo(() => {
+    const voidSpec = BIOME_VOID_COLORS[biome];
+    const washSpec =
+      biome !== 'OCEAN' && biome !== 'VOLCANO'
+        ? BIOME_SURROUND_WASH[biome]
+        : BIOME_SURROUND_WASH.STONE;
+    return {
+      uSurroundNightMap: { value: stoneSurroundPair?.night ?? null },
+      uSurroundDayFactor: { value: dayFactorRef.current },
+      uVoidColor: { value: new THREE.Color(dayFactorRef.current >= 0.5 ? voidSpec.day : voidSpec.night) },
+      uVoidDay: new THREE.Color(voidSpec.day),
+      uVoidNight: new THREE.Color(voidSpec.night),
+      uWashColor: {
+        value: new THREE.Color().fromArray(dayFactorRef.current >= 0.5 ? washSpec.day : washSpec.night),
+      },
+      uWashDay: new THREE.Color().fromArray(washSpec.day),
+      uWashNight: new THREE.Color().fromArray(washSpec.night),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stoneSurroundPair, biome]);
 
   const oceanShaderMat = useMemo(() => {
     if (biome !== 'OCEAN') return null;
@@ -503,17 +568,23 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
     if (slabMatRef.current) {
       slabMatRef.current.color.lerpColors(dayColors.surfaceNight, dayColors.surfaceDay, df);
     }
-    if (runeMatRef.current) {
-      runeMatRef.current.color.lerpColors(dayColors.runeNight, dayColors.runeDay, df);
-    }
-    if (platformGroupRef.current && biome === 'OCEAN') {
-      platformGroupRef.current.position.y = Math.sin(t * 1.15 + (side === 'top' ? 0 : 1.6)) * 0.055;
+    stoneMixUniforms.uDayFactor.value = df;
+    if (!isOcean && !isVolcano) {
+      stoneSurroundUniforms.uSurroundDayFactor.value = df;
+      stoneSurroundUniforms.uVoidColor.value.lerpColors(
+        stoneSurroundUniforms.uVoidNight,
+        stoneSurroundUniforms.uVoidDay,
+        df,
+      );
+      stoneSurroundUniforms.uWashColor.value.lerpColors(
+        stoneSurroundUniforms.uWashNight,
+        stoneSurroundUniforms.uWashDay,
+        df,
+      );
     }
   });
 
   const waterSegments = fxQuality === 'high' ? 64 : 36;
-  const isOcean = biome === 'OCEAN';
-  const isVolcano = biome === 'VOLCANO';
 
   return (
     <group>
@@ -550,8 +621,49 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         >
           <meshStandardMaterial
             ref={surroundMatRef}
-            onBeforeCompile={shader=>{arenaSurfaceMaterial(shader,biome); useFieldFlowShader(shader,flow);}}
-            customProgramCacheKey={()=>flow ? "arena-flow-surface" : "arena-surface"}
+            map={stoneSurroundPair?.day}
+            bumpMap={stoneSurroundPair?.day}
+            bumpScale={0.014}
+            onBeforeCompile={shader => {
+              arenaSurfaceMaterial(shader, biome);
+              shader.uniforms.uSurroundNightMap = stoneSurroundUniforms.uSurroundNightMap;
+              shader.uniforms.uSurroundDayFactor = stoneSurroundUniforms.uSurroundDayFactor;
+              shader.uniforms.uVoidColor = stoneSurroundUniforms.uVoidColor;
+              shader.uniforms.uWashColor = stoneSurroundUniforms.uWashColor;
+              shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec2 vSurroundWorldXZ;')
+                .replace(
+                  '#include <begin_vertex>',
+                  '#include <begin_vertex>\nvSurroundWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;',
+                );
+              shader.fragmentShader = shader.fragmentShader
+                .replace(
+                  '#include <common>',
+                  '#include <common>\nuniform sampler2D uSurroundNightMap;\nuniform float uSurroundDayFactor;\nuniform vec3 uVoidColor;\nuniform vec3 uWashColor;\nvarying vec2 vSurroundWorldXZ;',
+                )
+                .replace(
+                  '#include <map_fragment>',
+                  `#ifdef USE_MAP
+                    vec2 surUv = vSurroundWorldXZ * 0.088 + vec2(0.5);
+                    vec4 daySurTex = texture2D(map, surUv);
+                    vec4 nightSurTex = texture2D(uSurroundNightMap, surUv);
+                    diffuseColor *= mix(nightSurTex, daySurTex, uSurroundDayFactor) * 0.72;
+                  #endif`,
+                )
+                .replace(
+                  '#include <fog_fragment>',
+                  `float lightWash = smoothstep(-2.5, 7.5, vSurroundWorldXZ.x * 0.68 - vSurroundWorldXZ.y * 0.52);
+                  gl_FragColor.rgb += uWashColor * lightWash * 0.65;
+                  vec2 stoneEdgeDist = max(abs(vSurroundWorldXZ) - vec2(5.65, 3.98), vec2(0.0));
+                  float stoneVigFade = smoothstep(3.2, 8.2, length(stoneEdgeDist));
+                  gl_FragColor.rgb = mix(gl_FragColor.rgb, uVoidColor, stoneVigFade * 0.85);
+                  #include <fog_fragment>`,
+                );
+              useFieldFlowShader(shader, flow);
+            }}
+            customProgramCacheKey={() =>
+              flow ? `arena-flow-courtyard-${biome}` : `arena-courtyard-${biome}`
+            }
             color={palette.surroundDay}
             roughness={0.92}
             metalness={0.05}
@@ -559,91 +671,52 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         </mesh>
       )}
 
-      {/* Sculpted plinth preserves the board's playable footprint and the ocean bob. */}
-      <group key={`platform-${side}-${biome}`} ref={platformGroupRef}>
-        <group position={[0,isOcean ? -.04 : -.09,2.02*zSign]}>
-          <mesh name="field-flow-surface" geometry={deckGeometry} castShadow={fxQuality==='high'} receiveShadow={fxQuality==='high'}>
-            <meshStandardMaterial ref={slabMatRef} map={tileTexture} color={palette.surfaceDay}
-              roughness={palette.roughness} metalness={palette.metalness}
-              bumpMap={biome === 'STONE' ? undefined : tileTexture} bumpScale={.021}
-              onBeforeCompile={shader=>{arenaSurfaceMaterial(shader,biome); useFieldFlowShader(shader,flow);}}
-              customProgramCacheKey={()=>flow ? "arena-flow-surface" : "arena-surface"} />
+      {/* Unified sculpted stone tabletop preserves exact 3D slot/card alignment across all 8 biomes. */}
+      <group key={`platform-${side}-${biome}`}>
+        <group position={[0, -0.09, 2.02 * zSign]}>
+          <mesh name="field-flow-surface" geometry={deckGeometry} castShadow={fxQuality === 'high'} receiveShadow={fxQuality === 'high'}>
+            <meshStandardMaterial
+              ref={slabMatRef}
+              map={stonePair.day}
+              color={palette.surfaceDay}
+              roughness={palette.roughness}
+              metalness={palette.metalness}
+              bumpMap={stonePair.day}
+              bumpScale={0.012}
+              onBeforeCompile={shader => {
+                arenaSurfaceMaterial(shader, 'STONE');
+                Object.assign(shader.uniforms, stoneMixUniforms);
+                shader.fragmentShader = shader.fragmentShader
+                  .replace(
+                    '#include <common>',
+                    '#include <common>\nuniform sampler2D uNightStoneMap;\nuniform float uDayFactor;\nuniform float uStoneHalfOffset;',
+                  )
+                  .replace(
+                    '#include <map_fragment>',
+                    `#ifdef USE_MAP
+                      vec2 stoneUv = vec2(vMapUv.x, clamp(uStoneHalfOffset - vMapUv.y * 0.5, 0.002, 0.998));
+                      vec4 dayStoneTexel = texture2D(map, stoneUv);
+                      vec4 nightStoneTexel = texture2D(uNightStoneMap, stoneUv);
+                      diffuseColor *= mix(nightStoneTexel, dayStoneTexel, uDayFactor);
+                    #endif`,
+                  );
+                useFieldFlowShader(shader, flow);
+              }}
+              customProgramCacheKey={() => (flow ? 'arena-flow-stone' : 'arena-stone')}
+            />
           </mesh>
-          <ArenaSculptedRim3D flow={flow} biome={biome} side={zSign} shadow={fxQuality==='high'} />
-          {isOcean ? (
-            <mesh position={[0,-.14,0]}>
-              <boxGeometry args={[10.2,.045,2.95]} />
-              <meshBasicMaterial ref={runeMatRef} color={palette.runeDay} transparent opacity={.49}/>
-            </mesh>
-          ):(
-            <mesh position={[0,.134,1.82*zSign]} rotation={[-Math.PI/2,0,0]}>
-              <planeGeometry args={[10.48,.041]} />
-              <meshBasicMaterial ref={runeMatRef} color={palette.runeDay} transparent opacity={.40}/>
-            </mesh>
-          )}
+          <ArenaSculptedRim3D
+            flow={flow}
+            biome={biome}
+            side={zSign}
+            shadow={fxQuality === 'high'}
+            dayFactorRef={dayFactorRef}
+          />
         </group>
       </group>
     </group>
   );
 };
-
-// Procedural texture for the rotating central 3D Arcane Magic Circle
-function createArcaneCircleTexture(): THREE.CanvasTexture {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const cx = size / 2;
-    const cy = size / 2;
-    ctx.clearRect(0, 0, size, size);
-
-    ctx.strokeStyle = '#ffffff';
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 10;
-
-    // Outer & inner concentric rings
-    [232, 212, 168, 152, 88].forEach((r, idx) => {
-      ctx.lineWidth = idx % 2 === 0 ? 4 : 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-
-    // 12 radial ticks / rune glyphs
-    ctx.lineWidth = 2.5;
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 168, cy + Math.sin(a) * 168);
-      ctx.lineTo(cx + Math.cos(a) * 212, cy + Math.sin(a) * 212);
-      ctx.stroke();
-
-      // Tiny diamond node
-      const rMid = 190;
-      const nx = cx + Math.cos(a + Math.PI / 12) * rMid;
-      const ny = cy + Math.sin(a + Math.PI / 12) * rMid;
-      ctx.beginPath();
-      ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-    }
-
-    // Two interlocking arcane squares (8-point star)
-    ctx.lineWidth = 3;
-    for (let s = 0; s < 2; s++) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate((s * Math.PI) / 4);
-      ctx.strokeRect(-106, -106, 212, 212);
-      ctx.restore();
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
-}
 
 interface FieldBiomeTerrain3DProps {
   flow?: FlowUniforms;
@@ -655,6 +728,7 @@ interface FieldBiomeTerrain3DProps {
   aiBiome: ArenaBiome;
   fxQuality: ArenaFxQuality;
   turnsUntilShift: number;
+  activeManaColors?: readonly ManaColor[];
 }
 
 export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
@@ -666,24 +740,13 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
   playerBiome,
   aiBiome,
   fxQuality,
-  turnsUntilShift,
+  turnsUntilShift: _turnsUntilShift,
+  activeManaColors = [],
 }) => {
   const { topBiome, bottomBiome, hasRift } = useMemo(
     () => resolveEffectiveBiomes(playerBiome, aiBiome),
     [playerBiome, aiBiome],
   );
-
-  const circleOuterRef = useRef<THREE.Mesh>(null);
-  const circleInnerRef = useRef<THREE.Mesh>(null);
-  const circleOuterMatRef = useRef<THREE.MeshBasicMaterial>(null);
-  const circleInnerMatRef = useRef<THREE.MeshBasicMaterial>(null);
-
-  const arcaneTex = useMemo(() => createArcaneCircleTexture(), []);
-  useEffect(() => {
-    return () => {
-      arcaneTex.dispose();
-    };
-  }, [arcaneTex]);
 
   const topPalette = BIOME_PALETTES[topBiome];
   const bottomPalette = BIOME_PALETTES[bottomBiome];
@@ -710,10 +773,8 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
     };
   }, [riftMat]);
 
-  const circleColors = useMemo(
+  const riftColors = useMemo(
     () => ({
-      day: new THREE.Color('#f59e0b').lerp(new THREE.Color(bottomPalette.runeDay), 0.35),
-      night: new THREE.Color('#38bdf8').lerp(new THREE.Color(topPalette.runeNight), 0.35),
       topDay: new THREE.Color(topPalette.runeDay),
       topNight: new THREE.Color(topPalette.runeNight),
       botDay: new THREE.Color(bottomPalette.runeDay),
@@ -722,35 +783,16 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
     [topPalette, bottomPalette],
   );
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     const df = dayFactorRef.current;
-    const isUrgent = turnsUntilShift <= 2;
-    const speedMul = isUrgent ? 1.85 : 1.0;
 
-    if (circleOuterRef.current) {
-      circleOuterRef.current.rotation.z += delta * 0.14 * speedMul;
-    }
-    if (circleInnerRef.current) {
-      circleInnerRef.current.rotation.z -= delta * 0.24 * speedMul;
-      const pulse = isUrgent ? 1 + Math.sin(t * 4.5) * 0.045 : 1 + Math.sin(t * 1.6) * 0.015;
-      circleInnerRef.current.scale.set(pulse, pulse, 1);
-    }
-    if (circleOuterMatRef.current) {
-      circleOuterMatRef.current.color.lerpColors(circleColors.night, circleColors.day, df);
-      circleOuterMatRef.current.opacity =
-        (isUrgent ? 0.56 + Math.sin(t * 4.2) * 0.14 : 0.44) * (df * 0.15 + 0.85);
-    }
-    if (circleInnerMatRef.current) {
-      circleInnerMatRef.current.color.lerpColors(circleColors.night, circleColors.day, df);
-      circleInnerMatRef.current.opacity = isUrgent ? 0.5 + Math.sin(t * 5.0) * 0.18 : 0.34;
-    }
     if (riftMat) {
       riftMat.uniforms.uTime.value = t;
-      riftMat.uniforms.uTopColor.value.lerpColors(circleColors.topNight, circleColors.topDay, df);
+      riftMat.uniforms.uTopColor.value.lerpColors(riftColors.topNight, riftColors.topDay, df);
       riftMat.uniforms.uBottomColor.value.lerpColors(
-        circleColors.botNight,
-        circleColors.botDay,
+        riftColors.botNight,
+        riftColors.botDay,
         df,
       );
     }
@@ -778,40 +820,14 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
         />
       )}
 
-      {/* Starter has a quiet physical inlay; active Field maps retain their existing magic circle. */}
-      {!hideInlay && (topBiome === 'STONE' && bottomBiome === 'STONE' ? <StarterArenaInlay/> : <>
-      <mesh
-        ref={circleOuterRef}
-        position={[0, 0.032, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <planeGeometry args={[3.9, 3.9]} />
-        <meshBasicMaterial
-          ref={circleOuterMatRef}
-          map={arcaneTex}
-          transparent
-          opacity={0.44}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
+      {/* Keep the unified painterly Astrolabe with 7 reactive mana gems across all 8 biomes */}
+      {!hideInlay && (
+        <StarterArenaInlay
+          dayFactorRef={dayFactorRef}
+          fxQuality={fxQuality}
+          activeManaColors={activeManaColors}
         />
-      </mesh>
-      <mesh
-        ref={circleInnerRef}
-        position={[0, 0.036, 0]}
-        rotation={[-Math.PI / 2, 0, Math.PI / 6]}
-      >
-        <ringGeometry args={[0.72, 0.84, 32]} />
-        <meshBasicMaterial
-          ref={circleInnerMatRef}
-          color="#f59e0b"
-          transparent
-          opacity={0.34}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </mesh>
-
-      </>)}
+      )}
 
       {/* Split-Biome Animated Arcane Rift Energy Seam along z = 0 */}
       {!hideInlay && hasRift && riftMat && (

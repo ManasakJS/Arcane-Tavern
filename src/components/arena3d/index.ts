@@ -1,4 +1,4 @@
-export { Arena3DCanvas } from './Arena3DCanvas';
+export { Arena3DCanvas, ArenaCssFallback } from './Arena3DCanvas';
 export type {
   Arena3DCanvasProps,
   ArenaBiome,

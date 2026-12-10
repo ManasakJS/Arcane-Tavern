@@ -1,7 +1,8 @@
 import React, { Component, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { GameState } from '@/engine/types';
+import type { GameState, ManaColor } from '@/engine/types';
+import { MANA_COLOR_ORDER } from '@/engine/mana';
 import { DayNightLighting3D } from './DayNightLighting3D';
 import { ArenaFoliage3D } from './ArenaFoliage3D';
 import { ArenaFieldAssembly3D } from './ArenaFieldAssembly3D';
@@ -9,6 +10,7 @@ import { FieldTransitionFallback, type FieldShift } from './FieldTransition';
 import { ArenaGroundLayout } from './ArenaGroundLayout';
 import { ArenaCards3D } from './ArenaCards3D';
 import { disposeCardTextureCache } from './cardTextureCache';
+import { PAINTERLY_ARENA_URLS } from './painterlyAssets';
 import type { ArenaProjectedAnchors } from './arenaSlotCoords';
 import {
   BIOME_PALETTES,
@@ -97,7 +99,7 @@ interface FallbackBackdropProps {
   aiBiome: ArenaBiome;
 }
 
-const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
+export const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
   timeOfDay,
   playerBiome,
   aiBiome,
@@ -106,39 +108,57 @@ const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
   const { topBiome, bottomBiome, hasRift } = resolveEffectiveBiomes(playerBiome, aiBiome);
   const topPalette = BIOME_PALETTES[topBiome];
   const bottomPalette = BIOME_PALETTES[bottomBiome];
+  const isStarter = topBiome === 'STONE' && bottomBiome === 'STONE';
 
   const topTint = isDay ? topPalette.surroundDay : topPalette.surroundNight;
   const bottomTint = isDay ? bottomPalette.surroundDay : bottomPalette.surroundNight;
-  const ringTint = isDay ? '#f59e0b' : '#38bdf8';
+  const ringTint = isDay ? '#d6b06b' : '#7c94c9';
 
   return (
     <div
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden transition-all duration-1000"
       style={{
-        background: isDay
-          ? `radial-gradient(ellipse 80% 55% at 78% 12%, rgba(255, 216, 155, 0.24), transparent 62%),
-             linear-gradient(180deg, ${topTint} 0%, #1d1510 50%, ${bottomTint} 100%)`
-          : `radial-gradient(ellipse 80% 55% at 78% 12%, rgba(125, 211, 252, 0.16), transparent 60%),
-             linear-gradient(180deg, ${topTint} 0%, #0b1024 50%, ${bottomTint} 100%)`,
+        background: isStarter
+          ? isDay
+            ? `linear-gradient(180deg, #1b1410aa 0%, #1b141066 50%, #16100dbb 100%), url(${PAINTERLY_ARENA_URLS.stoneDay}) center / cover no-repeat`
+            : `linear-gradient(180deg, #090e1fbb 0%, #0a102466 50%, #080c1bcc 100%), url(${PAINTERLY_ARENA_URLS.stoneNight}) center / cover no-repeat`
+          : isDay
+            ? `radial-gradient(ellipse 80% 55% at 78% 12%, rgba(255, 216, 155, 0.24), transparent 62%),
+               linear-gradient(180deg, ${topTint} 0%, #1d1510 50%, ${bottomTint} 100%)`
+            : `radial-gradient(ellipse 80% 55% at 78% 12%, rgba(125, 211, 252, 0.16), transparent 60%),
+               linear-gradient(180deg, ${topTint} 0%, #0b1024 50%, ${bottomTint} 100%)`,
       }}
     >
-      {/* Subtle sun/moon diagonal glow */}
+      {/* Top-right diagonal sun/moon glow */}
       <div
         className="absolute inset-0 transition-opacity duration-1000"
         style={{
           background: isDay
-            ? 'linear-gradient(218deg, rgba(255, 216, 155, 0.16) 0%, transparent 45%)'
-            : 'linear-gradient(218deg, rgba(99, 102, 241, 0.18) 0%, transparent 48%)',
+            ? 'linear-gradient(225deg, rgba(255, 224, 166, 0.24) 0%, rgba(245, 180, 92, 0.08) 28%, transparent 54%)'
+            : 'linear-gradient(225deg, rgba(139, 165, 255, 0.22) 0%, rgba(99, 102, 241, 0.09) 30%, transparent 56%)',
         }}
       />
-      {/* Central tabletop arcane ring hint */}
-      <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] rounded-full opacity-25 transition-colors duration-1000"
-        style={{
-          border: `1.5px solid ${ringTint}`,
-          boxShadow: `0 0 42px ${ringTint}44, inset 0 0 32px ${ringTint}22`,
-        }}
+      {/* Corner painterly foliage accents in Low-FX / Fallback mode */}
+      {isStarter && (
+        <>
+          <img
+            src={isDay ? PAINTERLY_ARENA_URLS.foliageDayCorner : PAINTERLY_ARENA_URLS.foliageNightBlossom}
+            alt=""
+            className="hidden sm:block absolute -left-8 -bottom-6 w-48 h-48 object-contain opacity-85"
+          />
+          <img
+            src={isDay ? PAINTERLY_ARENA_URLS.foliageDayCorner : PAINTERLY_ARENA_URLS.foliageNightBlossom}
+            alt=""
+            className="hidden sm:block absolute -right-8 -bottom-6 w-44 h-44 object-contain opacity-80 -scale-x-100"
+          />
+        </>
+      )}
+      {/* Central tabletop astrolabe kept unified across all biomes in Low-FX fallback */}
+      <img
+        src={PAINTERLY_ARENA_URLS.astrolabeSeal}
+        alt=""
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[250px] h-[250px] object-contain opacity-80 transition-opacity duration-1000"
       />
       {hasRift && (
         <div
@@ -163,6 +183,7 @@ interface ArenaSceneContentProps {
   fxQuality: ArenaFxQuality;
   turnsUntilShift: number;
   cycleProgress: number;
+  activeManaColors: readonly ManaColor[];
 }
 
 const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
@@ -175,20 +196,38 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   fxQuality,
   turnsUntilShift,
   cycleProgress,
+  activeManaColors,
 }) => {
   const { scene } = useThree();
   const dayFactorRef = useRef<number>(timeOfDay === 'DAY' ? 1 : 0);
 
-  const skyColors = useMemo(
-    () => ({
-      dayBg: new THREE.Color('#231812'),
-      nightBg: new THREE.Color('#080d1d'),
-      currentBg: new THREE.Color(timeOfDay === 'DAY' ? '#231812' : '#080d1d'),
-      fog: new THREE.Fog('#231812', 17, 34),
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  const { topBiome, bottomBiome } = useMemo(
+    () => resolveEffectiveBiomes(playerBiome, aiBiome),
+    [playerBiome, aiBiome],
   );
+
+  const skyColors = useMemo(() => {
+    const voidHexByBiome: Record<ArenaBiome, { day: string; night: string }> = {
+      STONE:      { day: '#211711', night: '#0a1126' },
+      VOLCANO:    { day: '#180907', night: '#120608' },
+      OCEAN:      { day: '#052738', night: '#031224' },
+      FOREST:     { day: '#121f13', night: '#071714' },
+      CITADEL:    { day: '#241a10', night: '#0d1024' },
+      SANCTUARY:  { day: '#262133', night: '#0d132b' },
+      NECROPOLIS: { day: '#171024', night: '#090617' },
+      CHRONOS:    { day: '#121926', night: '#070d1f' },
+    };
+    const topVoid = voidHexByBiome[topBiome];
+    const botVoid = voidHexByBiome[bottomBiome];
+    const dayBg = new THREE.Color(botVoid.day).lerp(new THREE.Color(topVoid.day), 0.5);
+    const nightBg = new THREE.Color(botVoid.night).lerp(new THREE.Color(topVoid.night), 0.5);
+    return {
+      dayBg,
+      nightBg,
+      currentBg: new THREE.Color().lerpColors(nightBg, dayBg, dayFactorRef.current),
+      fog: new THREE.Fog('#211711', 18, 36),
+    };
+  }, [topBiome, bottomBiome]);
 
   useEffect(() => {
     scene.background = skyColors.currentBg;
@@ -235,6 +274,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
             aiBiome={aiBiome}
             fxQuality={fxQuality}
             turnsUntilShift={turnsUntilShift}
+            activeManaColors={activeManaColors}
           />
         )}
         previousTerrain={fieldShift ? (flow) => <FieldBiomeTerrain3D flow={flow} hideInlay includedHalves={flowHalves}
@@ -274,6 +314,12 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   const [contextLost, setContextLost] = useState(false);
 
   const webglOff = fxQuality === 'low' || !webglAvailable || contextLost;
+
+  const activeManaColors = useMemo(() => {
+    const pool = gameState?.players.player.maxManaPool;
+    if (!pool) return [] as ManaColor[];
+    return MANA_COLOR_ORDER.filter((c) => (pool[c] ?? 0) > 0);
+  }, [gameState?.players.player.maxManaPool]);
 
   useEffect(() => {
     if (webglOff || !enable3DCards) {
@@ -352,6 +398,8 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               frameRef={frameRef}
               stageRef={stageRef}
               enable3DCards={enable3DCards}
+              timeOfDay={timeOfDay}
+              hideOuterBorder={true}
               onAnchorsChange={onAnchorsChange}
             />
           )}
@@ -365,6 +413,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             fxQuality={fxQuality}
             turnsUntilShift={turnsUntilShift}
             cycleProgress={cycleProgress}
+            activeManaColors={activeManaColors}
           />
           {enable3DCards && gameState && (
             <ArenaCards3D
@@ -372,6 +421,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               isDraggingCard={isDraggingCard}
               dragInsertIndex={dragInsertIndex}
               fxQuality={fxQuality}
+              timeOfDay={timeOfDay}
             />
           )}
         </Canvas>

@@ -29,11 +29,11 @@ const GOD_RAY_FRAGMENT = `
     float rays = 0.58 + 0.42 * sin(vUv.x * 14.0 + uSeed * 4.0 + uTime * 0.45);
     float shimmer = 0.85 + 0.15 * sin(uTime * 0.9 + uSeed * 7.0);
 
-    vec3 dayCol = mix(vec3(1.0, 0.72, 0.30), vec3(1.0, 0.89, 0.62), vUv.y);
-    vec3 nightCol = mix(vec3(0.38, 0.40, 0.95), vec3(0.49, 0.83, 0.99), vUv.y);
+    vec3 dayCol = mix(vec3(1.0, 0.76, 0.36), vec3(1.0, 0.92, 0.68), vUv.y);
+    vec3 nightCol = mix(vec3(0.46, 0.44, 0.96), vec3(0.56, 0.82, 1.0), vUv.y);
     vec3 col = mix(nightCol, dayCol, uDayFactor);
 
-    float intensity = mix(0.20, 0.30, uDayFactor);
+    float intensity = mix(0.24, 0.34, uDayFactor);
     float alpha = edgeX * fadeY * rays * shimmer * intensity;
 
     gl_FragColor = vec4(col, alpha);
@@ -89,11 +89,11 @@ const MOTES_FRAGMENT = `
     float glow = smoothstep(0.5, 0.05, d);
     glow = pow(glow, 1.7);
 
-    // Day: warm golden dust motes; Night: glowing cyan & indigo fireflies
-    vec3 dayColor = mix(vec3(1.0, 0.85, 0.45), vec3(1.0, 0.95, 0.75), vKind);
-    vec3 nightCyan = vec3(0.42, 0.88, 1.0);
-    vec3 nightIndigo = vec3(0.55, 0.52, 1.0);
-    vec3 nightColor = mix(nightIndigo, nightCyan, fract(vKind * 3.7));
+    // Day: warm golden dust motes; Night: glowing lavender-violet & cyan fireflies
+    vec3 dayColor = mix(vec3(1.0, 0.86, 0.48), vec3(1.0, 0.96, 0.78), vKind);
+    vec3 nightCyan = vec3(0.46, 0.86, 1.0);
+    vec3 nightViolet = vec3(0.76, 0.56, 1.0);
+    vec3 nightColor = mix(nightViolet, nightCyan, fract(vKind * 3.7));
 
     vec3 col = mix(nightColor, dayColor, uDayFactor);
     gl_FragColor = vec4(col * (0.9 + 0.4 * vTwinkle), glow * vAlpha * 0.78);
@@ -108,11 +108,11 @@ interface GodRayBeamConfig {
 }
 
 const GOD_RAY_CONFIGS: GodRayBeamConfig[] = [
-  { position: [4.2, 4.4, -1.6], rotation: [-0.28, -0.35, -0.52], size: [4.6, 12.5], seed: 0.4 },
-  { position: [1.8, 4.8, -0.8], rotation: [-0.25, -0.28, -0.48], size: [5.2, 13.0], seed: 1.7 },
-  { position: [6.0, 4.2, 0.8], rotation: [-0.22, -0.38, -0.56], size: [3.8, 11.5], seed: 2.9 },
-  { position: [-0.8, 5.0, -2.0], rotation: [-0.30, -0.24, -0.45], size: [4.2, 12.2], seed: 4.1 },
-  { position: [3.2, 4.0, 2.2], rotation: [-0.18, -0.32, -0.50], size: [3.4, 11.0], seed: 5.3 },
+  { position: [5.4, 4.4, -1.9], rotation: [-0.26, -0.34, -0.58], size: [4.8, 13.0], seed: 0.4 },
+  { position: [3.2, 4.8, -1.2], rotation: [-0.24, -0.28, -0.54], size: [5.2, 13.2], seed: 1.7 },
+  { position: [6.4, 4.2, 0.5], rotation: [-0.22, -0.36, -0.60], size: [4.2, 12.0], seed: 2.9 },
+  { position: [1.2, 5.0, -2.2], rotation: [-0.28, -0.24, -0.50], size: [4.0, 12.2], seed: 4.1 },
+  { position: [4.4, 4.1, 1.8], rotation: [-0.18, -0.30, -0.55], size: [3.6, 11.4], seed: 5.3 },
 ];
 
 function deterministicRand(seed: number): number {

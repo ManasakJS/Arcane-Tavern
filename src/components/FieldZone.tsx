@@ -163,7 +163,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
                 onSelectEmptyField?.();
               }}
               aria-label={t("เปิดใช้งานการ์ด Field")}
-              className="w-full h-full tavern-placement-available relative rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-950/55 flex flex-col items-center justify-center text-emerald-100 cursor-pointer"
+              className="w-full h-full tavern-placement-available relative rounded-lg border border-transparent bg-transparent flex flex-col items-center justify-center text-emerald-100 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 mb-0.5 text-emerald-300" />
               <span className="text-[8px] font-bold leading-none">{t("ลง Field")}</span>
@@ -313,11 +313,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             title={onHoverCard ? undefined : tooltipSummary}
             aria-label={t(`Field ${cardText(locale, cardDef).name} (${t(biomeMeta.labelTh, biomeMeta.label)})${canActivate ? ' — กดเพื่อใช้สกิล' : ''}`, `${cardDef.nameEn} (${biomeMeta.label})${canActivate ? ' — Select to activate' : ''}`)}
             className={`relative w-full h-full rounded-lg transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
-              canActivate
-                ? 'cursor-pointer ring-2 ring-sky-300/80'
-                : touchFirst
-                  ? 'cursor-pointer'
-                  : 'cursor-default'
+              canActivate || touchFirst ? 'cursor-pointer' : 'cursor-default'
             }`}
           >
             <span

@@ -6,7 +6,7 @@ import type { ArenaBiome } from './FieldBiomeTerrain3D';
 
 type Profile = { edge:number; dune:number; trim:string; ground:string; accent:string; ledges:number; }
 export const sculpt: Record<ArenaBiome,Profile>={
- STONE:{edge:.19,dune:.23,trim:'#6e5035',ground:'#514e4c',accent:'#bd9858',ledges:2},
+ STONE:{edge:.16,dune:.14,trim:'#3b3027',ground:'#2a2420',accent:'#c9a45e',ledges:2},
  CITADEL:{edge:.13,dune:.15,trim:'#9f7844',ground:'#775b3e',accent:'#ddbc72',ledges:3},
  SANCTUARY:{edge:.29,dune:.09,trim:'#aba7be',ground:'#7c7899',accent:'#f1d5ac',ledges:3},
  OCEAN:{edge:.34,dune:.19,trim:'#398384',ground:'#205f70',accent:'#a5ead9',ledges:2},
@@ -17,7 +17,6 @@ export const sculpt: Record<ArenaBiome,Profile>={
 };
 const fract=(x:number)=>x-Math.floor(x);
 const rand=(n:number)=>fract(Math.sin(n*93.3149+73.17)*3458.125);
-const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
 const materialTint=new T.Color();
 
 function append(list:T.BufferGeometry[], mesh:T.BufferGeometry, x:number,y:number,z:number, tint:string) {
@@ -41,10 +40,22 @@ function pack(list:T.BufferGeometry[]) {
  return merged;
 }
 
-// Sculpted table keeps the level card area; only the profile and corners change.
+type RimPalette = { curb: string; molding: string; filament: string };
+const BIOME_RIM_COLORS: Record<ArenaBiome, RimPalette> = {
+ STONE:      { curb: '#322922', molding: '#cca458', filament: '#ffe6aa' },
+ VOLCANO:    { curb: '#26181a', molding: '#c85a2b', filament: '#ff9e52' },
+ OCEAN:      { curb: '#1b3540', molding: '#4ea8a8', filament: '#99f6e4' },
+ FOREST:     { curb: '#243322', molding: '#79a853', filament: '#bef264' },
+ CITADEL:    { curb: '#453624', molding: '#d9a84e', filament: '#fde68a' },
+ SANCTUARY:  { curb: '#4b485e', molding: '#d8c59e', filament: '#fef3c7' },
+ NECROPOLIS: { curb: '#261f36', molding: '#8a5cc2', filament: '#d8b4fe' },
+ CHRONOS:    { curb: '#243042', molding: '#8ca4bd', filament: '#a5f3fc' },
+};
+
+// Sculpted table keeps the unified playable stone card area across all 8 biomes.
 export function sculptDeck(biome:ArenaBiome) {
- const p=sculpt[biome], sea=biome==='OCEAN', width=sea?10.7:11.4, depth=sea?3.3:4.04;
- const d=depth*.5, w=width*.5, chamfer=p.edge*(sea?1.8:1.1);
+ const p=sculpt[biome], width=11.4, depth=4.04;
+ const d=depth*.5, w=width*.5, chamfer=p.edge*1.1;
  const path=new T.Shape();
  const points=[[-w+chamfer,-d],[w-chamfer,-d],[w,-d+chamfer],[w,d-chamfer],[w-chamfer,d],[-w+chamfer,d],[-w,d-chamfer],[-w,-d+chamfer]];
  points.forEach(([x,z],i)=>i?path.lineTo(x,z):path.moveTo(x,z));
@@ -70,30 +81,52 @@ export function sculptSurround(biome:ArenaBiome, side:number){
 }
 
 export function sculptRim(biome:ArenaBiome,side:number){
- const p=sculpt[biome], list:T.BufferGeometry[]=[], light:T.BufferGeometry[]=[];
- const sea=biome==='OCEAN', outerZ=(sea?1.66:2.01)*side;
- for(let j=0;j<p.ledges;j++){
-  const h=.075-j*.016;
-  append(list,new RoundedBoxGeometry((sea?10.73:11.56)-j*.15,h,(biome==='STONE'?.088:.18)+(j%2)*.048,2,Math.min(.033,h*.42)),0,.101-j*.065,outerZ-j*.028*side,j===0?p.accent:p.trim);
-  for(const s of [-1,1])append(list,new RoundedBoxGeometry((biome==='STONE'?.095:.16)-(j%2)*.02,h,(sea?3.26:4.02)-j*.10,2,Math.min(.033,h*.42)),s*((sea?5.32:5.70)-j*.036),.101-j*.065,0,j===0?p.accent:p.trim);
+ const palette = BIOME_RIM_COLORS[biome];
+ const solidParts: T.BufferGeometry[] = [];
+ const inlayParts: T.BufferGeometry[] = [];
+ const glowParts: T.BufferGeometry[] = [];
+
+ // 1. Recessed inner shadow channel (sits just below stone deck surface +0.120)
+ append(solidParts, new RoundedBoxGeometry(11.42, 0.024, 0.08, 1, 0.006), 0, 0.104, 1.985 * side, '#181411');
+ for (const sx of [-1, 1]) {
+  append(solidParts, new RoundedBoxGeometry(0.08, 0.024, 3.98, 1, 0.006), sx * 5.67, 0.104, -0.01 * side, '#181411');
  }
- for(let i=0;i<16;i++){
-  const x=lerp(-5.05,5.05,i/15);
-  const depth=(i%4===0?.072:i%2===0?.049:.038);
-  const stud=new T.CylinderGeometry(depth,depth*1.1,.028,biome==='CHRONOS'?8:4);
-  stud.rotateY(Math.PI/4);
-  append(i%4===0?light:list,stud,x,.145,outerZ,p.accent);
+
+ // 2. Stepped outer carved stone curb grounding the board into the biome courtyard
+ append(solidParts, new RoundedBoxGeometry(11.78, 0.185, 0.15, 2, 0.025), 0, 0.028, 2.095 * side, palette.curb);
+ for (const sx of [-1, 1]) {
+  append(solidParts, new RoundedBoxGeometry(0.15, 0.185, 4.18, 2, 0.025), sx * 5.815, 0.028, 0.04 * side, palette.curb);
  }
- for(const x of [-1,1]){
-  // Sculpted apron chunks and seams; outside the lane hitboxes.
-  for(let i=0;i<7;i++){
-   const stone=weatheredStone(26+side*4+x*2+i,biome==='FOREST');
-   stone.scale(.14+rand(i+6)*.32,.08+rand(i+21)*.13,.13+rand(i+41)*.26);
-   stone.rotateY(rand(i+12)*Math.PI);
-   append(list,stone,x*(5.61+rand(i+3)*.40),-.12+rand(i)*.08,lerp(-1.73,1.73,i/6),i%2?p.trim:p.ground);
-  }
+
+ // 3. Sleek continuous chamfered metallic molding nestled into the recessed bevel
+ append(solidParts, new RoundedBoxGeometry(11.55, 0.032, 0.064, 2, 0.014), 0, 0.116, 2.035 * side, palette.molding);
+ for (const sx of [-1, 1]) {
+  append(solidParts, new RoundedBoxGeometry(0.064, 0.032, 4.06, 2, 0.014), sx * 5.745, 0.116, 0.008 * side, palette.molding);
  }
- return {solid:pack(list),inlays:pack(light)};
+
+ // 4. Crisp continuous bevel filament
+ append(inlayParts, new RoundedBoxGeometry(11.51, 0.008, 0.018, 1, 0.003), 0, 0.133, 2.035 * side, palette.filament);
+ for (const sx of [-1, 1]) {
+  append(inlayParts, new RoundedBoxGeometry(0.018, 0.008, 4.05, 1, 0.003), sx * 5.745, 0.133, 0.008 * side, palette.filament);
+ }
+
+ // 5. Soft UV-mapped optical glow ribbons hugging the molding
+ const pushGlowRibbon = (raw: T.BufferGeometry) => {
+  const g = raw.index ? raw.toNonIndexed() : raw;
+  if (g !== raw) raw.dispose();
+  glowParts.push(g);
+ };
+ const hRibbon = new T.PlaneGeometry(11.64, 0.16);
+ hRibbon.rotateX(-Math.PI / 2).translate(0, 0.136, 2.035 * side);
+ pushGlowRibbon(hRibbon);
+
+ for (const sx of [-1, 1]) {
+  const vRibbon = new T.PlaneGeometry(4.06, 0.16);
+  vRibbon.rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(sx * 5.745, 0.136, 0.008 * side);
+  pushGlowRibbon(vRibbon);
+ }
+
+ return { solid: pack(solidParts), inlays: pack(inlayParts), glow: pack(glowParts) };
 }
 
 export function sculptBackdrop(biome:ArenaBiome,side:number) {

@@ -128,6 +128,7 @@ export const GameBoard: React.FC = () => {
   const [utilityDrawerOpen, setUtilityDrawerOpen] = useState(false);
   const [portraitTipDismissed, setPortraitTipDismissed] = useState(false);
   const shakeControls = useAnimationControls();
+  const impactControls = useAnimationControls();
   const lastDragEndRef = useRef(0);
   const arenaStageRef = useRef<HTMLDivElement>(null);
   const arenaFrameRef = useRef<HTMLDivElement>(null);
@@ -148,21 +149,36 @@ export const GameBoard: React.FC = () => {
     if (isMobile || settings.fxQuality === 'low' || !boardShake ||
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       shakeControls.stop();
-      shakeControls.set({ x: 0, y: 0 });
+      shakeControls.set({ x: 0, y: 0, scale: 1 });
+      impactControls.stop();
+      impactControls.set({ opacity: 0 });
       return;
     }
     const shakePx =
       boardShake.intensity === 'heavy'
-        ? 11
+        ? 4
         : boardShake.intensity === 'medium'
-        ? 6
-        : 3;
+        ? 2.5
+        : 1.5;
+    const overscan =
+      boardShake.intensity === 'heavy'
+        ? 1.012
+        : boardShake.intensity === 'medium'
+        ? 1.008
+        : 1.005;
     void shakeControls.start({
-      x: [0, -shakePx, shakePx, -shakePx * 0.6, shakePx * 0.6, 0],
-      y: [0, shakePx * 0.5, -shakePx * 0.5, shakePx * 0.3, 0],
-      transition: { duration: 0.24, ease: 'easeOut' },
+      x: [0, -shakePx, shakePx * 0.65, -shakePx * 0.3, 0],
+      y: [0, shakePx * 0.45, -shakePx * 0.3, shakePx * 0.15, 0],
+      scale: [1, overscan, 1 + (overscan - 1) * 0.5, 1],
+      transition: { duration: 0.26, ease: 'easeOut' },
     });
-  }, [boardShake, isMobile, settings.fxQuality, shakeControls]);
+    if (boardShake.intensity === 'heavy') {
+      void impactControls.start({
+        opacity: [0, 0.28, 0],
+        transition: { duration: 0.30, ease: 'easeOut' },
+      });
+    }
+  }, [boardShake, isMobile, settings.fxQuality, shakeControls, impactControls]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -507,6 +523,16 @@ export const GameBoard: React.FC = () => {
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 h-28 z-[5] bg-gradient-to-b from-slate-950/75 via-slate-950/35 to-transparent"
       />
+      <motion.div
+        aria-hidden="true"
+        animate={impactControls}
+        initial={{ opacity: 0 }}
+        className="pointer-events-none fixed inset-0 z-[15]"
+        style={{
+          background:
+            'radial-gradient(ellipse 85% 75% at 50% 50%, transparent 48%, rgba(185, 28, 28, 0.48) 100%)',
+        }}
+      />
 
       <div
         className={`relative z-10 flex-1 min-h-0 w-full flex flex-col justify-between ${
@@ -539,10 +565,10 @@ export const GameBoard: React.FC = () => {
                   ? t("ช่วงกลางวัน (Day) — ครีเจอร์ Daybound / Day Crest ได้รับโบนัส")
                   : t("ช่วงกลางคืน (Night) — ครีเจอร์ Nightbound / Night Crest ได้รับโบนัส")
               }
-              className={`flex items-center gap-1 px-2 py-1 rounded-xl border text-[11px] sm:text-xs font-display font-bold shadow-md transition-colors duration-500 ${
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] sm:text-xs font-display font-bold shadow-md transition-colors duration-500 ${
                 isDay
-                  ? 'bg-amber-950/85 border-amber-400/75 text-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.3)]'
-                  : 'bg-indigo-950/90 border-cyan-400/65 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.28)]'
+                  ? 'bg-[#171312e6] border-[#d6b06b99] text-[#fbe3a6] shadow-[0_2px_12px_rgba(245,158,11,0.22),inset_0_1px_0_rgba(255,232,182,0.2)]'
+                  : 'bg-[#0e1424eb] border-[#7b98d899] text-[#d6e7ff] shadow-[0_2px_12px_rgba(96,165,250,0.24),inset_0_1px_0_rgba(191,219,254,0.2)]'
               }`}
             >
               {isDay ? (
@@ -553,7 +579,7 @@ export const GameBoard: React.FC = () => {
               <span>{isDay ? t("กลางวัน") : t("กลางคืน")}</span>
             </div>
 
-            <div className="tavern-counter px-2 py-1 rounded-xl bg-black/45 border border-tavern-gold/35 text-[11px] sm:text-xs font-display font-bold text-tavern-gold-bright whitespace-nowrap">{t("รอบ") + " "}{state.roundNumber} • T{state.turnNumber}
+            <div className="tavern-counter px-2.5 py-1 rounded-xl bg-[#0e131ee6] border border-[#c8a3627a] text-[11px] sm:text-xs font-display font-bold text-[#f7dca0] whitespace-nowrap">{t("รอบ") + " "}{state.roundNumber} • T{state.turnNumber}
             </div>
 
             <ChessClockBar
@@ -603,10 +629,10 @@ export const GameBoard: React.FC = () => {
                 updateSettings({ autoPickPrimaryMana: !settings.autoPickPrimaryMana })
               }
               title={t("Auto-Pick สีมานาหลักเมื่อเริ่มเทิร์น")}
-              className={`hidden md:flex items-center gap-1 px-2 py-1 rounded-xl border text-[11px] font-bold transition-colors ${
+              className={`hidden md:flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-colors ${
                 settings.autoPickPrimaryMana
-                  ? 'bg-emerald-950/85 border-emerald-400/70 text-emerald-200'
-                  : 'bg-stone-900/80 border-stone-600/70 text-stone-300 hover:border-amber-400/50'
+                  ? 'bg-[#0e1e1de8] border-emerald-400/70 text-emerald-200'
+                  : 'bg-[#0e131ee6] border-[#c8a36266] text-stone-200 hover:border-[#e6c484]'
               }`}
             >
               <span

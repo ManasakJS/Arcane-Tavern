@@ -686,7 +686,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 style={slotStyle}
                 className={
                   slotStyle
-                    ? slotPadBase
+                    ? `${slotPadBase} border border-transparent bg-transparent`
                     : `${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
                         showAuraShimmer
                           ? 'border-amber-300/65 bg-amber-950/15 adjacent-aura-shimmer'
@@ -773,7 +773,11 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 data-slot-kind="CREATURE"
                 data-slot-index={idx}
                 style={slotStyle}
-                className={`${slotPadBase} border border-emerald-400/65 bg-emerald-950/20`}
+                className={
+                  slotStyle
+                    ? `${slotPadBase} border border-transparent bg-transparent`
+                    : `${slotPadBase} border border-emerald-400/65 bg-emerald-950/20`
+                }
               >
                 <div className="relative">
                   <AnimatePresence initial={false}>
@@ -800,9 +804,13 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 aria-label={t(`วางครีเจอร์ลงช่องที่ ${idx + 1}${
                   isFlank ? ' (Flank)' : isCenter ? ' (Center)' : ''
                 }`, `Play creature in slot ${idx + 1}${isFlank ? ' (Flank)' : isCenter ? ' (Center)' : ''}`)}
-                className={`${slotPadBase} tavern-placement-available border-2 border-dashed border-emerald-300 bg-emerald-950/45 cursor-pointer flex-col gap-1 ${
-                  showAuraShimmer ? 'adjacent-aura-shimmer' : ''
-                }`}
+                className={
+                  slotStyle
+                    ? `${slotPadBase} cursor-pointer flex-col gap-1 border border-transparent bg-transparent`
+                    : `${slotPadBase} tavern-placement-available border-2 border-dashed border-emerald-300 bg-emerald-950/45 cursor-pointer flex-col gap-1 ${
+                        showAuraShimmer ? 'adjacent-aura-shimmer' : ''
+                      }`
+                }
               >
                 {(isFlank || isCenter) && (
                   <span
@@ -831,11 +839,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               style={slotStyle}
               className={
                 slotStyle
-                  ? `${slotPadBase} ${
-                      isDragHoveredEmpty
-                        ? 'tavern-placement-available tavern-placement-over border-2 border-dashed border-emerald-300 bg-emerald-950/45'
-                        : 'bg-transparent'
-                    }`
+                  ? `${slotPadBase} border border-transparent bg-transparent`
                   : `${slotPadBase} ${!isDragHoveredEmpty && !showAuraShimmer ? 'tavern-slot-engraved' : ''} border ${
                       isDragHoveredEmpty
                         ? 'tavern-placement-available tavern-placement-over border-2 border-dashed border-emerald-300 bg-emerald-950/45'
@@ -856,7 +860,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                   <span className="text-[10px] font-bold">{t("ลงช่อง") + " "}{idx + 1}</span>
                 </div>
               ) : isFlank ? (
-                <div className={`flex flex-col items-center gap-0.5 pointer-events-none ${slotStyle ? 'opacity-55' : 'opacity-70'} text-amber-200/90`}>
+                <div className={`flex flex-col items-center gap-0.5 pointer-events-none ${slotStyle ? 'opacity-60' : 'opacity-70'} text-amber-200/90`}>
                   <Shield className="w-3.5 h-3.5" />
                   <span className="text-[8px] font-display font-bold tracking-wider">FLANK</span>
                 </div>
@@ -866,7 +870,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                   <span className="text-[8px] font-display font-bold tracking-wider">CENTER</span>
                 </div>
               ) : (
-                <span className={`text-[9px] font-display font-semibold pointer-events-none ${slotStyle ? 'text-stone-200/30' : 'text-stone-200/40'}`}>
+                <span className={`text-[9px] font-display font-semibold pointer-events-none ${slotStyle ? 'text-stone-200/25' : 'text-stone-200/40'}`}>
                   {idx + 1}
                 </span>
               )}

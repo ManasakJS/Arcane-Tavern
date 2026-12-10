@@ -96,14 +96,14 @@
 .tavern-deck-choice:not(:disabled):hover { box-shadow: inset 0 1px #f0d7a746, 0 3px 9px #0007; }
 
 .tavern-arena-frame {
-  border-color: #b18c50;
-  box-shadow: 0 13px 40px #000c, 0 0 0 2px #1a1111, 0 0 0 3px #805c38, inset 0 0 28px #04070a9c;
+  border-color: #cda560;
+  box-shadow: 0 14px 42px #000c, 0 0 0 2px #141216, 0 0 0 3px #8a6539, inset 0 0 28px #04070a8c;
   transition: border-color .85s ease, box-shadow .85s ease;
 }
 
 [data-time-of-day='NIGHT'] .tavern-arena-frame {
-  border-color: #728b9b;
-  box-shadow: 0 13px 40px #000d, 0 0 0 2px #15141b, 0 0 0 3px #586c7c, inset 0 0 28px #040911aa;
+  border-color: #7c92bd;
+  box-shadow: 0 14px 42px #000d, 0 0 0 2px #0f1322, 0 0 0 3px #566992, inset 0 0 28px #04091199;
 }
 
 .tavern-arena-engraving {
@@ -111,16 +111,16 @@
   z-index: 1;
   inset: 4px;
   pointer-events: none;
-  border: 1px solid #eee1c344;
+  border: 1px solid #f0dfba38;
   border-radius: inherit;
   background:
-    linear-gradient(90deg, #b6955b00, #cdb48062 26%, #f0d8ab94 50%, #cdb48062 74%, #b6955b00)
-    50% 50% / 82% 1px no-repeat;
-  box-shadow: inset 0 0 13px #10151ccb;
+    linear-gradient(90deg, #b6955b00, #cdb48058 24%, #f4dfb38c 50%, #cdb48058 76%, #b6955b00)
+    50% 50% / 84% 1px no-repeat;
+  box-shadow: inset 0 0 12px #10151c9c;
 }
 
 .tavern-slot-engraved {
-  box-shadow: inset 0 1px #fff5d52b, inset 0 -2px 8px #100e14a1, 0 1px #110c16a1;
+  box-shadow: inset 0 1px #fff5d51c, inset 0 -6px 14px #0b0e1685, 0 1px #110c1670;
 }
 .tavern-counter { box-shadow: inset 0 1px #e2bd8342, 0 3px 8px #0007; }
 .tavern-battle .mtga-action-btn { text-shadow: 0 1px #fff3; }

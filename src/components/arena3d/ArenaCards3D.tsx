@@ -49,6 +49,7 @@ export interface ArenaCards3DProps {
   isDraggingCard: boolean;
   dragInsertIndex: number | null;
   fxQuality: ArenaFxQuality;
+  timeOfDay?: 'DAY' | 'NIGHT';
 }
 
 const WHITE_COLOR = new THREE.Color('#ffffff');
@@ -82,6 +83,190 @@ function prefersReducedMotion(): boolean {
     typeof window !== 'undefined' &&
     Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   );
+}
+
+type CarvedSlotVariant =
+  | 'normal_day'
+  | 'normal_night'
+  | 'flank'
+  | 'center'
+  | 'pick'
+  | 'drag'
+  | 'aura'
+  | 'field'
+  | 'deck'
+  | 'graveyard';
+
+const CARVED_SLOT_PALETTES: Record<
+  CarvedSlotVariant,
+  {
+    border: string;
+    innerBevel: string;
+    recessTop: string;
+    recessBottom: string;
+    accents: boolean;
+    dashed?: boolean;
+  }
+> = {
+  normal_day: {
+    border: 'rgba(207, 193, 170, 0.42)',
+    innerBevel: 'rgba(255, 240, 214, 0.14)',
+    recessTop: 'rgba(14, 10, 7, 0.24)',
+    recessBottom: 'rgba(28, 21, 16, 0.14)',
+    accents: false,
+  },
+  normal_night: {
+    border: 'rgba(142, 168, 216, 0.44)',
+    innerBevel: 'rgba(191, 219, 254, 0.15)',
+    recessTop: 'rgba(6, 10, 24, 0.30)',
+    recessBottom: 'rgba(15, 23, 46, 0.18)',
+    accents: false,
+  },
+  flank: {
+    border: 'rgba(230, 186, 98, 0.72)',
+    innerBevel: 'rgba(253, 230, 138, 0.22)',
+    recessTop: 'rgba(24, 16, 8, 0.28)',
+    recessBottom: 'rgba(42, 28, 12, 0.16)',
+    accents: true,
+  },
+  center: {
+    border: 'rgba(91, 212, 255, 0.74)',
+    innerBevel: 'rgba(186, 230, 253, 0.24)',
+    recessTop: 'rgba(8, 20, 32, 0.30)',
+    recessBottom: 'rgba(14, 34, 52, 0.18)',
+    accents: true,
+  },
+  pick: {
+    border: 'rgba(110, 231, 183, 0.92)',
+    innerBevel: 'rgba(167, 243, 208, 0.32)',
+    recessTop: 'rgba(6, 78, 59, 0.38)',
+    recessBottom: 'rgba(16, 185, 129, 0.22)',
+    accents: true,
+    dashed: true,
+  },
+  drag: {
+    border: 'rgba(167, 243, 208, 0.98)',
+    innerBevel: 'rgba(209, 250, 229, 0.38)',
+    recessTop: 'rgba(5, 150, 105, 0.45)',
+    recessBottom: 'rgba(16, 185, 129, 0.28)',
+    accents: true,
+    dashed: true,
+  },
+  aura: {
+    border: 'rgba(251, 191, 36, 0.84)',
+    innerBevel: 'rgba(254, 240, 138, 0.28)',
+    recessTop: 'rgba(120, 53, 15, 0.30)',
+    recessBottom: 'rgba(180, 83, 9, 0.18)',
+    accents: true,
+  },
+  field: {
+    border: 'rgba(196, 154, 91, 0.56)',
+    innerBevel: 'rgba(253, 230, 138, 0.14)',
+    recessTop: 'rgba(17, 12, 9, 0.34)',
+    recessBottom: 'rgba(30, 22, 16, 0.20)',
+    accents: true,
+  },
+  deck: {
+    border: 'rgba(217, 119, 6, 0.52)',
+    innerBevel: 'rgba(251, 191, 36, 0.14)',
+    recessTop: 'rgba(17, 12, 9, 0.34)',
+    recessBottom: 'rgba(30, 22, 16, 0.20)',
+    accents: false,
+  },
+  graveyard: {
+    border: 'rgba(168, 85, 247, 0.52)',
+    innerBevel: 'rgba(216, 180, 254, 0.14)',
+    recessTop: 'rgba(18, 11, 24, 0.36)',
+    recessBottom: 'rgba(28, 16, 38, 0.22)',
+    accents: false,
+  },
+};
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function createCarvedSlotTexture(variant: CarvedSlotVariant): THREE.CanvasTexture {
+  const w = 256;
+  const h = 332;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const pal = CARVED_SLOT_PALETTES[variant];
+    const pad = 10;
+    const radius = 22;
+
+    // Subtle recessed carved interior
+    const grad = ctx.createLinearGradient(0, pad, 0, h - pad);
+    grad.addColorStop(0, pal.recessTop);
+    grad.addColorStop(0.55, pal.recessBottom);
+    grad.addColorStop(1, pal.recessBottom);
+    drawRoundedRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Inner stone bevel catchlight
+    drawRoundedRectPath(ctx, pad + 3, pad + 3, w - (pad + 3) * 2, h - (pad + 3) * 2, radius - 3);
+    ctx.strokeStyle = pal.innerBevel;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Main hairline engraved stone border
+    ctx.save();
+    if (pal.dashed) {
+      ctx.setLineDash([14, 9]);
+    }
+    drawRoundedRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = pal.accents ? 3.5 : 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Engraved corner L-brackets for focal slots
+    if (pal.accents) {
+      const cLen = 22;
+      const cOff = pad + 7;
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      const corners: [number, number, number, number][] = [
+        [cOff, cOff, 1, 1],
+        [w - cOff, cOff, -1, 1],
+        [cOff, h - cOff, 1, -1],
+        [w - cOff, h - cOff, -1, -1],
+      ];
+      corners.forEach(([cx, cy, sx, sy]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + sx * cLen, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy + sy * cLen);
+        ctx.stroke();
+      });
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
 }
 
 interface SlotOutlineProps {
@@ -144,16 +329,54 @@ const SlotOutline: React.FC<SlotOutlineProps> = ({
   );
 };
 
+interface SlotPlate3DProps {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  texture: THREE.CanvasTexture;
+  opacity?: number;
+}
+
+const SlotPlate3D: React.FC<SlotPlate3DProps> = ({
+  x,
+  z,
+  width,
+  depth,
+  texture,
+  opacity = 1,
+}) => (
+  <mesh
+    position={[x, ARENA_SURFACE_Y - 0.002, z]}
+    rotation={[-Math.PI / 2, 0, 0]}
+    renderOrder={1}
+  >
+    <planeGeometry args={[width, depth]} />
+    <meshBasicMaterial
+      map={texture}
+      transparent
+      opacity={opacity}
+      depthWrite={false}
+      polygonOffset
+      polygonOffsetFactor={-1}
+    />
+  </mesh>
+);
+
 interface ArenaSlotFrames3DProps {
   gameState: GameState;
   isDraggingCard: boolean;
   dragInsertIndex: number | null;
+  timeOfDay: 'DAY' | 'NIGHT';
+  isHumanPriority: boolean;
 }
 
 const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
   gameState,
   isDraggingCard,
   dragInsertIndex,
+  timeOfDay,
+  isHumanPriority,
 }) => {
   const interaction = useGameStore((s) => s.interaction);
   const isCreatureSlotPick =
@@ -162,6 +385,28 @@ const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
   const pickSide = isCreatureSlotPick ? interaction.moveDestinationOwner ?? 'player' : null;
   const pickingCardDef = isCreatureSlotPick ? findCardDef(interaction.cardId) : undefined;
   const isPickingAdjacentAura = pickingCardDef?.positionRule?.kind === 'ADJACENT_AURA';
+
+  const slotTextures = useMemo<Record<CarvedSlotVariant, THREE.CanvasTexture>>(
+    () => ({
+      normal_day: createCarvedSlotTexture('normal_day'),
+      normal_night: createCarvedSlotTexture('normal_night'),
+      flank: createCarvedSlotTexture('flank'),
+      center: createCarvedSlotTexture('center'),
+      pick: createCarvedSlotTexture('pick'),
+      drag: createCarvedSlotTexture('drag'),
+      aura: createCarvedSlotTexture('aura'),
+      field: createCarvedSlotTexture('field'),
+      deck: createCarvedSlotTexture('deck'),
+      graveyard: createCarvedSlotTexture('graveyard'),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      Object.values(slotTextures).forEach((tex) => tex.dispose());
+    };
+  }, [slotTextures]);
 
   const sides: PlayerId[] = ['ai', 'player'];
 
@@ -185,44 +430,35 @@ const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
           const showAuraShimmer =
             hasNeighborAura || (isPlayer && !occupant && isPickingAdjacentAura && isPickable);
 
-          let color = '#a88454';
-          let opacity = 0.24;
-          let thickness = 0.026;
-          let fillOpacity = 0.08;
-          let fillColor = '#0b0907';
+          let variant: CarvedSlotVariant = timeOfDay === 'NIGHT' ? 'normal_night' : 'normal_day';
+          let opacity = occupant ? 0.65 : 0.88;
 
-          if (isPickable || isDragHover) {
-            color = '#6ee7b7';
-            opacity = 0.92;
-            thickness = 0.045;
-            fillOpacity = isDragHover ? 0.28 : 0.18;
-            fillColor = '#059669';
+          if (isDragHover) {
+            variant = 'drag';
+            opacity = 0.98;
+          } else if (isPickable) {
+            variant = 'pick';
+            opacity = 0.96;
           } else if (showAuraShimmer) {
-            color = '#fbbf24';
-            opacity = 0.68;
-            thickness = 0.036;
-            fillOpacity = 0.12;
-            fillColor = '#92400e';
+            variant = 'aura';
+            opacity = 0.92;
           } else if (isFlank) {
-            color = '#f59e0b';
-            opacity = 0.34;
+            variant = 'flank';
+            opacity = occupant ? 0.72 : 0.90;
           } else if (isCenter) {
-            color = '#38bdf8';
-            opacity = 0.36;
+            variant = 'center';
+            opacity = occupant ? 0.74 : 0.92;
           }
 
           return (
-            <SlotOutline
+            <SlotPlate3D
               key={`slot-frame-${side}-${idx}`}
               x={wx}
               z={wz}
               width={CARD_WIDTH + 0.08}
               depth={CARD_DEPTH + 0.08}
-              color={color}
+              texture={slotTextures[variant]}
               opacity={opacity}
-              thickness={thickness}
-              fillOpacity={fillOpacity}
-              fillColor={fillColor}
             />
           );
         }),
@@ -231,40 +467,48 @@ const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
       {/* Back-row Field, Deck & Graveyard floor inlays */}
       {sides.map((side) => {
         const z = BACK_ROW_Z[side];
+        const fieldInst = gameState.players[side].field;
+        const fieldDef = fieldInst ? findCardDef(fieldInst.cardId) : undefined;
+        const fieldAbility = fieldDef?.activatedAbility;
+        const isFieldActivatable = Boolean(
+          side === 'player' &&
+            isHumanPriority &&
+            fieldInst &&
+            fieldAbility &&
+            canActivateAbility(gameState, 'player', 'FIELD', fieldInst.instanceId, fieldAbility.id)
+              .valid,
+        );
+
+        const fieldTexture = isFieldActivatable ? slotTextures.center : slotTextures.field;
+        const fieldW = isFieldActivatable ? FIELD_SIZE.width + 0.14 : FIELD_SIZE.width + 0.08;
+        const fieldD = isFieldActivatable ? FIELD_SIZE.depth + 0.14 : FIELD_SIZE.depth + 0.08;
+        const fieldOpacity = isFieldActivatable ? 0.96 : 0.86;
+
         return (
           <group key={`back-frames-${side}`}>
-            <SlotOutline
+            <SlotPlate3D
               x={FIELD_X}
               z={z}
-              width={FIELD_SIZE.width + 0.08}
-              depth={FIELD_SIZE.depth + 0.08}
-              color="#c49a5b"
-              opacity={0.34}
-              thickness={0.025}
-              fillOpacity={0.14}
-              fillColor="#110c09"
+              width={fieldW}
+              depth={fieldD}
+              texture={fieldTexture}
+              opacity={fieldOpacity}
             />
-            <SlotOutline
+            <SlotPlate3D
               x={DECK_X}
               z={z}
               width={PILE_SIZE.width + 0.06}
               depth={PILE_SIZE.depth + 0.06}
-              color="#d97706"
-              opacity={0.32}
-              thickness={0.022}
-              fillOpacity={0.14}
-              fillColor="#110c09"
+              texture={slotTextures.deck}
+              opacity={0.84}
             />
-            <SlotOutline
+            <SlotPlate3D
               x={GRAVEYARD_X}
               z={z}
               width={PILE_SIZE.width + 0.06}
               depth={PILE_SIZE.depth + 0.06}
-              color="#a855f7"
-              opacity={0.32}
-              thickness={0.022}
-              fillOpacity={0.14}
-              fillColor="#120b18"
+              texture={slotTextures.graveyard}
+              opacity={0.84}
             />
           </group>
         );
@@ -731,8 +975,6 @@ const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
 interface FieldCard3DProps {
   side: PlayerId;
   field: FieldInstance;
-  gameState: GameState;
-  isHumanPriority: boolean;
   isHovered: boolean;
   maxAnisotropy: number;
   fxQuality: ArenaFxQuality;
@@ -742,8 +984,6 @@ interface FieldCard3DProps {
 const FieldCard3D: React.FC<FieldCard3DProps> = ({
   side,
   field,
-  gameState,
-  isHumanPriority,
   isHovered,
   maxAnisotropy,
   fxQuality,
@@ -754,13 +994,6 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
   const [x, , z] = getFieldWorldPos(side);
   const cardDef = findCardDef(field.cardId);
 
-  const canActivate = Boolean(
-    side === 'player' &&
-      isHumanPriority &&
-      cardDef?.activatedAbility &&
-      canActivateAbility(gameState, 'player', 'FIELD', field.instanceId, cardDef.activatedAbility.id)
-        .valid,
-  );
   const isUsed = field.tapped || field.activatedUsedThisTurn;
 
   const frontTexture = useMemo(() => {
@@ -811,30 +1044,15 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
   if (!cardDef) return null;
 
   return (
-    <>
-      {canActivate && (
-        <SlotOutline
-          x={x}
-          z={z}
-          width={FIELD_SIZE.width + 0.12}
-          depth={FIELD_SIZE.depth + 0.12}
-          color="#38bdf8"
-          opacity={0.85}
-          thickness={0.04}
-          fillOpacity={0.14}
-          fillColor="#0284c7"
-        />
-      )}
-      <mesh
-        ref={meshRef}
-        position={[x, ARENA_SURFACE_Y + CARD_THICKNESS / 2, z]}
-        material={materials}
-        castShadow={fxQuality === 'high'}
-        receiveShadow
-      >
-        <boxGeometry args={[FIELD_SIZE.width, CARD_THICKNESS, FIELD_SIZE.depth]} />
-      </mesh>
-    </>
+    <mesh
+      ref={meshRef}
+      position={[x, ARENA_SURFACE_Y + CARD_THICKNESS / 2, z]}
+      material={materials}
+      castShadow={fxQuality === 'high'}
+      receiveShadow
+    >
+      <boxGeometry args={[FIELD_SIZE.width, CARD_THICKNESS, FIELD_SIZE.depth]} />
+    </mesh>
   );
 };
 
@@ -847,6 +1065,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
   isDraggingCard,
   dragInsertIndex,
   fxQuality,
+  timeOfDay = 'DAY',
 }) => {
   const { gl } = useThree();
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
@@ -1016,6 +1235,8 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
         gameState={gameState}
         isDraggingCard={isDraggingCard}
         dragInsertIndex={dragInsertIndex}
+        timeOfDay={timeOfDay}
+        isHumanPriority={isHumanPriority && !isAnimating}
       />
 
       {renderSideCreatures('ai')}
@@ -1041,8 +1262,6 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
             <FieldCard3D
               side={side}
               field={gameState.players[side].field!}
-              gameState={gameState}
-              isHumanPriority={isHumanPriority && !isAnimating}
               isHovered={hoveredCard?.instanceId === gameState.players[side].field!.instanceId}
               maxAnisotropy={maxAnisotropy}
               fxQuality={fxQuality}

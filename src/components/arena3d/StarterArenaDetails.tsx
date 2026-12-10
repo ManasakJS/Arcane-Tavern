@@ -1,119 +1,245 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { arenaSurfaceMaterial } from './arenaSurfaceMaterial';
-import { makeStarterSlate } from './starterSlate';
+import type { ManaColor } from '@/engine/types';
+import { createPainterlyTexture, PAINTERLY_ARENA_URLS } from './painterlyAssets';
+import type { ArenaFxQuality } from './FieldBiomeTerrain3D';
 import { StarterTreeSprites } from './StarterTreeSprites';
 import { StarterCourtyardProps } from './StarterCourtyardProps';
 
-const gemColors = ['#777d82','#18756b','#356788','#504762','#985533'] as const;
-const runeRadius = 1.48;
-const flat: [number, number, number] = [-Math.PI/2,0,0];
-const rnd = (i:number) => { const f=Math.sin(i*48.93+.78)*86423.79; return f-Math.floor(f); };
+const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 
-function inlayTexture() {
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=768;
-  const c=canvas.getContext('2d');
-  if (c) {
-    const mid=384, circle=(r:number)=>{c.beginPath();c.arc(mid,mid,r,0,2*Math.PI);c.stroke();};
-    c.lineWidth=2.7;
-    for(const r of [80,146,225,296,346]) {
-      c.strokeStyle=r===146?'#c59d61cc':'#8c97ab90';
-      circle(r);
-    }
-    for(let i=0;i<8;i++) {
-      const a=i*Math.PI/4;
-      c.strokeStyle='#b3b7c063';c.lineWidth=1.15;
-      c.beginPath();
-      c.moveTo(mid+Math.cos(a)*305,mid+Math.sin(a)*305);
-      c.lineTo(mid+Math.cos(a+Math.PI*.75)*305,mid+Math.sin(a+Math.PI*.75)*305);
-      c.stroke();
-    }
-    for(let i=0;i<16;i++) {
-      const a=i*Math.PI/8,x=mid+Math.cos(a)*263,y=mid+Math.sin(a)*263;
-      c.save();c.translate(x,y);c.rotate(a+Math.PI/2);
-      c.strokeStyle='#c1ae887a';c.lineWidth=1.7;
-      c.beginPath();c.moveTo(0,-7);c.lineTo(-4,0);c.lineTo(0,4);c.lineTo(4,0);c.closePath();c.stroke();
-      c.restore();
-    }
-    c.strokeStyle='#d5af64b0';
-    c.beginPath();c.moveTo(mid,mid-102);c.lineTo(mid+140,mid);
-    c.lineTo(mid,mid+102);c.lineTo(mid-140,mid);c.closePath();c.stroke();
-    c.lineWidth=2;circle(47);circle(64);
+// Aligned directly to the 7 empty recessed brass sockets in astrolabe-seal.png
+const GEM_SOCKETS: ReadonlyArray<{
+  color: ManaColor;
+  angleDeg: number;
+  hex: string;
+}> = [
+  { color: 'YELLOW', angleDeg: -90, hex: '#facc15' },
+  { color: 'WHITE', angleDeg: -21, hex: '#fef3c7' },
+  { color: 'BLUE', angleDeg: 21, hex: '#38bdf8' },
+  { color: 'BLACK', angleDeg: 54, hex: '#a855f7' },
+  { color: 'RED', angleDeg: 126, hex: '#f97316' },
+  { color: 'GREEN', angleDeg: 159, hex: '#22c55e' },
+  { color: 'GRAY', angleDeg: -159, hex: '#94a3b8' },
+];
+
+const ASTROLABE_SIZE = 4.16;
+const SOCKET_RADIUS = ASTROLABE_SIZE * 0.412;
+
+function createGemHaloTexture(): T.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    g.addColorStop(0.35, 'rgba(255, 255, 255, 0.45)');
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
   }
-  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;
-  return t;
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
 }
 
-export function StarterArenaInlay() {
-  const texture=useMemo(inlayTexture,[]);
-  const rivets=useMemo(()=>{
-    const dots=Array.from({length:60},(_,i)=>{
-      const a=i*Math.PI/30;
-      const base=new T.CylinderGeometry(.023,.024,.015,6);
-      const dot=base.toNonIndexed();base.dispose();
-      return dot.translate(Math.cos(a)*1.94,.066,Math.sin(a)*1.94);
-    });
-    const merged=mergeGeometries(dots)!;dots.forEach(d=>d.dispose());return merged;
-  },[]);
-  useEffect(()=>()=>{texture.dispose();rivets.dispose();},[texture,rivets]);
-
-  return <group name="starter-arena-metal-inlay">
-    <mesh position={[0,.035,0]} rotation={flat}>
-      <ringGeometry args={[1.87,2.012,96]}/>
-      <meshStandardMaterial color="#42454f" roughness={.55} metalness={.50}/>
-    </mesh>
-    <mesh position={[0,.052,0]} rotation={flat}>
-      <torusGeometry args={[2.013,.021,5,96]}/>
-      <meshStandardMaterial color="#79727a" roughness={.47} metalness={.62}/>
-    </mesh>
-    <mesh position={[0,.052,0]} rotation={flat}>
-      <torusGeometry args={[1.875,.011,5,96]}/>
-      <meshStandardMaterial color="#897b67" roughness={.48} metalness={.60}/>
-    </mesh>
-    <mesh geometry={rivets}><meshStandardMaterial color="#9d937d" metalness={.52} roughness={.44}/></mesh>
-    <mesh position={[0,.042,0]} rotation={flat}>
-      <planeGeometry args={[4.03,4.03]}/>
-      <meshBasicMaterial map={texture} transparent opacity={.76} depthWrite={false}/>
-    </mesh>
-    {gemColors.map((color,i)=>{
-      const a=i*2*Math.PI/5-Math.PI/2;
-      return <group key={color} position={[Math.cos(a)*runeRadius,.036,Math.sin(a)*runeRadius]}>
-        <mesh><cylinderGeometry args={[.148,.164,.032,18]}/><meshStandardMaterial color="#3d3d43" metalness={.54} roughness={.56}/></mesh>
-        <mesh position={[0,.022,0]} rotation={flat}><torusGeometry args={[.108,.012,5,18]}/><meshStandardMaterial color="#a18f75" metalness={.48} roughness={.49}/></mesh>
-        <mesh position={[0,.023,0]}><cylinderGeometry args={[.094,.096,.021,18]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.14} roughness={.32}/></mesh>
-      </group>;
-    })}
-  </group>;
+export interface StarterArenaInlayProps {
+  dayFactorRef?: MutableRefObject<number>;
+  fxQuality?: ArenaFxQuality;
+  activeManaColors?: readonly ManaColor[];
 }
 
-export function StarterArenaBorder({ half }: {half:-1|1}) {
-  const slate=useMemo(makeStarterSlate,[]);
-  const foliage=useMemo(()=>{
-    const parts:T.BufferGeometry[]=[];
-    for(const dir of [-1,1]) for(let i=0;i<25;i++){
-      const n=i+dir*100+half*183;
-      const x=dir*(5.72+rnd(n)*.91);
-      const z=half*(i%4 ? 3.64+rnd(n+2)*1.11 : .68+rnd(n+2)*3.12);
-      const r=.022+rnd(n+15)*.056;
-      const g=new T.IcosahedronGeometry(r,0).scale(.85,.50+rnd(n+33),.70);
-      g.translate(x,-.11+rnd(n+1)*.19,z);
-      const color=new T.Color(i%3===0?'#77608c':i%4===0?'#9e8050':'#53465c');
-      const count=g.getAttribute('position').count;
-      g.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:count},()=>color.toArray()).flat(),3));
-      parts.push(g);
+export function StarterArenaInlay({
+  dayFactorRef,
+  fxQuality = 'high',
+  activeManaColors = [],
+}: StarterArenaInlayProps) {
+  const sealTex = useMemo(
+    () => createPainterlyTexture(PAINTERLY_ARENA_URLS.astrolabeSeal, { anisotropy: 8 }),
+    [],
+  );
+  const haloTex = useMemo(createGemHaloTexture, []);
+  const sealMatRef = useRef<T.MeshStandardMaterial>(null);
+  const bezelMatRef = useRef<T.MeshStandardMaterial>(null);
+  const gemMatRefs = useRef<Array<T.MeshStandardMaterial | null>>([]);
+  const gemHaloRefs = useRef<Array<T.MeshBasicMaterial | null>>([]);
+  const pulseRingRef = useRef<T.Mesh>(null);
+  const pulseMatRef = useRef<T.MeshBasicMaterial>(null);
+
+  const activeSet = useMemo(() => new Set(activeManaColors), [activeManaColors]);
+  const prevHalfDayRef = useRef<boolean | null>(null);
+  const prevManaCountRef = useRef<number>(activeManaColors.length);
+  const pulseProgressRef = useRef<number>(1);
+
+  const tintPalette = useMemo(
+    () => ({
+      sealDay: new T.Color('#f2ebdf'),
+      sealNight: new T.Color('#c7d4ee'),
+      bezelDay: new T.Color('#c7a05d'),
+      bezelNight: new T.Color('#7487b0'),
+      pulseDay: new T.Color('#fbbf24'),
+      pulseNight: new T.Color('#60a5fa'),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    if (activeManaColors.length > prevManaCountRef.current && fxQuality !== 'low') {
+      pulseProgressRef.current = 0;
     }
-    const geo=mergeGeometries(parts)!;parts.forEach(g=>g.dispose());return geo;
-  },[half]);
-  useEffect(()=>()=>{slate.dispose();foliage.dispose();},[slate,foliage]);
-  return <group name="starter-arena-low-border">
-    <mesh position={[0,-.058,half*4.19]} rotation={flat} receiveShadow>
-      <planeGeometry args={[14.1,2.56]}/>
-      <meshStandardMaterial color="#80736a" map={slate} roughness={.91} onBeforeCompile={s=>arenaSurfaceMaterial(s,'STONE')}/>
-    </mesh>
-    <mesh geometry={foliage} receiveShadow><meshStandardMaterial vertexColors roughness={.95}/></mesh>
-    <StarterCourtyardProps half={half}/>
-    <StarterTreeSprites half={half}/>
-  </group>;
+    prevManaCountRef.current = activeManaColors.length;
+  }, [activeManaColors.length, fxQuality]);
+
+  useEffect(() => {
+    return () => {
+      sealTex.dispose();
+      haloTex.dispose();
+    };
+  }, [sealTex, haloTex]);
+
+  useFrame(({ clock }, delta) => {
+    const t = clock.getElapsedTime();
+    const df = dayFactorRef?.current ?? 1;
+    const clampedDelta = Math.min(delta, 0.08);
+
+    const isDaySide = df >= 0.5;
+    if (prevHalfDayRef.current !== null && prevHalfDayRef.current !== isDaySide && fxQuality !== 'low') {
+      pulseProgressRef.current = 0;
+    }
+    prevHalfDayRef.current = isDaySide;
+
+    if (sealMatRef.current) {
+      sealMatRef.current.color.lerpColors(tintPalette.sealNight, tintPalette.sealDay, df);
+    }
+    if (bezelMatRef.current) {
+      bezelMatRef.current.color.lerpColors(tintPalette.bezelNight, tintPalette.bezelDay, df);
+    }
+
+    GEM_SOCKETS.forEach((socket, idx) => {
+      const active = activeSet.has(socket.color);
+      const gemMat = gemMatRefs.current[idx];
+      const haloMat = gemHaloRefs.current[idx];
+      const shimmer = fxQuality === 'low' ? 1 : 0.88 + 0.12 * Math.sin(t * 2.2 + idx * 0.9);
+      const targetIntensity = active ? 1.15 * shimmer : 0.14;
+      if (gemMat) {
+        gemMat.emissiveIntensity = T.MathUtils.lerp(
+          gemMat.emissiveIntensity,
+          targetIntensity,
+          Math.min(1, clampedDelta * 6),
+        );
+      }
+      if (haloMat) {
+        const targetOpacity = active ? 0.56 * shimmer : 0.04;
+        haloMat.opacity = T.MathUtils.lerp(
+          haloMat.opacity,
+          targetOpacity,
+          Math.min(1, clampedDelta * 6),
+        );
+      }
+    });
+
+    if (pulseRingRef.current && pulseMatRef.current) {
+      if (pulseProgressRef.current < 1) {
+        pulseProgressRef.current = Math.min(1, pulseProgressRef.current + clampedDelta * 0.95);
+        const p = pulseProgressRef.current;
+        const scale = 0.55 + p * 1.45;
+        pulseRingRef.current.scale.set(scale, scale, 1);
+        pulseMatRef.current.color.lerpColors(tintPalette.pulseNight, tintPalette.pulseDay, df);
+        pulseMatRef.current.opacity = Math.sin(p * Math.PI) * 0.42;
+      } else {
+        pulseMatRef.current.opacity = 0;
+      }
+    }
+  });
+
+  return (
+    <group name="starter-arena-metal-inlay">
+      {/* Subtle outer antique-brass floor rim */}
+      <mesh position={[0, 0.035, 0]} rotation={flat}>
+        <torusGeometry args={[2.06, 0.016, 6, 96]} />
+        <meshStandardMaterial ref={bezelMatRef} color="#c7a05d" roughness={0.46} metalness={0.62} />
+      </mesh>
+
+      {/* Painterly Astrolabe Seal flush over stone tiles */}
+      <mesh position={[0, 0.036, 0]} rotation={flat} receiveShadow>
+        <planeGeometry args={[ASTROLABE_SIZE, ASTROLABE_SIZE]} />
+        <meshStandardMaterial
+          ref={sealMatRef}
+          map={sealTex}
+          transparent
+          alphaTest={0.04}
+          roughness={0.58}
+          metalness={0.44}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* 7 Reactive Mana Gems aligned inside the Astrolabe's 7 sockets */}
+      {GEM_SOCKETS.map((socket, idx) => {
+        const rad = (socket.angleDeg * Math.PI) / 180;
+        const gx = Math.cos(rad) * SOCKET_RADIUS;
+        const gz = Math.sin(rad) * SOCKET_RADIUS;
+        return (
+          <group key={socket.color} position={[gx, 0.039, gz]}>
+            <mesh>
+              <cylinderGeometry args={[0.088, 0.095, 0.016, 18]} />
+              <meshStandardMaterial
+                ref={(el) => {
+                  gemMatRefs.current[idx] = el;
+                }}
+                color={socket.hex}
+                emissive={socket.hex}
+                emissiveIntensity={0.14}
+                roughness={0.22}
+                metalness={0.18}
+              />
+            </mesh>
+            <mesh position={[0, 0.01, 0]} rotation={flat}>
+              <planeGeometry args={[0.42, 0.42]} />
+              <meshBasicMaterial
+                ref={(el) => {
+                  gemHaloRefs.current[idx] = el;
+                }}
+                map={haloTex}
+                color={socket.hex}
+                transparent
+                opacity={0.04}
+                depthWrite={false}
+                blending={T.AdditiveBlending}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Expanding Day/Night & Mana activation pulse ring */}
+      <mesh ref={pulseRingRef} position={[0, 0.041, 0]} rotation={flat}>
+        <ringGeometry args={[1.45, 1.62, 64]} />
+        <meshBasicMaterial
+          ref={pulseMatRef}
+          color="#fbbf24"
+          transparent
+          opacity={0}
+          depthWrite={false}
+          blending={T.AdditiveBlending}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+export interface StarterArenaBorderProps {
+  half: -1 | 1;
+  dayFactorRef: MutableRefObject<number>;
+  fxQuality: ArenaFxQuality;
+}
+
+export function StarterArenaBorder({ half, dayFactorRef, fxQuality }: StarterArenaBorderProps) {
+  return (
+    <group name="starter-arena-low-border">
+      <StarterCourtyardProps half={half} dayFactorRef={dayFactorRef} />
+      <StarterTreeSprites half={half} dayFactorRef={dayFactorRef} fxQuality={fxQuality} />
+    </group>
+  );
 }
