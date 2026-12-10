@@ -1,6 +1,7 @@
 import type { CardColor } from '@/engine/types';
 import { audioBus } from './audioBus';
 import { FantasySamples } from './fantasySamples';
+import { LegendaryVoices } from './legendaryVoicePaths';
 
 export type SfxName =
   | 'draw'
@@ -57,17 +58,29 @@ function jitterFreq(freq: number, spread = 0.025): number {
 class ProceduralSfx {
   private lastCtx: AudioContext | null = null;
   private samples = new FantasySamples();
+  private legendaryVoices = new LegendaryVoices();
 
   public setMuted(muted: boolean): void {
     audioBus.applySettings({ muted });
-    if (muted) this.samples.stop();
+    if (muted) {
+      this.samples.stop();
+      this.stopLegendaryVoices();
+    }
   }
 
   public isMuted(): boolean {
     return audioBus.getSettings().muted;
   }
 
-  public play(name: SfxName, color?: CardColor): void {
+  public playLegendarySummon(cardId: string): void {
+    this.play('legendary', undefined, cardId);
+  }
+
+  public stopLegendaryVoices(): void {
+    this.legendaryVoices.stop();
+  }
+
+  public play(name: SfxName, color?: CardColor, summonCardId?: string): void {
     const settings = audioBus.getSettings();
     if (settings.muted || settings.sfxVolume <= 0) return;
 
@@ -80,6 +93,12 @@ class ProceduralSfx {
     const ready = () => {
       const live = audioBus.getSettings();
       if (!live.muted && live.sfxVolume > 0 && ctx.state === 'running') {
+        try {
+          if (summonCardId && this.legendaryVoices.play(ctx, summonCardId,
+            () => this.playSound(ctx, name, color))) return;
+        } catch {
+          // Fall back to the original chime if an audio feature is unavailable.
+        }
         this.playSound(ctx, name, color);
       }
     };
@@ -275,6 +294,8 @@ class ProceduralSfx {
     if (this.lastCtx !== ctx) {
       this.lastCtx = ctx;
       this.samples = new FantasySamples();
+      this.legendaryVoices.stop();
+      this.legendaryVoices = new LegendaryVoices();
     }
     return ctx;
   }
