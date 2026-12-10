@@ -1,3 +1,4 @@
+import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
@@ -102,6 +103,7 @@ export interface ActionLogEntry {
   textEn?: string;
   kind: ActionLogKind;
   previewCardId?: string;
+  recap?: RecapEntry;
 }
 
 export interface FloatingIndicator {
@@ -274,6 +276,7 @@ export interface GameStoreState {
   opponentRevealCard: OpponentRevealState | null;
   turnBanner: TurnBannerState | null;
   actionLog: ActionLogEntry[];
+  recapLog: RecapEntry[];
   interaction: InteractionState;
   xPicker: XPickerState | null;
   castModePicker: { cardId: string; instanceId: string } | null;
@@ -725,7 +728,52 @@ export function buildLogEntries(
 ): ActionLogEntry[] {
   const thai = buildLogLanguage(events, beforeState, afterState, isOnline, false);
   const english = buildLogLanguage(events, beforeState, afterState, isOnline, true);
-  return thai.map((entry, index) => ({ ...entry, textEn: english[index]?.text }));
+  const recap = new Map<string, RecapEntry>();
+  let turn = beforeState?.turnNumber ?? afterState.turnNumber;
+  const publicCards = new Set<string>();
+  for (const visible of [beforeState, afterState]) {
+    if (!visible) continue;
+    for (const side of ['player', 'ai'] as const) {
+      for (const card of visible.players[side].board) if (card) publicCards.add(card.cardId);
+      const field = visible.players[side].field;
+      if (field) publicCards.add(field.cardId);
+    }
+  }
+  for (const event of events) {
+    if (event.type === 'CARD_PLAYED' || event.type === 'ABILITY_ACTIVATED' || event.type === 'FIELD_PLAYED'
+      || event.type === 'FINAL_TRIGGER_FIRED' || event.type === 'MINION_SUMMONED' || event.type === 'SPELL_CAST') {
+      publicCards.add(event.cardId);
+    }
+  }
+  const known = (id: string | undefined) => id && id !== HIDDEN_CARD_ID && findCardDef(id) ? id : undefined;
+  for (const event of events) {
+    if (event.type === 'TURN_STARTED') turn = event.turnNumber;
+    const id = `log_${event.id}`;
+    if (event.type === 'DAMAGE_DEALT' || event.type === 'HEALING_DONE') {
+      if (event.amount <= 0) continue;
+      const source = event.sourceCardId;
+      const cardId = source && publicCards.has(source) ? known(source) : undefined;
+      const heroSide = event.target.kind === 'HERO' ? event.target.playerId : undefined;
+      // Hero self-costs can be a turning point but do not earn damage credit.
+      const targetOwner = event.target.kind === 'HERO' ? event.target.playerId :
+        findMinionOnAnyBoard(beforeState ?? afterState, event.target.instanceId)?.ownerId ??
+        findMinionOnAnyBoard(afterState, event.target.instanceId)?.ownerId;
+      const attributed = event.type === 'DAMAGE_DEALT' && targetOwner === event.sourcePlayerId ? undefined : cardId;
+      const amount = event.type === 'DAMAGE_DEALT'
+        ? Math.max(0, event.amount + Math.min(0, event.remainingHp)) : event.amount;
+      if (amount > 0) recap.set(id, { id, turn, kind: event.type === 'DAMAGE_DEALT' ? 'damage' : 'heal',
+        side: event.sourcePlayerId, amount, heroSide, cardId: attributed });
+    } else if (event.type === 'MINION_DIED' || event.type === 'CREATURE_BOUNCED' || event.type === 'CREATURE_LEFT_BOARD') {
+      recap.set(id, { id, turn, kind: 'removal', side: event.ownerId, amount: 1, cardId: known(event.cardId) });
+    } else if (event.type === 'FATIGUE_DAMAGE' || (event.type === 'STATUS_TRIGGERED' && event.target.kind === 'HERO')) {
+      const heroSide = event.type === 'FATIGUE_DAMAGE' ? event.playerId : event.target.kind === 'HERO' ? event.target.playerId : undefined;
+      const amount = Math.max(0, event.amount + Math.min(0, event.remainingHp));
+      if (heroSide && amount > 0) recap.set(id, { id, turn, kind: 'damage', side: event.playerId, heroSide, amount });
+    }
+  }
+  return thai.map((entry, index) => ({
+    ...entry, textEn: english[index]?.text, ...(recap.has(entry.id) ? { recap: recap.get(entry.id) } : {}),
+  }));
 }
 
 function buildLogLanguage(
@@ -2099,6 +2147,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       hoveredCard: pruneHoveredCard(state.hoveredCard, finalState),
       inspectedCard: pruneInspectedCard(state.inspectedCard, finalState),
       actionLog: appendLogEntries(state.actionLog, newLogs),
+      recapLog: appendRecap(state.recapLog, newLogs),
     }));
   };
 
@@ -2122,6 +2171,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       ...(isOnline ? {} : { gameState: finalState }),
       isAnimating: true,
       actionLog: appendLogEntries(state.actionLog, newLogs),
+      recapLog: appendRecap(state.recapLog, newLogs),
     }));
 
     let visualState = get().displayState ?? beforeState;
@@ -2954,6 +3004,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         isAnimating: false,
         hoveredCard: pruneHoveredCard(state.hoveredCard, current),
         actionLog: appendLogEntries(state.actionLog, addedLogs),
+        recapLog: appendRecap(state.recapLog, addedLogs),
       }));
     }
 
@@ -2972,6 +3023,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           isAnimating: false,
           hoveredCard: pruneHoveredCard(state.hoveredCard, current),
           actionLog: appendLogEntries(state.actionLog, addedLogs),
+          recapLog: appendRecap(state.recapLog, addedLogs),
         }));
       } catch (fallbackErr) {
         console.error('[AI] Post-loop sync fallback failed:', fallbackErr);
@@ -3256,6 +3308,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           isAnimating: false,
           opponentRevealCard: null,
           actionLog: isSameMatchReconnect ? state.actionLog : [],
+          recapLog: isSameMatchReconnect ? state.recapLog : [],
           interaction: { mode: 'IDLE' },
           xPicker: null,
           castModePicker: null,
@@ -3395,6 +3448,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 gameState: null,
                 displayState: null,
                 actionLog: [],
+                recapLog: [],
                 hoveredCard: null,
                 inspectedCard: null,
                 xPicker: null,
@@ -3495,6 +3549,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     opponentRevealCard: null,
     turnBanner: null,
     actionLog: [],
+    recapLog: [],
     interaction: { mode: 'IDLE' },
     xPicker: null,
     castModePicker: null,
@@ -3672,6 +3727,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         gameState: null,
         displayState: null,
         actionLog: [],
+        recapLog: [],
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,
@@ -3924,6 +3980,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         isAnimating: false,
         opponentRevealCard: null,
         actionLog: buildLogEntries(events, null, state, false),
+        recapLog: [],
         interaction: { mode: 'IDLE' },
         xPicker: null,
         castModePicker: null,
@@ -5127,6 +5184,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         isAnimating: false,
         hoveredCard: null,
         actionLog: appendLogEntries(state.actionLog, logs),
+        recapLog: appendRecap(state.recapLog, logs),
       }));
     },
 
@@ -5149,6 +5207,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         gameState: null,
         displayState: null,
         actionLog: [],
+        recapLog: [],
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,

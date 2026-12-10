@@ -264,6 +264,9 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     }
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
     expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(hpBeforeSpell - 2);
+    expect(useGameStore.getState().recapLog).toContainEqual(expect.objectContaining({
+      kind: 'damage', side: 'player', heroSide: 'ai', cardId: 'searing_ignition', amount: 2,
+    }));
 
     // 8. Concede -> Rematch -> Return to Lobby
     useGameStore.getState().concede();
@@ -273,6 +276,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     useGameStore.getState().rematch();
     expect(useGameStore.getState().screen).toBe('GAME');
     expect(useGameStore.getState().gameState?.phase).toBe('MULLIGAN');
+    expect(useGameStore.getState().recapLog).toEqual([]);
 
     useGameStore.getState().returnToLobby();
     expect(useGameStore.getState().screen).toBe('LOBBY');
