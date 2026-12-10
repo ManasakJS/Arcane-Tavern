@@ -5752,8 +5752,8 @@
         "count": 2
       }
     ],
-    "attack": 4,
-    "health": 4,
+    "attack": 3,
+    "health": 3,
     "baseArmor": 0
   },
   {
@@ -5788,7 +5788,7 @@
       "bleeding": 1
     },
     "attack": 4,
-    "health": 5,
+    "health": 4,
     "baseArmor": 0
   },
   {
@@ -6078,7 +6078,7 @@
       }
     },
     "attack": 2,
-    "health": 2,
+    "health": 1,
     "baseArmor": 0
   },
   {
@@ -6154,7 +6154,7 @@
       "health": 1
     },
     "attack": 3,
-    "health": 4,
+    "health": 3,
     "baseArmor": 0
   },
   {
@@ -6194,8 +6194,8 @@
         "health": 1
       }
     },
-    "attack": 5,
-    "health": 5,
+    "attack": 4,
+    "health": 4,
     "baseArmor": 0
   },
   {
@@ -6238,8 +6238,8 @@
     "onDamageStatuses": {
       "bleeding": 1
     },
-    "attack": 4,
-    "health": 5,
+    "attack": 3,
+    "health": 4,
     "baseArmor": 0
   },
   {
@@ -6279,8 +6279,8 @@
       }
     ],
     "onAttackSummonTokenCardId": "glo-tok-grn-beast",
-    "attack": 7,
-    "health": 8,
+    "attack": 5,
+    "health": 6,
     "baseArmor": 0
   },
   {
@@ -6327,8 +6327,8 @@
         "limit": 2
       }
     ],
-    "attack": 9,
-    "health": 10,
+    "attack": 7,
+    "health": 8,
     "baseArmor": 0
   },
   {
@@ -8460,8 +8460,8 @@
         "color": "GREEN"
       }
     ],
-    "attack": 8,
-    "health": 8,
+    "attack": 6,
+    "health": 7,
     "baseArmor": 0
   },
   {

@@ -94,7 +94,7 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
           maxManaPool: poolOf({ RED: 4, GREEN: 10, YELLOW: 6 }),
           hand: [
             { instanceId: 'h_raider', cardId: 'cinder_raider' }, // 3/2 FLANK (+1 atk)
-            { instanceId: 'h_colossus', cardId: 'heartwood_colossus' }, // 5/6 CENTER (+1/+1)
+            { instanceId: 'h_colossus', cardId: 'heartwood_colossus' }, // 4/5 CENTER (+1/+1)
             { instanceId: 'h_wolf', cardId: 'timber_wolf_alpha' }, // 2/3 ADJACENT_AURA (+1/+1) + token 1/1
             { instanceId: 'h_knight', cardId: 'sunblade_knight' }, // VIGILANCE only active on Flank (0/6)
           ],
@@ -116,7 +116,7 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
     // Attempting to play onto already-occupied slot 6 fails
     expect(canPlayCard(state, 'player', 'h_colossus', 0, 6).valid).toBe(false);
 
-    // 2. Place Center creature on slot 3 -> 6/7 (VIGILANCE is strictly FLANK-only in v3!)
+    // 2. Place Center creature on slot 3 -> 5/6 (VIGILANCE is strictly FLANK-only in v3!)
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -125,11 +125,11 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
     }).state;
     const colossus = state.players.player.board[3]!;
     const effColossus = getEffectiveCreatureStats(state, colossus);
-    expect(effColossus.attack).toBe(6);
-    expect(effColossus.health).toBe(7);
+    expect(effColossus.attack).toBe(5);
+    expect(effColossus.health).toBe(6);
     expect(effColossus.keywords).not.toContain('VIGILANCE');
 
-    // 3. Place Timber Wolf Alpha on slot 4 -> buffs Colossus at slot 3 (+1/+1 -> 7/8) & Wolf Pup at slot 5 (+1/+1 -> 2/2)
+    // 3. Place Timber Wolf Alpha on slot 4 -> buffs Colossus at slot 3 (+1/+1 -> 6/7) & Wolf Pup at slot 5 (+1/+1 -> 2/2)
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -137,8 +137,8 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
       slotIndex: 4,
     }).state;
     const effColossusBuffed = getEffectiveCreatureStats(state, state.players.player.board[3]!);
-    expect(effColossusBuffed.attack).toBe(7);
-    expect(effColossusBuffed.health).toBe(8);
+    expect(effColossusBuffed.attack).toBe(6);
+    expect(effColossusBuffed.health).toBe(7);
     const pup = state.players.player.board[5]!;
     expect(pup.cardId).toBe('wolf_pup_token');
     expect(getEffectiveCreatureStats(state, pup)).toMatchObject({ attack: 2, health: 2 });
