@@ -99,9 +99,9 @@ describe('server/deckValidator & server/roomManager', () => {
     });
 
     it.each([
-      ['Common', 'dawn_squire', 4],
+      ['Common', 'glo-yel-001', 4],
       ['Rare', 'valiant_stance', 3],
-      ['Epic', 'ironclad_templar', 2],
+      ['Epic', 'glo-yel-011', 2],
       ['Legendary', 'aegis_paladin_marshal', 1],
     ] as const)('enforces the %s copy cap on PvP deck validation', (_rarity, cardId, limit) => {
       const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
@@ -124,11 +124,11 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(grayPreset.colors).toEqual(['GRAY']);
 
       const presetCards = getDeckPreset('white_deck').cardIds.filter(
-        (id) => id !== 'ironclad_templar' && id !== 'chronos_observatory_field',
+        (id) => id !== 'glo-yel-011' && id !== 'chronos_observatory_field',
       );
       const validV3Cards = [
-        'ironclad_templar',
-        'ironclad_templar',
+        'glo-yel-011',
+        'glo-yel-011',
         'chronos_observatory_field',
         'chronos_observatory_field',
         ...presetCards.slice(0, 36),
@@ -147,9 +147,9 @@ describe('server/deckValidator & server/roomManager', () => {
 
       // Reject >2 EPIC copies
       const threeEpics = [
-        'ironclad_templar',
-        'ironclad_templar',
-        'ironclad_templar',
+        'glo-yel-011',
+        'glo-yel-011',
+        'glo-yel-011',
         ...presetCards.slice(0, 37),
       ];
       expect(() =>
