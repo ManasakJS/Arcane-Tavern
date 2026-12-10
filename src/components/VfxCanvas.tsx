@@ -11,6 +11,8 @@ import {
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, type LegendarySummon,
 } from '@/vfx/legendarySummon';
 import type { PlayerId } from '@/engine/types';
+import { drawSpellMotion, prepareSpellAtlas, SPELL_MOTION_LIFETIME } from '@/vfx/spellMotion';
+import type { SpellCue } from '@/vfx/spellShowcase';
 import type { Point } from '@/vfx/types';
 
 type SummonFx = {
@@ -79,17 +81,27 @@ export function VfxCanvas() {
       resizeObserver.observe(canvas);
     }
 
+    const spellFx: Array<{ cue: SpellCue; start: number }> = [];
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const unsubscribe = vfxBus.subscribe((cmd) => {
+      if (cmd.type === 'SPELL_SHOWCASE') {
+        const now = performance.now();
+        if (!reduceMotion?.matches) prepareSpellAtlas();
+        for (const cue of cmd.cues.slice(0, 8)) spellFx.push({ cue, start: now + cue.delay });
+        if (spellFx.length > 14) spellFx.splice(0, spellFx.length - 14);
+        return;
+      }
+      if (cmd.type === 'CLEAR_ALL') spellFx.length = 0;
       engine.spawn(cmd);
     });
 
     const crests: GuardCrest[] = [];
     const summonFx: SummonFx[] = [];
     const seenSummons = new Set<string>();
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const unsubscribeSummons = useGameStore.subscribe((next, previous) => {
       if (next.gameState?.matchId !== previous.gameState?.matchId) {
         summonFx.length = 0;
+        spellFx.length = 0;
         seenSummons.clear();
       }
       const event = next.activeEvent;
@@ -131,12 +143,18 @@ export function VfxCanvas() {
       lastTime = nowMs;
 
       const isActive =
-        engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || engine.isAmbientEnabled();
+        engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || engine.isAmbientEnabled();
 
       if (isActive) {
         engine.step(dtSec, nowMs);
         ctx.clearRect(0, 0, viewportW, viewportH);
         engine.render(ctx);
+        for (let i = spellFx.length - 1; i >= 0; i--) {
+          const fx = spellFx[i], age = nowMs - fx.start;
+          const reduce = Boolean(reduceMotion?.matches);
+          if (age >= (reduce ? 390 : SPELL_MOTION_LIFETIME)) spellFx.splice(i, 1);
+          else drawSpellMotion(ctx, fx.cue, age, qualityRef.current, reduce, Math.min(viewportW, viewportH) < 560);
+        }
         for (let i = summonFx.length - 1; i >= 0; i--) {
           const fx = summonFx[i];
           // Store publishes before React commits the new card. Use the actual card
