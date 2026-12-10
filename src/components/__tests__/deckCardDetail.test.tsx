@@ -71,11 +71,11 @@ describe('Deck Builder card detail', () => {
       expect(button.disabled).toBe(false);
       for (let n = 0; n < max; n++) fireEvent.click(button);
       expect(screen.getByRole('dialog', { name: english.name })).toBe(dialog);
-      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Copies in deck: ' + max + '/' + max + ' · Deck: ' + max + '/30');
+      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Copies in deck: ' + max + '/' + max + ' · Deck: ' + max + '/40');
       expect(button.disabled).toBe(true);
       expect(within(dialog).getByText('Copy limit reached')).toBeTruthy();
       fireEvent.click(button);
-      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Deck: ' + max + '/30');
+      expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain('Deck: ' + max + '/40');
     } finally { Object.assign(window, {innerWidth: width, innerHeight: height}); }
   });
 
