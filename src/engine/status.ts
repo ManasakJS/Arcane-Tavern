@@ -229,7 +229,7 @@ export function setBurnStacks(statuses: StatusEffects, stacks: BurnStack[], owne
     ? Math.max(s.ownElapsedMs * scale, s.opposingElapsedMs)
     : Math.max(s.ownElapsedMs, s.opposingElapsedMs * scale);
   statuses.burnRemainingMs = Math.max(0, ...stacks.map(s =>
-    s.ticksLeft * BURN_TICK_INTERVAL_MS - progress(s)));
+    s.ticksLeft * BURN_TICK_INTERVAL_MS - (s.permanent ? 0 : progress(s))));
   statuses.burnTickAccumMs = Math.max(0, ...stacks.map(progress));
 }
 
@@ -441,8 +441,8 @@ export function resolveStartOfTurnStatuses(
   processTarget({kind:'HERO',playerId},player.hero);
 }
 
-/** Each stack has three shared ticks and preserves separate partial clocks for
- * the source's own turns and the opposing turns. */
+/** Timed stacks have three shared ticks. Permanent stacks use the same damage
+ * cadence without expiring; both preserve independent partial turn clocks. */
 export function resolveBurnTick(
   draft: GameState, activeTurn: PlayerId, deltaMs: number, events: GameEvent[],
 ): void {
@@ -465,7 +465,7 @@ export function resolveBurnTick(
           stack[key] += advance;
           if (stack[key] < interval) continue;
           stack[key] -= interval;
-          stack.ticksLeft--;
+          if (!stack.permanent) stack.ticksLeft--;
           due.set(stack.sourcePlayerId, (due.get(stack.sourcePlayerId) ?? 0) + 1);
         }
         stacks = stacks.filter(s => s.ticksLeft > 0);

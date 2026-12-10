@@ -18,7 +18,7 @@ describe('card pace budgets', () => {
     expect(findCardDef('blaze_x_invocation')?.effects).toContainEqual({type: 'X_DAMAGE', multiplier: 1});
     expect(findCardDef('golden_citadel_field')?.activatedAbility).toMatchObject({tapSelf:true,oncePerTurn:true,graveResourceCost:{color:'YELLOW',amount:4}});
     expect(findCardDef('volcanic_caldera_field')?.fieldAura).toMatchObject({kind: 'BURN_AMPLIFY', amount: 1});
-    expect(findCardDef('volcanic_burst')?.effects).toContainEqual({type: 'DAMAGE', amount: 3});
+    expect(findCardDef('volcanic_burst')?.effects).toContainEqual({type: 'DAMAGE', amount: 5});
     expect(findCardDef('lightning_bolt')?.effects).toContainEqual({type: 'DAMAGE', amount: 3});
     expect(findCardDef('ocean_archipelago_field')?.cost).toBe(3);
     expect(findCardDef('arcane_conduit')?.cost).toBe(3);

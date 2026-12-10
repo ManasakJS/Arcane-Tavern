@@ -1,5 +1,6 @@
 import { getBoardKeepChoiceCandidates } from './reducer';
 import { findCardDef, getCardDef } from './cardRegistry';
+import { canChooseForgeDrill } from './handBurn';
 import { nextRandom, shuffleWithRng } from './rng';
 import {
   canAffordManaCost,
@@ -1856,6 +1857,10 @@ function scoreMainPhaseCard(
         score += eff.type === 'INCREASE_MAX_HP' ? 11 : missing >= eff.amount ? 10 : 2;
         break;
       }
+      case 'EXILE_SELECTED_DRAW': {
+        score += ai.deck.length >= 4 && ai.hand.length <= 5 ? 13 : -18;
+        break;
+      }
       case 'DRAW_CARDS':
       case 'X_DRAW': {
         score += 10;
@@ -2051,7 +2056,8 @@ function evaluateGraveyardResourceActions(
       }
       case 'RED': {
         const dmg = 1 + check.bonusAmount;
-        const heroLethal =
+        const canTargetHero = ai.flameUpgradedForMatch === true;
+        const heroLethal = canTargetHero &&
           getEffectiveDamageDealt(dmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
         if (heroLethal) {
           candidates.push({
@@ -2070,7 +2076,7 @@ function evaluateGraveyardResourceActions(
               score: 16,
               target: { kind: 'MINION', instanceId: killable.instanceId },
             });
-          } else if (step === 'MAIN_2') {
+          } else if (step === 'MAIN_2' && canTargetHero) {
             candidates.push({
               color,
               score: 8,
@@ -2120,6 +2126,10 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    // Exile is optional and does not improve the draw; keep the creatures.
+    if (state.pendingBoardKeepChoice.outcome === 'EXILE_SELECTED_DRAW') {
+      return {type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai', instanceIds: []};
+    }
     const chooseLoss = state.pendingBoardKeepChoice.outcome === 'BOTTOM_SELECTED' ||
       state.pendingBoardKeepChoice.outcome === 'BOUNCE_HIGHEST';
     const ranked = getBoardKeepChoiceCandidates(state, 'ai')
@@ -2130,11 +2140,16 @@ export function computeNextAiAction(
 
   if (state.pendingDrawHandChoice) {
     if (state.pendingDrawHandChoice.playerId !== 'ai') return null;
-    const hand = state.players.ai.hand;
+    const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
+    const hand = state.players.ai.hand.filter(card => !training || canChooseForgeDrill(card));
     const availableMana = getTotalAvailableMana(state.players.ai);
-    // Prefer a card we cannot afford for several turns; otherwise give up a duplicate.
+    // Discard expensive cards; when training, prefer an affordable Creature that survives the penalty.
     const score = (card: CardInstance) => {
       const def = getCardDef(card.cardId);
+      if (training) {
+        const hp = (def.health ?? 0) - (card.handHealthPenalty ?? 0);
+        return (hp > 1 ? 20 : 0) - Math.max(0, def.cost - availableMana) * 2 + Math.min(5, hp);
+      }
       const duplicates = hand.filter((item) => item.cardId === card.cardId).length - 1;
       return Math.max(0, def.cost - availableMana) * 1.2 + duplicates;
     };

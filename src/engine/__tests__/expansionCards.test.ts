@@ -1,3 +1,4 @@
+import redReworkCards from '@/data/red-rework-cards.json';
 import { describe, expect, it } from 'vitest';
 import base from '@/data/cards.json';
 import glojo from '@/data/glojo-cards.json';
@@ -59,6 +60,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     };
   }
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  if(card.effects.some(e=>e.type==='TRAIN_MARKED_HAND_CREATURE')) state.players.player.hand.push({instanceId:'trainable',cardId:'ember_goblin'});
   return state;
 }
 
@@ -99,15 +101,15 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    expect(getAllCards()).toHaveLength(561);
-    expect(cards).toHaveLength(497);
+    expect(getAllCards()).toHaveLength(561 + redReworkCards.length);
+    expect(cards).toHaveLength(495 + redReworkCards.filter(c=>c.collectible).length);
     expect(expansion).toHaveLength(216);
-    expect(setOf(getAllCards().map(c => c.id)).size).toBe(561);
+    expect(setOf(getAllCards().map(c => c.id)).size).toBe(561 + redReworkCards.length);
     expect(getAllDecks()).toHaveLength(33);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
     for (const color of ['BLUE','BLACK','WHITE','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
-    expect(split('RED')).toEqual([18,18,6,4]);
-    expect(split('YELLOW')).toEqual([15,21,19,3]);
+    expect(split('RED')).toEqual([15,19,8,4].map((n,i)=>n + redReworkCards.filter(c=>c.collectible && c.rarity===rarities[i]).length));
+    expect(split('YELLOW')).toEqual([15,19,19,3]);
     expect(split('GREEN')).toEqual([15,31,16,5]);
     expect(split('MULTI')).toEqual([11,14,6,3]);
     expect(split('COLORLESS')).toEqual([13,15,8,4]);

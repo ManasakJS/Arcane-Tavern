@@ -128,8 +128,8 @@ describe('GLOJO production effect outcomes',()=>{
     expect(a.players.player.board[3]?.health).toBe(6);
     const b=choose(a,'ai','enemy-extra').state;
     expect(b.players.player.board[2]?.health).toBe(6);
-    expect(b.players.player.board[3]?.health).toBe(3);
-    expect(b.players.ai.board[2]?.health).toBe(3);
+    expect(b.players.player.board[3]).toBeNull();
+    expect(b.players.ai.board[2]).toBeNull();
     expect(b.players.ai.board[3]?.health).toBe(6);
   });
 

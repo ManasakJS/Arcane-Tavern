@@ -14,6 +14,7 @@ import {
   addCardToGraveyard,
   allocEventId,
   applyDamage,
+  applyStatus,
   buffCreature,
   bounceCreature,
   checkClockExpiration,
@@ -24,6 +25,7 @@ import {
   drawCards,
   emitClockUpdated,
   emitManaUpdated,
+  exileCreature,
   findMinionOnBoard,
   gainArmor,
   healTarget,
@@ -40,8 +42,9 @@ import {
   triggerEndOfTurnFields,
 } from './effects';
 import type { GameEvent } from './events';
+import { advanceHandBurnClock, applyHandBurnMark, canChooseForgeDrill } from './handBurn';
 import { getBoardMinions, getEffectiveCreatureStats, isCenterSlot } from './positioning';
-import { cloneManaPool, createEmptyManaPool, getTurnManaGain, withInstanceManaCost } from './mana';
+import { cloneManaPool, createEmptyManaPool, getMinimumX, getTurnManaGain, withInstanceManaCost } from './mana';
 import { nextInt, shuffleWithRng } from './rng';
 import {
   createEmptyStatuses,
@@ -75,6 +78,8 @@ import {
   getTargetRejectionReason,
   getAdjacentMoveSlots,
   getValidTargetsForRequirement,
+  getValidGraveyardResourceTargets,
+  flameAppliesBurn,
   isTargetInList,
   isValidMultiCreatureSelection,
   getBoardSlotPairOptions,
@@ -504,7 +509,8 @@ function handlePlayCard(
     }
   }
 
-  if (cardDef.manaCost.xColor && xValue < 1) throw new Error('Choose an X of at least 1');
+  const minX = getMinimumX(cardDef.manaCost);
+  if (xValue < minX) throw new Error(`Choose an X of at least ${minX}`);
 
   if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT') &&
       (!action.target || requestedSlot === undefined ||
@@ -731,7 +737,7 @@ function handlePlayCard(
       cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, coloredManaDiscount: playedCard.coloredManaDiscount },
+      { bonusAttack: playedCard.handAttackBonus, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount },
       events,
     );
 
@@ -871,6 +877,14 @@ function handleActivateAbility(
   spendPlayerMana(draft, action.playerId, ability.cost, effectiveXCost, events);
   if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
 
+  // Cooking must resolve its burnt-menu mishap before the chef taps.
+  const cooking = ability.tapSelf && draftMinion && ability.effects[0]?.type === 'COOK_RANDOM_MEAT'
+    ? ability.effects[0]
+    : undefined;
+  if (cooking) {
+    resolveEffects(draft, action.playerId, cardDef, draftSource.instanceId, undefined, events, 0, [cooking]);
+  }
+
   if (ability.tapSelf) {
     if (draftMinion) {
       setCreatureTapped(draft, action.playerId, draftMinion, true, events);
@@ -904,7 +918,7 @@ function handleActivateAbility(
     effectiveTarget,
     events,
     xValue,
-    ability.effects,
+    cooking ? ability.effects.slice(1) : ability.effects,
   );
 
   resolveDeaths(draft, events, destroyMarked);
@@ -924,11 +938,7 @@ function handleUseGraveyardResource(
   }
 
   const meta = getResourceMeta(action.color);
-  const validTargets = getValidTargetsForRequirement(
-    state,
-    action.playerId,
-    meta.targetRequirement,
-  );
+  const validTargets = getValidGraveyardResourceTargets(state, action.playerId, action.color);
 
   if (check.requiresTarget) {
     if (!action.target || !isTargetInList(validTargets, action.target)) {
@@ -1006,7 +1016,9 @@ function handleUseGraveyardResource(
       break;
     }
     case 'RED': {
-      if (effectiveTarget) {
+      if (effectiveTarget && flameAppliesBurn(draft, action.playerId)) {
+        applyStatus(draft, action.playerId, effectiveTarget, 'burn', 1, events);
+      } else if (effectiveTarget) {
         applyDamage(
           draft,
           action.playerId,
@@ -1079,6 +1091,17 @@ function handleTickClock(
     draft.clock.remainingMs[clockPlayer] - action.deltaMs,
   );
   draft.clock.turnRemainingMs = Math.max(0, draft.clock.turnRemainingMs - action.deltaMs);
+
+  const { expired, flame } = advanceHandBurnClock(draft, action.deltaMs);
+  if (expired) {
+    // Never reveal which hidden card was removed, even to the player receiving the public event.
+    const ownerId = draft.activePlayer;
+    events.push({ id: allocEventId(draft), type: 'HAND_BURN_EXPIRED', playerId: ownerId, count: expired });
+    if (flame) {
+      const newTotal = draft.players[ownerId].resources.RED += flame;
+      events.push({ id: allocEventId(draft), type: 'RESOURCE_GAINED', playerId: ownerId, color: 'RED', amount: flame, newTotal });
+    }
+  }
 
   // Real-time Burn on both boards; use the actual turn, not temporary combat priority.
   if (!draft.pendingBoardKeepChoice) {
@@ -1259,6 +1282,15 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if (pending.outcome === 'EXILE_SELECTED_DRAW') {
+    delete draft.pendingBoardKeepChoice;
+    draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
+    for (const id of choices) exileCreature(draft, id, events);
+    drawCards(draft, pending.casterId, 4, events);
+    checkHeroDeath(draft, events);
+    syncActiveClockPlayer(draft);
+    return {state: draft, events};
+  }
   if (action.playerId === pending.casterId) {
     draft.pendingBoardKeepChoice = {...pending, casterKept: [...choices], playerId: getOpponentId(pending.casterId)};
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
@@ -1308,7 +1340,8 @@ export function resolveMandatoryChoiceOnTimeout(state: GameState): {state: GameS
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
+    const ids = pending.outcome === 'EXILE_SELECTED_DRAW'
+      ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
   }
@@ -1332,14 +1365,22 @@ function handleResolveDrawHandChoice(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
   const player = draft.players[action.playerId];
-  const [selected] = player.hand.splice(selectedIdx, 1);
+  const selected = player.hand[selectedIdx];
+  if (pending.destination === 'FORGE_DRILL' && !canChooseForgeDrill(selected)) {
+    throw new Error('Choose a Creature in your current hand');
+  }
   delete draft.pendingDrawHandChoice;
+  if (pending.destination === 'FORGE_DRILL') {
+    applyHandBurnMark(draft, action.playerId, selected, 'DRILL');
+  } else {
+    player.hand.splice(selectedIdx, 1);
+  }
 
   if (pending.destination === 'BOTTOM') {
     // Keep this physical instance (and any global Red deadline) at the very bottom.
     player.deck.push(selected);
     player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
-  } else if (findCardDef(selected.cardId)?.collectible) {
+  } else if (pending.destination === 'DISCARD' && findCardDef(selected.cardId)?.collectible) {
     // Normal discard is public and pays only the ordinary graveyard resource.
     addCardToGraveyard(draft, action.playerId, selected, events);
   }
@@ -1366,7 +1407,8 @@ export function resolveDrawHandChoiceOnTimeout(
   const pending = state.pendingDrawHandChoice;
   if (!pending) return { state, events: [] };
 
-  const fallback = state.players[pending.playerId].hand[0];
+  const fallback = state.players[pending.playerId].hand.find(card =>
+    pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card));
   if (!fallback) {
     // Defensive recovery for a stale or externally constructed state.
     const recovered = cloneGameState(state);

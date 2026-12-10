@@ -334,7 +334,7 @@ export const MobileCardSheet: React.FC = () => {
                 paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
                 attackOverride={effective?.attack ?? (handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + handInstance.handAttackBonus : undefined)}
-                healthOverride={effective?.health}
+                healthOverride={effective?.health ?? (handInstance?.handHealthPenalty !== undefined ? Math.max(0, (cardDef.health ?? 0) - handInstance.handHealthPenalty) : undefined)}
                 maxHealthOverride={effective?.maxHealth}
                 armorOverride={effective?.armor ?? boardMinion?.armor}
                 effectiveKeywordsOverride={effective?.keywords}

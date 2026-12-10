@@ -9,6 +9,7 @@ import {
   getCardDef,
   getColorDef,
   getEffectiveXCost,
+  getMinimumX,
   MANA_COLOR_ORDER,
   spendManaAutoTap,
 } from '@/engine/index';
@@ -80,7 +81,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   onCancel,
 }) => {
   const { locale, t } = useLocale();
-  const minX = picker?.mode === 'PLAY_CARD' && getCardDef(picker.cardId).manaCost.xColor ? 1 : 0;
+  const minX = picker?.mode === 'PLAY_CARD' ? getMinimumX(getCardDef(picker.cardId).manaCost) : 0;
   const [xValue, setXValue] = useState<number>(1);
 
   useEffect(() => {

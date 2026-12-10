@@ -348,6 +348,7 @@
   },
   {
     "id": "glo-ctl-yel-10",
+    "retired": true,
     "name": "สัญญาณตั้งขบวน",
     "nameEn": "สัญญาณตั้งขบวน",
     "cost": 3,
@@ -1830,7 +1831,7 @@
       "RED"
     ],
     "rarity": "RARE",
-    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ศัตรู 1 ตัว ไม่สามารถเลือกฮีโร่ได้",
+    "description": "สุ่มครีเชอร์ศัตรูสูงสุด 2 ตัวไม่ซ้ำกัน ทำดาเมจตัวละ 2",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -1838,15 +1839,17 @@
       "accentColor": "#ef704f",
       "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
     },
-    "type": "INSTANT",
-    "targetRequirement": "ENEMY_MINION",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
     "keywords": [],
     "effects": [
       {
-        "type": "DAMAGE",
-        "amount": 2
+        "type": "RANDOM_ENEMY_CREATURE_DAMAGE",
+        "amount": 2,
+        "count": 2
       }
-    ]
+    ],
+    "descriptionEn": "Deal 2 damage each to up to two distinct random enemy creatures."
   },
   {
     "id": "glo-ctl-red-02",
@@ -2012,7 +2015,7 @@
   {
     "id": "glo-ctl-red-06",
     "name": "สะเก็ดไล่หลัง",
-    "nameEn": "สะเก็ดไล่หลัง",
+    "nameEn": "Pursuing Ember",
     "cost": 2,
     "manaCost": {
       "colored": {
@@ -2024,8 +2027,8 @@
     "colors": [
       "RED"
     ],
-    "rarity": "COMMON",
-    "description": "ทำดาเมจ 1 แก่ครีเชอร์ศัตรูที่เหนื่อย 1 ตัว ถ้าตัวนั้นมี Burn อยู่ทำ 2 แทน",
+    "rarity": "RARE",
+    "description": "ทำดาเมจ 6 แก่ครีเชอร์ศัตรูที่เหนื่อยล้า 1 ตัว",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -2033,7 +2036,7 @@
       "accentColor": "#ef704f",
       "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
     },
-    "type": "INSTANT",
+    "type": "SORCERY",
     "targetRequirement": "ENEMY_MINION",
     "creatureTargetFilter": {
       "tapped": true
@@ -2041,19 +2044,16 @@
     "effects": [
       {
         "type": "DAMAGE",
-        "amount": 1,
-        "bonusIfTargetStatus": {
-          "status": "burn",
-          "amount": 1
-        }
+        "amount": 6
       }
     ],
-    "keywords": []
+    "keywords": [],
+    "descriptionEn": "Deal 6 damage to a tapped enemy creature."
   },
   {
     "id": "glo-ctl-red-07",
     "name": "ควันปิดแนว",
-    "nameEn": "ควันปิดแนว",
+    "nameEn": "Smoke the Front",
     "cost": 3,
     "manaCost": {
       "colored": {
@@ -2066,7 +2066,7 @@
       "RED"
     ],
     "rarity": "RARE",
-    "description": "Combat Tricks: ตัวโจมตีศัตรู 1 ตัวได้ −2 ATK จนจบการต่อสู้ หากมีตัวโจมตีศัตรูอีกตัวในช่องติดกัน เลือกให้ตัวที่สองได้ −2 ATK ในช่วงเดียวกันได้ด้วย",
+    "description": "Combat Tricks: จ่าย Flame เพิ่ม 1 หน่วย ให้ตัวโจมตีศัตรู 1 ตัวได้ −2 ATK จนจบการต่อสู้ หากมีตัวโจมตีศัตรูอีกตัวในช่องติดกัน เลือกให้ตัวที่สองได้ −2 ATK ในช่วงเดียวกันได้ด้วย",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -2093,7 +2093,12 @@
     "creatureTargetFilter": {
       "declaredAttacker": true
     },
-    "castWindow": "COMBAT_TRICKS"
+    "castWindow": "COMBAT_TRICKS",
+    "descriptionEn": "Combat Tricks: Pay 1 additional Flame. An enemy attacker and an optional adjacent enemy attacker get −2 ATK through this combat.",
+    "graveResourceCost": {
+      "color": "RED",
+      "amount": 1
+    }
   },
   {
     "id": "glo-ctl-red-08",
@@ -2176,58 +2181,20 @@
   {
     "id": "glo-ctl-red-10",
     "name": "เตาเผาเหล็ก",
-    "nameEn": "เตาเผาเหล็ก",
-    "cost": 4,
+    "nameEn": "Iron Smelter",
+    "cost": 2,
     "manaCost": {
       "colored": {
         "RED": 1
       },
-      "generic": 3
+      "generic": 1
     },
     "color": "RED",
     "colors": [
       "RED"
     ],
-    "rarity": "RARE",
-    "description": "ลบเกราะจากครีเชอร์ศัตรูเป้าหมายได้สูงสุด 3 แต้ม แล้วทำดาเมจ 2 แก่ตัวนั้น",
-    "collectible": true,
-    "art": {
-      "theme": "fire",
-      "emblem": "fire",
-      "accentColor": "#ef704f",
-      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
-    },
-    "type": "SORCERY",
-    "targetRequirement": "ENEMY_MINION",
-    "keywords": [],
-    "effects": [
-      {
-        "type": "REMOVE_CREATURE_ARMOR",
-        "amount": 3
-      },
-      {
-        "type": "DAMAGE",
-        "amount": 2
-      }
-    ]
-  },
-  {
-    "id": "glo-ctl-red-11",
-    "name": "แนวไฟสองด้าน",
-    "nameEn": "แนวไฟสองด้าน",
-    "cost": 4,
-    "manaCost": {
-      "colored": {
-        "RED": 1
-      },
-      "generic": 3
-    },
-    "color": "RED",
-    "colors": [
-      "RED"
-    ],
-    "rarity": "RARE",
-    "description": "เลือกแถวช่องติดกัน 2 ช่องในฝั่งใดฝั่งหนึ่ง ทำดาเมจ 2 แก่ครีเชอร์ที่อยู่ในช่องนั้น",
+    "rarity": "EPIC",
+    "description": "ทำลายอะไหล่ฝ่ายตรงข้ามสูงสุด 6 หน่วย",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -2237,17 +2204,57 @@
     },
     "type": "SORCERY",
     "targetRequirement": "NONE",
-    "effects": [],
     "keywords": [],
-    "boardSlotPair": {
-      "scope": "EITHER_ROW",
-      "effects": [
-        {
-          "type": "DAMAGE",
-          "amount": 2
+    "effects": [
+      {
+        "type": "REMOVE_ENEMY_RESOURCE",
+        "color": "YELLOW",
+        "amount": 6
+      }
+    ],
+    "descriptionEn": "Destroy up to 6 Spare Parts your opponent has."
+  },
+  {
+    "id": "glo-ctl-red-11",
+    "name": "แนวไฟสองด้าน",
+    "nameEn": "Twin Flankfire",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 3
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "description": "สร้างความเสียหาย 3 หน่วยแก่ครีเชอร์ในช่องริมของทั้งสองฝั่ง",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "fire",
+      "accentColor": "#ef704f",
+      "bgGradient": "linear-gradient(145deg, #ef704f, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "flank": true
+        },
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 3
         }
-      ]
-    }
+      }
+    ],
+    "keywords": [],
+    "descriptionEn": "Deal 3 damage to creatures in both players’ flank slots."
   },
   {
     "id": "glo-ctl-red-12",
@@ -2400,20 +2407,20 @@
   {
     "id": "glo-ctl-red-15",
     "name": "เถ้าถ่านหลังสมรภูมิ",
-    "nameEn": "เถ้าถ่านหลังสมรภูมิ",
-    "cost": 6,
+    "nameEn": "Ashes After the Battlefield",
+    "cost": 10,
     "manaCost": {
       "colored": {
         "RED": 1
       },
-      "generic": 5
+      "generic": 9
     },
     "color": "RED",
     "colors": [
       "RED"
     ],
     "rarity": "LEGENDARY",
-    "description": "ทำดาเมจ 3 แก่ครีเชอร์ทั้งสนาม แต่ไม่ทำดาเมจแก่ครีเชอร์หนึ่งตัวต่อฝั่งที่เจ้าของเลือกไว้ก่อนแก้เอฟเฟกต์",
+    "description": "ทำดาเมจ 8 แก่ครีเชอร์ทุกตัว ยกเว้นครีเชอร์ 1 ตัวต่อฝั่งที่แต่ละเจ้าของเลือกไว้",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -2431,9 +2438,10 @@
         "outcome": "DAMAGE_UNSELECTED",
         "opponentMustMaximize": true,
         "casterMustMaximize": true,
-        "damage": 3
+        "damage": 8
       }
-    ]
+    ],
+    "descriptionEn": "Each player chooses one creature they control, if possible. Deal 8 damage to every other creature."
   },
   {
     "id": "glo-ctl-wht-01",
@@ -6719,7 +6727,7 @@
       "RED"
     ],
     "rarity": "RARE",
-    "description": "จั่ว 3 ใบ สุ่มทำเครื่องหมาย 1 ใบจากที่จั่ว ถ้าไม่ได้เล่นจนครบ 3 เทิร์นให้นำใบนั้นออกและได้ทรัพยากรแดง +1 นับเทิร์นของทั้งสองฝั่ง",
+    "description": "จั่ว 3 ใบ สุ่มทำเครื่องหมาย Burn ให้ 1 ใบที่จั่ว หากไม่เล่นใบนั้นภายใน 90 วินาทีของเทิร์นเรา ให้นำออกจากเกมแล้วรับ Flame 1 หน่วย",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -6732,11 +6740,11 @@
     "keywords": [],
     "effects": [
       {
-        "type": "DRAW_CARDS_WITH_RED_EXPIRY",
-        "count": 3,
-        "turns": 3
+        "type": "DRAW_AND_MARK_BORROWED_EMBER",
+        "count": 3
       }
-    ]
+    ],
+    "descriptionEn": "Draw 3 cards and randomly mark one of them with Burn. If not played within 90 seconds of your own turns, exile it and gain 1 Flame."
   },
   {
     "id": "glo-dr-07",
@@ -6845,6 +6853,7 @@
   },
   {
     "id": "glo-clr-yel-01",
+    "retired": true,
     "name": "สั่งถอนแนวหน้า",
     "nameEn": "สั่งถอนแนวหน้า",
     "cost": 3,

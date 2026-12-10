@@ -38,6 +38,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const title = pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
     : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ส่งใต้เด็ค','Choose a creature to put under your deck')
     : pending.outcome === 'BOUNCE_HIGHEST' ? t('เลือกครีเชอร์กลับขึ้นมือ','Choose a creature to return to your hand')
+    : pending.outcome === 'EXILE_SELECTED_DRAW' ? t('เลือกครีเชอร์ที่จะนำออกจากเกม','Choose creatures to exile')
     : pending.outcome === 'DAMAGE_UNSELECTED' ? t('เลือกครีเชอร์ที่จะกันดาเมจ','Choose a creature to protect')
     : t('เลือกครีเชอร์ที่จะเก็บไว้','Choose creatures to keep');
   const seconds = isOnline ? serverSeconds : Math.ceil(state.clock.turnRemainingMs / 1000);
@@ -51,6 +52,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
     <p className="text-sm mt-1 mb-2">{pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
       : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ ATK ตั้งแต่ 4 ขึ้นไป','Choose a creature with at least 4 ATK.')
       : pending.outcome === 'BOUNCE_HIGHEST' ? t('เลือกจากครีเชอร์ที่ไม่ใช่โทเคนและมี ATK สูงที่สุด','Choose among your highest-ATK non-token creatures.')
+      : pending.outcome === 'EXILE_SELECTED_DRAW' ? t('เลือกครีเชอร์ฝ่ายเราได้ 0–4 ตัว ไม่นับว่าตาย จึงไม่ได้ทรัพยากรหรือเรียก Final Trigger จากนั้นจั่ว 4 ใบ','Exile zero to four allied creatures without death, resources or Final Triggers, then draw four.')
       : pending.outcome === 'DAMAGE_UNSELECTED' ? t('ครีเชอร์ตัวอื่นทั้งสองฝั่งรับดาเมจ 3','All other creatures on both sides take 3 damage.')
       : pending.outcome === 'DESTROY'
       ? t('เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะถูกทำลายพร้อมกัน', 'After both sides choose, all unselected creatures are destroyed together.')

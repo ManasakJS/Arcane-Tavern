@@ -2409,22 +2409,35 @@
     "name": "ปะทุภูเขาไฟ",
     "nameEn": "Volcanic Burst",
     "cost": 2,
-    "manaCost": { "colored": { "RED": 1 }, "generic": 1 },
+    "manaCost": {
+      "colored": {
+        "RED": 1
+      },
+      "generic": 1
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "SORCERY",
-    "rarity": "COMMON",
+    "rarity": "RARE",
     "keywords": [],
-    "targetRequirement": "ANY",
-    "effects": [{ "type": "DAMAGE", "amount": 3 }],
-    "description": "Sorcery: สร้างความเสียหาย 3 หน่วยแก่เป้าหมายใดก็ได้",
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 5
+      }
+    ],
+    "description": "สร้างความเสียหาย 5 หน่วยแก่ครีเชอร์ 1 ตัว",
     "collectible": true,
     "art": {
       "theme": "fire",
       "emblem": "fireball",
       "accentColor": "#fb923c",
       "bgGradient": "linear-gradient(135deg, #431407 0%, #991b1b 55%, #ef4444 100%)"
-    }
+    },
+    "descriptionEn": "Deal 5 damage to any creature."
   },
   {
     "id": "searing_ignition",
@@ -2471,25 +2484,41 @@
     "name": "พลธนูเพลิงผลาญ",
     "nameEn": "Pyro Archer",
     "cost": 3,
-    "manaCost": { "colored": { "RED": 3 }, "generic": 0 },
+    "manaCost": {
+      "colored": {
+        "RED": 3
+      },
+      "generic": 0
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "CREATURE",
     "rarity": "COMMON",
     "attack": 2,
-    "health": 2,
+    "health": 1,
     "baseArmor": 0,
-    "keywords": ["ETB"],
+    "keywords": [
+      "REACH",
+      "ETB"
+    ],
     "targetRequirement": "ANY",
-    "effects": [{ "type": "DAMAGE", "amount": 2 }],
-    "description": "ETB: ยิงศรไฟสร้างความเสียหาย 2 หน่วยแก่เป้าหมายใดก็ได้",
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 2
+      }
+    ],
+    "description": "Reach • ETB: ยิงศรไฟสร้างความเสียหาย 2 หน่วยแก่เป้าหมายใดก็ได้",
     "collectible": true,
     "art": {
       "theme": "fire",
       "emblem": "archer",
       "accentColor": "#f87171",
       "bgGradient": "linear-gradient(135deg, #3b1010 0%, #7f1d1d 55%, #dc2626 100%)"
-    }
+    },
+    "descriptionEn": "Reach. ETB: Deal 2 fire damage to any target."
   },
   {
     "id": "magma_berserker",
@@ -2507,9 +2536,9 @@
       "RED"
     ],
     "type": "CREATURE",
-    "rarity": "COMMON",
+    "rarity": "RARE",
     "attack": 3,
-    "health": 3,
+    "health": 1,
     "baseArmor": 0,
     "keywords": [
       "HASTE",
@@ -2692,12 +2721,12 @@
     "id": "hellfire_eruption",
     "name": "ปะทุอเวจีเผาไหม้",
     "nameEn": "Hellfire Eruption",
-    "cost": 4,
+    "cost": 6,
     "manaCost": {
       "colored": {
         "RED": 2
       },
-      "generic": 2
+      "generic": 4
     },
     "color": "RED",
     "colors": [
@@ -2707,7 +2736,6 @@
     "rarity": "EPIC",
     "keywords": [],
     "targetRequirement": "ENEMY",
-    "selfClockCostMs": 15000,
     "effects": [
       {
         "type": "DAMAGE",
@@ -2719,7 +2747,7 @@
         "amount": 3
       }
     ],
-    "description": "Sorcery (สละเวลา 15 วิ): ทำดาเมจ 4 และให้ Burn +3 แก่ศัตรูเป้าหมาย เกิด Combustion เมื่อ Burn ครบ 4 สแต็ก",
+    "description": "ทำดาเมจ 4 และให้ Burn +3 แก่ศัตรูเป้าหมาย",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -2727,7 +2755,7 @@
       "accentColor": "#fb923c",
       "bgGradient": "linear-gradient(135deg, #2d0606 0%, #991b1b 55%, #f97316 100%)"
     },
-    "descriptionEn": "Sorcery (spend 15 seconds): Deal 4 damage and apply Burn +3 to target enemy. Combustion only triggers at 4 Burn stacks."
+    "descriptionEn": "Deal 4 damage and apply 3 Burn stacks to an enemy target."
   },
   {
     "id": "inferno_hellkite",
@@ -2764,23 +2792,41 @@
     "id": "meteor_cataclysm",
     "name": "อุกกาบาตล้างผลาญ",
     "nameEn": "Meteor Cataclysm",
-    "cost": 6,
-    "manaCost": { "colored": { "RED": 3 }, "generic": 3 },
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "RED": 3
+      },
+      "generic": 7
+    },
     "color": "RED",
-    "colors": ["RED"],
+    "colors": [
+      "RED"
+    ],
     "type": "SORCERY",
-    "rarity": "RARE",
+    "rarity": "EPIC",
     "keywords": [],
     "targetRequirement": "NONE",
-    "effects": [{ "type": "AOE_ALL_ENEMIES", "amount": 4 }],
-    "description": "Sorcery: สร้างความเสียหาย 4 หน่วยแก่ศัตรูทั้งหมด",
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {},
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 10
+        }
+      }
+    ],
+    "description": "สร้างความเสียหาย 10 หน่วยแก่ครีเชอร์ทุกตัวบนสนาม",
     "collectible": true,
     "art": {
       "theme": "fire",
       "emblem": "dragon",
       "accentColor": "#fb923c",
       "bgGradient": "linear-gradient(135deg, #2d0606 0%, #7f1d1d 55%, #ef4444 100%)"
-    }
+    },
+    "descriptionEn": "Deal 10 damage to every creature on the battlefield."
   },
   {
     "id": "giant_growth",

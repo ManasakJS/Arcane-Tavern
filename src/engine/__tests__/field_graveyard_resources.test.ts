@@ -285,7 +285,7 @@ describe('v3 1-Slot Field System, Graveyard-to-Resource Conversion & All 7 Resou
             YELLOW: 4, // cost 2, max 1/turn -> +2 armor
             GREEN: 2, // cost 1, max 2/turn -> +1 ATK each
             BLUE: 2, // cost 1, max 2/turn -> +1 HP/+1 MaxHP each
-            RED: 4, // cost 2, max 1/turn -> 1 dmg ANY
+            RED: 6, // cost 2, max 2/turn -> 1 damage to a creature
             BLACK: 4, // cost 2, max 1/turn -> draw 1, -2 self HP
             WHITE: 4, // cost 2, max 1/turn -> +2 hero HP
             GRAY: 4, // cost 2, max 1/turn -> +10s clock
@@ -331,15 +331,15 @@ describe('v3 1-Slot Field System, Graveyard-to-Resource Conversion & All 7 Resou
     expect(state.players.player.board[0]).toMatchObject({ health: 5, maxHealth: 5 });
     expect(canUseGraveyardResource(state, 'player', 'BLUE').valid).toBe(false);
 
-    // 4. RED (Flame): 1 dmg to AI hero, max 1/turn
-    const aiHp0 = state.players.ai.hero.hp;
-    state = dispatchAction(state, {
-      type: 'USE_GRAVEYARD_RESOURCE',
-      playerId: 'player',
-      color: 'RED',
-      target: { kind: 'HERO', playerId: 'ai' },
-    }).state;
-    expect(state.players.ai.hero.hp).toBe(aiHp0 - 1);
+    // 4. RED (Flame): 1 damage to a creature, twice per turn.
+    for (let i = 0; i < 2; i++) {
+      state = dispatchAction(state, {
+        type: 'USE_GRAVEYARD_RESOURCE', playerId: 'player', color: 'RED',
+        target: { kind: 'MINION', instanceId: 'p_ally' },
+      }).state;
+    }
+    expect(state.players.player.board[0]?.health).toBe(3);
+    expect(state.players.player.resources.RED).toBe(2);
     expect(canUseGraveyardResource(state, 'player', 'RED').valid).toBe(false);
 
     // 5. BLACK (Corpse): draw 1, self -2 HP (20 -> 18) — armor 2 absorbs 2 dmg first (armor 2 -> 0, hp 20),
@@ -405,5 +405,56 @@ describe('v3 1-Slot Field System, Graveyard-to-Resource Conversion & All 7 Resou
     upgradedState = dispatchAction(upgradedState, { type: 'USE_GRAVEYARD_RESOURCE', playerId: 'player', color: 'GRAY' }).state;
     expect(upgradedState.players.player.hero.armor).toBe(4); // 2 + 2
     expect(upgradedState.clock.remainingMs.player).toBe(clkBeforeUp + 20_000);
+  });
+});
+
+describe('Syrren’s match-scoped Flame upgrade', () => {
+  const enemyHero = { kind: 'HERO', playerId: 'ai' } as const;
+  const ownHero = { kind: 'HERO', playerId: 'player' } as const;
+  const creature = { kind: 'MINION', instanceId: 'training-dummy' } as const;
+  const shoot = (state: GameState, target: typeof enemyHero | typeof ownHero | typeof creature) =>
+    dispatchAction(state, { type: 'USE_GRAVEYARD_RESOURCE', playerId: 'player', color: 'RED', target }).state;
+
+  it('only unlocks the opposing hero, shares the cap across targets, then refreshes the cap next turn', () => {
+    let state = createPlayingState('red_deck', 'black_deck');
+    state.players.player.resources.RED = 14;
+    state.players.player.manaPool.RED = 12;
+    state.players.player.hand.push({ instanceId: 'syrren', cardId: 'ex-red-029' });
+    state.players.ai.board[0] = makeCreature({
+      instanceId: creature.instanceId, ownerId: 'ai', health: 6, maxHealth: 6, baseHealth: 6, armor: 0,
+    });
+    const initialLife = state.players.ai.hero.hp;
+    expect(() => shoot(state, enemyHero)).toThrow(/Invalid or missing target/);
+    expect(state.players.player.resources.RED).toBe(14);
+    state = shoot(state, creature);
+    state = shoot(state, creature);
+    expect(canUseGraveyardResource(state, 'player', 'RED').valid).toBe(false);
+
+    state = dispatchAction(state, {
+      type: 'PLAY_CARD', playerId: 'player', instanceId: 'syrren', slotIndex: 0,
+    }).state;
+    expect(state.players.player.flameUpgradedForMatch).toBe(true);
+    expect(state.players.ai.flameUpgradedForMatch).toBeUndefined();
+    expect(() => shoot(state, ownHero)).toThrow(/Invalid or missing target/);
+    expect(state.players.player.resources.RED).toBe(10);
+    state = shoot(state, enemyHero);
+    state.players.player.board[0] = null; // Removing the source cannot undo a resolved match upgrade.
+    state = shoot(state, enemyHero);
+    expect(state.players.ai.hero.hp).toBe(initialLife - 2);
+    expect(() => shoot(state, enemyHero)).toThrow();
+    expect(state.players.player.resources.RED).toBe(6);
+
+    for (const playerId of ['player', 'ai'] as const) {
+      state = dispatchAction(state, { type: 'END_TURN', playerId }).state;
+      const opponent = playerId === 'ai' ? 'player' : 'ai';
+      state = dispatchAction(state, {
+        type: 'PICK_TURN_MANA', playerId: opponent, color: playerId === 'ai' ? 'RED' : 'BLACK',
+      }).state;
+    }
+    expect(state.activePlayer).toBe('player');
+    expect(state.players.player.resourceUsesThisTurn.RED).toBe(0);
+    state = shoot(state, enemyHero);
+    expect(state.players.ai.hero.hp).toBe(initialLife - 3);
+    expect(createPlayingState('red_deck', 'black_deck').players.player.flameUpgradedForMatch).toBeUndefined();
   });
 });

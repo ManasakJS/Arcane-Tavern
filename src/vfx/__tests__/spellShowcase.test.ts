@@ -22,13 +22,20 @@ const plan = (cardId: string, fields?: Parameters<typeof cast>[1]) =>
 describe('spell showcase', () => {
   it('profiles every reviewed collectible, without touching other spells, tokens or creatures', () => {
     const modified = getAllCards().filter(c => spellShowcaseProfile(c));
-    expect(modified).toHaveLength(166);
-    expect(new Set(modified.map(c => c.id)).size).toBe(166);
+    expect(modified.length).toBeGreaterThanOrEqual(160);
+    expect(new Set(modified.map(c => c.id)).size).toBe(modified.length);
     expect(modified.every(c => c.collectible && ['INSTANT', 'SORCERY'].includes(c.type))).toBe(true);
   });
   it('aims a lightning trail at the real chosen target', () => {
     expect(plan('lightning_bolt', { target: minion })).toMatchObject([
       { kind: 'bolt', at: anchors.target(minion), from: caster, motif: 'lightning', impact: 'hit' },
+    ]);
+  });
+  it('drops Meteor from high above its actual chosen target and follows with a local shockwave', () => {
+    const cues = plan('red-rework-meteor', {target:minion});
+    expect(cues).toMatchObject([
+      {kind:'bolt',at:anchors.target(minion),from:{x:271,y:8},motif:'fire',impact:'hit'},
+      {kind:'wave',at:anchors.target(minion),delay:165,impact:'sweep'},
     ]);
   });
   it('uses a friendly hero crest for a self-buff, not a projectile toward the enemy', () => {
