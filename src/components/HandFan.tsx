@@ -2,7 +2,7 @@ import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { CardInstance, GameState, TargetRef } from '@/engine/types';
-import { canPlayCard, findCardDef, getValidTargetsForCard } from '@/engine/index';
+import { canPlayCard, findCardDef, getValidTargetsForCard, withInstanceManaCost } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { HIDDEN_CARD_ID } from '@/net/onlineClient';
 import { resolveCardVfxElement, vfxBus, type VfxElement } from '@/vfx';
@@ -428,7 +428,8 @@ export const HandFan: React.FC<HandFanProps> = ({
         <AnimatePresence initial={false}>
           {visibleHand.map((cardInst, idx) => {
             const isHiddenCard = cardInst.cardId === HIDDEN_CARD_ID;
-            const cardDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
+            const baseDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
+            const cardDef = baseDef ? withInstanceManaCost(baseDef, cardInst) : undefined;
             const check =
               !isAnimating && cardDef
                 ? canPlayCard(gameState, 'player', cardInst.instanceId)
@@ -645,7 +646,10 @@ export const HandFan: React.FC<HandFanProps> = ({
             transform: `translate(-50%, -50%) rotate(${dragState.tiltDeg.toFixed(1)}deg)`,
           }}
         >
-          <CardView cardId={dragState.cardId} size={cardSize} paintedFrame playable />
+          <CardView cardId={dragState.cardId} card={(() => {
+            const def = findCardDef(dragState.cardId);
+            return def ? withInstanceManaCost(def, hand.find(c=>c.instanceId===dragState.instanceId)) : undefined;
+          })()} size={cardSize} paintedFrame playable />
         </div>
       )}
 

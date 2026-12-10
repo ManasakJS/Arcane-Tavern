@@ -29,6 +29,7 @@ import {
   canAttackCreature,
   DAY_NIGHT_CYCLE_TURNS,
   findCardDef,
+  withInstanceManaCost,
   getEffectiveCreatureStats,
   getTotalAvailableMana,
   hasPlayableInstant,
@@ -249,9 +250,10 @@ export const GameBoard: React.FC = () => {
         )
       : undefined;
 
-  const hoveredCardDef = hoveredStillPresent && hoveredCard
-    ? findCardDef(hoveredCard.cardId)
-    : undefined;
+  const hoveredPrinted = hoveredStillPresent && hoveredCard ? findCardDef(hoveredCard.cardId) : undefined;
+  const hoveredHandInstance = hoveredCard?.instanceId
+    ? state.players.player.hand.find(c=>c.instanceId===hoveredCard.instanceId) : undefined;
+  const hoveredCardDef = hoveredPrinted ? withInstanceManaCost(hoveredPrinted, hoveredHandInstance) : undefined;
 
   const hoveredEffective = hoveredBoardMinion
     ? getEffectiveCreatureStats(state, hoveredBoardMinion)

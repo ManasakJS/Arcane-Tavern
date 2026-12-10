@@ -177,6 +177,10 @@ const KEYWORD_META: Record<
     th: 'เจาะเกราะ', en: 'Armor Pierce',
     badgeClass: 'bg-stone-900/95 text-stone-100 border-stone-300/80', icon: <Shield className="w-2.5 h-2.5" />,
   },
+  INFLICT_POISON: {
+    th: 'ทำให้ติดพิษ', en: 'Inflict Poison',
+    badgeClass: 'bg-emerald-950/95 text-emerald-100 border-emerald-300/80', icon: <Sparkles className="w-2.5 h-2.5" />,
+  },
   INFLICT_BLEED: {
     th: 'ทำให้เลือดไหล', en: 'Inflict Bleeding',
     badgeClass: 'bg-rose-950/95 text-rose-200 border-rose-300/80', icon: <Heart className="w-2.5 h-2.5" />,
@@ -236,7 +240,7 @@ export const ManaCostPips: React.FC<{
 
   return (
     <div className={`inline-flex items-center gap-0.5 flex-wrap justify-end ${crystals ? 'rarity-crystals' : ''}`}>
-      {manaCost.hasX && <ManaCrest color="TOTAL" value="X" title={t("X มานา (เลือกจำนวนได้)")} className={pipDim} />}
+      {manaCost.hasX && <ManaCrest color={manaCost.xColor ?? "TOTAL"} value="X" title={t("X มานา (เลือกจำนวนได้)")} className={pipDim} />}
       {(manaCost.generic > 0 || showZero) && (
         <ManaCrest color="GENERIC" value={manaCost.generic} title={`Generic Mana: ${manaCost.generic}`} className={pipDim} />
       )}

@@ -124,6 +124,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     selectedDeck?.cardIds[0] ?? 'inferno_hellkite',
   );
 
+  const retiredCard = selectedDeck?.cardIds.map(id => getCardDef(id)).find(card => card.retired);
   const activeGroup = deckGroup ?? (selectedDeck?.isCustom ? 'custom' : selectedDeck?.color === 'MULTI' ? 'guild' : 'mono');
   const groups = [
     { id: 'mono' as const, label: 'สีเดี่ยว', decks: monoDecks },
@@ -321,7 +322,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                       <span><strong>{t("แบทเทิลออนไลน์")}</strong><small>{online.connectionStatus === 'CONNECTED' ? t(`${online.onlineCount} คนออนไลน์`, `${online.onlineCount} online`) : t("จับคู่หรือสร้างห้องกับเพื่อน")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
-                    <button type="button" aria-label={t("เล่นกับบอท (Vs AI)")} className="lobby-play__button" disabled={Boolean(selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE)} onClick={() => startMatch()}>
+                    <button type="button" aria-label={t("เล่นกับบอท (Vs AI)")} className="lobby-play__button" disabled={Boolean(retiredCard || (selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE))} onClick={() => startMatch()}>
                       <span className="lobby-play__icon"><Bot aria-hidden="true" /></span>
                       <span><strong>{t("เล่นกับบอท")}</strong><small>{t("ฝึกมือและลองเด็ค")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
@@ -340,6 +341,9 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
 
               <button type="button" className="lobby-active-deck" onClick={() => goToPage('decks')}>
                 {selectedDeckSummary}
+                {retiredCard && <p className="text-xs text-amber-200">
+                  {t(`เปลี่ยน “${retiredCard.name}” ที่ถูกถอดออกก่อนเล่น`, `Replace the retired card “${retiredCard.nameEn}” before playing.`)}
+                </p>}
                 {selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE && (
                   <p className="text-xs text-amber-200">{t(`เติมเด็คนี้ให้ครบ ${DECK_SIZE} ใบก่อนเล่น`, `Complete this deck to ${DECK_SIZE} cards before playing.`)}</p>
                 )}

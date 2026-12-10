@@ -30,6 +30,7 @@ import {
   getValidBlockTargets,
   isCenterSlot,
   isFlankSlot,
+  withInstanceManaCost,
 } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
@@ -83,7 +84,11 @@ export const MobileCardSheet: React.FC = () => {
   }, [inspectedCard, setInspectedCard]);
 
   const state = displayState ?? gameState;
-  const cardDef = inspectedCard ? findCardDef(inspectedCard.cardId) : undefined;
+  const printed = inspectedCard ? findCardDef(inspectedCard.cardId) : undefined;
+  const handInstance = inspectedCard?.source === 'HAND'
+    ? state?.players[inspectedCard.ownerId].hand.find(c=>c.instanceId===inspectedCard.instanceId)
+    : undefined;
+  const cardDef = printed ? withInstanceManaCost(printed, handInstance) : undefined;
 
   if (!inspectedCard || !state || !cardDef) {
     return null;
@@ -328,7 +333,7 @@ export const MobileCardSheet: React.FC = () => {
                 card={cardDef}
                 paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
-                attackOverride={effective?.attack}
+                attackOverride={effective?.attack ?? (handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + handInstance.handAttackBonus : undefined)}
                 healthOverride={effective?.health}
                 maxHealthOverride={effective?.maxHealth}
                 armorOverride={effective?.armor ?? boardMinion?.armor}
