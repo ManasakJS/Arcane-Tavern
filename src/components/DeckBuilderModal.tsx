@@ -43,6 +43,7 @@ export interface DeckBuilderModalProps {
   open: boolean;
   onClose: () => void;
   onSelectDeck?: (deckId: string) => void;
+  mode?: 'deck' | 'collection';
 }
 
 type ColorFilter = 'ALL' | CardColor;
@@ -70,6 +71,8 @@ const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
   { id: 'FIELD', label: 'Field' },
 ];
 
+const COLLECTION_PAGE_SIZE = 48;
+
 const COST_FILTERS: CostFilter[] = ['ALL', '0', '1', '2', '3', '4', '5+'];
 
 const PIP_BAR_COLOR: Record<ManaColor, string> = {
@@ -86,7 +89,9 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   open,
   onClose,
   onSelectDeck,
+  mode = 'deck',
 }) => {
+  const collection = mode === 'collection';
   const { locale, t } = useLocale();
   const customDecks = useGameStore((s) => s.customDecks);
   const saveCustomDeck = useGameStore((s) => s.saveCustomDeck);
@@ -94,12 +99,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const { isMobile, isTouch } = useViewportMode();
 
   const presetDecks = useMemo(() => getAllDecks(), []);
-  const collectibleCards = useMemo(
+  const galleryCards = useMemo(
     () =>
       getAllCards()
-        .filter((c) => c.collectible)
+        .filter((c) => collection || c.collectible)
         .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)),
-    [],
+    [collection],
   );
 
   const [mobileTab, setMobileTab] = useState<'GALLERY' | 'DECK'>('GALLERY');
@@ -112,6 +117,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const [colorFilter, setColorFilter] = useState<ColorFilter>('ALL');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [costFilter, setCostFilter] = useState<CostFilter>('ALL');
+  const [galleryPage, setGalleryPage] = useState(0);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const galleryScroll = useRef<HTMLDivElement>(null);
+  const modalRoot = useRef<HTMLDivElement>(null);
   const [hoverPreviewCardId, setHoverPreviewCardId] = useState<string | null>(null);
   const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
@@ -130,7 +139,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   useEffect(() => {
     if (open) setStatusMessage(null);
     else setDetailCard(null);
-  }, [open]);
+    if (open && collection) searchInput.current?.focus();
+  }, [open, collection]);
 
   useEffect(() => {
     if (!open) return;
@@ -151,7 +161,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
   const filteredGallery = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return collectibleCards.filter((card) => {
+    return galleryCards.filter((card) => {
       if (colorFilter !== 'ALL') {
         if (colorFilter === 'MULTI') {
           if (card.color !== 'MULTI') return false;
@@ -172,12 +182,20 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
         }
       }
       if (q) {
-        const hay = `${cardText(locale, card).name} ${card.nameEn} ${card.description} ${cardText(locale, card).description}`.toLowerCase();
+        const hay = `${card.name} ${card.nameEn} ${card.description} ${cardText(locale, card).description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [collectibleCards, colorFilter, typeFilter, costFilter, searchQuery, locale]);
+  }, [galleryCards, colorFilter, typeFilter, costFilter, searchQuery, locale]);
+  const pageCount = Math.max(1, Math.ceil(filteredGallery.length / COLLECTION_PAGE_SIZE));
+  const activePage = Math.min(galleryPage, pageCount - 1);
+  const visibleGallery = collection
+    ? filteredGallery.slice(activePage * COLLECTION_PAGE_SIZE, (activePage + 1) * COLLECTION_PAGE_SIZE)
+    : filteredGallery;
+  useEffect(() => {
+    if (collection && galleryScroll.current) galleryScroll.current.scrollTop = 0;
+  }, [collection, activePage, filteredGallery]);
 
   const { deckEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -313,9 +331,22 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
   return (
     <div
+      ref={modalRoot}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="deck-builder-title"
+      aria-labelledby={collection ? 'card-collection-title' : 'deck-builder-title'}
+      onKeyDown={(event) => {
+        if (!collection || detailCard || event.key !== 'Tab') return;
+        const controls = modalRoot.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input');
+        const first = controls?.[0], last = controls?.[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
       onClick={onClose}
       className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
     >
@@ -329,20 +360,25 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             <Sparkles className="w-5 h-5 text-tavern-gold-bright flex-shrink-0" />
             <div className="min-w-0">
               <h2
-                id="deck-builder-title"
+                id={collection ? 'card-collection-title' : 'deck-builder-title'}
                 className="font-display font-extrabold text-base sm:text-xl text-tavern-gold-bright truncate"
-              >{t(`จัดเด็ค 7 สี (${DECK_SIZE} ใบ)`, `Deck Builder — 7 Colors (${DECK_SIZE} Cards)`)}</h2>
-              <p className="text-[11px] text-tavern-parchment/75">
+              >{collection ? t('คลังการ์ด', 'Card Collection') : t(`จัดเด็ค 7 สี (${DECK_SIZE} ใบ)`, `Deck Builder — 7 Colors (${DECK_SIZE} Cards)`)}</h2>
+              {collection ? (
+                <p aria-live="polite" className="text-xs text-tavern-parchment/75">
+                  {t(`${filteredGallery.length} จาก ${galleryCards.length} ใบ`, `${filteredGallery.length} of ${galleryCards.length} cards`)}
+                </p>
+              ) : <p className="text-[11px] text-tavern-parchment/75">
                 {t('จำนวนสูงสุดต่อชื่อการ์ด', 'Copies per card')}: {' '}
                 <span className="inline-block">Common {MAX_COPIES_BY_RARITY.COMMON}</span>{' · '}
                 <span className="inline-block">Rare {MAX_COPIES_BY_RARITY.RARE}</span>{' · '}
                 <span className="inline-block">Epic {MAX_COPIES_BY_RARITY.EPIC}</span>{' · '}
                 <span className="inline-block">Legendary {MAX_COPIES_BY_RARITY.LEGENDARY}</span>
-              </p>
+              </p>}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end">
+          <div className={`flex items-center gap-1.5 sm:gap-2 justify-end ${collection ? "" : "w-full sm:w-auto"}`}>
+            {!collection && <>
             {/* Load Preset or Custom Deck Selector */}
             <label className="sr-only" htmlFor="load-template-select">{t("โหลดเด็คตัวอย่างหรือเด็คที่บันทึกไว้")}</label>
             <div className="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
@@ -384,11 +420,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               <FilePlus2 className="w-3.5 h-3.5 text-emerald-300" />
               <span className="hidden sm:inline">{t("เด็คว่าง")}</span>
             </button>
+            </>}
 
             <button
               type="button"
               onClick={onClose}
-              aria-label={t("ปิดหน้าต่างจัดเด็ค")}
+              aria-label={collection ? t("ปิดคลังการ์ด", "Close collection") : t("ปิดหน้าต่างจัดเด็ค")}
               className="min-w-[38px] min-h-[38px] flex items-center justify-center p-1.5 rounded-lg bg-tavern-wood-light border border-tavern-gold/40 text-tavern-parchment hover:text-white flex-shrink-0"
             >
               <X className="w-5 h-5" />
@@ -397,7 +434,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
         </header>
 
         {/* Mobile (< lg) 2-Tab Switcher */}
-        <div className="lg:hidden grid grid-cols-2 gap-2 px-3 py-2 border-b border-tavern-gold/25 bg-black/35">
+        {!collection && <div className="lg:hidden grid grid-cols-2 gap-2 px-3 py-2 border-b border-tavern-gold/25 bg-black/35">
           <button
             type="button"
             onClick={() => setMobileTab('GALLERY')}
@@ -418,15 +455,15 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             }`}
           >{t("เด็คของฉัน (")}{draftCardIds.length}/{DECK_SIZE})
           </button>
-        </div>
+        </div>}
 
         {/* Main Split Workspace */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
+        <div className={`flex-1 min-h-0 grid grid-cols-1 ${collection ? "" : "lg:grid-cols-12"}`}>
           {/* LEFT PANEL: Searchable / Filterable Card Gallery */}
           <section
             className={`${
-              mobileTab === 'GALLERY' ? 'flex' : 'hidden'
-            } lg:flex lg:col-span-8 flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-tavern-gold/25 bg-black/20`}
+              collection || mobileTab === 'GALLERY' ? 'flex' : 'hidden'
+            } lg:flex ${collection ? "" : "lg:col-span-8"} flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-tavern-gold/25 bg-black/20`}
           >
             {/* Filters Bar */}
             <div className="p-3 border-b border-tavern-gold/20 space-y-2 bg-black/25">
@@ -435,8 +472,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                   <Search className="w-4 h-4 text-tavern-gold/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
+                    ref={searchInput}
+                    aria-label={t("ค้นหาการ์ด", "Search cards")}
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => { setSearchQuery(e.target.value); setGalleryPage(0); }}
                     placeholder={t("ค้นหาชื่อการ์ด หรือความสามารถ...")}
                     className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-tavern-wood border border-tavern-gold/45 text-xs text-tavern-parchment placeholder:text-tavern-parchment/45 focus:outline-none focus:ring-2 focus:ring-tavern-gold-bright"
                   />
@@ -448,7 +487,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     <button
                       key={tf.id}
                       type="button"
-                      onClick={() => setTypeFilter(tf.id)}
+                      aria-pressed={typeFilter === tf.id}
+                      onClick={() => { setTypeFilter(tf.id); setGalleryPage(0); }}
                       className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
                         typeFilter === tf.id
                           ? 'bg-tavern-gold text-tavern-ink border-tavern-gold-bright'
@@ -468,7 +508,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     <button
                       key={cf.id}
                       type="button"
-                      onClick={() => setColorFilter(cf.id)}
+                      aria-pressed={colorFilter === cf.id}
+                      onClick={() => { setColorFilter(cf.id); setGalleryPage(0); }}
                       className={`px-2 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1 transition-colors ${
                         colorFilter === cf.id
                           ? 'bg-sky-500/25 text-white border-sky-300'
@@ -490,7 +531,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     <button
                       key={cost}
                       type="button"
-                      onClick={() => setCostFilter(cost)}
+                      aria-pressed={costFilter === cost}
+                      onClick={() => { setCostFilter(cost); setGalleryPage(0); }}
                       className={`px-2 py-0.5 rounded-md border text-[11px] font-display font-bold transition-colors ${
                         costFilter === cost
                           ? 'bg-cyan-500 text-slate-950 border-cyan-200'
@@ -505,12 +547,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             </div>
 
             {/* Gallery Grid */}
-            <div className="flex-1 min-h-0 overflow-y-auto tavern-scroll p-3 sm:p-4">
+            <div ref={galleryScroll} className="flex-1 min-h-0 overflow-y-auto tavern-scroll p-3 sm:p-4">
               {filteredGallery.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-sm text-tavern-parchment/60">{t("ไม่พบการ์ดที่ตรงกับเงื่อนไขการค้นหา")}</div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 justify-items-center">
-                  {filteredGallery.map((card) => {
+                <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 ${collection ? "lg:grid-cols-5 xl:grid-cols-6" : ""} gap-3 sm:gap-4 justify-items-center`}>
+                  {visibleGallery.map((card) => {
                     const count = cardCounts.get(card.id) ?? 0;
                     const maxCopies = maxCopiesPerCard(card.rarity);
                     const canAdd =
@@ -520,10 +562,10 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                       <div
                         key={card.id}
                         onMouseEnter={() => {
-                          if (!isTouch) setHoverPreviewCardId(card.id);
+                          if (!collection && !isTouch) setHoverPreviewCardId(card.id);
                         }}
                         onMouseLeave={() => {
-                          if (!isTouch) setHoverPreviewCardId(null);
+                          if (!collection && !isTouch) setHoverPreviewCardId(null);
                         }}
                         className="flex flex-col items-center gap-1.5"
                       >
@@ -537,12 +579,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           <CardView
                             card={card}
                             size={isMobile ? 'xs' : 'sm'}
-                            playable={count > 0}
-                            dimmed={!canAdd && count === 0}
+                            playable={!collection && count > 0}
+                            dimmed={!collection && !canAdd && count === 0}
                           />
                         </button>
 
-                        <div className="flex items-center gap-1.5">
+                        {!collection && <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => removeCard(card.id)}
@@ -572,17 +614,26 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           >
                             <Plus className="w-3 h-3" />
                           </button>
-                        </div>
+                        </div>}
                       </div>
                     );
                   })}
                 </div>
               )}
             </div>
+            {collection && pageCount > 1 && (
+              <nav aria-label={t('หน้าคลังการ์ด', 'Collection pages')} className="flex justify-center items-center gap-3 p-2 bg-black/35 border-t border-tavern-gold/25 text-xs text-tavern-parchment">
+                <button type="button" disabled={!activePage} onClick={() => setGalleryPage(activePage - 1)}
+                  className="min-h-10 px-3 rounded-lg border border-tavern-gold/40 bg-tavern-wood-light disabled:opacity-40 hover:border-tavern-gold-bright">{t('ก่อนหน้า', 'Previous')}</button>
+                <span aria-live="polite">{activePage + 1} / {pageCount}</span>
+                <button type="button" disabled={activePage >= pageCount - 1} onClick={() => setGalleryPage(activePage + 1)}
+                  className="min-h-10 px-3 rounded-lg border border-tavern-gold/40 bg-tavern-wood-light disabled:opacity-40 hover:border-tavern-gold-bright">{t('ถัดไป', 'Next')}</button>
+              </nav>
+            )}
           </section>
 
           {/* RIGHT PANEL: Deck Stats, Curve, Color Pips, Card List & Save/Delete */}
-          <aside
+          {!collection && <aside
             className={`${
               mobileTab === 'DECK' ? 'flex' : 'hidden'
             } lg:flex lg:col-span-4 flex-col min-h-0 bg-black/35 p-3.5 sm:p-4 space-y-3 overflow-y-auto tavern-scroll`}
@@ -797,11 +848,11 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 </button>
               )}
             </div>
-          </aside>
+          </aside>}
         </div>
       </div>
       {detailCard && (
-        <DeckCardDetail card={detailCard} onClose={closeCardDetail} deckAction={{
+        <DeckCardDetail card={detailCard} onClose={closeCardDetail} deckAction={collection ? undefined : {
           onAdd: () => addCard(detailCard),
           copies: cardCounts.get(detailCard.id) ?? 0,
           copyLimit: maxCopiesPerCard(detailCard.rarity),
