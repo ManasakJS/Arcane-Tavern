@@ -1,3 +1,4 @@
+import { DECK_SIZE } from '@/engine/types';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
 import {
@@ -569,6 +570,8 @@ function formatStatusLabel(status: StatusKind, en = false): string {
       return 'เปียกน้ำ (Wet)';
     case 'freeze':
       return 'แช่แข็ง (Freeze)';
+    case 'vulnerable': return 'เปราะบาง (Vulnerable)';
+    case 'weakened': return 'อ่อนกำลัง (Weakened)';
     case 'sleep':
       return 'หลับ (Sleep)';
   }
@@ -1714,12 +1717,18 @@ function applyVisualEventToDisplayState(
       break;
     }
     case 'STATUS_TRIGGERED': {
-      if (event.target.kind === 'HERO') {
-        next.players[event.target.playerId].hero.hp = event.remainingHp;
-      } else {
-        const m = findMinionOnAnyBoard(next, event.target.instanceId);
-        if (m) {
-          m.health = event.remainingHp;
+      const target = event.target.kind === 'HERO' ? next.players[event.target.playerId].hero
+        : findMinionOnAnyBoard(next, event.target.instanceId);
+      if (target) {
+        if ('hp' in target) target.hp = event.remainingHp;
+        else target.health = event.remainingHp;
+        if (event.status === 'bleeding') {
+          target.statuses.bleeding = 0;
+          target.statuses.bleedingDamage = [];
+        }
+        if (event.status === 'wet') {
+          target.statuses.wet = 0;
+          target.statuses.wetTurns = [];
         }
       }
       break;
@@ -2711,17 +2720,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 intensity: 'heavy',
               });
             }
-            if (event.damage && event.damage > 0) {
-              pushFloatingIndicator(
-                {
-                  id: `evo_${event.id}`,
-                  target: event.target,
-                  amount: event.damage,
-                  kind: 'damage',
-                },
-                sessionId
-              );
-            }
+            // DAMAGE_DEALT drives the single damage number (after armor and modifiers).
             break;
           }
           case 'POISON_LETHAL': {
@@ -3833,7 +3832,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       instantAnimationsMode = Boolean(options?.instantAnimations);
 
       const { settings, getDeckList } = get();
-      const decks = getDeckList();
+      const decks = getDeckList().filter(deck => deck.cardIds.length === DECK_SIZE);
       // The pure engine is reproducible for a provided seed; ordinary Bot matches
       // (including rematches) need fresh entropy rather than its deterministic default.
       const matchSeed = options?.seed ?? (
