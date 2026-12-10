@@ -1,10 +1,15 @@
-import type {
-  IMatchRepository,
-  IPlayerRepository,
-  MatchAggregateStats,
-  MatchOutcome,
-  MatchSummary,
-  PlayerProfile,
+import {
+  DeckLimitError,
+  MAX_CUSTOM_DECKS_PER_USER,
+  type DeckSyncResult,
+  type IDeckRepository,
+  type IMatchRepository,
+  type IPlayerRepository,
+  type MatchAggregateStats,
+  type MatchOutcome,
+  type MatchSummary,
+  type PlayerProfile,
+  type StoredCustomDeck,
 } from './types';
 
 const DEFAULT_MMR = 1000;
@@ -123,6 +128,80 @@ export class InMemoryMatchRepository implements IMatchRepository {
       playerBWins,
       draws,
       concedes,
+    };
+  }
+}
+
+function cloneDeck(deck: StoredCustomDeck): StoredCustomDeck {
+  return {
+    ...deck,
+    colors: [...deck.colors],
+    cardIds: [...deck.cardIds],
+    isCustom: true,
+  };
+}
+
+function sortDecks(decks: Iterable<StoredCustomDeck>): StoredCustomDeck[] {
+  return Array.from(decks, cloneDeck).sort(
+    (a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id),
+  );
+}
+
+export class InMemoryDeckRepository implements IDeckRepository {
+  private readonly store = new Map<string, Map<string, StoredCustomDeck>>();
+
+  private getUserMap(uid: string): Map<string, StoredCustomDeck> {
+    let map = this.store.get(uid);
+    if (!map) {
+      map = new Map<string, StoredCustomDeck>();
+      this.store.set(uid, map);
+    }
+    return map;
+  }
+
+  async listDecks(uid: string): Promise<StoredCustomDeck[]> {
+    const map = this.store.get(uid);
+    if (!map) return [];
+    return sortDecks(map.values());
+  }
+
+  async saveDeck(uid: string, deck: StoredCustomDeck): Promise<StoredCustomDeck[]> {
+    const map = this.getUserMap(uid);
+    if (!map.has(deck.id) && map.size >= MAX_CUSTOM_DECKS_PER_USER) {
+      throw new DeckLimitError(MAX_CUSTOM_DECKS_PER_USER);
+    }
+    map.set(deck.id, cloneDeck(deck));
+    return sortDecks(map.values());
+  }
+
+  async deleteDeck(uid: string, deckId: string): Promise<StoredCustomDeck[]> {
+    const map = this.store.get(uid);
+    if (!map) return [];
+    map.delete(deckId);
+    return sortDecks(map.values());
+  }
+
+  async syncDecks(uid: string, localDecks: StoredCustomDeck[]): Promise<DeckSyncResult> {
+    const map = this.getUserMap(uid);
+    let importedCount = 0;
+    let skippedLimitCount = 0;
+
+    for (const deck of localDecks) {
+      if (map.has(deck.id)) {
+        continue;
+      }
+      if (map.size >= MAX_CUSTOM_DECKS_PER_USER) {
+        skippedLimitCount += 1;
+        continue;
+      }
+      map.set(deck.id, cloneDeck(deck));
+      importedCount += 1;
+    }
+
+    return {
+      decks: sortDecks(map.values()),
+      importedCount,
+      skippedLimitCount,
     };
   }
 }

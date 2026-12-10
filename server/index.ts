@@ -1,8 +1,30 @@
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { validateCustomDeckPayload } from './deckValidator';
+import {
+  initFirebaseAdminFromEnv,
+  logServerAudit,
+  type AuthVerifier,
+  type VerifiedAuthUser,
+} from './firebaseAdmin';
+import {
+  FirestoreDeckRepository,
+  FirestorePlayerRepository,
+} from './repositories/firestoreRepository';
+import {
+  InMemoryDeckRepository,
+  InMemoryPlayerRepository,
+} from './repositories/inMemoryRepository';
+import {
+  DeckLimitError,
+  MAX_CUSTOM_DECKS_PER_USER,
+  type IDeckRepository,
+  type StoredCustomDeck,
+} from './repositories/types';
 import { RoomManager, type RoomManagerConfig } from './roomManager';
 
 const MAX_WS_PAYLOAD_BYTES = 32 * 1024;
@@ -37,12 +59,15 @@ export interface AppServerOptions {
   distDir?: string;
   heartbeatIntervalMs?: number;
   roomManagerConfig?: RoomManagerConfig;
+  deckRepo?: IDeckRepository;
+  authVerifier?: AuthVerifier;
 }
 
 export interface AppServerHandle {
   server: Server;
   wss: WebSocketServer;
   roomManager: RoomManager;
+  deckRepo: IDeckRepository;
   close: () => Promise<void>;
 }
 
@@ -239,6 +264,73 @@ async function serveStaticFile(
   }
 }
 
+class HttpJsonError extends Error {
+  constructor(
+    readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function readJsonBody(req: IncomingMessage, maxBytes = 65_536): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+
+  for await (const chunk of req) {
+    const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : (chunk as Buffer);
+    totalBytes += buf.byteLength;
+    if (totalBytes > maxBytes) {
+      throw new HttpJsonError(413, 'Request body too large');
+    }
+    chunks.push(buf);
+  }
+
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) {
+    throw new HttpJsonError(400, 'Request body is required');
+  }
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    throw new HttpJsonError(400, 'Invalid JSON body');
+  }
+}
+
+function extractBearerToken(req: IncomingMessage): string | null {
+  const header = req.headers.authorization;
+  if (typeof header !== 'string') return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1]!.trim() : null;
+}
+
+async function authenticateRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  authVerifier: AuthVerifier | undefined,
+): Promise<VerifiedAuthUser | null> {
+  if (!authVerifier) {
+    sendJson(res, 503, { ok: false, error: 'Authentication service is not configured' });
+    return null;
+  }
+  const token = extractBearerToken(req);
+  if (!token) {
+    sendJson(res, 401, { ok: false, error: 'Authentication required' });
+    return null;
+  }
+  const verified = await authVerifier.verifyIdToken(token);
+  if (!verified) {
+    sendJson(res, 401, { ok: false, error: 'Invalid or expired authentication token' });
+    return null;
+  }
+  return verified;
+}
+
+function sanitizeProfileDisplayName(name: unknown): string {
+  if (typeof name !== 'string') return '';
+  return name.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 24);
+}
+
 export function createAppServer(options: AppServerOptions = {}): AppServerHandle {
   const defaultDist = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -247,7 +339,38 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
   );
   const distDir = options.distDir ?? defaultDist;
   const heartbeatMs = options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS;
-  const roomManager = new RoomManager(options.roomManagerConfig);
+
+  const shouldCheckEnvFirebase =
+    options.authVerifier === undefined &&
+    options.deckRepo === undefined &&
+    options.roomManagerConfig?.authVerifier === undefined &&
+    options.roomManagerConfig?.playerRepo === undefined;
+  const firebaseRuntime = shouldCheckEnvFirebase
+    ? initFirebaseAdminFromEnv()
+    : ({ enabled: false } as const);
+
+  const authVerifier =
+    options.authVerifier ??
+    options.roomManagerConfig?.authVerifier ??
+    (firebaseRuntime.enabled ? firebaseRuntime.authVerifier : undefined);
+
+  const playerRepo =
+    options.roomManagerConfig?.playerRepo ??
+    (firebaseRuntime.enabled
+      ? new FirestorePlayerRepository(firebaseRuntime.db)
+      : new InMemoryPlayerRepository());
+
+  const deckRepo =
+    options.deckRepo ??
+    (firebaseRuntime.enabled
+      ? new FirestoreDeckRepository(firebaseRuntime.db)
+      : new InMemoryDeckRepository());
+
+  const roomManager = new RoomManager({
+    ...options.roomManagerConfig,
+    playerRepo,
+    ...(authVerifier ? { authVerifier } : {}),
+  });
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     void (async () => {
@@ -259,6 +382,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const lobby = roomManager.getLobbyStats();
         sendJson(res, 200, {
           ok: true,
+          authEnabled: Boolean(authVerifier),
           onlineCount: lobby.onlineCount,
           activeMatches: lobby.activeMatches,
           queueCount: lobby.queueCount,
@@ -277,6 +401,202 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
+      if (pathname === '/api/me' && method === 'GET') {
+        const verified = await authenticateRequest(req, res, authVerifier);
+        if (!verified) return;
+        const correlationId = randomUUID().slice(0, 12);
+        const existing = await playerRepo.getProfile(verified.uid);
+        const profile =
+          existing ??
+          (await playerRepo.upsertGuest(
+            verified.uid,
+            sanitizeProfileDisplayName(verified.name) || 'Duelist',
+          ));
+        logServerAudit({
+          correlationId,
+          uid: verified.uid,
+          action: 'PROFILE_READ',
+          status: 'OK',
+        });
+        sendJson(res, 200, { ok: true, profile });
+        return;
+      }
+
+      if (pathname === '/api/me' && method === 'PATCH') {
+        const verified = await authenticateRequest(req, res, authVerifier);
+        if (!verified) return;
+        const correlationId = randomUUID().slice(0, 12);
+        const body = await readJsonBody(req, 4096);
+        const rawName =
+          body && typeof body === 'object' && !Array.isArray(body)
+            ? (body as Record<string, unknown>).displayName
+            : undefined;
+        const displayName = sanitizeProfileDisplayName(rawName);
+        if (!displayName) {
+          logServerAudit({
+            correlationId,
+            uid: verified.uid,
+            action: 'PROFILE_UPDATE',
+            status: 'REJECTED',
+            reason: 'INVALID_DISPLAY_NAME',
+          });
+          sendJson(res, 400, { ok: false, error: 'Display name is required (1-24 chars)' });
+          return;
+        }
+        const profile = await playerRepo.upsertGuest(verified.uid, displayName);
+        logServerAudit({
+          correlationId,
+          uid: verified.uid,
+          action: 'PROFILE_UPDATE',
+          status: 'OK',
+        });
+        sendJson(res, 200, { ok: true, profile });
+        return;
+      }
+
+      if (pathname === '/api/decks' && method === 'GET') {
+        const verified = await authenticateRequest(req, res, authVerifier);
+        if (!verified) return;
+        const decks = await deckRepo.listDecks(verified.uid);
+        sendJson(res, 200, {
+          ok: true,
+          decks,
+          maxDecks: MAX_CUSTOM_DECKS_PER_USER,
+        });
+        return;
+      }
+
+      if (pathname === '/api/decks/sync' && method === 'POST') {
+        const verified = await authenticateRequest(req, res, authVerifier);
+        if (!verified) return;
+        const correlationId = randomUUID().slice(0, 12);
+        const body = await readJsonBody(req, 131_072);
+        const rawList =
+          body && typeof body === 'object' && !Array.isArray(body)
+            ? (body as Record<string, unknown>).decks
+            : undefined;
+        if (!Array.isArray(rawList)) {
+          logServerAudit({
+            correlationId,
+            uid: verified.uid,
+            action: 'DECKS_SYNC',
+            status: 'REJECTED',
+            reason: 'INVALID_PAYLOAD',
+          });
+          sendJson(res, 400, { ok: false, error: 'decks array is required' });
+          return;
+        }
+        const validDecks: StoredCustomDeck[] = [];
+        for (const candidate of rawList.slice(0, MAX_CUSTOM_DECKS_PER_USER)) {
+          try {
+            validDecks.push(validateCustomDeckPayload(candidate));
+          } catch {
+            // Skip malformed or outdated local decks without blocking valid ones
+          }
+        }
+        const result = await deckRepo.syncDecks(verified.uid, validDecks);
+        logServerAudit({
+          correlationId,
+          uid: verified.uid,
+          action: 'DECKS_SYNC',
+          status: 'OK',
+        });
+        sendJson(res, 200, {
+          ok: true,
+          decks: result.decks,
+          importedCount: result.importedCount,
+          skippedLimitCount: result.skippedLimitCount,
+          maxDecks: MAX_CUSTOM_DECKS_PER_USER,
+        });
+        return;
+      }
+
+      if (pathname.startsWith('/api/decks/')) {
+        const rawSegment = pathname.slice('/api/decks/'.length);
+        let deckId = '';
+        try {
+          deckId = decodeURIComponent(rawSegment);
+        } catch {
+          sendJson(res, 400, { ok: false, error: 'Invalid deck ID' });
+          return;
+        }
+        if (!deckId || deckId.includes('/')) {
+          sendJson(res, 404, { ok: false, error: 'Not Found' });
+          return;
+        }
+
+        if (method === 'PUT') {
+          const verified = await authenticateRequest(req, res, authVerifier);
+          if (!verified) return;
+          const correlationId = randomUUID().slice(0, 12);
+          const body = await readJsonBody(req, 32_768);
+          let validated: StoredCustomDeck;
+          try {
+            validated = validateCustomDeckPayload(body, deckId);
+          } catch (err) {
+            logServerAudit({
+              correlationId,
+              uid: verified.uid,
+              action: 'DECK_SAVE',
+              resourceId: deckId,
+              status: 'REJECTED',
+              reason: 'INVALID_DECK',
+            });
+            sendJson(res, 400, {
+              ok: false,
+              error: err instanceof Error ? err.message : 'Invalid deck payload',
+            });
+            return;
+          }
+          try {
+            const decks = await deckRepo.saveDeck(verified.uid, validated);
+            logServerAudit({
+              correlationId,
+              uid: verified.uid,
+              action: 'DECK_SAVE',
+              resourceId: deckId,
+              status: 'OK',
+            });
+            sendJson(res, 200, { ok: true, decks, maxDecks: MAX_CUSTOM_DECKS_PER_USER });
+          } catch (err) {
+            if (err instanceof DeckLimitError) {
+              logServerAudit({
+                correlationId,
+                uid: verified.uid,
+                action: 'DECK_SAVE',
+                resourceId: deckId,
+                status: 'REJECTED',
+                reason: 'DECK_LIMIT_REACHED',
+              });
+              sendJson(res, 409, {
+                ok: false,
+                code: err.code,
+                error: err.message,
+              });
+              return;
+            }
+            throw err;
+          }
+          return;
+        }
+
+        if (method === 'DELETE') {
+          const verified = await authenticateRequest(req, res, authVerifier);
+          if (!verified) return;
+          const correlationId = randomUUID().slice(0, 12);
+          const decks = await deckRepo.deleteDeck(verified.uid, deckId);
+          logServerAudit({
+            correlationId,
+            uid: verified.uid,
+            action: 'DECK_DELETE',
+            resourceId: deckId,
+            status: 'OK',
+          });
+          sendJson(res, 200, { ok: true, decks, maxDecks: MAX_CUSTOM_DECKS_PER_USER });
+          return;
+        }
+      }
+
       if (pathname.startsWith('/api/')) {
         sendJson(res, 404, { ok: false, error: 'Not Found' });
         return;
@@ -285,7 +605,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       await serveStaticFile(distDir, pathname, method, res, req.headers.range);
     })().catch((err) => {
       if (!res.headersSent) {
-        sendJson(res, 500, {
+        const statusCode = err instanceof HttpJsonError ? err.statusCode : 500;
+        sendJson(res, statusCode, {
           ok: false,
           error: err instanceof Error ? err.message : 'Internal Server Error',
         });
@@ -361,7 +682,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
     });
   };
 
-  return { server, wss, roomManager, close };
+  return { server, wss, roomManager, deckRepo, close };
 }
 
 function isDirectExecution(): boolean {

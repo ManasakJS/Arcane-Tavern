@@ -11,7 +11,7 @@ export interface OnlineDeckSubmission {
 }
 
 export type ClientMessage =
-  | { type: 'HELLO'; displayName: string; playerId?: string }
+  | { type: 'HELLO'; displayName: string; playerId?: string; idToken?: string }
   | { type: 'QUEUE_JOIN'; displayName: string; deck: OnlineDeckSubmission }
   | { type: 'QUEUE_LEAVE' }
   | { type: 'ROOM_CREATE'; displayName: string; deck: OnlineDeckSubmission }

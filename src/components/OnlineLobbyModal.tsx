@@ -16,9 +16,12 @@ import {
   User,
   LogIn,
   RefreshCw,
+  Cloud,
+  Crown,
 } from '@/components/ArcaneIcons';
 import type { DeckPreset } from '@/engine/types';
 import { getAllDecks, getColorDef } from '@/engine/index';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
 
 export interface OnlineLobbyModalProps {
@@ -47,6 +50,9 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
   const leaveOnlineMatch = useGameStore((s) => s.leaveOnlineMatch);
   const clearOnlineError = useGameStore((s) => s.clearOnlineError);
   const updateSettings = useGameStore((s) => s.updateSettings);
+  const authStatus = useAuthStore((s) => s.status);
+  const authProfile = useAuthStore((s) => s.profile);
+  const setAuthModalOpen = useAuthStore((s) => s.setAuthModalOpen);
 
   const [activeTab, setActiveTab] = useState<OnlineTab>('QUICK');
   const [roomCodeInput, setRoomCodeInput] = useState('');
@@ -242,6 +248,37 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
 
         {/* Player Identity & Deck Selector */}
         <div className="rounded-2xl bg-black/35 border border-tavern-gold/30 p-3.5 sm:p-4 space-y-3">
+          {/* Account & Ranked MMR Status */}
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-black/40 border border-tavern-gold/25 px-3 py-2 text-xs">
+            {authStatus === 'AUTHENTICATED' ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 text-emerald-200 font-semibold min-w-0">
+                  <Cloud className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
+                  <span className="truncate">
+                    {t('บัญชี:', 'Account:')} {authProfile?.displayName ?? online.displayName}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/45 text-amber-200 font-bold text-[11px] flex-shrink-0">
+                  <Crown className="w-3 h-3 text-amber-300" />
+                  <span>{authProfile?.mmr ?? 1000} MMR</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="text-tavern-parchment/75">
+                  {t('โหมด Guest (Quick Match ไม่บันทึก MMR)', 'Guest mode (Quick Match MMR not saved)')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="text-amber-300 font-bold hover:underline flex-shrink-0"
+                >
+                  {t('เข้าสู่ระบบ', 'Sign In')}
+                </button>
+              </>
+            )}
+          </div>
+
           {/* Display Name */}
           <div className="space-y-1.5">
             <label

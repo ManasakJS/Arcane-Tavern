@@ -1,0 +1,203 @@
+import type { Firestore } from 'firebase-admin/firestore';
+import {
+  DeckLimitError,
+  MAX_CUSTOM_DECKS_PER_USER,
+  type DeckSyncResult,
+  type IDeckRepository,
+  type IPlayerRepository,
+  type MatchOutcome,
+  type PlayerProfile,
+  type StoredCustomDeck,
+} from './types';
+
+const DEFAULT_MMR = 1000;
+const DEFAULT_WIN_DELTA = 25;
+const DEFAULT_LOSS_DELTA = -25;
+
+function cloneDeck(deck: StoredCustomDeck): StoredCustomDeck {
+  return {
+    ...deck,
+    colors: [...deck.colors],
+    cardIds: [...deck.cardIds],
+    isCustom: true,
+  };
+}
+
+function sortDecks(decks: Iterable<StoredCustomDeck>): StoredCustomDeck[] {
+  return Array.from(decks, cloneDeck).sort(
+    (a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id),
+  );
+}
+
+export class FirestorePlayerRepository implements IPlayerRepository {
+  constructor(private readonly db: Firestore) {}
+
+  async upsertGuest(playerId: string, displayName: string): Promise<PlayerProfile> {
+    const docRef = this.db.collection('users').doc(playerId);
+    const sanitizedName = displayName.trim().slice(0, 24) || 'Guest';
+
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      const now = Date.now();
+      if (snap.exists) {
+        const existing = snap.data() as PlayerProfile;
+        const updated: PlayerProfile = {
+          ...existing,
+          id: playerId,
+          displayName: sanitizedName,
+          updatedAt: now,
+        };
+        tx.set(docRef, updated, { merge: true });
+        return { ...updated };
+      }
+
+      const created: PlayerProfile = {
+        id: playerId,
+        displayName: sanitizedName,
+        mmr: DEFAULT_MMR,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      tx.set(docRef, created);
+      return { ...created };
+    });
+  }
+
+  async getProfile(playerId: string): Promise<PlayerProfile | null> {
+    const snap = await this.db.collection('users').doc(playerId).get();
+    if (!snap.exists) return null;
+    const data = snap.data() as PlayerProfile | undefined;
+    return data ? { ...data, id: playerId } : null;
+  }
+
+  async recordMatchResult(
+    playerId: string,
+    outcome: MatchOutcome,
+    mmrDelta?: number,
+  ): Promise<PlayerProfile | null> {
+    const docRef = this.db.collection('users').doc(playerId);
+    const delta =
+      mmrDelta ??
+      (outcome === 'WIN' ? DEFAULT_WIN_DELTA : outcome === 'LOSS' ? DEFAULT_LOSS_DELTA : 0);
+
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists) return null;
+      const existing = snap.data() as PlayerProfile;
+      const now = Date.now();
+      const updated: PlayerProfile = {
+        ...existing,
+        id: playerId,
+        wins: (existing.wins ?? 0) + (outcome === 'WIN' ? 1 : 0),
+        losses: (existing.losses ?? 0) + (outcome === 'LOSS' ? 1 : 0),
+        draws: (existing.draws ?? 0) + (outcome === 'DRAW' ? 1 : 0),
+        mmr: Math.max(0, (existing.mmr ?? DEFAULT_MMR) + delta),
+        updatedAt: now,
+      };
+      tx.set(docRef, updated, { merge: true });
+      return { ...updated };
+    });
+  }
+}
+
+interface UserDecksDoc {
+  decks?: Record<string, StoredCustomDeck>;
+  updatedAt?: number;
+}
+
+export class FirestoreDeckRepository implements IDeckRepository {
+  constructor(private readonly db: Firestore) {}
+
+  private docRef(uid: string) {
+    return this.db.collection('userDecks').doc(uid);
+  }
+
+  async listDecks(uid: string): Promise<StoredCustomDeck[]> {
+    const snap = await this.docRef(uid).get();
+    if (!snap.exists) return [];
+    const data = snap.data() as UserDecksDoc | undefined;
+    if (!data?.decks || typeof data.decks !== 'object') return [];
+    return sortDecks(Object.values(data.decks));
+  }
+
+  async saveDeck(uid: string, deck: StoredCustomDeck): Promise<StoredCustomDeck[]> {
+    const ref = this.docRef(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const existing = (snap.exists ? (snap.data() as UserDecksDoc)?.decks : undefined) ?? {};
+      const nextDecks: Record<string, StoredCustomDeck> = { ...existing };
+
+      if (!Object.prototype.hasOwnProperty.call(nextDecks, deck.id)) {
+        if (Object.keys(nextDecks).length >= MAX_CUSTOM_DECKS_PER_USER) {
+          throw new DeckLimitError(MAX_CUSTOM_DECKS_PER_USER);
+        }
+      }
+
+      nextDecks[deck.id] = cloneDeck(deck);
+      tx.set(ref, {
+        decks: nextDecks,
+        updatedAt: Date.now(),
+      });
+      return sortDecks(Object.values(nextDecks));
+    });
+  }
+
+  async deleteDeck(uid: string, deckId: string): Promise<StoredCustomDeck[]> {
+    const ref = this.docRef(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return [];
+      const existing = (snap.data() as UserDecksDoc)?.decks ?? {};
+      if (!Object.prototype.hasOwnProperty.call(existing, deckId)) {
+        return sortDecks(Object.values(existing));
+      }
+      const nextDecks: Record<string, StoredCustomDeck> = { ...existing };
+      delete nextDecks[deckId];
+      tx.set(ref, {
+        decks: nextDecks,
+        updatedAt: Date.now(),
+      });
+      return sortDecks(Object.values(nextDecks));
+    });
+  }
+
+  async syncDecks(uid: string, localDecks: StoredCustomDeck[]): Promise<DeckSyncResult> {
+    const ref = this.docRef(uid);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const existing = (snap.exists ? (snap.data() as UserDecksDoc)?.decks : undefined) ?? {};
+      const nextDecks: Record<string, StoredCustomDeck> = { ...existing };
+
+      let importedCount = 0;
+      let skippedLimitCount = 0;
+
+      for (const deck of localDecks) {
+        if (Object.prototype.hasOwnProperty.call(nextDecks, deck.id)) {
+          continue;
+        }
+        if (Object.keys(nextDecks).length >= MAX_CUSTOM_DECKS_PER_USER) {
+          skippedLimitCount += 1;
+          continue;
+        }
+        nextDecks[deck.id] = cloneDeck(deck);
+        importedCount += 1;
+      }
+
+      if (importedCount > 0 || !snap.exists) {
+        tx.set(ref, {
+          decks: nextDecks,
+          updatedAt: Date.now(),
+        });
+      }
+
+      return {
+        decks: sortDecks(Object.values(nextDecks)),
+        importedCount,
+        skippedLimitCount,
+      };
+    });
+  }
+}

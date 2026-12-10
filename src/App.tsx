@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { audioBus } from '@/audio/audioBus';
 import { bgm, type BgmMood } from '@/audio/bgm';
 import { useViewportMode } from '@/hooks/useViewportMode';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
+import { AuthModal } from './components/AuthModal';
 import { LobbyScreen } from './components/LobbyScreen';
 import { GameBoard } from './components/GameBoard';
 import { GlojoReview } from './glojo/GlojoReview';
@@ -79,6 +81,11 @@ export const App: React.FC = () => {
     tryAutoReconnectOnline();
   }, [tryAutoReconnectOnline]);
 
+  // Initialize Firebase Auth subscription and cloud deck sync lifecycle
+  useEffect(() => {
+    return useAuthStore.getState().initAuth();
+  }, []);
+
   // Prevent hoveredCard flicker on touch devices
   useEffect(() => {
     if (isTouch && hoveredCard !== null && !hoveredCard.previewSide) {
@@ -142,6 +149,7 @@ export const App: React.FC = () => {
     <>
       {screen === 'LOBBY' ? <LobbyScreen onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
       <HowToPlayModal />
+      <AuthModal />
     </>
   );
 };

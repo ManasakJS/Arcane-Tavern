@@ -241,6 +241,18 @@ export interface OnlineState {
   error: string | null;
 }
 
+export interface GameStoreAuthHooks {
+  persistCustomDeck?: (deck: DeckPreset) => boolean;
+  removeCustomDeck?: (deckId: string) => boolean;
+  onOnlineMatchEnded?: () => void;
+}
+
+let authHooks: GameStoreAuthHooks | null = null;
+
+export function registerGameStoreAuthHooks(hooks: GameStoreAuthHooks | null): void {
+  authHooks = hooks;
+}
+
 export interface GameStoreState {
   screen: 'LOBBY' | 'GAME';
   gameMode: GameMode;
@@ -287,6 +299,7 @@ export interface GameStoreState {
   setInspectedCard: (info: InspectedCardInfo | null) => void;
 
   updateSettings: (partial: Partial<GameSettings>) => void;
+  setCustomDecks: (decks: DeckPreset[]) => void;
   refreshCustomDecks: () => void;
   saveCustomDeck: (deck: DeckPreset) => void;
   deleteCustomDeck: (deckId: string) => void;
@@ -2774,6 +2787,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             sfx.play(event.winner === 'PLAYER_WIN' ? 'victory' : 'defeat');
             if (get().gameMode === 'BOT') {
               triggerEmote('ai', 'Good Game!', sessionId, false);
+            } else if (get().gameMode === 'ONLINE' && authHooks?.onOnlineMatchEnded) {
+              window.setTimeout(() => {
+                authHooks?.onOnlineMatchEnded?.();
+              }, 800);
             }
             break;
           default:
@@ -3666,17 +3683,41 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     getDeckList: () => [...getAllDecks(), ...get().customDecks],
 
+    setCustomDecks: (decks) => {
+      set({ customDecks: decks });
+    },
+
     refreshCustomDecks: () => {
       set({ customDecks: loadCustomDecks() });
     },
 
     saveCustomDeck: (deck) => {
+      if (authHooks?.persistCustomDeck?.(deck)) {
+        set((state) => {
+          const normalized: DeckPreset = {
+            ...deck,
+            cardIds: [...deck.cardIds],
+            colors: [...deck.colors],
+            isCustom: true,
+          };
+          const index = state.customDecks.findIndex((d) => d.id === normalized.id);
+          const updated =
+            index >= 0
+              ? state.customDecks.map((d, idx) => (idx === index ? normalized : d))
+              : [normalized, ...state.customDecks];
+          return { customDecks: updated };
+        });
+        return;
+      }
       const updated = saveCustomDeckToStorage(deck);
       set({ customDecks: updated });
     },
 
     deleteCustomDeck: (deckId) => {
-      const updated = deleteCustomDeckFromStorage(deckId);
+      const handledByCloud = authHooks?.removeCustomDeck?.(deckId) ?? false;
+      const updated = handledByCloud
+        ? get().customDecks.filter((d) => d.id !== deckId)
+        : deleteCustomDeckFromStorage(deckId);
       set((state) => {
         const nextSettings = { ...state.settings };
         if (nextSettings.playerDeckId === deckId) {

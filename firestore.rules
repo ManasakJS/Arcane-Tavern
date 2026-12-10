@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// =============================================================================
+// Arcane Tavern — Cloud Firestore Security Rules
+// Database Edition: Cloud Firestore Standard Edition ((default) database)
+// =============================================================================
+//
+// Architecture: 100% Server-Authoritative
+// -----------------------------------------------------------------------------
+// All reads and writes to Cloud Firestore (including `users/{uid}` and
+// `userDecks/{uid}`) are performed exclusively by the authoritative Node.js
+// backend server (`server/`) using the Firebase Admin SDK (`firebase-admin`).
+//
+// Because the Firebase Admin SDK runs with privileged service-account
+// credentials on the server, it bypasses Firestore Security Rules by design.
+// Direct client SDK access from browsers or mobile clients is NEVER used and
+// MUST remain strictly disabled to enforce the following security guarantees:
+//
+//   1. Prevent IDOR (Insecure Direct Object Reference):
+//      Clients cannot enumerate, query, or read other players' profiles,
+//      match metadata, or private deck lists directly from Firestore.
+//   2. Prevent Client Tampering of Competitive State:
+//      Clients cannot directly modify `mmr`, `wins`, `losses`, `draws`, or
+//      timestamps; all match outcomes and rating updates are computed and
+//      persisted solely by the authoritative server after verified matches.
+//   3. Prevent Unvalidated Deck Writes:
+//      Clients cannot bypass `server/deckValidator.ts` (30-card deck size,
+//      collectible-only card IDs, and rarity copy caps: COMMON 4 / RARE 3 /
+//      EPIC 2 / LEGENDARY 1) or inject oversized/malformed payloads.
+//   4. Prevent Resource Exhaustion & Schema Pollution:
+//      Denying all direct client writes eliminates arbitrary field injection
+//      and 1MB document payload attacks from untrusted clients.
+//
+// =============================================================================
+// Assumed Data Model (Server-Managed via firebase-admin)
+// =============================================================================
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID / server-assigned player ID)
+// Fields (aligned with server/repositories/types.ts -> PlayerProfile):
+//   - id: string (required, immutable)
+//   - displayName: string (required)
+//   - mmr: number (required, server-computed rating)
+//   - wins: number (required, server-computed counter)
+//   - losses: number (required, server-computed counter)
+//   - draws: number (required, server-computed counter)
+//   - createdAt: number | timestamp (required, immutable)
+//   - updatedAt: number | timestamp (required)
+//
+// Collection: userDecks
+// Document ID: {uid} (Owner UID)
+// Fields (validated server-side via server/deckValidator.ts):
+//   - decks / cardIds / activeDeckId: server-validated custom deck payload
+//   - updatedAt: number | timestamp
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // User profiles, MMR, and win/loss/draw records: strictly server-only.
+    match /users/{uid} {
+      allow read, write: if false;
+
+      match /{subcollection=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // User custom decks: validated and persisted exclusively by the server.
+    match /userDecks/{uid} {
+      allow read, write: if false;
+
+      match /{subcollection=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default-deny catch-all for all current and future collections/documents.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

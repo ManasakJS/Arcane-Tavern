@@ -25,3 +25,15 @@ dist-server/
 *.sln
 *.sw?
 coverage
+
+# Environment & Secrets
+.env
+.env.*.local
+*firebase-adminsdk*.json
+*service-account*.json
+
+# Firebase CLI
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*

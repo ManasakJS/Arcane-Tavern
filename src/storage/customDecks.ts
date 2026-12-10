@@ -4,6 +4,7 @@ import { DECK_SIZE, type CardDefinition, type DeckPreset, type ManaColor } from 
 
 export const CUSTOM_DECKS_STORAGE_KEY = 'arcane_tavern_custom_decks_v3';
 const LEGACY_CUSTOM_DECKS_STORAGE_KEY_V2 = 'arcane_tavern_custom_decks_v2';
+const CLOUD_DECKS_CACHE_PREFIX = 'arcane_tavern_cloud_decks_v1_';
 export const REQUIRED_CUSTOM_DECK_SIZE = DECK_SIZE;
 
 const CANONICAL_COLOR_ORDER: readonly ManaColor[] = [
@@ -273,4 +274,36 @@ export function deleteCustomDeck(deckId: string): DeckPreset[] {
     storage.setItem(CUSTOM_DECKS_STORAGE_KEY, JSON.stringify(updated));
   }
   return updated;
+}
+
+/**
+ * Loads cached cloud custom decks for a specific signed-in user uid.
+ */
+export function loadCachedCloudDecks(
+  uid: string,
+  lookupCard: (cardId: string) => CardDefinition | undefined = findCardDef,
+): DeckPreset[] {
+  const storage = getStorage();
+  if (!storage || !uid.trim()) return [];
+  try {
+    const raw = storage.getItem(`${CLOUD_DECKS_CACHE_PREFIX}${uid.trim()}`);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return normalizeStoredDecks(parsed, lookupCard);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Caches cloud custom decks locally per user uid for fast offline/Bot read-through.
+ */
+export function saveCachedCloudDecks(uid: string, decks: readonly DeckPreset[]): void {
+  const storage = getStorage();
+  if (!storage || !uid.trim()) return;
+  try {
+    storage.setItem(`${CLOUD_DECKS_CACHE_PREFIX}${uid.trim()}`, JSON.stringify(decks));
+  } catch {
+    // Ignore storage quota errors
+  }
 }

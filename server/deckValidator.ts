@@ -6,6 +6,7 @@ import {
   type ManaColor,
 } from '../src/engine/types';
 import type { OnlineDeckSubmission } from './protocol';
+import type { StoredCustomDeck } from './repositories/types';
 
 const VALID_MANA_COLORS = new Set<ManaColor>(MANA_COLOR_ORDER);
 export interface ValidatedDeck {
@@ -135,5 +136,68 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
         : preset.nameEn,
     cardIds: [...preset.cardIds],
     colors: presetColors.length > 0 ? presetColors : ['WHITE'],
+  };
+}
+
+const VALID_DECK_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+
+function sanitizeDeckText(value: unknown, maxLen: number, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value.replace(/[\u0000-\u001F\u007F<>]/g, '').trim();
+  return cleaned.slice(0, maxLen) || fallback;
+}
+
+/**
+ * Validates and normalizes an untrusted custom deck payload for authoritative persistence.
+ */
+export function validateCustomDeckPayload(
+  raw: unknown,
+  expectedDeckId?: string,
+): StoredCustomDeck {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Deck payload must be an object');
+  }
+  const obj = raw as Record<string, unknown>;
+  const rawId = typeof obj.id === 'string' ? obj.id.trim() : '';
+  const deckId = expectedDeckId !== undefined ? expectedDeckId.trim() : rawId;
+
+  if (!VALID_DECK_ID_RE.test(deckId)) {
+    throw new Error('Deck ID must be 1-64 characters of letters, numbers, "_" or "-"');
+  }
+  if (expectedDeckId !== undefined && rawId && rawId !== deckId) {
+    throw new Error('Deck ID in body does not match URL');
+  }
+  if (!Array.isArray(obj.cardIds)) {
+    throw new Error('Custom deck cardIds must be an array');
+  }
+
+  const name = sanitizeDeckText(obj.name, 40, 'Custom Deck');
+  const nameEn = sanitizeDeckText(obj.nameEn, 40, name);
+  const description = sanitizeDeckText(obj.description, 160, '');
+  const descriptionEn = sanitizeDeckText(obj.descriptionEn, 160, description);
+
+  const validated = validateDeckSubmission({
+    deckId,
+    deckName: name,
+    cardIds: obj.cardIds as string[],
+    ...(obj.colors !== undefined ? { colors: obj.colors as ManaColor[] } : {}),
+  });
+
+  const color: StoredCustomDeck['color'] =
+    validated.colors.length > 1
+      ? 'MULTI'
+      : (validated.colors[0] ?? 'COLORLESS');
+
+  return {
+    id: deckId,
+    name,
+    nameEn,
+    description,
+    descriptionEn,
+    color,
+    colors: validated.colors,
+    cardIds: validated.cardIds,
+    isCustom: true,
+    updatedAt: Date.now(),
   };
 }

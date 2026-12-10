@@ -1,0 +1,22 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "asia-southeast1"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Arcane Tavern",
+        "supportEmail": "srisuk.jm2506@gmail.com",
+        "authorizedRedirectUris": [
+          "https://arcane-tavern-playtest.firebaseapp.com/__/auth/handler",
+          "https://arcane-tavern-5vma.onrender.com",
+          "http://localhost:5173"
+        ]
+      }
+    }
+  }
+}

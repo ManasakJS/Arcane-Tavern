@@ -14,6 +14,7 @@ import {
   projectStateForSeat,
   remapActionFromClient,
 } from './projection';
+import type { AuthVerifier } from './firebaseAdmin';
 import type { ClientMessage, ServerMessage } from './protocol';
 import {
   InMemoryMatchRepository,
@@ -42,6 +43,8 @@ export interface RoomManagerConfig {
   idleRoomTimeoutMs?: number;
   playerRepo?: IPlayerRepository;
   matchRepo?: IMatchRepository;
+  authVerifier?: AuthVerifier;
+  requireAuthForStats?: boolean;
   seedFn?: () => number;
 }
 
@@ -50,6 +53,7 @@ interface ClientSession {
   conn: ClientConnection;
   displayName: string;
   playerId: string;
+  authenticated: boolean;
   roomCode?: string;
   matchId?: string;
   seat?: PlayerId;
@@ -58,6 +62,7 @@ interface ClientSession {
 interface MatchParticipant {
   clientId: string;
   playerId: string;
+  authenticated: boolean;
   displayName: string;
   deck: ValidatedDeck;
   sessionToken: string;
@@ -75,6 +80,7 @@ interface SeatRuntime {
   seat: PlayerId;
   clientId: string | null;
   playerId: string;
+  authenticated: boolean;
   displayName: string;
   deck: ValidatedDeck;
   sessionToken: string;
@@ -169,6 +175,8 @@ export class RoomManager {
   private readonly idleRoomTimeoutMs: number;
   private readonly playerRepo: IPlayerRepository;
   private readonly matchRepo: IMatchRepository;
+  private readonly authVerifier?: AuthVerifier;
+  private readonly requireAuthForStats: boolean;
   private readonly seedFn: () => number;
 
   private readonly clients = new Map<string, ClientSession>();
@@ -190,6 +198,8 @@ export class RoomManager {
     this.idleRoomTimeoutMs = config.idleRoomTimeoutMs ?? 15 * 60_000;
     this.playerRepo = config.playerRepo ?? new InMemoryPlayerRepository();
     this.matchRepo = config.matchRepo ?? new InMemoryMatchRepository();
+    this.authVerifier = config.authVerifier;
+    this.requireAuthForStats = config.requireAuthForStats ?? Boolean(config.authVerifier);
     this.seedFn = config.seedFn ?? (() => randomInt(1, 0x7fffffff));
   }
 
@@ -226,6 +236,7 @@ export class RoomManager {
       conn,
       displayName: 'Guest',
       playerId: clientId,
+      authenticated: false,
     };
     this.clients.set(clientId, session);
 
@@ -371,10 +382,52 @@ export class RoomManager {
     msg: Extract<ClientMessage, { type: 'HELLO' }>,
   ): void {
     client.displayName = sanitizeDisplayName(msg.displayName);
-    if (typeof msg.playerId === 'string' && msg.playerId.trim()) {
-      client.playerId = msg.playerId.trim().slice(0, 64);
+    const idToken = typeof msg.idToken === 'string' ? msg.idToken.trim() : '';
+
+    if (idToken && this.authVerifier) {
+      void this.authVerifier
+        .verifyIdToken(idToken)
+        .then((verified) => {
+          if (this.disposed) return;
+          const activeClient = this.clients.get(client.clientId);
+          if (!activeClient) return;
+          if (!verified) {
+            activeClient.authenticated = false;
+            activeClient.playerId = activeClient.clientId;
+            this.sendError(
+              activeClient.clientId,
+              'AUTH_INVALID',
+              'Invalid auth token; continuing as guest',
+            );
+            return;
+          }
+          activeClient.playerId = verified.uid;
+          activeClient.authenticated = true;
+          for (const participant of this.queue) {
+            if (participant.clientId === activeClient.clientId) {
+              participant.playerId = verified.uid;
+              participant.authenticated = true;
+            }
+          }
+          void this.playerRepo.upsertGuest(verified.uid, activeClient.displayName).catch(() => {});
+        })
+        .catch(() => {
+          if (this.disposed) return;
+          const activeClient = this.clients.get(client.clientId);
+          if (!activeClient) return;
+          activeClient.authenticated = false;
+          activeClient.playerId = activeClient.clientId;
+        });
+    } else if (!this.requireAuthForStats) {
+      if (typeof msg.playerId === 'string' && msg.playerId.trim()) {
+        client.playerId = msg.playerId.trim().slice(0, 64);
+      }
+      void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+    } else {
+      client.authenticated = false;
+      client.playerId = client.clientId;
     }
-    void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+
     this.sendToClient(client.clientId, {
       type: 'LOBBY_STATS',
       ...this.getLobbyStats(),
@@ -430,13 +483,16 @@ export class RoomManager {
     }
 
     client.displayName = sanitizeDisplayName(msg.displayName || client.displayName);
-    void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+    if (!this.requireAuthForStats || client.authenticated) {
+      void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+    }
 
     this.cancelPendingLobbyEntries(client);
 
     const participant: MatchParticipant = {
       clientId: client.clientId,
       playerId: client.playerId,
+      authenticated: client.authenticated,
       displayName: client.displayName,
       deck: validatedDeck,
       sessionToken: randomUUID(),
@@ -491,7 +547,9 @@ export class RoomManager {
     }
 
     client.displayName = sanitizeDisplayName(msg.displayName || client.displayName);
-    void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+    if (!this.requireAuthForStats || client.authenticated) {
+      void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+    }
 
     this.cancelPendingLobbyEntries(client);
 
@@ -500,6 +558,7 @@ export class RoomManager {
     const host: MatchParticipant = {
       clientId: client.clientId,
       playerId: client.playerId,
+      authenticated: client.authenticated,
       displayName: client.displayName,
       deck: validatedDeck,
       sessionToken,
@@ -559,7 +618,9 @@ export class RoomManager {
     }
 
     client.displayName = sanitizeDisplayName(msg.displayName || client.displayName);
-    void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+    if (!this.requireAuthForStats || client.authenticated) {
+      void this.playerRepo.upsertGuest(client.playerId, client.displayName).catch(() => {});
+    }
 
     this.cancelPendingLobbyEntries(client);
 
@@ -573,6 +634,7 @@ export class RoomManager {
     const guest: MatchParticipant = {
       clientId: client.clientId,
       playerId: client.playerId,
+      authenticated: client.authenticated,
       displayName: client.displayName,
       deck: validatedDeck,
       sessionToken: randomUUID(),
@@ -646,6 +708,7 @@ export class RoomManager {
     client.roomCode = match.roomCode;
     client.displayName = seatInfo.displayName;
     client.playerId = seatInfo.playerId;
+    client.authenticated = seatInfo.authenticated;
 
     this.sendToClient(client.clientId, {
       type: 'MATCH_START',
@@ -810,6 +873,7 @@ export class RoomManager {
       const p1: MatchParticipant = {
         clientId: match.seats.player.clientId,
         playerId: match.seats.player.playerId,
+        authenticated: match.seats.player.authenticated,
         displayName: match.seats.player.displayName,
         deck: match.seats.player.deck,
         sessionToken: randomUUID(),
@@ -817,6 +881,7 @@ export class RoomManager {
       const p2: MatchParticipant = {
         clientId: match.seats.ai.clientId,
         playerId: match.seats.ai.playerId,
+        authenticated: match.seats.ai.authenticated,
         displayName: match.seats.ai.displayName,
         deck: match.seats.ai.deck,
         sessionToken: randomUUID(),
@@ -919,6 +984,7 @@ export class RoomManager {
         seat: 'player',
         clientId: p1.clientId,
         playerId: p1.playerId,
+        authenticated: p1.authenticated,
         displayName: p1.displayName,
         deck: p1.deck,
         sessionToken: p1.sessionToken,
@@ -931,6 +997,7 @@ export class RoomManager {
         seat: 'ai',
         clientId: p2.clientId,
         playerId: p2.playerId,
+        authenticated: p2.authenticated,
         displayName: p2.displayName,
         deck: p2.deck,
         sessionToken: p2.sessionToken,
@@ -1330,13 +1397,33 @@ export class RoomManager {
       })
       .catch(() => {});
 
+    // Private Rooms never alter Win/Loss/MMR (prevents boosting with friends).
+    if (match.roomCode) {
+      return;
+    }
+
+    const canRecordSeat = (seat: SeatRuntime): boolean =>
+      !this.requireAuthForStats || seat.authenticated;
+
     if (winnerSeat === 'DRAW') {
-      void this.playerRepo.recordMatchResult(match.seats.player.playerId, 'DRAW').catch(() => {});
-      void this.playerRepo.recordMatchResult(match.seats.ai.playerId, 'DRAW').catch(() => {});
+      if (canRecordSeat(match.seats.player)) {
+        void this.playerRepo.recordMatchResult(match.seats.player.playerId, 'DRAW').catch(() => {});
+      }
+      if (canRecordSeat(match.seats.ai)) {
+        void this.playerRepo.recordMatchResult(match.seats.ai.playerId, 'DRAW').catch(() => {});
+      }
     } else {
       const loserSeat: PlayerId = winnerSeat === 'player' ? 'ai' : 'player';
-      void this.playerRepo.recordMatchResult(match.seats[winnerSeat].playerId, 'WIN').catch(() => {});
-      void this.playerRepo.recordMatchResult(match.seats[loserSeat].playerId, 'LOSS').catch(() => {});
+      if (canRecordSeat(match.seats[winnerSeat])) {
+        void this.playerRepo
+          .recordMatchResult(match.seats[winnerSeat].playerId, 'WIN')
+          .catch(() => {});
+      }
+      if (canRecordSeat(match.seats[loserSeat])) {
+        void this.playerRepo
+          .recordMatchResult(match.seats[loserSeat].playerId, 'LOSS')
+          .catch(() => {});
+      }
     }
   }
 

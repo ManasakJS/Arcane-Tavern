@@ -1,4 +1,6 @@
-import type { EndReason, PlayerId } from '../../src/engine/types';
+import type { EndReason, ManaColor, PlayerId } from '../../src/engine/types';
+
+export const MAX_CUSTOM_DECKS_PER_USER = 20;
 
 export interface PlayerProfile {
   id: string;
@@ -21,6 +23,41 @@ export interface IPlayerRepository {
     outcome: MatchOutcome,
     mmrDelta?: number,
   ): Promise<PlayerProfile | null>;
+}
+
+export interface StoredCustomDeck {
+  id: string;
+  name: string;
+  nameEn: string;
+  description: string;
+  descriptionEn: string;
+  color: ManaColor | 'COLORLESS' | 'MULTI';
+  colors: ManaColor[];
+  cardIds: string[];
+  isCustom: true;
+  updatedAt: number;
+}
+
+export interface DeckSyncResult {
+  decks: StoredCustomDeck[];
+  importedCount: number;
+  skippedLimitCount: number;
+}
+
+export class DeckLimitError extends Error {
+  readonly code = 'DECK_LIMIT_REACHED';
+
+  constructor(limit = MAX_CUSTOM_DECKS_PER_USER) {
+    super(`Custom deck limit reached (${limit} decks max)`);
+    this.name = 'DeckLimitError';
+  }
+}
+
+export interface IDeckRepository {
+  listDecks(uid: string): Promise<StoredCustomDeck[]>;
+  saveDeck(uid: string, deck: StoredCustomDeck): Promise<StoredCustomDeck[]>;
+  deleteDeck(uid: string, deckId: string): Promise<StoredCustomDeck[]>;
+  syncDecks(uid: string, localDecks: StoredCustomDeck[]): Promise<DeckSyncResult>;
 }
 
 export interface MatchSummary {

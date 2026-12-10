@@ -18,6 +18,8 @@ import {
   Zap,
   Trash2,
   Swords,
+  Cloud,
+  LogIn,
 } from '@/components/ArcaneIcons';
 import type { AiDifficulty, DeckPreset, ManaColor } from '@/engine/types';
 import {
@@ -28,6 +30,7 @@ import {
   MANA_COLOR_ORDER,
 } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
 import { sfx } from '@/audio/sfx';
 import { CardView, ManaCostPips } from './CardView';
@@ -58,6 +61,11 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const settings = useGameStore((s) => s.settings);
   const customDecks = useGameStore((s) => s.customDecks);
   const online = useGameStore((s) => s.online);
+  const authStatus = useAuthStore((s) => s.status);
+  const authProfile = useAuthStore((s) => s.profile);
+  const authUser = useAuthStore((s) => s.user);
+  const maxCloudDecks = useAuthStore((s) => s.maxCloudDecks);
+  const setAuthModalOpen = useAuthStore((s) => s.setAuthModalOpen);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const deleteCustomDeck = useGameStore((s) => s.deleteCustomDeck);
   const startMatch = useGameStore((s) => s.startMatch);
@@ -245,6 +253,32 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
             <button type="button" lang="th" aria-label="ภาษาไทย" aria-pressed={locale === 'th'} onClick={() => setLocale('th')}>TH</button>
             <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button>
           </div>
+
+          <button
+            type="button"
+            className={`lobby-account-pill ${authStatus === 'AUTHENTICATED' ? 'lobby-account-pill--signed-in' : ''}`}
+            onClick={() => {
+              sfx.play('click');
+              setAuthModalOpen(true);
+            }}
+          >
+            {authStatus === 'AUTHENTICATED' ? (
+              <>
+                <Cloud aria-hidden="true" className="w-3.5 h-3.5 text-emerald-300" />
+                <span className="lobby-account-pill__name">
+                  {authProfile?.displayName ?? authUser?.displayName ?? online.displayName}
+                </span>
+                <span className="lobby-account-pill__mmr">
+                  {authProfile?.mmr ?? 1000} MMR
+                </span>
+              </>
+            ) : (
+              <>
+                <LogIn aria-hidden="true" className="w-3.5 h-3.5 text-amber-300" />
+                <span>{t('เข้าสู่ระบบ', 'Sign In')}</span>
+              </>
+            )}
+          </button>
           </div>
 
           <nav aria-label={t("เมนูหลัก")} className="lobby-nav" onPointerOver={(event) => {
@@ -323,6 +357,34 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                         </button>
                       ))}
                     </div>
+                    {activeGroup === 'custom' && (
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-black/35 border border-tavern-gold/25 px-3 py-2 text-[11px]">
+                        {authStatus === 'AUTHENTICATED' ? (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-200 font-semibold">
+                            <Cloud className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
+                            <span>
+                              {t(
+                                `ซิงค์บน Cloud • ${customDecks.length}/${maxCloudDecks} เด็ค`,
+                                `Cloud Synced • ${customDecks.length}/${maxCloudDecks} decks`,
+                              )}
+                            </span>
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-tavern-parchment/75">
+                              {t('โหมด Guest (เก็บเด็คในเครื่องนี้เท่านั้น)', 'Guest mode (stored locally)')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setAuthModalOpen(true)}
+                              className="text-amber-300 font-bold hover:underline flex-shrink-0"
+                            >
+                              {t('เข้าสู่ระบบเพื่อซิงค์', 'Sign in to sync')}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
                     {activeGroup === 'guild' && (
                       <label className="lobby-guild-filter">
                         <span id="lobby-guild-filter-label">{t('กรองคู่สี', 'Filter pair decks')}</span>

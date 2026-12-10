@@ -116,8 +116,28 @@ export class OnlineClient {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingMessages: ClientMessage[] = [];
+  private idTokenProvider: (() => Promise<string | null>) | null = null;
   private readonly messageListeners = new Set<ServerMessageListener>();
   private readonly statusListeners = new Set<StatusChangeListener>();
+
+  setIdTokenProvider(provider: (() => Promise<string | null>) | null): void {
+    this.idTokenProvider = provider;
+  }
+
+  async refreshAuthHello(): Promise<void> {
+    const openState = getWsOpenReadyState();
+    if (!this.ws || this.ws.readyState !== openState) return;
+    const idToken = this.idTokenProvider
+      ? await this.idTokenProvider().catch(() => null)
+      : null;
+    if (this.ws && this.ws.readyState === openState) {
+      this.send({
+        type: 'HELLO',
+        displayName: this.displayName,
+        ...(idToken ? { idToken } : {}),
+      });
+    }
+  }
 
   getStatus(): ConnectionStatus {
     return this.status;
@@ -244,18 +264,33 @@ export class OnlineClient {
       this.setStatus('CONNECTED');
       this.startPingLoop();
 
-      this.send({ type: 'HELLO', displayName: this.displayName });
+      const finishHandshake = (idToken: string | null) => {
+        if (this.ws !== socket) return;
+        this.send({
+          type: 'HELLO',
+          displayName: this.displayName,
+          ...(idToken ? { idToken } : {}),
+        });
 
-      const savedToken = getSavedSessionToken();
-      if (savedToken) {
-        this.send({ type: 'RECONNECT', sessionToken: savedToken });
-      }
-
-      if (this.pendingMessages.length > 0) {
-        const queued = this.pendingMessages.splice(0);
-        for (const pending of queued) {
-          this.send(pending);
+        const savedToken = getSavedSessionToken();
+        if (savedToken) {
+          this.send({ type: 'RECONNECT', sessionToken: savedToken });
         }
+
+        if (this.pendingMessages.length > 0) {
+          const queued = this.pendingMessages.splice(0);
+          for (const pending of queued) {
+            this.send(pending);
+          }
+        }
+      };
+
+      if (this.idTokenProvider) {
+        void this.idTokenProvider()
+          .catch(() => null)
+          .then((idToken) => finishHandshake(idToken));
+      } else {
+        finishHandshake(null);
       }
     };
 

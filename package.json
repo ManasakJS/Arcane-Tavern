@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:server": "tsx watch server/index.ts",
     "build": "tsc --noEmit && vite build",
-    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --external:ws --alias:@=./src --outfile=dist-server/index.mjs",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --external:ws --external:firebase-admin --external:firebase-admin/* --alias:@=./src --outfile=dist-server/index.mjs",
     "build:all": "npm run build && npm run build:server",
     "start": "node dist-server/index.mjs",
     "preview": "vite preview",
@@ -16,6 +16,8 @@
   "dependencies": {
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0",
     "framer-motion": "^11.15.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
