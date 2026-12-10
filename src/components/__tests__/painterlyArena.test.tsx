@@ -1,7 +1,7 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMatch } from '@/engine';
-import { Arena3DCanvas, ArenaCssFallback } from '../arena3d';
+import { Arena3DCanvas, ArenaCssFallback, SunMoonDial } from '../arena3d';
 import { PAINTERLY_ARENA_URLS } from '../arena3d/painterlyAssets';
 
 afterEach(() => {
@@ -99,5 +99,58 @@ describe('Painterly Sky-Sanctuary Arena & Reactive Fallback', () => {
       />,
     );
     expect(container.firstElementChild).toBeTruthy();
+  });
+
+  it('renders SunMoonDial in DAY/NIGHT, docked/anchored modes with countdown and hover/click tooltip', () => {
+    const { container, rerender } = render(
+      <SunMoonDial timeOfDay="DAY" turnsUntilShift={4} cycleProgress={0.6} />,
+    );
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.className).toContain('fixed');
+    const button = screen.getByRole('button');
+    expect(button.getAttribute('aria-label')).toContain('กลางวัน (DAY)');
+    expect(button.getAttribute('aria-label')).toContain('4');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.textContent).toContain('4');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    // Hover opens and closes tooltip
+    fireEvent.mouseEnter(wrapper);
+    const hoverTooltip = screen.getByRole('tooltip');
+    expect(hoverTooltip.textContent).toContain('อีก 4/10 เทิร์น');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.getAttribute('aria-describedby')).toBe(hoverTooltip.id);
+
+    fireEvent.mouseLeave(wrapper);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    // Click toggles tooltip open and closed
+    fireEvent.click(button);
+    expect(screen.getByRole('tooltip').textContent).toContain('กลางวัน (DAY)');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(button);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    // NIGHT + anchored mode (urgent <= 2 turns)
+    rerender(
+      <SunMoonDial timeOfDay="NIGHT" turnsUntilShift={2} cycleProgress={0.8} anchored />,
+    );
+    expect((container.firstElementChild as HTMLElement).className).toContain('absolute');
+    const nightBtn = screen.getByRole('button');
+    expect(nightBtn.getAttribute('aria-label')).toContain('กลางคืน (NIGHT)');
+    expect(nightBtn.getAttribute('aria-label')).toContain('2');
+    expect(nightBtn.className).toContain('animate-pulse');
+    expect(nightBtn.textContent).toContain('2');
+
+    // docked compact pill mode
+    rerender(
+      <SunMoonDial timeOfDay="DAY" turnsUntilShift={7} cycleProgress={0.3} docked />,
+    );
+    expect((container.firstElementChild as HTMLElement).className).toContain('relative');
+    const dockedBtn = screen.getByRole('button');
+    expect(dockedBtn.textContent).toContain('7');
+    expect(dockedBtn.getAttribute('aria-label')).toContain('7');
   });
 });

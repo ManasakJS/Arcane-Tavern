@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { weatheredStone } from './arenaLandmarkGeometry';
+import { bevelBlock, taperedCurve, weatheredStone } from './arenaLandmarkGeometry';
 import type { ArenaBiome, ArenaFxQuality } from './FieldBiomeTerrain3D';
 
 type Half = -1 | 1;
@@ -88,6 +88,8 @@ interface TerraceStoneScheme {
   terraceMain: string;
   terraceLight: string;
   goldTrim: string;
+  leafDark: string;
+  leafLight: string;
 }
 
 const TERRACE_SCHEMES: Record<Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>, TerraceStoneScheme> = {
@@ -97,6 +99,8 @@ const TERRACE_SCHEMES: Record<Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>, TerraceS
     terraceMain: '#9c9282',
     terraceLight: '#cbc0ad',
     goldTrim: '#e0b768',
+    leafDark: '#425b3e',
+    leafLight: '#769666',
   },
   FOREST: {
     rockDark: '#354534',
@@ -104,6 +108,8 @@ const TERRACE_SCHEMES: Record<Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>, TerraceS
     terraceMain: '#6e7e61',
     terraceLight: '#97a885',
     goldTrim: '#98c468',
+    leafDark: '#264d2b',
+    leafLight: '#5c9e58',
   },
   CITADEL: {
     rockDark: '#594836',
@@ -111,6 +117,8 @@ const TERRACE_SCHEMES: Record<Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>, TerraceS
     terraceMain: '#b59469',
     terraceLight: '#dec295',
     goldTrim: '#f5bf56',
+    leafDark: '#4f5a33',
+    leafLight: '#8c9c56',
   },
   SANCTUARY: {
     rockDark: '#524e66',
@@ -118,6 +126,8 @@ const TERRACE_SCHEMES: Record<Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>, TerraceS
     terraceMain: '#aba5c2',
     terraceLight: '#dcd6eb',
     goldTrim: '#eed082',
+    leafDark: '#4a5a63',
+    leafLight: '#89a39b',
   },
   NECROPOLIS: {
     rockDark: '#2f273d',
@@ -125,6 +135,8 @@ const TERRACE_SCHEMES: Record<Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>, TerraceS
     terraceMain: '#615475',
     terraceLight: '#87789e',
     goldTrim: '#9d76cf',
+    leafDark: '#352b47',
+    leafLight: '#665380',
   },
   CHRONOS: {
     rockDark: '#303b4d',
@@ -132,6 +144,8 @@ const TERRACE_SCHEMES: Record<Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>, TerraceS
     terraceMain: '#687b96',
     terraceLight: '#97abc4',
     goldTrim: '#d9b166',
+    leafDark: '#2e4a52',
+    leafLight: '#5a8e94',
   },
 };
 
@@ -140,7 +154,55 @@ interface BuiltArchitecture {
   terraceGeo: THREE.BufferGeometry | null;
   goldTrimGeo: THREE.BufferGeometry | null;
   brazierFlameGeo: THREE.BufferGeometry | null;
+  terraceFloraGeo: THREE.BufferGeometry | null;
+  floraBlossomGeo: THREE.BufferGeometry | null;
+  shardsGeo: THREE.BufferGeometry | null;
   brazierPositions: ReadonlyArray<XYZ>;
+}
+
+function addBotanicalCluster(
+  floraParts: THREE.BufferGeometry[],
+  blossomParts: THREE.BufferGeometry[],
+  scheme: TerraceStoneScheme,
+  vinePoints: [number, number, number][],
+  leafSpecs: ReadonlyArray<{ pos: XYZ; rot: XYZ; scale: XYZ }>,
+  budOffsets: ReadonlyArray<XYZ>,
+  vineRadius = 0.028,
+) {
+  addColoredPart(
+    floraParts,
+    taperedCurve(vinePoints, vineRadius, 'vine'),
+    scheme.leafDark,
+    [0, 0, 0],
+    [1, 1, 1],
+    [0, 0, 0],
+    -0.45,
+    0.55,
+  );
+  leafSpecs.forEach((leaf, idx) => {
+    addColoredPart(
+      floraParts,
+      new THREE.IcosahedronGeometry(0.09, 0),
+      idx % 2 === 0 ? scheme.leafLight : scheme.leafDark,
+      leaf.pos,
+      leaf.scale,
+      leaf.rot,
+      -0.45,
+      0.55,
+    );
+  });
+  budOffsets.forEach((bud, idx) => {
+    addColoredPart(
+      blossomParts,
+      new THREE.OctahedronGeometry(0.044, 0),
+      '#ffffff',
+      bud,
+      [0.85, 1.35, 0.85],
+      [0.15 * (idx % 2 === 0 ? 1 : -1), idx * 0.7, 0.12],
+      -0.4,
+      0.55,
+    );
+  });
 }
 
 function buildSkyArchitecture(
@@ -156,6 +218,9 @@ function buildSkyArchitecture(
   const terraceParts: THREE.BufferGeometry[] = [];
   const goldParts: THREE.BufferGeometry[] = [];
   const flameParts: THREE.BufferGeometry[] = [];
+  const floraParts: THREE.BufferGeometry[] = [];
+  const blossomParts: THREE.BufferGeometry[] = [];
+  const shardParts: THREE.BufferGeometry[] = [];
   const brazierPositions: XYZ[] = [];
 
   // 1. Floating rocky cliff underside strictly beneath y <= -0.26 (zero chance of poking through tabletop)
@@ -211,7 +276,7 @@ function buildSkyArchitecture(
     }
   }
 
-  // 2. Clean continuous stepped island stone skirt directly under tabletop outer bevel
+  // 2. Carved architectural base relief along top/bottom skirt (z = half * 4.18..4.34)
   addColoredPart(
     terraceParts,
     new RoundedBoxGeometry(12.24, 0.14, 0.42, 1, 0.028),
@@ -232,81 +297,278 @@ function buildSkyArchitecture(
     -0.45,
     0.5,
   );
+  // Two-tier antique-gold cornice molding bands
   addColoredPart(
     goldParts,
-    new RoundedBoxGeometry(12.16, 0.022, 0.036, 1, 0.008),
+    new RoundedBoxGeometry(12.22, 0.024, 0.042, 1, 0.008),
     scheme.goldTrim,
-    [0, -0.105, half * 4.35],
+    [0, -0.105, half * 4.37],
     [1, 1, 1],
     [0, 0, 0],
     -0.2,
     0.4,
   );
+  addColoredPart(
+    goldParts,
+    new RoundedBoxGeometry(12.46, 0.022, 0.040, 1, 0.008),
+    scheme.goldTrim,
+    [0, -0.222, half * 4.47],
+    [1, 1, 1],
+    [0, 0, 0],
+    -0.3,
+    0.4,
+  );
 
-  // Side stepped terrace skirts (keep right-side SunMoonDial pocket x>5.75, |z|<1.65 completely clear)
+  // Spaced beveled pilaster buttresses & recessed panel bays along top/bottom
+  const pilasterXs = compact ? [-5.2, -2.6, 0, 2.6, 5.2] : [-5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4];
+  for (let i = 0; i < pilasterXs.length; i += 1) {
+    const px = pilasterXs[i];
+    addColoredPart(
+      terraceParts,
+      bevelBlock(),
+      scheme.terraceLight,
+      [px, -0.20, half * 4.40],
+      [0.32, 0.28, 0.16],
+      [0, 0, 0],
+      -0.35,
+      0.5,
+    );
+    addColoredPart(
+      terraceParts,
+      new RoundedBoxGeometry(0.36, 0.085, 0.15, 1, 0.016),
+      scheme.rockDark,
+      [px, -0.31, half * 4.44],
+      [1, 1, 1],
+      [0, 0, 0],
+      -0.45,
+      0.5,
+    );
+    addColoredPart(
+      goldParts,
+      new RoundedBoxGeometry(0.34, 0.026, 0.18, 1, 0.007),
+      scheme.goldTrim,
+      [px, -0.105, half * 4.40],
+      [1, 1, 1],
+      [0, 0, 0],
+      -0.2,
+      0.4,
+    );
+
+    if (i < pilasterXs.length - 1) {
+      const nextPx = pilasterXs[i + 1];
+      const midX = (px + nextPx) * 0.5;
+      const bayWidth = Math.max(0.75, nextPx - px - 0.52);
+      addColoredPart(
+        terraceParts,
+        new RoundedBoxGeometry(bayWidth, 0.085, 0.055, 1, 0.012),
+        scheme.rockDark,
+        [midX, -0.185, half * 4.375],
+        [1, 1, 1],
+        [0, 0, 0],
+        -0.35,
+        0.5,
+      );
+      addColoredPart(
+        terraceParts,
+        new RoundedBoxGeometry(bayWidth * 0.88, 0.068, 0.048, 1, 0.010),
+        scheme.rockDark,
+        [midX, -0.295, half * 4.465],
+        [1, 1, 1],
+        [0, 0, 0],
+        -0.45,
+        0.5,
+      );
+      if (!compact) {
+        addColoredPart(
+          goldParts,
+          new RoundedBoxGeometry(0.14, 0.036, 0.032, 1, 0.008),
+          scheme.goldTrim,
+          [midX, -0.185, half * 4.398],
+          [1, 1, 1],
+          [0, 0, 0],
+          -0.25,
+          0.4,
+        );
+      }
+    }
+  }
+
+  // Side stepped terrace skirts, pilasters, recessed bays & two-tier gold cornice
+  // (keep right-side SunMoonDial pocket x in [5.75, 8.2], z in [-1.65, +1.65] completely clear)
   for (const sx of [-1, 1]) {
-    if (sx < 0) {
+    const flankLength = sx < 0 ? 4.15 : 2.45;
+    const flankCenterZ = sx < 0 ? half * 2.15 : half * 2.98;
+    addColoredPart(
+      terraceParts,
+      new RoundedBoxGeometry(0.64, 0.14, flankLength, 1, 0.028),
+      scheme.terraceMain,
+      [sx * 6.08, -0.18, flankCenterZ],
+      [1, 1, 1],
+      [0, 0, 0],
+      -0.35,
+      0.5,
+    );
+    addColoredPart(
+      terraceParts,
+      new RoundedBoxGeometry(0.62, 0.14, flankLength + 0.08, 1, 0.025),
+      scheme.rockMid,
+      [sx * 6.16, -0.29, flankCenterZ + half * 0.03],
+      [1, 1, 1],
+      [0, 0, 0],
+      -0.45,
+      0.5,
+    );
+    addColoredPart(
+      goldParts,
+      new RoundedBoxGeometry(0.042, 0.024, flankLength, 1, 0.008),
+      scheme.goldTrim,
+      [sx * 6.38, -0.105, flankCenterZ],
+      [1, 1, 1],
+      [0, 0, 0],
+      -0.2,
+      0.4,
+    );
+    addColoredPart(
+      goldParts,
+      new RoundedBoxGeometry(0.040, 0.022, flankLength + 0.06, 1, 0.008),
+      scheme.goldTrim,
+      [sx * 6.46, -0.222, flankCenterZ + half * 0.03],
+      [1, 1, 1],
+      [0, 0, 0],
+      -0.3,
+      0.4,
+    );
+
+    // Flank pilasters & recessed panel bays (right flank strictly |z| >= 2.10)
+    const flankPilasters = sx < 0 ? [0.65, 1.95, 3.25] : [2.10, 3.35];
+    for (let i = 0; i < flankPilasters.length; i += 1) {
+      const pz = half * flankPilasters[i];
       addColoredPart(
         terraceParts,
-        new RoundedBoxGeometry(0.64, 0.14, 4.15, 1, 0.028),
-        scheme.terraceMain,
-        [sx * 6.08, -0.18, half * 2.15],
-        [1, 1, 1],
+        bevelBlock(),
+        scheme.terraceLight,
+        [sx * 6.40, -0.20, pz],
+        [0.16, 0.28, 0.30],
         [0, 0, 0],
         -0.35,
         0.5,
       );
-    } else {
       addColoredPart(
         terraceParts,
-        new RoundedBoxGeometry(0.64, 0.14, 2.45, 1, 0.028),
-        scheme.terraceMain,
-        [sx * 6.08, -0.18, half * 2.98],
+        new RoundedBoxGeometry(0.15, 0.085, 0.34, 1, 0.016),
+        scheme.rockDark,
+        [sx * 6.44, -0.31, pz],
         [1, 1, 1],
         [0, 0, 0],
-        -0.35,
+        -0.45,
         0.5,
       );
+      addColoredPart(
+        goldParts,
+        new RoundedBoxGeometry(0.18, 0.026, 0.32, 1, 0.007),
+        scheme.goldTrim,
+        [sx * 6.40, -0.105, pz],
+        [1, 1, 1],
+        [0, 0, 0],
+        -0.2,
+        0.4,
+      );
+
+      if (i < flankPilasters.length - 1) {
+        const bz = half * ((flankPilasters[i] + flankPilasters[i + 1]) * 0.5);
+        addColoredPart(
+          terraceParts,
+          new RoundedBoxGeometry(0.055, 0.085, 0.88, 1, 0.012),
+          scheme.rockDark,
+          [sx * 6.375, -0.185, bz],
+          [1, 1, 1],
+          [0, 0, 0],
+          -0.35,
+          0.5,
+        );
+      }
     }
 
-    // 3. Solid grounded corner pedestals for the 2.5D corner shrines (when !compact) & flanking low pillars
+    // 3. Outward octagonal corner pedestals at [±6.95, -0.04, half * 3.88] matching exposed corner shrines
     if (!compact) {
-      const pedX = sx * 6.46;
-      const pedZ = half * 3.55;
+      const pedX = sx * 6.95;
+      const pedZ = half * 3.88;
+      // Supporting rocky crag beneath outward pedestal (clamped <= -0.26)
+      addColoredPart(
+        cliffParts,
+        weatheredStone(810 + sx * 19 + half * 31, false),
+        scheme.rockDark,
+        [pedX, -0.52, pedZ],
+        [0.86, 0.42, 0.86],
+        [0.06 * half, sx * 0.5, 0.05],
+        -1.35,
+        1.1,
+        -0.26,
+      );
       addColoredPart(
         terraceParts,
-        new THREE.CylinderGeometry(0.74, 0.84, 0.18, 8),
+        new THREE.CylinderGeometry(0.84, 0.96, 0.20, 8),
         scheme.rockMid,
-        [pedX, -0.20, pedZ],
+        [pedX, -0.22, pedZ],
         [1, 1, 1],
         [0, Math.PI / 8, 0],
-        -0.35,
+        -0.38,
         0.6,
       );
       addColoredPart(
         terraceParts,
-        new THREE.CylinderGeometry(0.64, 0.72, 0.14, 8),
+        new THREE.CylinderGeometry(0.75, 0.82, 0.07, 8),
+        scheme.terraceMain,
+        [pedX, -0.10, pedZ],
+        [1, 1, 1],
+        [0, Math.PI / 8, 0],
+        -0.3,
+        0.6,
+      );
+      addColoredPart(
+        terraceParts,
+        new THREE.CylinderGeometry(0.67, 0.72, 0.14, 8),
         scheme.terraceLight,
-        [pedX, -0.05, pedZ],
+        [pedX, -0.04, pedZ],
         [1, 1, 1],
         [0, Math.PI / 8, 0],
         -0.25,
         0.6,
       );
       addColoredPart(
-        goldParts,
-        new THREE.TorusGeometry(0.66, 0.022, 6, 24),
-        scheme.goldTrim,
-        [pedX, 0.02, pedZ],
+        terraceParts,
+        new THREE.CylinderGeometry(0.71, 0.67, 0.05, 8),
+        scheme.terraceLight,
+        [pedX, 0.045, pedZ],
         [1, 1, 1],
-        [-Math.PI / 2, 0, 0],
+        [0, Math.PI / 8, 0],
+        -0.2,
+        0.5,
+      );
+      addColoredPart(
+        goldParts,
+        new THREE.TorusGeometry(0.74, 0.020, 6, 24),
+        scheme.goldTrim,
+        [pedX, -0.085, pedZ],
+        [1, 1, 1],
+        flat,
+        -0.2,
+        0.5,
+      );
+      addColoredPart(
+        goldParts,
+        new THREE.TorusGeometry(0.69, 0.024, 6, 24),
+        scheme.goldTrim,
+        [pedX, 0.065, pedZ],
+        [1, 1, 1],
+        flat,
         -0.2,
         0.5,
       );
 
-      // 4. Clean corner sanctuary braziers seated on outer front/back plinth corners
-      const brX = sx * 6.02;
-      const brZ = half * 4.02;
+      // 4. Clean corner sanctuary braziers seated on outer terrace corner plinths
+      const brX = sx * 5.88;
+      const brZ = half * 4.18;
       brazierPositions.push([brX, 0.28, brZ]);
       addColoredPart(
         terraceParts,
@@ -334,7 +596,7 @@ function buildSkyArchitecture(
         scheme.goldTrim,
         [brX, 0.19, brZ],
         [1, 1, 1],
-        [-Math.PI / 2, 0, 0],
+        flat,
         0,
         0.5,
       );
@@ -351,11 +613,122 @@ function buildSkyArchitecture(
     }
   }
 
+  // 5. 3D Botanical perimeter vines, sculpted leaf clusters & glowing buds
+  const skirtFloraXs = compact ? [-5.25, 5.25] : [-4.55, -2.75, 2.75, 4.55];
+  for (const fx of skirtFloraXs) {
+    const dir = fx < 0 ? -1 : 1;
+    const zEdge = half * 4.38;
+    const zOut = half * 4.52;
+    addBotanicalCluster(
+      floraParts,
+      blossomParts,
+      scheme,
+      [
+        [fx - dir * 0.32, -0.10, zEdge],
+        [fx, -0.18, zOut],
+        [fx + dir * 0.34, -0.29, zOut + half * 0.04],
+      ],
+      highDetail
+        ? [
+            { pos: [fx - dir * 0.16, -0.13, zOut], rot: [0.35 * half, dir * 0.4, 0.2], scale: [1.35, 0.32, 0.72] },
+            { pos: [fx + dir * 0.04, -0.19, zOut + half * 0.04], rot: [0.48 * half, -dir * 0.3, -0.15], scale: [1.25, 0.32, 0.68] },
+            { pos: [fx + dir * 0.24, -0.26, zOut + half * 0.05], rot: [0.52 * half, dir * 0.5, 0.1], scale: [1.15, 0.30, 0.64] },
+          ]
+        : [
+            { pos: [fx - dir * 0.10, -0.14, zOut], rot: [0.38 * half, dir * 0.4, 0.2], scale: [1.3, 0.32, 0.7] },
+            { pos: [fx + dir * 0.18, -0.24, zOut + half * 0.04], rot: [0.5 * half, -dir * 0.3, -0.1], scale: [1.18, 0.30, 0.65] },
+          ],
+      compact
+        ? [[fx + dir * 0.02, -0.15, zOut + half * 0.05]]
+        : [
+            [fx - dir * 0.08, -0.11, zOut + half * 0.04],
+            [fx + dir * 0.20, -0.22, zOut + half * 0.07],
+          ],
+      compact ? 0.022 : 0.028,
+    );
+  }
+
+  if (!compact) {
+    // Corner-pedestal creeping vines & flank skirt details (strictly clear of SunMoonDial z in [-1.65, +1.65])
+    for (const sx of [-1, 1]) {
+      const cx = sx * 6.52;
+      const cz = half * 4.22;
+      addBotanicalCluster(
+        floraParts,
+        blossomParts,
+        scheme,
+        [
+          [cx - sx * 0.25, -0.09, cz - half * 0.14],
+          [cx + sx * 0.12, -0.16, cz + half * 0.10],
+          [cx + sx * 0.44, -0.26, cz - half * 0.06],
+        ],
+        [
+          { pos: [cx - sx * 0.05, -0.12, cz + half * 0.06], rot: [0.32 * half, sx * 0.5, 0.18], scale: [1.4, 0.34, 0.75] },
+          { pos: [cx + sx * 0.26, -0.19, cz + half * 0.12], rot: [0.42 * half, -sx * 0.4, -0.2], scale: [1.28, 0.32, 0.72] },
+          { pos: [cx + sx * 0.42, -0.24, cz - half * 0.02], rot: [0.28 * half, sx * 0.7, 0.15], scale: [1.15, 0.30, 0.68] },
+        ],
+        [
+          [cx + sx * 0.04, -0.09, cz + half * 0.10],
+          [cx + sx * 0.34, -0.18, cz + half * 0.04],
+        ],
+        0.028,
+      );
+
+      // Flank edge vines (left at |z| = 1.45 & 2.85; right ONLY at |z| = 2.85)
+      const flankZs = sx < 0 ? [1.45, 2.85] : [2.85];
+      for (const fzAbs of flankZs) {
+        const fz = half * fzAbs;
+        const fx = sx * 6.42;
+        addBotanicalCluster(
+          floraParts,
+          blossomParts,
+          scheme,
+          [
+            [fx, -0.11, fz - half * 0.28],
+            [fx + sx * 0.06, -0.19, fz],
+            [fx + sx * 0.04, -0.28, fz + half * 0.28],
+          ],
+          [
+            { pos: [fx + sx * 0.06, -0.14, fz - half * 0.10], rot: [0.2, sx * 0.3, 0.4 * sx], scale: [0.74, 0.32, 1.25] },
+            { pos: [fx + sx * 0.08, -0.23, fz + half * 0.14], rot: [-0.2, -sx * 0.3, 0.45 * sx], scale: [0.70, 0.30, 1.18] },
+          ],
+          [[fx + sx * 0.09, -0.16, fz + half * 0.04]],
+          0.024,
+        );
+      }
+    }
+  }
+
+  // 6. Orbiting floating rock shards outside outer corners (x = ±7.8..8.8, z = ±4.5..5.0)
+  const shardIndices = compact ? [0, 1] : [0, 1, 2];
+  for (const sx of [-1, 1]) {
+    for (const k of shardIndices) {
+      const seed = 910 + sx * 43 + half * 61 + k * 29;
+      const sxPos = sx * (7.86 + k * 0.38 + hashSeed(seed) * 0.14);
+      const szPos = half * (4.54 + (k % 2) * 0.32 + hashSeed(seed + 1) * 0.12);
+      const syPos = -0.46 + (k === 1 ? 0.12 : -0.06 * k);
+      addColoredPart(
+        shardParts,
+        weatheredStone(seed, false),
+        k % 2 === 0 ? scheme.rockMid : scheme.terraceMain,
+        [sxPos, syPos, szPos],
+        [0.24 - k * 0.035, 0.34 - k * 0.045, 0.22 - k * 0.03],
+        [0.18 * half, hashSeed(seed + 3) * Math.PI, sx * 0.22],
+        -0.95,
+        0.8,
+        -0.26,
+      );
+    }
+  }
+
   return {
     cliffGeo: packBatch(cliffParts),
     terraceGeo: packBatch(terraceParts),
     goldTrimGeo: packBatch(goldParts),
     brazierFlameGeo: packBatch(flameParts),
+    terraceFloraGeo: packBatch(floraParts),
+    floraBlossomGeo: packBatch(blossomParts),
+    shardsGeo: packBatch(shardParts),
     brazierPositions,
   };
 }
@@ -387,6 +760,10 @@ export function SkySanctuaryArchitecture3D({
   const terraceMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const trimMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const flameMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const floraMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const blossomMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const shardsMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const shardsGroupRef = useRef<THREE.Group>(null);
   const haloMatRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
 
   const colors = useMemo(
@@ -399,6 +776,10 @@ export function SkySanctuaryArchitecture3D({
       flameNight: new THREE.Color('#b469ff'),
       haloDay: new THREE.Color('#ffb732'),
       haloNight: new THREE.Color('#9f5cff'),
+      floraDay: new THREE.Color('#ffffff'),
+      floraNight: new THREE.Color('#5a6f9e'),
+      blossomDay: new THREE.Color('#fff2b8'),
+      blossomNight: new THREE.Color('#c084fc'),
     }),
     [],
   );
@@ -409,6 +790,9 @@ export function SkySanctuaryArchitecture3D({
       arch.terraceGeo?.dispose();
       arch.goldTrimGeo?.dispose();
       arch.brazierFlameGeo?.dispose();
+      arch.terraceFloraGeo?.dispose();
+      arch.floraBlossomGeo?.dispose();
+      arch.shardsGeo?.dispose();
     };
   }, [arch]);
 
@@ -426,9 +810,29 @@ export function SkySanctuaryArchitecture3D({
     if (cliffMatRef.current) cliffMatRef.current.color.lerpColors(colors.stoneNight, colors.stoneDay, df);
     if (terraceMatRef.current) terraceMatRef.current.color.lerpColors(colors.stoneNight, colors.stoneDay, df);
     if (trimMatRef.current) trimMatRef.current.color.lerpColors(colors.trimNight, colors.trimDay, df);
+    if (shardsMatRef.current) shardsMatRef.current.color.lerpColors(colors.stoneNight, colors.stoneDay, df);
+    if (floraMatRef.current) floraMatRef.current.color.lerpColors(colors.floraNight, colors.floraDay, df);
 
     if (flameMatRef.current) {
       flameMatRef.current.color.lerpColors(colors.flameNight, colors.flameDay, df);
+    }
+
+    if (blossomMatRef.current) {
+      blossomMatRef.current.color.lerpColors(colors.blossomNight, colors.blossomDay, df);
+      if (allowMotion) {
+        const pulse = 0.88 + 0.12 * Math.sin(t * 2.1 + half);
+        blossomMatRef.current.color.multiplyScalar(pulse);
+      }
+    }
+
+    if (shardsGroupRef.current) {
+      if (allowMotion) {
+        shardsGroupRef.current.position.y = Math.sin(t * 0.92 + half * 1.35) * 0.075;
+        shardsGroupRef.current.rotation.y = Math.sin(t * 0.42 + half * 0.9) * 0.022;
+      } else {
+        shardsGroupRef.current.position.y = 0;
+        shardsGroupRef.current.rotation.y = 0;
+      }
     }
 
     haloMatRefs.current.forEach((mat, idx) => {
@@ -457,6 +861,26 @@ export function SkySanctuaryArchitecture3D({
         <mesh geometry={arch.goldTrimGeo}>
           <meshStandardMaterial ref={trimMatRef} vertexColors roughness={0.36} metalness={0.68} />
         </mesh>
+      )}
+
+      {arch.terraceFloraGeo && (
+        <mesh geometry={arch.terraceFloraGeo} receiveShadow={highDetail}>
+          <meshStandardMaterial ref={floraMatRef} vertexColors roughness={0.86} metalness={0.04} />
+        </mesh>
+      )}
+
+      {arch.floraBlossomGeo && (
+        <mesh geometry={arch.floraBlossomGeo}>
+          <meshBasicMaterial ref={blossomMatRef} vertexColors toneMapped={false} />
+        </mesh>
+      )}
+
+      {arch.shardsGeo && (
+        <group ref={shardsGroupRef}>
+          <mesh geometry={arch.shardsGeo} receiveShadow={highDetail}>
+            <meshStandardMaterial ref={shardsMatRef} vertexColors roughness={0.92} metalness={0.05} />
+          </mesh>
+        </group>
       )}
 
       {arch.brazierFlameGeo && (

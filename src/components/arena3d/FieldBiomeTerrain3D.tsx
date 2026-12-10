@@ -365,9 +365,15 @@ const SKY_CLOUD_FRAGMENT_SHADER = `
     float cloudShade = smoothstep(0.45, 0.85, cloudDensity);
     vec3 cloudBody = mix(uCloudShadow, uCloudLit, cloudShade);
 
-    // Top-right warm solar / celestial wash
+    // Top-right warm solar / celestial wash (gently tamed in SunMoonDial zone during Day)
+    vec2 dialBox = abs(xz - vec2(6.975, 0.0)) - vec2(1.225, 1.65);
+    float dialDist = length(max(dialBox, 0.0)) + min(max(dialBox.x, dialBox.y), 0.0);
+    float dialClear = 1.0 - smoothstep(-0.35, 1.35, dialDist);
+
+    cloudAlpha *= mix(1.0, 0.20, dialClear);
+
     float beam = smoothstep(-3.0, 15.0, xz.x * 0.65 - xz.y * 0.52);
-    skyCol += uAccentGlow * beam * mix(0.12, 0.22, uDayFactor);
+    skyCol += uAccentGlow * beam * mix(0.12, 0.22, uDayFactor) * mix(1.0, 0.52, dialClear * uDayFactor);
 
     vec3 col = mix(skyCol, cloudBody, cloudAlpha);
 
