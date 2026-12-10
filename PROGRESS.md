@@ -8,7 +8,7 @@
 
 - **สถานะภาพรวม:** พร้อมใช้งานเต็มรูปแบบ (Bot AI, Authoritative Online PvP, Three.js 3D Arena, Mobile/PWA, EN/TH i18n, Guided Tutorial, GLOJO Expansion, **Firebase Auth + Cloud Firestore User Profiles/Decks/Quick-Match MMR** + Deep Bug Audit & Regression Tests)
 - **อัปเดตกติกาการต่อสู้:** เริ่ม 40/40 HP และใช้เด็ค 40 ใบ ทั้ง 33 พรีเซ็ตเพิ่มเด็คละ 10 ใบโดยคงการ์ดและเพดานสำเนาเดิม
-- **สถานะ:** Bleeding แยกดาเมจรายสแต็กและ Laceration ทันทีที่ 4; Trample ส่วนเกินไม่ใส่ Bleeding; Wet/Freeze นับเทิร์นฝ่ายที่ติดและใช้แล้วลบ Wet; Burn ติ๊กละ 1 ดาเมจทุก 10 วินาทีทั้งสองฝั่ง แชร์โควตา 3 ติ๊กต่อสแต็กและเก็บเวลาสะสมแยกฝั่ง, Combustion สูงสุด 14 ก่อนตัวปรับดาเมจและกันซ้ำจนครบ 5 เทิร์นของฝ่ายที่ติด; เพิ่ม Wear สำหรับโทเคนเหลืองและรองรับ Vulnerable, Weakened, Evolution; ทรัพยากรสุสานเพิ่มตามค่าร่าย 8–30
+- **สถานะ:** Bleeding แยกดาเมจรายสแต็กและ Laceration ทันทีที่ 4; Trample ส่วนเกินไม่ใส่ Bleeding; Wet/Freeze นับเทิร์นฝ่ายที่ติดและใช้แล้วลบ Wet; Burn ติ๊กละ 1 ดาเมจทุก 15 วินาทีในเทิร์นฝ่ายที่ติด และ 10 วินาทีในเทิร์นอีกฝั่ง แชร์โควตา 3 ติ๊กต่อสแต็กและเก็บเวลาสะสมแยกฝั่ง, Combustion สูงสุด 14 ก่อนตัวปรับดาเมจและกันซ้ำจนครบ 5 เทิร์นของฝ่ายที่ติด; โทเคนเหลืองและโทเคนที่สร้างจากการ์ดเหลืองทุกตัวมี Wear พร้อมป้ายบนสนามและรายละเอียดการ์ดและรองรับ Vulnerable, Weakened, Evolution; ทรัพยากรสุสานเพิ่มตามค่าร่าย 8–30
 - **ความเข้ากันได้:** เด็คจัดเองเก่า 30 ใบยังเปิดแก้ไขได้ ต้องเติมให้ครบก่อนเล่น คู่มือไทย/อังกฤษปรับตามกติกาและลบ Deathtouch ออกจากคู่มือเท่านั้น การ์ดเดิมและ Android ไม่เปลี่ยน
 - **Flying บนเว็บ:** ครีเชอร์ที่มี Flying จริงบนสนามมีริ้วลมและขนนกหมุนรอบ พร้อมลอยขึ้นเล็กน้อย ทั้ง 2D และ 3D; Low FX ลดจำนวนอนุภาคและ Reduced Motion ใช้สัญลักษณ์นิ่ง ไม่แตะกฎหรือแอป Android
 - **ระบบสี & ทรัพยากรสุสาน:**
@@ -27,7 +27,7 @@
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (74/74 Test Files, 833/833 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd test -- --run` → **Exit 0 (74/74 Test Files, 836/836 Tests Passed, 0 Failed, 0 Skipped)**
   - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs`)
 
 ---
