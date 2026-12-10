@@ -278,7 +278,11 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
         </button>
 
         {/* Nameplate, Meta & Horizontal Turn-Phase Pip Bar */}
-        <div className={`flex flex-col gap-0.5 ${isCompact ? 'min-w-0' : 'min-w-[160px] gap-1'}`}>
+        <div
+          className={`flex flex-col rounded-xl bg-slate-950/80 backdrop-blur-md border border-amber-300/25 shadow-[0_6px_18px_rgba(0,0,0,0.5)] ${
+            isCompact ? 'min-w-0 gap-0.5 px-2 py-0.5' : 'min-w-[160px] gap-1 px-2.5 py-1'
+          }`}
+        >
           <div className="flex items-center gap-1.5">
             {connectionStatus && (
               <span
@@ -300,7 +304,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               />
             )}
             <span
-              className={`text-xs font-bold text-tavern-parchment leading-none truncate ${
+              className={`text-xs font-bold text-amber-50 leading-none truncate ${
                 isCompact ? 'max-w-[115px] sm:max-w-[140px]' : 'max-w-[155px]'
               }`}
             >
@@ -312,7 +316,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                 title={t("กำลังถือสิทธิ์ดำเนินการ (Priority)")}
               />
             )}
-            <span className="text-[10px] text-tavern-parchment/65 tabular-nums whitespace-nowrap">{t("• มือ") + " "}{handCount}{" " + t("• เด็ค") + " "}{deckCount}
+            <span className="text-[10px] text-amber-100/80 tabular-nums whitespace-nowrap">{t("• มือ") + " "}{handCount}{" " + t("• เด็ค") + " "}{deckCount}
             </span>
           </div>
 

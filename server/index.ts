@@ -41,6 +41,8 @@ const MIME_TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',
   '.wav': 'audio/wav',
@@ -109,6 +111,9 @@ function resolveCacheControl(resolvedDist: string, targetFile: string, ext: stri
   }
   if (topSegment === 'assets') {
     return 'public, max-age=31536000, immutable';
+  }
+  if (topSegment === 'models') {
+    return 'public, max-age=86400';
   }
   return 'public, max-age=3600';
 }

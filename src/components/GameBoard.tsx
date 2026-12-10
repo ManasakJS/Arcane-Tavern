@@ -41,7 +41,7 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
-import { Arena3DCanvas, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { Arena3DCanvas, BiomeBoardToys, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { sfx } from '@/audio/sfx';
 import { ChessClockBar } from './ChessClockBar';
@@ -67,6 +67,9 @@ import { VfxCanvas } from './VfxCanvas';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
 import './arena-lanterns.css';
+
+/** Keep all matches locked to the primary STONE temple arena until elemental 3D dioramas are complete. */
+export const LOCK_PRIMARY_TEMPLE_ARENA = true;
 
 function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolean {
   return validTargets.some((t) => t.kind === 'HERO' && t.playerId === playerId);
@@ -213,10 +216,15 @@ export const GameBoard: React.FC = () => {
     return () => window.clearInterval(id);
   }, [clockPaused, tickClock]);
 
-  const playerFieldBiome: FieldBiome = state?.players.player.field?.biome ?? 'STONE';
-  const aiFieldBiome: FieldBiome = state?.players.ai.field?.biome ?? 'STONE';
+  const playerFieldBiome: FieldBiome = LOCK_PRIMARY_TEMPLE_ARENA
+    ? 'STONE'
+    : (state?.players.player.field?.biome ?? 'STONE');
+  const aiFieldBiome: FieldBiome = LOCK_PRIMARY_TEMPLE_ARENA
+    ? 'STONE'
+    : (state?.players.ai.field?.biome ?? 'STONE');
+  const effectiveFieldCue = LOCK_PRIMARY_TEMPLE_ARENA ? null : fieldCue;
   const { scene: fieldScene, shift: fieldShift, complete: completeFieldShift } = useFieldTransition({
-    player: playerFieldBiome, ai: aiFieldBiome, cue: fieldCue,
+    player: playerFieldBiome, ai: aiFieldBiome, cue: effectiveFieldCue,
     match: state?.matchId ?? null, frameRef: arenaFrameRef,
   });
 
@@ -518,10 +526,26 @@ export const GameBoard: React.FC = () => {
         cycleProgress={cycleProgress}
       />
 
-      {/* Top/Bottom subtle readability scrims over bright 3D horizon */}
+      <BiomeBoardToys
+        playerBiome={fieldScene.player}
+        aiBiome={fieldScene.ai}
+        isFieldShifting={Boolean(fieldShift)}
+      />
+
+      {/* Top readability scrim — airy sunlit veil on Day STONE, slate gradient on dark/elemental arenas */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-28 z-[5] bg-gradient-to-b from-slate-950/75 via-slate-950/35 to-transparent"
+        className={`pointer-events-none fixed inset-x-0 top-0 z-[5] transition-colors duration-700 ${
+          fieldScene.player === 'STONE' &&
+          fieldScene.ai === 'STONE' &&
+          state.timeOfDay === 'DAY'
+            ? 'h-24 bg-gradient-to-b from-slate-950/50 via-slate-950/20 to-transparent'
+            : 'h-28 bg-gradient-to-b from-slate-950/75 via-slate-950/35 to-transparent'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[5] h-28 bg-gradient-to-t from-slate-950/55 via-slate-950/22 to-transparent"
       />
       <motion.div
         aria-hidden="true"

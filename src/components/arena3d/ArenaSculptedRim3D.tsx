@@ -38,12 +38,12 @@ const BIOME_RIM_TINTS: Record<
   }
 > = {
   STONE: {
-    solidDay: '#f7ecda',
-    solidNight: '#7f97c9',
-    inlayDay: '#ffe6a8',
-    inlayNight: '#a8c7ff',
-    glowDay: '#ffdf91',
-    glowNight: '#8fb8ff',
+    solidDay: '#f4e7cc',
+    solidNight: '#7b8fb8',
+    inlayDay: '#ffe9a8',
+    inlayNight: '#a6c6ff',
+    glowDay: '#f5ce74',
+    glowNight: '#84b2ff',
   },
   VOLCANO: {
     solidDay: '#f2cfc2',
@@ -169,8 +169,8 @@ export function ArenaSculptedRim3D({
         <meshStandardMaterial
           ref={solidMatRef}
           vertexColors
-          roughness={0.42}
-          metalness={0.58}
+          roughness={biome === 'STONE' ? 0.78 : 0.48}
+          metalness={biome === 'STONE' ? 0.12 : 0.34}
           onBeforeCompile={(s) => {
             arenaSurfaceMaterial(s, biome);
             useFieldFlowShader(s, flow);

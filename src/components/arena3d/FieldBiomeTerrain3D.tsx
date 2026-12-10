@@ -80,16 +80,16 @@ export interface BiomePalette {
 
 export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
   STONE: {
-    surfaceDay: '#f7f1e7',
-    surfaceNight: '#dce4f8',
-    surroundDay: '#c9b79e',
-    surroundNight: '#7f93c2',
-    trimDay: '#d6b06b',
-    trimNight: '#7b8db8',
+    surfaceDay: '#fffaf0',
+    surfaceNight: '#c8d6f0',
+    surroundDay: '#efe3c8',
+    surroundNight: '#34446b',
+    trimDay: '#d9b56c',
+    trimNight: '#849bc9',
     runeDay: '#f59e0b',
     runeNight: '#60a5fa',
-    roughness: 0.80,
-    metalness: 0.10,
+    roughness: 0.90,
+    metalness: 0.04,
   },
   OCEAN: {
     surfaceDay: '#eaf4f6',
@@ -176,6 +176,177 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
     metalness: 0.18,
   },
 };
+
+// Dedicated Hand-Painted Sunlit Temple Courtyard Shader (STONE primary arena only)
+const SUNLIT_COURTYARD_VERTEX_SHADER = `
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const SUNLIT_COURTYARD_FRAGMENT_SHADER = `
+  uniform sampler2D uCourtyardDay;
+  uniform sampler2D uCourtyardNight;
+  uniform float uTime;
+  uniform float uDayFactor;
+  uniform float uOpenSkyAlpha;
+  varying vec3 vWorldPos;
+
+  float courtHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float courtNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = courtHash(i);
+    float b = courtHash(i + vec2(1.0, 0.0));
+    float c = courtHash(i + vec2(0.0, 1.0));
+    float d = courtHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  void main() {
+    vec2 xz = vWorldPos.xz;
+    vec2 tileUv = xz * 0.145 + vec2(0.5);
+    vec3 dayStone = texture2D(uCourtyardDay, tileUv).rgb;
+    vec3 nightStone = texture2D(uCourtyardNight, tileUv).rgb;
+    vec3 moonlitCourt = mix(dayStone * vec3(0.36, 0.44, 0.62), nightStone * vec3(0.76, 0.82, 0.94), 0.40);
+    vec3 stoneCol = mix(moonlitCourt, dayStone, uDayFactor);
+
+    // Subtle warm golden lantern ground-bounce pools along temple flanks at night
+    float nightVis = 1.0 - uDayFactor;
+    if (nightVis > 0.01) {
+      float leftLantern = exp(-dot(xz - vec2(-6.4, -1.8), xz - vec2(-6.4, -1.8)) * 0.11);
+      float rightLantern = exp(-dot(xz - vec2(6.4, 1.2), xz - vec2(6.4, 1.2)) * 0.11);
+      stoneCol += vec3(0.98, 0.68, 0.30) * (leftLantern + rightLantern) * 0.24 * nightVis;
+    }
+
+    // Gentle dappled morning column/foliage shade along lower-left courtyard stones
+    float dappleN = courtNoise(xz * 0.58 + vec2(0.3, -0.2));
+    float leftShadeZone = smoothstep(0.0, -7.8, xz.x) * smoothstep(-3.0, 4.5, xz.y);
+    float dappleShadow = leftShadeZone * (0.14 + 0.14 * dappleN);
+    stoneCol *= mix(vec3(1.0), vec3(0.84, 0.80, 0.72), dappleShadow * uDayFactor);
+
+    // Warm golden morning light (Day) & crisp silvery-blue moonlight (Night) sweeping from upper-right sky
+    float sunBeam = smoothstep(-5.5, 11.5, xz.x * 0.62 - xz.y * 0.50);
+    vec3 beamTint = mix(vec3(0.54, 0.72, 1.0), vec3(1.0, 0.92, 0.70), uDayFactor);
+    stoneCol += beamTint * sunBeam * mix(0.18, 0.30, uDayFactor);
+
+    // Subtle olive-moss warmth around outer board plinth seam
+    vec2 boardEdge = abs(xz) - vec2(5.78, 4.08);
+    float edgeDist = length(max(boardEdge, 0.0)) + min(max(boardEdge.x, boardEdge.y), 0.0);
+    float seamAO = 1.0 - smoothstep(0.0, 0.65, edgeDist);
+    stoneCol *= mix(1.0, 0.84, seamAO * 0.45);
+
+    // LoR-style flowing sanctuary river, wet carved stone bank lip, and lush olive-green mossy seams (dioramaSurround only)
+    float isDiorama = 1.0 - step(0.5, uOpenSkyAlpha);
+    if (isDiorama > 0.5) {
+      float absX = abs(xz.x);
+      float zRiver = sin(xz.x * 0.42) * 0.45 + 0.15;
+      float riverHalfW = 1.0;
+      float dZ = abs(xz.y - zRiver) - riverHalfW;
+      float dX = 5.98 - absX;
+      float channelSdf = max(dZ, dX);
+
+      float waterMask = 1.0 - smoothstep(-0.04, 0.02, channelSdf);
+      float depthFactor = smoothstep(0.0, -0.78, channelSdf);
+
+      // Wet carved stone bank lip right along the river channel
+      float wetLip = (1.0 - smoothstep(0.02, 0.26, max(channelSdf, 0.0))) * smoothstep(-0.04, 0.02, channelSdf);
+      vec3 wetTint = mix(vec3(0.45, 0.52, 0.66), vec3(0.58, 0.56, 0.50), uDayFactor);
+      stoneCol = mix(stoneCol, stoneCol * wetTint, wetLip * 0.65);
+
+      // Lush olive-green mossy grass strips bordering riverbanks & outer courtyard seams
+      float mossN = courtNoise(xz * 2.2 + vec2(1.7, -0.9));
+      float riverBankMoss = smoothstep(0.08, 0.22, channelSdf) *
+        (1.0 - smoothstep(0.32, 0.72, channelSdf + (mossN - 0.5) * 0.28));
+      float outerSideMoss = smoothstep(5.95, 6.25, absX) *
+        (1.0 - smoothstep(6.55, 7.35, absX + (mossN - 0.5) * 0.45));
+      float foregroundSeamMoss = smoothstep(4.25, 4.55, xz.y) *
+        (1.0 - smoothstep(4.85, 5.75, xz.y + (mossN - 0.5) * 0.45)) *
+        (1.0 - smoothstep(6.2, 7.6, absX));
+      float outerCourtyardMask = max(smoothstep(5.95, 6.35, absX), smoothstep(4.25, 4.65, xz.y));
+      float mossTufts = outerCourtyardMask * smoothstep(0.62, 0.84, courtNoise(xz * 1.45 + vec2(-2.1, 1.3)));
+      float totalMoss = clamp(
+        max(max(riverBankMoss, outerSideMoss * 0.85), max(foregroundSeamMoss * 0.9, mossTufts * 0.75)),
+        0.0,
+        1.0
+      ) * (1.0 - waterMask);
+
+      float mossDetail = courtNoise(xz * 3.6);
+      vec3 dayMoss = mix(vec3(0.28, 0.43, 0.18), vec3(0.48, 0.63, 0.26), mossDetail);
+      vec3 nightMoss = mix(vec3(0.07, 0.17, 0.14), vec3(0.13, 0.28, 0.22), mossDetail);
+      stoneCol = mix(stoneCol, mix(nightMoss, dayMoss, uDayFactor), totalMoss * 0.88);
+
+      // Stylized LoR flowing turquoise/azure water + ripples + sparkles + foam edges
+      vec3 deepCol = mix(vec3(0.051, 0.169, 0.322), vec3(0.133, 0.486, 0.616), uDayFactor);
+      vec3 shallowCol = mix(vec3(0.122, 0.337, 0.549), vec3(0.286, 0.714, 0.839), uDayFactor);
+      vec3 riverCol = mix(shallowCol, deepCol, depthFactor);
+
+      float rippleA = courtNoise(vec2(xz.x * 1.4 - uTime * 0.65, (xz.y - zRiver) * 3.6 + sin(xz.x * 1.8) * 0.3));
+      float rippleB = courtNoise(vec2(xz.x * 2.7 - uTime * 1.05 + 3.1, (xz.y - zRiver) * 5.2 - uTime * 0.18));
+      float currentStreaks = smoothstep(0.56, 0.86, rippleA * 0.6 + rippleB * 0.4);
+      vec3 rippleTint = mix(vec3(0.36, 0.66, 0.94), vec3(0.68, 0.95, 1.0), uDayFactor);
+      riverCol = mix(riverCol, rippleTint, currentStreaks * 0.34);
+
+      float spN = courtNoise(vec2(xz.x * 6.5 - uTime * 1.1, xz.y * 6.5 + uTime * 0.45));
+      float spTwinkle = 0.5 + 0.5 * sin(uTime * 3.4 + xz.x * 5.0 + xz.y * 7.0);
+      float sparkle = smoothstep(0.84, 0.96, spN) * spTwinkle;
+      vec3 sparkleCol = mix(vec3(0.62, 0.84, 1.0), vec3(1.0, 0.98, 0.88), uDayFactor);
+      riverCol += sparkleCol * sparkle * mix(0.28, 0.55, uDayFactor) * (0.4 + 0.6 * depthFactor);
+
+      float foamWobble = (courtNoise(vec2(xz.x * 3.8 - uTime * 0.5, xz.y * 3.8)) - 0.5) * 0.09;
+      float bankFoam = (1.0 - smoothstep(0.0, 0.18, abs(channelSdf + 0.06 + foamWobble))) * step(channelSdf, 0.03);
+      float foamBreakup = smoothstep(0.28, 0.72, courtNoise(vec2(xz.x * 5.2 - uTime * 0.8, xz.y * 4.5)));
+      vec3 foamCol = mix(vec3(0.58, 0.76, 0.95), vec3(0.96, 0.99, 1.0), uDayFactor);
+      riverCol = mix(riverCol, foamCol, bankFoam * (0.55 + 0.45 * foamBreakup) * 0.85);
+
+      stoneCol = mix(stoneCol, riverCol, waterMask);
+    }
+
+    // Open-air horizon transition: in diorama mode open ONLY upper-right vista & far top horizon so ultrawide lower flanks stay solid
+    float rightVista = mix(
+      smoothstep(7.25, 9.65, xz.x),
+      smoothstep(7.8, 10.6, xz.x) * (1.0 - smoothstep(-0.6, 2.2, xz.y)),
+      isDiorama
+    );
+    float topOpen = smoothstep(mix(-4.85, -5.15, isDiorama), mix(-7.25, -7.8, isDiorama), xz.y);
+    float farBottomMist = smoothstep(6.2, 10.8, xz.y) * step(0.5, uOpenSkyAlpha);
+    float openSky = clamp(max(max(rightVista, topOpen), farBottomMist * 0.85), 0.0, 1.0);
+
+    vec3 dayMistLow = vec3(0.95, 0.91, 0.81);
+    vec3 dayMistHigh = vec3(1.00, 0.96, 0.84);
+    vec3 dayHorizon = mix(dayMistLow, dayMistHigh, clamp(sunBeam + 0.25, 0.0, 1.0));
+    float cloudDrift = courtNoise(xz * 0.16 + vec2(uTime * 0.025, -uTime * 0.01));
+    dayHorizon = mix(dayHorizon, vec3(1.0, 0.98, 0.92), smoothstep(0.48, 0.86, cloudDrift) * 0.55);
+
+    vec3 nightSkyLow = vec3(0.05, 0.08, 0.19);
+    vec3 nightSkyHigh = vec3(0.11, 0.17, 0.36);
+    vec3 nightHorizon = mix(nightSkyLow, nightSkyHigh, clamp(sunBeam + 0.15, 0.0, 1.0));
+    float nightWeight = 1.0 - uDayFactor;
+    if (nightWeight > 0.02) {
+      vec2 starCell = floor(xz * 2.1);
+      vec2 starLocal = fract(xz * 2.1) - 0.5;
+      float sr = courtHash(starCell);
+      if (sr > 0.92) {
+        float tw = 0.55 + 0.45 * sin(uTime * 1.9 + sr * 37.0);
+        nightHorizon += vec3(0.76, 0.86, 1.0) * smoothstep(0.14, 0.01, length(starLocal)) * tw * nightWeight * 0.8;
+      }
+    }
+
+    vec3 horizonCol = mix(nightHorizon, dayHorizon, uDayFactor);
+    vec3 col = mix(stoneCol, horizonCol, openSky);
+    float outAlpha = mix(1.0, 1.0 - openSky, 1.0 - uOpenSkyAlpha);
+
+    gl_FragColor = vec4(col, outAlpha);
+  }
+`;
 
 export type SkyBiome = Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>;
 
@@ -600,6 +771,8 @@ interface BiomeHalfProps {
   biome: ArenaBiome;
   dayFactorRef: React.MutableRefObject<number>;
   fxQuality: ArenaFxQuality;
+  transparentSurround?: boolean;
+  dioramaSurround?: boolean;
 }
 
 const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
@@ -608,6 +781,8 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
   biome,
   dayFactorRef,
   fxQuality,
+  transparentSurround = false,
+  dioramaSurround = false,
 }) => {
   const zSign = side === 'top' ? -1 : 1;
   const palette = BIOME_PALETTES[biome];
@@ -642,17 +817,33 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
     [palette, skyPalette],
   );
 
-  // Unified painterly STONE tabletop textures across ALL 8 biomes so the board stays readable and cohesive
-  const stonePair = useMemo(
-    () => ({
-      day: createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneDay, { anisotropy: 8 }),
-      night: createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneNight, { anisotropy: 8 }),
-    }),
-    [],
-  );
-
+  const isStarter = biome === 'STONE';
   const isOcean = biome === 'OCEAN';
   const isVolcano = biome === 'VOLCANO';
+
+  // STONE uses the new hand-painted sunlit cream travertine tabletop; other 7 biomes remain unchanged
+  const stonePair = useMemo(
+    () => ({
+      day: createPainterlyTexture(
+        isStarter ? PAINTERLY_ARENA_URLS.sunlitTabletopDay : PAINTERLY_ARENA_URLS.stoneDay,
+        { anisotropy: 8 },
+      ),
+      night: createPainterlyTexture(
+        isStarter ? PAINTERLY_ARENA_URLS.sunlitTabletopNight : PAINTERLY_ARENA_URLS.stoneNight,
+        { anisotropy: 8 },
+      ),
+    }),
+    [isStarter],
+  );
+
+  const courtyardPair = useMemo(() => {
+    if (!isStarter || dioramaSurround) return null;
+    const day = createPainterlyTexture(PAINTERLY_ARENA_URLS.sunlitCourtyardDay, { anisotropy: 4 });
+    const night = createPainterlyTexture(PAINTERLY_ARENA_URLS.sunlitCourtyardNight, { anisotropy: 4 });
+    day.wrapS = day.wrapT = THREE.MirroredRepeatWrapping;
+    night.wrapS = night.wrapT = THREE.MirroredRepeatWrapping;
+    return { day, night };
+  }, [isStarter, dioramaSurround]);
 
   const deckGeometry = useMemo(() => sculptDeck(biome), [biome]);
   useEffect(() => () => { deckGeometry.dispose(); }, [deckGeometry]);
@@ -664,18 +855,62 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
     };
   }, [stonePair]);
 
+  useEffect(() => {
+    return () => {
+      courtyardPair?.day.dispose();
+      courtyardPair?.night.dispose();
+    };
+  }, [courtyardPair]);
+
   const stoneMixUniforms = useMemo(
     () => ({
       uNightStoneMap: { value: stonePair.night },
       uDayFactor: { value: dayFactorRef.current },
       uStoneHalfOffset: { value: side === 'top' ? 1.0 : 0.5 },
+      uTime: { value: 0 },
+      uIsStarter: { value: isStarter ? 1.0 : 0.0 },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stonePair, side],
+    [isStarter, stonePair, side],
   );
 
+  const courtyardShaderMat = useMemo(() => {
+    if (!isStarter || !courtyardPair) return null;
+    return new THREE.ShaderMaterial({
+      ...(() => {
+        if (!flow) {
+          return {
+            vertexShader: SUNLIT_COURTYARD_VERTEX_SHADER,
+            fragmentShader: SUNLIT_COURTYARD_FRAGMENT_SHADER,
+          };
+        }
+        const built = addFieldFlowShaders(
+          SUNLIT_COURTYARD_VERTEX_SHADER,
+          SUNLIT_COURTYARD_FRAGMENT_SHADER,
+        );
+        return { vertexShader: built.vertex, fragmentShader: built.fragment };
+      })(),
+      transparent: dioramaSurround,
+      depthWrite: true,
+      uniforms: {
+        ...flow,
+        uCourtyardDay: { value: courtyardPair.day },
+        uCourtyardNight: { value: courtyardPair.night },
+        uTime: { value: 0 },
+        uDayFactor: { value: dayFactorRef.current },
+        uOpenSkyAlpha: { value: dioramaSurround ? 0.0 : 1.0 },
+      },
+    });
+  }, [isStarter, courtyardPair, dayFactorRef, flow, dioramaSurround]);
+
+  useEffect(() => {
+    return () => {
+      courtyardShaderMat?.dispose();
+    };
+  }, [courtyardShaderMat]);
+
   const skyCloudShaderMat = useMemo(() => {
-    if (isOcean || isVolcano) return null;
+    if (isStarter || isOcean || isVolcano) return null;
     const df0 = dayFactorRef.current;
     return new THREE.ShaderMaterial({
       ...(() => {
@@ -771,10 +1006,15 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
       magmaShaderMat.uniforms.uTime.value = t;
       magmaShaderMat.uniforms.uDayFactor.value = df;
     }
+    if (courtyardShaderMat) {
+      courtyardShaderMat.uniforms.uTime.value = t;
+      courtyardShaderMat.uniforms.uDayFactor.value = df;
+    }
     if (slabMatRef.current) {
       slabMatRef.current.color.lerpColors(dayColors.surfaceNight, dayColors.surfaceDay, df);
     }
     stoneMixUniforms.uDayFactor.value = df;
+    stoneMixUniforms.uTime.value = t;
     if (skyCloudShaderMat) {
       skyCloudShaderMat.uniforms.uTime.value = t;
       skyCloudShaderMat.uniforms.uDayFactor.value = df;
@@ -811,8 +1051,19 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
 
   return (
     <group>
-      {/* Outer half surround plane: Ocean / Magma / Celestial Cloud Sea */}
-      {isOcean && oceanShaderMat ? (
+      {/* Outer half surround plane: Sunlit Temple Courtyard (non-diorama split/transition) / Ocean / Magma / Sky Clouds */}
+      {isStarter && !transparentSurround && !dioramaSurround && courtyardShaderMat ? (
+        <mesh
+          name="field-flow-surface"
+          key={`surround-temple-${side}`}
+          position={[0, -0.14, 8.98 * zSign]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={courtyardShaderMat}
+          receiveShadow={fxQuality === 'high'}
+        >
+          <planeGeometry args={[48, 18, 36, 18]} />
+        </mesh>
+      ) : isStarter && (transparentSurround || dioramaSurround) ? null : isOcean && oceanShaderMat ? (
         <mesh
           name="field-flow-surface"
           key={`surround-ocean-${side}`}
@@ -863,10 +1114,16 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
               onBeforeCompile={shader => {
                 arenaSurfaceMaterial(shader, 'STONE');
                 Object.assign(shader.uniforms, stoneMixUniforms);
+                shader.vertexShader = shader.vertexShader
+                  .replace('#include <common>', '#include <common>\nvarying vec2 vArenaXZ;')
+                  .replace(
+                    '#include <begin_vertex>',
+                    '#include <begin_vertex>\nvArenaXZ = (modelMatrix * vec4(transformed, 1.0)).xz;',
+                  );
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     '#include <common>',
-                    '#include <common>\nuniform sampler2D uNightStoneMap;\nuniform float uDayFactor;\nuniform float uStoneHalfOffset;',
+                    '#include <common>\nvarying vec2 vArenaXZ;\nuniform sampler2D uNightStoneMap;\nuniform float uDayFactor;\nuniform float uStoneHalfOffset;\nuniform float uTime;\nuniform float uIsStarter;',
                   )
                   .replace(
                     '#include <map_fragment>',
@@ -874,12 +1131,42 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
                       vec2 stoneUv = vec2(vMapUv.x, clamp(uStoneHalfOffset - vMapUv.y * 0.5, 0.002, 0.998));
                       vec4 dayStoneTexel = texture2D(map, stoneUv);
                       vec4 nightStoneTexel = texture2D(uNightStoneMap, stoneUv);
-                      diffuseColor *= mix(nightStoneTexel, dayStoneTexel, uDayFactor);
+                      if (uIsStarter > 0.5) {
+                        vec4 moonlitTile = vec4(
+                          mix(dayStoneTexel.rgb * vec3(0.40, 0.49, 0.68), nightStoneTexel.rgb * vec3(0.68, 0.76, 0.90), 0.30),
+                          1.0
+                        );
+                        diffuseColor *= mix(moonlitTile, dayStoneTexel, uDayFactor);
+                      } else {
+                        diffuseColor *= mix(nightStoneTexel, dayStoneTexel, uDayFactor);
+                      }
+                      if (uIsStarter > 0.5) {
+                        // Left temple column & gently swaying tree-canopy gobo shadow crossing onto the stone slab
+                        float leftSpan = 1.0 - smoothstep(-5.6, -1.75, vArenaXZ.x);
+                        float diagShadow = smoothstep(-2.4, 3.2, -vArenaXZ.x - vArenaXZ.y * 0.42);
+                        float leafWaveA = sin(vArenaXZ.x * 2.3 + vArenaXZ.y * 1.9 + uTime * 0.85);
+                        float leafWaveB = cos(vArenaXZ.y * 2.7 - vArenaXZ.x * 1.4 - uTime * 0.65);
+                        float dappled = smoothstep(-0.35, 0.72, leafWaveA * 0.55 + leafWaveB * 0.45);
+                        float goboMask = clamp(leftSpan * (0.48 + 0.52 * diagShadow) * (0.45 + 0.55 * dappled), 0.0, 1.0);
+                        vec3 goboTint = mix(vec3(0.70, 0.76, 0.94), vec3(0.76, 0.72, 0.80), uDayFactor);
+                        diffuseColor.rgb *= mix(vec3(1.0), goboTint, goboMask * 0.48);
+
+                        // Dramatic diagonal sunlight (Day) & silvery moonlight (Night) wash from upper-right opening
+                        float sunLift = smoothstep(0.6, 5.4, vArenaXZ.x) * smoothstep(2.2, -3.6, vArenaXZ.y);
+                        vec3 dayShaftTint = vec3(1.0, 0.92, 0.72);
+                        vec3 nightShaftTint = vec3(0.56, 0.74, 1.0);
+                        diffuseColor.rgb += dayShaftTint * (sunLift * 0.22 * uDayFactor);
+                        diffuseColor.rgb += nightShaftTint * (sunLift * 0.24 * (1.0 - uDayFactor));
+                      }
                     #endif`,
                   );
                 useFieldFlowShader(shader, flow);
               }}
-              customProgramCacheKey={() => (flow ? 'arena-flow-stone' : 'arena-stone')}
+              customProgramCacheKey={() =>
+                flow
+                  ? `arena-flow-stone-${isStarter ? 'temple' : 'std'}`
+                  : `arena-stone-${isStarter ? 'temple' : 'std'}`
+              }
             />
           </mesh>
           <ArenaSculptedRim3D
@@ -895,9 +1182,32 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
   );
 };
 
+export function shouldUseTransparentStarterSurround(opts: {
+  topBiome: ArenaBiome;
+  bottomBiome: ArenaBiome;
+  flow?: FlowUniforms;
+  transparentBackdrop?: boolean;
+  hideInlay?: boolean;
+  includedHalves?: FieldHalves;
+}): boolean {
+  const isFlowActive = Boolean(opts.flow && opts.flow.uFieldFlowSide.value !== 0);
+  const allowedByBackdrop = opts.transparentBackdrop ?? true;
+  return (
+    allowedByBackdrop &&
+    !isFlowActive &&
+    opts.topBiome === 'STONE' &&
+    opts.bottomBiome === 'STONE' &&
+    !opts.hideInlay &&
+    opts.includedHalves?.top !== false &&
+    opts.includedHalves?.bottom !== false
+  );
+}
+
 interface FieldBiomeTerrain3DProps {
   flow?: FlowUniforms;
   hideInlay?: boolean;
+  transparentBackdrop?: boolean;
+  dioramaSurround?: boolean;
   includedHalves?: FieldHalves;
   flowHalves?: FieldHalves;
   dayFactorRef: React.MutableRefObject<number>;
@@ -905,12 +1215,15 @@ interface FieldBiomeTerrain3DProps {
   aiBiome: ArenaBiome;
   fxQuality: ArenaFxQuality;
   turnsUntilShift: number;
+  turnNumber?: number;
   activeManaColors?: readonly ManaColor[];
 }
 
 export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
   flow,
   hideInlay = false,
+  transparentBackdrop = false,
+  dioramaSurround = false,
   includedHalves,
   flowHalves,
   dayFactorRef,
@@ -918,6 +1231,7 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
   aiBiome,
   fxQuality,
   turnsUntilShift: _turnsUntilShift,
+  turnNumber,
   activeManaColors = [],
 }) => {
   const { topBiome, bottomBiome, hasRift } = useMemo(
@@ -960,9 +1274,101 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
     [topPalette, bottomPalette],
   );
 
+  const isPureStarter = shouldUseTransparentStarterSurround({
+    topBiome,
+    bottomBiome,
+    flow,
+    transparentBackdrop,
+    hideInlay,
+    includedHalves,
+  });
+  const useDioramaSurround = Boolean(dioramaSurround && isPureStarter);
+
+  const unifiedCourtyardPair = useMemo(() => {
+    if (!useDioramaSurround || hideInlay) return null;
+    const day = createPainterlyTexture(PAINTERLY_ARENA_URLS.sunlitCourtyardDay, { anisotropy: 4 });
+    const night = createPainterlyTexture(PAINTERLY_ARENA_URLS.sunlitCourtyardNight, { anisotropy: 4 });
+    day.wrapS = day.wrapT = THREE.MirroredRepeatWrapping;
+    night.wrapS = night.wrapT = THREE.MirroredRepeatWrapping;
+    return { day, night };
+  }, [useDioramaSurround, hideInlay]);
+
+  const unifiedCourtyardMat = useMemo(() => {
+    if (!unifiedCourtyardPair) return null;
+    return new THREE.ShaderMaterial({
+      vertexShader: SUNLIT_COURTYARD_VERTEX_SHADER,
+      fragmentShader: SUNLIT_COURTYARD_FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: true,
+      uniforms: {
+        uCourtyardDay: { value: unifiedCourtyardPair.day },
+        uCourtyardNight: { value: unifiedCourtyardPair.night },
+        uTime: { value: 0 },
+        uDayFactor: { value: dayFactorRef.current },
+        uOpenSkyAlpha: { value: 0.0 },
+      },
+    });
+  }, [unifiedCourtyardPair, dayFactorRef]);
+
+  useEffect(() => {
+    return () => {
+      unifiedCourtyardMat?.dispose();
+      unifiedCourtyardPair?.day.dispose();
+      unifiedCourtyardPair?.night.dispose();
+    };
+  }, [unifiedCourtyardMat, unifiedCourtyardPair]);
+
+  const tabletopShadowMat = useMemo(() => {
+    if (!isPureStarter) return null;
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv;
+        uniform float uDayFactor;
+        void main() {
+          vec2 p = abs(vUv - 0.5) * 2.0;
+          float rx = max(p.x - 0.72, 0.0) / 0.28;
+          float ry = max(p.y - 0.68, 0.0) / 0.32;
+          float dist = length(vec2(rx, ry));
+          float coreContact = (1.0 - smoothstep(0.0, 0.55, dist)) * mix(0.56, 0.44, uDayFactor);
+          float outerAo = (1.0 - smoothstep(0.15, 1.0, dist)) * mix(0.32, 0.24, uDayFactor);
+          float alpha = clamp(coreContact + outerAo * 0.5, 0.0, 0.72);
+          vec3 tint = mix(vec3(0.03, 0.05, 0.14), vec3(0.16, 0.10, 0.05), uDayFactor);
+          gl_FragColor = vec4(tint, alpha);
+        }
+      `,
+      uniforms: {
+        uDayFactor: { value: dayFactorRef.current },
+      },
+    });
+  }, [isPureStarter, dayFactorRef]);
+
+  useEffect(() => {
+    return () => {
+      tabletopShadowMat?.dispose();
+    };
+  }, [tabletopShadowMat]);
+
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     const df = dayFactorRef.current;
+
+    if (tabletopShadowMat) {
+      tabletopShadowMat.uniforms.uDayFactor.value = df;
+    }
+
+    if (unifiedCourtyardMat) {
+      unifiedCourtyardMat.uniforms.uTime.value = t;
+      unifiedCourtyardMat.uniforms.uDayFactor.value = df;
+    }
 
     if (riftMat) {
       riftMat.uniforms.uTime.value = t;
@@ -977,6 +1383,43 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
 
   return (
     <group>
+      {!hideInlay && isPureStarter && !useDioramaSurround && tabletopShadowMat && (
+        <mesh
+          name="starter-tabletop-ground-shadow"
+          position={[0, -0.16, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={tabletopShadowMat}
+        >
+          <planeGeometry args={[13.4, 9.6]} />
+        </mesh>
+      )}
+
+      {!hideInlay && useDioramaSurround && unifiedCourtyardMat && (
+        <mesh
+          name="starter-diorama-courtyard"
+          position={[0, -0.14, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          renderOrder={1}
+          material={unifiedCourtyardMat}
+          receiveShadow={fxQuality === 'high'}
+        >
+          <planeGeometry args={[56, 40, 44, 30]} />
+        </mesh>
+      )}
+
+      {!hideInlay && useDioramaSurround && (
+        <mesh
+          name="starter-diorama-shadow-catcher"
+          position={[0, -0.135, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          renderOrder={2}
+          receiveShadow
+        >
+          <planeGeometry args={[36, 26]} />
+          <shadowMaterial transparent depthWrite={false} opacity={0.26} />
+        </mesh>
+      )}
+
       {includedHalves?.top !== false && (
         <BiomeHalfTerrain
           flow={flowHalves?.top !== false ? flow : undefined}
@@ -984,6 +1427,8 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
           biome={topBiome}
           dayFactorRef={dayFactorRef}
           fxQuality={fxQuality}
+          transparentSurround={isPureStarter && !useDioramaSurround}
+          dioramaSurround={useDioramaSurround}
         />
       )}
 
@@ -994,6 +1439,8 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
           biome={bottomBiome}
           dayFactorRef={dayFactorRef}
           fxQuality={fxQuality}
+          transparentSurround={isPureStarter && !useDioramaSurround}
+          dioramaSurround={useDioramaSurround}
         />
       )}
 
@@ -1003,6 +1450,7 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
           dayFactorRef={dayFactorRef}
           fxQuality={fxQuality}
           activeManaColors={activeManaColors}
+          turnNumber={turnNumber}
         />
       )}
 
