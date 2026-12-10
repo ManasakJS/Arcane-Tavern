@@ -127,6 +127,17 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay: Math.min(cues.length, 4) * 40, scale, ...(impact ? { impact } : {}) });
   };
 
+  if (card.id === 'red-rework-meteor' && cast.target) {
+    const impact = anchors.target(cast.target);
+    if (impact) {
+      emit('bolt', impact, card.effects, undefined, false,
+        { x: impact.x + 76, y: Math.max(8, impact.y - 260) });
+      emit('wave', impact, card.effects, 116);
+      cues[1].delay = 165;
+      return cues;
+    }
+  }
+
   // Use the real projected selections, including an explicitly empty on-board
   // selection. Never infer a hit on unselected neighbors or the opposite row.
   const selected = cast.targets ?? (cast.target ? [cast.target] : []);
