@@ -1,0 +1,267 @@
+import { findCardDef } from '@/engine/cardRegistry';
+import type { ManaColor } from '@/engine/types';
+import type { FxQuality, Point } from './types';
+
+const artworks = import.meta.glob('./legendary-art/*.webp', { eager: true, import: 'default', query: '?url' }) as Record<string, string>;
+type Key = ManaColor | 'COLORLESS';
+interface Style { key: Key; ink: string; light: string; core: string; sides: number; }
+const styles: Record<Key, Style> = {
+  GREEN: { key: 'GREEN', ink: '#26cc6d', light: '#a9fa7e', core: '#fff1ab', sides: 0 },
+  RED: { key: 'RED', ink: '#f64730', light: '#ff9854', core: '#fff0ad', sides: 6 },
+  BLUE: { key: 'BLUE', ink: '#389bf5', light: '#7ee7ff', core: '#e9fcff', sides: 8 },
+  YELLOW: { key: 'YELLOW', ink: '#ec9a2d', light: '#ffda79', core: '#fff4bd', sides: 12 },
+  WHITE: { key: 'WHITE', ink: '#b4acee', light: '#e2dcff', core: '#fffcec', sides: 4 },
+  BLACK: { key: 'BLACK', ink: '#8626cd', light: '#c176f3', core: '#efc2ff', sides: 5 },
+  GRAY: { key: 'GRAY', ink: '#748caf', light: '#b4c8e5', core: '#f1f0c4', sides: 10 },
+  COLORLESS: { key: 'COLORLESS', ink: '#8799a4', light: '#c9d9df', core: '#fff5db', sides: 0 },
+};
+
+export function getLegendarySummonArtwork(cardId: string): string | undefined {
+  const baseId = cardId.startsWith('glo-echo-') ? cardId.slice('glo-echo-'.length) : cardId;
+  return artworks[`./legendary-art/${baseId}.webp`];
+}
+export function getLegendarySummon(cardId: string) {
+  const def = findCardDef(cardId);
+  if (!def || def.type !== 'CREATURE' || def.rarity !== 'LEGENDARY') return null;
+  const hues: Key[] = def.color === 'COLORLESS' ? ['COLORLESS'] :
+    def.color === 'MULTI' ? def.colors : [def.color];
+  return { url: getLegendarySummonArtwork(cardId), styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]) };
+}
+export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;
+
+const tau = Math.PI * 2;
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smooth = (v: number) => { const q = clamp01(v); return q*q*(3-2*q); };
+const out = (v: number) => 1-(1-clamp01(v))**3;
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v,min),max);
+export const LEGENDARY_SUMMON_DURATION = 2.48;
+
+export function summonChoreography(age: number) {
+  const rise = out((age-.09)/.49);
+  const settle = smooth((age-.55)/.63);
+  const fade = smooth((age-1.03)/1.13);
+  return {
+    rise, fade, scale: .17 + .9*rise - .07*settle + .03*fade,
+    alpha: smooth((age-.09)/.18) * (1-smooth((fade-.34)/.66)),
+  };
+}
+
+/** Fit using a single divisor; the origin can be close to any viewport edge. */
+export function fitLegendarySprite(at: Point, iw: number, ih: number, vw: number, vh: number) {
+  const maxW = Math.min(330, vw*.76, vw-16);
+  const maxH = Math.min(278, vh*.49, vh-16);
+  const scale = Math.max(.001, Math.min(maxW/iw,maxH/ih));
+  const w = iw*scale, h = ih*scale;
+  return {x:clamp(at.x, w/2+8, vw-w/2-8), y:clamp(at.y-12,h+8,vh-8),w,h};
+}
+
+
+type DissolveCell = { x: number; y: number; threshold: number; angle: number; tint: string; };
+const cellHash = (x: number, y: number) => {
+  const n = Math.sin(x*12.9898+y*78.233)*43758.5453;
+  return n-Math.floor(n);
+};
+/** Sample only the original sprite's opaque regions, with staggered top-to-bottom release. */
+export function sampleDissolveCells(rgba: Uint8ClampedArray, width: number, height: number, divisions = 31) {
+  const step=Math.max(1,Math.round(Math.max(width,height)/divisions));
+  const cells:DissolveCell[]=[];
+  for(let yy=0;yy<height;yy+=step) for(let xx=0;xx<width;xx+=step) {
+    const sx=Math.min(width-1,xx+(step>>1)),sy=Math.min(height-1,yy+(step>>1));
+    const idx=(sy*width+sx)*4;
+    if(rgba[idx+3]<59) continue;
+    const vx=(sx+.5)/width, vy=(sy+.5)/height, n=cellHash(sx,sy);
+    cells.push({ x:vx,y:vy,threshold:.055+vy*.55+n*.26,angle:n*tau,
+      tint:`rgb(${Math.min(255,rgba[idx]+82)} ${Math.min(255,rgba[idx+1]+82)} ${Math.min(255,rgba[idx+2]+82)})` });
+  }
+  return cells;
+}
+interface DissolveLayer { canvas:HTMLCanvasElement; ctx:CanvasRenderingContext2D; cells:DissolveCell[]; motes:DissolveCell[]; }
+const dissolutionCache=new WeakMap<HTMLImageElement,DissolveLayer>();
+function dissolveLayer(img: HTMLImageElement):DissolveLayer|undefined {
+  const cached=dissolutionCache.get(img);
+  if(cached)return cached;
+  if(typeof document==='undefined')return undefined;
+  const layer=document.createElement('canvas');
+  const ratio=Math.min(1,322/Math.max(img.naturalWidth,img.naturalHeight));
+  layer.width=Math.max(1,Math.round(img.naturalWidth*ratio));
+  layer.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+  const ctx=layer.getContext('2d',{willReadFrequently:true});if(!ctx)return undefined;
+  try {
+    ctx.drawImage(img,0,0,layer.width,layer.height);
+    const cells=sampleDissolveCells(ctx.getImageData(0,0,layer.width,layer.height).data,layer.width,layer.height);
+    const stride=Math.max(1,Math.ceil(cells.length/157));
+    const motes=cells.filter((_,i)=>i%stride===0);
+    const result={canvas:layer,ctx,cells,motes};
+    dissolutionCache.set(img,result);return result;
+  } catch {return undefined;}
+}
+function dissolveSprite(
+  stage:CanvasRenderingContext2D,img:HTMLImageElement,sprite:DissolveLayer,
+  left:number,top:number,w:number,h:number,fade:number,age:number,summon:LegendarySummon,low:boolean,
+){
+  const {canvas,ctx,cells,motes}=sprite;
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='source-over';
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  ctx.globalCompositeOperation='destination-out';
+  const cellSize=Math.max(canvas.width,canvas.height)/31;
+  for(const c of cells) {
+    const dissolve=smooth((fade-c.threshold)/.13);
+    if(dissolve<=0)continue;
+    const r=cellSize*(.53+.31*dissolve), xx=c.x*canvas.width, yy=c.y*canvas.height;
+    ctx.globalAlpha=dissolve;
+    ctx.beginPath();ctx.arc(xx,yy,r,0,tau);ctx.fill();
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  stage.drawImage(canvas,left,top,w,h);
+  stage.shadowBlur=0;
+  const base=summon.styles[0];
+  for(let i=0;i<motes.length;i+=(low?3:1)){
+    const c=motes[i];
+    // Delays track the same threshold used to erase the sprite, not a separate burst.
+    const a=(fade-c.threshold)*1.85+(age>2.16?(age-2.16)*1.07:0);
+    if(a<=0||a>=.77)continue;
+    const q=a/.77, wave=out(q);
+    const side=(c.x-.5)*.9+Math.cos(c.angle)*.58;
+    const px=left+c.x*w+side*wave*(29+23*c.y);
+    const py=top+c.y*h-wave*(18+31*c.y)+Math.sin(c.angle)*10*wave;
+    const strength=smooth(q/.12)*(1-smooth((q-.36)/.64));
+    const r=(low?.9:1.35)+(1-q)*.7;
+    stage.globalAlpha=strength*.35;stage.fillStyle=base.ink;stage.beginPath();stage.arc(px,py,r*2.1,0,tau);stage.fill();
+    stage.globalAlpha=strength*.88;stage.strokeStyle=summon.styles[i%summon.styles.length].light;stage.lineWidth=.75;
+    stage.beginPath();stage.moveTo(px-side*(3+3*wave),py+4*wave);stage.lineTo(px,py);stage.stroke();
+    stage.globalAlpha=strength*.97;stage.fillStyle=c.tint;stage.fillRect(px-r*.5,py-r*.5,r,r);
+  }
+}
+
+const spriteCache = new Map<string, HTMLImageElement>();
+export function prepareLegendaryImage(url?: string) {
+  if (!url || typeof Image === 'undefined') return undefined;
+  const saved = spriteCache.get(url);
+  if (saved) return saved;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  spriteCache.set(url, img);
+  return img;
+}
+
+type Particle = {a:number; dist:number; loft:number; delay:number; life:number; r:number; spin:number};
+export function legendaryParticles(seed: string): Particle[] {
+  let state = 2166136261;
+  for (const ch of seed) state = Math.imul(state ^ ch.charCodeAt(0), 16777619);
+  const rng = () => {
+    state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+    return (state>>>0) / 0x100000000;
+  };
+  return Array.from({length:72}, ()=>({a:rng()*tau,dist:.24+rng()*.92,loft:18+rng()*90,delay:rng()*.53,life:.46+rng()*.88,r:.7+rng()*2.3,spin:rng()*2-1}));
+}
+function line(ctx: CanvasRenderingContext2D, points: Point[], closed=false) {
+  ctx.beginPath();
+  points.forEach(({x,y},i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+  if(closed) ctx.closePath();
+  ctx.stroke();
+}
+function sigil(ctx: CanvasRenderingContext2D, p: Style, at: Point, r:number, age:number, opacity:number, mirror:number, low:boolean) {
+  const xy=(a:number,rr:number):Point=>({x:at.x+Math.cos(a)*rr,y:at.y+Math.sin(a)*rr*.29});
+  const phase=age*.9*mirror;
+  ctx.globalAlpha=opacity;
+  ctx.strokeStyle=p.light;
+  ctx.lineWidth=1.55;
+  ctx.beginPath(); ctx.ellipse(at.x, at.y, r*1.055, r*.306,0,0,tau);ctx.stroke();
+  ctx.globalAlpha=opacity*.75; ctx.strokeStyle=p.ink;ctx.lineWidth=2.5;
+  if (p.sides) {
+    line(ctx,Array.from({length:p.sides},(_,i)=>xy(phase+i*tau/p.sides,r)),true);
+    if(!low) {
+      ctx.globalAlpha=opacity*.48;ctx.strokeStyle=p.core;ctx.lineWidth=1.1;
+      line(ctx,Array.from({length:p.sides},(_,i)=>xy(-phase+i*tau/p.sides,r*.79)),true);
+    }
+  } else {
+    const wave = p.key === 'GREEN' ? .045 : .01;
+    for (const dir of (low ? [1] : [-1,1])) {
+      line(ctx,Array.from({length:73},(_,i)=>{
+        const a=i*tau/72;
+        return xy(a,r*(.905+.066*dir+wave*Math.sin(a*(p.key==='GREEN'?9:5)+dir*3.8*age)));
+      }),true);
+    }
+  }
+  ctx.strokeStyle=p.core;ctx.lineWidth=1.25;ctx.globalAlpha=opacity*.86;
+  const marks=low?8:(p.key==='GRAY'?24:16);
+  for(let n=0;n<marks;n++) {
+    const a=phase+n*tau/marks;
+    const v=xy(a,r*.96);
+    if(p.key==='RED'||p.key==='GRAY') line(ctx,[xy(a,r*.89),xy(a,r*1.01)]);
+    else {
+      ctx.beginPath();ctx.moveTo(v.x,v.y-2.5);ctx.lineTo(v.x+3.2,v.y);
+      ctx.lineTo(v.x,v.y+2.5);ctx.lineTo(v.x-3.2,v.y);ctx.closePath();ctx.stroke();
+    }
+  }
+}
+function drawParticle(ctx:CanvasRenderingContext2D,p:Style,x:number,y:number,r:number,vx:number,vy:number,alpha:number) {
+  ctx.globalAlpha=alpha;ctx.strokeStyle=p.light;ctx.fillStyle=p.ink;
+  if(p.key==='RED'||p.key==='YELLOW'){
+    ctx.lineWidth=r*.77;
+    ctx.beginPath();ctx.moveTo(x-vx*r*4,y-vy*r*3);ctx.lineTo(x,y);ctx.stroke();
+    ctx.fillStyle=p.core;ctx.fillRect(x-r*.5,y-r*.5,r,r);return;
+  }
+  if(p.key==='BLACK'||p.key==='COLORLESS'){
+    ctx.beginPath();ctx.ellipse(x,y,r*1.26,r*.82,0,0,tau);ctx.stroke();return;
+  }
+  ctx.save();ctx.translate(x,y);ctx.rotate(vx*.7+vy*.4);
+  ctx.beginPath();ctx.moveTo(-r*1.75,0);ctx.lineTo(-r*.3,-r*.75);ctx.lineTo(r*1.45,-r*.28);
+  ctx.lineTo(r*.52,r*.78);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+
+export function drawLegendarySummon(
+  ctx: CanvasRenderingContext2D, summon: LegendarySummon, image: HTMLImageElement|undefined,
+  particles: Particle[], at: Point, age:number, vw:number, vh:number, quality:FxQuality, reduced = false,
+) {
+  if (age<0 || age>LEGENDARY_SUMMON_DURATION || vw<40 || vh<40) return;
+  const low=quality==='low';
+  const radius=Math.min(144,vw*.23,vh*.25)*(.62+.38*out(age/.49));
+  const power=smooth(age/.15)*(1-smooth((age-(reduced?.18:1.12))/(reduced?.23:.8)));
+  const primary=summon.styles[0];
+  ctx.save();
+  ctx.globalCompositeOperation='source-over';
+  if(!low && !reduced && power>.01){
+    const halo=ctx.createRadialGradient(at.x,at.y,0,at.x,at.y,radius*1.4);
+    halo.addColorStop(0,primary.ink+'8c');halo.addColorStop(.55,primary.ink+'36');halo.addColorStop(1,primary.ink+'00');
+    ctx.globalAlpha=power*.73;ctx.fillStyle=halo;
+    ctx.fillRect(at.x-radius*1.4,at.y-radius*1.4,radius*2.8,radius*2.8);
+    const wave=smooth(age/.48);
+    ctx.globalAlpha=(1-wave)*smooth(age/.08);
+    ctx.strokeStyle=primary.core;ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(at.x,at.y,radius*(.64+wave*.75),radius*(.185+wave*.19),0,0,tau);ctx.stroke();
+  }
+  summon.styles.forEach((style,i)=>sigil(ctx,style,at,radius*(1-.19*i),reduced?0:age,power*(i===0?1:.94),i===0?1:-1,low));
+  if (!reduced && image?.complete && image.naturalWidth>0) {
+    const box=fitLegendarySprite(at,image.naturalWidth,image.naturalHeight,vw,vh);
+    const move=summonChoreography(age);
+    const w=box.w*move.scale,h=box.h*move.scale;
+    const x=clamp(at.x+(box.x-at.x)*move.rise,w/2+7,vw-w/2-7);
+    const y=clamp(at.y+(box.y-at.y)*move.rise-23*move.fade,h+7,vh-7);
+    ctx.globalAlpha=move.alpha;
+    if(!low){ctx.shadowColor=primary.ink;ctx.shadowBlur=11*move.alpha;}
+    if(move.fade>.003) {
+      const layer=dissolveLayer(image);
+      if(layer) dissolveSprite(ctx,image,layer,x-w/2,y-h,w,h,move.fade,age,summon,low);
+      else ctx.drawImage(image,x-w/2,y-h,w,h);
+    } else ctx.drawImage(image,x-w/2,y-h,w,h);
+    ctx.shadowBlur=0;
+  }
+  if(!reduced) {
+    for(let i=0;i<(low?25:particles.length);i++){
+      const p=particles[i], style=summon.styles[i%summon.styles.length];
+      const q=(age-p.delay)/p.life;
+      if(q>0&&q<1){
+        const a=p.a+p.spin*q*1.6,r=radius*p.dist*out(q);
+        const x=at.x+Math.cos(a)*r,y=at.y+Math.sin(a)*r*.27-p.loft*Math.sin(q*1.88);
+        drawParticle(ctx,style,x,y,p.r*(1-.45*q),Math.cos(a),-p.loft/53,Math.sin(Math.PI*q)*.85);
+      }
+
+    }
+  }
+  ctx.restore();
+}

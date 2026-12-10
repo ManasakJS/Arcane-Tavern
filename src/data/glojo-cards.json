@@ -4326,9 +4326,9 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4368,9 +4368,9 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4403,9 +4403,9 @@
     "cost": 4,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 4
       },
-      "generic": 3
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4439,9 +4439,9 @@
     "cost": 5,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 5
       },
-      "generic": 4
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4477,9 +4477,9 @@
     "cost": 6,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 6
       },
-      "generic": 5
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4513,9 +4513,9 @@
     "cost": 7,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 7
       },
-      "generic": 6
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4549,9 +4549,9 @@
     "cost": 7,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 7
       },
-      "generic": 6
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4589,9 +4589,9 @@
     "cost": 8,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 8
       },
-      "generic": 7
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4629,9 +4629,9 @@
     "cost": 8,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 8
       },
-      "generic": 7
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4663,9 +4663,9 @@
     "cost": 10,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 10
       },
-      "generic": 9
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4709,9 +4709,9 @@
     "cost": 10,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 10
       },
-      "generic": 9
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4749,9 +4749,9 @@
     "cost": 12,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 12
       },
-      "generic": 11
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4786,9 +4786,9 @@
     "cost": 12,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 12
       },
-      "generic": 11
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4831,9 +4831,9 @@
     "cost": 2,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 2
       },
-      "generic": 1
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4871,9 +4871,9 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4909,9 +4909,9 @@
     "cost": 4,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 4
       },
-      "generic": 3
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4950,9 +4950,9 @@
     "cost": 5,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 5
       },
-      "generic": 4
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -4985,9 +4985,9 @@
     "cost": 5,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 5
       },
-      "generic": 4
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -5027,9 +5027,9 @@
     "cost": 7,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 7
       },
-      "generic": 6
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -5075,9 +5075,9 @@
     "cost": 9,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 9
       },
-      "generic": 8
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -5119,9 +5119,9 @@
     "cost": 12,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 12
       },
-      "generic": 11
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -5499,9 +5499,9 @@
     "cost": 2,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 2
       },
-      "generic": 1
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5534,9 +5534,9 @@
     "cost": 2,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 2
       },
-      "generic": 1
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5574,9 +5574,9 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5614,9 +5614,9 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5648,9 +5648,9 @@
     "cost": 4,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 4
       },
-      "generic": 3
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5680,9 +5680,9 @@
     "cost": 4,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 4
       },
-      "generic": 3
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5715,9 +5715,9 @@
     "cost": 5,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 5
       },
-      "generic": 4
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5755,9 +5755,9 @@
     "cost": 5,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 5
       },
-      "generic": 4
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5790,9 +5790,9 @@
     "cost": 6,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 6
       },
-      "generic": 5
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5834,9 +5834,9 @@
     "cost": 8,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 8
       },
-      "generic": 7
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5873,9 +5873,9 @@
     "cost": 10,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 10
       },
-      "generic": 9
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5907,9 +5907,9 @@
     "cost": 12,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 12
       },
-      "generic": 11
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -5953,9 +5953,9 @@
     "cost": 12,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 12
       },
-      "generic": 11
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -6036,9 +6036,9 @@
     "cost": 2,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 2
       },
-      "generic": 1
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -6080,9 +6080,9 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -6116,9 +6116,9 @@
     "cost": 4,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 4
       },
-      "generic": 3
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -6155,9 +6155,9 @@
     "cost": 5,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 5
       },
-      "generic": 4
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -6196,9 +6196,9 @@
     "cost": 6,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 6
       },
-      "generic": 5
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -6240,9 +6240,9 @@
     "cost": 8,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 8
       },
-      "generic": 7
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -6281,9 +6281,9 @@
     "cost": 11,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 11
       },
-      "generic": 10
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
