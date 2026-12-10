@@ -142,7 +142,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
 
   const statRows = [
     {
-      label: 'HP คงเหลือ (จาก 30)',
+      label: t('HP คงเหลือ', 'Remaining HP'),
       player: `${Math.max(0, gameState.players.player.hero.hp)} HP`,
       ai: `${Math.max(0, gameState.players.ai.hero.hp)} HP`,
     },

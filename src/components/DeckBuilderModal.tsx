@@ -262,7 +262,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     setEditingDeckId(null);
     setDeckName('เด็คใหม่ของฉัน');
     setDraftCardIds([]);
-    setStatusMessage(t("เริ่มสร้างเด็คใหม่ (0/30)"));
+    setStatusMessage(t(`เริ่มสร้างเด็คใหม่ (0/${DECK_SIZE})`, `New deck (0/${DECK_SIZE})`));
   };
 
   const handleSave = (andSelect = false) => {
@@ -331,7 +331,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               <h2
                 id="deck-builder-title"
                 className="font-display font-extrabold text-base sm:text-xl text-tavern-gold-bright truncate"
-              >{t("Deck Builder — จัดเด็ค 7 สี (30 ใบ)")}</h2>
+              >{t(`จัดเด็ค 7 สี (${DECK_SIZE} ใบ)`, `Deck Builder — 7 Colors (${DECK_SIZE} Cards)`)}</h2>
               <p className="text-[11px] text-tavern-parchment/75">
                 {t('จำนวนสูงสุดต่อชื่อการ์ด', 'Copies per card')}: {' '}
                 <span className="inline-block">Common {MAX_COPIES_BY_RARITY.COMMON}</span>{' · '}
@@ -360,7 +360,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                   <optgroup label={t("เด็คที่สร้างเอง (Custom)")}>
                     {customDecks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/30)
+                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/{DECK_SIZE})
                       </option>
                     ))}
                   </optgroup>
@@ -587,7 +587,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               mobileTab === 'DECK' ? 'flex' : 'hidden'
             } lg:flex lg:col-span-4 flex-col min-h-0 bg-black/35 p-3.5 sm:p-4 space-y-3 overflow-y-auto tavern-scroll`}
           >
-            {/* Deck Name + 30/30 Progress */}
+            {/* Deck Name + Deck Size Progress */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label
