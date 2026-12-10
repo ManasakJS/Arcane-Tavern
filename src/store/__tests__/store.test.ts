@@ -535,7 +535,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
           board,
           field: null,
           graveyard: [{ instanceId: 'gy_1', cardId: 'dawn_squire' }],
-          resources: { ...createEmptyManaPool(), YELLOW: 6, RED: 2 },
+          resources: { ...createEmptyManaPool(), YELLOW: 6, RED: 4 },
         },
       },
     };
@@ -546,7 +546,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     const xp = useGameStore.getState().xPicker;
     expect(xp).not.toBeNull();
     expect(xp?.mode).toBe('PLAY_CARD');
-    expect(xp?.maxX).toBe(20); // 21 total mana - 1 WHITE required
+    expect(xp?.maxX).toBe(5); // 6 WHITE mana - 1 WHITE required
     useGameStore.getState().confirmXPicker(2);
     expect(useGameStore.getState().xPicker).toBeNull();
     expect(useGameStore.getState().gameState!.players.player.hero.armor).toBe(4);
@@ -580,7 +580,26 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(useGameStore.getState().gameState!.players.player.resources.YELLOW).toBe(0);
 
     useGameStore.getState().useGraveyardResource('RED', { origin: { x: 50, y: 300 } });
-    expect(useGameStore.getState().interaction.mode).toBe('RESOURCE_TARGET');
+    const baseFlame = useGameStore.getState().interaction;
+    expect(baseFlame.mode).toBe('RESOURCE_TARGET');
+    if (baseFlame.mode === 'RESOURCE_TARGET') {
+      expect(baseFlame.validTargets).toContainEqual({ kind: 'MINION', instanceId: 'archmage_1' });
+      expect(baseFlame.validTargets.some(target => target.kind === 'HERO')).toBe(false);
+    }
+    const archmageBeforeFlame = useGameStore.getState().gameState!.players.player.board[3]!;
+    useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'archmage_1' });
+    expect(useGameStore.getState().gameState!.players.player.board[3]!.health).toBe(archmageBeforeFlame.health - 1);
+
+    const afterBaseFlame = structuredClone(useGameStore.getState().gameState!);
+    afterBaseFlame.players.player.flameUpgradedForMatch = true;
+    useGameStore.setState({ gameState: afterBaseFlame, displayState: afterBaseFlame });
+    useGameStore.getState().useGraveyardResource('RED');
+    const upgradedFlame = useGameStore.getState().interaction;
+    expect(upgradedFlame.mode).toBe('RESOURCE_TARGET');
+    if (upgradedFlame.mode === 'RESOURCE_TARGET') {
+      expect(upgradedFlame.validTargets).toContainEqual({ kind: 'HERO', playerId: 'ai' });
+      expect(upgradedFlame.validTargets).not.toContainEqual({ kind: 'HERO', playerId: 'player' });
+    }
     const aiHpBeforeFlame = useGameStore.getState().gameState!.players.ai.hero.hp;
     useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
