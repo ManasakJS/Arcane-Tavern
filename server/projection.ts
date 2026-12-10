@@ -32,6 +32,9 @@ export function projectClockForSeat(
         player: clock.remainingMs.ai,
         ai: clock.remainingMs.player,
       },
+      ...(clock.ownerTurnElapsedMs && {
+        ownerTurnElapsedMs: { player: clock.ownerTurnElapsedMs.ai, ai: clock.ownerTurnElapsedMs.player },
+      }),
       turnRemainingMs: clock.turnRemainingMs,
       activeClockPlayer: clock.activeClockPlayer
         ? flipPlayerId(clock.activeClockPlayer)
@@ -40,6 +43,7 @@ export function projectClockForSeat(
   }
   return {
     remainingMs: { ...clock.remainingMs },
+    ...(clock.ownerTurnElapsedMs && { ownerTurnElapsedMs: { ...clock.ownerTurnElapsedMs } }),
     turnRemainingMs: clock.turnRemainingMs,
     activeClockPlayer: clock.activeClockPlayer,
   };
@@ -96,6 +100,11 @@ function hiddenSlotId(epoch: number, zone: 'hand' | 'deck', index: number): stri
  */
 export function projectStateForSeat(state: GameState, seat: PlayerId): GameState {
   const projected = cloneGameState(state);
+
+  for (const aura of projected.searingCenterAuras ?? []) {
+    if (seat === 'ai') aura.sourcePlayerId = flipPlayerId(aura.sourcePlayerId);
+    aura.seenInstanceIds = [];
+  }
 
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
@@ -237,6 +246,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
     }
 
     case 'DRAW_HAND_CHOICE_RESOLVED':
+    case 'HAND_BURN_EXPIRED':
     case 'CARD_BURNED':
       return {
         ...event,
@@ -443,6 +453,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ...projectClockForSeat(
           {
             remainingMs: event.remainingMs,
+            ownerTurnElapsedMs: event.ownerTurnElapsedMs,
             turnRemainingMs: event.turnRemainingMs,
             activeClockPlayer: event.activeClockPlayer,
           },
