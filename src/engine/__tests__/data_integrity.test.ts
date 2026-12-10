@@ -1,3 +1,4 @@
+import redReworkCards from '@/data/red-rework-cards.json';
 import expansionCards from '@/data/expansion-cards.json';
 import glojoCards from '../../data/glojo-cards.json';
 /// <reference types="vite/client" />
@@ -298,14 +299,14 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    expect(allCards).toHaveLength(122 + glojoCards.length + expansionCards.length);
-    expect(collectible).toHaveLength(497);
+    expect(allCards).toHaveLength(122 + glojoCards.length + expansionCards.length + redReworkCards.length);
+    expect(collectible).toHaveLength(495 + redReworkCards.filter(c=>c.collectible).length);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
-    expect(uniqueIds.size).toBe(122 + glojoCards.length + expansionCards.length);
+    expect(uniqueIds.size).toBe(122 + glojoCards.length + expansionCards.length + redReworkCards.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -444,6 +445,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
       // Target requirement consistency with effects
       const targetedEffectTypes = new Set([
+        'GRANT_FRONT_DAMAGE_FINAL',
         'DAMAGE',
         'MARK_GRAVE_RESOURCE_DENIAL',
         'SCHEDULE_ECHO_CREATURE',
