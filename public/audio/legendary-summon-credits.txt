@@ -1,0 +1,31 @@
+Project Arcane TCG | Selected Legendary Summons
+01 | เมริดาคลื่นเหนือแนว | ElevenLabs v4 via Creative Claw / Mali - Natural & Clear Thai
+02 | ธีลผู้ปิดท่าเหมันต์ | ElevenLabs v4 via Creative Claw / Patinya - Calm Thai Narrator & Explainer
+03 | คาเรส ผู้สำรวจสุสาน | ElevenLabs v4 via Creative Claw / Songkran - Calm & Humble
+04 | เอเรซา ผู้เฝ้าบ่อน้ำหมึก | ElevenLabs v4 via Creative Claw / Mind - Thai Storyteller & Explainer
+05 | อาเรล ผู้พิทักษ์คำสาบาน | ElevenLabs v4 via Creative Claw / Nikita - Polished Thai Broadcaster.
+06 | วาราก์ ผู้หักคอปล่อง | ElevenLabs v4 via Creative Claw / Ohm
+07 | ซีร์เรน ราชันเขม่าทมิฬ | ElevenLabs v4 via Creative Claw / Nikita
+08 | อัลรา นายกองเตาหลวง | ElevenLabs v4 via Creative Claw / Nareerat
+09 | นาฬิการาชันเวสเปอร์ | ElevenLabs v4 via Creative Claw / Zie - Friendly Thai Tech Narrator
+10 | อัลดัน ผู้เฝ้าเส้นทางค้า | ElevenLabs v4 via Creative Claw / PapaAndy
+11 | โคลอสซัสเมืองสัญญา | {"edit": "excerpt, fades, normalized playback", "sources": [{"creator": "Écrivain", "source": "https://opengameart.org/content/random-sfx", "license": "CC0"}]}
+12 | อัศวินวีรชน | ElevenLabs v4 via Creative Claw / Patinya - Calm Thai Narrator & Explainer
+13 | นักรบระดับตำนาน | ElevenLabs v4 via Creative Claw / Ake
+14 | จักรพรรดิแห่งสมรภูมิ | ElevenLabs v4 via Creative Claw / Tonce
+15 | ไฮดรา | {"edit": "mixed two source excerpts with offset, fade and playback normalization", "sources": [{"creator": "U.S. Fish and Wildlife Service", "source": "https://commons.wikimedia.org/wiki/File:Alligatorhiss.ogg", "license": "Public domain (USFWS)"}, {"creator": "Darsycho", "source": "https://opengameart.org/content/monster-snarls", "license": "CC0"}]}
+16 | ลิงราชันแห่งพงไพร | {"edit": "excerpt, fades, normalized playback", "sources": [{"creator": "J0ck0; packaged by AntumDeluge", "source": "https://freesound.org/people/J0ck0/sounds/397054/", "license": "CC0"}]}
+17 | มหาเทวทูตออเรเลีย | ElevenLabs v4 via Creative Claw / Nikita - Polished Thai Broadcaster.
+18 | เซราฟลูมินาแห่งแสงนิรันดร์ | ElevenLabs v4 via Creative Claw / Nareerat - Warm Thai Storyteller
+19 | เลวีอาธานแห่งพายุ | {"edit": "excerpt, fades, normalized playback", "sources": [{"creator": "Spyrogumas", "source": "https://commons.wikimedia.org/wiki/File:Humpbackwhale2.ogg", "license": "CC0"}]}
+20 | จ้าวอเวจีมาลาคอร์ | {"edit": "excerpt, fades, normalized playback", "sources": [{"creator": "Darsycho", "source": "https://opengameart.org/content/big-scary-troll-sounds", "license": "CC0"}]}
+21 | อสูรยักษ์สันโลก | {"edit": "excerpt, fades, normalized playback", "sources": [{"creator": "trazzz123", "source": "https://opengameart.org/content/cc0-deep-monster-roar", "license": "CC0"}]}
+22 | จอมเวทเหนือกาลเวลาอิออน | ElevenLabs v4 via Creative Claw / Pikiir - Calm Thai Storyteller
+23 | มังกรเหนือกาลเวลา | {"edit": "excerpt, fades, normalized playback", "sources": [{"creator": "Breviceps", "source": "https://freesound.org/people/Breviceps/sounds/466830/", "license": "CC0"}]}
+24 | มหาจอมเวทอีจิส | ElevenLabs v4 via Creative Claw / Ohm - Thai Storyteller & Explainer
+25 | ผู้ทอคลื่นห้วงลึก | ElevenLabs v4 via Creative Claw / Mind - Thai Storyteller & Explainer
+26 | โครนอสเร็กซ์ดึกดำบรรพ์ | {"edit": "excerpt, fades, normalized playback", "sources": [{"creator": "CaveboyTup", "source": "https://freesound.org/people/CaveboyTup/sounds/529462/", "license": "CC0"}]}
+27 | นกฟรีนิกซ์ | [{"name": "red-tailed-hawk.wav", "creator": "1888software", "url": "https://freesound.org/people/1888software/sounds/575524/", "license": "CC0 1.0"}, {"name": "Fire Burning Loop", "creator": "midimagician", "url": "https://freesound.org/people/midimagician/sounds/249418/", "license": "CC0 1.0"}]
+
+Selected R2: #06 Songkran and #09 Patinya, both via ElevenLabs v4 in Creative Claw.
+#16: Howler Monkeys - short clip.wav by sethlind / https://freesound.org/people/sethlind/sounds/332724/ / CC0 1.0. The existing gorilla recording remains in the mix.
