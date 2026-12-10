@@ -1,5 +1,7 @@
 import {
   MAX_MANA_PER_COLOR,
+  type CardDefinition,
+  type CardInstance,
   type ManaColor,
   type ManaCost,
   type ManaPool,
@@ -15,6 +17,22 @@ export const MANA_COLOR_ORDER: readonly ManaColor[] = [
   'GREEN',
   'GRAY',
 ];
+
+/** Effective printed pips for a particular card instance; never changes the catalog. */
+export function withInstanceManaCost(def: CardDefinition, instance?: Pick<CardInstance, 'coloredManaDiscount'>): CardDefinition {
+  if (!instance?.coloredManaDiscount) return def;
+  const colored = { ...def.manaCost.colored };
+  let saved = 0;
+  for (const color of MANA_COLOR_ORDER) {
+    const required = colored[color] ?? 0;
+    const discount = Math.min(required, instance.coloredManaDiscount[color] ?? 0);
+    if (discount <= 0) continue;
+    saved += discount;
+    if (required === discount) delete colored[color];
+    else colored[color] = required - discount;
+  }
+  return { ...def, cost: Math.max(0, def.cost - saved), manaCost: { ...def.manaCost, colored } };
+}
 
 /**
  * Creates a zeroed 7-color ManaPool.
@@ -99,6 +117,7 @@ export function canAffordManaCost(
   }
 
   const effectiveX = cost.hasX ? xValue : 0;
+  if (cost.xColor && pool[cost.xColor] - (cost.colored[cost.xColor] ?? 0) < effectiveX) return false;
   const genericRequired = Math.max(0, cost.generic) + effectiveX;
   return remainingTotal >= genericRequired;
 }
@@ -119,7 +138,10 @@ export function getMaxAffordableX(pool: ManaPool, cost: ManaCost): number {
     remainingTotal += avail - required;
   }
 
-  return Math.max(0, remainingTotal - Math.max(0, cost.generic));
+  const maxAfterGeneric = Math.max(0, remainingTotal - Math.max(0, cost.generic));
+  return cost.xColor
+    ? Math.min(maxAfterGeneric, pool[cost.xColor] - (cost.colored[cost.xColor] ?? 0))
+    : maxAfterGeneric;
 }
 
 export interface AutoTapResult {
@@ -163,7 +185,13 @@ export function spendManaAutoTap(
 
   // 2. Spend generic + X mana one pip at a time from the highest-remaining pool
   const effectiveX = cost.hasX ? Math.max(0, xValue) : 0;
-  let genericRemaining = Math.max(0, cost.generic) + effectiveX;
+  if (cost.xColor && effectiveX > 0) {
+    nextPool[cost.xColor] -= effectiveX;
+    nextTapped[cost.xColor] += effectiveX;
+    spent[cost.xColor] += effectiveX;
+    totalSpent += effectiveX;
+  }
+  let genericRemaining = Math.max(0, cost.generic) + (cost.xColor ? 0 : effectiveX);
   const prioritySet = new Set<ManaColor>(priorityColors);
 
   while (genericRemaining > 0) {

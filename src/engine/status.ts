@@ -4,6 +4,7 @@ import {
   BURN_TICK_INTERVAL_MS,
   BURN_TARGET_TURN_INTERVAL_MS,
   BURN_MAX_TICKS,
+  WET_OWNER_TURNS,
   type BurnStack,
   type TargetRef,
   type GameState,
@@ -203,7 +204,7 @@ export function getBleedingDamage(statuses: StatusEffects): number[] {
 }
 
 export function getWetTurns(statuses: StatusEffects): number[] {
-  return statuses.wetTurns ?? Array.from({ length: statuses.wet }, () => 2);
+  return statuses.wetTurns ?? Array.from({ length: statuses.wet }, () => WET_OWNER_TURNS);
 }
 
 export function getBurnStacks(statuses: StatusEffects, source: PlayerId): BurnStack[] {
@@ -300,7 +301,11 @@ export function resolveStatusEndOfTurn(draft: GameState, owner: PlayerId, events
   const heroRef = { kind: 'HERO', playerId: owner } as const;
   consumeBleeding(draft, owner, hero, heroRef, events);
   resolve(hero, heroRef);
-  for (const minion of board) if (minion) resolve(minion, {kind:'MINION',instanceId:minion.instanceId});
+  for (const minion of board) if (minion) {
+    resolve(minion, {kind:'MINION',instanceId:minion.instanceId});
+    if (minion.poisonGrantOwnerTurns === 1) delete minion.poisonGrantOwnerTurns;
+    else if (minion.poisonGrantOwnerTurns) minion.poisonGrantOwnerTurns--;
+  }
   for (const { minion } of phasedOut) advanceBurnImmunity(minion.statuses);
 }
 

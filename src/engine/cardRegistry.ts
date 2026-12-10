@@ -54,6 +54,7 @@ function deriveManaCost(raw: RawCardDefinition, colors: ManaColor[]): ManaCost {
       colored: { ...raw.manaCost.colored },
       generic: raw.manaCost.generic,
       ...(raw.manaCost.hasX !== undefined ? { hasX: raw.manaCost.hasX } : {}),
+      ...(raw.manaCost.xColor ? { xColor: raw.manaCost.xColor } : {}),
     };
   }
   const cost = Math.max(0, raw.cost ?? 0);
@@ -90,6 +91,7 @@ function cloneEffect(effect: CardEffect): CardEffect {
 function cloneActivatedAbility(ability: ActivatedAbility): ActivatedAbility {
   return {
     ...ability,
+    ...(ability.graveResourceCost && {graveResourceCost:{...ability.graveResourceCost}}),
     cost: {
       colored: { ...ability.cost.colored },
       generic: ability.cost.generic,
@@ -116,6 +118,7 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
     manaCost,
     keywords: [...raw.keywords],
     effects: raw.effects.map(cloneEffect),
+    ...(raw.graveResourceCost && { graveResourceCost: { ...raw.graveResourceCost } }),
     ...(raw.cleanseModes && { cleanseModes: raw.cleanseModes.map(mode => ({ ...mode })) }),
     ...(raw.creatureDeathReaction && { creatureDeathReaction: {
       ...raw.creatureDeathReaction,
@@ -293,7 +296,7 @@ export function getAllCards(): CardDefinition[] {
  * Returns only collectible card definitions available for deckbuilding.
  */
 export function getCollectibleCards(): CardDefinition[] {
-  return allCardsList.filter((card) => card.collectible).map(cloneCardDef);
+  return allCardsList.filter((card) => card.collectible && !card.retired).map(cloneCardDef);
 }
 
 /**
