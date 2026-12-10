@@ -120,6 +120,12 @@ export function validateCustomDeck(
       continue;
     }
 
+    if (def.retired) {
+      errors.push(language === 'en'
+        ? `“${def.nameEn}” was retired. Replace it before playing.`
+        : `การ์ด “${def.name}” ถูกถอดออกแล้ว กรุณาเปลี่ยนเป็นใบอื่นก่อนเล่น`);
+      continue;
+    }
     if (!def.collectible) {
       errors.push(language === 'en'
         ? `"${def.nameEn}" is not collectible and cannot be included in a deck.`
