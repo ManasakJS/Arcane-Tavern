@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import type { GameState } from '@/engine/types';
 import { DayNightLighting3D } from './DayNightLighting3D';
 import { ArenaFoliage3D } from './ArenaFoliage3D';
+import { ArenaFieldAssembly3D } from './ArenaFieldAssembly3D';
+import { FieldTransitionFallback, type FieldShift } from './FieldTransition';
 import { ArenaGroundLayout } from './ArenaGroundLayout';
 import { ArenaCards3D } from './ArenaCards3D';
 import { disposeCardTextureCache } from './cardTextureCache';
@@ -12,6 +14,8 @@ import {
   BIOME_PALETTES,
   FieldBiomeTerrain3D,
   resolveEffectiveBiomes,
+  changedFieldHalves,
+  type FieldHalves,
   type ArenaBiome,
   type ArenaFxQuality,
   type ArenaTimeOfDay,
@@ -30,6 +34,8 @@ export interface Arena3DCanvasProps {
   timeOfDay: ArenaTimeOfDay;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
+  fieldShift?: FieldShift | null;
+  onFieldShiftComplete?: (id: string) => void;
   fxQuality: ArenaFxQuality;
   turnsUntilShift: number;
   cycleProgress: number;
@@ -151,6 +157,9 @@ interface ArenaSceneContentProps {
   timeOfDay: ArenaTimeOfDay;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
+  fieldShift?: FieldShift | null;
+  flowHalves?: FieldHalves;
+  onFieldShiftComplete?: (id: string) => void;
   fxQuality: ArenaFxQuality;
   turnsUntilShift: number;
   cycleProgress: number;
@@ -160,6 +169,9 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   timeOfDay,
   playerBiome,
   aiBiome,
+  fieldShift = null,
+  flowHalves,
+  onFieldShiftComplete,
   fxQuality,
   turnsUntilShift,
   cycleProgress,
@@ -210,18 +222,32 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
         fxQuality={fxQuality}
         cycleProgress={cycleProgress}
       />
-      <FieldBiomeTerrain3D
-        dayFactorRef={dayFactorRef}
-        playerBiome={playerBiome}
-        aiBiome={aiBiome}
-        fxQuality={fxQuality}
-        turnsUntilShift={turnsUntilShift}
-      />
-      <ArenaFoliage3D
-        dayFactorRef={dayFactorRef}
-        playerBiome={playerBiome}
-        aiBiome={aiBiome}
-        fxQuality={fxQuality}
+      <ArenaFieldAssembly3D
+        shift={fieldShift}
+        halves={flowHalves}
+        onFinish={onFieldShiftComplete}
+        terrain={(flow) => (
+          <FieldBiomeTerrain3D
+            flow={flow}
+            flowHalves={flowHalves}
+            dayFactorRef={dayFactorRef}
+            playerBiome={playerBiome}
+            aiBiome={aiBiome}
+            fxQuality={fxQuality}
+            turnsUntilShift={turnsUntilShift}
+          />
+        )}
+        previousTerrain={fieldShift ? (flow) => <FieldBiomeTerrain3D flow={flow} hideInlay includedHalves={flowHalves}
+          dayFactorRef={dayFactorRef} playerBiome={fieldShift.from.player} aiBiome={fieldShift.from.ai}
+          fxQuality="medium" turnsUntilShift={turnsUntilShift} /> : undefined}
+        props={
+          <ArenaFoliage3D
+            dayFactorRef={dayFactorRef}
+            playerBiome={playerBiome}
+            aiBiome={aiBiome}
+            fxQuality={fxQuality}
+          />
+        }
       />
     </>
   );
@@ -238,6 +264,8 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   timeOfDay,
   playerBiome,
   aiBiome,
+  fieldShift = null,
+  onFieldShiftComplete,
   fxQuality,
   turnsUntilShift,
   cycleProgress,
@@ -265,13 +293,23 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     };
   }, []);
 
-  const fallback = (
-    <ArenaCssFallback
-      timeOfDay={timeOfDay}
-      playerBiome={playerBiome}
-      aiBiome={aiBiome}
-    />
-  );
+  const assembling = fieldShift &&
+    (fieldShift.side === 'player' ? playerBiome : aiBiome) === fieldShift.biome
+    ? fieldShift : null;
+  const currentFallback = <ArenaCssFallback
+    timeOfDay={timeOfDay} playerBiome={playerBiome} aiBiome={aiBiome} />;
+  const affectedHalves = assembling ? changedFieldHalves(
+    assembling.from.player, assembling.from.ai, playerBiome, aiBiome,
+  ) : undefined;
+  const flowing = affectedHalves?.top || affectedHalves?.bottom ? assembling : null;
+  const fallback = flowing ? <FieldTransitionFallback
+    shift={flowing}
+    halves={affectedHalves}
+    onFinish={onFieldShiftComplete}
+    current={currentFallback}
+    previous={<ArenaCssFallback timeOfDay={timeOfDay} playerBiome={flowing.from.player}
+      aiBiome={flowing.from.ai} />}
+  /> : currentFallback;
 
   if (webglOff) {
     return fallback;
@@ -321,6 +359,9 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             timeOfDay={timeOfDay}
             playerBiome={playerBiome}
             aiBiome={aiBiome}
+            fieldShift={flowing}
+            flowHalves={affectedHalves}
+            onFieldShiftComplete={onFieldShiftComplete}
             fxQuality={fxQuality}
             turnsUntilShift={turnsUntilShift}
             cycleProgress={cycleProgress}

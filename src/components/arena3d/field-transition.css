@@ -1,0 +1,22 @@
+@property --field-flow-edge {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+.arcane-field-css-assembly, .arcane-field-css-past, .arcane-field-css-next {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.arcane-field-css-assembly { z-index: 0; }
+.arcane-field-css-next {
+  mask-image: radial-gradient(ellipse 116% 100% at var(--field-shift-x) var(--field-shift-y),
+    black calc(var(--field-flow-edge) - 8%), transparent var(--field-flow-edge));
+  animation: field-css-flow calc(var(--field-shift-duration, 1580ms) - 95ms) cubic-bezier(.4,.04,.23,.97) 95ms both;
+}
+@keyframes field-css-flow { to { --field-flow-edge: 150%; } }
+@media (prefers-reduced-motion: reduce) {
+  .arcane-field-css-next { animation: none; mask-image: none; }
+}
+.arcane-field-css-next[data-flow-half="top"] { clip-path: inset(0 0 50% 0); }
+.arcane-field-css-next[data-flow-half="bottom"] { clip-path: inset(50% 0 0 0); }

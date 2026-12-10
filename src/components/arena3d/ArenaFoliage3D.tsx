@@ -13,7 +13,9 @@ export function ArenaFoliage3D({playerBiome,aiBiome,fxQuality}:Props){
  const {topBiome,bottomBiome}=resolveEffectiveBiomes(playerBiome,aiBiome);
  return <group>
   {([[-1,topBiome],[1,bottomBiome]] as const).map(([side,biome])=>
-   biome==='STONE' ? <StarterArenaBorder key={side} half={side}/> :
-   <ArenaFieldMargin3D key={side} biome={biome} side={side} high={fxQuality==='high'}/>)}
+   <group key={side} name={side < 0 ? 'field-decor-top' : 'field-decor-bottom'}>
+     {biome==='STONE' ? <StarterArenaBorder half={side}/> :
+       <ArenaFieldMargin3D biome={biome} side={side} high={fxQuality==='high'}/>}
+   </group>)}
  </group>;
 }
