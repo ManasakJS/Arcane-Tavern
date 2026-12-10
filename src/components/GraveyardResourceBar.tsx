@@ -15,7 +15,8 @@ import type { GameState, ManaColor, TargetRef } from '@/engine/types';
 import {
   canUseGraveyardResource,
   getResourceMeta,
-  getValidTargetsForRequirement,
+  flameAppliesBurn,
+  getValidGraveyardResourceTargets,
   MANA_COLOR_ORDER,
 } from '@/engine';
 import { useGameStore } from '@/store/useGameStore';
@@ -139,11 +140,10 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
         suppressClickRef.current = false;
       }, 0);
 
-      const meta = getResourceMeta(curr.color);
-      const validTargets = getValidTargetsForRequirement(
+      const validTargets = getValidGraveyardResourceTargets(
         useGameStore.getState().gameState ?? gameState,
         'player',
-        meta.targetRequirement,
+        curr.color,
       );
 
       const elements = document.elementsFromPoint(ev.clientX, ev.clientY);
@@ -233,7 +233,13 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
           : '';
         const tooltip = [
           t(`${meta.name} (${meta.nameEn}) — มี ${count} หน่วย`, `${meta.nameEn} — ${count} available`),
-          t(meta.description),
+          color === 'RED' && player.flameUpgradedForMatch
+            ? t(
+                'อัปเกรด Flame: เล็งครีเชอร์หรือฮีโร่ฝ่ายตรงข้ามได้',
+                'Upgraded Flame: Target a creature or the opposing hero.',
+              )
+            : t(meta.description),
+          color === 'RED' && flameAppliesBurn(gameState, 'player') ? t('จอมเวทเพลิงไฟ: ให้ Burn 1 Stack แทนดาเมจ', 'Flame Wizard: Apply one Burn stack instead of damage.') : null,
           t(`ใช้ ${check.effectiveCost} หน่วย | เหลือสิทธิ์เทิร์นนี้ ${remainingUses}/${check.effectiveMaxUses}`, `Cost: ${check.effectiveCost}. Uses left this turn: ${remainingUses}/${check.effectiveMaxUses}`),
           !check.valid && check.reason ? t(`สถานะ: ${check.reason}`, `Status: ${resourceReason}`) : null,
         ]
