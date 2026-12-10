@@ -8,23 +8,30 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Painterly STONE Arena & Reactive Fallback', () => {
-  it('exposes all 6 painterly stone, astrolabe, and foliage assets', () => {
+describe('Painterly Sky-Sanctuary Arena & Reactive Fallback', () => {
+  it('exposes all 12 painterly stone, astrolabe, foliage, and sky-sanctuary assets', () => {
     expect(PAINTERLY_ARENA_URLS.stoneDay).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.stoneNight).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.astrolabeSeal).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.foliageDayCorner).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.foliageNightBlossom).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.foliageNightTree).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.skyCastleDay).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.skyCastleNight).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.monumentDayStatue).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.monumentNightCrystal).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.treeDaySanctuary).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.treeNightArcane).toBeTruthy();
   });
 
-  it('renders painterly STONE backdrop, corner foliage, and astrolabe in DAY and NIGHT fallback modes', () => {
+  it('renders painterly sky-castle, corner foliage, and astrolabe in DAY and NIGHT fallback modes', () => {
     const { container, rerender } = render(
       <ArenaCssFallback timeOfDay="DAY" playerBiome="STONE" aiBiome="STONE" />,
     );
     const dayImgs = Array.from(container.querySelectorAll('img')).map((img) =>
       img.getAttribute('src'),
     );
+    expect(dayImgs).toContain(PAINTERLY_ARENA_URLS.skyCastleDay);
     expect(dayImgs).toContain(PAINTERLY_ARENA_URLS.foliageDayCorner);
     expect(dayImgs).toContain(PAINTERLY_ARENA_URLS.astrolabeSeal);
 
@@ -32,11 +39,12 @@ describe('Painterly STONE Arena & Reactive Fallback', () => {
     const nightImgs = Array.from(container.querySelectorAll('img')).map((img) =>
       img.getAttribute('src'),
     );
+    expect(nightImgs).toContain(PAINTERLY_ARENA_URLS.skyCastleNight);
     expect(nightImgs).toContain(PAINTERLY_ARENA_URLS.foliageNightBlossom);
     expect(nightImgs).toContain(PAINTERLY_ARENA_URLS.astrolabeSeal);
   });
 
-  it('renders Arena3DCanvas in low-FX mode with 7-color gameState and non-STONE split biomes', () => {
+  it('renders Arena3DCanvas in low-FX mode with 7-color gameState and sky/split biomes', () => {
     const { state } = createMatch({
       playerDeckId: 'white_deck',
       aiDeckId: 'blue_deck',
@@ -65,6 +73,19 @@ describe('Painterly STONE Arena & Reactive Fallback', () => {
       />,
     );
     expect(container.querySelector('img')).toBeTruthy();
+
+    rerender(
+      <Arena3DCanvas
+        gameState={state}
+        timeOfDay="DAY"
+        playerBiome="SANCTUARY"
+        aiBiome="SANCTUARY"
+        fxQuality="low"
+        turnsUntilShift={3}
+        cycleProgress={0.4}
+      />,
+    );
+    expect(container.firstElementChild).toBeTruthy();
 
     rerender(
       <Arena3DCanvas

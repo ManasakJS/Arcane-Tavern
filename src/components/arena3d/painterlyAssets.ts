@@ -5,6 +5,12 @@ import astrolabeSealUrl from '../../assets/arena-painterly/astrolabe-seal.png';
 import foliageDayCornerUrl from '../../assets/arena-painterly/foliage-day-corner.png';
 import foliageNightBlossomUrl from '../../assets/arena-painterly/foliage-night-blossom.png';
 import foliageNightTreeUrl from '../../assets/arena-painterly/foliage-night-tree.png';
+import skyCastleDayUrl from '../../assets/arena-painterly/sky-castle-day.png';
+import skyCastleNightUrl from '../../assets/arena-painterly/sky-castle-night.png';
+import monumentDayStatueUrl from '../../assets/arena-painterly/monument-day-statue.png';
+import monumentNightCrystalUrl from '../../assets/arena-painterly/monument-night-crystal.png';
+import treeDaySanctuaryUrl from '../../assets/arena-painterly/tree-day-sanctuary.png';
+import treeNightArcaneUrl from '../../assets/arena-painterly/tree-night-arcane.png';
 
 export const PAINTERLY_ARENA_URLS = {
   stoneDay: stoneDayUrl,
@@ -13,6 +19,12 @@ export const PAINTERLY_ARENA_URLS = {
   foliageDayCorner: foliageDayCornerUrl,
   foliageNightBlossom: foliageNightBlossomUrl,
   foliageNightTree: foliageNightTreeUrl,
+  skyCastleDay: skyCastleDayUrl,
+  skyCastleNight: skyCastleNightUrl,
+  monumentDayStatue: monumentDayStatueUrl,
+  monumentNightCrystal: monumentNightCrystalUrl,
+  treeDaySanctuary: treeDaySanctuaryUrl,
+  treeNightArcane: treeNightArcaneUrl,
 } as const;
 
 export function createPainterlyTexture(

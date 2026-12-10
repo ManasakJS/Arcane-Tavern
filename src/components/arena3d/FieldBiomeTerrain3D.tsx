@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { arenaSurfaceMaterial } from './arenaSurfaceMaterial';
-import { sculptDeck, sculptSurround } from './arenaWorldGeometry';
+import { sculptDeck } from './arenaWorldGeometry';
 import { ArenaSculptedRim3D } from './ArenaSculptedRim3D';
 
 export type ArenaBiome =
@@ -177,28 +177,209 @@ export const BIOME_PALETTES: Record<ArenaBiome, BiomePalette> = {
   },
 };
 
-const BIOME_VOID_COLORS: Record<ArenaBiome, { day: string; night: string }> = {
-  STONE:      { day: '#211711', night: '#0a1126' },
-  VOLCANO:    { day: '#180907', night: '#120608' },
-  OCEAN:      { day: '#052738', night: '#031224' },
-  FOREST:     { day: '#121f13', night: '#071714' },
-  CITADEL:    { day: '#241a10', night: '#0d1024' },
-  SANCTUARY:  { day: '#262133', night: '#0d132b' },
-  NECROPOLIS: { day: '#171024', night: '#090617' },
-  CHRONOS:    { day: '#121926', night: '#070d1f' },
+export type SkyBiome = Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>;
+
+interface SkyPaletteColors {
+  skyDeep: string;
+  skyHorizon: string;
+  cloudLit: string;
+  cloudShadow: string;
+  accentGlow: string;
+}
+
+export const BIOME_SKY_PALETTES: Record<
+  SkyBiome,
+  { day: SkyPaletteColors; night: SkyPaletteColors }
+> = {
+  STONE: {
+    day: {
+      skyDeep: '#3c84e8',
+      skyHorizon: '#8bc9ff',
+      cloudLit: '#ffffff',
+      cloudShadow: '#a6d2ff',
+      accentGlow: '#ffe8ad',
+    },
+    night: {
+      skyDeep: '#060d26',
+      skyHorizon: '#162961',
+      cloudLit: '#94aff0',
+      cloudShadow: '#1c2a5e',
+      accentGlow: '#9b7bff',
+    },
+  },
+  FOREST: {
+    day: {
+      skyDeep: '#246e60',
+      skyHorizon: '#a4e3c3',
+      cloudLit: '#f4fae8',
+      cloudShadow: '#72b095',
+      accentGlow: '#bef264',
+    },
+    night: {
+      skyDeep: '#041a18',
+      skyHorizon: '#0d3832',
+      cloudLit: '#4fd9b8',
+      cloudShadow: '#11302e',
+      accentGlow: '#34d399',
+    },
+  },
+  CITADEL: {
+    day: {
+      skyDeep: '#4a74bd',
+      skyHorizon: '#f5d89a',
+      cloudLit: '#fff5db',
+      cloudShadow: '#b09a7a',
+      accentGlow: '#fbbf24',
+    },
+    night: {
+      skyDeep: '#090e24',
+      skyHorizon: '#21264a',
+      cloudLit: '#8492bf',
+      cloudShadow: '#1d223d',
+      accentGlow: '#93c5fd',
+    },
+  },
+  SANCTUARY: {
+    day: {
+      skyDeep: '#4f8ee0',
+      skyHorizon: '#e6e2ff',
+      cloudLit: '#ffffff',
+      cloudShadow: '#b8bce3',
+      accentGlow: '#fef08a',
+    },
+    night: {
+      skyDeep: '#09102c',
+      skyHorizon: '#262b63',
+      cloudLit: '#c4c8ff',
+      cloudShadow: '#2a3063',
+      accentGlow: '#ddd6fe',
+    },
+  },
+  NECROPOLIS: {
+    day: {
+      skyDeep: '#2c2046',
+      skyHorizon: '#785da0',
+      cloudLit: '#c9b5e6',
+      cloudShadow: '#3c2d5c',
+      accentGlow: '#c084fc',
+    },
+    night: {
+      skyDeep: '#070312',
+      skyHorizon: '#1f113d',
+      cloudLit: '#8b5cf6',
+      cloudShadow: '#1a1033',
+      accentGlow: '#34d399',
+    },
+  },
+  CHRONOS: {
+    day: {
+      skyDeep: '#2a5a8a',
+      skyHorizon: '#9ecae6',
+      cloudLit: '#f2f5fa',
+      cloudShadow: '#7792b5',
+      accentGlow: '#fbbf24',
+    },
+    night: {
+      skyDeep: '#040c1f',
+      skyHorizon: '#12274f',
+      cloudLit: '#72b6f5',
+      cloudShadow: '#15284c',
+      accentGlow: '#38bdf8',
+    },
+  },
 };
 
-const BIOME_SURROUND_WASH: Record<
-  Exclude<ArenaBiome, 'OCEAN' | 'VOLCANO'>,
-  { day: readonly [number, number, number]; night: readonly [number, number, number] }
-> = {
-  STONE:      { day: [0.26, 0.17, 0.07], night: [0.06, 0.11, 0.26] },
-  FOREST:     { day: [0.16, 0.24, 0.08], night: [0.04, 0.18, 0.14] },
-  CITADEL:    { day: [0.30, 0.20, 0.06], night: [0.08, 0.12, 0.28] },
-  SANCTUARY:  { day: [0.28, 0.24, 0.16], night: [0.12, 0.14, 0.30] },
-  NECROPOLIS: { day: [0.18, 0.09, 0.24], night: [0.10, 0.06, 0.22] },
-  CHRONOS:    { day: [0.16, 0.20, 0.26], night: [0.06, 0.16, 0.30] },
-};
+// Custom GLSL Drifting Celestial Sky & Light Cloud Shader (STONE + 5 Sky Field Biomes)
+const SKY_CLOUD_VERTEX_SHADER = `
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const SKY_CLOUD_FRAGMENT_SHADER = `
+  uniform float uTime;
+  uniform float uDayFactor;
+  uniform vec3 uSkyDeep;
+  uniform vec3 uSkyHorizon;
+  uniform vec3 uCloudLit;
+  uniform vec3 uCloudShadow;
+  uniform vec3 uAccentGlow;
+  varying vec3 vWorldPos;
+
+  float skyHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float skyNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = skyHash(i);
+    float b = skyHash(i + vec2(1.0, 0.0));
+    float c = skyHash(i + vec2(0.0, 1.0));
+    float d = skyHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float skyFbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * skyNoise(p);
+      p *= 2.04;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec2 xz = vWorldPos.xz;
+    float horzMix = clamp((-xz.y * 0.05) + 0.50 + abs(xz.x) * 0.015, 0.0, 1.0);
+    vec3 skyCol = mix(uSkyDeep, uSkyHorizon, horzMix);
+
+    // Subtle starry astral sparkle in night sky gaps
+    float nightWeight = 1.0 - uDayFactor;
+    if (nightWeight > 0.02) {
+      vec2 starGrid = xz * 2.2;
+      vec2 cell = floor(starGrid);
+      vec2 f = fract(starGrid) - 0.5;
+      float r = skyHash(cell);
+      if (r > 0.92) {
+        float twinkle = 0.55 + 0.45 * sin(uTime * 2.0 + r * 41.0);
+        float d = length(f);
+        float star = smoothstep(0.15, 0.015, d) * twinkle;
+        skyCol += mix(vec3(0.78, 0.88, 1.0), uAccentGlow, 0.35) * star * nightWeight * 0.85;
+      }
+    }
+
+    // Light serene high-altitude wisps drifting gently across clear sky
+    vec2 windSlow = vec2(uTime * 0.045, uTime * 0.010);
+    float mist = skyFbm(xz * 0.12 + windSlow);
+    float cloudDensity = skyFbm(xz * 0.19 + vec2(mist * 0.65) + windSlow * 1.4);
+
+    float cloudAlpha = smoothstep(0.50, 0.82, cloudDensity) * 0.38;
+    float cloudShade = smoothstep(0.45, 0.85, cloudDensity);
+    vec3 cloudBody = mix(uCloudShadow, uCloudLit, cloudShade);
+
+    // Top-right warm solar / celestial wash
+    float beam = smoothstep(-3.0, 15.0, xz.x * 0.65 - xz.y * 0.52);
+    skyCol += uAccentGlow * beam * mix(0.12, 0.22, uDayFactor);
+
+    vec3 col = mix(skyCol, cloudBody, cloudAlpha);
+
+    // Symmetric ambient shadow beneath the full 11.4 x 8.08 tabletop (zero z=0 seam)
+    vec2 islandBox = abs(xz) - vec2(5.95, 4.18);
+    float islandDist = length(max(islandBox, 0.0)) + min(max(islandBox.x, islandBox.y), 0.0);
+    float underShadow = 1.0 - smoothstep(-1.2, 2.4, islandDist);
+    col = mix(col, uSkyDeep * 0.48, underShadow * 0.42);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
 
 // Custom GLSL Ocean Water Shader
 const OCEAN_VERTEX_SHADER = `
@@ -425,19 +606,34 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
   const zSign = side === 'top' ? -1 : 1;
   const palette = BIOME_PALETTES[biome];
 
-  const surroundMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const slabMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  const skyPalette = useMemo(
+    () =>
+      biome !== 'OCEAN' && biome !== 'VOLCANO'
+        ? BIOME_SKY_PALETTES[biome]
+        : BIOME_SKY_PALETTES.STONE,
+    [biome],
+  );
 
   const dayColors = useMemo(
     () => ({
       surfaceDay: new THREE.Color(palette.surfaceDay),
       surfaceNight: new THREE.Color(palette.surfaceNight),
-      surroundDay: new THREE.Color(palette.surroundDay),
-      surroundNight: new THREE.Color(palette.surroundNight),
       topDay: new THREE.Color(palette.runeDay),
       topNight: new THREE.Color(palette.runeNight),
+      skyDeepDay: new THREE.Color(skyPalette.day.skyDeep),
+      skyDeepNight: new THREE.Color(skyPalette.night.skyDeep),
+      skyHorizonDay: new THREE.Color(skyPalette.day.skyHorizon),
+      skyHorizonNight: new THREE.Color(skyPalette.night.skyHorizon),
+      cloudLitDay: new THREE.Color(skyPalette.day.cloudLit),
+      cloudLitNight: new THREE.Color(skyPalette.night.cloudLit),
+      cloudShadowDay: new THREE.Color(skyPalette.day.cloudShadow),
+      cloudShadowNight: new THREE.Color(skyPalette.night.cloudShadow),
+      accentGlowDay: new THREE.Color(skyPalette.day.accentGlow),
+      accentGlowNight: new THREE.Color(skyPalette.night.accentGlow),
     }),
-    [palette],
+    [palette, skyPalette],
   );
 
   // Unified painterly STONE tabletop textures across ALL 8 biomes so the board stays readable and cohesive
@@ -452,27 +648,15 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
   const isOcean = biome === 'OCEAN';
   const isVolcano = biome === 'VOLCANO';
 
-  const stoneSurroundPair = useMemo(() => {
-    if (isOcean || isVolcano) return null;
-    const day = createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneDay, { anisotropy: 4 });
-    const night = createPainterlyTexture(PAINTERLY_ARENA_URLS.stoneNight, { anisotropy: 4 });
-    day.wrapS = day.wrapT = THREE.MirroredRepeatWrapping;
-    night.wrapS = night.wrapT = THREE.MirroredRepeatWrapping;
-    return { day, night };
-  }, [isOcean, isVolcano]);
-
   const deckGeometry = useMemo(() => sculptDeck(biome), [biome]);
-  const groundGeometry = useMemo(() => sculptSurround(biome, zSign), [biome, zSign]);
-  useEffect(() => () => { deckGeometry.dispose(); groundGeometry.dispose(); }, [deckGeometry, groundGeometry]);
+  useEffect(() => () => { deckGeometry.dispose(); }, [deckGeometry]);
 
   useEffect(() => {
     return () => {
       stonePair.day.dispose();
       stonePair.night.dispose();
-      stoneSurroundPair?.day.dispose();
-      stoneSurroundPair?.night.dispose();
     };
-  }, [stonePair, stoneSurroundPair]);
+  }, [stonePair]);
 
   const stoneMixUniforms = useMemo(
     () => ({
@@ -484,26 +668,45 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
     [stonePair, side],
   );
 
-  const stoneSurroundUniforms = useMemo(() => {
-    const voidSpec = BIOME_VOID_COLORS[biome];
-    const washSpec =
-      biome !== 'OCEAN' && biome !== 'VOLCANO'
-        ? BIOME_SURROUND_WASH[biome]
-        : BIOME_SURROUND_WASH.STONE;
-    return {
-      uSurroundNightMap: { value: stoneSurroundPair?.night ?? null },
-      uSurroundDayFactor: { value: dayFactorRef.current },
-      uVoidColor: { value: new THREE.Color(dayFactorRef.current >= 0.5 ? voidSpec.day : voidSpec.night) },
-      uVoidDay: new THREE.Color(voidSpec.day),
-      uVoidNight: new THREE.Color(voidSpec.night),
-      uWashColor: {
-        value: new THREE.Color().fromArray(dayFactorRef.current >= 0.5 ? washSpec.day : washSpec.night),
+  const skyCloudShaderMat = useMemo(() => {
+    if (isOcean || isVolcano) return null;
+    const df0 = dayFactorRef.current;
+    return new THREE.ShaderMaterial({
+      ...(() => {
+        if (!flow) {
+          return { vertexShader: SKY_CLOUD_VERTEX_SHADER, fragmentShader: SKY_CLOUD_FRAGMENT_SHADER };
+        }
+        const built = addFieldFlowShaders(SKY_CLOUD_VERTEX_SHADER, SKY_CLOUD_FRAGMENT_SHADER);
+        return { vertexShader: built.vertex, fragmentShader: built.fragment };
+      })(),
+      uniforms: {
+        ...flow,
+        uTime: { value: 0 },
+        uDayFactor: { value: df0 },
+        uSkyDeep: {
+          value: new THREE.Color().lerpColors(dayColors.skyDeepNight, dayColors.skyDeepDay, df0),
+        },
+        uSkyHorizon: {
+          value: new THREE.Color().lerpColors(dayColors.skyHorizonNight, dayColors.skyHorizonDay, df0),
+        },
+        uCloudLit: {
+          value: new THREE.Color().lerpColors(dayColors.cloudLitNight, dayColors.cloudLitDay, df0),
+        },
+        uCloudShadow: {
+          value: new THREE.Color().lerpColors(dayColors.cloudShadowNight, dayColors.cloudShadowDay, df0),
+        },
+        uAccentGlow: {
+          value: new THREE.Color().lerpColors(dayColors.accentGlowNight, dayColors.accentGlowDay, df0),
+        },
       },
-      uWashDay: new THREE.Color().fromArray(washSpec.day),
-      uWashNight: new THREE.Color().fromArray(washSpec.night),
+    });
+  }, [isOcean, isVolcano, dayFactorRef, flow, dayColors]);
+
+  useEffect(() => {
+    return () => {
+      skyCloudShaderMat?.dispose();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stoneSurroundPair, biome]);
+  }, [skyCloudShaderMat]);
 
   const oceanShaderMat = useMemo(() => {
     if (biome !== 'OCEAN') return null;
@@ -562,33 +765,47 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
       magmaShaderMat.uniforms.uTime.value = t;
       magmaShaderMat.uniforms.uDayFactor.value = df;
     }
-    if (surroundMatRef.current) {
-      surroundMatRef.current.color.lerpColors(dayColors.surroundNight, dayColors.surroundDay, df);
-    }
     if (slabMatRef.current) {
       slabMatRef.current.color.lerpColors(dayColors.surfaceNight, dayColors.surfaceDay, df);
     }
     stoneMixUniforms.uDayFactor.value = df;
-    if (!isOcean && !isVolcano) {
-      stoneSurroundUniforms.uSurroundDayFactor.value = df;
-      stoneSurroundUniforms.uVoidColor.value.lerpColors(
-        stoneSurroundUniforms.uVoidNight,
-        stoneSurroundUniforms.uVoidDay,
+    if (skyCloudShaderMat) {
+      skyCloudShaderMat.uniforms.uTime.value = t;
+      skyCloudShaderMat.uniforms.uDayFactor.value = df;
+      skyCloudShaderMat.uniforms.uSkyDeep.value.lerpColors(
+        dayColors.skyDeepNight,
+        dayColors.skyDeepDay,
         df,
       );
-      stoneSurroundUniforms.uWashColor.value.lerpColors(
-        stoneSurroundUniforms.uWashNight,
-        stoneSurroundUniforms.uWashDay,
+      skyCloudShaderMat.uniforms.uSkyHorizon.value.lerpColors(
+        dayColors.skyHorizonNight,
+        dayColors.skyHorizonDay,
+        df,
+      );
+      skyCloudShaderMat.uniforms.uCloudLit.value.lerpColors(
+        dayColors.cloudLitNight,
+        dayColors.cloudLitDay,
+        df,
+      );
+      skyCloudShaderMat.uniforms.uCloudShadow.value.lerpColors(
+        dayColors.cloudShadowNight,
+        dayColors.cloudShadowDay,
+        df,
+      );
+      skyCloudShaderMat.uniforms.uAccentGlow.value.lerpColors(
+        dayColors.accentGlowNight,
+        dayColors.accentGlowDay,
         df,
       );
     }
   });
 
   const waterSegments = fxQuality === 'high' ? 64 : 36;
+  const cloudSegments = fxQuality === 'high' ? 48 : 28;
 
   return (
     <group>
-      {/* Outer half surround plane (z from 0 to 13 * zSign) */}
+      {/* Outer half surround plane: Ocean / Magma / Celestial Cloud Sea */}
       {isOcean && oceanShaderMat ? (
         <mesh
           name="field-flow-surface"
@@ -612,63 +829,17 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
           <planeGeometry args={[32, 13, waterSegments, Math.round(waterSegments / 2)]} />
         </mesh>
       ) : (
-        <mesh
-          name="field-flow-surface"
-          key={`surround-std-${side}-${biome}`}
-          position={[0, -0.22, 6.5 * zSign]}
-          geometry={groundGeometry}
-          receiveShadow={fxQuality === 'high'}
-        >
-          <meshStandardMaterial
-            ref={surroundMatRef}
-            map={stoneSurroundPair?.day}
-            bumpMap={stoneSurroundPair?.day}
-            bumpScale={0.014}
-            onBeforeCompile={shader => {
-              arenaSurfaceMaterial(shader, biome);
-              shader.uniforms.uSurroundNightMap = stoneSurroundUniforms.uSurroundNightMap;
-              shader.uniforms.uSurroundDayFactor = stoneSurroundUniforms.uSurroundDayFactor;
-              shader.uniforms.uVoidColor = stoneSurroundUniforms.uVoidColor;
-              shader.uniforms.uWashColor = stoneSurroundUniforms.uWashColor;
-              shader.vertexShader = shader.vertexShader
-                .replace('#include <common>', '#include <common>\nvarying vec2 vSurroundWorldXZ;')
-                .replace(
-                  '#include <begin_vertex>',
-                  '#include <begin_vertex>\nvSurroundWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;',
-                );
-              shader.fragmentShader = shader.fragmentShader
-                .replace(
-                  '#include <common>',
-                  '#include <common>\nuniform sampler2D uSurroundNightMap;\nuniform float uSurroundDayFactor;\nuniform vec3 uVoidColor;\nuniform vec3 uWashColor;\nvarying vec2 vSurroundWorldXZ;',
-                )
-                .replace(
-                  '#include <map_fragment>',
-                  `#ifdef USE_MAP
-                    vec2 surUv = vSurroundWorldXZ * 0.088 + vec2(0.5);
-                    vec4 daySurTex = texture2D(map, surUv);
-                    vec4 nightSurTex = texture2D(uSurroundNightMap, surUv);
-                    diffuseColor *= mix(nightSurTex, daySurTex, uSurroundDayFactor) * 0.72;
-                  #endif`,
-                )
-                .replace(
-                  '#include <fog_fragment>',
-                  `float lightWash = smoothstep(-2.5, 7.5, vSurroundWorldXZ.x * 0.68 - vSurroundWorldXZ.y * 0.52);
-                  gl_FragColor.rgb += uWashColor * lightWash * 0.65;
-                  vec2 stoneEdgeDist = max(abs(vSurroundWorldXZ) - vec2(5.65, 3.98), vec2(0.0));
-                  float stoneVigFade = smoothstep(3.2, 8.2, length(stoneEdgeDist));
-                  gl_FragColor.rgb = mix(gl_FragColor.rgb, uVoidColor, stoneVigFade * 0.85);
-                  #include <fog_fragment>`,
-                );
-              useFieldFlowShader(shader, flow);
-            }}
-            customProgramCacheKey={() =>
-              flow ? `arena-flow-courtyard-${biome}` : `arena-courtyard-${biome}`
-            }
-            color={palette.surroundDay}
-            roughness={0.92}
-            metalness={0.05}
-          />
-        </mesh>
+        skyCloudShaderMat && (
+          <mesh
+            name="field-flow-surface"
+            key={`surround-sky-${side}-${biome}`}
+            position={[0, -1.55, 9.0 * zSign]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            material={skyCloudShaderMat}
+          >
+            <planeGeometry args={[44, 18, cloudSegments, Math.round(cloudSegments / 2)]} />
+          </mesh>
+        )
       )}
 
       {/* Unified sculpted stone tabletop preserves exact 3D slot/card alignment across all 8 biomes. */}
