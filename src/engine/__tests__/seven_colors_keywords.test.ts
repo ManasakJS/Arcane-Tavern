@@ -169,9 +169,9 @@ describe('v3 7-Color Mechanics, Keywords, Removal Caps & Target Rejection Reason
           maxManaPool: poolOf({ WHITE: 10 }),
           board: makeBoard([woundedAlly]),
           hand: [
-            { instanceId: 'h_chor', cardId: 'dawn_chorister' }, // HEAL_HERO(2) -> 39->40 (capped at 40!)
-            { instanceId: 'h_cleric', cardId: 'radiant_cleric' }, // HEAL_TARGET(3) on 2/4 woundedAlly -> 4/4 (capped at 4!)
-            { instanceId: 'h_vital', cardId: 'blessing_of_vitality' }, // INCREASE_MAX_HP(6) + HEAL_HERO(4) -> 46/46!
+            { instanceId: 'h_chor', cardId: 'dawn_chorister' }, // HEAL_HERO(1) -> 39->40 (capped at 40!)
+            { instanceId: 'h_cleric', cardId: 'radiant_cleric' }, // HEAL_TARGET(2) on 2/4 woundedAlly -> 4/4 (capped at 4!)
+            { instanceId: 'h_vital', cardId: 'blessing_of_vitality' }, // INCREASE_MAX_HP(3) + HEAL_HERO(3) -> 43/43!
           ],
         },
       },
@@ -199,7 +199,7 @@ describe('v3 7-Color Mechanics, Keywords, Removal Caps & Target Rejection Reason
       playerId: 'player',
       instanceId: 'h_vital',
     }).state;
-    expect(state.players.player.hero).toMatchObject({ hp: 46, maxHp: 46 });
+    expect(state.players.player.hero).toMatchObject({ hp: 43, maxHp: 43 });
   });
 
   it('fires FINAL_TRIGGER on death (including cascade deaths)', () => {

@@ -120,14 +120,14 @@ describe('v3 1-Slot Field System, Graveyard-to-Resource Conversion & All 7 Resou
       },
     };
 
-    // 1. Play Celestial Sanctuary Field (+3 ETB heal -> 20+3+2=25 because HEALING_BONUS +2!)
+    // 1. Play Celestial Sanctuary Field (+3 ETB heal -> 20+3+1=24 with HEALING_BONUS +1!)
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'f_sanc',
     }).state;
     expect(state.players.player.field?.cardId).toBe('celestial_sanctuary_field');
-    expect(state.players.player.hero.hp).toBe(25);
+    expect(state.players.player.hero.hp).toBe(24);
 
     // 2. Replace with Volcanic Caldera -> Sanctuary goes to graveyard & grants +1 WHITE resource!
     const replaceRes = dispatchAction(state, {

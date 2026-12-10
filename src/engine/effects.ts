@@ -1264,9 +1264,11 @@ export function resolveEffects(
           } else {
             // Alternate turns globally. A cast during the owner's current turn
             // expires at the end of their following turn, not their current one.
-            const throughTurn = effect.duration === 'UNTIL_CASTER_START'
-              ? draft.turnNumber + (draft.activePlayer === sourcePlayerId ? 1 : 0)
-              : draft.turnNumber + (draft.activePlayer === minion.ownerId ? 2 : 1);
+            const throughTurn = effect.duration === 'FOUR_TURNS'
+              ? draft.turnNumber + 3 // Current turn plus the next three global turns.
+              : effect.duration === 'UNTIL_CASTER_START'
+                ? draft.turnNumber + (draft.activePlayer === sourcePlayerId ? 1 : 0)
+                : draft.turnNumber + (draft.activePlayer === minion.ownerId ? 2 : 1);
             minion.timedAttackReductions = [...(minion.timedAttackReductions ?? []), {
               throughTurn, amount, ...(replacementKey ? { replacementKey } : {}),
             }];

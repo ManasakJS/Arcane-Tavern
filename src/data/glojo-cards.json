@@ -2510,7 +2510,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "ครีเชอร์ฝ่ายศัตรูทุกตัวได้ −2 ATK จนจบเทิร์นถัดไปของเจ้าของ แล้วฟื้นฟูฮีโร่ฝ่ายเรา 2 แต้ม",
+    "description": "ครีเชอร์ฝ่ายศัตรูทุกตัวได้ −1 ATK เป็นเวลา 4 เทิร์นรวมทั้งสองฝั่ง (นับเทิร์นที่ร่าย) แล้วฟื้นฟูฮีโร่ฝ่ายเรา 2 แต้ม • ไม่ซ้อนกับการ์ดใบชื่อเดียวกัน",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -2523,8 +2523,8 @@
     "effects": [
       {
         "type": "REDUCE_ATTACK",
-        "amount": 2,
-        "duration": "NEXT_OWNER_TURN",
+        "amount": 1,
+        "duration": "FOUR_TURNS",
         "target": "ALL_ENEMY_MINIONS",
         "replaceSameCard": true
       },
@@ -2533,7 +2533,8 @@
         "amount": 2
       }
     ],
-    "keywords": []
+    "keywords": [],
+    "descriptionEn": "All current enemy creatures get −1 ATK for four turns including this turn (count both players’ turns). Your hero heals 2 HP. Does not stack with another copy."
   },
   {
     "id": "glo-ctl-wht-03",
@@ -2628,7 +2629,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "ลบ Burn จากครีเชอร์ฝ่ายเรา 1 ตัวได้สูงสุด 1 สแต็ก แล้วฟื้น HP 1 ให้มัน",
+    "description": "Instant: ลบ Burn จากครีเชอร์ฝ่ายเรา 1 ตัวได้สูงสุด 2 สแต็ก แล้วฟื้น HP 1 ให้มัน",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -2643,13 +2644,14 @@
       {
         "type": "REMOVE_CREATURE_STATUS",
         "status": "burn",
-        "amount": 1
+        "amount": 2
       },
       {
         "type": "HEAL_TARGET",
         "amount": 1
       }
-    ]
+    ],
+    "descriptionEn": "Instant: Remove up to 2 Burn stacks from one friendly creature, then heal it for 1 HP."
   },
   {
     "id": "glo-ctl-wht-06",
@@ -2824,7 +2826,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เลือกครีเชอร์ศัตรูในช่อง Center 1 ตัว ให้ −3 ATK จนจบเทิร์นถัดไปของเจ้าของ หากเป็นกลางคืนลด 2 แทน",
+    "description": "เลือกครีเชอร์ศัตรูในช่อง Center 1 ตัว ให้ −3 ATK เป็นเวลา 4 เทิร์นรวมทั้งสองฝั่ง (นับเทิร์นที่ร่าย) หากเป็นกลางคืนลด 2 แทน • ไม่ซ้อนกับการ์ดใบชื่อเดียวกัน",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -2838,14 +2840,16 @@
       {
         "type": "REDUCE_ATTACK",
         "amount": 3,
-        "duration": "NEXT_OWNER_TURN",
-        "nightAmount": 2
+        "duration": "FOUR_TURNS",
+        "nightAmount": 2,
+        "replaceSameCard": true
       }
     ],
     "keywords": [],
     "creatureTargetFilter": {
       "center": true
-    }
+    },
+    "descriptionEn": "One enemy creature in a Center slot gets −3 ATK (−2 at Night) for four turns including this turn (count both players’ turns). Does not stack with another copy."
   },
   {
     "id": "glo-ctl-wht-11",
@@ -2905,7 +2909,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "เลือกช่องติดกัน 2 ช่องฝั่งศัตรู ครีเชอร์ในช่องนั้นได้ −2 ATK จนจบเทิร์นถัดไปของเจ้าของ ถ้าไม่มีครีเชอร์ฝ่ายเรา ให้เกราะฮีโร่เรา +1",
+    "description": "เลือกช่องติดกัน 2 ช่องฝั่งศัตรู ครีเชอร์ในช่องนั้นได้ −2 ATK เป็นเวลา 4 เทิร์นรวมทั้งสองฝั่ง (นับเทิร์นที่ร่าย) ถ้าไม่มีครีเชอร์ฝ่ายเรา ให้เกราะฮีโร่เรา +1 • ไม่ซ้อนกับการ์ดใบชื่อเดียวกัน",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -2930,10 +2934,12 @@
         {
           "type": "REDUCE_ATTACK",
           "amount": 2,
-          "duration": "NEXT_OWNER_TURN"
+          "duration": "FOUR_TURNS",
+          "replaceSameCard": true
         }
       ]
-    }
+    },
+    "descriptionEn": "Choose two adjacent slots on the enemy side. Current occupants get −2 ATK for four turns including this turn (count both players’ turns). Does not stack with another copy. If you have no creatures, your hero gains 1 Armor."
   },
   {
     "id": "glo-ctl-wht-13",

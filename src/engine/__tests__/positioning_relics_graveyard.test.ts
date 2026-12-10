@@ -111,7 +111,7 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
     }).state;
     const raider = state.players.player.board[6]!;
     expect(raider.slotIndex).toBe(6);
-    expect(getEffectiveCreatureStats(state, raider).attack).toBe(4);
+    expect(getEffectiveCreatureStats(state, raider).attack).toBe(3);
 
     // Attempting to play onto already-occupied slot 6 fails
     expect(canPlayCard(state, 'player', 'h_colossus', 0, 6).valid).toBe(false);

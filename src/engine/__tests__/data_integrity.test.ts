@@ -38,6 +38,7 @@ const EXPECTED_NON_COLLECTIBLE_IDS = [
   'wolf_pup_token',
   'skeleton_token',
   'ember_spark_token',
+  'smoldering_spark_token',
   'obsidian_titan',
 ];
 
@@ -198,7 +199,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
       case 'REDUCE_ATTACK':
         expect(Number.isInteger(effect.amount)).toBe(true);
         expect(effect.amount).toBeGreaterThan(0);
-        expect(['COMBAT', 'TURN', 'NEXT_OWNER_TURN', 'UNTIL_CASTER_START']).toContain(effect.duration);
+        expect(['COMBAT', 'TURN', 'NEXT_OWNER_TURN', 'UNTIL_CASTER_START', 'FOUR_TURNS']).toContain(effect.duration);
         if (effect.nightAmount !== undefined) {
           expect(Number.isInteger(effect.nightAmount)).toBe(true);
           expect(effect.nightAmount).toBeGreaterThan(0);
@@ -295,12 +296,12 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const collectible = getCollectibleCards();
 
     // Assert
-    expect(rawCards).toHaveLength(121);
-    expect(allCards).toHaveLength(121 + glojoCards.length + expansionCards.length);
+    expect(rawCards).toHaveLength(122);
+    expect(allCards).toHaveLength(122 + glojoCards.length + expansionCards.length);
     expect(collectible).toHaveLength(116 + 190 + expansionCards.length);
 
     const uniqueIds = new Set(allCards.map((c) => c.id));
-    expect(uniqueIds.size).toBe(121 + glojoCards.length + expansionCards.length);
+    expect(uniqueIds.size).toBe(122 + glojoCards.length + expansionCards.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
     expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id)].sort());

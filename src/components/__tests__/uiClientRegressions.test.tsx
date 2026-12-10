@@ -205,6 +205,6 @@ describe('UI/client regressions (U4/U5/U6/U7)', () => {
     const rulesRegion = screen.getByRole('region', { name: 'Card effects' });
     const paragraphs = rulesRegion.querySelectorAll('p');
     expect(paragraphs.length).toBe(1);
-    expect(within(rulesRegion).getByText(/Restore 3 HP to your hero/)).toBeTruthy();
+    expect(within(rulesRegion).getByText(/Restore 1 HP to your hero/)).toBeTruthy();
   });
 });

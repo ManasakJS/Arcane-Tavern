@@ -98,10 +98,10 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    expect(getAllCards()).toHaveLength(536);
+    expect(getAllCards()).toHaveLength(537);
     expect(cards).toHaveLength(522);
     expect(expansion).toHaveLength(216);
-    expect(setOf(getAllCards().map(c => c.id)).size).toBe(536);
+    expect(setOf(getAllCards().map(c => c.id)).size).toBe(537);
     expect(getAllDecks()).toHaveLength(33);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
     for (const color of ['BLUE','BLACK','WHITE','RED','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
