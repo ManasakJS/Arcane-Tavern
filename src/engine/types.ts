@@ -62,7 +62,8 @@ export interface StatusEffects {
   wetTurns?: number[];
   freezeHasTriggered?: boolean;
   burnStacks?: BurnStack[];
-  burnImmuneUntilTurn?: number;
+  /** Number of the affected side’s turns left before Burn can be reapplied. */
+  burnImmunityOwnerTurns?: number;
 }
 
 export interface BurnStack {
@@ -742,6 +743,7 @@ export const BURN_TICK_INTERVAL_MS = 10_000;
 export const BURN_DURATION_MS = 30_000;
 export const BURN_COMBUSTION_STACKS = 4;
 export const BURN_COMBUSTION_BONUS = 2;
+export const BURN_IMMUNITY_OWNER_TURNS = 5;
 export const BURN_MAX_TICKS = 3;
 export const BURN_COMBUSTION_DAMAGE = BURN_COMBUSTION_STACKS * BURN_MAX_TICKS + BURN_COMBUSTION_BONUS;
 export const MAX_TIME_EXTENSIONS_PER_MATCH = 3;

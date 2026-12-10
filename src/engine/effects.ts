@@ -25,6 +25,7 @@ import {
 } from './status';
 import {
   BURN_COMBUSTION_BONUS,
+  BURN_IMMUNITY_OWNER_TURNS,
   BURN_MAX_TICKS,
   BURN_COMBUSTION_STACKS,
   DAY_NIGHT_CYCLE_TURNS,
@@ -740,7 +741,7 @@ export function applyStatus(
   }
 
   if (status === 'vulnerable' && !isMinion) return;
-  if (status === 'burn' && draft.turnNumber < (statuses.burnImmuneUntilTurn ?? 0)) return;
+  if (status === 'burn' && (statuses.burnImmunityOwnerTurns ?? 0) > 0) return;
   if (status === 'poison' && isMinion) {
     if (statuses.poison <= 0) {
       statuses.poison = Math.max(1, 3 - (amount - 1));
@@ -804,7 +805,7 @@ export function applyStatus(
     const stacks = getBurnStacks(statuses, sourcePlayerId).slice(0, BURN_COMBUSTION_STACKS);
     const damage = stacks.reduce((sum, s) => sum + s.ticksLeft, BURN_COMBUSTION_BONUS);
     setBurnStacks(statuses, []);
-    statuses.burnImmuneUntilTurn = draft.turnNumber + 5;
+    statuses.burnImmunityOwnerTurns = BURN_IMMUNITY_OWNER_TURNS;
     events.push({
       id: allocEventId(draft), type: 'STATUS_EVOLVED', playerId: targetOwnerId,
       target, fromStatus: 'burn', toStatus: 'combustion', stacks: stacks.length, totalStacks: 0, damage,

@@ -798,12 +798,12 @@ function pickTargetForEffects(
       if (statusEff.status === 'burn') {
         // Prioritize live Burn stacks and never prefer an immune target for Burn alone.
         const nearCombust = legalEnemyBoard
-          .filter((m) => m.statuses.burn >= 1 && state.turnNumber >= (m.statuses.burnImmuneUntilTurn ?? 0))
+          .filter((m) => m.statuses.burn >= 1 && (m.statuses.burnImmunityOwnerTurns ?? 0) === 0)
           .sort((a, b) => b.statuses.burn - a.statuses.burn)[0];
         if (nearCombust) return { kind: 'MINION', instanceId: nearCombust.instanceId };
         if (
           (req === 'ANY' || req === 'ENEMY') &&
-          state.turnNumber >= (state.players.player.hero.statuses.burnImmuneUntilTurn ?? 0) &&
+          (state.players.player.hero.statuses.burnImmunityOwnerTurns ?? 0) === 0 &&
           isTargetInList(validTargets, { kind: 'HERO', playerId: 'player' })
         ) {
           return { kind: 'HERO', playerId: 'player' };
