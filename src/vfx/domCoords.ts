@@ -100,6 +100,21 @@ export function reactToCardHit(target: TargetRef, magnitude: number): void {
   ], { duration: 172, easing: 'ease-out' }));
 }
 
+/** A heavy mobile hit moves the struck medallion, never the battlefield. */
+export function reactToHeroHit(target: Extract<TargetRef, { kind: 'HERO' }>): void {
+  if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const portrait = document.querySelector<HTMLElement>(targetSelector(target));
+  if (!portrait?.animate) return;
+
+  recoilByElement.get(portrait)?.cancel();
+  recoilByElement.set(portrait, portrait.animate([
+    { translate: '0 0' },
+    { translate: '2px 1px', offset: 0.24 },
+    { translate: '-1px 0', offset: 0.57 },
+    { translate: '0 0' },
+  ], { duration: 160, easing: 'ease-out' }));
+}
+
 export function getHeroPowerCenter(playerId: PlayerId): Point | null {
   return getElementCenter(`[data-hero-power-owner="${escapeAttrValue(playerId)}"]`);
 }

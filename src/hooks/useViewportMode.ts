@@ -45,7 +45,7 @@ function detectTouchCapability(): boolean {
   return hasCoarsePointer || hasTouchPoints;
 }
 
-function readViewportMode(): ViewportMode {
+export function readViewportMode(): ViewportMode {
   if (typeof window === 'undefined') {
     return computeViewportMode(1280, 800, false);
   }

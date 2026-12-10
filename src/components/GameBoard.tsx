@@ -40,6 +40,7 @@ import { ManaTray } from './ManaTray';
 import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
+import { useFieldTransition } from './arena3d/FieldTransition';
 import { Arena3DCanvas, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { sfx } from '@/audio/sfx';
@@ -74,6 +75,7 @@ function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolea
 export const GameBoard: React.FC = () => {
   const { t } = useLocale();
   const displayState = useGameStore((s) => s.displayState);
+  const fieldCue = useGameStore((s) => s.activeEvent?.type === 'FIELD_PLAYED' ? s.activeEvent : null);
   const gameState = useGameStore((s) => s.gameState);
   const isAnimating = useGameStore((s) => s.isAnimating);
   const attackingMinionId = useGameStore((s) => s.attackingMinionId);
@@ -143,7 +145,9 @@ export const GameBoard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (settings.fxQuality === 'low' || !boardShake) {
+    if (isMobile || settings.fxQuality === 'low' || !boardShake ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      shakeControls.stop();
       shakeControls.set({ x: 0, y: 0 });
       return;
     }
@@ -158,7 +162,7 @@ export const GameBoard: React.FC = () => {
       y: [0, shakePx * 0.5, -shakePx * 0.5, shakePx * 0.3, 0],
       transition: { duration: 0.24, ease: 'easeOut' },
     });
-  }, [boardShake, settings.fxQuality, shakeControls]);
+  }, [boardShake, isMobile, settings.fxQuality, shakeControls]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -193,12 +197,16 @@ export const GameBoard: React.FC = () => {
     return () => window.clearInterval(id);
   }, [clockPaused, tickClock]);
 
-  if (!state) return null;
+  const playerFieldBiome: FieldBiome = state?.players.player.field?.biome ?? 'STONE';
+  const aiFieldBiome: FieldBiome = state?.players.ai.field?.biome ?? 'STONE';
+  const { scene: fieldScene, shift: fieldShift, complete: completeFieldShift } = useFieldTransition({
+    player: playerFieldBiome, ai: aiFieldBiome, cue: fieldCue,
+    match: state?.matchId ?? null, frameRef: arenaFrameRef,
+  });
 
+  if (!state) return null;
   const isDay = state.timeOfDay === 'DAY';
-  const playerFieldBiome: FieldBiome = state.players.player.field?.biome ?? 'STONE';
-  const aiFieldBiome: FieldBiome = state.players.ai.field?.biome ?? 'STONE';
-  const starterArena = playerFieldBiome === 'STONE' && aiFieldBiome === 'STONE';
+  const starterArena = fieldScene.player === 'STONE' && fieldScene.ai === 'STONE';
   const turnsUntilShift = Math.max(0, DAY_NIGHT_CYCLE_TURNS - state.dayNightTurnsElapsed);
   const cycleProgress = Math.max(0, Math.min(1, state.dayNightTurnsElapsed / DAY_NIGHT_CYCLE_TURNS));
 
@@ -456,6 +464,9 @@ export const GameBoard: React.FC = () => {
     <motion.div
       animate={shakeControls}
       data-time-of-day={state.timeOfDay}
+      data-field-shift={fieldShift?.biome}
+      data-field-scene-player={fieldScene.player}
+      data-field-scene-ai={fieldScene.ai}
       data-arena-starter={starterArena ? 'true' : undefined}
       onClick={() => {
         if (performance.now() - lastDragEndRef.current < 160) {
@@ -482,8 +493,10 @@ export const GameBoard: React.FC = () => {
         dragInsertIndex={dragStatus.insertIndex}
         onAnchorsChange={setArenaAnchors}
         timeOfDay={state.timeOfDay}
-        playerBiome={playerFieldBiome}
-        aiBiome={aiFieldBiome}
+        fieldShift={fieldShift}
+        onFieldShiftComplete={completeFieldShift}
+        playerBiome={fieldScene.player}
+        aiBiome={fieldScene.ai}
         fxQuality={settings.fxQuality}
         turnsUntilShift={turnsUntilShift}
         cycleProgress={cycleProgress}

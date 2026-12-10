@@ -1,3 +1,4 @@
+import { addFieldFlowShaders, useFieldFlowShader, type FlowUniforms } from './fieldFlowMaterial';
 import { makeFieldBrickDeck } from './fieldBrickDeck';
 import { makeStarterSlate } from './starterSlate';
 import { StarterArenaInlay } from './StarterArenaDetails';
@@ -51,6 +52,17 @@ export function resolveEffectiveBiomes(
     bottomBiome: playerBiome,
     hasRift: aiBiome !== playerBiome,
   };
+}
+
+export type FieldHalves = { top: boolean; bottom: boolean };
+
+export function changedFieldHalves(
+  oldPlayer: ArenaBiome, oldAi: ArenaBiome,
+  nextPlayer: ArenaBiome, nextAi: ArenaBiome,
+): FieldHalves {
+  const before = resolveEffectiveBiomes(oldPlayer, oldAi);
+  const after = resolveEffectiveBiomes(nextPlayer, nextAi);
+  return { top: before.topBiome !== after.topBiome, bottom: before.bottomBiome !== after.bottomBiome };
 }
 
 export interface BiomePalette {
@@ -381,6 +393,7 @@ const RIFT_FRAGMENT_SHADER = `
 `;
 
 interface BiomeHalfProps {
+  flow?: FlowUniforms;
   side: 'top' | 'bottom';
   biome: ArenaBiome;
   dayFactorRef: React.MutableRefObject<number>;
@@ -389,6 +402,7 @@ interface BiomeHalfProps {
 
 const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
   side,
+  flow,
   biome,
   dayFactorRef,
   fxQuality,
@@ -429,27 +443,35 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
   const oceanShaderMat = useMemo(() => {
     if (biome !== 'OCEAN') return null;
     return new THREE.ShaderMaterial({
-      vertexShader: OCEAN_VERTEX_SHADER,
-      fragmentShader: OCEAN_FRAGMENT_SHADER,
+      ...(() => {
+        if (!flow) return { vertexShader: OCEAN_VERTEX_SHADER, fragmentShader: OCEAN_FRAGMENT_SHADER };
+        const built = addFieldFlowShaders(OCEAN_VERTEX_SHADER, OCEAN_FRAGMENT_SHADER);
+        return { vertexShader: built.vertex, fragmentShader: built.fragment };
+      })(),
       uniforms: {
+        ...flow,
         uTime: { value: 0 },
         uDayFactor: { value: dayFactorRef.current },
         uZSign: { value: zSign },
       },
     });
-  }, [biome, zSign, dayFactorRef]);
+  }, [biome, zSign, dayFactorRef, flow]);
 
   const magmaShaderMat = useMemo(() => {
     if (biome !== 'VOLCANO') return null;
     return new THREE.ShaderMaterial({
-      vertexShader: MAGMA_VERTEX_SHADER,
-      fragmentShader: MAGMA_FRAGMENT_SHADER,
+      ...(() => {
+        if (!flow) return { vertexShader: MAGMA_VERTEX_SHADER, fragmentShader: MAGMA_FRAGMENT_SHADER };
+        const built = addFieldFlowShaders(MAGMA_VERTEX_SHADER, MAGMA_FRAGMENT_SHADER);
+        return { vertexShader: built.vertex, fragmentShader: built.fragment };
+      })(),
       uniforms: {
+        ...flow,
         uTime: { value: 0 },
         uDayFactor: { value: dayFactorRef.current },
       },
     });
-  }, [biome, dayFactorRef]);
+  }, [biome, dayFactorRef, flow]);
 
   useEffect(() => {
     return () => {
@@ -498,6 +520,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
       {/* Outer half surround plane (z from 0 to 13 * zSign) */}
       {isOcean && oceanShaderMat ? (
         <mesh
+          name="field-flow-surface"
           key={`surround-ocean-${side}`}
           position={[0, -0.24, 6.5 * zSign]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -508,6 +531,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         </mesh>
       ) : isVolcano && magmaShaderMat ? (
         <mesh
+          name="field-flow-surface"
           key={`surround-volcano-${side}`}
           position={[0, -0.2, 6.5 * zSign]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -518,6 +542,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         </mesh>
       ) : (
         <mesh
+          name="field-flow-surface"
           key={`surround-std-${side}-${biome}`}
           position={[0, -0.22, 6.5 * zSign]}
           geometry={groundGeometry}
@@ -525,7 +550,8 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         >
           <meshStandardMaterial
             ref={surroundMatRef}
-            onBeforeCompile={shader=>arenaSurfaceMaterial(shader,biome)}
+            onBeforeCompile={shader=>{arenaSurfaceMaterial(shader,biome); useFieldFlowShader(shader,flow);}}
+            customProgramCacheKey={()=>flow ? "arena-flow-surface" : "arena-surface"}
             color={palette.surroundDay}
             roughness={0.92}
             metalness={0.05}
@@ -536,13 +562,14 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
       {/* Sculpted plinth preserves the board's playable footprint and the ocean bob. */}
       <group key={`platform-${side}-${biome}`} ref={platformGroupRef}>
         <group position={[0,isOcean ? -.04 : -.09,2.02*zSign]}>
-          <mesh geometry={deckGeometry} castShadow={fxQuality==='high'} receiveShadow={fxQuality==='high'}>
+          <mesh name="field-flow-surface" geometry={deckGeometry} castShadow={fxQuality==='high'} receiveShadow={fxQuality==='high'}>
             <meshStandardMaterial ref={slabMatRef} map={tileTexture} color={palette.surfaceDay}
               roughness={palette.roughness} metalness={palette.metalness}
               bumpMap={biome === 'STONE' ? undefined : tileTexture} bumpScale={.021}
-              onBeforeCompile={shader=>arenaSurfaceMaterial(shader,biome)} />
+              onBeforeCompile={shader=>{arenaSurfaceMaterial(shader,biome); useFieldFlowShader(shader,flow);}}
+              customProgramCacheKey={()=>flow ? "arena-flow-surface" : "arena-surface"} />
           </mesh>
-          <ArenaSculptedRim3D biome={biome} side={zSign} shadow={fxQuality==='high'} />
+          <ArenaSculptedRim3D flow={flow} biome={biome} side={zSign} shadow={fxQuality==='high'} />
           {isOcean ? (
             <mesh position={[0,-.14,0]}>
               <boxGeometry args={[10.2,.045,2.95]} />
@@ -619,6 +646,10 @@ function createArcaneCircleTexture(): THREE.CanvasTexture {
 }
 
 interface FieldBiomeTerrain3DProps {
+  flow?: FlowUniforms;
+  hideInlay?: boolean;
+  includedHalves?: FieldHalves;
+  flowHalves?: FieldHalves;
   dayFactorRef: React.MutableRefObject<number>;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
@@ -627,6 +658,10 @@ interface FieldBiomeTerrain3DProps {
 }
 
 export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
+  flow,
+  hideInlay = false,
+  includedHalves,
+  flowHalves,
   dayFactorRef,
   playerBiome,
   aiBiome,
@@ -723,24 +758,28 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
 
   return (
     <group>
-      {/* Top Half (AI side, z < 0) */}
-      <BiomeHalfTerrain
-        side="top"
-        biome={topBiome}
-        dayFactorRef={dayFactorRef}
-        fxQuality={fxQuality}
-      />
+      {includedHalves?.top !== false && (
+        <BiomeHalfTerrain
+          flow={flowHalves?.top !== false ? flow : undefined}
+          side="top"
+          biome={topBiome}
+          dayFactorRef={dayFactorRef}
+          fxQuality={fxQuality}
+        />
+      )}
 
-      {/* Bottom Half (Player side, z > 0) */}
-      <BiomeHalfTerrain
-        side="bottom"
-        biome={bottomBiome}
-        dayFactorRef={dayFactorRef}
-        fxQuality={fxQuality}
-      />
+      {includedHalves?.bottom !== false && (
+        <BiomeHalfTerrain
+          flow={flowHalves?.bottom !== false ? flow : undefined}
+          side="bottom"
+          biome={bottomBiome}
+          dayFactorRef={dayFactorRef}
+          fxQuality={fxQuality}
+        />
+      )}
 
       {/* Starter has a quiet physical inlay; active Field maps retain their existing magic circle. */}
-      {topBiome === 'STONE' && bottomBiome === 'STONE' ? <StarterArenaInlay/> : <>
+      {!hideInlay && (topBiome === 'STONE' && bottomBiome === 'STONE' ? <StarterArenaInlay/> : <>
       <mesh
         ref={circleOuterRef}
         position={[0, 0.032, 0]}
@@ -772,10 +811,10 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
         />
       </mesh>
 
-      </>}
+      </>)}
 
       {/* Split-Biome Animated Arcane Rift Energy Seam along z = 0 */}
-      {hasRift && riftMat && (
+      {!hideInlay && hasRift && riftMat && (
         <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={riftMat}>
           <planeGeometry args={[24, 0.72]} />
         </mesh>

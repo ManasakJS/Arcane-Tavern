@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/useGameStore';
 import { getGuardAnchor, ParticleEngine } from '@/vfx';
 import { vfxBus } from '@/vfx';
 import type { FxQuality } from '@/vfx';
+import { readViewportMode } from '@/hooks/useViewportMode';
 import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
 
 export function VfxCanvas() {
@@ -37,7 +38,9 @@ export function VfxCanvas() {
     let viewportH = canvas.clientHeight || window.innerHeight;
 
     const updateViewport = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const compact = readViewportMode().isMobile;
+      engine.setCompactCombat(compact);
+      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1 : 2);
       viewportW = canvas.clientWidth || window.innerWidth;
       viewportH = canvas.clientHeight || window.innerHeight;
       const targetW = Math.floor(viewportW * dpr);
@@ -89,7 +92,7 @@ export function VfxCanvas() {
       lastTime = nowMs;
 
       const isActive =
-        engine.getActiveCount() > 0 || crests.length > 0 || qualityRef.current === 'high';
+        engine.getActiveCount() > 0 || crests.length > 0 || engine.isAmbientEnabled();
 
       if (isActive) {
         engine.step(dtSec, nowMs);
