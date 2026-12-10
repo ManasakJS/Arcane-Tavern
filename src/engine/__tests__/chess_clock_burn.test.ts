@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BURN_COMBUSTION_DAMAGE,
+  applyStatus,
   BURN_DURATION_MS,
   BURN_TICK_INTERVAL_MS,
   createEmptyManaPool,
@@ -248,12 +249,12 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
     expect(state.players.ai.board[0]!.statuses.burn).toBe(0);
     expect(state.players.ai.board[0]!.statuses.burnRemainingMs).toBe(0);
 
-    // Advance back to player's MAIN_1 to test 3-stack Burn Combustion (+3 bonus damage)
+    // Advance back to player's MAIN_1 to test 4-stack Burn Combustion (up to 14 damage)
     state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'ai', color: 'BLUE' }).state;
     state = dispatchAction(state, { type: 'END_TURN', playerId: 'ai' }).state;
     state = dispatchAction(state, { type: 'PICK_TURN_MANA', playerId: 'player', color: 'RED' }).state;
 
-    // Put fresh target with 10 HP & cast Hellfire Eruption (4 dmg + 3 burn -> immediate Combustion +3 dmg -> 3 HP left!)
+    // Put fresh target with 30 HP and one Burn, then cast Hellfire Eruption for 4 damage and 3 more stacks.
     state = {
       ...state,
       players: {
@@ -270,13 +271,14 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
               instanceId: 'ai_combust',
               ownerId: 'ai',
               slotIndex: 0,
-              health: 10,
-              maxHealth: 10,
+              health: 30,
+              maxHealth: 30,
             }),
           ]),
         },
       },
     };
+    applyStatus(state, 'player', {kind:'MINION',instanceId:'ai_combust'}, 'burn', 1, []);
     const combustRes = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -289,12 +291,12 @@ describe('v3 Chess Clock (15:00 / 1:30), Real-Time Burn & Gray Time Mechanics', 
         type: 'STATUS_EVOLVED',
         fromStatus: 'burn',
         toStatus: 'combustion',
-        stacks: 3,
+        stacks: 4,
         damage: BURN_COMBUSTION_DAMAGE,
       }),
     );
     const targetAfterCombust = getBoardMinions(combustRes.state.players.ai)[0];
-    expect(targetAfterCombust.health).toBe(10 - 4 - BURN_COMBUSTION_DAMAGE);
+    expect(targetAfterCombust.health).toBe(30 - 4 - BURN_COMBUSTION_DAMAGE);
     expect(targetAfterCombust.statuses.burn).toBe(0);
   });
 

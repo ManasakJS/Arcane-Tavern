@@ -361,7 +361,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     // Assert: p_trample deals all 5 as Trample overflow (30 -> 25); p_normal deals 0
     expect(afterBounce.state.turnStep).toBe('MAIN_2');
     expect(getBoardMinions(afterBounce.state.players.ai)).toHaveLength(0);
-    expect(afterBounce.state.players.ai.hero.hp).toBe(25);
+    expect(afterBounce.state.players.ai.hero.hp).toBe(35);
     expect(afterBounce.events).toContainEqual(
       expect.objectContaining({
         type: 'COMBAT_STRIKE',
@@ -409,9 +409,9 @@ describe('MTG v2 Combat Rules & Keywords', () => {
       assignments: { p_td: ['blk_1', 'blk_2'] },
     });
 
-    // Assert: 1 Deathtouch damage kills each blocker (1+1=2), remaining 3 tramples to AI hero (30 -> 27)
+    // Assert: 1 Deathtouch damage kills each blocker (1+1=2), remaining 3 tramples to AI hero (40 -> 37)
     expect(getBoardMinions(resolved.state.players.ai)).toHaveLength(0);
-    expect(resolved.state.players.ai.hero.hp).toBe(27);
+    expect(resolved.state.players.ai.hero.hp).toBe(37);
     expect(getBoardMinions(resolved.state.players.player)[0].health).toBe(1);
     expect(resolved.events).toContainEqual(
       expect.objectContaining({
@@ -423,7 +423,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     );
   });
 
-  it('resolves LIFELINK capped at maxHp (30), DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
+  it('resolves LIFELINK capped at maxHp (40), DEATHTOUCH 1-damage lethal, and HASTE immediate attack', () => {
     // Arrange
     const base = createPlayingState();
     const hasteCard = { instanceId: 'h_gob', cardId: 'ember_goblin' }; // 1/1 HASTE (+1 Flank on slot 0/6)
@@ -459,7 +459,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
         ...base.players,
         player: {
           ...base.players.player,
-          hero: { ...base.players.player.hero, hp: 28, maxHp: STARTING_HERO_HP },
+          hero: { ...base.players.player.hero, hp: STARTING_HERO_HP - 2, maxHp: STARTING_HERO_HP },
           manaPool: poolOf({ RED: 5 }),
           maxManaPool: poolOf({ RED: 5 }),
           hand: [hasteCard],
@@ -479,7 +479,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     expect(canAttackCreature(state, 'player', 'h_gob').valid).toBe(true);
 
     // Act 2: Attack with all 3; AI blocks 1/1 Deathtouch with 2/8 -> 8-HP blocker dies;
-    // Lifelinker + Haste hit face (4 + 1 = 5 dmg), Lifelink heals player 28 -> 30 (strictly capped at maxHp!)
+    // Lifelinker + Haste hit face (4 + 1 = 5 dmg), Lifelink heals player 38 -> 40 (strictly capped at maxHp!)
     state = dispatchAction(state, { type: 'ENTER_COMBAT', playerId: 'player' }).state;
     state = dispatchAction(state, {
       type: 'CONFIRM_ATTACKERS',
@@ -495,7 +495,7 @@ describe('MTG v2 Combat Rules & Keywords', () => {
     // Assert
     expect(getBoardMinions(resolved.players.ai)).toHaveLength(0);
     expect(resolved.players.player.hero.hp).toBe(STARTING_HERO_HP);
-    expect(resolved.players.ai.hero.hp).toBe(25);
+    expect(resolved.players.ai.hero.hp).toBe(35);
   });
 
   it('persists creature damage at End of Turn (no auto-heal) while clearing temp buffs/keywords and clamping <= maxHealth', () => {

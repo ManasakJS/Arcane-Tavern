@@ -217,7 +217,7 @@ describe('v2 5-Color Mana System, Turn Brackets, 40/Color Cap & Dual-Color Casti
       xValue: 4,
       target: { kind: 'HERO', playerId: 'ai' },
     }).state;
-    expect(afterBlaze.players.ai.hero.hp).toBe(26);
+    expect(afterBlaze.players.ai.hero.hp).toBe(36);
     expect(getTotalAvailableMana(afterBlaze.players.player)).toBe(0);
   });
 });

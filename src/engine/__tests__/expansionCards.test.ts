@@ -119,10 +119,10 @@ describe('Expansion catalog and balance constraints', () => {
     }
   });
 
-  it('validates expansion cards through the actual online 30-card deck path', () => {
+  it('validates expansion cards through the actual online 40-card deck path', () => {
     const cards = expansion.map(c => getCardDef(c.id));
-    for (let i = 0; i < cards.length; i += 30) {
-      const ids = [...cards.slice(i, i + 30), ...cards.slice(0, Math.max(0, 30 - (cards.length - i)))].map(c => c.id);
+    for (let i = 0; i < cards.length; i += 40) {
+      const ids = [...cards.slice(i, i + 40), ...cards.slice(0, Math.max(0, 40 - (cards.length - i)))].map(c => c.id);
       expect(validateDeckSubmission({ deckId: 'qa-expansion', cardIds: ids }).cardIds).toEqual(ids);
     }
   });
