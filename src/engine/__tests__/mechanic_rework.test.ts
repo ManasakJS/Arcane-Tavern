@@ -85,43 +85,58 @@ describe('status interactions, temporary modifiers, and mirrored multiplayer sta
     expect(events.filter(e=>e.type==='STATUS_TRIGGERED' && e.status==='wet')).toHaveLength(2);
   });
 
-  it('shares three ticks while preserving each side’s partial clock and projects the source correctly', () => {
+  it('deals one damage per ten seconds on either side, with three shared ticks and separate partial clocks', () => {
     const s=make(), events:GameEvent[]=[];
     applyStatus(s,'player',rival,'burn',1,events);
-    resolveBurnTick(s,'player',3000,events);
+    resolveBurnTick(s,'player',9000,events);
     resolveBurnTick(s,'ai',9000,events);
     expect(s.players.ai.hero.hp).toBe(40);
     const projected=projectStateForSeat(s,'ai');
     expect(projected.players.player.hero.statuses.burnStacks?.[0].sourcePlayerId).toBe('ai');
     expect(s.players.ai.hero.statuses.burnStacks?.[0].sourcePlayerId).toBe('player');
     const c=cloneGameState(s);
-    resolveBurnTick(c,'player',2000,events);
+    resolveBurnTick(c,'player',1000,events);
     expect(c.players.ai.hero.hp).toBe(39);
     expect(s.players.ai.hero.statuses.burnStacks?.[0].ticksLeft).toBe(3);
     resolveBurnTick(c,'ai',1000,events);
     expect(c.players.ai.hero.hp).toBe(38);
-    resolveBurnTick(c,'player',15000,events);
+    resolveBurnTick(c,'player',20000,events);
     expect(c.players.ai.hero.hp).toBe(37);
     expect(c.players.ai.hero.statuses.burn).toBe(0);
   });
 
-  it('counts the remaining ticks for Combustion and gates only that target for five global turns', () => {
-    const s=make(), m=addUnit(s), events:GameEvent[]=[];
+  it('counts remaining Combustion damage and unlocks only after the affected side ends five turns', () => {
+    let s=make();
+    const events:GameEvent[]=[];
+    s.phase='PLAYING';
+    s.activePlayer='player';
+    s.turnStep='MAIN_1';
+    addUnit(s);
     applyStatus(s,'player',rival,'burn',1,events);
-    resolveBurnTick(s,'player',5000,events);
+    resolveBurnTick(s,'player',10000,events);
     applyStatus(s,'player',rival,'burn',3,events);
     expect(s.players.ai.hero.hp).toBe(26); // one tick, then 13 Combustion
-    const start=s.turnNumber;
-    for (let i=0; i<5; i++) {
-      s.turnNumber=start+i;
-      applyStatus(s,'player',rival,'burn',1,events);
-      expect(s.players.ai.hero.statuses.burn).toBe(0);
-    }
     applyStatus(s,'player',unitRef,'burn',1,events);
-    expect(m.statuses.burn).toBe(1);
-    s.turnNumber=start+5;
+    expect(s.players.ai.board[3]?.statuses.burn).toBe(1); // immunity is per target
+    applyStatus(s,'player',unitRef,'burn',3,events);
+    const verifyLocked = () => {
+      applyStatus(s,'player',rival,'burn',1,events);
+      applyStatus(s,'player',unitRef,'burn',1,events);
+      expect(s.players.ai.hero.statuses.burn).toBe(0);
+      expect(s.players.ai.board[3]?.statuses.burn).toBe(0);
+    };
+    for (let ownerTurns=0; ownerTurns<5; ownerTurns++) {
+      verifyLocked();
+      if (ownerTurns > 0) s=dispatchAction(s,{type:'PICK_TURN_MANA',playerId:'player',color:'RED'}).state;
+      s=dispatchAction(s,{type:'END_TURN',playerId:'player'}).state;
+      verifyLocked();
+      s=dispatchAction(s,{type:'PICK_TURN_MANA',playerId:'ai',color:'GRAY'}).state;
+      s=dispatchAction(s,{type:'END_TURN',playerId:'ai'}).state;
+    }
     applyStatus(s,'player',rival,'burn',1,events);
+    applyStatus(s,'player',unitRef,'burn',1,events);
     expect(s.players.ai.hero.statuses.burn).toBe(1);
+    expect(s.players.ai.board[3]?.statuses.burn).toBe(1);
   });
 
   it('applies Vulnerable once on creatures, and Weakened halves modified ATK and expires without mutating base values', () => {
