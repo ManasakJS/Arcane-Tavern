@@ -207,9 +207,10 @@ export function getEffectiveCreatureStats(
     0,
   ) ?? 0;
 
+  const effectiveAttack = Math.max(0, minion.attack + attackBonus - turnReduction - combatReduction - timedReduction);
   return {
     attack: state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
-      : Math.max(0, minion.attack + attackBonus - turnReduction - combatReduction - timedReduction),
+      : minion.statuses.weakened > 0 && effectiveAttack > 0 ? Math.max(1, Math.floor(effectiveAttack / 2)) : effectiveAttack,
     health: minion.health + healthBonus,
     maxHealth: Math.max(1, minion.maxHealth + healthBonus),
     armor: Math.max(0, minion.armor + armorBonus),

@@ -58,28 +58,28 @@ describe('server/deckValidator & server/roomManager', () => {
   });
 
   describe('deckValidator', () => {
-    it('validates preset decks and custom 30-card decks while rejecting illegal submissions', () => {
+    it('validates preset decks and custom 40-card decks while rejecting illegal submissions', () => {
       // Arrange
       const presetCards = getDeckPreset('white_deck').cardIds;
 
       // Act & Assert: valid preset
       const presetResult = validateDeckSubmission({ deckId: 'white_deck' });
-      expect(presetResult.cardIds).toHaveLength(30);
+      expect(presetResult.cardIds).toHaveLength(40);
       expect(presetResult.colors).toEqual(['WHITE']);
 
-      // Act & Assert: valid custom 30-card deck
+      // Act & Assert: valid custom 40-card deck
       const customResult = validateDeckSubmission({
         deckId: 'custom_white',
         deckName: 'My White',
         cardIds: presetCards,
       });
-      expect(customResult.cardIds).toHaveLength(30);
+      expect(customResult.cardIds).toHaveLength(40);
       expect(customResult.colors).toEqual(['WHITE']);
 
       // Act & Assert: wrong length
       expect(() =>
-        validateDeckSubmission({ deckId: 'bad_len', cardIds: presetCards.slice(0, 29) }),
-      ).toThrow(/30/);
+        validateDeckSubmission({ deckId: 'bad_len', cardIds: presetCards.slice(0, 39) }),
+      ).toThrow(/40/);
 
       // Act & Assert: non-collectible card
       const withToken = ['squire_token', ...presetCards.slice(1)];
@@ -107,9 +107,9 @@ describe('server/deckValidator & server/roomManager', () => {
       const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
       const withCopies = (count: number) => [
         ...Array<string>(count).fill(cardId),
-        ...others.slice(0, 30 - count),
+        ...others.slice(0, 40 - count),
       ];
-      expect(validateDeckSubmission({ deckId: 'at_limit', cardIds: withCopies(limit) }).cardIds).toHaveLength(30);
+      expect(validateDeckSubmission({ deckId: 'at_limit', cardIds: withCopies(limit) }).cardIds).toHaveLength(40);
       expect(() => validateDeckSubmission({ deckId: 'over_limit', cardIds: withCopies(limit + 1) }))
         .toThrow(new RegExp(limit === 1 ? '1 copy' : `${limit} copies`, 'i'));
     });
@@ -118,9 +118,9 @@ describe('server/deckValidator & server/roomManager', () => {
       // Arrange: real v3 presets & cards from cards.json / decks.json
       const yellowPreset = validateDeckSubmission({ deckId: 'yellow_deck' });
       const grayPreset = validateDeckSubmission({ deckId: 'gray_deck' });
-      expect(yellowPreset.cardIds).toHaveLength(30);
+      expect(yellowPreset.cardIds).toHaveLength(40);
       expect(yellowPreset.colors).toEqual(['YELLOW']);
-      expect(grayPreset.cardIds).toHaveLength(30);
+      expect(grayPreset.cardIds).toHaveLength(40);
       expect(grayPreset.colors).toEqual(['GRAY']);
 
       const presetCards = getDeckPreset('white_deck').cardIds.filter(
@@ -131,7 +131,7 @@ describe('server/deckValidator & server/roomManager', () => {
         'ironclad_templar',
         'chronos_observatory_field',
         'chronos_observatory_field',
-        ...presetCards.slice(0, 26),
+        ...presetCards.slice(0, 36),
       ];
 
       // Act
@@ -142,7 +142,7 @@ describe('server/deckValidator & server/roomManager', () => {
       });
 
       // Assert
-      expect(validResult.cardIds).toHaveLength(30);
+      expect(validResult.cardIds).toHaveLength(40);
       expect(validResult.colors).toEqual(expect.arrayContaining(['YELLOW', 'GRAY', 'WHITE']));
 
       // Reject >2 EPIC copies
@@ -150,7 +150,7 @@ describe('server/deckValidator & server/roomManager', () => {
         'ironclad_templar',
         'ironclad_templar',
         'ironclad_templar',
-        ...presetCards.slice(0, 27),
+        ...presetCards.slice(0, 37),
       ];
       expect(() =>
         validateDeckSubmission({ deckId: 'bad_epic_copies', cardIds: threeEpics }),

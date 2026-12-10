@@ -10,6 +10,6 @@ describe('current presets in PvP', () => {
     // A copied preset must also pass the stricter custom-deck checks.
     expect(validateDeckSubmission({
       deckId: 'copied-preset', cardIds: preset.cardIds, colors: preset.colors,
-    }).cardIds).toHaveLength(30);
+    }).cardIds).toHaveLength(40);
   });
 });

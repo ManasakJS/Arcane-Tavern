@@ -58,7 +58,7 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Trample (เหยียบย่ำ)"),
-      desc: t("ดาเมจส่วนเกินจากการบล็อกทะลุเข้า Life ฮีโร่ศัตรู"),
+      desc: t("ดาเมจส่วนเกินจากการบล็อกทะลุถึงฮีโร่ แต่ดาเมจส่วนนี้ไม่ทำให้ติด Bleeding", "Excess damage spills over to the defending hero but cannot apply Bleeding."),
       icon: <ChevronsUp className="w-3.5 h-3.5 text-lime-300" />,
     },
     {
@@ -75,11 +75,6 @@ export const HowToPlayModal: React.FC = () => {
       name: t("Lifelink (ดูดเลือด)"),
       desc: t("ดาเมจที่ทำได้จะฟื้นฟู Life ให้ผู้ควบคุมเท่ากัน"),
       icon: <Heart className="w-3.5 h-3.5 text-rose-300" />,
-    },
-    {
-      name: t("Deathtouch (พิษสังหาร)"),
-      desc: t("สร้างความเสียหายต่อสู้เพียง 1 ก็สังหารครีเจอร์นั้นทันที"),
-      icon: <Skull className="w-3.5 h-3.5 text-purple-300" />,
     },
     {
       name: t("Haste (ฉับพลัน)"),
@@ -116,17 +111,17 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Bleeding → Laceration (เลือดไหล → ฉีกขาด)"),
-      desc: t("โจมตี/บล็อกโดน 1 ดาเมจ เมื่อสะสมครบ 3 จะวิวัฒนาการเป็น Laceration ที่ทะลุเกราะต้นเทิร์น"),
+      desc: t("แต่ละสแต็กล็อกดาเมจ ⅓ ของดาเมจจริงตอนใส่ ปัดลงขั้นต่ำ 1 (การ์ดไม่ใช่ครีเชอร์ใช้ 1) ใช้แล้วหาย: โจมตี บล็อก หรือ Tap; ฮีโร่โดนเมื่อจบเทิร์นตัวเอง ครบ 4 สแต็กจะรวมดาเมจทะลุเกราะทันที ถ้าเพิ่งติดระหว่างบล็อกไม่ทริกเกอร์ตอนกลับเป็น Tap", "Each stack snapshots one-third of actual damage, rounded down (minimum 1; non-creatures use 1). Attack, block or tap consumes stacks; heroes consume them at the end of their own turn. Four stacks immediately deal their combined damage through Armor. Returning to tapped from the block that inflicted Bleeding does not trigger it."),
       icon: <Droplet className="w-3.5 h-3.5 text-rose-300" />,
     },
     {
       name: t("Burn → Combustion (เผาไหม้เรียลไทม์)"),
-      desc: t("ทำดาเมจทุกๆ 10 วินาที (นาน 30 วิ) เมื่อสะสมครบ 3 จะระเบิด Combustion (+3 ดาเมจ)"),
+      desc: t("สแต็กละ 3 ติ๊ก ติ๊กละ 1 ดาเมจ เทิร์นผู้ใส่ทุก 5 วิ เทิร์นอีกฝั่งทุก 10 วิ สลับเทิร์นไม่รีเซ็ต ครบ 4 สแต็กปะทุเป็นดาเมจจากติ๊กที่เหลือ +2 (สูงสุด 14 ก่อนตัวคูณ) แล้วกัน Burn ซ้ำเฉพาะเป้าหมายนั้น 5 เทิร์นรวมสองฝั่ง", "Each stack has three shared ticks of 1 damage: every 5s on its source’s turn and every 10s on the opposing turn. Partial clocks carry over separately. Four stacks combust for remaining ticks +2 (14 maximum before modifiers), then block Burn on that target for five turns counted across both sides."),
       icon: <Flame className="w-3.5 h-3.5 text-orange-300" />,
     },
     {
       name: t("Wet & Freeze (เปียกน้ำ & แช่แข็ง)"),
-      desc: t("Wet ทำให้โดน Freeze ง่ายขึ้น ส่วน Freeze ห้ามโจมตี บล็อก หรือใช้สกิล และโดนดาเมจตอนละลาย"),
+      desc: t("Wet อยู่ 2 เทิร์นแยกอายุรายสแต็ก ไม่เพิ่มโอกาสแช่แข็ง Freeze อยู่ 1 เทิร์นขึ้นไป ห้ามโจมตี บล็อก หรือใช้สกิล Tap ทั้งคู่นับเฉพาะเทิร์นของฝ่ายที่ติด เมื่อ Freeze ครบเทิร์นแรก คิดดาเมจ 2 ต่อ Wet 1 สแต็ก แล้วลบ Wet ที่ใช้ทันที", "Wet lasts two owner turns per stack and does not increase the chance of Freeze. Freeze prevents attacking, blocking and tap abilities for at least one owner turn; reapplying extends it. After the first frozen owner turn, deal 2 per Wet stack and consume those stacks immediately."),
       icon: <Snowflake className="w-3.5 h-3.5 text-cyan-300" />,
     },
     {
@@ -136,8 +131,23 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Combat Wear (สึกหรอถาวร)"),
-      desc: t("ATK/HP ลดถาวรจากการเข้าปะทะ (ต่ำสุดไม่ต่ำกว่า 1) และเลือดครีเจอร์ไม่รีเต็มเองตอนจบเทิร์น!"),
+      desc: t("ATK หรือ DEF สึกหรอหลังโจมตีหรือบล็อกตามการ์ด โทเคนจากการ์ดเหลืองที่ไม่ได้กำหนดค่าไว้จะสุ่มทุกตัว: −1/0 หรือ 0/−1", "Combat can permanently reduce ATK or DEF. Where unspecified, each token summoned by a Yellow card independently rolls −1/0 or 0/−1."),
       icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />,
+    },
+    {
+      name: t("เปราะบาง (Vulnerable)", "Vulnerable"),
+      desc: t("ครีเชอร์รับดาเมจสองเท่า ไม่มีผลต่อฮีโร่", "Creatures take double damage; heroes are unaffected."),
+      icon: <Crosshair className="w-3.5 h-3.5 text-rose-200" />,
+    },
+    {
+      name: t("อ่อนกำลัง (Weakened)", "Weakened"),
+      desc: t("หาร ATK หลังบัฟและดีบัฟด้วย 2 ปัดลง แต่ไม่ลดต่ำกว่า 1 เมื่อหมดสถานะจะคืนค่าตามปกติ", "Halve current ATK after modifiers, round down, and do not reduce it below 1. Other modifiers are retained when the status expires."),
+      icon: <Swords className="w-3.5 h-3.5 text-purple-200" />,
+    },
+    {
+      name: t("วิวัฒนาการ (Evolution)", "Evolution"),
+      desc: t("เปลี่ยนร่างครีเชอร์และอัปเดตสแตตกับเอฟเฟกต์ตามเงื่อนไขบนการ์ด", "Transforms a creature and updates its stats and effects according to the card’s rules."),
+      icon: <Sparkles className="w-3.5 h-3.5 text-amber-200" />,
     },
   ];
 
@@ -173,12 +183,12 @@ export const HowToPlayModal: React.FC = () => {
           <section className="space-y-2">
             <h3 className="font-bold text-base text-tavern-gold-bright flex items-center gap-1.5">
               <Shield className="w-4 h-4 text-sky-300" />
-              <span>{t("1. พลังชีวิต 30 Life, เกราะ (Armor) & มานา 7 สี")}</span>
+              <span>{t("1. พลังชีวิต 40, เกราะ และมานา 7 สี", "1. 40 Life, Armor & Seven Mana Colors")}</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-xl bg-black/30 border border-tavern-gold/30 space-y-1">
-                <div className="font-bold text-rose-300">{t("30 Life & ระบบเกราะ (ไม่มีฮีลจบเทิร์น)")}</div>
-                <p className="leading-relaxed text-tavern-parchment/85">{t("ฮีโร่เริ่มเกมด้วย")} <strong>30 Life</strong>.{' '}
+                <div className="font-bold text-rose-300">{t("40 Life และระบบเกราะ (ไม่ฮีลตอนจบเทิร์น)", "40 Life & Armor (no end-turn healing)")}</div>
+                <p className="leading-relaxed text-tavern-parchment/85">{t("ฮีโร่เริ่มเกมด้วย")} <strong>40 Life</strong>.{' '}
                   {t("ดาเมจบนครีเจอร์จะค้างข้ามเทิร์นและไม่ฟื้นฟูเองตอนจบเทิร์น ต้องใช้สกิลหรือทรัพยากรฟื้นฟู!", "Damage on creatures persists across turns. Use abilities or resources to heal them.")}</p>
               </div>
               <div className="p-3 rounded-xl bg-black/30 border border-tavern-gold/30 space-y-1">
@@ -239,12 +249,13 @@ export const HowToPlayModal: React.FC = () => {
                 <span>{t("5. ทรัพยากรสุสาน 7 ชนิด (Graveyard Resources)")}</span>
               </div>
               <p className="leading-relaxed text-tavern-parchment/85">{t("ทุกครั้งที่การ์ดลง") + " "}<strong>{t("สุสาน")}</strong>{" " + t("จะแปลงเป็นทรัพยากรตามสีการ์ด (Scrap, Light, Water Drop, Corpse, Flame, Fertilizer, Time) เพื่อกดใช้เสริมเกราะ ฮีล บัฟ ยิงดาเมจ จั่วการ์ด หรือเพิ่มเวลาได้!")}</p>
+              <p>{t("เมื่อการ์ดมีสิทธิ์ให้ทรัพยากร ใช้ค่าร่ายบนการ์ด: ต่ำกว่า 8 ใช้กฎเดิม, 8–11 ได้ 2, 12–15 ได้ 3, 16–19 ได้ 4, 20–23 ได้ 5, 24–29 ได้ 6, ตั้งแต่ 30 ได้ 7", "For eligible cards, use printed cost: below 8 is unchanged, 8–11 grants 2, 12–15 grants 3, 16–19 grants 4, 20–23 grants 5, 24–29 grants 6, and 30 or more grants 7.")}</p>
             </div>
           </section>
 
           {/* 5. Statuses & Combat Wear */}
           <section className="space-y-2">
-            <h3 className="font-bold text-base text-tavern-gold-bright">{t("6. สถานะทั้ง 7 แบบ & การสึกหรอ (Statuses & Combat Wear)")}</h3>
+            <h3 className="font-bold text-base text-tavern-gold-bright">{t("6. สถานะและการสึกหรอ", "6. Statuses & Combat Wear")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {statuses.map((st) => (
                 <div
@@ -308,7 +319,7 @@ export const HowToPlayModal: React.FC = () => {
               </div>
               <ul className="text-xs space-y-1 list-disc list-inside text-tavern-parchment/85">
                 <li>
-                  <strong>Quick Match:</strong>{" " + t("กดจับคู่อัตโนมัติกับผู้เล่นที่ออนไลน์แบบเรียลไทม์ (รองรับทั้ง 10 เด็คมาตรฐานและ Custom Deck 30 ใบ)")}</li>
+                  <strong>Quick Match:</strong>{" " + t("จับคู่กับผู้เล่นออนไลน์ รองรับพรีเซ็ต 33 เด็คและเด็คจัดเอง เด็คละ 40 ใบ", "Match with an online player using one of 33 presets or a custom deck, 40 cards per deck.")}</li>
                 <li>
                   <strong>{t("Private Room 6 หลัก:")}</strong>{" " + t("สร้างห้องส่วนตัวรับรหัส 6 ตัวส่งให้เพื่อน หรือกรอกรหัสเพื่อเข้าร่วมห้องทันที")}</li>
                 <li>

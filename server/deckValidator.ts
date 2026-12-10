@@ -31,7 +31,7 @@ function dedupeColors(colors: readonly ManaColor[]): ManaColor[] {
 }
 
 /**
- * Validates either a preset deckId or a custom 30-card deck submission against cards.json / decks.json.
+ * Validates either a preset deckId or a custom 40-card deck submission against cards.json / decks.json.
  * Throws a descriptive Error if the deck violates any deckbuilding rule.
  */
 export function validateDeckSubmission(submission: OnlineDeckSubmission): ValidatedDeck {

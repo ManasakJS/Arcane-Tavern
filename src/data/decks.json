@@ -39,7 +39,17 @@
       "glo-ctl-yel-04",
       "glo-ctl-yel-04",
       "glo-ctl-yel-02",
-      "glo-clr-yel-02"
+      "glo-clr-yel-02",
+      "citadel_shieldbearer",
+      "dawn_vanguard",
+      "glo-yel-016",
+      "glo-yel-001",
+      "glo-yel-020",
+      "sunblade_knight",
+      "glo-yel-024",
+      "glo-yel-006",
+      "glo-yel-017",
+      "glo-ctl-yel-01"
     ],
     "descriptionEn": "Build an armored line of adjacent soldiers, then blunt enemy attacks and swing combat with Valiant Stance."
   },
@@ -83,7 +93,17 @@
       "glo-ctl-wht-08",
       "glo-ctl-wht-02",
       "glo-clr-wht-02",
-      "glo-clr-wht-02"
+      "glo-clr-wht-02",
+      "angelic_guardian",
+      "sunlit_sentinel",
+      "halo_valkyrie",
+      "ex-white-016",
+      "glo-ctl-wht-03",
+      "dawn_chorister",
+      "glo-ctl-wht-10",
+      "ex-white-030",
+      "ex-white-011",
+      "glo-ctl-wht-08"
     ],
     "descriptionEn": "Stabilize with walls and amplified healing, control enemy lanes, then finish with flying angels."
   },
@@ -127,7 +147,17 @@
       "glo-clr-blu-01",
       "glo-ctl-blu-09",
       "glo-clr-blu-02",
-      "ex-blue-022"
+      "ex-blue-022",
+      "frost_mage",
+      "glo-ctl-blu-03",
+      "glo-ctl-blu-10",
+      "ex-blue-025",
+      "moonfall_spellweaver",
+      "frost_bind",
+      "cryo_wave",
+      "ex-blue-019",
+      "glo-ctl-blu-11",
+      "ex-blue-024"
     ],
     "descriptionEn": "Use Wet and Freeze to stall the board, bounce wet attackers, then turn your mana advantage into flying threats."
   },
@@ -171,7 +201,17 @@
       "glo-ctl-blk-08",
       "ex-black-022",
       "ex-black-014",
-      "ex-black-021"
+      "ex-black-021",
+      "dread_necromancer",
+      "ex-black-011",
+      "ex-black-020",
+      "dread_necromancer",
+      "venom_viper",
+      "shadow_reaper",
+      "ex-black-002",
+      "crypt_boneweaver",
+      "glo-ctl-blk-05",
+      "ex-black-020"
     ],
     "descriptionEn": "Sacrifice expendable creatures to draw cards and control the board, then close with Malakor at night."
   },
@@ -215,7 +255,17 @@
       "glo-ctl-red-10",
       "glo-ctl-red-13",
       "glo-dr-04",
-      "flame_sweep"
+      "flame_sweep",
+      "cinder_pyromancer",
+      "magma_berserker",
+      "ex-red-008",
+      "ex-red-012",
+      "ex-red-004",
+      "hellfire_eruption",
+      "ex-red-020",
+      "searing_ignition",
+      "ex-red-026",
+      "ex-red-021"
     ],
     "descriptionEn": "Pressure from the flanks, use Burn and armor stripping to clear blockers, then close with Inferno Hellkite."
   },
@@ -259,7 +309,17 @@
       "glo-ctl-grn-08",
       "glo-clr-grn-01",
       "glo-clr-grn-02",
-      "glo-dr-02"
+      "glo-dr-02",
+      "glo-grn-003",
+      "skywing_wyvern",
+      "canopy_archer",
+      "glo-grn-008",
+      "venomfang_stalker",
+      "thorn_lacerator",
+      "glo-grn-010",
+      "glo-ctl-grn-01",
+      "canopy_archer",
+      "glo-grn-011"
     ],
     "descriptionEn": "Ramp green mana while building a defense, then use Bleeding and Laceration to weaken blockers before deploying giant beasts."
   },
@@ -303,7 +363,17 @@
       "glo-ctl-gry-06",
       "glo-clr-gry-01",
       "glo-clr-gry-02",
-      "glo-dr-07"
+      "glo-dr-07",
+      "ex-gray-018",
+      "chrono_warden_golem",
+      "chrono_warden_golem",
+      "ex-gray-003",
+      "mana_acceleration_ritual",
+      "ex-gray-026",
+      "ex-gray-022",
+      "ex-gray-020",
+      "ex-gray-018",
+      "ex-gray-031"
     ],
     "descriptionEn": "Trade clock time to ramp and grow your creatures, phase out opposing threats, and buy back time with the Observatory and Aeon Chronomancer."
   },
@@ -348,7 +418,17 @@
       "ex-white-020",
       "golden_citadel_field",
       "ex-white-012",
-      "banner_captain"
+      "banner_captain",
+      "sunblade_knight",
+      "radiant_cleric",
+      "dawn_vanguard",
+      "sunlit_sentinel",
+      "dawn_squire",
+      "dawn_chorister",
+      "angelic_guardian",
+      "glo-ctl-wht-05",
+      "glo-ctl-yel-11",
+      "seraph_lumina"
     ],
     "descriptionEn": "Hold ground with Pikemen and armor, repair the line with Sunward Field Medic, then reinforce a wide board with Aegis Paladin Marshal and Keeper of the Light Council."
   },
@@ -393,7 +473,17 @@
       "glo-yel-026",
       "glo-dr-01",
       "ex-multi-031",
-      "glo-dr-01"
+      "glo-dr-01",
+      "frost_mage",
+      "sunblade_knight",
+      "cryo_wave",
+      "frost_bind",
+      "dawn_squire",
+      "ex-blue-025",
+      "citadel_shieldbearer",
+      "ex-blue-024",
+      "frost_mage",
+      "frost_bind"
     ],
     "descriptionEn": "Exhaust a foe with Tidewall Sergeant or Frost Mage to switch on the Yellow cavalry’s +2/+2 attack bonus. Palace Tidecarillon clears a cheaper exhausted blocker while armoring your hero."
   },
@@ -438,7 +528,17 @@
       "glo-ctl-yel-11",
       "glo-ctl-yel-08",
       "glo-ctl-yel-08",
-      "glo-ctl-yel-11"
+      "glo-ctl-yel-11",
+      "dread_necromancer",
+      "crypt_boneweaver",
+      "ex-black-020",
+      "glo-yel-027",
+      "venom_viper",
+      "dread_necromancer",
+      "abyssal_martyr",
+      "glo-yel-030",
+      "crypt_boneweaver",
+      "glo-ctl-yel-04"
     ],
     "descriptionEn": "Open with soldiers and Pallbearer Pikeman. Feed spare Skeletons to Blood Ritual or Ossuary Broker for cards, and place Banner Captain beside your attackers."
   },
@@ -483,7 +583,17 @@
       "glo-ctl-yel-13",
       "glo-ctl-yel-13",
       "glo-ctl-yel-12",
-      "glo-ctl-yel-12"
+      "glo-ctl-yel-12",
+      "cinder_pyromancer",
+      "magma_berserker",
+      "dawn_squire",
+      "searing_ignition",
+      "hellfire_eruption",
+      "ex-red-026",
+      "glo-yel-016",
+      "ex-red-029",
+      "sunblade_knight",
+      "glo-ctl-yel-04"
     ],
     "descriptionEn": "Build group attacks with Haste from Ember Shieldrunner and Venttrail Runner. Rally the board with the Yellow commander or Flintspark Marshal and use Shield-Seam Flare on a blocker."
   },
@@ -528,7 +638,17 @@
       "glo-ctl-yel-03",
       "glo-ctl-yel-03",
       "glo-yel-027",
-      "glo-yel-027"
+      "glo-yel-027",
+      "venomfang_stalker",
+      "thorn_lacerator",
+      "glo-yel-024",
+      "glo-grn-021",
+      "glo-grn-016",
+      "ex-multi-017",
+      "glo-yel-030",
+      "canopy_archer",
+      "banner_captain",
+      "glo-grn-028"
     ],
     "descriptionEn": "Assemble soldiers and Wolf Pups beside Timber Wolf Alpha. Engrave the Rootline boosts your existing attack line and adds another Wolf Pup; Worldspine Behemoth gives the swarm a Trample finisher."
   },
@@ -573,7 +693,17 @@
       "glo-ctl-yel-06",
       "glo-ctl-yel-06",
       "glo-ctl-yel-06",
-      "golden_citadel_field"
+      "golden_citadel_field",
+      "sunblade_knight",
+      "chrono_warden_golem",
+      "ex-gray-003",
+      "chronomech_enforcer",
+      "citadel_shieldbearer",
+      "ex-gray-012",
+      "dawn_vanguard",
+      "glo-ctl-gry-06",
+      "ex-gray-026",
+      "mana_acceleration_ritual"
     ],
     "descriptionEn": "Build an armored line with Chronomech Scout and Clockwork Bulwark Smith. Spend clock time on Gray ramp with One Page Ahead or permanent growth with Time Investment, then use Aeon Chronomancer to restore clock time."
   },
@@ -618,7 +748,17 @@
       "ex-blue-016",
       "ex-blue-003",
       "halo_valkyrie",
-      "radiant_aegis_x"
+      "radiant_aegis_x",
+      "frost_mage",
+      "sunlit_sentinel",
+      "tidal_surge",
+      "seraph_lumina",
+      "cryo_wave",
+      "glo-ctl-blu-03",
+      "angelic_guardian",
+      "radiant_cleric",
+      "glo-ctl-blu-10",
+      "dawn_chorister"
     ],
     "descriptionEn": "Delay the enemy with Frost Bind and Rime on the Prow. Lantern Above the Ice gives armor and a card while you build mana to activate Aegis Archmage’s X ability."
   },
@@ -663,7 +803,17 @@
       "dread_necromancer",
       "ex-multi-006",
       "ex-black-008",
-      "ex-white-009"
+      "ex-white-009",
+      "crypt_boneweaver",
+      "ex-black-011",
+      "ex-black-002",
+      "ex-black-022",
+      "glo-ctl-wht-05",
+      "ex-black-020",
+      "ex-white-022",
+      "abyssal_martyr",
+      "dread_necromancer",
+      "glo-ctl-wht-01"
     ],
     "descriptionEn": "Feed a Skeleton to Blood Ritual or Candlewake Exchange to draw. Recover hero HP spent on Black spells with Candlebrook Priest or Mercy of the Veil."
   },
@@ -708,7 +858,17 @@
       "ex-white-022",
       "ex-red-010",
       "ex-multi-007",
-      "ex-white-022"
+      "ex-white-022",
+      "halo_valkyrie",
+      "ex-red-029",
+      "searing_ignition",
+      "ex-white-017",
+      "hellfire_eruption",
+      "glo-ctl-wht-01",
+      "ex-red-026",
+      "angelic_guardian",
+      "ex-red-009",
+      "seraph_lumina"
     ],
     "descriptionEn": "Pressure with Haste and apply Burn with Cinder Pyromancer or Trail of Pitch. Use Return to First Light on a weakened target; Sheltering Torch helps protect an attacker."
   },
@@ -753,7 +913,17 @@
       "glo-ctl-grn-04",
       "ex-white-021",
       "ex-white-021",
-      "giant_growth"
+      "giant_growth",
+      "venomfang_stalker",
+      "moss_guardian",
+      "emerald_roc",
+      "radiant_cleric",
+      "glo-ctl-wht-01",
+      "archangel_aurelia",
+      "canopy_archer",
+      "ex-white-022",
+      "glo-grn-021",
+      "glo-ctl-grn-10"
     ],
     "descriptionEn": "Populate the board with Timber Wolf Alpha and Lion. Dawngrove Hart restores and armors your blocker; Sunfang Warden reinforces your creatures and protects your hero."
   },
@@ -798,7 +968,17 @@
       "divine_intervention_heal",
       "ex-multi-016",
       "ex-gray-030",
-      "ex-white-005"
+      "ex-white-005",
+      "chrono_warden_golem",
+      "halo_valkyrie",
+      "paradox_drake",
+      "glo-ctl-wht-01",
+      "ex-gray-018",
+      "angelic_guardian",
+      "ex-gray-003",
+      "glo-ctl-gry-12",
+      "ex-white-016",
+      "glo-ctl-wht-05"
     ],
     "descriptionEn": "Buy time with Chrono Warden Golem, then invest clock seconds into permanent growth on Chrono Apprentice. Preserve the growing threat with White healing or phase it out with Chronocloister Keeper."
   },
@@ -843,7 +1023,17 @@
       "glo-ctl-blu-01",
       "glo-ctl-blk-05",
       "ex-blue-024",
-      "tidal_surge"
+      "tidal_surge",
+      "frost_mage",
+      "venom_viper",
+      "shadow_reaper",
+      "frost_bind",
+      "cryo_wave",
+      "ex-black-027",
+      "glo-ctl-blu-03",
+      "dread_necromancer",
+      "ex-blue-007",
+      "ex-blue-025"
     ],
     "descriptionEn": "Wet enemies with Tidal Surge and Nightfissure Watcher to set up Freeze. Use Abyssal Martyr to soften targets for Spreading Bruise before closing with Abyssal Tideweaver."
   },
@@ -888,7 +1078,17 @@
       "ex-blue-013",
       "glo-ctl-red-03",
       "ex-red-024",
-      "glo-ctl-blu-01"
+      "glo-ctl-blu-01",
+      "ex-blue-003",
+      "glo-ctl-blu-10",
+      "spark_striker",
+      "ex-blue-011",
+      "tidal_surge",
+      "inferno_hellkite",
+      "cryo_wave",
+      "glo-ctl-blu-03",
+      "ex-red-020",
+      "ex-red-002"
     ],
     "descriptionEn": "Quench the Plating removes armor and applies Wet. Follow with Freeze or punish an unarmored attacker with the Red control spell, then advance with Haste."
   },
@@ -933,7 +1133,17 @@
       "moonfall_spellweaver",
       "ex-multi-028",
       "ex-blue-006",
-      "glo-dr-02"
+      "glo-dr-02",
+      "canopy_archer",
+      "emerald_roc",
+      "glo-grn-016",
+      "thorn_lacerator",
+      "glo-ctl-blu-05",
+      "skywing_wyvern",
+      "ex-blue-008",
+      "ex-blue-019",
+      "glo-ctl-blu-08",
+      "unsummon_wave"
     ],
     "descriptionEn": "Draw with Riverbrush Stalker while setting up a Wolf line and ramp with Elven Scout. Clear a blocker by bouncing it with Thornwake Leviathan or the Blue bounce spell before attacking."
   },
@@ -978,7 +1188,17 @@
       "wind_drake",
       "ex-blue-019",
       "ex-blue-022",
-      "ex-blue-022"
+      "ex-blue-022",
+      "frost_mage",
+      "ex-blue-011",
+      "ex-gray-002",
+      "moonfall_spellweaver",
+      "ex-blue-024",
+      "ex-gray-008",
+      "ex-gray-031",
+      "cryo_wave",
+      "glo-ctl-gry-03",
+      "ex-gray-024"
     ],
     "descriptionEn": "Slow the enemy with Frost Bind and Clockglass Lock, then use Temporal Return to phase out and permanently grow your own flyers."
   },
@@ -1023,7 +1243,17 @@
       "magma_berserker",
       "magma_berserker",
       "ex-black-014",
-      "ex-black-022"
+      "ex-black-022",
+      "dread_necromancer",
+      "ex-black-020",
+      "dread_necromancer",
+      "ex-red-022",
+      "ex-red-008",
+      "shadow_reaper",
+      "venom_viper",
+      "hellfire_eruption",
+      "ex-red-015",
+      "ex-black-020"
     ],
     "descriptionEn": "Feed Skeletons or Abyssal Martyr to sacrifice plays. Apply Burn to increase the damage from Boneash Seal and Searwedge Artillerist while Bloodflame Reaver pressures the board."
   },
@@ -1068,7 +1298,17 @@
       "ex-black-015",
       "glo-grn-028",
       "glo-ctl-grn-09",
-      "emerald_roc"
+      "emerald_roc",
+      "dread_necromancer",
+      "crypt_boneweaver",
+      "glo-grn-016",
+      "ex-black-011",
+      "ex-black-020",
+      "glo-grn-004",
+      "abyssal_martyr",
+      "glo-ctl-grn-01",
+      "glo-ctl-blk-03",
+      "ex-multi-012"
     ],
     "descriptionEn": "Sacrifice Forest Rat or Gravefur Digger and reuse the tokens they leave behind. Refill the board with Rite of the Last Watch, then use Venom Viper’s death trigger to raise the swarm’s attack."
   },
@@ -1113,7 +1353,17 @@
       "ex-gray-027",
       "ex-gray-008",
       "glo-ctl-blk-07",
-      "glo-ctl-blk-07"
+      "glo-ctl-blk-07",
+      "ex-gray-018",
+      "dread_necromancer",
+      "venom_viper",
+      "chrono_warden_golem",
+      "crypt_boneweaver",
+      "abyssal_martyr",
+      "ex-gray-010",
+      "ex-black-023",
+      "ex-black-011",
+      "glo-ctl-gry-03"
     ],
     "descriptionEn": "Temporarily remove an exhausted enemy and draw with Debt of Borrowed Hours, or damage an exhausted foe with Gravesand Justiciar. Phase Shadow Reaper with Temporal Return to bring it back stronger."
   },
@@ -1158,7 +1408,17 @@
       "ex-red-018",
       "ex-red-018",
       "glo-grn-023",
-      "thorn_lacerator"
+      "thorn_lacerator",
+      "fire_elemental",
+      "venomfang_stalker",
+      "thorn_lacerator",
+      "inferno_hellkite",
+      "glo-grn-017",
+      "magma_berserker",
+      "glo-grn-003",
+      "glo-grn-028",
+      "skywing_wyvern",
+      "ex-red-006"
     ],
     "descriptionEn": "Ramp with Elven Scout and pressure with the Trample of Coalroot Boar and Stampede Rhino. Caldera powers Burn, and Wildfire Behemoth clears space for a final swing."
   },
@@ -1203,7 +1463,17 @@
       "ex-gray-017",
       "hourglass_acolyte",
       "ex-red-017",
-      "ex-red-017"
+      "ex-red-017",
+      "ex-red-008",
+      "ex-red-015",
+      "ex-red-029",
+      "ex-gray-016",
+      "chrono_apprentice",
+      "hellfire_eruption",
+      "searing_ignition",
+      "ex-multi-014",
+      "ex-red-026",
+      "ex-gray-002"
     ],
     "descriptionEn": "Lay Burn with Secondhand Cinderwright and use Gray to blunt attacks or manage the clock. Then exploit Burn with Searwedge Artillerist before finishing with Inferno Hellkite."
   },
@@ -1248,7 +1518,17 @@
       "ex-gray-014",
       "ex-gray-023",
       "glo-grn-018",
-      "glo-clr-gry-01"
+      "glo-clr-gry-01",
+      "emerald_roc",
+      "chrono_warden_golem",
+      "skywing_wyvern",
+      "venomfang_stalker",
+      "thorn_lacerator",
+      "canopy_archer",
+      "paradox_drake",
+      "ex-gray-020",
+      "glo-grn-010",
+      "epoch_raptor"
     ],
     "descriptionEn": "Use Epoch Raptor’s Bleeding to set up the Vine removal against a target at 3 HP or less. Rewind the Sinew helps win combat, and clock support fuels the Trample threat of Chronos Rex."
   },
@@ -1292,7 +1572,17 @@
       "radiant_smite",
       "glo-ctl-wht-12",
       "glo-clr-wht-02",
-      "ex-white-028"
+      "ex-white-028",
+      "sunlit_sentinel",
+      "radiant_cleric",
+      "seraph_lumina",
+      "sunlit_sentinel",
+      "ex-white-011",
+      "archangel_aurelia",
+      "halo_valkyrie",
+      "glo-ctl-wht-05",
+      "glo-ctl-wht-10",
+      "ex-white-016"
     ],
     "descriptionEn": "Hold the lanes with walls and shields instead of racing. Save mana for Combat Tricks that blunt attackers or reinforce blockers, then weaken the whole enemy line before counterattacking."
   },
@@ -1336,7 +1626,17 @@
       "ex-red-024",
       "ex-red-026",
       "ex-red-031",
-      "glo-dr-04"
+      "glo-dr-04",
+      "magma_berserker",
+      "ex-red-005",
+      "hellfire_eruption",
+      "inferno_hellkite",
+      "searing_ignition",
+      "cinder_pyromancer",
+      "ex-red-008",
+      "ex-red-022",
+      "ex-red-012",
+      "ex-red-029"
     ],
     "descriptionEn": "Strip armor with kiln crews and stack Burn amplified by Volcanic Caldera. Save the Burn-payoff spells for stubborn defenders, then let Varak trample through the gap."
   },
@@ -1381,7 +1681,17 @@
       "ancient_treant_wall",
       "glo-clr-yel-01",
       "sanctum_armorer",
-      "glo-ctl-grn-13"
+      "glo-ctl-grn-13",
+      "thorn_lacerator",
+      "citadel_shieldbearer",
+      "glo-yel-017",
+      "venomfang_stalker",
+      "stampede_rhino",
+      "aegis_paladin_marshal",
+      "emerald_roc",
+      "glo-ctl-yel-04",
+      "canopy_archer",
+      "glo-ctl-grn-14"
     ],
     "descriptionEn": "Play Ironclad Templar and Rhinoceros on the flanks while Heartwood Colossus holds the center. Adjust your lane bonuses with the Yellow reposition spell rather than relying on token count."
   },
@@ -1426,7 +1736,17 @@
       "moonfall_spellweaver",
       "moonfall_spellweaver",
       "ex-multi-009",
-      "ex-red-007"
+      "ex-red-007",
+      "frost_mage",
+      "cinder_pyromancer",
+      "searing_ignition",
+      "ex-red-008",
+      "ex-blue-003",
+      "tidal_surge",
+      "inferno_hellkite",
+      "glo-ctl-blu-10",
+      "glo-ctl-blu-03",
+      "leviathan_tempest"
     ],
     "descriptionEn": "Claim the air with Hawks, Galewake Petrel, and Kilnwind Kite. Punish hostile flyers with Wingcatch Spark or Magma Air Exclusion, or remove Flying from a blocker with Veer the Wing."
   },
@@ -1471,7 +1791,17 @@
       "celestial_sanctuary_field",
       "ex-white-010",
       "glo-ctl-wht-06",
-      "plague_assassin"
+      "plague_assassin",
+      "dread_necromancer",
+      "shadow_reaper",
+      "radiant_cleric",
+      "ex-black-011",
+      "angelic_guardian",
+      "glo-ctl-wht-01",
+      "crypt_boneweaver",
+      "ex-white-008",
+      "ex-black-027",
+      "glo-ctl-wht-03"
     ],
     "descriptionEn": "Control combat with drain and attack reduction. Tithehall Matron’s Lifelink and Mercy of the Veil protect your hero without needing a sacrifice engine."
   }

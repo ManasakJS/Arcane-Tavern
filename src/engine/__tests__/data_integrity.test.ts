@@ -618,7 +618,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
     const withCopies = (count: number) => [
       ...Array<string>(count).fill(cardId),
-      ...others.slice(0, 30 - count),
+      ...others.slice(0, 40 - count),
     ];
     expect(validateCustomDeck(withCopies(limit), getCardDef).valid).toBe(true);
     expect(validateCustomDeck(withCopies(limit + 1), getCardDef).errors)

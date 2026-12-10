@@ -381,7 +381,7 @@ export const MobileCardSheet: React.FC = () => {
                   {boardMinion.statuses.burn > 0 && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-900 border border-amber-300/70 text-amber-100 font-bold">
                       <Flame className="w-3.5 h-3.5" />
-                      Burn {boardMinion.statuses.burn} ({Math.ceil(boardMinion.statuses.burnRemainingMs / 1000)}s)
+                      Burn {boardMinion.statuses.burn} ({(boardMinion.statuses.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? boardMinion.statuses.burn * 3)} ticks)
                     </span>
                   )}
                   {boardMinion.statuses.wet > 0 && (
@@ -403,7 +403,7 @@ export const MobileCardSheet: React.FC = () => {
                     </span>
                   )}
                   {hasCombatWear && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("Combat Wear (สึกหรอถาวร)")}</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("สึกหรอ", "Wear")} {boardMinion.combatWear && `${boardMinion.combatWear.attackDelta}/${boardMinion.combatWear.healthDelta}`}</span>
                   )}
                   {boardMinion.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">

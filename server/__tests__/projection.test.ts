@@ -76,6 +76,8 @@ describe('server/projection', () => {
       wet: 0,
       freeze: 0,
       sleep: 0,
+        vulnerable: 0,
+        weakened: 0,
     };
     state.players.ai.board[0] = {
       instanceId: 'm_ai_1',

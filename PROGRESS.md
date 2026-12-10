@@ -7,11 +7,14 @@
 ## 1. Current Snapshot (2026-12-10)
 
 - **สถานะภาพรวม:** พร้อมใช้งานเต็มรูปแบบ (Bot AI, Authoritative Online PvP, Three.js 3D Arena, Mobile/PWA, EN/TH i18n, Guided Tutorial, GLOJO Expansion, **Firebase Auth + Cloud Firestore User Profiles/Decks/Quick-Match MMR** + Deep Bug Audit & Regression Tests)
+- **อัปเดตกติกาการต่อสู้:** เริ่ม 40/40 HP และใช้เด็ค 40 ใบ ทั้ง 33 พรีเซ็ตเพิ่มเด็คละ 10 ใบโดยคงการ์ดและเพดานสำเนาเดิม
+- **สถานะ:** Bleeding แยกดาเมจรายสแต็กและ Laceration ทันทีที่ 4; Trample ส่วนเกินไม่ใส่ Bleeding; Wet/Freeze นับเทิร์นฝ่ายที่ติดและใช้แล้วลบ Wet; Burn 5/10 วินาทีแชร์โควตา 3 ติ๊กต่อสแต็ก, Combustion สูงสุด 14 ก่อนตัวปรับดาเมจและกันซ้ำ 5 เทิร์นรวมสองฝั่ง; เพิ่ม Wear สำหรับโทเคนเหลืองและรองรับ Vulnerable, Weakened, Evolution; ทรัพยากรสุสานเพิ่มตามค่าร่าย 8–30
+- **ความเข้ากันได้:** เด็คจัดเองเก่า 30 ใบยังเปิดแก้ไขได้ ต้องเติมให้ครบก่อนเล่น คู่มือไทย/อังกฤษปรับตามกติกาและลบ Deathtouch ออกจากคู่มือเท่านั้น การ์ดเดิมและ Android ไม่เปลี่ยน
 - **Flying บนเว็บ:** ครีเชอร์ที่มี Flying จริงบนสนามมีริ้วลมและขนนกหมุนรอบ พร้อมลอยขึ้นเล็กน้อย ทั้ง 2D และ 3D; Low FX ลดจำนวนอนุภาคและ Reduced Motion ใช้สัญลักษณ์นิ่ง ไม่แตะกฎหรือแอป Android
 - **ระบบสี & ทรัพยากรสุสาน:**
   - **7 สีหลัก:** `YELLOW` (เหลือง), `WHITE` (ขาว), `BLUE` (ฟ้า), `BLACK` (ดำ), `RED` (แดง), `GREEN` (เขียว), `GRAY` (เทา — กาลเวลา/Phasing/Echoes)
   - **7 Graveyard Resources:** `scrap` (อะไหล่), `light` (แสง), `water_drop` (หยดน้ำ), `corpse` (ซากศพ), `flame` (เปลวไฟ), `fertilizer` (ปุ๋ย), `time` (เวลา)
-- **เด็คมาตรฐาน:** **33 เด็ค × 30 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (9 สีเดี่ยว + 24 เด็คสองสี ครบ 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
+- **เด็คมาตรฐาน:** **33 เด็ค × 40 ใบ** ใน [src/data/decks.json](./src/data/decks.json) (9 สีเดี่ยว + 24 เด็คสองสี ครบ 21 คู่สี) + Custom Deck Builder (`localStorage` key `arcane_tavern_custom_decks_v3`)
 - **Bot match RNG:** แมตช์ใหม่และรีแมตช์ใช้ seed ใหม่เพื่อสับทั้งสองเด็ค; โหมดสุ่มเลือกได้ทั้งพรีเซ็ตสีเดี่ยวและคู่สีที่ไม่มีสีหลักของผู้เล่น ส่วนบอทมีความหลากหลายเมื่อการ์ดมีคะแนนใกล้กัน โดยยังเล่นซ้ำได้ด้วย seed เดิม
 - **การ์ดทั้งหมด:** **536 นิยามการ์ด (522 Collectible)** ไม่นับ Echo tokens ที่สร้างระหว่างเกม
   - [src/data/expansion-cards.json](./src/data/expansion-cards.json): เพิ่ม 216 ใบ; ฟ้า/ดำ/ขาว/แดง/เทาเป็น 63 ใบต่อสี และหลายสี/ไร้สีเป็น 40 ใบต่อกลุ่ม
@@ -24,7 +27,7 @@
 - **Quality Gate ล่าสุด (2026-12-10):**
   - `npx.cmd tsc --noEmit` → **Exit 0 (0 Errors)**
   - `npx.cmd tsc -p tsconfig.server.json --noEmit` → **Exit 0 (0 Errors)**
-  - `npm.cmd test -- --run` → **Exit 0 (73/73 Test Files, 821/821 Tests Passed, 0 Failed, 0 Skipped)**
+  - `npm.cmd test -- --run` → **Exit 0 (74/74 Test Files, 833/833 Tests Passed, 0 Failed, 0 Skipped)**
   - `npm.cmd run build:all` → **Exit 0** (`dist/` + `dist-server/index.mjs`)
 
 ---

@@ -299,11 +299,11 @@ describe('Core MTG v2 Engine Rules, 7-Slot Board Cap, Graveyard, Stats & Determi
     expect(playerUntap.players.player.board[2]!.tapped).toBe(false);
   });
 
-  it('handles Win, Loss, Draw (both heroes <= 0), and Concede cleanly at 30 starting HP', () => {
+  it('handles Win, Loss, Draw (both heroes <= 0), and Concede cleanly at 40 starting HP', () => {
     // Arrange
     const base = createStartedMatch();
-    expect(base.players.player.hero.hp).toBe(30);
-    expect(base.players.ai.hero.hp).toBe(30);
+    expect(base.players.player.hero.hp).toBe(40);
+    expect(base.players.ai.hero.hp).toBe(40);
 
     // 1. Player Win via lethal spell
     const playerWinSetup: GameState = {

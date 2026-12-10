@@ -1,6 +1,6 @@
 import {
   createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction, getCardDef,
-  DAY_NIGHT_CYCLE_TURNS, BURN_TICK_INTERVAL_MS, type GameAction, type GameState, type ManaColor,
+  DAY_NIGHT_CYCLE_TURNS, DECK_SIZE, BURN_TICK_INTERVAL_MS, type GameAction, type GameState, type ManaColor,
   type MinionInstance, type PlayerId, type TargetRef,
 } from '@/engine';
 
@@ -38,8 +38,8 @@ function creature(cardId: string, side: PlayerId, slotIndex: number, instanceId:
 const cards = ['ember_goblin','lightning_bolt','volcanic_burst','blaze_x_invocation','volcanic_caldera_field','ocean_archipelago_field','searing_ignition'] as const;
 function match() {
   const {state:s}=createMatch({playerDeckId:'practice-player',aiDeckId:'practice-ai',
-    playerDeckCardIds:Array.from({length:30},(_,i)=>cards[i%cards.length]),
-    aiDeckCardIds:Array.from({length:30},()=> 'dawn_squire'),
+    playerDeckCardIds:Array.from({length:DECK_SIZE},(_,i)=>cards[i%cards.length]),
+    aiDeckCardIds:Array.from({length:DECK_SIZE},()=> 'dawn_squire'),
     playerColors:['RED','BLUE'],aiColor:'YELLOW',seed:42,aiDifficulty:'normal'});
   s.firstPlayer=s.activePlayer='player';
   s.players.player.hand=[hand('ember_goblin'),hand('lightning_bolt'),hand('volcanic_burst')];
@@ -121,7 +121,7 @@ export const lessons: readonly Lesson[] = [
   step('clock-target','enemyHero',pair('ลองจ่ายเวลา 5 วินาที','Spend five seconds to cast'),pair('เลือกฮีโร่ฝั่งตรงข้าม แล้วดูเวลาของเราลดลงพร้อมดาเมจและ Burn','Target the enemy hero and see your clock drop while the spell deals damage and applies Burn.'),play('searing_ignition',{target:enemyHero})),
   step('burn-tick','command',pair('รอดูดาเมจ Burn','Watch Burn tick'),pair('ดาเมจจาก Burn เกิดเมื่อเวลาผ่านไป บทฝึกไม่เดินนาฬิกาเอง ให้กดจำลองเทิร์นศัตรูผ่าน 10 วินาทีแล้วดูพลังชีวิตของเขา','Burn deals damage as time passes. The practice clock is paused; advance the enemy’s turn ten seconds to see them lose Life.'),chain(end('player'),act({type:'TICK_CLOCK',deltaMs:BURN_TICK_INTERVAL_MS}),pick('ai','YELLOW'),end('ai'),pick('player','RED')),pair('จำลองผ่าน 10 วินาที','Advance ten seconds')),
   step('night','command',pair('เปลี่ยนจากกลางวันเป็นกลางคืน','Let day turn to night'),pair('สนามฝึกตั้งไว้ก่อนเปลี่ยนหนึ่งเทิร์น กดจบเทิร์นเพื่อดูรอบกลางวัน–กลางคืนที่เกิดทุก 10 เทิร์น ครีเจอร์ที่ไม่มี Untiring จะติด Sleep','The drill is set one turn before the shift. End the turn to see the ten-turn cycle flip; creatures without Untiring fall Asleep.'),night,pair('จบเทิร์นและดูการเปลี่ยนเวลา','End turn and watch the shift')),
-  step('night-result','command',pair('สังเกตสนามและสถานะ','Inspect the night board'),pair('บางใบได้โบนัสเฉพาะกลางวันหรือกลางคืน นอกจาก Sleep และ Burn ยังมี Bleeding ที่ทำให้เสียเลือดเมื่อต่อสู้, Poison ที่นับถอยหลัง, Wet ที่ทำให้ Freeze ง่ายขึ้น, Freeze ที่ขัดการโจมตี/บล็อก/ใช้สกิล และ Laceration ที่ทำดาเมจทะลุเกราะ','Some cards gain day or night bonuses. Other statuses include Bleeding, Poison, Wet, Freeze, and Laceration; see the game guide for the full rules.'),finish,pair('ไปช่วงปิดเกม','Continue to the final drill')),
+  step('night-result','command',pair('สังเกตสนามและสถานะ','Inspect the night board'),pair('บางใบได้โบนัสเฉพาะกลางวันหรือกลางคืน นอกจาก Sleep และ Burn ยังมี Bleeding ที่ทำให้เสียเลือดเมื่อต่อสู้, Poison ที่นับถอยหลัง, Wet ที่เพิ่มดาเมจเมื่อ Freeze ครบเทิร์นแรก, Freeze ที่ขัดการโจมตี/บล็อก/ใช้สกิล และ Laceration ที่ทำดาเมจทะลุเกราะ','Some cards gain day or night bonuses. Other statuses include Bleeding, Poison, Wet, Freeze, and Laceration; see the game guide for the full rules.'),finish,pair('ไปช่วงปิดเกม','Continue to the final drill')),
   step('trick','command',pair('ฝึกใช้ Instant ระหว่างต่อสู้','Practice an Instant during combat'),pair('ช่วง Combat Tricks ฝ่ายที่มีสิทธิ์เลือกใช้ Instant หรือผ่านได้ ตอนนี้สนามฝึกจัดจังหวะให้เรามีสิทธิ์ตอบโต้','In Combat Tricks the side with priority may play an Instant or pass. This drill sets up a response window for you.'),s=>{
     const n=structuredClone(s);
     n.players.player.hand=['lightning_bolt','searing_ignition','volcanic_burst'].map(hand);
