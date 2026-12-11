@@ -77,6 +77,9 @@ function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolea
 
 export const GameBoard: React.FC = () => {
   const { t } = useLocale();
+  const practiceCardId = useGameStore((s) => s.practiceCardId);
+  const resetPractice = useGameStore((s) => s.rematch);
+  const exitPractice = useGameStore((s) => s.returnToLobby);
   const displayState = useGameStore((s) => s.displayState);
   const fieldCue = useGameStore((s) => s.activeEvent?.type === 'FIELD_PLAYED' ? s.activeEvent : null);
   const gameState = useGameStore((s) => s.gameState);
@@ -598,6 +601,20 @@ export const GameBoard: React.FC = () => {
             : 'flex items-center justify-between gap-2 sm:gap-3'
         }`}
       >
+        {practiceCardId && (
+          <div role="region" aria-label={t('โหมดลองการ์ด', 'Card practice')}
+            className="flex w-full max-w-full shrink-0 flex-wrap items-center justify-between gap-1 rounded-lg border border-amber-500/50 bg-slate-950/95 px-2 text-[11px] font-bold text-amber-200 sm:w-auto">
+            <span>{t('สนามซ้อม', 'Practice')}</span>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={resetPractice} className="min-h-11 rounded px-2 hover:bg-amber-100/15 focus-visible:ring-2">
+                {t('เริ่มใหม่', 'Reset')}
+              </button>
+              <button type="button" onClick={exitPractice} className="min-h-11 rounded px-2 hover:bg-amber-100/15 focus-visible:ring-2">
+                {t('กลับคลังการ์ด', 'Back to collection')}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="phone-hud-top flex items-center justify-between gap-1.5 w-full md:w-auto">
           <div
             className="phone-hud-status flex items-center gap-1.5 flex-wrap"

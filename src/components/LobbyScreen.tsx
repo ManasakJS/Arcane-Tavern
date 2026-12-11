@@ -90,10 +90,13 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     window.scrollTo(0, 0);
   }, [page]);
   const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
-  const [collectionOpen, setCollectionOpen] = useState(false);
+  const returnCardId = useGameStore((s) => s.practiceReturnCardId);
+  const dismissPracticeReturn = useGameStore((s) => s.dismissPracticeReturn);
+  const [collectionOpen, setCollectionOpen] = useState(Boolean(returnCardId));
   const collectionMenu = useRef<HTMLButtonElement>(null);
   const closeCollection = () => {
     setCollectionOpen(false);
+    dismissPracticeReturn();
     requestAnimationFrame(() => collectionMenu.current?.focus());
   };
   const [onlineLobbyOpen, setOnlineLobbyOpen] = useState(false);
@@ -760,7 +763,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
         onOpenDeckBuilder={() => setDeckBuilderOpen(true)}
       />
 
-      {collectionOpen && <DeckBuilderModal open mode="collection" onClose={closeCollection} />}
+      {collectionOpen && <DeckBuilderModal open mode="collection" initialDetailId={returnCardId} onClose={closeCollection} />}
 
       <DeckBuilderModal
         open={deckBuilderOpen}

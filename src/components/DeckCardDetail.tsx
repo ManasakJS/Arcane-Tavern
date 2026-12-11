@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Plus, X } from '@/components/ArcaneIcons';
+import { Plus, Swords, X } from '@/components/ArcaneIcons';
 import type { CardDefinition } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { CardView, ManaCostPips } from './CardView';
@@ -14,8 +14,8 @@ export interface DeckDetailAction {
 }
 
 export function DeckCardDetail({
-  card, onClose, deckAction,
-}: { card: CardDefinition; onClose: () => void; deckAction?: DeckDetailAction }) {
+  card, onClose, deckAction, onPractice,
+}: { card: CardDefinition; onClose: () => void; deckAction?: DeckDetailAction; onPractice?: () => void }) {
   const { locale, t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -104,6 +104,18 @@ export function DeckCardDetail({
             )}
           </section>
         </div>
+        {onPractice && (
+          <footer className="deck-card-detail__actions">
+            <p className="text-xs text-tavern-parchment/80">
+              {t('มานาพร้อมและมีเป้าทดสอบ ไม่กระทบเด็คจริง', 'Mana and targets are ready. Your decks stay unchanged.')}
+            </p>
+            <button type="button" onClick={onPractice}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-300/75 bg-amber-300 px-4 py-2 text-sm font-bold text-amber-950 hover:bg-amber-200 focus-visible:ring-2 focus-visible:ring-amber-100">
+              <Swords className="h-4 w-4" aria-hidden="true" />
+              {t('ลองการ์ด', 'Try card')}
+            </button>
+          </footer>
+        )}
         {deckAction && (
           <footer className="deck-card-detail__actions">
             <div className="min-w-0 text-xs text-tavern-parchment/80" aria-live="polite" aria-atomic="true">
