@@ -33,6 +33,7 @@ import {
   MANA_COLOR_ORDER,
 } from '@/engine/index';
 import { deriveDeckColors, validateCustomDeck } from '@/storage/customDecks';
+import { decodeDeckCode, encodeDeckCode, MAX_DECK_CODE_LENGTH } from '@/storage/deckCode';
 import { sfx } from '@/audio/sfx';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
@@ -139,10 +140,28 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     requestAnimationFrame(() => (trigger ?? searchInput.current)?.focus());
   };
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [deckCodeOpen, setDeckCodeOpen] = useState(false);
+  const [deckCodeText, setDeckCodeText] = useState('');
+  const [deckCodeError, setDeckCodeError] = useState<string | null>(null);
+  const [manualCopy, setManualCopy] = useState(false);
+  const deckCodeInput = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!open || !deckCodeOpen) return;
+    const input = deckCodeInput.current;
+    input?.focus();
+    if (manualCopy) input?.select();
+  }, [open, deckCodeOpen, manualCopy]);
+
 
   useEffect(() => {
     if (open) setStatusMessage(null);
-    else setDetailCard(null);
+    else {
+      setDetailCard(null);
+      setDeckCodeOpen(false);
+      setDeckCodeText('');
+      setDeckCodeError(null);
+      setManualCopy(false);
+    }
     if (open && collection) searchInput.current?.focus();
   }, [open, collection]);
 
@@ -285,6 +304,43 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     setDeckName('เด็คใหม่ของฉัน');
     setDraftCardIds([]);
     setStatusMessage(t(`เริ่มสร้างเด็คใหม่ (0/${DECK_SIZE})`, `New deck (0/${DECK_SIZE})`));
+  };
+
+  const handleCopyDeck = async () => {
+    if (!validation.valid) return;
+    const name = deckName.trim() || t('เด็คสร้างเอง', 'Custom deck');
+    const code = encodeDeckCode(name, draftCardIds);
+    setDeckCodeError(null);
+    try {
+      await navigator.clipboard.writeText(code);
+      setStatusMessage(t('คัดลอกโค้ดเด็คแล้ว ส่งให้เพื่อนได้เลย', 'Deck code copied. Ready to share!'));
+    } catch {
+      setDeckCodeText(code);
+      setManualCopy(true);
+      setDeckCodeOpen(true);
+      deckCodeInput.current?.focus();
+      deckCodeInput.current?.select();
+      setStatusMessage(t('แตะค้างที่ช่องโค้ดเพื่อคัดลอก', 'Copy the selected deck code manually.'));
+    }
+  };
+
+  const handleImportDeck = () => {
+    const result = decodeDeckCode(deckCodeText, getCardDef, locale);
+    if (!result.ok) {
+      setDeckCodeError(result.reason === 'rules'
+        ? result.errors[0]
+        : t('โค้ดเด็คไม่ถูกต้อง กรุณาคัดลอกโค้ดให้ครบ', 'Invalid deck code. Copy the entire code.'));
+      return;
+    }
+    setEditingDeckId(null);
+    setDeckName(result.name || t('เด็คนำเข้า', 'Imported deck'));
+    setDraftCardIds(result.cardIds);
+    setMobileTab('DECK');
+    setDeckCodeOpen(false);
+    setManualCopy(false);
+    setDeckCodeText('');
+    setDeckCodeError(null);
+    setStatusMessage(t('จัดเด็คจากโค้ดแล้ว กดบันทึกเพื่อเก็บเป็นเด็คใหม่', 'Deck loaded. Save it as a new deck.'));
   };
 
   const handleSave = (andSelect = false) => {
@@ -680,6 +736,49 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               </div>
             </div>
 
+            <div className="space-y-2 rounded-xl border border-tavern-gold/30 bg-black/30 px-2.5 py-2">
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={handleCopyDeck} disabled={!validation.valid}
+                  className="min-h-11 rounded-lg border border-sky-400/50 px-2 text-xs font-bold text-sky-200 hover:bg-sky-950/80 disabled:opacity-40">
+                  {t('คัดลอกเด็ค', 'Copy deck code')}
+                </button>
+                <button type="button" aria-expanded={deckCodeOpen} aria-controls="deck-code-panel"
+                  onClick={() => {
+                    setDeckCodeOpen(!deckCodeOpen);
+                    setManualCopy(false);
+                    setDeckCodeError(null);
+                    setDeckCodeText('');
+                    setStatusMessage(null);
+                  }}
+                  className="min-h-11 rounded-lg border border-tavern-gold/55 px-2 text-xs font-bold text-tavern-gold-bright hover:bg-tavern-wood-light">
+                  {t('วางโค้ดเด็ค', 'Paste deck code')}
+                </button>
+              </div>
+              {deckCodeOpen && (
+                <div id="deck-code-panel" className="space-y-2">
+                  <label htmlFor="deck-code-text" className="text-xs text-tavern-parchment">
+                    {manualCopy ? t('โค้ดสำหรับคัดลอก', 'Code to copy') : t('โค้ดเด็ค', 'Deck code')}
+                  </label>
+                  <textarea id="deck-code-text" ref={deckCodeInput} rows={3} spellCheck={false}
+                    autoCapitalize="off" autoCorrect="off" maxLength={MAX_DECK_CODE_LENGTH}
+                    aria-invalid={Boolean(deckCodeError)} aria-describedby="deck-code-help"
+                    readOnly={manualCopy} value={deckCodeText}
+                    onChange={(e) => { setDeckCodeText(e.target.value); setDeckCodeError(null); }}
+                    className="w-full resize-y rounded-lg border border-tavern-gold/40 bg-tavern-wood px-2 py-2 text-sm text-tavern-parchment focus:ring-2 focus:ring-tavern-gold-bright"
+                  />
+                  <p id="deck-code-help" className="text-[11px] text-tavern-parchment/80">
+                    {manualCopy ? t('เลือกและคัดลอกโค้ดนี้ได้เลย', 'Select and copy this code.')
+                      : t('จัดแทนฉบับร่างในหน้านี้เท่านั้น ไม่ทับเด็คที่บันทึกไว้', 'Replaces the draft on this screen only. Saved decks are not overwritten.')}
+                  </p>
+                  {deckCodeError && <p role="alert" className="text-xs text-rose-300">{deckCodeError}</p>}
+                  {!manualCopy && <button type="button" onClick={handleImportDeck} disabled={!deckCodeText.trim()}
+                    className="min-h-11 w-full rounded-lg border border-tavern-gold bg-tavern-wood-light px-3 text-xs font-bold text-tavern-gold-bright disabled:opacity-40">
+                    {t('จัดเด็คจากโค้ด', 'Load deck from code')}
+                  </button>}
+                </div>
+              )}
+            </div>
+
             {/* Color Pip Distribution & Derived Identity */}
             <div className="rounded-xl bg-black/30 border border-tavern-gold/25 p-2.5 space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
@@ -812,7 +911,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             )}
 
             {statusMessage && (
-              <div className="text-[11px] font-semibold text-cyan-200 text-center">
+              <div role="status" className="text-[11px] font-semibold text-cyan-200 text-center">
                 {statusMessage}
               </div>
             )}
