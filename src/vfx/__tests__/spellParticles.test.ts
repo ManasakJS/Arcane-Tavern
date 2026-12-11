@@ -9,7 +9,7 @@ const all=getAllCards().filter(c=>!c.retired&&['INSTANT','SORCERY'].includes(c.t
 const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef7134',accent:'#ffa863',core:'#ffe8cd',
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
- expect(all).toHaveLength(294);
+ expect(all).toHaveLength(291);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

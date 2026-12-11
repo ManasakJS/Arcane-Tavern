@@ -28,11 +28,12 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   state.clock.remainingMs = { player: 150_000, ai: 210_000 };
   for (const seat of seats) {
     const side = state.players[seat];
-    side.hero.hp = 24;
+    side.hero.hp = card.whiteHeroHpBelow!==undefined?card.whiteHeroHpBelow-1:24;
     side.manaPool = createEmptyManaPool();
     for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
-      side.manaPool[color] = 12;
-      side.maxManaPool[color] = 12;
+      const mana=Math.max(12,card.manaCost.colored[color]??0);
+      side.manaPool[color] = mana;
+      side.maxManaPool[color] = mana;
     }
     const board = Array<MinionInstance | null>(MAX_CREATURE_SLOTS).fill(null);
     const variedSlots = seat === 'player' && (card.multiCreatureTargets?.maxFriendlyBoardSize || card.minEnemyBoardLead) ? [0, 1]
@@ -42,7 +43,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
       const hp = slotIndex === 1 ? 4 : 2;
       board[slotIndex] = {
         instanceId: `${seat}-fixture-${slotIndex}`,
-        cardId: card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin',
+        cardId: card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin',
         ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
         armor: armored ? 2 : 0, keywords: card.multiCreatureTargets?.coordinatedClash ? ['FLYING'] : ['FLYING','REACH','WALL','HASTE','FIRST_STRIKE','LIFELINK'], tempAttackBonus: 0, tempHealthBonus: 0,
         tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: card.creatureTargetFilter?.minStatusStacks?.status==='wet' ? card.creatureTargetFilter.minStatusStacks.amount : 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
