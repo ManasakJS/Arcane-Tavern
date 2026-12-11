@@ -163,3 +163,246 @@
   .arcane-card-effect-note { padding: 6px 9px 8px; }
   .arcane-card-effect-note p { line-height: 1.35; }
 }
+
+/* Phone HUD: the screen is the boundary, not the desktop breakpoint. */
+.phone-primary-action { display: contents; }
+[data-phone-layout] .phone-match-layout { gap: 3px; }
+[data-phone-layout] :is(.phone-match-header, .phone-match-footer, .phone-resource-summary) { flex: 0 0 auto; }
+[data-phone-layout] :is(.phone-hud-status, .phone-opponent-hud, .phone-player-actions) { min-width: 0; }
+[data-phone-layout] .phone-hud-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: end;
+  gap: 3px;
+}
+[data-phone-layout] .phone-hud-tools :is(.arena-hud-button,.phone-action-log-toggle),
+[data-phone-layout] .phone-cancel-target {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  touch-action: manipulation;
+}
+[data-phone-layout] .phone-hud-tools .arena-hud-danger span { display: none; }
+[data-phone-layout] .phone-cancel-target { border: 1px solid #90d7ff; border-radius: 10px; color: #c4edff; }
+[data-phone-layout] .phone-primary-action {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+}
+[data-phone-layout] .phone-primary-action button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
+[data-phone-layout] .phone-player-actions { flex-wrap: wrap; justify-content: flex-end; }
+[data-phone-layout] .phone-target-hint {
+  max-width: min(100%,calc(100vw - 14px));
+  text-align: center;
+  white-space: normal;
+  font-size: 10px;
+  padding-inline: 7px;
+}
+[data-phone-layout] .phone-hand-track {
+  overscroll-behavior-inline: contain;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  scroll-padding-inline: 6px;
+  padding-inline: 6px;
+}
+[data-phone-layout] .phone-hand-card { width: 78px; height: 111px; }
+[data-phone-layout] .phone-mana-picker--active { flex: none; }
+[data-phone-layout] .phone-mana-strip { width: max-content; max-width: 100%; padding: 3px 5px; gap: 3px 7px; }
+[data-phone-layout] .phone-mana-colors {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  width: min(100%,332px);
+  flex: 0 1 332px;
+  gap: 3px;
+}
+[data-phone-layout] .phone-mana-colors button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px 1px;
+  touch-action: manipulation;
+}
+[data-phone-layout] .phone-mana-colors button > :is(i,svg,span):first-child { max-width: 27px; max-height: 27px; }
+[data-phone-layout] .phone-mana-strip [role="switch"] { min-height: 40px; margin: 0; }
+[data-phone-layout] .phone-action-log :is(.phone-action-log-panel,.phone-action-log-preview) {
+  position: fixed;
+  inset: auto;
+  inset-block-start: max(56px,calc(env(safe-area-inset-top,0px) + 48px));
+  inset-inline-end: max(6px,env(safe-area-inset-right,0px));
+  max-width: calc(100vw - 12px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+  max-height: min(66dvh,calc(100dvh - 75px));
+  margin: 0;
+}
+[data-phone-layout] .phone-action-log .phone-action-log-preview { z-index: 12; }
+
+[data-phone-layout="portrait"] .phone-hud-top { flex-wrap: wrap; justify-content: center; }
+[data-phone-layout="portrait"] .phone-hud-status { flex: 1 1 auto; justify-content: center; }
+[data-phone-layout="portrait"] .phone-hud-tools { flex: 1 0 100%; justify-content: center; }
+[data-phone-layout="portrait"] .phone-opponent-hud { flex-direction: row; gap: 5px; }
+[data-phone-layout="portrait"] .phone-resource-summary { margin-top: 0; }
+[data-phone-layout="portrait"] .phone-player-controls > :first-child { max-width: 100%; }
+[data-phone-layout="portrait"] .phone-player-actions { margin-inline-start: auto; gap: 3px; }
+[data-phone-layout="portrait"] .phone-field-tools {
+  position: absolute;
+  z-index: 25;
+  inset-inline: 3px;
+  max-height: 42%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid #ad8c57;
+  background: #151422f5;
+  border-radius: 10px;
+}
+[data-phone-layout="portrait"] .phone-field-tools--opponent { inset-block-start: 3px; }
+[data-phone-layout="portrait"] .phone-field-tools--player { inset-block-end: 3px; }
+[data-phone-layout="portrait"] .arena-ground-mobile-lanes > * { min-width: 0; }
+[data-phone-layout="portrait"] .phone-slot-row [data-target-kind="MINION"] {
+  max-width: 100%;
+  max-height: 100%;
+}
+[data-phone-layout="portrait"] .phone-slot-row [data-slot-kind="CREATURE"] > div { max-width: 100%; }
+[data-phone-layout="portrait"] .phone-slot-row [data-slot-kind="CREATURE"] .tracking-wider { font-size: 7px; letter-spacing: 0; }
+[data-phone-layout="portrait"] .phone-mana-strip { flex-wrap: wrap; }
+[data-phone-layout="portrait"] .phone-mana-colors { order: 1; flex-basis: 100%; }
+
+[data-phone-layout="landscape"] .phone-match-header {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+  gap: 3px;
+}
+[data-phone-layout="landscape"] .phone-hud-top { width: auto; }
+[data-phone-layout="landscape"] .phone-hud-status { gap: 2px; }
+[data-phone-layout="landscape"] .phone-opponent-hud { justify-content: center; }
+[data-phone-layout="landscape"] .phone-player-controls { flex-wrap: nowrap; }
+[data-phone-layout="landscape"] .phone-player-actions { flex-wrap: nowrap; gap: 2px; }
+[data-phone-layout="landscape"] .phone-hand-card {
+  width: clamp(48px,17dvh,67px);
+  height: clamp(68px,24dvh,94px);
+}
+[data-phone-layout="landscape"] .phone-match-footer { gap: 0; }
+[data-phone-layout="landscape"] .arena-side-hud-controls { width: clamp(76px,13vw,104px); }
+[data-phone-layout="landscape"] .arena-side-hud-compact :is(div, button)[data-slot-kind="CREATURE"] {
+  --slot-width: min(58px, max(0px,calc((100cqw - 31px)/7)));
+  --slot-height: min(69px, max(24px,calc((100cqh - 12px)/2)));
+}
+
+[data-phone-layout] .phone-audio-popover {
+  position: fixed;
+  inset-block-start: max(56px,calc(env(safe-area-inset-top,0px) + 48px));
+  inset-inline-end: max(6px,env(safe-area-inset-right,0px));
+  max-width: calc(100vw - 12px - env(safe-area-inset-right,0px) - env(safe-area-inset-left,0px));
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-phone-layout] .phone-card-sheet {
+  overscroll-behavior-y: contain;
+  max-height: calc(100dvh - 16px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));
+  scroll-padding-block-start: 53px;
+}
+[data-phone-layout] .phone-card-sheet__header {
+  position: sticky;
+  inset-block-start: -8px;
+  z-index: 2;
+  background: #211725f4;
+}
+[data-phone-layout] .phone-card-sheet__actions { order: -1; }
+[data-phone-layout="portrait"] .phone-card-sheet__image > * {
+  width: min(152px,40vw);
+  height: min(217px,28dvh);
+}
+[data-phone-layout="landscape"] .phone-card-sheet__image > * {
+  width: min(142px,32vw);
+  height: min(204px,55dvh);
+}
+
+/* Keep the flat lane card shape proportional even on tall phones. */
+[data-phone-layout="portrait"] .phone-slot-row [data-slot-kind="CREATURE"] {
+  --ground-mobile-slot-height: min(calc((100cqw - 24px) / 7 * 1.38), max(30px,calc((100cqh - 24px) / 2)));
+}
+[data-phone-layout="portrait"] .phone-slot-row [data-slot-kind="CREATURE"] :is(button[data-target-kind="MINION"], div:has(> button[data-target-kind="MINION"])) {
+  width: 100%;
+}
+
+[data-phone-layout="portrait"] :is(.phone-action-log-panel,.phone-action-log-preview,.phone-audio-popover) {
+  inset-block-start: max(112px,calc(env(safe-area-inset-top,0px) + 108px));
+  max-height: calc(100dvh - 122px - env(safe-area-inset-bottom,0px));
+}
+[data-phone-layout] .phone-action-log-toggle { position: relative; z-index: 15; }
+
+/* Arena decoration sits below the controls even when the viewport is short. */
+[data-phone-layout] .phone-match-layout { z-index: 19; }
+[data-phone-layout] .phone-opponent-reveal,
+[data-phone-layout] .phone-opponent-reveal * { pointer-events: none; }
+[data-phone-layout="landscape"] .phone-opponent-reveal {
+  inset-block-start: 60px;
+  inset-inline-start: max(6px,env(safe-area-inset-left,0px));
+}
+[data-phone-layout="landscape"] .phone-hud-tools { position: relative; z-index: 2; }
+[data-phone-layout="landscape"] .phone-opponent-hud > :last-child { max-width: 100%; min-width: 0; }
+
+@media (max-width: 720px) and (orientation: landscape) {
+  [data-phone-layout="landscape"] .phone-opponent-hud > :first-child { display: none; }
+}
+
+[data-phone-layout="landscape"] .phone-landscape-resources-toggle {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 3px;
+  border: 1px solid #8c704c;
+  font-size: 10px;
+  font-weight: 700;
+  color: #f0d5a4;
+  touch-action: manipulation;
+}
+[data-phone-layout="landscape"] .arena-side-hud-controls { position: relative; }
+[data-phone-layout="landscape"] .phone-landscape-resources {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: min(236px,70vw);
+  max-height: calc(100dvh - 70px - env(safe-area-inset-bottom,0px));
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid #ab8b58;
+}
+[data-phone-layout="landscape"] .phone-landscape-resources .grave-resource__keys {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+}
+[data-phone-layout="landscape"] .phone-landscape-resources .grave-resource__keys > button {
+  min-width: 0;
+  min-height: 44px;
+}
+[data-phone-layout="landscape"] .phone-landscape-graves { display: flex; gap: 5px; margin-block-end: 5px; }
+[data-phone-layout="landscape"] .phone-landscape-graves button {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #8c704c;
+  border-radius: 8px;
+  color: #f0d5a4;
+  background: #221a24;
+}
+[data-phone-layout="landscape"] .arena-ground-side-rail { width: 136px; }
+[data-phone-layout="landscape"] .phone-side-rail-stack {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: end;
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  [data-phone-layout="landscape"] .phone-compact-dial { display: none; }
+}
+.phone-compact-dial { display: contents; }

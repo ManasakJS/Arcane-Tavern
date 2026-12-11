@@ -131,7 +131,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
   const setInteractionOrigin = useGameStore((s) => s.setInteractionOrigin);
 
   const { isTouch, isMobile, isPortrait, isCompactLandscape } = useViewportMode();
-  const useSnapScroll = isMobile && isPortrait;
+  const usePhoneGrid = isMobile && isPortrait;
   const touchFirst = isTouch || isMobile;
 
   const isPlaying = gameState.phase === 'PLAYING';
@@ -441,8 +441,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         className={
           projectedRowRect
             ? 'relative w-full h-full pointer-events-none'
-            : useSnapScroll
-            ? 'flex items-center gap-1.5 overflow-x-auto snap-lanes min-h-[94px] px-2 py-1'
+            : usePhoneGrid
+            ? 'phone-slot-row grid grid-cols-7 min-w-0 gap-0.5 px-0.5 py-1 items-center'
             : `grid grid-cols-7 items-center justify-items-center px-1 sm:px-2 ${
                 isCompactLandscape
                   ? 'gap-1 min-h-[66px] md:min-h-[74px] py-0.5'
@@ -509,8 +509,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             ? 'pointer-events-auto rounded-xl flex items-center justify-center transition-colors duration-150'
             : isCompactLandscape
             ? 'relative w-[52px] h-[64px] md:w-[60px] md:h-[72px] rounded-xl flex items-center justify-center transition-all duration-150'
-            : useSnapScroll
-            ? 'relative w-[70px] h-[88px] flex-shrink-0 snap-lane-item rounded-xl flex items-center justify-center transition-all duration-150'
+            : usePhoneGrid
+            ? 'phone-board-slot relative w-full aspect-[3/4] min-w-0 rounded-lg flex items-center justify-center transition-all duration-150'
             : 'relative w-[86px] sm:w-[96px] h-[106px] sm:h-[114px] rounded-2xl flex items-center justify-center transition-all duration-150';
 
           if (minion) {
@@ -1031,7 +1031,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         />
 
         {interaction.mode !== 'IDLE' && (
-          <span className="pointer-events-none relative z-10 px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
+          <span className="phone-target-hint pointer-events-none relative z-10 px-3.5 py-0.5 rounded-full bg-sky-950/95 border border-sky-400 text-sky-100 text-[11px] font-bold shadow-lg whitespace-nowrap">
             {interaction.mode === 'BLOCK_TARGET'
               ? t("คลิกครีเจอร์ศัตรูที่ต้องการบล็อก (คลิกขวา หรือกด Esc เพื่อยกเลิก)")
               : interaction.mode === 'SLOT_PICK'

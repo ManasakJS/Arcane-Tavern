@@ -17,25 +17,36 @@ vi.mock('@/components/arena3d/cardTextureCache', () => ({
   disposeCardTextureCache: (...args: unknown[]) => mockDisposeCardTextureCache(...args),
 }));
 
-vi.mock('@react-three/fiber', () => ({
-  Canvas: ({
-    onCreated,
-  }: {
-    onCreated?: (state: { gl: { domElement: HTMLCanvasElement; outputColorSpace?: string }; camera: { lookAt: () => void } }) => void;
-  }) => {
-    React.useEffect(() => {
-      const domElement = document.createElement('canvas');
-      capturedCanvasEl = domElement;
-      onCreated?.({
-        gl: { domElement },
+vi.mock('@react-three/fiber', () => {
+  type MockRoot = {
+    gl: { domElement: HTMLCanvasElement; outputColorSpace?: string; setClearColor: () => void };
+    camera: { lookAt: () => void };
+    scene: { background: unknown; fog: unknown };
+  };
+  const Root = React.createContext<MockRoot | null>(null);
+  return {
+    Canvas: ({ onCreated, children }: {
+      onCreated?: (state: MockRoot) => void;
+      children: React.ReactNode;
+    }) => {
+      const [state] = React.useState<MockRoot>(() => ({
+        gl: { domElement: document.createElement('canvas'), setClearColor: () => {} },
         camera: { lookAt: () => {} },
-      });
-    }, [onCreated]);
-    return <div data-testid="mock-r3f-canvas" />;
-  },
-  useFrame: () => {},
-  useThree: () => ({ scene: {} }),
-}));
+        scene: { background: null, fog: null },
+      }));
+      React.useEffect(() => {
+        capturedCanvasEl = state.gl.domElement;
+        onCreated?.(state);
+      }, [onCreated, state]);
+      // R3F host elements are not HTML. Only mount the context listener in this DOM mock.
+      return <Root.Provider value={state}>
+        <div data-testid="mock-r3f-canvas">{React.Children.toArray(children)[0]}</div>
+      </Root.Provider>;
+    },
+    useFrame: () => {},
+    useThree: (select: (state: MockRoot) => unknown) => select(React.useContext(Root)!),
+  };
+});
 
 import { Arena3DCanvas } from '@/components/arena3d/Arena3DCanvas';
 
@@ -148,12 +159,17 @@ describe('UI/client regressions (U4/U5/U6/U7)', () => {
     expect(capturedCanvasEl).not.toBeNull();
     mockDisposeCardTextureCache.mockClear();
 
+    const retiredCanvas = capturedCanvasEl!;
     act(() => {
-      capturedCanvasEl!.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      retiredCanvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     });
     expect(mockDisposeCardTextureCache).toHaveBeenCalled();
 
     mockDisposeCardTextureCache.mockClear();
+    const retiredEvent = new Event('webglcontextlost', { cancelable: true });
+    retiredCanvas.dispatchEvent(retiredEvent);
+    expect(retiredEvent.defaultPrevented).toBe(false);
+    expect(mockDisposeCardTextureCache).not.toHaveBeenCalled();
     unmount();
     expect(mockDisposeCardTextureCache).toHaveBeenCalledTimes(1);
   });

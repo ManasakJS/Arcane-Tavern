@@ -181,6 +181,27 @@ export interface EmoteBanner {
   text: string;
 }
 
+const FX_QUALITY_STORAGE_KEY = 'arcane-tcg-fx-quality';
+
+function loadFxQuality(): FxQuality {
+  try {
+    const preference = typeof window === 'undefined' ? null : window.localStorage.getItem(FX_QUALITY_STORAGE_KEY);
+    if (preference === 'low' || preference === 'high') return preference;
+  } catch {
+    // Browsers that restrict storage can still use the current session's FX control.
+  }
+  const viewport = readViewportMode();
+  return viewport.isMobile && viewport.isTouch ? 'low' : 'high';
+}
+
+function saveFxQuality(preference: FxQuality): void {
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(FX_QUALITY_STORAGE_KEY, preference);
+  } catch {
+    // The setting remains active for the current session.
+  }
+}
+
 export interface GameSettings {
   muted: boolean;
   bgmMuted: boolean;
@@ -3607,7 +3628,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       aiColor: 'random',
       playerDeckId: 'red_deck',
       aiDeckId: 'random',
-      fxQuality: 'high',
+      fxQuality: loadFxQuality(),
       autoPickPrimaryMana: false,
     },
     customDecks: loadCustomDecks(),
@@ -3889,6 +3910,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
 
         const nextSettings = { ...state.settings, ...synced };
+        if (partial.fxQuality !== undefined) saveFxQuality(partial.fxQuality);
         if (
           partial.muted !== undefined ||
           partial.bgmMuted !== undefined ||

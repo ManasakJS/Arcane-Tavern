@@ -64,7 +64,7 @@ export const AudioControlsPopover: React.FC<AudioControlsPopoverProps> = ({ butt
           role="region"
           aria-label={t('ปรับระดับเสียง')}
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-full mt-2 z-50 w-64 rounded-2xl border border-tavern-gold/70 bg-[#1a1319]/95 backdrop-blur-md p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.85)] space-y-3 text-xs text-tavern-parchment"
+          className="phone-audio-popover absolute right-0 top-full mt-2 z-50 w-64 rounded-2xl border border-tavern-gold/70 bg-[#1a1319]/95 backdrop-blur-md p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.85)] space-y-3 text-xs text-tavern-parchment"
         >
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-tavern-gold/25">
             <span className="font-display font-bold text-tavern-gold-bright">

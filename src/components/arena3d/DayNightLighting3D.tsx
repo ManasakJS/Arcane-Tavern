@@ -126,6 +126,7 @@ interface DayNightLighting3DProps {
   fxQuality: ArenaFxQuality;
   cycleProgress: number;
   starter?: boolean;
+  compactGpu?: boolean;
 }
 
 export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
@@ -133,6 +134,7 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
   fxQuality,
   cycleProgress,
   starter = false,
+  compactGpu = false,
 }) => {
   const mainLightRef = useRef<THREE.DirectionalLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
@@ -165,7 +167,7 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
     [starter],
   );
 
-  const visibleBeamCount = fxQuality === 'high' ? 5 : fxQuality === 'medium' ? 3 : 0;
+  const visibleBeamCount = compactGpu ? 0 : fxQuality === 'high' ? 5 : fxQuality === 'medium' ? 3 : 0;
 
   const godRayMaterials = useMemo(() => {
     return GOD_RAY_CONFIGS.slice(0, visibleBeamCount).map(
@@ -363,7 +365,7 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
       />
 
       {/* Warm Golden Temple Flank Lanterns (Night Mode accents) */}
-      {starter && fxQuality !== 'low' && (
+      {starter && fxQuality !== 'low' && !compactGpu && (
         <>
           <pointLight
             ref={leftLanternRef}
