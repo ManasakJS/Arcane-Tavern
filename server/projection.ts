@@ -295,6 +295,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ...(event.targets !== undefined ? { targets: event.targets.map((target) => mirrorTarget(target, seat)!) } : {}),
       };
 
+    case 'METEOR_IMPACT':
     case 'FINAL_TRIGGER_FIRED':
       return {
         ...event,
