@@ -11,12 +11,12 @@ const combos = {
   variant_green_venom: ['venomfang_stalker', 'toxic_spore_burst'],
   variant_red_forgedeath: ['red-rework-mobile-forge', 'dec11-red-burn-for-profit', 'ex-red-005'],
   variant_yellow_artillery: ['glo-pdf-yel-execution', 'glo-pdf-yel-catapult-crew', 'glo-pdf-yel-war-prep'],
-  variant_white_cleanse: ['ex-white-017', 'glo-ctl-wht-05', 'glo-ctl-wht-07'],
+  variant_white_cleanse: ['dec11-white-019', 'dec11-white-006', 'dec11-white-030'],
   variant_black_pestilence: ['venom_viper', 'glo-ctl-blk-03', 'ex-black-018'],
   variant_gray_phasing: ['ex-gray-014', 'ex-gray-020', 'ex-gray-027'],
   variant_blue_green_bulwark: ['ancient_treant_wall', 'dec11-blue-009', 'dec11-blue-058'],
   variant_green_white_tall: ['ex-multi-023', 'wild_heart_infusion', 'stampede_rhino'],
-  variant_yellow_white_walls: ['glo-ctl-yel-05', 'ex-white-006', 'ex-white-029'],
+  variant_yellow_white_walls: ['glo-ctl-yel-05', 'ex-white-006', 'dec11-white-039'],
   variant_blue_gray_snowball: ['dec11-blue-060', 'dec11-blue-010', 'dec11-blue-055'],
 } as const;
 

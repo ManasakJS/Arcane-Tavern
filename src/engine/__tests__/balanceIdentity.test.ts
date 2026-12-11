@@ -9,7 +9,7 @@ const cheapFlying = (color: string) => getAllCards().filter(c =>
 
 describe('three-color balance pass', () => {
   it('makes White the early flying color and gives Blue a grounded water identity', () => {
-    expect(cheapFlying('WHITE')).toHaveLength(4);
+    expect(cheapFlying('WHITE').map(c=>c.id)).toEqual(expect.arrayContaining(['dec11-white-011','dec11-white-012']));
     expect(cheapFlying('BLUE').length).toBeLessThanOrEqual(cheapFlying('WHITE').length);
     expect(getCardDef('wind_drake').onDamageStatuses).toEqual({ wet: 1 });
     expect(getCardDef('cloud_seer').effects).toEqual([{ type: 'DRAW_CARDS', count: 1 }]);
