@@ -1,4 +1,4 @@
-import { getWhiteZone, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
+import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef, getCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
@@ -701,10 +701,9 @@ export function applyDamage(
     return 0;
   }
 
-  if ((found.minion.whiteWard?.throughTurn ?? -1) >= draft.turnNumber || getWhiteZone(draft,found.minion,'BOUNDARY')) return 0;
+  if (preventsWhiteCreatureDamage(draft,found.minion)) return 0;
   const res = applyDamageWithArmorAndLaceration(found.minion, amount, opts);
-  if (res.hpDamage>0 && getEffectiveCreatureStats(draft,found.minion).health>0 &&
-      findCardDef(found.minion.cardId)?.whiteDamageCrest) found.minion.whiteDamageCrestActivated=true;
+  awakenWhiteDamageCrest(draft,found.minion,res.hpDamage);
   if (found.ownerId !== sourcePlayerId) {
     draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
   }
@@ -2687,7 +2686,10 @@ export function resolveEffects(
         const status = found.minion.statuses;
         const temporaryWeakened=effect.status==='weakened' && found.minion.weakenedThisTurn===draft.turnNumber;
         const raw=status[effect.status];
-        const total=raw+(temporaryWeakened?1:0);
+        // A creature's Poison value is a lethal countdown, not a count of
+        // poison stacks. A cleanse must never move the countdown toward zero.
+        const partialPoison=effect.status==='poison' && effect.amount!=='ALL';
+        const total=partialPoison&&raw>0?Math.max(1,4-raw):raw+(temporaryWeakened?1:0);
         const removed=effect.amount==='ALL'?total:Math.min(total,Math.max(0,effect.amount));
         if (temporaryWeakened && removed) delete found.minion.weakenedThisTurn;
         if (removed === 0) break;
@@ -2699,6 +2701,8 @@ export function resolveEffects(
         if (effect.status === 'wet') status.wetTurns = getWetTurns(status).slice(removed);
         if (effect.status === 'burn') {
           setBurnStacks(status, getBurnStacks(status, getOpponentId(found.ownerId)).slice(removed), found.ownerId);
+        } else if (partialPoison) {
+          status.poison=removed===total ? 0 : Math.min(3,raw+removed);
         } else {
           status[effect.status] -= removed - (temporaryWeakened ? 1 : 0);
         }
@@ -3015,7 +3019,7 @@ export function resolveEffects(
             { kind: 'HERO', playerId: sourcePlayerId },
             effect.amount,
             events,
-            { piercing: effect.type === 'PAY_HP' },
+            { piercing: effect.type === 'PAY_HP', nonCard: effect.type === 'PAY_HP' },
           );
         }
         break;
@@ -3170,6 +3174,7 @@ export function resolveDeaths(
       ownerId: PlayerId;
       slotIndex: number;
       minion: MinionInstance;
+      attackAtDeath: number;
       replacement?: CardDefinition;
     }> = [];
 
@@ -3181,13 +3186,12 @@ export function resolveDeaths(
 
         const effective = getEffectiveCreatureStats(draft, minion);
         if (
-          minion.health <= 0 ||
           effective.health <= 0 ||
           pendingMarked.has(minion.instanceId)
         ) {
           const replacementId = findCardDef(minion.cardId)?.deathTransformCardId;
           const replacement = replacementId ? findCardDef(replacementId) : undefined;
-          deadList.push({ownerId, slotIndex, minion,
+          deadList.push({ownerId, slotIndex, minion, attackAtDeath:effective.attack,
             ...(replacement?.type === 'CREATURE' && {replacement}),
           });
         }
@@ -3249,7 +3253,7 @@ export function resolveDeaths(
 
     if (cascadeDepth < 8) {
       reactToCreatureDeaths(draft, events, deaths, cause === 'COMBAT' && cascadeDepth === 0);
-      for (const { ownerId, slotIndex, minion, replacement } of deadList) {
+      for (const { ownerId, slotIndex, minion, replacement, attackAtDeath } of deadList) {
         const owner = draft.players[ownerId];
         for (const hook of minion.allyDeathSummons ?? []) {
           const usage = owner.allyDeathSummonUsage ??= {};
@@ -3283,7 +3287,7 @@ export function resolveDeaths(
             0,
             def.finalTrigger ?? [],
             undefined,
-            getEffectiveCreatureStats(draft,minion).attack,
+            attackAtDeath,
             minion.whiteDomeCharges,
           );
           for (const id of nested) {

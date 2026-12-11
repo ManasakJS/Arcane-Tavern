@@ -1340,6 +1340,7 @@ function handleResolveBoardKeepChoice(
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
     const selected = choices.map(id => findMinionOnBoard(draft, id)).filter(found => found !== undefined);
     if (selected.length) {
+      const attackAtTrigger=new Map(selected.map(({minion})=>[minion.instanceId,getEffectiveCreatureStats(draft,minion).attack]));
       for (const { minion } of selected) exileCreature(draft, minion.instanceId, events);
       gainResource(draft, pending.casterId, 'RED', 6, pending.casterCardId ?? 'red-rework-mobile-forge', events);
       // Reserve same-slot transformations before other Final Triggers can summon there.
@@ -1359,7 +1360,7 @@ function handleResolveBoardKeepChoice(
           applyDamage(draft, pending.casterId, minion.instanceId, minion.cardId,
             { kind: 'MINION', instanceId: opposite.instanceId }, minion.grantedFrontDamageFinal, events);
         }
-        for (const id of resolveEffects(draft, pending.casterId, def, minion.instanceId, undefined, events, 0, def.finalTrigger ?? [],undefined,getEffectiveCreatureStats(draft,minion).attack,minion.whiteDomeCharges)) marked.add(id);
+        for (const id of resolveEffects(draft, pending.casterId, def, minion.instanceId, undefined, events, 0, def.finalTrigger ?? [],undefined,attackAtTrigger.get(minion.instanceId),minion.whiteDomeCharges)) marked.add(id);
       }
       resolveDeaths(draft, events, marked);
       checkHeroDeath(draft, events);
