@@ -18,12 +18,13 @@
     "rarity": "LEGENDARY",
     "keywords": [
       "FLYING",
+      "HASTE",
       "FINAL_TRIGGER"
     ],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Flying • Final Trigger: เมื่อตาย ไม่ลงสุสาน แต่กลายเป็นไข่นกฟรีนิกซ์ 0/9 ในช่องเดิม",
-    "descriptionEn": "Flying. Final Trigger: On death, transform into a 0/9 Phoenix Egg in the same slot instead of going to the graveyard.",
+    "description": "Flying • Haste • Final Trigger: เมื่อตาย ไม่ลงสุสาน แต่กลายเป็นไข่นกฟรีนิกซ์ 0/9 ในช่องเดิม",
+    "descriptionEn": "Flying, Haste. Final Trigger: On death, transform into a 0/9 Phoenix Egg in the same slot instead of going to the graveyard.",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -56,8 +57,8 @@
     ],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "บล็อกไม่ได้ • ลงสนามพร้อม Burn 1 Stack ที่ไม่มีวันหมด • Final Trigger: เมื่อตาย กลายเป็นนกฟรีนิกซ์ในช่องเดิม",
-    "descriptionEn": "Cannot block. Enters with one persistent Burn stack. Final Trigger: On death, hatch into Phoenix in the same slot.",
+    "description": "บล็อกไม่ได้ • ลงสนามพร้อม Burn 3 Stack ที่ไม่มีวันหมด • Final Trigger: เมื่อตาย กลายเป็นนกฟรีนิกซ์ในช่องเดิม",
+    "descriptionEn": "Cannot block. Enters with three persistent Burn stacks. Final Trigger: On death, hatch into Phoenix in the same slot.",
     "collectible": false,
     "art": {
       "theme": "fire",
@@ -70,7 +71,7 @@
     "baseArmor": 0,
     "cannotBlock": true,
     "selfBurnOnEnter": {
-      "stacks": 1,
+      "stacks": 3,
       "permanent": true
     },
     "deathTransformCardId": "red-rework-phoenix"
@@ -698,12 +699,12 @@
       "RED"
     ],
     "type": "CREATURE",
-    "rarity": "RARE",
+    "rarity": "EPIC",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "เหนื่อยล้า: เลือกครีเชอร์ฝ่ายเราสูงสุด 4 ตัวแล้วนำออกจากเกม โดยไม่ได้ Flame และไม่ทำงาน Final Trigger จากนั้นจั่ว 4 ใบ",
-    "descriptionEn": "Tap: Exile up to four friendly creatures without gaining Flame or triggering Final Trigger, then draw four cards.",
+    "description": "เหนื่อยล้า: เลือกครีเชอร์ฝ่ายเรา 1–4 ตัวแล้วนำออกจากเกม รับ Flame 6 หน่วย กระตุ้น Final Trigger ของตัวที่นำออก แล้วจั่ว 3 ใบ",
+    "descriptionEn": "Tap: Exile one to four friendly creatures, gain 6 Flame, trigger their Final Triggers, then draw 3 cards.",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -711,8 +712,8 @@
       "accentColor": "#f9825e",
       "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
     },
-    "attack": 4,
-    "health": 2,
+    "attack": 5,
+    "health": 3,
     "baseArmor": 0,
     "activatedAbility": {
       "id": "mobile-forge",
@@ -1148,5 +1149,39 @@
     "health": 1,
     "baseArmor": 0,
     "replacesFlameDamageWithBurn": true
+  },
+  {
+    "id": "dec11-red-burn-for-profit",
+    "name": "เผาจนคุ้ม",
+    "nameEn": "Burn for Profit",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BURN_OWN_GRAVEYARD"
+      }
+    ],
+    "description": "นำการ์ดทุกใบในสุสานฝ่ายเราออกจากเกม ได้รับ Flame 1 หน่วยต่อการ์ดที่นำออก",
+    "descriptionEn": "Exile every card in your graveyard. Gain 1 Flame for each card exiled.",
+    "collectible": true,
+    "art": {
+      "theme": "fire",
+      "emblem": "anvil",
+      "accentColor": "#f9825e",
+      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
+    }
   }
 ]

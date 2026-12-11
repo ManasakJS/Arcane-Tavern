@@ -2792,12 +2792,12 @@
     "id": "meteor_cataclysm",
     "name": "อุกกาบาตล้างผลาญ",
     "nameEn": "Meteor Cataclysm",
-    "cost": 10,
+    "cost": 11,
     "manaCost": {
       "colored": {
-        "RED": 3
+        "RED": 11
       },
-      "generic": 7
+      "generic": 0
     },
     "color": "RED",
     "colors": [
@@ -2809,16 +2809,12 @@
     "targetRequirement": "NONE",
     "effects": [
       {
-        "type": "AFFECT_FILTERED_CREATURES",
-        "scope": "BOTH",
-        "filter": {},
-        "action": {
-          "kind": "DAMAGE",
-          "amount": 10
-        }
+        "type": "SCHEDULE_METEOR",
+        "turns": 3,
+        "amount": 10
       }
     ],
-    "description": "สร้างความเสียหาย 10 หน่วยแก่ครีเชอร์ทุกตัวบนสนาม",
+    "description": "ประกาศนับถอยหลัง 3 เทิร์นให้ทั้งสองฝ่ายเห็น เมื่อครบ สร้างความเสียหาย 10 หน่วยแก่ครีเชอร์ทุกตัวทั้งสองฝั่ง",
     "collectible": true,
     "art": {
       "theme": "fire",
@@ -2826,7 +2822,7 @@
       "accentColor": "#fb923c",
       "bgGradient": "linear-gradient(135deg, #2d0606 0%, #7f1d1d 55%, #ef4444 100%)"
     },
-    "descriptionEn": "Deal 10 damage to every creature on the battlefield."
+    "descriptionEn": "Start a public 3-turn countdown. On impact, deal 10 damage to every creature on both sides."
   },
   {
     "id": "giant_growth",
@@ -3398,13 +3394,13 @@
     "id": "worldspine_behemoth",
     "name": "อสูรยักษ์สันโลก",
     "nameEn": "Worldspine Behemoth",
-    "cost": 6,
-    "manaCost": { "colored": { "GREEN": 6 }, "generic": 0 },
+    "cost": 8,
+    "manaCost": { "colored": { "GREEN": 8 }, "generic": 0 },
     "color": "GREEN",
     "colors": ["GREEN"],
     "type": "CREATURE",
     "rarity": "LEGENDARY",
-    "attack": 6,
+    "attack": 5,
     "health": 7,
     "baseArmor": 0,
     "keywords": ["TRAMPLE", "REACH", "ETB"],

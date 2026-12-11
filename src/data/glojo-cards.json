@@ -1166,19 +1166,19 @@
     "id": "glo-ctl-grn-15",
     "name": "ป่าทวงคืน",
     "nameEn": "ป่าทวงคืน",
-    "cost": 6,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 8
       },
-      "generic": 5
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "เลือกครีเชอร์ศัตรูสูงสุด 2 ตัวที่ติดเลือดไหล ทำดาเมจตัวละ 3 แล้วฟื้นฟูฮีโร่ฝ่ายเรา 1 HP ต่อเป้าหมายที่รอด",
+    "description": "ให้ครีเชอร์ศัตรูทุกตัวติดเลือดไหล 2 สแต็ก สแต็กละ 2 ดาเมจ เมื่อครีเชอร์ตายจากเลือดไหลของเวทนี้ รับปุ๋ย 2 และฟื้น HP ฮีโร่ฝ่ายเรา 1 ต่อครีเชอร์",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1187,26 +1187,16 @@
       "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
     },
     "type": "SORCERY",
-    "targetRequirement": "ENEMY_MINION",
-    "effects": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FOREST_RECLAIM_BLEEDING",
+        "count": 2,
+        "damagePerStack": 2
+      }
+    ],
     "keywords": [],
-    "multiCreatureTargets": {
-      "min": 0,
-      "max": 2,
-      "effects": [
-        {
-          "type": "DAMAGE",
-          "amount": 3
-        },
-        {
-          "type": "HEAL_HERO_IF_TARGET_SURVIVES",
-          "amount": 1
-        }
-      ]
-    },
-    "creatureTargetFilter": {
-      "requiredStatus": "bleeding"
-    }
+    "descriptionEn": "Apply 2 Bleeding stacks (2 damage each) to all enemy creatures. Each creature killed by this spell’s Bleeding grants 2 Fertilizer and heals your hero for 1."
   },
   {
     "id": "glo-ctl-blu-01",
@@ -5839,10 +5829,10 @@
     "id": "glo-grn-012",
     "name": "ช้าง",
     "nameEn": "ช้าง",
-    "cost": 8,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "GREEN": 8
+        "GREEN": 6
       },
       "generic": 0
     },
@@ -5850,7 +5840,7 @@
     "colors": [
       "GREEN"
     ],
-    "rarity": "EPIC",
+    "rarity": "RARE",
     "description": "ETB: ครีเชอร์ทุกใบในมือเราได้ +2/+0",
     "collectible": true,
     "art": {
@@ -5870,8 +5860,8 @@
         "attack": 2
       }
     ],
-    "attack": 5,
-    "health": 8,
+    "attack": 4,
+    "health": 6,
     "baseArmor": 0
   },
   {
@@ -6933,19 +6923,19 @@
     "id": "glo-clr-grn-03",
     "name": "คืนซากสู่ป่าบรรพกาล",
     "nameEn": "คืนซากสู่ป่าบรรพกาล",
-    "cost": 7,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 8
       },
-      "generic": 6
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "ครีเชอร์ที่ติดเลือดไหลทั้งสองฝั่งโดนดาเมจ 4 พร้อมกัน ครีเชอร์ที่ไม่ติดเลือดไหลไม่โดน ไม่กระทบฮีโร่",
+    "description": "กระตุ้นเลือดไหลของครีเชอร์ทุกตัวทั้งสองฝั่งให้สร้างดาเมจ 2 เท่า ครีเชอร์ที่ไม่ติดเลือดไหลรับเลือดไหล 3 สแต็ก สแต็กละ 1 ดาเมจ",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -6958,17 +6948,13 @@
     "keywords": [],
     "effects": [
       {
-        "type": "AFFECT_FILTERED_CREATURES",
-        "scope": "BOTH",
-        "filter": {
-          "status": "bleeding"
-        },
-        "action": {
-          "kind": "DAMAGE",
-          "amount": 4
-        }
+        "type": "TRIGGER_OR_APPLY_BOARD_BLEEDING",
+        "multiplier": 2,
+        "count": 3,
+        "damagePerStack": 1
       }
-    ]
+    ],
+    "descriptionEn": "Trigger existing Bleeding on every creature on both sides at double damage. Creatures without Bleeding get 3 stacks of 1 damage each instead."
   },
   {
     "id": "glo-clr-blk-03",
@@ -8361,10 +8347,10 @@
     "id": "glo-pdf-grn-hydra-onslaught",
     "name": "ฝูงไฮดราถล่ม",
     "nameEn": "Hydra Onslaught",
-    "cost": 4,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "GREEN": 4
+        "GREEN": 6
       },
       "generic": 0
     },
@@ -8373,7 +8359,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "นำครีเชอร์ชื่อไฮดราทั้งหมดในสุสานของเราออกจากเกม ใบละ 1 สแต็กเลือดไหลใส่เป้าหมายสุ่มฝั่งตรงข้าม (ครีเชอร์หรือฮีโร่)",
+    "description": "นำการ์ดที่มีชื่อไฮดร้าทั้งหมดจากสุสานฝ่ายเราออกจากเกม ใบละ 1 ดาเมจใส่ครีเชอร์ศัตรูแบบสุ่ม หากไม่มีครีเชอร์ศัตรูเหลือ ให้ทำดาเมจใส่ฮีโร่ศัตรูแทน",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -8386,9 +8372,11 @@
     "keywords": [],
     "effects": [
       {
-        "type": "EXILE_OWN_HYDRAS_FOR_BLEEDING"
+        "type": "EXILE_OWN_HYDRAS_FOR_DAMAGE",
+        "amount": 1
       }
-    ]
+    ],
+    "descriptionEn": "Exile all cards named Hydra from your graveyard. For each one, deal 1 damage to a random surviving enemy creature, or to the enemy hero if none remain."
   },
   {
     "id": "glo-pdf-grn-clash-titans",
@@ -8781,6 +8769,356 @@
       "emblem": "shield",
       "accentColor": "#f9c84c",
       "bgGradient": "linear-gradient(145deg, #f9c84c, #291d17)"
+    }
+  },
+  {
+    "id": "dec11-grn-king-hedgehog",
+    "name": "ราชาเม่น",
+    "nameEn": "King Hedgehog",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "TRAMPLE",
+      "REACH"
+    ],
+    "effects": [],
+    "description": "เลือดไหล • Trample • Reach • Tap: ทุกเป้าหมายฝั่งศัตรูติดเลือดไหล 1 สแต็ก (ช่องกลาง: 2) แต่ละสแต็กทำดาเมจเท่ากับ ATK ปัจจุบันของราชาเม่น",
+    "descriptionEn": "Bleeding • Trample • Reach • Tap: Apply Bleeding 1 to all enemies (2 if centered). Each stack deals damage equal to King Hedgehog’s current ATK.",
+    "attack": 1,
+    "health": 20,
+    "baseArmor": 0,
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "activatedAbility": {
+      "id": "quill-burst",
+      "name": "สะบัดขน",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "QUILL_BURST"
+        }
+      ],
+      "description": "ติดเลือดไหลแก่ศัตรูทั้งหมด ตาม ATK ของราชาเม่น"
+    },
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "GREEN": 18
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-nestguard-hydra",
+    "name": "ไฮดร้าเฝ้ารัง",
+    "nameEn": "Nestguard Hydra",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "TRAMPLE",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "description": "Trample • เสียงสุดท้าย: เรียกไฮดร้าสองหัว 2/2 สองตัว",
+    "descriptionEn": "Trample • Final Trigger: Summon two 2/2 Twinhead Hydras.",
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-grn-twinhead-hydra",
+        "count": 2
+      }
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-twinhead-hydra",
+    "name": "ไฮดร้าสองหัว",
+    "nameEn": "Twinhead Hydra",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "description": "เสียงสุดท้าย: เพิ่มไฮดร้าหนึ่งหัว 1/1 สองใบในสุสานฝ่ายเรา",
+    "descriptionEn": "Final Trigger: Add two 1/1 One-Headed Hydras to your graveyard.",
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 2
+      }
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-hydra-egg",
+    "name": "ไข่ไฮดร้า",
+    "nameEn": "Hydra Egg",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "description": "เสียงสุดท้าย: เพิ่มไฮดร้าหนึ่งหัว 1/1 หนึ่งใบในสุสานฝ่ายเรา",
+    "descriptionEn": "Final Trigger: Add one 1/1 One-Headed Hydra to your graveyard.",
+    "attack": 0,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 1
+      }
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-hydra-one-head",
+    "name": "ไฮดร้าหนึ่งหัว",
+    "nameEn": "One-Headed Hydra",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [],
+    "effects": [],
+    "description": "โทเคนไฮดร้า 1/1",
+    "descriptionEn": "A 1/1 Hydra token.",
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0,
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-hydra-sanctuary",
+    "name": "โบราณสถานไฮดรา",
+    "nameEn": "Hydra Sanctuary",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "FIELD",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-grn-hydra-one-head",
+        "count": 4
+      }
+    ],
+    "description": "ETB: เรียกไฮดร้าหนึ่งหัว 1/1 สี่ตัว • Tap: จ่ายปุ๋ย 4 เพื่อเรียกไฮดร้าหิวโซ",
+    "descriptionEn": "ETB: Summon four 1/1 One-Headed Hydras. Tap, pay 4 Fertilizer: Summon a Ravenous Hydra.",
+    "fieldBiome": "FOREST",
+    "activatedAbility": {
+      "id": "summon-ravenous-hydra",
+      "name": "เรียกไฮดร้าหิวโซ",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec11-grn-ravenous-hydra",
+          "count": 1,
+          "resolveEntryEffects": true
+        }
+      ],
+      "description": "จ่ายปุ๋ย 4 เพื่อเรียกไฮดร้าหิวโซ",
+      "graveResourceCost": {
+        "color": "GREEN",
+        "amount": 4
+      }
+    },
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-ravenous-hydra",
+    "name": "ไฮดร้าหิวโซ",
+    "nameEn": "Ravenous Hydra",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "DAMAGE_OPPOSING_HERO",
+        "amount": 3
+      }
+    ],
+    "description": "ETB: สร้างความเสียหาย 3 แก่ฮีโร่ศัตรู",
+    "descriptionEn": "ETB: Deal 3 damage to the opposing hero.",
+    "attack": 0,
+    "health": 4,
+    "baseArmor": 0,
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-hydra-carrion-feast",
+    "name": "ไฮดร้ากินซาก",
+    "nameEn": "Hydra Carrion Feast",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "EXILE_NON_HYDRAS_FOR_HYDRA_GRAVE",
+        "cardId": "dec11-grn-hydra-one-head"
+      }
+    ],
+    "description": "นับการ์ดที่มีชื่อไฮดร้าในสุสานฝ่ายเรา นำการ์ดอื่นในสุสานฝ่ายเราออกจากเกมตามจำนวนที่นับได้ โดยเริ่มจากใบเก่าสุด เพิ่มไฮดร้าหนึ่งหัว 1/1 หนึ่งใบลงสุสานฝ่ายเราต่อการ์ดที่นำออกจริงหนึ่งใบ",
+    "descriptionEn": "Count cards named Hydra in your graveyard. Exile up to that many non-Hydra cards from your graveyard, oldest first. Add a 1/1 One-Headed Hydra to your graveyard for each card exiled this way.",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
     }
   }
 ]
