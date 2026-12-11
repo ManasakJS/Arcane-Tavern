@@ -98,7 +98,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
 
   useEffect(() => {
     if (!picker) return;
-    setXValue(Math.max(minX, picker.maxX >= 1 ? 1 : 0));
+    setXValue(getCardDef(picker.cardId).whiteAurelia?0:Math.max(minX,picker.maxX>=1?1:0));
   }, [picker, minX]);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       if (e.key === 'Escape') {
         onCancel();
       } else if (e.key === 'Enter' && picker.mode !== 'ABILITY_PAYMENT') {
-        if (xValue >= minX && xValue <= picker.maxX) onConfirm(xValue);
+        if (xValue >= Math.max(minX,getCardDef(picker.cardId).whiteAurelia?1:0) && xValue <= picker.maxX) onConfirm(xValue);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -177,6 +177,22 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   }, [cardDef, picker, activeAbility, xValue, locale]);
 
   if (!picker || !cardDef || !baseCost) return null;
+  if (cardDef.whiteAurelia && picker.mode==='ACTIVATE_ABILITY') {
+    const mask=gameState.players.player.board.find(m=>m?.instanceId===picker.instanceId)?.whiteAureliaMask??0;
+    return <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+      <div className="max-w-md w-full rounded-2xl tavern-dialog tavern-wood-bg p-5 space-y-3">
+        <h2 className="font-bold">{t('เลือกพรที่จะแลกหรือคืน','Choose crests to swap or restore')}</h2>
+        {[[1,'Flying','+6/+6'],[2,'Vigilance','Reach · Armor Pierce · First Strike'],[4,'Lifelink','Trample · Untiring']].map(([b,k,bonus])=>{
+          const bit=Number(b);return <label key={bit} className="flex gap-2 min-h-11 items-center">
+            <input type="checkbox" checked={!!(xValue&bit)} onChange={()=>setXValue(old=>old^bit)}/>
+            <span>{mask&bit?t('คืน','Restore'):t('แลก','Swap')} {k} · {bonus}</span>
+          </label>;
+        })}
+        <div className="flex gap-2"><button type="button" onClick={onCancel}>{t('ยกเลิก','Cancel')}</button>
+          <button type="button" className="rounded bg-amber-400 text-black px-4 py-2 disabled:opacity-50" disabled={!xValue} onClick={()=>onConfirm(xValue)}>{t('ยืนยัน','Confirm')}</button></div>
+      </div>
+    </div>;
+  }
   if (picker.mode === 'ABILITY_PAYMENT' && picker.sourceKind && picker.abilityId) {
     const {sourceKind, instanceId, abilityId} = picker;
     return <div role="dialog" aria-modal="true" aria-labelledby="ability-cost-picker-title"
