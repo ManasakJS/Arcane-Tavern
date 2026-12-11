@@ -1,7 +1,7 @@
 import type { CardColor } from '@/engine/types';
 import { audioBus } from './audioBus';
 import { FantasySamples } from './fantasySamples';
-import { LegendaryVoices } from './legendaryVoicePaths';
+import { LegendaryVoices, type LegendaryEffectCue } from './legendaryVoicePaths';
 
 export type SfxName =
   | 'draw'
@@ -80,7 +80,7 @@ class ProceduralSfx {
     this.legendaryVoices.stop();
   }
 
-  public play(name: SfxName, color?: CardColor, summonCardId?: string): void {
+  public play(name: SfxName, color?: CardColor, specialCardId?: string, cue?: LegendaryEffectCue): void {
     const settings = audioBus.getSettings();
     if (settings.muted || settings.sfxVolume <= 0) return;
 
@@ -94,8 +94,8 @@ class ProceduralSfx {
       const live = audioBus.getSettings();
       if (!live.muted && live.sfxVolume > 0 && ctx.state === 'running') {
         try {
-          if (summonCardId && this.legendaryVoices.play(ctx, summonCardId,
-            () => this.playSound(ctx, name, color))) return;
+          if (specialCardId && this.legendaryVoices.play(ctx, specialCardId,
+            () => this.playSound(ctx, name, color), cue)) return;
         } catch {
           // Fall back to the original chime if an audio feature is unavailable.
         }
