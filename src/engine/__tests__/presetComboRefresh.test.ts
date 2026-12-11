@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { getAllDecks, getCardDef } from '../cardRegistry';
+
+const decks = getAllDecks();
+const combos = {
+  variant_blue_codex: ['dec11-blue-016', 'dec11-blue-043', 'dec11-blue-037', 'dec11-blue-038'],
+  variant_blue_rebound: ['dec11-blue-056', 'dec11-blue-057', 'dec11-blue-048'],
+  variant_blue_waterblades: ['dec11-blue-047', 'dec11-blue-046', 'dec11-blue-014'],
+  variant_green_hydra: ['dec11-grn-hydra-egg', 'dec11-grn-twinhead-hydra', 'dec11-grn-hydra-sanctuary', 'glo-pdf-grn-hydra-onslaught'],
+  variant_green_quills: ['thorn_lacerator', 'glo-clr-grn-03', 'dec11-grn-king-hedgehog'],
+  variant_green_venom: ['venomfang_stalker', 'toxic_spore_burst'],
+  variant_red_forgedeath: ['red-rework-mobile-forge', 'dec11-red-burn-for-profit', 'ex-red-005'],
+  variant_yellow_artillery: ['glo-pdf-yel-execution', 'glo-pdf-yel-catapult-crew', 'glo-pdf-yel-war-prep'],
+  variant_white_cleanse: ['ex-white-017', 'glo-ctl-wht-05', 'glo-ctl-wht-07'],
+  variant_black_pestilence: ['venom_viper', 'glo-ctl-blk-03', 'ex-black-018'],
+  variant_gray_phasing: ['ex-gray-014', 'ex-gray-020', 'ex-gray-027'],
+  variant_blue_green_bulwark: ['ancient_treant_wall', 'dec11-blue-009', 'dec11-blue-058'],
+  variant_green_white_tall: ['ex-multi-023', 'wild_heart_infusion', 'stampede_rhino'],
+  variant_yellow_white_walls: ['glo-ctl-yel-05', 'ex-white-006', 'ex-white-029'],
+  variant_blue_gray_snowball: ['dec11-blue-060', 'dec11-blue-010', 'dec11-blue-055'],
+} as const;
+
+const counts = (ids: readonly string[]) => ids.reduce<Record<string, number>>((seen, id) => {
+  seen[id] = (seen[id] ?? 0) + 1;
+  return seen;
+}, {});
+
+describe('combo-driven preset refresh', () => {
+  it.each(Object.entries(combos))('keeps the advertised %s combo playable from its list', (id, core) => {
+    const deck = decks.find(d => d.id === id);
+    expect(deck?.cardIds).toEqual(expect.arrayContaining([...core]));
+    expect(deck?.descriptionEn?.trim()).toBeTruthy();
+    expect(core.every(cardId => getCardDef(cardId).collectible && !getCardDef(cardId).retired)).toBe(true);
+  });
+
+  it('keeps same-color variants meaningfully distinct, counting actual copies', () => {
+    for (const [i, a] of decks.entries()) {
+      const left = counts(a.cardIds);
+      for (const b of decks.slice(i + 1)) {
+        if (a.colors.length !== b.colors.length || !a.colors.every(color => b.colors.includes(color))) continue;
+        const right = counts(b.cardIds);
+        const shared = Object.entries(left).reduce((n, [id, copies]) => n + Math.min(copies, right[id] ?? 0), 0);
+        expect(shared, a.id + ' / ' + b.id).toBeLessThanOrEqual(22);
+      }
+    }
+  });
+
+  it('keeps early creatures available regardless of which color a pilot opens with', () => {
+    for (const deck of decks) {
+      const cards = deck.cardIds.map(getCardDef);
+      expect(cards.filter(c => c.type === 'CREATURE').length, deck.id).toBeGreaterThanOrEqual(20);
+      for (const color of deck.colors) {
+        const early = cards.filter(c => c.color === color && c.type === 'CREATURE' && c.cost <= 3);
+        expect(early.length, deck.id + ' / ' + color).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+});

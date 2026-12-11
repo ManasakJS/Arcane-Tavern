@@ -247,7 +247,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
     expect(used).toEqual(new Set(['bolt', 'ignition']));
   });
 
-  it('completes full AI-vs-AI games across all 33 current presets', () => {
+  it('completes full AI-vs-AI games across all 48 current presets', () => {
     const allDeckIds = getAllDecks().map((deck) => deck.id);
     const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
 
@@ -260,7 +260,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
         seed: seed++,
       });
     }
-    expect(matchups).toHaveLength(33);
+    expect(matchups).toHaveLength(48);
 
     for (const { pDeck, aiDeck, diff, seed: mSeed } of matchups) {
       // Arrange
@@ -311,7 +311,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       expect(['PLAYER_WIN', 'AI_WIN', 'DRAW']).toContain(state.winner);
       expect(steps).toBeLessThan(MAX_STEPS);
     }
-  }, 20000);
+  }, 35000);
 
   it('picks optimal turn mana color during MANA_PICK to unlock dual-color cards in hand', () => {
     // Arrange: AI in MANA_PICK holding Aegis Archmage (2W+2U+1) with 2W + 1U already in pool

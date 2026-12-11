@@ -5960,7 +5960,7 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "ETB: มอบ +3/+0 ทั้งสนาม",
+    "description": "เจาะเกราะ • แผลลึก • ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +3/+0 จนจบเทิร์น",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -5971,6 +5971,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "keywords": [
+      "ARMOR_PIERCE",
       "ETB"
     ],
     "effects": [
@@ -5978,13 +5979,16 @@
         "type": "BUFF_ALL_FRIENDLY",
         "attack": 3,
         "health": 0,
-        "temporary": true,
-        "includeEnemies": true
+        "temporary": true
       }
     ],
     "attack": 12,
     "health": 12,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "onDamageStatuses": {
+      "laceration": 1
+    },
+    "descriptionEn": "Armor Pierce • On damage: inflict 1 Laceration. ETB: All your creatures get +3/+0 until end of turn."
   },
   {
     "id": "glo-grn-016",
@@ -6289,7 +6293,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "Haste • เจาะเกราะ • ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +2/+2 จนจบเทิร์น • เมื่อพวกมันตาย เรียกโทเคนสัตว์ 2/2 สูงสุด 2 ครั้งต่อเทิร์น",
+    "description": "Haste • เจาะเกราะ • ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +2/+2 จนจบเทิร์น",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -6310,16 +6314,12 @@
         "attack": 2,
         "health": 2,
         "temporary": true
-      },
-      {
-        "type": "MARK_ALLY_DEATH_SUMMON",
-        "tokenCardId": "glo-tok-grn-beast",
-        "limit": 2
       }
     ],
     "attack": 7,
     "health": 8,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Haste • Armor Pierce • ETB: All your creatures get +2/+2 until end of turn."
   },
   {
     "id": "glo-grn-024",
