@@ -106,6 +106,11 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     aura.seenInstanceIds = [];
   }
 
+  if(seat==='ai') {
+    if(projected.whiteCovenants) projected.whiteCovenants=projected.whiteCovenants.map(c=>({...c,caster:flipPlayerId(c.caster)}));
+    for(const p of Object.values(projected.players)) if(p.whiteZones)
+      p.whiteZones=p.whiteZones.map(z=>({...z,caster:flipPlayerId(z.caster)}));
+  }
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;
