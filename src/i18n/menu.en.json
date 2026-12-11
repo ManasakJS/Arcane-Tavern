@@ -452,7 +452,7 @@
   "จ่ายอะไหล่ 2 หน่วย: เพิ่ม Armor ให้ฮีโร่ฝ่ายตัวเอง +2 (ใช้ได้ 1 ครั้ง/เทิร์น)": "Spend 2 Scrap: Give your hero 2 Armor (once per turn).",
   "จ่ายปุ๋ย 1 หน่วย: เพิ่ม ATK +1 ให้สิ่งมีชีวิตฝ่ายตัวเอง 1 ตัว (ใช้ได้ 2 ครั้ง/เทิร์น)": "Spend 1 Fertilizer: Give an allied creature +1 ATK (twice per turn).",
   "จ่ายหยดน้ำ 1 หน่วย: เพิ่ม HP +1 และ Max HP +1 ให้สิ่งมีชีวิตฝ่ายตัวเอง 1 ตัว (ใช้ได้ 2 ครั้ง/เทิร์น)": "Spend 1 Water Drop: Give an allied creature +1 HP and +1 Max HP (twice per turn).",
-  "จ่ายเปลวไฟ 2 หน่วย: สร้างความเสียหาย 1 หน่วยแก่ครีเชอร์เป้าหมาย (ใช้ได้ 2 ครั้ง/เทิร์น)": "Spend 2 Flame: Deal 1 damage to target creature (twice per turn).",
+  "จ่ายเปลวไฟ 1 หน่วย: สร้างความเสียหาย 1 หน่วยแก่ครีเชอร์เป้าหมายหรือฮีโร่ศัตรู (ใช้ได้ 2 ครั้ง/เทิร์น และเล็งฮีโร่ได้ 1 ครั้ง)": "Spend 1 Flame: Deal 1 damage to a creature or the enemy hero (twice per turn, once against the hero).",
   "จ่ายซากศพ 2 หน่วย: จั่วการ์ด 1 ใบ และรับความเสียหาย 2 หน่วยแก่ฮีโร่ตัวเอง (ใช้ได้ 1 ครั้ง/เทิร์น)": "Spend 2 Corpse: Draw a card and deal 2 damage to your hero (once per turn).",
   "จ่ายแสง 2 หน่วย: ฟื้นฟู HP ฮีโร่ฝ่ายตัวเอง +2 (ไม่เกิน Max HP, ใช้ได้ 1 ครั้ง/เทิร์น)": "Spend 2 Light: Restore 2 HP to your hero, up to Max HP (once per turn).",
   "จ่ายเวลา 2 หน่วย: เพิ่มเวลาการแข่งขันของตัวเอง +10 วินาที (ใช้ได้ 1 ครั้ง/เทิร์น)": "Spend 2 Time: Add 10 seconds to your match clock (once per turn).",
