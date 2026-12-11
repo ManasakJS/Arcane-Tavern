@@ -2,6 +2,7 @@ import type { CardDefinition, CardEffect, GameEvent, ManaColor, PlayerId, Target
 import type { Point } from './types';
 
 export type SpellKind = 'bolt' | 'wave' | 'shield' | 'growth' | 'veil' | 'ritual';
+export type SpellSignature = 'impact' | 'surge' | 'ward' | 'bloom' | 'restore' | 'bind' | 'rift' | 'mana' | 'insight' | 'countdown' | 'invoke';
 type Motif = 'fire' | 'water' | 'frost' | 'shadow' | 'light' | 'vine' | 'steel' | 'time' | 'arcane' | 'lightning';
 type Tint = { glow: string; core: string; motif: Motif };
 const palette: Record<ManaColor | 'COLORLESS', Tint> = {
@@ -16,7 +17,7 @@ const palette: Record<ManaColor | 'COLORLESS', Tint> = {
 };
 // Non-impact Legendary rituals still need cast feedback, without faking a hit.
 const additionalLegendaryRituals = new Set(['dec11-blue-019', 'dec11-grn-hydra-carrion-feast', 'ex-neutral-035']);
-const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'EXILE_OWN_HYDRAS_FOR_DAMAGE']);
+const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'EXILE_OWN_HYDRAS_FOR_DAMAGE', 'COLLAPSE_ENEMY_WET_FREEZE']);
 const guard = new Set(['GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
   'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR', 'HERO_ARMOR_OR_WALL_HP']);
 const growth = new Set(['BUFF_ALL_FRIENDLY', 'BUFF_MINION', 'COMBAT_HEALTH_BUFF', 'INCREASE_MAX_HP',
@@ -43,12 +44,14 @@ function rowScope(e: CardEffect): 'own' | 'enemy' | 'both' | undefined {
   switch (e.type) {
     case 'WEAKEN_HIGH_ATTACK_THIS_TURN':
     case 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED':
+    case 'COLLAPSE_ENEMY_WET_FREEZE':
     case 'AOE_ALL_ENEMIES':
     case 'AOE_ENEMY_MINIONS':
     case 'FOREST_RECLAIM_BLEEDING': return 'enemy';
     case 'ARCANE_SPHERE_DAMAGE':
     case 'TRIGGER_OR_APPLY_BOARD_BLEEDING': return 'both';
-    case 'BUFF_WALL_FORMATION': return 'own';
+    case 'BUFF_WALL_FORMATION':
+    case 'HEAL_ALL_FRIENDLY_CREATURES': return 'own';
     case 'BUFF_ALL_FRIENDLY': return e.includeEnemies ? 'both' : 'own';
     case 'CAP_COMBAT_ATTACK_UNTIL_CASTER_START':
     case 'BOTH_CHOOSE_SURVIVORS': return 'both';
@@ -78,7 +81,8 @@ export function spellShowcaseProfile(card: CardDefinition) {
 
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
-  glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep' };
+  glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
+  signature?: SpellSignature; cinematic?: 'legendaryMeteor'; cardId?: string; confirmedSelection?: boolean };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
@@ -90,10 +94,34 @@ export type SpellAnchors = {
 export const spellSeed = (text: string) => Array.from(text).reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 const otherSide = (side: PlayerId): PlayerId => side === 'player' ? 'ai' : 'player';
 
+const restore=new Set(['HEAL_HERO','HEAL_TARGET','RANDOM_HEAL_HERO','HEAL_ALL_FRIENDLY_CREATURES','REMOVE_CREATURE_STATUS']);
+const relocation=new Set(['BOUNCE_MINION','MOVE_CREATURE_ADJACENT','PHASE_TARGET_UNTIL_OWNER_TURN','PUT_CREATURE_UNDER_DECK','HOLD_CREATURE_TIME']);
+const lock=new Set(['TAP_MINION','FORBID_COMBAT','REDUCE_ATTACK','WEAKEN_HIGH_ATTACK_THIS_TURN','APPLY_STATUS','APPLY_STATUS_BY_TARGET_STATE',
+  'SEARING_CENTER_BURN','GRANT_POISON','MARK_GRAVE_RESOURCE_DENIAL','LOCK_CENTER_SLOTS','CAP_COMBAT_ATTACK_UNTIL_CASTER_START',
+  'TRIGGER_OR_APPLY_BOARD_BLEEDING','FOREST_RECLAIM_BLEEDING','COLLAPSE_ENEMY_WET_FREEZE','PREVENT_NEXT_HEAL']);
+const delayed=new Set(['SCHEDULE_METEOR','SCHEDULE_TURN_EFFECTS','SCHEDULE_DRAW_CARDS','REVERSE_RAIN_TICK']);
+const mana=new Set(['GAIN_COLOR_MANA','MODIFY_COLOR_MAX_MANA','GAIN_TEMP_MANA','REMOVE_ENEMY_RESOURCE','TIME_FOR_MANA','GAIN_X_GRAVE_RESOURCE',
+  'GAIN_GRAVEYARD_RESOURCE','STORE_BLUE_MANA','REFRESH_BLUE_MANA','GAIN_CLOCK_TIME','GAIN_CLOCK_IF_BEHIND_ONCE','MANA_SLINGSHOT','BURN_OWN_GRAVEYARD']);
+const takesCards=(e:CardEffect)=>e.type.startsWith('DRAW_')||e.type==='X_DRAW'||e.type==='TAKE_NAMED_CARDS'||e.type==='EXILE_SELECTED_DRAW'||
+  e.type==='ADD_GENERATED_CARD_TO_HAND'||e.type==='RANDOM_GENERATED_CARD'||e.type==='TRANSFORM_MEAT_IN_HAND'||e.type==='BUFF_CREATURES_IN_HAND';
+function signatureFor(kind:SpellKind, effects:CardEffect[]):SpellSignature {
+  const has=(set:Set<string>)=>effects.some(e=>set.has(e.type));
+  if(kind==='bolt')return 'impact';
+  if(kind==='shield')return 'ward';
+  if(has(delayed))return 'countdown';
+  if(has(restore))return 'restore';
+  if(has(relocation))return 'rift';
+  if((kind==='ritual'||kind==='veil')&&has(mana))return 'mana';
+  if((kind==='ritual'||kind==='veil')&&effects.some(takesCards))return 'insight';
+  if(kind==='wave')return !effects.some(activatesDamage)&&has(lock)?'bind':'surge';
+  if(kind==='growth')return 'bloom';
+  if(has(lock))return 'bind';
+  return 'invoke';
+}
 function localKind(effects: CardEffect[], fallback: SpellKind = 'veil'): SpellKind {
   if (effects.some(activatesDamage)) return 'bolt';
   if (effects.some(e => guard.has(e.type))) return 'shield';
-  if (effects.some(activatesBuff)) return 'growth';
+  if (effects.some(activatesBuff) || effects.some(e=>restore.has(e.type))) return 'growth';
   return fallback;
 }
 function heroBuff(e: CardEffect) {
@@ -103,22 +131,24 @@ function heroBuff(e: CardEffect) {
 }
 
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors): SpellCue[] {
+  if (card.type !== 'INSTANT' && card.type !== 'SORCERY') return [];
   const profile = spellShowcaseProfile(card);
-  if (!profile) return [];
-  const { effects, area } = profile;
+  const effects = profile?.effects ?? allEffects(card);
+  const direct = profile?.direct ?? effects.some(activatesDamage);
   const foe = otherSide(cast.playerId);
   const origin = anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
   if (!origin) return [];
   const base = palette[card.colors[0] ?? 'COLORLESS'];
   const second = card.colors[1] ? palette[card.colors[1]] : undefined;
   const seed = spellSeed(card.id + ':' + cast.id);
-  const scale = card.rarity === 'LEGENDARY' ? 1.15 : card.rarity === 'EPIC' ? 1.07 : 1;
+  const scale = card.rarity === 'LEGENDARY' ? 1.25 : card.rarity === 'EPIC' ? 1.14 : card.rarity === 'RARE' ? 1.06 : .96;
   const cues: SpellCue[] = [];
   const emit = (kind: SpellKind, at: Point, cause: CardEffect[], width?: number, areaHint = false,
     strikeFrom?: Point, withoutImpact = false) => {
-    const element: Motif = card.id === 'lightning_bolt' ? 'lightning'
-      : cause.some(e => (e.type === 'APPLY_STATUS' && e.status === 'freeze') || e.type === 'APPLY_STATUS_BY_TARGET_STATE') ? 'frost'
-      : base.motif;
+    const cold = cause.some(e => (e.type === 'APPLY_STATUS' && e.status === 'freeze') ||
+      e.type === 'APPLY_STATUS_BY_TARGET_STATE' || e.type === 'COLLAPSE_ENEMY_WET_FREEZE');
+    const element: Motif = card.id === 'lightning_bolt' ? 'lightning' : cold ? 'frost' : base.motif;
+    const tint=cold?{glow:'#63ddff',core:'#edfaff'}:base;
     if (cues.some(c => c.kind === kind && c.at.x === at.x && c.at.y === at.y && c.width === width &&
       (!strikeFrom || (c.from?.x === strikeFrom.x && c.from?.y === strikeFrom.y)))) return;
     const force = !areaHint && !withoutImpact && (Boolean(strikeFrom) || cause.some(activatesDamage) || cause.some(e =>
@@ -126,25 +156,30 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       (e.type === 'BOTH_CHOOSE_SURVIVORS' && e.outcome === 'DESTROY') || e.type === 'DESTROY_MINION'));
     const impact = force && (kind === 'bolt' || kind === 'wave' || kind === 'veil')
       ? (kind === 'wave' ? 'sweep' : 'hit') : undefined;
-    cues.push({ kind, at, ...(kind === 'bolt' ? { from: strikeFrom ?? origin } : {}), width,
-      glow: base.glow, accent: second?.glow ?? base.core, core: base.core,
+    cues.push({ kind, at, cardId: card.id, ...(kind === 'bolt' ? { from: strikeFrom ?? origin } : {}), width,
+      glow: tint.glow, accent: second?.glow ?? tint.core, core: tint.core,
       motif: element, seed: (seed + cues.length * 653) >>> 0,
-      delay: Math.min(cues.length, 4) * 40, scale, ...(impact ? { impact } : {}) });
+      delay: Math.min(cues.length, 4) * 42, scale, signature:signatureFor(kind,cause), ...(impact ? { impact } : {}) });
   };
 
-  if (card.id === 'red-rework-meteor' && cast.target) {
-    const impact = anchors.target(cast.target);
+  const meteorTarget = cast.targets ? (cast.targets.length === 1 ? cast.targets[0] : undefined) : cast.target;
+  if (card.id === 'red-rework-meteor' && meteorTarget) {
+    const impact = anchors.target(meteorTarget);
     if (impact) {
       emit('bolt', impact, card.effects, undefined, false,
-        { x: impact.x + 76, y: Math.max(8, impact.y - 260) });
-      emit('wave', impact, card.effects, 116);
-      cues[1].delay = 165;
+        { x: impact.x + 127, y: impact.y - 267 });
+      cues[0].cinematic = 'legendaryMeteor';
       return cues;
     }
   }
 
+  if (card.id === 'meteor_cataclysm') {
+    emit('ritual',origin,effects,undefined,true);
+    return cues;
+  }
+
   if (additionalLegendaryRituals.has(card.id)) {
-    emit('ritual', origin, [], 128, true);
+    emit('ritual', origin, effects, 128, true);
     return cues;
   }
 
@@ -180,7 +215,11 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
     if (!local.length && m?.sacrificeFirstForHalfBaseStats) { emit('growth', at, []); return; }
     const kind = localKind(local);
     if (kind === 'bolt' && card.boardSlotPair) emit('wave', at, local, 90);
-    else emit(kind, at, local);
+    else {
+      const before=cues.length;
+      emit(kind, at, local);
+      if(card.id==='glo-ctl-gry-10' && cues.length>before) cues[before].confirmedSelection=true;
+    }
     if (local.some(e => (e.type === 'DAMAGE' && e.adjacentIfStatus) ||
         (e.type === 'REDUCE_ATTACK' && e.target === 'TARGET_AND_ALLIED_NEIGHBORS'))) {
       // A local ring suggests the range, without playing a hit on every neighbor.
@@ -203,7 +242,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       for (const flank of anchors.flanks?.(side) ?? []) emit('wave', flank, flankEffects, flank.width);
     }
     const row = rowEffects.length ? anchors.board(side) : null;
-    if (row) emit(rowEffects.every(e => e.type === 'BUFF_ALL_FRIENDLY') ? 'growth' : 'wave',
+    if (row) emit(rowEffects.every(e => e.type === 'BUFF_ALL_FRIENDLY' || e.type === 'HEAL_ALL_FRIENDLY_CREATURES') ? 'growth' : 'wave',
       row, rowEffects, row.width);
   }
 
@@ -216,6 +255,11 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       if (hero) emit('shield', hero, sourceBuff);
     }
   }
-  if (!cues.length) emit(area || profile.direct ? 'ritual' : localKind(effects), origin, effects);
+  if (!cues.length) {
+    // An unresolved/hidden target or an economy spell gets only a caster-side
+    // glyph. Never show an unconfirmed impact, including on a fully empty row.
+    const kind=selected.length||profile?.area||direct ? 'ritual' : localKind(effects,'ritual');
+    emit(kind,origin,effects,undefined,true);
+  }
   return cues.slice(0, 8);
 }
