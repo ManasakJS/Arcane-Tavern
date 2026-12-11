@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyManaPool, createMatch, dispatchAction, findCardDef, getAllCards, type GameEvent, type TargetRef } from '@/engine';
-import { planSpellShowcase, spellShowcaseProfile } from '../spellShowcase';
+import { planResolvedSpellImpact, planSpellShowcase, spellShowcaseProfile } from '../spellShowcase';
+import { placeMinionInSlot } from '@/engine/effects';
 import { projectEventsForSeat } from '../../../server/projection';
 import type { Point } from '../types';
 
@@ -64,6 +65,37 @@ describe('spell showcase', () => {
     expect(cues.map(c => c.at)).toEqual(flanks);
     expect(cues.every(c => !c.impact)).toBe(true);
   });
+  it('keeps Ashes quiet during both choices and animates only confirmed creature damage', () => {
+    const cardId = 'glo-ctl-red-15';
+    const { state } = createMatch({ playerDeckId: 'red_deck', aiDeckId: 'blue_deck', aiDifficulty: 'normal', seed: 38 });
+    state.phase = 'PLAYING'; state.turnStep = 'MAIN_1'; state.activePlayer = 'player';
+    state.players.player.hand = [{ cardId, instanceId: 'ashes' }];
+    state.players.player.manaPool = { ...createEmptyManaPool(), RED: 10 };
+    for (const side of ['player', 'ai'] as const) {
+      placeMinionInSlot(state, side, findCardDef('glo-grn-016')!, side + '-kept', 0);
+      placeMinionInSlot(state, side, findCardDef('glo-grn-016')!, side + '-hit', 6);
+    }
+    const played = dispatchAction(state, { type: 'PLAY_CARD', playerId: 'player', instanceId: 'ashes' });
+    const playedCue = played.events.find(e => e.type === 'SPELL_CAST')!;
+    expect(played.state.pendingBoardKeepChoice?.playerId).toBe('player');
+    expect(planSpellShowcase(findCardDef(cardId)!, playedCue, anchors)).toEqual([]);
+    expect(played.events.filter(e => e.type === 'DAMAGE_DEALT')).toEqual([]);
+    const first = dispatchAction(played.state, { type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'player', instanceIds: ['player-kept'] });
+    expect(first.state.pendingBoardKeepChoice?.playerId).toBe('ai');
+    expect(first.events.filter(e => e.type === 'DAMAGE_DEALT')).toEqual([]);
+    const final = dispatchAction(first.state, { type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai', instanceIds: ['ai-kept'] });
+    expect(final.state.pendingBoardKeepChoice).toBeUndefined();
+    const hits = projectEventsForSeat(final.events, 'ai').filter(e => e.type === 'DAMAGE_DEALT');
+    expect(hits.map(e => e.target)).toEqual([
+      { kind: 'MINION', instanceId: 'player-hit' }, { kind: 'MINION', instanceId: 'ai-hit' },
+    ]);
+    const points = [{ x: 90, y: 200 }, { x: 210, y: 340 }];
+    expect(hits.map((e, i) => planResolvedSpellImpact(e, points[i]))).toMatchObject(
+      points.map(at => ({ kind: 'wave', at, motif: 'fire', cardId })));
+    expect(planResolvedSpellImpact({ ...hits[0], amount: 0, armorAbsorbed: 8 }, points[0])).toBeUndefined();
+    expect(planResolvedSpellImpact({ ...hits[0], sourceCardId: 'flame_sweep' }, points[0])).toBeUndefined();
+  });
+
   it('casts both halves for a two-sided board wipe', () => {
     expect(plan('glo-clr-blk-03').map(c => c.at.y).sort((a,b)=>a-b)).toEqual([205,394]);
   });
