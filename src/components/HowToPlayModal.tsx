@@ -111,7 +111,7 @@ export const HowToPlayModal: React.FC = () => {
     },
     {
       name: t("Bleeding → Laceration (เลือดไหล → ฉีกขาด)"),
-      desc: t("แต่ละสแต็กล็อกดาเมจ ⅓ ของดาเมจจริงตอนใส่ ปัดลงขั้นต่ำ 1 (การ์ดไม่ใช่ครีเชอร์ใช้ 1) ใช้แล้วหาย: โจมตี บล็อก หรือ Tap; ฮีโร่โดนเมื่อจบเทิร์นตัวเอง ครบ 4 สแต็กจะรวมดาเมจทะลุเกราะทันที ถ้าเพิ่งติดระหว่างบล็อกไม่ทริกเกอร์ตอนกลับเป็น Tap", "Each stack snapshots one-third of actual damage, rounded down (minimum 1; non-creatures use 1). Attack, block or tap consumes stacks; heroes consume them at the end of their own turn. Four stacks immediately deal their combined damage through Armor. Returning to tapped from the block that inflicted Bleeding does not trigger it."),
+      desc: t("แต่ละสแต็กล็อกดาเมจ ⅓ ของดาเมจจริงตอนใส่ หรือ ⅓ ของ ATK หากสกิลอิง ATK ปัดลงขั้นต่ำ 1 (เวทที่ระบุดาเมจไว้ใช้ตามข้อความการ์ด) ใช้แล้วหาย: โจมตี บล็อก หรือ Tap; ฮีโร่โดนเมื่อจบเทิร์นตัวเอง ครบ 4 สแต็กจะรวมดาเมจทั้ง 4 แล้วบวก 2 ทะลุเกราะทันที ถ้าเพิ่งติดระหว่างบล็อกไม่ทริกเกอร์ตอนกลับเป็น Tap", "Each stack snapshots one third of damage dealt, or one third of ATK for ATK-based abilities. Round down (minimum 1); spells with an explicit amount use their listed value. Attack, block or tap consumes stacks; heroes consume them at the end of their own turn. Four stacks immediately deal their combined damage plus 2 through Armor. Returning to tapped from the block that inflicted Bleeding does not trigger it."),
       icon: <Droplet className="w-3.5 h-3.5 text-rose-300" />,
     },
     {
