@@ -1,5 +1,5 @@
 import {findCardDef} from './cardRegistry';
-import {getBoardMinions,isFlankSlot} from './positioning';
+import {getBoardMinions,getEffectiveCreatureStats,isFlankSlot} from './positioning';
 import {nextInt} from './rng';
 import type {GameState,MinionInstance,PlayerId,StatusKind} from './types';
 
@@ -8,6 +8,15 @@ export const WHITE_STATUS_CLEANSE = ['bleeding','burn','poison','wet','freeze','
 export function getWhiteZone(state:GameState,m:MinionInstance,kind:'HEAL'|'DAYLIGHT'|'BOUNDARY'):boolean {
   return state.players[m.ownerId].whiteZones?.some(z=>z.zone===kind && z.slot===m.slotIndex && z.throughTurn>=state.turnNumber)??false;
 }
+export function awakenWhiteDamageCrest(state:GameState,minion:MinionInstance,damage:number):void {
+  if (damage>0 && findCardDef(minion.cardId)?.whiteDamageCrest &&
+       getEffectiveCreatureStats(state,minion).health>0) minion.whiteDamageCrestActivated=true;
+}
+
+export function preventsWhiteCreatureDamage(state:GameState,minion:MinionInstance):boolean {
+  return (minion.whiteWard?.throughTurn??-1)>=state.turnNumber || getWhiteZone(state,minion,'BOUNDARY');
+}
+
 export function setWhiteZone(state:GameState,side:PlayerId,slot:number,zone:'HEAL'|'DAYLIGHT'|'BOUNDARY',
   caster:PlayerId,cardId:string,throughTurn:number) {
   const p=state.players[side];
