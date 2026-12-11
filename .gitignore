@@ -37,3 +37,6 @@ coverage
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
+
+# Tauri
+src-tauri/
