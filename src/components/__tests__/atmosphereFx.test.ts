@@ -4,6 +4,7 @@ import { atmosphereCue } from '../AtmosphereFx';
 describe('supplemental battlefield effects', () => {
   it('maps the two wide spells to different looks on the opponent lane', () => {
     const spell = { type: 'SPELL_CAST' as const, id: 'a', playerId: 'player' as const, instanceId: 's' };
+    expect(atmosphereCue({ ...spell, cardId: 'dec11-blue-029' })).toEqual({ style: 'frost', cinematicIce: true });
     expect(atmosphereCue({ ...spell, cardId: 'flame_sweep' })).toEqual({ style: 'sweep', side: 'ai' });
     expect(atmosphereCue({ ...spell, cardId: 'meteor_cataclysm' })).toBeUndefined();
     expect(atmosphereCue({ type:'METEOR_IMPACT', id:'m', playerId:'ai', cardId:'meteor_cataclysm' })).toEqual({style:'meteor',cinematicMeteor:true});
