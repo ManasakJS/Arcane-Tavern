@@ -1,3 +1,4 @@
+import { ICE_STORM_ID } from '@/vfx/authoredBattleSpells';
 import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
 import { prepareNamedSpell, usesNamedSpell } from '@/vfx/namedSpellFx';
@@ -95,10 +96,12 @@ export function VfxCanvas() {
     const unsubscribe = vfxBus.subscribe((cmd) => {
       if (document.hidden) return;
       if (cmd.type === 'SPELL_SHOWCASE') {
+        const cues = cmd.cues.filter(cue => reduceMotion?.matches || cue.cardId!==ICE_STORM_ID).slice(0,8);
+        if (!cues.length) return; // The full Ice Storm cue is owned by AtmosphereFx.
         const now = performance.now();
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
-          for (const cue of cmd.cues.slice(0,8)) {
+          for (const cue of cues) {
             prepareSpellParticles(cue);
             if (cue.cinematic === 'legendaryMeteor') warmLegendaryMeteor();
             else {
@@ -108,7 +111,7 @@ export function VfxCanvas() {
             }
           }
         }
-        for (const cue of cmd.cues.slice(0, 8)) spellFx.push({ cue, start: now + cue.delay });
+        for (const cue of cues) spellFx.push({ cue, start: now + cue.delay });
         if (spellFx.length > 14) spellFx.splice(0, spellFx.length - 14);
         wake();
         return;
