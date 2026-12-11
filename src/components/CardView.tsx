@@ -693,6 +693,7 @@ export interface BoardMinionTokenProps {
   isFlank?: boolean;
   isCenter?: boolean;
   render3DOverlay?: boolean;
+  fitMobileSlot?: boolean;
   fxQuality?: FxQuality;
 }
 
@@ -726,6 +727,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   isFlank = false,
   isCenter = false,
   render3DOverlay = false,
+  fitMobileSlot = false,
   fxQuality = 'high',
 }) => {
   const { locale, t } = useLocale();
@@ -787,7 +789,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
 
   if (!card) return null;
 
-  const baseRotate = minion.tapped ? -12 : 0;
+  const baseRotate = minion.tapped && !fitMobileSlot ? -12 : 0;
   const baseOpacity = minion.tapped ? 0.84 : 1;
   const impactTiming = {
     duration: 0.35,
@@ -811,10 +813,10 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
         zIndex: 50,
       }
     : {
-        scale: isSelectedAttacker || isDeclaredAttacker ? 1.06 : 1,
+        scale: !fitMobileSlot && (isSelectedAttacker || isDeclaredAttacker) ? 1.06 : 1,
         opacity: baseOpacity,
         rotate: baseRotate,
-        y: isDeclaredAttacker ? (isPlayerMinion ? -8 : 8) : 0,
+        y: !fitMobileSlot && isDeclaredAttacker ? (isPlayerMinion ? -8 : 8) : 0,
         x: isTakingDamage ? [0, -7, 7, -5, 5, 0] : 0,
         zIndex: isSelectedAttacker || isDeclaredAttacker ? 30 : 1,
       };
@@ -869,11 +871,11 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
         x: attackVec ? impactTiming : { duration: 0.3 },
         scale: attackVec ? impactTiming : { duration: 0.18 },
       }}
-      className={render3DOverlay ? 'relative w-full h-full' : 'relative flex-shrink-0'}
+      className={render3DOverlay || fitMobileSlot ? 'relative w-full h-full' : 'relative flex-shrink-0'}
     >
       <div
         className={`relative ${
-          render3DOverlay
+          render3DOverlay || fitMobileSlot
             ? 'w-full h-full'
             : isCompactLandscape
             ? 'w-[54px] h-[64px]'
@@ -884,6 +886,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           type="button"
           data-target-kind="MINION"
           data-target-id={minion.instanceId}
+          data-mobile-board-fit={fitMobileSlot || undefined}
           data-board-flight={flying ? (isAttacking ? 'strike' : 'idle') : undefined}
           data-board-depth={
             render3DOverlay
@@ -946,7 +949,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               <div
                 data-board-rarity={boardRarity}
                 className={`rarity-board board-card-depth-face relative ${
-                  isCompactLandscape
+                  fitMobileSlot ? 'mobile-board-card-size' : isCompactLandscape
                     ? 'w-[50px] h-[60px]'
                     : 'w-[72px] h-[86px] sm:w-[90px] sm:h-[102px]'
                 } p-[2px] sm:p-[2.5px] transition-all ${
@@ -1177,7 +1180,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           )}
 
           {/* Live outlined stat ink, shared by 2D and projected 3D cards. */}
-          <div className="board-creature-stats" data-compact={isCompactLandscape || undefined}>
+          <div className="board-creature-stats" data-compact={isCompactLandscape || fitMobileSlot || undefined}>
             {displayArmor > 0 && (
               <div title={`Armor ${displayArmor}`} className="creature-stat-ink creature-stat-ink--armor board-creature-armor">
                 <Shield aria-hidden="true" />

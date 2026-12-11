@@ -532,6 +532,7 @@ export const GameBoard: React.FC = () => {
         frameRef={arenaFrameRef}
         stageRef={arenaStageRef}
         enable3DCards={enable3DCards}
+        projectedCardsReady={is3DHybridActive}
         gameState={state}
         isDraggingCard={dragStatus.isDragging}
         dragInsertIndex={dragStatus.insertIndex}
