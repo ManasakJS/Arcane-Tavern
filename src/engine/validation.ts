@@ -1,3 +1,4 @@
+import { isFrozen } from './types';
 import { getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
@@ -6,6 +7,8 @@ import {
   getBoardMinions,
   getEffectiveCreatureStats,
   getFreeBoardSlots,
+  isBoardSlotAvailable,
+  getOctopusGrappleTarget,
   isFlankSlot,
   isCenterSlot,
 } from './positioning';
@@ -53,7 +56,7 @@ const RARITY_RANK: Record<CardRarity, number> = {
  * Returns the opposing player ID.
  */
 export function flameAppliesBurn(state: GameState, playerId: PlayerId): boolean {
-  return state.players[playerId].board.some(creature =>
+  return !!state.players[playerId].flameUpgradedForMatch || state.players[playerId].board.some(creature =>
     creature !== null && creature.health > 0 && getEffectiveCreatureStats(state, creature).health > 0 &&
     findCardDef(creature.cardId)?.replacesFlameDamageWithBurn === true);
 }
@@ -168,7 +171,7 @@ export function getAdjacentMoveSlots(state: GameState, target: TargetRef, cardDe
   if (from < 0) return [];
   const anywhere = cardDef?.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT' && e.anyEmptySlot);
   const destinations = anywhere ? Array.from({ length: MAX_CREATURE_SLOTS }, (_, i) => i) : [from - 1, from + 1];
-  return destinations.filter(i => i >= 0 && i < MAX_CREATURE_SLOTS && board[i] === null);
+  return destinations.filter(i => isBoardSlotAvailable(state.players[owner], i));
 }
 
 function checkCreatureTargetFilter(
@@ -207,12 +210,20 @@ function checkCreatureTargetFilter(
     || !Object.values(state.combat?.blockers ?? {}).some(ids => ids.includes(minion.instanceId)))) {
     return 'เป้าหมายต้องเป็นตัวบล็อกที่ยืนยันแล้ว';
   }
-  if (filter.maxPrintedCost !== undefined || filter.nonToken || filter.requiredManaColor) {
+  if (filter.maxPrintedCost !== undefined || filter.exactPrintedCost !== undefined || filter.nonToken || filter.requiredManaColor) {
     const original = findCardDef(minion.cardId);
     if (!original) return 'ไม่พบข้อมูลเป้าหมาย';
     if (filter.maxPrintedCost !== undefined && original.cost > filter.maxPrintedCost) return 'เป้าหมายค่าร่ายสูงเกินกำหนด';
+    if (filter.exactPrintedCost !== undefined && original.cost !== filter.exactPrintedCost) return 'ค่าร่ายบนการ์ดของเป้าหมายต้องเท่ากับที่ระบุ';
     if (filter.requiredManaColor && !(original.manaCost.colored[filter.requiredManaColor] ?? 0)) return 'ครีเชอร์ต้องมีมานาสีที่ระบุในค่าร่าย';
     if (filter.nonToken && !original.collectible) return 'เป้าหมายต้องไม่ใช่โทเคน';
+  }
+  if (filter.minStatusStacks && minion.statuses[filter.minStatusStacks.status] < filter.minStatusStacks.amount) {
+    return 'เป้าหมายมีจำนวนสแต็กสถานะไม่ถึงที่กำหนด';
+  }
+  if (filter.blockedAttacker && (state.turnStep !== 'COMBAT_TRICKS' ||
+    !state.combat?.blockers[minion.instanceId]?.length)) {
+    return 'เป้าหมายต้องเป็นตัวโจมตีที่ถูกบล็อก';
   }
   if (filter.declaredAttacker && (state.turnStep !== 'COMBAT_TRICKS' ||
     !state.combat?.attackers.includes(minion.instanceId))) {
@@ -415,7 +426,7 @@ export function isValidMultiCreatureSelection(
       (['player', 'ai'] as const).some(side => chosen.filter(minion => minion.ownerId === side).length > rule.maxPerSide!)) return false;
   if (rule.coordinatedClash && (chosen.filter(minion => minion.ownerId !== playerId).length !== 1 ||
       chosen.some(minion => minion.ownerId === playerId && (minion.tapped || minion.summoningSickness
-        || minion.statuses.sleep > 0 || minion.statuses.freeze > 0 || hasKeyword(minion,'WALL',state))))) return false;
+        || minion.statuses.sleep > 0 || isFrozen(minion.statuses) || hasKeyword(minion,'WALL',state))))) return false;
   if (rule.opposingPair &&
       (chosen.length !== 2 || chosen.filter((minion) => minion.ownerId === playerId).length !== 1)) return false;
   if ((rule.adjacent || rule.sameRow) && chosen.some((minion) => minion.ownerId !== chosen[0].ownerId)) return false;
@@ -506,7 +517,14 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
-  const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
+  const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId);
+  if (cardDef.requiresAvailableMana && player.manaPool[cardDef.requiresAvailableMana.color] < cardDef.requiresAvailableMana.amount) {
+    return { valid:false, reason:'Not enough available mana', requiresTarget:false };
+  }
+  if (cardDef.effects.some(effect => effect.type === 'MODIFY_COLOR_MAX_MANA' &&
+      effect.requireFullReduction && player.maxManaPool[effect.color] < -effect.amount)) {
+    return { valid:false, reason:'Max Mana ไม่พอสำหรับทำลาย', requiresTarget:false };
+  }
   const sacrifice = cardDef.effects.find(effect=>effect.type==='EXILE_HASTE_FROM_GRAVEYARD');
   if(sacrifice?.type==='EXILE_HASTE_FROM_GRAVEYARD' && player.graveyard.filter(entry=>{
     const d=findCardDef(entry.cardId);return d?.type==='CREATURE' && d.keywords.includes('HASTE');
@@ -544,6 +562,9 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องเป็นกลางวันและมีครีเชอร์ ATK ถึงเกณฑ์บนสนาม',requiresTarget};
   }
 
+  if (cardDef.storeBlueManaOnFirstCast && !isControllerMainStep) {
+    return {valid:false,reason:'Water Flask can only be cast during your Main Phase',requiresTarget};
+  }
   if (cardDef.castWindow === 'COMBAT_TRICKS' && !isInstantPriorityWindow) {
     return { valid: false, reason: 'Card requires Combat Tricks priority', requiresTarget };
   }
@@ -575,7 +596,7 @@ export function canPlayCard(
 
   const minX = getMinimumX(cardDef.manaCost);
   // Omitting X is a UI/priority preflight. A submitted cast must satisfy the printed minimum.
-  const chosenX = xValue ?? minX;
+  const chosenX = cardDef.xMustUseAllOf ? Math.min(40,player.manaPool[cardDef.xMustUseAllOf]) : xValue ?? minX;
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
@@ -587,7 +608,10 @@ export function canPlayCard(
     return {valid:false,reason:'Not enough graveyard resources',requiresTarget};
   }
   const effectiveX = getEffectiveXCost(state, cardDef, chosenX);
-  if (!canAffordManaCost(player.manaPool, cardDef.manaCost, effectiveX)) {
+  if (cardDef.maxManaX && effectiveX > Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color])) {
+    return {valid:false,reason:'Insufficient maximum mana for chosen X',requiresTarget};
+  }
+  if (!canAffordManaCost(player.manaPool, cardDef.manaCost, cardDef.maxManaX ? 0 : effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
@@ -616,8 +640,8 @@ export function canPlayCard(
       ) {
         return { valid: false, reason: 'Invalid creature slot index', requiresTarget };
       }
-      if (player.board[slotIndex] !== null) {
-        return { valid: false, reason: 'Creature slot is already occupied', requiresTarget };
+      if (!isBoardSlotAvailable(player, slotIndex)) {
+        return { valid: false, reason: 'Creature slot is occupied or locked', requiresTarget };
       }
     }
   }
@@ -643,6 +667,7 @@ export function canActivateAbility(
   instanceId: string,
   abilityId: string,
   xValue = 0,
+  paymentMode?: import('./types').AbilityPaymentMode,
 ): PlayCardValidationResult {
   if (state.phase !== 'PLAYING') {
     return { valid: false, reason: 'Match is not in PLAYING phase', requiresTarget: false };
@@ -686,7 +711,7 @@ export function canActivateAbility(
   ).filter((t) => checkDestroyCaps(state, ability.effects, t) === null);
   const requiresTarget = ability.targetRequirement !== 'NONE';
 
-  if (ability.tapSelf && minionSource && minionSource.statuses.freeze > 0) {
+  if (ability.tapSelf && minionSource && isFrozen(minionSource.statuses)) {
     return {
       valid: false,
       reason: 'สิ่งมีชีวิตถูกแช่แข็ง (Freeze) ไม่สามารถใช้ความสามารถได้',
@@ -694,6 +719,12 @@ export function canActivateAbility(
     };
   }
 
+  if (fieldSource?.ownerTurnAbilityCooldown) {
+    return {valid:false,reason:'Field ability is cooling down on its owner’s turns',requiresTarget};
+  }
+  if (ability.usesPerInstance !== undefined && (source.activatedUseCount ?? 0) >= ability.usesPerInstance) {
+    return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
+  }
   if (ability.oncePerTurn && source.activatedUsedThisTurn) {
     return {
       valid: false,
@@ -745,8 +776,21 @@ export function canActivateAbility(
       !getBoardMinions(state.players[getOpponentId(playerId)]).some(m=>!hasKeyword(m,'FLYING',state))) {
     return {valid:false,reason:'No grounded enemy creature',requiresTarget};
   }
+  if (ability.effects.some(effect => effect.type === 'OCTOPUS_GRAPPLE') &&
+      (!minionSource || !getOctopusGrappleTarget(state, minionSource))) {
+    return { valid: false, reason: 'ตรงข้ามต้องมีครีเชอร์ศัตรูที่ ATK ต่ำกว่าและทำให้เหนื่อยล้าได้', requiresTarget };
+  }
+  if (paymentMode !== undefined && !ability.paymentOptions?.some(option=>option.mode===paymentMode)) {
+    return { valid:false, reason:'Invalid activation payment option', requiresTarget };
+  }
+  if (ability.paymentOptions) {
+    const legal = ability.paymentOptions.some(option =>
+      (paymentMode === undefined || paymentMode === option.mode) &&
+      (option.mode === 'MAX_MANA' ? player.maxManaPool : player.manaPool)[option.color] >= option.amount);
+    if (!legal) return {valid:false,reason:'Not enough mana for this activation',requiresTarget};
+  }
   const effectiveX = getEffectiveXCost(state, cardDef, xValue);
-  if (!canAffordManaCost(player.manaPool, ability.cost, effectiveX)) {
+  if (!canAffordManaCost(player.manaPool, (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
@@ -791,14 +835,20 @@ export function getResourceUpgradeModifiers(
   return { costDiscount, bonusAmount, maxUsesBonus };
 }
 
+export function waterDropAppliesWet(state: GameState, playerId: PlayerId): boolean {
+  const field = state.players[playerId].field;
+  return !!field && findCardDef(field.cardId)?.waterDropWetField === true;
+}
+
 /** Targets the active resource action is allowed to hit in this match. */
 export function getValidGraveyardResourceTargets(
   state: GameState,
   playerId: PlayerId,
   color: ManaColor,
 ): TargetRef[] {
-  const targets = getValidTargetsForRequirement(state, playerId, getResourceMeta(color).targetRequirement);
-  if (color === 'RED' && state.players[playerId].flameUpgradedForMatch) {
+  const targets = getValidTargetsForRequirement(state, playerId,
+    color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
+  if (color === 'RED' && (state.players[playerId].flameUpgradedForMatch || !state.players[playerId].flameHeroTargetedThisTurn)) {
     const opponent: TargetRef = { kind: 'HERO', playerId: getOpponentId(playerId) };
     return [opponent, ...targets.filter((target) => target.kind === 'MINION')];
   }
@@ -819,10 +869,11 @@ export function canUseGraveyardResource(
 } {
   const meta = getResourceMeta(color);
   const mods = getResourceUpgradeModifiers(state, playerId, color);
-  const effectiveCost = Math.max(1, meta.cost - mods.costDiscount);
-  const effectiveMaxUses = color === 'RED' && state.players[playerId].flameUpgradedForMatch
-    ? 4
-    : meta.maxUsesPerTurn + mods.maxUsesBonus;
+  const wetReplacement = color === 'BLUE' && waterDropAppliesWet(state,playerId);
+  const effectiveCost = wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
+  const effectiveMaxUses = color === 'RED'
+    ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
+    : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
   const requiresTarget = meta.targetRequirement !== 'NONE';
 
   if (state.phase !== 'PLAYING') {
@@ -956,7 +1007,7 @@ export function canAttackCreature(
       reason: 'ยูนิตที่มีคีย์เวิร์ดกำแพง (Wall) ไม่สามารถโจมตีได้',
     };
   }
-  if (minion.statuses.freeze > 0) {
+  if (isFrozen(minion.statuses)) {
     return {
       valid: false,
       reason: 'ยูนิตถูกแช่แข็ง (Freeze) ไม่สามารถโจมตีได้',
@@ -988,7 +1039,7 @@ export function canBlockAttacker(
   state?: GameState,
 ): boolean {
   if (findCardDef(blocker.cardId)?.cannotBlock ||
-      blocker.tapped || blocker.statuses.freeze > 0 ||
+      blocker.tapped || isFrozen(blocker.statuses) ||
       (state !== undefined && (blocker.cannotFightThroughTurn ?? -1) >= state.turnNumber)) {
     return false;
   }
@@ -1014,7 +1065,7 @@ export function getValidBlockTargets(
   const blocker = getBoardMinions(defender).find(
     (m) => m.instanceId === blockerInstanceId,
   );
-  if (!blocker || blocker.tapped || blocker.statuses.freeze > 0) {
+  if (!blocker || blocker.tapped || isFrozen(blocker.statuses)) {
     return [];
   }
 

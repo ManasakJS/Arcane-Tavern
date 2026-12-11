@@ -32,11 +32,26 @@ export function getBoardMinions(player: PlayerState): MinionInstance[] {
 export function getFreeBoardSlots(player: PlayerState): number[] {
   const free: number[] = [];
   for (let i = 0; i < MAX_CREATURE_SLOTS; i++) {
-    if (player.board[i] === null || player.board[i] === undefined) {
+    if (isBoardSlotAvailable(player, i)) {
       free.push(i);
     }
   }
   return free;
+}
+
+export function isBoardSlotAvailable(player: PlayerState, slotIndex: number): boolean {
+  return Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < MAX_CREATURE_SLOTS &&
+    player.board[slotIndex] == null && !(isCenterSlot(slotIndex) && player.centerLockedThroughTurn !== undefined);
+}
+
+export function getOctopusGrappleTarget(state: GameState, source: MinionInstance): MinionInstance | undefined {
+  const opponent = source.ownerId === 'player' ? 'ai' : 'player';
+  const target = state.players[opponent].board[source.slotIndex];
+  if (!target) return undefined;
+  const stats = getEffectiveCreatureStats(state, target);
+  if (stats.health <= 0 || stats.keywords.includes('UNTAPPABLE')) return undefined;
+  return stats.attack < getEffectiveCreatureStats(state, source).attack
+    ? target : undefined;
 }
 
 /**
@@ -211,6 +226,10 @@ export function getEffectiveCreatureStats(
   ) ?? 0;
 
   if (minion.health < minion.maxHealth) attackBonus += cardDef?.damagedAttackBonus ?? 0;
+  if (cardDef?.cannotGainStats) {
+    attackBonus = Math.min(0, attackBonus);
+    healthBonus = Math.min(0, healthBonus);
+  }
   const effectiveAttack = Math.max(0, minion.attack + attackBonus - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   return {

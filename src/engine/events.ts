@@ -170,6 +170,12 @@ export type GameEvent =
     }
   | {
       id: string;
+      type: 'METEOR_IMPACT';
+      playerId: PlayerId;
+      cardId: string;
+    }
+  | {
+      id: string;
       type: 'SPELL_CAST';
       playerId: PlayerId;
       instanceId: string;
@@ -289,6 +295,7 @@ export type GameEvent =
       status: StatusKind;
       amount: number;
       totalStacks: number;
+      innateFreeze?: true;
     }
   | {
       id: string;

@@ -1,3 +1,4 @@
+import { isFrozen } from './types';
 import { findCardDef } from './cardRegistry';
 import {
   allocEventId,
@@ -141,10 +142,10 @@ function resolveStrikeStep(
     const blkIds = blockers[attId] ?? [];
     const survivingBlockers = blkIds
       .map((id) => defBoard.find((m) => m.instanceId === id))
-      .filter((m): m is MinionInstance => m !== undefined && m.statuses.freeze <= 0);
+      .filter((m): m is MinionInstance => m !== undefined && !isFrozen(m.statuses));
 
     const attStrikesNow =
-      att.statuses.freeze <= 0 && !dealtIds.has(att.instanceId) &&
+      !isFrozen(att.statuses) && !dealtIds.has(att.instanceId) &&
       (step === 'REGULAR' || hasKeyword(att, 'FIRST_STRIKE', draft));
 
     if (attStrikesNow) {
@@ -690,7 +691,7 @@ export function handleAssignBlocker(
   if (blocker.tapped) {
     throw new Error('Tapped creature cannot block');
   }
-  if (blocker.statuses.freeze > 0) {
+  if (isFrozen(blocker.statuses)) {
     throw new Error('Frozen creature cannot block');
   }
 
@@ -814,8 +815,10 @@ export function handleConfirmBlockers(
       for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
         const buff=findCardDef(neighbor.cardId)?.adjacentBlockBuff;
         if (!buff || Math.abs(neighbor.slotIndex-found.minion.slotIndex)!==1) continue;
+        const priorMax = found.minion.maxHealth;
         buffCreature(draft,found.minion,0,buff.health,false,undefined,events);
-        found.minion.combatHealthBonus=(found.minion.combatHealthBonus??0)+buff.health;
+        const increase = found.minion.maxHealth - priorMax;
+        if (increase) found.minion.combatHealthBonus=(found.minion.combatHealthBonus??0)+increase;
       }
       resolveBleedingOnCombatAction(draft, found.minion, events);
     }
