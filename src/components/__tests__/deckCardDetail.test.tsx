@@ -15,14 +15,14 @@ vi.mock('@/engine/index', async (importOriginal) => {
   return {
     ...actual,
     getAllCards: () => [...actual.getAllCards()
-      .filter((card) => card.collectible && card.id.startsWith('glo-'))
+      .filter((card) => card.collectible && !card.retired && card.id.startsWith('glo-'))
       .sort((a, b) => b.description.length - a.description.length).slice(0, 1), actual.getCardDef('squire_token')],
   };
 });
 
 afterEach(() => localStorage.removeItem(localeKey));
 
-const sample = getAllCards().filter((card) => card.collectible && card.id.startsWith('glo-'))
+const sample = getAllCards().filter((card) => card.collectible && !card.retired && card.id.startsWith('glo-'))
   .sort((a, b) => b.description.length - a.description.length)[0]!;
 const english = cardText('en', sample);
 
