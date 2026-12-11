@@ -91,7 +91,7 @@ describe('server/deckValidator & server/roomManager', () => {
       ).toThrow(/Unknown card ID/i);
 
       // Act & Assert: >1 legendary
-      const withTwoLegendaries = ['archangel_aurelia', 'archangel_aurelia', ...presetCards.slice(2)];
+      const withTwoLegendaries = ['dec11-white-051', 'dec11-white-051', ...presetCards.slice(2)];
       expect(() =>
         validateDeckSubmission({ deckId: 'bad_leg', cardIds: withTwoLegendaries }),
       ).toThrow(/Legendary/i);
