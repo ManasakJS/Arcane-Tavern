@@ -2,6 +2,8 @@ import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates } from './reducer';
 import { findCardDef, getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
+import { pickHardVisiblePlay, planBotAttack, planBotBlocks } from './aiTactics';
+import { scoreTwoPlayPlan } from './aiStrategy';
 import { nextRandom, shuffleWithRng } from './rng';
 import {
   canAffordManaCost,
@@ -69,9 +71,15 @@ import {
  */
 export function computeAiMulligan(state: GameState, playerId: PlayerId = 'ai'): string[] {
   const player = state.players[playerId];
-  return player.hand
-    .filter((card) => getCardDef(card.cardId).cost >= 4)
-    .map((card) => card.instanceId);
+  const opening = player.hand.map(card => ({card, def:getCardDef(card.cardId)}));
+  const hasStarter = opening.some(({def}) => def.type === 'CREATURE' && def.cost <= 3);
+  // A hand of cheap reactions with no creature is still a poor opening.
+  // Keep one early interaction for protection while digging for a body.
+  const rescue = !hasStarter ? opening
+    .filter(({def}) => def.cost <= 3 && def.type === 'INSTANT')
+    .sort((a,b) => a.def.cost - b.def.cost)[0]?.card : undefined;
+  return opening.filter(({card,def}) => def.cost >= 4 || (!hasStarter && card !== rescue))
+    .map(({card}) => card.instanceId);
 }
 
 interface PlayableCardInfo {
@@ -1048,12 +1056,12 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
   return chosen;
 }
 
-function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<string, string[]> {
+function selectBlockers(state: GameState, difficulty: AiDifficulty, side: PlayerId = 'ai'): Record<string, string[]> {
   const assignments: Record<string, string[]> = {};
   if (!state.combat) return assignments;
 
-  const ai = state.players.ai;
-  const enemy = state.players.player;
+  const ai = state.players[side];
+  const enemy = state.players[side === 'ai' ? 'player' : 'ai'];
   const aiBoard = getBoardMinions(ai);
   const enemyBoard = getBoardMinions(enemy);
 
@@ -1754,6 +1762,14 @@ function scoreMainPhaseCard(
     return targets ? 2 + targets.length * 3 : -10;
   }
 
+  // Do not save a legal finishing spell for combat tricks or Main 2.
+  const canTargetHero = validTargets?.some((t) => t.kind === 'HERO' && t.playerId === 'player');
+  if (!def.manaCost.hasX && def.effects.some(e =>
+    (e.type === 'AOE_ALL_ENEMIES' || (canTargetHero && (e.type === 'DAMAGE' || e.type === 'DRAIN_TARGET'))) &&
+    getEffectiveDamageDealt(e.amount,enemy.hero.armor,enemy.hero.statuses.laceration) >= enemy.hero.hp)) {
+    return 180;
+  }
+
   if (isSpellPointlessInMain(state, def, validTargets)) {
     return -10;
   }
@@ -1766,16 +1782,25 @@ function scoreMainPhaseCard(
       ) {
         return 12;
       }
-      return -1;
+      // Spend removal before combat when it actually takes a live blocker
+      // off the board, instead of guaranteeing a blocked attack and losing tempo.
+      const direct = def.effects.find(e => e.type === 'DAMAGE' || e.type === 'DRAIN_TARGET');
+      const canRemove = def.effects.some(e => e.type === 'DESTROY_MINION' || e.type === 'BOUNCE_MINION');
+      const target = pickTargetForMainCard(state, cardInfo);
+      const blocker = target?.kind === 'MINION' ? enemyBoard.find(m=>m.instanceId===target.instanceId) : undefined;
+      if (blocker && !blocker.tapped && !isFrozen(blocker.statuses) &&
+        aiBoard.some(m=>canAttackCreature(state,'ai',m.instanceId).valid && canBlockAttacker(blocker,m,state))) {
+        const stats=getEffectiveCreatureStats(state,blocker);
+        if(canRemove||(direct&&(direct.type==='DAMAGE'||direct.type==='DRAIN_TARGET')&&
+          getEffectiveDamageDealt(direct.amount,stats.armor,blocker.statuses.laceration)>=stats.health)) {
+          return 20 + Math.min(12, getCreatureValueScore(state,blocker) * 0.55);
+        }
+      }
+      const isCombatTrick = def.effects.some(e => e.type === 'TEMP_BUFF_MINION' ||
+        e.type === 'SPEND_CLOCK_BUFF');
+      if (isCombatTrick) return -1;
     }
-    if (
-      def.type === 'CREATURE' &&
-      !def.keywords.includes('HASTE') &&
-      !def.keywords.includes('CHARGE') &&
-      !def.keywords.includes('ETB')
-    ) {
-      return -1;
-    }
+    // Do not stall ordinary creature development just because a possible attack exists.
   }
 
   if (def.type === 'FIELD') {
@@ -1814,6 +1839,15 @@ function scoreMainPhaseCard(
     if (def.keywords.includes('UNTIRING')) score += 1.5;
     if (def.onDamageStatuses) score += 2.5;
     if (def.positionRule) score += 2;
+    if (!aiBoard.length && atk > 0) score += 6;
+    if (enemyBoard.length > aiBoard.length && ai.hero.hp + ai.hero.armor <= 12) {
+      score += Math.min(10, hp + (def.baseArmor ?? 0) + (def.keywords.includes('REACH') ? 2 : 0));
+    }
+    if (aiBoard.length >= 4) {
+      const synergy = def.globalFriendlyAura || def.namedFriendlyAura || def.groupAttackBuff ||
+        def.effects.some(e => e.type === 'BUFF_ALL_FRIENDLY');
+      if (synergy) score += 5;
+    }
     if (
       def.effects.some(
         (e) => e.type === 'SET_TIME_OF_DAY' && e.timeOfDay !== state.timeOfDay,
@@ -2250,7 +2284,7 @@ export function computeNextAiAction(
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
 
   if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat?.defendingPlayer === 'ai') {
-    const assignments = selectBlockers(state, effectiveDifficulty);
+    const assignments = planBotBlocks(state, effectiveDifficulty, selectBlockers);
     return {
       type: 'CONFIRM_BLOCKERS',
       playerId: 'ai',
@@ -2276,7 +2310,7 @@ export function computeNextAiAction(
   }
 
   if (state.turnStep === 'DECLARE_ATTACKERS') {
-    const attackerInstanceIds = selectAttackers(state, effectiveDifficulty);
+    const attackerInstanceIds = planBotAttack(state, effectiveDifficulty, selectAttackers, selectBlockers);
     return {
       type: 'CONFIRM_ATTACKERS',
       playerId: 'ai',
@@ -2332,11 +2366,31 @@ export function computeNextAiAction(
       decisionSeed = random.nextState;
       return { ...candidate, score: candidate.score + random.value * spread };
     });
+    if (effectiveDifficulty === 'hard' && variedCards.length > 1) {
+      const player = state.players.ai;
+      const slots = getFreeBoardSlots(player).length;
+      // Keep the search bounded to six good legal plays. Extra score rewards
+      // holding the right color for a second useful play instead of spending it all.
+      const top = [...variedCards].sort((a,b)=>b.score-a.score).slice(0,6);
+      const lines = top.map(({info,score}) => ({
+        manaCost:info.def.manaCost, x:getEffectiveXCost(state,info.def,info.xValue),
+        score, addsCreature:info.def.type==='CREATURE',
+      }));
+      const scores = lines.map(line=>scoreTwoPlayPlan(
+        line,lines,player.manaPool,player.tappedLands,player.deckColors,slots,
+      ));
+      top.forEach((entry,i)=>{entry.score=scores[i];});
+    }
     const combined = [...variedCards, ...abilityCandidates, ...resourceCandidates].sort(
       (a, b) => b.score - a.score,
     );
 
+    const closeMainChoice = effectiveDifficulty === 'hard' && combined.length > 1 &&
+      combined[0].score - combined[1].score <= 12 &&
+      getBoardMinions(state.players.ai).length + getBoardMinions(state.players.player).length <= 7;
+    const lines: {action:GameAction;score:number}[] = [];
     for (const best of combined) {
+      if (closeMainChoice && (lines.length >= 3 || (lines.length && combined[0].score - best.score > 15))) break;
       if (best.kind === 'CARD') {
         const chosen = best.info;
         const targets = chosen.def.multiCreatureTargets ? chooseMultiCreaturePlay(state, chosen) : undefined;
@@ -2363,7 +2417,7 @@ export function computeNextAiAction(
         );
         if (!check.valid) continue;
 
-        return {
+        const action: GameAction = {
           type: 'PLAY_CARD',
           playerId: 'ai',
           instanceId: chosen.instance.instanceId,
@@ -2372,6 +2426,8 @@ export function computeNextAiAction(
           ...(slotIndex !== undefined ? { slotIndex } : {}),
           ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
         };
+        if (!closeMainChoice) return action;
+        lines.push({action,score:best.score}); continue;
       }
 
       if (best.kind === 'RESOURCE') {
@@ -2379,12 +2435,14 @@ export function computeNextAiAction(
         if (!resCheck.valid) continue;
         if (resCheck.requiresTarget && !best.target) continue;
 
-        return {
+        const action: GameAction = {
           type: 'USE_GRAVEYARD_RESOURCE',
           playerId: 'ai',
           color: best.color,
           ...(best.target ? { target: best.target } : {}),
         };
+        if (!closeMainChoice) return action;
+        lines.push({action,score:best.score}); continue;
       }
 
       const abilityInfo = best.info;
@@ -2400,7 +2458,7 @@ export function computeNextAiAction(
       if (!check.valid) continue;
       if (abilityInfo.requiresTarget && !best.target) continue;
 
-      return {
+      const action: GameAction = {
         type: 'ACTIVATE_ABILITY',
         playerId: 'ai',
         sourceKind: abilityInfo.sourceKind,
@@ -2410,13 +2468,19 @@ export function computeNextAiAction(
         ...(abilityInfo.ability.effects.some(e=>e.type==='WHITE_AURELIA') ? {xValue: ((state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)?.whiteAureliaMask??0)&1) ? 2 : 1} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
         ...(best.target ? { target: best.target } : {}),
       };
+      if (!closeMainChoice) return action;
+      lines.push({action,score:best.score});
     }
+    if (lines.length) return pickHardVisiblePlay(state,lines);
 
-    if (step === 'MAIN_1' && selectAttackers(state, effectiveDifficulty).length > 0) {
-      return {
-        type: 'ENTER_COMBAT',
-        playerId: 'ai',
-      };
+    if (step === 'MAIN_1') {
+      const readyGroup = getBoardMinions(state.players.ai)
+        .filter(m=>canAttackCreature(state,'ai',m.instanceId).valid);
+      const groupTrigger = getBoardMinions(state.players.ai).some(m=>{
+        const group=findCardDef(m.cardId)?.groupAttackBuff;
+        return !!group&&group.minimum<=readyGroup.length;
+      });
+      if (plannedAttackers.length>0 || groupTrigger) return {type:'ENTER_COMBAT',playerId:'ai'};
     }
 
     return {
