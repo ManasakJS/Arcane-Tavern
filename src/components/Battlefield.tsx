@@ -384,7 +384,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     }
   };
 
-  const renderPreviewMinion = (cardId: string, instanceId: string) => {
+  const renderPreviewMinion = (cardId: string, instanceId: string, fitMobileSlot: boolean) => {
     const card = getCardDef(cardId);
     return (
       <motion.div
@@ -392,17 +392,17 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
         ref={previewTokenRef}
         layout
         initial={{ scale: 0.65, opacity: 0 }}
-        animate={{ scale: 1.04, opacity: 1 }}
+        animate={{ scale: fitMobileSlot ? 1 : 1.04, opacity: 1 }}
         exit={{ scale: 0.5, opacity: 0 }}
         className={`relative flex flex-col items-center justify-center flex-shrink-0 pointer-events-none ${
-          isCompactLandscape
+          fitMobileSlot ? 'mobile-board-card-size' : isCompactLandscape
             ? 'w-[50px] h-[60px]'
             : 'w-[68px] h-[84px] sm:w-[90px] sm:h-[110px]'
         }`}
       >
         <div
           className={`relative rounded-[50%] overflow-hidden border-[3px] border-emerald-400 ring-4 ring-tavern-gold-bright/70 shadow-[0_0_24px_rgba(52,211,153,0.85)] ${
-            isCompactLandscape
+            fitMobileSlot ? 'w-full h-full' : isCompactLandscape
               ? 'w-[46px] h-[54px]'
               : 'w-[62px] h-[76px] sm:w-[80px] sm:h-[100px]'
           }`}
@@ -706,7 +706,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 <PlacementLanding
                   key={minion.instanceId}
                   animate={landingId === minion.instanceId}
-                  fillContainer={Boolean(slotStyle)}
+                  fillContainer={Boolean(slotStyle) || isMobile}
+                  fitToSlot={isMobile && !slotStyle}
                 >
                   <AnimatePresence initial={false}>
                     <BoardMinionToken
@@ -714,6 +715,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                       minion={minion}
                       gameState={gameState}
                       render3DOverlay={Boolean(slotStyle)}
+                      fitMobileSlot={isMobile}
                       fxQuality={fxQuality}
                       effectiveAttack={effective.attack}
                       effectiveHealth={effective.health}
@@ -784,9 +786,9 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                     : `${slotPadBase} border border-emerald-400/65 bg-emerald-950/20`
                 }
               >
-                <div className="relative">
+                <div className={isMobile ? "w-full h-full mobile-board-card-frame" : "relative"}>
                   <AnimatePresence initial={false}>
-                    {renderPreviewMinion(placedPreviewCardId, placedPreviewId)}
+                    {renderPreviewMinion(placedPreviewCardId, placedPreviewId, isMobile)}
                   </AnimatePresence>
                 </div>
               </div>

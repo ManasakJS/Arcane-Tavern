@@ -356,7 +356,7 @@
   height: var(--ground-mobile-slot-height);
 }
 .arena-ground-mobile-lanes
-  [data-slot-kind='CREATURE'] div:has(> button[data-target-kind='MINION']) {
+  [data-slot-kind='CREATURE'] div:has(> button[data-target-kind='MINION']:not([data-mobile-board-fit])) {
   height: calc(var(--ground-mobile-slot-height) - 4px);
 }
 @media(max-width: 420px) {

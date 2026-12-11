@@ -90,3 +90,31 @@
 .board-creature-combat[data-buffed="true"]:not([data-damaged="true"]) { color: #b8ffd1; }
 .board-creature-stats[data-compact] { font-size: 9px; gap: 2px; }
 .board-creature-stats[data-compact] .board-creature-armor svg { width: 8px; height: 8px; }
+
+/* Size against the actual cell, not the viewport: seven portrait columns
+   can be narrower than a fixed card even on a wide phone. */
+.mobile-board-card-frame {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.mobile-board-card-size {
+  width: 86%;
+  width: min(90cqw, 70cqh);
+  aspect-ratio: 5 / 6;
+  height: auto;
+  min-width: 0;
+}
+[data-board-depth][data-mobile-board-fit] {
+  --card-depth-raised: -2px;
+}
+[data-mobile-board-fit] .board-keyword-rail {
+  --crest-size: 11px;
+  right: auto;
+  left: 1px;
+  gap: 1px;
+}
+[data-mobile-board-fit] .board-creature-stats {
+  bottom: 1px;
+  right: 1px;
+}

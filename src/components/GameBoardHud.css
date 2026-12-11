@@ -16,7 +16,7 @@
   --slot-height: min(72px, max(32px, calc((100cqh - 20px) / 2)));
 }
 
-.arena-side-hud-lanes [data-slot-kind="CREATURE"] div:has(> button[data-target-kind="MINION"]) {
+.arena-side-hud-lanes [data-slot-kind="CREATURE"] div:has(> button[data-target-kind="MINION"]:not([data-mobile-board-fit])) {
   width: var(--slot-width);
   height: calc(var(--slot-height) - 4px);
 }
@@ -406,3 +406,14 @@
   [data-phone-layout="landscape"] .phone-compact-dial { display: none; }
 }
 .phone-compact-dial { display: contents; }
+
+/* On the shortest portrait screens the fixed HUD can otherwise squeeze the
+   arena so much that the resource bar and player controls cover its lanes. */
+@media (max-height: 620px) {
+  [data-phone-layout="portrait"] .phone-match-layout {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  [data-phone-layout="portrait"] .phone-battlefield-stage { min-height: 88px; }
+  [data-phone-layout="portrait"] .phone-hand-card { width: 60px; height: 85px; }
+}
