@@ -1,3 +1,4 @@
+import { drawAuthoredLegendary, warmAuthoredSpell } from './authoredBattleSpells';
 import { drawEffekseerLayer, prepareEffekseerLayer } from './effekseerSprites';
 import type { Point } from './types';
 
@@ -11,6 +12,7 @@ const fade = (t: number, a: number, b: number, c: number) => smooth(t/a)*(1-smoo
 const rnd = (i: number) => {const x=Math.sin(i*71.51+9.72)*43575.84;return x-Math.floor(x);};
 let rock: HTMLImageElement | undefined;
 export function warmLegendaryMeteor() {
+  warmAuthoredSpell('meteor-legend');
   for(const name of ['meteor-legend-blast','fire','smoke'] as const) prepareEffekseerLayer(name);
   if(typeof Image==='undefined'||rock)return;
   rock=new Image();rock.decoding='async';rock.src=import.meta.env.BASE_URL+'fx/effekseer/meteor-legend-stone.webp';
@@ -59,6 +61,7 @@ function drawRock(c:CanvasRenderingContext2D,x:number,y:number,r:number,angle:nu
 export function drawLegendaryMeteor(c:CanvasRenderingContext2D, at: Point, elapsed: number, low: boolean){
   if(elapsed<0||elapsed>=LEGENDARY_METEOR_MS)return;
   warmLegendaryMeteor();
+  if(drawAuthoredLegendary(c,at,elapsed/LEGENDARY_METEOR_MS,low)) return;
   const f=legendaryMeteorFrame(at,elapsed,low),r=f.radius;
   const x=at.x,y=at.y;
   if(!f.impact){
