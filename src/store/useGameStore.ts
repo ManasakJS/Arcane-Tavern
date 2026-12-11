@@ -262,6 +262,7 @@ export interface OnlineState {
   queueCount: number;
   activeMatches: number;
   matchmakingStatus: 'IDLE' | 'QUEUING' | 'WAITING_ROOM' | 'IN_MATCH';
+  roomJoinPending?: boolean;
   roomCode: string | null;
   opponentName: string | null;
   opponentConnected: boolean;
@@ -3383,6 +3384,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           online: {
             ...state.online,
             matchmakingStatus: 'IN_MATCH',
+            roomJoinPending: false,
             roomCode: msg.roomCode ?? state.online.roomCode,
             opponentName: msg.opponentName,
             opponentConnected: true,
@@ -3562,6 +3564,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               msg.code === 'ROOM_NOT_FOUND' ||
               msg.code === 'ROOM_FULL' ||
               msg.code === 'CANNOT_JOIN_OWN_ROOM' ||
+              msg.code === 'ALREADY_IN_MATCH' ||
               msg.code === 'INVALID_SESSION' ||
               msg.code === 'MATCH_NOT_FOUND');
           return {
@@ -3570,6 +3573,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               matchmakingStatus: resetLobbyWait
                 ? 'IDLE'
                 : state.online.matchmakingStatus,
+              roomJoinPending: resetLobbyWait ? false : state.online.roomJoinPending,
               error: msg.message,
             },
           };
@@ -3590,6 +3594,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         online: {
           ...state.online,
           connectionStatus,
+          roomJoinPending: connectionStatus === 'DISCONNECTED' ? false : state.online.roomJoinPending,
         },
       }));
     });
@@ -3673,6 +3678,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           ...state.online,
           connectionStatus: 'DISCONNECTED',
           matchmakingStatus: 'IDLE',
+          roomJoinPending: false,
           roomCode: null,
           error: null,
         },
@@ -3691,6 +3697,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     joinQuickMatch: () => {
       wireOnlineListeners();
       const { online, settings, getDeckList } = get();
+      if (online.roomJoinPending) return;
       const displayName = online.displayName.trim() || 'Guest';
       if (onlineClient.getStatus() === 'DISCONNECTED') {
         onlineClient.connect(displayName);
@@ -3724,6 +3731,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     createPrivateRoom: () => {
       wireOnlineListeners();
       const { online, settings, getDeckList } = get();
+      if (online.roomJoinPending) return;
       const displayName = online.displayName.trim() || 'Guest';
       if (onlineClient.getStatus() === 'DISCONNECTED') {
         onlineClient.connect(displayName);
@@ -3757,6 +3765,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
       const { online, settings, getDeckList } = get();
+      if (online.matchmakingStatus !== 'IDLE' || online.roomJoinPending) return;
       const displayName = online.displayName.trim() || 'Guest';
       if (onlineClient.getStatus() === 'DISCONNECTED') {
         onlineClient.connect(displayName);
@@ -3765,15 +3774,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set((state) => ({
         online: {
           ...state.online,
+          roomJoinPending: true,
           error: null,
         },
       }));
-      onlineClient.send({
+      const sent = onlineClient.send({
         type: 'ROOM_JOIN',
         roomCode: normalized,
         displayName,
         deck,
       });
+      if (!sent) set((state) => ({
+        online: { ...state.online, roomJoinPending: false, error: 'ยังไม่เชื่อมต่อ' },
+      }));
     },
 
     requestRematch: () => {
@@ -3811,6 +3824,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         online: {
           ...state.online,
           matchmakingStatus: 'IDLE',
+          roomJoinPending: false,
           roomCode: null,
           opponentName: null,
           opponentConnected: false,
@@ -3985,7 +3999,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     startCardPractice: (cardId) => {
       const current = get();
-      if (current.online.matchmakingStatus !== 'IDLE' ||
+      if (current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending ||
           (current.screen === 'GAME' && current.practiceCardId !== cardId)) return;
       const seed = Math.floor(Math.random() * 0x100000000);
       const state = createCardPractice(cardId, seed);
