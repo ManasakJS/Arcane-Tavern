@@ -152,6 +152,7 @@ export interface CreatureTargetFilter {
   exactPrintedCost?: number;
   requiredManaColor?: ManaColor;
   nonToken?: true;
+  notLegendary?: true;
 }
 
 export interface PositionRule {
@@ -204,6 +205,29 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | { type: 'WHITE_TREAT_BURN' }
+  | { type: 'WHITE_UPGRADE_LIGHT'; amount:number }
+  | { type: 'WHITE_ALTARS' }
+  | { type: 'WHITE_SLOT_ZONE'; zone:'HEAL'|'DAYLIGHT'|'BOUNDARY' }
+  | { type: 'WHITE_REFLECTION' }
+  | { type: 'WHITE_INFRIMARY' }
+  | { type: 'WHITE_COVENANT' }
+  | { type: 'WHITE_GROUND_FLIERS' }
+  | { type: 'WHITE_DESTROY_SOURCE' }
+  | { type: 'WHITE_RELEASE_DOME' }
+  | { type: 'WHITE_AURELIA' }
+  | { type: 'WHITE_BUTTERFLY_HEAL' }
+  | { type: 'WHITE_BOTTOM_GENERATED'; cardId: string; count: number }
+  | { type: 'WHITE_HEAL_ENEMY_HERO'; amount: number }
+  | { type: 'WHITE_GRANT_KEYWORD'; keyword: Keyword }
+  | { type: 'WHITE_BOTTOM_CREATURE_HEAL' }
+  | { type: 'WHITE_OATH_WARD' }
+  | { type: 'WHITE_RESTORE_CREATURE' }
+  | { type: 'WHITE_DISCOUNT_LEGENDARIES' }
+  | { type: 'WHITE_SEVEN_BELLS' }
+  | { type: 'WHITE_COUNCIL_PULSE'; amount: number }
+  | { type: 'WHITE_HEAL_FROM_DECEASED_ATK' }
+  | { type: 'WHITE_DRAW_MONO'; maxCost: number }
   | { type: 'MODIFY_COLOR_MAX_MANA'; color: ManaColor; amount: number; requireFullReduction?: true; refillGain?: true }
   | { type: 'REMOVE_ENEMY_KEYWORD_THIS_TURN'; keyword: Keyword }
   | { type: 'BUFF_FRIENDLY_BLOCKERS_THIS_TURN'; health: number }
@@ -323,7 +347,7 @@ export type CardEffect =
   | { type: 'TAP_ALL_ENEMIES' }
   | { type: 'BOUNCE_MINION'; ownerDraws?: number; permanentColoredDiscount?: number }
   | { type: 'PUT_CREATURE_UNDER_DECK' }
-  | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
+  | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
   | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; anyEmptySlot?: true }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
@@ -339,7 +363,7 @@ export type CardEffect =
   | { type: 'X_GAIN_ARMOR'; multiplier: number }
   | { type: 'X_DRAW'; divisor?: number }
   | { type: 'SACRIFICE_FRIENDLY_FOR'; bonusEffects: CardEffect[] }
-  | { type: 'SET_TIME_OF_DAY'; timeOfDay: TimeOfDay }
+  | { type: 'SET_TIME_OF_DAY'; timeOfDay: TimeOfDay; force?: true }
   | { type: 'INCREASE_MAX_HP'; amount: number }
   | { type: 'EVOLVE_CREATURE'; intoCardId: string; recipient?: 'TARGET' | 'SELF' }
   | { type: 'SWAP_ATK_HP' }
@@ -489,12 +513,24 @@ export interface MultiCreatureTargets {
 export type BoardSlotPair = { side: PlayerId | 'BOTH'; startIndex: number };
 
 export interface BoardSlotPairRule {
-  scope: 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK';
+  scope: 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK' | 'FRIENDLY_SINGLE' | 'ANY_SINGLE';
   effects: PerCreatureEffect[];
   ownerOrdersBelowDeckMinAttack?: number;
 }
 
 export interface CardDefinition {
+  graveyardOnly?: true;
+  whiteHeroHpBelow?: number;
+  whiteLightAdjacentAtNight?: true;
+  whiteCannotGainAttack?: true;
+  whiteFlyIfAllyInjured?: true;
+  whiteRemiel?: true;
+  whiteGlassDome?: true;
+  whiteAurelia?: true;
+  whiteGroundedAtNight?: true;
+  whiteGuardianAura?: 'LEFT' | 'RIGHT' | 'CENTER';
+  whiteDamageCrest?: 'FLYING' | 'WALL' | 'REACH_TO_FLYING';
+  whiteGraveSelfBuffCap?: number;
   historyBlueDiscount?: 'OWN_BLUE_SPENT' | 'CREATURE_FREEZE_APPLICATIONS';
   maxManaX?: { color: ManaColor; cap: number };
   storeBlueManaOnFirstCast?: true;
@@ -603,7 +639,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW';
   opponentMustMaximize?: true;
   casterMustMaximize?: true;
   damage?: number;
@@ -655,6 +691,12 @@ export interface MinionInstance {
   timedKeywords?: readonly { throughTurn: number; keyword: Keyword; operation: 'GRANT' | 'REMOVE' }[];
   tempAttackBonus: number;
   turnAttackReduction?: { turnNumber: number; amount: number };
+  whiteDomeCharges?: number;
+  whiteAureliaMask?: number;
+  whiteGroundedThroughTurn?: number;
+  whiteGroundedBuffThroughTurn?: number;
+  whiteWard?: { throughTurn: number };
+  whiteDamageCrestActivated?: true;
   timedAttackReductions?: readonly { throughTurn: number; amount: number; replacementKey?: string }[];
   tempHealthBonus: number;
   tempKeywords: Keyword[];
@@ -699,6 +741,10 @@ export interface HeroState {
 }
 
 export interface PlayerState {
+  whiteResourceHealBonus?: number;
+  whiteZones?: ReadonlyArray<{zone:'HEAL'|'DAYLIGHT'|'BOUNDARY'; slot:number; caster:PlayerId; throughTurn:number; cardId:string}>;
+  whiteReflectionThroughTurn?: number;
+  whiteInfirmaryThroughTurn?: number;
   blueManaSpent?: number;
   flaskBlueThisTurn?: number;
   centerLockedThroughTurn?: number;
@@ -755,6 +801,7 @@ export interface CombatState {
   attackReductions?: Record<string, number>;
   zeroAttackIds?: string[];
   heroRedirectUsedIds?: string[];
+  whiteReflectedIds?: string[];
   priorityPlayer: PlayerId;
   tricksPassedBy: PlayerId[];
 }
@@ -803,6 +850,7 @@ export interface GameState {
   aiDifficulty: AiDifficulty;
   pendingDrawHandChoice?: PendingDrawHandChoice;
   pendingBoardKeepChoice?: PendingBoardKeepChoice;
+  whiteCovenants?: ReadonlyArray<{caster:PlayerId; cardId:string; throughTurn:number}>;
   searingCenterAuras?: {sourcePlayerId: PlayerId; throughTurn: number; seenInstanceIds: string[]}[];
 }
 

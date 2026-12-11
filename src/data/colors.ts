@@ -207,7 +207,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'ทัพนักรบเกราะเหล็ก ผสานการฟื้นฟูและเพิ่ม Max HP แห่งเทวทูต',
     accentColor: '#fde047',
     frameGradient: 'linear-gradient(135deg, #422006 0%, #a16207 55%, #f8fafc 100%)',
-    signatureCardId: 'ex-white-030',
+    signatureCardId: 'dec11-white-055',
   },
   {
     id: 'wu_aegis',
@@ -257,7 +257,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'อสูรศักดิ์สิทธิ์แห่งป่าใหญ่ ฟื้นฟูพลังชีวิตและเกราะหมู่',
     accentColor: '#bef264',
     frameGradient: 'linear-gradient(135deg, #0b291e 0%, #a16207 55%, #4ade80 100%)',
-    signatureCardId: 'archangel_aurelia',
+    signatureCardId: 'dec11-white-051',
   },
   {
     id: 'yg_chronomech',

@@ -1,3 +1,4 @@
+import {findCardDef} from '@/engine/cardRegistry';
 import type {SpellCue} from './spellShowcase';
 
 export const paletteStyles={
@@ -17,7 +18,7 @@ type Style=keyof typeof paletteStyles;
 type Role='protect'|'target'|'shatter'|'device'|'formation';
 type ArmoryFx={style:Style;role:Role};
 const groups:ReadonlyArray<readonly [Style,Role,readonly string[]]>=[
- ['sun','protect',['radiant_aegis_x','divine_intervention_heal','ex-white-010','ex-white-018','ex-white-020','ex-white-021',
+ ['sun','protect',['radiant_aegis_x','dec11-white-003','divine_intervention_heal','ex-white-010','ex-white-018','ex-white-020','ex-white-021',
    'ex-white-028','ex-white-029','glo-ctl-wht-06','glo-ctl-wht-12','glo-ctl-wht-13','ex-multi-026']],
  ['iron','protect',['valiant_stance','glo-ctl-yel-01','glo-ctl-yel-11','glo-ctl-yel-14','glo-pdf-yel-war-prep','ex-multi-015','ex-neutral-030']],
  ['iron','formation',['glo-ctl-yel-05','glo-pdf-yel-shield-charge']],
@@ -27,7 +28,7 @@ const groups:ReadonlyArray<readonly [Style,Role,readonly string[]]>=[
  ['frost','device',['dec11-blue-012']],
  ['frost','shatter',['ex-multi-009']],
  ['cuirass','protect',['ex-gray-009','ex-gray-012','ex-gray-030','glo-ctl-gry-06','glo-ctl-gry-10','ex-neutral-007']],
- ['blade','target',['radiant_smite','murder_blade','glo-ctl-blk-12','dec11-blue-046']],
+ ['blade','target',['radiant_smite','dec11-white-018','murder_blade','glo-ctl-blk-12','dec11-blue-046']],
  ['blade','shatter',['ex-white-026','ex-black-015']],
  ['blade','formation',['glo-ctl-yel-13']],
  ['siege','target',['glo-pdf-yel-archery']],
@@ -43,7 +44,7 @@ const groups:ReadonlyArray<readonly [Style,Role,readonly string[]]>=[
 ];
 const armoryIds=new Map<string,ArmoryFx>();
 for(const [style,role,ids] of groups) for(const id of ids)armoryIds.set(id,{style,role});
-export const ARMORY_CARD_IDS=Array.from(armoryIds.keys());
+export const ARMORY_CARD_IDS=Array.from(armoryIds.keys()).filter(id=>!findCardDef(id)?.retired);
 
 export function armoryFxFor(c:SpellCue):ArmoryFx|undefined {
  const mapped=armoryIds.get(c.cardId??'');

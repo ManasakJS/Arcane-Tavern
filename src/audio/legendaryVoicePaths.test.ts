@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getCollectibleCards } from '@/engine/cardRegistry';
 import { audioBus } from './audioBus';
-import { LEGENDARY_VOICE_IDS, legendaryVoicePath, LegendaryVoices } from './legendaryVoicePaths';
+import { LEGENDARY_VOICE_IDS, legendaryEffectPath, legendaryVoicePath, LegendaryVoices } from './legendaryVoicePaths';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -14,6 +14,15 @@ describe('Legendary summon audio', () => {
     }
     expect(legendaryVoicePath('red-rework-meteor')).toBeUndefined();
     expect(legendaryVoicePath('squire_token')).toBeUndefined();
+  });
+
+  it('keeps White Legendary cast and death cue paths separate from summons', () => {
+    expect(legendaryEffectPath('dec11-white-052','cast')).toBe('/audio/cast-dec11-white-052.mp3');
+    expect(legendaryEffectPath('dec11-white-054','cast')).toBe('/audio/cast-dec11-white-054.mp3');
+    expect(legendaryEffectPath('dec11-white-044','final')).toBe('/audio/final-dec11-white-044.mp3');
+    expect(legendaryEffectPath('dec11-white-044','cast')).toBeUndefined();
+    expect(legendaryEffectPath('red-rework-meteor','cast')).toBeUndefined();
+    expect(legendaryVoicePath('dec11-white-052')).toBeUndefined();
   });
 
   function mockAudio() {

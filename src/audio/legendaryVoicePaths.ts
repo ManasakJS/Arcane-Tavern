@@ -3,13 +3,16 @@ import { audioBus } from './audioBus';
 // Only playable, collectible Legendary Creatures get a same-origin summon audio cue.
 export const LEGENDARY_VOICE_IDS: ReadonlySet<string> = new Set([
   'aeon_chronomancer',
-  'archangel_aurelia',
   'chronos_rex',
   'dec11-blue-035',
   'dec11-blue-038',
   'dec11-blue-042',
   'dec11-blue-065',
   'dec11-grn-king-hedgehog',
+  'dec11-white-044',
+  'dec11-white-051',
+  'dec11-white-053',
+  'dec11-white-055',
   'dreadlord_malakor',
   'ex-black-026',
   'ex-black-027',
@@ -19,14 +22,12 @@ export const LEGENDARY_VOICE_IDS: ReadonlySet<string> = new Set([
   'ex-red-028',
   'ex-red-029',
   'ex-red-030',
-  'ex-white-030',
   'glo-grn-014',
   'glo-grn-015',
   'glo-yel-014',
   'glo-yel-015',
   'glo-yel-023',
   'red-rework-phoenix',
-  'seraph_lumina',
   'timeless_dragon',
   'worldspine_behemoth',
 ]);
@@ -35,14 +36,24 @@ export function legendaryVoicePath(cardId: string): string | undefined {
   return LEGENDARY_VOICE_IDS.has(cardId) ? `${import.meta.env.BASE_URL}audio/summon-${cardId}.mp3` : undefined;
 }
 
-/** Lazy-load only the legendary that was summoned, not the whole voice pack at startup. */
+export type LegendaryEffectCue = 'cast' | 'final';
+const EFFECT_IDS: Readonly<Record<LegendaryEffectCue, ReadonlySet<string>>> = {
+  cast: new Set(['dec11-white-052', 'dec11-white-054']),
+  final: new Set(['dec11-white-044']),
+};
+
+export function legendaryEffectPath(cardId: string, cue: LegendaryEffectCue): string | undefined {
+  return EFFECT_IDS[cue].has(cardId) ? `${import.meta.env.BASE_URL}audio/${cue}-${cardId}.mp3` : undefined;
+}
+
+/** Lazy-load only the Legendary event sample, not the whole audio pack at startup. */
 export class LegendaryVoices {
   private cache = new Map<string, Promise<AudioBuffer>>();
   private active = new Set<AudioBufferSourceNode>();
   private epoch = 0;
 
-  play(ctx: AudioContext, cardId: string, fallback: () => void): boolean {
-    const url = legendaryVoicePath(cardId);
+  play(ctx: AudioContext, cardId: string, fallback: () => void, cue?: LegendaryEffectCue): boolean {
+    const url = cue ? legendaryEffectPath(cardId, cue) : legendaryVoicePath(cardId);
     if (!url) return false;
     const epoch = this.epoch;
     const canPlay = () => {
@@ -81,7 +92,7 @@ export class LegendaryVoices {
         source.disconnect();
         gain.disconnect();
       };
-      audioBus.duckBgm(0.31, buffer.duration + 0.12, 0.55);
+      audioBus.duckBgm(cue ? 0.16 : 0.31, buffer.duration + 0.12, 0.55);
       source.start();
       this.active.add(source);
     }).catch(() => {

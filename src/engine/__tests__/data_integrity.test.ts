@@ -1,3 +1,5 @@
+import whiteCards from '@/data/white-rework-cards.json';
+import whiteRetired from '@/data/white-rework-retired.json';
 import blueRetired from '@/data/blue-rework-retired.json';
 import iceGiant from '@/data/dec11-ice-giant-cards.json';
 import blueCards from '@/data/blue-rework-cards.json';
@@ -149,6 +151,8 @@ const VALID_FIELD_AURAS = new Set<string>([
   'HEALING_BONUS',
 ]);
 const VALID_STATUS_KINDS = new Set<string>([
+  'weakened',
+  'vulnerable',
   'poison',
   'bleeding',
   'laceration',
@@ -215,7 +219,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
       case 'BUFF_ALL_FRIENDLY':
         expect(effect.attack).toBeGreaterThanOrEqual(0);
         expect(effect.health).toBeGreaterThanOrEqual(0);
-        expect(effect.attack + effect.health).toBeGreaterThan(0);
+        expect(effect.attack + effect.health + ('grantKeywords' in effect ? (effect.grantKeywords?.length ?? 0) : 0)).toBeGreaterThan(0);
         break;
       case 'GAIN_ARMOR':
         expect(effect.amount).toBeGreaterThan(0);
@@ -302,8 +306,8 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant];
-    const retired = new Set(blueRetired);
+    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards];
+    const retired = new Set([...blueRetired,...whiteRetired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
 
@@ -311,7 +315,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(uniqueIds.size).toBe(authored.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...blueCards.filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards].filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -374,7 +378,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
       expect(VALID_TARGET_REQS.has(card.targetRequirement)).toBe(true);
       if (card.creatureTargetFilter) {
-        const {maxCurrentHp, minAttack, requiredStatus, minStatusStacks, blockedAttacker, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, exactPrintedCost, allowHero, requiredManaColor, ...extra} =
+        const {maxCurrentHp, minAttack, requiredStatus, minStatusStacks, blockedAttacker, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, exactPrintedCost, allowHero, requiredManaColor, notLegendary, ...extra} =
           card.creatureTargetFilter;
         expect(allowHero ? ['ANY','ENEMY','FRIENDLY'] : ['ANY_MINION', 'ENEMY_MINION', 'FRIENDLY_MINION']).toContain(card.targetRequirement);
         if (allowHero !== undefined) expect(allowHero).toBe(true);
@@ -396,7 +400,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
           expect(Number.isInteger(minStatusStacks.amount)).toBe(true);
           expect(minStatusStacks.amount).toBeGreaterThan(0);
         }
-        for (const flag of [blockedAttacker, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken]) {
+        for (const flag of [blockedAttacker, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, notLegendary]) {
           if (flag !== undefined) expect(flag).toBe(true);
         }
       }
@@ -409,7 +413,12 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         expect(VALID_KEYWORDS.has(kw)).toBe(true);
       }
 
-      if (card.type === 'CREATURE') {
+      if(card.graveyardOnly) {
+        expect(card.collectible).toBe(false);
+        expect(card.attack).toBeUndefined();
+        expect(card.health).toBeUndefined();
+        expect(card.cost).toBe(0);
+      } else if (card.type === 'CREATURE') {
         expect(typeof card.attack).toBe('number');
         expect(typeof card.health).toBe('number');
         expect(card.attack!).toBeGreaterThanOrEqual(0);
@@ -470,6 +479,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       // Target requirement consistency with effects
       const targetedEffectTypes = new Set([
         'GRANT_FRONT_DAMAGE_FINAL',
+        'WHITE_TREAT_BURN', 'WHITE_GRANT_KEYWORD', 'WHITE_BOTTOM_CREATURE_HEAL', 'WHITE_OATH_WARD', 'WHITE_RESTORE_CREATURE',
         'DAMAGE',
         'MARK_GRAVE_RESOURCE_DENIAL',
         'SCHEDULE_ECHO_CREATURE',

@@ -1,3 +1,4 @@
+import { getWhiteZone, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef, getCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
@@ -53,6 +54,7 @@ import {
   type PlayerId,
   type PlayerState,
   type StatusKind,
+  MAX_CREATURE_SLOTS,
   type TargetRef,
 } from './types';
 import { getOpponentId, hasKeyword } from './validation';
@@ -134,6 +136,7 @@ function cloneCombatState(combat: CombatState | null): CombatState | null {
     blockers,
     blockedSnapshot: { ...combat.blockedSnapshot },
     ...(combat.heroRedirectUsedIds ? { heroRedirectUsedIds: [...combat.heroRedirectUsedIds] } : {}),
+    ...(combat.whiteReflectedIds ? {whiteReflectedIds:[...combat.whiteReflectedIds]} : {}),
     ...(combat.zeroAttackIds ? { zeroAttackIds: [...combat.zeroAttackIds] } : {}),
     ...(combat.attackReductions ? { attackReductions: { ...combat.attackReductions } } : {}),
     tricksPassedBy: [...combat.tricksPassedBy],
@@ -591,7 +594,7 @@ export function healTarget(
     return;
   }
 
-  let effectiveAmount = amount;
+  let effectiveAmount = amount * (sourceCardId ? whiteRemielMultiplier(draft,sourcePlayerId,'HEAL') : 1);
   const sourceField = draft.players[sourcePlayerId].field;
   if (sourceField) {
     const fieldDef = findCardDef(sourceField.cardId);
@@ -603,6 +606,7 @@ export function healTarget(
   if (target.kind === 'HERO') {
     const hero = draft.players[target.playerId].hero;
     const res = applyHealingWithLaceration(hero, effectiveAmount);
+    storeWhiteHealing(draft,res.healedAmount);
     if (res.healedAmount > 0) {
       events.push({
         id: allocEventId(draft),
@@ -627,6 +631,7 @@ export function healTarget(
     delete found.minion.nextHealPrevention;
   }
   const res = applyHealingWithLaceration(found.minion, effectiveAmount);
+  storeWhiteHealing(draft,res.healedAmount);
   if (res.healedAmount > 0) {
     events.push({
       id: allocEventId(draft),
@@ -660,12 +665,14 @@ export function applyDamage(
   target: TargetRef,
   amount: number,
   events: GameEvent[],
-  opts?: { piercing?: boolean },
+  opts?: { piercing?: boolean; nonCard?: boolean; combatAttack?: boolean },
 ): number {
   if (amount <= 0) {
     return 0;
   }
 
+  if (sourceCardId && !opts?.nonCard && !opts?.combatAttack)
+    amount *= whiteRemielMultiplier(draft,sourcePlayerId,'DAMAGE');
   if (target.kind === 'HERO') {
     const hero = draft.players[target.playerId].hero;
     const res = applyDamageWithArmorAndLaceration(hero, amount, opts);
@@ -685,6 +692,7 @@ export function applyDamage(
       piercing: opts?.piercing || undefined,
       remainingHp: res.remainingHp,
     });
+    if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
     return res.hpDamage;
   }
 
@@ -693,7 +701,10 @@ export function applyDamage(
     return 0;
   }
 
+  if ((found.minion.whiteWard?.throughTurn ?? -1) >= draft.turnNumber || getWhiteZone(draft,found.minion,'BOUNDARY')) return 0;
   const res = applyDamageWithArmorAndLaceration(found.minion, amount, opts);
+  if (res.hpDamage>0 && getEffectiveCreatureStats(draft,found.minion).health>0 &&
+      findCardDef(found.minion.cardId)?.whiteDamageCrest) found.minion.whiteDamageCrestActivated=true;
   if (found.ownerId !== sourcePlayerId) {
     draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
   }
@@ -716,6 +727,7 @@ export function applyDamage(
       thawInnateFreeze(draft, sourcePlayerId, found.minion, events);
     }
   }
+  if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
   return res.hpDamage;
 }
 
@@ -1204,6 +1216,9 @@ export function resolveEffects(
   xValue = 0,
   effectsOverride?: readonly CardEffect[],
   selectedSlot?: number,
+  departedAttack?: number,
+  departedDome?: number,
+  selectedSide?: PlayerId,
 ): Set<string> {
   const destroyMarked = new Set<string>();
   const player = draft.players[sourcePlayerId];
@@ -1212,7 +1227,7 @@ export function resolveEffects(
   const effectsList = effectsOverride ?? cardDef.effects;
   const fromEvent = events.length;
   const damageFromThisEffect = (ref: TargetRef) => {
-    if (cardDef.type !== 'CREATURE') return undefined;
+    if (cardDef.type !== 'CREATURE' && whiteRemielMultiplier(draft,sourcePlayerId,'DAMAGE')===1) return undefined;
     return events.slice(fromEvent).reverse().find((e): e is Extract<GameEvent, {type:'DAMAGE_DEALT'}> =>
       e.type === 'DAMAGE_DEALT' && e.sourceInstanceId === sourceInstanceId &&
       (ref.kind === 'HERO'
@@ -1223,6 +1238,176 @@ export function resolveEffects(
 
   for (const effect of effectsList) {
     switch (effect.type) {
+      case 'WHITE_TREAT_BURN': {
+        const s = target?.kind === 'HERO' ? draft.players[target.playerId].hero.statuses
+          : target ? findMinionOnBoard(draft,target.instanceId)?.minion.statuses : undefined;
+        if (!target || !s || s.burn<=0) break;
+        const stacks=s.burn;
+        resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,0,[{type:'REMOVE_CREATURE_STATUS',status:'burn',amount:'ALL',allowHero:true}]);
+        healTarget(draft,sourcePlayerId,cardDef.id,target,stacks*3,events);
+        break;
+      }
+      case 'WHITE_UPGRADE_LIGHT':
+        player.whiteResourceHealBonus=(player.whiteResourceHealBonus??0)+effect.amount;
+        break;
+      case 'WHITE_ALTARS': {
+        const altars=[{slot:0,id:'dec11-white-022'},{slot:3,id:'dec11-white-021'},{slot:6,id:'dec11-white-023'}];
+        let placed=0;
+        for (const {slot,id} of altars) {
+          const d=findCardDef(id);
+          if (!d || !isBoardSlotAvailable(player,slot)) continue;
+          placeMinionInSlot(draft,sourcePlayerId,d,allocInstanceId(draft),slot,undefined,events);
+          placed++;
+        }
+        if (placed===3) resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,[{type:'HEAL_ALL_FRIENDLY_CREATURES',amount:5}]);
+        break;
+      }
+      case 'WHITE_SLOT_ZONE': {
+        if (selectedSlot === undefined || selectedSlot < 0 || selectedSlot >= MAX_CREATURE_SLOTS) break;
+        const side=effect.zone==='DAYLIGHT' && selectedSide ? selectedSide : sourcePlayerId;
+        setWhiteZone(draft,side,selectedSlot,effect.zone,sourcePlayerId,cardDef.id,draft.turnNumber+2);
+        if(effect.zone==='BOUNDARY') {
+          draft.pendingBoardKeepChoice={playerId:opponentId,casterId:sourcePlayerId,sourceInstanceId,casterCardId:cardDef.id,
+            outcome:'WHITE_BOUNDARY_SLOT',limit:1,opponentMustMaximize:true,casterKept:[]};
+          draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+          syncActiveClockPlayer(draft);
+        }
+        break;
+      }
+      case 'WHITE_REFLECTION':
+        player.whiteReflectionThroughTurn=draft.turnNumber;
+        break;
+      case 'WHITE_INFRIMARY':
+        player.whiteInfirmaryThroughTurn=draft.turnNumber+2;
+        break;
+      case 'WHITE_COVENANT':
+        draft.whiteCovenants=[...(draft.whiteCovenants??[]),{caster:sourcePlayerId,cardId:cardDef.id,throughTurn:draft.turnNumber+2}];
+        break;
+      case 'WHITE_GROUND_FLIERS':
+        for(const m of [...getBoardMinions(player),...getBoardMinions(enemy)]) {
+          if (getEffectiveCreatureStats(draft,m).keywords.includes('FLYING')) m.whiteGroundedBuffThroughTurn=draft.turnNumber+2;
+          m.whiteGroundedThroughTurn=draft.turnNumber+2;
+        }
+        break;
+      case 'WHITE_DESTROY_SOURCE':
+        destroyMarked.add(sourceInstanceId);
+        break;
+      case 'WHITE_RELEASE_DOME': {
+        const count=Math.max(0,Math.min(60,departedDome??0));
+        for(let i=0;i<count;i++) {
+          const alive=getBoardMinions(enemy).filter(m=>getEffectiveCreatureStats(draft,m).health>0);
+          const index=alive.length ? randomWhiteIndex(draft,alive.length) : -1;
+          const to:TargetRef=index<0?{kind:'HERO',playerId:opponentId}:{kind:'MINION',instanceId:alive[index]!.instanceId};
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,to,1,events);
+        }
+        break;
+      }
+      case 'WHITE_AURELIA': {
+        const m=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+        if (!m || !Number.isInteger(xValue) || xValue<1 || xValue>7) break;
+        const previous=m.whiteAureliaMask??0;
+        const next=previous ^ xValue;
+        // Preserve accumulated damage; removing +6 Max HP can be lethal.
+        const hpDelta=((next&1)?6:0)-((previous&1)?6:0);
+        m.health+=hpDelta;
+        m.maxHealth+=hpDelta;
+        m.attack+=hpDelta;
+        m.whiteAureliaMask=next;
+        break;
+      }
+      case 'WHITE_BUTTERFLY_HEAL': {
+        const before=player.graveyard,count=before.filter(c=>c.cardId==='dec11-white-064').length;
+        if(!count) break;
+        player.graveyard=before.filter(c=>c.cardId!=='dec11-white-064');
+        for(let i=0;i<count;i++) {
+          const wounded=getBoardMinions(player).filter(m=>m.health>0 && m.health<m.maxHealth);
+          const index=wounded.length?randomWhiteIndex(draft,wounded.length):-1;
+          const to:TargetRef=index<0?{kind:'HERO',playerId:sourcePlayerId}:{kind:'MINION',instanceId:wounded[index]!.instanceId};
+          healTarget(draft,sourcePlayerId,cardDef.id,to,2,events);
+        }
+        break;
+      }
+      case 'WHITE_BOTTOM_GENERATED': {
+        if (!findCardDef(effect.cardId)) break;
+        for (let i=0;i<effect.count;i++) player.deck.push({cardId:effect.cardId,instanceId:allocInstanceId(draft)});
+        player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        break;
+      }
+      case 'WHITE_HEAL_ENEMY_HERO':
+        healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:opponentId},effect.amount,events);
+        break;
+      case 'WHITE_GRANT_KEYWORD': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if (m && !m.keywords.includes(effect.keyword)) m.keywords=[...m.keywords,effect.keyword];
+        break;
+      }
+      case 'WHITE_BOTTOM_CREATURE_HEAL': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        const def=m && findCardDef(m.cardId);
+        if (!m || m.ownerId!==sourcePlayerId || !def?.collectible || !(def.manaCost.colored.WHITE??0) || def.rarity==='LEGENDARY') break;
+        resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,0,[{type:'PUT_CREATURE_UNDER_DECK'}]);
+        healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},def.cost,events);
+        break;
+      }
+      case 'WHITE_OATH_WARD': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if (!m || m.ownerId!==sourcePlayerId) break;
+        m.whiteWard={throughTurn:draft.turnNumber+(draft.activePlayer===sourcePlayerId?2:1)};
+        break;
+      }
+      case 'WHITE_RESTORE_CREATURE': {
+        if (target?.kind!=='MINION') break;
+        const m=findMinionOnBoard(draft,target.instanceId)?.minion;
+        if (!m || m.ownerId!==sourcePlayerId) break;
+        const statuses=['bleeding','burn','poison','wet','freeze','weakened','laceration','vulnerable'] as const;
+        resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,0,statuses.map(status=>({type:'REMOVE_CREATURE_STATUS',status,amount:'ALL'})));
+        healTarget(draft,sourcePlayerId,cardDef.id,target,Math.max(0,m.maxHealth-m.health),events);
+        break;
+      }
+      case 'WHITE_DISCOUNT_LEGENDARIES':
+        if (player.hero.hp >= 15) break;
+        for (const inHand of player.hand) {
+          const def=findCardDef(inHand.cardId);
+          if (def?.rarity!=='LEGENDARY') continue;
+          const pips=Object.entries(def.manaCost.colored) as [ManaColor,number][];
+          const eligible=pips.filter(([c,cost])=>Math.max(0,cost-(inHand.coloredManaDiscount?.[c]??0))>1);
+          if (!eligible.length) continue;
+          const {value,nextState}=nextInt(draft.rngState,eligible.length);
+          draft.rngState=nextState;
+          const [c,cost]=eligible[value]!;
+          const old=inHand.coloredManaDiscount?.[c]??0;
+          inHand.coloredManaDiscount={...inHand.coloredManaDiscount,[c]:old+Math.floor((cost-old)/2)};
+        }
+        break;
+      case 'WHITE_SEVEN_BELLS': {
+        const rank={LEGENDARY:4,EPIC:3,RARE:2,COMMON:1} as const;
+        for (const [owner,side] of [[sourcePlayerId,player],[opponentId,enemy]] as const) {
+          for (const m of getBoardMinions(side)) {
+            const rarity=findCardDef(m.cardId)?.rarity??'COMMON';
+            const amount=owner===sourcePlayerId?Math.max(1,Math.floor(rank[rarity]/2)):rank[rarity];
+            m.timedAttackReductions=[...(m.timedAttackReductions??[]),{amount,throughTurn:draft.turnNumber+3}];
+          }
+        }
+        break;
+      }
+      case 'WHITE_COUNCIL_PULSE': {
+        const allied=getBoardMinions(player), all=[...allied,...getBoardMinions(enemy)];
+        for (const m of all) applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,{kind:'MINION',instanceId:m.instanceId},effect.amount,events);
+        for (const m of allied) if (getEffectiveCreatureStats(draft,m).health>0)
+          healTarget(draft,sourcePlayerId,cardDef.id,{kind:'MINION',instanceId:m.instanceId},effect.amount,events);
+        break;
+      }
+      case 'WHITE_HEAL_FROM_DECEASED_ATK':
+        healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},departedAttack??0,events);
+        break;
+      case 'WHITE_DRAW_MONO': {
+        const index=player.deck.findIndex(card=>{
+          const d=findCardDef(card.cardId);
+          return !!d && d.colors.length===1 && d.colors[0]==='WHITE' && d.cost<=effect.maxCost;
+        });
+        if (index>=0) drawCards(draft,sourcePlayerId,1,events,index);
+        break;
+      }
       case 'MODIFY_COLOR_MAX_MANA': {
         const color = effect.color;
         const oldMax = player.maxManaPool[color];
@@ -2483,11 +2668,12 @@ export function resolveEffects(
       }
 
       case 'REMOVE_CREATURE_STATUS': {
-        if (target?.kind === 'HERO' && effect.allowHero && (effect.status === 'wet' || effect.status === 'freeze' || effect.status === 'burn')) {
+        if (target?.kind === 'HERO' && effect.allowHero) {
           const statuses=draft.players[target.playerId].hero.statuses;
           const removed=effect.amount==='ALL'?statuses[effect.status]:Math.min(statuses[effect.status],Math.max(0,effect.amount));
           if (!removed) break;
           if(effect.status==='wet') statuses.wetTurns=getWetTurns(statuses).slice(removed);
+          if(effect.status==='bleeding') { statuses.bleedingDamage=getBleedingDamage(statuses).slice(removed); statuses.bleedingForestReclaim=statuses.bleedingForestReclaim?.slice(removed); }
           if (effect.status==='burn') setBurnStacks(statuses,
             getBurnStacks(statuses,getOpponentId(target.playerId)).slice(removed),target.playerId);
           else statuses[effect.status]-=removed;
@@ -2658,7 +2844,7 @@ export function resolveEffects(
 
       case 'SET_TIME_OF_DAY': {
         if (
-          draft.dayNightShiftCooldownRounds === 0 &&
+          (effect.force || draft.dayNightShiftCooldownRounds === 0) &&
           draft.timeOfDay !== effect.timeOfDay
         ) {
           const prev = draft.timeOfDay;
@@ -3096,6 +3282,9 @@ export function resolveDeaths(
             events,
             0,
             def.finalTrigger ?? [],
+            undefined,
+            getEffectiveCreatureStats(draft,minion).attack,
+            minion.whiteDomeCharges,
           );
           for (const id of nested) {
             pendingMarked.add(id);
@@ -3526,6 +3715,12 @@ export function startTurn(
     }
   }
   if (draft.phase === 'PLAYING') {
+    const owner=draft.players[playerId];
+    for(const z of owner.whiteZones??[]) {
+      if (z.zone!=='HEAL'||z.caster!==playerId||z.throughTurn<draft.turnNumber) continue;
+      const m=owner.board[z.slot];
+      if(m) healTarget(draft,playerId,z.cardId,{kind:'MINION',instanceId:m.instanceId},3,events);
+    }
     resolveRedExpiry(draft, events);
     resolveScheduledDraws(draft, events);
     resolveScheduledBlueEffects(draft,events,false);
@@ -3534,5 +3729,50 @@ export function startTurn(
   if (draft.phase === 'PLAYING') {
     drawCards(draft, playerId, 1, events);
     checkHeroDeath(draft, events);
+  }
+}
+
+function applyWhiteDiscount(draft:GameState,owner:PlayerId,amount:number) {
+  for (const inHand of draft.players[owner].hand) {
+    const def=findCardDef(inHand.cardId);
+    if(!def)continue;
+    const remaining=withInstanceManaCost(def,inHand,draft,owner).manaCost;
+    const colors=(Object.keys(remaining.colored) as ManaColor[]).filter(color=>(remaining.colored[color]??0)>0);
+    if(colors.length) {
+      const c=colors[randomWhiteIndex(draft,colors.length)]!;
+      inHand.coloredManaDiscount={...inHand.coloredManaDiscount,[c]:(inHand.coloredManaDiscount?.[c]??0)+amount};
+    } else if(remaining.generic>0) {
+      inHand.coloredManaDiscount={...inHand.coloredManaDiscount,GENERIC:(inHand.coloredManaDiscount?.GENERIC??0)+amount};
+    }
+  }
+}
+function settleWhiteCovenants(draft:GameState,attacker:PlayerId,events:GameEvent[]) {
+  const active=(draft.whiteCovenants??[]).filter(c=>c.throughTurn>=draft.turnNumber);
+  if(!active.length)return;
+  draft.whiteCovenants=[];
+  const other=getOpponentId(attacker);
+  for(const c of active) {
+    applyDamage(draft,other,undefined,c.cardId,{kind:'HERO',playerId:attacker},6,events,{nonCard:true});
+    drawCards(draft,other,3,events);
+    healTarget(draft,other,c.cardId,{kind:'HERO',playerId:other},6,events);
+  }
+}
+export function resolveWhiteEndTurn(draft:GameState,events:GameEvent[]) {
+  for(const [owner,p] of Object.entries(draft.players) as [PlayerId,PlayerState][]) {
+    if((p.whiteInfirmaryThroughTurn??-1)>=draft.turnNumber) {
+      const def=findCardDef('dec11-white-041');
+      if(def) {
+        const targets:TargetRef[]=[{kind:'HERO',playerId:owner},...getBoardMinions(p).map(m=>({kind:'MINION' as const,instanceId:m.instanceId}))];
+        for(const ref of targets) resolveEffects(draft,owner,def,'white-infirmary',ref,events,0,
+          WHITE_STATUS_CLEANSE.map(status=>({type:'REMOVE_CREATURE_STATUS',status,amount:'ALL',allowHero:true})));
+      }
+    }
+    if(p.whiteZones) p.whiteZones=p.whiteZones.filter(z=>z.throughTurn>draft.turnNumber);
+  }
+  const due=(draft.whiteCovenants??[]).filter(c=>c.throughTurn<=draft.turnNumber);
+  if(due.length) draft.whiteCovenants=(draft.whiteCovenants??[]).filter(c=>c.throughTurn>draft.turnNumber);
+  for(const c of due) for(const owner of ['player','ai'] as const) {
+    healTarget(draft,owner,c.cardId,{kind:'HERO',playerId:owner},12,events);
+    applyWhiteDiscount(draft,owner,2);
   }
 }

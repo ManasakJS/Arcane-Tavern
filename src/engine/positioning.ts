@@ -142,6 +142,14 @@ export function getEffectiveCreatureStats(
       attackBonus += sideAura.attack;
       healthBonus += sideAura.health;
     }
+    const guardian = neighborDef?.whiteGuardianAura;
+    if (state.activePlayer !== minion.ownerId && guardian) {
+      if (guardian==='CENTER' && isCenterSlot(neighbor.slotIndex)) healthBonus += 3;
+      if ((guardian==='LEFT' && neighbor.slotIndex===0 && direction==='right') ||
+          (guardian==='RIGHT' && neighbor.slotIndex===MAX_CREATURE_SLOTS-1 && direction==='left')) {
+        attackBonus++; healthBonus += 2;
+      }
+    }
     const rule = neighborDef?.positionRule;
     if (rule?.kind === 'ADJACENT_AURA') {
       attackBonus += rule.attackBonus ?? 0;
@@ -211,6 +219,33 @@ export function getEffectiveCreatureStats(
     else keywordSet.delete(modifier.keyword);
   }
 
+  if (cardDef?.whiteFlyIfAllyInjured && owner.board.some(m=>m && m.instanceId!==minion.instanceId && m.health>0 && m.health<m.maxHealth))
+    keywordSet.add('FLYING');
+  const groundedByBargain=(minion.whiteGroundedThroughTurn??-1)>=state.turnNumber;
+  if (groundedByBargain) keywordSet.delete('FLYING');
+  if ((minion.whiteGroundedBuffThroughTurn??-1)>=state.turnNumber) {attackBonus+=2;healthBonus+=2;}
+  if (cardDef?.whiteAurelia) {
+    const mask=minion.whiteAureliaMask??0;
+    keywordSet.clear();
+    if(!(mask&1)&&!groundedByBargain)keywordSet.add('FLYING');
+    if(mask&2) for(const k of ['REACH','ARMOR_PIERCE','FIRST_STRIKE'] as const)keywordSet.add(k);
+    else keywordSet.add('VIGILANCE');
+    if(mask&4) {keywordSet.add('TRAMPLE');keywordSet.add('UNTIRING');}
+    else keywordSet.add('LIFELINK');
+  }
+  if (cardDef?.whiteGroundedAtNight && state.timeOfDay === 'NIGHT') keywordSet.delete('FLYING');
+  if (minion.whiteDamageCrestActivated && cardDef?.whiteDamageCrest) {
+    if (cardDef.whiteDamageCrest === 'WALL') keywordSet.add('WALL');
+    else {
+      if (cardDef.whiteDamageCrest === 'REACH_TO_FLYING') keywordSet.delete('REACH');
+      keywordSet.add('FLYING');
+    }
+  }
+  if (cardDef?.whiteGraveSelfBuffCap !== undefined) {
+    const count = owner.graveyard.filter(card=>card.cardId===minion.cardId).length;
+    attackBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.attack));
+    healthBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.maxHealth));
+  }
   // 6. Vigilance is strictly FLANK-only (slots 0 and 6)
   if (!isFlankSlot(minion.slotIndex)) {
     keywordSet.delete('VIGILANCE');
@@ -230,10 +265,11 @@ export function getEffectiveCreatureStats(
     attackBonus = Math.min(0, attackBonus);
     healthBonus = Math.min(0, healthBonus);
   }
-  const effectiveAttack = Math.max(0, minion.attack + attackBonus - turnReduction - combatReduction - timedReduction);
+  const baseWithBonus=minion.attack+attackBonus;
+  const effectiveAttack = Math.max(0, (cardDef?.whiteCannotGainAttack?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   return {
-    attack: state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
+    attack: (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
       : weakened > 0 && effectiveAttack > 0 ? Math.max(1, Math.floor(effectiveAttack / 2)) : effectiveAttack,
     health: minion.health + healthBonus,
     maxHealth: Math.max(1, minion.maxHealth + healthBonus),

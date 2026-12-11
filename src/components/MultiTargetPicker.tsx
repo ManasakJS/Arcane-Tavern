@@ -272,7 +272,8 @@ function BoardSlotPairDialog({ state, picker }: { state: GameState; picker: Pick
   const dialog = useRef<HTMLDialogElement>(null);
   const def = getCardDef(picker.cardId);
   const groups = getBoardSlotPairOptions('player', def.boardSlotPair!);
-  const singleSlot = def.boardSlotPair?.scope === 'ENEMY_CENTER_OR_FLANK';
+  const specialSlot = def.boardSlotPair?.scope === 'ENEMY_CENTER_OR_FLANK';
+  const singleSlot = specialSlot || def.boardSlotPair?.scope.endsWith('_SINGLE');
 
   useEffect(() => {
     const elem = dialog.current;
@@ -286,10 +287,10 @@ function BoardSlotPairDialog({ state, picker }: { state: GameState; picker: Pick
     onCancel={(event) => { event.preventDefault(); cancel(); }}
     className="w-[calc(100%-1rem)] max-w-2xl max-h-[90dvh] overflow-y-auto tavern-dialog tavern-wood-bg rounded-2xl border-2 border-tavern-gold-bright text-tavern-parchment p-4 backdrop:bg-black/75">
     <h2 id="slot-pair-title" className="font-display font-extrabold text-lg text-tavern-gold-bright">
-      {singleSlot ? t('เลือกช่องกลางหรือช่องริม','Choose Center or Flank') : t('เลือกช่องติดกัน', 'Choose adjacent slots')}: {cardText(locale, def).name}
+      {singleSlot ? (specialSlot?t('เลือกช่องกลางหรือช่องริม','Choose Center or Flank'):t('เลือกช่อง','Choose a slot')) : t('เลือกช่องติดกัน', 'Choose adjacent slots')}: {cardText(locale, def).name}
     </h2>
     <p id="slot-pair-copy" className="text-sm mt-1">
-      {singleSlot ? t('เลือกหนึ่งช่องฝั่งศัตรู ช่องว่างก็เลือกได้','Choose one enemy slot. Empty slots are legal.') : t('เลือกคู่ช่องในสนาม ช่องว่างก็เลือกได้', 'Choose a pair of board slots. Empty slots are legal.')}
+      {singleSlot ? t('เลือกหนึ่งช่อง ช่องว่างก็เลือกได้','Choose one slot. Empty slots are legal.') : t('เลือกคู่ช่องในสนาม ช่องว่างก็เลือกได้', 'Choose a pair of board slots. Empty slots are legal.')}
     </p>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 my-3">
       {groups.map((pair) => {

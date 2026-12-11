@@ -1,6 +1,8 @@
 import type { SpellCue } from './spellShowcase';
 
 const namedStyles = {
+  'dec11-white-052': {sprite:'eden-warning',width:198,lift:-30},
+  'dec11-white-054': {sprite:'seven-bells',width:252,lift:-33},
   radiant_smite: { sprite: 'sword', width: 164, lift: -40 },
   'ex-multi-029': { sprite: 'frost-cage', width: 152, lift: -19 },
   'glo-ctl-grn-14': { sprite: 'roots', width: 147, lift: -18 },
@@ -17,6 +19,8 @@ const fellBack = new WeakSet<SpellCue>();
 
 export function usesNamedSpell(cue:SpellCue) {
   switch(cue.cardId){
+    case 'dec11-white-052': return cue.kind==='ritual';
+    case 'dec11-white-054': return cue.kind==='wave'||cue.kind==='ritual';
     case 'radiant_smite': return cue.kind==='bolt' && cue.impact==='hit';
     case 'ex-multi-029': return cue.kind==='veil' && cue.signature==='rift';
     case 'glo-ctl-grn-14': return cue.kind==='wave' && cue.width!==undefined && cue.width<=150;
