@@ -25,24 +25,27 @@ type SummonFx = {
 export function VfxCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<ParticleEngine | null>(null);
+  const wakeRef = useRef<(() => void) | null>(null);
   const fxQuality = useGameStore((s) => s.settings.fxQuality) ?? 'high';
   const qualityRef = useRef<FxQuality>(fxQuality);
 
   useEffect(() => {
     qualityRef.current = fxQuality;
     engineRef.current?.setQuality(fxQuality);
+    wakeRef.current?.();
   }, [fxQuality]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    let ctx: CanvasRenderingContext2D | null = null;
-    try {
-      ctx = canvas.getContext('2d');
-    } catch {
-      ctx = null;
-    }
+    const ctx = (() => {
+      try {
+        return canvas.getContext('2d');
+      } catch {
+        return null;
+      }
+    })();
     if (!ctx) return;
 
     const engine = new ParticleEngine();
@@ -67,6 +70,7 @@ export function VfxCanvas() {
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       engine.setViewport(viewportW, viewportH);
+      wakeRef.current?.();
     };
 
     updateViewport();
@@ -84,15 +88,18 @@ export function VfxCanvas() {
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const unsubscribe = vfxBus.subscribe((cmd) => {
+      if (document.hidden) return;
       if (cmd.type === 'SPELL_SHOWCASE') {
         const now = performance.now();
         if (!reduceMotion?.matches) prepareSpellAtlas();
         for (const cue of cmd.cues.slice(0, 8)) spellFx.push({ cue, start: now + cue.delay });
         if (spellFx.length > 14) spellFx.splice(0, spellFx.length - 14);
+        wake();
         return;
       }
       if (cmd.type === 'CLEAR_ALL') spellFx.length = 0;
       engine.spawn(cmd);
+      wake();
     });
 
     const crests: GuardCrest[] = [];
@@ -105,7 +112,7 @@ export function VfxCanvas() {
         seenSummons.clear();
       }
       const event = next.activeEvent;
-      if (!event || event.id === previous.activeEvent?.id) return;
+      if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
         prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);
       } else if (event.type === 'MINION_SUMMONED' && !seenSummons.has(event.id)) {
@@ -118,12 +125,13 @@ export function VfxCanvas() {
           slot: event.slotIndex ?? event.boardIndex, summon,
           image: reduceMotion?.matches ? undefined : prepareLegendaryImage(summon.url),
           particles: legendaryParticles(event.id), queuedAt: performance.now() });
+        wake();
       }
     });
 
     const unsubscribeGuard = useGameStore.subscribe((next, previous) => {
       if (next.gameState?.matchId !== previous.gameState?.matchId) crests.length = 0;
-      if (next.damagedTargets === previous.damagedTargets) return;
+      if (document.hidden || next.damagedTargets === previous.damagedTargets) return;
       for (const event of next.damagedTargets) {
         if (event.kind !== 'guard' || previous.damagedTargets.some(({ id }) => id === event.id)) continue;
         const at = getGuardAnchor(event.target);
@@ -132,18 +140,42 @@ export function VfxCanvas() {
           crests.push({ id: event.id, at, age: 0 });
         }
       }
+      wake();
     });
 
-    let rafId = 0;
+    let rafId: number | undefined;
     let lastTime = performance.now();
     let hadActiveFrame = false;
 
+    const hasWork = () =>
+      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || engine.isAmbientEnabled();
+
+    function wake() {
+      if (rafId !== undefined || document.hidden || (!hasWork() && !hadActiveFrame)) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    const onVisibility = () => {
+      if (!document.hidden) {
+        wake();
+        return;
+      }
+      if (rafId !== undefined) window.cancelAnimationFrame(rafId);
+      rafId = undefined;
+      crests.length = summonFx.length = spellFx.length = 0;
+      engine.clear();
+      if (hadActiveFrame) ctx.clearRect(0, 0, viewportW, viewportH);
+      hadActiveFrame = false;
+    };
+
     const tick = (nowMs: number) => {
+      rafId = undefined;
+      if (document.hidden) return;
       const dtSec = Math.min(0.05, Math.max(0, (nowMs - lastTime) / 1000));
       lastTime = nowMs;
 
-      const isActive =
-        engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || engine.isAmbientEnabled();
+      const isActive = hasWork();
 
       if (isActive) {
         engine.step(dtSec, nowMs);
@@ -187,13 +219,17 @@ export function VfxCanvas() {
         hadActiveFrame = false;
       }
 
-      rafId = window.requestAnimationFrame(tick);
+      if (hasWork() || hadActiveFrame) rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    wakeRef.current = wake;
+    document.addEventListener('visibilitychange', onVisibility);
+    wake();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId !== undefined) window.cancelAnimationFrame(rafId);
+      wakeRef.current = null;
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', updateViewport);
       resizeObserver?.disconnect();
       unsubscribe();

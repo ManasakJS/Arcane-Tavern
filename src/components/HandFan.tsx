@@ -243,6 +243,10 @@ export const HandFan: React.FC<HandFanProps> = ({
 
       if (!curr) return;
 
+      const phoneTap = viewport.isMobile && !curr.isDragging;
+      // A phone tap is handled by the native button click. The window listener
+      // may attach after an especially quick touch, so do not require it to inspect.
+      if (phoneTap) return;
       suppressClickRef.current = true;
       window.setTimeout(() => {
         suppressClickRef.current = false;
@@ -367,7 +371,7 @@ export const HandFan: React.FC<HandFanProps> = ({
     ? hand.filter((c) => c.instanceId !== placedPreviewId)
     : hand;
 
-  const isMobilePortrait = viewport.isMobile && viewport.isPortrait;
+  const useSwipeHand = viewport.isMobile && (viewport.isPortrait || viewport.isCompactLandscape);
   const isTouchOrMobile = viewport.isTouch || viewport.isMobile;
   const isCompactLandscape = viewport.isCompactLandscape;
   const isCompactHand = viewport.isMobile || isCompactLandscape;
@@ -395,7 +399,7 @@ export const HandFan: React.FC<HandFanProps> = ({
     : -8;
 
   let maxOverlapMargin = baseOverlap;
-  if (!isMobilePortrait && isCompactHand && count > 1) {
+  if (!useSwipeHand && isCompactHand && count > 1) {
     const availableWidth = Math.max(280, viewport.width - 20);
     const visualCardW = isCompactLandscape ? 80 : cardWidthPx;
     const maxMarginToFit = Math.floor(
@@ -411,20 +415,20 @@ export const HandFan: React.FC<HandFanProps> = ({
       (gameState.turnStep === 'COMBAT_TRICKS' &&
         gameState.combat?.priorityPlayer === 'player'));
 
-  const handContainerClasses = isMobilePortrait
-    ? 'w-full px-1 pointer-events-auto'
+  const handContainerClasses = useSwipeHand
+    ? 'phone-hand w-full pointer-events-auto'
     : isCompactLandscape
     ? 'relative flex items-end justify-center h-[116px] pt-0 pb-0.5 px-2 w-full max-w-4xl mx-auto pointer-events-none'
     : viewport.isMobile
     ? 'relative flex items-end justify-center h-[156px] pt-1 pb-2 px-2 w-full max-w-4xl mx-auto pointer-events-none'
     : 'relative flex items-end justify-center h-[188px] pt-1 pb-4 px-4 w-full max-w-4xl mx-auto pointer-events-none';
 
-  const handTrackClasses = isMobilePortrait
-    ? 'w-full overflow-x-auto snap-x flex items-center gap-1.5 px-2 py-1 justify-start tavern-scroll'
+  const handTrackClasses = useSwipeHand
+    ? 'phone-hand-track w-full overflow-x-auto snap-x flex items-center gap-1.5 px-2 py-1 justify-start tavern-scroll'
     : 'relative flex items-end justify-center pointer-events-auto';
 
   return (
-    <div className={handContainerClasses}>
+    <div className={handContainerClasses} data-player-hand>
       <div className={handTrackClasses}>
         <AnimatePresence initial={false}>
           {visibleHand.map((cardInst, idx) => {
@@ -449,13 +453,13 @@ export const HandFan: React.FC<HandFanProps> = ({
             const offset = idx - center;
             const maxRotate = isCompactLandscape ? 4 : isCompactHand ? 6 : 9;
             const rotateDeg =
-              isMobilePortrait || count <= 1
+              useSwipeHand || count <= 1
                 ? 0
                 : Math.max(
                     -maxRotate,
                     Math.min(maxRotate, offset * (isCompactHand ? 1.2 : 1.8)),
                   );
-            const arcY = isMobilePortrait
+            const arcY = useSwipeHand
               ? 0
               : isCompactLandscape
               ? 0
@@ -463,7 +467,7 @@ export const HandFan: React.FC<HandFanProps> = ({
               ? Math.pow(Math.abs(offset), 1.25) * 0.6 - 8
               : Math.pow(Math.abs(offset), 1.3) * 0.85 - 12;
 
-            const targetY = isMobilePortrait
+            const targetY = useSwipeHand
               ? isSelected || isInspectedOnTouch
                 ? -4
                 : 0
@@ -477,11 +481,11 @@ export const HandFan: React.FC<HandFanProps> = ({
                 : -26
               : arcY;
 
-            const targetScale = isCompactLandscape
+            const targetScale = isCompactLandscape && !useSwipeHand
               ? isSelected || isInspectedOnTouch
                 ? 0.82
                 : 0.76
-              : isMobilePortrait
+              : useSwipeHand
               ? 1
               : isSelected || isInspectedOnTouch
               ? 1.08
@@ -512,12 +516,12 @@ export const HandFan: React.FC<HandFanProps> = ({
                 }
                 transition={{ type: 'spring', stiffness: 320, damping: 26 }}
                 style={{
-                  touchAction: isMobilePortrait ? 'pan-x' : 'none',
-                  marginLeft: isMobilePortrait || idx === 0 ? 0 : `${maxOverlapMargin}px`,
+                  touchAction: useSwipeHand ? 'pan-x' : 'none',
+                  marginLeft: useSwipeHand || idx === 0 ? 0 : `${maxOverlapMargin}px`,
                   zIndex: isSelected || isInspectedOnTouch ? 45 : idx + 1,
                 }}
                 className={`relative origin-bottom select-none ${
-                  isMobilePortrait ? 'flex-shrink-0 snap-start' : 'touch-none'
+                  useSwipeHand ? 'flex-shrink-0 snap-start' : 'touch-none'
                 }`}
                 onMouseEnter={() => {
                   if (!isTouchOrMobile && !dragState?.isDragging && cardDef) {
@@ -573,7 +577,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                       suppressClickRef.current = false;
                       return;
                     }
-                    if (e.detail !== 0 || !cardDef) return;
+                    if ((!viewport.isMobile && e.detail !== 0) || !cardDef) return;
                     if (isTouchOrMobile) {
                       if (
                         inspectedCard?.source === 'HAND' &&
@@ -609,7 +613,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                       : t("การ์ดคว่ำหน้า")
                   }
                   className={`block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright rounded-xl ${
-                    isMobilePortrait ? '' : 'touch-none'
+                    useSwipeHand ? '' : 'touch-none'
                   } ${
                     check.valid ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer sm:cursor-default'
                   }`}
@@ -621,6 +625,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                     cardId={cardDef ? undefined : cardInst.cardId}
                     paintedFrame
                     size={cardSize}
+                    className={useSwipeHand ? "phone-hand-card" : undefined}
                     playable={check.valid}
                     selected={isSelected || isInspectedOnTouch}
                     dimmed={hasPlayerPriority && !check.valid}

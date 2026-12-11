@@ -280,10 +280,10 @@ export const MobileCardSheet: React.FC = () => {
           exit={{ opacity: 0, y: 24, scale: 0.96 }}
           transition={{ duration: 0.18 }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto tavern-scroll rounded-2xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold/80 shadow-[0_20px_60px_rgba(0,0,0,0.9)] p-3 sm:p-4"
+          className="phone-card-sheet relative w-full max-w-lg max-h-[92dvh] overflow-y-auto tavern-scroll rounded-2xl tavern-dialog tavern-wood-bg border-2 border-tavern-gold/80 shadow-[0_20px_60px_rgba(0,0,0,0.9)] p-3 sm:p-4"
         >
           {/* Header Row */}
-          <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-amber-500/25">
+          <div className="phone-card-sheet__header flex items-center justify-between gap-2 pb-2 mb-3 border-b border-amber-500/25">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
@@ -329,7 +329,7 @@ export const MobileCardSheet: React.FC = () => {
               isCompactLandscape ? 'flex-row items-start' : 'flex-col sm:flex-row sm:items-start'
             }`}
           >
-            <div className="flex-shrink-0 flex justify-center">
+            <div className="phone-card-sheet__image flex-shrink-0 flex justify-center">
               <CardView
                 card={cardDef}
                 paintedFrame
@@ -500,7 +500,7 @@ export const MobileCardSheet: React.FC = () => {
               )}
 
               {/* Big >= 44px Touch Action Buttons */}
-              <div className="flex flex-col gap-2 pt-1">
+              <div className="phone-card-sheet__actions flex flex-col gap-2 pt-1">
                 {canCommitAsTarget && (
                   <button
                     type="button"

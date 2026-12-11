@@ -11,7 +11,7 @@ export const OpponentCardReveal: React.FC = () => {
   const setOpponentRevealPinned = useGameStore((s) => s.setOpponentRevealPinned);
 
   return (
-    <div className="fixed left-16 top-[104px] z-40 pointer-events-none">
+    <div className="phone-opponent-reveal fixed left-16 top-[104px] z-40 pointer-events-none">
       <AnimatePresence>
         {opponentRevealCard && (
           <motion.div

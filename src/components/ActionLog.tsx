@@ -5,7 +5,7 @@ import { useGameStore } from '@/store/useGameStore';
 import { findCardDef } from '@/engine';
 import { CardView } from './CardView';
 
-export const ActionLog: React.FC = () => {
+export const ActionLog: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { locale, t } = useLocale();
   const actionLog = useGameStore((s) => s.actionLog);
   const isOnline = useGameStore((s) => s.gameMode === 'ONLINE');
@@ -31,19 +31,22 @@ export const ActionLog: React.FC = () => {
 
   return (
     <div
-      className="fixed left-2 top-[104px] z-30 flex items-start"
+      className={embedded ? 'phone-action-log relative flex items-center' : 'fixed left-2 top-[104px] z-30 flex items-start'}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && card) {
           event.stopPropagation();
           dismiss();
+        } else if (event.key === 'Escape' && open) {
+          event.stopPropagation();
+          setOpen(false);
         }
       }}
     >
       {open && (
         <aside
           aria-label={t("บันทึกการต่อสู้ (Action Log)")}
-          className="tavern-dialog flex max-h-[min(54dvh,calc(100dvh-112px))] w-[min(18rem,calc(100vw-4rem))] flex-col overflow-hidden rounded-2xl border-2 bg-tavern-wood/95 mr-1"
+          className="phone-action-log-panel tavern-dialog flex max-h-[min(54dvh,calc(100dvh-112px))] w-[min(18rem,calc(100vw-4rem))] flex-col overflow-hidden rounded-2xl border-2 bg-tavern-wood/95 mr-1"
         >
           <div className="px-3 py-2 border-b border-tavern-gold/30 flex items-center justify-between bg-black/25">
             <div className="flex items-center gap-1.5 text-xs font-bold text-tavern-gold-bright">
@@ -111,17 +114,17 @@ export const ActionLog: React.FC = () => {
         onClick={() => { dismiss(); setOpen(!open); }}
         aria-label={open ? t("ซ่อนบันทึกการต่อสู้") : t("เปิดบันทึกการต่อสู้")}
         aria-expanded={open}
-        className="flex items-center gap-1 px-2 py-2.5 rounded-xl bg-tavern-wood/90 border border-tavern-gold/60 text-tavern-gold-bright hover:bg-tavern-wood-light shadow-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright"
+        className="phone-action-log-toggle flex items-center gap-1 px-2 py-2.5 rounded-xl bg-tavern-wood/90 border border-tavern-gold/60 text-tavern-gold-bright hover:bg-tavern-wood-light shadow-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright"
       >
         <ScrollText className="w-4 h-4" />
-        {open ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+        {!embedded && (open ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />)}
       </button>
 
       {open && card && (
         <section
           id={previewId}
           aria-label={t(`ตัวอย่างการ์ด ${cardText(locale, card).name}`, `Preview card: ${cardText(locale, card).name}`)}
-          className={`tavern-dialog absolute left-0 top-0 z-10 max-h-[calc(100dvh-112px)] w-52 overflow-auto rounded-xl border p-2 shadow-xl sm:left-full sm:ml-2 ${pinnedId ? '' : 'pointer-events-none'}`}
+          className={`phone-action-log-preview tavern-dialog absolute left-0 top-0 z-10 max-h-[calc(100dvh-112px)] w-52 overflow-auto rounded-xl border p-2 shadow-xl sm:left-full sm:ml-2 ${pinnedId ? '' : 'pointer-events-none'}`}
         >
           {pinnedId && (
             <button

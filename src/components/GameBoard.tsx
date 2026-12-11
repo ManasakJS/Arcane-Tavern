@@ -21,7 +21,6 @@ import {
   X,
   Layers,
   Skull,
-  Smartphone,
   Loader2,
 } from '@/components/ArcaneIcons';
 import type { FieldBiome, ManaColor, PlayerId, TargetRef } from '@/engine/types';
@@ -122,6 +121,8 @@ export const GameBoard: React.FC = () => {
   const { height, isTouch, isMobile, isPortrait, isCompactLandscape } = useViewportMode();
   const useSideHud = !isPortrait && height <= 720;
   const isMobilePortrait = isMobile && isPortrait;
+  const isMobileLandscape = isMobile && isCompactLandscape;
+  const phoneLayout = isMobilePortrait || isMobileLandscape;
 
   const [dragStatus, setDragStatus] = useState<HandDragStatus>({
     isDragging: false,
@@ -130,7 +131,9 @@ export const GameBoard: React.FC = () => {
   });
   const [confirmConcedeOpen, setConfirmConcedeOpen] = useState(false);
   const [utilityDrawerOpen, setUtilityDrawerOpen] = useState(false);
-  const [portraitTipDismissed, setPortraitTipDismissed] = useState(false);
+  useEffect(() => {
+    if (interaction.mode !== 'IDLE') setUtilityDrawerOpen(false);
+  }, [interaction.mode]);
   const shakeControls = useAnimationControls();
   const impactControls = useAnimationControls();
   const lastDragEndRef = useRef(0);
@@ -334,7 +337,8 @@ export const GameBoard: React.FC = () => {
   const playerHasField = state.players.player.field !== null;
   const opponentManaTotal = getTotalAvailableMana(state.players.ai.maxManaPool);
   const opponentHasField = state.players.ai.field !== null;
-  const showMobileUtilities = utilityDrawerOpen;
+  const showMobileUtilities = utilityDrawerOpen && interaction.mode === 'IDLE';
+
 
   const actionBtnSize = isCompactLandscape
     ? 'min-h-[44px] px-4 py-1.5 text-xs'
@@ -489,6 +493,7 @@ export const GameBoard: React.FC = () => {
   return (
     <motion.div
       animate={shakeControls}
+      data-phone-layout={isMobilePortrait ? 'portrait' : isMobileLandscape ? 'landscape' : undefined}
       data-time-of-day={state.timeOfDay}
       data-field-shift={fieldShift?.biome}
       data-field-scene-player={fieldScene.player}
@@ -574,7 +579,7 @@ export const GameBoard: React.FC = () => {
       />
 
       <div
-        className={`relative z-10 flex-1 min-h-0 w-full flex flex-col justify-between ${
+        className={`phone-match-layout relative z-10 flex-1 min-h-0 w-full flex flex-col justify-between ${
           isCompactLandscape
             ? 'px-1.5 py-0'
             : isMobilePortrait
@@ -584,7 +589,7 @@ export const GameBoard: React.FC = () => {
       >
       {/* TOP UPRIGHT HUD: Day/Night Badge, Round Counter, Online Badge, Opponent Hand + Hero, Controls */}
       <header
-        className={`relative z-20 max-w-7xl w-full mx-auto ${
+        className={`phone-match-header relative z-20 max-w-7xl w-full mx-auto ${
           isMobilePortrait
             ? 'flex flex-col gap-1'
             : isCompactLandscape
@@ -592,9 +597,9 @@ export const GameBoard: React.FC = () => {
             : 'flex items-center justify-between gap-2 sm:gap-3'
         }`}
       >
-        <div className="flex items-center justify-between gap-1.5 w-full md:w-auto">
+        <div className="phone-hud-top flex items-center justify-between gap-1.5 w-full md:w-auto">
           <div
-            className="flex items-center gap-1.5 flex-wrap"
+            className="phone-hud-status flex items-center gap-1.5 flex-wrap"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Day / Night Sun/Moon Badge */}
@@ -689,7 +694,8 @@ export const GameBoard: React.FC = () => {
 
           {/* Mobile Portrait Right Controls (kept on Row 1) */}
           {isMobilePortrait && (
-            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <div className="phone-hud-tools flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+              <ActionLog embedded />
               <button
                 type="button"
                 onClick={() =>
@@ -736,7 +742,7 @@ export const GameBoard: React.FC = () => {
 
         {/* Centered Upright Opponent Hand + Medallion */}
         <div
-          className={`flex items-center justify-center ${
+          className={`phone-opponent-hud flex items-center justify-center ${
             isCompactLandscape ? 'flex-row gap-2' : 'flex-col gap-0.5 sm:gap-1'
           }`}
         >
@@ -769,7 +775,8 @@ export const GameBoard: React.FC = () => {
 
         {/* Desktop / Tablet / Landscape Right Controls */}
         {!isMobilePortrait && (
-          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+          <div className="phone-hud-tools flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            {isMobileLandscape && <ActionLog embedded />}
             <button
               type="button"
               onClick={() =>
@@ -837,29 +844,12 @@ export const GameBoard: React.FC = () => {
         </div>
       )}
 
-      {/* Mobile Portrait Dismissible Tip + Collapsible Utility Bar */}
+      {/* Portrait tools are available without occupying the field lanes. */}
       {isMobilePortrait && (
         <div
-          className="relative z-10 mt-2 flex flex-col gap-1 w-full max-w-xl mx-auto px-0.5"
+          className="phone-resource-summary relative z-20 mt-2 flex flex-col gap-1 w-full max-w-xl mx-auto px-0.5"
           onClick={(e) => e.stopPropagation()}
         >
-          {!portraitTipDismissed && (
-            <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-amber-950/75 border border-amber-400/45 text-[11px] text-amber-100">
-              <div className="flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-amber-300 rotate-90 flex-shrink-0" />
-                <span>{t("หมุนแนวนอนเพื่อมุมมอง 3D เต็มตา")}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPortraitTipDismissed(true)}
-                aria-label={t("ปิดคำแนะนำการหมุนหน้าจอ")}
-                className="p-1 rounded-lg hover:bg-white/10 text-amber-200"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
           <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
@@ -929,7 +919,7 @@ export const GameBoard: React.FC = () => {
 
       {/* CENTER 3D HYBRID TABLETOP STAGE */}
       <main
-        className={`relative ${
+        className={`phone-battlefield-stage relative ${
           attackingMinionId !== null ? 'z-30' : 'z-10'
         } flex-1 min-h-0 flex items-stretch gap-1.5 ${
           isCompactLandscape ? 'py-0' : 'py-1'
@@ -950,12 +940,36 @@ export const GameBoard: React.FC = () => {
               showDeck={false}
               compact
             />
-            <GraveyardResourceBar
-              gameState={state}
-              isHumanPriority={isHumanPriority && !isAnimating}
-              compact
-              inSideRail
-            />
+            {isMobileLandscape ? (
+              <>
+                <button type="button" className="arena-hud-button phone-landscape-resources-toggle"
+                  aria-expanded={showMobileUtilities}
+                  aria-label={t('เปิดแผงทรัพยากร', 'Open resources')}
+                  onClick={() => setUtilityDrawerOpen(open => !open)}>
+                  <Skull className="w-4 h-4 shrink-0" />
+                  <span>{t('ทรัพยากร', 'Resources')}</span>
+                </button>
+                {showMobileUtilities && (
+                  <div className="phone-landscape-resources tavern-dialog">
+                    <div className="phone-landscape-graves">
+                      <button type="button" onClick={() => openGraveyard('player')} aria-label={t('เปิดสุสานของคุณ', 'Open your graveyard')}>
+                        <Skull className="w-4 h-4" /> {state.players.player.graveyard.length}
+                      </button>
+                      <button type="button" onClick={() => openGraveyard('ai')} aria-label={t('เปิดสุสานคู่ต่อสู้', 'Open opponent graveyard')}>
+                        <Layers className="w-4 h-4" /> {state.players.ai.graveyard.length}
+                      </button>
+                      <button type="button" className="ml-auto" onClick={() => setUtilityDrawerOpen(false)}
+                        aria-label={t('ซ่อนแผงทรัพยากร', 'Hide resources')}>
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <GraveyardResourceBar gameState={state} isHumanPriority={isHumanPriority && !isAnimating} compact />
+                  </div>
+                )}
+              </>
+            ) : (
+              <GraveyardResourceBar gameState={state} isHumanPriority={isHumanPriority && !isAnimating} compact inSideRail />
+            )}
           </div>
         )}
 
@@ -1005,7 +1019,7 @@ export const GameBoard: React.FC = () => {
 
                   {/* Right Column: AI FieldZone + Deck/Graveyard (top) + Player FieldZone + Deck/Graveyard (bottom) */}
                   <div className="arena-ground-side-rail w-[118px] flex-shrink-0 flex flex-col justify-between items-end py-0.5">
-                    <div className="flex flex-col items-end gap-0.5">
+                    <div className="phone-side-rail-stack flex flex-col items-end gap-0.5">
                       <FieldZone
                         playerId="ai"
                         field={state.players.ai.field}
@@ -1024,13 +1038,13 @@ export const GameBoard: React.FC = () => {
                         opponentNameOverride={opponentDisplayName}
                       />
                     </div>
-                    <SunMoonDial
+                    <div className="phone-compact-dial"><SunMoonDial
                       docked
                       timeOfDay={state.timeOfDay}
                       turnsUntilShift={turnsUntilShift}
                       cycleProgress={cycleProgress}
-                    />
-                    <div className="flex flex-col items-end gap-0.5">
+                    /></div>
+                    <div className="phone-side-rail-stack flex flex-col items-end gap-0.5">
                       <FieldZone
                         playerId="player"
                         field={state.players.player.field}
@@ -1060,7 +1074,7 @@ export const GameBoard: React.FC = () => {
                 <>
                   {/* AI Back Row (Flat 2D Fallback) */}
                   {(!isMobilePortrait || showMobileUtilities) && (
-                    <div className={`relative flex items-center justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
+                    <div className={`relative flex items-center justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities phone-field-tools phone-field-tools--opponent' : 'z-10'}`}>
                       {isMobilePortrait ? (
                         <ManaTray
                           playerId="ai"
@@ -1108,7 +1122,7 @@ export const GameBoard: React.FC = () => {
 
                   {/* Player Back Row (Flat 2D Fallback) */}
                   {(!isMobilePortrait || showMobileUtilities) && (
-                    <div className={`relative flex items-end justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities' : 'z-10'}`}>
+                    <div className={`relative flex items-end justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities phone-field-tools phone-field-tools--player' : 'z-10'}`}>
                       {isMobilePortrait ? (
                         <GraveyardResourceBar
                           gameState={state}
@@ -1276,10 +1290,10 @@ export const GameBoard: React.FC = () => {
 
       {/* UPRIGHT 7-COLOR MANA PICKER STRIP (Floating centered right above footer HUD) */}
       <div
-        className="relative z-30 w-full max-w-7xl mx-auto h-0 pointer-events-none"
+        className={`phone-mana-picker relative z-30 w-full max-w-7xl mx-auto pointer-events-none ${phoneLayout && canPickMana ? "phone-mana-picker--active" : "h-0"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex justify-center w-max max-w-[calc(100vw-16px)]">
+        <div className={phoneLayout && canPickMana ? 'flex justify-center w-full' : 'absolute bottom-1.5 left-1/2 -translate-x-1/2 flex justify-center w-max max-w-[calc(100vw-16px)]'}>
           <ManaColorPickerStrip
             ornate={starterArena}
             visible={canPickMana}
@@ -1294,12 +1308,12 @@ export const GameBoard: React.FC = () => {
 
       {/* BOTTOM UPRIGHT HUD: Player HeroPortrait, ManaTray, TurnRope, Primary Action & HandFan */}
       <footer
-        className={`relative z-20 flex flex-col items-center max-w-7xl w-full mx-auto ${
+        className={`phone-match-footer relative z-20 flex flex-col items-center max-w-7xl w-full mx-auto ${
           isCompactLandscape ? 'gap-0' : 'gap-0.5'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-0.5 sm:px-1">
+        <div className="phone-player-controls w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-0.5 sm:px-1">
           <HeroPortrait
             playerId="player"
             hero={state.players.player.hero}
@@ -1326,7 +1340,7 @@ export const GameBoard: React.FC = () => {
             compact={isCompactLandscape || isMobilePortrait}
           />
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 ml-auto">
+          <div className="phone-player-actions flex items-center gap-1.5 sm:gap-2.5 ml-auto">
             <TurnRope
               enabled={settings.turnTimerEnabled}
               secondsLeft={turnSecondsLeft}
@@ -1340,10 +1354,15 @@ export const GameBoard: React.FC = () => {
               deckCount={state.players.player.deck.length}
               fatigueCounter={state.players.player.fatigueCounter}
               compact={isCompactLandscape || isMobilePortrait}
-              onPickColor={canPickMana ? pickTurnMana : undefined}
+              onPickColor={canPickMana && !phoneLayout ? pickTurnMana : undefined}
             />
 
-            {renderActionButtons()}
+            {phoneLayout && interaction.mode !== 'IDLE' && (
+              <button type="button" className="phone-cancel-target arena-hud-button" aria-label={t('ยกเลิกการเลือก', 'Cancel selection')} onClick={cancelInteraction}>
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            <div className="phone-primary-action">{renderActionButtons()}</div>
           </div>
         </div>
 
@@ -1461,7 +1480,7 @@ export const GameBoard: React.FC = () => {
       <OpponentCardReveal />
       <TargetingArrow dragArrow={dragStatus.spellArrow} />
       <FloatingEffects />
-      <ActionLog />
+      {!phoneLayout && <ActionLog />}
       <MobileCardSheet />
       <MultiTargetPicker state={gameState} />
       <CastModePicker state={gameState} />
