@@ -1,0 +1,2393 @@
+[
+  {
+    "id": "dec11-white-002",
+    "name": "นักร้องรุ่งอรุณ",
+    "nameEn": "Dawn Singer",
+    "type": "CREATURE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "กลางวัน : +1/+0",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "dayBonus": {
+      "attackBonus": 1,
+      "description": "กลางวัน: +1/+0"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-003",
+    "name": "โล่แห่งแสง",
+    "nameEn": "Shield of Light",
+    "type": "INSTANT",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัว +0/+4 ถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 4
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION"
+  },
+  {
+    "id": "dec11-white-004",
+    "name": "รักษาแผลลึก",
+    "nameEn": "Mend Deep Wounds",
+    "type": "SORCERY",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ลบล้าง Bleeding ทั้งหมด จากครีเชอร์ หรือ ฮีโร่ เรา 1 ตัว",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "bleeding",
+        "amount": "ALL",
+        "allowHero": true
+      }
+    ],
+    "targetRequirement": "FRIENDLY"
+  },
+  {
+    "id": "dec11-white-005",
+    "name": "รักษาเร่งด่วน",
+    "nameEn": "Emergency Treatment",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ลบล้าง Bleeding ทั้งหมด จากครีเชอร์ หรือ ฮีโร่ เรา 1 ตัว",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "bleeding",
+        "amount": "ALL",
+        "allowHero": true
+      }
+    ],
+    "targetRequirement": "FRIENDLY"
+  },
+  {
+    "id": "dec11-white-006",
+    "name": "รักษาแผลใหม้",
+    "nameEn": "Treat Burns",
+    "type": "SORCERY",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ลบล้าง Burn ทั้งหมดจากครีเชอร์หรือฮีโร่ฝ่ายเรา 1 ตัว แล้วฮีล 3 หน่วยต่อสแต็กที่ลบ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_TREAT_BURN"
+      }
+    ],
+    "targetRequirement": "FRIENDLY"
+  },
+  {
+    "id": "dec11-white-007",
+    "name": "ขวดแสงเยียวยา",
+    "nameEn": "Vial of Healing Light",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ฟื้น HP 12 หน่วยให้ ครีเชอร์ หรือ ฮีโร่เรา 1 ตัว",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 12
+      }
+    ],
+    "targetRequirement": "FRIENDLY"
+  },
+  {
+    "id": "dec11-white-008",
+    "name": "โหลแก้วแห่งแสงใต้ชั้น",
+    "nameEn": "Reserve Jars of Light",
+    "type": "SORCERY",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "นำ \"โหลแก้วแห่งแสง\" 2 ใบวางไว้ก้มเด็คของเรา",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_BOTTOM_GENERATED",
+        "cardId": "dec11-white-009",
+        "count": 2
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-009",
+    "name": "โหลแก้วแห่งแสง",
+    "nameEn": "Jar of Light",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ฟื้น HP 18 หน่วยให้ ครีเชอร์ หรือ ฮีโร่เรา 1 ตัว",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 18
+      }
+    ],
+    "targetRequirement": "FRIENDLY"
+  },
+  {
+    "id": "dec11-white-010",
+    "name": "เขตรักษาแห่งแสง",
+    "nameEn": "Sanctuary of Healing",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "กำหนดช่อง 1 ช่องบนสนาม. ช่องนั้นจะฟื้นฟู HP ให้ครีเชอร์เรา 3 หน่วย เมื่อเริ่มต้นทุกเทิร์น (เป็นเวลา 3 เทิร์น)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_SLOT_ZONE",
+        "zone": "HEAL"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "boardSlotPair": {
+      "scope": "FRIENDLY_SINGLE",
+      "effects": []
+    }
+  },
+  {
+    "id": "dec11-white-011",
+    "name": "เทวทูตผู้คุ้มกัน",
+    "nameEn": "Guardian Angel",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "Flying / กลางวัน : ได้รับ +1/+0",
+    "keywords": [
+      "FLYING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "dayBonus": {
+      "attackBonus": 1,
+      "description": "กลางวัน: +1/+0"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-012",
+    "name": "เทวทูตถือตะเกียง",
+    "nameEn": "Lantern Angel",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "Flying / กลางคืน : ครีเชอร์ข้างซ้าย ขวาครีเชอร์ตัวนี้ เปิดใช้ความสามารถกลางวันของมัน",
+    "keywords": [
+      "FLYING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteLightAdjacentAtNight": true,
+    "attack": 0,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-013",
+    "name": "นักบวชผู้ศัทธาในแสงสว่าง",
+    "nameEn": "Priest of Luminous Faith",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB : รับทรัพยากรสีขาว (แสง) 1 หน่วย และอัพเกรด ทรัพยากรสีขาว (แสง) ให้ฟื้น HP เพิ่มขึ้น 1 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "WHITE",
+        "amount": 1
+      },
+      {
+        "type": "WHITE_UPGRADE_LIGHT",
+        "amount": 1
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-014",
+    "name": "แสงห่อหุ้มคมดาบ",
+    "nameEn": "Sword-Shrouding Light",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ครีชเอร์บนสนามทั้งสองฝ่าย -2/-0 ทั้งหมด จนจบเทิร์น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "TURN",
+        "target": "BOTH_ROWS"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-015",
+    "name": "แสงรักษาไอเย็น",
+    "nameEn": "Warmth of Light",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ลบล้าง Wet และ Freeze ทั้งหมด จากครีเชอร์ หรือ ฮีโร่ เรา 1 ตัว",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "wet",
+        "amount": "ALL",
+        "allowHero": true
+      },
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "freeze",
+        "amount": "ALL",
+        "allowHero": true
+      }
+    ],
+    "targetRequirement": "FRIENDLY"
+  },
+  {
+    "id": "dec11-white-016",
+    "name": "คำเตือนแห่งแสง",
+    "nameEn": "Warning of Light",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายตรงข้าม 1 ตัว สร้างความเสียหาย 4 หน่วย ฮีโร่ฝ่ายตรงข้ามฟื้นฟู HP 3 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 4
+      },
+      {
+        "type": "WHITE_HEAL_ENEMY_HERO",
+        "amount": 3
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "dec11-white-017",
+    "name": "คำร้องขอเหนือสนาม",
+    "nameEn": "Plea Above the Battlefield",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ Reach ถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_GRANT_KEYWORD",
+        "keyword": "REACH"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION"
+  },
+  {
+    "id": "dec11-white-018",
+    "name": "ทัณฑ์แสง",
+    "nameEn": "Light Sentence",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ศัตรู 1 ตัว และฟื้นฟู HP 4 หน่วย ให้คุณ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 2
+      },
+      {
+        "type": "HEAL_HERO",
+        "amount": 4
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "dec11-white-019",
+    "name": "เทวทูตสนธยา",
+    "nameEn": "Twilight Angel",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "Flying • ETB: ลบ Burn และ Poison ให้ครีเชอร์ฝ่ายเรา 1 ตัว อย่างละไม่เกิน 1 สแต็ก",
+    "keywords": [
+      "FLYING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "burn",
+        "amount": 1
+      },
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "poison",
+        "amount": 1
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-020",
+    "name": "พรปีกสวรรค์",
+    "nameEn": "Heavenwing Blessing",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ Flying จนจบเทิร์นนี้",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 0,
+        "grantKeywords": [
+          "FLYING"
+        ]
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION"
+  },
+  {
+    "id": "dec11-white-021",
+    "name": "ผู้พิทักษ์แท่นกลางแห่งแสง",
+    "nameEn": "Guardian of the Central Altar",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่ออยู่ช่องกลาง ครีเจอร์ซ้าย และ ขวาของครีเชอร์ตัวนี้ +0/+3 เมื่ออยู่เทิร์นฝ่ายตรงข้าม",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteGuardianAura": "CENTER",
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-022",
+    "name": "ผู้พิทักษ์แท่นซ้ายแห่งแสง",
+    "nameEn": "Guardian of the Left Altar",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่ออยู่ช่องริมซ้าย ครีเจอร์ขวาของครีเชอร์ตัวนี้ +1/+2 เมื่ออยู่เทิร์นฝ่ายตรงข้าม",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteGuardianAura": "LEFT",
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-023",
+    "name": "ผู้พิทักษ์แท่นขวาแห่งแสง",
+    "nameEn": "Guardian of the Right Altar",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่ออยู่ช่องริมขวา ครีเจอร์ซ้ายของครีเชอร์ตัวนี้ +1/+2 เมื่ออยู่เทิร์นฝ่ายตรงข้าม",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteGuardianAura": "RIGHT",
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-024",
+    "name": "เขตห้ามของผู้พิทักษ์แท่นแห่งแสง",
+    "nameEn": "Sanctuary of the Three Altars",
+    "type": "SORCERY",
+    "cost": 15,
+    "manaCost": {
+      "colored": {
+        "WHITE": 15
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "เรียก ผู้พิทักษ์แท่นกลางแห่งแสง ลงช่อง กลาง \nเรียก ผู้พิทักษ์แท่นซ้ายแห่งแสง ลงช่องซ้าย\nเรียก ผู้พิทักษ์แท่นขวาแห่งแสง ลงช่อง ขวา\nเมื่อทั้งสามตัวอยู่บนสนาม ให้ฟื้นฟู่ HP 5 หน่วย ให้ครีเชอร์ฝ่ายเราทั้งหมด (แต่ถ้าครีเชอร์ลงบนสนามไม่ได้ ความสามารถนี้จะไม่ทำงาน)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_ALTARS"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-025",
+    "name": "ผู้พิทักษ์แห่งแสงรุ่งอรุณ",
+    "nameEn": "Sentinel of the First Light",
+    "type": "CREATURE",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "Wall / Untiring",
+    "keywords": [
+      "WALL",
+      "UNTIRING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-026",
+    "name": "ระฆังแห่งแสง",
+    "nameEn": "Bell of Light",
+    "type": "INSTANT",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ฝ่ายตรงข้าม 1 ตัว มอบสถานะ อ่อนกำลัง ให้มัน",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "weakened",
+        "amount": 1
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "dec11-white-027",
+    "name": "ลำแสงสาดส่อง",
+    "nameEn": "Radiant Shaft",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกช่อง 1 ช่อง. มันจะส่องสว่างในช่วงเวลากลางคืน ครีเจอร์ที่มีคีย์เวิร์ด กลางวัน จะสามารถเปิดใช้งานได้ในช่องนั้น เป็นเวลา 3 เทิร์น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_SLOT_ZONE",
+        "zone": "DAYLIGHT"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "boardSlotPair": {
+      "scope": "ANY_SINGLE",
+      "effects": []
+    }
+  },
+  {
+    "id": "dec11-white-028",
+    "name": "วิหารศักดิ์สิทธิ์แห่งแสง",
+    "nameEn": "Sacred Cathedral of Light",
+    "type": "FIELD",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB : อัพเกรด ทรัพยากรสีขาว (แสง) ให้ฟื้น HP เพิ่มขึ้น 2 หน่วย\nใช้ทรัพยากรสีขาว (แสง) 4 หน่วย เพื่อเพิ่ม Max HP ให้ฮีโร่เรา 3 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_UPGRADE_LIGHT",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec11-white-028-tap",
+      "name": "ขยายพลังชีวิตสูงสุด",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "description": "ขยายพลังชีวิตสูงสุด",
+      "effects": [
+        {
+          "type": "INCREASE_MAX_HP",
+          "amount": 3
+        }
+      ],
+      "graveResourceCost": {
+        "color": "WHITE",
+        "amount": 4
+      }
+    },
+    "fieldBiome": "SANCTUARY"
+  },
+  {
+    "id": "dec11-white-029",
+    "name": "ส่งกลับแสง",
+    "nameEn": "Return to the Light",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเจอร์ที่มีค่าร่ายสีขาวบนสนามเรา 1 ตัว กลับไปไว้ด้านล่างสุดของเด็ค พร้อมฟื้นฟู่ HP ให้ฮีโร่เรา ตามค่าร่ายของมัน\nไม่สามารถส่งครีเชอร์ระดับตำนานได้",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_BOTTOM_CREATURE_HEAL"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "creatureTargetFilter": {
+      "requiredManaColor": "WHITE",
+      "nonToken": true,
+      "notLegendary": true
+    }
+  },
+  {
+    "id": "dec11-white-030",
+    "name": "แสงรักษาพิษ",
+    "nameEn": "Purifying Light",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ลบล้าง Posion ทั้งหมด จากครีเชอร์ หรือ ฮีโร่ เรา 1 ตัว",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "poison",
+        "amount": "ALL",
+        "allowHero": true
+      }
+    ],
+    "targetRequirement": "FRIENDLY"
+  },
+  {
+    "id": "dec11-white-031",
+    "name": "อัศวินประจำวิหารศักดิ์สิทธิ์",
+    "nameEn": "Sacred Cathedral Knight",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่อการ์ดนี้เลือดไม่เต็ม ได้รับ Flying ทันทีถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteDamageCrest": "FLYING",
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-032",
+    "name": "กองรักษาด่านวิหารศักดิ์สิทธิ์",
+    "nameEn": "Sacred Cathedral Gate Guard",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "เมื่อการ์ดนี้เลือดไม่เต็ม ไม่ถึงตาย ได้รับ Wall ทันทีถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteDamageCrest": "WALL",
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-033",
+    "name": "พลธนูวิหารศักดิ์สิทธิ์",
+    "nameEn": "Sacred Cathedral Archer",
+    "type": "CREATURE",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "Reach : เมื่อการ์ดนี้เลือดไม่เต็ม สูญเสีย Reach และได้รับ Flying ทันทีถาวร",
+    "keywords": [
+      "REACH"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteDamageCrest": "REACH_TO_FLYING",
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-034",
+    "name": "คำปฏิญาณแห่งแสงไม่ตอบโต้",
+    "nameEn": "Oath of Non-Retaliation",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเจอร์ฝ่ายเรา 1 ตัว ไม่รับความเสียหายจนถึงเทิร์นถัดไปของเรา แต่ ATK ของมันจะเหลือ 0 จนจบเทิร์นถัดไปของเรา",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_OATH_WARD"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION"
+  },
+  {
+    "id": "dec11-white-035",
+    "name": "นักบวชแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Priest of the Sacred Cathedral",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB : ฟื้นฟูพลังชีวิตครีเชอร์ 1 ตัว จนเต็ม พร้อมรักษาสถานะผิดปกติทั้งหมดออกจากตัวมัน",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_RESTORE_CREATURE"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "attack": 6,
+    "health": 7,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-036",
+    "name": "ผู้ถือธงแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Standard-Bearer of the Cathedral",
+    "type": "CREATURE",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "WHITE": 7
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่อมีครีเชอร์บนสนามเราเลือดไม่เต็ม ครีเชอร์ตัวนี้ได้รับ Flying จนกว่าจะมีครีเชอร์เลือดเต็มบนสนาม ยกเว้นการ์ดใบนี้",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteFlyIfAllyInjured": true,
+    "attack": 5,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-037",
+    "name": "ทางเลือกสงบคมดาบ",
+    "nameEn": "Choice of Still Blades",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ทั้งสองฝ่ายเลือกครีเชอร์คนละตัว. ครีเชอร์ตัวที่ไม่ได้เลือกบนสนามทั้งสองฝ่าย -4/-0 จนจบเทิร์นี้",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 1,
+        "outcome": "WHITE_REDUCE_UNSELECTED",
+        "casterMustMaximize": true,
+        "opponentMustMaximize": true,
+        "damage": 4
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-038",
+    "name": "กำแพงวิหารศักดิ์สิทธิ์",
+    "nameEn": "Sacred Cathedral Wall",
+    "type": "CREATURE",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "Wall / Reach การนี้ไม่สามารถรับพลังโจมตี",
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteCannotGainAttack": true,
+    "attack": 0,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-039",
+    "name": "ม่านแสงสะท้อนกลับ",
+    "nameEn": "Veil of Reflected Light",
+    "type": "INSTANT",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ฝ่ายเราที่ทำการสั่ง Block ในเทิร์นนี้ ความเสียหายทั้งหมดจะเข้าสู่ HP ฮีโร่เราโดยตรง. พร้อมกับสร้างความเสียหายเหล่านั้นกลับไปยัง ครีเชอร์ศัตรู ของ ATK ตัวมันเอง",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_REFLECTION"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-040",
+    "name": "เทวทูตรัศมีแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Radiant Cathedral Angel",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "Flying • Untiring \nกลางคืน : ศูนย์เสีย Flying",
+    "keywords": [
+      "FLYING",
+      "UNTIRING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteGroundedAtNight": true,
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-041",
+    "name": "ห้องพยาบาลแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Cathedral Infirmary",
+    "type": "SORCERY",
+    "cost": 16,
+    "manaCost": {
+      "colored": {
+        "WHITE": 16
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "เมื่อจบเทิร์นล้างสถานะผิดปกติทุกอย่างออกจากครีเชอร์ฝ่ายเรา และ ฮีโร่เรา (มีผล 3 เทิร์น)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_INFRIMARY"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-042",
+    "name": "เขตแดนแห่งแสง",
+    "nameEn": "Sanctuary Boundaries",
+    "type": "SORCERY",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ต่างฝ่ายเลือกช่องของตัวเอง 1 ช่อง. ช่องนั้น ครีเชอร์ไม่รับความเสียหายจากทุกแหล่ง ไม่สามารถโจมตี ไม่สามารถสั่ง Tap ได้ (มีผลนาน 3 เทิร์น)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_SLOT_ZONE",
+        "zone": "BOUNDARY"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "boardSlotPair": {
+      "scope": "FRIENDLY_SINGLE",
+      "effects": []
+    }
+  },
+  {
+    "id": "dec11-white-043",
+    "name": "สัญญาแห่งแสง",
+    "nameEn": "Covenant of Light",
+    "type": "SORCERY",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ต่างฝ่ายทำสัญญาแห่งแสง. ฝ่ายไหนเป็นคนเริ่มสร้างความเสียหายก่อน ฝ่ายนั้นได้รับความเสียหาย 6 แต้ม และฝ่ายที่รักษาสัญญาสำเร็จ จั่วการ์ด 3 ใบ และฟื้นฟู 6 หน่วย\n(มีผล 3 เทิร์น) ถ้าหมดผลแล้วทั้งสองฝ่ายรักษาสัญญาได้ ได้รับฟื้นฟู่ 12 หน่วยทั้งคู่ พร้อมลดค่าร่ายการ์ดบนมือทุกสีลง 2 หน่วย (ถ้าการ์ดนั้นมีสีมากกว่า 1 สี สุ่มลดเพียงสีเดียว)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_COVENANT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-044",
+    "name": "โดมแก้วแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Glass Dome of the Cathedral",
+    "type": "CREATURE",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Aura : ทุกครั้งที่มีการฟื้นฟูพลังชีวิตแก่ตัวละคร ทั้งสนาม และ ฮีโร่ทั้งสองฝั่ง ให้กักเก็บผลรักษาไว้ 1 ใน 2 ของมัน (ปัดเศษลง)\nTap : ทำลายการ์ดนี้\nFinal Trigger : สร้างความเสียหายตามผลรักษาที่การ์ดใบนี้กักเก็บไว้ โดยสุ่มยิงครั้งละ 1 หน่วย. เลือกครีเชอร์ก่อนเป็นเป้าหมายแรก หากไม่มีครีเชอร์สร้างความเสียหายให้ฮีโร่ศัตรู (กักเก็บสูงสุดได้ 60 หน่วย)",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteGlassDome": true,
+    "finalTrigger": [
+      {
+        "type": "WHITE_RELEASE_DOME"
+      }
+    ],
+    "activatedAbility": {
+      "id": "dec11-white-044-tap",
+      "name": "ปลดปล่อยแสงกักเก็บ",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "description": "ปลดปล่อยแสงกักเก็บ",
+      "effects": [
+        {
+          "type": "WHITE_DESTROY_SOURCE"
+        }
+      ]
+    },
+    "attack": 0,
+    "health": 16,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-045",
+    "name": "ตุลาการแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Judge of the Sacred Cathedral",
+    "type": "CREATURE",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "WHITE": 10
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "Flying \nTap : เลือกครีเชอร์ศัตรู 1 ตัว -4/-0 จนจบเทิร์นนี้\nกลางคืน : ศูนย์เสีย Flying",
+    "keywords": [
+      "FLYING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteGroundedAtNight": true,
+    "activatedAbility": {
+      "id": "dec11-white-045-tap",
+      "name": "ตุลาการแห่งแสง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "ENEMY_MINION",
+      "description": "ตุลาการแห่งแสง",
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 4,
+          "duration": "TURN"
+        }
+      ]
+    },
+    "attack": 3,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-046",
+    "name": "เทวทูตผู้พิทักษ์แห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Guardian Angel of the Sacred Cathedral",
+    "type": "CREATURE",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "Flying / Untiring\nETB : เพิ่ม Max HP ให้ฮีโร่เรา +4\nกลางวัน : ได้รับ +2/+0\nกลางคืน : ศูนย์เสีย Flying และ -2/-0",
+    "keywords": [
+      "FLYING",
+      "UNTIRING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "INCREASE_MAX_HP",
+        "amount": 4
+      }
+    ],
+    "targetRequirement": "NONE",
+    "dayBonus": {
+      "attackBonus": 2,
+      "description": "กลางวัน: +2/+0"
+    },
+    "nightBonus": {
+      "attackBonus": -2,
+      "description": "กลางคืน: เสีย Flying และ -2/-0"
+    },
+    "whiteGroundedAtNight": true,
+    "attack": 4,
+    "health": 7,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-047",
+    "name": "ผู้พิทักษ์ระฆังแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Cathedral Bell Sentinel",
+    "type": "CREATURE",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "Untiring\nTap : ครีเชอร์ศัตรู 1 ตัว -2/-0 จนจบเทิร์นนี้",
+    "keywords": [
+      "UNTIRING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec11-white-047-tap",
+      "name": "ระฆังลดพลัง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "ENEMY_MINION",
+      "description": "ระฆังลดพลัง",
+      "effects": [
+        {
+          "type": "REDUCE_ATTACK",
+          "amount": 2,
+          "duration": "TURN"
+        }
+      ]
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-048",
+    "name": "ผู้พิทักษ์สภาแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Defender of the Cathedral Council",
+    "type": "CREATURE",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "WHITE": 7
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "Flying  / Vigilance • ETB: สร้างความเสียหายให้ครีเชอร์ทุกตัวบนสนามทั้งสองฝั่ง 2 หน่วย. และ ครีเชอร์ฝั่งเราที่ไม่ตายให้ฟื้นฟู 2 หน่วย",
+    "keywords": [
+      "FLYING",
+      "VIGILANCE"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_COUNCIL_PULSE",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-049",
+    "name": "การต่อรองของผู้โง่เขลา",
+    "nameEn": "Bargain of Fools",
+    "type": "SORCERY",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ทั้งสองฝ่ายสูญเสีย Flying ทันที และครีเชอร์ที่เสีย Flying ได้รับ +2/+2 ความสามารถนี้มีผลนาน 3 เทิร์น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_GROUND_FLIERS"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-050",
+    "name": "กริฟฟินแห่งหน้าต่างวิหารศักดิ์สิทธิ์",
+    "nameEn": "Cathedral Window Griffin",
+    "type": "CREATURE",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "Flying • ETB : ครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +0/+3 ถาวร",
+    "keywords": [
+      "FLYING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 3
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-051",
+    "name": "มหาเทวทูตออเรเลีย แห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Aurelia, Archangel of the Cathedral",
+    "type": "CREATURE",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Flying / Vigilance /  Lifelink\nTap สามารถเลือกยอมสละความสามารถต่างๆ เหล่านี้เพื่อมอบพลังให้กับครีเชอร์ตัวนี้ได้ เลือกได้สูงสุด 3 อย่าง ในคร่าวเดียว\nสละ/หรือไม่มี Flying  : มอบ +6/+6 ให้ครีเชอร์ตัวนี้ถาวร\nสละ/หรือไม่มี Vigilance : ได้รับ Reach / Armor Pierce / First Strike\nสละ/หรือไม่มี Lifelink : ได้รับ Trample / Untiring\nสามารถสั่ง Tap เพื่อคืนความสามารถกลับได้. ครีเชอร์ตัวนี้ไม่สามารถรับผลคีย์เวิร์ดต่างๆ เพิ่มได้จากผลการ์ดอื่น นอกจากการกระทำของตัวมันเอง.",
+    "keywords": [
+      "FLYING",
+      "VIGILANCE",
+      "LIFELINK"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteAurelia": true,
+    "activatedAbility": {
+      "id": "dec11-white-051-tap",
+      "name": "แลกหรือคืนปีกแห่งคำปฏิญาณ",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "description": "แลกหรือคืนปีกแห่งคำปฏิญาณ",
+      "effects": [
+        {
+          "type": "WHITE_AURELIA"
+        }
+      ]
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-052",
+    "name": "สารเตือนจากเหล่ามหาเทวทูตแห่งอีเดน",
+    "nameEn": "Edict from the Angels of Eden",
+    "type": "SORCERY",
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "WHITE": 24
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ใช้ได้เมื่อเงื่อนไข พลังชีวิตต่ำกว่า 15 หน่วย : ลดค่าร่ายการ์ดระดับตำนานบนมือเราทั้งหมดลงครึ่งหนึ่งแบบถาวร (หากมีค่าร่ายสองสีบนตัวการ์ด สุ่มลดสีหนึ่ง)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_DISCOUNT_LEGENDARIES"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "whiteHeroHpBelow": 15
+  },
+  {
+    "id": "dec11-white-053",
+    "name": "เรมีเอลมหาเทวทูตแห่งอีเดน",
+    "nameEn": "Remiel, Archangel of Eden",
+    "type": "CREATURE",
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "WHITE": 24
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Flying / Healing / Lifelink / Untiring \nช่องกลาง : ผลการรักษาของการ์ดฝั่งเรามีผลแรงขึ้น 2 เท่า\nช่องริมซ้าย/ขวา : ผลความเสียหายของการ์ดฝั่งเรามีผลแรงขึ้น 2 เท่า\nETB เมื่อลงช่วงกลางคืน : ให้สลับกลับไปเป็นกลางวันทันที",
+    "keywords": [
+      "FLYING",
+      "HEALING",
+      "LIFELINK",
+      "UNTIRING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "SET_TIME_OF_DAY",
+        "timeOfDay": "DAY",
+        "force": true
+      }
+    ],
+    "targetRequirement": "NONE",
+    "whiteRemiel": true,
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-054",
+    "name": "สนธิสัญญาจากระฆังทั้งเจ็ด",
+    "nameEn": "Treaty of the Seven Bells",
+    "type": "INSTANT",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "WHITE": 18
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "ความสามารถขึ้นอยู่กับแรร์การ์ดของครีเชอร์ใบนั้นๆ\nครีเชอร์ระดับ LEGENDARY : -4/-0\nครีเชอร์ระดับ EPIC : -3/-0\nครีเชอร์ระดับ RARE : -2/-0\nครีเชอร์ระดับ COMMON : -1/-0\nครีเชอร์ฝั่งเราได้รับผลลดลงครึ่งหนึ่งของการ์ดใบนี้ ต่ำสุดคือ -1/-0\nมีผลทันทีและนาน 4 เทิร์น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_SEVEN_BELLS"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-055",
+    "name": "อาเรล ผู้พิทักษ์คำปฏิญาณ",
+    "nameEn": "Arel, Guardian of the Oath",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Flying \nFinnal Trigger : ฟื้นฟูพลังชีวิตให้ฮีโร่เราตามพลังโจมตีของครีเชอร์ตัวนี้. จั่วการ์ด 4 ใบ รับทรัพยากรแสง 8 หน่วย",
+    "keywords": [
+      "FLYING",
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "finalTrigger": [
+      {
+        "type": "WHITE_HEAL_FROM_DECEASED_ATK"
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "WHITE",
+        "amount": 8
+      }
+    ],
+    "attack": 6,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-056",
+    "name": "เด็กส่งจดหมายแห่งสวรรค์",
+    "nameEn": "Heavenly Courier",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ETB : รับทรัพยากรสีขาว (แสง) 4 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "WHITE",
+        "amount": 4
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-057",
+    "name": "เต้าหู้บินได้แห่งสวนสวรรค์",
+    "nameEn": "Heavenly-Garden Flying Tofu",
+    "type": "CREATURE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ได้รับ +1/+1 ตามจำนวน เต้าหู้บินได้แห่งสวนวรรค์ที่อยู่ในสุสานฝั่งตัวเอง (ATK/HP ตัวนี้สูงสุดที่ 4/4)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "whiteGraveSelfBuffCap": 4,
+    "attack": 0,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-058",
+    "name": "ละอองแสง",
+    "nameEn": "Mote of Light",
+    "type": "CREATURE",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "-",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-059",
+    "name": "วิญญาณแสง",
+    "nameEn": "Spirit of Light",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "ETB : เรียกละอองแสง 2 ตัวลงบนสนาม",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-white-058",
+        "count": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-060",
+    "name": "พ่อครัวสวรรค์",
+    "nameEn": "Heavenly Chef",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "description": "Tap จ่ายทรัพยากรสีขาว (แสง) 2 หน่วย : เรียกเต้าหู้บินได้แห่งสวนสวรรค์ 2 ตัว",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec11-white-060-tap",
+      "name": "เรียกเต้าหู้บินได้",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "description": "เรียกเต้าหู้บินได้",
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec11-white-057",
+          "count": 2
+        }
+      ],
+      "graveResourceCost": {
+        "color": "WHITE",
+        "amount": 2
+      }
+    },
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-061",
+    "name": "ผู้รับใช่สวรรค์",
+    "nameEn": "Servant of Heaven",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "description": "ETB : จั่วการ์ดค่าร่ายสีขาว ที่ไม่เกิน 2 หน่วย 1 ใบในมือ (ความสามารถนี้ไม่จั่วการ์ดสองสี)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_DRAW_MONO",
+        "maxCost": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-062",
+    "name": "กลุ่มผีเสื้อแสง",
+    "nameEn": "Swarm of Light Butterflies",
+    "type": "CREATURE",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "Final Trigger : เมื่อตายให้สร้างโทเคนผีเสื้อแสง 6 ใบในสุสาน",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-white-064",
+        "count": 6
+      }
+    ],
+    "attack": 0,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-white-063",
+    "name": "แสงสว่างเยี่ยวยาสุดท้ายผีเสื้อแสง",
+    "nameEn": "Last Light of the Butterflies",
+    "type": "INSTANT",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "description": "นำผีเสื้อแสงทั้งหมดออกจากเกมส์ ฟื้นฟูพลังชีวิตให้การ์ดทั้งหมดแบบสุ่มฝ่ายเรา ต่อจำนวนผีเสื้อแสงที่นำออกจากเกมด้วยวิธีนี้ตัวละ 2 หน่วย เลือกครีเชอร์เป็นเป้าหมายก่อน หากครีเชอร์ฝ่ายเราพลังชีวิตเต็มให้เล็งฮีโร่เราต่อ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_BUTTERFLY_HEAL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec11-white-064",
+    "name": "ผีเสื้อแสง",
+    "nameEn": "Light Butterfly",
+    "type": "CREATURE",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "description": "โทเคนที่ใช้ในสุสานเท่านั้น",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "graveyardOnly": true
+  }
+]
