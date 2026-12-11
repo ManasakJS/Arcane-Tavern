@@ -14,8 +14,8 @@ describe('three-color balance pass', () => {
     expect(getCardDef('wind_drake').onDamageStatuses).toEqual({ wet: 1 });
     expect(getCardDef('cloud_seer').effects).toEqual([{ type: 'DRAW_CARDS', count: 1 }]);
   });
-  it('preserves all 33 playable 40-card presets', () => {
-    expect(getAllDecks()).toHaveLength(33);
+  it('preserves all 48 playable 40-card presets', () => {
+    expect(getAllDecks()).toHaveLength(48);
     for (const d of getAllDecks()) {
       expect(validateDeckSubmission({ deckId: d.id, cardIds: d.cardIds }).cardIds).toHaveLength(40);
     }
