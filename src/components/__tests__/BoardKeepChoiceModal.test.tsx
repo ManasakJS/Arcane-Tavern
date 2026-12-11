@@ -40,4 +40,11 @@ describe('Board keep modal', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
+  it('shows the actual damage and explains that it follows both choices', () => {
+    const state=stateFor('player');
+    state.pendingBoardKeepChoice={...state.pendingBoardKeepChoice!, outcome:'DAMAGE_UNSELECTED', damage:8};
+    render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
+    expect(screen.getByText(/หลังทั้งสองฝั่งเลือกแล้ว.*8 หน่วย|After both sides choose.*8 damage/)).toBeTruthy();
+  });
+
 });
