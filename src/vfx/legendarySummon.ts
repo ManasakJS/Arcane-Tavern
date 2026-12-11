@@ -4,16 +4,16 @@ import type { FxQuality, Point } from './types';
 
 const artworks = import.meta.glob('./legendary-art/*.webp', { eager: true, import: 'default', query: '?url' }) as Record<string, string>;
 type Key = ManaColor | 'COLORLESS';
-interface Style { key: Key; ink: string; light: string; core: string; sides: number; }
+interface Style { key: Key; ink: string; light: string; core: string; sides: number; ripple: number; }
 const styles: Record<Key, Style> = {
-  GREEN: { key: 'GREEN', ink: '#26cc6d', light: '#a9fa7e', core: '#fff1ab', sides: 0 },
-  RED: { key: 'RED', ink: '#f64730', light: '#ff9854', core: '#fff0ad', sides: 6 },
-  BLUE: { key: 'BLUE', ink: '#389bf5', light: '#7ee7ff', core: '#e9fcff', sides: 8 },
-  YELLOW: { key: 'YELLOW', ink: '#ec9a2d', light: '#ffda79', core: '#fff4bd', sides: 12 },
-  WHITE: { key: 'WHITE', ink: '#b4acee', light: '#e2dcff', core: '#fffcec', sides: 4 },
-  BLACK: { key: 'BLACK', ink: '#8626cd', light: '#c176f3', core: '#efc2ff', sides: 5 },
-  GRAY: { key: 'GRAY', ink: '#748caf', light: '#b4c8e5', core: '#f1f0c4', sides: 10 },
-  COLORLESS: { key: 'COLORLESS', ink: '#8799a4', light: '#c9d9df', core: '#fff5db', sides: 0 },
+  GREEN: { key: 'GREEN', ink: '#26cc6d', light: '#a9fa7e', core: '#fff1ab', sides: 0, ripple: 5 },
+  RED: { key: 'RED', ink: '#f64730', light: '#ff9854', core: '#fff0ad', sides: 6, ripple: 9 },
+  BLUE: { key: 'BLUE', ink: '#389bf5', light: '#7ee7ff', core: '#e9fcff', sides: 8, ripple: 3 },
+  YELLOW: { key: 'YELLOW', ink: '#ec9a2d', light: '#ffda79', core: '#fff4bd', sides: 12, ripple: 6 },
+  WHITE: { key: 'WHITE', ink: '#b4acee', light: '#e2dcff', core: '#fffcec', sides: 4, ripple: 4 },
+  BLACK: { key: 'BLACK', ink: '#8626cd', light: '#c176f3', core: '#efc2ff', sides: 5, ripple: 7 },
+  GRAY: { key: 'GRAY', ink: '#748caf', light: '#b4c8e5', core: '#f1f0c4', sides: 10, ripple: 10 },
+  COLORLESS: { key: 'COLORLESS', ink: '#8799a4', light: '#c9d9df', core: '#fff5db', sides: 0, ripple: 2 },
 };
 
 export function getLegendarySummonArtwork(cardId: string): string | undefined {
@@ -35,6 +35,24 @@ const smooth = (v: number) => { const q = clamp01(v); return q*q*(3-2*q); };
 const out = (v: number) => 1-(1-clamp01(v))**3;
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v,min),max);
 export const LEGENDARY_SUMMON_DURATION = 2.48;
+
+// Low FX retains one readable wave, while narrow screens keep the canvas work bounded.
+export function legendaryRenderBudget(quality: FxQuality, compact: boolean, reduced: boolean) {
+  if (reduced) return { waves:0, samples:0, sparks:0, spriteResolution:0 };
+  if (quality==='low') return { waves:1, samples:24, sparks:25, spriteResolution:260 };
+  return compact
+    ? { waves:3, samples:36, sparks:44, spriteResolution:380 }
+    : { waves:4, samples:56, sparks:72, spriteResolution:560 };
+}
+export function shockwaveBands(summon: LegendarySummon, age: number, size: number,
+    budget: ReturnType<typeof legendaryRenderBudget>) {
+  if (age<=0 || age>=LEGENDARY_SUMMON_DURATION || size<=0) return [];
+  return Array.from({length:budget.waves}, (_,i)=>{
+    const t=(age-i*.105)/(.78+i*.135);
+    const alpha=smooth(t/.24)*(1-smooth((t-.22)/.78))*(.93-i*.12);
+    return {phase:t,alpha,radius:size*(.18+(1.42-i*.12)*out(t*.89)),style:summon.styles[i%summon.styles.length],index:i};
+  }).filter(w=>w.phase>0 && w.phase<1 && w.alpha>.001);
+}
 
 export function summonChoreography(age: number) {
   const rise = out((age-.09)/.49);
@@ -76,13 +94,14 @@ export function sampleDissolveCells(rgba: Uint8ClampedArray, width: number, heig
   return cells;
 }
 interface DissolveLayer { canvas:HTMLCanvasElement; ctx:CanvasRenderingContext2D; cells:DissolveCell[]; motes:DissolveCell[]; }
-const dissolutionCache=new WeakMap<HTMLImageElement,DissolveLayer>();
-function dissolveLayer(img: HTMLImageElement):DissolveLayer|undefined {
-  const cached=dissolutionCache.get(img);
+const dissolutionCache=new WeakMap<HTMLImageElement,Map<number,DissolveLayer>>();
+function dissolveLayer(img: HTMLImageElement, resolution: number):DissolveLayer|undefined {
+  const levels=dissolutionCache.get(img) ?? new Map<number,DissolveLayer>();
+  const cached=levels.get(resolution);
   if(cached)return cached;
   if(typeof document==='undefined')return undefined;
   const layer=document.createElement('canvas');
-  const ratio=Math.min(1,322/Math.max(img.naturalWidth,img.naturalHeight));
+  const ratio=Math.min(1,resolution/Math.max(img.naturalWidth,img.naturalHeight));
   layer.width=Math.max(1,Math.round(img.naturalWidth*ratio));
   layer.height=Math.max(1,Math.round(img.naturalHeight*ratio));
   const ctx=layer.getContext('2d',{willReadFrequently:true});if(!ctx)return undefined;
@@ -92,12 +111,12 @@ function dissolveLayer(img: HTMLImageElement):DissolveLayer|undefined {
     const stride=Math.max(1,Math.ceil(cells.length/157));
     const motes=cells.filter((_,i)=>i%stride===0);
     const result={canvas:layer,ctx,cells,motes};
-    dissolutionCache.set(img,result);return result;
+    levels.set(resolution,result);dissolutionCache.set(img,levels);return result;
   } catch {return undefined;}
 }
 function dissolveSprite(
   stage:CanvasRenderingContext2D,img:HTMLImageElement,sprite:DissolveLayer,
-  left:number,top:number,w:number,h:number,fade:number,age:number,summon:LegendarySummon,low:boolean,
+  left:number,top:number,w:number,h:number,fade:number,age:number,summon:LegendarySummon,low:boolean,compact:boolean,
 ){
   const {canvas,ctx,cells,motes}=sprite;
   ctx.globalAlpha=1;
@@ -117,7 +136,7 @@ function dissolveSprite(
   stage.drawImage(canvas,left,top,w,h);
   stage.shadowBlur=0;
   const base=summon.styles[0];
-  for(let i=0;i<motes.length;i+=(low?3:1)){
+  for(let i=0;i<motes.length;i+=(low?4:compact?2:1)){
     const c=motes[i];
     // Delays track the same threshold used to erase the sprite, not a separate burst.
     const a=(fade-c.threshold)*1.85+(age>2.16?(age-2.16)*1.07:0);
@@ -127,11 +146,11 @@ function dissolveSprite(
     const px=left+c.x*w+side*wave*(29+23*c.y);
     const py=top+c.y*h-wave*(18+31*c.y)+Math.sin(c.angle)*10*wave;
     const strength=smooth(q/.12)*(1-smooth((q-.36)/.64));
-    const r=(low?.9:1.35)+(1-q)*.7;
-    stage.globalAlpha=strength*.35;stage.fillStyle=base.ink;stage.beginPath();stage.arc(px,py,r*2.1,0,tau);stage.fill();
+    const r=(low?.84:1.02)+(1-q)*(.47+cellHash(c.x*189,c.y*243)*1.12);
+    stage.globalAlpha=strength*.21;stage.fillStyle=base.ink;stage.beginPath();stage.arc(px,py,r*2.1,0,tau);stage.fill();
     stage.globalAlpha=strength*.88;stage.strokeStyle=summon.styles[i%summon.styles.length].light;stage.lineWidth=.75;
     stage.beginPath();stage.moveTo(px-side*(3+3*wave),py+4*wave);stage.lineTo(px,py);stage.stroke();
-    stage.globalAlpha=strength*.97;stage.fillStyle=c.tint;stage.fillRect(px-r*.5,py-r*.5,r,r);
+    stage.globalAlpha=strength*.97;stage.fillStyle=c.tint;stage.beginPath();stage.ellipse(px,py,r*.73,r*.42,c.angle,0,tau);stage.fill();
   }
 }
 
@@ -214,27 +233,64 @@ function drawParticle(ctx:CanvasRenderingContext2D,p:Style,x:number,y:number,r:n
   ctx.restore();
 }
 
+/** Thin bright crests over tapered, colored ribbons. Draw the rear and front halves
+ * separately so the ribbons wrap around the summoned figure instead of covering it. */
+function drawShockwaves(ctx:CanvasRenderingContext2D, at:Point,
+    bands:ReturnType<typeof shockwaveBands>, samples:number, front:boolean, low:boolean) {
+  if (!bands.length || (low && front)) return;
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  for(const {style,radius,alpha,phase,index} of bands){
+    const n=low?samples:Math.max(12,Math.floor(samples/2));
+    const span=low?tau:Math.PI;
+    const start=front?0:Math.PI;
+    const points = Array.from({length:n+1},(_,j)=>{
+      const u=j/n, a=start+u*span, envelope=low?1:Math.sin(Math.PI*u)**.66;
+      const profile=style.key==='BLUE'?.04:style.key==='RED'||style.key==='BLACK'?.091:.059;
+      const crest=Math.sin(a*style.ripple-phase*8+index*.53);
+      const r=radius*(1+profile*crest+.019*Math.cos(a*(style.ripple+3)+phase*7));
+      return {x:at.x+Math.cos(a)*r,y:at.y+Math.sin(a)*r*.32,
+        thickness:envelope*(1.4+6.2*Math.max(0,crest))*(1-.59*phase)};
+    });
+    if(!low){
+      ctx.globalAlpha=alpha*(front?.26:.19);
+      ctx.fillStyle=style.ink;
+      ctx.beginPath();
+      points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y-p.thickness):ctx.moveTo(p.x,p.y-p.thickness));
+      for(let i=points.length-1;i>=0;i--)ctx.lineTo(points[i].x,points[i].y+points[i].thickness*.58);
+      ctx.closePath();ctx.fill();
+    }
+    ctx.strokeStyle=index%2?style.core:style.light;
+    ctx.globalAlpha=alpha*(low?.53:front?.63:.45);
+    ctx.lineWidth=(low?1.16:1.38)*(1-.53*phase);
+    ctx.lineJoin='round';
+    line(ctx,points.map(p=>({x:p.x,y:p.y-(low?0:p.thickness*.62)})),low);
+  }
+  ctx.restore();
+}
+
 export function drawLegendarySummon(
   ctx: CanvasRenderingContext2D, summon: LegendarySummon, image: HTMLImageElement|undefined,
   particles: Particle[], at: Point, age:number, vw:number, vh:number, quality:FxQuality, reduced = false,
 ) {
   if (age<0 || age>LEGENDARY_SUMMON_DURATION || vw<40 || vh<40) return;
   const low=quality==='low';
+  const compact=Math.min(vw,vh)<560;
+  const budget=legendaryRenderBudget(quality,compact,reduced);
   const radius=Math.min(144,vw*.23,vh*.25)*(.62+.38*out(age/.49));
   const power=smooth(age/.15)*(1-smooth((age-(reduced?.18:1.12))/(reduced?.23:.8)));
   const primary=summon.styles[0];
+  const bands=shockwaveBands(summon,age,radius,budget);
   ctx.save();
   ctx.globalCompositeOperation='source-over';
   if(!low && !reduced && power>.01){
     const halo=ctx.createRadialGradient(at.x,at.y,0,at.x,at.y,radius*1.4);
-    halo.addColorStop(0,primary.ink+'8c');halo.addColorStop(.55,primary.ink+'36');halo.addColorStop(1,primary.ink+'00');
-    ctx.globalAlpha=power*.73;ctx.fillStyle=halo;
+    halo.addColorStop(0,primary.ink+'79');halo.addColorStop(.55,primary.ink+'23');halo.addColorStop(1,primary.ink+'00');
+    ctx.globalAlpha=power*.50;ctx.fillStyle=halo;
     ctx.fillRect(at.x-radius*1.4,at.y-radius*1.4,radius*2.8,radius*2.8);
-    const wave=smooth(age/.48);
-    ctx.globalAlpha=(1-wave)*smooth(age/.08);
-    ctx.strokeStyle=primary.core;ctx.lineWidth=2;
-    ctx.beginPath();ctx.ellipse(at.x,at.y,radius*(.64+wave*.75),radius*(.185+wave*.19),0,0,tau);ctx.stroke();
+
   }
+  drawShockwaves(ctx,at,bands,budget.samples,false,low);
   summon.styles.forEach((style,i)=>sigil(ctx,style,at,radius*(1-.19*i),reduced?0:age,power*(i===0?1:.94),i===0?1:-1,low));
   if (!reduced && image?.complete && image.naturalWidth>0) {
     const box=fitLegendarySprite(at,image.naturalWidth,image.naturalHeight,vw,vh);
@@ -243,16 +299,17 @@ export function drawLegendarySummon(
     const x=clamp(at.x+(box.x-at.x)*move.rise,w/2+7,vw-w/2-7);
     const y=clamp(at.y+(box.y-at.y)*move.rise-23*move.fade,h+7,vh-7);
     ctx.globalAlpha=move.alpha;
-    if(!low){ctx.shadowColor=primary.ink;ctx.shadowBlur=11*move.alpha;}
+    if(!low && !compact){ctx.shadowColor=primary.ink;ctx.shadowBlur=3.6*move.alpha;}
     if(move.fade>.003) {
-      const layer=dissolveLayer(image);
-      if(layer) dissolveSprite(ctx,image,layer,x-w/2,y-h,w,h,move.fade,age,summon,low);
+      const layer=dissolveLayer(image,budget.spriteResolution);
+      if(layer) dissolveSprite(ctx,image,layer,x-w/2,y-h,w,h,move.fade,age,summon,low,compact);
       else ctx.drawImage(image,x-w/2,y-h,w,h);
     } else ctx.drawImage(image,x-w/2,y-h,w,h);
     ctx.shadowBlur=0;
   }
+  drawShockwaves(ctx,at,bands,budget.samples,true,low);
   if(!reduced) {
-    for(let i=0;i<(low?25:particles.length);i++){
+    for(let i=0;i<Math.min(particles.length,budget.sparks);i++){
       const p=particles[i], style=summon.styles[i%summon.styles.length];
       const q=(age-p.delay)/p.life;
       if(q>0&&q<1){
