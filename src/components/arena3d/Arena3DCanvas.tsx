@@ -1,4 +1,5 @@
-import React, { Component, useEffect, useMemo, useRef, useState } from 'react';
+import { useViewportMode } from '@/hooks/useViewportMode';
+import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { GameState, ManaColor } from '@/engine/types';
@@ -8,6 +9,7 @@ import { ArenaFoliage3D } from './ArenaFoliage3D';
 import { ArenaFieldAssembly3D } from './ArenaFieldAssembly3D';
 import { FieldTransitionFallback, type FieldShift } from './FieldTransition';
 import { ArenaGroundLayout } from './ArenaGroundLayout';
+import { startMobileArenaFrames } from './mobileArenaFrames';
 import { ArenaCards3D } from './ArenaCards3D';
 import { BiomeStage25D } from './BiomeStage25D';
 import { SunlitTempleDiorama3D } from './SunlitTempleDiorama3D';
@@ -46,22 +48,20 @@ export interface Arena3DCanvasProps {
   cycleProgress: number;
 }
 
-function checkWebGLSupport(): boolean {
+function checkWebGLSupport(compactGpu: boolean): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return false;
   }
   try {
     const canvas = document.createElement('canvas');
-    const gl =
-      canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('experimental-webgl', { failIfMajorPerformanceCaveat: false });
+    // Three's current renderer requires WebGL 2. Probe with the same options as the scene.
+    const gl = canvas.getContext('webgl2', {
+      antialias: !compactGpu,
+      powerPreference: compactGpu ? 'low-power' : 'high-performance',
+    });
     if (!gl) return false;
     // Release the probe context immediately so we don't exhaust active WebGL contexts
-    if ('getExtension' in gl && typeof gl.getExtension === 'function') {
-      const loseExt = gl.getExtension('WEBGL_lose_context');
-      loseExt?.loseContext();
-    }
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return true;
   } catch {
     return false;
@@ -179,6 +179,7 @@ interface ArenaSceneContentProps {
   flowHalves?: FieldHalves;
   onFieldShiftComplete?: (id: string) => void;
   fxQuality: ArenaFxQuality;
+  compactGpu: boolean;
   turnsUntilShift: number;
   turnNumber?: number;
   cycleProgress: number;
@@ -193,6 +194,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   flowHalves,
   onFieldShiftComplete,
   fxQuality,
+  compactGpu,
   turnsUntilShift,
   turnNumber,
   cycleProgress,
@@ -270,6 +272,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
         starter={playerBiome === 'STONE' && aiBiome === 'STONE'}
         dayFactorRef={dayFactorRef}
         fxQuality={fxQuality}
+        compactGpu={compactGpu}
         cycleProgress={cycleProgress}
       />
       {transparentBackdrop && (
@@ -316,6 +319,29 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   );
 };
 
+function ArenaContextGuard({ onLost }: { onLost: () => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    const handleLost = (event: Event) => {
+      event.preventDefault();
+      onLost();
+    };
+    canvas.addEventListener('webglcontextlost', handleLost);
+    return () => canvas.removeEventListener('webglcontextlost', handleLost);
+  }, [canvas, onLost]);
+  return null;
+}
+
+function MobileArenaFrameDriver() {
+  const advance = useThree((state) => state.advance);
+  const clock = useThree((state) => state.clock);
+  useEffect(() => {
+    const start = clock.elapsedTime;
+    return startMobileArenaFrames((elapsed) => advance(start + elapsed, false));
+  }, [advance, clock]);
+  return null;
+}
+
 export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   frameRef,
   stageRef,
@@ -333,8 +359,23 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   turnsUntilShift,
   cycleProgress,
 }) => {
-  const [webglAvailable] = useState<boolean>(() => checkWebGLSupport());
+  const { isMobile, isTouch } = useViewportMode();
+  const compactGpu = isMobile && isTouch;
+  const [webglAvailable, setWebglAvailable] = useState<boolean | null>(
+    () => fxQuality === 'low' ? null : checkWebGLSupport(compactGpu),
+  );
   const [contextLost, setContextLost] = useState(false);
+  const handleContextLost = useCallback(() => setContextLost(true), []);
+
+  useEffect(() => {
+    if (fxQuality === 'low') {
+      // An explicit switch back to High can retry after a GPU reset.
+      setContextLost(false);
+      setWebglAvailable(null);
+    } else if (webglAvailable === null) {
+      setWebglAvailable(checkWebGLSupport(compactGpu));
+    }
+  }, [compactGpu, fxQuality, webglAvailable]);
 
   const webglOff = fxQuality === 'low' || !webglAvailable || contextLost;
 
@@ -386,6 +427,8 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     return fallback;
   }
 
+  // Keep the 3D geometry and transitions; use the existing lighter scenery tier on phones.
+  const sceneQuality = compactGpu ? 'medium' : fxQuality;
   const isStarterBackdropActive = playerBiome === 'STONE' && aiBiome === 'STONE' && !flowing;
 
   return (
@@ -398,20 +441,21 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           <BiomeStage25D
             biome="STONE"
             timeOfDay={timeOfDay}
-            fxQuality={fxQuality}
+            fxQuality={sceneQuality}
             skyOnly={true}
           />
         )}
         <Canvas
+          frameloop={compactGpu ? 'never' : 'always'}
           key="arena-webgl-alpha"
           className="pointer-events-none"
           style={{ background: 'transparent' }}
-          shadows={fxQuality === 'high'}
-          dpr={fxQuality === 'high' ? [1, 2] : [1, 1.25]}
+          shadows={fxQuality === 'high' && !compactGpu}
+          dpr={compactGpu ? 0.85 : fxQuality === 'high' ? [1, 2] : [1, 1.25]}
           camera={{ position: [0, 10.5, 9.2], fov: 36, near: 0.5, far: 80 }}
           gl={{
-            antialias: true,
-            powerPreference: 'high-performance',
+            antialias: !compactGpu,
+            powerPreference: compactGpu ? 'low-power' : 'high-performance',
             alpha: true,
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.05,
@@ -420,23 +464,15 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             gl.outputColorSpace = THREE.SRGBColorSpace;
             gl.setClearColor?.(0x000000, 0);
             camera.lookAt(0, -0.25, 0.15);
-            const dom = gl.domElement;
-            dom.addEventListener(
-              'webglcontextlost',
-              (e) => {
-                e.preventDefault();
-                disposeCardTextureCache();
-                disposeArenaModelCache();
-                setContextLost(true);
-              },
-              { once: true },
-            );
           }}
         >
+          <ArenaContextGuard onLost={handleContextLost} />
+          {compactGpu && <MobileArenaFrameDriver />}
           {frameRef && (
             <ArenaGroundLayout
               frameRef={frameRef}
               stageRef={stageRef}
+              fitToBoard={compactGpu || enable3DCards}
               enable3DCards={enable3DCards}
               timeOfDay={timeOfDay}
               hideOuterBorder={true}
@@ -450,7 +486,8 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             fieldShift={flowing}
             flowHalves={affectedHalves}
             onFieldShiftComplete={onFieldShiftComplete}
-            fxQuality={fxQuality}
+            fxQuality={sceneQuality}
+            compactGpu={compactGpu}
             turnsUntilShift={turnsUntilShift}
             turnNumber={gameState?.turnNumber ?? 1}
             cycleProgress={cycleProgress}
@@ -461,7 +498,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               gameState={gameState}
               isDraggingCard={isDraggingCard}
               dragInsertIndex={dragInsertIndex}
-              fxQuality={fxQuality}
+              fxQuality={sceneQuality}
               timeOfDay={timeOfDay}
             />
           )}

@@ -133,6 +133,7 @@ export interface ArenaGroundLayoutProps {
   frameRef: RefObject<HTMLDivElement>;
   stageRef?: RefObject<HTMLDivElement>;
   enable3DCards?: boolean;
+  fitToBoard?: boolean;
   timeOfDay?: 'DAY' | 'NIGHT';
   hideOuterBorder?: boolean;
   onAnchorsChange?: (anchors: ArenaProjectedAnchors | null) => void;
@@ -142,6 +143,7 @@ export function ArenaGroundLayout({
   frameRef,
   stageRef,
   enable3DCards = true,
+  fitToBoard = enable3DCards,
   timeOfDay = 'DAY',
   hideOuterBorder = false,
   onAnchorsChange,
@@ -160,7 +162,7 @@ export function ArenaGroundLayout({
 
     const frame = frameRef.current;
     const stage = stageRef?.current ?? frame?.parentElement ?? null;
-    if (!enable3DCards || !frame || !stage || !(camera instanceof PerspectiveCamera)) {
+    if (!fitToBoard || !frame || !stage || !(camera instanceof PerspectiveCamera)) {
       if (camera instanceof PerspectiveCamera) {
         resetCamera(camera);
       }
@@ -194,7 +196,7 @@ export function ArenaGroundLayout({
         height: height - 2 * insetY,
       });
 
-      const anchors = projectArenaAnchors(
+      const anchors = enable3DCards ? projectArenaAnchors(
         camera,
         size,
         {
@@ -202,7 +204,7 @@ export function ArenaGroundLayout({
           top: stageBox.top - surface.top,
         },
         { width: stageBox.width, height: stageBox.height },
-      );
+      ) : null;
       emitAnchors(anchors);
       invalidate();
     };
@@ -220,7 +222,7 @@ export function ArenaGroundLayout({
       resize.disconnect();
       resetCamera(camera);
     };
-  }, [camera, enable3DCards, frameRef, gl, invalidate, size.height, size.width, stageRef]);
+  }, [camera, enable3DCards, fitToBoard, frameRef, gl, invalidate, size.height, size.width, stageRef]);
 
   const borderColor = timeOfDay === 'NIGHT' ? '#8295bd' : '#d6b06b';
 
