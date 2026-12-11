@@ -2436,7 +2436,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'FINAL_TRIGGER_FIRED': {
-            sfx.play('final_trigger');
+            sfx.play('final_trigger', undefined, event.cardId, 'final');
             const pos =
               getTargetCenter({ kind: 'MINION', instanceId: event.sourceInstanceId }) ??
               getBoardSideCenter(event.playerId);
@@ -2479,7 +2479,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
-            sfx.play('play_spell', spellCard?.color);
+            sfx.play('play_spell', spellCard?.color, event.cardId, 'cast');
             const spellCues = spellCard ? planSpellShowcase(spellCard, event, {
               hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
               target: getTargetCenter,
@@ -4779,6 +4779,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const ability = cardDef.activatedAbility;
       if (!ability || ability.id !== abilityId) return;
 
+      if (cardDef.whiteAurelia) {
+        sfx.play('click');
+        set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ACTIVATE_ABILITY',cardId:cardDef.id,instanceId,sourceKind,abilityId,maxX:7}});
+        return;
+      }
       if (ability.paymentOptions) {
         sfx.play('click');
         set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ABILITY_PAYMENT',cardId:cardDef.id,
