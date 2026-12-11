@@ -6,7 +6,8 @@ describe('supplemental battlefield effects', () => {
     const spell = { type: 'SPELL_CAST' as const, id: 'a', playerId: 'player' as const, instanceId: 's' };
     expect(atmosphereCue({ ...spell, cardId: 'flame_sweep' })).toEqual({ style: 'sweep', side: 'ai' });
     expect(atmosphereCue({ ...spell, cardId: 'meteor_cataclysm' })).toBeUndefined();
-    expect(atmosphereCue({ type:'METEOR_IMPACT', id:'m', playerId:'ai', cardId:'meteor_cataclysm' })).toEqual({style:'meteor'});
+    expect(atmosphereCue({ type:'METEOR_IMPACT', id:'m', playerId:'ai', cardId:'meteor_cataclysm' })).toEqual({style:'meteor',cinematicMeteor:true});
+    expect(atmosphereCue({ ...spell, cardId: 'red-rework-meteor' })).toBeUndefined();
     expect(atmosphereCue({ ...spell, cardId: 'volcanic_burst' })).toBeUndefined();
     expect(atmosphereCue({ ...spell, cardId: 'wild_heart_infusion' })).toBeUndefined();
   });
