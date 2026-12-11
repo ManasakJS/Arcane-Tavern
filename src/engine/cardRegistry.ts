@@ -4,6 +4,8 @@ import blueReworkCards from '../data/blue-rework-cards.json';
 import expansionCards from '../data/expansion-cards.json';
 import redReworkCards from '../data/red-rework-cards.json';
 import glojoCards from '../data/glojo-cards.json';
+import whiteDraft from '../data/white-rework-cards.json';
+import whiteRetired from "../data/white-rework-retired.json";
 import cardsJson from '../data/cards.json';
 import decksJson from '../data/decks.json';
 import type {
@@ -249,11 +251,11 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
   };
 }
 
-const blueRetiredIds = new Set(blueReworkRetired);
-const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant].map(card => cloneCardDef({ ...card, ...(blueRetiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
+const retiredIds = new Set([...blueReworkRetired,...whiteRetired]);
+const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
-  generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE').map(card => ({
+  generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE' && !card.graveyardOnly).map(card => ({
     id:'glo-echo-'+card.id, name:card.name, nameEn:card.nameEn,
     type:'CREATURE' as const, rarity:card.rarity, color:card.color, colors:[...card.colors],
     cost:0,manaCost:{colored:{},generic:0}, attack:card.attack, health:card.health, baseArmor:0,

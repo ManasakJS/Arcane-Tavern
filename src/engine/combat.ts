@@ -103,10 +103,10 @@ function applyAttackDamage(
       used.push(guardian.instanceId);
       amount -= redirected;
       applyDamage(draft,owner,source.instanceId,source.cardId,{kind:'MINION',instanceId:guardian.instanceId},
-        redirected,events,{piercing});
+        redirected,events,{piercing,combatAttack:true});
     }
   }
-  return applyDamage(draft,owner,source.instanceId,source.cardId,target,amount,events,{piercing});
+  return applyDamage(draft,owner,source.instanceId,source.cardId,target,amount,events,{piercing,combatAttack:true});
 }
 
 function resolveStrikeStep(
@@ -245,22 +245,28 @@ function resolveStrikeStep(
             target: blkTarget,
             amount: assigned,
           });
+          const reflect=(draft.players[defendingPlayer].whiteReflectionThroughTurn??-1)===draft.turnNumber;
+          const recipient:TargetRef=reflect?{kind:'HERO',playerId:defendingPlayer}:blkTarget;
+          if(reflect && !draft.combat!.whiteReflectedIds?.includes(att.instanceId)) {
+            (draft.combat!.whiteReflectedIds??=[]).push(att.instanceId);
+            applyDamage(draft,defendingPlayer,blk.instanceId,'dec11-white-039',{kind:'MINION',instanceId:att.instanceId},power,events,{nonCard:true});
+          }
           const dealt = applyDamage(
             draft,
             attackingPlayer,
             att.instanceId,
             att.cardId,
-            blkTarget,
+            recipient,
             assigned,
             events,
-            { piercing: pierces },
+            { piercing: pierces, combatAttack:true },
           );
           if (dealt > 0) {
             attackerDealtAnyHpDamage = true;
-            if (hasDeathtouch) {
+            if (hasDeathtouch && !reflect) {
               deathtouchMarked.add(blk.instanceId);
             }
-            applyOnDamageStatuses(draft, attackingPlayer, att, blkTarget, dealt, events);
+            applyOnDamageStatuses(draft, attackingPlayer, att, recipient, dealt, events);
           }
           if (hasLifelink) {
             lifelinkGain[attackingPlayer] += dealt;
@@ -322,7 +328,7 @@ function resolveStrikeStep(
       attTarget,
       power,
       events,
-      { piercing: hasKeyword(blk, 'ARMOR_PIERCE', draft) },
+      { piercing: hasKeyword(blk, 'ARMOR_PIERCE', draft), nonCard:true },
     );
 
     if (dealt > 0) {

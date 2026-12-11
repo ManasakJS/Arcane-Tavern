@@ -1,3 +1,4 @@
+import { getWhiteZone } from './whiteTime';
 import { findCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
@@ -527,7 +528,10 @@ export function getDayNightCrestBonus(
     };
   }
 
-  if (timeOfDay === 'DAY' && cardDef.dayBonus) {
+  const seesLantern = timeOfDay === 'NIGHT' && state.players[minion.ownerId].board
+    .some((neighbor, slot) => !!neighbor && Math.abs(slot-minion.slotIndex) === 1 &&
+      findCardDef(neighbor.cardId)?.whiteLightAdjacentAtNight === true);
+  if ((timeOfDay === 'DAY' || seesLantern || getWhiteZone(state,minion,'DAYLIGHT')) && cardDef.dayBonus) {
     return {
       attackBonus: cardDef.dayBonus.attackBonus ?? 0,
       healthBonus: cardDef.dayBonus.healthBonus ?? 0,

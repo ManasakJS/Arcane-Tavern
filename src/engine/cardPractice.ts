@@ -22,9 +22,17 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   state.clock.activeClockPlayer = 'player';
   const player = state.players.player;
   player.hand = [{ instanceId: `c${state.nextInstanceNum++}`, cardId }];
+  if(card.whiteHeroHpBelow!==undefined) {
+    player.hero.hp=card.whiteHeroHpBelow-1;
+    const legendary=findCardDef('dec11-white-051');
+    if(legendary) player.hand.push({instanceId:`c${state.nextInstanceNum++}`,cardId:legendary.id});
+  }
+  if(card.id==='dec11-white-063') for(let i=0;i<6;i++)
+    player.graveyard.push({cardId:'dec11-white-064',instanceId:`c${state.nextInstanceNum++}`});
+
   player.manaPickedThisTurn = true;
   for (const color of MANA_COLOR_ORDER) {
-    player.maxManaPool[color] = player.manaPool[color] = 20;
+    player.maxManaPool[color] = player.manaPool[color] = Math.max(20,card.manaCost.colored[color]??0);
     player.resources[color] = 8;
   }
   for (const color of state.players.ai.deckColors) {
@@ -36,8 +44,11 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   const target = getCardDef('glo-grn-016');
   for (const side of ['player', 'ai'] as const) {
     state.players[side].mulliganDone = true;
-    for (const slot of [0, 6]) {
-      placeMinionInSlot(state, side, target, `c${state.nextInstanceNum++}`, slot, { isToken: true });
+    for (const slot of side==='player'&&card.id==='dec11-white-024'?[1,5]:[0,6]) {
+      const isWhiteTarget=side==='player'&&card.creatureTargetFilter?.requiredManaColor==='WHITE';
+      const m=placeMinionInSlot(state, side, isWhiteTarget?getCardDef('dec11-white-025'):target, `c${state.nextInstanceNum++}`, slot, { isToken: !isWhiteTarget });
+      if(side==='player'&&card.id==='dec11-white-006') m.statuses.burn=2;
+      if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }
   }
   return state;

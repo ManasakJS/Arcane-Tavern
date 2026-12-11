@@ -2207,6 +2207,10 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    if (state.pendingBoardKeepChoice.outcome==='WHITE_BOUNDARY_SLOT') {
+      const best=getBoardMinions(state.players.ai).sort((a,b)=>getEffectiveCreatureStats(state,b).health-getEffectiveCreatureStats(state,a).health)[0];
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:['white-slot-'+(best?.slotIndex??3)]};
+    }
     if (state.pendingBoardKeepChoice.outcome === 'EXILE_SELECTED_DRAW') {
       const sacrifice = pickForgeSacrifice(state);
       return {type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai', instanceIds: sacrifice ? [sacrifice.instanceId] : []};
@@ -2403,7 +2407,7 @@ export function computeNextAiAction(
         instanceId: abilityInfo.instanceId,
         abilityId: abilityInfo.ability.id,
         ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
-        ...(abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
+        ...(abilityInfo.ability.effects.some(e=>e.type==='WHITE_AURELIA') ? {xValue: ((state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)?.whiteAureliaMask??0)&1) ? 2 : 1} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
         ...(best.target ? { target: best.target } : {}),
       };
     }

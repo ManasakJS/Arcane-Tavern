@@ -1,3 +1,4 @@
+import { getWhiteZone } from './whiteTime';
 import { isFrozen } from './types';
 import { getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef } from './cardRegistry';
@@ -210,11 +211,12 @@ function checkCreatureTargetFilter(
     || !Object.values(state.combat?.blockers ?? {}).some(ids => ids.includes(minion.instanceId)))) {
     return 'เป้าหมายต้องเป็นตัวบล็อกที่ยืนยันแล้ว';
   }
-  if (filter.maxPrintedCost !== undefined || filter.exactPrintedCost !== undefined || filter.nonToken || filter.requiredManaColor) {
+  if (filter.maxPrintedCost !== undefined || filter.exactPrintedCost !== undefined || filter.nonToken || filter.requiredManaColor || filter.notLegendary) {
     const original = findCardDef(minion.cardId);
     if (!original) return 'ไม่พบข้อมูลเป้าหมาย';
     if (filter.maxPrintedCost !== undefined && original.cost > filter.maxPrintedCost) return 'เป้าหมายค่าร่ายสูงเกินกำหนด';
     if (filter.exactPrintedCost !== undefined && original.cost !== filter.exactPrintedCost) return 'ค่าร่ายบนการ์ดของเป้าหมายต้องเท่ากับที่ระบุ';
+    if (filter.notLegendary && original.rarity === 'LEGENDARY') return 'เลือกครีเชอร์ระดับตำนานไม่ได้';
     if (filter.requiredManaColor && !(original.manaCost.colored[filter.requiredManaColor] ?? 0)) return 'ครีเชอร์ต้องมีมานาสีที่ระบุในค่าร่าย';
     if (filter.nonToken && !original.collectible) return 'เป้าหมายต้องไม่ใช่โทเคน';
   }
@@ -477,6 +479,10 @@ export function getMultiCreatureSelections(
 }
 
 export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<CardDefinition['boardSlotPair']>): BoardSlotPair[] {
+  if (rule.scope==='FRIENDLY_SINGLE'||rule.scope==='ANY_SINGLE') {
+    const rows=rule.scope==='FRIENDLY_SINGLE'?[playerId]:[playerId,getOpponentId(playerId)];
+    return rows.flatMap(side=>Array.from({length:MAX_CREATURE_SLOTS},(_,startIndex)=>({side,startIndex})));
+  }
   if (rule.scope === 'ENEMY_CENTER_OR_FLANK') {
     return [0, Math.floor(MAX_CREATURE_SLOTS / 2), MAX_CREATURE_SLOTS - 1]
       .map(startIndex => ({ side: getOpponentId(playerId), startIndex }));
@@ -491,7 +497,7 @@ export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<Ca
 export function getBoardSlotPairTargets(state: GameState, pair: BoardSlotPair, rule?: CardDefinition['boardSlotPair']): SelectedCreatureRef[] {
   const rows: PlayerId[] = pair.side === 'BOTH' ? ['player', 'ai'] : [pair.side];
   return rows.flatMap((side) =>
-    state.players[side].board.slice(pair.startIndex, pair.startIndex + (rule?.scope === 'ENEMY_CENTER_OR_FLANK' ? 1 : 2))
+    state.players[side].board.slice(pair.startIndex, pair.startIndex + (rule?.scope === 'ENEMY_CENTER_OR_FLANK' || rule?.scope.endsWith('_SINGLE') ? 1 : 2))
       .flatMap((minion) => minion ? [{ kind: 'MINION' as const, instanceId: minion.instanceId }] : []),
   );
 }
@@ -585,6 +591,9 @@ export function canPlayCard(
        state.combat.attackers.length < cardDef.minEnemyAttackers)) {
     return { valid: false, reason: 'Not enough declared enemy attackers', requiresTarget };
   }
+  if (cardDef.whiteHeroHpBelow !== undefined && player.hero.hp >= cardDef.whiteHeroHpBelow) {
+    return {valid:false,reason:`ฮีโร่ต้องมี HP ต่ำกว่า ${cardDef.whiteHeroHpBelow}`,requiresTarget};
+  }
   const minimumBoardLead=cardDef.minEnemyBoardLead ?? cardDef.multiCreatureTargets?.minEnemyBoardLead;
   if (minimumBoardLead !== undefined && getBoardMinions(state.players[getOpponentId(playerId)]).length-getBoardMinions(player).length < minimumBoardLead) {
     return {valid:false,reason:'Opponent must have enough more creatures',requiresTarget};
@@ -617,7 +626,7 @@ export function canPlayCard(
 
   if (
     cardDef.type !== 'CREATURE' &&
-    cardDef.effects.some((e) => e.type === 'SET_TIME_OF_DAY') &&
+    cardDef.effects.some((e) => e.type === 'SET_TIME_OF_DAY' && !e.force) &&
     state.dayNightShiftCooldownRounds > 0
   ) {
     return {
@@ -737,6 +746,7 @@ export function canActivateAbility(
     return { valid:false, reason:'ต้องทำให้ครีเชอร์เหนื่อยเพื่อจ่ายค่าความสามารถ', requiresTarget };
   }
 
+  if (minionSource && getWhiteZone(state,minionSource,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: ใช้ Tap ไม่ได้',requiresTarget};
   if (ability.tapSelf && source.tapped) {
     return { valid: false, reason: 'Source is tapped', requiresTarget };
   }
@@ -755,7 +765,7 @@ export function canActivateAbility(
   }
 
   if (
-    ability.effects.some((e) => e.type === 'SET_TIME_OF_DAY') &&
+    ability.effects.some((e) => e.type === 'SET_TIME_OF_DAY' && !e.force) &&
     state.dayNightShiftCooldownRounds > 0
   ) {
     return {
@@ -765,7 +775,7 @@ export function canActivateAbility(
     };
   }
 
-  if (!Number.isInteger(xValue) || xValue < 0) {
+  if (!Number.isInteger(xValue) || xValue < 0 || (cardDef.whiteAurelia && xValue>7)) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
 
@@ -811,7 +821,7 @@ export function getResourceUpgradeModifiers(
 ): ResourceUpgradeModifiers {
   const player = state.players[playerId];
   let costDiscount = 0;
-  let bonusAmount = 0;
+  let bonusAmount = color==='WHITE' ? player.whiteResourceHealBonus??0 : 0;
   let maxUsesBonus = 0;
 
   for (const m of getBoardMinions(player)) {
@@ -1000,6 +1010,7 @@ export function canAttackCreature(
   if (!minion) {
     return { valid: false, reason: 'Creature not found on board' };
   }
+  if (getWhiteZone(state,minion,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: โจมตีไม่ได้'};
   if ((minion.cannotFightThroughTurn ?? -1) >= state.turnNumber) return {valid:false,reason:'คำสั่งห้าม: โจมตีหรือบล็อกไม่ได้'};
   if (hasKeyword(minion, 'WALL', state)) {
     return {

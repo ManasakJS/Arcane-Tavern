@@ -1,3 +1,5 @@
+import {setWhiteZone} from './whiteTime';
+import {resolveWhiteEndTurn} from './effects';
 import { getColorDef, getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef, getDeckPreset } from './cardRegistry';
 import {
@@ -557,7 +559,8 @@ function handlePlayCard(
     const destroyed = resolveEffects(
       draft, action.playerId, cardDef, sourceInstanceId, effectiveTarget, events, xValue, cleanseMode
         ? [...cardDef.effects, { type: 'REMOVE_CREATURE_STATUS', ...cleanseMode }]
-        : undefined, requestedSlot,
+        : undefined, action.boardSlotPair?.startIndex??requestedSlot,undefined,undefined,
+      action.boardSlotPair?.side==='BOTH'?undefined:action.boardSlotPair?.side,
     );
     const orderThreshold = cardDef.boardSlotPair?.ownerOrdersBelowDeckMinAttack;
     if (orderThreshold !== undefined) {
@@ -869,6 +872,7 @@ function handleActivateAbility(
 
   const cardDef = getCardDef(source.cardId);
   const ability = cardDef.activatedAbility!;
+  if (cardDef.whiteAurelia && xValue<1) throw new Error('Choose at least one crest to swap');
   const paymentOption = ability.paymentOptions?.find(option=>option.mode===action.paymentMode);
   if (ability.paymentOptions && (!paymentOption || action.xValue !== undefined || action.target !== undefined)) {
     throw new Error('Choose exactly one activation payment option');
@@ -1243,6 +1247,7 @@ function handleEndTurn(
   const events: GameEvent[] = [];
 
   // 1. Poison countdown & End-of-Turn Field triggers for active player
+  resolveWhiteEndTurn(draft,events);
   const poisonLethalIds = resolveEndOfTurnPoison(draft, action.playerId, events);
   resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
@@ -1292,6 +1297,8 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
 }
 
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
+  if(state.pendingBoardKeepChoice?.outcome==='WHITE_BOUNDARY_SLOT' && state.pendingBoardKeepChoice.playerId===playerId)
+    return Array.from({length:MAX_CREATURE_SLOTS},(_,i)=>'white-slot-'+i);
   return getBoardKeepChoiceCandidates(state,playerId).map(c=>c.instanceId);
 }
 
@@ -1320,6 +1327,14 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if (pending.outcome==='WHITE_BOUNDARY_SLOT') {
+    delete draft.pendingBoardKeepChoice;
+    draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+    const slot=Number(choices[0]?.slice('white-slot-'.length));
+    setWhiteZone(draft,action.playerId,slot,'BOUNDARY',pending.casterId,pending.casterCardId??'dec11-white-042',draft.turnNumber+2);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if (pending.outcome === 'EXILE_SELECTED_DRAW') {
     delete draft.pendingBoardKeepChoice;
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
@@ -1344,7 +1359,7 @@ function handleResolveBoardKeepChoice(
           applyDamage(draft, pending.casterId, minion.instanceId, minion.cardId,
             { kind: 'MINION', instanceId: opposite.instanceId }, minion.grantedFrontDamageFinal, events);
         }
-        for (const id of resolveEffects(draft, pending.casterId, def, minion.instanceId, undefined, events, 0, def.finalTrigger ?? [])) marked.add(id);
+        for (const id of resolveEffects(draft, pending.casterId, def, minion.instanceId, undefined, events, 0, def.finalTrigger ?? [],undefined,getEffectiveCreatureStats(draft,minion).attack,minion.whiteDomeCharges)) marked.add(id);
       }
       resolveDeaths(draft, events, marked);
       checkHeroDeath(draft, events);
@@ -1380,6 +1395,10 @@ function handleResolveBoardKeepChoice(
   } else if (pending.outcome === 'BOUNCE_HIGHEST' || pending.outcome === 'BOUNCE_NONLEGENDARY') {
     for (const id of chosen) bounceCreature(draft,id,events);
     resolveDeaths(draft,events);
+  } else if (pending.outcome==='WHITE_REDUCE_UNSELECTED') {
+    const def=findCardDef(pending.casterCardId??'dec11-white-037');
+    if(def) for(const id of remaining) resolveEffects(draft,pending.casterId,def,pending.sourceInstanceId,
+      {kind:'MINION',instanceId:id},events,0,[{type:'REDUCE_ATTACK',amount:pending.damage??4,duration:'TURN'}]);
   } else if (pending.outcome === 'DAMAGE_UNSELECTED') {
     for (const id of remaining) applyDamage(draft,pending.casterId,pending.sourceInstanceId,pending.casterCardId,
       {kind:'MINION',instanceId:id},pending.damage ?? 0,events);

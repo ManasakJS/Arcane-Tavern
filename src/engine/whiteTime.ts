@@ -1,0 +1,32 @@
+import {findCardDef} from './cardRegistry';
+import {getBoardMinions,isFlankSlot} from './positioning';
+import {nextInt} from './rng';
+import type {GameState,MinionInstance,PlayerId,StatusKind} from './types';
+
+export const WHITE_STATUS_CLEANSE = ['bleeding','burn','poison','wet','freeze','weakened','laceration','vulnerable','sleep'] as const satisfies readonly StatusKind[];
+
+export function getWhiteZone(state:GameState,m:MinionInstance,kind:'HEAL'|'DAYLIGHT'|'BOUNDARY'):boolean {
+  return state.players[m.ownerId].whiteZones?.some(z=>z.zone===kind && z.slot===m.slotIndex && z.throughTurn>=state.turnNumber)??false;
+}
+export function setWhiteZone(state:GameState,side:PlayerId,slot:number,zone:'HEAL'|'DAYLIGHT'|'BOUNDARY',
+  caster:PlayerId,cardId:string,throughTurn:number) {
+  const p=state.players[side];
+  p.whiteZones=[...(p.whiteZones??[]).filter(z=>z.zone!==zone||z.slot!==slot||z.caster!==caster),{zone,slot,caster,cardId,throughTurn}];
+}
+export function randomWhiteIndex(state:GameState,n:number) {
+  if(n<=1) return 0;
+  const {value,nextState}=nextInt(state.rngState,n);state.rngState=nextState;
+  return value;
+}
+export function whiteRemielMultiplier(state:GameState,owner:PlayerId,kind:'DAMAGE'|'HEAL'):number {
+  return state.players[owner].board.some(m=>m && m.health>0 && findCardDef(m.cardId)?.whiteRemiel &&
+    (kind==='HEAL' ? m.slotIndex===3 : isFlankSlot(m.slotIndex)))?2:1;
+}
+export function storeWhiteHealing(state:GameState,actual:number) {
+  const bank=Math.floor(actual/2);
+  if(!bank)return;
+  for(const p of Object.values(state.players)) for(const m of getBoardMinions(p)) {
+    if(m.health>0 && findCardDef(m.cardId)?.whiteGlassDome)
+      m.whiteDomeCharges=Math.min(60,(m.whiteDomeCharges??0)+bank);
+  }
+}
