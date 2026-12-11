@@ -99,7 +99,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const saveCustomDeck = useGameStore((s) => s.saveCustomDeck);
   const deleteCustomDeck = useGameStore((s) => s.deleteCustomDeck);
   const startCardPractice = useGameStore((s) => s.startCardPractice);
-  const practiceAvailable = useGameStore((s) => s.online.matchmakingStatus === 'IDLE');
+  const practiceAvailable = useGameStore((s) => s.online.matchmakingStatus === 'IDLE' && !s.online.roomJoinPending);
   const { isMobile, isTouch } = useViewportMode();
 
   const presetDecks = useMemo(() => getAllDecks(), []);

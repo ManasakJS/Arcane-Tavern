@@ -21,6 +21,7 @@ import {
   Swords,
   Cloud,
   LogIn,
+  RefreshCw,
 } from '@/components/ArcaneIcons';
 import type { AiDifficulty, DeckPreset, ManaColor } from '@/engine/types';
 import {
@@ -100,6 +101,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     requestAnimationFrame(() => collectionMenu.current?.focus());
   };
   const [onlineLobbyOpen, setOnlineLobbyOpen] = useState(false);
+  const refreshBlocked = onlineLobbyOpen || online.matchmakingStatus !== 'IDLE' || Boolean(online.roomJoinPending);
 
   const presetDecks = useMemo(() => getAllDecks(), []);
   const allDecks = useMemo(
@@ -303,6 +305,19 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
             <button type="button" ref={collectionMenu} aria-haspopup="dialog" onClick={() => { sfx.play('click'); setCollectionOpen(true); }}><BookOpen aria-hidden="true" />{t("คลังการ์ด", "Collection")}</button>
             <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />{t("ตั้งค่า")}</button>
             <button type="button" onClick={() => { sfx.play('click'); setHowToPlayOpen(true); }}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
+            {isMobile && (
+              <button type="button" className="lobby-refresh" disabled={refreshBlocked}
+                onClick={() => {
+                  const live = useGameStore.getState();
+                  if (!onlineLobbyOpen && live.screen === 'LOBBY' &&
+                      live.online.matchmakingStatus === 'IDLE' && !live.online.roomJoinPending) {
+                    window.location.reload();
+                  }
+                }}>
+                <RefreshCw aria-hidden="true" />
+                {t('รีเฟรช', 'Refresh')}
+              </button>
+            )}
             {onOpenGlojoReview&&<button type="button" onClick={onOpenGlojoReview}><Layers aria-hidden="true" />{t('ตรวจการ์ด GLOJO','Review GLOJO')}</button>}
           </nav>
         </header>

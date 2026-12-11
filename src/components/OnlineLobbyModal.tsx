@@ -114,7 +114,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
 
   const isQueuing = online.matchmakingStatus === 'QUEUING';
   const isWaitingRoom = online.matchmakingStatus === 'WAITING_ROOM';
-  const isBusyMatchmaking = isQueuing || isWaitingRoom;
+  const isBusyMatchmaking = isQueuing || isWaitingRoom || Boolean(online.roomJoinPending);
   const isConnected = online.connectionStatus === 'CONNECTED';
 
   const statusBadge = (() => {
@@ -161,7 +161,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
 
   const handleJoinRoom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!roomCodeInput.trim() || wrongDeckSize) return;
+    if (!roomCodeInput.trim() || wrongDeckSize || isBusyMatchmaking) return;
     joinPrivateRoom(roomCodeInput);
   };
 
@@ -432,7 +432,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                 <p className="text-xs text-tavern-parchment/80 leading-relaxed">{t("ระบบจะจับคู่คุณกับผู้เล่นที่ออนไลน์แบบเรียลไทม์ พร้อมจับเวลาเทิร์นจากเซิร์ฟเวอร์และรองรับการ Reconnect ภายใน 60 วินาที")}</p>
                 <button
                   type="button"
-                  disabled={wrongDeckSize}
+                  disabled={wrongDeckSize || isBusyMatchmaking}
                   onClick={() => joinQuickMatch()}
                   className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] border-2 border-cyan-200 text-white font-display font-extrabold text-base shadow-[0_10px_28px_rgba(14,165,233,0.4)] flex items-center justify-center gap-2 transition-all"
                 >
@@ -501,7 +501,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   <div className="text-xs font-bold text-tavern-gold-bright">{t("สร้างห้องเล่นกับเพื่อน")}</div>
                   <button
                     type="button"
-                    disabled={wrongDeckSize}
+                    disabled={wrongDeckSize || isBusyMatchmaking}
                     onClick={() => createPrivateRoom()}
                     className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 border border-tavern-gold-bright text-tavern-ink font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-all"
                   >
@@ -538,11 +538,11 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                     />
                     <button
                       type="submit"
-                      disabled={wrongDeckSize || roomCodeInput.trim().length < 6}
+                      disabled={wrongDeckSize || isBusyMatchmaking || roomCodeInput.trim().length < 6}
                       className="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-45 border border-sky-300 text-sm font-extrabold text-white flex items-center justify-center gap-1.5 transition-colors flex-shrink-0"
                     >
                       <LogIn className="w-4 h-4" />
-                      <span>{t("เข้าร่วมห้อง")}</span>
+                      <span>{online.roomJoinPending ? t("กำลังเข้าร่วมห้อง…", "Joining room…") : t("เข้าร่วมห้อง")}</span>
                     </button>
                   </div>
                 </form>
