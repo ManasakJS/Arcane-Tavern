@@ -87,7 +87,7 @@ import {
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
-import { planSpellShowcase } from '@/vfx/spellShowcase';
+import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import type { FxQuality, Point, VfxElement } from '@/vfx';
 
 export type ActionLogKind =
@@ -2730,6 +2730,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 ? 'heavy' : event.amount >= 3 && !reducedMotion ? 'medium' : 'light';
             if (dmgAt) {
               vfxBus.emit({ type: 'IMPACT_BURST', at: dmgAt, element: dmgElement, intensity });
+              const resolvedImpact = planResolvedSpellImpact(event, dmgAt);
+              if (resolvedImpact) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [resolvedImpact] });
             }
             if (event.target.kind === 'MINION') {
               reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
