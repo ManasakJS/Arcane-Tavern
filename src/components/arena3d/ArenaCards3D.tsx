@@ -51,6 +51,7 @@ export interface ArenaCards3DProps {
   dragInsertIndex: number | null;
   fxQuality: ArenaFxQuality;
   timeOfDay?: 'DAY' | 'NIGHT';
+  compactCreatureCards?: boolean;
 }
 
 const WHITE_COLOR = new THREE.Color('#ffffff');
@@ -583,6 +584,7 @@ interface CreatureCardMesh3DProps {
   isBuffed: boolean;
   fxQuality: ArenaFxQuality;
   faceFill: THREE.IUniform<number>;
+  compact: boolean;
 }
 
 function resolveTargetWorldPos(
@@ -631,6 +633,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
   isBuffed,
   fxQuality,
   faceFill,
+  compact,
 }) => {
   const { invalidate } = useThree();
   const groupRef = useRef<THREE.Group>(null);
@@ -643,6 +646,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
   const cardDef = findCardDef(minion.cardId);
   const [targetX, , targetZ] = getCreatureSlotWorldPos(side, slotIndex);
   const restY = ARENA_SURFACE_Y + CARD_THICKNESS / 2;
+  const restingScale = compact ? 0.82 : 1;
   const flying = useMemo(
     () => getEffectiveCreatureStats(gameState, minion).keywords.includes('FLYING'),
     [gameState, minion],
@@ -785,8 +789,8 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
     }
     let goalZ = targetZ;
     let goalRotX = isRaised && !reduced ? 0.19 : 0;
-    const goalRotY = minion.tapped ? -0.25 : 0;
-    const goalScale = isRaised ? 1.06 : 1;
+    const goalRotY = minion.tapped ? (compact ? -0.10 : -0.25) : 0;
+    const goalScale = restingScale * (isRaised && !compact ? 1.06 : 1);
 
     if (isAttacking && attackEndpoint && !reduced) {
       attackTimeRef.current = Math.min(0.35, attackTimeRef.current + dt);
@@ -852,7 +856,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
           fillColor={auraState.color}
         />
       )}
-      <group ref={groupRef}>
+      <group ref={groupRef} scale={restingScale}>
         <mesh
           ref={meshRef}
           geometry={geometry}
@@ -1111,6 +1115,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
   dragInsertIndex,
   fxQuality,
   timeOfDay = 'DAY',
+  compactCreatureCards = false,
 }) => {
   const { gl } = useThree();
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
@@ -1268,6 +1273,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
           attackTargetRef={attackingMinionId === minion.instanceId ? attackTargetRef : null}
           isTakingDamage={isTakingDamage}
           isBuffed={buffedMinionIds.includes(minion.instanceId)}
+          compact={compactCreatureCards}
           fxQuality={fxQuality}
           faceFill={faceFill}
         />

@@ -34,6 +34,7 @@ export interface Arena3DCanvasProps {
   frameRef?: React.RefObject<HTMLDivElement>;
   stageRef?: React.RefObject<HTMLDivElement>;
   enable3DCards?: boolean;
+  projectedCardsReady?: boolean;
   gameState?: GameState;
   isDraggingCard?: boolean;
   dragInsertIndex?: number | null;
@@ -346,6 +347,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   frameRef,
   stageRef,
   enable3DCards = false,
+  projectedCardsReady = enable3DCards,
   gameState,
   isDraggingCard = false,
   dragInsertIndex = null,
@@ -493,9 +495,10 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             cycleProgress={cycleProgress}
             activeManaColors={activeManaColors}
           />
-          {enable3DCards && gameState && (
+          {enable3DCards && projectedCardsReady && gameState && (
             <ArenaCards3D
               gameState={gameState}
+              compactCreatureCards={isMobile}
               isDraggingCard={isDraggingCard}
               dragInsertIndex={dragInsertIndex}
               fxQuality={sceneQuality}
