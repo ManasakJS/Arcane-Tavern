@@ -1,4 +1,5 @@
 import { describe,expect,it } from 'vitest';
+import { coverageCues } from './spellCoverageCue';
 import { getAllCards,getCardDef, type GameEvent, type TargetRef } from '@/engine';
 import { planSpellShowcase, type SpellAnchors } from '../spellShowcase';
 import { atmosphereCue } from '@/components/AtmosphereFx';
@@ -19,7 +20,7 @@ describe('full spell cinema coverage',()=>{
    expect(cards.length).toBeGreaterThan(285);
    expect(cards.some(c=>!c.collectible)).toBe(true);
    const cues=cards.flatMap(c=>{
-     const fx=planSpellShowcase(c,cast(c.id,c.targetRequirement==='NONE'?undefined:target),anchors);
+     const fx=coverageCues(c,cast(c.id,c.targetRequirement==='NONE'?undefined:target),anchors);
      expect(fx.length,c.id).toBeGreaterThan(0);
      expect(fx.length,c.id).toBeLessThanOrEqual(8);
      expect(fx.every(c=>c.signature&&c.delay>=0&&c.delay<=180),c.id).toBe(true);

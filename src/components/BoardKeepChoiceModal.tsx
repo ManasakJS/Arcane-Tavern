@@ -54,7 +54,8 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
       : pending.outcome === 'BOUNCE_NONLEGENDARY' ? t('เลือกครีเชอร์ของคุณที่ไม่ใช่โทเคนหรือระดับตำนาน','Choose one of your non-token, non-Legendary creatures.')
       : pending.outcome === 'BOUNCE_HIGHEST' ? t('เลือกจากครีเชอร์ที่ไม่ใช่โทเคนและมี ATK สูงที่สุด','Choose among your highest-ATK non-token creatures.')
       : pending.outcome === 'EXILE_SELECTED_DRAW' ? t('เลือกครีเชอร์ฝ่ายเรา 1–4 ตัวเพื่อนำออกจากเกม รับ Flame 6 หน่วย กระตุ้น Final Trigger แล้วจั่ว 3 ใบ ถ้าไม่เลือกจะไม่ได้ผล','Exile one to four friendly creatures, gain 6 Flame and trigger their Final Triggers, then draw 3. Choose none to skip.')
-      : pending.outcome === 'DAMAGE_UNSELECTED' ? t('ครีเชอร์ตัวอื่นทั้งสองฝั่งรับดาเมจ 3','All other creatures on both sides take 3 damage.')
+      : pending.outcome === 'DAMAGE_UNSELECTED' ? t(`หลังทั้งสองฝั่งเลือกแล้ว ครีเชอร์ตัวอื่นจะรับดาเมจ ${pending.damage ?? 0} หน่วย`,
+        `After both sides choose, all other creatures take ${pending.damage ?? 0} damage.`)
       : pending.outcome === 'DESTROY'
       ? t('เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะถูกทำลายพร้อมกัน', 'After both sides choose, all unselected creatures are destroyed together.')
       : pending.outcome === 'PHASE'

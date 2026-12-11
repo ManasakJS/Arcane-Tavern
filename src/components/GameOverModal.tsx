@@ -83,6 +83,7 @@ function VerdictSeal({ verdict }: { verdict: Verdict }) {
 export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const { t } = useLocale();
   const gameMode = useGameStore((s) => s.gameMode);
+  const practice = useGameStore((s) => s.practiceCardId !== null);
   const online = useGameStore((s) => s.online);
   const rematch = useGameStore((s) => s.rematch);
   const returnToLobby = useGameStore((s) => s.returnToLobby);
@@ -259,19 +260,19 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               <>
                 <button type="button" className="match-end-action match-end-action-primary"
                   disabled={heroSelectOpen} onClick={() => rematch()}>
-                  <RotateCcw aria-hidden="true" />{" " + t("เล่นซ้ำเด็คเดิม")}</button>
-                <button type="button" className="match-end-action match-end-action-alt"
+                  <RotateCcw aria-hidden="true" />{" " + (practice ? t("ลองการ์ดอีกครั้ง", "Try again") : t("เล่นซ้ำเด็คเดิม"))}</button>
+                {!practice && <button type="button" className="match-end-action match-end-action-alt"
                   disabled={heroSelectOpen} onClick={() => setHeroSelectOpen(true)}>
-                  <Palette aria-hidden="true" />{" " + t("เปลี่ยนเด็ค / เล่นอีกครั้ง")}</button>
+                  <Palette aria-hidden="true" />{" " + t("เปลี่ยนเด็ค / เล่นอีกครั้ง")}</button>}
                 <button type="button" className="match-end-action" disabled={heroSelectOpen} onClick={() => returnToLobby()}>
-                  <Home aria-hidden="true" />{" " + t("กลับหน้าหลัก")}</button>
+                  <Home aria-hidden="true" />{" " + (practice ? t("กลับคลังการ์ด", "Back to collection") : t("กลับหน้าหลัก"))}</button>
               </>
             )}
           </div>
         </motion.div>
       </div>
       {recapCard && <DeckCardDetail card={recapCard} onClose={closeRecapCard} />}
-      {!isOnline && <HeroSelectModal open={heroSelectOpen} onClose={() => setHeroSelectOpen(false)} />}
+      {!isOnline && !practice && <HeroSelectModal open={heroSelectOpen} onClose={() => setHeroSelectOpen(false)} />}
     </>
   );
 };

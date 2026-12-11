@@ -130,7 +130,24 @@ function heroBuff(e: CardEffect) {
     (e.type === 'GAIN_ARMOR' && e.target !== 'TARGET');
 }
 
+const ASHES_AFTER_BATTLEFIELD = 'glo-ctl-red-15';
+
+/** This spell's affected creatures are not known until both choices resolve. */
+export function planResolvedSpellImpact(
+  event: Extract<GameEvent, { type: 'DAMAGE_DEALT' }>,
+  at: Point,
+): SpellCue | undefined {
+  if (event.sourceCardId !== ASHES_AFTER_BATTLEFIELD || event.target.kind !== 'MINION' || event.amount <= 0) return;
+  return {
+    kind: 'wave', motif: 'fire', cardId: event.sourceCardId, at, width: 72, scale: .84,
+    delay: 0, impact: 'sweep', signature: 'surge',
+    glow: palette.RED.glow, accent: '#e3a098', core: palette.RED.core,
+    seed: spellSeed(event.sourceCardId + ':' + event.id),
+  };
+}
+
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors): SpellCue[] {
+  if (card.id === ASHES_AFTER_BATTLEFIELD) return [];
   if (card.type !== 'INSTANT' && card.type !== 'SORCERY') return [];
   const profile = spellShowcaseProfile(card);
   const effects = profile?.effects ?? allEffects(card);

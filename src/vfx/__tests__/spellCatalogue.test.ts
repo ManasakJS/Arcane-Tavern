@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   canPlayCard, createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction,
   getAdjacentMoveSlots, getAllCards, getBoardSlotPairOptions, getMultiCreatureSelections,
-  getValidTargetsForCard, MAX_CREATURE_SLOTS,
+  getValidTargetsForCard, MAX_CREATURE_SLOTS, resolveMandatoryChoiceOnTimeout,
   type CardDefinition, type GameAction, type GameState, type MinionInstance, type PlayerId,
 } from '@/engine';
-import { planSpellShowcase, type SpellAnchors } from '../spellShowcase';
+import { planResolvedSpellImpact, planSpellShowcase, type SpellAnchors } from '../spellShowcase';
 import { drawSpellMotion } from '../spellMotion';
 import { projectEventsForSeat } from '../../../server/projection';
 
@@ -160,7 +160,22 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         const cast = events.find(e => e.type === 'SPELL_CAST' && e.cardId === card.id);
         expect(cast).toBeDefined();
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
-        const out = planSpellShowcase(card, cast, anchorsFor(fixture, mirrored));
+        const anchors = anchorsFor(fixture, mirrored);
+        let out = planSpellShowcase(card, cast, anchors);
+        if (card.id === 'glo-ctl-red-15') {
+          expect(out).toEqual([]);
+          const first = resolveMandatoryChoiceOnTimeout(played.state);
+          expect(first.events.some(e => e.type === 'DAMAGE_DEALT')).toBe(false);
+          const last = resolveMandatoryChoiceOnTimeout(first.state);
+          expect(last.state.pendingBoardKeepChoice).toBeUndefined();
+          const resolved = mirrored ? projectEventsForSeat(last.events, 'ai') : last.events;
+          out = resolved.flatMap(e => {
+            if (e.type !== 'DAMAGE_DEALT') return [];
+            const at = anchors.target(e.target);
+            const cue = at && planResolvedSpellImpact(e, at);
+            return cue ? [cue] : [];
+          });
+        }
         expect(out.length).toBeGreaterThan(0);
         expect(out.length).toBeLessThanOrEqual(8);
         validateDraw(out);

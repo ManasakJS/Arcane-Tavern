@@ -1,9 +1,10 @@
 import { existsSync,readFileSync } from 'node:fs';
+import { coverageCues } from './spellCoverageCue';
 import { join } from 'node:path';
 import { describe,expect,it } from 'vitest';
 import { getAllCards, type GameEvent } from '@/engine';
 import { effekseerFrame,effekseerFrameBlend,effekseerLayerFor,spellGroundLight } from '../effekseerSprites';
-import { planSpellShowcase,type SpellAnchors } from '../spellShowcase';
+import { type SpellAnchors } from '../spellShowcase';
 const anchors:SpellAnchors={
   hero:s=>({x:280,y:s==='player'?400:50}),
   target:()=>({x:310,y:170}),
@@ -19,7 +20,7 @@ describe('Effekseer sheets for Arcane spells',()=>{
         type:'SPELL_CAST',playerId:'player',id:'fixture_'+card.id,instanceId:'spell',cardId:card.id,
         ...(card.targetRequirement==='NONE'?{}:{target:{kind:'MINION',instanceId:'target'}}),
       };
-      const cues=planSpellShowcase(card,event,anchors);
+      const cues=coverageCues(card,event,anchors);
       expect(cues.length,card.id).toBeGreaterThan(0);
       cues.forEach(c=>kids.add(effekseerLayerFor(c)));
     }

@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
+import { coverageCues } from './spellCoverageCue';
 import {getAllCards,type GameEvent} from '@/engine';
-import {planSpellShowcase,type SpellCue,type SpellAnchors} from '../spellShowcase';
+import {type SpellCue,type SpellAnchors} from '../spellShowcase';
 import {getParticleProfile,particleBeat,particleQuota,newParticleBudget,PARTICLE_HIGH_LIMIT,PARTICLE_COMPACT_LIMIT} from '../spellParticles';
 const anchors:SpellAnchors={hero:s=>({x:s==='player'?120:680,y:s==='player'?390:200}),board:s=>({x:400,y:s==='player'?390:200,width:560}),
  target:()=>({x:615,y:201}),owner:()=> 'ai',flanks:s=>[125,680].map(x=>({x,y:s==='player'?390:200,width:90}))};
@@ -13,7 +14,7 @@ it('gives every playable spell a nonempty particle composition',()=>{
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',
    ...(card.targetRequirement==='NONE'?{}:{target:{kind:'MINION',instanceId:'t'}})};
-  const cues=planSpellShowcase(card,cast,anchors);
+  const cues=coverageCues(card,cast,anchors);
   expect(cues.length,card.id).toBeGreaterThan(0);
   for(const fx of cues){const p=getParticleProfile(fx);forms.add(p.form);
    expect(p.high,card.id).toBeGreaterThanOrEqual(18);

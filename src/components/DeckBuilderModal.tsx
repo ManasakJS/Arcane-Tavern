@@ -44,6 +44,7 @@ export interface DeckBuilderModalProps {
   onClose: () => void;
   onSelectDeck?: (deckId: string) => void;
   mode?: 'deck' | 'collection';
+  initialDetailId?: string | null;
 }
 
 type ColorFilter = 'ALL' | CardColor;
@@ -90,12 +91,15 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   onClose,
   onSelectDeck,
   mode = 'deck',
+  initialDetailId,
 }) => {
   const collection = mode === 'collection';
   const { locale, t } = useLocale();
   const customDecks = useGameStore((s) => s.customDecks);
   const saveCustomDeck = useGameStore((s) => s.saveCustomDeck);
   const deleteCustomDeck = useGameStore((s) => s.deleteCustomDeck);
+  const startCardPractice = useGameStore((s) => s.startCardPractice);
+  const practiceAvailable = useGameStore((s) => s.online.matchmakingStatus === 'IDLE' && !s.online.roomJoinPending);
   const { isMobile, isTouch } = useViewportMode();
 
   const presetDecks = useMemo(() => getAllDecks(), []);
@@ -122,7 +126,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const galleryScroll = useRef<HTMLDivElement>(null);
   const modalRoot = useRef<HTMLDivElement>(null);
   const [hoverPreviewCardId, setHoverPreviewCardId] = useState<string | null>(null);
-  const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
+  const [detailCard, setDetailCard] = useState<CardDefinition | null>(() => collection ? galleryCards.find(card => card.id === initialDetailId) ?? null : null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const openCardDetail = (card: CardDefinition, trigger: HTMLButtonElement) => {
     detailTrigger.current = trigger;
@@ -132,7 +136,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     const trigger = detailTrigger.current;
     setDetailCard(null);
     // Focus after the modal is removed; the browser enforces top-layer focus while open.
-    requestAnimationFrame(() => trigger?.focus());
+    requestAnimationFrame(() => (trigger ?? searchInput.current)?.focus());
   };
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -852,7 +856,9 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
         </div>
       </div>
       {detailCard && (
-        <DeckCardDetail card={detailCard} onClose={closeCardDetail} deckAction={collection ? undefined : {
+        <DeckCardDetail card={detailCard} onClose={closeCardDetail}
+          onPractice={collection && practiceAvailable ? () => startCardPractice(detailCard.id) : undefined}
+          deckAction={collection ? undefined : {
           onAdd: () => addCard(detailCard),
           copies: cardCounts.get(detailCard.id) ?? 0,
           copyLimit: maxCopiesPerCard(detailCard.rarity),

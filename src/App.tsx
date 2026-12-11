@@ -22,6 +22,7 @@ export const App: React.FC = () => {
     }
   }, [screen]);
   const gameMode = useGameStore((s) => s.gameMode);
+  const practiceCardId = useGameStore((s) => s.practiceCardId);
   const settings = useGameStore((s) => s.settings);
   const displayState = useGameStore((s) => s.displayState);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
@@ -133,14 +134,14 @@ export const App: React.FC = () => {
 
   // Turn timer 1-second tick when enabled (or always in ONLINE matches)
   useEffect(() => {
-    if (screen !== 'GAME' || (gameMode !== 'ONLINE' && !settings.turnTimerEnabled)) {
+    if (screen !== 'GAME' || practiceCardId || (gameMode !== 'ONLINE' && !settings.turnTimerEnabled)) {
       return;
     }
     const interval = window.setInterval(() => {
       tickTurnTimer();
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [screen, gameMode, settings.turnTimerEnabled, tickTurnTimer]);
+  }, [screen, gameMode, practiceCardId, settings.turnTimerEnabled, tickTurnTimer]);
 
   if (glojoReview && screen === 'LOBBY') return <GlojoReview onExit={() => setGlojoReview(false)} />;
   if (tutorial && screen === 'LOBBY') return <TutorialScreen onExit={() => setTutorial(false)} />;
