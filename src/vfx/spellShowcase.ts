@@ -16,7 +16,7 @@ const palette: Record<ManaColor | 'COLORLESS', Tint> = {
   COLORLESS: { glow: '#9cafca', core: '#f3f7ff', motif: 'arcane' },
 };
 // Non-impact Legendary rituals still need cast feedback, without faking a hit.
-const additionalLegendaryRituals = new Set(['dec11-blue-019', 'dec11-grn-hydra-carrion-feast', 'ex-neutral-035']);
+const additionalLegendaryRituals = new Set(['dec11-white-052', 'dec11-blue-019', 'dec11-grn-hydra-carrion-feast', 'ex-neutral-035']);
 const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'EXILE_OWN_HYDRAS_FOR_DAMAGE', 'COLLAPSE_ENEMY_WET_FREEZE']);
 const guard = new Set(['GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
   'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR', 'HERO_ARMOR_OR_WALL_HP']);
@@ -49,6 +49,7 @@ function rowScope(e: CardEffect): 'own' | 'enemy' | 'both' | undefined {
     case 'AOE_ENEMY_MINIONS':
     case 'FOREST_RECLAIM_BLEEDING': return 'enemy';
     case 'ARCANE_SPHERE_DAMAGE':
+    case 'WHITE_SEVEN_BELLS':
     case 'TRIGGER_OR_APPLY_BOARD_BLEEDING': return 'both';
     case 'BUFF_WALL_FORMATION':
     case 'HEAL_ALL_FRIENDLY_CREATURES': return 'own';
