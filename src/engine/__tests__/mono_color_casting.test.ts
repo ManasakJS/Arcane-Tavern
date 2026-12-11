@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import cards from '../../data/cards.json';
-import expansion from '../../data/expansion-cards.json';
-import glojo from '../../data/glojo-cards.json';
-import redRework from '../../data/red-rework-cards.json';
+import type { CardDefinition } from '../types';
 import {
   canAffordManaCost, createEmptyManaPool, getCardDef, getCollectibleCards,
   getMaxAffordableX, getMinimumX, MANA_COLOR_ORDER, spendManaAutoTap,
 } from '..';
 
-const rawCards = new Map([...cards, ...glojo, ...expansion, ...redRework].map(card => [card.id, card]));
+const authored = import.meta.glob<{ default: CardDefinition[] }>('../../data/*cards.json', { eager: true });
+const rawCards = new Map(Object.values(authored).flatMap(({ default: cards }) => cards).map(card => [card.id, card]));
 
 describe('printed colored casting costs', () => {
   it('uses only the card color for each collectible single-color card of every card type', () => {

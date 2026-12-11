@@ -19,11 +19,11 @@ function setup(owner: PlayerId = 'player') {
 }
 
 describe('Mobile Forge', () => {
-  it('exiles a selection of up to four, including itself, without death side effects', () => {
+  it('exiles up to four, pays 6 Flame, fires Final Triggers without death payouts, and draws three', () => {
     const {state} = setup();
     expect(state.pendingBoardKeepChoice).toMatchObject({playerId:'player',limit:4,outcome:'EXILE_SELECTED_DRAW'});
     expect(state.players.player.board[0]?.tapped).toBe(true);
-    const expectedCards = state.players.player.deck.slice(0,4);
+    const expectedCards = state.players.player.deck.slice(0,3);
     for (const instanceIds of [['opponent'],['phoenix','phoenix'],['forge','phoenix','piece2','piece3','piece4']]) {
       expect(() => dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds})).toThrow();
     }
@@ -31,26 +31,29 @@ describe('Mobile Forge', () => {
     const done = dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['forge','phoenix','piece2','piece3']});
     expect(done.state.pendingBoardKeepChoice).toBeUndefined();
     expect(done.state.players.player.hand).toEqual(expectedCards);
-    expect(done.state.players.player.board.slice(0,4)).toEqual([null,null,null,null]);
+    expect(done.state.players.player.board[0]).toBeNull();
+    expect(done.state.players.player.board[1]?.cardId).toBe('red-rework-phoenix-egg');
+    expect(done.state.players.player.board.slice(2,4)).toEqual([null,null]);
     expect(done.state.players.player.board[4]).not.toBeNull();
     expect(done.state.players.ai.board[1]?.instanceId).toBe('opponent');
-    expect(done.state.players.player.resources).toEqual(state.players.player.resources);
+    expect(done.state.players.player.resources.RED).toBe(state.players.player.resources.RED + 6);
     expect(done.state.players.player.graveyard).toEqual(state.players.player.graveyard);
     expect(done.events.slice(0,4)).toEqual(['forge','phoenix','piece2','piece3'].map(instanceId=>
       expect.objectContaining({type:'CREATURE_LEFT_BOARD',destination:'EXILE',instanceId})));
-    expect(done.events.some(e=> e.type==='MINION_DIED'||e.type==='FINAL_TRIGGER_FIRED')).toBe(false);
+    expect(done.events.some(e=> e.type==='MINION_DIED')).toBe(false);
+    expect(done.events.filter(e=> e.type==='FINAL_TRIGGER_FIRED')).toEqual([expect.objectContaining({sourceInstanceId:'phoenix'})]);
   });
 
-  it('chooses zero on bot or timeout; projects the same public selection to the acting PvP seat', () => {
+  it('bot picks valueless replacement, timeout skips, and PvP mirrors the picker', () => {
     const {state} = setup('ai');
     const projected = projectStateForSeat(state,'ai');
     expect(projected.pendingBoardKeepChoice?.playerId).toBe('player');
     expect(getBoardKeepChoiceCandidates(projected,'player')).toHaveLength(6);
     const action = computeNextAiAction(state);
-    expect(action).toEqual({type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[]});
+    expect(action).toEqual({type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:['phoenix']});
     const done = dispatchAction(state,action!);
-    expect(done.state.players.ai.board).toEqual(state.players.ai.board);
-    expect(done.state.players.ai.hand).toHaveLength(4);
-    expect(resolveMandatoryChoiceOnTimeout(state)).toEqual(done);
+    expect(done.state.players.ai.board[1]?.cardId).toBe('red-rework-phoenix-egg');
+    expect(done.state.players.ai.hand).toHaveLength(3);
+    expect(resolveMandatoryChoiceOnTimeout(state)?.state.players.ai.hand).toHaveLength(0);
   });
 });

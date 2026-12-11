@@ -388,7 +388,7 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     expect(getBoardMinions(state.players.ai)).toHaveLength(0);
     expect(state.players.ai.hero.hp).toBe(STARTING_HERO_HP - 2);
 
-    // 5. Worldspine Behemoth (6/7 Trample/Reach, ETB: +1/+1 temp all friendly + Gain Green Mana 1 permanent)
+    // 5. Worldspine Behemoth (5/7 Trample/Reach, ETB: +1/+1 temp all friendly + Gain Green Mana 1 permanent)
     const greenBefore = state.players.player.maxManaPool.GREEN;
     state = {
       ...state,
@@ -408,7 +408,7 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     }).state;
     expect(state.players.player.maxManaPool.GREEN).toBe(greenBefore + 1);
     expect(getBoardMinions(state.players.player).find((m) => m.instanceId === 'l_behemoth')).toMatchObject({
-      attack: 7,
+      attack: 6,
       health: 8,
       tempAttackBonus: 1,
       tempHealthBonus: 1,

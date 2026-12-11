@@ -3,7 +3,8 @@ import {
   canPlayCard, createEmptyManaPool, createMatch, dispatchAction, getBoardMinions,
   getCardDef, getValidTargetsForCard, placeMinionInSlot, type GameState, type PlayerId,
 } from '../index';
-import { resolveDeaths } from '../effects';
+import { resolveDeaths, startTurn } from '../effects';
+import { projectStateForSeat, projectEventsForSeat } from '../../../server/projection';
 
 function scenario(cardId: string): GameState {
   const { state } = createMatch({playerDeckId:'red_deck',aiDeckId:'black_deck',aiDifficulty:'normal',seed:741});
@@ -84,8 +85,8 @@ describe('Confirmed red card revisions — existing data', () => {
     expect(n.players.player.board[1]?.statuses.burn).toBe(0);
   });
 
-  it('affects both rows and not heroes with the reworked Meteor and only flanks with Twin Flankfire', () => {
-    for(const [id,amt,center] of [['meteor_cataclysm',10,10],['glo-ctl-red-11',3,0]] as const) {
+  it('affects only flanks with Twin Flankfire', () => {
+    for(const [id,amt,center] of [['glo-ctl-red-11',3,0]] as const) {
       const s=scenario(id);
       const {player,ai}=s.players;
       for(const side of ['player','ai'] as const) for(const pos of [0,3,6]) sturdy(s,side,pos,side+pos);
@@ -103,19 +104,51 @@ describe('Confirmed red card revisions — existing data', () => {
     expect(next).toMatchObject({attack:4,health:3,summoningSickness:false,statuses:{burn:2}});
   });
 
-  it('fills only currently free allied slots with Haste Sparks when Varak dies', () => {
-    const s=scenario('ex-red-028');
-    const varak=placeMinionInSlot(s,'player',getCardDef('ex-red-028'),'varak',3)!;
+  it('hits enemy characters seven times for two each when Varak dies', () => {
+    const s = scenario('ex-red-028');
+    const varak = placeMinionInSlot(s,'player',getCardDef('ex-red-028'),'varak',3)!;
     sturdy(s,'player',1,'kept');
     sturdy(s,'ai',0,'enemy');
-    expect(varak.keywords).toEqual(expect.arrayContaining(['HASTE','TRAMPLE','ARMOR_PIERCE']));
-    expect(varak.attack).toBe(15);
+    expect(varak.keywords).toEqual(expect.arrayContaining(['HASTE','TRAMPLE','ARMOR_PIERCE','FIRST_STRIKE']));
+    expect(varak).toMatchObject({attack:16,health:5});
+    const before = s.players.ai.hero.hp;
     resolveDeaths(s,[],new Set(['varak']));
-    expect(getBoardMinions(s.players.player)).toHaveLength(7);
-    expect(s.players.player.board[1]?.instanceId).toBe('kept');
-    expect(s.players.ai.board[0]?.instanceId).toBe('enemy');
-    const sparks=getBoardMinions(s.players.player).filter(c=>c.instanceId!=='kept');
-    expect(sparks).toHaveLength(6);
-    for(const m of sparks) expect(m).toMatchObject({cardId:'ember_spark_token',attack:2,health:1,keywords:['HASTE'],summoningSickness:false});
+    expect(getBoardMinions(s.players.player)).toHaveLength(1);
+    expect(s.players.player.board[1]?.health).toBe(20);
+    expect(before - s.players.ai.hero.hp + 20 - s.players.ai.board[0]!.health).toBe(14);
+  });
+
+  it('shares the three-turn Meteor warning and hits both boards only at impact', () => {
+    const state = scenario('meteor_cataclysm');
+    sturdy(state, 'player', 0, 'friendly');
+    sturdy(state, 'ai', 0, 'enemy');
+    const {state: next} = play(state);
+    const deadline = state.turnNumber + 3;
+    expect(next.players.player.pendingMeteors).toEqual([expect.objectContaining({dueTurn: deadline})]);
+    expect(projectStateForSeat(next, 'ai').players.ai.pendingMeteors).toEqual(next.players.player.pendingMeteors);
+    expect(next.players.player.board[0]?.health).toBe(20);
+    expect(next.players.ai.board[0]?.health).toBe(20);
+    for (const [offset, side] of [[1,'ai'],[2,'player'],[3,'ai']] as const) {
+      next.turnNumber = state.turnNumber + offset;
+      startTurn(next, side, []);
+      if (offset < 3) expect(next.players.ai.board[0]?.health).toBe(20);
+    }
+    expect(next.players.player.board[0]?.health).toBe(10);
+    expect(next.players.ai.board[0]?.health).toBe(10);
+    expect(next.players.ai.hero.hp).toBe(state.players.ai.hero.hp);
+    expect(next.players.player.pendingMeteors).toEqual([]);
+    expect(projectEventsForSeat([{ id: 'meteor', type: 'METEOR_IMPACT', playerId: 'player', cardId: 'meteor_cataclysm' }], 'ai', next)[0]).toMatchObject({playerId:'ai'});
+  });
+
+  it('exiles only pre-existing friendly grave cards for one Flame each, including tokens', () => {
+    const state = scenario('dec11-red-burn-for-profit');
+    state.players.player.graveyard = [{instanceId: 'old', cardId:'iron_golem'}, {instanceId: 'token', cardId:'skeleton_token'}];
+    state.players.ai.graveyard = [{instanceId: 'enemy-old', cardId:'iron_golem'}];
+    const result = play(state);
+    expect(result.events).toContainEqual(expect.objectContaining({
+      type:'RESOURCE_GAINED',playerId:'player',amount:2,sourceCardId:'dec11-red-burn-for-profit',
+    }));
+    expect(result.state.players.player.graveyard.map(card => card.cardId)).toEqual(['dec11-red-burn-for-profit']);
+    expect(result.state.players.ai.graveyard).toHaveLength(1);
   });
 });

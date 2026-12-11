@@ -103,7 +103,7 @@ describe('GLOJO creature reactions', () => {
     soldiers[0]!.health = 0;
     resolveDeaths(state, events);
     expect(state.players.player.board.filter(Boolean)).toHaveLength(1);
-    expect(state.players.player.graveyard.some(card => card.cardId === 'glo_yellow_soldier_token')).toBe(false);
+    expect(state.players.player.graveyard.some(card => card.cardId === 'glo_yellow_soldier_token')).toBe(true);
   });
 
   it('awards owner-start Emperor buffs to both source and teammates only until end of turn', () => {
