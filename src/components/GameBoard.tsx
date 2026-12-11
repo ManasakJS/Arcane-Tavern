@@ -261,7 +261,7 @@ export const GameBoard: React.FC = () => {
   const hoveredPrinted = hoveredStillPresent && hoveredCard ? findCardDef(hoveredCard.cardId) : undefined;
   const hoveredHandInstance = hoveredCard?.instanceId
     ? state.players.player.hand.find(c=>c.instanceId===hoveredCard.instanceId) : undefined;
-  const hoveredCardDef = hoveredPrinted ? withInstanceManaCost(hoveredPrinted, hoveredHandInstance) : undefined;
+  const hoveredCardDef = hoveredPrinted ? withInstanceManaCost(hoveredPrinted, hoveredHandInstance, state, 'player') : undefined;
 
   const hoveredEffective = hoveredBoardMinion
     ? getEffectiveCreatureStats(state, hoveredBoardMinion)
@@ -510,6 +510,19 @@ export const GameBoard: React.FC = () => {
       }}
       className="tavern-battle relative isolate h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none bg-[#0a090d]"
     >
+      {gameState?.phase === 'PLAYING' && (
+        <div className="pointer-events-none absolute top-[18%] right-2 z-20 flex max-w-[45%] flex-wrap justify-end gap-1.5" aria-live="polite">
+          {(['ai', 'player'] as const).flatMap(side =>
+            (gameState.players[side].pendingMeteors ?? []).map((meteor, index) => (
+              <span key={`${side}-${meteor.sourceInstanceId ?? index}`}
+                className="rounded-md border border-orange-400/70 bg-stone-950/90 px-2 py-1 text-xs font-bold text-orange-100 shadow">
+                ☄️ {t('อุกกาบาต', 'Meteor')} ({t(side === 'player' ? 'เรา' : 'คู่ต่อสู้', side === 'player' ? 'You' : 'Opponent')}):
+                {' '}{Math.max(0, meteor.dueTurn - gameState.turnNumber)} {t('เทิร์น', 'turns')}
+              </span>
+            )),
+          )}
+        </div>
+      )}
       <Arena3DCanvas
         frameRef={arenaFrameRef}
         stageRef={arenaStageRef}

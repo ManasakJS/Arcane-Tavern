@@ -14,7 +14,9 @@ const palette: Record<ManaColor | 'COLORLESS', Tint> = {
   GRAY: { glow: '#91a6ff', core: '#dff4ff', motif: 'time' },
   COLORLESS: { glow: '#9cafca', core: '#f3f7ff', motif: 'arcane' },
 };
-const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED']);
+// Non-impact Legendary rituals still need cast feedback, without faking a hit.
+const additionalLegendaryRituals = new Set(['dec11-blue-019', 'dec11-grn-hydra-carrion-feast', 'ex-neutral-035']);
+const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'EXILE_OWN_HYDRAS_FOR_DAMAGE']);
 const guard = new Set(['GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
   'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR', 'HERO_ARMOR_OR_WALL_HP']);
 const growth = new Set(['BUFF_ALL_FRIENDLY', 'BUFF_MINION', 'COMBAT_HEALTH_BUFF', 'INCREASE_MAX_HP',
@@ -42,7 +44,10 @@ function rowScope(e: CardEffect): 'own' | 'enemy' | 'both' | undefined {
     case 'WEAKEN_HIGH_ATTACK_THIS_TURN':
     case 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED':
     case 'AOE_ALL_ENEMIES':
-    case 'AOE_ENEMY_MINIONS': return 'enemy';
+    case 'AOE_ENEMY_MINIONS':
+    case 'FOREST_RECLAIM_BLEEDING': return 'enemy';
+    case 'ARCANE_SPHERE_DAMAGE':
+    case 'TRIGGER_OR_APPLY_BOARD_BLEEDING': return 'both';
     case 'BUFF_WALL_FORMATION': return 'own';
     case 'BUFF_ALL_FRIENDLY': return e.includeEnemies ? 'both' : 'own';
     case 'CAP_COMBAT_ATTACK_UNTIL_CASTER_START':
@@ -67,7 +72,7 @@ export function spellShowcaseProfile(card: CardDefinition) {
     effects.some(e => rowScope(e) || (e.type === 'DAMAGE' && e.adjacentIfStatus) ||
       (e.type === 'REDUCE_ATTACK' && e.target === 'TARGET_AND_ALLIED_NEIGHBORS')),
   );
-  if (!direct && !buff && !area && !effects.some(e=>e.type==='FORBID_COMBAT')) return;
+  if (!direct && !buff && !area && !effects.some(e=>e.type==='FORBID_COMBAT') && !additionalLegendaryRituals.has(card.id)) return;
   return { effects, direct, buff: Boolean(buff), area };
 }
 
@@ -136,6 +141,11 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       cues[1].delay = 165;
       return cues;
     }
+  }
+
+  if (additionalLegendaryRituals.has(card.id)) {
+    emit('ritual', origin, [], 128, true);
+    return cues;
   }
 
   // Use the real projected selections, including an explicitly empty on-board

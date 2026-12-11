@@ -2,6 +2,8 @@ import {
   MAX_MANA_PER_COLOR,
   type CardDefinition,
   type CardInstance,
+  type GameState,
+  type PlayerId,
   type ManaColor,
   type ManaCost,
   type ManaPool,
@@ -24,19 +26,37 @@ export function getMinimumX(cost: ManaCost): number {
 }
 
 /** Effective printed pips for a particular card instance; never changes the catalog. */
-export function withInstanceManaCost(def: CardDefinition, instance?: Pick<CardInstance, 'coloredManaDiscount'>): CardDefinition {
-  if (!instance?.coloredManaDiscount) return def;
+export function withInstanceManaCost(
+  def: CardDefinition,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana'>,
+  state?: GameState,
+  ownerId?: PlayerId,
+): CardDefinition {
+  if (def.storeBlueManaOnFirstCast && instance?.storedBlueMana) return {
+    ...def, cost:0, manaCost:{colored:{},generic:0},
+    effects:[{type:'REFRESH_BLUE_MANA',amount:2}],
+    description:'เก็บมานาแล้ว: ร่ายฟรีใน Main Phase ของคุณเพื่อรีเฟรชมานาฟ้า 2 หน่วย',
+    descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
+  };
+  if (!instance) return def;
+  const historyDiscount = def.historyBlueDiscount === 'OWN_BLUE_SPENT' && ownerId
+    ? state?.players[ownerId].blueManaSpent ?? 0
+    : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
+      ? state?.creatureFreezeApplications ?? 0 : 0;
+  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount) return def;
   const colored = { ...def.manaCost.colored };
-  let saved = 0;
+  const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
+  let saved = savedGeneric;
   for (const color of MANA_COLOR_ORDER) {
     const required = colored[color] ?? 0;
-    const discount = Math.min(required, instance.coloredManaDiscount[color] ?? 0);
+    const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
+      (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0));
     if (discount <= 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];
     else colored[color] = required - discount;
   }
-  return { ...def, cost: Math.max(0, def.cost - saved), manaCost: { ...def.manaCost, colored } };
+  return { ...def, cost: Math.max(0, def.cost - saved), manaCost: { ...def.manaCost, colored, generic: def.manaCost.generic - savedGeneric } };
 }
 
 /**
@@ -267,6 +287,7 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
     maxManaPool: cappedMax,
     tappedLands: createEmptyManaPool(),
     manaPickedThisTurn: false,
+    flameHeroTargetedThisTurn: undefined,
     resources: cloneManaPool(player.resources),
     resourceUsesThisTurn: createEmptyManaPool(),
     deck: player.deck.map((c) => ({ ...c })),
@@ -280,6 +301,7 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
         tempKeywords: [...p.minion.tempKeywords],
         statuses: { ...p.minion.statuses },
         combatWear: p.minion.combatWear ? { ...p.minion.combatWear } : undefined,
+        skipUntapOwnerTurns: p.minion.skipUntapOwnerTurns && p.minion.skipUntapOwnerTurns > 0 ? p.minion.skipUntapOwnerTurns - 1 : undefined,
       },
     })),
     deckColors: [...player.deckColors],
@@ -291,7 +313,8 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
             tempKeywords: [...m.tempKeywords],
             statuses: { ...m.statuses },
             combatWear: m.combatWear ? { ...m.combatWear } : undefined,
-            tapped: false,
+            tapped: (m.skipUntapOwnerTurns ?? 0) > 0,
+            skipUntapOwnerTurns: m.skipUntapOwnerTurns && m.skipUntapOwnerTurns > 0 ? m.skipUntapOwnerTurns - 1 : undefined,
             summoningSickness: false,
             activatedUsedThisTurn: false,
           }
@@ -300,6 +323,7 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
     field: player.field
       ? {
           ...player.field,
+          ...(player.field.ownerTurnAbilityCooldown && {ownerTurnAbilityCooldown:Math.max(0,player.field.ownerTurnAbilityCooldown-1)}),
           tapped: false,
           activatedUsedThisTurn: false,
         }

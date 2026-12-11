@@ -13,10 +13,12 @@ import {
 import {
   addCardToGraveyard,
   allocEventId,
+  allocInstanceId,
   applyDamage,
   applyStatus,
   buffCreature,
   bounceCreature,
+  isNonLegendaryBounceCandidate,
   checkClockExpiration,
   checkHeroDeath,
   chooseFreeBoardSlot,
@@ -26,6 +28,7 @@ import {
   emitClockUpdated,
   emitManaUpdated,
   exileCreature,
+  gainResource,
   findMinionOnBoard,
   gainArmor,
   healTarget,
@@ -73,6 +76,7 @@ import {
   canPlayCard,
   hasKeyword,
   canUseGraveyardResource,
+  waterDropAppliesWet,
   getEffectiveXCost,
   getOpponentId,
   getTargetRejectionReason,
@@ -455,7 +459,9 @@ function handlePlayCard(
   state: GameState,
   action: Extract<GameAction, { type: 'PLAY_CARD' }>,
 ): { state: GameState; events: GameEvent[] } {
-  const xValue = action.xValue ?? 0;
+  const pendingCard = state.players[action.playerId].hand.find(c => c.instanceId === action.instanceId);
+  const fullColor = pendingCard ? findCardDef(pendingCard.cardId)?.xMustUseAllOf : undefined;
+  const xValue = fullColor ? Math.min(40,state.players[action.playerId].manaPool[fullColor]) : action.xValue ?? 0;
   const requestedSlot = action.slotIndex ?? action.boardIndex;
 
   const playCheck = canPlayCard(
@@ -472,7 +478,7 @@ function handlePlayCard(
   const cardInHand = state.players[action.playerId].hand.find(
     (c) => c.instanceId === action.instanceId,
   )!;
-  const cardDef = withInstanceManaCost(getCardDef(cardInHand.cardId), cardInHand);
+  const cardDef = withInstanceManaCost(getCardDef(cardInHand.cardId), cardInHand, state, action.playerId);
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
   if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
@@ -575,6 +581,12 @@ function handlePlayCard(
     if (multi?.opposingPair && chosenPair) {
       const pair = multi.opposingPair;
       const { friendly, enemy } = chosenPair;
+      if (multi.damageEnemyFromHalfFriendlyHp) {
+        const ally = findMinionOnBoard(draft,friendly.instanceId)?.minion;
+        const amount = ally ? Math.floor(getEffectiveCreatureStats(draft,ally).health/2) : 0;
+        if (amount > 0) applyDamage(draft,action.playerId,sourceInstanceId,cardDef.id,enemy,amount,events);
+        return destroyed;
+      }
       if (pair.duel) {
         const friend = findMinionOnBoard(draft, friendly.instanceId);
         const foe = findMinionOnBoard(draft, enemy.instanceId);
@@ -705,7 +717,7 @@ function handlePlayCard(
     draft,
     action.playerId,
     cardDef.manaCost,
-    effectiveXCost,
+    cardDef.maxManaX ? 0 : effectiveXCost,
     events,
   );
 
@@ -741,6 +753,8 @@ function handlePlayCard(
       events,
     );
 
+    if (playedCard.activatedUseCount !== undefined) minion.activatedUseCount = playedCard.activatedUseCount;
+
     const hasEtbEffects = cardDef.keywords.includes('ETB') &&
       (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined);
     const canResolveTargetedEtb =
@@ -763,12 +777,13 @@ function handlePlayCard(
     const oldField = player.field;
     if (oldField) {
       const oldDef = findCardDef(oldField.cardId);
-      if (oldDef?.collectible) {
+      if (oldDef) {
         addCardToGraveyard(
           draft,
           action.playerId,
           { instanceId: oldField.instanceId, cardId: oldField.cardId },
           events,
+          oldDef.collectible,
         );
       }
     }
@@ -809,8 +824,11 @@ function handlePlayCard(
 
     destroyMarked = resolvePlayedEffects(playedCard.instanceId);
 
-    if (cardDef.collectible) {
-      addCardToGraveyard(draft, action.playerId, playedCard, events);
+    if (cardDef.storeBlueManaOnFirstCast && !playedCard.storedBlueMana) {
+      player.hand.splice(handIndex,0,{...playedCard,storedBlueMana:true});
+    } else {
+      const {storedBlueMana: _stored, ...discarded} = playedCard;
+      addCardToGraveyard(draft, action.playerId, discarded, events, cardDef.collectible);
     }
   }
 
@@ -837,6 +855,7 @@ function handleActivateAbility(
     action.instanceId,
     action.abilityId,
     xValue,
+    action.paymentMode,
   );
   if (!check.valid) {
     throw new Error(check.reason ?? 'Illegal ACTIVATE_ABILITY action');
@@ -850,6 +869,10 @@ function handleActivateAbility(
 
   const cardDef = getCardDef(source.cardId);
   const ability = cardDef.activatedAbility!;
+  const paymentOption = ability.paymentOptions?.find(option=>option.mode===action.paymentMode);
+  if (ability.paymentOptions && (!paymentOption || action.xValue !== undefined || action.target !== undefined)) {
+    throw new Error('Choose exactly one activation payment option');
+  }
   const validTargets = getValidTargetsForRequirement(
     state,
     action.playerId,
@@ -874,7 +897,16 @@ function handleActivateAbility(
   const draftSource = (draftMinion ?? draftField)!;
 
   const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
-  spendPlayerMana(draft, action.playerId, ability.cost, effectiveXCost, events);
+  if (paymentOption?.mode === 'MAX_MANA') {
+    resolveEffects(draft,action.playerId,cardDef,draftSource.instanceId,undefined,events,0,
+      [{type:'MODIFY_COLOR_MAX_MANA',color:paymentOption.color,amount:-paymentOption.amount}]);
+  } else if (paymentOption) {
+    spendPlayerMana(draft,action.playerId,{colored:{[paymentOption.color]:paymentOption.amount},generic:0},0,events);
+  } else {
+    spendPlayerMana(draft, action.playerId, (draft.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveXCost, events);
+  }
+  if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
+  if (ability.usesPerInstance !== undefined) draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
   if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
 
   // Cooking must resolve its burnt-menu mishap before the chef taps.
@@ -918,7 +950,7 @@ function handleActivateAbility(
     effectiveTarget,
     events,
     xValue,
-    cooking ? ability.effects.slice(1) : ability.effects,
+    paymentOption?.effects ?? (cooking ? ability.effects.slice(1) : ability.effects),
   );
 
   resolveDeaths(draft, events, destroyMarked);
@@ -952,6 +984,7 @@ function handleUseGraveyardResource(
   const effectiveTarget = check.requiresTarget ? action.target : undefined;
 
   player.resources[action.color] -= check.effectiveCost;
+  if (action.color === 'RED' && effectiveTarget?.kind === 'HERO') player.flameHeroTargetedThisTurn = true;
   player.resourceUsesThisTurn[action.color] =
     (player.resourceUsesThisTurn[action.color] ?? 0) + 1;
 
@@ -997,6 +1030,10 @@ function handleUseGraveyardResource(
       break;
     }
     case 'BLUE': {
+      if (waterDropAppliesWet(draft,action.playerId) && effectiveTarget?.kind === 'MINION') {
+        applyStatus(draft,action.playerId,effectiveTarget,'wet',1,events);
+        break;
+      }
       if (effectiveTarget && effectiveTarget.kind === 'MINION') {
         const targetMinion = player.board.find(
           (m) => m?.instanceId === effectiveTarget.instanceId,
@@ -1245,6 +1282,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const board = getBoardMinions(state.players[playerId]);
   if (pending.eligibleInstanceIds) return board.filter(m => pending.eligibleInstanceIds!.includes(m.instanceId));
   if (pending.outcome === 'BOTTOM_SELECTED') return board.filter(m => getEffectiveCreatureStats(state,m).attack >= 4);
+  if (pending.outcome === 'BOUNCE_NONLEGENDARY') return board.filter(isNonLegendaryBounceCandidate);
   if (pending.outcome === 'BOUNCE_HIGHEST') {
     const nonTokens = board.filter(m => findCardDef(m.cardId)?.collectible);
     const best = Math.max(...nonTokens.map(m => getEffectiveCreatureStats(state,m).attack));
@@ -1285,8 +1323,33 @@ function handleResolveBoardKeepChoice(
   if (pending.outcome === 'EXILE_SELECTED_DRAW') {
     delete draft.pendingBoardKeepChoice;
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
-    for (const id of choices) exileCreature(draft, id, events);
-    drawCards(draft, pending.casterId, 4, events);
+    const selected = choices.map(id => findMinionOnBoard(draft, id)).filter(found => found !== undefined);
+    if (selected.length) {
+      for (const { minion } of selected) exileCreature(draft, minion.instanceId, events);
+      gainResource(draft, pending.casterId, 'RED', 6, pending.casterCardId ?? 'red-rework-mobile-forge', events);
+      // Reserve same-slot transformations before other Final Triggers can summon there.
+      for (const { minion } of selected) {
+        const def = findCardDef(minion.cardId);
+        const replacement = def?.deathTransformCardId && findCardDef(def.deathTransformCardId);
+        if (replacement) placeMinionInSlot(draft, pending.casterId, replacement, allocInstanceId(draft), minion.slotIndex, undefined, events);
+      }
+      const marked = new Set<string>();
+      for (const { minion } of selected) {
+        const def = findCardDef(minion.cardId);
+        if (!def || (!def.finalTrigger?.length && !def.deathTransformCardId && !minion.grantedFrontDamageFinal)) continue;
+        events.push({ id: allocEventId(draft), type: 'FINAL_TRIGGER_FIRED',
+          playerId: pending.casterId, sourceInstanceId: minion.instanceId, cardId: minion.cardId });
+        const opposite = draft.players[getOpponentId(pending.casterId)].board[minion.slotIndex];
+        if (minion.grantedFrontDamageFinal && opposite) {
+          applyDamage(draft, pending.casterId, minion.instanceId, minion.cardId,
+            { kind: 'MINION', instanceId: opposite.instanceId }, minion.grantedFrontDamageFinal, events);
+        }
+        for (const id of resolveEffects(draft, pending.casterId, def, minion.instanceId, undefined, events, 0, def.finalTrigger ?? [])) marked.add(id);
+      }
+      resolveDeaths(draft, events, marked);
+      checkHeroDeath(draft, events);
+      if (!draft.winner) drawCards(draft, pending.casterId, 3, events);
+    }
     checkHeroDeath(draft, events);
     syncActiveClockPlayer(draft);
     return {state: draft, events};
@@ -1295,7 +1358,7 @@ function handleResolveBoardKeepChoice(
     draft.pendingBoardKeepChoice = {...pending, casterKept: [...choices], playerId: getOpponentId(pending.casterId)};
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
     syncActiveClockPlayer(draft);
-    if ((pending.outcome === 'BOTTOM_SELECTED' || pending.outcome === 'BOUNCE_HIGHEST') &&
+    if ((pending.outcome === 'BOTTOM_SELECTED' || pending.outcome === 'BOUNCE_HIGHEST' || pending.outcome === 'BOUNCE_NONLEGENDARY') &&
         getBoardKeepChoiceCandidates(draft, draft.pendingBoardKeepChoice.playerId).length === 0) {
       return handleResolveBoardKeepChoice(draft, {type:'RESOLVE_BOARD_KEEP_CHOICE',
         playerId:draft.pendingBoardKeepChoice.playerId,instanceIds:[]});
@@ -1314,7 +1377,7 @@ function handleResolveBoardKeepChoice(
     if (def) for (const id of chosen) resolveEffects(draft,pending.casterId,def,pending.sourceInstanceId,
       {kind:'MINION',instanceId:id},events,0,[{type:'PUT_CREATURE_UNDER_DECK'}]);
     resolveDeaths(draft,events);
-  } else if (pending.outcome === 'BOUNCE_HIGHEST') {
+  } else if (pending.outcome === 'BOUNCE_HIGHEST' || pending.outcome === 'BOUNCE_NONLEGENDARY') {
     for (const id of chosen) bounceCreature(draft,id,events);
     resolveDeaths(draft,events);
   } else if (pending.outcome === 'DAMAGE_UNSELECTED') {
@@ -1380,9 +1443,10 @@ function handleResolveDrawHandChoice(
     // Keep this physical instance (and any global Red deadline) at the very bottom.
     player.deck.push(selected);
     player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
-  } else if (pending.destination === 'DISCARD' && findCardDef(selected.cardId)?.collectible) {
-    // Normal discard is public and pays only the ordinary graveyard resource.
-    addCardToGraveyard(draft, action.playerId, selected, events);
+  } else if (pending.destination === 'DISCARD') {
+    // Normal discard is public; noncollectible cards do not pay resources.
+    const def = findCardDef(selected.cardId);
+    if (def) addCardToGraveyard(draft, action.playerId, selected, events, def.collectible);
   }
 
   // The identity of a Green choice is not announced in the event stream.

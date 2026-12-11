@@ -1,3 +1,6 @@
+import dec11IceGiant from '../data/dec11-ice-giant-cards.json';
+import blueReworkRetired from '../data/blue-rework-retired.json';
+import blueReworkCards from '../data/blue-rework-cards.json';
 import expansionCards from '../data/expansion-cards.json';
 import redReworkCards from '../data/red-rework-cards.json';
 import glojoCards from '../data/glojo-cards.json';
@@ -65,7 +68,11 @@ function deriveManaCost(raw: RawCardDefinition, colors: ManaColor[]): ManaCost {
 }
 
 function cloneEffect(effect: CardEffect): CardEffect {
-  if (effect.type === 'DAMAGE' && effect.adjacentIfStatus) return {...effect,adjacentIfStatus:{...effect.adjacentIfStatus}};
+  if (effect.type === 'SCHEDULE_TURN_EFFECTS') return {...effect,effects:effect.effects.map(cloneEffect)};
+  if (effect.type === 'RANDOM_GENERATED_CARD') return {...effect,cardIds:[...effect.cardIds]};
+  if (effect.type === 'RANDOM_GRAVE_RESOURCE') return {...effect,colors:[...effect.colors]};
+  if (effect.type === 'DRAW_ONE_PER_CARD_TYPE') return {...effect,cardTypes:[...effect.cardTypes]};
+  if (effect.type === 'DAMAGE'  && effect.adjacentIfStatus) return {...effect,adjacentIfStatus:{...effect.adjacentIfStatus}};
   if (effect.type === 'AFFECT_FILTERED_CREATURES') return { ...effect, filter: { ...effect.filter, ...(effect.filter.anyStatus ? { anyStatus:[...effect.filter.anyStatus] } : {}) }, action: { ...effect.action } };
   if (effect.type === 'DAMAGE' && effect.bonusIfTargetStatus) {
     return { ...effect, bonusIfTargetStatus: { ...effect.bonusIfTargetStatus } };
@@ -85,6 +92,8 @@ function cloneEffect(effect: CardEffect): CardEffect {
 function cloneActivatedAbility(ability: ActivatedAbility): ActivatedAbility {
   return {
     ...ability,
+    ...(ability.paymentOptions && {paymentOptions:ability.paymentOptions.map(option=>({...option,effects:option.effects.map(cloneEffect)}))}),
+    ...(ability.nightCost && {nightCost:{...ability.nightCost,colored:{...ability.nightCost.colored}}}),
     ...(ability.graveResourceCost && {graveResourceCost:{...ability.graveResourceCost}}),
     cost: {
       colored: { ...ability.cost.colored },
@@ -98,6 +107,7 @@ function cloneActivatedAbility(ability: ActivatedAbility): ActivatedAbility {
 function cloneCreatureFilter(filter: CardDefinition['creatureTargetFilter']) {
   return filter && {
     ...filter,
+    ...(filter.minStatusStacks && {minStatusStacks:{...filter.minStatusStacks}}),
     ...(filter.requiredAnyStatuses ? { requiredAnyStatuses: [...filter.requiredAnyStatuses] } : {}),
   };
 }
@@ -108,6 +118,8 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
 
   return {
     ...raw,
+    ...(raw.maxManaX && {maxManaX:{...raw.maxManaX}}),
+    ...(raw.requiresAvailableMana && {requiresAvailableMana:{...raw.requiresAvailableMana}}),
     colors,
     manaCost,
     keywords: [...raw.keywords],
@@ -237,7 +249,8 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
   };
 }
 
-const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards].map(card => cloneCardDef(card as RawCardDefinition));
+const blueRetiredIds = new Set(blueReworkRetired);
+const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant].map(card => cloneCardDef({ ...card, ...(blueRetiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
   generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE').map(card => ({

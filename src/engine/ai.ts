@@ -1,3 +1,4 @@
+import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates } from './reducer';
 import { findCardDef, getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
@@ -48,6 +49,9 @@ import {
   canBlockAttacker,
   canPlayCard,
   canUseGraveyardResource,
+  waterDropAppliesWet,
+  flameAppliesBurn,
+  getValidGraveyardResourceTargets,
   getAdjacentMoveSlots,
   getEffectiveXCost,
   getValidTargetsForCard,
@@ -82,6 +86,7 @@ interface ActivatableAbilityInfo {
   instanceId: string;
   def: CardDefinition;
   ability: ActivatedAbility;
+  paymentMode?: import('./types').AbilityPaymentMode;
   requiresTarget: boolean;
   xValue: number;
 }
@@ -97,6 +102,7 @@ function getMaxPayableX(
   if (!canAffordManaCost(player.manaPool, cost, 0)) {
     return 0;
   }
+  if (def.maxManaX) return Math.min(def.maxManaX.cap,player.maxManaPool[def.maxManaX.color]);
   const baseMax = getMaxAffordableX(player.manaPool, cost);
   const discount = state.timeOfDay === 'NIGHT' ? (def.nightBonus?.xDiscount ?? 0) : 0;
   return baseMax + discount;
@@ -231,7 +237,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
     (!aura.targetColor || aura.targetColor === color) ? aura.amount : 0;
 
   const hand = ai.hand.map(card => {
-    const def = withInstanceManaCost(getCardDef(card.cardId), card);
+    const def = withInstanceManaCost(getCardDef(card.cardId), card, state, 'ai');
     const cost = def.manaCost;
     const x = getEffectiveXCost(state, def, getMinimumX(cost));
     return {def, cost, x};
@@ -415,6 +421,16 @@ function chooseOptimalPlayXValue(
 ): number | null {
   const maxX = getMaxPayableX(state, 'ai', def, def.manaCost);
   if (!def.manaCost.hasX) return 0;
+  if (def.maxManaX) {
+    if (!getBoardMinions(state.players.player).length) return null;
+    const save = Math.max(0,state.players.ai.maxManaPool[def.maxManaX.color]-1);
+    const value = Math.min(maxX,save);
+    return value > 0 ? value : null;
+  }
+  if (def.xMustUseAllOf) {
+    const full = Math.min(40,state.players.ai.manaPool[def.xMustUseAllOf]);
+    return full > 0 && full <= maxX ? full : null;
+  }
 
   const ai = state.players.ai;
   const enemy = state.players.player;
@@ -470,7 +486,7 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
   const result: PlayableCardInfo[] = [];
 
   for (const instance of player.hand) {
-    const def = withInstanceManaCost(getCardDef(instance.cardId), instance);
+    const def = withInstanceManaCost(getCardDef(instance.cardId), instance, state, playerId);
     let xValue = 0;
     if (def.manaCost.hasX) {
       const chosenX = chooseOptimalPlayXValue(state, def);
@@ -522,6 +538,10 @@ function getActivatableAbilities(
       }
     }
 
+    const paymentMode = ability.paymentOptions && [...ability.paymentOptions]
+      .sort((a,b)=>Number(a.mode==='MAX_MANA')-Number(b.mode==='MAX_MANA'))
+      .find(option=>canActivateAbility(state,playerId,sourceKind,instance.instanceId,ability.id,0,option.mode).valid)?.mode;
+    if (ability.paymentOptions && !paymentMode) return;
     const check = canActivateAbility(
       state,
       playerId,
@@ -529,6 +549,7 @@ function getActivatableAbilities(
       instance.instanceId,
       ability.id,
       xValue,
+      paymentMode,
     );
     if (check.valid) {
       result.push({
@@ -536,6 +557,7 @@ function getActivatableAbilities(
         instanceId: instance.instanceId,
         def,
         ability,
+        paymentMode,
         requiresTarget: check.requiresTarget,
         xValue,
       });
@@ -907,7 +929,7 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
   );
   if (ready.length === 0) return [];
 
-  const untappedBlockers = enemyBoard.filter((m) => !m.tapped && m.statuses.freeze <= 0);
+  const untappedBlockers = enemyBoard.filter((m) => !m.tapped && !isFrozen(m.statuses));
   const enemyEffectiveHp = getEffectiveHeroSurvivability(enemy.hero);
 
   let guaranteedUnblockedDmg = 0;
@@ -1044,7 +1066,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty): Record<stri
   }
 
   // WALL and SLEEP creatures CAN block; frozen and tapped CANNOT block
-  const availableBlockers = aiBoard.filter((m) => !m.tapped && m.statuses.freeze <= 0);
+  const availableBlockers = aiBoard.filter((m) => !m.tapped && !isFrozen(m.statuses));
   if (availableBlockers.length === 0 || attackers.length === 0) {
     return assignments;
   }
@@ -1740,7 +1762,7 @@ function scoreMainPhaseCard(
     if (def.type === 'INSTANT') {
       if (
         def.effects.some((e) => e.type === 'TAP_MINION' || (e.type === 'APPLY_STATUS' && e.status === 'freeze')) &&
-        enemyBoard.some((m) => !m.tapped && m.statuses.freeze <= 0)
+        enemyBoard.some((m) => !m.tapped && !isFrozen(m.statuses))
       ) {
         return 12;
       }
@@ -1846,6 +1868,31 @@ function scoreMainPhaseCard(
         score += lethalHero ? 40 : killsCreature ? 12 : 4;
         break;
       }
+      case 'STORE_BLUE_MANA':
+        score += getTotalAvailableMana(ai) >= 4 ? 6 : -4;
+        break;
+      case 'REFRESH_BLUE_MANA':
+        score += ai.maxManaPool.BLUE-ai.manaPool.BLUE >= 2 ? 10 : -20;
+        break;
+      case 'MANA_SLINGSHOT':
+        score += enemyBoard.length > 0 && cardInfo.xValue < ai.maxManaPool.BLUE ? 4 + enemyBoard.length : -16;
+        break;
+      case 'ARCANE_SPHERE_DAMAGE': {
+        const damage = Math.floor(cardInfo.xValue / 2);
+        const loss = (board: MinionInstance[]) => board.reduce((sum,m) => {
+          const stats = getEffectiveCreatureStats(state,m);
+          const dealt = getEffectiveDamageDealt(damage,stats.armor,m.statuses.laceration);
+          return sum + (dealt >= stats.health ? getCreatureValueScore(state,m) : dealt);
+        },0);
+        score += loss(enemyBoard) - loss(aiBoard) - 4;
+        break;
+      }
+      case 'MODIFY_COLOR_MAX_MANA':
+        score += eff.amount > 0 ? 7 * eff.amount : 0;
+        break;
+      case 'DRAW_ONE_PER_CARD_TYPE':
+        score += ai.deck.length > 0 && ai.hand.length < MAX_HAND_SIZE ? 12 : -8;
+        break;
       case 'X_DAMAGE': {
         const dmg = cardInfo.xValue * eff.multiplier;
         const lethalHero =
@@ -1859,8 +1906,16 @@ function scoreMainPhaseCard(
         score += eff.type === 'INCREASE_MAX_HP' ? 11 : missing >= eff.amount ? 10 : 2;
         break;
       }
+      case 'SCHEDULE_METEOR': {
+        score += (enemyBoard.length - aiBoard.length) * 3;
+        break;
+      }
+      case 'BURN_OWN_GRAVEYARD': {
+        score += Math.min(12, ai.graveyard.length * 2) - 4;
+        break;
+      }
       case 'EXILE_SELECTED_DRAW': {
-        score += ai.deck.length >= 4 && ai.hand.length <= 5 ? 13 : -18;
+        score += ai.deck.length >= 3 && ai.hand.length <= 5 && pickForgeSacrifice(state) ? 13 : -18;
         break;
       }
       case 'DRAW_CARDS':
@@ -1928,6 +1983,11 @@ function scoreActivatableAbility(
   willEnterCombat: boolean,
   attackerIdsSet: ReadonlySet<string>,
 ): { score: number; target?: TargetRef } {
+  if (info.paymentMode) {
+    const room = MAX_HAND_SIZE - state.players.ai.hand.length;
+    if (info.paymentMode === 'MAX_MANA') return {score:room>=4 && state.players.ai.maxManaPool.BLUE>=7 ? 9 : -20};
+    return {score:room>=2 ? 8 : -20};
+  }
   const ai = state.players.ai;
   const enemy = state.players.player;
   const aiBoard = getBoardMinions(ai);
@@ -1991,7 +2051,7 @@ function scoreActivatableAbility(
   }
 
   if (info.ability.effects.some((e) => e.type === 'TAP_MINION' || (e.type === 'APPLY_STATUS' && e.status === 'freeze'))) {
-    const untapped = enemyBoard.filter((m) => !m.tapped && m.statuses.freeze <= 0);
+    const untapped = enemyBoard.filter((m) => !m.tapped && !isFrozen(m.statuses));
     if (untapped.length === 0) return { score: -1 };
   }
 
@@ -2044,6 +2104,11 @@ function evaluateGraveyardResourceActions(
         break;
       }
       case 'BLUE': {
+        if (waterDropAppliesWet(state,'ai')) {
+          const target = enemyBoard.find(m=>m.statuses.wet < 1) ?? enemyBoard[0];
+          if (target) candidates.push({color,score:9,target:{kind:'MINION',instanceId:target.instanceId}});
+          break;
+        }
         const damagedOrBest =
           aiBoard.find((m) => m.health < m.maxHealth) ??
           selectBestFriendlyBuffTarget(state, aiBoard);
@@ -2058,8 +2123,9 @@ function evaluateGraveyardResourceActions(
       }
       case 'RED': {
         const dmg = 1 + check.bonusAmount;
-        const canTargetHero = ai.flameUpgradedForMatch === true;
-        const heroLethal = canTargetHero &&
+        const burn = flameAppliesBurn(state, 'ai');
+        const canTargetHero = getValidGraveyardResourceTargets(state, 'ai', color).some(target => target.kind === 'HERO');
+        const heroLethal = !burn && canTargetHero &&
           getEffectiveDamageDealt(dmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
         if (heroLethal) {
           candidates.push({
@@ -2068,7 +2134,7 @@ function evaluateGraveyardResourceActions(
             target: { kind: 'HERO', playerId: 'player' },
           });
         } else {
-          const killable = enemyBoard.find((m) => {
+          const killable = !burn && enemyBoard.find((m) => {
             const eff = getEffectiveCreatureStats(state, m);
             return getEffectiveDamageDealt(dmg, eff.armor, m.statuses.laceration) >= eff.health;
           });
@@ -2118,6 +2184,19 @@ function evaluateGraveyardResourceActions(
  * Computes the next legal GameAction for the AI whenever the AI has turn or combat priority,
  * or null if it is currently the human player's decision.
  */
+function pickForgeSacrifice(state: GameState): MinionInstance | undefined {
+  return getBoardMinions(state.players.ai)
+    .filter(minion => {
+      const def = findCardDef(minion.cardId);
+      return def && (def.cost <= 3 || def.finalTrigger?.length || def.deathTransformCardId);
+    })
+    .sort((a, b) => {
+      const loss = (minion: MinionInstance) => findCardDef(minion.cardId)?.deathTransformCardId
+        ? 0 : getCreatureValueScore(state, minion);
+      return loss(a) - loss(b);
+    })[0];
+}
+
 export function computeNextAiAction(
   state: GameState,
   difficulty?: AiDifficulty,
@@ -2128,12 +2207,12 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
-    // Exile is optional and does not improve the draw; keep the creatures.
     if (state.pendingBoardKeepChoice.outcome === 'EXILE_SELECTED_DRAW') {
-      return {type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai', instanceIds: []};
+      const sacrifice = pickForgeSacrifice(state);
+      return {type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai', instanceIds: sacrifice ? [sacrifice.instanceId] : []};
     }
     const chooseLoss = state.pendingBoardKeepChoice.outcome === 'BOTTOM_SELECTED' ||
-      state.pendingBoardKeepChoice.outcome === 'BOUNCE_HIGHEST';
+      state.pendingBoardKeepChoice.outcome === 'BOUNCE_HIGHEST' || state.pendingBoardKeepChoice.outcome === 'BOUNCE_NONLEGENDARY';
     const ranked = getBoardKeepChoiceCandidates(state, 'ai')
       .sort((a,b) => (chooseLoss ? -1 : 1) * (getCreatureValueScore(state,b) - getCreatureValueScore(state,a)));
     return {type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai',
@@ -2312,6 +2391,7 @@ export function computeNextAiAction(
         abilityInfo.instanceId,
         abilityInfo.ability.id,
         abilityInfo.xValue,
+        abilityInfo.paymentMode,
       );
       if (!check.valid) continue;
       if (abilityInfo.requiresTarget && !best.target) continue;
@@ -2322,6 +2402,7 @@ export function computeNextAiAction(
         sourceKind: abilityInfo.sourceKind,
         instanceId: abilityInfo.instanceId,
         abilityId: abilityInfo.ability.id,
+        ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
         ...(abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
         ...(best.target ? { target: best.target } : {}),
       };

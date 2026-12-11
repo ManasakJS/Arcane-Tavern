@@ -1,0 +1,6 @@
+Project Arcane TCG — draft Legendary summon audio credits
+King Hedgehog: "Angry hedgehog huffing snorting 2" by fthgurdy — CC0 — https://freesound.org/people/fthgurdy/sounds/528178/
+Leviathan: "Underwater Dragon-like Monster Growl" by ItsThatRoboGuy — CC0 — https://freesound.org/people/ItsThatRoboGuy/sounds/435682/
+Ice Giant: "ice grinding cracking freezing designed.wav" by kyles — CC0 — https://freesound.org/people/kyles/sounds/452645/
+These three clips are edited from the original creators' published audio, not AI generated.
+Grand Arcane Archmage and Merida: Thai spoken performances generated with Creative Claw, model speech/elevenlabs-v4, stock Thai voices Patinya and Mali, respectively.

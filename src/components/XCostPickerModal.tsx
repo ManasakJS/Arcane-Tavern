@@ -6,6 +6,7 @@ import { X, Minus, Plus, Sparkles, Moon } from '@/components/ArcaneIcons';
 import type { CardEffect, GameState, ManaColor, ManaCost } from '@/engine/types';
 import {
   canAffordManaCost,
+  canActivateAbility,
   getCardDef,
   getColorDef,
   getEffectiveXCost,
@@ -53,6 +54,15 @@ function summarizeXEffects(effects: readonly CardEffect[], xValue: number, en: b
           }`,
         );
         break;
+      case 'MANA_SLINGSHOT':
+        lines.push(en ? `Lose ${xValue} maximum blue mana; deal ${xValue} damage in random 1-point hits to enemy creatures.` : `ลดมานาฟ้าสูงสุด ${xValue} หน่วย และสุ่มยิงครีเชอร์ศัตรูทีละ 1 รวม ${xValue} หน่วย`);
+        break;
+      case 'ARCANE_SPHERE_DAMAGE':
+        lines.push(en ? `Deal ${Math.floor(xValue / 2)} damage to all creatures` : `สร้างความเสียหาย ${Math.floor(xValue / 2)} แก่ครีเชอร์ทุกตัว`);
+        break;
+      case 'GAIN_X_GRAVE_RESOURCE':
+        lines.push(en ? `Gain ${xValue} Water Drops` : `ได้รับหยดน้ำ ${xValue} หน่วย`);
+        break;
       case 'X_DRAW': {
         const div = eff.divisor ?? 1;
         const drawn = Math.floor(xValue / div);
@@ -82,7 +92,8 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   onCancel,
 }) => {
   const { locale, t } = useLocale();
-  const minX = picker?.mode === 'PLAY_CARD' ? getMinimumX(getCardDef(picker.cardId).manaCost) : 0;
+  const printed = picker?.mode === 'PLAY_CARD' ? getCardDef(picker.cardId) : undefined;
+  const minX = printed?.xMustUseAllOf && picker ? picker.maxX : printed ? getMinimumX(printed.manaCost) : 0;
   const [xValue, setXValue] = useState<number>(1);
 
   useEffect(() => {
@@ -95,7 +106,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onCancel();
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && picker.mode !== 'ABILITY_PAYMENT') {
         if (xValue >= minX && xValue <= picker.maxX) onConfirm(xValue);
       }
     };
@@ -108,9 +119,9 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
     if (!picker) return null;
     const printed = getCardDef(picker.cardId);
     return picker.mode === 'PLAY_CARD'
-      ? withInstanceManaCost(printed, hand.find(card => card.instanceId === picker.instanceId))
+      ? withInstanceManaCost(printed, hand.find(card => card.instanceId === picker.instanceId), gameState, 'player')
       : printed;
-  }, [picker, hand]);
+  }, [picker, hand, gameState]);
 
   const activeAbility = useMemo(() => {
     if (!picker || !cardDef || picker.mode !== 'ACTIVATE_ABILITY') return null;
@@ -138,8 +149,9 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
 
   const autoTapPreview = useMemo(() => {
     if (!baseCost) return null;
+    const paymentX = cardDef?.maxManaX ? 0 : effectiveX;
     const player = gameState.players.player;
-    if (!canAffordManaCost(player.manaPool, baseCost, effectiveX)) {
+    if (!canAffordManaCost(player.manaPool, baseCost, paymentX)) {
       return null;
     }
     try {
@@ -147,13 +159,13 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
         player.manaPool,
         player.tappedLands,
         baseCost,
-        effectiveX,
+        paymentX,
         player.deckColors,
       );
     } catch {
       return null;
     }
-  }, [baseCost, effectiveX, gameState.players.player]);
+  }, [baseCost, cardDef?.maxManaX, effectiveX, gameState.players.player]);
 
   const effectLines = useMemo(() => {
     if (!cardDef || !picker) return [];
@@ -165,6 +177,29 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   }, [cardDef, picker, activeAbility, xValue, locale]);
 
   if (!picker || !cardDef || !baseCost) return null;
+  if (picker.mode === 'ABILITY_PAYMENT' && picker.sourceKind && picker.abilityId) {
+    const {sourceKind, instanceId, abilityId} = picker;
+    return <div role="dialog" aria-modal="true" aria-labelledby="ability-cost-picker-title"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="max-w-md w-full rounded-3xl tavern-dialog tavern-wood-bg border-2 border-cyan-300/80 p-5 space-y-4">
+        <h2 id="ability-cost-picker-title" className="font-display font-bold text-tavern-gold-bright">
+          {t('เลือกรูปแบบการจ่าย','Choose a payment option')} · {cardText(locale,cardDef).name}
+        </h2>
+        {cardDef.activatedAbility?.paymentOptions?.map((option,index) => {
+          const legal = canActivateAbility(gameState,'player',sourceKind,instanceId,abilityId,0,option.mode).valid;
+          const count = option.effects.find(e=>e.type==='ADD_GENERATED_CARD_TO_HAND')?.count ?? 0;
+          const label = option.mode === 'MAX_MANA'
+            ? t(`ลดมานาฟ้าสูงสุด ${option.amount} หน่วย`,`Lose ${option.amount} maximum blue mana`)
+            : t(`จ่ายมานาฟ้า ${option.amount} หน่วย`,`Spend ${option.amount} blue mana`);
+          return <button key={option.mode} type="button" disabled={!legal} onClick={()=>onConfirm(index)}
+            className="block w-full p-3 rounded-lg text-left border border-cyan-300/60 text-cyan-100 disabled:opacity-35">
+            <strong>{label}</strong> · {t(`รับมีดน้ำบิน ${count} ใบ`,`Create ${count} Water Blades`)}
+          </button>;
+        })}
+        <button type="button" onClick={onCancel} className="p-2 text-tavern-parchment">{t('ยกเลิก','Cancel')}</button>
+      </div>
+    </div>;
+  }
 
   const maxX = Math.max(0, picker.maxX);
   const clampedX = Math.max(minX, Math.min(maxX, xValue));

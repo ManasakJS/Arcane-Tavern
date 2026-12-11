@@ -1,3 +1,4 @@
+import { isFrozen } from '@/engine/types';
 import arenaDividerUrl from '@/assets/mtga/arena-divider.svg';
 import { useLocale } from '../i18n/Locale';
 import { AtmosphereFx } from './AtmosphereFx';
@@ -453,17 +454,21 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           const minion = board[idx] ?? null;
           const isFlank = isFlankSlot(idx);
           const isCenter = isCenterSlot(idx);
+          const isCenterLocked = isCenter && gameState.players[ownerId].centerLockedThroughTurn !== undefined;
           const isDragHoveredEmpty =
+            !isCenterLocked &&
             isPlayerRow &&
             isDraggingCard &&
             dragInsertIndex === idx &&
             minion === null;
           const isSlotPickable =
+            !isCenterLocked &&
             ownerId === pickSide &&
             isCreatureSlotPick &&
             minion === null &&
             validSlotPicks.includes(idx);
           const isPlacedHere =
+            !isCenterLocked &&
             isPlayerRow &&
             placedPreviewId !== null &&
             placedPreviewCardId !== null &&
@@ -580,7 +585,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               isBlockingStep &&
               !isAnimating &&
               !minion.tapped &&
-              minion.statuses.freeze === 0 &&
+              !isFrozen(minion.statuses) &&
               !isAssignedBlocker &&
               getValidBlockTargets(gameState, minion.instanceId).length > 0;
 
@@ -640,7 +645,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               !isBlockable &&
               !isAssignedBlocker
             ) {
-              if (minion.statuses.freeze > 0) {
+              if (isFrozen(minion.statuses)) {
                 targetRejectionReason = t('ถูกแช่แข็ง (Freeze) ไม่สามารถบล็อกได้');
               } else if (minion.tapped) {
                 targetRejectionReason = t('ครีเชอร์เหนื่อยล้า ไม่สามารถบล็อกได้', 'Tapped creatures cannot block.');
@@ -854,7 +859,11 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               }
             >
               {/* Subtle Flank / Center Rune Badge */}
-              {isDragHoveredEmpty ? (
+              {isCenterLocked ? (
+                <span role="status" className="rounded border border-cyan-300/70 bg-sky-950/90 px-1 text-center text-[9px] font-bold text-cyan-100">
+                  {t('ช่องกลางปิดชั่วคราว', 'CENTER LOCKED')}
+                </span>
+              ) : isDragHoveredEmpty ? (
                 <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">
                   <Sparkles className="w-4 h-4" />
                   <span className="text-[10px] font-bold">{t("ลงช่อง") + " "}{idx + 1}</span>

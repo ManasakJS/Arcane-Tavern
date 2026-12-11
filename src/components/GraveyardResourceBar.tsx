@@ -15,6 +15,7 @@ import type { GameState, ManaColor, TargetRef } from '@/engine/types';
 import {
   canUseGraveyardResource,
   getResourceMeta,
+  waterDropAppliesWet,
   flameAppliesBurn,
   getValidGraveyardResourceTargets,
   MANA_COLOR_ORDER,
@@ -235,11 +236,13 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
           t(`${meta.name} (${meta.nameEn}) — มี ${count} หน่วย`, `${meta.nameEn} — ${count} available`),
           color === 'RED' && player.flameUpgradedForMatch
             ? t(
-                'อัปเกรด Flame: เล็งครีเชอร์หรือฮีโร่ฝ่ายตรงข้ามได้',
-                'Upgraded Flame: Target a creature or the opposing hero.',
+                'อัปเกรด Flame: มอบ Burn 1 Stack แทนดาเมจ ใช้ได้ 3 ครั้งต่อเทิร์น เล็งฮีโร่ฝ่ายตรงข้ามได้ทุกครั้ง',
+                'Upgraded Flame: Apply 1 Burn instead of damage. Use up to three times per turn, with no separate enemy hero limit.',
               )
-            : t(meta.description),
-          color === 'RED' && flameAppliesBurn(gameState, 'player') ? t('จอมเวทเพลิงไฟ: ให้ Burn 1 Stack แทนดาเมจ', 'Flame Wizard: Apply one Burn stack instead of damage.') : null,
+            : color === 'BLUE' && waterDropAppliesWet(gameState,'player')
+              ? t('มอบ Wet 1 ให้ครีเชอร์ศัตรู 1 ตัว', 'Apply 1 Wet to an enemy creature.')
+              : t(meta.description),
+          color === 'RED' && !player.flameUpgradedForMatch && flameAppliesBurn(gameState, 'player') ? t('จอมเวทเพลิงไฟ: ให้ Burn 1 Stack แทนดาเมจ', 'Flame Wizard: Apply one Burn stack instead of damage.') : null,
           t(`ใช้ ${check.effectiveCost} หน่วย | เหลือสิทธิ์เทิร์นนี้ ${remainingUses}/${check.effectiveMaxUses}`, `Cost: ${check.effectiveCost}. Uses left this turn: ${remainingUses}/${check.effectiveMaxUses}`),
           !check.valid && check.reason ? t(`สถานะ: ${check.reason}`, `Status: ${resourceReason}`) : null,
         ]

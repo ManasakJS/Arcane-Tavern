@@ -235,7 +235,7 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
     expect(afterPick.players.player.manaPool.BLUE).toBe(blueBefore + 2);
   });
 
-  it('tracks collectible cards in Graveyard (excluding tokens), converts them to Resources, and uses Black PAY_HP + FINAL_TRIGGER', () => {
+  it('tracks collectible cards and tokens in Graveyard but pays Resources only for collectible cards, and uses Black PAY_HP + FINAL_TRIGGER', () => {
     const base = createPlayingState();
     let state: GameState = {
       ...base,
@@ -277,14 +277,14 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
       },
     };
 
-    // Sacrifice token: token is non-collectible -> NOT added to graveyard; blood_ritual IS added & grants +1 BLACK Corpse resource!
+    // Sacrifice token: token enters the graveyard without payout; blood_ritual enters & grants +1 BLACK Corpse resource!
     state = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
       instanceId: 'h_ritual',
       target: { kind: 'MINION', instanceId: 'tok_1' },
     }).state;
-    expect(state.players.player.graveyard.some((c) => c.cardId === 'skeleton_token')).toBe(false);
+    expect(state.players.player.graveyard.some((c) => c.cardId === 'skeleton_token')).toBe(true);
     expect(state.players.player.graveyard.some((c) => c.cardId === 'blood_ritual')).toBe(true);
     expect(state.players.player.resources.BLACK).toBe(1);
 

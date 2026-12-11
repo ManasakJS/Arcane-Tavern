@@ -584,7 +584,8 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(baseFlame.mode).toBe('RESOURCE_TARGET');
     if (baseFlame.mode === 'RESOURCE_TARGET') {
       expect(baseFlame.validTargets).toContainEqual({ kind: 'MINION', instanceId: 'archmage_1' });
-      expect(baseFlame.validTargets.some(target => target.kind === 'HERO')).toBe(false);
+      expect(baseFlame.validTargets).toContainEqual({ kind: 'HERO', playerId: 'ai' });
+      expect(baseFlame.validTargets).not.toContainEqual({ kind: 'HERO', playerId: 'player' });
     }
     const archmageBeforeFlame = useGameStore.getState().gameState!.players.player.board[3]!;
     useGameStore.getState().commitTarget({ kind: 'MINION', instanceId: 'archmage_1' });
@@ -603,7 +604,8 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     const aiHpBeforeFlame = useGameStore.getState().gameState!.players.ai.hero.hp;
     useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(aiHpBeforeFlame - 1);
+    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(aiHpBeforeFlame);
+    expect(useGameStore.getState().gameState!.players.ai.hero.statuses.burn).toBe(1);
 
     // 3d. Chess clock tickClock updates activeClockPlayer remainingMs
     const clockBefore = useGameStore.getState().gameState!.clock.remainingMs.player;

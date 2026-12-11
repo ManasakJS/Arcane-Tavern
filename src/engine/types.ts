@@ -57,15 +57,23 @@ export interface StatusEffects {
   burnTickAccumMs: number;
   wet: number;
   freeze: number;
+  /** Innate ice is separate from temporary Freeze stacks and cannot expire or be cleansed. */
+  innateFreeze?: true;
   sleep: number;
   vulnerable: number;
   weakened: number;
   bleedingDamage?: number[];
+  /** Parallel to bleedingDamage; only the forest spell marks its own stacks. */
+  bleedingForestReclaim?: boolean[];
   wetTurns?: number[];
   freezeHasTriggered?: boolean;
   burnStacks?: BurnStack[];
   /** Number of the affected side’s turns left before Burn can be reapplied. */
   burnImmunityOwnerTurns?: number;
+}
+
+export function isFrozen(statuses: StatusEffects): boolean {
+  return statuses.innateFreeze === true || statuses.freeze > 0;
 }
 
 export interface BurnStack {
@@ -127,6 +135,8 @@ export interface CreatureTargetFilter {
   atMostHalfHp?: true;
   minAttack?: number;
   requiredStatus?: StatusKind;
+  minStatusStacks?: { status: StatusKind; amount: number };
+  blockedAttacker?: true;
   requiredAnyStatuses?: StatusKind[];
   damaged?: true;
   noArmor?: true;
@@ -139,6 +149,7 @@ export interface CreatureTargetFilter {
   adjacentFriendly?: true;
   hasActivatedAbility?: true;
   maxPrintedCost?: number;
+  exactPrintedCost?: number;
   requiredManaColor?: ManaColor;
   nonToken?: true;
 }
@@ -152,7 +163,18 @@ export interface PositionRule {
   description: string;
 }
 
+export type AbilityPaymentMode = 'CURRENT_MANA' | 'MAX_MANA';
+export interface AbilityPaymentOption {
+  mode: AbilityPaymentMode;
+  color: ManaColor;
+  amount: number;
+  effects: CardEffect[];
+}
 export interface ActivatedAbility {
+  ownerTurnCooldown?: number;
+  paymentOptions?: AbilityPaymentOption[];
+  nightCost?: ManaCost;
+  usesPerInstance?: number;
   id: string;
   name: string;
   cost: ManaCost;
@@ -182,12 +204,33 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | { type: 'MODIFY_COLOR_MAX_MANA'; color: ManaColor; amount: number; requireFullReduction?: true; refillGain?: true }
+  | { type: 'REMOVE_ENEMY_KEYWORD_THIS_TURN'; keyword: Keyword }
+  | { type: 'BUFF_FRIENDLY_BLOCKERS_THIS_TURN'; health: number }
+  | { type: 'BUFF_SOURCE'; attack: number; health: number }
+  | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS' }
+  | { type: 'REVERSE_RAIN_TICK' }
+  | { type: 'ARCANE_ARCHMAGE_TIDE' }
+  | { type: 'ARCANE_SPHERE_DAMAGE' }
+  | { type: 'MANA_SLINGSHOT' }
+  | { type: 'STORE_BLUE_MANA' }
+  | { type: 'REFRESH_BLUE_MANA'; amount: number }
+  | { type: 'RANDOM_GENERATED_CARD'; cardIds: string[] }
+  | { type: 'COLLAPSE_ENEMY_WET_FREEZE' }
+  | { type: 'RANDOM_GRAVE_RESOURCE'; colors: ManaColor[]; amount: number }
+  | { type: 'WET_OR_DAMAGE' }
+  | { type: 'RANDOM_HEAL_HERO'; minimum: number; maximum: number }
+  | { type: 'DRAW_ONE_PER_CARD_TYPE'; cardTypes: CardType[] }
+  | { type: 'GAIN_X_GRAVE_RESOURCE'; color: ManaColor }
   | { type: 'DAMAGE'; amount: number; bonusIfTargetStatus?: { status: StatusKind; amount: number }; adjacentIfStatus?: {status: StatusKind; amount: number} }
   | { type: 'REMOVE_ENEMY_RESOURCE'; color: ManaColor; amount: number; flamePer?: number }
   | { type: 'EXILE_SELECTED_DRAW' }
   | { type: 'SEARING_CENTER_BURN' }
   | { type: 'EXILE_HASTE_FROM_GRAVEYARD'; count: number; draw: number }
   | { type: 'RANDOM_SPLIT_DAMAGE_BOTH_SIDES'; count: number }
+  | { type: 'RANDOM_ENEMY_CHARACTER_DAMAGE'; count: number; amount: number }
+  | { type: 'BURN_OWN_GRAVEYARD' }
+  | { type: 'SCHEDULE_METEOR'; turns: number; amount: number }
   | { type: 'RANDOM_ENEMY_CREATURE_STATUS'; status: StatusKind; amount: number }
   | { type: 'GRANT_FRONT_DAMAGE_FINAL'; amount: number }
   | { type: 'HEAL_HERO'; amount: number }
@@ -204,7 +247,15 @@ export type CardEffect =
   | { type: 'RANDOM_GROUNDED_ENEMY_DAMAGE'; amount: number }
   | { type: 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED'; damagePerTapped: number }
   | { type: 'PAY_SCRAP_FOR_ARMOR_AND_SORCERY'; cost: number; armor: number }
-  | { type: 'EXILE_OWN_HYDRAS_FOR_BLEEDING' }
+  | { type: 'OCTOPUS_GRAPPLE' }
+  | { type: 'LOCK_CENTER_SLOTS'; upcomingTurns: number }
+  | { type: 'EXILE_OWN_HYDRAS_FOR_DAMAGE'; amount: number }
+  | { type: 'EXILE_NON_HYDRAS_FOR_HYDRA_GRAVE'; cardId: string }
+  | { type: 'FOREST_RECLAIM_BLEEDING'; count: number; damagePerStack: number }
+  | { type: 'TRIGGER_OR_APPLY_BOARD_BLEEDING'; multiplier: number; count: number; damagePerStack: number }
+  | { type: 'QUILL_BURST' }
+  | { type: 'ADD_GENERATED_CARD_TO_GRAVEYARD'; cardId: string; count: number }
+  | { type: 'DAMAGE_OPPOSING_HERO'; amount: number }
   | { type: 'DRAW_HIGHEST_CREATURE_BOTH_SIDES' }
   | { type: 'FETCH_OR_GENERATE_DISCOUNTED_CREATURE'; deckCardId: string; generatedCardId: string; color: ManaColor }
   | { type: 'HEAL_TARGET'; amount: number; dayBonus?: number; maxHpIfFriendlyDied?: number }
@@ -248,13 +299,13 @@ export type CardEffect =
   | { type: 'ADD_GENERATED_CARD_TO_HAND'; cardId: string; count?: number }
   | { type: 'COOK_RANDOM_MEAT'; rawCardId: string; excellentCardId: string }
   | { type: 'TRANSFORM_MEAT_IN_HAND'; intoCardId: string }
-  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true }
+  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true; resolveEntryEffects?: true }
   | { type: 'AOE_ENEMY_MINIONS'; amount: number }
   | { type: 'RANDOM_ENEMY_CREATURE_DAMAGE'; amount: number; count: number }
   | {
       type: 'AFFECT_FILTERED_CREATURES';
       scope: 'FRIENDLY' | 'ENEMY' | 'BOTH';
-      filter: { maxAttack?: number; maxCurrentHp?: number; minCurrentHp?: number; status?: StatusKind; anyStatus?: StatusKind[]; flank?: true; center?: true; keyword?: Keyword };
+      filter: { maxAttack?: number; maxCurrentHp?: number; minCurrentHp?: number; status?: StatusKind; minStatusStacks?: number; anyStatus?: StatusKind[]; centerOrFlank?: true; flank?: true; center?: true; keyword?: Keyword };
       action: { kind: 'DAMAGE'; amount: number; flamePerKilled?: number } | { kind: 'STATUS'; status: StatusKind; amount: number } | { kind: 'DESTROY'; resolveTogether?: true } | { kind: 'BOUNCE' };
     }
   | { type: 'AOE_ALL_ENEMIES'; amount: number }
@@ -270,9 +321,9 @@ export type CardEffect =
   | { type: 'SCHEDULE_ECHO_CREATURE' }
   | { type: 'MARK_ALLY_DEATH_SUMMON'; tokenCardId: string; limit: number }
   | { type: 'TAP_ALL_ENEMIES' }
-  | { type: 'BOUNCE_MINION'; ownerDraws?: number }
+  | { type: 'BOUNCE_MINION'; ownerDraws?: number; permanentColoredDiscount?: number }
   | { type: 'PUT_CREATURE_UNDER_DECK' }
-  | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
+  | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
   | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; anyEmptySlot?: true }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
@@ -406,6 +457,7 @@ export interface CreatureSelectionRole {
 export type OrderedCreatureSelection = [primary: SelectedCreatureRef, optional?: SelectedCreatureRef];
 
 export interface MultiCreatureTargets {
+  damageEnemyFromHalfFriendlyHp?: true;
   min: number;
   max: number;
   adjacent?: true;
@@ -443,6 +495,13 @@ export interface BoardSlotPairRule {
 }
 
 export interface CardDefinition {
+  historyBlueDiscount?: 'OWN_BLUE_SPENT' | 'CREATURE_FREEZE_APPLICATIONS';
+  maxManaX?: { color: ManaColor; cap: number };
+  storeBlueManaOnFirstCast?: true;
+  waterDropWetField?: true;
+  requiresAvailableMana?: { color: ManaColor; amount: number };
+  xMustUseAllOf?: ManaColor;
+  onEffectBounceSummonTokenId?: string;
   id: string;
   name: string;
   nameEn: string;
@@ -484,7 +543,10 @@ export interface CardDefinition {
   deathTransformCardId?: string;
   selfBurnOnEnter?: { stacks: number; permanent?: true };
   cannotBlock?: true;
+  startsWithInnateFreeze?: true;
   burnImmune?: true;
+  /** Rejects effects that would increase this creature's ATK or maximum HP. */
+  cannotGainStats?: true;
   replacesFlameDamageWithBurn?: true;
   damagedAttackBonus?: number;
   creatureDeathReaction?: CreatureDeathReaction;
@@ -519,6 +581,9 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  storedBlueMana?: true;
+  temporaryBlueManaDiscount?: number;
+  activatedUseCount?: number;
   instanceId: string;
   cardId: string;
   /** Owner-only hand metadata; global turn number includes both players. */
@@ -528,7 +593,7 @@ export interface CardInstance {
   /** Owner-only mark deadlines on the actual-turn clock. */
   borrowedEmberExpiresAtMs?: number;
   forgeDrillExpiresAtMs?: number;
-  coloredManaDiscount?: Readonly<Partial<Record<ManaColor, number>>>;
+  coloredManaDiscount?: Readonly<Partial<Record<ManaColor | 'GENERIC', number>>>;
 }
 
 export type DrawHandDestination = 'DISCARD' | 'BOTTOM';
@@ -538,7 +603,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW';
   opponentMustMaximize?: true;
   casterMustMaximize?: true;
   damage?: number;
@@ -562,6 +627,8 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  /** Number of this creature owner’s untap steps to skip. */
+  skipUntapOwnerTurns?: number;
   grantedFrontDamageFinal?: number;
   instanceId: string;
   cardId: string;
@@ -595,18 +662,21 @@ export interface MinionInstance {
   tapped: boolean;
   summoningSickness: boolean;
   activatedUsedThisTurn: boolean;
+  activatedUseCount?: number;
   /** Replaced, never mutated, when the creature reacts during a global turn. */
   lastDeathReaction?: Readonly<{ turnNumber: number; count: number }>;
   combatWear?: CombatWear;
 }
 
 export interface FieldInstance {
+  ownerTurnAbilityCooldown?: number;
   instanceId: string;
   cardId: string;
   ownerId: PlayerId;
   biome: FieldBiome;
   tapped: boolean;
   activatedUsedThisTurn: boolean;
+  activatedUseCount?: number;
 }
 
 export interface PhasedOutMinion {
@@ -629,6 +699,10 @@ export interface HeroState {
 }
 
 export interface PlayerState {
+  blueManaSpent?: number;
+  flaskBlueThisTurn?: number;
+  centerLockedThroughTurn?: number;
+  scheduledBlueEffects?: { turns: number; sourceInstanceId: string; cardId: string; effects: CardEffect[]; dueTurn?: number; ownerOnly?: boolean }[];
   pendingCreatureEchoes?: string[];
   allyDeathSummonUsage?: Record<string,{turnNumber:number;count:number}>;
   id: PlayerId;
@@ -646,6 +720,8 @@ export interface PlayerState {
   resourceUsesThisTurn: ManaPool;
   /** Syrren unlock; belongs to the player and lasts until this match ends. */
   flameUpgradedForMatch?: true;
+  flameHeroTargetedThisTurn?: true;
+  pendingMeteors?: { dueTurn: number; amount: number; cardId: string; sourceInstanceId: string }[];
   phasedOut: PhasedOutMinion[];
   scheduledDraws?: ScheduledDraw[];
   /** Advanced for a private move from hand to deck; PvP discards old tracking aliases. */
@@ -703,6 +779,7 @@ export interface MatchStats {
 }
 
 export interface GameState {
+  creatureFreezeApplications?: number;
   matchId: string;
   phase: GamePhase;
   turnStep: TurnStep;
@@ -759,6 +836,7 @@ export type GameAction =
     }
   | {
       type: 'ACTIVATE_ABILITY';
+      paymentMode?: AbilityPaymentMode;
       playerId: PlayerId;
       sourceKind: 'MINION' | 'FIELD';
       instanceId: string;

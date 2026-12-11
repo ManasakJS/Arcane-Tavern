@@ -1,3 +1,6 @@
+import iceGiant from '../../data/dec11-ice-giant-cards.json';
+import blueReworkCards from '../../data/blue-rework-cards.json';
+import blueReworkRetired from '../../data/blue-rework-retired.json';
 import redReworkCards from '@/data/red-rework-cards.json';
 import { describe, expect, it } from 'vitest';
 import base from '@/data/cards.json';
@@ -101,19 +104,28 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    expect(getAllCards()).toHaveLength(561 + redReworkCards.length);
-    expect(cards).toHaveLength(495 + redReworkCards.filter(c=>c.collectible).length);
+    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant];
+    const retired = new Set(blueReworkRetired);
+    expect(getAllCards()).toHaveLength(authored.length);
+    expect(cards).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
     expect(expansion).toHaveLength(216);
-    expect(setOf(getAllCards().map(c => c.id)).size).toBe(561 + redReworkCards.length);
+    expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
     expect(getAllDecks()).toHaveLength(33);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
-    for (const color of ['BLUE','BLACK','WHITE','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
+    for (const color of ['BLACK','WHITE','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
+    expect(split('BLUE')).toEqual([20,24,13,6].map((n,i) =>
+      n + [...blueReworkCards, ...iceGiant].filter(c=>c.collectible && c.rarity===rarities[i]).length -
+      blueReworkRetired.filter(id=>getCardDef(id).color==='BLUE' && getCardDef(id).rarity===rarities[i]).length));
     expect(split('RED')).toEqual([15,19,8,4].map((n,i)=>n + redReworkCards.filter(c=>c.collectible && c.rarity===rarities[i]).length));
     expect(split('YELLOW')).toEqual([15,19,19,3]);
-    expect(split('GREEN')).toEqual([15,31,16,5]);
-    expect(split('MULTI')).toEqual([11,14,6,3]);
+    expect(split('GREEN')).toEqual([17,33,16,7]);
+    expect(split('MULTI')).toEqual([11,14,6,3].map((n,i)=>n - blueReworkRetired.filter(id=>getCardDef(id).color==='MULTI' && getCardDef(id).rarity===rarities[i]).length));
     expect(split('COLORLESS')).toEqual([13,15,8,4]);
-    expect(setOf(cards.filter(c => c.color === 'MULTI').map(group)).size).toBe(21);
+    const fullColorPairs = setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible).map(group));
+    expect(fullColorPairs.size).toBe(21);
+    const retainedRetirements = new Set(blueReworkRetired);
+    expect(setOf(cards.filter(c => c.color === 'MULTI').map(group)).size).toBe(
+      setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible && !retainedRetirements.has(c.id)).map(group)).size);
     for (const attr of ['name', 'nameEn'] as const) {
       const initial = setOf([...base, ...glojo].map(c => normalized(c[attr])));
       for (const card of expansion) {

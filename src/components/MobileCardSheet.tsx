@@ -1,3 +1,4 @@
+import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -88,7 +89,7 @@ export const MobileCardSheet: React.FC = () => {
   const handInstance = inspectedCard?.source === 'HAND'
     ? state?.players[inspectedCard.ownerId].hand.find(c=>c.instanceId===inspectedCard.instanceId)
     : undefined;
-  const cardDef = printed ? withInstanceManaCost(printed, handInstance) : undefined;
+  const cardDef = printed ? withInstanceManaCost(printed, handInstance, state ?? undefined, inspectedCard?.ownerId) : undefined;
 
   if (!inspectedCard || !state || !cardDef) {
     return null;
@@ -247,7 +248,7 @@ export const MobileCardSheet: React.FC = () => {
         boardMinion.statuses.laceration > 0 ||
         boardMinion.statuses.burn > 0 ||
         boardMinion.statuses.wet > 0 ||
-        boardMinion.statuses.freeze > 0 ||
+        isFrozen(boardMinion.statuses) ||
         boardMinion.statuses.sleep > 0 ||
         hasCombatWear ||
         boardMinion.tapped ||
@@ -395,10 +396,10 @@ export const MobileCardSheet: React.FC = () => {
                       Wet {boardMinion.statuses.wet}
                     </span>
                   )}
-                  {boardMinion.statuses.freeze > 0 && (
+                  {isFrozen(boardMinion.statuses) && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-950 border border-cyan-300/70 text-cyan-100 font-bold">
                       <Snowflake className="w-3.5 h-3.5" />
-                      Freeze {boardMinion.statuses.freeze}
+                      Freeze {boardMinion.statuses.innateFreeze ? '∞' : boardMinion.statuses.freeze}
                     </span>
                   )}
                   {boardMinion.statuses.sleep > 0 && (

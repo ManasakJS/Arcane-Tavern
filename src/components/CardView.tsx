@@ -1,3 +1,4 @@
+import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { getColorDef } from '@/engine';
 import { ManaCrest } from './ManaCrest';
@@ -850,7 +851,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     minion.statuses.laceration > 0 ||
     minion.statuses.burn > 0 ||
     minion.statuses.wet > 0 ||
-    minion.statuses.freeze > 0 ||
+    isFrozen(minion.statuses) ||
     minion.statuses.sleep > 0 ||
     minion.statuses.vulnerable > 0 || minion.statuses.weakened > 0 ||
     hasCombatWear;
@@ -1015,13 +1016,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   )}
 
                   {/* Freeze / Wet / Sleep subtle visual overlays */}
-                  {minion.statuses.freeze > 0 && (
+                  {isFrozen(minion.statuses) && (
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 z-10 bg-cyan-400/20 border-2 border-cyan-200/70"
                     />
                   )}
-                  {minion.statuses.sleep > 0 && minion.statuses.freeze === 0 && (
+                  {minion.statuses.sleep > 0 && !isFrozen(minion.statuses) && (
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 z-10 bg-indigo-950/35"
@@ -1127,13 +1128,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.wet}
                 </span>
               )}
-              {minion.statuses.freeze > 0 && (
+              {isFrozen(minion.statuses) && (
                 <span
-                  title={t(`Freeze ${minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`, `Freeze ${minion.statuses.freeze} (cannot attack, block or use tap abilities)`)}
+                  title={t(`Freeze ${minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`, `Freeze ${minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze} (cannot attack, block or use tap abilities)`)}
                   className="px-1 py-0 rounded-full bg-cyan-900/95 border border-cyan-200 text-[8px] font-display font-extrabold text-cyan-100 flex items-center gap-0.5 shadow"
                 >
                   <Snowflake className="w-2.5 h-2.5 text-cyan-200" />
-                  {minion.statuses.freeze}
+                  {minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze}
                 </span>
               )}
               {minion.statuses.sleep > 0 && (

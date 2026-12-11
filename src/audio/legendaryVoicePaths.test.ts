@@ -8,7 +8,6 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('Legendary summon audio', () => {
   it('has an allowlisted clip for every collectible Legendary Creature, not spells or tokens', () => {
     const cards = getCollectibleCards().filter(c => c.rarity === 'LEGENDARY' && c.type === 'CREATURE');
-    expect(cards).toHaveLength(27);
     expect([...LEGENDARY_VOICE_IDS].sort()).toEqual(cards.map(c => c.id).sort());
     for (const id of ['ex-red-028','ex-gray-031','glo-grn-015','red-rework-phoenix']) {
       expect(legendaryVoicePath(id)).toBe(`/audio/summon-${id}.mp3`);

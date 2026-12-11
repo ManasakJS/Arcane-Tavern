@@ -77,7 +77,7 @@ describe('red rework card additions using the existing engine', () => {
     const graveSize = played.players.player.graveyard.length;
     resolveDeaths(played, [], new Set(spirits.map((minion) => minion.instanceId)));
     expect(played.players.player.resources.RED).toBe(flameBefore);
-    expect(played.players.player.graveyard).toHaveLength(graveSize);
+    expect(played.players.player.graveyard).toHaveLength(graveSize + 2);
 
     played.players.player.resources.RED = 4;
     const { state: activated } = dispatchAction(played, {

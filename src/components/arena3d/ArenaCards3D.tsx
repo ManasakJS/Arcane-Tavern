@@ -1,3 +1,4 @@
+import { isFrozen } from '@/engine/types';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -691,7 +692,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
   useEffect(() => {
     const topMat = materials[2] as THREE.MeshStandardMaterial;
     topMat.color.copy(minion.tapped ? TAPPED_TINT : WHITE_COLOR);
-    if (minion.statuses.freeze > 0) {
+    if (isFrozen(minion.statuses)) {
       topMat.emissive.copy(FREEZE_EMISSIVE);
       topMat.emissiveIntensity = 0.24;
     } else if (minion.statuses.burn > 0) {
@@ -708,6 +709,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
     materials,
     minion.tapped,
     minion.statuses.freeze,
+    minion.statuses.innateFreeze,
     minion.statuses.burn,
     minion.statuses.sleep,
   ]);

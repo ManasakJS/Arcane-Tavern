@@ -166,7 +166,7 @@ export type InteractionState =
     };
 
 export interface XPickerState {
-  mode: 'PLAY_CARD' | 'ACTIVATE_ABILITY';
+  mode: 'PLAY_CARD' | 'ACTIVATE_ABILITY' | 'ABILITY_PAYMENT';
   cardId: string;
   instanceId: string;
   sourceKind?: 'MINION' | 'FIELD';
@@ -597,7 +597,7 @@ function chooseAutoPrimaryManaColor(state: GameState, playerId: PlayerId): ManaC
   for (const card of player.hand) {
     const printed = findCardDef(card.cardId);
     if (!printed) continue;
-    const def = withInstanceManaCost(printed, card);
+    const def = withInstanceManaCost(printed, card, state, playerId);
     for (const color of MANA_COLOR_ORDER) {
       const {manaCost: cost} = def;
       const req = (cost.colored[color] ?? 0) +
@@ -628,6 +628,7 @@ function computeMaxXForCost(
   cost: ManaCost
 ): number {
   const player = state.players[playerId];
+  if (cardDef.maxManaX) return Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color]);
   const baseMax = getMaxAffordableX(player.manaPool, cost);
   const discount =
     state.timeOfDay === 'NIGHT' ? Math.max(0, cardDef.nightBonus?.xDiscount ?? 0) : 0;
@@ -1638,7 +1639,7 @@ function applyVisualEventToDisplayState(
           tempAttackBonus: 0,
           tempHealthBonus: 0,
           tempKeywords: [],
-          statuses: createEmptyStatuses(),
+          statuses: { ...createEmptyStatuses(), ...(cardDef?.startsWithInnateFreeze && { innateFreeze: true }) },
           tapped: false,
           summoningSickness: !hasHaste,
           activatedUsedThisTurn: false,
@@ -1782,6 +1783,13 @@ function applyVisualEventToDisplayState(
             m.statuses.burnTickAccumMs = 0;
           }
         }
+      }
+      break;
+    }
+    case 'STATUS_REMOVED': {
+      if (event.innateFreeze && event.target.kind === 'MINION') {
+        const minion = findMinionOnAnyBoard(next, event.target.instanceId);
+        if (minion) delete minion.statuses.innateFreeze;
       }
       break;
     }
@@ -1984,6 +1992,8 @@ function getEventDurationMs(event: GameEvent): number {
       return 380;
     case 'TURN_MANA_PICKED':
       return 120;
+    case 'METEOR_IMPACT':
+      return 450;
     case 'SPELL_CAST':
       return 220;
     case 'BATTLECRY_TRIGGERED':
@@ -4148,10 +4158,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
       if (!card) return;
 
-      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
+      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
 
       if (cardDef.manaCost.hasX && opts?.xValue === undefined) {
-        const maxX = computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
+        const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
         set({
           hoveredCard: null,
@@ -4316,11 +4326,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
       if (!card) return;
 
-      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
+      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
       if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
-        const maxX = computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
+        const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
         set({
           hoveredCard: null,
@@ -4382,10 +4392,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
       if (!card) return;
 
-      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card);
+      const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
       if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex });
       if (cardDef.manaCost.hasX) {
-        const maxX = computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
+        const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
         set({
           hoveredCard: null,
@@ -4526,6 +4536,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const clampedX = Math.max(0, Math.min(xPicker.maxX, Math.floor(xValue)));
       set({ xPicker: null });
+
+      if (xPicker.mode === 'ABILITY_PAYMENT' && xPicker.sourceKind && xPicker.abilityId) {
+        const paymentMode = getCardDef(xPicker.cardId).activatedAbility?.paymentOptions?.[xValue]?.mode;
+        if (!paymentMode || !canActivateAbility(gameState,'player',xPicker.sourceKind,xPicker.instanceId,xPicker.abilityId,0,paymentMode).valid) return;
+        sfx.play('click');
+        executePlayerAction({type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:xPicker.sourceKind,
+          instanceId:xPicker.instanceId,abilityId:xPicker.abilityId,paymentMode});
+        return;
+      }
 
       if (xPicker.mode === 'PLAY_CARD') {
         const check = canPlayCard(
@@ -4684,6 +4703,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const cardDef = getCardDef(source.cardId);
       const ability = cardDef.activatedAbility;
       if (!ability || ability.id !== abilityId) return;
+
+      if (ability.paymentOptions) {
+        sfx.play('click');
+        set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ABILITY_PAYMENT',cardId:cardDef.id,
+          instanceId,sourceKind,abilityId,maxX:ability.paymentOptions.length-1}});
+        return;
+      }
 
       if (ability.cost.hasX) {
         const maxX = computeMaxXForCost(gameState, 'player', cardDef, ability.cost);

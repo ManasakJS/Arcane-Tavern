@@ -252,15 +252,39 @@ function dealStatusDamage(
   });
 }
 
-function consumeBleeding(
+/** Award once when a creature dies to a batch containing Forest Reclaims Bleeding. */
+export function awardForestReclaimLethal(draft: GameState, source: PlayerId, events: GameEvent[]): void {
+  const player = draft.players[source];
+  const sourceCardId = 'glo-ctl-grn-15';
+  player.resources.GREEN += 2;
+  events.push({
+    id: nextEventId(draft), type: 'RESOURCE_GAINED', playerId: source,
+    color: 'GREEN', amount: 2, newTotal: player.resources.GREEN, sourceCardId,
+  });
+  const field = player.field ? findCardDef(player.field.cardId)?.fieldAura : undefined;
+  const result = applyHealingWithLaceration(player.hero, 1 + (field?.kind === 'HEALING_BONUS' ? field.amount : 0));
+  if (result.healedAmount > 0) {
+    events.push({
+      id: nextEventId(draft), type: 'HEALING_DONE', sourcePlayerId: source, sourceCardId,
+      target: {kind:'HERO',playerId:source}, amount:result.healedAmount,newHp:result.newHp,
+    });
+  }
+}
+
+export function consumeBleeding(
   draft: GameState, owner: PlayerId, target: DamageableTarget, ref: TargetRef,
-  events: GameEvent[],
+  events: GameEvent[], multiplier = 1, source = other(owner),
 ): void {
   if (target.statuses.bleeding <= 0) return;
-  const damage = getBleedingDamage(target.statuses).reduce((sum, value) => sum + value, 0);
+  const damage = getBleedingDamage(target.statuses).reduce((sum, value) => sum + value, 0) * multiplier;
+  const eligible = 'health' in target && target.health > 0 && target.statuses.bleedingForestReclaim?.some(Boolean);
   target.statuses.bleeding = 0;
   target.statuses.bleedingDamage = [];
-  dealStatusDamage(draft, owner, target, ref, 'bleeding', damage, events);
+  delete target.statuses.bleedingForestReclaim;
+  dealStatusDamage(draft, owner, target, ref, 'bleeding', damage, events, source);
+  if (eligible && 'health' in target && target.health <= 0) {
+    awardForestReclaimLethal(draft, other(owner), events);
+  }
 }
 
 export function resolveBleedingOnCombatAction(

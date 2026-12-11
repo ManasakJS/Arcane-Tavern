@@ -225,23 +225,26 @@ describe('GLOJO confirmed Green cards', () => {
     expect(()=>play(s)).toThrow();
   });
 
-  it('exiles only allied Hydras and includes the opposing hero and creatures in the deterministic pool', () => {
+  it('exiles only allied Hydras and prioritizes living enemy creatures before the hero', () => {
     const s=spell('glo-pdf-grn-hydra-onslaught');
-    s.players.player.graveyard=[{instanceId:'a',cardId:'glo-grn-014'},{instanceId:'b',cardId:'glo-grn-007'}];
+    s.players.player.graveyard=[
+      {instanceId:'a',cardId:'glo-grn-014'},{instanceId:'b',cardId:'glo-grn-007'},
+      {instanceId:'x',cardId:'dec11-grn-hydra-one-head'},
+      {instanceId:'field',cardId:'dec11-grn-hydra-sanctuary'},
+    ];
     s.players.ai.graveyard=[{instanceId:'z',cardId:'glo-grn-014'}];
-    const solo=play(s).state;
-    expect(solo.players.player.graveyard.some(c=>c.instanceId==='a')).toBe(false);
-    expect(solo.players.player.graveyard.some(c=>c.instanceId==='b')).toBe(true);
-    expect(solo.players.ai.graveyard).toEqual(s.players.ai.graveyard);
-    expect(solo.players.ai.hero.statuses.bleeding).toBe(1);
-    put(s,'ai','eligible'); put(s,'player','safe');
-    const rolls=new Set(Array.from({length:20},(_,i)=>{
-      s.rngState=123456789*i+42;
-      const result=play(s).state;
-      expect(result.players.player.board[0]!.statuses.bleeding).toBe(0);
-      return result.players.ai.hero.statuses.bleeding;
-    }));
-    expect([...rolls].sort()).toEqual([0,1]);
+    put(s,'ai','eligible');
+    const enemy = s.players.ai.board.find(m=>m?.instanceId==='eligible')!;
+    enemy.health = 1;
+    const {state:result,events}=play(s);
+    expect(result.players.player.graveyard.some(c=>['a','x','field'].includes(c.instanceId))).toBe(false);
+    expect(result.players.player.graveyard.some(c=>c.instanceId==='b')).toBe(true);
+    expect(result.players.ai.graveyard.some(c=>c.instanceId==='z')).toBe(true);
+    expect(result.players.ai.hero.hp).toBe(s.players.ai.hero.hp-2);
+    expect(result.players.ai.hero.statuses.bleeding).toBe(0);
+    expect(events.filter(e=>e.type==='DAMAGE_DEALT').map(e=>e.target)).toEqual([
+      {kind:'MINION',instanceId:'eligible'},{kind:'HERO',playerId:'ai'},{kind:'HERO',playerId:'ai'},
+    ]);
   });
 
   it('draws a highest-cost creature independently for each side, and actually pays the discounted price later', () => {

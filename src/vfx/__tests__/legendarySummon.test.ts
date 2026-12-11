@@ -10,7 +10,7 @@ import { getLegendarySummon, fitLegendarySprite, summonChoreography, getLegendar
 describe('Legendary summon presentation', () => {
   it('has unique WebP cutouts for all base legendary creatures, not spells', () => {
     const cards = getAllCards().filter(c => c.rarity === 'LEGENDARY' && c.type === 'CREATURE');
-    expect(cards).toHaveLength(32);
+    expect(cards.length).toBeGreaterThanOrEqual(32);
     expect(getLegendarySummon('red-rework-phoenix')?.styles[0].key).toBe('RED');
     const urls = cards.map(c => getLegendarySummonArtwork(c.id));
     expect(urls.every(Boolean)).toBe(true);

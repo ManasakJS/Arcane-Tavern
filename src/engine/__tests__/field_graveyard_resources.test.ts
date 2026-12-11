@@ -156,7 +156,7 @@ describe('v3 1-Slot Field System, Graveyard-to-Resource Conversion & All 7 Resou
     const base = createPlayingState('yellow_deck', 'black_deck');
 
     // 1. Mono-color spell (lightning_bolt -> RED), Multi skewed (aegis_paladin_marshal: 2Y+1W -> YELLOW),
-    //    Colorless (iron_golem -> player hero YELLOW), Non-collectible token (skeleton_token -> ignored!)
+    //    Colorless (iron_golem -> player hero YELLOW), Non-collectible token (skeleton_token -> no payout)
     let state: GameState = {
       ...base,
       players: {
@@ -219,6 +219,7 @@ describe('v3 1-Slot Field System, Graveyard-to-Resource Conversion & All 7 Resou
     expect(state.players.player.resources.YELLOW).toBe(2);
     expect(state.players.player.resources.WHITE).toBe(0);
     expect(state.players.player.resources.BLACK).toBe(0);
+    expect(state.players.player.graveyard).toContainEqual(expect.objectContaining({cardId:'skeleton_token'}));
 
     // 2. 50-50 pip tiebreak (chronomech_scout: 1 YELLOW + 1 GRAY) deterministically hits both colors across seeds
     const tieResults = new Set<ManaColor>();
@@ -339,7 +340,7 @@ describe('v3 1-Slot Field System, Graveyard-to-Resource Conversion & All 7 Resou
       }).state;
     }
     expect(state.players.player.board[0]?.health).toBe(3);
-    expect(state.players.player.resources.RED).toBe(2);
+    expect(state.players.player.resources.RED).toBe(4);
     expect(canUseGraveyardResource(state, 'player', 'RED').valid).toBe(false);
 
     // 5. BLACK (Corpse): draw 1, self -2 HP (20 -> 18) — armor 2 absorbs 2 dmg first (armor 2 -> 0, hp 20),
@@ -415,7 +416,7 @@ describe('Syrren’s match-scoped Flame upgrade', () => {
   const shoot = (state: GameState, target: typeof enemyHero | typeof ownHero | typeof creature) =>
     dispatchAction(state, { type: 'USE_GRAVEYARD_RESOURCE', playerId: 'player', color: 'RED', target }).state;
 
-  it('only unlocks the opposing hero, shares the cap across targets, then refreshes the cap next turn', () => {
+  it('base hero cap is one; permanent upgraded Flame applies burn three times across any legal targets', () => {
     let state = createPlayingState('red_deck', 'black_deck');
     state.players.player.resources.RED = 14;
     state.players.player.manaPool.RED = 12;
@@ -424,9 +425,9 @@ describe('Syrren’s match-scoped Flame upgrade', () => {
       instanceId: creature.instanceId, ownerId: 'ai', health: 6, maxHealth: 6, baseHealth: 6, armor: 0,
     });
     const initialLife = state.players.ai.hero.hp;
+    state = shoot(state, enemyHero);
     expect(() => shoot(state, enemyHero)).toThrow(/Invalid or missing target/);
-    expect(state.players.player.resources.RED).toBe(14);
-    state = shoot(state, creature);
+    expect(state.players.player.resources.RED).toBe(13);
     state = shoot(state, creature);
     expect(canUseGraveyardResource(state, 'player', 'RED').valid).toBe(false);
 
@@ -436,13 +437,13 @@ describe('Syrren’s match-scoped Flame upgrade', () => {
     expect(state.players.player.flameUpgradedForMatch).toBe(true);
     expect(state.players.ai.flameUpgradedForMatch).toBeUndefined();
     expect(() => shoot(state, ownHero)).toThrow(/Invalid or missing target/);
-    expect(state.players.player.resources.RED).toBe(10);
+    expect(state.players.player.resources.RED).toBe(12);
     state = shoot(state, enemyHero);
     state.players.player.board[0] = null; // Removing the source cannot undo a resolved match upgrade.
-    state = shoot(state, enemyHero);
-    expect(state.players.ai.hero.hp).toBe(initialLife - 2);
+    expect(state.players.ai.hero.hp).toBe(initialLife - 1);
+    expect(state.players.ai.hero.statuses.burn).toBe(1);
     expect(() => shoot(state, enemyHero)).toThrow();
-    expect(state.players.player.resources.RED).toBe(6);
+    expect(state.players.player.resources.RED).toBe(11);
 
     for (const playerId of ['player', 'ai'] as const) {
       state = dispatchAction(state, { type: 'END_TURN', playerId }).state;
@@ -453,8 +454,9 @@ describe('Syrren’s match-scoped Flame upgrade', () => {
     }
     expect(state.activePlayer).toBe('player');
     expect(state.players.player.resourceUsesThisTurn.RED).toBe(0);
-    state = shoot(state, enemyHero);
-    expect(state.players.ai.hero.hp).toBe(initialLife - 3);
+    for (let i = 0; i < 3; i++) state = shoot(state, enemyHero);
+    expect(state.players.ai.hero.statuses.burn).toBe(0); // Fourth stack triggers Combustion.
+    expect(() => shoot(state, enemyHero)).toThrow();
     expect(createPlayingState('red_deck', 'black_deck').players.player.flameUpgradedForMatch).toBeUndefined();
   });
 });
