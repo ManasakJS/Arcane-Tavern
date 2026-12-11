@@ -5,11 +5,15 @@ import {
   getValidTargetsForCard, MAX_CREATURE_SLOTS,
   type CardDefinition, type GameAction, type GameState, type MinionInstance, type PlayerId,
 } from '@/engine';
-import { planSpellShowcase, spellShowcaseProfile, type SpellAnchors } from '../spellShowcase';
+import { planSpellShowcase, type SpellAnchors } from '../spellShowcase';
 import { drawSpellMotion } from '../spellMotion';
 import { projectEventsForSeat } from '../../../server/projection';
 
 const seats: PlayerId[] = ['player', 'ai'];
+const creatureCatalogue=getAllCards().filter(c=>c.type==='CREATURE'&&!c.retired);
+const activated=creatureCatalogue.find(c=>c.activatedAbility)!;
+const twoCost=creatureCatalogue.find(c=>c.cost===2)!;
+const haste=creatureCatalogue.find(c=>c.keywords.includes('HASTE'))!;
 
 function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = false): GameState {
   const {state} = createMatch({ playerDeckId: 'red_deck', aiDeckId: 'blue_deck', aiDifficulty: 'normal', seed: 261 });
@@ -28,19 +32,20 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     side.manaPool = createEmptyManaPool();
     for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
       side.manaPool[color] = 12;
+      side.maxManaPool[color] = 12;
     }
     const board = Array<MinionInstance | null>(MAX_CREATURE_SLOTS).fill(null);
-    const variedSlots = seat === 'player' && card.multiCreatureTargets?.maxFriendlyBoardSize ? [0, 1]
+    const variedSlots = seat === 'player' && (card.multiCreatureTargets?.maxFriendlyBoardSize || card.minEnemyBoardLead) ? [0, 1]
       : seat === 'ai' && card.multiCreatureTargets?.minEnemyBoardLead ? [0, 1, 2, 3, 4, 6]
       : [0, 1, Math.floor(MAX_CREATURE_SLOTS / 2), MAX_CREATURE_SLOTS - 1];
     for (const slotIndex of variedSlots) {
       const hp = slotIndex === 1 ? 4 : 2;
       board[slotIndex] = {
         instanceId: `${seat}-fixture-${slotIndex}`,
-        cardId: slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin',
+        cardId: card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin',
         ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
         armor: armored ? 2 : 0, keywords: card.multiCreatureTargets?.coordinatedClash ? ['FLYING'] : ['FLYING','REACH','WALL','HASTE','FIRST_STRIKE','LIFELINK'], tempAttackBonus: 0, tempHealthBonus: 0,
-        tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
+        tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: card.creatureTargetFilter?.minStatusStacks?.status==='wet' ? card.creatureTargetFilter.minStatusStacks.amount : 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
         tapped: !card.multiCreatureTargets?.coordinatedClash, summoningSickness: false, activatedUsedThisTurn: false,
       };
     }
@@ -58,13 +63,17 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   }
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  if(card.effects.some(e=>e.type==='TRAIN_MARKED_HAND_CREATURE'))state.players.player.hand.push({instanceId:'training-candidate',cardId:twoCost.id});
+  const exile=card.effects.find(e=>e.type==='EXILE_HASTE_FROM_GRAVEYARD');
+  if(exile?.type==='EXILE_HASTE_FROM_GRAVEYARD')state.players.player.graveyard=
+    Array.from({length:exile.count},(_,i)=>({instanceId:'haste-'+i,cardId:haste.id}));
   return state;
 }
 
 function play(card: CardDefinition, state: GameState) {
   const instanceId = state.players.player.hand[0].instanceId;
   let slotIndex: number | undefined;
-  const xValue = card.manaCost.hasX ? 3 : undefined;
+  const xValue = card.manaCost.hasX || card.maxManaX ? 3 : undefined;
   const check = canPlayCard(state, 'player', instanceId, xValue);
   if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
   const targets = card.multiCreatureTargets ? getMultiCreatureSelections(state, 'player', instanceId).sort((a,b)=>b.length-a.length)[0] : undefined;
@@ -128,9 +137,9 @@ function validateDraw(cues: ReturnType<typeof planSpellShowcase>) {
   expect(drawingCalls).toBeGreaterThan(0);
 }
 
-const reviewed = getAllCards().filter(c => spellShowcaseProfile(c));
+const reviewed = getAllCards().filter(c => !c.retired && (c.type==='INSTANT' || c.type==='SORCERY'));
 
-describe.each(reviewed.map(card => [card.id, card] as const))('reviewed spell %s', (_id, card) => {
+describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s', (_id, card) => {
   it('legally casts and renders from its actual event, for both PvP views and both FX settings', () => {
     const errors: string[] = [];
     for (const attacker of seats) for (const armor of [false, true]) {
@@ -138,7 +147,14 @@ describe.each(reviewed.map(card => [card.id, card] as const))('reviewed spell %s
       let played: ReturnType<typeof play>;
       try { played = play(card, fixture); }
       catch (e) { errors.push(e instanceof Error ? e.message : String(e)); continue; }
-      expect(played.state.players.player.hand.every(c => c.instanceId !== 'cast-expansion')).toBe(true);
+      if(card.storeBlueManaOnFirstCast){
+        expect(played.state.players.player.hand.find(c=>c.instanceId==='cast-expansion')?.storedBlueMana).toBe(true);
+        const secondCast=play(card,played.state);
+        expect(secondCast.state.players.player.hand.every(c=>c.instanceId!=='cast-expansion')).toBe(true);
+        const e=secondCast.events.find(e=>e.type==='SPELL_CAST'&&e.cardId===card.id);
+        if(!e||e.type!=='SPELL_CAST')throw Error('No visual event for second stored-mana cast');
+        validateDraw(planSpellShowcase(card,e,anchorsFor(played.state,false)));
+      }else expect(played.state.players.player.hand.every(c => c.instanceId !== 'cast-expansion')).toBe(true);
       for (const mirrored of [false, true]) {
         const events = mirrored ? projectEventsForSeat(played.events, 'ai') : played.events;
         const cast = events.find(e => e.type === 'SPELL_CAST' && e.cardId === card.id);

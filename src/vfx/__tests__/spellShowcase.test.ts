@@ -31,11 +31,10 @@ describe('spell showcase', () => {
       { kind: 'bolt', at: anchors.target(minion), from: caster, motif: 'lightning', impact: 'hit' },
     ]);
   });
-  it('drops Meteor from high above its actual chosen target and follows with a local shockwave', () => {
+  it('drops Meteor from high above its actual chosen target with a dedicated single-target cinematic', () => {
     const cues = plan('red-rework-meteor', {target:minion});
     expect(cues).toMatchObject([
-      {kind:'bolt',at:anchors.target(minion),from:{x:271,y:8},motif:'fire',impact:'hit'},
-      {kind:'wave',at:anchors.target(minion),delay:165,impact:'sweep'},
+      {kind:'bolt',at:anchors.target(minion),motif:'fire',impact:'hit',cinematic:'legendaryMeteor'},
     ]);
   });
   it('uses a friendly hero crest for a self-buff, not a projectile toward the enemy', () => {
