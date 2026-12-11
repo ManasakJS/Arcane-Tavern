@@ -217,6 +217,19 @@
   mask-image: linear-gradient(180deg, transparent, #000 5%, #000 95%, transparent);
   pointer-events: none;
 }
+/* Square art used to appear as a centered tile with blurred side columns.
+   Cover only this aspect band and bias the crop upward toward faces. */
+[data-painted-frame] [data-art-fill="cover-square"] .art-foreground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: 50% 31%;
+  mask-image: none;
+}
 [data-painted-frame] .rarity-art::after { display: none; }
 [data-painted-frame] .rarity-ribbon {
   position: absolute;

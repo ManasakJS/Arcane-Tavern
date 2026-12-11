@@ -439,9 +439,10 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
   const [failedSources, setFailedSources] = React.useState<ReadonlySet<string>>(() => new Set());
   const src = [fittedSrc, originalSrc].find((candidate) => candidate && !failedSources.has(candidate));
   const [panoramicSrc, setPanoramicSrc] = React.useState<string>();
+  const [squareSrc, setSquareSrc] = React.useState<string>();
   if (src) {
     return (
-      <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} style={{ background: art.bgGradient }}>
+      <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} data-art-fill={framed && squareSrc === src ? 'cover-square' : undefined} style={{ background: art.bgGradient }}>
         {framed && (
           <img src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false}
             className="art-edge-fill" />
@@ -460,7 +461,9 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
           decoding="async"
           draggable={false}
           onLoad={framed ? ({ currentTarget: image }) => {
-            if (image.naturalWidth / image.naturalHeight > 1.7) setPanoramicSrc(src);
+            const ratio = image.naturalWidth / image.naturalHeight;
+            if (ratio > 1.7) setPanoramicSrc(src);
+            if (ratio > 0 && ratio < 1.18) setSquareSrc(src);
           } : undefined}
           onError={() => setFailedSources((previous) => new Set(previous).add(src))}
         />
