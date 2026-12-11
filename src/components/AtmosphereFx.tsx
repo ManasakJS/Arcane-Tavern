@@ -1,3 +1,4 @@
+import { drawAuthoredEpic, drawAuthoredIce, ICE_STORM_ID, ICE_STORM_MS, surfaceForCreatureSlots, warmAuthoredSpell, warmIceStorm, type SpellBounds } from '@/vfx/authoredBattleSpells';
 import { prepareEffekseerLayer } from '@/vfx/effekseerSprites';
 import { useEffect, useRef } from 'react';
 import { getOpponentId, type GameEvent, type PlayerId } from '@/engine';
@@ -15,13 +16,14 @@ const palette = {
   night: ['112,151,255', '202,207,255'],
 } as const;
 type Style = keyof typeof palette;
-type Cue = { style: Style; side?: PlayerId; cinematicMeteor?: boolean };
-type Scene = Cue & { started: number };
+type Cue = { style: Style; side?: PlayerId; cinematicMeteor?: boolean; cinematicIce?: boolean };
+type Scene = Cue & { started: number; geometry?: { key: string; board: SpellBounds; occupied: SpellBounds[] } };
 
 export function atmosphereCue(event: GameEvent): Cue | undefined {
   if (event.type === 'TIME_OF_DAY_CHANGED') return { style: event.to === 'DAY' ? 'day' : 'night' };
   if (event.type === 'METEOR_IMPACT') return { style: 'meteor', ...(event.cardId==='meteor_cataclysm' ? { cinematicMeteor:true } : {}) };
   if (event.type === 'SPELL_CAST') {
+    if (event.cardId === ICE_STORM_ID) return { style: 'frost', cinematicIce: true };
     if (event.cardId === 'flame_sweep') return { style: 'sweep', side: getOpponentId(event.playerId) };
   }
   if (event.type === 'BATTLECRY_TRIGGERED') {
@@ -201,6 +203,7 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
     if (!cv || !host || !ctx) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const scenes: Scene[] = [];
+    if (!reduce.matches) { warmIceStorm(); warmAuthoredSpell('meteor-epic'); }
     const sprites = new Map<Style, HTMLImageElement>();
     for (const style of Object.keys(palette) as Style[]) {
       const image = new Image();
@@ -221,7 +224,7 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
       clear();
       for (let i = 0; i < scenes.length;) {
         const scene = scenes[i];
-        const duration = scene.cinematicMeteor ? METEOR_DURATION_MS : !scene.side ? 1430 : scene.style === 'inferno' ? 1130 : 940;
+        const duration = scene.cinematicMeteor ? METEOR_DURATION_MS : scene.cinematicIce ? ICE_STORM_MS : !scene.side ? 1430 : scene.style === 'inferno' ? 1130 : 940;
         const t = Math.max(0, (now - scene.started) / duration);
         if (t >= 1) { scenes.splice(i, 1); continue; }
         i++;
@@ -229,16 +232,26 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
         const rect = lane ? lane.getBoundingClientRect() : root;
         // Let the effect spill across cards and the central gutter, with no per-card clipping.
         const pad = scene.side ? Math.min(15, rect.height * .12) : 0;
-        if (scene.cinematicMeteor) {
-          const rows=Array.from(host.querySelectorAll('[data-board-side]:not([data-slot-kind])'))
-            .map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
-          if (rows.length===2) {
-            const [a,b]=rows;
-            const left=Math.min(a.left,b.left),top=Math.min(a.top,b.top);
-            drawMeteorCataclysm(ctx,{x:left-root.left,y:top-root.top,w:Math.max(a.right,b.right)-left,
-              h:Math.max(a.bottom,b.bottom)-top},t,quality==='low'||Math.min(root.width,root.height)<440);
-          } else {
-            drawMeteorCataclysm(ctx,{x:0,y:0,w:root.width,h:root.height},t,quality==='low'||Math.min(root.width,root.height)<440);
+        if (scene.cinematicMeteor || scene.cinematicIce) {
+          const key = root.width + ':' + root.height;
+          if (!scene.geometry || scene.geometry.key !== key) {
+            const slots = Array.from(host.querySelectorAll('[data-slot-kind="CREATURE"]'));
+            const board = surfaceForCreatureSlots(slots.map(s=>s.getBoundingClientRect()),root)
+              ?? {x:0,y:0,w:root.width,h:root.height};
+            const occupied = scene.cinematicIce ? slots.flatMap(slot => {
+              const unit = slot.querySelector('[data-target-kind="MINION"]');
+              if (!unit) return [];
+              const bounds = unit.getBoundingClientRect();
+              return bounds.width>0 && bounds.height>0 ? [{x:bounds.left-root.left,y:bounds.top-root.top,w:bounds.width,h:bounds.height}] : [];
+            }) : [];
+            scene.geometry = {key,board,occupied};
+          }
+          const {board,occupied} = scene.geometry;
+          const compact = quality==='low' || Math.min(root.width,root.height)<440;
+          if (scene.cinematicMeteor) {
+            if (!drawAuthoredEpic(ctx,board,t,compact)) drawMeteorCataclysm(ctx,board,t,compact);
+          } else if (!drawAuthoredIce(ctx,board,occupied,t,compact)) {
+            draw(ctx,scene,board.x,board.y,board.w,board.h,t,compact,sprites.get('frost'));
           }
         } else {
           draw(ctx, scene, rect.left - root.left, rect.top - root.top - pad, rect.width, rect.height + pad * 2, t, quality === 'low', sprites.get(scene.style));
