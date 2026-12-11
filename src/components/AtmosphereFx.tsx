@@ -1,6 +1,8 @@
+import { prepareEffekseerLayer } from '@/vfx/effekseerSprites';
 import { useEffect, useRef } from 'react';
 import { getOpponentId, type GameEvent, type PlayerId } from '@/engine';
 import { useGameStore } from '@/store/useGameStore';
+import { drawMeteorCataclysm, prepareCataclysmGrains, METEOR_DURATION_MS } from '@/vfx/meteorImpactFx';
 
 const palette = {
   sweep: ['255,152,47', '255,226,143'],
@@ -13,12 +15,12 @@ const palette = {
   night: ['112,151,255', '202,207,255'],
 } as const;
 type Style = keyof typeof palette;
-type Cue = { style: Style; side?: PlayerId };
+type Cue = { style: Style; side?: PlayerId; cinematicMeteor?: boolean };
 type Scene = Cue & { started: number };
 
 export function atmosphereCue(event: GameEvent): Cue | undefined {
   if (event.type === 'TIME_OF_DAY_CHANGED') return { style: event.to === 'DAY' ? 'day' : 'night' };
-  if (event.type === 'METEOR_IMPACT') return { style: 'meteor' };
+  if (event.type === 'METEOR_IMPACT') return { style: 'meteor', ...(event.cardId==='meteor_cataclysm' ? { cinematicMeteor:true } : {}) };
   if (event.type === 'SPELL_CAST') {
     if (event.cardId === 'flame_sweep') return { style: 'sweep', side: getOpponentId(event.playerId) };
   }
@@ -219,7 +221,7 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
       clear();
       for (let i = 0; i < scenes.length;) {
         const scene = scenes[i];
-        const duration = !scene.side ? 1430 : scene.style === 'meteor' ? 1280 : scene.style === 'inferno' ? 1130 : 940;
+        const duration = scene.cinematicMeteor ? METEOR_DURATION_MS : !scene.side ? 1430 : scene.style === 'inferno' ? 1130 : 940;
         const t = Math.max(0, (now - scene.started) / duration);
         if (t >= 1) { scenes.splice(i, 1); continue; }
         i++;
@@ -227,7 +229,20 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
         const rect = lane ? lane.getBoundingClientRect() : root;
         // Let the effect spill across cards and the central gutter, with no per-card clipping.
         const pad = scene.side ? Math.min(15, rect.height * .12) : 0;
-        draw(ctx, scene, rect.left - root.left, rect.top - root.top - pad, rect.width, rect.height + pad * 2, t, quality === 'low', sprites.get(scene.style));
+        if (scene.cinematicMeteor) {
+          const rows=Array.from(host.querySelectorAll('[data-board-side]:not([data-slot-kind])'))
+            .map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+          if (rows.length===2) {
+            const [a,b]=rows;
+            const left=Math.min(a.left,b.left),top=Math.min(a.top,b.top);
+            drawMeteorCataclysm(ctx,{x:left-root.left,y:top-root.top,w:Math.max(a.right,b.right)-left,
+              h:Math.max(a.bottom,b.bottom)-top},t,quality==='low'||Math.min(root.width,root.height)<440);
+          } else {
+            drawMeteorCataclysm(ctx,{x:0,y:0,w:root.width,h:root.height},t,quality==='low'||Math.min(root.width,root.height)<440);
+          }
+        } else {
+          draw(ctx, scene, rect.left - root.left, rect.top - root.top - pad, rect.width, rect.height + pad * 2, t, quality === 'low', sprites.get(scene.style));
+        }
       }
       if (scenes.length) frame = requestAnimationFrame(tick);
     };
@@ -238,6 +253,10 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
         clear();
       }
       if (!next.activeEvent || next.activeEvent === before.activeEvent || reduce.matches) return;
+      if ((next.activeEvent.type==='SPELL_CAST'||next.activeEvent.type==='METEOR_IMPACT')&&next.activeEvent.cardId==='meteor_cataclysm') {
+        prepareEffekseerLayer('meteor');prepareEffekseerLayer('burst');prepareCataclysmGrains();
+        if(quality==='high'){prepareEffekseerLayer('fire');prepareEffekseerLayer('smoke');}
+      }
       const cue = atmosphereCue(next.activeEvent);
       if (!cue) return;
       if (scenes.length >= 3) scenes.shift();

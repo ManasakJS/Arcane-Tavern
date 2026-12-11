@@ -1,3 +1,9 @@
+import {ARMORY_SIGNATURE_MS,armorySignature,drawArmorySignature} from './armorySignature';
+import {armoryFxFor,drawArmorySpell} from './armorySpellFx';
+import {drawSpellParticles, SPELL_PARTICLE_LIFETIME, type ParticleBudget} from './spellParticles';
+import { drawNamedSpell } from './namedSpellFx';
+import {drawLegendaryMeteor, LEGENDARY_METEOR_MS} from './legendaryMeteor';
+import { drawEffekseerCue } from './effekseerSprites';
 import type { SpellCue } from './spellShowcase';
 import type { FxQuality, Point } from './types';
 import atlasUrl from './spell-atlas.webp';
@@ -141,22 +147,42 @@ function pressureWave(ctx: CanvasRenderingContext2D, c: SpellCue, t: number,
   const { radius, edge, dust } = impactEnvelope(t);
   const wide = c.impact === 'sweep';
   const twist = c.seed % 27 / 27 * Math.PI;
-  const bands = small ? 1 : 2;
+  const bands = small ? 1 : wide ? 3 : 2;
   ctx.save();
   ctx.translate(c.at.x, c.at.y + (wide ? height * .20 : 0));
   ctx.rotate(tilt);
   for (let band = 0; band < bands; band++) {
-    const u = band === 0 ? radius : radius * .79;
-    const gloss = edge * (band === 0 ? .88 : .34);
+    const u = radius * (1-band*.17);
+    const gloss = edge * (band === 0 ? 1 : band===1 ? .53 : .29);
     const rx = span * u;
     const ry = height * u;
-    // The front opens in short broken crescents instead of a single hard ring.
-    for (let j = 0; j < (small ? 2 : 3); j++) {
-      const step = j * TAU / (small ? 2 : 3) + twist + (band ? -.13 : 0);
-      const arcLength = (small ? 1.94 : 1.67) * (.85 + noise(c.seed + j * 113) * .22);
-      arc(ctx, 0, 0, rx, ry, 0, step, step + arcLength, c.glow, (small ? 6 : 10) * (1 - t * .70), gloss * .37);
-      arc(ctx, 0, 0, rx, ry, 0, step + .14, step + arcLength * .90, j % 2 ? c.accent : c.core,
-        (small ? 1.8 : 3.3) * (1 - t * .52), gloss);
+    // Curved ribbons carry a translucent body, a hot irregular crest and a late
+    // layer of dust. Element-specific ripples avoid a uniform neon outline.
+    const waves = c.motif === 'water' ? 3 : c.motif === 'fire' ? 8 :
+      c.motif === 'frost' ? 6 : c.motif === 'shadow' ? 5 : c.motif === 'lightning' ? 11 : 4;
+    const segments=small?2:3;
+    for(let j=0;j<segments;j++){
+      const start=j*TAU/segments+twist+(band?-.16:0);
+      const arclen=(small?2.39:1.91)*(.83+noise(c.seed+j*113)*.23);
+      const subdivisions=small?11:20;
+      const pts=Array.from({length:subdivisions+1},(_,i)=>{
+        const u=i/subdivisions,a=start+u*arclen,envelope=Math.sin(u*Math.PI);
+        const ripple=Math.sin(a*waves+6*t-band*.52),wrinkle=.034*Math.cos(a*(waves+5)-12*t);
+        const r=1+.069*ripple+wrinkle;
+        return {x:Math.cos(a)*rx*r,y:Math.sin(a)*ry*r,
+          z:envelope*(1.3+5.8*Math.max(0,ripple))*gloss};
+      });
+      ctx.beginPath();
+      pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y-p.z):ctx.moveTo(p.x,p.y-p.z));
+      for(let i=pts.length-1;i>=0;i--)ctx.lineTo(pts[i].x,pts[i].y+pts[i].z*.74);
+      ctx.closePath();
+      const g=ctx.createLinearGradient(0,-ry,0,ry);
+      g.addColorStop(0,flash(c.glow,gloss*.19));g.addColorStop(.47,flash(c.glow,gloss*.63));
+      g.addColorStop(1,flash(j%2?c.accent:c.core,gloss*.52));
+      ctx.fillStyle=g;ctx.fill();
+      ctx.beginPath();
+      pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y-p.z*.56):ctx.moveTo(p.x,p.y-p.z*.56));
+      ctx.strokeStyle=flash(j%2?c.accent:c.core,gloss*.88);ctx.lineWidth=(small?1.05:1.77)*(1-t*.52);ctx.stroke();
     }
   }
 
@@ -483,12 +509,86 @@ function risingWeave(ctx: CanvasRenderingContext2D, c: SpellCue, t: number, r: n
   motes(ctx, c, t, span, true, small);
 }
 
+/** A small readable visual verb, added only at a confirmed anchor.
+ * Non-damaging spells never display a pressure hit or fake damage number. */
+function castSignature(ctx:CanvasRenderingContext2D,c:SpellCue,t:number,r:number,small=false){
+  if (!c.signature || c.signature==='impact' || c.signature==='surge') return;
+  const f=fade(t,.22,.40),p=out(t),x=c.at.x,y=c.at.y;
+  if(f<.012)return;
+  ctx.save();ctx.translate(x,y);
+  const signature=c.signature;
+  if(signature==='restore'||signature==='bloom'){
+    // A muted base halo with petal-like light rising out of it.
+    arc(ctx,0,r*.46,r*(.44+.47*p),r*.23,0,0,TAU,c.accent,1.7,f*.64);
+    const n=small?4:9;
+    for(let i=0;i<n;i++){
+      const q=clamp((t-i*.019)/.85),a=i*2.4+q*2.2;
+      const xx=Math.cos(a)*r*(.16+.70*q),yy=r*(.38-1.27*q)+Math.sin(a)*r*.19;
+      const d=1.15+noise(c.seed+i*32)*4.1;
+      ctx.fillStyle=flash(i%3?c.accent:c.core,fade(q,.20,.30)*.81);
+      ctx.beginPath();ctx.ellipse(xx,yy,d,d*.45,a,0,TAU);ctx.fill();
+    }
+    if(signature==='restore'&&!small) halo(ctx,0,-p*14,r*.77,c.core,f*.26);
+  } else if(signature==='mana'||signature==='insight'){
+    // Cards unfurl; mana gems contract towards the anchor instead.
+    const n=small?3:5;
+    for(let i=0;i<n;i++){
+      const q=smooth((t-i*.047)/.49),a=i*TAU/n+c.seed%5;
+      ctx.save();ctx.translate(Math.cos(a)*r*(signature==='mana'?1.06-.80*q:.19+.75*q),
+        Math.sin(a)*r*.56-r*.24*q);ctx.rotate(signature==='mana'?t*1.7+a:-.17+(i-n*.5)*.13*q);
+      const d=5.6+(i%3)*1.6;
+      ctx.beginPath();
+      if(signature==='mana'){ctx.moveTo(0,-d);ctx.lineTo(d*.66,0);ctx.lineTo(0,d);ctx.lineTo(-d*.66,0);ctx.closePath();}
+      else ctx.roundRect(-d*.57,-d*.80,d*1.14,d*1.61,2);
+      ctx.fillStyle=flash(c.glow,f*.24);ctx.fill();
+      ctx.strokeStyle=flash(i%2?c.accent:c.core,f*.84);ctx.lineWidth=1.45;ctx.stroke();ctx.restore();
+    }
+  } else if(signature==='rift'){
+    // Inward-folding portals have two lips and leave the center unobscured.
+    const rad=r*(.31+.59*p);
+    for(const flip of [-1,1]) {
+      const dx=flip*r*(.20+.17*p);
+      ctx.beginPath();ctx.moveTo(0,-rad*.82);
+      ctx.bezierCurveTo(dx*1.45,-rad*.41,dx*1.15,rad*.39,0,rad*.82);
+      ctx.bezierCurveTo(dx*1.85,rad*.40,dx*1.98,-rad*.26,0,-rad*.82);
+      ctx.fillStyle=flash(c.glow,f*.50);ctx.fill();
+      ctx.strokeStyle=flash(c.accent,f*.64);ctx.lineWidth=1.52;ctx.stroke();
+    }
+  } else if(signature==='bind'||signature==='countdown'){
+    // Staggered closing arcs read as a lock or timer, not a damage explosion.
+    const n=signature==='countdown'?3:small?2:4;
+    const open=1-.33*smooth(t/.76);
+    for(let i=0;i<n;i++){
+      const a=i*TAU/n+(signature==='countdown'?-1:1)*t*.95;
+      arc(ctx,0,0,r*open,r*.62*open,0,a,a+TAU/n*.69,i%2?c.accent:c.core,1.8,f*.74);
+      const dx=Math.cos(a)*r*open,dy=Math.sin(a)*r*.62*open;
+      ctx.beginPath();ctx.moveTo(dx,dy-3.5);ctx.lineTo(dx+3.5,dy);ctx.lineTo(dx,dy+3.5);ctx.lineTo(dx-3.5,dy);ctx.closePath();
+      ctx.fillStyle=flash(c.core,f*.85);ctx.fill();
+    }
+  } else {
+    const n=small?1:2;
+    for(let i=0;i<n;i++)arc(ctx,0,r*.35,r*(.51+.45*p-i*.16),r*(.22+i*.075),i*.25,0,TAU,i?c.accent:c.core,1.4,f*(.67-i*.19));
+  }
+  ctx.restore();
+}
+
 export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elapsed: number, quality: FxQuality,
-  reduced: boolean, compact: boolean) {
-  const t = elapsed / (reduced ? 390 : c.kind === 'wave' ? 960 : c.kind === 'bolt' ? 790 : 870);
-  if (t < 0 || t >= 1) return;
+  reduced: boolean, compact: boolean, particleBudget?:ParticleBudget) {
+  if (c.cinematic === 'legendaryMeteor' && !reduced) {
+    const small = compact || quality === 'low';
+    drawLegendaryMeteor(ctx, c.at, elapsed, small);
+    drawSpellParticles(ctx,c,elapsed,small,particleBudget);
+    return;
+  }
+  const signatureArmory = armorySignature(c);
+  const particleElapsed = signatureArmory === 'blade' ? elapsed - 300 : elapsed;
+  const t = elapsed / (reduced ? 390 : signatureArmory ? ARMORY_SIGNATURE_MS : armoryFxFor(c) ? 1110 : c.kind === 'wave' ? 960 : c.kind === 'bolt' ? 790 : 870);
   const small = compact || quality === 'low';
-  const r = (small ? 44 : 58) * c.scale;
+  if (t < 0 || t >= 1) {
+    if (!reduced&&elapsed>0) drawSpellParticles(ctx,c,particleElapsed,small,particleBudget);
+    return;
+  }
+  const r = (small ? 44 : 61) * c.scale;
   const { x, y } = c.at;
   ctx.save();
   ctx.lineCap = 'round';
@@ -497,17 +597,31 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
     // No moving, scaling, or strobing in reduced motion.
     const f = fade(t, .18, .41);
     arc(ctx, x, y, c.width ? Math.min(c.width * .43, 240) : r, c.width ? 20 : r * .58, 0, 0, TAU, c.accent, 1.5, f * .66);
+  } else if(drawArmorySignature(ctx,c,t,small)) {
+    // Card-specific timing and material; ordinary damage/armor events stay independent.
+  } else if(drawArmorySpell(ctx,c,t,small)) {
+    // The material and separate native plates replace the generic emblem.
+  } else if (drawNamedSpell(ctx, c, t, small)) {
+    // A verified card-specific Effekseer atlas replaces the generic shape.
   } else if (c.kind === 'bolt') {
+    drawEffekseerCue(ctx,c,t,r,small);
     bolt(ctx, c, t, r, small);
   } else if (c.kind === 'wave') {
+    drawEffekseerCue(ctx,c,t,r,small);
     fieldWave(ctx, c, t, r, small);
   } else if (c.kind === 'shield') {
+    const baked=drawEffekseerCue(ctx,c,t,r,small);
+    ctx.globalAlpha=baked?.77:1;
     shieldForm(ctx, c, t, r, small);
+    if(!small) castSignature(ctx,c,t,r);
   } else if (c.kind === 'growth') {
+    drawEffekseerCue(ctx,c,t,r,small);
     risingWeave(ctx, c, t, r, small);
+    if(!c.width) castSignature(ctx,c,t,r,small);
   } else {
     const f = fade(t, .23, .39);
     const rise = out(t);
+    drawEffekseerCue(ctx,c,t,r,small);
     if (c.impact === 'hit') pressureWave(ctx, c, (t - .13) / .82, r * 1.34, r * .68, small);
     const shape = c.motif === 'frost' ? 'frost' : c.kind === 'veil' ? 'smoke' : 'seal';
     stamp(ctx, texture(shape, c.glow), x, y - 8 - rise * 17, r * (1.50 + .66 * rise),
@@ -515,8 +629,12 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
     stamp(ctx, texture(c.motif === 'frost' ? 'shards' : 'rift', c.accent), x, y + 10,
       r * (1 + rise), r * (.50 + .64 * rise), t * -.39, f * .45);
     motes(ctx, c, t, r, true, small);
+    castSignature(ctx,c,t,r,small);
   }
   ctx.restore();
+  if(!reduced) drawSpellParticles(ctx,c,particleElapsed,small,particleBudget);
 }
 
-export const SPELL_MOTION_LIFETIME = 970;
+export const SPELL_MOTION_LIFETIME = SPELL_PARTICLE_LIFETIME;
+
+export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : SPELL_MOTION_LIFETIME;

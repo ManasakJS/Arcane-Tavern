@@ -1,3 +1,8 @@
+import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
+import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
+import { prepareNamedSpell, usesNamedSpell } from '@/vfx/namedSpellFx';
+import { warmLegendaryMeteor } from '@/vfx/legendaryMeteor';
+import { effekseerLayerFor, prepareEffekseerLayer } from '@/vfx/effekseerSprites';
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/useGameStore';
 import { getGuardAnchor, ParticleEngine } from '@/vfx';
@@ -11,7 +16,7 @@ import {
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, type LegendarySummon,
 } from '@/vfx/legendarySummon';
 import type { PlayerId } from '@/engine/types';
-import { drawSpellMotion, prepareSpellAtlas, SPELL_MOTION_LIFETIME } from '@/vfx/spellMotion';
+import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
 import type { SpellCue } from '@/vfx/spellShowcase';
 import type { Point } from '@/vfx/types';
 
@@ -91,7 +96,18 @@ export function VfxCanvas() {
       if (document.hidden) return;
       if (cmd.type === 'SPELL_SHOWCASE') {
         const now = performance.now();
-        if (!reduceMotion?.matches) prepareSpellAtlas();
+        if (!reduceMotion?.matches) {
+          prepareSpellAtlas();
+          for (const cue of cmd.cues.slice(0,8)) {
+            prepareSpellParticles(cue);
+            if (cue.cinematic === 'legendaryMeteor') warmLegendaryMeteor();
+            else {
+              if(armoryFxFor(cue)) prepareArmorySpell(cue);
+              else if (usesNamedSpell(cue)) prepareNamedSpell(cue.cardId);
+              prepareEffekseerLayer(effekseerLayerFor(cue));
+            }
+          }
+        }
         for (const cue of cmd.cues.slice(0, 8)) spellFx.push({ cue, start: now + cue.delay });
         if (spellFx.length > 14) spellFx.splice(0, spellFx.length - 14);
         wake();
@@ -181,11 +197,13 @@ export function VfxCanvas() {
         engine.step(dtSec, nowMs);
         ctx.clearRect(0, 0, viewportW, viewportH);
         engine.render(ctx);
+        const compactSpellFx = Math.min(viewportW, viewportH) < 560;
+        const particleBudget = newParticleBudget(compactSpellFx || qualityRef.current === 'low');
         for (let i = spellFx.length - 1; i >= 0; i--) {
           const fx = spellFx[i], age = nowMs - fx.start;
           const reduce = Boolean(reduceMotion?.matches);
-          if (age >= (reduce ? 390 : SPELL_MOTION_LIFETIME)) spellFx.splice(i, 1);
-          else drawSpellMotion(ctx, fx.cue, age, qualityRef.current, reduce, Math.min(viewportW, viewportH) < 560);
+          if (age >= spellMotionLifetime(fx.cue, reduce)) spellFx.splice(i, 1);
+          else drawSpellMotion(ctx, fx.cue, age, qualityRef.current, reduce, compactSpellFx, particleBudget);
         }
         for (let i = summonFx.length - 1; i >= 0; i--) {
           const fx = summonFx[i];

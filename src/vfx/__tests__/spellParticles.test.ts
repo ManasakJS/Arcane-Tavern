@@ -1,0 +1,52 @@
+import {expect,it} from 'vitest';
+import {getAllCards,type GameEvent} from '@/engine';
+import {planSpellShowcase,type SpellCue,type SpellAnchors} from '../spellShowcase';
+import {getParticleProfile,particleBeat,particleQuota,newParticleBudget,PARTICLE_HIGH_LIMIT,PARTICLE_COMPACT_LIMIT} from '../spellParticles';
+const anchors:SpellAnchors={hero:s=>({x:s==='player'?120:680,y:s==='player'?390:200}),board:s=>({x:400,y:s==='player'?390:200,width:560}),
+ target:()=>({x:615,y:201}),owner:()=> 'ai',flanks:s=>[125,680].map(x=>({x,y:s==='player'?390:200,width:90}))};
+const all=getAllCards().filter(c=>!c.retired&&['INSTANT','SORCERY'].includes(c.type));
+const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef7134',accent:'#ffa863',core:'#ffe8cd',
+  motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
+it('gives every playable spell a nonempty particle composition',()=>{
+ expect(all).toHaveLength(294);
+ const forms=new Set<string>();
+ for(const card of all){
+  const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',
+   ...(card.targetRequirement==='NONE'?{}:{target:{kind:'MINION',instanceId:'t'}})};
+  const cues=planSpellShowcase(card,cast,anchors);
+  expect(cues.length,card.id).toBeGreaterThan(0);
+  for(const fx of cues){const p=getParticleProfile(fx);forms.add(p.form);
+   expect(p.high,card.id).toBeGreaterThanOrEqual(18);
+   expect(p.compact,card.id).toBeGreaterThanOrEqual(7);
+  }
+ }
+ expect(forms.size).toBeGreaterThanOrEqual(8);
+});
+it('spends a fixed frame-wide draw budget with a light compact mode',()=>{
+ for(const max of [PARTICLE_HIGH_LIMIT,PARTICLE_COMPACT_LIMIT]){
+  const credit=newParticleBudget(max===PARTICLE_COMPACT_LIMIT);
+  let drawn=0;
+  for(let i=0;i<14;i++)drawn+=particleQuota(cue,max===PARTICLE_COMPACT_LIMIT,credit);
+  expect(drawn).toBe(max);
+  expect(credit.remaining).toBe(0);
+ }
+});
+it('gives a projectile a trail without displaying a premature hit',()=>{
+ expect(particleBeat(cue,130).burst).toBe(0);
+ expect(particleBeat(cue,130).flight).toBeGreaterThan(0);
+ expect(particleBeat(cue,480).burst).toBeGreaterThan(0);
+ expect(particleBeat({...cue,cinematic:'legendaryMeteor'},380).burst).toBe(0);
+ expect(particleBeat({...cue,cinematic:'legendaryMeteor'},640).burst).toBeGreaterThan(0);
+ expect(particleBeat(cue,1250).burst).toBe(0);
+});
+
+it('keeps particle scan, atlas and fling paths off when a cast is reduced motion',async()=>{
+ const {drawSpellMotion}=await import('../spellMotion');
+ const calls:string[]=[];
+ const mock=new Proxy({}, {get:(_,key)=>()=>calls.push(String(key))}) as CanvasRenderingContext2D;
+ const credit=newParticleBudget(false);
+ drawSpellMotion(mock,{...cue,cinematic:'legendaryMeteor'},120,'high',true,false,credit);
+ expect(credit.remaining).toBe(PARTICLE_HIGH_LIMIT);
+ expect(calls).not.toContain('drawImage');
+ expect(calls).not.toContain('rotate');
+});
