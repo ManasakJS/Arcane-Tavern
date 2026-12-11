@@ -318,14 +318,14 @@ describe('v3 Status Effects (Poison 3-turn / Bleeding->Laceration / Armor / Comb
     });
     expect(evolved.state.players.ai.hero.statuses.bleeding).toBe(0);
     expect(evolved.state.players.ai.hero.statuses.laceration).toBe(0)
-    expect(evolved.state.players.ai.hero.hp).toBe(34);
+    expect(evolved.state.players.ai.hero.hp).toBe(32);
     expect(evolved.events).toContainEqual(
       expect.objectContaining({
         type: 'STATUS_EVOLVED',
         fromStatus: 'bleeding',
         toStatus: 'laceration',
         stacks: 4,
-        damage: 4,
+        damage: 6,
       }),
     );
   });
