@@ -222,7 +222,6 @@ export function getEffectiveCreatureStats(
   if (cardDef?.whiteFlyIfAllyInjured && owner.board.some(m=>m && m.instanceId!==minion.instanceId && m.health>0 && m.health<m.maxHealth))
     keywordSet.add('FLYING');
   const groundedByBargain=(minion.whiteGroundedThroughTurn??-1)>=state.turnNumber;
-  if (groundedByBargain) keywordSet.delete('FLYING');
   if ((minion.whiteGroundedBuffThroughTurn??-1)>=state.turnNumber) {attackBonus+=2;healthBonus+=2;}
   if (cardDef?.whiteAurelia) {
     const mask=minion.whiteAureliaMask??0;
@@ -243,6 +242,7 @@ export function getEffectiveCreatureStats(
       keywordSet.add('FLYING');
     }
   }
+  if (groundedByBargain) keywordSet.delete('FLYING');
   if (cardDef?.whiteGraveSelfBuffCap !== undefined) {
     const count = owner.graveyard.filter(card=>card.cardId===minion.cardId).length;
     attackBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.attack));

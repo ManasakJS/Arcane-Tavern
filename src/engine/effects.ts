@@ -1358,8 +1358,7 @@ export function resolveEffects(
         if (target?.kind!=='MINION') break;
         const m=findMinionOnBoard(draft,target.instanceId)?.minion;
         if (!m || m.ownerId!==sourcePlayerId) break;
-        const statuses=['bleeding','burn','poison','wet','freeze','weakened','laceration','vulnerable'] as const;
-        resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,0,statuses.map(status=>({type:'REMOVE_CREATURE_STATUS',status,amount:'ALL'})));
+        resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,0,WHITE_STATUS_CLEANSE.map(status=>({type:'REMOVE_CREATURE_STATUS',status,amount:'ALL'})));
         healTarget(draft,sourcePlayerId,cardDef.id,target,Math.max(0,m.maxHealth-m.health),events);
         break;
       }
