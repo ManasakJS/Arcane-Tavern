@@ -431,7 +431,7 @@ export const HandFan: React.FC<HandFanProps> = ({
             const isHiddenCard = cardInst.cardId === HIDDEN_CARD_ID;
             const burnSeconds = isHiddenCard ? undefined : getHandBurnSeconds(gameState, 'player', cardInst);
             const baseDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
-            const cardDef = baseDef ? withInstanceManaCost(baseDef, cardInst) : undefined;
+            const cardDef = baseDef ? withInstanceManaCost(baseDef, cardInst, gameState, 'player') : undefined;
             const check =
               !isAnimating && cardDef
                 ? canPlayCard(gameState, 'player', cardInst.instanceId)
@@ -656,7 +656,7 @@ export const HandFan: React.FC<HandFanProps> = ({
         >
           <CardView cardId={dragState.cardId} card={(() => {
             const def = findCardDef(dragState.cardId);
-            return def ? withInstanceManaCost(def, hand.find(c=>c.instanceId===dragState.instanceId)) : undefined;
+            return def ? withInstanceManaCost(def, hand.find(c=>c.instanceId===dragState.instanceId), gameState, 'player') : undefined;
           })()} size={cardSize} paintedFrame playable />
         </div>
       )}

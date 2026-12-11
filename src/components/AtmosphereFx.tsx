@@ -18,9 +18,9 @@ type Scene = Cue & { started: number };
 
 export function atmosphereCue(event: GameEvent): Cue | undefined {
   if (event.type === 'TIME_OF_DAY_CHANGED') return { style: event.to === 'DAY' ? 'day' : 'night' };
+  if (event.type === 'METEOR_IMPACT') return { style: 'meteor' };
   if (event.type === 'SPELL_CAST') {
     if (event.cardId === 'flame_sweep') return { style: 'sweep', side: getOpponentId(event.playerId) };
-    if (event.cardId === 'meteor_cataclysm') return { style: 'meteor', side: getOpponentId(event.playerId) };
   }
   if (event.type === 'BATTLECRY_TRIGGERED') {
     const style = event.cardId === 'inferno_hellkite' ? 'inferno'
@@ -132,7 +132,7 @@ function draw(ctx: CanvasRenderingContext2D, scene: Scene, x: number, y: number,
     sparks(cx, cy, u, seed, 21, .32 * size);
   };
 
-  if (!scene.side) {
+  if (!scene.side && scene.style !== 'meteor') {
     const p = stage(t, .02, .91);
     const opacity = stage(t, .02, .32) * (1 - stage(t, .52, 1));
     const cy = middle + h * (scene.style === 'night' ? -.04 : .04) * (1 - p);
