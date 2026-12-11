@@ -1,4 +1,4 @@
-import { getWhiteZone } from './whiteTime';
+import { awakenWhiteDamageCrest, getWhiteZone, preventsWhiteCreatureDamage, storeWhiteHealing, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
@@ -243,9 +243,13 @@ function dealStatusDamage(
   status: 'bleeding' | 'laceration' | 'wet' | 'burn', damage: number, events: GameEvent[],
   source = other(owner),
 ): void {
-  const res = applyDamageWithArmorAndLaceration(target, damage, {
+  const minion=ref.kind==='MINION'
+    ?draft.players[owner].board.find(m=>m?.instanceId===ref.instanceId) : undefined;
+  const blocked=minion && preventsWhiteCreatureDamage(draft,minion);
+  const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
   });
+  if (minion) awakenWhiteDamageCrest(draft,minion,res.hpDamage);
   if (source !== owner) draft.stats.damageDealt[source] += res.hpDamage;
   events.push({
     id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,
@@ -263,7 +267,9 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
     color: 'GREEN', amount: 2, newTotal: player.resources.GREEN, sourceCardId,
   });
   const field = player.field ? findCardDef(player.field.cardId)?.fieldAura : undefined;
-  const result = applyHealingWithLaceration(player.hero, 1 + (field?.kind === 'HEALING_BONUS' ? field.amount : 0));
+  const amount=whiteRemielMultiplier(draft,source,'HEAL')+(field?.kind==='HEALING_BONUS'?field.amount:0);
+  const result = applyHealingWithLaceration(player.hero,amount);
+  storeWhiteHealing(draft,result.healedAmount);
   if (result.healedAmount > 0) {
     events.push({
       id: nextEventId(draft), type: 'HEALING_DONE', sourcePlayerId: source, sourceCardId,

@@ -233,7 +233,9 @@ export function getEffectiveCreatureStats(
     if(mask&4) {keywordSet.add('TRAMPLE');keywordSet.add('UNTIRING');}
     else keywordSet.add('LIFELINK');
   }
-  if (cardDef?.whiteGroundedAtNight && state.timeOfDay === 'NIGHT') keywordSet.delete('FLYING');
+  const crestTime=minion.heldTime && minion.heldTime.throughTurn>=state.turnNumber
+    ? minion.heldTime.timeOfDay : state.timeOfDay;
+  if (cardDef?.whiteGroundedAtNight && crestTime === 'NIGHT') keywordSet.delete('FLYING');
   if (minion.whiteDamageCrestActivated && cardDef?.whiteDamageCrest) {
     if (cardDef.whiteDamageCrest === 'WALL') keywordSet.add('WALL');
     else {
