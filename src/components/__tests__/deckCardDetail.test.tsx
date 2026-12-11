@@ -6,6 +6,7 @@ import expansionCards from '@/data/expansion-cards.json';
 import { getCardIllustrationUrl } from '../cardArtRegistry';
 import { LocaleProvider, cardText, localeKey } from '@/i18n/Locale';
 import { DeckBuilderModal } from '../DeckBuilderModal';
+import { useGameStore } from '@/store/useGameStore';
 import { LobbyScreen } from '../LobbyScreen';
 
 // Use a real long expansion card without rendering the entire 321-card gallery in jsdom.
@@ -44,6 +45,7 @@ describe('Deck Builder card detail', () => {
     expect(effects.querySelector('.line-clamp-3')).toBeNull();
     expect((within(dialog).getByRole('button', { name: 'Add to deck' }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(dialog).getByText('Deck is full')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Try card' })).toBeNull();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: english.name })).toBeNull();
     expect(closeBuilder).not.toHaveBeenCalled();
@@ -134,4 +136,29 @@ describe('Card Collection', () => {
     fireEvent.click(gallery.getByRole('button', { name: 'Close collection' }));
     await waitFor(() => expect(document.activeElement).toBe(menu));
   });
+  it('starts a disposable match from the expanded Collection card and repeats the same test', () => {
+    localStorage.setItem(localeKey, 'en');
+    const saved = useGameStore.getState();
+    try {
+      render(<LocaleProvider><DeckBuilderModal open mode="collection" onClose={() => {}} /></LocaleProvider>);
+      fireEvent.click(screen.getByRole('button', { name: 'View details for ' + english.name }));
+      fireEvent.click(within(screen.getByRole('dialog', { name: english.name })).getByRole('button', { name: 'Try card' }));
+      const current = useGameStore.getState();
+      expect(current.screen).toBe('GAME');
+      expect(current.gameMode).toBe('BOT');
+      expect(current.practiceCardId).toBe(sample.id);
+      expect(current.gameState?.players.player.hand.map(c => c.cardId)).toEqual([sample.id]);
+      expect(current.settings).toBe(saved.settings);
+      expect(current.customDecks).toBe(saved.customDecks);
+      fireEvent.click(screen.getByRole('button', { name: 'Close card details' }));
+      current.rematch();
+      expect(useGameStore.getState().gameState?.players.player.hand[0].cardId).toBe(sample.id);
+      current.returnToLobby();
+      expect(useGameStore.getState().practiceReturnCardId).toBe(sample.id);
+      expect(useGameStore.getState().gameState).toBeNull();
+    } finally {
+      useGameStore.setState(saved);
+    }
+  });
+
 });
