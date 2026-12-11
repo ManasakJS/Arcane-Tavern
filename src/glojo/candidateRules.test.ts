@@ -88,7 +88,7 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
       ...(card.cleanseModes?{castMode:card.cleanseModes[0].status}:{}),
       ...(card.type==='CREATURE'?{slotIndex:3}:adjacent!==undefined?{slotIndex:adjacent}:{})});
     expect(result.state.players.player.hand.some(c=>c.instanceId==='card-to-test')).toBe(false);
-    expect(result.events.some(e=>e.type===(card.type==='CREATURE'?'MINION_SUMMONED':'SPELL_CAST'))).toBe(true);
+    expect(result.events.some(e=>e.type===(card.type==='CREATURE'?'MINION_SUMMONED':card.type==='FIELD'?'FIELD_PLAYED':'SPELL_CAST'))).toBe(true);
   });
 });
 
