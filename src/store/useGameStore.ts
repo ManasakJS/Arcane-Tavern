@@ -1,3 +1,4 @@
+import { createCardPractice } from '@/engine/cardPractice';
 import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
 import { readViewportMode } from '@/hooks/useViewportMode';
@@ -284,6 +285,10 @@ export function registerGameStoreAuthHooks(hooks: GameStoreAuthHooks | null): vo
 
 export interface GameStoreState {
   screen: 'LOBBY' | 'GAME';
+  practiceCardId: string | null;
+  practiceReturnCardId: string | null;
+  startCardPractice: (cardId: string) => void;
+  dismissPracticeReturn: () => void;
   gameMode: GameMode;
   online: OnlineState;
   inspectedCard: InspectedCardInfo | null;
@@ -3356,6 +3361,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set((state) => ({
           gameMode: 'ONLINE',
           screen: 'GAME',
+          practiceCardId: null,
+          practiceReturnCardId: null,
           gameState: msg.state,
           displayState: msg.state,
           isAnimating: false,
@@ -3593,6 +3600,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
   return {
     screen: 'LOBBY',
+    practiceCardId: null,
+    practiceReturnCardId: null,
     gameMode: 'BOT',
     online: createInitialOnlineState(),
     inspectedCard: null,
@@ -3970,6 +3979,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
     },
 
+    dismissPracticeReturn: () => set({ practiceReturnCardId: null }),
+
+    startCardPractice: (cardId) => {
+      const current = get();
+      if (current.online.matchmakingStatus !== 'IDLE' ||
+          (current.screen === 'GAME' && current.practiceCardId !== cardId)) return;
+      const seed = Math.floor(Math.random() * 0x100000000);
+      const state = createCardPractice(cardId, seed);
+      if (!state) return;
+      stopOpponentDisconnectTimer();
+      cancelSession();
+      instantAnimationsMode = false;
+      set({
+        gameMode: 'BOT',
+        screen: 'GAME',
+        practiceCardId: cardId,
+        practiceReturnCardId: null,
+        gameState: state,
+        displayState: state,
+        actionLog: [],
+        recapLog: [],
+        hoveredCard: null,
+        turnSecondsLeft: DEFAULT_TURN_SECONDS,
+      });
+    },
+
     startMatch: (options) => {
       stopOpponentDisconnectTimer();
       cancelSession();
@@ -4039,6 +4074,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set((prev) => ({
         gameMode: 'BOT',
         screen: 'GAME',
+        practiceCardId: null,
+        practiceReturnCardId: null,
         gameState: state,
         displayState: state,
         isAnimating: false,
@@ -5271,7 +5308,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         get().requestRematch();
         return;
       }
-      get().startMatch({ instantAnimations: instantAnimationsMode });
+      const practice = get().practiceCardId;
+      if (practice) get().startCardPractice(practice);
+      else get().startMatch({ instantAnimations: instantAnimationsMode });
     },
 
     returnToLobby: () => {
@@ -5279,9 +5318,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         get().leaveOnlineMatch();
         return;
       }
+      const practice = get().practiceCardId;
       cancelSession();
       set({
         screen: 'LOBBY',
+        practiceCardId: null,
+        practiceReturnCardId: practice,
         gameState: null,
         displayState: null,
         actionLog: [],
@@ -5309,7 +5351,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      if (!settings.turnTimerEnabled) return;
+      if (get().practiceCardId || !settings.turnTimerEnabled) return;
       if (!gameState || !isPlayerPriority(gameState)) {
         return;
       }
