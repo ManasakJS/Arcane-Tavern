@@ -825,7 +825,7 @@ export function applyStatus(
 
   switch (status) {
     case 'bleeding': {
-      const damage = exactBleeding ? Math.max(0, exactBleeding.damagePerStack) : Math.max(1, Math.floor((bleedingSourceDamage ?? 0) / 3));
+      const damage = Math.max(1, Math.floor(exactBleeding?.damagePerStack ?? (bleedingSourceDamage ?? 0) / 3));
       if (exactBleeding?.forestReclaim || statuses.bleedingForestReclaim) {
         statuses.bleedingForestReclaim = [
           ...(statuses.bleedingForestReclaim ?? Array<boolean>(statuses.bleeding).fill(false)),
@@ -863,7 +863,7 @@ export function applyStatus(
   if (status === 'bleeding') {
     while (statuses.bleeding >= 4) {
       const all = getBleedingDamage(statuses);
-      const damage = all.slice(0, 4).reduce((sum, d) => sum + d, 0);
+      const damage = 2 + all.slice(0, 4).reduce((sum, d) => sum + d, 0);
       const fromForest = statuses.bleedingForestReclaim?.slice(0, 4).some(Boolean);
       if (statuses.bleedingForestReclaim) {
         const remainder = statuses.bleedingForestReclaim.slice(4);
@@ -873,7 +873,7 @@ export function applyStatus(
       statuses.bleeding = statuses.bleedingDamage.length;
       events.push({
         id: allocEventId(draft), type: 'STATUS_EVOLVED', playerId: targetOwnerId,
-        target, fromStatus: 'bleeding', toStatus: 'laceration', stacks: 4, totalStacks: 0, damage,
+        target, fromStatus: 'bleeding', toStatus: 'laceration', stacks: 4, totalStacks: statuses.bleeding, damage,
       });
       const creature = target.kind === 'MINION' ? findMinionOnBoard(draft, target.instanceId)?.minion : undefined;
       const alive = creature && creature.health > 0 && getEffectiveCreatureStats(draft, creature).health > 0;
@@ -1660,14 +1660,14 @@ export function resolveEffects(
       case 'QUILL_BURST': {
         const source = findMinionOnBoard(draft,sourceInstanceId)?.minion;
         if (!source || source.ownerId !== sourcePlayerId) break;
-        const damagePerStack = getEffectiveCreatureStats(draft,source).attack;
+        const quillAttack = getEffectiveCreatureStats(draft,source).attack;
         const count = isCenterSlot(source.slotIndex) ? 2 : 1;
         const targets: TargetRef[] = [
           ...getBoardMinions(enemy).map(minion=>({kind:'MINION' as const,instanceId:minion.instanceId})),
           {kind:'HERO',playerId:opponentId},
         ];
         for (const ref of targets) {
-          applyStatus(draft,sourcePlayerId,ref,'bleeding',count,events,undefined,undefined,{damagePerStack});
+          applyStatus(draft,sourcePlayerId,ref,'bleeding',count,events,quillAttack);
         }
         break;
       }

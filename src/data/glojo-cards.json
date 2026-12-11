@@ -8794,8 +8794,8 @@
       "REACH"
     ],
     "effects": [],
-    "description": "เลือดไหล • Trample • Reach • Tap: ทุกเป้าหมายฝั่งศัตรูติดเลือดไหล 1 สแต็ก (ช่องกลาง: 2) แต่ละสแต็กทำดาเมจเท่ากับ ATK ปัจจุบันของราชาเม่น",
-    "descriptionEn": "Bleeding • Trample • Reach • Tap: Apply Bleeding 1 to all enemies (2 if centered). Each stack deals damage equal to King Hedgehog’s current ATK.",
+    "description": "เลือดไหล • Trample • Reach • Tap: ทุกเป้าหมายฝั่งศัตรูติดเลือดไหล 1 สแต็ก (ช่องกลาง: 2) แต่ละสแต็กล็อกดาเมจ ⅓ ของ ATK ตอนใช้สกิล ปัดลง ขั้นต่ำ 1",
+    "descriptionEn": "Bleeding • Trample • Reach • Tap: Apply Bleeding 1 to all enemies (2 if centered). Each stack snapshots one third of King Hedgehog’s ATK at activation, rounded down (minimum 1).",
     "attack": 1,
     "health": 20,
     "baseArmor": 0,
@@ -8816,7 +8816,7 @@
           "type": "QUILL_BURST"
         }
       ],
-      "description": "ติดเลือดไหลแก่ศัตรูทั้งหมด ตาม ATK ของราชาเม่น"
+      "description": "ให้เลือดไหลแก่ศัตรูทั้งหมด สแต็กละ ⅓ ของ ATK ตอนใช้สกิล (ปัดลง ขั้นต่ำ 1)"
     },
     "cost": 18,
     "manaCost": {

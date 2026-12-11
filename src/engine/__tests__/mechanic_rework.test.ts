@@ -17,7 +17,7 @@ describe('mechanic rework', () => {
     expect(hero.statuses.bleeding).toBe(3);
     expect(hero.hp).toBe(oldHp);
     applyStatus(state,'player',{kind:'HERO',playerId:'ai'},'bleeding',1,events);
-    expect(hero.hp).toBe(oldHp-4);
+    expect(hero.hp).toBe(oldHp-6);
     expect(hero.statuses.bleeding).toBe(0);
   });
 });
@@ -57,6 +57,19 @@ describe('status interactions, temporary modifiers, and mirrored multiplayer sta
     resolveStatusEndOfTurn(s,'ai',events);
     expect(s.players.ai.hero.hp).toBe(34);
     expect(s.players.ai.hero.statuses.bleeding).toBe(0);
+  });
+
+  it('adds exactly +2 to four independently snapshotted hits and consumes them', () => {
+    const s=make(), m=addUnit(s), events:GameEvent[]=[];
+    m.armor=50;
+    for (const hit of [10, 8, 15]) applyStatus(s,'player',unitRef,'bleeding',1,events,hit);
+    expect(m.statuses.bleedingDamage).toEqual([3,2,5]);
+    expect(m.health).toBe(30);
+    applyStatus(s,'player',unitRef,'bleeding',1,events,2);
+    expect(m).toMatchObject({health:17,armor:50,statuses:{bleeding:0,bleedingDamage:[]}});
+    expect(events.filter(e=>e.type==='STATUS_EVOLVED')).toEqual([
+      expect.objectContaining({fromStatus:'bleeding',toStatus:'laceration',stacks:4,damage:13}),
+    ]);
   });
 
   it('uses independent Wet durations; consumes matching stacks once even if Freeze was extended', () => {
