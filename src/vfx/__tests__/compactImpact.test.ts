@@ -33,18 +33,21 @@ describe('mobile-web heavy-hit feedback', () => {
     expect(engine.getActiveCount()).toBe(36);
   });
 
-  it('moves only the struck portrait and honors reduced motion', () => {
+  it('highlights only the struck portrait without translating or scaling it and honors reduced motion', () => {
     let reduced = false;
     vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
     document.body.innerHTML = '<button data-target-kind="HERO" data-target-id="player"></button><button data-target-kind="HERO" data-target-id="ai"></button>';
     const [player, ai] = [...document.querySelectorAll('button')];
-    const hit = vi.fn(() => ({ cancel: vi.fn() }));
+    const hit = vi.fn((_keyframes: Keyframe[]) => ({ cancel: vi.fn() }));
     const untouched = vi.fn();
     Object.assign(player, { animate: untouched });
     Object.assign(ai, { animate: hit });
     reactToHeroHit({ kind: 'HERO', playerId: 'ai' });
     expect(hit).toHaveBeenCalledTimes(1);
     expect(untouched).not.toHaveBeenCalled();
+    for (const frame of hit.mock.calls[0][0]) {
+      expect('translate' in frame || 'transform' in frame || 'scale' in frame).toBe(false);
+    }
     reduced = true;
     reactToHeroHit({ kind: 'HERO', playerId: 'ai' });
     expect(hit).toHaveBeenCalledTimes(1);
