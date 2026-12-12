@@ -20,7 +20,7 @@ const combos = {
   variant_blue_black_frozen_rites: ['ex-multi-020', 'dec11-blue-015', 'dec12-black-013', 'dec12-black-022'],
   variant_yellow_black_skeletal_bastion: ['ex-multi-003', 'glo-yel-003', 'glo-ctl-yel-05', 'dec12-black-025', 'dec12-black-022'],
   variant_white_black_lifedrain: ['dec12-black-052', 'ex-multi-006', 'ex-multi-026', 'dec11-white-007', 'dec12-black-007'],
-  variant_gray_phasing: ['ex-gray-014', 'ex-gray-020', 'ex-gray-027'],
+  variant_gray_phasing: ['ex-gray-014', 'dec12-gray-003', 'dec12-gray-008', 'dec12-gray-022', 'ex-gray-027'],
   variant_blue_green_bulwark: ['ancient_treant_wall', 'dec11-blue-009', 'dec11-blue-058'],
   variant_green_white_tall: ['ex-multi-023', 'wild_heart_infusion', 'stampede_rhino'],
   variant_yellow_white_walls: ['glo-ctl-yel-05', 'ex-white-006', 'dec11-white-039'],

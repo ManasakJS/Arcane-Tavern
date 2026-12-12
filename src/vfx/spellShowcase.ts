@@ -1,6 +1,7 @@
 import type { CardDefinition, CardEffect, GameEvent, ManaColor, PlayerId, TargetRef } from '@/engine';
 import type { Point } from './types';
 import { DOOM_SPELL_ID } from './doomBlackHole';
+import { planGrayTimeSpellCast } from './grayTimeSpellFx';
 
 export type SpellKind = 'bolt' | 'wave' | 'shield' | 'growth' | 'veil' | 'ritual';
 export type SpellSignature = 'impact' | 'surge' | 'ward' | 'bloom' | 'restore' | 'bind' | 'rift' | 'mana' | 'insight' | 'countdown' | 'invoke';
@@ -28,6 +29,7 @@ const activatesDamage = (e: CardEffect) => damage.has(e.type) ||
   (e.type === 'AFFECT_FILTERED_CREATURES' && e.action.kind === 'DAMAGE') ||
   (e.type === 'BOTH_CHOOSE_SURVIVORS' && e.outcome === 'DAMAGE_UNSELECTED');
 const activatesBuff = (e: CardEffect) => guard.has(e.type) || growth.has(e.type) ||
+  (e.type === 'GRAY_CORE' && e.action === 'TIMED_HEALTH') ||
   (e.type === 'TIMED_KEYWORD' && e.operation === 'GRANT') ||
   (e.type === 'HEAL_TARGET' && !!e.maxHpIfFriendlyDied) ||
   (e.type === 'MOVE_CREATURE_ADJACENT' && e.armor > 0);
@@ -90,7 +92,7 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole'; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
+  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'grayTime'; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
@@ -128,7 +130,7 @@ function signatureFor(kind:SpellKind, effects:CardEffect[]):SpellSignature {
 }
 function localKind(effects: CardEffect[], fallback: SpellKind = 'veil'): SpellKind {
   if (effects.some(activatesDamage)) return 'bolt';
-  if (effects.some(e => guard.has(e.type))) return 'shield';
+  if (effects.some(e => guard.has(e.type) || (e.type === 'GRAY_CORE' && e.action === 'TIMED_HEALTH'))) return 'shield';
   if (effects.some(activatesBuff) || effects.some(e=>restore.has(e.type))) return 'growth';
   return fallback;
 }
@@ -156,6 +158,8 @@ export function planResolvedSpellImpact(
 
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[] = []): SpellCue[] {
   if (card.id === ASHES_AFTER_BATTLEFIELD) return [];
+  const grayTime = planGrayTimeSpellCast(cast, anchors);
+  if (grayTime) return grayTime;
   if (card.type !== 'INSTANT' && card.type !== 'SORCERY') return [];
   const profile = spellShowcaseProfile(card);
   const effects = profile?.effects ?? allEffects(card);

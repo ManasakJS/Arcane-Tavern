@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { createMatch, dispatchAction, resolveMandatoryChoiceOnTimeout } from '../src/engine/reducer';
+import { createMatch, dispatchAction, endTurnOnTimeout, resolveMandatoryChoiceOnTimeout } from '../src/engine/reducer';
 import type { GameEvent } from '../src/engine/events';
 import {
   TURN_GUIDELINE_MS,
@@ -1101,6 +1101,15 @@ export class RoomManager {
 
       if (shouldResetTimer) {
         this.resetTurnTimer(match);
+      } else if (nextState.phase==='PLAYING' && prevState.clock.turnRemainingMs<nextState.clock.turnRemainingMs &&
+        events.some(event=>event.type==='SPELL_CAST'&&event.cardId==='dec12-gray-023')) {
+        // Card-granted time extends the existing authoritative deadline rather
+        // than resetting it to the normal turn cap or restoring used seconds.
+        const extension=nextState.clock.turnRemainingMs-prevState.clock.turnRemainingMs;
+        this.resetTurnTimer(match,{
+          leftMs:Math.max(0,match.turnDeadlineMs-Date.now())+extension,
+          duration:match.turnDurationSeconds+extension/1000,
+        });
       }
     }
 
@@ -1173,7 +1182,7 @@ export class RoomManager {
     return false;
   }
 
-  private resetTurnTimer(match: MatchSession): void {
+  private resetTurnTimer(match: MatchSession, override?: { leftMs:number; duration:number }): void {
     if (match.turnTimer) {
       clearTimeout(match.turnTimer);
       match.turnTimer = null;
@@ -1185,12 +1194,12 @@ export class RoomManager {
 
     if (match.state.phase === 'GAME_OVER') return;
 
-    const durationSeconds =
-      match.state.phase === 'MULLIGAN' || match.state.turnStep === 'COMBAT_TRICKS'
+    const durationSeconds=override?.duration??
+      (match.state.phase === 'MULLIGAN' || match.state.turnStep === 'COMBAT_TRICKS'
         ? this.shortTurnSeconds
-        : this.turnSeconds;
+        : this.turnSeconds);
 
-    const baseTimeoutMs = Math.max(10, Math.round(durationSeconds * 1000));
+    const baseTimeoutMs=Math.max(10,Math.round(override?.leftMs??durationSeconds*1000));
     const effectiveTimeoutMs =
       match.state.phase === 'PLAYING' && match.state.turnStep !== 'COMBAT_TRICKS'
         ? Math.min(baseTimeoutMs, Math.max(10, match.state.clock.turnRemainingMs))
@@ -1313,7 +1322,9 @@ export class RoomManager {
     }
 
     try {
-      const result = dispatchAction(settledState, timeoutAction);
+      const result = timeoutAction.type === 'END_TURN'
+        ? endTurnOnTimeout(settledState, actingSeat)
+        : dispatchAction(settledState, timeoutAction);
       this.applyMatchTransition(match, result.state, [...settled.events, ...result.events]);
     } catch {
       // Fallback safely if state transitioned concurrently

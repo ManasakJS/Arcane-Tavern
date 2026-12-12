@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { createMatch, dispatchAction } from '../../src/engine/reducer';
+import { placeMinionInSlot, phaseCreature } from '../../src/engine/effects';
+import { getCardDef } from '../../src/engine/cardRegistry';
 import { createEmptyManaPool } from '../../src/engine/mana';
 import { createEmptyStatuses } from '../../src/engine/status';
 import { getEffectiveCreatureStats } from '../../src/engine/positioning';
@@ -16,6 +18,32 @@ import {
 import { HIDDEN_CARD_ID } from '../protocol';
 
 describe('server/projection', () => {
+  it('projects Gray countdown allegiance without mutating authoritative state', () => {
+    const {state}=createMatch({playerDeckId:'white_deck',aiDeckId:'red_deck',aiDifficulty:'hard',seed:889});
+    const countdown={turns:1,observedOwner:'ai',sourceCardId:'dec12-gray-007',sourceInstanceId:'gray-cast-7',resolve:'GROUND_FLIERS'} as const;
+    state.players.player.scheduledGrayCore=[countdown];
+    expect(projectStateForSeat(state,'player').players.player.scheduledGrayCore?.[0]?.observedOwner).toBe('ai');
+    expect(projectStateForSeat(state,'ai').players.ai.scheduledGrayCore?.[0]?.observedOwner).toBe('player');
+    expect(state.players.player.scheduledGrayCore?.[0]?.observedOwner).toBe('ai');
+  });
+  it('hides exact Gray RNG clocks from both clients, preserving deterministic scheduled return', () => {
+    const {state}=createMatch({playerDeckId:'white_deck',aiDeckId:'red_deck',aiDifficulty:'hard',seed:951});
+    state.players.player.scheduledGrayManaTurns=[11,18];
+    placeMinionInSlot(state,'player',getCardDef('dec12-gray-047'),'secret-phase',0);
+    placeMinionInSlot(state,'player',getCardDef('dec12-gray-048'),'known-phase',1);
+    phaseCreature(state,'secret-phase',[],{turns:0});
+    phaseCreature(state,'known-phase',[],{turns:3});
+    Object.assign(state.players.player.phasedOut[0],{grayTempoSecret:true,grayTempoDueTurn:11});
+    state.players.player.phasedOut[1].grayTempoDueTurn=8;
+    for (const seat of ['player','ai'] as const) {
+      const player=projectStateForSeat(state,seat).players[seat==='player'?'player':'ai'];
+      expect(player.scheduledGrayManaTurns).toBeUndefined();
+      expect(player.phasedOut[0].grayTempoDueTurn).toBeUndefined();
+      expect(player.phasedOut[1].grayTempoDueTurn).toBe(8);
+    }
+    expect(state.players.player.scheduledGrayManaTurns).toEqual([11,18]);
+    expect(state.players.player.phasedOut[0].grayTempoDueTurn).toBe(11);
+  });
   it('flips player IDs symmetrically', () => {
     expect(flipPlayerId('player')).toBe('ai');
     expect(flipPlayerId('ai')).toBe('player');
@@ -560,5 +588,21 @@ describe('server/projection', () => {
     expect(boardSlotPair).toBeDefined();
     const next = dispatchAction(state, autoTarget).state;
     expect(getEffectiveCreatureStats(next, next.players.player.board[rightFlank]!).attack).toBe(2);
+  });
+});
+
+describe('scheduled Gray dragon impact',()=>{
+  it('hides exact random deadlines from both seats and projects the actual impact owner',()=>{
+    const state=createMatch({playerDeckId:'gray_deck',aiDeckId:'red_deck',aiDifficulty:'hard',seed:555}).state;
+    state.players.player.scheduledGrayDragonClaws=[{dueTurn:7,sourceId:'claw-p'}];
+    state.players.ai.scheduledGrayDragonClaws=[{dueTurn:11,sourceId:'claw-ai'}];
+    for(const seat of ['player','ai'] as const){
+      const publicState=projectStateForSeat(state,seat);
+      expect(publicState.players.player.scheduledGrayDragonClaws).toBeUndefined();
+      expect(publicState.players.ai.scheduledGrayDragonClaws).toBeUndefined();
+    }
+    expect(state.players.player.scheduledGrayDragonClaws).toHaveLength(1);
+    const event:GameEvent={id:'impact-1',type:'SCHEDULED_SPELL_IMPACT',cardId:'dec12-gray-051',playerId:'player'};
+    expect(projectEventsForSeat([event],'ai',state)).toContainEqual({...event,playerId:'ai'});
   });
 });

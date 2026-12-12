@@ -1,3 +1,14 @@
+import grayRetired from '@/data/dec12-gray-retired.json';
+import grayCore from '@/data/dec12-gray-core-cards.json';
+import grayAdvanced from '@/data/dec12-gray-advanced-cards.json';
+import grayTrain from '@/data/dec12-gray-train-cards.json';
+import grayTempo from '@/data/dec12-gray-tempo-cards.json';
+import grayChaos from '@/data/dec12-gray-chaos-cards.json';
+import grayClockControl from '@/data/dec12-gray-clock-control-cards.json';
+import grayDragon from '@/data/dec12-gray-dragon-cards.json';
+import grayTimeline from '@/data/dec12-gray-timeline-cards.json';
+import grayDragonEyes from '@/data/dec12-gray-dragon-eyes-cards.json';
+import grayBride from '@/data/dec12-gray-bride-cards.json';
 import glojoRetired from "@/data/dec12-glojo-black-retired.json";
 import glojoBlackWave from "@/data/dec12-glojo-black-wave-cards.json";
 import glojoStaging from '@/data/dec12-glojo-staging-cards.json';
@@ -12,8 +23,8 @@ const all=getAllCards().filter(c=>!c.retired&&['INSTANT','SORCERY'].includes(c.t
 const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef7134',accent:'#ffa863',core:'#ffe8cd',
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
- const removed = glojoRetired.map(getCardDef).filter(c=>['INSTANT','SORCERY'].includes(c.type)).length;
- expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave].filter(c=>['INSTANT','SORCERY'].includes(c.type)).length);
+ const removed = [...glojoRetired,...grayRetired].map(getCardDef).filter(c=>['INSTANT','SORCERY'].includes(c.type)).length;
+ expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride].filter(c=>!('retired' in c && c.retired)&&['INSTANT','SORCERY'].includes(c.type)).length);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

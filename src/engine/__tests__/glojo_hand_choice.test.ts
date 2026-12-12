@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { projectEventsForSeat, projectStateForSeat, remapActionFromClient } from '../../../server/projection';
 import {
   createMatch, dispatchAction, getCardDef, resolveEffects, computeNextAiAction,
-  MAX_HAND_SIZE, type DrawHandDestination, type GameEvent, type GameState,
+  END_TURN_HAND_LIMIT, type DrawHandDestination, type GameEvent, type GameState,
 } from '..';
 
 function game(): GameState {
@@ -92,13 +92,15 @@ describe('GLOJO exact post-draw choice', () => {
     expect(projectStateForSeat(s,other).players.ai.hand.every(c=>c.cardId==='hidden_card')).toBe(true);
   });
 
-  it('a choice is still required with a full hand; overdraw is not a candidate', () => {
+  it('the optional card effect can choose newly drawn instances even above ten', () => {
     const s=game(), p=s.players[s.activePlayer];
-    p.hand=Array.from({length:MAX_HAND_SIZE},(_,i)=>({instanceId:'held-'+i,cardId:'dawn_squire'}));
+    p.hand=Array.from({length:END_TURN_HAND_LIMIT},(_,i)=>({instanceId:'held-'+i,cardId:'dawn_squire'}));
     const attempted=p.deck[0];
-    expect(begin(s,'BOTTOM').filter(e=>e.type==='CARD_BURNED')).toHaveLength(3);
+    expect(begin(s,'BOTTOM').filter(e=>e.type==='CARD_DRAWN')).toHaveLength(3);
     expect(s.pendingDrawHandChoice).toBeDefined();
-    expect(()=>dispatchAction(s,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:s.activePlayer,instanceId:attempted.instanceId})).toThrow(/hand/i);
+    const next=dispatchAction(s,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:s.activePlayer,instanceId:attempted.instanceId});
+    expect(next.state.players[s.activePlayer].deck.slice(-1)[0]).toEqual(attempted);
+    expect(next.state.players[s.activePlayer].hand).toHaveLength(END_TURN_HAND_LIMIT+2);
   });
 
   it('a Red mark follows an unplayed Green bottomed card to the absolute expiry and awards exactly one Red resource', () => {

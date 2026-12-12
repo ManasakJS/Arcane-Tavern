@@ -16,7 +16,8 @@ function mirror(s:GameState):GameState {
     const p=s.players[flip(id)];
     return {...p,id,hero:{...p.hero,playerId:id,statuses:status(p.hero.statuses)},board:p.board.map(m=>m&&minion(m)),
       field:p.field&&{...p.field,ownerId:id},phasedOut:p.phasedOut.map(x=>({...x,minion:minion(x.minion)})),
-      whiteZones:p.whiteZones?.map(x=>({...x,caster:flip(x.caster)}))};
+      whiteZones:p.whiteZones?.map(x=>({...x,caster:flip(x.caster)})),
+      scheduledGrayCore:p.scheduledGrayCore?.map(job=>({...job,observedOwner:flip(job.observedOwner)}))};
   };
   return {...s,activePlayer:flip(s.activePlayer),firstPlayer:flip(s.firstPlayer),
     lastFieldPlayedBy:s.lastFieldPlayedBy?flip(s.lastFieldPlayedBy):null,

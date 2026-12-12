@@ -1,3 +1,14 @@
+import grayCore from '@/data/dec12-gray-core-cards.json';
+import grayAdvanced from '@/data/dec12-gray-advanced-cards.json';
+import grayTrain from '@/data/dec12-gray-train-cards.json';
+import grayTempo from '@/data/dec12-gray-tempo-cards.json';
+import grayChaos from '@/data/dec12-gray-chaos-cards.json';
+import grayClockControl from '@/data/dec12-gray-clock-control-cards.json';
+import grayDragon from '@/data/dec12-gray-dragon-cards.json';
+import grayTimeline from '@/data/dec12-gray-timeline-cards.json';
+import grayDragonEyes from '@/data/dec12-gray-dragon-eyes-cards.json';
+import grayBride from '@/data/dec12-gray-bride-cards.json';
+import grayRetired from '@/data/dec12-gray-retired.json';
 import glojoBlackRetired from "@/data/dec12-glojo-black-retired.json";
 import glojoBlackWave from "@/data/dec12-glojo-black-wave-cards.json";
 import glojoStaging from '@/data/dec12-glojo-staging-cards.json';
@@ -309,8 +320,8 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave];
-    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired]);
+    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride];
+    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
 
@@ -318,7 +329,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(uniqueIds.size).toBe(authored.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave].filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride].filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -526,6 +537,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       ]);
       const hasTargetedEffect =
         card.effects.some(e=>e.type==='RECYCLE_MANOR_MAID' && !e.allowHand) ||
+        card.effects.some(e=>e.type==='GRAY_CORE' && ['PHASE','REMOVE_FIRST_STRIKE','EXILE_TARGET','TIMED_HEALTH'].includes(e.action)) ||
         Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
         card.effects.some((e) => e.type === 'GAIN_ARMOR' && e.target === 'TARGET');
       if (card.targetRequirement !== 'NONE') {
@@ -545,7 +557,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     }
   });
 
-  it('ships all canonical mono and pair combos plus 31 variants', () => {
+  it('ships all canonical mono and pair combos and all announced variants', () => {
     // Arrange
     const rawDecks = decksJson as DeckPreset[];
     const allDecks = getAllDecks();
@@ -553,22 +565,22 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const cardById = new Map(getAllCards().map((c) => [c.id, c]));
 
     // Assert
-    expect(rawDecks).toHaveLength(59);
-    expect(allDecks).toHaveLength(59);
+    expect(rawDecks).toHaveLength(62);
+    expect(allDecks).toHaveLength(rawDecks.length);
     expect(allColors).toHaveLength(7);
     expect(GUILD_PAIRS).toHaveLength(8);
     expect(Object.keys(RESOURCE_META).sort()).toEqual([...VALID_MANA_COLORS].sort());
-    expect(new Set(allDecks.map((d) => d.id)).size).toBe(59);
+    expect(new Set(allDecks.map((d) => d.id)).size).toBe(rawDecks.length);
     expect(allDecks.map((d) => d.id)).toEqual(expect.arrayContaining(EXPECTED_DECK_IDS));
-    expect(allDecks.filter((deck) => deck.colors.length === 1)).toHaveLength(26);
+    expect(allDecks.filter((deck) => deck.colors.length === 1)).toHaveLength(28);
     const colors = [...VALID_MANA_COLORS];
     const expectedPairs = colors.flatMap((first, index) =>
       colors.slice(index + 1).map((second) => [first, second].sort().join('+')));
     const pairDecks = allDecks.filter((deck) => deck.colors.length === 2);
-    expect(pairDecks).toHaveLength(33);
+    expect(pairDecks).toHaveLength(34);
     expect(pairDecks.filter((deck) => !deck.id.startsWith('variant_'))
       .map((deck) => [...deck.colors].sort().join('+')).sort()).toEqual(expectedPairs.sort());
-    expect(allDecks.filter((deck) => deck.id.startsWith('variant_'))).toHaveLength(31);
+    expect(allDecks.filter((deck) => deck.id.startsWith('variant_'))).toHaveLength(34);
     expect(new Set(allDecks.flatMap(deck => deck.cardIds)).size).toBeGreaterThanOrEqual(340);
     expect(pairDecks.every((deck) => deck.color === 'MULTI')).toBe(true);
     expect(getDeckPreset('gray_chrono_deck')).toEqual(getDeckPreset('yg_chronomech'));
@@ -600,7 +612,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       expect(new Set(deck.cardIds).size).toBeGreaterThanOrEqual(20);
 
       const allowedColors = new Set<ManaColor>(deck.colors);
-      expect(deck.cardIds.some((id) => id.startsWith('glo-') || id.startsWith('ex-')), deck.id).toBe(true);
+      expect(deck.cardIds.some((id) => id.startsWith('glo-') || id.startsWith('ex-') || id.startsWith('dec12-gray-')), deck.id).toBe(true);
       for (const color of deck.colors) {
         const copies = deck.cardIds.filter((id) => cardById.get(id)?.color === color).length;
         expect(copies, `${deck.id}: meaningful ${color} presence`).toBeGreaterThanOrEqual(8);
@@ -610,6 +622,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         const card = cardById.get(cardId);
         expect(card).toBeDefined();
         expect(card!.collectible).toBe(true);
+        expect(card!.retired, deck.id + ': ' + cardId).not.toBe(true);
         expect(card!.colors.every((col) => allowedColors.has(col))).toBe(true);
         for (const [color, pips] of Object.entries(card!.manaCost.colored)) {
           if (pips > 0) expect(allowedColors.has(color as ManaColor), `${deck.id}: ${cardId}`).toBe(true);

@@ -27,7 +27,7 @@ const groups:ReadonlyArray<readonly [Style,Role,readonly string[]]>=[
  ['frost','target',['dec11-blue-030']],
  ['frost','device',['dec11-blue-012']],
  ['frost','shatter',['ex-multi-009']],
- ['cuirass','protect',['ex-gray-009','ex-gray-012','ex-gray-030','glo-ctl-gry-06','glo-ctl-gry-10','ex-neutral-007']],
+ ['cuirass','protect',['ex-gray-009','ex-gray-012','ex-gray-030','dec12-gray-020','glo-ctl-gry-06','glo-ctl-gry-10','ex-neutral-007']],
  ['blade','target',['radiant_smite','dec11-white-018','murder_blade','glo-ctl-blk-12','dec11-blue-046']],
  ['blade','shatter',['ex-white-026','ex-black-015']],
  ['blade','formation',['glo-ctl-yel-13']],

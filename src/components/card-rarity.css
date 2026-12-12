@@ -219,7 +219,8 @@
 }
 /* Square art used to appear as a centered tile with blurred side columns.
    Cover only this aspect band and bias the crop upward toward faces. */
-[data-painted-frame] [data-art-fill="cover-square"] .art-foreground {
+[data-painted-frame] [data-art-fill="cover-square"] .art-foreground,
+[data-painted-frame] [data-art-fill="cover-full"] .art-foreground {
   position: absolute;
   inset: 0;
   width: 100%;

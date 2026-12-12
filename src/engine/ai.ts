@@ -1,6 +1,12 @@
+import {chooseEndTurnDiscards} from './endTurnHandLimit';
+import {chooseGrayDragonEyesForBot} from './grayDragonEyes';
+import {isGrayAfk} from './grayClockControl';
+import {GRAY_SLOT_PREFIX, grayFreeReturnSlots} from './grayCore';
 import {hardOpeningMulligan} from './hardOpeningPlan';
 import type { BotReplayProfile } from './botReplayProfile';
 import { presetPlayAdjustment, presetSacrificeBonus, presetWetTargetGain } from './botPresetPlans';
+import { grayPlayAdjustment } from './grayBotStrategy';
+import { pickGrayMode } from './grayModeChoice';
 import {pickLeviathanPair} from './glojoConfirmed';
 import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates } from './reducer';
@@ -29,7 +35,7 @@ import {
 } from './positioning';
 import {
   MATCH_CLOCK_MS,
-  MAX_HAND_SIZE,
+  END_TURN_HAND_LIMIT,
   MAX_MANA_PER_COLOR,
   MAX_TIME_EXTENSIONS_PER_MATCH,
   type ActivatedAbility,
@@ -455,11 +461,12 @@ function chooseOptimalPlayXValue(
   const enemy = state.players.player;
 
   if (def.id === 'mind_tide_x') {
-    if (maxX < 1 || ai.deck.length === 0 || ai.hand.length >= MAX_HAND_SIZE) {
+    if (maxX < 1 || ai.deck.length === 0) {
       return null;
     }
-    const maxRoom = Math.max(1, MAX_HAND_SIZE - (ai.hand.length - 1));
-    return Math.min(maxX, maxRoom, ai.deck.length);
+    // Prefer more options before cleanup, but do not drain every mana pip just to discard.
+    const idealCount = Math.max(2, END_TURN_HAND_LIMIT - (ai.hand.length - 1));
+    return Math.min(maxX, idealCount, ai.deck.length);
   }
 
   if (def.id === 'blaze_x_invocation') {
@@ -690,10 +697,10 @@ function isSpellPointlessInMain(
       return true;
     }
     if (effect.type === 'DRAW_CARDS' && def.type !== 'CREATURE') {
-      if (ai.deck.length === 0 || ai.hand.length >= MAX_HAND_SIZE) return true;
+      if (ai.deck.length === 0) return true;
     }
     if (effect.type === 'X_DRAW' && def.type !== 'CREATURE') {
-      if (ai.deck.length === 0 || ai.hand.length >= MAX_HAND_SIZE) return true;
+      if (ai.deck.length === 0) return true;
     }
     if (effect.type === 'TAP_MINION' && def.type !== 'CREATURE') {
       if (enemyBoard.every((m) => m.tapped)) return true;
@@ -1983,7 +1990,7 @@ function scoreMainPhaseCard(
         score += eff.amount > 0 ? 7 * eff.amount : 0;
         break;
       case 'DRAW_ONE_PER_CARD_TYPE':
-        score += ai.deck.length > 0 && ai.hand.length < MAX_HAND_SIZE ? 12 : -8;
+        score += ai.deck.length > 0 ? (ai.hand.length < END_TURN_HAND_LIMIT ? 12 : 5) : -8;
         break;
       case 'X_DAMAGE': {
         const dmg = cardInfo.xValue * eff.multiplier;
@@ -2076,9 +2083,9 @@ function scoreActivatableAbility(
   attackerIdsSet: ReadonlySet<string>,
 ): { score: number; target?: TargetRef } {
   if (info.paymentMode) {
-    const room = MAX_HAND_SIZE - state.players.ai.hand.length;
-    if (info.paymentMode === 'MAX_MANA') return {score:room>=4 && state.players.ai.maxManaPool.BLUE>=7 ? 9 : -20};
-    return {score:room>=2 ? 8 : -20};
+    const optionsNeeded = END_TURN_HAND_LIMIT - state.players.ai.hand.length;
+    if (info.paymentMode === 'MAX_MANA') return {score:optionsNeeded>=4 && state.players.ai.maxManaPool.BLUE>=7 ? 9 : -20};
+    return {score:optionsNeeded>=2 ? 8 : -20};
   }
   const ai = state.players.ai;
   const enemy = state.players.player;
@@ -2096,6 +2103,15 @@ function scoreActivatableAbility(
     return { score: -1 };
   }
 
+  if (info.ability.id === 'vampire-manor') {
+    const cost = info.ability.effects.reduce((n, fx) => n + (fx.type === 'SELF_DAMAGE' ? fx.amount : 0), 0);
+    // This Manor damage pierces armor. Pay for board value only when there is enough actual HP left.
+    const spareHp = ai.hero.hp - cost, slots = getFreeBoardSlots(ai).length;
+    if (spareHp <= 0 || slots === 0) return { score: -1 };
+    const pressure = enemyBoard.reduce((n, m) => n + (m.tapped ? 0 : Math.max(0, m.attack)), 0);
+    if (spareHp <= 7 && pressure >= spareHp + Math.max(0, ai.hero.armor) && slots < 2) return { score: -1 };
+    return { score: spareHp <= 6 ? 3 : slots >= 2 ? 16 : 8 };
+  }
   if (info.ability.id === 'geode_spark' || info.ability.id === 'tide_channel') {
     const simPool = cloneManaPool(ai.manaPool);
     const gainColor = info.ability.id === 'tide_channel' ? 'BLUE' : (ai.deckColors[0] ?? ai.hero.color);
@@ -2247,8 +2263,8 @@ function evaluateGraveyardResourceActions(
         break;
       }
       case 'BLACK': {
-        // Black HP safety: never draw-burn self below 7 HP unless desperate
-        if (ai.hero.hp >= 8 && ai.hand.length < MAX_HAND_SIZE - 1 && ai.deck.length > 0) {
+        // Black HP safety: only pay HP for cards when the hand still needs options.
+        if (ai.hero.hp >= 8 && ai.hand.length < END_TURN_HAND_LIMIT - 1 && ai.deck.length > 0) {
           candidates.push({ color, score: ai.hand.length <= 3 ? 13 : 8 });
         }
         break;
@@ -2305,7 +2321,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       const score = info.def.cleanseModes ? (chooseCleanseMode(state, info)?.score ?? 0)
         : scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat);
       const adjustment = score > 0 && score < 150 && !info.def.cleanseModes
-        ? presetPlayAdjustment(state, info.def, info.instance.instanceId) : 0;
+        ? presetPlayAdjustment(state, info.def, info.instance.instanceId) + grayPlayAdjustment(state,info.def.id) : 0;
       return { kind: 'CARD' as const, info, score: score + adjustment };
     })
     .filter((entry) => entry.score > 0);
@@ -2526,6 +2542,15 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    if (state.pendingBoardKeepChoice.outcome==='GRAY_MODE_CHOICE') {
+      const pending=state.pendingBoardKeepChoice;
+      const option=pickGrayMode(state,pending.casterCardId,pending.casterId,'ai');
+      return option?{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[option]}:null;
+    }
+    if (state.pendingBoardKeepChoice.outcome==='GRAY_PHASE_SLOT') {
+      const slots=grayFreeReturnSlots(state,'ai').sort((a,b)=>Math.abs(a-3)-Math.abs(b-3)||a-b);
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:slots.length?[GRAY_SLOT_PREFIX+slots[0]]:[]};
+    }
     if (state.pendingBoardKeepChoice.outcome==='WHITE_BOUNDARY_SLOT') {
       const best=getBoardMinions(state.players.ai).sort((a,b)=>getEffectiveCreatureStats(state,b).health-getEffectiveCreatureStats(state,a).health)[0];
       return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:['white-slot-'+(best?.slotIndex??3)]};
@@ -2544,9 +2569,17 @@ export function computeNextAiAction(
 
   if (state.pendingDrawHandChoice) {
     if (state.pendingDrawHandChoice.playerId !== 'ai') return null;
+    if (state.pendingDrawHandChoice.destination==='GRAY_DRAGON_EYES') {
+      const ids=chooseGrayDragonEyesForBot(state,'ai');
+      return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0]??'',instanceIds:ids};
+    }
     if (state.pendingDrawHandChoice.destination==='HOUSEKEEPER_BOTTOM') {
       const picked=state.players.ai.deck.slice(0,3).sort((a,b)=>getCardDef(b.cardId).cost-getCardDef(a.cardId).cost)[0];
       return picked ? {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:picked.instanceId} : null;
+    }
+    if (state.pendingDrawHandChoice.destination === 'END_TURN_DISCARD') {
+      const ids = chooseEndTurnDiscards(state, 'ai');
+      return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0] ?? '',instanceIds:ids};
     }
     const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
     const hand = state.players.ai.hand.filter(card => !training || canChooseForgeDrill(card));
@@ -2570,6 +2603,10 @@ export function computeNextAiAction(
       : null;
   }
 
+  if (isGrayAfk(state,'ai')) {
+    return state.activePlayer === 'ai' && (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2')
+      ? {type:'END_TURN',playerId:'ai'} : null;
+  }
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
 
   if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat?.defendingPlayer === 'ai') {

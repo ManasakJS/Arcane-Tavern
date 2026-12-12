@@ -1,3 +1,5 @@
+import { GRAY_CLAW_ID, planGrayClawImpact } from '../grayTimeSpellFx';
+import { advanceGrayDragon } from '@/engine/grayDragon';
 import { describe, expect, it } from 'vitest';
 import {
   canPlayCard, createEmptyManaPool, createEmptyStatuses, createMatch, dispatchAction,
@@ -50,6 +52,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
         tapped: !card.multiCreatureTargets?.coordinatedClash, summoningSickness: false, activatedUsedThisTurn: false,
       };
     }
+    if (card.id === 'dec12-gray-018' && seat === 'player') board[Math.floor(MAX_CREATURE_SLOTS / 2)] = null;
     side.board = board;
   }
   if (combatCast) {
@@ -170,6 +173,20 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
         let out = planSpellShowcase(card, cast, anchors);
+        if (card.id === GRAY_CLAW_ID) {
+          expect(out).toEqual([]);
+          const advanced = structuredClone(played.state);
+          const due = advanced.players.player.scheduledGrayDragonClaws?.[0]?.dueTurn;
+          expect(due).toBeDefined();
+          advanced.turnNumber=due!;
+          const impactEvents: Parameters<typeof advanceGrayDragon>[1]=[];
+          advanceGrayDragon(advanced,impactEvents);
+          const effectEvents=mirrored?projectEventsForSeat(impactEvents,'ai'):impactEvents;
+          const marker=effectEvents.find(e=>e.type==='SCHEDULED_SPELL_IMPACT'&&e.cardId===GRAY_CLAW_ID);
+          if(marker?.type!=='SCHEDULED_SPELL_IMPACT')throw Error('Missing actual delayed visual event');
+          const cue=planGrayClawImpact(marker,anchors);
+          out=cue?[cue]:[];
+        }
         if (card.id === 'glo-ctl-red-15') {
           expect(out).toEqual([]);
           const first = resolveMandatoryChoiceOnTimeout(played.state);

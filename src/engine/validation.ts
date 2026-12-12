@@ -1,3 +1,6 @@
+import {isGrayAfk} from './grayClockControl';
+import {GRAY_TEMPO_POLICE_COST_MS} from './grayTempo';
+import {GRAY_CORE} from './grayCore';
 import {isLeviathanPair,LEVIATHAN_ID} from './glojoConfirmed';
 import { getWhiteZone } from './whiteTime';
 import { isFrozen } from './types';
@@ -517,6 +520,7 @@ export function canPlayCard(
   xValue?: number,
   slotIndex?: number,
 ): PlayCardValidationResult {
+  if (isGrayAfk(state, playerId)) return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget:false};
   if (state.phase !== 'PLAYING') {
     return { valid: false, reason: 'Match is not in PLAYING phase', requiresTarget: false };
   }
@@ -535,6 +539,11 @@ export function canPlayCard(
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId);
+  if(cardDef.id===GRAY_CORE.center && !isBoardSlotAvailable(player,3))
+    return {valid:false,reason:'ช่อง Center ต้องว่างและลงครีเชอร์ได้',requiresTarget:false};
+  if(cardDef.id.startsWith('dec12-gray-') && (cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
+    return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
+
   if (cardDef.requiresAvailableMana && player.manaPool[cardDef.requiresAvailableMana.color] < cardDef.requiresAvailableMana.amount) {
     return { valid:false, reason:'Not enough available mana', requiresTarget:false };
   }
@@ -697,7 +706,9 @@ export function canPlayCard(
  * Validates whether a creature or Field card on the board can activate its ActivatedAbility.
  */
 export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
+  const police=ability.effects.some(effect=>effect.type==='GRAY_TEMPO'&&effect.action==='GROUND');
   return getValidTargetsForRequirement(state,playerId,ability.targetRequirement).filter(target =>
+    (!police||target.kind==='MINION'&&hasKeyword(findMinionByInstanceId(state,target.instanceId)!,'FLYING',state))&&
     checkDestroyCaps(state,ability.effects,target) === null &&
     (!ability.excludedTargetCardId || target.kind !== 'MINION' ||
       findMinionByInstanceId(state,target.instanceId)?.cardId !== ability.excludedTargetCardId));
@@ -712,6 +723,7 @@ export function canActivateAbility(
   xValue = 0,
   paymentMode?: import('./types').AbilityPaymentMode,
 ): PlayCardValidationResult {
+  if (isGrayAfk(state, playerId)) return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget:false};
   if (state.phase !== 'PLAYING') {
     return { valid: false, reason: 'Match is not in PLAYING phase', requiresTarget: false };
   }
@@ -813,6 +825,12 @@ export function canActivateAbility(
   if (!Number.isInteger(xValue) || xValue < 0 || (cardDef.whiteAurelia && xValue>7)) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
+
+  if(ability.effects.some(e=>e.type==='GRAY_TEMPO'&&e.action==='GROUND')&&state.clock.remainingMs[playerId]<GRAY_TEMPO_POLICE_COST_MS)
+    return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget};
+
+  if(cardDef.id.startsWith('dec12-gray-') && ability.effects.some(e=>e.type==='SPEND_CLOCK_BUFF'&&e.seconds*1000>state.clock.remainingMs[playerId]))
+    return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget};
 
   if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < ability.graveResourceCost.amount) {
     return {valid:false, reason:'Not enough graveyard resources', requiresTarget};
@@ -920,6 +938,9 @@ export function canUseGraveyardResource(
     ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
     : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
   const requiresTarget = meta.targetRequirement !== 'NONE';
+  if (isGrayAfk(state, playerId)) {
+    return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
+  }
 
   if (state.phase !== 'PLAYING') {
     return {
@@ -1029,6 +1050,7 @@ export function canAttackCreature(
   playerId: PlayerId,
   instanceId: string,
 ): ActionValidationResult {
+  if (isGrayAfk(state, playerId)) return {valid:false,reason:'AFK: only ending your turn is allowed'};
   if (state.phase !== 'PLAYING') {
     return { valid: false, reason: 'Match is not in PLAYING phase' };
   }
@@ -1084,6 +1106,7 @@ export function canBlockAttacker(
   attacker: MinionInstance,
   state?: GameState,
 ): boolean {
+  if (state && isGrayAfk(state, blocker.ownerId)) return false;
   if (findCardDef(blocker.cardId)?.cannotBlock ||
       blocker.tapped || isFrozen(blocker.statuses) ||
       (state !== undefined && (blocker.cannotFightThroughTurn ?? -1) >= state.turnNumber)) {

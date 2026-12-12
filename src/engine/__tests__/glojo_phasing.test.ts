@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createMatch, dispatchAction, createEmptyManaPool, createEmptyStatuses,
-  type CardDefinition, type MinionInstance, type PlayerId, MAX_HAND_SIZE } from '@/engine';
+  type CardDefinition, type MinionInstance, type PlayerId, END_TURN_HAND_LIMIT } from '@/engine';
 import { cleanupEndOfTurn, startTurn } from '../effects';
 import type { GameEvent } from '../events';
 
@@ -152,7 +152,7 @@ describe('GLOJO owner-turn phasing', () => {
     const {state} = cast(original, 'player', 'token');
     const owner = state.players.player;
     owner.board = owner.board.map((_, slot) => minion(`fill${slot}`, 'player', slot));
-    owner.hand = Array.from({length: MAX_HAND_SIZE}, (_, i) => ({instanceId: `hand${i}`, cardId: 'iron_golem'}));
+    owner.hand = Array.from({length: END_TURN_HAND_LIMIT}, (_, i) => ({instanceId: `hand${i}`, cardId: 'iron_golem'}));
     Object.assign(owner.phasedOut[0].minion, {attack: 9, tempAttackBonus: 5});
     cleanupEndOfTurn(state, [], 'player');
     const firstEvents: GameEvent[] = [];

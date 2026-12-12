@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { projectEventsForSeat, projectStateForSeat } from '../../../server/projection';
 import {
   createMatch, dispatchAction, getCardDef, nextInt, resolveEffects,
-  MAX_HAND_SIZE, type CardEffect, type GameEvent, type GameState, type PlayerId,
+  END_TURN_HAND_LIMIT, type CardEffect, type GameEvent, type GameState, type PlayerId,
 } from '..';
 
 function mainPhase(): GameState {
@@ -112,23 +112,24 @@ describe('GLOJO draws', () => {
     expect(reachedDeadline.players[owner].hand.some((c) => c.instanceId === marked.instanceId)).toBe(true);
   });
 
-  it('red never marks cards overdrawn at a full hand', () => {
+  it('red marks one newly drawn card even above ten without changing older cards', () => {
     const state = mainPhase();
     const owner = state.activePlayer;
-    state.players[owner].hand = Array.from({ length: MAX_HAND_SIZE - 1 }, (_, i) => ({
+    state.players[owner].hand = Array.from({ length: END_TURN_HAND_LIMIT - 1 }, (_, i) => ({
       cardId: 'dawn_squire', instanceId: 'held-' + i,
     }));
-    const next = state.players[owner].deck[0];
+    const next = state.players[owner].deck.slice(0, 3);
     const events = resolve(state, owner, { type: 'DRAW_CARDS_WITH_RED_EXPIRY', count: 3, turns: 3 });
-    expect(state.players[owner].hand.filter((c) => c.expiresAtTurn !== undefined).map((c) => c.instanceId))
-      .toEqual([next.instanceId]);
-    expect(events.filter((e) => e.type === 'CARD_BURNED')).toHaveLength(2);
-    expect(state.players[owner].graveyard).toHaveLength(2);
+    const marked = state.players[owner].hand.filter(c=>c.expiresAtTurn !== undefined);
+    expect(marked).toHaveLength(1);
+    expect(next.map(c=>c.instanceId)).toContain(marked[0].instanceId);
+    expect(events.filter((e) => e.type === 'CARD_DRAWN')).toHaveLength(3);
+    expect(state.players[owner].graveyard).toHaveLength(0);
     expect(state.players[owner].resources.RED).toBe(0);
 
     const secondEvents = resolve(state, owner, { type: 'DRAW_CARDS_WITH_RED_EXPIRY', count: 3, turns: 3 });
-    expect(secondEvents.filter((e) => e.type === 'CARD_BURNED')).toHaveLength(3);
-    expect(state.players[owner].hand.filter((c) => c.expiresAtTurn !== undefined)).toHaveLength(1);
+    expect(secondEvents.filter((e) => e.type === 'CARD_DRAWN')).toHaveLength(3);
+    expect(state.players[owner].hand.filter((c) => c.expiresAtTurn !== undefined)).toHaveLength(2);
   });
 
   it('gray waits three global transitions even if the other side is active at the deadline', () => {

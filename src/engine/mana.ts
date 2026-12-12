@@ -29,7 +29,7 @@ export function getMinimumX(cost: ManaCost): number {
 /** Effective printed pips for a particular card instance; never changes the catalog. */
 export function withInstanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana'>,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -40,10 +40,13 @@ export function withInstanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  const pip=instance.fixedManaPip;
+  if(pip)return {...def,cost:1,manaCost:pip==='GENERIC'?{colored:{},generic:1}:{colored:{[pip]:1},generic:0}};
   const historyDiscount = def.historyBlueDiscount === 'OWN_BLUE_SPENT' && ownerId
     ? state?.players[ownerId].blueManaSpent ?? 0
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
       ? state?.creatureFreezeApplications ?? 0 : 0;
+  const exileDiscount = def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0;
   const named = def.namedCreatureManaDiscount;
   const zones = ownerId && state?.players[ownerId];
   const namedDiscount = named && zones
@@ -51,7 +54,7 @@ export function withInstanceManaCost(
         const match = findCardDef(cardId);
         return match?.type === 'CREATURE' && match.name.includes(named.nameIncludes);
       }).length : 0;
-  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount) return def;
+  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount) return def;
   const colored = { ...def.manaCost.colored };
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
@@ -59,7 +62,7 @@ export function withInstanceManaCost(
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
       (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
-      (color === named?.color ? namedDiscount : 0));
+      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0));
     if (discount <= 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "dec12-gray-031",
+    "name": "มังกรเหนือกาลเวลาโครนอส",
+    "nameEn": "Chronos, Dragon Beyond Time",
+    "description": "Flying / Untiring\nAbility จ่าย 1 เทา (เทิร์นละครั้ง) : สละเวลา 30 วินาที เพิ่ม +3/+3 ถาวร",
+    "descriptionEn": "Flying • Untiring. Once per turn, pay 1 Gray and 30 seconds from your match clock: this creature gets +3/+3 permanently.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "GRAY": 18
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [
+      "FLYING",
+      "UNTIRING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec12-gray-031-ability",
+      "name": "สละเวลาเหนือกาล",
+      "description": "จ่ายมานาเทา 1 และสละเวลาแข่งขัน 30 วินาที เพิ่ม +3/+3 ถาวรให้ตัวเอง เทิร์นละครั้ง",
+      "cost": {
+        "colored": {
+          "GRAY": 1
+        },
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "SPEND_CLOCK_BUFF",
+          "seconds": 30,
+          "attack": 3,
+          "health": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec12-gray-051",
+    "name": "กรงเล็บมังกรกาลเวลา",
+    "nameEn": "Temporal Dragon Claw",
+    "description": "สุ่มหนึ่งในอีก 1-10 เทิร์นข้างหน้า สร้างความเสียหาย 8 แต้มให้ครีเชอร์ทั้งสองฝั่ง (แสดงผล 1 ครั้ง)",
+    "descriptionEn": "Once on a randomly chosen turn among the next 1–10 global turns, deal 8 damage to all creatures on both sides.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_DRAGON_CLAW"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec12-gray-052",
+    "name": "ลมหายใจมังกรกาลเวลา",
+    "nameEn": "Temporal Dragon Breath",
+    "description": "นำการ์ดครีเชอร์ทั้งสองฝ่ายออกจากเกม. พวกมันจะกลับมาในอีก 8 เทิร์นข้างหน้า",
+    "descriptionEn": "Phase out all creatures on both sides for 8 global turns. They return without ETB; if necessary, wait until there is an open slot.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_DRAGON_BREATH"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  }
+]

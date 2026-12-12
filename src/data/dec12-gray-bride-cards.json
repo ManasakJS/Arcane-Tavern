@@ -1,0 +1,23 @@
+[
+  {
+    "id": "dec12-gray-058",
+    "name": "เจ้าสาว AFK",
+    "nameEn": "AFK Bride",
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "color": "GRAY",
+    "colors": ["GRAY"],
+    "cost": 6,
+    "manaCost": {"colored":{"GRAY":6},"generic":0},
+    "attack": 0,
+    "health": 6,
+    "baseArmor": 0,
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อกดจบเทิร์นฝ่ายเราโดยไม่ได้เล่นการ์ด ใช้ความสามารถ ใช้ทรัพยากร หรือประกาศโจมตี ให้สุ่ม 2 ผลที่ไม่ซ้ำกัน: (1) ครีเชอร์ฝ่ายเราได้ +0/+4 ถาวร (2) สุ่มนำครีเชอร์ฝ่ายเราอื่นสูงสุด 4 ตัวออกจากเกม (3) ครีเชอร์ฝ่ายเราได้ Flying และ Haste (4) สั่ง Tap ครีเชอร์ฝ่ายเราทั้งหมด (5) นำเจ้าสาวกลับขึ้นมือพร้อม +4/+4 ถาวร (6) ร่ายมหาเวลาโกลาหลโดยไม่จ่ายค่าร่าย",
+    "descriptionEn": "When you manually end your turn without playing a card, using an ability or resource, or declaring an attack, resolve two different random effects: (1) Your creatures get +0/+4 permanently. (2) Exile up to four random other creatures you control. (3) Your creatures gain Flying and Haste. (4) Tap all your creatures. (5) Return this creature to hand with +4/+4 permanently. (6) Cast Great Time Chaos without paying its cost.",
+    "art": {"theme":"temporal","emblem":"hourglass","accentColor":"#e2e8f0","bgGradient":"linear-gradient(140deg,#141a28,#666781)"}
+  }
+]

@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createMatch, createEmptyStatuses, createEmptyManaPool, dispatchAction,
   computeNextAiAction, resolveMandatoryChoiceOnTimeout, TURN_GUIDELINE_MS, type CardDefinition,
-  type GameState, type MinionInstance, type PlayerId, MAX_HAND_SIZE} from '@/engine';
+  type GameState, type MinionInstance, type PlayerId, END_TURN_HAND_LIMIT} from '@/engine';
 import {cloneGameState} from '../effects';
 import {projectStateForSeat, remapActionFromClient} from '../../../server/projection';
 
@@ -84,14 +84,14 @@ describe('dual-owner keep selection', () => {
     expect(results.findIndex(e=>e.type==='FINAL_TRIGGER_FIRED')).toBeGreaterThan(lastDeath);
   });
 
-  it('Yellow opponent keeps exactly maximum; owner may keep fewer; normal full-hand bounce does not cause death', () => {
+  it('Yellow opponent keeps exactly maximum; owner may keep fewer; bouncing into a hand of ten does not cause death or lose a card', () => {
     const {state}=scene('glo-clr-yel-03');
-    state.players.player.hand=Array.from({length:MAX_HAND_SIZE},(_,i)=>({instanceId:'full'+i,cardId:'iron_golem'}));
+    state.players.player.hand=Array.from({length:END_TURN_HAND_LIMIT},(_,i)=>({instanceId:'full'+i,cardId:'iron_golem'}));
     const first=keep(state,'player');
     expect(() => keep(first.state,'ai','ai0','ai1')).toThrow();
     const next=keep(first.state,'ai','ai0','ai1','ai2');
     expect(next.state.players.player.board.every(m=>!m)).toBe(true);
-    expect(next.state.players.player.hand).toHaveLength(MAX_HAND_SIZE);
+    expect(next.state.players.player.hand).toHaveLength(END_TURN_HAND_LIMIT + 4);
     expect(next.state.players.ai.hand).toEqual([{instanceId:'ai3',cardId:'squire_token'}]);
     expect(next.events.filter(e=>e.type==='CREATURE_BOUNCED')).toHaveLength(5);
     expect(next.events.some(e=>e.type==='MINION_DIED'||e.type==='FINAL_TRIGGER_FIRED')).toBe(false);

@@ -1,0 +1,69 @@
+[
+  {
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "id": "dec12-gray-053",
+    "name": "หมาปั๊ก",
+    "nameEn": "Rift Pug",
+    "rarity": "RARE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "description": "ต้นเทิร์นฝ่ายเรา: ถ้าอยู่บนสนาม มีโอกาส 80% ที่จะออกจากสนามชั่วคราว ถ้าอยู่นอกสนามเพราะความสามารถนี้ มีโอกาส 20% กลับลงช่องว่างที่ถูกต้อง ถ้าลงไม่ได้ให้รอต่อ และมีโอกาสแยกอีก 5% ที่จะสุ่มรับการ์ด Epic สีใดก็ได้ขึ้นมือ",
+    "descriptionEn": "At the start of your turn, if in play, there is an 80% chance this creature phases out. If phased out by itself, it has a 20% chance to return to a legal slot; it waits if no slot is available. Independently, there is a 5% chance to create a random collectible Epic card of any color in your hand."
+  },
+  {
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREAT_TIME_CHAOS"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "id": "dec12-gray-059",
+    "name": "มหาเวลาโกลาหล",
+    "nameEn": "Great Time Chaos",
+    "rarity": "LEGENDARY",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "GRAY": 10
+      },
+      "generic": 0
+    },
+    "description": "ครั้งแรกสำเร็จแน่นอน จากนั้นสุ่มต่อด้วยโอกาส 50%, 25%, 12.5% และลดครึ่งลงเรื่อย ๆ หยุดทันทีเมื่อสุ่มไม่สำเร็จ แต่ละครั้งที่สำเร็จ สุ่มนำครีเชอร์ที่ไม่ใช่ Legendary ฝั่งละ 1 ใบ ออกจากเกมจากสนามและสุสานที่รวมกัน ถ้าเหลือฝ่ายเดียวให้สุ่มเฉพาะฝ่ายนั้น",
+    "descriptionEn": "The first round always succeeds. Repeat with 50%, 25%, 12.5%, and halving probability, stopping at the first failure. Each successful round exiles one random non-Legendary creature per side from its combined board and graveyard pool. Continue for the side with eligible creatures if the other pool is empty."
+  }
+]

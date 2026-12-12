@@ -5,11 +5,12 @@ const game=(result:CandidateGame['result'],ms=10):CandidateGame=>({result,action
 const pair=(a:CandidateGame['result'],b:CandidateGame['result'],ms=10):MatchPair=>[game(a,ms),game(b,ms)];
 it('locks separate train/test deck pools and seeded matchups across requests',()=>{
  const d=getAllDecks(),s=deckPartition(d,20261212);
- expect(s.train).toHaveLength(39); expect(s.holdout).toHaveLength(20);
- expect(new Set([...s.train,...s.holdout].map(x=>x.id)).size).toBe(59);
+ const holdoutCount=Math.ceil(d.length/3);
+ expect(s.train).toHaveLength(d.length-holdoutCount); expect(s.holdout).toHaveLength(holdoutCount);
+ expect(new Set([...s.train,...s.holdout].map(x=>x.id)).size).toBe(d.length);
  expect(deckPartition([...d].reverse(),20261212)).toEqual(s);
  const tr=makeScenarios(s.train,'train',20261212),hold=makeScenarios(s.holdout,'holdout',20261212);
- expect(new Set([...tr,...hold].map(x=>x.seed)).size).toBe(59);
+ expect(new Set([...tr,...hold].map(x=>x.seed)).size).toBe(d.length);
  expect(hold.every(x=>x.playerDeckId!==x.aiDeckId)).toBe(true);
  expect(hold.every(h=>tr.every(t=>![t.playerDeckId,t.aiDeckId].includes(h.playerDeckId)&&
  ![t.playerDeckId,t.aiDeckId].includes(h.aiDeckId)))).toBe(true);
