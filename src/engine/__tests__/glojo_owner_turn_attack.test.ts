@@ -43,6 +43,8 @@ vi.mock('../cardRegistry', async (importOriginal) => {
   return {
     ...registry,
     getCardDef: (id: string) => getFixture(id) ?? registry.getCardDef(id),
+    getCardDefView: (id: string) => getFixture(id) ?? registry.getCardDefView(id),
+    findCardDefView: (id: string) => getFixture(id) ?? registry.findCardDefView(id),
     findCardDef: (id: string) => getFixture(id) ?? registry.findCardDef(id),
   };
 });
