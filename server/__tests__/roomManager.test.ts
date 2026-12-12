@@ -124,13 +124,13 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(grayPreset.colors).toEqual(['GRAY']);
 
       const presetCards = getDeckPreset('white_deck').cardIds.filter(
-        (id) => id !== 'glo-yel-011' && id !== 'chronos_observatory_field',
+        (id) => id !== 'glo-yel-011' && id !== 'dec12-gray-011',
       );
       const validV3Cards = [
         'glo-yel-011',
         'glo-yel-011',
-        'chronos_observatory_field',
-        'chronos_observatory_field',
+        'dec12-gray-011',
+        'dec12-gray-011',
         ...presetCards.slice(0, 36),
       ];
 
@@ -323,6 +323,32 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(activeCid).toBeDefined();
     });
 
+    it('extends the authoritative online turn deadline by the actual Gray card bonus',()=>{
+      vi.useFakeTimers();
+      const manager=createTestManager({turnSeconds:60,shortTurnSeconds:30});
+      const sockets=[new MockSocket(),new MockSocket()];
+      const clients=sockets.map(socket=>manager.registerConnection(socket));
+      for(const [i,cid] of clients.entries())manager.handleMessage(cid,{type:'QUEUE_JOIN',displayName:'Gray '+i,deck:{deckId:'gray_deck'}});
+      for(const cid of clients)manager.handleMessage(cid,{type:'ACTION',action:{type:'CONFIRM_MULLIGAN',playerId:'player',replaceInstanceIds:[]}});
+      const match=manager['matches'].get(sockets[0].lastOfType('MATCH_START')!.matchId)!;
+      const actor=match.state.activePlayer;
+      const who=actor==='player'?0:1;
+      manager.handleMessage(clients[who],{type:'ACTION',action:{type:'PICK_TURN_MANA',playerId:'player',color:'GRAY'}});
+      vi.advanceTimersByTime(5_000);
+      const oldDeadline=match.turnDeadlineMs;
+      const oldMatchClock=match.state.clock.remainingMs[actor];
+      match.state.players[actor].hand.push({instanceId:'gray-extra-turn-seconds',cardId:'dec12-gray-023'});
+      match.state.players[actor].manaPool.GRAY=3;
+      manager.handleMessage(clients[who],{type:'ACTION',action:{type:'PLAY_CARD',playerId:'player',instanceId:'gray-extra-turn-seconds'}});
+      expect(match.turnDeadlineMs-oldDeadline).toBe(30_000);
+      expect(match.state.clock.remainingMs[actor]).toBe(oldMatchClock);
+      expect(sockets[who].lastOfType('STATE_UPDATE')?.turnSecondsLeft).toBe(85);
+      vi.advanceTimersByTime(55_000);
+      expect(match.state.activePlayer).toBe(actor);
+      vi.advanceTimersByTime(30_000);
+      expect(match.state.activePlayer).not.toBe(actor);
+    });
+
     it('retires both board choices in order through timeout and reconnect without leaking keepers', () => {
       vi.useFakeTimers();
       const manager = createTestManager({turnSeconds:2,shortTurnSeconds:2});
@@ -369,6 +395,93 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(done.state.turnNumber).toBe(originalTurn);
       expect(done.state.players.player.board.filter(Boolean)).toHaveLength(2);
       expect(done.state.players.ai.board.filter(Boolean)).toHaveLength(2);
+    });
+
+    it('resolves the Eyes of the Time Dragon choice on the host deadline and never projects the opponent’s candidates', () => {
+      vi.useFakeTimers();
+      const manager = createTestManager({ turnSeconds: 2, shortTurnSeconds: 2 });
+      const sockets = [new MockSocket(), new MockSocket()];
+      const clients = sockets.map(socket => manager.registerConnection(socket));
+      for (const [i, id] of clients.entries()) {
+        manager.handleMessage(id, {type:'QUEUE_JOIN',displayName:'Dragon Eyes '+i,deck:{deckId:'white_deck'}});
+      }
+      for (const id of clients) {
+        manager.handleMessage(id,{type:'ACTION',action:{type:'CONFIRM_MULLIGAN',playerId:'player',replaceInstanceIds:[]}});
+      }
+      const match=manager['matches'].get(sockets[0].lastOfType('MATCH_START')!.matchId)!;
+      const owner=match.state.activePlayer,index=owner==='player'?0:1;
+      const send=(idx:number, action:Extract<ClientMessage,{type:'ACTION'}>['action']) =>
+        manager.handleMessage(clients[idx],{type:'ACTION',action});
+      send(index,{type:'PICK_TURN_MANA',playerId:'player',color:'WHITE'});
+      const side=match.state.players[owner];
+      side.manaPool.GRAY=8;
+      side.hand=[{instanceId:'eyes',cardId:'dec12-gray-050'}];
+      side.deck=Array.from({length:12},(_,i)=>({instanceId:'eye-pick-'+i,cardId:'dawn_squire'}));
+      send(index,{type:'PLAY_CARD',playerId:'player',instanceId:'eyes'});
+      expect(sockets[index].lastOfType('STATE_UPDATE')?.state.pendingDrawHandChoice?.destination).toBe('GRAY_DRAGON_EYES');
+      const foe=sockets[1-index].lastOfType('STATE_UPDATE');
+      expect(foe?.state.players.ai.deck.every(card=>card.cardId===HIDDEN_CARD_ID)).toBe(true);
+      send(1-index,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',instanceId:'eye-pick-0',instanceIds:['eye-pick-0','eye-pick-1','eye-pick-2']});
+      expect(sockets[1-index].lastOfType('ERROR')?.code).toBe('NOT_YOUR_TURN');
+      vi.advanceTimersByTime(2000);
+      const final = sockets[index].lastOfType('STATE_UPDATE')!;
+      expect(final.state.pendingDrawHandChoice).toBeUndefined();
+      expect(final.state.players.player.hand.map(c=>c.instanceId)).toEqual(['eye-pick-0','eye-pick-1','eye-pick-2']);
+      expect(final.state.players.player.deck.map(c=>c.instanceId)).toEqual(side.deck.slice(3).map(c=>c.instanceId));
+      expect(sockets[1-index].lastOfType('STATE_UPDATE')?.state.players.ai.hand.every(c=>c.cardId===HIDDEN_CARD_ID)).toBe(true);
+    });
+
+    it('keeps end-turn discard private on reconnect and auto-passes the turn just once after timeout', () => {
+      vi.useFakeTimers();
+      const manager=createTestManager({turnSeconds:3,shortTurnSeconds:2,clockTickMs:500});
+      const sockets=[new MockSocket(),new MockSocket()];
+      const clients=sockets.map(socket=>manager.registerConnection(socket));
+      for (const [i,id] of clients.entries()) {
+        manager.handleMessage(id,{type:'QUEUE_JOIN',displayName:'Cleanup '+i,deck:{deckId:'white_deck'}});
+      }
+      for (const id of clients) {
+        manager.handleMessage(id,{type:'ACTION',action:{type:'CONFIRM_MULLIGAN',playerId:'player',replaceInstanceIds:[]}});
+      }
+      const started=sockets[0].lastOfType('MATCH_START')!;
+      const match=manager['matches'].get(started.matchId)!;
+      const owner=match.state.activePlayer, seat=owner==='player'?0:1, turn=match.state.turnNumber;
+      manager.handleMessage(clients[seat],{type:'ACTION',action:{type:'PICK_TURN_MANA',playerId:'player',color:'WHITE'}});
+      match.state.players[owner].hand=Array.from({length:13},(_,i)=>({instanceId:'private-held-'+i,cardId:'dawn_squire'}));
+      manager.handleMessage(clients[seat],{type:'ACTION',action:{type:'END_TURN',playerId:'player'}});
+      expect(match.state.turnNumber).toBe(turn);
+      expect(match.state.players[owner].hand).toHaveLength(13);
+      expect(sockets[seat].lastOfType('STATE_UPDATE')?.state.pendingDrawHandChoice?.destination).toBe('END_TURN_DISCARD');
+      const opponent=sockets[1-seat].lastOfType('STATE_UPDATE')!;
+      expect(opponent.state.pendingDrawHandChoice?.playerId).toBe('ai');
+      expect(opponent.state.players.ai.hand.map(card=>card.cardId)).toEqual(Array(13).fill(HIDDEN_CARD_ID));
+      expect(JSON.stringify(opponent.state.pendingDrawHandChoice)).not.toContain('private-held-');
+      const ids=['private-held-0','private-held-1','private-held-2'];
+      const action:Extract<ClientMessage,{type:'ACTION'}>['action']={type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',
+        instanceId:ids[0],instanceIds:ids};
+      manager.handleMessage(clients[1-seat],{type:'ACTION',action});
+      expect(sockets[1-seat].lastOfType('ERROR')?.code).toBe('NOT_YOUR_TURN');
+      const token=sockets[seat].lastOfType('MATCH_START')!.sessionToken;
+      manager.unregisterConnection(clients[seat]);
+      const reconnect=new MockSocket();
+      const reconnected=manager.registerConnection(reconnect);
+      manager.handleMessage(reconnected,{type:'RECONNECT',sessionToken:token});
+      const restored=reconnect.lastOfType('MATCH_START')!.state;
+      expect(restored.pendingDrawHandChoice?.playerId).toBe('player');
+      expect(restored.players.player.hand[0].instanceId).toBe(ids[0]);
+      manager.handleMessage(reconnected,{type:'ACTION',action:{...action,instanceIds:[ids[0],ids[0],ids[2]]}});
+      expect(reconnect.lastOfType('ERROR')?.code).toBe('ILLEGAL_ACTION');
+      vi.advanceTimersByTime(1000);
+      expect(match.state.turnNumber).toBe(turn);
+      expect(match.state.players[owner].hand).toHaveLength(13);
+      vi.advanceTimersByTime(2000);
+      const done=reconnect.lastOfType('STATE_UPDATE')!;
+      expect(done.state.turnNumber).toBe(turn+1);
+      expect(done.state.activePlayer).toBe('ai');
+      expect(done.state.turnStep).toBe('MANA_PICK');
+      expect(done.state.players.player.hand).toHaveLength(10);
+      expect(done.state.pendingDrawHandChoice).toBeUndefined();
+      expect(done.events.filter(event=>event.type==='TURN_STARTED')).toHaveLength(1);
+      expect(sockets[1-seat].lastOfType('STATE_UPDATE')!.state.players.ai.hand.every(card=>card.cardId===HIDDEN_CARD_ID)).toBe(true);
     });
 
     it('preserves a private post-draw choice on reconnect and resolves it before the authoritative timeout', () => {
