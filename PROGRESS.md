@@ -6,6 +6,20 @@
 
 ## 1. Current Snapshot (2026-12-12)
 
+- **Vampire Manor release:** Manor random draws no longer create an extra Valerian. The Rare maid has a full-body, transparent Legendary-style entrance with Thai audio; rarity and card mechanics are unchanged.
+
+- **Hard opening redraw (test build):** plans the first three own turns using only cards already seen in the opening hand. In-game mana picking and Normal are unchanged from the previous test build. With fresh seeds and 20 held-out presets, the candidate won 131/240 against the same test build without the redraw change (206 vs. 215 unplayable turns out of 720 in the first three own turns). Against the live snapshot it won 138/240; neither comparison had a stalled match. No live deployment.
+
+- **Hard finishing and survival (test build):** verifies short deterministic hero-target spell combinations with real mana and reducer rules on a masked state, considers a defensive answer in a public crisis, and keeps standing down as an option when predicted blocks invalidate the best attacks. Normal and production are unchanged. The validation uses 100 paired games against the production Hard snapshot on 20 decks set aside during this tuning run and fresh seeds. 70% is an evaluation target, not an assumption or launch requirement.
+
+- **Hard decision performance (test build):** measured cloning card definitions in scoring/targeting as the hotspot. The hot paths now share immutable normalized views, cheaply skip unaffordable options, and reuse board/target reads within one forecast. Clone-returning catalog APIs still work as before. A paired 8,050-decision trace produced the same actions; offline p95 dropped from 24.0 to 6.4 ms for the same policy. No live deployment.
+
+- **Hard tournament (offline):** `npm run bot:tournament` ranks four bounded tactical profiles, pairs deterministic games with policies swapped, and tests only the selected finalist on held-out decks. Reports can recommend a profile; never activate one. See [tournament](./docs/bot-tournament.md).
+
+- **Bot turn planning (test build):** bounded Normal/Hard plans recompute legal actions after card plays, combat and resource changes. Hard compares public reply scenarios; opponent spell identities, pass flags and future draws remain unknown. Offline replay tooling fits small preferences from curated, consented numeric decisions only. No default trained profile or new deployment. Optional automatic learning after local bot wins is off by default; only numeric samples stay on-device and new profiles require held-out improvement. See [offline learning](./docs/bot-replay-learning.md).
+
+- **Bot strategy follow-up (test build only):** Hard only estimates public next-turn counterattack with actual turn cleanup and blocker legality when a public threat passes the danger gate; Normal uses removal on urgent threats before wasting it on a harmless blocker; Wet presets focus on getting each threat to the setup threshold. Bot forecasts use hidden-zone placeholders; no external AI or live deployment.
+
 - **Bot presets:** เมื่อเพิ่มหรือเปลี่ยนพรีเซ็ต ให้ปรับแผนคอมโบและลายนิ้วมือรายชื่อการ์ดใน `src/data/bot-preset-plans.json` คู่กับ `src/data/decks.json` เสมอ รวมถึงกรณีเปลี่ยนจำนวนสำเนา; `npm run build` ตรวจความครบถ้วนก่อนบิลด์ ทดสอบคอมโบใหม่ผ่าน engine โดยบอท Normal/Hard ไม่เห็นมือคู่แข่งหรือลำดับจั่วและไม่ใช้ AI ภายนอก
 - **ถอดการ์ดดำ:** รอยเข็มยาพิษ และ คมเคียวไร้เกราะ ไม่เข้าคลังหรือเด็คใหม่ ปรับพรีเซ็ตที่เกี่ยวข้อง 5 เด็คให้ยังครบ 40 ใบ รักษา ID เดิมเพื่อให้ผู้เล่นเปิดเด็คเก่ามาแก้ได้
 

@@ -12,7 +12,10 @@
     "build:all": "npm run build && npm run build:server",
     "start": "node dist-server/index.mjs",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "bot:replay:curate": "tsx scripts/bot-replay-curate.ts",
+    "bot:replay:train": "node scripts/bot-replay-learning.mjs",
+    "bot:tournament": "node scripts/bot-tournament/run.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",
