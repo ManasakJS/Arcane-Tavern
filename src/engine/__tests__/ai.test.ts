@@ -247,7 +247,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
     expect(used).toEqual(new Set(['bolt', 'ignition']));
   });
 
-  it('completes full AI-vs-AI games across all 54 current presets', () => {
+  it('completes full AI-vs-AI games across all 59 current presets', () => {
     const allDeckIds = getAllDecks().map((deck) => deck.id);
     const matchups: Array<{ pDeck: string; aiDeck: string; diff: AiDifficulty; seed: number }> = [];
 
@@ -260,7 +260,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
         seed: seed++,
       });
     }
-    expect(matchups).toHaveLength(54);
+    expect(matchups).toHaveLength(59);
 
     for (const { pDeck, aiDeck, diff, seed: mSeed } of matchups) {
       // Arrange
