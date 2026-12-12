@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { audioBus } from '@/audio/audioBus';
-import { bgm, type BgmMood } from '@/audio/bgm';
+import { bgm, getAppBgmMood } from '@/audio/bgm';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
@@ -14,6 +14,7 @@ import { HowToPlayModal } from './components/HowToPlayModal';
 export const App: React.FC = () => {
   const [tutorial, setTutorial] = useState(false);
   const [glojoReview, setGlojoReview] = useState(false);
+  const [musicLibraryOpen, setMusicLibraryOpen] = useState(false);
   const screen = useGameStore((s) => s.screen);
   useEffect(() => {
     if (screen !== 'LOBBY') {
@@ -48,34 +49,19 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Adapt BGM mood seamlessly to Lobby, Day, Night, Low-HP/Burn Tension, or Game Over
-  useEffect(() => {
-    let mood: BgmMood = 'lobby';
-    if (screen === 'GAME' && displayState) {
-      const pHp = displayState.players.player.hero.hp;
-      const aHp = displayState.players.ai.hero.hp;
-      const pBurn = displayState.players.player.hero.statuses.burn;
-      const aBurn = displayState.players.ai.hero.statuses.burn;
-      if (displayState.phase === 'GAME_OVER') {
-        mood = 'silence';
-      } else if (pHp <= 10 || aHp <= 10 || pBurn > 0 || aBurn > 0) {
-        mood = 'battle_tension';
-      } else if (displayState.timeOfDay === 'NIGHT') {
-        mood = 'battle_night';
-      } else {
-        mood = 'battle_day';
-      }
-    }
-    bgm.setMood(mood);
-  }, [
-    screen,
-    displayState?.phase,
-    displayState?.timeOfDay,
-    displayState?.players.player.hero.hp,
-    displayState?.players.ai.hero.hp,
-    displayState?.players.player.hero.statuses.burn,
-    displayState?.players.ai.hero.statuses.burn,
-  ]);
+  // Keep the selected match song continuous across all day/night and HP changes.
+  const pHero = displayState?.players.player.hero;
+  const aHero = displayState?.players.ai.hero;
+  const musicMood = getAppBgmMood({
+    inMatch: screen === 'GAME' && Boolean(displayState),
+    inLibrary: screen === 'LOBBY' && musicLibraryOpen && !tutorial && !glojoReview,
+    inPractice: Boolean(practiceCardId),
+    gameOver: displayState?.phase === 'GAME_OVER',
+    night: displayState?.timeOfDay === 'NIGHT',
+    tension: (pHero?.hp ?? 40) <= 10 || (aHero?.hp ?? 40) <= 10 ||
+      (pHero?.statuses.burn ?? 0) > 0 || (aHero?.statuses.burn ?? 0) > 0,
+  });
+  useEffect(() => bgm.setMood(musicMood), [musicMood]);
 
   // Attempt seamless online session reconnection on startup if a token is saved
   useEffect(() => {
@@ -148,7 +134,7 @@ export const App: React.FC = () => {
 
   return (
     <>
-      {screen === 'LOBBY' ? <LobbyScreen onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
+      {screen === 'LOBBY' ? <LobbyScreen onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
       <HowToPlayModal />
       <AuthModal />
     </>

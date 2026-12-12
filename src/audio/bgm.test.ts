@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audioBus } from './audioBus';
-import { AdaptiveBgmEngine } from './bgm';
+import { AdaptiveBgmEngine, getAppBgmMood } from './bgm';
 
 function createParam(initial = 1) {
   return {
@@ -143,6 +143,59 @@ describe('AdaptiveBgmEngine', () => {
 
     engine.syncSettings({ bgmMuted: true });
     vi.advanceTimersByTime(400);
+    engine.dispose();
+  });
+  it('uses one continuous match mood, and shares a different one between the deck builder and collection', () => {
+    const lobby = { inMatch: false, inLibrary: false, inPractice: false, gameOver: false, night: false, tension: false };
+    expect(getAppBgmMood(lobby)).toBe('lobby');
+    expect(getAppBgmMood({ ...lobby, inLibrary: true })).toBe('deck_library');
+    expect(getAppBgmMood({ ...lobby, inLibrary: true, inMatch: true })).toBe('battle_castle');
+    expect(getAppBgmMood({ ...lobby, inMatch: true, night: true, tension: true })).toBe('battle_castle');
+    expect(getAppBgmMood({ ...lobby, inMatch: true, gameOver: true })).toBe('silence');
+    expect(getAppBgmMood({ ...lobby, inMatch: true, inPractice: true, night: true })).toBe('battle_night');
+  });
+
+  it('loops the decoded whole file at its sample boundaries with no restart on the same screen', async () => {
+    const { ctx, oscCalls } = createMockBgmContext();
+    vi.stubGlobal('AudioContext', vi.fn(() => ctx));
+    const fetchTrack = vi.fn().mockResolvedValue({
+      ok: true, headers: { get: () => 'audio/ogg' }, arrayBuffer: async () => new ArrayBuffer(16),
+    });
+    vi.stubGlobal('fetch', fetchTrack);
+    const engine = new AdaptiveBgmEngine();
+    audioBus.ensureContext();
+    audioBus.applySettings({ muted: false, bgmMuted: false, bgmVolume: .5 });
+    engine.setMood('battle_castle');
+    await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(1));
+    expect(fetchTrack).toHaveBeenCalledWith('/audio/bgm/castle-theme.ogg');
+    const playing = vi.mocked(ctx.createBufferSource).mock.results[0]!.value;
+    expect(playing).toMatchObject({ loop: true, loopStart: 0, loopEnd: 12 });
+    expect(oscCalls.count).toBe(0);
+    engine.setMood('battle_castle');
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(1);
+
+    engine.setMood('deck_library');
+    await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(2));
+    expect(fetchTrack).toHaveBeenLastCalledWith('/audio/bgm/bards-tale.ogg');
+    engine.setMood('deck_library');
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(2);
+    engine.dispose();
+  });
+
+  it('tries WAV if the browser cannot decode the medieval Ogg', async () => {
+    const { ctx } = createMockBgmContext();
+    vi.mocked(ctx.decodeAudioData).mockRejectedValueOnce(new Error('Cannot decode Vorbis'));
+    vi.stubGlobal('AudioContext', vi.fn(() => ctx));
+    const fetchTrack = vi.fn().mockResolvedValue({
+      ok: true, headers: { get: () => 'audio/ogg' }, arrayBuffer: async () => new ArrayBuffer(16),
+    });
+    vi.stubGlobal('fetch', fetchTrack);
+    const engine = new AdaptiveBgmEngine();
+    audioBus.ensureContext();
+    audioBus.applySettings({ muted: false, bgmMuted: false, bgmVolume: .5 });
+    engine.setMood('deck_library');
+    await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(1));
+    expect(fetchTrack.mock.calls.map(([url])=>url)).toEqual(['/audio/bgm/bards-tale.ogg','/audio/bgm/bards-tale.wav']);
     engine.dispose();
   });
 });

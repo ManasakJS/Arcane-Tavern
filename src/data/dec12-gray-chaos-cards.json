@@ -29,8 +29,8 @@
     "attack": 1,
     "health": 2,
     "baseArmor": 0,
-    "description": "ต้นเทิร์นฝ่ายเรา: ถ้าอยู่บนสนาม มีโอกาส 80% ที่จะออกจากสนามชั่วคราว ถ้าอยู่นอกสนามเพราะความสามารถนี้ มีโอกาส 20% กลับลงช่องว่างที่ถูกต้อง ถ้าลงไม่ได้ให้รอต่อ และมีโอกาสแยกอีก 5% ที่จะสุ่มรับการ์ด Epic สีใดก็ได้ขึ้นมือ",
-    "descriptionEn": "At the start of your turn, if in play, there is an 80% chance this creature phases out. If phased out by itself, it has a 20% chance to return to a legal slot; it waits if no slot is available. Independently, there is a 5% chance to create a random collectible Epic card of any color in your hand."
+    "description": "เฉพาะตอนเริ่มเทิร์นของเรา: ถ้าอยู่บนสนาม มีโอกาส 80% ที่จะออกจากสนามชั่วคราว ถ้าอยู่นอกสนามเพราะความสามารถนี้ มีโอกาส 20% กลับลงช่องว่างที่ถูกต้อง ถ้าลงไม่ได้ให้รอต่อ และมีโอกาสแยกอีก 5% ที่จะสุ่มรับการ์ด Epic สีใดก็ได้ขึ้นมือ",
+    "descriptionEn": "Only at the start of your turn: If in play, there is an 80% chance this creature phases out. If phased out by itself, it has a 20% chance to return to a legal slot; it waits if no slot is available. Independently, there is a 5% chance to create a random collectible Epic card of any color in your hand."
   },
   {
     "type": "SORCERY",

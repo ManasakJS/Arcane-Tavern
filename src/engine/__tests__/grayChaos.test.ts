@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {projectStateForSeat} from '../../../server/projection';
 import {getCardDef} from '../cardRegistry';
 import {placeMinionInSlot,startTurn} from '../effects';
+import {advanceGrayPugs} from '../grayChaos';
 import type {GameEvent} from '../events';
 import {createMatch,dispatchAction} from '../reducer';
 import {nextRandom} from '../rng';
@@ -58,6 +59,38 @@ describe('Gray Phasing Pug',()=>{
   expect(s.players.player.phasedOut).toHaveLength(0);
   expect(arrives.filter(e=>e.type==='CREATURE_PHASED_IN')).toHaveLength(1);
   expect(arrives.some(e=>e.type==='MINION_SUMMONED'||e.type==='BATTLECRY_TRIGGERED'||e.type==='CREATURE_PHASED_OUT')).toBe(false);
+ });
+ it('refuses an inactive owner even when the start hook is called directly, before consuming rolls',()=>{
+  const s=setup();add(s,'player','pug',3,PUG);
+  s.activePlayer='ai';s.rngState=seedWhere(a=>a<.2,b=>b<.05);
+  const rng=s.rngState, events:GameEvent[]=[];
+  advanceGrayPugs(s,'player',events);
+  expect(s.players.player.board[3]?.instanceId).toBe('pug');
+  expect(s.players.player.hand).toHaveLength(0);
+  expect(s.rngState).toBe(rng);
+  expect(events).toEqual([]);
+ });
+ it.each(['player','ai'] as const)('does not roll a phased-out Pug reward or return on the other side’s actual turn (%s owner)',(owner)=>{
+  const opponent=owner==='player'?'ai':'player', s=setup();
+  s.activePlayer=owner;
+  add(s,owner,'pug',3,PUG);
+  s.rngState=seedWhere(a=>a<.8,b=>b>=.05);
+  start(s,owner,8);
+  expect(s.players[owner].phasedOut[0]?.grayPugAway).toBe(true);
+  const seed=seedWhere(a=>a<.2,b=>b<.05);
+  s.rngState=seed;
+  const ownerMain=dispatchAction(s,{type:'PICK_TURN_MANA',playerId:owner,color:s.players[owner].deckColors[0]!}).state;
+  const next=dispatchAction(ownerMain,{type:'END_TURN',playerId:owner});
+  expect(next.state.activePlayer).toBe(opponent);
+  expect(next.state.rngState).toBe(seed);
+  expect(next.state.players[owner].phasedOut[0]?.minion.instanceId).toBe('pug');
+  expect(next.state.players[owner].hand).toEqual(s.players[owner].hand);
+  expect(next.events.some(e=>e.type==='CREATURE_PHASED_IN')).toBe(false);
+  const otherMain=dispatchAction(next.state,{type:'PICK_TURN_MANA',playerId:opponent,color:next.state.players[opponent].deckColors[0]!}).state;
+  const back=dispatchAction(otherMain,{type:'END_TURN',playerId:opponent});
+  expect(back.state.activePlayer).toBe(owner);
+  expect(back.state.players[owner].board[3]?.instanceId).toBe('pug');
+  expect(back.state.players[owner].hand.some(c=>getCardDef(c.cardId).rarity==='EPIC')).toBe(true);
  });
  it('keeps waiting if return succeeds while no slot is legal; does not bounce, die, or re-roll after return',()=>{
   const s=setup();add(s,'player','pug',3,PUG);s.rngState=seedWhere(a=>a<.8,b=>b>=.05);start(s,'player',8);

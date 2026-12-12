@@ -202,14 +202,28 @@
   font-size: 10px;
   padding-inline: 7px;
 }
-[data-phone-layout] .phone-hand-track {
-  overscroll-behavior-inline: contain;
-  touch-action: pan-x;
-  scrollbar-width: thin;
-  scroll-padding-inline: 6px;
-  padding-inline: 6px;
+/* Keep the row within its own available width: as cards are added, each
+   successive card moves closer to the previous card instead of scrolling. */
+.phone-hand-track {
+  --hand-card-width: 126px;
+  padding-inline: 12px;
 }
-[data-phone-layout] .phone-hand-card { width: 78px; height: 111px; }
+.phone-hand-track[data-hand-size="xs"] { --hand-card-width: 104px; }
+.phone-hand-track > [data-hand-card] ~ [data-hand-card] {
+  margin-inline-start: min(var(--hand-base-margin), calc((100% - var(--hand-card-width)) / var(--hand-other-count) - var(--hand-card-width)));
+}
+.phone-hand-track > [data-hand-card]:has(button:focus-visible) {
+  z-index: var(--hand-focus-layer) !important;
+}
+[data-phone-layout] .phone-hand-track[data-hand-size] {
+  --hand-card-width: 78px;
+  --hand-card-height: 111px;
+  padding: 4px 6px;
+}
+[data-phone-layout] .phone-hand-card {
+  width: var(--hand-card-width);
+  height: var(--hand-card-height);
+}
 [data-phone-layout] .phone-mana-picker--active { flex: none; }
 [data-phone-layout] .phone-mana-strip { width: max-content; max-width: 100%; padding: 3px 5px; gap: 3px 7px; }
 [data-phone-layout] .phone-mana-colors {
@@ -279,9 +293,9 @@
 [data-phone-layout="landscape"] .phone-opponent-hud { justify-content: center; }
 [data-phone-layout="landscape"] .phone-player-controls { flex-wrap: nowrap; }
 [data-phone-layout="landscape"] .phone-player-actions { flex-wrap: nowrap; gap: 2px; }
-[data-phone-layout="landscape"] .phone-hand-card {
-  width: clamp(48px,17dvh,67px);
-  height: clamp(68px,24dvh,94px);
+[data-phone-layout="landscape"] .phone-hand-track[data-hand-size] {
+  --hand-card-width: clamp(48px,17dvh,67px);
+  --hand-card-height: clamp(68px,24dvh,94px);
 }
 [data-phone-layout="landscape"] .phone-match-footer { gap: 0; }
 [data-phone-layout="landscape"] .arena-side-hud-controls { width: clamp(76px,13vw,104px); }
@@ -415,5 +429,8 @@
     overscroll-behavior-y: contain;
   }
   [data-phone-layout="portrait"] .phone-battlefield-stage { min-height: 88px; }
-  [data-phone-layout="portrait"] .phone-hand-card { width: 60px; height: 85px; }
+  [data-phone-layout="portrait"] .phone-hand-track[data-hand-size] {
+    --hand-card-width: 60px;
+    --hand-card-height: 85px;
+  }
 }

@@ -1,7 +1,25 @@
 import { audioBus } from './audioBus';
 import type { AudioSettingsSnapshot } from '@/storage/audioSettings';
 
-export type BgmMood = 'lobby' | 'battle_day' | 'battle_night' | 'battle_tension' | 'silence';
+type ProceduralMood = 'lobby' | 'battle_day' | 'battle_night' | 'battle_tension';
+export type BgmMood = ProceduralMood | 'battle_castle' | 'deck_library' | 'silence';
+type AudibleMood = Exclude<BgmMood, 'silence'>;
+
+const MEDIEVAL_TRACKS: Readonly<Partial<Record<AudibleMood, string>>> = {
+  battle_castle: 'castle-theme',
+  deck_library: 'bards-tale',
+};
+
+export function getAppBgmMood(scene: {
+  inMatch: boolean; inLibrary: boolean; inPractice: boolean;
+  gameOver: boolean; night: boolean; tension: boolean;
+}): BgmMood {
+  if (!scene.inMatch) return scene.inLibrary ? 'deck_library' : 'lobby';
+  if (scene.gameOver) return 'silence';
+  // One unchanged record over all match turns, not timed to animations or combat.
+  if (!scene.inPractice) return 'battle_castle';
+  return scene.tension ? 'battle_tension' : scene.night ? 'battle_night' : 'battle_day';
+}
 
 interface ActiveLayer {
   mood: Exclude<BgmMood, 'silence'>;
@@ -54,7 +72,7 @@ const N = {
   Bb4: 466.16,
 } as const;
 
-const MOOD_CONFIGS: Record<Exclude<BgmMood, 'silence'>, MoodConfig> = {
+const MOOD_CONFIGS: Record<ProceduralMood, MoodConfig> = {
   lobby: {
     bpm: 78,
     baseBass: [N.D2, 0, 0, 0, N.A2, 0, 0, 0, N.G2, 0, 0, 0, N.A2, 0, N.C3, 0],
@@ -125,9 +143,11 @@ const FADE_SEC = 0.7;
 const SCHEDULER_INTERVAL_MS = 110;
 const LOOKAHEAD_SEC = 0.18;
 
-function bgmExternalPath(mood: Exclude<BgmMood, 'silence'>): string {
+function bgmExternalPaths(mood: AudibleMood): string[] {
   const base = import.meta.env.BASE_URL ?? '/';
-  return `${base}audio/bgm/${mood}.mp3`;
+  const path = `${base}audio/bgm/`;
+  const medieval = MEDIEVAL_TRACKS[mood];
+  return medieval ? [`${path}${medieval}.ogg`, `${path}${medieval}.wav`] : [`${path}${mood}.mp3`];
 }
 
 /**
@@ -239,15 +259,19 @@ export class AdaptiveBgmEngine {
       return;
     }
 
-    this.activateProceduralLayer(ctx, targetMood);
+    // Do not flash the procedural fallback for a moment while a selected
+    // recording is downloading; crossfade in when its full loop is decoded.
+    const medieval = MEDIEVAL_TRACKS[targetMood];
+    if (!medieval || external === null) this.activateProceduralLayer(ctx, targetMood);
     if (external === undefined) {
       void this.probeExternalTrack(ctx, targetMood).then((buffer) => {
-        if (!buffer || token !== this.generation || this.mood !== targetMood || this.hidden) {
+        if (token !== this.generation || this.mood !== targetMood || this.hidden) {
           return;
         }
         const liveSettings = audioBus.getSettings();
         if (liveSettings.muted || liveSettings.bgmMuted) return;
-        this.activateExternalLayer(ctx, targetMood, buffer);
+        if (buffer) this.activateExternalLayer(ctx, targetMood, buffer);
+        else if (medieval) this.activateProceduralLayer(ctx, targetMood);
       });
     }
   }
@@ -266,27 +290,23 @@ export class AdaptiveBgmEngine {
       return null;
     }
 
-    const url = bgmExternalPath(mood);
-    const pending = fetch(url)
-      .then(async (response) => {
-        const contentType = response.headers?.get?.('content-type') ?? '';
-        // Reject SPA text/html fallbacks when optional BGM mp3 files are not present.
-        if (!response.ok || (contentType && !contentType.toLowerCase().startsWith('audio/'))) {
-          return null;
+    const pending = (async () => {
+      for (const url of bgmExternalPaths(mood)) {
+        try {
+          const response = await fetch(url);
+          const type = response.headers?.get?.('content-type') ?? '';
+          if (!response.ok || (type && !type.toLowerCase().startsWith('audio/'))) continue;
+          return await ctx.decodeAudioData(await response.arrayBuffer());
+        } catch {
+          // Decode or network failure: older mobile browsers can use the PCM fallback.
         }
-        const bytes = await response.arrayBuffer();
-        return ctx.decodeAudioData(bytes);
-      })
-      .then((buffer) => {
-        this.externalBuffers.set(mood, buffer);
-        this.externalPending.delete(mood);
-        return buffer;
-      })
-      .catch(() => {
-        this.externalBuffers.set(mood, null);
-        this.externalPending.delete(mood);
-        return null;
-      });
+      }
+      return null;
+    })().then((buffer) => {
+      this.externalBuffers.set(mood, buffer);
+      this.externalPending.delete(mood);
+      return buffer;
+    });
 
     this.externalPending.set(mood, pending);
     return pending;
@@ -348,6 +368,8 @@ export class AdaptiveBgmEngine {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
+    source.loopStart = 0;
+    source.loopEnd = buffer.duration;
     source.connect(layerGain);
     source.start(now);
 
@@ -374,7 +396,8 @@ export class AdaptiveBgmEngine {
     }
     this.fadeOutActive(FADE_SEC);
 
-    const config = MOOD_CONFIGS[mood];
+    const fallback = mood === 'battle_castle' ? 'battle_night' : mood === 'deck_library' ? 'lobby' : mood;
+    const config = MOOD_CONFIGS[fallback];
     const layerGain = ctx.createGain();
     const now = ctx.currentTime ?? 0;
     if (typeof layerGain.gain.setValueAtTime === 'function') {

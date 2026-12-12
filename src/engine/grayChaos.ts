@@ -20,6 +20,7 @@ function roll(draft:GameState):number {
 /** Runs after turn-start statuses. Snapshot each zone before movement so Pug
  * cannot leave and return (or receive two rewards) on the same owner turn. */
 export function advanceGrayPugs(draft:GameState,ownerId:PlayerId,events:GameEvent[]):void {
+  if (draft.phase!=='PLAYING' || draft.activePlayer!==ownerId) return;
   const player=draft.players[ownerId];
   const onBoard=getBoardMinions(player).filter(minion=>minion.cardId===GRAY_PUG_ID);
   const away=player.phasedOut.filter(entry=>entry.grayPugAway && entry.minion.cardId===GRAY_PUG_ID);

@@ -95,11 +95,11 @@ class ProceduralSfx {
       if (!live.muted && live.sfxVolume > 0 && ctx.state === 'running') {
         try {
           if (specialCardId && this.legendaryVoices.play(ctx, specialCardId,
-            () => this.playSound(ctx, name, color), cue)) return;
+            () => this.playSound(ctx, name, color, cue), cue)) return;
         } catch {
           // Fall back to the original chime if an audio feature is unavailable.
         }
-        this.playSound(ctx, name, color);
+        this.playSound(ctx, name, color, cue);
       }
     };
     try {
@@ -113,7 +113,7 @@ class ProceduralSfx {
     }
   }
 
-  private playSound(ctx: AudioContext, name: SfxName, color?: CardColor): void {
+  private playSound(ctx: AudioContext, name: SfxName, color?: CardColor, cue?: LegendaryEffectCue): void {
     try {
       const dest = audioBus.getSfxOutput(ctx);
       if (DUCKING_CUES.has(name)) {
@@ -121,7 +121,8 @@ class ProceduralSfx {
       }
 
       this.samples.warm(ctx);
-      if (this.samples.play(ctx, name, color, dest)) return;
+      // Only card casts opt into the sourced spell clips. Activated abilities keep their cue.
+      if ((name !== 'play_spell' || cue === 'cast') && this.samples.play(ctx, name, color, dest)) return;
 
       const now = ctx.currentTime;
       switch (name) {
