@@ -91,6 +91,7 @@ import {
   vfxBus,
 } from '@/vfx';
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
+import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
 import type { FxQuality, Point, VfxElement } from '@/vfx';
 
 export type ActionLogKind =
@@ -2029,7 +2030,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'METEOR_IMPACT':
       return 450;
     case 'SPELL_CAST':
-      return 220;
+      return event.cardId === DOOM_SPELL_ID ? DOOM_EXILE_VISUAL_MS : 220;
     case 'BATTLECRY_TRIGGERED':
       return event.cardId === 'inferno_hellkite' ||
         event.cardId === 'leviathan_tempest'
@@ -2528,7 +2529,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 const row = getBoardSideCenter(side);
                 return row ? { ...row, width: Math.min(window.innerWidth * .67, 580) } : null;
               },
-            }) : [];
+            }, events) : [];
             if (spellCues.length) {
               vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: spellCues });
               break;
