@@ -271,7 +271,7 @@ describe('December 12 follow-up',()=>{
   const next=dispatchAction(out,{type:'END_TURN',playerId:'player'}).state;
   expect(next.players.player.board[0]).toMatchObject({attack:own.attack-6,maxHealth:own.maxHealth-6,health:own.health-6});
  });
- it('Water Speed exiles at most eight actual swords and increases the next damage only on kills',()=>{
+ it('Water Speed exiles at most eight and increases the next damage only on kills',()=>{
   const s=match('dec12-blue-023');
   const p=s.players.player;
   p.graveyard=Array.from({length:9},(_,i)=>({cardId:'dec12-blue-021',instanceId:'blade'+i}));
@@ -285,6 +285,30 @@ describe('December 12 follow-up',()=>{
   expect(state.players.ai.hero.hp).toBe(s.players.ai.hero.hp);
   expect(state.players.player.board[0]!.health).toBe(7);
   expect(events.filter(e=>e.type==='DAMAGE_DEALT'&&e.sourceCardId==='dec12-blue-023').map(e=>e.type==='DAMAGE_DEALT'&&e.amount)).toEqual([1,2,3,4,5,6,7]);
+ });
+ it('Water Speed uses a single eight-card limit shared by knives and swords from its own graveyard',()=>{
+  const s=match('dec12-blue-023'), p=s.players.player;
+  const knife='dec11-blue-046', sword='dec12-blue-021';
+  p.graveyard=[
+   ...Array.from({length:3},(_,i)=>({cardId:knife,instanceId:'knife'+i})),
+   {cardId:'dawn_squire',instanceId:'unrelated'},
+   ...Array.from({length:7},(_,i)=>({cardId:sword,instanceId:'blade'+i})),
+  ];
+  s.players.ai.graveyard.push({cardId:knife,instanceId:'opponent-knife'});
+  placeMinionInSlot(s,'ai',getCardDef(card(2)),'sturdy',0,{bonusHealth:20});
+  const {state,events}=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId});
+  expect(state.players.player.graveyard.map(c=>c.instanceId)).toEqual(['unrelated','blade5','blade6',p.hand[0]!.instanceId]);
+  expect(state.players.ai.graveyard.map(c=>c.instanceId)).toContain('opponent-knife');
+  expect(events).toContainEqual(expect.objectContaining({type:'GRAVEYARD_UPDATED',removedCardIds:[knife,knife,knife,sword,sword,sword,sword,sword]}));
+  expect(events.filter(e=>e.type==='DAMAGE_DEALT'&&e.sourceCardId==='dec12-blue-023')).toHaveLength(8);
+ });
+ it('Water Speed fires using knives alone',()=>{
+  const s=match('dec12-blue-023'),p=s.players.player;
+  p.graveyard=[{cardId:'dec11-blue-046',instanceId:'only-knife'}];
+  placeMinionInSlot(s,'ai',getCardDef(card(2)),'enemy',0,{bonusHealth:5});
+  const {state,events}=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId});
+  expect(state.players.player.graveyard).toEqual([expect.objectContaining({cardId:'dec12-blue-023',instanceId:p.hand[0]!.instanceId})]);
+  expect(events).toContainEqual(expect.objectContaining({type:'DAMAGE_DEALT',sourceCardId:'dec12-blue-023',amount:1}));
  });
  it('Threaten Maid is a Sorcery, cannot sacrifice an opponent’s maid, and keeps physical hand copies',()=>{
   const s=match(card(70));
