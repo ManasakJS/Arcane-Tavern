@@ -4,11 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameOverModal } from '@/components/GameOverModal';
 import { createMatch } from '@/engine';
 import { LocaleProvider } from '@/i18n/Locale';
+import * as matchRecap from '@/store/matchRecap';
 import { useGameStore } from '@/store/useGameStore';
 
 afterEach(() => {
   cleanup();
-  useGameStore.setState({ recapLog: [], gameMode:'BOT' });
+  useGameStore.setState({ recapLog: [], gameMode:'BOT', pveActiveNpcId:null, pveLastResult:null });
   vi.restoreAllMocks();
 });
 
@@ -40,4 +41,25 @@ describe('post-match screen recap', () => {
     act(() => fireEvent.click(screen.getByRole('button',{name:/สรุปจุดเปลี่ยน|Match turning points/})));
     expect(screen.getByText(/ยังไม่มีจุดเปลี่ยน|No turning points recorded/)).toBeTruthy();
   });
+});
+
+
+it('settles PvE results without cinematic particles or initial recap calculation', () => {
+  const { state } = createMatch({ playerDeckId:'red_deck', aiDeckId:'white_deck', aiDifficulty:'hard', seed:4 });
+  const summarize = vi.spyOn(matchRecap, 'summarizeMatch');
+  useGameStore.setState({
+    pveActiveNpcId:'white-10',
+    pveLastResult:{npcId:'white-10', won:true, advanced:true, goldAwarded:100},
+    recapLog:[{id:'one',turn:5,kind:'damage',side:'player',heroSide:'ai',amount:6}],
+  });
+  const { container } = render(<LocaleProvider><GameOverModal gameState={{...state,
+    phase:'GAME_OVER', winner:'PLAYER_WIN', pveObjective:{id:'white-10',kind:'duel',label:'Clear',description:'Clear',progress:1,goal:1,elapsedAiTurns:0,status:'WON'}
+  }} /></LocaleProvider>);
+  expect(container.querySelector('.match-end-overlay')?.getAttribute('data-pve-result')).toBe('true');
+  expect(container.querySelector('.match-end-motes')).toBeNull();
+  expect(screen.getByText(/รางวัลเคลียร์บทครั้งแรก/)).toBeTruthy();
+  expect(summarize).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:/สรุปจุดเปลี่ยน/}));
+  expect(summarize).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/เทิร์น 5/)).toBeTruthy();
 });
