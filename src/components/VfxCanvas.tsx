@@ -4,6 +4,7 @@ import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
 import { prepareNamedSpell, usesNamedSpell } from '@/vfx/namedSpellFx';
 import { warmLegendaryMeteor } from '@/vfx/legendaryMeteor';
 import { DOOM_SPELL_ID, warmDoomBlackHole } from '@/vfx/doomBlackHole';
+import { warmGrayTimeSpell } from '@/vfx/grayTimeSpellFx';
 import { effekseerLayerFor, prepareEffekseerLayer } from '@/vfx/effekseerSprites';
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/useGameStore';
@@ -106,6 +107,7 @@ export function VfxCanvas() {
           prepareSpellAtlas();
           for (const cue of cues) {
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
+            if (cue.cinematic === 'grayTime') { warmGrayTimeSpell(cue.cardId); continue; }
             prepareSpellParticles(cue);
             if (cue.cinematic === 'legendaryMeteor') warmLegendaryMeteor();
             else {
@@ -148,6 +150,7 @@ export function VfxCanvas() {
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
         if (event.cardId === DOOM_SPELL_ID) warmDoomBlackHole();
+        warmGrayTimeSpell(event.cardId);
         prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);
       } else if (event.type === 'MINION_SUMMONED' && !seenSummons.has(event.id)) {
         if (!reduceMotion?.matches && (event.cardId === ERESA_DAY || event.cardId === ERESA_NIGHT)) prepareEresaShift();

@@ -1,3 +1,5 @@
+import {GRAY_SLOT_PREFIX,grayFreeReturnSlots} from '../engine/grayCore';
+import {grayModeOptions} from '../engine/grayModeChoice';
 import {useEffect, useRef, useState} from 'react';
 import {getBoardKeepChoiceBounds, getBoardKeepChoiceCandidates, getCardDef, getEffectiveCreatureStats, type GameState} from '@/engine';
 import {cardText, useLocale} from '@/i18n/Locale';
@@ -35,9 +37,14 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const mine = pending.playerId === 'player';
   const {min,max} = getBoardKeepChoiceBounds(state,'player');
   const candidates = mine ? getBoardKeepChoiceCandidates(state,'player') : [];
-  const slots=pending.outcome==='WHITE_BOUNDARY_SLOT';
+  const gray=pending.outcome==='GRAY_PHASE_SLOT';
+  const slots=pending.outcome==='WHITE_BOUNDARY_SLOT'||gray;
+  const selectable=gray?grayFreeReturnSlots(state,'player'):state.players.player.board.map((_,i)=>i);
+  const slotPrefix=gray?GRAY_SLOT_PREFIX:'white-slot-';
   const eresa=pending.outcome==='ERESA_HP_BUFF';
-  const title = eresa?t('เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4','Choose a friendly creature to receive +0/+4'):slots?t('เลือกช่องเขตแดนฝั่งเรา','Choose your sanctuary slot'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('เลือกครีเชอร์ที่ไม่ถูกลด ATK','Choose a creature to keep its ATK'):pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
+  const modeChoice=pending.outcome==='GRAY_MODE_CHOICE';
+  const options=modeChoice?grayModeOptions(pending.casterCardId):[];
+  const title = modeChoice?t('เลือกผลของการ์ด','Choose an effect'):gray?t('เลือกช่องให้ครีเชอร์กลับลงสนาม','Choose where your phased creature returns'):eresa?t('เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4','Choose a friendly creature to receive +0/+4'):slots?t('เลือกช่องเขตแดนฝั่งเรา','Choose your sanctuary slot'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('เลือกครีเชอร์ที่ไม่ถูกลด ATK','Choose a creature to keep its ATK'):pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
     : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ส่งใต้เด็ค','Choose a creature to put under your deck')
     : (pending.outcome === 'BOUNCE_HIGHEST' || pending.outcome === 'BOUNCE_NONLEGENDARY') ? t('เลือกครีเชอร์กลับขึ้นมือ','Choose a creature to return to your hand')
     : pending.outcome === 'EXILE_SELECTED_DRAW' ? t('เลือกครีเชอร์ที่จะนำออกจากเกม','Choose creatures to exile')
@@ -49,9 +56,9 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
     className="w-[calc(100%-1rem)] max-w-4xl max-h-[90dvh] overflow-y-auto tavern-dialog tavern-wood-bg rounded-2xl border-2 border-tavern-gold-bright text-tavern-parchment p-4 backdrop:bg-black/75">
     <h2 id="board-keep-title" className="font-display font-extrabold text-lg text-tavern-gold-bright">
       {mine ? title :
-        t('รออีกฝ่ายเลือกครีเชอร์', 'Waiting for the other side to choose')}
+        t('รออีกฝ่ายเลือก', 'Waiting for the other side to choose')}
     </h2>
-    <p className="text-sm mt-1 mb-2">{eresa?t('เอเรซามอบ +0/+4 ให้ครีเชอร์ที่เลือก 1 ตัว','Eresa gives +0/+4 to the single selected creature.'):slots?t('เลือกช่องว่างได้','Empty slots are allowed.'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('ครีเชอร์ที่ไม่ถูกเลือกจะเสีย ATK 4 จนจบเทิร์น','Unselected creatures lose 4 ATK this turn.'):pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
+    <p className="text-sm mt-1 mb-2">{modeChoice?t('เลือกหนึ่งผลตามข้อความการ์ด','Choose one of the listed outcomes.'):eresa?t('เอเรซามอบ +0/+4 ให้ครีเชอร์ที่เลือก 1 ตัว','Eresa gives +0/+4 to the single selected creature.'):slots?t('เลือกช่องว่างได้','Empty slots are allowed.'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('ครีเชอร์ที่ไม่ถูกเลือกจะเสีย ATK 4 จนจบเทิร์น','Unselected creatures lose 4 ATK this turn.'):pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
       : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ ATK ตั้งแต่ 4 ขึ้นไป','Choose a creature with at least 4 ATK.')
       : pending.outcome === 'BOUNCE_NONLEGENDARY' ? t('เลือกครีเชอร์ของคุณที่ไม่ใช่โทเคนหรือระดับตำนาน','Choose one of your non-token, non-Legendary creatures.')
       : pending.outcome === 'BOUNCE_HIGHEST' ? t('เลือกจากครีเชอร์ที่ไม่ใช่โทเคนและมี ATK สูงที่สุด','Choose among your highest-ATK non-token creatures.')
@@ -69,9 +76,12 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
         ? t(`เลือก ${max} ตัว`, `Choose exactly ${max}`)
         : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>
       <div className="flex flex-wrap gap-2 justify-center my-3">
-        {slots && state.players.player.board.map((m,i)=><button key={i} type="button" disabled={submitted} aria-pressed={selected[0]==='white-slot-'+i} onClick={()=>setSelected(['white-slot-'+i])}
+        {options.map(option=><button type="button" key={option.id} disabled={submitted} aria-pressed={selected[0]===option.id}
+          className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
+          onClick={()=>setSelected([option.id])}>{t(option.th,option.en)}</button>)}
+        {slots && state.players.player.board.map((m,i)=><button key={i} type="button" disabled={submitted || !selectable.includes(i)} aria-pressed={selected[0]===slotPrefix+i} onClick={()=>setSelected([slotPrefix+i])}
           className="rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800">{i+1} · {m?cardText(locale,getCardDef(m.cardId)).name:t('ว่าง','Empty')}</button>)}
-        {!slots && candidates.map(minion => {
+        {!slots && !modeChoice && candidates.map(minion => {
           const def = getCardDef(minion.cardId);
           const stats = getEffectiveCreatureStats(state,minion);
           const kept = selected.includes(minion.instanceId);

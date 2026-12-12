@@ -1,3 +1,6 @@
+import {endTurnDiscardCount} from '@/engine/endTurnHandLimit';
+import {END_TURN_HAND_LIMIT} from '@/engine/types';
+import {grayDragonEyeCandidates,grayDragonEyesBounds} from '@/engine/grayDragonEyes';
 import { useEffect, useRef, useState } from 'react';
 import { getCardDef, type GameState } from '@/engine';
 import { canChooseForgeDrill, getHandBurnSeconds } from '@/engine/handBurn';
@@ -12,7 +15,7 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
   const isOnline = useGameStore((s) => s.gameMode === 'ONLINE');
   const isAnimating = useGameStore((s) => s.isAnimating);
   const turnSecondsLeft = useGameStore((s) => s.turnSecondsLeft);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const modal = useRef<HTMLDialogElement>(null);
 
@@ -39,18 +42,35 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
   if (!pending) return null;
 
   const owner = pending.playerId === 'player';
+  const dragon = pending.destination === 'GRAY_DRAGON_EYES';
+  const endDiscard = pending.destination === 'END_TURN_DISCARD';
+  const multi = dragon || endDiscard;
+  const wanted = dragon ? grayDragonEyesBounds(state.players.player)
+    : endDiscard ? endTurnDiscardCount(state, 'player') : 1;
   const discard = pending.destination === 'DISCARD';
   const housekeeper = pending.destination === 'HOUSEKEEPER_BOTTOM';
   const train = pending.destination === 'FORGE_DRILL';
   const title = owner
-    ? housekeeper ? t('แม่บ้านจัดการ์ดบนเด็ค', 'Housekeeper: Arrange the deck')
+    ? dragon ? t('ดวงตามังกรเวลา', 'Eyes of the Time Dragon')
+    : endDiscard ? t('ทิ้งการ์ดก่อนจบเทิร์น', 'End of turn: discard cards')
+    : housekeeper ? t('แม่บ้านจัดการ์ดบนเด็ค', 'Housekeeper: Arrange the deck')
     : train ? t('เลือกครีเชอร์บนมือเพื่อฝึกศึก', 'Choose a Creature in hand to train')
     : discard
       ? t('เลือกการ์ดที่จะทิ้ง', 'Choose a card to discard')
       : t('เลือกการ์ดที่จะวางใต้เด็ค', 'Choose a card to put on the bottom of your deck')
     : t('รอคู่ต่อสู้เลือกการ์ด', 'Waiting for opponent’s card choice');
+  const hand = !owner ? [] : dragon ? grayDragonEyeCandidates(state,'player')
+    : housekeeper ? state.players.player.deck.slice(0,3)
+    : state.players.player.hand.filter(card => !train || canChooseForgeDrill(card));
+  // A timed mark can remove a selected card while the clock continues.
+  const eligibleSelected = selected.filter(id => hand.some(card => card.instanceId === id));
+  const available = eligibleSelected.length === wanted;
   const description = owner
-    ? housekeeper ? t('เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด',
+    ? dragon ? t(`เลือก ${wanted} ใบขึ้นมือ ใบที่เหลือจะอยู่ตามลำดับเดิม (${eligibleSelected.length}/${wanted})`,
+      `Choose ${wanted} to keep. The others stay in order. (${eligibleSelected.length}/${wanted})`)
+    : endDiscard ? t(`เลือกทิ้ง ${wanted} ใบ ให้เหลือ ${END_TURN_HAND_LIMIT} ใบในมือ (${eligibleSelected.length}/${wanted})`,
+      `Discard ${wanted} cards to keep ${END_TURN_HAND_LIMIT} in hand. (${eligibleSelected.length}/${wanted})`)
+    : housekeeper ? t('เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด',
       'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.')
     : train
       ? t('ครีเชอร์ที่เลือกได้ +2 ATK และเสีย 1 HP ตอนลงสนาม ต้องเล่นภายใน 90 วินาทีของเทิร์นคุณ',
@@ -59,8 +79,6 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
       ? t('เลือกการ์ด 1 ใบจากมือทั้งหมด การ์ดสะสมที่ทิ้งจะลงสุสาน', 'Choose a card from your entire hand. A discarded collectible card goes to the graveyard.')
       : t('เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน', 'Choose one card from your entire hand to place at the bottom of your deck. It will not enter the graveyard.')
     : t('รอให้คู่ต่อสู้ตัดสินใจ แล้วเกมจะเล่นต่อ', 'Play resumes once your opponent chooses.');
-  const hand = !owner ? [] : housekeeper ? state.players.player.deck.slice(0,3) : state.players.player.hand.filter(card => !train || canChooseForgeDrill(card));
-  const available = hand.some((card) => card.instanceId === selected);
   const seconds = isOnline ? turnSecondsLeft : Math.ceil(state.clock.turnRemainingMs / 1000);
 
   return (
@@ -86,12 +104,17 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
                   type="button"
                   key={entry.instanceId}
                   disabled={submitted}
-                  onClick={() => setSelected(entry.instanceId)}
-                  aria-pressed={selected === entry.instanceId}
+                  onClick={() => setSelected(current => {
+                    if (!multi) return [entry.instanceId];
+                    const valid = current.filter(id => hand.some(card => card.instanceId === id));
+                    return valid.includes(entry.instanceId) ? valid.filter(id=>id!==entry.instanceId)
+                      : valid.length < wanted ? [...valid,entry.instanceId] : valid;
+                  })}
+                  aria-pressed={selected.includes(entry.instanceId)}
                   aria-label={cardText(locale, def).name}
                   className="relative rounded-xl text-left ring-offset-2 ring-offset-black focus-visible:ring-2 ring-amber-400 aria-pressed:ring-2"
                 >
-                  <CardView card={def} size="xs" selected={selected === entry.instanceId} paintedFrame />
+                  <CardView card={def} size="xs" selected={selected.includes(entry.instanceId)} paintedFrame />
                   {burnSeconds !== undefined && (
                     <span className="absolute top-7 right-1 rounded bg-rose-950/95 border border-rose-400 px-1 text-[10px] text-rose-100">
                       {t(`สลายใน ${burnSeconds} วิ (เทิร์นเรา)`, `Expires in ${burnSeconds}s (your turns)`)}
@@ -113,11 +136,11 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
             type="button"
             disabled={!available || submitted || isAnimating || (isOnline && connection !== 'CONNECTED')}
             onClick={() => {
-              if (!selected || !available) return;
+              if (!available) return;
               setSubmitted(true);
-              resolve(selected);
+              resolve(multi ? eligibleSelected : eligibleSelected[0]!);
             }}
-            className="w-full sm:w-auto min-h-11 px-5 rounded-lg bg-amber-300 text-stone-950 font-bold disabled:opacity-45"
+            className="sticky bottom-0 w-full sm:w-auto min-h-11 px-5 rounded-lg bg-amber-300 text-stone-950 font-bold disabled:opacity-45"
           >
             {submitted ? t('กำลังยืนยัน…', 'Confirming…') : t('ยืนยันการเลือก', 'Confirm choice')}
           </button>

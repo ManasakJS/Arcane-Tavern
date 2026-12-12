@@ -440,14 +440,15 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
   const src = [fittedSrc, originalSrc].find((candidate) => candidate && !failedSources.has(candidate));
   const [panoramicSrc, setPanoramicSrc] = React.useState<string>();
   const [squareSrc, setSquareSrc] = React.useState<string>();
+  const fullBleed = framed && /^(?:glo-echo-)?dec12-gray-/.test(cardId ?? '');
   if (src) {
     return (
-      <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} data-art-fill={framed && squareSrc === src ? 'cover-square' : undefined} style={{ background: art.bgGradient }}>
-        {framed && (
+      <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} data-art-fill={fullBleed ? 'cover-full' : framed && squareSrc === src ? 'cover-square' : undefined} style={{ background: art.bgGradient }}>
+        {framed && !fullBleed && (
           <img src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false}
             className="art-edge-fill" />
         )}
-        {framed && panoramicSrc === src && (
+        {framed && !fullBleed && panoramicSrc === src && (
           <>
             <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} className="art-edge-reflection art-edge-reflection--top" />
             <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} className="art-edge-reflection art-edge-reflection--bottom" />
@@ -460,7 +461,7 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
           loading="lazy"
           decoding="async"
           draggable={false}
-          onLoad={framed ? ({ currentTarget: image }) => {
+          onLoad={framed && !fullBleed ? ({ currentTarget: image }) => {
             const ratio = image.naturalWidth / image.naturalHeight;
             if (ratio > 1.7) setPanoramicSrc(src);
             if (ratio > 0 && ratio < 1.18) setSquareSrc(src);

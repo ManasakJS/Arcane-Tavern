@@ -1,7 +1,7 @@
 import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { CardInstance, GameState, TargetRef } from '@/engine/types';
+import { END_TURN_HAND_LIMIT, type CardInstance, type GameState, type TargetRef } from '@/engine/types';
 import { getHandBurnSeconds } from '@/engine/handBurn';
 import { canPlayCard, findCardDef, getValidTargetsForCard, withInstanceManaCost } from '@/engine/index';
 import { useViewportMode } from '@/hooks/useViewportMode';
@@ -371,7 +371,8 @@ export const HandFan: React.FC<HandFanProps> = ({
     ? hand.filter((c) => c.instanceId !== placedPreviewId)
     : hand;
 
-  const useSwipeHand = viewport.isMobile && (viewport.isPortrait || viewport.isCompactLandscape);
+  const useSwipeHand = (viewport.isMobile && (viewport.isPortrait || viewport.isCompactLandscape)) ||
+    visibleHand.length > END_TURN_HAND_LIMIT;
   const isTouchOrMobile = viewport.isTouch || viewport.isMobile;
   const isCompactLandscape = viewport.isCompactLandscape;
   const isCompactHand = viewport.isMobile || isCompactLandscape;
@@ -416,7 +417,7 @@ export const HandFan: React.FC<HandFanProps> = ({
         gameState.combat?.priorityPlayer === 'player'));
 
   const handContainerClasses = useSwipeHand
-    ? 'phone-hand w-full pointer-events-auto'
+    ? 'phone-hand w-full min-w-0 max-w-5xl mx-auto pointer-events-auto'
     : isCompactLandscape
     ? 'relative flex items-end justify-center h-[116px] pt-0 pb-0.5 px-2 w-full max-w-4xl mx-auto pointer-events-none'
     : viewport.isMobile
@@ -682,23 +683,29 @@ export const OpponentHandBar: React.FC<{ count: number; hand?: CardInstance[] }>
 }) => {
   const { t } = useLocale();
   const displayCount = Math.max(0, hand ? hand.length : count);
+  const visualCount = Math.min(displayCount, END_TURN_HAND_LIMIT);
   return (
     <div
       className="flex items-center justify-center gap-0.5 h-7 sm:h-8"
       aria-label={t(`การ์ดบนมือคู่ต่อสู้ ${displayCount} ใบ`, `${displayCount} cards in opponent’s hand`)}
     >
-      {Array.from({ length: displayCount }).map((_, idx) => (
+      {Array.from({ length: visualCount }).map((_, idx) => (
         <div
           key={hand?.[idx]?.instanceId ?? idx}
           data-card-id={hand?.[idx]?.cardId ?? HIDDEN_CARD_ID}
           className="w-5 h-7 sm:w-7 sm:h-10 -mx-0.5 sm:-mx-1 rounded-md border border-tavern-gold/70 bg-gradient-to-br from-[#4f1b24] via-[#2c1218] to-[#190a0d] shadow-md flex items-center justify-center"
           style={{
-            transform: `rotate(${(idx - (displayCount - 1) / 2) * 2.2}deg)`,
+            transform: `rotate(${(idx - (visualCount - 1) / 2) * 2.2}deg)`,
           }}
         >
           <div className="w-3 h-4 sm:w-4 sm:h-6 rounded-sm border border-tavern-gold/40 bg-tavern-gold/10" />
         </div>
       ))}
+      {displayCount > visualCount && (
+        <span aria-hidden="true" className="ml-1 text-xs font-bold text-tavern-gold-bright">
+          +{displayCount - visualCount}
+        </span>
+      )}
     </div>
   );
 };
