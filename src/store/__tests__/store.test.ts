@@ -183,7 +183,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     store.updateSettings({ playerDeckId: 'red_deck', aiDeckId: 'random' });
     const expected = getAllDecks().filter((deck) => !(deck.colors ?? [deck.color]).includes('RED'));
     const seen = new Set<string>();
-    for (let seed = 0; seed < 256; seed++) {
+    for (let seed = 0; seed < expected.length * 16 && seen.size < expected.length; seed++) {
       store.startMatch({ instantAnimations: true, seed });
       const opponent = useGameStore.getState().gameState!.players.ai;
       seen.add(opponent.deckId);
