@@ -1,3 +1,4 @@
+import { pveObjectiveCardDefs } from './pveObjectiveCatalog';
 import grayBrideCards from '../data/dec12-gray-bride-cards.json';
 import grayCoreCards from '../data/dec12-gray-core-cards.json';
 import grayAdvancedCards from '../data/dec12-gray-advanced-cards.json';
@@ -280,7 +281,7 @@ if (allCardsList.some(card => card.id === 'glo-grn-025')) {
 const allDecksList = (decksJson as RawDeckPreset[]).map(cloneDeckPreset);
 
 const cardMap = new Map<string, CardDefinition>();
-for (const card of [...allCardsList, ...generatedEchoes]) {
+for (const card of [...allCardsList, ...generatedEchoes, ...pveObjectiveCardDefs]) {
   cardMap.set(card.id, card);
 }
 

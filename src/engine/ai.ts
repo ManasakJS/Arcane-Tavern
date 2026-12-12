@@ -2508,7 +2508,11 @@ export function inspectHardSpellFinish(state:GameState):GameAction|undefined {
 function mainPlanCandidates(state:GameState,difficulty:AiDifficulty) {
   const crowded=getBoardMinions(state.players.ai).length+getBoardMinions(state.players.player).length>7;
   const emergency=difficulty==='hard'&&shouldDeepenCounterattack(state);
-  const options=rankMainPhaseOptions(state,difficulty,emergency?4:crowded?1:difficulty==='hard'?3:2,false,emergency);
+  // Late PvE opponents consider more public-information lines. Keep existing
+  // crowding/emergency limits, so standard matches and busy turns stay unchanged.
+  const lateStage=state.pveNpcStage??0;
+  const hardChoices=lateStage>=9?5:lateStage>=7?4:3;
+  const options=rankMainPhaseOptions(state,difficulty,emergency?4:crowded?1:difficulty==='hard'?hardChoices:2,false,emergency);
 
   if(options.length<=1 || options[0].score>=150) return options.slice(0,1);
   const second=options[1];

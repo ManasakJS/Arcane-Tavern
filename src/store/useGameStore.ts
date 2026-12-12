@@ -4,6 +4,9 @@ import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import { localBotReplay } from '../storage/localBotReplay';
 import type { BotReplayProfile } from '../engine/botReplayProfile';
 import { createCardPractice } from '@/engine/cardPractice';
+import { createPveNpcMatch, PVE_NPC_MATCHES } from '@/engine/pveNpcMatches';
+import { applyVerifiedPveVictory, PVE_STAGES_PER_CHAPTER, type PveProgress } from '@/engine/pveProgress';
+import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPveProgress';
 import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
 import { readViewportMode } from '@/hooks/useViewportMode';
@@ -64,6 +67,7 @@ import type {
   TargetRef,
 } from '@/engine';
 import {
+  validateCustomDeck,
   deleteCustomDeck as deleteCustomDeckFromStorage,
   loadCustomDecks,
   saveCustomDeck as saveCustomDeckToStorage,
@@ -292,8 +296,22 @@ export function registerGameStoreAuthHooks(hooks: GameStoreAuthHooks | null): vo
   authHooks = hooks;
 }
 
+export interface PveLocalMatchResult {
+  npcId: string;
+  won: boolean;
+  advanced: boolean;
+  goldAwarded: number;
+}
+
 export interface GameStoreState {
-  screen: 'LOBBY' | 'GAME';
+  screen: 'LOBBY' | 'PVE' | 'GAME';
+  pveProgress: PveProgress;
+  pveActiveNpcId: string | null;
+  pveLastNpcId: string | null;
+  pveLastResult: PveLocalMatchResult | null;
+  openPveCampaign: () => void;
+  returnToPveCampaign: () => void;
+  startPveMatch: (npcId: string, playerDeckId?: string, options?: { seed?: number; instantAnimations?: boolean }) => boolean;
   practiceCardId: string | null;
   practiceReturnCardId: string | null;
   startCardPractice: (cardId: string) => void;
@@ -2090,7 +2108,34 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   audioBus.applySettings(initialAudio);
   bgm.syncSettings(initialAudio);
 
-  const canUseLocalBotReplay=()=>get().gameMode==='BOT' && !get().practiceCardId;
+  const canUseLocalBotReplay=()=>get().gameMode==='BOT' && !get().practiceCardId && !get().pveActiveNpcId;
+  const freshestPveProgress = (current: PveProgress): PveProgress => {
+    const saved = loadLocalPveProgress();
+    return saved.clearedStages > current.clearedStages ? saved : current;
+  };
+
+  // Only reducer-produced game-over transitions reach here; no public 'mark won' action.
+  const settleLocalPve = (finalState: GameState, events: GameEvent[]): void => {
+    const current = get();
+    const npcId = current.pveActiveNpcId;
+    if (!npcId || current.pveLastResult || current.gameMode !== 'BOT' ||
+        current.gameState?.matchId !== finalState.matchId || finalState.players.ai.deckId !== 'pve-' + npcId ||
+        finalState.phase !== 'GAME_OVER' ||
+        !events.some(event => event.type === 'GAME_OVER' && event.winner === finalState.winner && event.reason === finalState.endReason)) return;
+    const npc = PVE_NPC_MATCHES.find(match => match.id === npcId);
+    if (!npc) return;
+    const won = finalState.winner === 'PLAYER_WIN' && finalState.endReason !== 'CONCEDE' && finalState.pveObjective?.status === 'WON';
+    const progress = freshestPveProgress(current.pveProgress);
+    const stage = (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage;
+    const result = won
+      ? applyVerifiedPveVictory(progress, stage)
+      : { progress, advanced: false, goldAwarded: 0 };
+    if (result.advanced) saveLocalPveProgress(result.progress);
+    set({
+      pveProgress: result.progress,
+      pveLastResult: { npcId, won, advanced: result.advanced, goldAwarded: result.goldAwarded },
+    });
+  };
   let replayProfileMatchId:string|undefined;
   let replayProfile:BotReplayProfile|undefined;
   function matchReplayProfile(state:GameState) {
@@ -2222,6 +2267,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     finalState: GameState,
     events: GameEvent[]
   ): void => {
+    settleLocalPve(finalState, events);
     finishLocalReplay(finalState);
     const newLogs = buildLogEntries(
       events,
@@ -2268,6 +2314,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
 
     const isOnline = get().gameMode === 'ONLINE';
+    settleLocalPve(finalState, events);
     finishLocalReplay(finalState);
     const newLogs = buildLogEntries(events, beforeState, finalState, isOnline);
 
@@ -3127,6 +3174,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       const addedLogs = buildLogEntries(result.events, current, result.state);
+      settleLocalPve(result.state, result.events);
       current = result.state;
       set((state) => ({
         gameState: current,
@@ -3146,6 +3194,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           current,
           fallbackResult.state
         );
+        settleLocalPve(fallbackResult.state, fallbackResult.events);
         current = fallbackResult.state;
         set((state) => ({
           gameState: current,
@@ -3434,6 +3483,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set((state) => ({
           gameMode: 'ONLINE',
           screen: 'GAME',
+          pveActiveNpcId: null,
+          pveLastResult: null,
           practiceCardId: null,
           practiceReturnCardId: null,
           gameState: msg.state,
@@ -3677,6 +3728,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
   return {
     screen: 'LOBBY',
+    pveProgress: loadLocalPveProgress(),
+    pveActiveNpcId: null,
+    pveLastNpcId: null,
+    pveLastResult: null,
     practiceCardId: null,
     practiceReturnCardId: null,
     gameMode: 'BOT',
@@ -4067,6 +4122,76 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     dismissPracticeReturn: () => set({ practiceReturnCardId: null }),
 
+    openPveCampaign: () => {
+      const current = get();
+      if (current.screen !== 'LOBBY' || current.gameMode === 'ONLINE' ||
+          current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending) return;
+      set({ screen: 'PVE', pveProgress: freshestPveProgress(current.pveProgress), pveLastResult: null });
+    },
+
+    returnToPveCampaign: () => {
+      const current = get();
+      if (!current.pveActiveNpcId || current.gameMode !== 'BOT') return;
+      cancelSession();
+      set({
+        screen: 'PVE',
+        gameState: null,
+        displayState: null,
+        pveActiveNpcId: null,
+        actionLog: [],
+        recapLog: [],
+        hoveredCard: null,
+        turnSecondsLeft: DEFAULT_TURN_SECONDS,
+      });
+    },
+
+    startPveMatch: (npcId, playerDeckId, options) => {
+      const current = get();
+      if (current.screen !== 'PVE' || current.gameMode === 'ONLINE' ||
+          current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending) return false;
+      const npc = PVE_NPC_MATCHES.find(match => match.id === npcId);
+      const progress = freshestPveProgress(current.pveProgress);
+      if (!npc || (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage > progress.clearedStages + 1) return false;
+      const preferredId = playerDeckId ?? current.settings.playerDeckId;
+      const decks = current.getDeckList();
+      const playerDeck = decks.find(deck => deck.id === preferredId) ??
+        (!playerDeckId ? decks.find(deck => deck.id === getColorDef(current.settings.playerColor).starterDeckId) : undefined);
+      if (!playerDeck || !validateCustomDeck(playerDeck.cardIds, getCardDef).valid) return false;
+
+      const seed = options?.seed ?? (globalThis.crypto?.getRandomValues
+        ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0]
+        : Math.floor(Math.random() * 0x100000000));
+      const match = createPveNpcMatch(npcId, {
+        playerDeckId: playerDeck.id,
+        playerDeckCardIds: playerDeck.cardIds,
+        playerColor: resolveDeckPrimaryColor(playerDeck, current.settings.playerColor),
+        playerColors: playerDeck.colors,
+        seed,
+      });
+      if (!match) return false;
+
+      stopOpponentDisconnectTimer();
+      cancelSession();
+      instantAnimationsMode = Boolean(options?.instantAnimations);
+      set({
+        gameMode: 'BOT',
+        screen: 'GAME',
+        pveProgress: progress,
+        pveActiveNpcId: npcId,
+        pveLastNpcId: npcId,
+        pveLastResult: null,
+        practiceCardId: null,
+        practiceReturnCardId: null,
+        gameState: match.state,
+        displayState: match.state,
+        actionLog: buildLogEntries(match.events, null, match.state, false),
+        recapLog: [],
+        hoveredCard: null,
+        turnSecondsLeft: DEFAULT_TURN_SECONDS,
+      });
+      return true;
+    },
+
     startCardPractice: (cardId) => {
       const current = get();
       if (current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending ||
@@ -4082,6 +4207,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         screen: 'GAME',
         practiceCardId: cardId,
         practiceReturnCardId: null,
+        pveActiveNpcId: null,
+        pveLastResult: null,
         gameState: state,
         displayState: state,
         actionLog: [],
@@ -4162,6 +4289,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         screen: 'GAME',
         practiceCardId: null,
         practiceReturnCardId: null,
+        pveActiveNpcId: null,
+        pveLastResult: null,
         gameState: state,
         displayState: state,
         isAnimating: false,
@@ -5386,6 +5515,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         playerId: 'player',
       });
       const logs = buildLogEntries(result.events, current, result.state, false);
+      settleLocalPve(result.state, result.events);
       sfx.play('defeat');
       set((state) => ({
         gameState: result.state,
@@ -5402,7 +5532,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         get().requestRematch();
         return;
       }
-      const practice = get().practiceCardId;
+      const { practiceCardId: practice, pveActiveNpcId } = get();
+      if (pveActiveNpcId) {
+        // A retry must reopen the Episode dialogue before changing into a match.
+        get().returnToPveCampaign();
+        return;
+      }
       if (practice) get().startCardPractice(practice);
       else get().startMatch({ instantAnimations: instantAnimationsMode });
     },
@@ -5412,10 +5547,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         get().leaveOnlineMatch();
         return;
       }
+      if (get().pveActiveNpcId) {
+        get().returnToPveCampaign();
+        return;
+      }
       const practice = get().practiceCardId;
       cancelSession();
       set({
         screen: 'LOBBY',
+        pveLastResult: null,
         practiceCardId: null,
         practiceReturnCardId: practice,
         gameState: null,

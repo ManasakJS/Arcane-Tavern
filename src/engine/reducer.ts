@@ -1,3 +1,4 @@
+import { advancePveObjective } from './pveObjectives';
 import {chooseEndTurnDiscards, endTurnDiscardCount, validEndTurnDiscardChoice} from './endTurnHandLimit';
 import {grayDragonEyeCandidates,grayDragonEyesBounds,validGrayDragonEyesChoice} from './grayDragonEyes';
 import {applyGrayModeChoice} from './grayModeChoice';
@@ -1181,7 +1182,7 @@ function handleTickClock(
   }
 
   if (draft.clock.turnRemainingMs <= 0) {
-    const settled = resolveMandatoryChoiceOnTimeout(draft);
+    const settled = resolveMandatoryChoiceCoreOnTimeout(draft);
     draft = settled.state;
     events.push(...settled.events);
     if (draft.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT') {
@@ -1312,7 +1313,7 @@ function handleEndTurn(
 
 /** Timeout paths bypass the manual End Turn effects and cannot wait for a discard click. */
 export function endTurnOnTimeout(state: GameState, playerId: PlayerId) {
-  return handleEndTurn(state, {type:'END_TURN', playerId}, false);
+  return advancePveObjective(state,handleEndTurn(state,{type:'END_TURN',playerId},false));
 }
 
 /** Cleanup occurred before an excess-hand choice; resume without running it twice. */
@@ -1504,7 +1505,11 @@ function handleResolveBoardKeepChoice(
   return {state: draft, events};
 }
 
-export function resolveMandatoryChoiceOnTimeout(state: GameState): {state: GameState; events: GameEvent[]} {
+export function resolveMandatoryChoiceOnTimeout(state:GameState): {state:GameState;events:GameEvent[]} {
+  return advancePveObjective(state,resolveMandatoryChoiceCoreOnTimeout(state));
+}
+
+function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameState; events: GameEvent[]} {
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
@@ -1778,7 +1783,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     if (choiceOwner) {
       // Cleanup discard is part of ending a turn, including an AFK turn.
       if (current.pendingDrawHandChoice?.destination === 'END_TURN_DISCARD' || !isGrayAfk(current, choiceOwner)) break;
-      next = resolveMandatoryChoiceOnTimeout(current);
+      next = resolveMandatoryChoiceCoreOnTimeout(current);
     } else if (current.turnStep === 'DECLARE_BLOCKERS' && current.combat && isGrayAfk(current, current.combat.defendingPlayer)) {
       next = handleConfirmBlockers(current, {type:'CONFIRM_BLOCKERS',playerId:current.combat.defendingPlayer,assignments:{}});
     } else if (current.turnStep === 'COMBAT_TRICKS' && current.combat && isGrayAfk(current, current.combat.priorityPlayer)) {
@@ -1788,7 +1793,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     out.state = next.state;
     out.events.push(...next.events);
   }
-  if(out.state===state||out.state.phase!=='PLAYING') return out;
+  if(out.state===state||out.state.phase!=='PLAYING') return advancePveObjective(state,out);
   const draft=out.state;
   const bleedingProcs=out.events.filter(event=>event.type==='STATUS_TRIGGERED'&&event.status==='bleeding').length;
   const cleaner=bleedingProcs>0 ? findCardDef('dec12-black-045') : undefined;
@@ -1811,5 +1816,5 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     }
   }
   if(syncEresaForms(draft)){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
-  return out;
+  return advancePveObjective(state,out);
 }

@@ -60,6 +60,7 @@ import { DrawHandChoiceModal } from './DrawHandChoiceModal';
 import { CastModePicker } from './CastModePicker';
 import { MultiTargetPicker } from './MultiTargetPicker';
 import { GameOverModal } from './GameOverModal';
+import { PVE_NPC_MATCHES } from '@/engine/pveNpcMatches';
 import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
 import { BattlefieldCardPreview } from './BattlefieldCardPreview';
@@ -81,6 +82,7 @@ export const GameBoard: React.FC = () => {
   const resetPractice = useGameStore((s) => s.rematch);
   const exitPractice = useGameStore((s) => s.returnToLobby);
   const displayState = useGameStore((s) => s.displayState);
+  const pveNpcId = useGameStore((s) => s.pveActiveNpcId);
   const fieldCue = useGameStore((s) => s.activeEvent?.type === 'FIELD_PLAYED' ? s.activeEvent : null);
   const gameState = useGameStore((s) => s.gameState);
   const isAnimating = useGameStore((s) => s.isAnimating);
@@ -332,7 +334,7 @@ export const GameBoard: React.FC = () => {
   const isOnlineMode = gameMode === 'ONLINE';
   const opponentDisplayName = isOnlineMode
     ? online.opponentName || t('คู่ต่อสู้')
-    : undefined;
+    : pveNpcId ? PVE_NPC_MATCHES.find((npc) => npc.id === pveNpcId)?.npc : undefined;
   const playerDisplayName = isOnlineMode
     ? online.displayName || t('คุณ')
     : undefined;
@@ -629,6 +631,16 @@ export const GameBoard: React.FC = () => {
             className="phone-hud-status flex items-center gap-1.5 flex-wrap"
             onClick={(e) => e.stopPropagation()}
           >
+            {state.pveObjective && (
+              <div role="status" aria-label={t('ความคืบหน้าภารกิจ', 'Objective progress')}
+                title={state.pveObjective.description}
+                className="inline-flex max-w-[min(46vw,19rem)] items-center gap-1.5 rounded-lg border border-amber-500/55 bg-slate-950/95 px-2 py-0.5 text-[10px] font-bold leading-tight text-amber-100">
+                <span className="truncate">{state.pveObjective.kind !== 'duel' && state.pveObjective.progress >= state.pveObjective.goal
+                  ? t('เควสครบ · ชนะ NPC ต่อ', 'Quest done · Defeat NPC')
+                  : state.pveObjective.label}</span>
+                <span className="shrink-0 tabular-nums">{state.pveObjective.progress}/{state.pveObjective.goal}</span>
+              </div>
+            )}
             {/* Day / Night Sun/Moon Badge */}
             <div
               title={
@@ -657,7 +669,7 @@ export const GameBoard: React.FC = () => {
               clock={state.clock}
               paused={clockPaused}
               compact={isCompactLandscape || isMobilePortrait}
-              opponentName={isOnlineMode ? opponentDisplayName : 'AI'}
+              opponentName={opponentDisplayName || 'AI'}
             />
 
             {isOnlineMode ? (

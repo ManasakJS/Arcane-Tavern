@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { audioBus } from '@/audio/audioBus';
 import { bgm, getAppBgmMood } from '@/audio/bgm';
 import { useViewportMode } from '@/hooks/useViewportMode';
@@ -10,8 +10,13 @@ import { GameBoard } from './components/GameBoard';
 import { GlojoReview } from './glojo/GlojoReview';
 import { TutorialScreen } from './tutorial/TutorialScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
+import { useLocale } from './i18n/Locale';
+
+const PveCampaign = lazy(() => import('./components/PveCampaign'));
 
 export const App: React.FC = () => {
+  const { t } = useLocale();
+  const [pveError, setPveError] = useState<string | null>(null);
   const [tutorial, setTutorial] = useState(false);
   const [glojoReview, setGlojoReview] = useState(false);
   const [musicLibraryOpen, setMusicLibraryOpen] = useState(false);
@@ -25,6 +30,13 @@ export const App: React.FC = () => {
   const gameMode = useGameStore((s) => s.gameMode);
   const practiceCardId = useGameStore((s) => s.practiceCardId);
   const settings = useGameStore((s) => s.settings);
+  const openPveCampaign = useGameStore((s) => s.openPveCampaign);
+  const startPveMatch = useGameStore((s) => s.startPveMatch);
+  const returnToLobby = useGameStore((s) => s.returnToLobby);
+  const pveProgress = useGameStore((s) => s.pveProgress);
+  const pveLastResult = useGameStore((s) => s.pveLastResult);
+  const pveLastNpcId = useGameStore((s) => s.pveLastNpcId);
+  const getDeckList = useGameStore((s) => s.getDeckList);
   const displayState = useGameStore((s) => s.displayState);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
   const interactionMode = useGameStore((s) => s.interaction.mode);
@@ -132,9 +144,28 @@ export const App: React.FC = () => {
   if (glojoReview && screen === 'LOBBY') return <GlojoReview onExit={() => setGlojoReview(false)} />;
   if (tutorial && screen === 'LOBBY') return <TutorialScreen onExit={() => setTutorial(false)} />;
 
+  if (screen === 'PVE') {
+    const deck = getDeckList().find((d) => d.id === settings.playerDeckId);
+    return (
+      <Suspense fallback={<div role="status" className="p-6 text-amber-100">{t('กำลังเปิดแคมเปญ…', 'Opening campaign…')}</div>}>
+        <PveCampaign
+          clearedStages={pveProgress.clearedStages} gold={pveProgress.gold}
+          deckName={deck ? t(deck.name, deck.nameEn) : t('เด็คเริ่มต้น', 'Starter deck')}
+          matchResult={pveLastResult ?? undefined} initialNpcId={pveLastResult?.npcId ?? pveLastNpcId ?? undefined}
+          launchError={pveError ?? undefined}
+          onStart={(npcId) => {
+            if (startPveMatch(npcId)) setPveError(null);
+            else setPveError(t('ยังเริ่มด่านนี้ไม่ได้ เช็กว่าด่านปลดล็อกแล้วและเด็คมีการ์ดที่ใช้ได้ครบ 40 ใบ', 'Check that this Episode is unlocked and the deck has 40 legal cards.'));
+          }}
+          onClose={() => { setPveError(null); returnToLobby(); }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <>
-      {screen === 'LOBBY' ? <LobbyScreen onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
+      {screen === 'LOBBY' ? <LobbyScreen onOpenPve={openPveCampaign} onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
       <HowToPlayModal />
       <AuthModal />
     </>

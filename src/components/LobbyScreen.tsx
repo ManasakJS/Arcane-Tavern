@@ -59,7 +59,7 @@ const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
   );
 };
 
-export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoReview?: () => void; onLibraryViewChange?: (open: boolean) => void}> = ({onStartTutorial,onOpenGlojoReview,onLibraryViewChange}) => {
+export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoReview?: () => void; onOpenPve?: () => void; onLibraryViewChange?: (open: boolean) => void}> = ({onStartTutorial,onOpenGlojoReview,onOpenPve,onLibraryViewChange}) => {
   const { locale, setLocale, t } = useLocale();
   const [learning,setLearning]=useState(()=>localBotReplay.status());
   useEffect(()=>localBotReplay.subscribe(()=>setLearning(localBotReplay.status())),[]);
@@ -351,6 +351,13 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                       <span><strong>{t("เล่นกับบอท")}</strong><small>{t("ฝึกมือและลองเด็ค")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
+                    {onOpenPve && (
+                      <button type="button" className="lobby-play__button" onClick={() => { sfx.play('click'); onOpenPve(); }}>
+                        <span className="lobby-play__icon"><img className="h-8 w-8 object-contain" src={import.meta.env.BASE_URL + 'pve/icons/campaign.webp'} alt="" width={32} height={32} /></span>
+                        <span><strong>{t('แคมเปญ PvE', 'PvE Campaign')}</strong><small>{t('คืนที่โลกไม่ยอมจบ · 7 บท', 'The Night That Would Not End · 7 chapters')}</small></span>
+                        <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
+                      </button>
+                    )}
                     {onStartTutorial && (
                       <button type="button" className="lobby-play__button" onClick={onStartTutorial}>
                         <span className="lobby-play__icon"><BookOpen aria-hidden="true" /></span>

@@ -917,7 +917,7 @@ export interface MatchClockState {
 
 export type MatchResult = 'PLAYER_WIN' | 'AI_WIN' | 'DRAW' | null;
 
-export type EndReason = 'HP_ZERO' | 'CONCEDE' | 'CLOCK_EXPIRED';
+export type EndReason = 'HP_ZERO' | 'CONCEDE' | 'CLOCK_EXPIRED' | 'PVE_OBJECTIVE';
 
 export interface MatchStats {
   turnsPlayed: number;
@@ -926,7 +926,25 @@ export interface MatchStats {
   minionsDestroyed: Record<PlayerId, number>;
 }
 
+export interface PveObjectiveState {
+  id:string;
+  kind:'duel'|'escort'|'survive'|'defeat'|'hold';
+  label:string;
+  description:string;
+  goal:number;
+  progress:number;
+  elapsedAiTurns:number;
+  status:'ACTIVE'|'WON'|'LOST';
+  protectedId?:string;
+  protectedIds?:readonly string[];
+  targetId?:string;
+  deadline?:number;
+  resultDetail?:string;
+}
+
 export interface GameState {
+  /** Only initialized by the local PvE Episode match constructor. */
+  pveObjective?: PveObjectiveState;
   /** Public count; includes all permanent exiles, even after those cards return. */
   permanentExileCount?: number;
   creatureFreezeApplications?: number;
@@ -952,6 +970,8 @@ export interface GameState {
   nextEventNum: number;
   stats: MatchStats;
   aiDifficulty: AiDifficulty;
+  /** PvE-only search budget; never set by standard or online matches. */
+  pveNpcStage?: number;
   pendingDrawHandChoice?: PendingDrawHandChoice;
   pendingBoardKeepChoice?: PendingBoardKeepChoice;
   whiteCovenants?: ReadonlyArray<{caster:PlayerId; cardId:string; throughTurn:number}>;
