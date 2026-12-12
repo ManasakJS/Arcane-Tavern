@@ -68,6 +68,7 @@ function mirrorTarget(target: TargetRef | undefined, seat: PlayerId): TargetRef 
 
 function rewritePlayerSeatIdentity(playerState: PlayerState, newId: PlayerId): void {
   if (playerState.id !== newId) {
+    if (playerState.scheduledGrayCore) playerState.scheduledGrayCore = playerState.scheduledGrayCore.map(entry=>({...entry,observedOwner:flipPlayerId(entry.observedOwner)}));
     const holders = [playerState.hero, ...playerState.board, ...playerState.phasedOut.map(p => p.minion)];
     for (const m of [...playerState.board, ...playerState.phasedOut.map(p=>p.minion)]) {
       if (m?.darkChainsCasters) m.darkChainsCasters=m.darkChainsCasters.map(flipPlayerId);
@@ -103,6 +104,8 @@ function hiddenSlotId(epoch: number, zone: 'hand' | 'deck', index: number): stri
  */
 export function projectStateForSeat(state: GameState, seat: PlayerId): GameState {
   const projected = cloneGameState(state);
+  // PvP actions are resolved on the server. Give neither seat the next hidden roll.
+  projected.rngState = 0;
 
   for (const aura of projected.searingCenterAuras ?? []) {
     if (seat === 'ai') aura.sourcePlayerId = flipPlayerId(aura.sourcePlayerId);
@@ -168,6 +171,16 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
 
+  // Unrevealed rolls are not visible to either PvP client until they fire.
+  for (const player of Object.values(projected.players)) {
+    delete player.scheduledGrayManaTurns;
+    delete player.scheduledGrayDragonClaws;
+    delete player.exiledCards;
+    for(const card of player.graveyard) delete card.graveyardOriginalOwnerId;
+    for (const entry of player.phasedOut) {
+      if (entry.grayTempoSecret) delete entry.grayTempoDueTurn;
+    }
+  }
   const hiddenOpponent = projected.players.ai;
   const hiddenEpoch = hiddenOpponent.hiddenZoneEpoch;
   hiddenOpponent.hand = hiddenOpponent.hand.map((card, i) => ({
@@ -261,6 +274,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         playerId: mapPid(event.playerId),
       };
 
+    case 'HERO_HP_RESET':
     case 'FATIGUE_DAMAGE':
       return {
         ...event,
@@ -304,6 +318,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
       };
 
     case 'METEOR_IMPACT':
+    case 'SCHEDULED_SPELL_IMPACT':
     case 'FINAL_TRIGGER_FIRED':
       return {
         ...event,
