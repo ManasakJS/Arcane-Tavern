@@ -1,3 +1,4 @@
+import { applyVerifiedPveVictory, readPveProgress, type PveWinResult } from '../../src/engine/pveProgress';
 import {
   DeckLimitError,
   MAX_CUSTOM_DECKS_PER_USER,
@@ -41,6 +42,7 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
       wins: 0,
       losses: 0,
       draws: 0,
+      pveProgress: readPveProgress(),
       createdAt: now,
       updatedAt: now,
     };
@@ -50,7 +52,15 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
 
   async getProfile(playerId: string): Promise<PlayerProfile | null> {
     const profile = this.profiles.get(playerId);
-    return profile ? { ...profile } : null;
+    return profile ? { ...profile, pveProgress: readPveProgress(profile.pveProgress) } : null;
+  }
+
+  async recordVerifiedPveWin(playerId: string, stage: number): Promise<PveWinResult | null> {
+    const profile = this.profiles.get(playerId);
+    if (!profile) return null;
+    const result = applyVerifiedPveVictory(profile.pveProgress, stage);
+    if (result.advanced) this.profiles.set(playerId, { ...profile, pveProgress: { ...result.progress }, updatedAt: Date.now() });
+    return result;
   }
 
   async recordMatchResult(

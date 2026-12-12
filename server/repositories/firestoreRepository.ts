@@ -1,3 +1,4 @@
+import { applyVerifiedPveVictory, readPveProgress, type PveWinResult } from '../../src/engine/pveProgress';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   DeckLimitError,
@@ -58,6 +59,7 @@ export class FirestorePlayerRepository implements IPlayerRepository {
         wins: 0,
         losses: 0,
         draws: 0,
+        pveProgress: readPveProgress(),
         createdAt: now,
         updatedAt: now,
       };
@@ -70,7 +72,18 @@ export class FirestorePlayerRepository implements IPlayerRepository {
     const snap = await this.db.collection('users').doc(playerId).get();
     if (!snap.exists) return null;
     const data = snap.data() as PlayerProfile | undefined;
-    return data ? { ...data, id: playerId } : null;
+    return data ? { ...data, id: playerId, pveProgress: readPveProgress(data.pveProgress) } : null;
+  }
+
+  async recordVerifiedPveWin(playerId: string, stage: number): Promise<PveWinResult | null> {
+    const ref = this.db.collection('users').doc(playerId);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return null;
+      const result = applyVerifiedPveVictory((snap.data() as PlayerProfile).pveProgress, stage);
+      if (result.advanced) tx.set(ref, { pveProgress: result.progress, updatedAt: Date.now() }, { merge: true });
+      return result;
+    });
   }
 
   async recordMatchResult(

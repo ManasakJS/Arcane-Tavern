@@ -1,3 +1,4 @@
+import type { PveProgress, PveWinResult } from '../../src/engine/pveProgress';
 import type { EndReason, ManaColor, PlayerId } from '../../src/engine/types';
 
 export const MAX_CUSTOM_DECKS_PER_USER = 20;
@@ -9,6 +10,7 @@ export interface PlayerProfile {
   wins: number;
   losses: number;
   draws: number;
+  pveProgress?: PveProgress;
   createdAt: number;
   updatedAt: number;
 }
@@ -18,6 +20,7 @@ export type MatchOutcome = 'WIN' | 'LOSS' | 'DRAW';
 export interface IPlayerRepository {
   upsertGuest(playerId: string, displayName: string): Promise<PlayerProfile>;
   getProfile(playerId: string): Promise<PlayerProfile | null>;
+  recordVerifiedPveWin(playerId: string, stage: number): Promise<PveWinResult | null>;
   recordMatchResult(
     playerId: string,
     outcome: MatchOutcome,
