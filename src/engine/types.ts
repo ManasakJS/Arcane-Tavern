@@ -311,7 +311,7 @@ export type CardEffect =
   | { type: 'ADD_HAND_CARD_IF_SOURCE'; cardId: string }
   | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
   | { type: 'CLUMSY_DRAW' }
-  | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardId?: string }
+  | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'BONE_DIGESTION'; cardId: string }
   | { type: 'MANOR_HOUSEKEEPER' }
   | { type: 'BOTTOM_GENERATED'; cardId: string; count: number }

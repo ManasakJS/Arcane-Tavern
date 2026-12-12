@@ -2127,7 +2127,7 @@ export function resolveEffects(
       case 'GENERATE_RANDOM_NAMED_CARD': {
         if (player.hand.length >= MAX_HAND_SIZE) break;
         const pool = getCollectibleCards().filter(c =>
-          c.id !== effect.excludedCardId && c.name.includes(effect.nameIncludes));
+          !effect.excludedCardIds?.includes(c.id) && c.name.includes(effect.nameIncludes));
         if (!pool.length) break;
         const roll = nextInt(draft.rngState, pool.length);
         draft.rngState = roll.nextState;
