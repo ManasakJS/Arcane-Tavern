@@ -557,11 +557,13 @@
     ],
     "rarity": "EPIC",
     "type": "INSTANT",
-    "description": "นำดาบน้ำบินออกจากสุสานฝ่ายเราสูงสุด 8 ใบ สุ่มยิงครีเชอร์ศัตรู 1 ครั้งต่อใบ เริ่มที่ 1 ดาเมจ ทุกครั้งที่ฆ่าได้เพิ่มดาเมจลูกถัดไปอีก 1",
+    "description": "นำดาบน้ำบินและมีดน้ำบินออกจากสุสานฝ่ายเรา รวมกันสูงสุด 8 ใบ สุ่มยิงครีเชอร์ศัตรู 1 ครั้งต่อใบ เริ่มที่ 1 ดาเมจ ทุกครั้งที่ฆ่าได้เพิ่มดาเมจลูกถัดไปอีก 1",
+    "descriptionEn": "Exile up to 8 Flying Water Swords and Water Blades total from your graveyard. For each card exiled, hit a random enemy creature for 1 damage, increasing the damage of subsequent hits by 1 each time this kills a creature.",
     "effects": [
       {
         "type": "WATER_SWORD_SPEED",
         "cardId": "dec12-blue-021",
+        "knifeCardId": "dec11-blue-046",
         "count": 8
       }
     ],

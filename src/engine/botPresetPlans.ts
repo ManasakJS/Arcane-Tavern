@@ -61,8 +61,10 @@ export function presetPlayAdjustment(state:GameState,def:CardDefinition,instance
   }
   if(def.id==='dec12-blue-023'||def.id==='dec12-blue-022'){
     if(!enemies.length)return -50;
-    if(def.id==='dec12-blue-023'&&blueSwords<2&&!closeToDeath)return -23;
-    bonus+=Math.min(9,blueSwords*1.5);
+    const speed=fx.find(e=>e.type==='WATER_SWORD_SPEED');
+    const available=speed?own.graveyard.filter(c=>c.cardId===speed.cardId||c.cardId===speed.knifeCardId).length:blueSwords;
+    if(speed&&available<2&&!closeToDeath)return -23;
+    bonus+=Math.min(9,available*1.5);
   }
   if(has('bleed')||has('poison')){
     const status=has('bleed')?'bleeding':'poison';
