@@ -1,3 +1,5 @@
+import {chooseEndTurnDiscards, validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
+import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import { localBotReplay } from '../storage/localBotReplay';
 import type { BotReplayProfile } from '../engine/botReplayProfile';
@@ -20,6 +22,7 @@ import {
   createEmptyStatuses,
   createMatch,
   dispatchAction,
+  endTurnOnTimeout,
   resolveMandatoryChoiceOnTimeout,
   findCardDef,
   getAllDecks,
@@ -92,6 +95,7 @@ import {
 } from '@/vfx';
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
+import { GRAY_CLAW_ID, planGrayClawImpact } from '@/vfx/grayTimeSpellFx';
 import type { FxQuality, Point, VfxElement } from '@/vfx';
 
 export type ActionLogKind =
@@ -353,7 +357,7 @@ export interface GameStoreState {
   confirmMulligan: (replaceInstanceIds: string[]) => void;
   pickTurnMana: (color: ManaColor) => void;
   selectHandCard: (instanceId: string, origin?: Point) => void;
-  resolveDrawHandChoice: (instanceId: string) => void;
+  resolveDrawHandChoice: (instanceId: string | string[]) => void;
   resolveBoardKeepChoice: (instanceIds: string[]) => void;
   playCard: (
     instanceId: string,
@@ -929,10 +933,15 @@ function buildLogLanguage(
           playerId: event.playerId,
           text: event.destination === 'FORGE_DRILL'
             ? (en ? `${actor} trained a Creature in hand` : `${actor} ฝึกครีเชอร์บนมือ 1 ใบ`)
+            : event.destination === 'GRAY_DRAGON_EYES'
+              ? (en ? `${actor} chose cards with Eyes of the Time Dragon` : `${actor} เลือกการ์ดด้วยดวงตามังกรเวลา`)
             : event.destination === 'HOUSEKEEPER_BOTTOM'
               ? (en ? `${actor} rearranged the top of their deck` : `${actor} จัดการ์ดบนเด็คใหม่`)
             : event.destination === 'BOTTOM'
               ? (en ? `${actor} put a card on the bottom of their deck` : `${actor} วางการ์ด 1 ใบใต้เด็ค`)
+            : event.destination === 'END_TURN_DISCARD'
+              ? (en ? `${actor} discarded ${event.discardedCount ?? 0} cards at end of turn`
+                    : `${actor} ทิ้งการ์ด ${event.discardedCount ?? 0} ใบเมื่อจบเทิร์น`)
               : (en ? `${actor} discarded a card` : `${actor} ทิ้งการ์ด 1 ใบ`),
           kind: 'card',
         });
@@ -1036,7 +1045,8 @@ function buildLogLanguage(
           id: `log_${event.id}`,
           turn: currentTurn,
           playerId: event.ownerId,
-          text: (en ? `${card.nameEn} phased out (${event.turns} turns)` : `${card.name} เฟสหายตัวออกจากสนาม (${event.turns} เทิร์น)`),
+          text: event.turns === 0 ? (en ? `${card.nameEn} phased out (random return)` : `${card.name} เฟสหายตัวออกจากสนาม (สุ่มเวลากลับ)`) :
+            (en ? `${card.nameEn} phased out (${event.turns} turns)` : `${card.name} เฟสหายตัวออกจากสนาม (${event.turns} เทิร์น)`),
           kind: 'system',
         });
         break;
@@ -1638,6 +1648,12 @@ function applyVisualEventToDisplayState(
       }
       break;
     }
+    case 'HERO_HP_RESET': {
+      const hero = next.players[event.playerId].hero;
+      hero.hp = event.hp;
+      hero.maxHp = event.maxHp;
+      break;
+    }
     case 'FATIGUE_DAMAGE': {
       const p = next.players[event.playerId];
       p.fatigueCounter = event.fatigueCount;
@@ -2029,6 +2045,8 @@ function getEventDurationMs(event: GameEvent): number {
       return 120;
     case 'METEOR_IMPACT':
       return 450;
+    case 'SCHEDULED_SPELL_IMPACT':
+      return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
       return event.cardId === DOOM_SPELL_ID ? DOOM_EXILE_VISUAL_MS : 220;
     case 'BATTLECRY_TRIGGERED':
@@ -2503,6 +2521,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               };
               vfxBus.emit({ type: 'BUFF_RING', at: to, element: elMap[event.color] });
             }
+            break;
+          }
+          case 'SCHEDULED_SPELL_IMPACT': {
+            if (event.cardId !== GRAY_CLAW_ID) break;
+            const cue = planGrayClawImpact(event, {
+              hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
+              board: (side) => {
+                const first = getSlotCenter(side, 0, 'CREATURE');
+                const last = getSlotCenter(side, 6, 'CREATURE');
+                if (first && last && Math.abs(first.x - last.x) > 24) {
+                  return { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2,
+                    width: Math.abs(last.x - first.x) * 7 / 6 };
+                }
+                const row = getBoardSideCenter(side);
+                return row ? { ...row, width: Math.min(window.innerWidth * .67, 580) } : null;
+              },
+            });
+            if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
           }
           case 'SPELL_CAST': {
@@ -2984,6 +3020,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   };
 
   const buildSafeAiFallback = (state: GameState): GameAction => {
+    if (state.pendingDrawHandChoice?.destination === 'END_TURN_DISCARD' &&
+        state.pendingDrawHandChoice.playerId === 'ai') {
+      const ids = chooseEndTurnDiscards(state, 'ai');
+      return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0] ?? '',instanceIds:ids};
+    }
     switch (state.turnStep) {
       case 'MANA_PICK':
         return {
@@ -4404,6 +4445,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     resolveDrawHandChoice: (instanceId) => {
       const { gameState, isAnimating } = get();
+      if (Array.isArray(instanceId)) {
+        if (!gameState || isAnimating ||
+          !(validEndTurnDiscardChoice(gameState, 'player', instanceId) ||
+            validGrayDragonEyesChoice(gameState, 'player', instanceId))) return;
+        sfx.play('click');
+        executePlayerAction({type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',
+          instanceId:instanceId[0]??'',instanceIds:instanceId});
+        return;
+      }
       if (
         !gameState ||
         gameState.phase !== 'PLAYING' ||
@@ -5442,7 +5492,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               timeoutAction = { type: 'END_TURN', playerId: 'player' };
               break;
           }
-          const advanced = dispatchAction(resolved.state, timeoutAction);
+          const advanced = timeoutAction.type === 'END_TURN'
+            ? endTurnOnTimeout(resolved.state, 'player')
+            : dispatchAction(resolved.state, timeoutAction);
           commitPlayerTransition(gameState, advanced.state, [...resolved.events, ...advanced.events]);
           return;
         }
@@ -5459,9 +5511,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           case 'COMBAT_TRICKS':
             get().passCombatTricks();
             break;
-          default:
-            get().endTurn();
+          default: {
+            const advanced = endTurnOnTimeout(gameState, 'player');
+            commitPlayerTransition(gameState, advanced.state, advanced.events);
             break;
+          }
         }
       }
     },
