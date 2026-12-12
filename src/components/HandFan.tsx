@@ -243,7 +243,7 @@ export const HandFan: React.FC<HandFanProps> = ({
 
       if (!curr) return;
 
-      const phoneTap = viewport.isMobile && !curr.isDragging;
+      const phoneTap = (viewport.isTouch || viewport.isMobile) && !curr.isDragging;
       // A phone tap is handled by the native button click. The window listener
       // may attach after an especially quick touch, so do not require it to inspect.
       if (phoneTap) return;
@@ -371,43 +371,15 @@ export const HandFan: React.FC<HandFanProps> = ({
     ? hand.filter((c) => c.instanceId !== placedPreviewId)
     : hand;
 
-  const useSwipeHand = (viewport.isMobile && (viewport.isPortrait || viewport.isCompactLandscape)) ||
-    visibleHand.length > END_TURN_HAND_LIMIT;
   const isTouchOrMobile = viewport.isTouch || viewport.isMobile;
   const isCompactLandscape = viewport.isCompactLandscape;
   const isCompactHand = viewport.isMobile || isCompactLandscape;
   const cardSize: 'xs' | 'sm' = isCompactHand ? 'xs' : 'sm';
-  const cardWidthPx = isCompactHand ? 104 : 126;
-
   const count = visibleHand.length;
   const center = (count - 1) / 2;
-  const baseOverlap = isCompactLandscape
-    ? count >= 8
-      ? -44
-      : count >= 6
-      ? -32
-      : -24
-    : isCompactHand
-    ? count >= 8
-      ? -44
-      : count >= 6
-      ? -28
-      : -10
-    : count >= 8
-    ? -32
-    : count >= 6
-    ? -22
-    : -8;
-
-  let maxOverlapMargin = baseOverlap;
-  if (!useSwipeHand && isCompactHand && count > 1) {
-    const availableWidth = Math.max(280, viewport.width - 20);
-    const visualCardW = isCompactLandscape ? 80 : cardWidthPx;
-    const maxMarginToFit = Math.floor(
-      (availableWidth - visualCardW) / (count - 1) - cardWidthPx,
-    );
-    maxOverlapMargin = Math.max(-76, Math.min(baseOverlap, maxMarginToFit));
-  }
+  // Keep closely packed cards level so each card has an exposed tap strip.
+  const flatHand = viewport.isMobile || isCompactLandscape || count >= 8;
+  const baseOverlap = flatHand ? (viewport.isMobile ? 6 : -32) : count >= 6 ? -22 : -8;
 
   const hasPlayerPriority =
     gameState.phase === 'PLAYING' &&
@@ -416,21 +388,23 @@ export const HandFan: React.FC<HandFanProps> = ({
       (gameState.turnStep === 'COMBAT_TRICKS' &&
         gameState.combat?.priorityPlayer === 'player'));
 
-  const handContainerClasses = useSwipeHand
-    ? 'phone-hand w-full min-w-0 max-w-5xl mx-auto pointer-events-auto'
+  const handContainerClasses = viewport.isMobile
+    ? 'relative w-full min-w-0 max-w-5xl mx-auto pointer-events-none'
     : isCompactLandscape
-    ? 'relative flex items-end justify-center h-[116px] pt-0 pb-0.5 px-2 w-full max-w-4xl mx-auto pointer-events-none'
-    : viewport.isMobile
-    ? 'relative flex items-end justify-center h-[156px] pt-1 pb-2 px-2 w-full max-w-4xl mx-auto pointer-events-none'
-    : 'relative flex items-end justify-center h-[188px] pt-1 pb-4 px-4 w-full max-w-4xl mx-auto pointer-events-none';
-
-  const handTrackClasses = useSwipeHand
-    ? 'phone-hand-track w-full overflow-x-auto snap-x flex items-center gap-1.5 px-2 py-1 justify-start tavern-scroll'
-    : 'relative flex items-end justify-center pointer-events-auto';
+    ? 'relative flex items-end justify-center h-[116px] pt-0 pb-0.5 w-full max-w-4xl mx-auto pointer-events-none'
+    : 'relative flex items-end justify-center h-[188px] pt-1 pb-4 w-full max-w-4xl mx-auto pointer-events-none';
 
   return (
     <div className={handContainerClasses} data-player-hand>
-      <div className={handTrackClasses}>
+      <div
+        className="phone-hand-track relative flex w-full min-w-0 items-end justify-center"
+        data-hand-size={cardSize}
+        style={{
+          '--hand-other-count': Math.max(1, count - 1),
+          '--hand-focus-layer': count + 3,
+          '--hand-base-margin': `${baseOverlap}px`,
+        } as React.CSSProperties}
+      >
         <AnimatePresence initial={false}>
           {visibleHand.map((cardInst, idx) => {
             const isHiddenCard = cardInst.cardId === HIDDEN_CARD_ID;
@@ -452,45 +426,14 @@ export const HandFan: React.FC<HandFanProps> = ({
               dragState?.isDragging && dragState.instanceId === cardInst.instanceId;
 
             const offset = idx - center;
-            const maxRotate = isCompactLandscape ? 4 : isCompactHand ? 6 : 9;
-            const rotateDeg =
-              useSwipeHand || count <= 1
-                ? 0
-                : Math.max(
-                    -maxRotate,
-                    Math.min(maxRotate, offset * (isCompactHand ? 1.2 : 1.8)),
-                  );
-            const arcY = useSwipeHand
-              ? 0
-              : isCompactLandscape
-              ? 0
-              : viewport.isMobile
-              ? Math.pow(Math.abs(offset), 1.25) * 0.6 - 8
-              : Math.pow(Math.abs(offset), 1.3) * 0.85 - 12;
-
-            const targetY = useSwipeHand
-              ? isSelected || isInspectedOnTouch
-                ? -4
-                : 0
-              : isCompactLandscape
-              ? isSelected || isInspectedOnTouch
-                ? -4
-                : 0
-              : isSelected || isInspectedOnTouch
-              ? isCompactHand
-                ? -18
-                : -26
-              : arcY;
-
-            const targetScale = isCompactLandscape && !useSwipeHand
-              ? isSelected || isInspectedOnTouch
-                ? 0.82
-                : 0.76
-              : useSwipeHand
-              ? 1
-              : isSelected || isInspectedOnTouch
-              ? 1.08
-              : 1;
+            const rotateDeg = flatHand ? 0 : Math.max(-9, Math.min(9, offset * 1.8));
+            const lifted = isSelected || isInspectedOnTouch;
+            const targetY = flatHand
+              ? lifted ? -16 : 0
+              : lifted ? -26 : Math.pow(Math.abs(offset), 1.3) * 0.85 - 12;
+            const targetScale = !viewport.isMobile && isCompactLandscape
+              ? lifted ? 0.82 : 0.76
+              : !flatHand && lifted ? 1.08 : 1;
 
             return (
               <motion.div
@@ -510,20 +453,15 @@ export const HandFan: React.FC<HandFanProps> = ({
                         y: -30,
                         rotate: 0,
                         scale: 1.14,
-                        zIndex: 40,
+                        zIndex: count + 1,
                         transition: { type: 'spring', stiffness: 420, damping: 26 },
                       }
                     : undefined
                 }
                 transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                style={{
-                  touchAction: useSwipeHand ? 'pan-x' : 'none',
-                  marginLeft: useSwipeHand || idx === 0 ? 0 : `${maxOverlapMargin}px`,
-                  zIndex: isSelected || isInspectedOnTouch ? 45 : idx + 1,
-                }}
-                className={`relative origin-bottom select-none ${
-                  useSwipeHand ? 'flex-shrink-0 snap-start' : 'touch-none'
-                }`}
+                style={{ zIndex: lifted ? count + 2 : idx + 1 }}
+                data-hand-card={cardInst.instanceId}
+                className="relative origin-bottom shrink-0 touch-none select-none pointer-events-auto"
                 onMouseEnter={() => {
                   if (!isTouchOrMobile && !dragState?.isDragging && cardDef) {
                     sfx.play('hover');
@@ -578,7 +516,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                       suppressClickRef.current = false;
                       return;
                     }
-                    if ((!viewport.isMobile && e.detail !== 0) || !cardDef) return;
+                    if ((!isTouchOrMobile && e.detail !== 0) || !cardDef) return;
                     if (isTouchOrMobile) {
                       if (
                         inspectedCard?.source === 'HAND' &&
@@ -613,9 +551,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                       ? t(`${cardDef.name} (${cardDef.nameEn}) ค่าร่าย ${cardDef.cost}`, `${cardDef.nameEn}, cost ${cardDef.cost}`)
                       : t("การ์ดคว่ำหน้า")
                   }
-                  className={`block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright rounded-xl ${
-                    useSwipeHand ? '' : 'touch-none'
-                  } ${
+                  className={`block touch-none text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright rounded-xl ${
                     check.valid ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer sm:cursor-default'
                   }`}
                 >
@@ -626,7 +562,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                     cardId={cardDef ? undefined : cardInst.cardId}
                     paintedFrame
                     size={cardSize}
-                    className={useSwipeHand ? "phone-hand-card" : undefined}
+                    className="phone-hand-card"
                     playable={check.valid}
                     selected={isSelected || isInspectedOnTouch}
                     dimmed={hasPlayerPriority && !check.valid}

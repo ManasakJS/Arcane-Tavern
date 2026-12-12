@@ -59,7 +59,7 @@ const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
   );
 };
 
-export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoReview?: () => void}> = ({onStartTutorial,onOpenGlojoReview}) => {
+export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoReview?: () => void; onLibraryViewChange?: (open: boolean) => void}> = ({onStartTutorial,onOpenGlojoReview,onLibraryViewChange}) => {
   const { locale, setLocale, t } = useLocale();
   const [learning,setLearning]=useState(()=>localBotReplay.status());
   useEffect(()=>localBotReplay.subscribe(()=>setLearning(localBotReplay.status())),[]);
@@ -97,6 +97,9 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const returnCardId = useGameStore((s) => s.practiceReturnCardId);
   const dismissPracticeReturn = useGameStore((s) => s.dismissPracticeReturn);
   const [collectionOpen, setCollectionOpen] = useState(Boolean(returnCardId));
+  const libraryView = page === 'decks' || deckBuilderOpen || collectionOpen;
+  useEffect(() => onLibraryViewChange?.(libraryView), [libraryView, onLibraryViewChange]);
+  useEffect(() => () => onLibraryViewChange?.(false), [onLibraryViewChange]);
   const collectionMenu = useRef<HTMLButtonElement>(null);
   const closeCollection = () => {
     setCollectionOpen(false);
@@ -733,6 +736,10 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                     className="w-full accent-amber-400 cursor-pointer disabled:opacity-45"
                   />
                 </label>
+                <a href={`${import.meta.env.BASE_URL}audio/bgm/credits.txt`} target="_blank" rel="noopener noreferrer"
+                  className="block text-[11px] text-tavern-parchment/75 underline underline-offset-2 hover:text-tavern-gold-bright">
+                  {t('เครดิตและใบอนุญาตเพลงพื้นหลัง', 'Background music credits and licenses')}
+                </a>
 
                 <label className="block space-y-1 text-xs">
                   <div className="flex items-center justify-between text-tavern-parchment/85">
