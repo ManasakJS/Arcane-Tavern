@@ -91,7 +91,7 @@
   "wild_heart_infusion": "Your hero gains 4 max HP and restores 4 HP. If you have at least 4 Fertilizer, draw 2 cards.",
   "stampede_rhino": "Trample • Bleeding.",
   "emerald_roc": "Flying • Untiring • Attacks apply Poison +1.",
-  "emerald_canopy_field": "Field (Forest) • ETB: Increase Max HP by 3 • Aura: Enemy Poison counts down 1 turn faster • Tap 1G+1: Grant +1/+1.",
+  "emerald_canopy_field": "ETB: Gain 4 Fertilizer. Tap — Spend 1 Fertilizer: Give one enemy creature 1 Bleeding stack. Twice per turn.",
   "heartwood_colossus": "Trample • Center: Gets +1/+1 in the center slot.",
   "worldspine_behemoth": "Trample • Reach • ETB: Give all allies +1/+1 until end of turn, increase Max Green Mana by 1 and gain 1 Green Mana.",
   "chrono_apprentice": "Untiring • Ability (Tap): Sacrifice 15 seconds to give this creature +1/+1 permanently.",
