@@ -1,0 +1,22 @@
+Project Arcane TCG — generic card cast sound effects (not AI-generated)
+
+Magic SFX Sample — ViRiX Dreamcore (David McKee), CC BY 3.0
+https://soundcloud.com/virix
+https://opengameart.org/content/magic-sfx-sample
+https://creativecommons.org/licenses/by/3.0/
+red.mp3: Fire impact 1.wav
+blue.mp3: Ice attack 2.wav
+green.mp3: Wind effects 5.wav
+white.mp3: Healing Full.wav
+
+Magic Spell SFX — JaggedStone, CC0 1.0
+https://opengameart.org/content/magic-spell-sfx
+https://creativecommons.org/publicdomain/zero/1.0/
+yellow.mp3: magical_3.ogg
+black.mp3: magical_4.ogg
+gray.mp3: magical_2.ogg
+colorless.mp3: magical_1.ogg
+multi.mp3: magical_7.ogg
+
+Adaptations: trimmed to two seconds at most, leading silence trimmed,
+peak-limited, converted to mono MP3. No new AI-generated audio.
