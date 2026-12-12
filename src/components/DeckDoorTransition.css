@@ -1,0 +1,85 @@
+.deck-door-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: auto;
+}
+.deck-door-stage {
+  position: absolute;
+  inset: 0;
+  perspective: clamp(420px, 110vw, 1650px);
+  perspective-origin: center;
+}
+.deck-door-transition[data-phase="covering"] .deck-door-stage {
+  animation: deck-door-rise var(--deck-door-rise-ms) cubic-bezier(.22,.66,.22,1) both;
+  will-change: transform;
+}
+@keyframes deck-door-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.deck-door-leaf {
+  position: absolute;
+  inset-block: 0;
+  width: calc(50% + 1px);
+  background-color: #311f13;
+  background-size: cover;
+  background-repeat: no-repeat;
+  backface-visibility: hidden;
+
+}
+.deck-door-leaf--left {
+  left: 0;
+  transform-origin: left center;
+  background-image: linear-gradient(90deg,#09050355,transparent 34%,transparent 90%,#120a0655), var(--deck-door-art-left),
+    repeating-linear-gradient(90deg,#342216 0 10%,#281811 10.5% 11%,#493022 12% 19%);
+  background-position: right center;
+  border-inline-end: 1px solid #be8e4d99;
+
+}
+.deck-door-leaf--right {
+  right: 0;
+  transform-origin: right center;
+  background-image: linear-gradient(270deg,#09050355,transparent 34%,transparent 90%,#120a0655), var(--deck-door-art-right),
+    repeating-linear-gradient(90deg,#342216 0 10%,#281811 10.5% 11%,#493022 12% 19%);
+  background-position: left center;
+  border-inline-start: 1px solid #be8e4d99;
+
+}
+[data-phase="opening"] .deck-door-leaf {
+  will-change: transform, opacity;
+  animation-duration: var(--deck-door-open-ms);
+  animation-timing-function: cubic-bezier(.4,0,.19,1);
+  animation-fill-mode: both;
+}
+[data-phase="opening"] .deck-door-leaf--left { animation-name: deck-door-open-left; }
+[data-phase="opening"] .deck-door-leaf--right { animation-name: deck-door-open-right; }
+.deck-door-seam {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg,transparent 47%,#ffcc7450 49.9%,#ffe1a980 50%,#ffcc7450 50.1%,transparent 53%);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-phase="opening"] .deck-door-seam { animation: deck-door-glimmer 620ms ease-out both; }
+@keyframes deck-door-open-left {
+  from { transform: translateX(0) rotateY(0); opacity: 1; }
+  78% { transform: translateX(-25%) rotateY(-62deg); opacity: 1; }
+  to { transform: translateX(-68%) rotateY(-80deg); opacity: 0; }
+}
+@keyframes deck-door-open-right {
+  from { transform: translateX(0) rotateY(0); opacity: 1; }
+  78% { transform: translateX(25%) rotateY(62deg); opacity: 1; }
+  to { transform: translateX(68%) rotateY(80deg); opacity: 0; }
+}
+@keyframes deck-door-glimmer {
+  0% { opacity: .07; transform: scaleX(.32); }
+  31% { opacity: .85; transform: scaleX(.92); }
+  100% { opacity: 0; transform: scaleX(1.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-door-transition { display: none; pointer-events: none; }
+}

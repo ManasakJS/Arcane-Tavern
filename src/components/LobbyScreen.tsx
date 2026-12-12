@@ -39,6 +39,7 @@ import { sfx } from '@/audio/sfx';
 import { CardView, ManaCostPips } from './CardView';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { DeckBuilderModal } from './DeckBuilderModal';
+import { useDeckDoor } from './DeckDoorTransition';
 import { OnlineLobbyModal } from './OnlineLobbyModal';
 import './LobbyScreen.css';
 import { LobbyIdleScene } from './LobbyIdleScene';
@@ -82,11 +83,19 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const [guildColor, setGuildColor] = useState<ManaColor | 'ALL'>('ALL');
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const changedPage = useRef(false);
+  const { start: showDeckDoor, cancel: closeDeckDoor } = useDeckDoor();
   const goToPage = (next: LobbyPage) => {
     sfx.play('click');
-    if (page === next) return;
-    changedPage.current = true;
-    setPage(next);
+    if (page === next) {
+      if (next !== 'decks') closeDeckDoor();
+      return;
+    }
+    const navigate = () => {
+      changedPage.current = true;
+      setPage(next);
+    };
+    if (next === 'decks') showDeckDoor(navigate);
+    else { closeDeckDoor(); navigate(); }
   };
   useEffect(() => {
     if (!changedPage.current) return;
@@ -387,7 +396,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
             <>
               <div className="lobby-section-heading">
                 <div><span className="tavern-kicker">DECKS</span><h1 ref={pageHeading} tabIndex={-1}>{t("คลังเด็ค")}</h1><p>{t("เลือกเด็คสำหรับลงสนาม หรือประกอบเด็คของคุณเอง")}</p></div>
-                <button type="button" className="lobby-gold-button" onClick={() => setDeckBuilderOpen(true)}><Layers aria-hidden="true" />{" " + t("สร้างเด็คเอง")}</button>
+                <button type="button" className="lobby-gold-button" onClick={() => { showDeckDoor(() => setDeckBuilderOpen(true)); }}><Layers aria-hidden="true" />{" " + t("สร้างเด็คเอง")}</button>
               </div>
               <div className="lobby-deck-grid">
                 <section className="space-y-4 min-w-0">
