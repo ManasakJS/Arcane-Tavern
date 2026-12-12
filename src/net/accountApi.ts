@@ -1,3 +1,4 @@
+import type { PveProgress } from '@/engine/pveProgress';
 import type { DeckPreset } from '@/engine/types';
 
 export interface ClientPlayerProfile {
@@ -7,6 +8,7 @@ export interface ClientPlayerProfile {
   wins: number;
   losses: number;
   draws: number;
+  pveProgress?: PveProgress;
   createdAt: number;
   updatedAt: number;
 }
