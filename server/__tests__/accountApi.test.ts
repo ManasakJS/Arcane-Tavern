@@ -137,6 +137,7 @@ describe('server HTTP Account & Deck API + Quick-Match-Only MMR', () => {
       displayName: 'Alice',
       mmr: 1000,
       wins: 0,
+      pveProgress: { clearedStages: 0, gold: 0 },
     });
 
     const badPatch = await fetch(`${baseUrl}/api/me`, {
@@ -155,11 +156,11 @@ describe('server HTTP Account & Deck API + Quick-Match-Only MMR', () => {
         Authorization: 'Bearer token-alice',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ displayName: 'Alice <Mage>' }),
+      body: JSON.stringify({ displayName: 'Alice <Mage>', pveProgress: { clearedStages: 70, gold: 99999 } }),
     });
     expect(patchRes.status).toBe(200);
     const patched = (await patchRes.json()) as { profile: { displayName: string } };
-    expect(patched.profile.displayName).toBe('Alice Mage');
+    expect(patched.profile).toMatchObject({ displayName: 'Alice Mage', pveProgress: { clearedStages: 0, gold: 0 } });
   });
 
   it('validates custom decks, enforces 20-deck cap, isolates users (IDOR), and merges sync non-destructively', async () => {
