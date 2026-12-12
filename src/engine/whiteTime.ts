@@ -3,6 +3,7 @@ import {getBoardMinions,getEffectiveCreatureStats,isFlankSlot} from './positioni
 import {nextInt} from './rng';
 import type {GameState,MinionInstance,PlayerId,StatusKind} from './types';
 
+export const WHITE_DOME_CHARGE_CAP = 60;
 export const WHITE_STATUS_CLEANSE = ['bleeding','burn','poison','wet','freeze','weakened','laceration','vulnerable','sleep'] as const satisfies readonly StatusKind[];
 
 export function getWhiteZone(state:GameState,m:MinionInstance,kind:'HEAL'|'DAYLIGHT'|'BOUNDARY'):boolean {
@@ -36,6 +37,6 @@ export function storeWhiteHealing(state:GameState,actual:number) {
   if(!bank)return;
   for(const p of Object.values(state.players)) for(const m of getBoardMinions(p)) {
     if(m.health>0 && findCardDef(m.cardId)?.whiteGlassDome)
-      m.whiteDomeCharges=Math.min(60,(m.whiteDomeCharges??0)+bank);
+      m.whiteDomeCharges=Math.min(WHITE_DOME_CHARGE_CAP,(m.whiteDomeCharges??0)+bank);
   }
 }

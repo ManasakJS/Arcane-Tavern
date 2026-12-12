@@ -1,5 +1,5 @@
 import {ERESA_DAY,ERESA_NIGHT,syncEresaForms,isLeviathanPair,LEVIATHAN_PIECES,combineLeviathanHand} from './glojoConfirmed';
-import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
+import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_DOME_CHARGE_CAP, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef, getCardDef, getAllCards, getCollectibleCards } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
@@ -1311,7 +1311,7 @@ export function resolveEffects(
         destroyMarked.add(sourceInstanceId);
         break;
       case 'WHITE_RELEASE_DOME': {
-        const count=Math.max(0,Math.min(60,departedDome??0));
+        const count=Math.max(0,Math.min(WHITE_DOME_CHARGE_CAP,departedDome??0));
         for(let i=0;i<count;i++) {
           const alive=getBoardMinions(enemy).filter(m=>getEffectiveCreatureStats(draft,m).health>0);
           const index=alive.length ? randomWhiteIndex(draft,alive.length) : -1;
