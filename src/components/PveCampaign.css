@@ -1,0 +1,85 @@
+.pve-campaign{min-width:0;min-height:100dvh;color:#fff2d9;background:radial-gradient(ellipse at 50% 0,#302136 0,#15111d 45%,#0e0c14 100%);padding:clamp(12px,4vw,42px);font:inherit;overflow:auto;box-sizing:border-box}
+.pve-campaign__shell{max-width:1100px;margin:0 auto}
+.pve-campaign button{border:1px solid #7e674a;background:#2c2332;color:#fff0d9;border-radius:.65rem;padding:.5em .75em;text-align:left;font:inherit;line-height:1.35;cursor:pointer;min-height:44px}
+.pve-campaign button:not(:disabled):hover{border-color:#f4c780;background-color:#3d2c38}
+.pve-campaign button:focus-visible,.pve-campaign summary:focus-visible{outline:2px solid #ffe3aa;outline-offset:3px}
+.pve-campaign button:disabled{cursor:not-allowed;opacity:.7}
+.pve-campaign__header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-bottom:1rem;border-bottom:1px solid #dfb68c50}
+.pve-campaign__heading{display:flex;align-items:center;gap:.6rem;min-width:0}
+.pve-campaign__heading img{width:64px;height:64px;object-fit:contain}
+.pve-campaign__heading small,.pve-campaign__chapter-title small,.pve-campaign__dialog-top small{font-size:.75rem;color:#f4d7ae;letter-spacing:.12em}
+.pve-campaign h1,.pve-campaign h2{font-size:clamp(1.6rem,4vw,2.75rem);line-height:1.2;margin:0;color:#fff4d9;font-weight:750;letter-spacing:-.025em}
+.pve-campaign__header-side{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.pve-campaign__header-side output{font-size:.84rem;padding:.5rem .65rem;border:1px solid #a87e4866;border-radius:.6rem;color:#f5d9a7;background:#201825bb}
+.pve-campaign__intro,.pve-campaign__chapter-title p{margin:.85em 0;color:#e4ccbc;line-height:1.55}
+.pve-campaign__notice{margin:.8rem 0;padding:.7rem .85rem;background:#432c33;border:1px solid #9d6265;border-radius:.55rem;line-height:1.5}
+.pve-campaign__notice.is-won{background:#263b28;border-color:#69965e}
+.pve-campaign__chapters{display:grid;grid-template-columns:minmax(0,1fr);gap:.58rem}
+.pve-campaign .pve-campaign__chapter{position:relative;isolation:isolate;display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:.75rem;width:100%;min-height:88px;border-color:color-mix(in srgb,var(--pve-tone),transparent 47%);background-image:linear-gradient(90deg,#0c0b15f7 0%,#17111bcb 31%,#170f1935 77%),var(--pve-art);background-position:center 57%;background-size:cover;box-shadow:0 5px 16px #0009}
+.pve-campaign__chapter img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 3px 5px #000)}
+.pve-campaign__chapter-copy{display:grid;gap:.11rem;text-shadow:0 2px 4px #000;min-width:0}
+.pve-campaign__chapter-copy small{color:var(--pve-tone);font-size:.68rem;letter-spacing:.09em}
+.pve-campaign__chapter-copy strong{font-size:1.2rem;font-weight:760}
+.pve-campaign__chapter-copy span{font-size:.84rem;color:#f4e0d5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pve-campaign__chapter-state{border:1px solid #d4ac7366;border-radius:.45rem;background:#100c18ee;padding:.3em .6em;color:#fce2ac;font-size:.8rem;white-space:nowrap}
+.pve-campaign__map-header{display:flex;justify-content:space-between;align-items:center;gap:.65rem;margin:.8rem 0;color:#f3d4a4;font-size:.8rem}
+.pve-campaign__chapter-title{margin:.9rem 0}
+.pve-campaign__chapter-title h2{display:flex;align-items:center;gap:.35rem;margin-top:.25rem}
+.pve-campaign__chapter-title h2 img{width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 3px 6px #000)}
+.pve-campaign__map{position:relative;isolation:isolate;min-width:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--pve-tone),transparent 42%);border-radius:.85rem;background:linear-gradient(#14111c37,#110e1888),var(--pve-art) center 57%/cover no-repeat;box-shadow:0 12px 30px #0008}
+.pve-campaign__route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.pve-campaign__route path{fill:none;stroke:#120d17;stroke-width:8;opacity:.85}
+.pve-campaign__route path+path{stroke:var(--pve-tone);stroke-width:2.6;stroke-dasharray:4 7;opacity:.97}
+.pve-campaign__episodes{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:45px 13px;align-items:center;padding:2rem;min-height:439px}
+.pve-campaign .pve-campaign__episode{grid-row:var(--pve-row);grid-column:var(--pve-col);position:relative;transform:translateY(var(--pve-shift));display:flex;flex-direction:column;align-items:center;text-align:center;border:0;background:transparent;min-width:0;min-height:110px;padding:.3rem .12rem;color:#ffeed6;text-shadow:0 2px 5px #000}
+.pve-campaign .pve-campaign__episode:not(:disabled):hover{background:transparent}
+.pve-campaign__medallion{display:grid;place-items:center;width:65px;height:67px;background: center/contain no-repeat;color:#fff8e6;font:700 1.35rem/1 Georgia,serif;text-shadow:0 2px 3px #000,0 0 9px #000;filter:drop-shadow(0 4px 7px #0009)}
+.pve-campaign__episode.is-boss .pve-campaign__medallion{width:76px;height:78px;color:#ffdf97;font-size:1.55rem;padding-top:4px}
+.pve-campaign__episode[data-stage-state=next] .pve-campaign__medallion,.pve-campaign__episode:not(:disabled):hover .pve-campaign__medallion{filter:drop-shadow(0 0 10px var(--pve-tone)) drop-shadow(0 4px 6px #000b)}
+.pve-campaign__episode.is-boss:disabled .pve-campaign__medallion{filter:grayscale(.5) brightness(.78) drop-shadow(0 4px 5px #000a)}
+.pve-campaign__episode strong{display:block;padding:.22em .44em;margin:.16em 0;background:#0c0915ef;border-radius:.35rem;font-size:.84rem;max-width:100%;overflow-wrap:anywhere}
+.pve-campaign__episode small{background:#181120da;border-radius:.25rem;padding:0 .3rem;color:#fee2ad;font-size:.71rem}
+.pve-campaign__dialog{position:fixed;margin:auto;inset:0;width:min(650px,calc(100vw - 1.45rem));max-height:calc(100dvh - 1.4rem);overflow:auto;padding:clamp(.75rem,3vw,1.35rem);box-sizing:border-box;border:1px solid #a98a65;border-radius:.85rem;color:#fff2dc;background:linear-gradient(#16111de5,#17111ef7),var(--pve-art) center/cover no-repeat;box-shadow:0 10px 50px #0009}
+.pve-campaign__dialog::backdrop{background:#05030bdc}
+.pve-campaign__dialog h2{font-size:clamp(1.4rem,3vw,2rem)}
+.pve-campaign__dialog-top,.pve-campaign__dialogue-buttons{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin-bottom:.45rem}
+.pve-campaign__dialog-top{justify-content:space-between}
+.pve-campaign__dialog p{margin:.35rem 0;color:#f1d9ba;line-height:1.4}
+.pve-campaign__dialogue{display:grid;grid-template-columns:134px minmax(0,1fr);align-items:start;gap:.65rem;margin:.75rem 0}
+.pve-campaign__portrait{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 36%;border:1px solid #a78a656f;border-radius:.55rem;background:#17101b}
+.pve-campaign__portrait--fallback{object-fit:contain;padding:.6rem}
+.pve-campaign__beat{padding:.55rem;border-left:2px solid var(--pve-tone);background:#130d17b0;border-radius:.25rem;min-height:100%}
+.pve-campaign__beat small{color:#f6d7a7;font-weight:700;font-size:.74rem}
+.pve-campaign__beat blockquote{margin:.4rem 0;color:#fff4df;line-height:1.55;overflow-wrap:anywhere}
+.pve-campaign__mission{line-height:1.45;margin:.55rem 0}
+.pve-campaign__mission summary{cursor:pointer;color:#ffeabd}
+.pve-campaign__mission ul{max-height:8rem;overflow:auto;margin:.5rem 0;columns:2;column-gap:1rem;font-size:.76rem;list-style:none;padding:0}
+.pve-campaign .pve-campaign__launch{width:100%;text-align:center;background:#674334;border-color:#f8d18e;color:#fff4dd;font-weight:760}
+@media(max-width:680px){
+ .pve-campaign__header{align-items:flex-start;flex-direction:column;gap:.55rem}
+ .pve-campaign__heading img{width:49px;height:49px}
+ .pve-campaign__heading small,.pve-campaign__chapter-title small{font-size:.62rem}
+ .pve-campaign .pve-campaign__chapter{grid-template-columns:45px minmax(0,1fr) auto;min-height:71px;gap:.42rem;padding:.42rem .5rem}
+ .pve-campaign__chapter img{width:44px;height:44px}
+ .pve-campaign__chapter-copy strong{font-size:1rem}
+ .pve-campaign__chapter-copy span,.pve-campaign__chapter-state{font-size:.69rem}
+ .pve-campaign__map-header{align-items:start;flex-wrap:wrap}
+ .pve-campaign__chapter-title h2 img{width:40px;height:40px}
+ .pve-campaign__chapter-title p{font-size:.86rem}
+ .pve-campaign__map{background-position:54% center}
+ .pve-campaign__episodes{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,1fr);gap:19px 16px;min-height:725px;padding:.8rem}
+ .pve-campaign .pve-campaign__episode{grid-row:var(--pve-phone-row);grid-column:var(--pve-phone-col);transform:translateY(var(--pve-phone-shift))}
+ .pve-campaign__medallion{width:58px;height:61px;font-size:1.23rem}
+ .pve-campaign__episode.is-boss .pve-campaign__medallion{width:65px;height:71px;font-size:1.35rem}
+ .pve-campaign__dialogue{grid-template-columns:90px minmax(0,1fr)}
+ .pve-campaign__beat{padding:.4rem}
+}
+
+.pve-campaign__launch-error{padding:.6rem;border:1px solid #c77971;border-radius:.45rem;background:#4b252a;color:#ffe7de}
+.pve-campaign__ending{margin:.8rem 0;padding:.85rem 1rem;border:1px solid #b3976088;border-radius:.65rem;background:linear-gradient(135deg,#362332,#272132);box-shadow:inset 0 0 24px #c6923415}
+.pve-campaign__ending small{font-size:.68rem;color:#efcca4;letter-spacing:.12em}
+.pve-campaign__ending h2{font-size:clamp(1.23rem,3vw,1.75rem);margin:.3rem 0}
+.pve-campaign__ending p{margin:.45rem 0;line-height:1.55;color:#f5e4cc}
+.pve-campaign__ending-options{display:flex;flex-wrap:wrap;gap:.45rem}
+.pve-campaign__ending-options button{flex:1 1 13rem;text-align:center;background:#523c32}
+.pve-campaign .pve-campaign__launch:disabled{opacity:.55;cursor:not-allowed;filter:none}

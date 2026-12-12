@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Home, Palette, Loader2, Swords } from 'lucide-react';
 import type { CardDefinition, GameState } from '@/engine/types';
 import { getColorDef } from '@/engine/index';
+import { PVE_NPC_MATCHES } from '@/engine/pveNpcMatches';
 import { useGameStore } from '@/store/useGameStore';
 import { HeroSelectModal } from './HeroSelectModal';
 import { DeckCardDetail } from './DeckCardDetail';
@@ -87,6 +88,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const online = useGameStore((s) => s.online);
   const rematch = useGameStore((s) => s.rematch);
   const returnToLobby = useGameStore((s) => s.returnToLobby);
+  const returnToPveCampaign = useGameStore((s) => s.returnToPveCampaign);
+  const pveNpcId = useGameStore((s) => s.pveActiveNpcId);
+  const pveResult = useGameStore((s) => s.pveLastResult);
   const requestRematch = useGameStore((s) => s.requestRematch);
   const leaveOnlineMatch = useGameStore((s) => s.leaveOnlineMatch);
   const getDeckList = useGameStore((s) => s.getDeckList);
@@ -126,13 +130,19 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
 
   const opponentLabel = isOnline
     ? online.opponentName?.trim() || t('คู่ต่อสู้')
-    : aiTitle;
+    : PVE_NPC_MATCHES.find((npc) => npc.id === pveNpcId)?.npc ?? aiTitle;
 
-  const verdict: Verdict = isWin ? 'victory' : isDraw ? 'draw' : 'defeat';
-  const title = isWin ? t("ชัยชนะ!") : isDraw ? t("เสมอ!") : t("พ่ายแพ้");
+  const pveIncomplete = Boolean(pveNpcId) && isWin && gameState.pveObjective?.status !== 'WON';
+  const verdict: Verdict = pveIncomplete ? 'draw' : isWin ? 'victory' : isDraw ? 'draw' : 'defeat';
+  const title = pveIncomplete ? t('ยังไม่ผ่าน Episode', 'Episode incomplete')
+    : isWin ? t("ชัยชนะ!") : isDraw ? t("เสมอ!") : t("พ่ายแพ้");
 
   const subtitle =
-    endReason === 'CLOCK_EXPIRED'
+    pveIncomplete
+      ? t('ชนะ NPC แล้ว แต่ภารกิจยังไม่ครบ จึงยังไม่ผ่าน Episode', 'You won the duel, but the Episode objective is incomplete.')
+      : endReason === 'PVE_OBJECTIVE' && gameState.pveObjective
+      ? gameState.pveObjective.resultDetail ?? (isWin ? t('ทำภารกิจสำเร็จ', 'Objective completed') : t('ภารกิจไม่สำเร็จ', 'Objective failed'))
+      : endReason === 'CLOCK_EXPIRED'
       ? isWin
         ? t(`${opponentLabel} หมดเวลาการแข่งขัน (Clock Expired)! คุณได้รับชัยชนะ`, `${opponentLabel} ran out of time. You win!`)
         : isDraw
@@ -209,6 +219,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               <div className="match-end-kicker" aria-hidden="true">{verdict}</div>
               <h2 id={titleId} tabIndex={-1} ref={headingRef}>{title}</h2>
               <p id={detailId}>{subtitle}</p>
+              {pveNpcId && pveResult?.npcId === pveNpcId && pveResult.goldAwarded > 0 && (
+                <p className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-1 font-bold text-amber-100">
+                  {t(`รางวัลเคลียร์บทครั้งแรก +${pveResult.goldAwarded} ทอง (เซฟในเครื่อง)`, `First chapter clear +${pveResult.goldAwarded} Gold (local)`)}
+                </p>
+              )}
             </div>
 
             <div className="match-end-report">
@@ -260,19 +275,19 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               <>
                 <button type="button" className="match-end-action match-end-action-primary"
                   disabled={heroSelectOpen} onClick={() => rematch()}>
-                  <RotateCcw aria-hidden="true" />{" " + (practice ? t("ลองการ์ดอีกครั้ง", "Try again") : t("เล่นซ้ำเด็คเดิม"))}</button>
-                {!practice && <button type="button" className="match-end-action match-end-action-alt"
+                  <RotateCcw aria-hidden="true" />{" " + (pveNpcId ? t("เลือกด่านเดิมแล้วฟังบทอีกครั้ง", "Replay episode with dialogue") : practice ? t("ลองการ์ดอีกครั้ง", "Try again") : t("เล่นซ้ำเด็คเดิม"))}</button>
+                {!practice && !pveNpcId && <button type="button" className="match-end-action match-end-action-alt"
                   disabled={heroSelectOpen} onClick={() => setHeroSelectOpen(true)}>
                   <Palette aria-hidden="true" />{" " + t("เปลี่ยนเด็ค / เล่นอีกครั้ง")}</button>}
-                <button type="button" className="match-end-action" disabled={heroSelectOpen} onClick={() => returnToLobby()}>
-                  <Home aria-hidden="true" />{" " + (practice ? t("กลับคลังการ์ด", "Back to collection") : t("กลับหน้าหลัก"))}</button>
+                <button type="button" className="match-end-action" disabled={heroSelectOpen} onClick={() => pveNpcId ? returnToPveCampaign() : returnToLobby()}>
+                  <Home aria-hidden="true" />{" " + (pveNpcId ? t("กลับแผนที่ PvE", "Back to PvE map") : practice ? t("กลับคลังการ์ด", "Back to collection") : t("กลับหน้าหลัก"))}</button>
               </>
             )}
           </div>
         </motion.div>
       </div>
       {recapCard && <DeckCardDetail card={recapCard} onClose={closeRecapCard} />}
-      {!isOnline && !practice && <HeroSelectModal open={heroSelectOpen} onClose={() => setHeroSelectOpen(false)} />}
+      {!isOnline && !practice && !pveNpcId && <HeroSelectModal open={heroSelectOpen} onClose={() => setHeroSelectOpen(false)} />}
     </>
   );
 };
