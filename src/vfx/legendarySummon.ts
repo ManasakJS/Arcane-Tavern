@@ -1,6 +1,7 @@
 import { findCardDef } from '@/engine/cardRegistry';
 import type { ManaColor } from '@/engine/types';
 import type { FxQuality, Point } from './types';
+import { drawEffekseerLayer, type EffekseerLayer } from './effekseerSprites';
 
 const artworks = import.meta.glob('./legendary-art/*.webp', { eager: true, import: 'default', query: '?url' }) as Record<string, string>;
 type Key = ManaColor | 'COLORLESS';
@@ -16,9 +17,24 @@ const styles: Record<Key, Style> = {
   COLORLESS: { key: 'COLORLESS', ink: '#8799a4', light: '#c9d9df', core: '#fff5db', sides: 0, ripple: 2 },
 };
 
+type TimeAccent = Readonly<{
+  layer: EffekseerLayer; start: number; length: number;
+  width: number; height: number; y: number; rotation: number; opacity: number;
+}>;
+
+// Authored using the existing, locally baked Effekseer atlases. Each Gray
+// Legend uses a different clock/ward profile without adding a plugin runtime.
+const timeAccents: Readonly<Partial<Record<string, TimeAccent>>> = {
+  'dec12-gray-026': { layer:'clock', start:.09, length:1.32, width:2.25, height:1.67, y:.61, rotation:-.22, opacity:.78 },
+  'dec12-gray-030': { layer:'steel', start:.15, length:1.57, width:2.99, height:1.09, y:.17, rotation:0, opacity:.71 },
+  'dec12-gray-031': { layer:'lightning', start:.06, length:1.13, width:3.15, height:1.87, y:.57, rotation:.21, opacity:.64 },
+  'dec12-gray-046': { layer:'grain-clock', start:.02, length:.83, width:3.37, height:.75, y:.29, rotation:-.23, opacity:.82 },
+  'dec12-gray-058': { layer:'ward', start:.34, length:1.51, width:2.57, height:2.19, y:.83, rotation:0, opacity:.67 },
+};
+const baseSummonId = (id: string) => id.startsWith('glo-echo-') ? id.slice('glo-echo-'.length) : id;
+
 export function getLegendarySummonArtwork(cardId: string): string | undefined {
-  const baseId = cardId.startsWith('glo-echo-') ? cardId.slice('glo-echo-'.length) : cardId;
-  return artworks[`./legendary-art/${baseId}.webp`];
+  return artworks[`./legendary-art/${baseSummonId(cardId)}.webp`];
 }
 export const VAMPIRE_MANOR_MAID_ID = 'dec12-black-044';
 
@@ -27,7 +43,9 @@ export function getLegendarySummon(cardId: string) {
   if (!def || def.type !== 'CREATURE' || (def.rarity !== 'LEGENDARY' && cardId !== VAMPIRE_MANOR_MAID_ID)) return null;
   const hues: Key[] = def.color === 'COLORLESS' ? ['COLORLESS'] :
     def.color === 'MULTI' ? def.colors : [def.color];
-  return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1, styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]) };
+  const timeAccent = timeAccents[baseSummonId(cardId)];
+  return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
+    styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;
 
@@ -293,6 +311,18 @@ export function drawLegendarySummon(
 
   }
   drawShockwaves(ctx,at,bands,budget.samples,false,low);
+  // Optional backdrop only; keep standard legibility and avoid texture work in
+  // the low-FX/reduced-motion paths. One stamp, no interpolation or overdraw.
+  if (!low && !reduced && summon.timeAccent) {
+    const a = summon.timeAccent;
+    const t = (age-a.start)/a.length;
+    if (t>=0 && t<1) {
+      const layerRadius = radius * (compact ? .84 : 1);
+      drawEffekseerLayer(ctx,a.layer,t,at.x,at.y-layerRadius*a.y,
+        layerRadius*a.width,layerRadius*a.height,a.opacity*Math.sin(Math.PI*t),
+        a.rotation,compact,false);
+    }
+  }
   summon.styles.forEach((style,i)=>sigil(ctx,style,at,radius*(1-.19*i),reduced?0:age,power*(i===0?1:.94),i===0?1:-1,low));
   if (!reduced && image?.complete && image.naturalWidth>0) {
     const box=fitLegendarySprite(at,image.naturalWidth,image.naturalHeight,vw,vh,summon.spriteScale);

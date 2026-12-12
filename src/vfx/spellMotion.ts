@@ -4,6 +4,7 @@ import {drawSpellParticles, SPELL_PARTICLE_LIFETIME, type ParticleBudget} from '
 import { drawNamedSpell } from './namedSpellFx';
 import {drawLegendaryMeteor, LEGENDARY_METEOR_MS} from './legendaryMeteor';
 import { drawDoomBlackHole, DOOM_BLACK_HOLE_MS } from './doomBlackHole';
+import { drawGrayTimeSpell, GRAY_TIME_FX_MS } from './grayTimeSpellFx';
 import { drawEffekseerCue } from './effekseerSprites';
 import type { SpellCue } from './spellShowcase';
 import type { FxQuality, Point } from './types';
@@ -575,6 +576,10 @@ function castSignature(ctx:CanvasRenderingContext2D,c:SpellCue,t:number,r:number
 
 export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elapsed: number, quality: FxQuality,
   reduced: boolean, compact: boolean, particleBudget?:ParticleBudget) {
+  if (c.cinematic === 'grayTime') {
+    drawGrayTimeSpell(ctx, c, elapsed, reduced);
+    return;
+  }
   if (c.cinematic === 'doomBlackHole') {
     drawDoomBlackHole(ctx, c.at, c.width ?? 400, c.doomInfall ?? [], elapsed, compact || quality === 'low', reduced);
     return;
@@ -642,4 +647,4 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
 
 export const SPELL_MOTION_LIFETIME = SPELL_PARTICLE_LIFETIME;
 
-export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : SPELL_MOTION_LIFETIME;
+export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : cue.cinematic === 'grayTime' ? GRAY_TIME_FX_MS : SPELL_MOTION_LIFETIME;
