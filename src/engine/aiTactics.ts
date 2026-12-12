@@ -222,15 +222,33 @@ export function pickHardVisiblePlay(
   if(ranked.length<2)return ranked[0].action;
   const masked=publicCombatView(state);
   masked.players.ai.hand=state.players.ai.hand;
-  const before=forecastScore(masked,false);
+  const before=forecastScore(masked,true);
+  const candidates=ranked.slice(0,3);
   let best=ranked[0].action,bestScore=-Infinity;
-  for(const {action,score} of ranked.slice(0,3)){
+  for(const {action,score} of candidates){
     try {
       const after=dispatchAction(masked,action).state;
       if(after.winner==='AI_WIN')return action;
       const pending=Boolean(after.pendingDrawHandChoice||after.pendingBoardKeepChoice);
-      const delta=forecastScore(after,false)-before;
-      const grade=(pending?score*0.8:score*0.56+Math.max(-70,Math.min(32,delta)));
+      const position=forecastScore(after,true);
+      let followupBonus=0;
+      if (!pending && !after.winner && after.activePlayer === 'ai' &&
+          after.turnStep === state.turnStep && after.turnNumber === state.turnNumber) {
+        // Recheck the other known actions in their new state. Reducer rules
+        // reject spent mana, removed targets, and changed priorities.
+        for (const next of candidates) {
+          if (next.action===action) continue;
+          try {
+            const followup=dispatchAction(after,next.action);
+            if (!followup.events.length || followup.state.pendingBoardKeepChoice ||
+                followup.state.pendingDrawHandChoice) continue;
+            followupBonus=Math.max(followupBonus,
+              Math.min(12,(forecastScore(followup.state,true)-position)*0.42));
+          } catch { /* This line may no longer be legal after the first action. */ }
+        }
+      }
+      const delta=position-before;
+      const grade=(pending?score*0.8:score*0.56+Math.max(-70,Math.min(32,delta))+followupBonus);
       if(grade>bestScore){best=action;bestScore=grade;}
     }catch{ /* Keep comparing legal lines if a simulated card opens an unusual choice. */ }
   }

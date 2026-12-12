@@ -4,6 +4,7 @@ import {validateDeckSubmission} from '../../../server/deckValidator';
 import {applyOnDamageStatuses} from "../combat";
 import {resolveStatusEndOfTurn, resolveEndOfTurnPoison} from "../status";
 import {getEffectiveCreatureStats} from "../positioning";
+import {createCardPractice} from '../cardPractice';
 
 const mana = {...createEmptyManaPool(), RED: 12, YELLOW: 12, GREEN: 12};
 function spell(id: string) {
@@ -63,6 +64,21 @@ describe('GLOJO PDF card revision', () => {
     }
     expect(activeIds.has('dreadlord_malakor')).toBe(false)
     expect(activeIds.has('dec12-black-033')).toBe(true);
+  });
+
+  it.each([
+    ['glo-ctl-blk-03', 'รอยเข็มยาพิษ'],
+    ['glo-ctl-blk-12', 'คมเคียวไร้เกราะ'],
+  ])('retires %s without deleting its definition', (id, name) => {
+    expect(getCardDef(id)).toMatchObject({ id, name, retired: true });
+    expect(getCollectibleCards().some(card => card.id === id)).toBe(false);
+    expect(createCardPractice(id)).toBeNull();
+    for (const preset of getAllDecks()) expect(preset.cardIds).not.toContain(id);
+    const savedDeck = getAllDecks().find(deck => deck.id === 'black_deck')!;
+    const legacyCards = [id, ...savedDeck.cardIds.slice(1)];
+    expect(() => validateDeckSubmission({ deckId: 'legacy-custom-deck', cardIds: legacyCards }))
+      .toThrow(/has been retired/);
+    expect(legacyCards[0]).toBe(id);
   });
 
   it('makes every preset legal after retirement and copy cap changes', () => {

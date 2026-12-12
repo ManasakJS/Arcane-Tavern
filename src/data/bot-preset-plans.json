@@ -1,0 +1,749 @@
+{
+  "yellow_deck": {
+    "styles": [
+      "wide",
+      "armor"
+    ],
+    "keyCards": [
+      "golden_citadel_field",
+      "dec12-yellow-035",
+      "glo-yel-018",
+      "glo-yel-010"
+    ],
+    "roster": "29147743"
+  },
+  "white_deck": {
+    "styles": [
+      "wide",
+      "heal"
+    ],
+    "keyCards": [
+      "celestial_sanctuary_field",
+      "glo-dr-05"
+    ],
+    "roster": "bc394cf8"
+  },
+  "blue_deck": {
+    "styles": [
+      "wet"
+    ],
+    "keyCards": [
+      "dec11-blue-015",
+      "dec11-blue-042"
+    ],
+    "roster": "007abaff"
+  },
+  "black_deck": {
+    "styles": [
+      "grave",
+      "sacrifice"
+    ],
+    "keyCards": [
+      "ex-black-011",
+      "ex-black-010"
+    ],
+    "roster": "2c621afe"
+  },
+  "red_deck": {
+    "styles": [
+      "tempo",
+      "burn"
+    ],
+    "keyCards": [
+      "ex-red-029",
+      "ex-red-028",
+      "red-rework-flame-wizard",
+      "ex-red-015"
+    ],
+    "roster": "901835fc"
+  },
+  "green_deck": {
+    "styles": [
+      "ramp",
+      "tempo"
+    ],
+    "keyCards": [
+      "elven_scout",
+      "worldspine_behemoth",
+      "glo-ctl-grn-09",
+      "glo-grn-011"
+    ],
+    "roster": "eaf96c50"
+  },
+  "gray_deck": {
+    "styles": [
+      "ramp",
+      "guard"
+    ],
+    "keyCards": [
+      "mana_acceleration_ritual",
+      "ex-gray-022",
+      "temporal_rift_mage",
+      "glo-clr-gry-01"
+    ],
+    "roster": "804d72b8"
+  },
+  "yw_bastion": {
+    "styles": [
+      "armor",
+      "wide"
+    ],
+    "keyCards": [
+      "valiant_stance",
+      "ex-white-015",
+      "glo-yel-021",
+      "glo-yel-027"
+    ],
+    "roster": "85fa0bb8"
+  },
+  "pair_yellow_blue": {
+    "styles": [
+      "wet",
+      "guard"
+    ],
+    "keyCards": [
+      "dec11-blue-028",
+      "dec11-blue-010",
+      "glo-ctl-yel-05",
+      "sanctum_armorer"
+    ],
+    "roster": "1f8672c6"
+  },
+  "pair_yellow_black": {
+    "styles": [
+      "sacrifice",
+      "grave"
+    ],
+    "keyCards": [
+      "ex-black-011",
+      "ex-black-010"
+    ],
+    "roster": "d7fd9fd9"
+  },
+  "pair_yellow_red": {
+    "styles": [
+      "armor",
+      "tempo"
+    ],
+    "keyCards": [
+      "glo-ctl-yel-01",
+      "valiant_stance",
+      "red-rework-phoenix",
+      "spark_striker"
+    ],
+    "roster": "e4f65890"
+  },
+  "pair_yellow_green": {
+    "styles": [
+      "wide",
+      "tempo"
+    ],
+    "keyCards": [
+      "glo-yel-023",
+      "ex-multi-017",
+      "glo-grn-019"
+    ],
+    "roster": "6a06b8d3"
+  },
+  "yg_chronomech": {
+    "styles": [
+      "armor",
+      "ramp"
+    ],
+    "keyCards": [
+      "valiant_stance",
+      "glo-ctl-yel-05",
+      "mana_acceleration_ritual",
+      "ex-gray-022"
+    ],
+    "roster": "bc15d1b9"
+  },
+  "wu_aegis": {
+    "styles": [
+      "wet",
+      "heal"
+    ],
+    "keyCards": [
+      "dec11-blue-013",
+      "dec11-blue-015"
+    ],
+    "roster": "8eb978b7"
+  },
+  "pair_white_black": {
+    "styles": [
+      "sacrifice",
+      "heal"
+    ],
+    "keyCards": [
+      "ex-black-010",
+      "dec12-black-022",
+      "dec11-white-018",
+      "ex-multi-006"
+    ],
+    "roster": "8b0b81e0"
+  },
+  "pair_white_red": {
+    "styles": [
+      "tempo"
+    ],
+    "keyCards": [
+      "spark_striker",
+      "magma_berserker"
+    ],
+    "roster": "ae9c78cb"
+  },
+  "gw_sunfang": {
+    "styles": [
+      "wide",
+      "heal"
+    ],
+    "keyCards": [
+      "glo-grn-028",
+      "timber_wolf_alpha",
+      "dec11-white-018",
+      "glo-grn-029"
+    ],
+    "roster": "a3a99a3d"
+  },
+  "pair_white_gray": {
+    "styles": [
+      "guard",
+      "heal"
+    ],
+    "keyCards": [
+      "ex-white-015",
+      "ex-gray-027"
+    ],
+    "roster": "10805c43"
+  },
+  "ub_abyss": {
+    "styles": [
+      "wet",
+      "ramp"
+    ],
+    "keyCards": [
+      "dec11-blue-015",
+      "ex-multi-020",
+      "blood_ritual"
+    ],
+    "roster": "1cbbb939"
+  },
+  "pair_blue_red": {
+    "styles": [
+      "wet",
+      "burn"
+    ],
+    "keyCards": [
+      "dec11-blue-015",
+      "dec11-blue-053",
+      "ex-red-014"
+    ],
+    "roster": "30035da9"
+  },
+  "pair_blue_green": {
+    "styles": [
+      "guard",
+      "tempo"
+    ],
+    "keyCards": [
+      "glo-ctl-grn-01",
+      "glo-ctl-grn-14",
+      "glo-grn-019",
+      "glo-grn-023"
+    ],
+    "roster": "cfa79253"
+  },
+  "pair_blue_gray": {
+    "styles": [
+      "wet",
+      "guard"
+    ],
+    "keyCards": [
+      "ex-blue-011",
+      "dec11-blue-055",
+      "temporal_rift_mage",
+      "temporal_return"
+    ],
+    "roster": "5fe5165c"
+  },
+  "br_bloodflame": {
+    "styles": [
+      "sacrifice",
+      "burn"
+    ],
+    "keyCards": [
+      "shadow_reaper",
+      "red-rework-muscular-lava-crab",
+      "red-rework-fire-scorpion",
+      "red-rework-flame-wizard"
+    ],
+    "roster": "10d471ac"
+  },
+  "pair_black_green": {
+    "styles": [
+      "sacrifice",
+      "grave"
+    ],
+    "keyCards": [
+      "ex-multi-012",
+      "ex-black-010"
+    ],
+    "roster": "49849c27"
+  },
+  "pair_black_gray": {
+    "styles": [
+      "grave",
+      "guard"
+    ],
+    "keyCards": [
+      "temporal_rift_mage",
+      "temporal_return"
+    ],
+    "roster": "f4a9fa11"
+  },
+  "rg_wildfire": {
+    "styles": [
+      "ramp",
+      "burn"
+    ],
+    "keyCards": [
+      "elven_scout",
+      "worldspine_behemoth",
+      "red-rework-flame-wizard",
+      "ex-red-015"
+    ],
+    "roster": "d62b585c"
+  },
+  "pair_red_gray": {
+    "styles": [
+      "burn",
+      "guard"
+    ],
+    "keyCards": [
+      "red-rework-flame-wizard",
+      "ex-multi-014",
+      "glo-ctl-red-07",
+      "glo-ctl-gry-09"
+    ],
+    "roster": "116a6eea"
+  },
+  "gg_primordial": {
+    "styles": [
+      "bleed",
+      "ramp"
+    ],
+    "keyCards": [
+      "venomfang_stalker",
+      "thorn_lacerator",
+      "mana_acceleration_ritual",
+      "elven_scout"
+    ],
+    "roster": "d944331d"
+  },
+  "variant_white_bellkeep": {
+    "styles": [
+      "guard",
+      "heal"
+    ],
+    "keyCards": [
+      "ex-neutral-025",
+      "radiant_aegis_x",
+      "blessing_of_vitality"
+    ],
+    "roster": "e3658a51"
+  },
+  "variant_red_kiln_siege": {
+    "styles": [
+      "burn",
+      "guard"
+    ],
+    "keyCards": [
+      "red-rework-fire-scorpion",
+      "red-rework-blazing-serpent",
+      "red-rework-fire-turtle",
+      "glo-ctl-red-07"
+    ],
+    "roster": "1d015f79"
+  },
+  "variant_yellow_green_lanes": {
+    "styles": [
+      "tempo",
+      "armor"
+    ],
+    "keyCards": [
+      "glo-ctl-yel-08",
+      "glo-pdf-yel-catapult-crew",
+      "glo-ctl-yel-01",
+      "ancient_treant_wall"
+    ],
+    "roster": "71a13d94"
+  },
+  "variant_blue_red_air": {
+    "styles": [
+      "tempo",
+      "wet"
+    ],
+    "keyCards": [
+      "red-rework-fire-hawk",
+      "ex-red-026",
+      "glo-ctl-blu-01",
+      "dec11-blue-055"
+    ],
+    "roster": "2a57e430"
+  },
+  "variant_white_black_lifedrain": {
+    "styles": [
+      "heal",
+      "sacrifice"
+    ],
+    "keyCards": [
+      "dec12-black-052",
+      "ex-multi-006",
+      "ex-multi-026",
+      "dec11-white-007",
+      "dec12-black-007"
+    ],
+    "roster": "c6f23a92"
+  },
+  "variant_blue_codex": {
+    "styles": [
+      "ramp",
+      "wet"
+    ],
+    "keyCards": [
+      "dec11-blue-016",
+      "dec11-blue-043",
+      "dec11-blue-037",
+      "dec11-blue-038"
+    ],
+    "roster": "e7e6fe6c"
+  },
+  "variant_blue_rebound": {
+    "styles": [
+      "guard",
+      "wet"
+    ],
+    "keyCards": [
+      "dec11-blue-056",
+      "dec11-blue-057",
+      "dec11-blue-048",
+      "glo-ctl-blu-05"
+    ],
+    "roster": "b27c160f"
+  },
+  "variant_blue_waterblades": {
+    "styles": [
+      "wet",
+      "grave"
+    ],
+    "keyCards": [
+      "dec11-blue-047",
+      "dec11-blue-046",
+      "dec11-blue-014",
+      "dec12-blue-020",
+      "dec12-blue-022",
+      "dec12-blue-023"
+    ],
+    "roster": "bed97726"
+  },
+  "variant_green_hydra": {
+    "styles": [
+      "grave",
+      "wide"
+    ],
+    "keyCards": [
+      "dec11-grn-hydra-egg",
+      "dec11-grn-twinhead-hydra",
+      "dec11-grn-hydra-sanctuary",
+      "glo-pdf-grn-hydra-onslaught"
+    ],
+    "roster": "6e440fd3"
+  },
+  "variant_green_quills": {
+    "styles": [
+      "bleed"
+    ],
+    "keyCards": [
+      "thorn_lacerator",
+      "glo-clr-grn-03",
+      "dec11-grn-king-hedgehog",
+      "glo-pdf-grn-canopy-veil"
+    ],
+    "roster": "97fa952c"
+  },
+  "variant_green_venom": {
+    "styles": [
+      "poison",
+      "tempo"
+    ],
+    "keyCards": [
+      "venomfang_stalker",
+      "toxic_spore_burst",
+      "canopy_archer",
+      "glo-ctl-grn-09"
+    ],
+    "roster": "41070f3e"
+  },
+  "variant_red_forgedeath": {
+    "styles": [
+      "sacrifice",
+      "burn"
+    ],
+    "keyCards": [
+      "red-rework-mobile-forge",
+      "dec11-red-burn-for-profit",
+      "ex-red-005",
+      "red-rework-muscular-lava-crab"
+    ],
+    "roster": "7c32c236"
+  },
+  "variant_yellow_artillery": {
+    "styles": [
+      "sacrifice",
+      "armor"
+    ],
+    "keyCards": [
+      "glo-pdf-yel-execution",
+      "glo-pdf-yel-catapult-crew",
+      "glo-pdf-yel-war-prep",
+      "sanctum_armorer"
+    ],
+    "roster": "bee537b7"
+  },
+  "variant_white_cleanse": {
+    "styles": [
+      "heal",
+      "guard"
+    ],
+    "keyCards": [
+      "dec11-white-019",
+      "dec11-white-006",
+      "dec11-white-030",
+      "dec11-white-028"
+    ],
+    "roster": "0c47e708"
+  },
+  "variant_black_pestilence": {
+    "styles": [
+      "sacrifice",
+      "grave"
+    ],
+    "keyCards": [
+      "dec12-black-003",
+      "dec12-black-012",
+      "dec12-black-024",
+      "dec12-black-022",
+      "dec12-black-014",
+      "dec12-black-021"
+    ],
+    "roster": "c0733262"
+  },
+  "variant_gray_phasing": {
+    "styles": [
+      "guard",
+      "ramp"
+    ],
+    "keyCards": [
+      "ex-gray-014",
+      "ex-gray-020",
+      "ex-gray-027",
+      "glo-ctl-gry-14"
+    ],
+    "roster": "5931ca75"
+  },
+  "variant_blue_green_bulwark": {
+    "styles": [
+      "guard",
+      "ramp"
+    ],
+    "keyCards": [
+      "ancient_treant_wall",
+      "dec11-blue-009",
+      "dec11-blue-058",
+      "dec11-blue-031"
+    ],
+    "roster": "63b6095c"
+  },
+  "variant_green_white_tall": {
+    "styles": [
+      "armor",
+      "heal"
+    ],
+    "keyCards": [
+      "ex-multi-023",
+      "wild_heart_infusion",
+      "stampede_rhino",
+      "dec11-white-025"
+    ],
+    "roster": "4ab25817"
+  },
+  "variant_yellow_white_walls": {
+    "styles": [
+      "armor",
+      "guard"
+    ],
+    "keyCards": [
+      "glo-ctl-yel-05",
+      "ex-white-006",
+      "dec11-white-039",
+      "glo-ctl-yel-01"
+    ],
+    "roster": "bf144fdb"
+  },
+  "variant_blue_gray_snowball": {
+    "styles": [
+      "wet",
+      "guard"
+    ],
+    "keyCards": [
+      "dec11-blue-060",
+      "dec11-blue-010",
+      "dec11-blue-055",
+      "dec11-blue-013"
+    ],
+    "roster": "2a94455e"
+  },
+  "variant_white_tofu": {
+    "styles": [
+      "heal",
+      "wide"
+    ],
+    "keyCards": [
+      "glo-dr-05",
+      "dec11-white-013",
+      "ex-white-023",
+      "dec11-white-060"
+    ],
+    "roster": "aa13f2f1"
+  },
+  "variant_white_glass_dome": {
+    "styles": [
+      "heal",
+      "guard"
+    ],
+    "keyCards": [
+      "celestial_sanctuary_field",
+      "blessing_of_vitality",
+      "radiant_aegis_x",
+      "ex-white-001"
+    ],
+    "roster": "b8f8d923"
+  },
+  "variant_white_scarred_wings": {
+    "styles": [
+      "wide",
+      "guard"
+    ],
+    "keyCards": [
+      "ex-white-023",
+      "ex-neutral-031",
+      "ex-white-015",
+      "dec11-white-045"
+    ],
+    "roster": "6dbe1cbe"
+  },
+  "variant_white_light_vault": {
+    "styles": [
+      "heal",
+      "ramp"
+    ],
+    "keyCards": [
+      "dec11-white-028",
+      "glo-dr-05"
+    ],
+    "roster": "09ed65a7"
+  },
+  "variant_white_reprise_courier": {
+    "styles": [
+      "heal",
+      "wide"
+    ],
+    "keyCards": [
+      "dec11-white-028",
+      "glo-dr-05"
+    ],
+    "roster": "ed453691"
+  },
+  "variant_white_forge_afterlight": {
+    "styles": [
+      "sacrifice",
+      "heal"
+    ],
+    "keyCards": [
+      "red-rework-muscular-lava-crab",
+      "red-rework-fire-turtle",
+      "dec11-white-018"
+    ],
+    "roster": "cee2abda"
+  },
+  "variant_black_manor": {
+    "styles": [
+      "manor",
+      "sacrifice"
+    ],
+    "keyCards": [
+      "dec12-black-044",
+      "dec12-black-050",
+      "dec12-black-051",
+      "dec12-black-052",
+      "dec12-black-074",
+      "dec12-black-086"
+    ],
+    "roster": "229e2842"
+  },
+  "variant_black_ossuary": {
+    "styles": [
+      "grave",
+      "sacrifice"
+    ],
+    "keyCards": [
+      "dec12-black-002",
+      "dec12-black-009",
+      "dec12-black-020",
+      "dec12-black-025",
+      "dec12-black-031",
+      "dec12-black-036"
+    ],
+    "roster": "3bb64110"
+  },
+  "variant_black_green_bloodtrail": {
+    "styles": [
+      "bleed",
+      "manor"
+    ],
+    "keyCards": [
+      "glo-grn-002",
+      "dec12-black-045",
+      "glo-clr-grn-03",
+      "glo-ctl-grn-15"
+    ],
+    "roster": "334deeeb"
+  },
+  "variant_blue_black_frozen_rites": {
+    "styles": [
+      "wet",
+      "sacrifice"
+    ],
+    "keyCards": [
+      "ex-multi-020",
+      "dec11-blue-015",
+      "dec12-black-013",
+      "dec12-black-022"
+    ],
+    "roster": "899a8237"
+  },
+  "variant_yellow_black_skeletal_bastion": {
+    "styles": [
+      "armor",
+      "sacrifice"
+    ],
+    "keyCards": [
+      "ex-multi-003",
+      "glo-yel-003",
+      "glo-ctl-yel-05",
+      "dec12-black-025",
+      "dec12-black-022"
+    ],
+    "roster": "3a400c3e"
+  }
+}
