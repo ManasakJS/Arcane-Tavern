@@ -599,13 +599,11 @@
       {
         "type": "BUFF_ALL_FRIENDLY",
         "attack": 4,
-        "health": 4,
-        "temporary": true,
-        "expireGrantedHealth": true
+        "health": 4
       }
     ],
-    "description": "ครีเชอร์บนสนามฝ่ายเราทุกตัวได้รับ +4/+4 จนจบเทิร์น",
-    "descriptionEn": "All your creatures on the battlefield gain +4/+4 until end of turn.",
+    "description": "ครีเชอร์บนสนามฝ่ายเราทุกตัวได้รับ +4/+4 ถาวร",
+    "descriptionEn": "All your creatures on the battlefield permanently gain +4/+4.",
     "art": {
       "theme": "gold",
       "emblem": "smith",
