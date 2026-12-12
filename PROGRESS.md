@@ -6,6 +6,9 @@
 
 ## 1. Current Snapshot (2026-12-12)
 
+- **Bot presets:** เมื่อเพิ่มหรือเปลี่ยนพรีเซ็ต ให้ปรับแผนคอมโบและลายนิ้วมือรายชื่อการ์ดใน `src/data/bot-preset-plans.json` คู่กับ `src/data/decks.json` เสมอ รวมถึงกรณีเปลี่ยนจำนวนสำเนา; `npm run build` ตรวจความครบถ้วนก่อนบิลด์ ทดสอบคอมโบใหม่ผ่าน engine โดยบอท Normal/Hard ไม่เห็นมือคู่แข่งหรือลำดับจั่วและไม่ใช้ AI ภายนอก
+- **ถอดการ์ดดำ:** รอยเข็มยาพิษ และ คมเคียวไร้เกราะ ไม่เข้าคลังหรือเด็คใหม่ ปรับพรีเซ็ตที่เกี่ยวข้อง 5 เด็คให้ยังครบ 40 ใบ รักษา ID เดิมเพื่อให้ผู้เล่นเปิดเด็คเก่ามาแก้ได้
+
 - **GLOJO staged only:** December 12 builds include the specified purple mechanics and art, including Vampire Manor (three 2/1 Blood Servants and one generated Manor card), Bone Digestion (purple, friendly non-Skeleton), Valerian (0-mana floor, creature-only double damage), and Soul Harvester (four permanent self-buffs), and the independent blue Ivari/Water Sword rules. Shadow Army is expressly on hold. Confirm pending sheet rulings and run all smoke checks before release.
 - **GitHub:** Never force push, force-with-lease, or use a forced ref update. Use normal branch updates and a pull request. If a branch diverges, reconcile history without overwriting remote commits or create a fresh branch.
 
