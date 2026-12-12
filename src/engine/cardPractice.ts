@@ -41,12 +41,23 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   player.graveyard.push(...player.deck.splice(0, 3));
   state.players.ai.graveyard.push(...state.players.ai.deck.splice(0, 3));
   // Both sides have legal creature targets, with the center/front pair still open.
+  const practiceCopies = card.effects.find(e=>e.type==='SWORD_GRAVE_DISARM'||e.type==='SKELETON_QUEEN_CALL'||e.type==='WATER_SWORD_SPEED');
+  if (practiceCopies) {
+    const count=practiceCopies.type==='SKELETON_QUEEN_CALL'?4:practiceCopies.count;
+    for(let i=0;i<count;i++)player.graveyard.push({instanceId:`c${state.nextInstanceNum++}`,cardId:practiceCopies.cardId});
+  }
+  const maidEffect=card.effects.find(e=>e.type==='RECYCLE_MANOR_MAID'||e.type==='PROUD_MANOR_MAIDS'||e.type==='LAZY_MANOR_MAIDS');
+  if (card.id==='dec12-black-050') player.deck.unshift({instanceId:`c${state.nextInstanceNum++}`,cardId:'dec12-black-051'});
+  if (maidEffect?.type==='RECYCLE_MANOR_MAID' && maidEffect.chance!==undefined)
+    player.deck.unshift({instanceId:`c${state.nextInstanceNum++}`,cardId:'dec12-black-065'});
   const target = getCardDef('glo-grn-016');
   for (const side of ['player', 'ai'] as const) {
     state.players[side].mulliganDone = true;
     for (const slot of side==='player'&&card.id==='dec11-white-024'?[1,5]:[0,6]) {
       const isWhiteTarget=side==='player'&&card.creatureTargetFilter?.requiredManaColor==='WHITE';
-      const m=placeMinionInSlot(state, side, isWhiteTarget?getCardDef('dec11-white-025'):target, `c${state.nextInstanceNum++}`, slot, { isToken: !isWhiteTarget });
+      const isMaid=side==='player' && maidEffect!==undefined;
+      const def=isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
+      const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid});
       if(side==='player'&&card.id==='dec11-white-006') m.statuses.burn=2;
       if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }

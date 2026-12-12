@@ -1,3 +1,4 @@
+import {isLeviathanPair,LEVIATHAN_ID} from './glojoConfirmed';
 import { getWhiteZone } from './whiteTime';
 import { isFrozen } from './types';
 import { getResourceMeta } from '../data/colors';
@@ -16,6 +17,7 @@ import {
 import {
   MAX_CREATURE_SLOTS,
   type BoardSlotPair,
+  type ActivatedAbility,
   type CardDefinition,
   type CardEffect,
   type CardRarity,
@@ -181,6 +183,12 @@ function checkCreatureTargetFilter(
   filter: CardDefinition['creatureTargetFilter'],
 ): string | null {
   if (!filter) return null;
+  if (filter.requiredCardId && minion.cardId !== filter.requiredCardId) return 'เลือกได้เฉพาะครีเชอร์ที่ระบุ';
+  if (filter.requiredNameIncludes || filter.requiredRarity) {
+    const def = findCardDef(minion.cardId);
+    if (filter.requiredNameIncludes && !def?.name.includes(filter.requiredNameIncludes)) return 'ชื่อการ์ดไม่ตรงเงื่อนไข';
+    if (filter.requiredRarity && def?.rarity !== filter.requiredRarity) return 'ระดับการ์ดไม่ตรงเงื่อนไข';
+  }
   const stats = getEffectiveCreatureStats(state, minion);
   if (filter.maxCurrentHp !== undefined && stats.health > filter.maxCurrentHp) {
     return `เป้าหมายต้องมี HP ปัจจุบันไม่เกิน ${filter.maxCurrentHp}`;
@@ -523,6 +531,9 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
+  if(card.cardId === 'dec12-purple-eresa-night') {
+    return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
+  }
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId);
   if (cardDef.requiresAvailableMana && player.manaPool[cardDef.requiresAvailableMana.color] < cardDef.requiresAvailableMana.amount) {
     return { valid:false, reason:'Not enough available mana', requiresTarget:false };
@@ -530,6 +541,20 @@ export function canPlayCard(
   if (cardDef.effects.some(effect => effect.type === 'MODIFY_COLOR_MAX_MANA' &&
       effect.requireFullReduction && player.maxManaPool[effect.color] < -effect.amount)) {
     return { valid:false, reason:'Max Mana ไม่พอสำหรับทำลาย', requiresTarget:false };
+  }
+  const graveCost = cardDef.effects.find(effect=>effect.type==='FILL_BOARD_FROM_GRAVE_COST');
+  if (graveCost?.type==='FILL_BOARD_FROM_GRAVE_COST' &&
+      player.graveyard.filter(entry=>entry.cardId!==graveCost.cardId).length<graveCost.count) {
+    return {valid:false,reason:'การ์ดที่ไม่ใช่โครงกระดูกสุสานในสุสานไม่พอ',requiresTarget:false};
+  }
+  const recycleMaid=cardDef.effects.find(effect=>effect.type==='RECYCLE_MANOR_MAID');
+  if (recycleMaid && !player.board.some(m=>m?.cardId===recycleMaid.cardId) &&
+      !(recycleMaid.allowHand && player.hand.some(c=>c.cardId===recycleMaid.cardId))) {
+    return {valid:false,reason:'ไม่มีคนรับใช้สาวคฤหาสน์แวมไพร์ในโซนที่ใช้ได้',requiresTarget:false};
+  }
+  const swordCost = cardDef.effects.find(effect=>effect.type==='SWORD_GRAVE_DISARM');
+  if (swordCost?.type==='SWORD_GRAVE_DISARM' && player.graveyard.filter(c=>c.cardId===swordCost.cardId).length<swordCost.count) {
+    return {valid:false,reason:'ต้องมีดาบน้ำบินในสุสานครบ 8 ใบ',requiresTarget:false};
   }
   const sacrifice = cardDef.effects.find(effect=>effect.type==='EXILE_HASTE_FROM_GRAVEYARD');
   if(sacrifice?.type==='EXILE_HASTE_FROM_GRAVEYARD' && player.graveyard.filter(entry=>{
@@ -545,8 +570,10 @@ export function canPlayCard(
     cardDef.targetRequirement,
   ).filter((t) => getTargetRejectionReason(state, playerId, cardDef, t) === null);
 
+  const inactiveTimedEtb = cardDef.type === 'CREATURE' && cardDef.effects.length > 0
+    && cardDef.effects.every(effect => effect.type === 'DRAIN_TARGET' && effect.onlyAt && effect.onlyAt !== state.timeOfDay);
   const requiresTarget =
-    cardDef.multiCreatureTargets ? true : cardDef.targetRequirement === 'NONE'
+    inactiveTimedEtb ? false : cardDef.multiCreatureTargets ? true : cardDef.targetRequirement === 'NONE'
       ? false
       : cardDef.type === 'CREATURE'
         ? validTargets.length > 0
@@ -669,6 +696,13 @@ export function canPlayCard(
 /**
  * Validates whether a creature or Field card on the board can activate its ActivatedAbility.
  */
+export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
+  return getValidTargetsForRequirement(state,playerId,ability.targetRequirement).filter(target =>
+    checkDestroyCaps(state,ability.effects,target) === null &&
+    (!ability.excludedTargetCardId || target.kind !== 'MINION' ||
+      findMinionByInstanceId(state,target.instanceId)?.cardId !== ability.excludedTargetCardId));
+}
+
 export function canActivateAbility(
   state: GameState,
   playerId: PlayerId,
@@ -713,11 +747,7 @@ export function canActivateAbility(
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
 
-  const validTargets = getValidTargetsForRequirement(
-    state,
-    playerId,
-    ability.targetRequirement,
-  ).filter((t) => checkDestroyCaps(state, ability.effects, t) === null);
+  const validTargets = getValidAbilityTargets(state,playerId,ability);
   const requiresTarget = ability.targetRequirement !== 'NONE';
 
   if (ability.tapSelf && minionSource && isFrozen(minionSource.statuses)) {
@@ -733,6 +763,10 @@ export function canActivateAbility(
   }
   if (ability.usesPerInstance !== undefined && (source.activatedUseCount ?? 0) >= ability.usesPerInstance) {
     return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
+  }
+  if (fieldSource && ability.fieldUsesPerTurn !== undefined &&
+      (player.fieldAbilityUsesThisTurn?.[ability.id] ?? 0) >= ability.fieldUsesPerTurn) {
+    return {valid:false,reason:'ใช้ความสามารถ Field ครบจำนวนครั้งของเทิร์นนี้แล้ว',requiresTarget};
   }
   if (ability.oncePerTurn && source.activatedUsedThisTurn) {
     return {
@@ -775,6 +809,7 @@ export function canActivateAbility(
     };
   }
 
+  if (cardDef.id===LEVIATHAN_ID&&xValue!==0&&!isLeviathanPair(xValue))return {valid:false,reason:'Choose exactly two different spells',requiresTarget};
   if (!Number.isInteger(xValue) || xValue < 0 || (cardDef.whiteAurelia && xValue>7)) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
@@ -799,7 +834,7 @@ export function canActivateAbility(
       (option.mode === 'MAX_MANA' ? player.maxManaPool : player.manaPool)[option.color] >= option.amount);
     if (!legal) return {valid:false,reason:'Not enough mana for this activation',requiresTarget};
   }
-  const effectiveX = getEffectiveXCost(state, cardDef, xValue);
+  const effectiveX = getEffectiveXCost(state, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
   if (!canAffordManaCost(player.manaPool, (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }

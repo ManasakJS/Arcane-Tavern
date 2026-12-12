@@ -93,7 +93,7 @@ export type GameEvent =
       id: string;
       type: 'DRAW_HAND_CHOICE_RESOLVED';
       playerId: PlayerId;
-      destination: 'DISCARD' | 'BOTTOM' | 'FORGE_DRILL';
+      destination: 'DISCARD' | 'BOTTOM' | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM';
     }
   | {
       id: string;
@@ -205,7 +205,7 @@ export type GameEvent =
   | { id: string; type: 'CREATURE_MOVED'; ownerId: PlayerId; instanceId: string;
       cardId: string; fromSlot: number; toSlot: number }
   | { id: string; type: 'CREATURE_LEFT_BOARD'; ownerId: PlayerId; instanceId: string;
-      cardId: string; destination: 'DECK_BOTTOM' | 'DISSIPATED' | 'EXILE' }
+      cardId: string; destination: 'DECK_BOTTOM' | 'DECK_SHUFFLE' | 'DISSIPATED' | 'EXILE' }
   | {
       id: string;
       type: 'CREATURE_BOUNCED';
