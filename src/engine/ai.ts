@@ -1,3 +1,4 @@
+import { presetPlayAdjustment, presetSacrificeBonus } from './botPresetPlans';
 import {pickLeviathanPair} from './glojoConfirmed';
 import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates } from './reducer';
@@ -621,8 +622,8 @@ function selectBestSacrificeTarget(
       diesToBleedOnCombat(state, b) || b.statuses.poison === 1 ? -50 : 0;
     const ftA = (findCardDef(a.cardId)?.finalTrigger?.length ?? 0) > 0 ? -4 : 0;
     const ftB = (findCardDef(b.cardId)?.finalTrigger?.length ?? 0) > 0 ? -4 : 0;
-    const scoreA = dyingA + ftA + getCreatureValueScore(state, a);
-    const scoreB = dyingB + ftB + getCreatureValueScore(state, b);
+    const scoreA = dyingA + ftA + getCreatureValueScore(state, a) - (a.ownerId === 'ai' ? presetSacrificeBonus(state, a) : 0);
+    const scoreB = dyingB + ftB + getCreatureValueScore(state, b) - (b.ownerId === 'ai' ? presetSacrificeBonus(state, b) : 0);
     return scoreA - scoreB;
   })[0];
 }
@@ -736,7 +737,9 @@ function pickTargetForEffects(
   );
 
   if (effects.some((e) => e.type === 'SACRIFICE_FRIENDLY_FOR')) {
-    const sac = selectBestSacrificeTarget(state, aiBoard, sourceMinionId);
+    const legalAllies = aiBoard.filter((m) =>
+      isTargetInList(validTargets, { kind: 'MINION', instanceId: m.instanceId }));
+    const sac = selectBestSacrificeTarget(state, legalAllies, sourceMinionId);
     if (sac) {
       const ref: TargetRef = { kind: 'MINION', instanceId: sac.instanceId };
       if (isTargetInList(validTargets, ref)) return ref;
@@ -2330,12 +2333,13 @@ export function computeNextAiAction(
     const attackerSet = new Set(plannedAttackers);
 
     const cardCandidates = getPlayableCards(state, 'ai')
-      .map((info) => ({
-        kind: 'CARD' as const,
-        info,
-        score: info.def.cleanseModes ? (chooseCleanseMode(state, info)?.score ?? 0)
-          : scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat),
-      }))
+      .map((info) => {
+        const score = info.def.cleanseModes ? (chooseCleanseMode(state, info)?.score ?? 0)
+          : scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat);
+        const adjustment = score > 0 && score < 150 && !info.def.cleanseModes
+          ? presetPlayAdjustment(state, info.def, info.instance.instanceId) : 0;
+        return { kind: 'CARD' as const, info, score: score + adjustment };
+      })
       .filter((entry) => entry.score > 0);
 
     const abilityCandidates = getActivatableAbilities(state, 'ai')
