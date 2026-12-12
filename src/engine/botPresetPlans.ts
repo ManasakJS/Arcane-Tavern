@@ -1,3 +1,4 @@
+import pvePlans from '../data/pve-npc-decks.json';
 import plans from '../data/bot-preset-plans.json';
 import { findCardDefView as findCardDef } from './cardRegistry';
 import { getBoardMinions, getFreeBoardSlots } from './positioning';
@@ -12,7 +13,13 @@ interface PresetBotPlan {
 }
 
 const registry: Readonly<Record<string,PresetBotPlan>> = plans as Record<string,PresetBotPlan>;
+const pveRegistry = new Map(pvePlans.map((npc) => ['pve-' + npc.id, {
+  styles: npc.styles as Style[],
+  keyCards: npc.keyCards,
+  roster: npc.id,
+} satisfies PresetBotPlan]));
 export function getPresetBotPlan(id:string):PresetBotPlan|undefined {
+  if(id.startsWith('pve-')) return pveRegistry.get(id);
   const key=id==='gray_chrono_deck'?'yg_chronomech':id;
   return Object.prototype.hasOwnProperty.call(registry,key)?registry[key]:undefined;
 }
