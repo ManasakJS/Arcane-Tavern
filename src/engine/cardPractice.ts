@@ -44,7 +44,10 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   const practiceCopies = card.effects.find(e=>e.type==='SWORD_GRAVE_DISARM'||e.type==='SKELETON_QUEEN_CALL'||e.type==='WATER_SWORD_SPEED');
   if (practiceCopies) {
     const count=practiceCopies.type==='SKELETON_QUEEN_CALL'?4:practiceCopies.count;
-    for(let i=0;i<count;i++)player.graveyard.push({instanceId:`c${state.nextInstanceNum++}`,cardId:practiceCopies.cardId});
+    for(let i=0;i<count;i++) {
+      const cardId=practiceCopies.type==='WATER_SWORD_SPEED' && i%2===1 ? practiceCopies.knifeCardId : practiceCopies.cardId;
+      player.graveyard.push({instanceId:`c${state.nextInstanceNum++}`,cardId});
+    }
   }
   const maidEffect=card.effects.find(e=>e.type==='RECYCLE_MANOR_MAID'||e.type==='PROUD_MANOR_MAIDS'||e.type==='LAZY_MANOR_MAIDS');
   if (card.id==='dec12-black-050') player.deck.unshift({instanceId:`c${state.nextInstanceNum++}`,cardId:'dec12-black-051'});

@@ -2262,15 +2262,15 @@ export function resolveEffects(
         break;
       }
       case 'WATER_SWORD_SPEED': {
-        const swords=player.graveyard.filter(c=>c.cardId===effect.cardId).slice(0,effect.count);
-        if (!swords.length) break;
-        const ids=new Set(swords.map(c=>c.instanceId));
+        const blades=player.graveyard.filter(c=>c.cardId===effect.cardId||c.cardId===effect.knifeCardId).slice(0,effect.count);
+        if (!blades.length) break;
+        const ids=new Set(blades.map(c=>c.instanceId));
         player.graveyard=player.graveyard.filter(c=>!ids.has(c.instanceId));
-        for (const card of swords) recordPermanentExile(draft,sourcePlayerId,card);
+        for (const card of blades) recordPermanentExile(draft,sourcePlayerId,card);
         events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
-          count:player.graveyard.length,removedCardIds:swords.map(c=>c.cardId)});
+          count:player.graveyard.length,removedCardIds:blades.map(c=>c.cardId)});
         let power=1;
-        for (const _ of swords) {
+        for (const _ of blades) {
           const targets=getBoardMinions(enemy);
           if (!targets.length) break;
           const roll=nextInt(draft.rngState,targets.length);

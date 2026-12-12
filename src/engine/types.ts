@@ -324,7 +324,7 @@ export type CardEffect =
   | { type: 'PROUD_MANOR_MAIDS'; cardId: string }
   | { type: 'RECYCLE_MANOR_MAID'; cardId: string; allowHand?: true; chance?: number; surpriseCardId?: string; surpriseCount?: number; surpriseDraw?: number }
   | { type: 'LAZY_MANOR_MAIDS'; cardId: string }
-  | { type: 'WATER_SWORD_SPEED'; cardId: string; count: number }
+  | { type: 'WATER_SWORD_SPEED'; cardId: string; knifeCardId: string; count: number }
   | { type: 'SWORD_GRAVE_DISARM'; cardId: string; count: number }
   | { type: 'WATER_KNIFE_VOLLEY'; wet: number; count?: number; alwaysWet?: true }
   | { type: 'SUMMON_WITH_OVERFLOW_ATTACK'; cardId: string; count: number }
