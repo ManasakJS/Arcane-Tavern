@@ -2,7 +2,6 @@ import { useLocale } from '../i18n/Locale';
 import {BoardKeepChoiceModal} from './BoardKeepChoiceModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useAnimationControls } from 'framer-motion';
 import {
   BookOpen,
   Flag,
@@ -91,7 +90,6 @@ export const GameBoard: React.FC = () => {
   const xPicker = useGameStore((s) => s.xPicker);
   const damagedTargets = useGameStore((s) => s.damagedTargets);
   const hoveredCard = useGameStore((s) => s.hoveredCard);
-  const boardShake = useGameStore((s) => s.boardShake);
   const settings = useGameStore((s) => s.settings);
   const turnSecondsLeft = useGameStore((s) => s.turnSecondsLeft);
   const graveyardModalPlayer = useGameStore((s) => s.graveyardModalPlayer);
@@ -139,8 +137,6 @@ export const GameBoard: React.FC = () => {
   useEffect(() => {
     if (interaction.mode !== 'IDLE') setUtilityDrawerOpen(false);
   }, [interaction.mode]);
-  const shakeControls = useAnimationControls();
-  const impactControls = useAnimationControls();
   const lastDragEndRef = useRef(0);
   const arenaStageRef = useRef<HTMLDivElement>(null);
   const arenaFrameRef = useRef<HTMLDivElement>(null);
@@ -156,41 +152,6 @@ export const GameBoard: React.FC = () => {
     prevDraggingRef.current = status.isDragging;
     setDragStatus(status);
   }, []);
-
-  useEffect(() => {
-    if (isMobile || settings.fxQuality === 'low' || !boardShake ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      shakeControls.stop();
-      shakeControls.set({ x: 0, y: 0, scale: 1 });
-      impactControls.stop();
-      impactControls.set({ opacity: 0 });
-      return;
-    }
-    const shakePx =
-      boardShake.intensity === 'heavy'
-        ? 4
-        : boardShake.intensity === 'medium'
-        ? 2.5
-        : 1.5;
-    const overscan =
-      boardShake.intensity === 'heavy'
-        ? 1.012
-        : boardShake.intensity === 'medium'
-        ? 1.008
-        : 1.005;
-    void shakeControls.start({
-      x: [0, -shakePx, shakePx * 0.65, -shakePx * 0.3, 0],
-      y: [0, shakePx * 0.45, -shakePx * 0.3, shakePx * 0.15, 0],
-      scale: [1, overscan, 1 + (overscan - 1) * 0.5, 1],
-      transition: { duration: 0.26, ease: 'easeOut' },
-    });
-    if (boardShake.intensity === 'heavy') {
-      void impactControls.start({
-        opacity: [0, 0.28, 0],
-        transition: { duration: 0.30, ease: 'easeOut' },
-      });
-    }
-  }, [boardShake, isMobile, settings.fxQuality, shakeControls, impactControls]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -238,6 +199,7 @@ export const GameBoard: React.FC = () => {
   });
 
   if (!state) return null;
+  const pveSettled = Boolean(pveNpcId) && state.phase === 'GAME_OVER' && !isAnimating;
   const isDay = state.timeOfDay === 'DAY';
   const starterArena = fieldScene.player === 'STONE' && fieldScene.ai === 'STONE';
   const turnsUntilShift = Math.max(0, DAY_NIGHT_CYCLE_TURNS - state.dayNightTurnsElapsed);
@@ -505,8 +467,8 @@ export const GameBoard: React.FC = () => {
   };
 
   return (
-    <motion.div
-      animate={shakeControls}
+    <div
+      data-pve-settled={pveSettled || undefined}
       data-phone-layout={isMobilePortrait ? 'portrait' : isMobileLandscape ? 'landscape' : undefined}
       data-time-of-day={state.timeOfDay}
       data-field-shift={fieldShift?.biome}
@@ -543,6 +505,7 @@ export const GameBoard: React.FC = () => {
         </div>
       )}
       <Arena3DCanvas
+        paused={pveSettled}
         frameRef={arenaFrameRef}
         stageRef={arenaStageRef}
         enable3DCards={enable3DCards}
@@ -582,17 +545,6 @@ export const GameBoard: React.FC = () => {
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[5] h-28 bg-gradient-to-t from-slate-950/55 via-slate-950/22 to-transparent"
       />
-      <motion.div
-        aria-hidden="true"
-        animate={impactControls}
-        initial={{ opacity: 0 }}
-        className="pointer-events-none fixed inset-0 z-[15]"
-        style={{
-          background:
-            'radial-gradient(ellipse 85% 75% at 50% 50%, transparent 48%, rgba(185, 28, 28, 0.48) 100%)',
-        }}
-      />
-
       <div
         className={`phone-match-layout relative z-10 flex-1 min-h-0 w-full flex flex-col justify-between ${
           isCompactLandscape
@@ -1516,7 +1468,7 @@ export const GameBoard: React.FC = () => {
 
       {/* Overlays & Modals (Upright outside 3D plane) */}
       <CombatLinksOverlay />
-      <VfxCanvas />
+      {!pveSettled && <VfxCanvas />}
       <OpponentCardReveal />
       <TargetingArrow dragArrow={dragStatus.spellArrow} />
       <FloatingEffects />
@@ -1547,8 +1499,8 @@ export const GameBoard: React.FC = () => {
         <DrawHandChoiceModal key={gameState.pendingDrawHandChoice.sourceInstanceId} state={gameState} />
       )}
       {state.phase === 'MULLIGAN' && <MulliganModal gameState={state} />}
-      {state.phase === 'GAME_OVER' && <GameOverModal gameState={state} />}
+      {state.phase === 'GAME_OVER' && (!pveNpcId || pveSettled) && <GameOverModal gameState={state} />}
       </div>
-    </motion.div>
+    </div>
   );
 };

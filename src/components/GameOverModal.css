@@ -27,6 +27,12 @@
   --end-rgb: 178 212 245;
   --end-well: #1e253a;
 }
+/* Do not composite a live, blurred 3D arena behind the campaign result. */
+.match-end-overlay[data-pve-result] {
+  backdrop-filter: none;
+  background: radial-gradient(ellipse at center, rgb(var(--end-rgb) / .1), transparent 68%), #0a0810;
+}
+.match-end-overlay[data-pve-result] .match-end-seal-rays { animation: none; }
 .match-end-frame {
   position: relative;
   isolation: isolate;

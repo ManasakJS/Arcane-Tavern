@@ -7,6 +7,7 @@ import { summarizeMatch } from '@/store/matchRecap';
 import { cardText, useLocale } from '@/i18n/Locale';
 
 const sides = ['player', 'ai'] as const;
+const emptyRecap = { highlights: [], leaders: [] };
 
 interface Props {
   opponentLabel: string;
@@ -16,8 +17,8 @@ interface Props {
 export function MatchTurningPoints({ opponentLabel, onInspect }: Props) {
   const { locale, t } = useLocale();
   const entries = useGameStore(state => state.recapLog);
-  const { highlights, leaders } = useMemo(() => summarizeMatch(entries), [entries]);
   const [open, setOpen] = useState(false);
+  const { highlights, leaders } = useMemo(() => open ? summarizeMatch(entries) : emptyRecap, [entries, open]);
   const panel = useId();
   const sideName = (side: PlayerId) => side === 'player' ? t('คุณ', 'You') : opponentLabel;
   const cardButton = (id: string, caption?: string) => {
