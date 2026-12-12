@@ -1,3 +1,10 @@
+import {chooseEndTurnDiscards, endTurnDiscardCount, validEndTurnDiscardChoice} from './endTurnHandLimit';
+import {grayDragonEyeCandidates,grayDragonEyesBounds,validGrayDragonEyesChoice} from './grayDragonEyes';
+import {applyGrayModeChoice} from './grayModeChoice';
+import { noteGrayBrideTurnActivity, resolveGrayBrideEndTurn } from './grayBride';
+import {finishGrayAfkOwnerTurn,isGrayAfk} from './grayClockControl';
+import { GRAY_SLOT_PREFIX, grayFreeReturnSlots, offerGrayPhaseSlotChoice, spendGrayCardTime } from './grayCore';
+import { putPhasedCreatureBack } from './effects';
 import {combineLeviathanHand,ERESA_DAY,ERESA_NIGHT,isLeviathanPair,LEVIATHAN_ID,LEVIATHAN_PIECES,syncEresaForms} from './glojoConfirmed';
 import {setWhiteZone} from './whiteTime';
 import {resolveDarkChainsEndTurn,resolveWhiteEndTurn} from './effects';
@@ -426,10 +433,13 @@ function handlePickTurnMana(
     MAX_MANA_PER_COLOR,
     player.maxManaPool[action.color] + baseGain,
   );
-  player.manaPool[action.color] = Math.min(
-    MAX_MANA_PER_COLOR,
-    player.manaPool[action.color] + baseGain + fieldBonus,
-  );
+  const unclampedPool=player.manaPool[action.color]+baseGain+fieldBonus;
+  player.manaPool[action.color]=Math.min(MAX_MANA_PER_COLOR,unclampedPool);
+  if(action.color==='GRAY'&&player.grayCoinManaThisTurn){
+    const remaining=Math.max(0,player.grayCoinManaThisTurn-(unclampedPool-player.manaPool.GRAY));
+    if(remaining)player.grayCoinManaThisTurn=remaining;
+    else delete player.grayCoinManaThisTurn;
+  }
   player.manaPickedThisTurn = true;
   draft.turnStep = 'MAIN_1';
   syncActiveClockPlayer(draft);
@@ -727,11 +737,7 @@ function handlePlayCard(
   );
 
   if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
-    draft.clock.remainingMs[action.playerId] = Math.max(
-      0,
-      draft.clock.remainingMs[action.playerId] - cardDef.selfClockCostMs,
-    );
-    emitClockUpdated(draft, events);
+    spendGrayCardTime(draft,action.playerId,cardDef.selfClockCostMs,events);
   }
 
   events.push({
@@ -754,7 +760,7 @@ function handlePlayCard(
       cardDef.id === ERESA_DAY && draft.timeOfDay === 'NIGHT' ? getCardDef(ERESA_NIGHT) : cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount },
+      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip },
       events,
     );
 
@@ -1167,10 +1173,22 @@ function handleTickClock(
 
   emitClockUpdated(draft, events);
 
+  // A timed hand mark can remove the last excess card while the chooser is open.
+  if (draft.pendingDrawHandChoice?.destination === 'END_TURN_DISCARD' &&
+      endTurnDiscardCount(draft, draft.pendingDrawHandChoice.playerId) === 0) {
+    const settled = resolveDrawHandChoiceOnTimeout(draft);
+    return {state:settled.state, events:[...events, ...settled.events]};
+  }
+
   if (draft.clock.turnRemainingMs <= 0) {
     const settled = resolveMandatoryChoiceOnTimeout(draft);
     draft = settled.state;
     events.push(...settled.events);
+    if (draft.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT') {
+      draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+      emitClockUpdated(draft,events);
+      return {state:draft,events};
+    }
     if (draft.phase !== 'PLAYING' || draft.clock.activeClockPlayer !== clockPlayer) {
       return { state: draft, events };
     }
@@ -1193,7 +1211,7 @@ function handleTickClock(
         advanced = handleEndTurn(draft, {
           type: 'END_TURN',
           playerId: draft.activePlayer,
-        });
+        }, false);
         break;
       }
       case 'DECLARE_ATTACKERS': {
@@ -1235,6 +1253,7 @@ function handleTickClock(
 function handleEndTurn(
   state: GameState,
   action: Extract<GameAction, { type: 'END_TURN' }>,
+  manuallyEnded = true,
 ): { state: GameState; events: GameEvent[] } {
   if (state.phase !== 'PLAYING') {
     throw new Error(`Cannot end turn during phase "${state.phase}"`);
@@ -1250,6 +1269,8 @@ function handleEndTurn(
 
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+
+  if(manuallyEnded) resolveGrayBrideEndTurn(draft,action.playerId,events);
 
   // 1. Poison countdown & End-of-Turn Field triggers for active player
   resolveWhiteEndTurn(draft,events);
@@ -1271,11 +1292,35 @@ function handleEndTurn(
   checkHeroDeath(draft, events);
   if ((draft as GameState).phase === 'GAME_OVER') return { state: draft, events };
 
-  // 3. Advance turn/round & Day/Night cooldown
-  draft.stats.turnsPlayed += 1;
-  const nextPlayer = getOpponentId(action.playerId);
+  finishGrayAfkOwnerTurn(draft, action.playerId);
 
-  if (action.playerId !== draft.firstPlayer && draft.dayNightShiftCooldownRounds > 0) {
+  if (endTurnDiscardCount(draft, action.playerId) > 0) {
+    draft.pendingDrawHandChoice = {
+      destination: 'END_TURN_DISCARD',
+      playerId: action.playerId,
+      sourceInstanceId: `end-turn-${draft.turnNumber}`,
+    };
+    syncActiveClockPlayer(draft);
+    if (manuallyEnded) return {state:draft, events};
+    const settled = resolveDrawHandChoiceOnTimeout(draft);
+    return {state:settled.state, events:[...events, ...settled.events]};
+  }
+
+  finishTurnTransition(draft, action.playerId, events);
+  return {state:draft, events};
+}
+
+/** Timeout paths bypass the manual End Turn effects and cannot wait for a discard click. */
+export function endTurnOnTimeout(state: GameState, playerId: PlayerId) {
+  return handleEndTurn(state, {type:'END_TURN', playerId}, false);
+}
+
+/** Cleanup occurred before an excess-hand choice; resume without running it twice. */
+function finishTurnTransition(draft: GameState, endingPlayer: PlayerId, events: GameEvent[]): void {
+  draft.stats.turnsPlayed += 1;
+  const nextPlayer = getOpponentId(endingPlayer);
+
+  if (endingPlayer !== draft.firstPlayer && draft.dayNightShiftCooldownRounds > 0) {
     draft.dayNightShiftCooldownRounds -= 1;
   }
 
@@ -1286,8 +1331,6 @@ function handleEndTurn(
   }
 
   startTurn(draft, nextPlayer, events);
-
-  return { state: draft, events };
 }
 
 export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerId) {
@@ -1306,6 +1349,10 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
 }
 
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
+  if(state.pendingBoardKeepChoice?.outcome==='GRAY_MODE_CHOICE' && state.pendingBoardKeepChoice.playerId===playerId)
+    return [...(state.pendingBoardKeepChoice.eligibleInstanceIds??[])];
+  if(state.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT' && state.pendingBoardKeepChoice.playerId===playerId)
+    return grayFreeReturnSlots(state,playerId).map(i=>GRAY_SLOT_PREFIX+i);
   if(state.pendingBoardKeepChoice?.outcome==='WHITE_BOUNDARY_SLOT' && state.pendingBoardKeepChoice.playerId===playerId)
     return Array.from({length:MAX_CREATURE_SLOTS},(_,i)=>'white-slot-'+i);
   return getBoardKeepChoiceCandidates(state,playerId).map(c=>c.instanceId);
@@ -1336,6 +1383,27 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(pending.outcome==='GRAY_MODE_CHOICE'){
+    delete draft.pendingBoardKeepChoice;
+    applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events);
+    if(draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
+    syncActiveClockPlayer(draft);
+    emitClockUpdated(draft,events);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='GRAY_PHASE_SLOT'){
+    delete draft.pendingBoardKeepChoice;
+    const entries=draft.players[action.playerId].phasedOut;
+    const index=entries.findIndex(entry=>entry.minion.instanceId===pending.sourceInstanceId&&entry.chooseGraySlot);
+    const slot=Number(choices[0]?.slice(GRAY_SLOT_PREFIX.length));
+    if(index>=0&&grayFreeReturnSlots(draft,action.playerId).includes(slot)){
+      const [entry]=entries.splice(index,1);
+      putPhasedCreatureBack(draft,action.playerId,entry,slot,events);
+    }
+    syncActiveClockPlayer(draft);
+    offerGrayPhaseSlotChoice(draft,events);
+    return {state:draft,events};
+  }
   if (pending.outcome==='WHITE_BOUNDARY_SLOT') {
     delete draft.pendingBoardKeepChoice;
     draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
@@ -1349,6 +1417,7 @@ function handleResolveBoardKeepChoice(
     const chosen=choices[0]&&findMinionOnBoard(draft,choices[0]);
     if(chosen && chosen.ownerId===action.playerId)buffCreature(draft,chosen.minion,0,4,false,undefined,events);
     syncActiveClockPlayer(draft);
+    offerGrayPhaseSlotChoice(draft,events);
     return {state:draft,events};
   }
   if (pending.outcome === 'EXILE_SELECTED_DRAW') {
@@ -1456,6 +1525,49 @@ function handleResolveDrawHandChoice(
     throw new Error('No draw hand choice for this player');
   }
 
+  if (pending.destination === 'END_TURN_DISCARD') {
+    const selected = action.instanceIds;
+    if (!validEndTurnDiscardChoice(state, action.playerId, selected)) {
+      throw new Error('Choose exactly the excess cards from your own hand');
+    }
+    const draft = cloneGameState(state);
+    const player = draft.players[action.playerId];
+    const ids = new Set(selected);
+    const events: GameEvent[] = [];
+    for (const card of player.hand) {
+      if (!ids.has(card.instanceId)) continue;
+      const def = findCardDef(card.cardId);
+      if (def) addCardToGraveyard(draft, action.playerId, card, events, def.collectible);
+    }
+    player.hand = player.hand.filter(card => !ids.has(card.instanceId));
+    if (ids.size > 0) player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+    delete draft.pendingDrawHandChoice;
+    if (selected.length > 0) {
+      events.push({
+        id: allocEventId(draft), type:'DRAW_HAND_CHOICE_RESOLVED', playerId:action.playerId,
+        destination:pending.destination, discardedCount:selected.length,
+      });
+    }
+    finishTurnTransition(draft, action.playerId, events);
+    return {state:draft, events};
+  }
+
+  if (pending.destination === 'GRAY_DRAGON_EYES') {
+    if (!validGrayDragonEyesChoice(state,action.playerId,action.instanceIds)) throw new Error('Choose the allowed number of distinct cards from the top ten');
+    const draft=cloneGameState(state);
+    const player=draft.players[action.playerId];
+    const ids=new Set(action.instanceIds);
+    const chosen=player.deck.filter(card=>ids.has(card.instanceId));
+    player.deck=player.deck.filter(card=>!ids.has(card.instanceId));
+    player.hand.push(...chosen);
+    player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+    delete draft.pendingDrawHandChoice;
+    syncActiveClockPlayer(draft);
+    // Reveal neither candidates nor chosen card IDs in the shared game log.
+    return {state:draft,events:[{id:allocEventId(draft),type:'DRAW_HAND_CHOICE_RESOLVED',
+      playerId:action.playerId,destination:pending.destination}]};
+  }
+  if (action.instanceIds !== undefined) throw new Error('This choice accepts one card');
   if (pending.destination==='HOUSEKEEPER_BOTTOM') {
     const draft=cloneGameState(state);
     const player=draft.players[action.playerId];
@@ -1525,6 +1637,20 @@ export function resolveDrawHandChoiceOnTimeout(
 ): { state: GameState; events: GameEvent[] } {
   const pending = state.pendingDrawHandChoice;
   if (!pending) return { state, events: [] };
+
+  if (pending.destination === 'END_TURN_DISCARD') {
+    const ids = chooseEndTurnDiscards(state, pending.playerId);
+    return handleResolveDrawHandChoice(state, {
+      type:'RESOLVE_DRAW_HAND_CHOICE', playerId:pending.playerId, instanceId:ids[0] ?? '', instanceIds:ids,
+    });
+  }
+
+  if (pending.destination === 'GRAY_DRAGON_EYES') {
+    const ids=grayDragonEyeCandidates(state,pending.playerId)
+      .slice(0,grayDragonEyesBounds(state.players[pending.playerId])).map(card=>card.instanceId);
+    return handleResolveDrawHandChoice(state,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:pending.playerId,
+      instanceId:ids[0]??'',instanceIds:ids});
+  }
 
   const fallback = pending.destination==='HOUSEKEEPER_BOTTOM' ? state.players[pending.playerId].deck[2] : state.players[pending.playerId].hand.find(card =>
     pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card));
@@ -1636,7 +1762,32 @@ const LEVIATHAN_HAND_IDS: ReadonlySet<string>=new Set(LEVIATHAN_PIECES);
 
 /** Sandbox hook. Run after the action, without emitting hidden hand identity events. */
 export function dispatchAction(state:GameState,action:GameAction):{state:GameState;events:GameEvent[]} {
+  if (state.phase === 'PLAYING' && action.type !== 'TICK_CLOCK' &&
+      action.type !== 'CONCEDE' && action.type !== 'END_TURN' &&
+      !(action.type === 'RESOLVE_DRAW_HAND_CHOICE' && state.pendingDrawHandChoice?.destination === 'END_TURN_DISCARD') &&
+      isGrayAfk(state, action.playerId)) {
+    throw new Error('AFK: only ending your turn is allowed');
+  }
   const out=dispatchCoreAction(state,action);
+  noteGrayBrideTurnActivity(state,out.state,action,out.events);
+  // An AFK seat cannot hold up a mandatory prompt or force the opponent to wait through combat.
+  while (out.state.phase === 'PLAYING') {
+    const current = out.state;
+    const choiceOwner = current.pendingBoardKeepChoice?.playerId ?? current.pendingDrawHandChoice?.playerId;
+    let next: typeof out | undefined;
+    if (choiceOwner) {
+      // Cleanup discard is part of ending a turn, including an AFK turn.
+      if (current.pendingDrawHandChoice?.destination === 'END_TURN_DISCARD' || !isGrayAfk(current, choiceOwner)) break;
+      next = resolveMandatoryChoiceOnTimeout(current);
+    } else if (current.turnStep === 'DECLARE_BLOCKERS' && current.combat && isGrayAfk(current, current.combat.defendingPlayer)) {
+      next = handleConfirmBlockers(current, {type:'CONFIRM_BLOCKERS',playerId:current.combat.defendingPlayer,assignments:{}});
+    } else if (current.turnStep === 'COMBAT_TRICKS' && current.combat && isGrayAfk(current, current.combat.priorityPlayer)) {
+      next = handlePassCombatTricks(current, {type:'PASS_COMBAT_TRICKS',playerId:current.combat.priorityPlayer});
+    }
+    if (!next || next.state === current) break;
+    out.state = next.state;
+    out.events.push(...next.events);
+  }
   if(out.state===state||out.state.phase!=='PLAYING') return out;
   const draft=out.state;
   const bleedingProcs=out.events.filter(event=>event.type==='STATUS_TRIGGERED'&&event.status==='bleeding').length;

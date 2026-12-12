@@ -1,3 +1,4 @@
+import { skeletonStatsBeforeChange, rememberSkeletonLethalChange } from './skeletonKing';
 import { awakenWhiteDamageCrest, getWhiteZone, preventsWhiteCreatureDamage, storeWhiteHealing, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
@@ -246,10 +247,14 @@ function dealStatusDamage(
   const minion=ref.kind==='MINION'
     ?draft.players[owner].board.find(m=>m?.instanceId===ref.instanceId) : undefined;
   const blocked=minion && preventsWhiteCreatureDamage(draft,minion);
+  const skeletonBefore=minion?skeletonStatsBeforeChange(draft,minion):undefined;
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
   });
-  if (minion) awakenWhiteDamageCrest(draft,minion,res.hpDamage);
+  if (minion) {
+    rememberSkeletonLethalChange(draft,minion,skeletonBefore);
+    awakenWhiteDamageCrest(draft,minion,res.hpDamage);
+  }
   if (source !== owner) draft.stats.damageDealt[source] += res.hpDamage;
   events.push({
     id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,

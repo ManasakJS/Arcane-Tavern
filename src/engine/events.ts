@@ -93,7 +93,8 @@ export type GameEvent =
       id: string;
       type: 'DRAW_HAND_CHOICE_RESOLVED';
       playerId: PlayerId;
-      destination: 'DISCARD' | 'BOTTOM' | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM';
+      destination: 'DISCARD' | 'BOTTOM' | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD';
+      discardedCount?: number;
     }
   | {
       id: string;
@@ -171,6 +172,12 @@ export type GameEvent =
   | {
       id: string;
       type: 'METEOR_IMPACT';
+      playerId: PlayerId;
+      cardId: string;
+    }
+  | {
+      id: string;
+      type: 'SCHEDULED_SPELL_IMPACT';
       playerId: PlayerId;
       cardId: string;
     }
@@ -260,6 +267,13 @@ export type GameEvent =
       armorAbsorbed?: number;
       piercing?: boolean;
       remainingHp: number;
+    }
+  | {
+      id: string;
+      type: 'HERO_HP_RESET';
+      playerId: PlayerId;
+      hp: number;
+      maxHp: number;
     }
   | {
       id: string;

@@ -1,3 +1,6 @@
+import type {GrayTempoRule} from './grayTempo';
+import type {GrayCoreRule} from './grayCore';
+
 export type PlayerId = 'player' | 'ai';
 
 export type AiDifficulty = 'normal' | 'hard';
@@ -212,6 +215,8 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | { type: 'GREAT_TIME_CHAOS' }
+  | { type: 'RESTORE_EXILE_TIMELINE' }
   | { type: 'WHITE_TREAT_BURN' }
   | { type: 'WHITE_UPGRADE_LIGHT'; amount:number }
   | { type: 'WHITE_ALTARS' }
@@ -418,6 +423,13 @@ export type CardEffect =
     }
   | { type: 'PAY_HP'; amount: number }
   | { type: 'SELF_DAMAGE'; amount: number; piercing?: true }
+  | { type:'GRAY_MODE_CHOICE' }
+  | ({ type:'GRAY_CORE' } & GrayCoreRule)
+  | {type:'GRAY_TRAIN_SUMMON'}
+  | {type:'GRAY_DRAGON_CLAW'|'GRAY_DRAGON_BREATH'}
+  | {type:'GRAY_TEMPO';action:GrayTempoRule}
+  | {type:'GRAY_DRAGON_EYES'}
+  | {type:'GRAY_CLOCK_CONTROL';action:'ADVANCE_DELAYED'|'AFK'}
   | { type: 'SPEND_CLOCK_BUFF'; seconds: number; attack: number; health: number }
   | { type: 'PHASE_TARGET_UNTIL_OWNER_TURN'; returnAt?: 'END' }
   | { type: 'PHASE_OUT_RETURN'; turns: number; bonusAttack: number; bonusHealth: number }
@@ -576,6 +588,7 @@ export interface CardDefinition {
   whiteGuardianAura?: 'LEFT' | 'RIGHT' | 'CENTER';
   whiteDamageCrest?: 'FLYING' | 'WALL' | 'REACH_TO_FLYING';
   whiteGraveSelfBuffCap?: number;
+  historyExileDiscount?: true;
   historyBlueDiscount?: 'OWN_BLUE_SPENT' | 'CREATURE_FREEZE_APPLICATIONS';
   maxManaX?: { color: ManaColor; cap: number };
   storeBlueManaOnFirstCast?: true;
@@ -667,6 +680,9 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  /** Original owner when Fog redirected this publicly known card to another graveyard. */
+  graveyardOriginalOwnerId?: PlayerId;
+  fixedManaPip?: ManaColor | 'GENERIC';
   storedBlueMana?: true;
   temporaryBlueManaDiscount?: number;
   activatedUseCount?: number;
@@ -690,7 +706,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE';
   opponentMustMaximize?: true;
   casterMustMaximize?: true;
   damage?: number;
@@ -702,8 +718,8 @@ export interface PendingBoardKeepChoice {
 
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
-  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM';
-  /** Identifies the cast, not any of its private draws. */
+  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD';
+  /** Identifies the cast or ending turn, not any private hand cards. */
   sourceInstanceId: string;
 }
 
@@ -716,6 +732,15 @@ export interface ScheduledDraw {
 export interface MinionInstance {
   /** Number of this creature owner’s untap steps to skip. */
   skipUntapOwnerTurns?: number;
+  enteredBoardAtTurn?:number;
+  /** Global turn at which this surviving train part matures. */
+  grayTrainDueTurn?:number;
+  grayTempoExpiresAtTurn?:number;
+  grayPermanentGrounded?:true;
+  fixedManaPip?:CardInstance['fixedManaPip'];
+  grayClockReactions?:number;
+  grayKeywordRemoval?:readonly {throughTurn:number;keyword:Keyword}[];
+  grayHealthLayers?:readonly {throughTurn:number;amount:number}[];
   grantedFrontDamageFinal?: number;
   instanceId: string;
   cardId: string;
@@ -778,6 +803,12 @@ export interface FieldInstance {
 }
 
 export interface PhasedOutMinion {
+  grayDragonReturnTurn?:number;
+  grayPugAway?: true;
+  grayTempoDueTurn?:number;
+  grayTempoSecret?:boolean;
+  chooseGraySlot?:true;
+  grantOnReturn?:Keyword;
   retryIfBoardFull?: true;
   returnAt?: 'END';
   minion: MinionInstance;
@@ -797,6 +828,17 @@ export interface HeroState {
 }
 
 export interface PlayerState {
+  /** Authority-only cards in permanent exile that can reenter a deck. */
+  exiledCards?: CardInstance[];
+  /** Global turn stamp of the owner’s last deliberate play for AFK Bride. */
+  grayBrideActedAtTurn?:number;
+  scheduledGrayDragonClaws?:readonly {dueTurn:number;sourceId:string}[];
+  scheduledGrayManaTurns?:readonly number[];
+  /** Public remaining own turns until AFK lifts (including the cast turn). */
+  grayAfkOwnerTurnsRemaining?:number;
+  grayCoinManaThisTurn?:number;
+  grayArmyReturnPending?:true;
+  scheduledGrayCore?: {turns:number;observedOwner:PlayerId;sourceCardId:string;sourceInstanceId:string;resolve:'GROUND_FLIERS'|'SUMMON_PASSENGERS'}[];
   fieldAbilityUsesThisTurn?: Readonly<Record<string,number>>;
   graveyardFogWaiting?: true;
   graveyardFogActive?: true;
@@ -885,6 +927,8 @@ export interface MatchStats {
 }
 
 export interface GameState {
+  /** Public count; includes all permanent exiles, even after those cards return. */
+  permanentExileCount?: number;
   creatureFreezeApplications?: number;
   recentCreatureDeaths?: {turn: number; cardIds: string[]};
   matchId: string;
@@ -959,7 +1003,7 @@ export type GameAction =
       target?: TargetRef;
     }
   | { type: 'RESOLVE_BOARD_KEEP_CHOICE'; playerId: PlayerId; instanceIds: string[] }
-  | { type: 'RESOLVE_DRAW_HAND_CHOICE'; playerId: PlayerId; instanceId: string }
+  | { type: 'RESOLVE_DRAW_HAND_CHOICE'; playerId: PlayerId; instanceId: string; instanceIds?: string[] }
   | { type: 'TICK_CLOCK'; deltaMs: number }
   | { type: 'ENTER_COMBAT'; playerId: PlayerId }
   | { type: 'TOGGLE_ATTACKER'; playerId: PlayerId; instanceId: string }
@@ -986,7 +1030,8 @@ export const MAX_BOARD_SIZE = 7;
 export const MAX_FIELD_SLOTS = 1;
 export const MAX_TOTAL_SLOTS = 8;
 export const DECK_SIZE = 40;
-export const MAX_HAND_SIZE = 10;
+/** Cards kept after cleanup, not a restriction on draws or cards gained during play. */
+export const END_TURN_HAND_LIMIT = 10;
 export const DAY_NIGHT_CYCLE_TURNS = 10;
 export const DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS = 2;
 export const WET_OWNER_TURNS = 2;

@@ -1,3 +1,14 @@
+import grayBrideCards from '../data/dec12-gray-bride-cards.json';
+import grayCoreCards from '../data/dec12-gray-core-cards.json';
+import grayAdvancedCards from '../data/dec12-gray-advanced-cards.json';
+import grayTrainCards from '../data/dec12-gray-train-cards.json';
+import grayTempoCards from '../data/dec12-gray-tempo-cards.json';
+import grayChaosCards from '../data/dec12-gray-chaos-cards.json';
+import grayClockControlCards from '../data/dec12-gray-clock-control-cards.json';
+import grayDragonCards from '../data/dec12-gray-dragon-cards.json';
+import grayTimelineCards from '../data/dec12-gray-timeline-cards.json';
+import grayDragonEyesCards from '../data/dec12-gray-dragon-eyes-cards.json';
+import grayRetired from '../data/dec12-gray-retired.json';
 import glojoBlackRetired from '../data/dec12-glojo-black-retired.json';
 import glojoBlackWave from '../data/dec12-glojo-black-wave-cards.json';
 import confirmedDraft from '../data/dec12-glojo-staging-cards.json';
@@ -254,8 +265,8 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
   };
 }
 
-const retiredIds = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired]);
-const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft, ...confirmedDraft, ...glojoBlackWave].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
+const retiredIds = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired]);
+const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft, ...confirmedDraft, ...glojoBlackWave, ...grayCoreCards, ...grayAdvancedCards, ...grayTrainCards, ...grayTempoCards, ...grayChaosCards, ...grayClockControlCards, ...grayDragonCards, ...grayTimelineCards, ...grayDragonEyesCards, ...grayBrideCards].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
   generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE' && !card.graveyardOnly).map(card => ({

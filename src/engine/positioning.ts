@@ -243,12 +243,14 @@ export function getEffectiveCreatureStats(
       keywordSet.add('FLYING');
     }
   }
-  if (groundedByBargain) keywordSet.delete('FLYING');
+  if (groundedByBargain||minion.grayPermanentGrounded) keywordSet.delete('FLYING');
   if (cardDef?.whiteGraveSelfBuffCap !== undefined) {
     const count = owner.graveyard.filter(card=>card.cardId===minion.cardId).length;
     attackBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.attack));
     healthBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.maxHealth));
   }
+  for(const removal of minion.grayKeywordRemoval??[])if(removal.throughTurn>=state.turnNumber)keywordSet.delete(removal.keyword);
+
   // 6. Vigilance is strictly FLANK-only (slots 0 and 6)
   if (!isFlankSlot(minion.slotIndex)) {
     keywordSet.delete('VIGILANCE');
