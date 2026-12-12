@@ -4784,7 +4784,7 @@
       "YELLOW"
     ],
     "rarity": "LEGENDARY",
-    "description": "ตีก่อน • ไม่เหนื่อย • ครีเชอร์ฝ่ายเราช่องติดกันด้านขวาได้ +2/+0 ด้านซ้ายได้ +0/+2",
+    "description": "ตีก่อน • ไม่เหนื่อย • ครีเชอร์ฝ่ายเราทุกตัวทางด้านขวาได้ +2/+0 ทุกตัวทางด้านซ้ายได้ +0/+2",
     "collectible": true,
     "art": {
       "theme": "gold",
@@ -5742,8 +5742,8 @@
         "count": 2
       }
     ],
-    "attack": 3,
-    "health": 3,
+    "attack": 4,
+    "health": 4,
     "baseArmor": 0
   },
   {
@@ -5778,7 +5778,7 @@
       "bleeding": 1
     },
     "attack": 4,
-    "health": 4,
+    "health": 5,
     "baseArmor": 0
   },
   {
@@ -6072,7 +6072,7 @@
       }
     },
     "attack": 2,
-    "health": 1,
+    "health": 2,
     "baseArmor": 0
   },
   {
@@ -6148,7 +6148,7 @@
       "health": 1
     },
     "attack": 3,
-    "health": 3,
+    "health": 4,
     "baseArmor": 0
   },
   {
@@ -6188,8 +6188,8 @@
         "health": 1
       }
     },
-    "attack": 4,
-    "health": 4,
+    "attack": 5,
+    "health": 5,
     "baseArmor": 0
   },
   {
@@ -6232,8 +6232,8 @@
     "onDamageStatuses": {
       "bleeding": 1
     },
-    "attack": 3,
-    "health": 4,
+    "attack": 4,
+    "health": 5,
     "baseArmor": 0
   },
   {
@@ -6273,8 +6273,8 @@
       }
     ],
     "onAttackSummonTokenCardId": "glo-tok-grn-beast",
-    "attack": 5,
-    "health": 6,
+    "attack": 7,
+    "health": 8,
     "baseArmor": 0
   },
   {
@@ -6316,8 +6316,8 @@
         "temporary": true
       }
     ],
-    "attack": 7,
-    "health": 8,
+    "attack": 9,
+    "health": 10,
     "baseArmor": 0,
     "descriptionEn": "Haste • Armor Pierce • ETB: All your creatures get +2/+2 until end of turn."
   },
@@ -6960,19 +6960,19 @@
     "id": "glo-clr-blk-03",
     "name": "คืนดับชีพทั้งสนาม",
     "nameEn": "คืนดับชีพทั้งสนาม",
-    "cost": 8,
+    "cost": 9,
     "manaCost": {
       "colored": {
-        "BLACK": 1
+        "BLACK": 9
       },
-      "generic": 7
+      "generic": 0
     },
     "color": "BLACK",
     "colors": [
       "BLACK"
     ],
     "rarity": "LEGENDARY",
-    "description": "ทำลายครีเชอร์ทุกตัวทั้งสองฝั่งพร้อมกัน แล้วฮีโร่ฝ่ายเรารับดาเมจ 3 เป็นดาเมจปกติที่เกราะรับได้ ทริกเกอร์ตายทำงานตามกฎ",
+    "description": "เปลี่ยนเป็นกลางคืนและเริ่มนับรอบกลางคืนใหม่ ระยะ 10 เทิร์นรวมทั้งสองฝ่าย",
     "collectible": true,
     "art": {
       "theme": "shadow",
@@ -6980,22 +6980,15 @@
       "accentColor": "#9764cc",
       "bgGradient": "linear-gradient(145deg, #9764cc, #201521)"
     },
-    "type": "SORCERY",
+    "type": "INSTANT",
     "targetRequirement": "NONE",
     "keywords": [],
     "effects": [
       {
-        "type": "AFFECT_FILTERED_CREATURES",
-        "scope": "BOTH",
-        "filter": {},
-        "action": {
-          "kind": "DESTROY",
-          "resolveTogether": true
-        }
-      },
-      {
-        "type": "SELF_DAMAGE",
-        "amount": 3
+        "type": "SET_TIME_OF_DAY",
+        "timeOfDay": "NIGHT",
+        "force": true,
+        "resetCycle": true
       }
     ]
   },
@@ -8269,9 +8262,9 @@
     "cost": 4,
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 4
       },
-      "generic": 3
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
@@ -8289,8 +8282,8 @@
       "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
     },
     "id": "glo-pdf-grn-canopy-veil",
-    "name": "ม่านหนามใต้เรือนยอด",
-    "nameEn": "Thornveil Canopy",
+    "name": "เรือนยอดป่ามรกต",
+    "nameEn": "Emerald Canopy",
     "effects": [
       {
         "type": "REDUCE_ATTACK",
@@ -8448,8 +8441,8 @@
         "color": "GREEN"
       }
     ],
-    "attack": 6,
-    "health": 7,
+    "attack": 8,
+    "health": 8,
     "baseArmor": 0
   },
   {

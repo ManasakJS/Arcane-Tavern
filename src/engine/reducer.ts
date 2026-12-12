@@ -1,5 +1,6 @@
+import {combineLeviathanHand,ERESA_DAY,ERESA_NIGHT,isLeviathanPair,LEVIATHAN_ID,LEVIATHAN_PIECES,syncEresaForms} from './glojoConfirmed';
 import {setWhiteZone} from './whiteTime';
-import {resolveWhiteEndTurn} from './effects';
+import {resolveDarkChainsEndTurn,resolveWhiteEndTurn} from './effects';
 import { getColorDef, getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef, getDeckPreset } from './cardRegistry';
 import {
@@ -84,6 +85,7 @@ import {
   getTargetRejectionReason,
   getAdjacentMoveSlots,
   getValidTargetsForRequirement,
+  getValidAbilityTargets,
   getValidGraveyardResourceTargets,
   flameAppliesBurn,
   isTargetInList,
@@ -749,10 +751,10 @@ function handlePlayCard(
     const minion = placeMinionInSlot(
       draft,
       action.playerId,
-      cardDef,
+      cardDef.id === ERESA_DAY && draft.timeOfDay === 'NIGHT' ? getCardDef(ERESA_NIGHT) : cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount },
+      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount },
       events,
     );
 
@@ -872,16 +874,13 @@ function handleActivateAbility(
 
   const cardDef = getCardDef(source.cardId);
   const ability = cardDef.activatedAbility!;
+  if(cardDef.id===LEVIATHAN_ID&&!isLeviathanPair(xValue))throw new Error('Choose exactly two different Leviathan spells');
   if (cardDef.whiteAurelia && xValue<1) throw new Error('Choose at least one crest to swap');
   const paymentOption = ability.paymentOptions?.find(option=>option.mode===action.paymentMode);
   if (ability.paymentOptions && (!paymentOption || action.xValue !== undefined || action.target !== undefined)) {
     throw new Error('Choose exactly one activation payment option');
   }
-  const validTargets = getValidTargetsForRequirement(
-    state,
-    action.playerId,
-    ability.targetRequirement,
-  );
+  const validTargets = getValidAbilityTargets(state,action.playerId,ability);
 
   if (check.requiresTarget) {
     if (!action.target || !isTargetInList(validTargets, action.target)) {
@@ -900,7 +899,7 @@ function handleActivateAbility(
     action.sourceKind === 'FIELD' ? draftPlayer.field! : undefined;
   const draftSource = (draftMinion ?? draftField)!;
 
-  const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
+  const effectiveXCost = getEffectiveXCost(draft, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
   if (paymentOption?.mode === 'MAX_MANA') {
     resolveEffects(draft,action.playerId,cardDef,draftSource.instanceId,undefined,events,0,
       [{type:'MODIFY_COLOR_MAX_MANA',color:paymentOption.color,amount:-paymentOption.amount}]);
@@ -921,7 +920,13 @@ function handleActivateAbility(
     resolveEffects(draft, action.playerId, cardDef, draftSource.instanceId, undefined, events, 0, [cooking]);
   }
 
-  if (ability.tapSelf) {
+  let tapAfterActivation=ability.tapSelf;
+  if (draftField && ability.fieldUsesPerTurn!==undefined) {
+    const used=(draftPlayer.fieldAbilityUsesThisTurn?.[ability.id]??0)+1;
+    draftPlayer.fieldAbilityUsesThisTurn={...draftPlayer.fieldAbilityUsesThisTurn,[ability.id]:used};
+    tapAfterActivation=ability.tapSelf && used>=ability.fieldUsesPerTurn;
+  }
+  if (tapAfterActivation) {
     if (draftMinion) {
       setCreatureTapped(draft, action.playerId, draftMinion, true, events);
     } else if (draftField) {
@@ -1248,6 +1253,7 @@ function handleEndTurn(
 
   // 1. Poison countdown & End-of-Turn Field triggers for active player
   resolveWhiteEndTurn(draft,events);
+  resolveDarkChainsEndTurn(draft,action.playerId,events);
   const poisonLethalIds = resolveEndOfTurnPoison(draft, action.playerId, events);
   resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
@@ -1261,6 +1267,9 @@ function handleEndTurn(
   // 2. Cleanup temp buffs & clear Sleep on active player's creatures (NO auto-heal!)
   cleanupEndOfTurn(draft, events, action.playerId);
   returnPhasedCreatures(draft, action.playerId, events, 'END');
+  resolveDeaths(draft, events);
+  checkHeroDeath(draft, events);
+  if ((draft as GameState).phase === 'GAME_OVER') return { state: draft, events };
 
   // 3. Advance turn/round & Day/Night cooldown
   draft.stats.turnsPlayed += 1;
@@ -1332,6 +1341,13 @@ function handleResolveBoardKeepChoice(
     draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
     const slot=Number(choices[0]?.slice('white-slot-'.length));
     setWhiteZone(draft,action.playerId,slot,'BOUNDARY',pending.casterId,pending.casterCardId??'dec11-white-042',draft.turnNumber+2);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='ERESA_HP_BUFF'){
+    delete draft.pendingBoardKeepChoice;
+    const chosen=choices[0]&&findMinionOnBoard(draft,choices[0]);
+    if(chosen && chosen.ownerId===action.playerId)buffCreature(draft,chosen.minion,0,4,false,undefined,events);
     syncActiveClockPlayer(draft);
     return {state:draft,events};
   }
@@ -1440,6 +1456,25 @@ function handleResolveDrawHandChoice(
     throw new Error('No draw hand choice for this player');
   }
 
+  if (pending.destination==='HOUSEKEEPER_BOTTOM') {
+    const draft=cloneGameState(state);
+    const player=draft.players[action.playerId];
+    const top=player.deck.slice(0,3);
+    const discarded=top.find(c=>c.instanceId===action.instanceId);
+    if (!discarded || top.length!==3) throw new Error('Choose a card from the top three');
+    const kept=top.filter(c=>c.instanceId!==discarded.instanceId)
+      .sort((a,b)=>getCardDef(a.cardId).cost-getCardDef(b.cardId).cost);
+    player.deck.splice(0,3,...kept);
+    player.deck.push(discarded);
+    player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+    delete draft.pendingDrawHandChoice;
+    const events:GameEvent[]=[{id:allocEventId(draft),type:'DRAW_HAND_CHOICE_RESOLVED',
+      playerId:action.playerId,destination:pending.destination}];
+    if (draft.turnStep==='COMBAT_TRICKS') advanceCombatTricksAfterInstant(draft,action.playerId,events);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+
   const selectedIdx = state.players[action.playerId].hand.findIndex(
     (card) => card.instanceId === action.instanceId,
   );
@@ -1491,7 +1526,7 @@ export function resolveDrawHandChoiceOnTimeout(
   const pending = state.pendingDrawHandChoice;
   if (!pending) return { state, events: [] };
 
-  const fallback = state.players[pending.playerId].hand.find(card =>
+  const fallback = pending.destination==='HOUSEKEEPER_BOTTOM' ? state.players[pending.playerId].deck[2] : state.players[pending.playerId].hand.find(card =>
     pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card));
   if (!fallback) {
     // Defensive recovery for a stale or externally constructed state.
@@ -1543,7 +1578,7 @@ function handleConcede(
  * Pure, deterministic state transition function for all v3 GameActions.
  * Never mutates the input state; throws an explicit Error on illegal actions.
  */
-export function dispatchAction(
+function dispatchCoreAction(
   state: GameState,
   action: GameAction,
 ): { state: GameState; events: GameEvent[] } {
@@ -1595,4 +1630,35 @@ export function dispatchAction(
     case 'CONCEDE':
       return handleConcede(state, action);
   }
+}
+
+const LEVIATHAN_HAND_IDS: ReadonlySet<string>=new Set(LEVIATHAN_PIECES);
+
+/** Sandbox hook. Run after the action, without emitting hidden hand identity events. */
+export function dispatchAction(state:GameState,action:GameAction):{state:GameState;events:GameEvent[]} {
+  const out=dispatchCoreAction(state,action);
+  if(out.state===state||out.state.phase!=='PLAYING') return out;
+  const draft=out.state;
+  const bleedingProcs=out.events.filter(event=>event.type==='STATUS_TRIGGERED'&&event.status==='bleeding').length;
+  const cleaner=bleedingProcs>0 ? findCardDef('dec12-black-045') : undefined;
+  if(cleaner) for(const owner of ['player','ai'] as const) {
+    const player=draft.players[owner];
+    for(let i=0;i<bleedingProcs;i++) {
+      const slot=chooseFreeBoardSlot(player);
+      const index=player.deck.findIndex(card=>card.cardId===cleaner.id);
+      if(slot===undefined||slot<0||index<0)break;
+      const card=player.deck.splice(index,1)[0]!;
+      player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+      placeMinionInSlot(draft,owner,cleaner,card.instanceId,slot,
+        {bonusAttack:card.handAttackBonus,bonusHealth:card.handHealthBonus,coloredManaDiscount:card.coloredManaDiscount},out.events);
+    }
+  }
+  for(const owner of ['player','ai'] as const) {
+    const p=draft.players[owner];
+    if(!draft.pendingDrawHandChoice && p.hand.length>=4 && p.hand.some(c=>LEVIATHAN_HAND_IDS.has(c.cardId))) {
+      p.hand=combineLeviathanHand(p.hand,()=>allocInstanceId(draft));
+    }
+  }
+  if(syncEresaForms(draft)){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
+  return out;
 }

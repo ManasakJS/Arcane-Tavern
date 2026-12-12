@@ -97,7 +97,7 @@ describe('spell showcase', () => {
   });
 
   it('casts both halves for a two-sided board wipe', () => {
-    expect(plan('glo-clr-blk-03').map(c => c.at.y).sort((a,b)=>a-b)).toEqual([205,394]);
+    expect(plan('dec12-black-030').map(c => c.at.y).sort((a,b)=>a-b)).toEqual([205,394]);
   });
   it('shows Bleeding on both actual Flank targets of Thornside', () => {
     expect(plan('glo-ctl-grn-03', { target: minion, targets: [minion, second] })).toMatchObject([

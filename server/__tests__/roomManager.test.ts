@@ -102,7 +102,7 @@ describe('server/deckValidator & server/roomManager', () => {
       ['Common', 'glo-yel-001', 4],
       ['Rare', 'valiant_stance', 3],
       ['Epic', 'glo-yel-011', 2],
-      ['Legendary', 'dreadlord_malakor', 1],
+      ['Legendary', 'dec12-black-033', 1],
     ] as const)('enforces the %s copy cap on PvP deck validation', (_rarity, cardId, limit) => {
       const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
       const withCopies = (count: number) => [

@@ -137,11 +137,6 @@ export function getEffectiveCreatureStats(
   for (const neighbor of adjacent) {
     const neighborDef = findCardDef(neighbor.cardId);
     const direction = neighbor.slotIndex > minion.slotIndex ? 'left' : 'right';
-    const sideAura = neighborDef?.directionalFriendlyAura?.[direction];
-    if (sideAura) {
-      attackBonus += sideAura.attack;
-      healthBonus += sideAura.health;
-    }
     const guardian = neighborDef?.whiteGuardianAura;
     if (state.activePlayer !== minion.ownerId && guardian) {
       if (guardian==='CENTER' && isCenterSlot(neighbor.slotIndex)) healthBonus += 3;
@@ -166,6 +161,12 @@ export function getEffectiveCreatureStats(
   for (const ally of owner.board) {
     if (!ally) continue;
     const definition = findCardDef(ally.cardId);
+    const relativeAura = ally.slotIndex === minion.slotIndex ? undefined
+      : definition?.directionalFriendlyAura?.[minion.slotIndex < ally.slotIndex ? 'left' : 'right'];
+    if (relativeAura) {
+      attackBonus += relativeAura.attack;
+      healthBonus += relativeAura.health;
+    }
     const aura = definition?.namedFriendlyAura;
     const global = definition?.globalFriendlyAura;
     if (global) {

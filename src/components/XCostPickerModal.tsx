@@ -1,3 +1,4 @@
+import { isLeviathanPair,LEVIATHAN_ID,LEVIATHAN_PIECES } from '@/engine/glojoConfirmed';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -98,7 +99,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
 
   useEffect(() => {
     if (!picker) return;
-    setXValue(getCardDef(picker.cardId).whiteAurelia?0:Math.max(minX,picker.maxX>=1?1:0));
+    setXValue((getCardDef(picker.cardId).whiteAurelia||picker.cardId===LEVIATHAN_ID)?0:Math.max(minX,picker.maxX>=1?1:0));
   }, [picker, minX]);
 
   useEffect(() => {
@@ -107,6 +108,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       if (e.key === 'Escape') {
         onCancel();
       } else if (e.key === 'Enter' && picker.mode !== 'ABILITY_PAYMENT') {
+        if(picker.cardId===LEVIATHAN_ID && !isLeviathanPair(xValue))return;
         if (xValue >= Math.max(minX,getCardDef(picker.cardId).whiteAurelia?1:0) && xValue <= picker.maxX) onConfirm(xValue);
       }
     };
@@ -177,6 +179,18 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   }, [cardDef, picker, activeAbility, xValue, locale]);
 
   if (!picker || !cardDef || !baseCost) return null;
+  if (cardDef.id===LEVIATHAN_ID && picker.mode==='ACTIVATE_ABILITY') {
+    return <div role="dialog" aria-modal="true" aria-label={t('เลือกคอมโบเลวีอาธาน','Choose Leviathan spells')} className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4">
+      <div className="tavern-dialog w-full max-w-md rounded-2xl p-5 space-y-3">
+        <h2>{t('เลือกการ์ดเลวีอาธาน 2 ใบ','Choose two different Leviathan spells')}</h2>
+        {LEVIATHAN_PIECES.map((id,i)=><button key={id} type="button" aria-pressed={Boolean(xValue&(1<<i))}
+         disabled={isLeviathanPair(xValue)&&!(xValue&(1<<i))} onClick={()=>setXValue(xValue^(1<<i))}
+         className="block w-full rounded border p-2 text-left aria-pressed:bg-cyan-900 disabled:opacity-40">{cardText(locale,getCardDef(id)).name}</button>)}
+        <button type="button" onClick={onCancel}>{t('ยกเลิก','Cancel')}</button>{' '}
+        <button type="button" disabled={!isLeviathanPair(xValue)} onClick={()=>onConfirm(xValue)} className="rounded bg-cyan-400 px-3 py-2 text-black disabled:opacity-40">{t('ยืนยัน','Confirm')}</button>
+      </div>
+    </div>;
+  }
   if (cardDef.whiteAurelia && picker.mode==='ACTIVATE_ABILITY') {
     const mask=gameState.players.player.board.find(m=>m?.instanceId===picker.instanceId)?.whiteAureliaMask??0;
     return <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">

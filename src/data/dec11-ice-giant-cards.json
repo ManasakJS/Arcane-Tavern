@@ -4,10 +4,10 @@
     "name": "ยักษ์ภูเขาน้ำแข็งยักษ์",
     "nameEn": "Giant Ice Mountain",
     "type": "CREATURE",
-    "cost": 40,
+    "cost": 30,
     "manaCost": {
       "colored": {
-        "BLUE": 40
+        "BLUE": 30
       },
       "generic": 0
     },
@@ -17,7 +17,7 @@
     ],
     "rarity": "LEGENDARY",
     "attack": 0,
-    "health": 40,
+    "health": 60,
     "baseArmor": 0,
     "keywords": [
       "WALL",
@@ -25,15 +25,14 @@
     ],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Wall • Reach • ครีเชอร์ตัวนี้ไม่สามารถเพิ่ม ATK หรือ HP สูงสุดได้",
-    "descriptionEn": "Wall • Reach • This creature cannot gain ATK or maximum HP.",
+    "description": "Wall • Reach",
+    "descriptionEn": "Wall • Reach",
     "collectible": true,
     "art": {
       "theme": "frost",
       "emblem": "tempest",
       "accentColor": "#38bdf8",
       "bgGradient": "linear-gradient(135deg, #082f49 0%, #0369a1 55%, #22d3ee 100%)"
-    },
-    "cannotGainStats": true
+    }
   }
 ]

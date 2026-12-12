@@ -40,22 +40,26 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
 
   const owner = pending.playerId === 'player';
   const discard = pending.destination === 'DISCARD';
+  const housekeeper = pending.destination === 'HOUSEKEEPER_BOTTOM';
   const train = pending.destination === 'FORGE_DRILL';
   const title = owner
-    ? train ? t('เลือกครีเชอร์บนมือเพื่อฝึกศึก', 'Choose a Creature in hand to train')
+    ? housekeeper ? t('แม่บ้านจัดการ์ดบนเด็ค', 'Housekeeper: Arrange the deck')
+    : train ? t('เลือกครีเชอร์บนมือเพื่อฝึกศึก', 'Choose a Creature in hand to train')
     : discard
       ? t('เลือกการ์ดที่จะทิ้ง', 'Choose a card to discard')
       : t('เลือกการ์ดที่จะวางใต้เด็ค', 'Choose a card to put on the bottom of your deck')
     : t('รอคู่ต่อสู้เลือกการ์ด', 'Waiting for opponent’s card choice');
   const description = owner
-    ? train
+    ? housekeeper ? t('เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด',
+      'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.')
+    : train
       ? t('ครีเชอร์ที่เลือกได้ +2 ATK และเสีย 1 HP ตอนลงสนาม ต้องเล่นภายใน 90 วินาทีของเทิร์นคุณ',
           'The chosen Creature enters with +2 ATK and −1 HP. Play it within 90 seconds of your own turns.')
     : discard
       ? t('เลือกการ์ด 1 ใบจากมือทั้งหมด การ์ดสะสมที่ทิ้งจะลงสุสาน', 'Choose a card from your entire hand. A discarded collectible card goes to the graveyard.')
       : t('เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน', 'Choose one card from your entire hand to place at the bottom of your deck. It will not enter the graveyard.')
     : t('รอให้คู่ต่อสู้ตัดสินใจ แล้วเกมจะเล่นต่อ', 'Play resumes once your opponent chooses.');
-  const hand = owner ? state.players.player.hand.filter(card => !train || canChooseForgeDrill(card)) : [];
+  const hand = !owner ? [] : housekeeper ? state.players.player.deck.slice(0,3) : state.players.player.hand.filter(card => !train || canChooseForgeDrill(card));
   const available = hand.some((card) => card.instanceId === selected);
   const seconds = isOnline ? turnSecondsLeft : Math.ceil(state.clock.turnRemainingMs / 1000);
 

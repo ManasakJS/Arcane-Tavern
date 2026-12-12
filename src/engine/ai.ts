@@ -1,3 +1,4 @@
+import {pickLeviathanPair} from './glojoConfirmed';
 import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates } from './reducer';
 import { findCardDef, getCardDef } from './cardRegistry';
@@ -60,7 +61,7 @@ import {
   getMultiCreatureSelections,
   getBoardSlotPairOptions,
   getBoardSlotPairTargets,
-  getValidTargetsForRequirement,
+  getValidAbilityTargets,
   hasKeyword,
   isTargetInList,
 } from './validation';
@@ -2026,7 +2027,7 @@ function scoreActivatableAbility(
   const enemy = state.players.player;
   const aiBoard = getBoardMinions(ai);
   const enemyBoard = getBoardMinions(enemy);
-  const validTargets = getValidTargetsForRequirement(state, 'ai', info.ability.targetRequirement);
+  const validTargets = getValidAbilityTargets(state, 'ai', info.ability);
 
   if (
     step === 'MAIN_1' &&
@@ -2259,6 +2260,10 @@ export function computeNextAiAction(
 
   if (state.pendingDrawHandChoice) {
     if (state.pendingDrawHandChoice.playerId !== 'ai') return null;
+    if (state.pendingDrawHandChoice.destination==='HOUSEKEEPER_BOTTOM') {
+      const picked=state.players.ai.deck.slice(0,3).sort((a,b)=>getCardDef(b.cardId).cost-getCardDef(a.cardId).cost)[0];
+      return picked ? {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:picked.instanceId} : null;
+    }
     const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
     const hand = state.players.ai.hand.filter(card => !training || canChooseForgeDrill(card));
     const availableMana = getTotalAvailableMana(state.players.ai);
@@ -2465,7 +2470,7 @@ export function computeNextAiAction(
         instanceId: abilityInfo.instanceId,
         abilityId: abilityInfo.ability.id,
         ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
-        ...(abilityInfo.ability.effects.some(e=>e.type==='WHITE_AURELIA') ? {xValue: ((state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)?.whiteAureliaMask??0)&1) ? 2 : 1} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
+        ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : abilityInfo.ability.effects.some(e=>e.type==='WHITE_AURELIA') ? {xValue: ((state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)?.whiteAureliaMask??0)&1) ? 2 : 1} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
         ...(best.target ? { target: best.target } : {}),
       };
       if (!closeMainChoice) return action;

@@ -61,6 +61,7 @@ export interface StatusEffects {
   innateFreeze?: true;
   sleep: number;
   vulnerable: number;
+  innateVulnerable?: true;
   weakened: number;
   bleedingDamage?: number[];
   /** Parallel to bleedingDamage; only the forest spell marks its own stacks. */
@@ -151,6 +152,9 @@ export interface CreatureTargetFilter {
   maxPrintedCost?: number;
   exactPrintedCost?: number;
   requiredManaColor?: ManaColor;
+  requiredCardId?: string;
+  requiredNameIncludes?: string;
+  requiredRarity?: CardRarity;
   nonToken?: true;
   notLegendary?: true;
 }
@@ -173,9 +177,12 @@ export interface AbilityPaymentOption {
 }
 export interface ActivatedAbility {
   ownerTurnCooldown?: number;
+  excludedTargetCardId?: string;
   paymentOptions?: AbilityPaymentOption[];
   nightCost?: ManaCost;
   usesPerInstance?: number;
+  /** Shared across copies of this Field ability for the turn. */
+  fieldUsesPerTurn?: number;
   id: string;
   name: string;
   cost: ManaCost;
@@ -226,6 +233,10 @@ export type CardEffect =
   | { type: 'WHITE_DISCOUNT_LEGENDARIES' }
   | { type: 'WHITE_SEVEN_BELLS' }
   | { type: 'WHITE_COUNCIL_PULSE'; amount: number }
+  | { type: 'ERESA_DAY_AURA' }
+  | { type: 'LEVIATHAN_PICK_PAIR' }
+  | { type: 'LEVIATHAN_TAIL' }
+  | { type: 'LEVIATHAN_FREEZE_SLOTS'; slots: number[] }
   | { type: 'WHITE_HEAL_FROM_DECEASED_ATK' }
   | { type: 'WHITE_DRAW_MONO'; maxCost: number }
   | { type: 'MODIFY_COLOR_MAX_MANA'; color: ManaColor; amount: number; requireFullReduction?: true; refillGain?: true }
@@ -260,6 +271,10 @@ export type CardEffect =
   | { type: 'HEAL_HERO'; amount: number }
   | { type: 'HEAL_HERO_IF_TARGET_SURVIVES'; amount: number }
   | { type: 'MARK_GRAVE_RESOURCE_DENIAL' }
+  | { type: 'MARK_DARK_CHAINS' }
+  | { type: 'SIN_JUDGE' }
+  | { type: 'SKELETON_QUEEN_CALL'; cardId: string }
+  | { type: 'SHUFFLE_RANDOM_NAMED_CARDS'; nameIncludes: string; count: number }
   | { type: 'PREVENT_NEXT_HEAL'; amount: number }
   | { type: 'BUFF_CREATURES_IN_HAND'; attack: number }
   | { type: 'HEAL_ALL_FRIENDLY_CREATURES'; amount: number }
@@ -283,7 +298,34 @@ export type CardEffect =
   | { type: 'DRAW_HIGHEST_CREATURE_BOTH_SIDES' }
   | { type: 'FETCH_OR_GENERATE_DISCOUNTED_CREATURE'; deckCardId: string; generatedCardId: string; color: ManaColor }
   | { type: 'HEAL_TARGET'; amount: number; dayBonus?: number; maxHpIfFriendlyDied?: number }
-  | { type: 'DRAIN_TARGET'; amount: number }
+  | { type: 'DRAIN_TARGET'; amount: number; onlyAt?: TimeOfDay }
+  | { type: 'EXILE_BOARD_BY_COST'; maxCost: number }
+  | { type: 'STRIP_BOARD_ARMOR' }
+  | { type: 'DENY_ENEMY_DEATH_RESOURCES' }
+  | { type: 'FIND_DECK_CARD'; nameIncludes?: string; cardType?: CardType; rarity?: CardRarity; maxCost?: number; chance?: number }
+  | { type: 'FILL_BOARD_FROM_GRAVE_COST'; cardId: string; count: number; attack: number; health: number }
+  | { type: 'ARMOR_PER_NAMED_DEATH'; nameIncludes: string }
+  | { type: 'NIGHT_SKELETON_WAVE'; cardId: string; count: number }
+  | { type: 'BOARD_DAMAGE_HEAL_PER_KILLED'; amount: number; heal: number; nightHeal: number }
+  | { type: 'DESTROY_BOARD_BY_COST'; maxCost: number }
+  | { type: 'ADD_HAND_CARD_IF_SOURCE'; cardId: string }
+  | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
+  | { type: 'CLUMSY_DRAW' }
+  | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string }
+  | { type: 'BONE_DIGESTION'; cardId: string }
+  | { type: 'MANOR_HOUSEKEEPER' }
+  | { type: 'BOTTOM_GENERATED'; cardId: string; count: number }
+  | { type: 'ARM_GRAVEYARD_FOG' }
+  | { type: 'PROUD_MANOR_MAIDS'; cardId: string }
+  | { type: 'RECYCLE_MANOR_MAID'; cardId: string; allowHand?: true; chance?: number; surpriseCardId?: string; surpriseCount?: number; surpriseDraw?: number }
+  | { type: 'LAZY_MANOR_MAIDS'; cardId: string }
+  | { type: 'WATER_SWORD_SPEED'; cardId: string; count: number }
+  | { type: 'SWORD_GRAVE_DISARM'; cardId: string; count: number }
+  | { type: 'WATER_KNIFE_VOLLEY'; wet: number; count?: number; alwaysWet?: true }
+  | { type: 'SUMMON_WITH_OVERFLOW_ATTACK'; cardId: string; count: number }
+  | { type: 'DEBUFF_BLOCKED_ATTACKER'; attack: number }
+  | { type: 'RANDOM_BLOOD_VIAL'; maxAmount: number; alwaysSelf?: true }
+  | { type: 'SHUFFLE_GENERATED_INTO_DECK'; cardId: string; count: number }
   | {
       type: 'REDUCE_ATTACK';
       amount: number;
@@ -313,6 +355,7 @@ export type CardEffect =
       temporary?: boolean;
       grantKeywords?: Keyword[];
       includeEnemies?: true;
+      expireGrantedHealth?: true;
     }
   | { type: 'DRAW_CARDS'; count: number; minGraveResource?: { color: ManaColor; amount: number } }
   | { type: 'DRAW_CARDS_WITH_RED_EXPIRY'; count: number; turns: number }
@@ -363,7 +406,7 @@ export type CardEffect =
   | { type: 'X_GAIN_ARMOR'; multiplier: number }
   | { type: 'X_DRAW'; divisor?: number }
   | { type: 'SACRIFICE_FRIENDLY_FOR'; bonusEffects: CardEffect[] }
-  | { type: 'SET_TIME_OF_DAY'; timeOfDay: TimeOfDay; force?: true }
+  | { type: 'SET_TIME_OF_DAY'; timeOfDay: TimeOfDay; force?: true; resetCycle?: true }
   | { type: 'INCREASE_MAX_HP'; amount: number }
   | { type: 'EVOLVE_CREATURE'; intoCardId: string; recipient?: 'TARGET' | 'SELF' }
   | { type: 'SWAP_ATK_HP' }
@@ -374,7 +417,7 @@ export type CardEffect =
       damagePerMana: number;
     }
   | { type: 'PAY_HP'; amount: number }
-  | { type: 'SELF_DAMAGE'; amount: number }
+  | { type: 'SELF_DAMAGE'; amount: number; piercing?: true }
   | { type: 'SPEND_CLOCK_BUFF'; seconds: number; attack: number; health: number }
   | { type: 'PHASE_TARGET_UNTIL_OWNER_TURN'; returnAt?: 'END' }
   | { type: 'PHASE_OUT_RETURN'; turns: number; bonusAttack: number; bonusHealth: number }
@@ -450,6 +493,8 @@ export interface ResourceUpgrade {
 
 export interface CreatureDeathReaction {
   trigger: 'FRIENDLY_DEATH' | 'ENEMY_COMBAT_DEATH';
+  requiredManaColor?: ManaColor;
+  usesPerInstance?: number;
   usesPerTurn: number;
   action:
     | { type: 'PERMANENT_SELF_BUFF'; attack: number; health: number }
@@ -577,9 +622,14 @@ export interface CardDefinition {
   finalTrigger?: CardEffect[];
   /** On death, replace this creature in its slot without moving it to the graveyard. */
   deathTransformCardId?: string;
+  resourceOnTokenDeath?: true;
+  diesInDaylight?: true;
+  summonsOnAnyCreatureDeath?: string;
   selfBurnOnEnter?: { stacks: number; permanent?: true };
   cannotBlock?: true;
   startsWithInnateFreeze?: true;
+  startsWithInnateVulnerable?: true;
+  namedCreatureManaDiscount?: { nameIncludes: string; color: ManaColor };
   burnImmune?: true;
   /** Rejects effects that would increase this creature's ATK or maximum HP. */
   cannotGainStats?: true;
@@ -625,6 +675,7 @@ export interface CardInstance {
   /** Owner-only hand metadata; global turn number includes both players. */
   expiresAtTurn?: number;
   handAttackBonus?: number;
+  handHealthBonus?: number;
   handHealthPenalty?: number;
   /** Owner-only mark deadlines on the actual-turn clock. */
   borrowedEmberExpiresAtMs?: number;
@@ -639,7 +690,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF';
   opponentMustMaximize?: true;
   casterMustMaximize?: true;
   damage?: number;
@@ -651,7 +702,7 @@ export interface PendingBoardKeepChoice {
 
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
-  destination: DrawHandDestination | 'FORGE_DRILL';
+  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM';
   /** Identifies the cast, not any of its private draws. */
   sourceInstanceId: string;
 }
@@ -684,6 +735,10 @@ export interface MinionInstance {
   heldTime?: {timeOfDay:TimeOfDay; throughTurn:number};
   allyDeathSummons?: {sourceId:string;cardId:string;limit:number;sourceCardId?:string}[];
   denyGraveResourceThroughTurn?: number;
+  denyDeathResources?: true;
+  proudMaidCasts?: number;
+  expireGrantedHealth?: number;
+  darkChainsCasters?: readonly PlayerId[];
   nextHealPrevention?: { amount: number; throughTurn: number };
   pendingEndTurnArmor?: readonly { atTurn: number; ownerId: PlayerId; amount: number }[];
   timedArmor?: readonly { throughTurn: number; amount: number; expiresAfterCombat?: true }[];
@@ -706,6 +761,7 @@ export interface MinionInstance {
   activatedUsedThisTurn: boolean;
   activatedUseCount?: number;
   /** Replaced, never mutated, when the creature reacts during a global turn. */
+  totalDeathReactions?: number;
   lastDeathReaction?: Readonly<{ turnNumber: number; count: number }>;
   combatWear?: CombatWear;
 }
@@ -741,6 +797,9 @@ export interface HeroState {
 }
 
 export interface PlayerState {
+  fieldAbilityUsesThisTurn?: Readonly<Record<string,number>>;
+  graveyardFogWaiting?: true;
+  graveyardFogActive?: true;
   whiteResourceHealBonus?: number;
   whiteZones?: ReadonlyArray<{zone:'HEAL'|'DAYLIGHT'|'BOUNDARY'; slot:number; caster:PlayerId; throughTurn:number; cardId:string}>;
   whiteReflectionThroughTurn?: number;
@@ -827,6 +886,7 @@ export interface MatchStats {
 
 export interface GameState {
   creatureFreezeApplications?: number;
+  recentCreatureDeaths?: {turn: number; cardIds: string[]};
   matchId: string;
   phase: GamePhase;
   turnStep: TurnStep;

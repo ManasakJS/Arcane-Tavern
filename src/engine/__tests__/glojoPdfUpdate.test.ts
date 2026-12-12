@@ -61,7 +61,8 @@ describe('GLOJO PDF card revision', () => {
       expect(() => validateDeckSubmission({ deckId: 'retired-card', cardIds: [id, ...starterIds.slice(1)] }))
         .toThrow(/has been retired/);
     }
-    expect(activeIds.has('dreadlord_malakor')).toBe(true);
+    expect(activeIds.has('dreadlord_malakor')).toBe(false)
+    expect(activeIds.has('dec12-black-033')).toBe(true);
   });
 
   it('makes every preset legal after retirement and copy cap changes', () => {
@@ -186,7 +187,8 @@ describe('GLOJO green follow-up', () => {
     placeMinionInSlot(s,'ai',card,'foe-normal',2);
     bleed.statuses.bleeding=1;
     const a=cast(s);
-    expect(getCardDef(id).name).not.toBe(getCardDef('emerald_canopy_field').name);
+    expect(getCardDef(id).name).toBe(getCardDef('emerald_canopy_field').name);
+    expect(getCardDef(id).type).not.toBe(getCardDef('emerald_canopy_field').type);
     expect(getEffectiveCreatureStats(a,a.players.ai.board[1]!).attack).toBe(1);
     expect(getEffectiveCreatureStats(a,a.players.ai.board[2]!).attack).toBe(3);
   });

@@ -77,6 +77,11 @@ export const HowToPlayModal: React.FC = () => {
       icon: <Heart className="w-3.5 h-3.5 text-rose-300" />,
     },
     {
+      name: t("Healing (ฟื้นฟู)", "Healing"),
+      desc: t("เมื่อโจมตีหรือบล็อก ครีเชอร์นี้ฟื้น HP ตัวเองครึ่งหนึ่งของดาเมจที่ทำถึง HP ปัดลง และไม่ฟื้นหากได้รับดาเมจถึงตาย", "After dealing combat damage, this creature heals itself for half the HP damage dealt, rounded down. It cannot heal if it took lethal damage."),
+      icon: <Heart className="w-3.5 h-3.5 text-amber-300" />,
+    },
+    {
       name: t("Haste (ฉับพลัน)"),
       desc: t("โจมตีและกดใช้สกิล Tap ได้ทันทีในเทิร์นที่ลงสนาม"),
       icon: <Flame className="w-3.5 h-3.5 text-orange-300" />,

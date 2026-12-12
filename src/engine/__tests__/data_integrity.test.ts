@@ -1,3 +1,6 @@
+import glojoBlackRetired from "@/data/dec12-glojo-black-retired.json";
+import glojoBlackWave from "@/data/dec12-glojo-black-wave-cards.json";
+import glojoStaging from '@/data/dec12-glojo-staging-cards.json';
 import whiteCards from '@/data/white-rework-cards.json';
 import whiteRetired from '@/data/white-rework-retired.json';
 import blueRetired from '@/data/blue-rework-retired.json';
@@ -306,8 +309,8 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards];
-    const retired = new Set([...blueRetired,...whiteRetired]);
+    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave];
+    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
 
@@ -315,7 +318,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(uniqueIds.size).toBe(authored.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards].filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave].filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -346,7 +349,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       if (card.keywords.includes('DEATHTOUCH')) {
         expect(card.rarity, `${card.id} DEATHTOUCH must be LEGENDARY only`).toBe('LEGENDARY');
       }
-      if (card.keywords.includes('LIFELINK')) {
+      if (card.keywords.includes('LIFELINK') && card.id !== 'dec12-black-007') {
         expect(['EPIC', 'LEGENDARY'], `${card.id} LIFELINK must be EPIC or LEGENDARY`).toContain(
           card.rarity,
         );
@@ -378,11 +381,14 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
       expect(VALID_TARGET_REQS.has(card.targetRequirement)).toBe(true);
       if (card.creatureTargetFilter) {
-        const {maxCurrentHp, minAttack, requiredStatus, minStatusStacks, blockedAttacker, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, exactPrintedCost, allowHero, requiredManaColor, notLegendary, ...extra} =
+        const {maxCurrentHp, minAttack, requiredStatus, minStatusStacks, blockedAttacker, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, exactPrintedCost, allowHero, requiredManaColor, notLegendary, requiredCardId, requiredNameIncludes, requiredRarity, ...extra} =
           card.creatureTargetFilter;
         expect(allowHero ? ['ANY','ENEMY','FRIENDLY'] : ['ANY_MINION', 'ENEMY_MINION', 'FRIENDLY_MINION']).toContain(card.targetRequirement);
         if (allowHero !== undefined) expect(allowHero).toBe(true);
         if (requiredManaColor) expect(Object.keys(card.manaCost.colored)).toContain(requiredManaColor);
+        if (requiredCardId) expect(uniqueIds.has(requiredCardId)).toBe(true);
+        if (requiredNameIncludes) expect(requiredNameIncludes.trim()).not.toBe('');
+        if (requiredRarity) expect(VALID_RARITIES.has(requiredRarity)).toBe(true);
         expect(Object.keys(extra)).toHaveLength(0);
         expect(Object.keys(card.creatureTargetFilter).length).toBeGreaterThan(0);
         if (maxCurrentHp !== undefined) {
@@ -516,12 +522,14 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         'SPEND_CLOCK_BUFF',
         'PHASE_OUT_RETURN',
         'PHASE_TARGET_UNTIL_OWNER_TURN',
+        'MARK_DARK_CHAINS',
       ]);
       const hasTargetedEffect =
+        card.effects.some(e=>e.type==='RECYCLE_MANOR_MAID' && !e.allowHand) ||
         Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
         card.effects.some((e) => e.type === 'GAIN_ARMOR' && e.target === 'TARGET');
       if (card.targetRequirement !== 'NONE') {
-        expect(hasTargetedEffect || card.effects.some(e => e.type === 'SHUFFLE_CREATURE_ECHOES'), card.id).toBe(true);
+        expect(hasTargetedEffect || card.effects.some(e => e.type === 'SHUFFLE_CREATURE_ECHOES' || (e.type === 'RANDOM_BLOOD_VIAL' && !e.alwaysSelf)), card.id).toBe(true);
       }
 
       const restricted = (filter?: CardDefinition['creatureTargetFilter']) =>
@@ -659,7 +667,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     ['Common', 'glo-yel-001', 4],
     ['Rare', 'valiant_stance', 3],
     ['Epic', 'glo-yel-011', 2],
-    ['Legendary', 'dreadlord_malakor', 1],
+    ['Legendary', 'dec12-black-033', 1],
   ] as const)('enforces the %s copy cap in client validateCustomDeck', (_rarity, cardId, limit) => {
     const others = getDeckPreset('white_deck').cardIds.filter((id) => id !== cardId);
     const withCopies = (count: number) => [

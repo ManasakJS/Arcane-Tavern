@@ -34,7 +34,7 @@ import {
   getValidTargetsForCard,
   isValidMultiCreatureSelection,
   getBoardSlotPairOptions,
-  getValidTargetsForRequirement,
+  getValidAbilityTargets,
   getValidGraveyardResourceTargets,
   MANA_COLOR_ORDER,
   nextInt,
@@ -925,6 +925,8 @@ function buildLogLanguage(
           playerId: event.playerId,
           text: event.destination === 'FORGE_DRILL'
             ? (en ? `${actor} trained a Creature in hand` : `${actor} ฝึกครีเชอร์บนมือ 1 ใบ`)
+            : event.destination === 'HOUSEKEEPER_BOTTOM'
+              ? (en ? `${actor} rearranged the top of their deck` : `${actor} จัดการ์ดบนเด็คใหม่`)
             : event.destination === 'BOTTOM'
               ? (en ? `${actor} put a card on the bottom of their deck` : `${actor} วางการ์ด 1 ใบใต้เด็ค`)
               : (en ? `${actor} discarded a card` : `${actor} ทิ้งการ์ด 1 ใบ`),
@@ -1100,6 +1102,8 @@ function buildLogLanguage(
             : `${card.name} ย้ายจากช่อง ${event.fromSlot + 1} ไปช่อง ${event.toSlot + 1}`)
           : event.destination === 'DECK_BOTTOM'
             ? (en ? `${card.nameEn} returned to the bottom of its owner's deck` : `${card.name} ถูกส่งไปใต้เด็คเจ้าของ`)
+            : event.destination === 'DECK_SHUFFLE'
+              ? (en ? `${card.nameEn} was shuffled into its owner's deck` : `${card.name} ถูกสับกลับเข้าเด็คเจ้าของ`)
             : event.destination === 'EXILE'
               ? (en ? `${card.nameEn} was exiled` : `${card.name} ถูกนำออกจากเกม`)
               : (en ? `${card.nameEn} dissipated` : `${card.name} สลายไป`);
@@ -4380,7 +4384,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         gameState.phase !== 'PLAYING' ||
         isAnimating ||
         gameState.pendingDrawHandChoice?.playerId !== 'player' ||
-        !gameState.players.player.hand.some((card) => card.instanceId === instanceId)
+        !(gameState.pendingDrawHandChoice.destination==='HOUSEKEEPER_BOTTOM'
+          ? gameState.players.player.deck.slice(0,3)
+          : gameState.players.player.hand).some((card) => card.instanceId === instanceId)
       ) return;
 
       sfx.play('click');
@@ -4703,11 +4709,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (!ability) return;
 
         if (check.requiresTarget) {
-          const validTargets = getValidTargetsForRequirement(
-            gameState,
-            'player',
-            ability.targetRequirement
-          );
+          const validTargets = getValidAbilityTargets(gameState, 'player', ability);
           if (xPicker.target && isTargetInList(xPicker.target, validTargets)) {
             executePlayerAction({
               type: 'ACTIVATE_ABILITY',
@@ -4779,9 +4781,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const ability = cardDef.activatedAbility;
       if (!ability || ability.id !== abilityId) return;
 
-      if (cardDef.whiteAurelia) {
+      if (cardDef.whiteAurelia || cardDef.id==='dec11-blue-038') {
         sfx.play('click');
-        set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ACTIVATE_ABILITY',cardId:cardDef.id,instanceId,sourceKind,abilityId,maxX:7}});
+        set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ACTIVATE_ABILITY',cardId:cardDef.id,instanceId,sourceKind,abilityId,maxX:cardDef.whiteAurelia?7:15}});
         return;
       }
       if (ability.paymentOptions) {
@@ -4811,11 +4813,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (check.requiresTarget) {
-        const validTargets = getValidTargetsForRequirement(
-          gameState,
-          'player',
-          ability.targetRequirement
-        );
+        const validTargets = getValidAbilityTargets(gameState, 'player', ability);
         if (validTargets.length > 0) {
           sfx.play('click');
           set({

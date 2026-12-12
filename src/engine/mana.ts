@@ -1,3 +1,4 @@
+import {findCardDef} from './cardRegistry';
 import {
   MAX_MANA_PER_COLOR,
   type CardDefinition,
@@ -43,14 +44,22 @@ export function withInstanceManaCost(
     ? state?.players[ownerId].blueManaSpent ?? 0
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
       ? state?.creatureFreezeApplications ?? 0 : 0;
-  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount) return def;
+  const named = def.namedCreatureManaDiscount;
+  const zones = ownerId && state?.players[ownerId];
+  const namedDiscount = named && zones
+    ? [...zones.hand, ...zones.deck, ...zones.graveyard].filter(({cardId}) => {
+        const match = findCardDef(cardId);
+        return match?.type === 'CREATURE' && match.name.includes(named.nameIncludes);
+      }).length : 0;
+  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount) return def;
   const colored = { ...def.manaCost.colored };
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
   for (const color of MANA_COLOR_ORDER) {
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
-      (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0));
+      (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
+      (color === named?.color ? namedDiscount : 0));
     if (discount <= 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];
@@ -287,6 +296,7 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
     maxManaPool: cappedMax,
     tappedLands: createEmptyManaPool(),
     manaPickedThisTurn: false,
+    fieldAbilityUsesThisTurn: undefined,
     flameHeroTargetedThisTurn: undefined,
     resources: cloneManaPool(player.resources),
     resourceUsesThisTurn: createEmptyManaPool(),

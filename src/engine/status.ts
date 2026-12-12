@@ -124,7 +124,7 @@ export function applyDamageWithArmorAndLaceration(
 
   const lacerationBonus = Math.max(0, target.statuses.laceration);
   const effectiveDamage = (rawAmount + lacerationBonus) *
-    (!isHeroDamageTarget(target) && target.statuses.vulnerable > 0 ? 2 : 1);
+    (!isHeroDamageTarget(target) && (target.statuses.vulnerable > 0 || target.statuses.innateVulnerable) ? 2 : 1);
   const piercing = Boolean(opts?.piercing);
 
   let armorAbsorbed = 0;

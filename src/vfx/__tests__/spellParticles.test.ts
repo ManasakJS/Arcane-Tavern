@@ -1,6 +1,9 @@
+import glojoRetired from "@/data/dec12-glojo-black-retired.json";
+import glojoBlackWave from "@/data/dec12-glojo-black-wave-cards.json";
+import glojoStaging from '@/data/dec12-glojo-staging-cards.json';
 import {expect,it} from 'vitest';
 import { coverageCues } from './spellCoverageCue';
-import {getAllCards,type GameEvent} from '@/engine';
+import {getAllCards,getCardDef,type GameEvent} from '@/engine';
 import {type SpellCue,type SpellAnchors} from '../spellShowcase';
 import {getParticleProfile,particleBeat,particleQuota,newParticleBudget,PARTICLE_HIGH_LIMIT,PARTICLE_COMPACT_LIMIT} from '../spellParticles';
 const anchors:SpellAnchors={hero:s=>({x:s==='player'?120:680,y:s==='player'?390:200}),board:s=>({x:400,y:s==='player'?390:200,width:560}),
@@ -9,7 +12,8 @@ const all=getAllCards().filter(c=>!c.retired&&['INSTANT','SORCERY'].includes(c.t
 const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef7134',accent:'#ffa863',core:'#ffe8cd',
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
- expect(all).toHaveLength(291);
+ const removed = glojoRetired.map(getCardDef).filter(c=>['INSTANT','SORCERY'].includes(c.type)).length;
+ expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave].filter(c=>['INSTANT','SORCERY'].includes(c.type)).length);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

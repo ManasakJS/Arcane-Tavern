@@ -93,6 +93,7 @@ export function applyOnDamageStatuses(
 function applyAttackDamage(
   draft:GameState, owner:PlayerId, source:MinionInstance,
   target:TargetRef, amount:number, events:GameEvent[], piercing:boolean,
+  recordRedirectedDamage:(dealt:number)=>void,
 ): number {
   if (target.kind === 'HERO' && draft.combat) {
     const used = draft.combat.heroRedirectUsedIds ??= [];
@@ -102,8 +103,8 @@ function applyAttackDamage(
       const redirected = Math.min(quota,amount);
       used.push(guardian.instanceId);
       amount -= redirected;
-      applyDamage(draft,owner,source.instanceId,source.cardId,{kind:'MINION',instanceId:guardian.instanceId},
-        redirected,events,{piercing,combatAttack:true});
+      recordRedirectedDamage(applyDamage(draft,owner,source.instanceId,source.cardId,{kind:'MINION',instanceId:guardian.instanceId},
+        redirected,events,{piercing,combatAttack:true}));
     }
   }
   return applyDamage(draft,owner,source.instanceId,source.cardId,target,amount,events,{piercing,combatAttack:true});
@@ -172,6 +173,12 @@ function resolveStrikeStep(
   const deathtouchMarked = new Set<string>();
   const lifelinkGain: Record<PlayerId, number> = { player: 0, ai: 0 };
 
+  const healingDamage = new Map<MinionInstance,number>();
+  const recordHealing=(source:MinionInstance,dealt:number)=>{
+    if (dealt>0 && hasKeyword(source,'HEALING',draft))
+      healingDamage.set(source,(healingDamage.get(source)??0)+dealt);
+  };
+
   // 1. Attackers deal combat damage
   for (const { att, power, survivingBlockers, wasBlocked } of strikingAttackers) {
     dealtIds.add(att.instanceId);
@@ -193,7 +200,8 @@ function resolveStrikeStep(
         target: heroTarget,
         amount: power,
       });
-      const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, power, events, pierces);
+      const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, power, events, pierces, d=>recordHealing(att,d));
+      recordHealing(att,dealt);
       if (dealt > 0) {
         attackerDealtAnyHpDamage = true;
         applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events);
@@ -213,7 +221,8 @@ function resolveStrikeStep(
           amount: power,
           isTrampleOverflow: true,
         });
-        const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, power, events, pierces);
+        const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, power, events, pierces, d=>recordHealing(att,d));
+        recordHealing(att,dealt);
         if (dealt > 0) {
           attackerDealtAnyHpDamage = true;
           applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events, true);
@@ -229,7 +238,7 @@ function resolveStrikeStep(
         const blk = survivingBlockers[i];
         const effBlk = getEffectiveCreatureStats(draft, blk);
         const blockingArmor = pierces ? 0 : effBlk.armor;
-        const multiplier = blk.statuses.vulnerable > 0 ? 2 : 1;
+        const multiplier = blk.statuses.vulnerable > 0 || blk.statuses.innateVulnerable ? 2 : 1;
         const rawLethalNeeded = effBlk.health <= 0 ? 0 : Math.max(1,
           Math.ceil(((hasDeathtouch ? 1 : effBlk.health) + blockingArmor) / multiplier) - blk.statuses.laceration);
         const isLast = i === survivingBlockers.length - 1;
@@ -261,6 +270,7 @@ function resolveStrikeStep(
             events,
             { piercing: pierces, combatAttack:true },
           );
+          recordHealing(att,dealt);
           if (dealt > 0) {
             attackerDealtAnyHpDamage = true;
             if (hasDeathtouch && !reflect) {
@@ -286,7 +296,8 @@ function resolveStrikeStep(
           amount: remaining,
           isTrampleOverflow: true,
         });
-        const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, remaining, events, pierces);
+        const dealt = applyAttackDamage(draft, attackingPlayer, att, heroTarget, remaining, events, pierces, d=>recordHealing(att,d));
+        recordHealing(att,dealt);
         if (dealt > 0) {
           attackerDealtAnyHpDamage = true;
           applyOnDamageStatuses(draft, attackingPlayer, att, heroTarget, dealt, events, true);
@@ -331,6 +342,7 @@ function resolveStrikeStep(
       { piercing: hasKeyword(blk, 'ARMOR_PIERCE', draft), nonCard:true },
     );
 
+    recordHealing(blk,dealt);
     if (dealt > 0) {
       if (hasKeyword(blk, 'DEATHTOUCH', draft)) {
         deathtouchMarked.add(att.instanceId);
@@ -348,6 +360,13 @@ function resolveStrikeStep(
     if (lifelinkGain[pid] > 0) {
       healTarget(draft, pid, undefined, { kind: 'HERO', playerId: pid }, lifelinkGain[pid], events);
     }
+  }
+
+  // Healing is self-only. Lethal damage or Deathtouch cannot be healed back from death.
+  for (const [minion,dealt] of healingDamage) {
+    if (dealt<2 || deathtouchMarked.has(minion.instanceId) ||
+        !findMinionOnBoard(draft,minion.instanceId) || getEffectiveCreatureStats(draft,minion).health<=0) continue;
+    healTarget(draft,minion.ownerId,minion.cardId,{kind:'MINION',instanceId:minion.instanceId},Math.floor(dealt/2),events);
   }
 
   // 4. Resolve state-based deaths before applying Combat Wear to survivors

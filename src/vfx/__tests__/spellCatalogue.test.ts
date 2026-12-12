@@ -43,7 +43,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
       const hp = slotIndex === 1 ? 4 : 2;
       board[slotIndex] = {
         instanceId: `${seat}-fixture-${slotIndex}`,
-        cardId: card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin',
+        cardId: card.creatureTargetFilter?.requiredCardId ?? (card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : card.creatureTargetFilter?.requiredNameIncludes==='คฤหาสน์แวมไพร์' ? 'dec12-black-044' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin'),
         ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
         armor: armored ? 2 : 0, keywords: card.multiCreatureTargets?.coordinatedClash ? ['FLYING'] : ['FLYING','REACH','WALL','HASTE','FIRST_STRIKE','LIFELINK'], tempAttackBonus: 0, tempHealthBonus: 0,
         tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: card.creatureTargetFilter?.minStatusStacks?.status==='wet' ? card.creatureTargetFilter.minStatusStacks.amount : 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
@@ -65,6 +65,13 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
   if(card.effects.some(e=>e.type==='TRAIN_MARKED_HAND_CREATURE'))state.players.player.hand.push({instanceId:'training-candidate',cardId:twoCost.id});
+  const graveCost=card.effects.find(e=>e.type==='FILL_BOARD_FROM_GRAVE_COST');
+  if(graveCost?.type==='FILL_BOARD_FROM_GRAVE_COST')state.players.player.graveyard=
+    Array.from({length:graveCost.count},(_,i)=>({instanceId:'fuel-'+i,cardId:twoCost.id}));
+  const maid=card.effects.find(e=>e.type==='RECYCLE_MANOR_MAID');
+  if(maid?.allowHand) state.players.player.hand.push({instanceId:'maid-to-recycle',cardId:maid.cardId});
+  const swords=card.effects.find(e=>e.type==='SWORD_GRAVE_DISARM'||e.type==='WATER_SWORD_SPEED');
+  if(swords) state.players.player.graveyard=Array.from({length:swords.count},(_,i)=>({instanceId:'sword-'+i,cardId:swords.cardId}));
   const exile=card.effects.find(e=>e.type==='EXILE_HASTE_FROM_GRAVEYARD');
   if(exile?.type==='EXILE_HASTE_FROM_GRAVEYARD')state.players.player.graveyard=
     Array.from({length:exile.count},(_,i)=>({instanceId:'haste-'+i,cardId:haste.id}));
