@@ -1,4 +1,5 @@
 import { findCardDef } from './cardRegistry';
+import { recordPermanentExile } from './grayTimeline';
 import type { CardInstance, GameState, PlayerId } from './types';
 
 const HAND_BURN_DURATION_MS = 90_000;
@@ -42,6 +43,7 @@ export function advanceHandBurnClock(state: GameState, deltaMs: number): { expir
     const drill = card.forgeDrillExpiresAtMs ?? Infinity;
     if (Math.min(borrowed, drill) > elapsed[ownerId]) return true;
     expired++;
+    recordPermanentExile(state,ownerId,card);
     if (borrowed <= drill) flame++;
     return false;
   };
