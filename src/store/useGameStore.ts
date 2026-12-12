@@ -236,11 +236,6 @@ export interface OpponentRevealState {
   manaSpent: number;
 }
 
-export interface BoardShakeState {
-  id: string;
-  intensity: 'light' | 'medium' | 'heavy';
-}
-
 export interface TurnBannerState {
   id: string;
   text: string;
@@ -329,7 +324,6 @@ export interface GameStoreState {
   buffedMinionIds: string[];
   burnedCardAlert: { playerId: PlayerId; cardId: string; id: string } | null;
   aoePulseSide: PlayerId | 'ALL_ENEMIES' | null;
-  boardShake: BoardShakeState | null;
   opponentRevealCard: OpponentRevealState | null;
   turnBanner: TurnBannerState | null;
   actionLog: ActionLogEntry[];
@@ -2171,7 +2165,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       buffedMinionIds: [],
       burnedCardAlert: null,
       aoePulseSide: null,
-      boardShake: null,
       opponentRevealCard: null,
       turnBanner: null,
       xPicker: null,
@@ -2213,24 +2206,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         });
       },
       EMOTE_DURATION_MS,
-      sessionId
-    );
-  };
-
-  const triggerBoardShake = (
-    eventId: string,
-    intensity: 'light' | 'medium' | 'heavy',
-    sessionId: number
-  ): void => {
-    const shakeId = `shake_${eventId}`;
-    set({ boardShake: { id: shakeId, intensity } });
-    scheduleTimeout(
-      () => {
-        set((state) =>
-          state.boardShake?.id === shakeId ? { boardShake: null } : {}
-        );
-      },
-      260,
       sessionId
     );
   };
@@ -2290,7 +2265,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       buffedMinionIds: [],
       burnedCardAlert: null,
       aoePulseSide: null,
-      boardShake: null,
       opponentRevealCard: null,
       turnBanner: null,
       hoveredCard: pruneHoveredCard(state.hoveredCard, finalState),
@@ -2732,7 +2706,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 side: 'ALL_ENEMIES',
                 element: 'fire',
               });
-              if (!readViewportMode().isMobile) triggerBoardShake(event.id, 'heavy', sessionId);
               const pulseSeq = ++aoePulseSeq;
               set({ aoePulseSide: 'ALL_ENEMIES' });
               scheduleTimeout(
@@ -2849,8 +2822,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
             }
             if (event.target.kind === 'HERO' && intensity === 'heavy') {
-              if (readViewportMode().isMobile) reactToHeroHit(event.target);
-              else triggerBoardShake(event.id, intensity, sessionId);
+              reactToHeroHit(event.target);
             }
             pushFloatingIndicator({
               id: `dmg_${event.id}`, target: event.target, amount: event.amount, kind: 'damage',
@@ -3033,7 +3005,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'GAME_OVER':
             sfx.play(event.winner === 'PLAYER_WIN' ? 'victory' : 'defeat');
-            if (get().gameMode === 'BOT') {
+            if (get().gameMode === 'BOT' && !get().pveActiveNpcId) {
               triggerEmote('ai', 'Good Game!', sessionId, false);
             } else if (get().gameMode === 'ONLINE' && authHooks?.onOnlineMatchEnded) {
               window.setTimeout(() => {
@@ -3045,7 +3017,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
         }
 
-        const duration = getEventDurationMs(event);
+        const duration = event.type === 'GAME_OVER' && get().pveActiveNpcId ? 0 : getEventDurationMs(event);
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
           if (!alive) return;
@@ -3747,7 +3719,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     buffedMinionIds: [],
     burnedCardAlert: null,
     aoePulseSide: null,
-    boardShake: null,
     opponentRevealCard: null,
     turnBanner: null,
     actionLog: [],
