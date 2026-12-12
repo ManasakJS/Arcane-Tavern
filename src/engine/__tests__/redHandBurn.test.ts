@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { projectEventsForSeat, projectStateForSeat } from '../../../server/projection';
-import { createMatch, dispatchAction, getCardDef, MAX_HAND_SIZE, resolveEffects, type CardEffect, type GameEvent, type GameState } from '..';
+import { createMatch, dispatchAction, getCardDef, END_TURN_HAND_LIMIT, resolveEffects, type CardEffect, type GameEvent, type GameState } from '..';
 import { getHandBurnSeconds } from '../handBurn';
 
 function game(): GameState {
@@ -54,17 +54,18 @@ describe('Red hand burn', () => {
     expect(tick(expired.state, 1).state.players.player.resources.RED).toBe(1);
   });
 
-  it('does not mark overdrawn cards or an earlier hand card', () => {
+  it('marks one freshly drawn card above ten, not an earlier hand card', () => {
     const state = game();
-    state.players.player.hand = Array.from({ length: MAX_HAND_SIZE - 1 }, (_, i) => ({
+    state.players.player.hand = Array.from({ length: END_TURN_HAND_LIMIT - 1 }, (_, i) => ({
       instanceId: 'held-' + i, cardId: 'dawn_squire',
     }));
     const events = effect(state, { type: 'DRAW_AND_MARK_BORROWED_EMBER', count: 3 });
     const drawn = events.filter(e => e.type === 'CARD_DRAWN');
-    expect(drawn).toHaveLength(1);
-    expect(events.filter(e => e.type === 'CARD_BURNED')).toHaveLength(2);
+    expect(drawn).toHaveLength(3);
+    expect(events.filter(e => e.type === 'CARD_BURNED')).toHaveLength(0);
     const marked = state.players.player.hand.filter(c => c.borrowedEmberExpiresAtMs);
-    expect(marked.map(c => c.instanceId)).toEqual([drawn[0].instanceId]);
+    expect(marked).toHaveLength(1);
+    expect(drawn.map(c=>c.instanceId)).toContain(marked[0].instanceId);
   });
 
   it('Drill accepts only own hand creatures and never awards Flame on expiration', () => {

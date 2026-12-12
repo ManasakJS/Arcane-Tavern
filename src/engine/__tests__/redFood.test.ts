@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyManaPool, createMatch, dispatchAction, getCardDef, MAX_HAND_SIZE, placeMinionInSlot } from '@/engine';
+import { createEmptyManaPool, createMatch, dispatchAction, getCardDef, END_TURN_HAND_LIMIT, placeMinionInSlot } from '@/engine';
 import { nextInt } from '../rng';
 
 const chefId = 'red-rework-flaming-chef';
@@ -65,11 +65,12 @@ describe('Flaming Chef and Camping Flame', () => {
     expect(result.state.players.player.hand).toHaveLength(0);
   });
 
-  it('does not overflow a full hand or add a food card to the graveyard', () => {
+  it('generates food even with ten held, without putting it into the graveyard', () => {
     const state = withChef(0);
-    state.players.player.hand = Array.from({ length: MAX_HAND_SIZE }, (_, i) => ({ instanceId: 'h' + i, cardId: boarId }));
+    state.players.player.hand = Array.from({ length: END_TURN_HAND_LIMIT }, (_, i) => ({ instanceId: 'h' + i, cardId: boarId }));
     const result = cook(state);
-    expect(result.state.players.player.hand).toEqual(state.players.player.hand);
+    expect(result.state.players.player.hand.slice(0, END_TURN_HAND_LIMIT)).toEqual(state.players.player.hand);
+    expect(result.state.players.player.hand).toHaveLength(END_TURN_HAND_LIMIT+1);
     expect(result.state.players.player.graveyard).toEqual(state.players.player.graveyard);
   });
 

@@ -8,7 +8,7 @@ import {
   getBoardMinions,
   getTotalAvailableMana,
   MAX_CREATURE_SLOTS,
-  MAX_HAND_SIZE,
+  END_TURN_HAND_LIMIT,
   MAX_MANA_PER_COLOR,
   STARTING_HERO_HP,
   type GameState,
@@ -165,13 +165,13 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     });
   });
 
-  it('resolves lightning_bolt, murder_blade, frost_bind, valiant_stance, elven_scout, and unsummon_wave (incl. hand-full burn to graveyard)', () => {
+  it('resolves lightning_bolt, murder_blade, frost_bind, valiant_stance, elven_scout, and unsummon_wave (incl. bounce to hands already at ten)', () => {
     // Arrange
     const base = createPlayingState();
     const friendly = makeCreature({ instanceId: 'f_1', ownerId: 'player', slotIndex: 0, attack: 2, health: 2 });
     const enemy1 = makeCreature({ instanceId: 'e_1', ownerId: 'ai', slotIndex: 0, attack: 4, health: 5 });
     const enemy2 = makeCreature({ instanceId: 'e_2', ownerId: 'ai', slotIndex: 1, attack: 3, health: 4 });
-    const fullAiHand = Array.from({ length: MAX_HAND_SIZE }, (_, idx) => ({
+    const fullAiHand = Array.from({ length: END_TURN_HAND_LIMIT }, (_, idx) => ({
       instanceId: `ai_h_${idx}`,
       cardId: 'zephyr_hawk',
     }));
@@ -248,7 +248,7 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     expect(state.players.player.maxManaPool.GREEN).toBe(greenMaxBefore + 1);
     expect(getTotalAvailableMana(state.players.player)).toBe(totalBeforeScout - 2 + 1);
 
-    // 5. Unsummon Wave on e_1 while AI hand is 10 -> bounces & burns!
+    // 5. Unsummon Wave on e_1 while AI hand is 10 -> returns the card to hand
     const bounceRes = dispatchAction(state, {
       type: 'PLAY_CARD',
       playerId: 'player',
@@ -257,9 +257,9 @@ describe('MTG v2 Instants, Combat Tricks Priority, Effects & 5 Color Legendaries
     });
     state = bounceRes.state;
     expect(getBoardMinions(state.players.ai).some((m) => m.instanceId === 'e_1')).toBe(false);
-    expect(state.players.ai.hand).toHaveLength(MAX_HAND_SIZE);
+    expect(state.players.ai.hand).toHaveLength(END_TURN_HAND_LIMIT + 1);
     expect(bounceRes.events).toContainEqual(
-      expect.objectContaining({ type: 'CREATURE_BOUNCED', instanceId: 'e_1', burned: true }),
+      expect.objectContaining({ type: 'CREATURE_BOUNCED', instanceId: 'e_1', burned: false }),
     );
 
     // 6. Murder Blade destroys e_2 cleanly and sends e_2 to AI graveyard

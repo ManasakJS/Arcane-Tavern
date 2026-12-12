@@ -7,7 +7,7 @@ import {
   findCardDef,
   getOpponentId,
   getTotalAvailableMana,
-  MAX_HAND_SIZE,
+  END_TURN_HAND_LIMIT,
   MAX_MANA_PER_COLOR,
   STARTING_HERO_HP,
   type GameState,
@@ -255,7 +255,7 @@ describe('Mulligan, 40 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     expect(f3.state.winner).toBe('AI_WIN');
   });
 
-  it('burns drawn card into graveyard when hand size is already 10', () => {
+  it("draws a new turn card with ten already in hand; cleanup is on the drawing player's own turn end", () => {
     // Arrange
     let base = startPlayingMatch();
     base = dispatchAction(base, {
@@ -265,7 +265,7 @@ describe('Mulligan, 40 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     }).state;
 
     const player = base.players.player;
-    const fullHand = Array.from({ length: MAX_HAND_SIZE }, (_, idx) => ({
+    const fullHand = Array.from({ length: END_TURN_HAND_LIMIT }, (_, idx) => ({
       instanceId: `full_${idx}`,
       cardId: 'ember_goblin',
     }));
@@ -289,22 +289,13 @@ describe('Mulligan, 40 Starting Life, MANA_PICK, Hand Burn & Fatigue', () => {
     const result = dispatchAction(fullHandState, { type: 'END_TURN', playerId: 'ai' });
 
     // Assert
-    expect(result.state.players.player.hand).toHaveLength(MAX_HAND_SIZE);
-    expect(
-      result.state.players.player.hand.some((c) => c.instanceId === topDeckCard.instanceId),
-    ).toBe(false);
+    expect(result.state.players.player.hand).toHaveLength(END_TURN_HAND_LIMIT + 1);
+    expect(result.state.players.player.hand.slice(-1)[0]).toEqual(topDeckCard);
     expect(result.state.players.player.deck).toHaveLength(initialDeckLen - 1);
-    expect(
-      result.state.players.player.graveyard.some((c) => c.instanceId === topDeckCard.instanceId),
-    ).toBe(true);
-    expect(result.events).toContainEqual(
-      expect.objectContaining({
-        type: 'CARD_BURNED',
-        playerId: 'player',
-        instanceId: topDeckCard.instanceId,
-        cardId: topDeckCard.cardId,
-        reason: 'HAND_FULL',
-      }),
-    );
+    expect(result.state.players.player.graveyard.some(c => c.instanceId === topDeckCard.instanceId)).toBe(false);
+    expect(result.events).toContainEqual(expect.objectContaining({
+      type:'CARD_DRAWN', playerId:'player', instanceId:topDeckCard.instanceId,
+    }));
+    expect(result.state.pendingDrawHandChoice).toBeUndefined();
   });
 });
