@@ -3,6 +3,7 @@ import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
 import { prepareNamedSpell, usesNamedSpell } from '@/vfx/namedSpellFx';
 import { warmLegendaryMeteor } from '@/vfx/legendaryMeteor';
+import { DOOM_SPELL_ID, warmDoomBlackHole } from '@/vfx/doomBlackHole';
 import { effekseerLayerFor, prepareEffekseerLayer } from '@/vfx/effekseerSprites';
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/useGameStore';
@@ -20,6 +21,8 @@ import type { PlayerId } from '@/engine/types';
 import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
 import type { SpellCue } from '@/vfx/spellShowcase';
 import type { Point } from '@/vfx/types';
+import { drawEresaShift, eresaShiftDuration, eresaShifts, prepareEresaShift, type EresaShift } from '@/vfx/eresaShift';
+import { ERESA_DAY, ERESA_NIGHT } from '@/engine/glojoConfirmed';
 
 type SummonFx = {
   instanceId: string; side: PlayerId; slot: number; queuedAt: number;
@@ -102,6 +105,7 @@ export function VfxCanvas() {
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
           for (const cue of cues) {
+            if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
             prepareSpellParticles(cue);
             if (cue.cinematic === 'legendaryMeteor') warmLegendaryMeteor();
             else {
@@ -123,18 +127,30 @@ export function VfxCanvas() {
 
     const crests: GuardCrest[] = [];
     const summonFx: SummonFx[] = [];
+    const shifts: Array<EresaShift & { start: number }> = [];
     const seenSummons = new Set<string>();
     const unsubscribeSummons = useGameStore.subscribe((next, previous) => {
       if (next.gameState?.matchId !== previous.gameState?.matchId) {
+        shifts.length = 0;
         summonFx.length = 0;
         spellFx.length = 0;
         seenSummons.clear();
       }
+      if (!document.hidden && next.displayState !== previous.displayState) {
+        for (const shift of eresaShifts(previous.displayState, next.displayState)) {
+          if (!reduceMotion?.matches) prepareEresaShift();
+          if (shifts.length >= 4) shifts.shift();
+          shifts.push({ ...shift, start: performance.now() });
+          wake();
+        }
+      }
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
+        if (event.cardId === DOOM_SPELL_ID) warmDoomBlackHole();
         prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);
       } else if (event.type === 'MINION_SUMMONED' && !seenSummons.has(event.id)) {
+        if (!reduceMotion?.matches && (event.cardId === ERESA_DAY || event.cardId === ERESA_NIGHT)) prepareEresaShift();
         const summon = getLegendarySummon(event.cardId);
         if (!summon) return;
         if(seenSummons.size >= 128) seenSummons.delete(seenSummons.values().next().value!);
@@ -167,7 +183,7 @@ export function VfxCanvas() {
     let hadActiveFrame = false;
 
     const hasWork = () =>
-      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || engine.isAmbientEnabled();
+      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
 
     function wake() {
       if (rafId !== undefined || document.hidden || (!hasWork() && !hadActiveFrame)) return;
@@ -182,7 +198,7 @@ export function VfxCanvas() {
       }
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       rafId = undefined;
-      crests.length = summonFx.length = spellFx.length = 0;
+      crests.length = summonFx.length = spellFx.length = shifts.length = 0;
       engine.clear();
       if (hadActiveFrame) ctx.clearRect(0, 0, viewportW, viewportH);
       hadActiveFrame = false;
@@ -228,6 +244,14 @@ export function VfxCanvas() {
           }
           drawLegendarySummon(ctx, fx.summon, fx.image, fx.particles, fx.at, age, viewportW, viewportH,
             qualityRef.current, Boolean(reduceMotion?.matches));
+        }
+        for (let i = shifts.length - 1; i >= 0; i--) {
+          const fx = shifts[i], age = nowMs - fx.start;
+          const reduce = Boolean(reduceMotion?.matches);
+          if (age >= eresaShiftDuration(reduce)) { shifts.splice(i, 1); continue; }
+          const at = getTargetCenter({ kind: 'MINION', instanceId: fx.instanceId });
+          if (at && at.x > 0 && at.y > 0 && at.x < viewportW && at.y < viewportH) drawEresaShift(ctx, at, age, fx.intoNight,
+            compactSpellFx || qualityRef.current === 'low', reduce, viewportW, viewportH);
         }
         drawGuardCrests(ctx, crests, qualityRef.current);
         for (let i = crests.length - 1; i >= 0; i--) {

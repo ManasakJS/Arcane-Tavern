@@ -36,6 +36,7 @@ import {
 import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { CardView } from './CardView';
+import { GlassDomeCharge } from './GlassDomeCharge';
 
 function isMinionTargetable(validTargets: TargetRef[], instanceId: string): boolean {
   return validTargets.some((t) => t.kind === 'MINION' && t.instanceId === instanceId);
@@ -352,6 +353,9 @@ export const MobileCardSheet: React.FC = () => {
                   </span>
                   {locale === 'th' && <span className="text-[11px] text-tavern-parchment/60 truncate">{cardDef.nameEn}</span>}
                 </div>
+                {cardDef.whiteGlassDome && boardMinion && (
+                  <GlassDomeCharge charges={boardMinion.whiteDomeCharges ?? 0} />
+                )}
                 <p className="text-tavern-parchment/90 leading-relaxed">
                   {cardText(locale, cardDef).description}
                 </p>

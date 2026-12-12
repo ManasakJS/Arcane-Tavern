@@ -1408,6 +1408,7 @@ export const GameBoard: React.FC = () => {
               <BattlefieldCardPreview
                 card={hoveredCardDef}
                 combatWear={hoveredBoardMinion?.combatWear}
+                whiteDomeCharges={hoveredBoardMinion ? (hoveredBoardMinion.whiteDomeCharges ?? 0) : undefined}
                 attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
                 healthOverride={hoveredEffective?.health ?? hoveredCard.health}
                 maxHealthOverride={hoveredEffective?.maxHealth ?? hoveredCard.maxHealth}

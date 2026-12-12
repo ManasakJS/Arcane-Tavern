@@ -2,12 +2,13 @@ import type { ComponentProps } from 'react';
 import type { CardDefinition, CombatWear } from '@/engine';
 import { cardText, useLocale } from '@/i18n/Locale';
 import { CardView } from './CardView';
+import { GlassDomeCharge } from './GlassDomeCharge';
 
 type Props = Pick<ComponentProps<typeof CardView>,
   'attackOverride' | 'healthOverride' | 'maxHealthOverride' | 'armorOverride' |
-  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear };
+  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number };
 
-export function BattlefieldCardPreview({ card, combatWear, ...stats }: Props) {
+export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ...stats }: Props) {
   const { locale, t } = useLocale();
   const { description } = cardText(locale, card);
   return (
@@ -16,6 +17,7 @@ export function BattlefieldCardPreview({ card, combatWear, ...stats }: Props) {
         className="arcane-card-hover-preview__face" {...stats} />
       <section className="arcane-card-effect-note" aria-label={t('เอฟเฟกต์การ์ด', 'Card effects')}>
         <h3>{t('เอฟเฟกต์การ์ด', 'Card effects')}</h3>
+        {card.whiteGlassDome && whiteDomeCharges !== undefined && <GlassDomeCharge charges={whiteDomeCharges} />}
         <p>{description}</p>
         {combatWear && (
           <p><strong>{t('สึกหรอ', 'Combat Wear')}: </strong>

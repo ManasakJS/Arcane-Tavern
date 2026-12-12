@@ -2,6 +2,7 @@ import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { getColorDef } from '@/engine';
 import { ManaCrest } from './ManaCrest';
+import { GlassDomeCharge } from './GlassDomeCharge';
 import React, { useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -847,6 +848,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     minion.statuses.burn > 0
       ? Math.max(0, Math.min(100, Math.round((minion.statuses.burnRemainingMs / BURN_DURATION_MS) * 100)))
       : 0;
+  const domeCharges = card.whiteGlassDome ? minion.whiteDomeCharges ?? 0 : undefined;
   const hasAnyStatus =
     minion.statuses.poison > 0 ||
     minion.statuses.bleeding > 0 ||
@@ -1076,8 +1078,9 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           )}
 
           {/* Top-Right Status Counters (Poison, Bleeding, Laceration, Burn+Bar, Wet, Freeze, Sleep, Wear) */}
-          {hasAnyStatus && (
+          {(hasAnyStatus || domeCharges !== undefined) && (
             <div className="absolute -top-1.5 -right-1 z-20 flex flex-col items-end gap-0.5">
+              {domeCharges !== undefined && <GlassDomeCharge charges={domeCharges} compact />}
               {minion.statuses.poison > 0 && (
                 <span
                   title={t(`Poison: ตายอัตโนมัติใน ${minion.statuses.poison} เทิร์น`, `Poison: Dies in ${minion.statuses.poison} turns`)}
