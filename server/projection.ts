@@ -69,6 +69,9 @@ function mirrorTarget(target: TargetRef | undefined, seat: PlayerId): TargetRef 
 function rewritePlayerSeatIdentity(playerState: PlayerState, newId: PlayerId): void {
   if (playerState.id !== newId) {
     const holders = [playerState.hero, ...playerState.board, ...playerState.phasedOut.map(p => p.minion)];
+    for (const m of [...playerState.board, ...playerState.phasedOut.map(p=>p.minion)]) {
+      if (m?.darkChainsCasters) m.darkChainsCasters=m.darkChainsCasters.map(flipPlayerId);
+    }
     for (const holder of holders) if (holder?.statuses.burnStacks) {
       holder.statuses.burnStacks = holder.statuses.burnStacks.map(stack =>
         ({...stack, sourcePlayerId:flipPlayerId(stack.sourcePlayerId)}));
