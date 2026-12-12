@@ -1,3 +1,6 @@
+import glojoBlackRetired from "@/data/dec12-glojo-black-retired.json";
+import glojoBlackWave from "@/data/dec12-glojo-black-wave-cards.json";
+import glojoStaging from '../../data/dec12-glojo-staging-cards.json';
 import whiteCards from '@/data/white-rework-cards.json';
 import whiteRetired from '@/data/white-rework-retired.json';
 import iceGiant from '../../data/dec11-ice-giant-cards.json';
@@ -106,24 +109,24 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards];
-    const retired = new Set([...blueReworkRetired,...whiteRetired]);
+    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave];
+    const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired]);
     expect(getAllCards()).toHaveLength(authored.length);
     expect(cards).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
     expect(getAllDecks()).toHaveLength(54);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
-    for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6]);
+    for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...glojoStaging,...glojoBlackWave].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&glojoBlackRetired.includes(c.id)).length));
     expect(split('WHITE')).toEqual([20,24,13,6].map((n,i)=>
       n + whiteCards.filter(c=>c.collectible&&c.rarity===rarities[i]).length -
         whiteRetired.filter(id=>getCardDef(id).color==='WHITE'&&getCardDef(id).rarity===rarities[i]).length));
     expect(split('BLUE')).toEqual([20,24,13,6].map((n,i) =>
-      n + [...blueReworkCards, ...iceGiant].filter(c=>c.collectible && c.rarity===rarities[i]).length -
+      n + [...blueReworkCards, ...iceGiant, ...glojoStaging].filter(c=>c.color==='BLUE' && c.collectible && c.rarity===rarities[i]).length -
       blueReworkRetired.filter(id=>getCardDef(id).color==='BLUE' && getCardDef(id).rarity===rarities[i]).length));
     expect(split('RED')).toEqual([15,19,8,4].map((n,i)=>n + redReworkCards.filter(c=>c.collectible && c.rarity===rarities[i]).length));
-    expect(split('YELLOW')).toEqual([15,19,19,3]);
-    expect(split('GREEN')).toEqual([17,33,16,7]);
+    expect(split('YELLOW')).toEqual([15,19,19,4]); // No Retreat is newly Legendary.
+    expect(split('GREEN')).toEqual([17,32,17,7]); // Emerald Canopy Field moves from Rare to Epic.
     expect(split('MULTI')).toEqual([11,14,6,3].map((n,i)=>n - blueReworkRetired.filter(id=>getCardDef(id).color==='MULTI' && getCardDef(id).rarity===rarities[i]).length));
     expect(split('COLORLESS')).toEqual([13,15,8,4]);
     const fullColorPairs = setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible).map(group));

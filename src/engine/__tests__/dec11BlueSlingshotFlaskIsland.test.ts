@@ -108,13 +108,13 @@ describe('Great Ice Island', () => {
     s.players.player.field=null;
     expect(getValidGraveyardResourceTargets(s,'player','BLUE')).toEqual([{kind:'MINION',instanceId:'ally'}]);
   });
-  it('has a separate four-drop ability and only decrements its cooldown at owner turn starts', () => {
+  it('has a separate three-drop ability and only decrements its cooldown at owner turn starts', () => {
     let s=dispatchAction(setup('dec11-blue-053'),play).state;
     placeMinionInSlot(s,'ai',getCardDef(big),'foe',2);
     s.players.player.resources.BLUE=8;
     const act={type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId:'test',abilityId:'dec11-blue-053-tap',target} as const;
     s=dispatchAction(s,act).state;
-    expect(s.players.player.resources.BLUE).toBe(4);
+    expect(s.players.player.resources.BLUE).toBe(5);
     expect(s.players.player.resourceUsesThisTurn.BLUE).toBe(0);
     expect(s.players.ai.board[2]?.statuses.freeze).toBe(1);
     advance(s,'ai');

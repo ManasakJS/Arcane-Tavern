@@ -24,7 +24,7 @@ describe('three-color balance pass', () => {
     const watcher = getCardDef('ex-neutral-012');
     expect(watcher).toMatchObject({ cost: 2, attack: 1, health: 3, color: 'COLORLESS', keywords: ['REACH'] });
     const decks = new Map(getAllDecks().map(deck => [deck.id, deck.cardIds]));
-    expect(decks.get('black_deck')).toContain('dread_necromancer');
+    expect(decks.get('black_deck')).toContain('dec12-black-020');
     expect(decks.get('gray_deck')).toContain('hourglass_acolyte');
     expect(decks.get('pair_black_gray')).toContain('temporal_return');
     expect(decks.get('pair_blue_red')).toContain('dec11-blue-015');
