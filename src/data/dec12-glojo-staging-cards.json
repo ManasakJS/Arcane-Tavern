@@ -1,0 +1,616 @@
+[
+  {
+    "id": "dec12-purple-blood-bargain",
+    "name": "แลกด้วยเลือด",
+    "nameEn": "Blood Bargain",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "description": "ฮีโร่ฝ่ายเรารับความเสียหาย 4 หน่วยทะลุเกราะ และครีเชอร์ฝ่ายเราทุกตัวได้รับ +0/+2 ถาวร",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 4,
+        "piercing": true
+      },
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 0,
+        "health": 2
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-blue-leviathan-fin",
+    "name": "เลวีอาธานสะบัดครีบ",
+    "nameEn": "Leviathan’s Fin",
+    "colors": [
+      "BLUE"
+    ],
+    "color": "BLUE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "keywords": [],
+    "description": "มอบ Freeze ให้ครีเชอร์ศัตรูในช่อง 1, 2, 6 และ 7 • คอมโบ: เมื่อชิ้นส่วนทั้งสี่อยู่ในมือ รวมอัตโนมัติ",
+    "effects": [
+      {
+        "type": "LEVIATHAN_FREEZE_SLOTS",
+        "slots": [
+          0,
+          1,
+          5,
+          6
+        ]
+      }
+    ],
+    "collectible": false,
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-blue-leviathan-dance",
+    "name": "เลวีอาธานร่ายรำคอมโบ",
+    "nameEn": "dance",
+    "colors": [
+      "BLUE"
+    ],
+    "color": "BLUE",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "keywords": [],
+    "description": "มอบ Wet +4 และ Freeze ให้ครีเชอร์ศัตรูทุกตัว จากนั้นสร้างความเสียหาย 8 หน่วยแก่ครีเชอร์เหล่านั้น ไม่ส่งผลต่อฮีโร่",
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "ENEMY",
+        "filter": {},
+        "action": {
+          "kind": "STATUS",
+          "status": "wet",
+          "amount": 4
+        }
+      },
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "ENEMY",
+        "filter": {},
+        "action": {
+          "kind": "STATUS",
+          "status": "freeze",
+          "amount": 1
+        }
+      },
+      {
+        "type": "AOE_ENEMY_MINIONS",
+        "amount": 8
+      }
+    ],
+    "collectible": false,
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-purple-eresa-day",
+    "name": "เอเรซา ผู้เฝ้าบ่อเลือด",
+    "nameEn": "Eresa",
+    "colors": [
+      "BLACK"
+    ],
+    "color": "BLACK",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "BLACK": 9
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "keywords": [],
+    "description": "เมื่อเริ่มเทิร์นฝ่ายเราในเวลากลางวัน ดูดพลังชีวิต 4 หน่วยจากฮีโร่ศัตรูทะลุเกราะ และเลือกครีเชอร์ฝ่ายเรา 1 ตัวให้ได้รับ +0/+4 • กลางคืน: แปลงร่างเป็นแวมไพร์เอเรซา",
+    "effects": [],
+    "collectible": true,
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 5,
+    "health": 5,
+    "baseArmor": 0,
+    "ownerTurnStartEffects": [
+      {
+        "type": "ERESA_DAY_AURA"
+      }
+    ]
+  },
+  {
+    "id": "dec12-purple-eresa-night",
+    "name": "แวมไพร์เอเรซา ผู้บ้าเลือด",
+    "nameEn": "Vampire Eresa",
+    "colors": [
+      "BLACK"
+    ],
+    "color": "BLACK",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "BLACK": 9
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "keywords": [
+      "FLYING",
+      "LIFELINK",
+      "INFLICT_BLEED",
+      "UNTIRING"
+    ],
+    "description": "ต้นแบบทดสอบแปลงร่างเท่านั้น ยังไม่เปิดให้จัดเด็ค",
+    "effects": [],
+    "collectible": false,
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-purple-reaperless-scythe",
+    "name": "คมเคียวไร้ยมทูต",
+    "nameEn": "Reaperless Scythe",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "description": "ฮีโร่ฝ่ายเรารับความเสียหาย 2 หน่วยทะลุเกราะ จากนั้นสร้างความเสียหาย 6 หน่วยแก่ศัตรูเป้าหมาย 1 ราย แล้วจั่วการ์ด 1 ใบ",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 2,
+        "piercing": true
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 6
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ENEMY",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-blue-016",
+    "name": "ปรมาจารย์มีดน้ำบิน",
+    "nameEn": "Water Knife Grandmaster",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "ETB: เพิ่มมีดน้ำบิน 8 ใบในสุสานฝ่ายเรา แล้วทำดาเมจ 1 และมอบ Wet 4 ให้ครีเชอร์ศัตรูทุกตัว",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-blue-046",
+        "count": 8
+      },
+      {
+        "type": "WATER_KNIFE_VOLLEY",
+        "wet": 4,
+        "alwaysWet": true
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    },
+    "attack": 6,
+    "health": 10
+  },
+  {
+    "id": "dec12-blue-017",
+    "name": "เตรียมร่ายรำ",
+    "nameEn": "Prepare the Blade Dance",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 3 ตัว: มอบ Wet 1 หรือทำดาเมจ 1 แทนถ้าติด Wet อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 3 ใบในสุสานฝ่ายเรา",
+    "effects": [
+      {
+        "type": "WATER_KNIFE_VOLLEY",
+        "wet": 1,
+        "count": 3
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-blue-046",
+        "count": 3
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    }
+  },
+  {
+    "id": "dec12-blue-018",
+    "name": "พายุมีดน้ำบิน",
+    "nameEn": "Water Knife Storm",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 6 ตัว: มอบ Wet 1 หรือทำดาเมจ 1 แทนถ้าติด Wet อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 6 ใบในสุสานฝ่ายเรา",
+    "effects": [
+      {
+        "type": "WATER_KNIFE_VOLLEY",
+        "wet": 1,
+        "count": 6
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-blue-046",
+        "count": 6
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    }
+  },
+  {
+    "id": "dec12-blue-019",
+    "name": "มีดน้ำบินถาโถม",
+    "nameEn": "Water Knife Deluge",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "BLUE": 9
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 7 ตัว: มอบ Wet 2 หรือทำดาเมจ 1 แทนถ้าติด Wet อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 14 ใบในสุสานฝ่ายเรา",
+    "effects": [
+      {
+        "type": "WATER_KNIFE_VOLLEY",
+        "wet": 2,
+        "count": 7
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-blue-046",
+        "count": 14
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    }
+  },
+  {
+    "id": "dec12-blue-020",
+    "name": "ไอวารี อาร์เคนดาบน้ำบิน",
+    "nameEn": "Ivari, Arcane Water Swords",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "Reach • ใช้ความสามารถโดยไม่ Tap ได้ 1 ครั้งต่อเทิร์น: เรียกดาบน้ำบิน 6 ตัว สำหรับแต่ละตัวที่ลงไม่ได้ ไอวารีได้รับ +1/+0",
+    "effects": [],
+    "keywords": [
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    },
+    "attack": 6,
+    "health": 24,
+    "activatedAbility": {
+      "id": "ivari-water-swords",
+      "name": "เรียกดาบน้ำบิน",
+      "description": "เรียกดาบน้ำบิน",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SUMMON_WITH_OVERFLOW_ATTACK",
+          "cardId": "dec12-blue-021",
+          "count": 6
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec12-blue-021",
+    "name": "ดาบน้ำบิน",
+    "nameEn": "Flying Water Sword",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "เมื่อทำดาเมจต่อสู้ถึง HP มอบ Wet 1 • Final Trigger: ครีเชอร์ที่ถูกดาบนี้บล็อกในรอบการต่อสู้ที่ดาบตายได้รับ −1/−0 ถาวร",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    },
+    "attack": 1,
+    "health": 1,
+    "onDamageStatuses": {
+      "wet": 1
+    },
+    "finalTrigger": [
+      {
+        "type": "DEBUFF_BLOCKED_ATTACKER",
+        "attack": 1
+      }
+    ]
+  },
+  {
+    "id": "dec12-blue-022",
+    "name": "ดาบน้ำบินปลดอาวุธ",
+    "nameEn": "Water Sword Disarm",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "นำดาบน้ำบิน 8 ใบออกจากสุสานฝ่ายเราเป็นค่าใช้จ่าย มอบ Weakened 1 เทิร์นให้ครีเชอร์ศัตรูทุกตัว",
+    "effects": [
+      {
+        "type": "SWORD_GRAVE_DISARM",
+        "cardId": "dec12-blue-021",
+        "count": 8
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    }
+  },
+  {
+    "id": "dec12-blue-023",
+    "name": "ความไวดุจสายน้ำ",
+    "nameEn": "Swift as Running Water",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "นำดาบน้ำบินออกจากสุสานฝ่ายเราสูงสุด 8 ใบ สุ่มยิงครีเชอร์ศัตรู 1 ครั้งต่อใบ เริ่มที่ 1 ดาเมจ ทุกครั้งที่ฆ่าได้เพิ่มดาเมจลูกถัดไปอีก 1",
+    "effects": [
+      {
+        "type": "WATER_SWORD_SPEED",
+        "cardId": "dec12-blue-021",
+        "count": 8
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    }
+  },
+  {
+    "id": "dec12-yellow-035",
+    "name": "คำสั่งห้ามถอย",
+    "nameEn": "Order: No Retreat",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 4,
+        "health": 4,
+        "temporary": true,
+        "expireGrantedHealth": true
+      }
+    ],
+    "description": "ครีเชอร์บนสนามฝ่ายเราทุกตัวได้รับ +4/+4 จนจบเทิร์น",
+    "descriptionEn": "All your creatures on the battlefield gain +4/+4 until end of turn.",
+    "art": {
+      "theme": "gold",
+      "emblem": "smith",
+      "accentColor": "#f5e6b3",
+      "bgGradient": "linear-gradient(135deg, #3a2e0d 0%, #854d0e 55%, #facc15 100%)"
+    }
+  }
+]

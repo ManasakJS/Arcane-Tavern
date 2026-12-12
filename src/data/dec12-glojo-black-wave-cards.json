@@ -1,0 +1,3109 @@
+[
+  {
+    "id": "dec12-black-002",
+    "name": "โครงกระดูกสุสาน",
+    "nameEn": "Graveyard Skeleton",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "เมื่อลงสุสานจากสนาม มอบทรัพยากรม่วง 1 หน่วย",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 1,
+    "health": 1,
+    "resourceOnTokenDeath": true
+  },
+  {
+    "id": "dec12-black-003",
+    "name": "หนูซอมบี้",
+    "nameEn": "Zombie Rat",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Final Trigger: ฮีโร่ฝ่ายเราฟื้น HP 1 หน่วย",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 1,
+    "finalTrigger": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-004",
+    "name": "คนประกอบโลงศพ",
+    "nameEn": "Coffin Maker",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Final Trigger: ฮีโร่ฝ่ายเราได้รับเกราะ 1 หน่วย",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 1,
+    "finalTrigger": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-005",
+    "name": "ควันขมความมืด",
+    "nameEn": "Bitter Dark Smoke",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "description": "ร่ายเฉพาะ Combat Tricks: ลด ATK ครีเชอร์ศัตรู 1 จนจบการต่อสู้นี้ กลางคืนลด 3 แทน",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 1,
+        "nightAmount": 3,
+        "duration": "COMBAT"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "dec12-black-007",
+    "name": "แวมไพร์",
+    "nameEn": "Vampire",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Lifelink",
+    "effects": [],
+    "keywords": [
+      "LIFELINK"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "dec12-black-008",
+    "name": "ทำสัญลักษณ์ข้อห้ามแห่งสุสาน",
+    "nameEn": "Graveyard Prohibition Sigil",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ทำเครื่องหมายครีเชอร์ศัตรูทั้งหมดที่อยู่บนสนาม เมื่อตายจะไม่มอบทรัพยากร",
+    "effects": [
+      {
+        "type": "DENY_ENEMY_DEATH_RESOURCES"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-010",
+    "name": "นักเก็บเลือด",
+    "nameEn": "Blood Collector",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ETB กลางคืน: ดูดพลังชีวิต 2 จากครีเชอร์ศัตรู 1 ตัว",
+    "effects": [
+      {
+        "type": "DRAIN_TARGET",
+        "amount": 2,
+        "onlyAt": "NIGHT"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "dec12-black-012",
+    "name": "ผู้ประดิษฐ์กระดูกแห่งสุสาน",
+    "nameEn": "Grave Bone Artificer",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 1/1 จำนวน 3 ตัว",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-013",
+    "name": "ความมืดแลกชีวิต",
+    "nameEn": "Darkness for a Life",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือกทำลายครีเชอร์เรา 1 ตัว และสร้างความเสียหาย 3 หน่วยแก่ครีเชอร์ศัตรู 1 ตัว",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "opposingPair": {
+        "sacrificeFriendly": true,
+        "enemyEffects": [
+          {
+            "type": "DAMAGE",
+            "amount": 3
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "dec12-black-016",
+    "name": "สนิมสลายเกราะ",
+    "nameEn": "Armor-Corroding Rust",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ทำลายเกราะของครีเชอร์ทุกตัวทั้งสองฝั่ง",
+    "effects": [
+      {
+        "type": "STRIP_BOARD_ARMOR"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-017",
+    "name": "ร่ายชื่อบัญชีกระดูก",
+    "nameEn": "Recite the Bone Ledger",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ทำลายโครงกระดูกสุสานฝ่ายเรา 1 ตัว เพื่อจั่ว 3 ใบ",
+    "effects": [
+      {
+        "type": "SACRIFICE_FRIENDLY_FOR",
+        "bonusEffects": [
+          {
+            "type": "DRAW_CARDS",
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "creatureTargetFilter": {
+      "requiredCardId": "dec12-black-002"
+    }
+  },
+  {
+    "id": "dec12-black-020",
+    "name": "เนโครแมนเซอร์ผู้ชักใยโครงกระดูก",
+    "nameEn": "Skeleton Puppeteer Necromancer",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ETB: สละ HP ฮีโร่ 2 แล้วเรียกโครงกระดูกสุสาน 2 ตัว • Final Trigger: เรียกโครงกระดูกสุสาน 1 ตัว",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 2
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 2
+      }
+    ],
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 4,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-021",
+    "name": "ผู้บันทึกหนี้เลือด",
+    "nameEn": "Blood Debt Scribe",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "ETB: ฮีโร่เรารับความเสียหายทะลุเกราะ 6 หน่วย นำครีเชอร์ Legendary ค่าร่ายไม่เกิน 10 จากเด็คขึ้นมือ 1 ใบ",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 6,
+        "piercing": true
+      },
+      {
+        "type": "FIND_DECK_CARD",
+        "cardType": "CREATURE",
+        "rarity": "LEGENDARY",
+        "maxCost": 10
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 4
+  },
+  {
+    "id": "dec12-black-022",
+    "name": "พิธีกรรมแลกผู้เฝ้า",
+    "nameEn": "Rite of the Guardian Exchange",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "สังเวยครีเชอร์ฝ่ายเรา 1 ตัว เรียกโครงกระดูกสุสาน 1/1 จำนวน 4 ตัว และจั่ว 1 ใบ",
+    "effects": [
+      {
+        "type": "SACRIFICE_FRIENDLY_FOR",
+        "bonusEffects": [
+          {
+            "type": "SUMMON_TOKEN",
+            "tokenCardId": "dec12-black-002",
+            "count": 4
+          },
+          {
+            "type": "DRAW_CARDS",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-023",
+    "name": "ค่าจ้างสำหรับเก็บศพ",
+    "nameEn": "Fee for the Dead",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "ทำลายครีเชอร์ศัตรูระดับ Epic หรือต่ำกว่า 1 ตัว ฮีโร่เรารับความเสียหายทะลุเกราะ 3 หน่วย",
+    "effects": [
+      {
+        "type": "DESTROY_MINION",
+        "maxRarity": "EPIC"
+      },
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 3,
+        "piercing": true
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-027",
+    "name": "สตรีบรรณาการโครงกระดูก",
+    "nameEn": "Lady of the Bone Tribute",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "Lifelink • Final Trigger: เรียกโครงกระดูกสุสาน 1/1 จำนวน 4 ตัว",
+    "effects": [],
+    "keywords": [
+      "LIFELINK",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 4,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-029",
+    "name": "ค่าผ่านแดนความมืด",
+    "nameEn": "Dark Border Toll",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "แต่ละฝ่ายเลือกครีเชอร์ฝ่ายตัวเองเก็บไว้สูงสุด 2 ตัว ทำลายตัวที่เหลือของทั้งสองฝ่ายพร้อมกัน",
+    "effects": [
+      {
+        "type": "BOTH_CHOOSE_SURVIVORS",
+        "limit": 2,
+        "outcome": "DESTROY"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-030",
+    "name": "DOOM!",
+    "nameEn": "DOOM!",
+    "cost": 11,
+    "manaCost": {
+      "colored": {
+        "BLACK": 11
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "description": "นำครีเชอร์ทั้งสองฝั่งที่ค่าร่ายไม่เกิน 11 ออกจากเกม โดยไม่กระตุ้น Final Trigger",
+    "effects": [
+      {
+        "type": "EXILE_BOARD_BY_COST",
+        "maxCost": 11
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-032",
+    "name": "ราชาโครงกระดูก",
+    "nameEn": "Skeleton King",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLACK": 12
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "Final Trigger: กลับมาด้วย 8/8 แล้ว 4/4 ก่อนสิ้นสุด",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 12,
+    "health": 12,
+    "deathTransformCardId": "dec12-black-3201"
+  },
+  {
+    "id": "dec12-black-3201",
+    "name": "ราชาโครงกระดูก",
+    "nameEn": "Skeleton King",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLACK": 12
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "Final Trigger: กลับมาด้วย 4/4",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 8,
+    "health": 8,
+    "deathTransformCardId": "dec12-black-3202"
+  },
+  {
+    "id": "dec12-black-3202",
+    "name": "ราชาโครงกระดูก",
+    "nameEn": "Skeleton King",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLACK": 12
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ร่างสุดท้ายของราชาโครงกระดูก",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 4
+  },
+  {
+    "id": "dec12-black-037",
+    "name": "เทโครงกระดูก",
+    "nameEn": "Pour the Skeletons",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "จ่ายทรัพยากรม่วง 12 หน่วย ฮีโร่เราได้เกราะ 8 และเพิ่มโครงกระดูกสุสาน 12 ใบในสุสานเรา",
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 8
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec12-black-002",
+        "count": 12
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "graveResourceCost": {
+      "color": "BLACK",
+      "amount": 12
+    }
+  },
+  {
+    "id": "dec12-black-042",
+    "name": "นักล่าแวมไพร์",
+    "nameEn": "Vampire Hunter",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Reach",
+    "effects": [],
+    "keywords": [
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 1,
+    "health": 2
+  },
+  {
+    "id": "dec12-black-043",
+    "name": "โกเล็มเหม็นเน่า",
+    "nameEn": "Putrid Golem",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Wall • ETB: ฮีโร่เรารับความเสียหายทะลุเกราะ 4 หน่วย",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 4,
+        "piercing": true
+      }
+    ],
+    "keywords": [
+      "WALL",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 7
+  },
+  {
+    "id": "dec12-black-044",
+    "name": "คนรับใช้สาวคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Maid",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ETB: ฮีโร่เรารับความเสียหายทะลุเกราะ 2 หน่วย นำการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบจากเด็คขึ้นมือ",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 2,
+        "piercing": true
+      },
+      {
+        "type": "FIND_DECK_CARD",
+        "nameIncludes": "คฤหาสน์แวมไพร์"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 1,
+    "health": 3
+  },
+  {
+    "id": "dec12-black-048",
+    "name": "ซุปเลือด",
+    "nameEn": "Blood Soup",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "นำการ์ดที่ติดชื่อแวมไพร์ 1 ใบจากเด็คขึ้นมือ",
+    "effects": [
+      {
+        "type": "FIND_DECK_CARD",
+        "nameIncludes": "แวมไพร์"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-065",
+    "name": "ขวดโลหิตของเจ้าของเลือด",
+    "nameEn": "Owner’s Blood Vial",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "description": "ฟื้น HP ฮีโร่เราขึ้น 12 หน่วย",
+    "effects": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 12
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-067",
+    "name": "ขวดโลหิตของใคร?",
+    "nameEn": "Whose Blood Is It?",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "description": "สุ่มฟื้น HP หรือสร้างความเสียหาย 1–12 หน่วยแก่ฮีโร่ฝ่ายเรา",
+    "effects": [
+      {
+        "type": "RANDOM_BLOOD_VIAL",
+        "maxAmount": 12,
+        "alwaysSelf": true
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-069",
+    "name": "ขวดปริศนา",
+    "nameEn": "Riddle Vial",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "description": "เลือกครีเชอร์หรือฮีโร่ฝ่ายใดก็ได้ สุ่มฟื้น HP หรือสร้างความเสียหาย 1–12 หน่วย",
+    "effects": [
+      {
+        "type": "RANDOM_BLOOD_VIAL",
+        "maxAmount": 12
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ANY",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-072",
+    "name": "สมัครงานสาวรับใช้คฤหาสน์แวมไพร์",
+    "nameEn": "Now Hiring: Vampire Manor",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "สับการ์ดคนรับใช้สาวคฤหาสน์แวมไพร์ 3 ใบเข้าเด็คเรา",
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "dec12-black-044",
+        "count": 3
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-078",
+    "name": "ทองคำเลือด",
+    "nameEn": "Blood Gold",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เพิ่มมานาม่วงชั่วคราว 1 หน่วยในเทิร์นนี้",
+    "effects": [
+      {
+        "type": "GAIN_COLOR_MANA",
+        "color": "BLACK",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-080",
+    "name": "คนรับแขกคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Host",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ไม่มีความสามารถ",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "dec12-black-081",
+    "name": "โต๊ะอาหารส่วนตัวในคฤหาสน์แวมไพร์",
+    "nameEn": "Private Dinner at the Vampire Manor",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เพิ่มการ์ดอาหารทั้งสี่ชนิดขึ้นมืออย่างละ 1 ใบ",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec12-black-082"
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec12-black-083"
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec12-black-084"
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec12-black-085"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-082",
+    "name": "ทาร์ทาร์เนื้อกวาง",
+    "nameEn": "Venison Tartare",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +4/+0 จนจบเทิร์น",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 4,
+        "health": 0
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-083",
+    "name": "อกเป็ดย่างหนังกรอบ",
+    "nameEn": "Crispy Duck Breast",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +0/+4 จนจบเทิร์น",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 4
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-085",
+    "name": "เค้กช็อกโกแลตดาร์กเข้มข้นสอดไส้เชอร์รีดำ",
+    "nameEn": "Dark Chocolate Black Cherry Cake",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +1/+1 ถาวร",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 1,
+        "health": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-084",
+    "name": "เนื้อวัวชั้นดีห่อด้วยเห็ดบดและแป้งพัฟอบจนเป็นสีทอง",
+    "nameEn": "Golden Beef Wellington",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ฟื้น HP ฮีโร่ฝ่ายเรา 4 หน่วย",
+    "effects": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 4
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-006",
+    "name": "เกราะกระดูก",
+    "nameEn": "Bone Armor",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ฮีโร่เราได้รับเกราะตามจำนวนครีเชอร์ที่มีคำว่า กระดูก ในชื่อที่ตายในเทิร์นนี้",
+    "effects": [
+      {
+        "type": "ARMOR_PER_NAMED_DEATH",
+        "nameIncludes": "กระดูก"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-009",
+    "name": "นครสุสานโครงกระดูก",
+    "nameEn": "Necropolis of the Skeletons",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "FIELD",
+    "description": "ETB กลางคืน: เรียกโครงกระดูกสุสาน 7 ตัว ตัวที่ลงได้ทั้งหมดรับ +1/+1 ต่อหนึ่งตัวที่ลงไม่ได้ • Tap จ่ายทรัพยากรม่วง 2 เรียกโครงกระดูกสุสาน 2 ตัว",
+    "effects": [
+      {
+        "type": "NIGHT_SKELETON_WAVE",
+        "cardId": "dec12-black-002",
+        "count": 7
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "fieldBiome": "STONE",
+    "activatedAbility": {
+      "id": "glojo-black-tap",
+      "name": "เรียกโครงกระดูกสุสาน",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec12-black-002",
+          "count": 2
+        }
+      ],
+      "description": "เรียกโครงกระดูกสุสาน",
+      "graveResourceCost": {
+        "color": "BLACK",
+        "amount": 2
+      }
+    }
+  },
+  {
+    "id": "dec12-black-024",
+    "name": "ค่าผ่านทางแห่งความมืด",
+    "nameEn": "Dark Passage Toll",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ทั้งสองฝั่ง ฟื้น HP ฮีโร่เราตัวละ 2 ต่อครีเชอร์ที่ตายจากดาเมจนี้ (กลางคืนตัวละ 3)",
+    "effects": [
+      {
+        "type": "BOARD_DAMAGE_HEAL_PER_KILLED",
+        "amount": 2,
+        "heal": 2,
+        "nightHeal": 3
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-025",
+    "name": "ช่างเย็บหนัง",
+    "nameEn": "Hidesewing Artisan",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Aura: เมื่อครีเชอร์ตาย เรียกโครงกระดูกสุสาน 1 ตัว",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 4,
+    "summonsOnAnyCreatureDeath": "dec12-black-002"
+  },
+  {
+    "id": "dec12-black-033",
+    "name": "จ้าวแห่งความโกลาหล DOOM",
+    "nameEn": "DOOM, Lord of Chaos",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "BLACK": 18
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "Tap จ่ายมานาม่วง 8: ทำลายครีเชอร์บนสนามทั้งสองฝั่งที่ค่าร่ายไม่เกิน 8 • ใช้ได้สูงสุด 2 ครั้งต่อเกม",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 13,
+    "health": 13,
+    "activatedAbility": {
+      "id": "glojo-black-tap",
+      "name": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 8",
+      "cost": {
+        "colored": {
+          "BLACK": 8
+        },
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "DESTROY_BOARD_BY_COST",
+          "maxCost": 8
+        }
+      ],
+      "description": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 8",
+      "usesPerInstance": 2
+    }
+  },
+  {
+    "id": "dec12-black-047",
+    "name": "พ่อครัวคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Chef",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Tap: รับซุปเลือด 1 ใบตอนเริ่มเทิร์นถัดไปของเรา หากพ่อครัวยังอยู่บนสนาม",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 4,
+    "activatedAbility": {
+      "id": "glojo-black-tap",
+      "name": "ปรุงซุปเลือด",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SCHEDULE_TURN_EFFECTS",
+          "turns": 2,
+          "onceOn": "NEXT_OWNER_TURN",
+          "effects": [
+            {
+              "type": "ADD_HAND_CARD_IF_SOURCE",
+              "cardId": "dec12-black-048"
+            }
+          ]
+        }
+      ],
+      "description": "ปรุงซุปเลือด"
+    }
+  },
+  {
+    "id": "dec12-black-054",
+    "name": "ผู้ดูแลโลงศพเจ้านายคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Coffin Attendant",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Wall • ETB: เรียกโลงศพ 0/6",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-055",
+        "count": 1
+      }
+    ],
+    "keywords": [
+      "WALL",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 6
+  },
+  {
+    "id": "dec12-black-055",
+    "name": "โลงศพ",
+    "nameEn": "Vampire Coffin",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Wall • Final Trigger: โอกาส 20% นำครีเชอร์ Legendary ที่ติดชื่อ แวมไพร์ จากเด็คขึ้นมือ 1 ใบ",
+    "effects": [],
+    "keywords": [
+      "WALL",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 6,
+    "finalTrigger": [
+      {
+        "type": "FIND_DECK_CARD",
+        "cardType": "CREATURE",
+        "rarity": "LEGENDARY",
+        "nameIncludes": "แวมไพร์",
+        "chance": 20
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-056",
+    "name": "ผู้ดูแลเสื้อผ้าเจ้านายคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Wardrobe Attendant",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ETB: ครีเชอร์ Legendary ฝ่ายเรา 1 ตัวที่ชื่อมีคำว่า แวมไพร์ ได้รับ +0/+4",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 4
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3,
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "แวมไพร์",
+      "requiredRarity": "LEGENDARY"
+    }
+  },
+  {
+    "id": "dec12-black-057",
+    "name": "ครอบครัวแวมไพร์",
+    "nameEn": "The Vampire Family",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เรียกญาติและสมุนแวมไพร์ทั้งหกชนิดอย่างละ 1 ตัว ทุกตัวตายเมื่ออยู่ในแสงกลางวัน",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-058",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-059",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-060",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-061",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-062",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-063",
+        "count": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-058",
+    "name": "พ่อแวมไพร์",
+    "nameEn": "Vampire Father",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ถูกทำลายเมื่ออยู่บนสนามตอนกลางวัน",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 5,
+    "health": 1,
+    "diesInDaylight": true
+  },
+  {
+    "id": "dec12-black-059",
+    "name": "แม่แวมไพร์",
+    "nameEn": "Vampire Mother",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ถูกทำลายเมื่ออยู่บนสนามตอนกลางวัน",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 1,
+    "diesInDaylight": true
+  },
+  {
+    "id": "dec12-black-060",
+    "name": "ลูก ๆ แวมไพร์",
+    "nameEn": "Vampire Children",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ถูกทำลายเมื่ออยู่บนสนามตอนกลางวัน",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 1,
+    "diesInDaylight": true
+  },
+  {
+    "id": "dec12-black-061",
+    "name": "พี่น้องแวมไพร์",
+    "nameEn": "Vampire Siblings",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ถูกทำลายเมื่ออยู่บนสนามตอนกลางวัน",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 1,
+    "diesInDaylight": true
+  },
+  {
+    "id": "dec12-black-062",
+    "name": "เครือญาติแวมไพร์",
+    "nameEn": "Vampire Kin",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ถูกทำลายเมื่ออยู่บนสนามตอนกลางวัน",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 1,
+    "health": 1,
+    "diesInDaylight": true
+  },
+  {
+    "id": "dec12-black-063",
+    "name": "ลูกสมุนแวมไพร์",
+    "nameEn": "Vampire Henchman",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ถูกทำลายเมื่ออยู่บนสนามตอนกลางวัน",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 1,
+    "diesInDaylight": true
+  },
+  {
+    "id": "dec12-black-064",
+    "name": "ห้องทดลองโลหิต",
+    "nameEn": "Blood Laboratory",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ฮีโร่เรารับความเสียหายทะลุเกราะ 4 หน่วย สับขวดโลหิตของเจ้าของเลือด 1 ใบเข้าเด็ค",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 4,
+        "piercing": true
+      },
+      {
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "dec12-black-065",
+        "count": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-079",
+    "name": "ชุดเกราะประจำคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Armor",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวที่ติดชื่อ คฤหาสน์แวมไพร์ ได้รับ +7/+7",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 7,
+        "health": 7
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คฤหาสน์แวมไพร์"
+    }
+  },
+  {
+    "id": "dec12-black-071",
+    "name": "ปลอบใจคนรับใช้สาวคฤหาสน์แวมไพร์",
+    "nameEn": "Console the Vampire Manor Maid",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "นำคนรับใช้สาวคฤหาสน์แวมไพร์ทั้งหมดจากสุสานฝ่ายเรากลับเข้าเด็ค และเพิ่ม +3/+3 ถาวรให้การ์ดเหล่านั้น",
+    "effects": [
+      {
+        "type": "RECYCLE_NAMED_BUFF",
+        "cardId": "dec12-black-044",
+        "attack": 3,
+        "health": 3
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-075",
+    "name": "คนรับใช้สาวคฤหาสน์แวมไพร์ซุ่มซ่าม",
+    "nameEn": "The Clumsy Vampire Manor Maid",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "จั่ว 3 ใบ (มีโอกาส 20% จั่ว 4 ใบแทน) และมีโอกาส 80% ที่จะทิ้งการ์ดที่เพิ่งจั่วทั้งหมดลงสุสาน",
+    "effects": [
+      {
+        "type": "CLUMSY_DRAW"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-077",
+    "name": "ห้องเก็บสมบัติคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Treasury",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ได้รับทรัพยากรทั้งเจ็ดสีอย่างละ 4 หน่วย และเพิ่มทองคำเลือดขึ้นมือ 4 ใบ",
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "YELLOW",
+        "amount": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "WHITE",
+        "amount": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "BLUE",
+        "amount": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "BLACK",
+        "amount": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "RED",
+        "amount": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GRAY",
+        "amount": 4
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec12-black-078",
+        "count": 4
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-036",
+    "name": "กองทัพโครงกระดูก",
+    "nameEn": "Skeleton Army",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "BLACK": 10
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "description": "นำการ์ดที่ไม่ใช่โครงกระดูกสุสาน 10 ใบออกจากสุสานเรา เรียกโครงกระดูกสุสานจนเต็มสนามแล้วมอบ +3/+3 ให้โครงกระดูกที่เพิ่งเรียก",
+    "effects": [
+      {
+        "type": "FILL_BOARD_FROM_GRAVE_COST",
+        "cardId": "dec12-black-002",
+        "count": 10,
+        "attack": 3,
+        "health": 3
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-045",
+    "name": "คนทำความสะอาดเลือดคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Blood Cleaner",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "เมื่อเลือดไหลทำงาน เรียกการ์ดนี้จากเด็คฝ่ายเราลงสนามหากมีช่องว่าง (สูงสุด 1 ใบต่อการกระตุ้นแต่ละครั้ง)",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "attack": 1,
+    "health": 2,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-011",
+    "name": "ผู้เก็บเกี่ยววิญญาณ",
+    "nameEn": "Soul Harvester",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "เมื่อครีเชอร์ที่มีค่าร่ายมานาม่วงบนสนามฝ่ายเราตาย การ์ดนี้ได้รับ +1/+1 ถาวร สูงสุด 4 ครั้งต่อตัว",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3,
+    "creatureDeathReaction": {
+      "trigger": "FRIENDLY_DEATH",
+      "requiredManaColor": "BLACK",
+      "usesPerTurn": 4,
+      "usesPerInstance": 4,
+      "action": {
+        "type": "PERMANENT_SELF_BUFF",
+        "attack": 1,
+        "health": 1
+      }
+    }
+  },
+  {
+    "id": "dec12-black-038",
+    "name": "ย่อยเพื่อเอากระดูก",
+    "nameEn": "Bone Digestion",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Tap: ทำลายครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่ใช่โครงกระดูกสุสาน แล้วเพิ่มโครงกระดูกสุสานในสุสานฝ่ายเราเท่ากับค่าร่ายพิมพ์ของตัวนั้น",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 4,
+    "activatedAbility": {
+      "id": "bone-digestion",
+      "name": "ย่อยเพื่อเอากระดูก",
+      "description": "ย่อยเพื่อเอากระดูก",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "FRIENDLY_MINION",
+      "effects": [
+        {
+          "type": "BONE_DIGESTION",
+          "cardId": "dec12-black-002"
+        }
+      ],
+      "excludedTargetCardId": "dec12-black-002"
+    }
+  },
+  {
+    "id": "dec12-black-051",
+    "name": "คฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "FIELD",
+    "description": "Tap: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 2 เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 3 ตัว แล้วสุ่มรับการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบขึ้นมือ",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "fieldBiome": "STONE",
+    "activatedAbility": {
+      "id": "vampire-manor",
+      "name": "เรียกข้ารับใช้และรับการ์ดคฤหาสน์",
+      "description": "เรียกข้ารับใช้และรับการ์ดคฤหาสน์",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SELF_DAMAGE",
+          "amount": 2,
+          "piercing": true
+        },
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec12-black-053",
+          "count": 3
+        },
+        {
+          "type": "GENERATE_RANDOM_NAMED_CARD",
+          "nameIncludes": "คฤหาสน์แวมไพร์"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec12-black-052",
+    "name": "โถงทางเข้าคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Entrance Hall",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 2 ตัว",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-053",
+        "count": 2
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-053",
+    "name": "ข้ารับใช้เลือดแวมไพร์",
+    "nameEn": "Vampire Blood Servant",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Final Trigger: ฮีโร่ฝ่ายเราได้รับ Max HP +1",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 1,
+    "finalTrigger": [
+      {
+        "type": "INCREASE_MAX_HP",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-086",
+    "name": "วาเลเรียน เจ้าชายคฤหาสน์แวมไพร์",
+    "nameEn": "Valerian, Prince of Vampire Manor",
+    "cost": 30,
+    "manaCost": {
+      "colored": {
+        "BLACK": 30
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ค่าร่ายมานาม่วงลด 1 จนต่ำสุด 0 ต่อครีเชอร์ที่มีชื่อคฤหาสน์แวมไพร์แต่ละใบในมือ เด็ค และสุสานฝ่ายเรา • Flying / Trample / Haste / First Strike / Lifelink / Healing / Untiring / Bleeding • Healing: ฟื้น HP ตัวเองครึ่งหนึ่งของดาเมจต่อสู้ที่ทำถึง HP (ปัดลง) • เปราะบาง: ครีเชอร์นี้รับดาเมจสองเท่า",
+    "effects": [],
+    "keywords": [
+      "FLYING",
+      "TRAMPLE",
+      "HASTE",
+      "FIRST_STRIKE",
+      "LIFELINK",
+      "HEALING",
+      "UNTIRING",
+      "INFLICT_BLEED"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 15,
+    "health": 15,
+    "startsWithInnateVulnerable": true,
+    "namedCreatureManaDiscount": {
+      "nameIncludes": "คฤหาสน์แวมไพร์",
+      "color": "BLACK"
+    }
+  },
+  {
+    "id": "dec12-black-026",
+    "name": "โซ่ตรวนความมืด",
+    "nameEn": "Dark Chains",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ 1 ตัวที่ไม่ใช่ Legendary เมื่อจบเทิร์นของเจ้าของ มันได้รับ −0/−2 ถาวร และฮีโร่ผู้ร่ายฟื้น HP 2",
+    "effects": [
+      {
+        "type": "MARK_DARK_CHAINS"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true
+    }
+  },
+  {
+    "id": "dec12-black-034",
+    "name": "หญิงสาวผู้พิพากษาเจ้าของบาป",
+    "nameEn": "The Sin Judge",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLACK": 12
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "description": "ทำลายครีเชอร์ทั้งสองฝั่งที่ไม่ใช่ Legendary ฮีโร่เราฟื้น HP เท่ากับ HP ปัจจุบันรวมของตัวฝ่ายเราที่ถูกทำลาย แล้วรับดาเมจเท่ากับ ATK รวมของตัวศัตรูที่ถูกทำลาย",
+    "effects": [
+      {
+        "type": "SIN_JUDGE"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-035",
+    "name": "ราชินีโครงกระดูก",
+    "nameEn": "Skeleton Queen",
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "BLACK": 24
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ETB: เรียกโครงกระดูกสุสานจากสุสาน เด็ค และมือฝ่ายเราตามลำดับเท่าที่ช่องว่างพอ ต่อหนึ่งใบที่ลงไม่ได้ สุ่มให้ครีเชอร์ฝั่งเรา 1 ตัวได้รับ +1/+1 ถาวร",
+    "effects": [
+      {
+        "type": "SKELETON_QUEEN_CALL",
+        "cardId": "dec12-black-002"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 12,
+    "health": 12
+  },
+  {
+    "id": "dec12-black-076",
+    "name": "ห้องเก็บของคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Storage Room",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "สุ่มสร้างการ์ดที่มีคำว่า ขวด ในชื่อ 4 ใบ แล้วสับเข้ากองเด็คฝ่ายเรา",
+    "effects": [
+      {
+        "type": "SHUFFLE_RANDOM_NAMED_CARDS",
+        "nameIncludes": "ขวด",
+        "count": 4
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-014",
+    "name": "มือสังหารเงา",
+    "nameEn": "Shadow Assassin",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "ตราบที่ฮีโร่ฝ่ายเรามี HP ไม่เกิน 15 การ์ดนี้ได้รับ ATK +2 และมอบ Bleeding 1 สแต็กเมื่อทำดาเมจต่อสู้ถึง HP",
+    "descriptionEn": "While your hero has 15 HP or less, this creature has +2 ATK and applies 1 Bleeding stack on combat HP damage.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3,
+    "lowHpBonus": {
+      "threshold": 15,
+      "attackBonus": 2,
+      "grantKeywords": [
+        "INFLICT_BLEED"
+      ]
+    }
+  },
+  {
+    "id": "dec12-black-028",
+    "name": "หมอกสุสาน",
+    "nameEn": "Graveyard Fog",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เมื่อเข้ากลางคืนครั้งถัดไปจนถึงรุ่งเช้า ครีเชอร์ศัตรูที่ตายลงสุสานเราแทน แต่ทรัพยากรและ Final Trigger ยังเป็นของเจ้าของเดิม",
+    "effects": [
+      {
+        "type": "ARM_GRAVEYARD_FOG"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-031",
+    "name": "ดาเรส ผู้สำรวจสุสาน",
+    "nameEn": "Dares, Graveyard Explorer",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "Final Trigger: สร้างโครงกระดูกสุสานใหม่ 10 ใบไว้ใต้เด็คฝ่ายเรา",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 6,
+    "finalTrigger": [
+      {
+        "type": "BOTTOM_GENERATED",
+        "cardId": "dec12-black-002",
+        "count": 10
+      }
+    ]
+  },
+  {
+    "id": "dec12-black-049",
+    "name": "คนรับใช้สาวทำซุปเลือดหก",
+    "nameEn": "The Maid Spills Blood Soup",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกคนรับใช้สาวคฤหาสน์แวมไพร์ 1 ตัวบนสนามเรา สับกลับเข้าเด็คโดยไม่ทำให้ตัวนั้นตาย",
+    "effects": [
+      {
+        "type": "RECYCLE_MANOR_MAID",
+        "cardId": "dec12-black-044"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "creatureTargetFilter": {
+      "requiredCardId": "dec12-black-044"
+    }
+  },
+  {
+    "id": "dec12-black-050",
+    "name": "คนขับรถคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Chauffeur",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "ETB: นำ Field คฤหาสน์แวมไพร์ 1 ใบจากเด็คฝ่ายเราขึ้นมือ",
+    "effects": [
+      {
+        "type": "TAKE_NAMED_CARDS",
+        "cardId": "dec12-black-051",
+        "count": 1,
+        "fromDeck": true
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 5,
+    "health": 6
+  },
+  {
+    "id": "dec12-black-066",
+    "name": "ใช้คนรับใช้สาวไปเอาเลือด",
+    "nameEn": "Send the Maid for Blood",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "สับคนรับใช้สาวคฤหาสน์แวมไพร์บนสนามเรา 1 ตัวกลับเข้าเด็ค แล้วสุ่มรับขวดโลหิตจากเด็ค 1 ใบ มีโอกาส 80% ที่จะได้รับขวดโลหิตของใคร? แทน",
+    "effects": [
+      {
+        "type": "RECYCLE_MANOR_MAID",
+        "cardId": "dec12-black-044",
+        "chance": 80,
+        "surpriseCardId": "dec12-black-067"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "creatureTargetFilter": {
+      "requiredCardId": "dec12-black-044"
+    }
+  },
+  {
+    "id": "dec12-black-068",
+    "name": "ไปหยิบมาใหม่",
+    "nameEn": "Go Fetch Another",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "สับคนรับใช้สาวคฤหาสน์แวมไพร์ฝั่งเรา 1 ใบกลับเข้าเด็ค (บนสนามก่อน แล้วจึงในมือ) แล้วสุ่มรับขวดโลหิตจากเด็ค 1 ใบ มีโอกาส 50% ที่จะได้รับขวดปริศนา 2 ใบแทน",
+    "effects": [
+      {
+        "type": "RECYCLE_MANOR_MAID",
+        "cardId": "dec12-black-044",
+        "allowHand": true,
+        "chance": 50,
+        "surpriseCardId": "dec12-black-069",
+        "surpriseCount": 2
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-070",
+    "name": "ขู่ไล่คนรับใช้สาวออก",
+    "nameEn": "Threaten to Dismiss the Maid",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "สับคนรับใช้สาวคฤหาสน์แวมไพร์ฝั่งเรา 1 ใบกลับเข้าเด็ค (บนสนามก่อน แล้วจึงในมือ) แล้วสุ่มรับขวดโลหิตจากเด็ค 1 ใบ มีโอกาส 25% ที่จะจั่ว 8 ใบแทน",
+    "effects": [
+      {
+        "type": "RECYCLE_MANOR_MAID",
+        "cardId": "dec12-black-044",
+        "allowHand": true,
+        "chance": 25,
+        "surpriseDraw": 8
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-073",
+    "name": "คนรับใช้สาวคฤหาสน์แวมไพร์ภูมิใจ",
+    "nameEn": "Proud Vampire Manor Maids",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "คนรับใช้สาวคฤหาสน์แวมไพร์บนสนามฝ่ายเราทุกตัวได้รับ +3/+3 จนจบเทิร์น แล้วได้รับ −6/−6 จากค่าพลังปกติ",
+    "effects": [
+      {
+        "type": "PROUD_MANOR_MAIDS",
+        "cardId": "dec12-black-044"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-074",
+    "name": "คนรับใช้สาวคฤหาสน์แวมไพร์ขี้เกียจ",
+    "nameEn": "Lazy Vampire Manor Maids",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "Tap คนรับใช้สาวคฤหาสน์แวมไพร์ที่ยังไม่ Tap ทุกตัวบนสนามเรา ลดค่าร่ายของครีเชอร์ Legendary ที่มีชื่อคฤหาสน์แวมไพร์ในมือและเด็คเราเท่าจำนวนที่ Tap โดยสุ่มลดเพียงสีเดียวต่อใบ",
+    "effects": [
+      {
+        "type": "LAZY_MANOR_MAIDS",
+        "cardId": "dec12-black-044"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec12-black-046",
+    "name": "แม่บ้านดูแลคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Housekeeper",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ETB: ดูการ์ดบนเด็ค 3 ใบ เลือก 1 ใบไปไว้ใต้เด็ค อีก 2 ใบกลับขึ้นบนเด็ค โดยใบค่าร่ายต่ำกว่าอยู่บนสุด",
+    "effects": [
+      {
+        "type": "MANOR_HOUSEKEEPER"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 4
+  }
+]

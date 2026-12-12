@@ -1564,12 +1564,14 @@
     },
     "type": "CREATURE",
     "rarity": "LEGENDARY",
-    "keywords": [],
+    "keywords": [
+      "REACH"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "Tap จ่ายมานาฟ้า 15 หน่วย : สุ่มรับการ์ด 1 ใบดังต่อไปนี้ \n- ลมหายใจเลเวียอาธาน\n- เลเวียอธานฟาดหาง\n- เลเวียอธานว่ายวน",
-    "descriptionEn": "Tap, pay 15 blue mana: create one random Leviathan spell in your hand.",
+    "description": "Reach • Tap จ่ายมานาฟ้า 8 หน่วย: เลือกสร้างการ์ดเลวีอาธานต่างกัน 2 ใบจาก 4 ใบในมือ",
+    "descriptionEn": "Reach. Tap, pay eight blue mana: choose two different Leviathan spells to create in your hand.",
     "art": {
       "theme": "frost",
       "emblem": "water",
@@ -1577,14 +1579,14 @@
       "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
     },
     "attack": 6,
-    "health": 18,
+    "health": 24,
     "baseArmor": 0,
     "activatedAbility": {
       "id": "dec11-blue-038-tap",
       "name": "Call of the Leviathan",
       "cost": {
         "colored": {
-          "BLUE": 15
+          "BLUE": 8
         },
         "generic": 0
       },
@@ -1593,15 +1595,10 @@
       "targetRequirement": "NONE",
       "effects": [
         {
-          "type": "RANDOM_GENERATED_CARD",
-          "cardIds": [
-            "dec11-blue-039",
-            "dec11-blue-040",
-            "dec11-blue-041"
-          ]
+          "type": "LEVIATHAN_PICK_PAIR"
         }
       ],
-      "description": "Tap จ่ายมานาฟ้า 15 หน่วย : สุ่มรับการ์ด 1 ใบดังต่อไปนี้ \n- ลมหายใจเลเวียอาธาน\n- เลเวียอธานฟาดหาง\n- เลเวียอธานว่ายวน"
+      "description": "Reach • Tap จ่ายมานาฟ้า 8 หน่วย: เลือกสร้างการ์ดเลวีอาธานต่างกัน 2 ใบจาก 4 ใบในมือ"
     }
   },
   {
@@ -1612,10 +1609,10 @@
     "colors": [
       "BLUE"
     ],
-    "cost": 10,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "BLUE": 10
+        "BLUE": 8
       },
       "generic": 0
     },
@@ -1625,21 +1622,17 @@
     "targetRequirement": "NONE",
     "effects": [
       {
-        "type": "AFFECT_FILTERED_CREATURES",
-        "scope": "ENEMY",
-        "filter": {
-          "centerOrFlank": true
-        },
-        "action": {
-          "kind": "STATUS",
-          "status": "freeze",
-          "amount": 1
-        }
+        "type": "LEVIATHAN_FREEZE_SLOTS",
+        "slots": [
+          2,
+          3,
+          4
+        ]
       }
     ],
     "collectible": false,
-    "description": "ครีเชอร์ช่อง Flank และ Center บนสนามศัตรู ติด Freeze",
-    "descriptionEn": "Freeze all enemy creatures in flank or center slots.",
+    "description": "มอบ Freeze ให้ครีเชอร์ศัตรูในช่อง 3, 4 และ 5 • คอมโบ: เมื่อชิ้นส่วนทั้งสี่อยู่ในมือ รวมอัตโนมัติ",
+    "descriptionEn": "Freeze enemy creatures in slots 3, 4 and 5. Combo: the four different pieces in hand combine automatically.",
     "art": {
       "theme": "frost",
       "emblem": "water",
@@ -1655,10 +1648,10 @@
     "colors": [
       "BLUE"
     ],
-    "cost": 10,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "BLUE": 10
+        "BLUE": 8
       },
       "generic": 0
     },
@@ -1668,12 +1661,12 @@
     "targetRequirement": "NONE",
     "effects": [
       {
-        "type": "COLLAPSE_ENEMY_WET_FREEZE"
+        "type": "LEVIATHAN_TAIL"
       }
     ],
     "collectible": false,
-    "description": "ลบสถานะ Freeze และ Wet บนตัวศัตรูทั้งหมด พร้อมกระตุ้นดาเมจผลรวมของแต่ละตัวที่ติดสถานะดั่งกล่าว",
-    "descriptionEn": "Remove Wet and Freeze from each enemy creature, then deal damage to each equal to the stacks removed from it.",
+    "description": "ลบ Wet จากครีเชอร์ศัตรูทุกตัวและฮีโร่ศัตรู จากนั้นแต่ละเป้าหมายรับดาเมจ 2 ต่อสแต็ก Wet ที่ลบจากตน • คอมโบ: เมื่อชิ้นส่วนทั้งสี่อยู่ในมือ รวมอัตโนมัติ",
+    "descriptionEn": "Remove Wet from the enemy hero and creatures; each takes two damage per stack removed from it. Combo: the four different pieces in hand combine automatically.",
     "art": {
       "theme": "frost",
       "emblem": "water",
@@ -1689,10 +1682,10 @@
     "colors": [
       "BLUE"
     ],
-    "cost": 10,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "BLUE": 10
+        "BLUE": 8
       },
       "generic": 0
     },
@@ -1713,8 +1706,8 @@
       }
     ],
     "collectible": false,
-    "description": "ครีเชอร์ทุกตัวบนสนามศัตรู ติด Wet +4",
-    "descriptionEn": "Apply 4 Wet to every enemy creature.",
+    "description": "มอบ Wet 4 ให้ครีเชอร์ศัตรูทุกตัว • คอมโบ: เมื่อชิ้นส่วนทั้งสี่อยู่ในมือ รวมอัตโนมัติ",
+    "descriptionEn": "Apply four Wet to every enemy creature. Combo: the four different pieces in hand combine automatically.",
     "art": {
       "theme": "frost",
       "emblem": "water",
@@ -2241,8 +2234,8 @@
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "ขณะอยู่บนสนาม: ใช้หยดน้ำ 1 หน่วยเพื่อมอบ Wet 1 ให้ครีเชอร์ศัตรูแทนการเพิ่ม HP (สูงสุด 2 ครั้งต่อเทิร์น)\nTap และจ่ายหยดน้ำ 4 หน่วยเพื่อ Freeze ครีเชอร์ศัตรู 1 ตัว ใช้ซ้ำได้เมื่อถึงเทิร์นของคุณครบ 2 ครั้ง",
-    "descriptionEn": "While active, pay 1 Water Drop to give an enemy creature 1 Wet instead of granting HP, up to twice per turn.\nTap and spend 4 Water Drops to Freeze one enemy creature. Ready again after two of your turn starts.",
+    "description": "ขณะอยู่บนสนาม: ใช้หยดน้ำ 1 หน่วยเพื่อมอบ Wet 1 ให้ครีเชอร์ศัตรูแทนการเพิ่ม HP (สูงสุด 2 ครั้งต่อเทิร์น)\nTap และจ่ายหยดน้ำ 3 หน่วยเพื่อ Freeze ครีเชอร์ศัตรู 1 ตัว ใช้ซ้ำได้เมื่อถึงเทิร์นของคุณครบ 2 ครั้ง",
+    "descriptionEn": "While active, pay 1 Water Drop to give an enemy creature 1 Wet instead of granting HP, up to twice per turn.\nTap and spend 3 Water Drops to Freeze one enemy creature. Ready again after two of your turn starts.",
     "art": {
       "theme": "frost",
       "emblem": "water",
@@ -2254,7 +2247,7 @@
     "activatedAbility": {
       "id": "dec11-blue-053-tap",
       "name": "Ice Island Freeze",
-      "description": "เหนื่อยล้าและจ่ายหยดน้ำ 4 หน่วยเพื่อ Freeze ครีเชอร์ศัตรู 1 ตัว",
+      "description": "เหนื่อยล้าและจ่ายหยดน้ำ 3 หน่วยเพื่อ Freeze ครีเชอร์ศัตรู 1 ตัว",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2265,7 +2258,7 @@
       "ownerTurnCooldown": 2,
       "graveResourceCost": {
         "color": "BLUE",
-        "amount": 4
+        "amount": 3
       },
       "effects": [
         {
@@ -2474,7 +2467,7 @@
       "generic": 0
     },
     "attack": 4,
-    "health": 8,
+    "health": 12,
     "baseArmor": 0,
     "keywords": [
       "WALL"
@@ -2510,7 +2503,7 @@
       "generic": 0
     },
     "attack": 4,
-    "health": 8,
+    "health": 12,
     "baseArmor": 0,
     "keywords": [
       "HASTE"
