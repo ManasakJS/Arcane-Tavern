@@ -524,7 +524,7 @@ export const CardView: React.FC<CardViewProps> = ({
                 {displayKeywords.map((kw) => (
                   <span
                     key={kw}
-                    title={t(`${KEYWORD_META[kw].en} / ${KEYWORD_META[kw].th}`, KEYWORD_META[kw].en)}
+                    title={kw === 'HEALING' ? t('Healing: ฟื้น HP ตัวเองครึ่งดาเมจต่อสู้ที่ถึง HP (ปัดลง)', 'Healing: Restore half the HP damage dealt in combat to this creature (round down)') : t(`${KEYWORD_META[kw].en} / ${KEYWORD_META[kw].th}`, KEYWORD_META[kw].en)}
                     className={`w-4 h-4 rounded-full border flex items-center justify-center shadow ${KEYWORD_META[kw].badgeClass}`}
                   >
                     {KEYWORD_META[kw].icon}
@@ -855,7 +855,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     minion.statuses.wet > 0 ||
     isFrozen(minion.statuses) ||
     minion.statuses.sleep > 0 ||
-    minion.statuses.vulnerable > 0 || minion.statuses.weakened > 0 ||
+    (minion.statuses.vulnerable > 0 || minion.statuses.innateVulnerable) || minion.statuses.weakened > 0 ||
     hasCombatWear;
 
   return (
@@ -1149,7 +1149,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.sleep}
                 </span>
               )}
-              {minion.statuses.vulnerable > 0 && <span title={t("เปราะบาง: รับดาเมจสองเท่า", "Vulnerable: takes double damage")} className="px-1 rounded-full bg-rose-950 text-rose-200 text-[8px]">×2</span>}
+              {(minion.statuses.vulnerable > 0 || minion.statuses.innateVulnerable) && <span title={t("เปราะบาง: รับดาเมจสองเท่า", "Vulnerable: takes double damage")} className="px-1 rounded-full bg-rose-950 text-rose-200 text-[8px]">×2</span>}
               {minion.statuses.weakened > 0 && <span title={t("อ่อนกำลัง: ATK ลดครึ่งหนึ่ง", "Weakened: ATK halved")} className="px-1 rounded-full bg-violet-950 text-violet-200 text-[8px]">ATK½</span>}
               {hasCombatWear && (
                 <span
