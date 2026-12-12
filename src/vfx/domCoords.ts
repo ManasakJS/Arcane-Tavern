@@ -100,7 +100,7 @@ export function reactToCardHit(target: TargetRef, magnitude: number): void {
   ], { duration: 172, easing: 'ease-out' }));
 }
 
-/** A heavy mobile hit moves the struck medallion, never the battlefield. */
+/** Highlight the struck medallion without moving it or the battlefield. */
 export function reactToHeroHit(target: Extract<TargetRef, { kind: 'HERO' }>): void {
   if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const portrait = document.querySelector<HTMLElement>(targetSelector(target));
@@ -108,10 +108,9 @@ export function reactToHeroHit(target: Extract<TargetRef, { kind: 'HERO' }>): vo
 
   recoilByElement.get(portrait)?.cancel();
   recoilByElement.set(portrait, portrait.animate([
-    { translate: '0 0' },
-    { translate: '2px 1px', offset: 0.24 },
-    { translate: '-1px 0', offset: 0.57 },
-    { translate: '0 0' },
+    { filter: 'none' },
+    { filter: 'brightness(1.32)', offset: 0.28 },
+    { filter: 'none' },
   ], { duration: 160, easing: 'ease-out' }));
 }
 

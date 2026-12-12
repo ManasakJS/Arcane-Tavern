@@ -31,6 +31,7 @@ import {
 export type { ArenaBiome, ArenaFxQuality, ArenaTimeOfDay };
 
 export interface Arena3DCanvasProps {
+  paused?: boolean;
   frameRef?: React.RefObject<HTMLDivElement>;
   stageRef?: React.RefObject<HTMLDivElement>;
   enable3DCards?: boolean;
@@ -344,6 +345,7 @@ function MobileArenaFrameDriver() {
 }
 
 export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
+  paused = false,
   frameRef,
   stageRef,
   enable3DCards = false,
@@ -448,7 +450,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           />
         )}
         <Canvas
-          frameloop={compactGpu ? 'never' : 'always'}
+          frameloop={paused || compactGpu ? 'never' : 'always'}
           key="arena-webgl-alpha"
           className="pointer-events-none"
           style={{ background: 'transparent' }}
@@ -469,7 +471,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           }}
         >
           <ArenaContextGuard onLost={handleContextLost} />
-          {compactGpu && <MobileArenaFrameDriver />}
+          {compactGpu && !paused && <MobileArenaFrameDriver />}
           {frameRef && (
             <ArenaGroundLayout
               frameRef={frameRef}

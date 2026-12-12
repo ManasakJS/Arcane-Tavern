@@ -120,17 +120,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const isWin = winner === 'PLAYER_WIN';
   const isDraw = winner === 'DRAW';
 
-  const aiDeck = getDeckList().find((d) => d.id === gameState.players.ai.deckId);
-  const aiColors = gameState.players.ai.hero.colors;
-  const aiTitle = aiDeck
-    ? `${t(aiDeck.name, aiDeck.nameEn)} (AI)`
-    : aiColors.length > 1
-    ? `${aiColors.map((c) => t(getColorDef(c).name, getColorDef(c).nameEn)).join(' / ')} (AI)`
-    : t(getColorDef(gameState.players.ai.hero.color).aiTitle);
-
-  const opponentLabel = isOnline
-    ? online.opponentName?.trim() || t('คู่ต่อสู้')
-    : PVE_NPC_MATCHES.find((npc) => npc.id === pveNpcId)?.npc ?? aiTitle;
+  const pveOpponent = pveNpcId ? PVE_NPC_MATCHES.find((npc) => npc.id === pveNpcId) : undefined;
+  const opponentLabel = (() => {
+    if (isOnline) return online.opponentName?.trim() || t('คู่ต่อสู้');
+    if (pveOpponent) return pveOpponent.npc;
+    const aiDeck = getDeckList().find((d) => d.id === gameState.players.ai.deckId);
+    if (aiDeck) return `${t(aiDeck.name, aiDeck.nameEn)} (AI)`;
+    const aiColors = gameState.players.ai.hero.colors;
+    return aiColors.length > 1
+      ? `${aiColors.map((c) => t(getColorDef(c).name, getColorDef(c).nameEn)).join(' / ')} (AI)`
+      : t(getColorDef(gameState.players.ai.hero.color).aiTitle);
+  })();
 
   const pveIncomplete = Boolean(pveNpcId) && isWin && gameState.pveObjective?.status !== 'WON';
   const verdict: Verdict = pveIncomplete ? 'draw' : isWin ? 'victory' : isDraw ? 'draw' : 'defeat';
@@ -180,7 +180,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
 
   return (
     <>
-      <div className="match-end-overlay" data-verdict={verdict} role={heroSelectOpen || recapCard ? undefined : 'dialog'}
+      <div className="match-end-overlay" data-verdict={verdict} data-pve-result={Boolean(pveNpcId) || undefined} role={heroSelectOpen || recapCard ? undefined : 'dialog'}
         aria-modal={heroSelectOpen || recapCard ? undefined : true} aria-labelledby={titleId} aria-describedby={detailId}
         aria-hidden={heroSelectOpen || !!recapCard || undefined}
         onKeyDown={(event) => {
@@ -196,17 +196,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
         }}
       >
         <motion.div className="match-end-frame"
-          initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          initial={reduceMotion ? false : pveNpcId ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 12 }}
+          animate={pveNpcId ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: pveNpcId ? 0.16 : 0.35, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="match-end-cinematic" aria-hidden="true">
             <img src={sceneByVerdict[verdict]} alt="" decoding="async" />
-            <div className="match-end-motes">
+            {!pveNpcId && <div className="match-end-motes">
               {motes.map(([x,y],i) => (
                 <i key={x} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * -.38}s` }} />
               ))}
-            </div>
+            </div>}
           </div>
           <span className="match-end-corner" data-corner="tl" aria-hidden="true" />
           <span className="match-end-corner" data-corner="tr" aria-hidden="true" />
@@ -275,7 +275,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               <>
                 <button type="button" className="match-end-action match-end-action-primary"
                   disabled={heroSelectOpen} onClick={() => rematch()}>
-                  <RotateCcw aria-hidden="true" />{" " + (pveNpcId ? t("เลือกด่านเดิมแล้วฟังบทอีกครั้ง", "Replay episode with dialogue") : practice ? t("ลองการ์ดอีกครั้ง", "Try again") : t("เล่นซ้ำเด็คเดิม"))}</button>
+                  <RotateCcw aria-hidden="true" />{" " + (pveNpcId ? t("เลือกด่านเดิมแล้วอ่านบทอีกครั้ง", "Replay episode with dialogue") : practice ? t("ลองการ์ดอีกครั้ง", "Try again") : t("เล่นซ้ำเด็คเดิม"))}</button>
                 {!practice && !pveNpcId && <button type="button" className="match-end-action match-end-action-alt"
                   disabled={heroSelectOpen} onClick={() => setHeroSelectOpen(true)}>
                   <Palette aria-hidden="true" />{" " + t("เปลี่ยนเด็ค / เล่นอีกครั้ง")}</button>}
