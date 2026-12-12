@@ -25,7 +25,7 @@ function castField(s:GameState,target:string,p:PlayerId='player'){
 }
 const unit=()=>getCardDef('glo-grn-006');
 describe('GLOJO final yellow and green rulings',()=>{
- it('No Retreat grants the active allies +4/+4 only this turn, without targeting the enemy or lingering',()=>{
+ it('No Retreat grants permanent +4/+4 only to allied creatures present at cast',()=>{
   const s=testMatch(yellow);
   const own=placeMinionInSlot(s,'player',unit(),'own',1);
   own.health-=1;
@@ -35,8 +35,14 @@ describe('GLOJO final yellow and green rulings',()=>{
   const a=play(s);
   expect(a.players.player.board[1]).toMatchObject({attack:own.attack+4,maxHealth:own.maxHealth+4});
   expect(a.players.ai.board[2]).toMatchObject({attack:foe.attack,maxHealth:foe.maxHealth});
+  const late=placeMinionInSlot(a,'player',unit(),'late',4);
+  const keep={attack:own.attack+4,maxHealth:own.maxHealth+4,health:own.health+4};
   const b=end(a,'player');
-  expect(b.players.player.board[1]).toMatchObject({attack:own.attack,maxHealth:own.maxHealth,health:own.health});
+  expect(b.players.player.board[1]).toMatchObject(keep);
+  const c=end(b,'ai');
+  expect(c.players.player.board[1]).toMatchObject(keep);
+  expect(c.players.player.board[4]).toMatchObject({attack:late.attack,maxHealth:late.maxHealth});
+  expect(c.players.ai.board[2]).toMatchObject({attack:foe.attack,maxHealth:foe.maxHealth});
  });
  it('shows two Emerald Canopy cards with their printed types, colors, costs and rarities',()=>{
   const a=getCardDef(canopyField),b=getCardDef(canopySpell);
