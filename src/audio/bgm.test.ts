@@ -148,6 +148,8 @@ describe('AdaptiveBgmEngine', () => {
   it('uses one continuous match mood, and shares a different one between the deck builder and collection', () => {
     const lobby = { inMatch: false, inLibrary: false, inPractice: false, gameOver: false, night: false, tension: false };
     expect(getAppBgmMood(lobby)).toBe('lobby');
+    expect(getAppBgmMood({ ...lobby, inTowerMenu: true })).toBe('tower_lobby');
+    expect(getAppBgmMood({ ...lobby, inTowerMenu: true, inLibrary: true })).toBe('deck_library');
     expect(getAppBgmMood({ ...lobby, inLibrary: true })).toBe('deck_library');
     expect(getAppBgmMood({ ...lobby, inLibrary: true, inMatch: true })).toBe('battle_castle');
     expect(getAppBgmMood({ ...lobby, inMatch: true, night: true, tension: true })).toBe('battle_castle');
@@ -165,20 +167,25 @@ describe('AdaptiveBgmEngine', () => {
     const engine = new AdaptiveBgmEngine();
     audioBus.ensureContext();
     audioBus.applySettings({ muted: false, bgmMuted: false, bgmVolume: .5 });
-    engine.setMood('battle_castle');
+    engine.setMood('tower_lobby');
     await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(1));
+    expect(fetchTrack).toHaveBeenCalledWith('/audio/bgm/emerald-tower.ogg');
+    const tower = vi.mocked(ctx.createBufferSource).mock.results[0]!.value;
+    expect(tower).toMatchObject({ loop: true, loopStart: 0, loopEnd: 12 });
+    engine.setMood('battle_castle');
+    await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(2));
     expect(fetchTrack).toHaveBeenCalledWith('/audio/bgm/castle-theme.ogg');
-    const playing = vi.mocked(ctx.createBufferSource).mock.results[0]!.value;
+    const playing = vi.mocked(ctx.createBufferSource).mock.results[1]!.value;
     expect(playing).toMatchObject({ loop: true, loopStart: 0, loopEnd: 12 });
     expect(oscCalls.count).toBe(0);
     engine.setMood('battle_castle');
-    expect(ctx.createBufferSource).toHaveBeenCalledTimes(1);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(2);
 
     engine.setMood('deck_library');
-    await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(3));
     expect(fetchTrack).toHaveBeenLastCalledWith('/audio/bgm/bards-tale.ogg');
     engine.setMood('deck_library');
-    expect(ctx.createBufferSource).toHaveBeenCalledTimes(2);
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(3);
     engine.dispose();
   });
 

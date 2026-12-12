@@ -66,6 +66,7 @@ export const App: React.FC = () => {
   const aHero = displayState?.players.ai.hero;
   const musicMood = getAppBgmMood({
     inMatch: screen === 'GAME' && Boolean(displayState),
+    inTowerMenu: screen === 'PVE' || (screen === 'LOBBY' && !tutorial && !glojoReview),
     inLibrary: screen === 'LOBBY' && musicLibraryOpen && !tutorial && !glojoReview,
     inPractice: Boolean(practiceCardId),
     gameOver: displayState?.phase === 'GAME_OVER',

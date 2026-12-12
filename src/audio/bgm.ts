@@ -2,19 +2,20 @@ import { audioBus } from './audioBus';
 import type { AudioSettingsSnapshot } from '@/storage/audioSettings';
 
 type ProceduralMood = 'lobby' | 'battle_day' | 'battle_night' | 'battle_tension';
-export type BgmMood = ProceduralMood | 'battle_castle' | 'deck_library' | 'silence';
+export type BgmMood = ProceduralMood | 'tower_lobby' | 'battle_castle' | 'deck_library' | 'silence';
 type AudibleMood = Exclude<BgmMood, 'silence'>;
 
-const MEDIEVAL_TRACKS: Readonly<Partial<Record<AudibleMood, string>>> = {
+const RECORDED_TRACKS: Readonly<Partial<Record<AudibleMood, string>>> = {
+  tower_lobby: 'emerald-tower',
   battle_castle: 'castle-theme',
   deck_library: 'bards-tale',
 };
 
 export function getAppBgmMood(scene: {
-  inMatch: boolean; inLibrary: boolean; inPractice: boolean;
+  inMatch: boolean; inLibrary: boolean; inPractice: boolean; inTowerMenu?: boolean;
   gameOver: boolean; night: boolean; tension: boolean;
 }): BgmMood {
-  if (!scene.inMatch) return scene.inLibrary ? 'deck_library' : 'lobby';
+  if (!scene.inMatch) return scene.inLibrary ? 'deck_library' : scene.inTowerMenu ? 'tower_lobby' : 'lobby';
   if (scene.gameOver) return 'silence';
   // One unchanged record over all match turns, not timed to animations or combat.
   if (!scene.inPractice) return 'battle_castle';
@@ -146,8 +147,8 @@ const LOOKAHEAD_SEC = 0.18;
 function bgmExternalPaths(mood: AudibleMood): string[] {
   const base = import.meta.env.BASE_URL ?? '/';
   const path = `${base}audio/bgm/`;
-  const medieval = MEDIEVAL_TRACKS[mood];
-  return medieval ? [`${path}${medieval}.ogg`, `${path}${medieval}.wav`] : [`${path}${mood}.mp3`];
+  const recording = RECORDED_TRACKS[mood];
+  return recording ? [`${path}${recording}.ogg`, `${path}${recording}.wav`] : [`${path}${mood}.mp3`];
 }
 
 /**
@@ -261,8 +262,8 @@ export class AdaptiveBgmEngine {
 
     // Do not flash the procedural fallback for a moment while a selected
     // recording is downloading; crossfade in when its full loop is decoded.
-    const medieval = MEDIEVAL_TRACKS[targetMood];
-    if (!medieval || external === null) this.activateProceduralLayer(ctx, targetMood);
+    const recording = RECORDED_TRACKS[targetMood];
+    if (!recording || external === null) this.activateProceduralLayer(ctx, targetMood);
     if (external === undefined) {
       void this.probeExternalTrack(ctx, targetMood).then((buffer) => {
         if (token !== this.generation || this.mood !== targetMood || this.hidden) {
@@ -271,7 +272,7 @@ export class AdaptiveBgmEngine {
         const liveSettings = audioBus.getSettings();
         if (liveSettings.muted || liveSettings.bgmMuted) return;
         if (buffer) this.activateExternalLayer(ctx, targetMood, buffer);
-        else if (medieval) this.activateProceduralLayer(ctx, targetMood);
+        else if (recording) this.activateProceduralLayer(ctx, targetMood);
       });
     }
   }
@@ -396,7 +397,7 @@ export class AdaptiveBgmEngine {
     }
     this.fadeOutActive(FADE_SEC);
 
-    const fallback = mood === 'battle_castle' ? 'battle_night' : mood === 'deck_library' ? 'lobby' : mood;
+    const fallback = mood === 'battle_castle' ? 'battle_night' : (mood === 'deck_library' || mood === 'tower_lobby') ? 'lobby' : mood;
     const config = MOOD_CONFIGS[fallback];
     const layerGain = ctx.createGain();
     const now = ctx.currentTime ?? 0;

@@ -1,4 +1,4 @@
-Arcane Tavern / Project Arcane TCG — medieval background loops
+Arcane Tavern / Project Arcane TCG — background music loops
 
 Match: Saiabingi - Bullier's Gate OST - Castle Theme (posted by Navet56).
 Source: https://opengameart.org/content/dark-medieval-castle-theme-bulliers-gate-ost
@@ -14,4 +14,10 @@ Source: https://opengameart.org/content/medieval-the-bards-tale
 CC0 1.0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
 Changes: same audio preparation, with the original loop length retained.
 
-Both originals are available from their author's source page.
+Lobby and PvE menus: Emerald Tower, by Kistol.
+Source: https://opengameart.org/content/emerald-tower
+CC0 1.0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
+Changes: resampled to 32 kHz stereo, overlapped the loop boundary by 0.6 seconds
+for continuous repeat, lowered the music level and encoded to Ogg Vorbis and WAV.
+
+Original recordings are available at the source pages above.
