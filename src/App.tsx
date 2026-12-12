@@ -11,10 +11,13 @@ import { GlojoReview } from './glojo/GlojoReview';
 import { TutorialScreen } from './tutorial/TutorialScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { useLocale } from './i18n/Locale';
+import { DeckDoorProvider, useDeckDoor } from './components/DeckDoorTransition';
 
-const PveCampaign = lazy(() => import('./components/PveCampaign'));
+const loadPveCampaign = () => import('./components/PveCampaign');
+const PveCampaign = lazy(loadPveCampaign);
 
-export const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const { start: showDeckDoor } = useDeckDoor();
   const { t } = useLocale();
   const [pveError, setPveError] = useState<string | null>(null);
   const [tutorial, setTutorial] = useState(false);
@@ -166,11 +169,13 @@ export const App: React.FC = () => {
 
   return (
     <>
-      {screen === 'LOBBY' ? <LobbyScreen onOpenPve={openPveCampaign} onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
+      {screen === 'LOBBY' ? <LobbyScreen onOpenPve={() => showDeckDoor(openPveCampaign, loadPveCampaign)} onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
       <HowToPlayModal />
       <AuthModal />
     </>
   );
 };
+
+export const App: React.FC = () => <DeckDoorProvider><AppContent /></DeckDoorProvider>;
 
 export default App;
