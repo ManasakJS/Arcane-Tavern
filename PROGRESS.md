@@ -184,3 +184,7 @@
 ### Dec 12 No Retreat follow-up
 
 - Order: No Retreat (Yellow 8 Legendary Sorcery) now grants permanent +4/+4 to allied creatures on the battlefield when cast, replacing the V7 one-turn rule. This is not an aura and does not affect later summons. Card ID, mana cost, art, and rarity remain unchanged.
+
+### Dec 12 preset refresh
+
+- Five 40-card presets added: Vampire Manor/Valerian, Ossuary Muster, Green/Purple Bloodtrail, Blue/Purple Frozen Rites, and Yellow/Purple Ossuary Bulwark. Six existing archetypes refreshed (Purple Shadow Pact and Pestilence, Blue Waterblade and Codex, Yellow Citadel, White/Purple lifedrain), preserving old identifiers and all user-saved decks. Total 59 presets.
