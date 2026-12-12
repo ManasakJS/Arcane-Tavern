@@ -4,7 +4,11 @@
 
 ---
 
-## 1. Current Snapshot (2026-12-11)
+## 1. Current Snapshot (2026-12-12)
+
+- **GLOJO staged only:** December 12 builds include the specified purple mechanics and art, including Vampire Manor (three 2/1 Blood Servants and one generated Manor card), Bone Digestion (purple, friendly non-Skeleton), Valerian (0-mana floor, creature-only double damage), and Soul Harvester (four permanent self-buffs), and the independent blue Ivari/Water Sword rules. Shadow Army is expressly on hold. Confirm pending sheet rulings and run all smoke checks before release.
+- **GitHub:** Never force push, force-with-lease, or use a forced ref update. Use normal branch updates and a pull request. If a branch diverges, reconcile history without overwriting remote commits or create a fresh branch.
+
 
 - **แพตช์การ์ด 11 ธ.ค. (ยังไม่ Deploy):** กติกา Flame ฐานจ่าย 1 ใช้ 2 ครั้งโดยเล็งฮีโร่ได้ครั้งเดียว; ซีร์เรนอัปเกรดเป็น Burn ถาวรจนจบแมตช์ ใช้ 3 ครั้งไม่จำกัดเป้าหมายฮีโร่ ปรับวาราก์ เตาหลอม ฟีนิกซ์ เผาจนคุ้ม และอุกกาบาตที่แสดงเวลานับถอยหลังทั้งสองฝั่ง โทเคนเข้าสุสานแต่ไม่รับทรัพยากรปกติ
 - **ชุดเขียว:** เปลี่ยนป่าทวงคืนและคืนซากสู่ป่าตามกติกา Bleeding ใหม่ อสูรยักษ์สันโลก/ช้างปรับฐานตามสเปก เพิ่มตระกูลไฮดร้า ราชาเม่น และโบราณสถาน ฝูงไฮดร้าถล่มยังเป็น Rare; ไฮดร้ากินซากเพิ่มไฮดร้าหนึ่งหัวต่อการ์ดที่นำออกจริง
@@ -164,3 +168,15 @@
   1. เติม GLOJO EN translations (`card-descriptions.en.json`, `nameEn`, `card-details.en.json`)
   2. ตั้งค่า `FIREBASE_SERVICE_ACCOUNT_JSON` บน Render และเพิ่มโดเมน Render ใน Firebase Auth Authorized Domains สำหรับ Playtest ออนไลน์; ขยาย `IMatchRepository` ลง Firestore เมื่อพร้อมเก็บ Match History รายตา
   3. เพิ่ม Deck Code Share (Import/Export) และ PvE Adventure / Card Packs
+
+### Dec 12 GLOJO V6 staging (not deployed)
+
+- Purple p11: 84 of 85 named rows represented. The user explicitly skipped Shadow Army (r15). Do not re-add it; Healing now restores half of HP damage dealt in combat, rounded down, to the surviving creature itself. It applies when attacking or blocking, not to armor damage, abilities, or already-lethal creatures, and is distinct from Lifelink. This is the global keyword behavior including Valerian. Existing voices preserved.
+- Confirmed Dares creates ten new Graveyard Skeletons under the deck. Graveyard Fog activates from the next Night until Day and only redirects the graveyard card; death resources and Final Triggers stay with its original controller. Chauffeur searches exact Vampire Manor Field on ETB. Spilled Soup shuffles a selected allied board maid into the deck without killing it. Proud Maids buffs only allied maids, expires at turn end then applies permanent −6/−6 relative to normal stats. Threaten Maid is Sorcery. Water Speed exiles up to eight Water Swords, selects only enemy creatures dynamically and increases each later hit by one after a lethal hit.
+- Also staged Housekeeper's private top-three choice, the other two potion retrievals and Lazy Maids. Where there is no specified manual choice for a hand-or-board return, use the first valid allied board maid by slot, then the first eligible hand copy. No whole-deck generation or new voices.
+- GitHub release must use normal push/PR; no force push, no force-with-lease, and no forced ref updates on any repo or branch.
+
+### Dec 12 GLOJO V7
+
+- Yellow 8 Legendary Sorcery No Retreat: +4/+4 only to current allied creatures and only until end of that turn. The temporary current HP expires as well; this is not a heal.
+- Two Emerald Canopy cards share the printed name but use distinct stable IDs. Green 4 Rare Sorcery gives −2 ATK to currently Bleeding enemies through their next end turn. Green 5 Epic Field gains four Fertilizer on entry; the ability spends one Fertilizer to give one enemy creature one Bleeding stack, up to twice per turn. The Field exhausts at the second activation. A second copy cannot bypass the owner's cap. Existing preset and custom deck ID references are preserved.
