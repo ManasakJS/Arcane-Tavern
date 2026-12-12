@@ -180,3 +180,7 @@
 
 - Yellow 8 Legendary Sorcery No Retreat: +4/+4 only to current allied creatures and only until end of that turn. The temporary current HP expires as well; this is not a heal.
 - Two Emerald Canopy cards share the printed name but use distinct stable IDs. Green 4 Rare Sorcery gives −2 ATK to currently Bleeding enemies through their next end turn. Green 5 Epic Field gains four Fertilizer on entry; the ability spends one Fertilizer to give one enemy creature one Bleeding stack, up to twice per turn. The Field exhausts at the second activation. A second copy cannot bypass the owner's cap. Existing preset and custom deck ID references are preserved.
+
+### Dec 12 No Retreat follow-up
+
+- Order: No Retreat (Yellow 8 Legendary Sorcery) now grants permanent +4/+4 to allied creatures on the battlefield when cast, replacing the V7 one-turn rule. This is not an aura and does not affect later summons. Card ID, mana cost, art, and rarity remain unchanged.
