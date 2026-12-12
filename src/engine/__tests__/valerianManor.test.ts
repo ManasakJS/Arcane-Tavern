@@ -30,11 +30,14 @@ describe('Vampire Manor and Valerian',()=>{
     expect(getCardDef(valerian)).toMatchObject({rarity:'LEGENDARY',attack:15,health:15});
   });
   it('still generates exactly one other eligible Manor card across seeded activations',()=>{
-    const eligible=new Set(getCollectibleCards().filter(c=>c.id!==valerian&&c.name.includes('คฤหาสน์แวมไพร์')).map(c=>c.id));
-    for(let i=1;i<=48;i++){
+    const eligible=new Set(getCollectibleCards().filter(c=>c.id!==valerian&&c.id!==manor&&c.name.includes('คฤหาสน์แวมไพร์')).map(c=>c.id));
+    const outcomes=new Set<string>();
+    for(let i=1;i<=96;i++){
       const hand=activate(i).state.players.player.hand;
       expect(hand, `seed ${i}`).toHaveLength(1);
-      expect(eligible.has(hand[0].cardId), `seed ${i}`).toBe(true);
+      expect(eligible.has(hand[0].cardId), `seed ${i} rolled ${hand[0].cardId}`).toBe(true);
+      outcomes.add(hand[0].cardId);
     }
+    expect(outcomes.size).toBeGreaterThan(2);
   });
 });
