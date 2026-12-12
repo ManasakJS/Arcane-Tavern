@@ -115,7 +115,7 @@ describe('Expansion catalog and balance constraints', () => {
     expect(cards).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
-    expect(getAllDecks()).toHaveLength(54);
+    expect(getAllDecks()).toHaveLength(59);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
     for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...glojoStaging,...glojoBlackWave].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&glojoBlackRetired.includes(c.id)).length));
     expect(split('WHITE')).toEqual([20,24,13,6].map((n,i)=>
