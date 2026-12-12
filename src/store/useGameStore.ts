@@ -1,3 +1,6 @@
+import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
+import { localBotReplay } from '../storage/localBotReplay';
+import type { BotReplayProfile } from '../engine/botReplayProfile';
 import { createCardPractice } from '@/engine/cardPractice';
 import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
@@ -2068,7 +2071,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   audioBus.applySettings(initialAudio);
   bgm.syncSettings(initialAudio);
 
+  const canUseLocalBotReplay=()=>get().gameMode==='BOT' && !get().practiceCardId;
+  let replayProfileMatchId:string|undefined;
+  let replayProfile:BotReplayProfile|undefined;
+  function matchReplayProfile(state:GameState) {
+    if(!canUseLocalBotReplay() || !localBotReplay.enabled())return;
+    if(replayProfileMatchId!==state.matchId){
+      replayProfileMatchId=state.matchId;replayProfile=localBotReplay.profile();
+    }
+    return replayProfile;
+  }
+  function finishLocalReplay(state:GameState) {
+    if(canUseLocalBotReplay())localBotReplay.finish(state);
+  }
+
   const cancelSession = () => {
+    localBotReplay.discard();
+    replayProfileMatchId=undefined;
+    replayProfile=undefined;
     activeSessionId += 1;
     sfx.stopLegendaryVoices();
     activeAiSessionId = null;
@@ -2183,6 +2203,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     finalState: GameState,
     events: GameEvent[]
   ): void => {
+    finishLocalReplay(finalState);
     const newLogs = buildLogEntries(
       events,
       beforeState,
@@ -2228,6 +2249,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
 
     const isOnline = get().gameMode === 'ONLINE';
+    finishLocalReplay(finalState);
     const newLogs = buildLogEntries(events, beforeState, finalState, isOnline);
 
     set((state) => ({
@@ -2384,8 +2406,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'MINION_SUMMONED': {
             sfx.play('play_minion');
+            const element = event.cardId === VAMPIRE_MANOR_MAID_ID ? 'shadow' : 'gold';
             const summonedDef = findCardDef(event.cardId);
-            if (summonedDef?.rarity === 'LEGENDARY') {
+            if (summonedDef?.rarity === 'LEGENDARY' || event.cardId === VAMPIRE_MANOR_MAID_ID) {
               sfx.playLegendarySummon(event.cardId);
               const emitLegendaryVfx = () => {
                 if (sessionId !== activeSessionId) return;
@@ -2394,11 +2417,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   getSlotCenter(event.playerId, event.slotIndex, 'CREATURE') ??
                   getBoardSideCenter(event.playerId);
                 if (pos) {
-                  vfxBus.emit({ type: 'BUFF_RING', at: pos, element: 'gold' });
+                  vfxBus.emit({ type: 'BUFF_RING', at: pos, element });
                   vfxBus.emit({
                     type: 'IMPACT_BURST',
                     at: pos,
-                    element: 'gold',
+                    element,
                     intensity: 'medium',
                   });
                 }
@@ -3045,7 +3068,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       safety < 60
     ) {
       safety += 1;
-      const nextAction = computeNextAiAction(current, current.aiDifficulty);
+      const nextAction = computeNextAiAction(current, current.aiDifficulty, matchReplayProfile(current));
       const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(current);
 
       let result: ReturnType<typeof dispatchAction>;
@@ -3134,7 +3157,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           break;
         }
 
-        const nextAction = computeNextAiAction(latest, latest.aiDifficulty);
+        const nextAction = computeNextAiAction(latest, latest.aiDifficulty, matchReplayProfile(latest));
         const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
 
         let result: ReturnType<typeof dispatchAction>;
@@ -3263,6 +3286,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
 
     const result = dispatchAction(current, action);
+    if(result.state!==current&&canUseLocalBotReplay())localBotReplay.record(current,action);
     commitPlayerTransition(current, result.state, result.events);
   };
 
