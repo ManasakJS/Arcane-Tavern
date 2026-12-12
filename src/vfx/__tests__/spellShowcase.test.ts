@@ -96,8 +96,8 @@ describe('spell showcase', () => {
     expect(planResolvedSpellImpact({ ...hits[0], sourceCardId: 'flame_sweep' }, points[0])).toBeUndefined();
   });
 
-  it('casts both halves for a two-sided board wipe', () => {
-    expect(plan('dec12-black-030').map(c => c.at.y).sort((a,b)=>a-b)).toEqual([205,394]);
+  it('casts both halves for a regular two-sided board hit', () => {
+    expect(plan('dec11-blue-037').map(c => c.at.y).sort((a,b)=>a-b)).toEqual([205,394]);
   });
   it('shows Bleeding on both actual Flank targets of Thornside', () => {
     expect(plan('glo-ctl-grn-03', { target: minion, targets: [minion, second] })).toMatchObject([
