@@ -1,0 +1,17 @@
+Arcane Tavern / Project Arcane TCG — medieval background loops
+
+Match: Saiabingi - Bullier's Gate OST - Castle Theme (posted by Navet56).
+Source: https://opengameart.org/content/dark-medieval-castle-theme-bulliers-gate-ost
+Original and this adapted audio loop: CC BY-SA 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+Changes: resampled to 32 kHz stereo, matched amplitudes at the loop boundary,
+adjusted level and encoded to Ogg Vorbis and WAV. The versions of the track
+in this folder are distributed under that same license. Background playback
+runs independently from the timing of spell animations and match events.
+
+Deck builder and Collection: Medieval: The Bard's Tale (loop version), RandomMind.
+Source: https://opengameart.org/content/medieval-the-bards-tale
+CC0 1.0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
+Changes: same audio preparation, with the original loop length retained.
+
+Both originals are available from their author's source page.
