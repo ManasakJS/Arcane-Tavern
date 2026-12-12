@@ -267,7 +267,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'นักรบแห่งอนาคต ผสานเกราะเหล็กและเทคโนโลยีข้ามกาลเวลา',
     accentColor: '#cbd5e1',
     frameGradient: 'linear-gradient(135deg, #422006 0%, #475569 55%, #facc15 100%)',
-    signatureCardId: 'aeon_chronomancer',
+    signatureCardId: 'dec12-gray-026',
   },
   {
     id: 'gg_primordial',
@@ -277,7 +277,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'ไดโนเสาร์โบราณและมังกรข้ามมิติเวลาอันทรงพลัง',
     accentColor: '#6ee7b7',
     frameGradient: 'linear-gradient(135deg, #0b291e 0%, #334155 55%, #22c55e 100%)',
-    signatureCardId: 'chronos_rex',
+    signatureCardId: 'dec12-gray-031',
   },
 ];
 

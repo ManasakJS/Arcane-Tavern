@@ -1,0 +1,36 @@
+[
+  {
+    "id": "dec12-gray-050",
+    "name": "ดวงตามังกรเวลา",
+    "nameEn": "Eyes of the Time Dragon",
+    "description": "ดูการ์ดบนสุดของเด็คคุณสูงสุด 10 ใบ เลือก 3 ใบขึ้นมือ (หรือน้อยกว่าตามจำนวนการ์ดและพื้นที่ในมือ) ใบที่เหลืออยู่บนเด็คในลำดับเดิม",
+    "descriptionEn": "Look at up to the top ten cards of your deck. Put three into your hand (or as many as available and can fit). Leave the others in their original order.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_DRAGON_EYES"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  }
+]

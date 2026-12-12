@@ -714,7 +714,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "Final Trigger: กลับมาด้วย 8/8 แล้ว 4/4 ก่อนสิ้นสุด",
+    "description": "Final Trigger: ใช้ ATK และ HP ก่อนจังหวะที่ตาย ลบ 4/4 แล้วคืนชีพ ถ้า ATK ต่ำกว่า 4 หรือ HP หลังลบเหลือ 0 หรือต่ำกว่า จะไม่คืนชีพ",
+    "descriptionEn": "Final Trigger: Use this creature’s ATK and remaining HP immediately before it died. Revive it with 4 less of each, only if its ATK was at least 4 and the remaining HP after subtraction is above 0.",
     "effects": [],
     "keywords": [
       "FINAL_TRIGGER"
@@ -728,8 +729,7 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 12,
-    "health": 12,
-    "deathTransformCardId": "dec12-black-3201"
+    "health": 12
   },
   {
     "id": "dec12-black-3201",
@@ -748,7 +748,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "Final Trigger: กลับมาด้วย 4/4",
+    "description": "Final Trigger: ใช้ ATK และ HP ก่อนจังหวะที่ตาย ลบ 4/4 แล้วคืนชีพ ถ้า ATK ต่ำกว่า 4 หรือ HP หลังลบเหลือ 0 หรือต่ำกว่า จะไม่คืนชีพ",
+    "descriptionEn": "Final Trigger: Use this creature’s ATK and remaining HP immediately before it died. Revive it with 4 less of each, only if its ATK was at least 4 and the remaining HP after subtraction is above 0.",
     "effects": [],
     "keywords": [
       "FINAL_TRIGGER"
@@ -762,8 +763,7 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 8,
-    "health": 8,
-    "deathTransformCardId": "dec12-black-3202"
+    "health": 8
   },
   {
     "id": "dec12-black-3202",
@@ -782,7 +782,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ร่างสุดท้ายของราชาโครงกระดูก",
+    "description": "Final Trigger: ใช้ ATK และ HP ก่อนจังหวะที่ตาย ลบ 4/4 แล้วคืนชีพ ถ้า ATK ต่ำกว่า 4 หรือ HP หลังลบเหลือ 0 หรือต่ำกว่า จะไม่คืนชีพ",
+    "descriptionEn": "Final Trigger: Use this creature’s ATK and remaining HP immediately before it died. Revive it with 4 less of each, only if its ATK was at least 4 and the remaining HP after subtraction is above 0.",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2398,7 +2399,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "FIELD",
-    "description": "Tap: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 2 เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 3 ตัว แล้วสุ่มรับการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบขึ้นมือ (ยกเว้นวาเลเรียนและคฤหาสน์แวมไพร์)",
+    "description": "Tap: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 6 เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 2 ตัว แล้วสุ่มรับการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบขึ้นมือ (ยกเว้นวาเลเรียนและคฤหาสน์แวมไพร์)",
+    "descriptionEn": "Tap: Deal 6 piercing damage to your hero. Summon two 2/1 Vampire Blood Servants, then add one random Vampire Manor card to your hand, excluding Valerian and Vampire Manor itself.",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2424,13 +2426,13 @@
       "effects": [
         {
           "type": "SELF_DAMAGE",
-          "amount": 2,
+          "amount": 6,
           "piercing": true
         },
         {
           "type": "SUMMON_TOKEN",
           "tokenCardId": "dec12-black-053",
-          "count": 3
+          "count": 2
         },
         {
           "type": "GENERATE_RANDOM_NAMED_CARD",

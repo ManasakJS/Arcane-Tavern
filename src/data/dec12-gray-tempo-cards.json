@@ -1,0 +1,276 @@
+[
+  {
+    "id": "dec12-gray-046",
+    "name": "ผู้เล่นสปีดรันไม่มีเวลาเล่นเกม",
+    "nameEn": "Speedrunner Out of Time",
+    "description": "Haste\nสละเวลาแข่งขันตัวเอง 5 นาที. เมื่อจบเทิร์นนี้เอาการ์ดนี้ออกจากเกมส์",
+    "descriptionEn": "Haste. Spend five minutes from your match clock when casting. Exile this creature at the end of the turn it was cast.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [
+      "HASTE",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TEMPO",
+        "action": "SPEEDRUN_FORFEIT"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 5,
+    "health": 1,
+    "baseArmor": 0,
+    "selfClockCostMs": 300000
+  },
+  {
+    "id": "dec12-gray-047",
+    "name": "ผู้ที่คาดเดาไม่ได้",
+    "nameEn": "The Unpredictable",
+    "description": "เมื่อลงสนาม ตัวมันเฟสออกจากเกม. และกลับมาภายใน 1-24 เทิร์นแบบสุ่ม หากตอนมันกลับมาไม่มีช่องว่างให้ลง การ์ดนี้ออกจากเกมถาวร",
+    "descriptionEn": "ETB: Phase out and return after 1–24 total turns, chosen at random. If there is no slot then, exile permanently.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TEMPO",
+        "action": "UNPREDICTABLE"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 4,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-048",
+    "name": "กองกำลังไทม์วาป",
+    "nameEn": "Timewarp Forces",
+    "description": "เมื่อลงสนาม ตัวมันเฟสออกจากเกม. และจะกลับมาภายใน 3 เทิร์นข้างหน้า ลงบนช่องแบบสุ่ม. และรับ +3/+3 ถาวร",
+    "descriptionEn": "ETB: Phase out for three total turns. Return to a random open slot with +3/+3 permanently; wait for an open slot if needed.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TEMPO",
+        "action": "TIMEWARP"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-049",
+    "name": "เหรียญเพื่อวันพรุ่งนี้",
+    "nameEn": "Coin for Tomorrow",
+    "description": "สุ่มหนึ่งในอีก 1-10 เทิร์นข้างหน้า จะได้รับมานาเทาเพิ่ม 1 เม็ด เฉพาะเทิร์นนั้น (แสดงผล 1 ครั้ง)",
+    "descriptionEn": "One randomly chosen turn among the next 1–10 total turns: gain 1 temporary Gray mana for that turn only.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TEMPO",
+        "action": "SCHEDULE_COIN"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec12-gray-054",
+    "name": "ตำรวจเวลา",
+    "nameEn": "Time Police",
+    "description": "Ability จ่าย 15 วินาที (เทิร์นละครั้ง) : เอา Flying ออกจากครีเชอร์ 1 ตัว",
+    "descriptionEn": "Once a turn, spend 15 seconds from your match clock: one creature loses Flying permanently.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec12-gray-054-ability",
+      "name": "ตำรวจเวลา",
+      "description": "Ability จ่าย 15 วินาที (เทิร์นละครั้ง) : เอา Flying ออกจากครีเชอร์ 1 ตัว",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "ANY_MINION",
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "GRAY_TEMPO",
+          "action": "GROUND"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec12-gray-055",
+    "name": "ปลาเป็น",
+    "nameEn": "Live Fish",
+    "description": "-",
+    "descriptionEn": "",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 0,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-056",
+    "name": "ปลาหล่นจากกาลเวลา",
+    "nameEn": "Fish Fall Through Time",
+    "description": "สุ่มรับการ์ดที่มีคำว่า \"ปลา\" ในชื่อการ์ด ทั้งหมดในเกมนี้ จนเต็มมือ ยกเว้นการ์ดระดับตำนาน. ค่าร่ายสีของการ์ดที่ได้รับ ลดเหลือ 1 หน่วย",
+    "descriptionEn": "Fill your hand by randomly generating non-Legendary cards with ปลา in their Thai names. Each generated card costs one mana of its color.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TEMPO",
+        "action": "FILL_FISH"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  }
+]

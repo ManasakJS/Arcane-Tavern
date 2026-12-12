@@ -1,0 +1,299 @@
+[
+  {
+    "id": "dec12-gray-036",
+    "name": "รถไฟกาลเวลา",
+    "nameEn": "Temporal Railway",
+    "description": "เรียกการ์ดดังต่อไปในลงในช่องที่กำหนด\nหัวรถไฟกาลเวลา ลงช่องที่ 1\nโบกี้กลางรถไฟกาลเวลา ลงช่องที่ 4\nโบกี้รถไฟกาลเวลา ลงช่อง 2, 3, 5, 6\nท้ายขบวนรถไฟกาลเวลา ลงช่องที่ 7",
+    "descriptionEn": "Summon the Temporal Locomotive in slot 1, Temporal Middle Carriage in slot 4, Temporal Carriages in 2, 3, 5 and 6, and Temporal Caboose in slot 7. Skip unavailable slots.",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_TRAIN_SUMMON"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec12-gray-037",
+    "name": "หัวรถไฟกาลเวลา",
+    "nameEn": "Temporal Locomotive",
+    "description": "Wall / รักษาการ์ดใบนี้ให้ได้ 12 เทิร์น หากทำสำเร็จนำการ์ดนี้ออกจากเกม แล้วเรียก ยักษ์สีแดงกาลเวลา ลงมา",
+    "descriptionEn": "Wall. After this creature survives 12 total turns, exile it and summon a Red Temporal Giant in its slot.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 0,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-038",
+    "name": "โบกี้รถไฟกาลเวลา",
+    "nameEn": "Temporal Carriage",
+    "description": "Wall / รักษาการ์ดใบนี้ให้ได้ 12 เทิร์น หากทำสำเร็จนำการ์ดนี้ออกจากเกม แล้วเรียก ยักษ์ผู้โดยสารกาลเวลา ลงมา",
+    "descriptionEn": "Wall. After this creature survives 12 total turns, exile it and summon a Temporal Passenger Giant in its slot.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 0,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-039",
+    "name": "โบกี้กลางรถไฟกาลเวลา",
+    "nameEn": "Temporal Middle Carriage",
+    "description": "Wall / รักษาการ์ดใบนี้ให้ได้ 12 เทิร์น หากทำสำเร็จนำการ์ดนี้ออกจากเกม แล้วเรียก ยักษ์สีเหลืองกาลเวลา ลงมา",
+    "descriptionEn": "Wall. After this creature survives 12 total turns, exile it and summon a Yellow Temporal Giant in its slot.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 0,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-040",
+    "name": "ท้ายขบวนรถไฟกาลเวลา",
+    "nameEn": "Temporal Caboose",
+    "description": "Wall / รักษาการ์ดใบนี้ให้ได้ 12 เทิร์น หากทำสำเร็จนำการ์ดนี้ออกจากเกม แล้วเรียก ยักษ์สีฟ้ากาลเวลา ลงมา",
+    "descriptionEn": "Wall. After this creature survives 12 total turns, exile it and summon a Blue Temporal Giant in its slot.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 0,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-041",
+    "name": "ยักษ์สีแดงกาลเวลา",
+    "nameEn": "Red Temporal Giant",
+    "description": "Haste",
+    "descriptionEn": "Haste.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "HASTE"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 13,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-042",
+    "name": "ยักษ์ผู้โดยสารกาลเวลา",
+    "nameEn": "Temporal Passenger Giant",
+    "description": "Reach",
+    "descriptionEn": "Reach.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "REACH"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-043",
+    "name": "ยักษ์สีเหลืองกาลเวลา",
+    "nameEn": "Yellow Temporal Giant",
+    "description": "Wall / Untiring",
+    "descriptionEn": "Wall • Untiring.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "WALL",
+      "UNTIRING"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 1,
+    "health": 13,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-044",
+    "name": "ยักษ์สีฟ้ากาลเวลา",
+    "nameEn": "Blue Temporal Giant",
+    "description": "-",
+    "descriptionEn": "",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0
+  }
+]

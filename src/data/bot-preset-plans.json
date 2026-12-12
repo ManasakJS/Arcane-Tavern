@@ -76,12 +76,12 @@
       "guard"
     ],
     "keyCards": [
-      "mana_acceleration_ritual",
-      "ex-gray-022",
-      "temporal_rift_mage",
-      "glo-clr-gry-01"
+      "dec12-gray-001",
+      "dec12-gray-035",
+      "dec12-gray-017",
+      "dec12-gray-026"
     ],
-    "roster": "804d72b8"
+    "roster": "e0300bee"
   },
   "yw_bastion": {
     "styles": [
@@ -151,12 +151,12 @@
       "ramp"
     ],
     "keyCards": [
-      "valiant_stance",
       "glo-ctl-yel-05",
-      "mana_acceleration_ritual",
-      "ex-gray-022"
+      "ex-multi-018",
+      "dec12-gray-001",
+      "dec12-gray-026"
     ],
-    "roster": "bc15d1b9"
+    "roster": "14666a67"
   },
   "wu_aegis": {
     "styles": [
@@ -211,10 +211,12 @@
       "heal"
     ],
     "keyCards": [
+      "time_investment",
+      "dec12-gray-008",
       "ex-white-015",
       "ex-gray-027"
     ],
-    "roster": "10805c43"
+    "roster": "6a9c7d64"
   },
   "ub_abyss": {
     "styles": [
@@ -261,10 +263,10 @@
     "keyCards": [
       "ex-blue-011",
       "dec11-blue-055",
-      "temporal_rift_mage",
+      "dec12-gray-008",
       "temporal_return"
     ],
-    "roster": "5fe5165c"
+    "roster": "19690b14"
   },
   "br_bloodflame": {
     "styles": [
@@ -296,10 +298,11 @@
       "guard"
     ],
     "keyCards": [
-      "temporal_rift_mage",
+      "ex-multi-013",
+      "dec12-gray-008",
       "temporal_return"
     ],
-    "roster": "f4a9fa11"
+    "roster": "181b6b48"
   },
   "rg_wildfire": {
     "styles": [
@@ -323,9 +326,9 @@
       "red-rework-flame-wizard",
       "ex-multi-014",
       "glo-ctl-red-07",
-      "glo-ctl-gry-09"
+      "dec12-gray-006"
     ],
-    "roster": "116a6eea"
+    "roster": "c58587db"
   },
   "gg_primordial": {
     "styles": [
@@ -335,10 +338,10 @@
     "keyCards": [
       "venomfang_stalker",
       "thorn_lacerator",
-      "mana_acceleration_ritual",
-      "elven_scout"
+      "dec12-gray-001",
+      "dec12-gray-031"
     ],
-    "roster": "d944331d"
+    "roster": "a421c506"
   },
   "variant_white_bellkeep": {
     "styles": [
@@ -541,15 +544,15 @@
   "variant_gray_phasing": {
     "styles": [
       "guard",
-      "ramp"
+      "tempo"
     ],
     "keyCards": [
-      "ex-gray-014",
-      "ex-gray-020",
-      "ex-gray-027",
-      "glo-ctl-gry-14"
+      "dec12-gray-003",
+      "dec12-gray-008",
+      "dec12-gray-022",
+      "ex-gray-027"
     ],
-    "roster": "5931ca75"
+    "roster": "8243bca9"
   },
   "variant_blue_green_bulwark": {
     "styles": [
@@ -601,7 +604,7 @@
       "dec11-blue-055",
       "dec11-blue-013"
     ],
-    "roster": "2a94455e"
+    "roster": "89f19d20"
   },
   "variant_white_tofu": {
     "styles": [
@@ -745,5 +748,44 @@
       "dec12-black-022"
     ],
     "roster": "3a400c3e"
+  },
+  "variant_gray_clockbank": {
+    "styles": [
+      "ramp",
+      "guard"
+    ],
+    "keyCards": [
+      "dec12-gray-009",
+      "dec12-gray-021",
+      "dec12-gray-029",
+      "dec12-gray-031"
+    ],
+    "roster": "09b27855"
+  },
+  "variant_gray_train": {
+    "styles": [
+      "guard",
+      "armor"
+    ],
+    "keyCards": [
+      "dec12-gray-036",
+      "dec12-gray-017",
+      "dec12-gray-006",
+      "dec12-gray-003"
+    ],
+    "roster": "83be3b08"
+  },
+  "variant_black_gray_hourglass_rites": {
+    "styles": [
+      "sacrifice",
+      "grave"
+    ],
+    "keyCards": [
+      "dec12-gray-021",
+      "dec12-black-013",
+      "dec12-black-022",
+      "dec12-gray-034"
+    ],
+    "roster": "cfa452a5"
   }
 }

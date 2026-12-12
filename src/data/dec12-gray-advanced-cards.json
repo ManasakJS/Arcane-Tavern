@@ -1,0 +1,109 @@
+[
+  {
+    "id": "dec12-gray-029",
+    "name": "รีเซ็ตเวลาจักรวาล",
+    "nameEn": "Reset the Cosmic Clock",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "generic": 0,
+      "colored": {
+        "GRAY": 12
+      }
+    },
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "description": "เลือกหนึ่งอย่าง\nเสียเวลาการแข่งขันทั้งหมดครึ่งหนึ่ง (เศษปัดลง) เพื่อรีเซต HP ฮีโร่เฉพาะฝ่ายเรากลับมา 40 หน่วย\nหรือ\nเสีย HP ฮีโร่เฉพาะฝ่ายเราครึ่งหนึ่ง เพื่อ รีเซตเวลาการแข่งขันให้กลับไป 15 นาที",
+    "descriptionEn": "Choose one: spend half your match clock (round down) to reset your HP to 40; or lose half your current HP (round down) to reset your match clock to 15 minutes.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#cbd5e1",
+      "bgGradient": "linear-gradient(140deg,#191c28,#566278)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec12-gray-030",
+    "name": "รูปปั้นยักษ์นาฬิการาชินีเวสเปอร์",
+    "nameEn": "Vesper, Colossal Clock Queen",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "generic": 0,
+      "colored": {
+        "GRAY": 12
+      }
+    },
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "เลือกหนึ่งอย่าง\n1. เพิ่มเวลาการแข่งขัน 5 นาที\n2. เพิ่ม Max mana เทา +12 \n3. เพิ่มเวลาการแข่งขัน 2 นาที 30 วิ และ เพิ่ม Max Mana เทา +6",
+    "descriptionEn": "ETB: Choose one: gain 5 minutes of match time; gain +12 maximum Gray mana; or gain 2 minutes 30 seconds and +6 maximum Gray mana.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#cbd5e1",
+      "bgGradient": "linear-gradient(140deg,#191c28,#566278)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec12-gray-032",
+    "name": "สัญญาสงบศึกต่อรองเวลา",
+    "nameEn": "Truce Outside Time",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "generic": 0,
+      "colored": {
+        "GRAY": 12
+      }
+    },
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "description": "ยื่นข้อเสนอให้อีกฝ่าย ผลลัพธ์ขึ้นอยู่กับอีกฝ่ายเป็นคนเลือก\n1.ฟื้นฟู HP ฮีโร่อีกฝ่าย 12 หน่วย เราได้รับเวลาการแข่งขันเพิ่ม 5 นาที\n2.อีกฝ่ายได้รับเวลาการแข่งขันเพิ่ม 5 นาที ฟื้น HP ให้ฮีโร่เรา 24 หน่วย",
+    "descriptionEn": "The opponent chooses: they heal 12 HP and you gain 5 minutes of match time, or they gain 5 minutes and you heal 24 HP.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#cbd5e1",
+      "bgGradient": "linear-gradient(140deg,#191c28,#566278)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  }
+]

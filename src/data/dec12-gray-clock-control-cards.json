@@ -1,0 +1,72 @@
+[
+  {
+    "id": "dec12-gray-045",
+    "name": "เร่งเทิร์น",
+    "nameEn": "Advance the Clock",
+    "description": "เร่งผลที่ตั้งเวลารออยู่ 2 เทิร์น โดยไม่ข้ามการเล่น จั่วประจำเทิร์น หรือเปลี่ยนเลขเทิร์นจริง",
+    "descriptionEn": "Move pending delayed effects forward two turn counts without skipping actual turns, normal draws, or changing turn parity.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_CLOCK_CONTROL",
+        "action": "ADVANCE_DELAYED"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec12-gray-057",
+    "name": "AFK",
+    "nameEn": "AFK",
+    "description": "จนจบเทิร์นของคุณ 3 ครั้ง (รวมเทิร์นนี้) คุณทำอะไรไม่ได้ยกเว้นจบเทิร์น จากนั้นสุ่มรับครีเชอร์ Epic และ Rare อย่างละ 1 ใบ โดยแต่ละใบมีค่าร่ายเหลือมานา 1 หน่วยตามสีเดิม",
+    "descriptionEn": "Until you end three of your own turns (including this one), your only play is to end your turn. Then add one random collectible Epic creature and one Rare creature to your hand, each costing one pip of a printed color.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_CLOCK_CONTROL",
+        "action": "AFK"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  }
+]

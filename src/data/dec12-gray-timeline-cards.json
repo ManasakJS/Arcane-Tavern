@@ -1,0 +1,37 @@
+[
+  {
+    "id": "dec12-gray-033",
+    "name": "ศึกนอกเส้นเวลา",
+    "nameEn": "Battle Beyond Time",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "collectible": true,
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "GRAY": 40
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RESTORE_EXILE_TIMELINE"
+      }
+    ],
+    "historyExileDiscount": true,
+    "description": "ลดค่าร่ายมานาเทา 1 หน่วยต่อการ์ดที่เคยถูกนำออกจากเกมถาวรทั้งสองฝ่าย • รีเซ็ต HP ฮีโร่ทั้งสองฝ่ายเป็น 40 คืนการ์ดที่ถูกนำออกถาวรเข้าเด็คเจ้าของ (ไม่รวมโทเคนที่ลงเด็คไม่ได้) สับเด็คทั้งสองฝ่าย จากนั้นจั่วจนมีการ์ดบนมือ 8 ใบเท่าที่เด็คยังมี",
+    "descriptionEn": "Costs 1 less Gray mana per permanent card exile this match on either side. Reset both heroes to 40 HP. Return exiled deck-legal cards to their owners’ decks, shuffle both decks, then draw each hand up to 8 as available.",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  }
+]

@@ -1,0 +1,1212 @@
+[
+  {
+    "id": "dec12-gray-001",
+    "name": "เร่งมานากาลเวลา",
+    "nameEn": "Accelerate Temporal Mana",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "สละเวลาแข่งขัน 30 วินาที เพื่อเพิ่ม Max Mana เทา +2",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GRAY",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "selfClockCostMs": 30000,
+    "descriptionEn": "Spend 30 seconds of your match clock. Gain 2 maximum Gray mana."
+  },
+  {
+    "id": "dec12-gray-002",
+    "name": "ศิษย์ฝึกหัดคุมเวลา",
+    "nameEn": "Timekeeping Apprentice",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Untiring • Ability (Tap): สละเวลา 15 วินาที เพิ่ม +1/+1 ถาวรให้ตัวเอง (ใช้ได้สูงสุด 3 ครั้ง)",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "keywords": [
+      "UNTIRING"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec12-gray-002-tap",
+      "name": "ศิษย์ฝึกหัดคุมเวลา",
+      "description": "Untiring • Ability (Tap): สละเวลา 15 วินาที เพิ่ม +1/+1 ถาวรให้ตัวเอง (ใช้ได้สูงสุด 3 ครั้ง)",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SPEND_CLOCK_BUFF",
+          "seconds": 15,
+          "attack": 1,
+          "health": 1
+        }
+      ],
+      "usesPerInstance": 3
+    },
+    "descriptionEn": "Untiring. Tap: spend 15 seconds of your match clock; this creature gets +1/+1 permanently. Up to three uses per instance."
+  },
+  {
+    "id": "dec12-gray-003",
+    "name": "โล่เวลา",
+    "nameEn": "Temporal Shield",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัวนำออกชั่วคราวถึงต้นเทิร์นถัดไปของเรา ไม่เปิด ETB เมื่อกลับ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Phase out a friendly creature until the start of your next turn. It returns without triggering ETB."
+  },
+  {
+    "id": "dec12-gray-004",
+    "name": "ชะล่อเวลา",
+    "nameEn": "Delay Time",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เอาคีย์เวิร์ด First Stiker ครีเชอร์ศัตรู 1 ตัวออก จนจบเทิร์นนี้",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "REMOVE_FIRST_STRIKE"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "descriptionEn": "Remove First Strike from one opposing creature through the end of this turn."
+  },
+  {
+    "id": "dec12-gray-005",
+    "name": "ปรับย้ายตำแหน่งเวลา",
+    "nameEn": "Temporal Relocation",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "นำครีเชอร์ฝ่ายเรา 1 ตัวออกจากเกม. เมื่อเริ่มเทิร์นถัดไปของเรา นำมันกลับมา เราเลือกช่องวางได้ แต่ไม่เปิด ETB",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE",
+        "chooseSlot": true
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Phase out one friendly creature. At the start of your next turn, choose an available slot for its return. It returns without triggering ETB."
+  },
+  {
+    "id": "dec12-gray-006",
+    "name": "เข็มย่อกำลัง",
+    "nameEn": "Enfeebling Hand",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ครีเชอร์ฝ่ายศัตรูที่ไม่ได้ลงในเทิร์นนี้ -3/-0 จนกว่าจะจบเทิร์นนี้",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "REDUCE_ESTABLISHED"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Opposing creatures already on the board before this turn get −3/+0 through the end of this turn."
+  },
+  {
+    "id": "dec12-gray-007",
+    "name": "ย้อนเวลาลดปีก",
+    "nameEn": "Rewind the Wings",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ในเทิร์นหน้าของอีกฝ่าย เมื่อเริ่มเทิร์นถอด Flying จากครีเชอร์ศัตรูที่มี Flying ทุกตัว จนจบเทิร์นถัดไปของเจ้าของ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "SCHEDULE_GROUNDING"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "At the start of the opponent’s next turn, remove Flying from each opposing creature that has it. They regain it after the end of their following turn."
+  },
+  {
+    "id": "dec12-gray-008",
+    "name": "ครูจอมเวทเวลา",
+    "nameEn": "Chronomancer Mentor",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ETB: นำครีเจอร์ฝ่ายเรา 1 ตัวออกจากสนาม 1 เทิร์น แล้วกลับมาพร้อม +3/+3",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE",
+        "attack": 3,
+        "health": 3
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "ETB: phase out a friendly creature until the start of your next turn. It returns with +3/+3."
+  },
+  {
+    "id": "dec12-gray-009",
+    "name": "นักปรับเข็มเวลา",
+    "nameEn": "Clock-Hand Adjuster",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "Ability (Tap) : เพิ่มเวลาการแข่งขัน 15 วินาที",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec12-gray-009-tap",
+      "name": "นักปรับเข็มเวลา",
+      "description": "Ability (Tap) : เพิ่มเวลาการแข่งขัน 15 วินาที",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_CORE",
+          "action": "ADD_MATCH_TIME",
+          "seconds": 15
+        }
+      ]
+    },
+    "descriptionEn": "Tap: add 15 seconds to your match clock."
+  },
+  {
+    "id": "dec12-gray-010",
+    "name": "นักฆ่าจากอดีต",
+    "nameEn": "Assassin from the Past",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เมื่อลงสนาม ตัวมันเฟสออกจนต้นเทิร์นถัดไปของเรา แล้วกลับมาพร้อมความสามารถ Haste",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE",
+        "keyword": "HASTE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "ETB: phase itself out until your next turn starts. It returns with Haste."
+  },
+  {
+    "id": "dec12-gray-011",
+    "name": "สถานีรถไฟกาลเวลา",
+    "nameEn": "Temporal Railway Station",
+    "type": "FIELD",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ETB: เมื่อเริ่มเทิร์นถัดไปของเรา เรียกผู้โดยสารจากทั่วกาลเวลาสูงสุด 3 ตัวตามช่องว่าง\nอัปเกรด Time: ได้เวลาเพิ่มอีก 20 วินาทีเมื่อใช้ทรัพยากร Time\nTap: เพิ่มเวลาแข่งขัน 30 วินาที และเมื่อเริ่มเทิร์นของเราครั้งที่ 2 ถัดจากนี้ เรียกผู้โดยสารสูงสุด 3 ตัวตามช่องว่าง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "SCHEDULE_PASSENGERS",
+        "turns": 1
+      }
+    ],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec12-gray-011-tap",
+      "name": "สถานีรถไฟกาลเวลา",
+      "description": "เหนื่อยล้า: เพิ่มเวลาแข่งขัน 30 วินาที เริ่มเทิร์นของเราครั้งที่ 2 ถัดจากนี้เรียกผู้โดยสารสูงสุด 3 ตัวตามช่องว่าง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_CORE",
+          "action": "ADD_MATCH_TIME",
+          "seconds": 30
+        },
+        {
+          "type": "GRAY_CORE",
+          "action": "SCHEDULE_PASSENGERS",
+          "turns": 2
+        }
+      ]
+    },
+    "resourceUpgrade": {
+      "color": "GRAY",
+      "bonusAmount": 4
+    },
+    "fieldBiome": "CHRONOS",
+    "descriptionEn": "ETB: At the start of your next turn, summon up to 3 Passengers Across Time into available slots. Time resource grants 20 extra seconds. Tap: add 30 match seconds and summon up to 3 Passengers at the second start of your turn after this ability."
+  },
+  {
+    "id": "dec12-gray-012",
+    "name": "ผู้โดยสารจากทั่วกาลเวลา",
+    "nameEn": "Passenger Across Time",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "-",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "descriptionEn": ""
+  },
+  {
+    "id": "dec12-gray-013",
+    "name": "หุ่นนาฬิกากลางช่องกลาง",
+    "nameEn": "Central Clockwork",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Center : +1/+1",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "positionRule": {
+      "kind": "CENTER",
+      "description": "ขณะอยู่ช่อง Center ได้รับ +1/+1",
+      "attackBonus": 1,
+      "healthBonus": 1
+    },
+    "descriptionEn": "Center: +1/+1."
+  },
+  {
+    "id": "dec12-gray-014",
+    "name": "หุ่นนาฬิกาเลขคู่",
+    "nameEn": "Even-Numbered Clockwork",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เมื่อลงในเทิร์นที่เป็นเลขคู่ รับ +2/+2",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PARITY_BUFF",
+        "parity": 0,
+        "attack": 2,
+        "health": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "ETB: if the global turn number is even, this creature gets +2/+2."
+  },
+  {
+    "id": "dec12-gray-015",
+    "name": "หุ่นนาฬิกาเลขคี่",
+    "nameEn": "Odd-Numbered Clockwork",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ETB: ถ้าลงในเทิร์นรวมเลขคี่ ครีเชอร์นี้ได้ +1/+1 ถาวรและได้รับ Reach",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 5,
+    "health": 5,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PARITY_BUFF",
+        "parity": 1,
+        "attack": 1,
+        "health": 1,
+        "keyword": "REACH"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "ETB: If the global turn number is odd, this creature gets +1/+1 permanently and gains Reach."
+  },
+  {
+    "id": "dec12-gray-016",
+    "name": "เก็บคืนเวลา",
+    "nameEn": "Reclaim Time",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "นำครีเชอร์ฝ่ายเรา 1 ตัวออกจากเกม.เพิ่มเวลาการแข่ง 1 นาที 30 วินาที",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "EXILE_TARGET"
+      },
+      {
+        "type": "GRAY_CORE",
+        "action": "ADD_MATCH_TIME",
+        "seconds": 90
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Exile one of your creatures. Add 90 seconds to your match clock."
+  },
+  {
+    "id": "dec12-gray-017",
+    "name": "โกเล็มผู้ปกป้องกาลเวลา",
+    "nameEn": "Timeguard Golem",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Wall • Untiring",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 3,
+    "health": 5,
+    "baseArmor": 0,
+    "keywords": [
+      "WALL",
+      "UNTIRING"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Wall • Untiring."
+  },
+  {
+    "id": "dec12-gray-018",
+    "name": "ช่องว่างในนาฬิกา",
+    "nameEn": "Gap in the Clock",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เมื่อช่อง Center ของเราไม่มีครีเชอร์ เรียก เงาช่องว่างนาฬิกา ลงมาช่องนั้น 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "CENTER_TOKEN"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "If your Center is available, summon a Clock-Gap Shadow there."
+  },
+  {
+    "id": "dec12-gray-019",
+    "name": "เงาช่องว่างนาฬิกา",
+    "nameEn": "Clock-Gap Shadow",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "-",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0,
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "descriptionEn": ""
+  },
+  {
+    "id": "dec12-gray-020",
+    "name": "ต่อเข็มกับชุดเกราะ",
+    "nameEn": "Clock-Hand Armor",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +0/+4 จนเริ่มเทิร์นถัดไปของเรา หากเวลาแข่งขันของเราน้อยกว่าศัตรู เพิ่มเวลาการแข่งขัน 45 วินาที",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "TIMED_HEALTH"
+      },
+      {
+        "type": "GRAY_CORE",
+        "action": "ADD_MATCH_TIME",
+        "seconds": 45,
+        "onlyWhenBehind": true
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "One friendly creature gets +0/+4 until your next turn starts. If your match clock is below your opponent’s, gain 45 seconds."
+  },
+  {
+    "id": "dec12-gray-021",
+    "name": "นักถือนาฬิกานาทีสุดท้าย",
+    "nameEn": "Last-Minute Timekeeper",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "Untiring / FinalTrigger : เพิ่มเวลาแข่งขันของเรา 15 วินาที",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0,
+    "keywords": [
+      "UNTIRING",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "finalTrigger": [
+      {
+        "type": "GRAY_CORE",
+        "action": "ADD_MATCH_TIME",
+        "seconds": 15
+      }
+    ],
+    "descriptionEn": "Untiring. Final Trigger: add 15 seconds to your match clock."
+  },
+  {
+    "id": "dec12-gray-022",
+    "name": "มังกรสับสนเวลา",
+    "nameEn": "Time-Confused Dragon",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "Flying / Untiring / Ability (1 เทา): เฟสตัวเองออกจากสนาม 1 เทิร์น แล้วกลับมาพร้อม +1/+1 (ความสามารถนี้ใช้ได้สูงสุด 2 ครั้ง)",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [
+      "FLYING",
+      "UNTIRING"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec12-gray-022-tap",
+      "name": "มังกรสับสนเวลา",
+      "description": "Flying / Untiring / Ability (1 เทา): เฟสตัวเองออกจากสนาม 1 เทิร์น แล้วกลับมาพร้อม +1/+1 (ความสามารถนี้ใช้ได้สูงสุด 2 ครั้ง)",
+      "cost": {
+        "colored": {
+          "GRAY": 1
+        },
+        "generic": 0
+      },
+      "tapSelf": false,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_CORE",
+          "action": "PHASE",
+          "attack": 1,
+          "health": 1
+        }
+      ],
+      "usesPerInstance": 2
+    },
+    "descriptionEn": "Flying • Untiring. Pay 1 Gray: phase itself out until the start of your next turn; it returns with +1/+1. Up to two uses per instance."
+  },
+  {
+    "id": "dec12-gray-023",
+    "name": "ขอยื้อเวลา",
+    "nameEn": "Ask for More Time",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ในเทิร์นที่ใช้การ์ดใบนี้ ผู้เล่นมีเวลาเล่นในเทิร์นนี้เพิ่ม 30 วินาที (เวลาที่ใช้ไม่หมด ไม่ไปเพิ่มเวลาการแข่งขันของผู้เล่น)",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "ADD_TURN_TIME"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Add 30 seconds to this turn’s timer only."
+  },
+  {
+    "id": "dec12-gray-024",
+    "name": "ขอพักเบรก",
+    "nameEn": "Take a Break",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "เพิ่มเวลาการแข่งขัน 45 วินาที",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "ADD_MATCH_TIME",
+        "seconds": 45
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Add 45 seconds to your match clock."
+  },
+  {
+    "id": "dec12-gray-025",
+    "name": "คัมภีร์สามเวลา",
+    "nameEn": "Tome of Three Times",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "จั่ว 1 ใบทันที จากนั้นจั่ว 1 ใบหลังผ่านไป 2 เทิร์นรวม และอีก 1 ใบหลังผ่านไป 4 เทิร์นรวม",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      },
+      {
+        "type": "SCHEDULE_DRAW_CARDS",
+        "count": 1,
+        "turns": 2
+      },
+      {
+        "type": "SCHEDULE_DRAW_CARDS",
+        "count": 1,
+        "turns": 4
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Draw one card now, one after two total turns, and one after four total turns."
+  },
+  {
+    "id": "dec12-gray-026",
+    "name": "มหาจอมเวทเหนือกาลเวลาอิลอนไทม์",
+    "nameEn": "Ilontime, Archmage Beyond Time",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "เมื่อลงสนาม ตัวมันเฟสออกจนผ่านไป 6 เทิร์นของเรา กลับมาพร้อม +6/+6  พร้อม Untiring",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE",
+        "turns": 6,
+        "attack": 6,
+        "health": 6,
+        "keyword": "UNTIRING"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "ETB: phase itself out for six of your turns. It returns with +6/+6 and Untiring."
+  },
+  {
+    "id": "dec12-gray-027",
+    "name": "ย้อนเวลากองทัพ",
+    "nameEn": "Rewind the Army",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "นำครีเชอร์บนสนามฝั่งเราทั้งหมดออกจากเกม และเรียก อัศวินพิทักษ์เวลา ลงมาตามจำนวนที่นำออกจากเกมด้วยวิธีนี้จนจบเทิร์นฝ่ายตรงข้าม \nและเมื่อเริ่มเทิร์นถัดไปของเรานำ อัศวินพิทักษ์เวลา บนสนามฝ่ายเราทั้งหมดออกจากเกม และเรียกครีเชอร์ที่นำออกด้วยการ์ดใบนี้กลับมาเหมือนเดิม\nความสามารถ ETB และ Finaltrigger ไม่ทำงาน",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE_ARMY"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Phase out your creatures and summon one Timeguard Knight for each. At the start of your next turn, exile your Timeguard Knights and return the original creatures. This does not trigger ETB or Final Trigger."
+  },
+  {
+    "id": "dec12-gray-028",
+    "name": "อัศวินพิทักษ์เวลา",
+    "nameEn": "Timeguard Knight",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Wall • Untiring • Reach",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 6,
+    "health": 12,
+    "baseArmor": 0,
+    "keywords": [
+      "WALL",
+      "UNTIRING",
+      "REACH"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Wall • Untiring • Reach."
+  },
+  {
+    "id": "dec12-gray-034",
+    "name": "ยิงด้วยเวลา",
+    "nameEn": "Shoot with Time",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "สละเวลาแข่งขันตัวเอง 30 วินาที เลือกครีเชอร์ฝ่ายตรงข้าม 1 ตัว สร้างความเสียหาย 6 แต้ม",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 6
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "selfClockCostMs": 30000,
+    "descriptionEn": "Spend 30 seconds of your match clock. Deal 6 damage to one enemy creature."
+  },
+  {
+    "id": "dec12-gray-035",
+    "name": "ผู้จดเวลา",
+    "nameEn": "Time Recorder",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Aura  ทุกครั้งที่เสียเวลาด้วยผลของความสามารถการ์ด การ์ดใบนี้รับ +1/+1 (สูงสุด 3 ครั้ง)",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Whenever you lose time to a card effect, this creature gets +1/+1, up to three times."
+  }
+]
