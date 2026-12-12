@@ -1,5 +1,5 @@
 import plans from '../data/bot-preset-plans.json';
-import { findCardDef } from './cardRegistry';
+import { findCardDefView as findCardDef } from './cardRegistry';
 import { getBoardMinions, getFreeBoardSlots } from './positioning';
 import { canAffordManaCost, getMinimumX, withInstanceManaCost } from './mana';
 import type { CardDefinition, CardEffect, GameState, MinionInstance } from './types';
@@ -53,7 +53,8 @@ export function presetPlayAdjustment(state:GameState,def:CardDefinition,instance
     const snowMage=allies.some(m=>m.cardId==='dec11-blue-015');
     const wetSetup=fx.some(e=>applies(e,'wet')||e.type==='WATER_KNIFE_VOLLEY');
     const freeze=fx.some(e=>applies(e,'freeze'));
-    if(wetSetup&&enemies.some(m=>m.statuses.wet<2))bonus+=snowMage?8:4;
+    if(wetSetup&&enemies.some(m=>presetWetTargetGain(state,m,1)>0))bonus+=snowMage?8:4;
+    if(wetSetup&&enemies.length&&enemies.every(m=>presetWetTargetGain(state,m,1)<=0))bonus-=snowMage?10:3;
     if(freeze)bonus+=primeWet?Math.min(12,primeWet*4):enemy.hero.hp<8?0:-2;
     if(def.id==='dec11-blue-015'&&plan.styles.includes('sacrifice')) bonus+=primeWet?5:2;
     if(snowMage&&primeWet&&fx.some(e=>e.type==='SACRIFICE_FRIENDLY_FOR'))bonus+=11;
@@ -93,6 +94,19 @@ export function presetPlayAdjustment(state:GameState,def:CardDefinition,instance
   if(has('burn')&&fx.some(e=>applies(e,'burn'))&&enemies.some(m=>m.statuses.burn>0))bonus+=3;
   if(has('heal')&&own.hero.maxHp-own.hero.hp>=4&&fx.some(e=>e.type==='HEAL_HERO'))bonus+=4;
   return Math.max(-45,Math.min(16,bonus));
+}
+
+/** Wet reaches its payoff at two stacks in Snow Mage lines. Spread additional
+ * applications to a new creature once one is primed; prioritize crossing the
+ * threshold rather than adding cosmetic stacks to an already frozen creature.
+ */
+export function presetWetTargetGain(state:GameState, target:MinionInstance, stacks:number):number {
+  const plan=getPresetBotPlan(state.players.ai.deckId);
+  if (!plan?.styles.includes('wet')) return 0;
+  if (target.statuses.freeze>0 || target.statuses.innateFreeze) return -1;
+  const current=target.statuses.wet;
+  if (current>=2) return 0;
+  return current+stacks>=2?2:1;
 }
 
 /** Actual sacrifice payoff, not just low ATK/HP. Only public enemy statuses are considered. */

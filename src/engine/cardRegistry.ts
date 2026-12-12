@@ -297,6 +297,38 @@ export function findCardDef(cardId: string): CardDefinition | undefined {
   return card ? cloneCardDef(card) : undefined;
 }
 
+// Hot engine paths only inspect definitions. Keep one lazy, deeply immutable
+// copy per ID and leave the established clone-returning APIs unchanged.
+const immutableCardViews = new Map<string,Readonly<CardDefinition>>();
+
+function cloneAndFreeze<T>(value:T):T {
+  if (Array.isArray(value)) return Object.freeze(value.map(cloneAndFreeze)) as T;
+  if (value!==null && typeof value==='object') {
+    return Object.freeze(Object.fromEntries(Object.entries(value).map(
+      ([key,child])=>[key,cloneAndFreeze(child)],
+    ))) as T;
+  }
+  return value;
+}
+
+export function findCardDefView(cardId:string):Readonly<CardDefinition>|undefined {
+  const cached=immutableCardViews.get(cardId);
+  if(cached)return cached;
+  const definition=cardMap.get(cardId);
+  if(!definition)return;
+  // Normalize exactly like the public getCardDef, once rather than for every
+  // score/target/aura lookup. A separate graph isolates legacy caller clones.
+  const view=cloneAndFreeze(cloneCardDef(definition));
+  immutableCardViews.set(cardId,view);
+  return view;
+}
+
+export function getCardDefView(cardId:string):Readonly<CardDefinition> {
+  const view=findCardDefView(cardId);
+  if(!view)throw new Error(`Card definition not found: "${cardId}"`);
+  return view;
+}
+
 /**
  * Returns all card definitions (including tokens).
  */

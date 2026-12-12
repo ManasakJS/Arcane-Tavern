@@ -1,4 +1,4 @@
-import { findCardDef } from './cardRegistry';
+import { findCardDefView as findCardDef } from './cardRegistry';
 import { getDayNightCrestBonus } from './status';
 import {
   MAX_CREATURE_SLOTS,

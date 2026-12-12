@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "matches": [
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0.8,
+              "board": 0.2,
+              "manaReserve": -0.1,
+              "safety": 0.2,
+              "baselineScore": 0.7
+            },
+            {
+              "damage": 0,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.05,
+              "baselineScore": 1.1
+            }
+          ],
+          "preferredIndex": 0
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0.02,
+              "board": 0.7,
+              "manaReserve": 0.0,
+              "safety": 0.3,
+              "baselineScore": 1.2
+            },
+            {
+              "damage": 0.4,
+              "board": -0.4,
+              "manaReserve": 0.2,
+              "safety": -0.2,
+              "baselineScore": 1.5
+            }
+          ],
+          "preferredIndex": 0
+        }
+      ]
+    },
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0.05,
+              "board": -0.1,
+              "manaReserve": 0,
+              "safety": -0.8,
+              "baselineScore": 1.75
+            },
+            {
+              "damage": 0.1,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.8,
+              "baselineScore": 1.45
+            }
+          ],
+          "preferredIndex": 1
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0.4,
+              "board": 0.1,
+              "manaReserve": -0.8,
+              "safety": 0,
+              "baselineScore": 1.25
+            },
+            {
+              "damage": 0.2,
+              "board": 0.1,
+              "manaReserve": 0.8,
+              "safety": 0.1,
+              "baselineScore": 1.05
+            }
+          ],
+          "preferredIndex": 1
+        }
+      ]
+    },
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0.02,
+              "board": 0.7,
+              "manaReserve": 0.0,
+              "safety": 0.3,
+              "baselineScore": 1.3
+            },
+            {
+              "damage": 0.4,
+              "board": -0.4,
+              "manaReserve": 0.2,
+              "safety": -0.2,
+              "baselineScore": 1.6
+            }
+          ],
+          "preferredIndex": 0
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0.8,
+              "board": 0.2,
+              "manaReserve": -0.1,
+              "safety": 0.2,
+              "baselineScore": 1.3
+            },
+            {
+              "damage": 0,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.05,
+              "baselineScore": 1.2
+            }
+          ],
+          "preferredIndex": 0
+        }
+      ]
+    },
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0.4,
+              "board": 0.1,
+              "manaReserve": -0.8,
+              "safety": 0,
+              "baselineScore": 1.35
+            },
+            {
+              "damage": 0.2,
+              "board": 0.1,
+              "manaReserve": 0.8,
+              "safety": 0.1,
+              "baselineScore": 1.15
+            }
+          ],
+          "preferredIndex": 1
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0.05,
+              "board": -0.1,
+              "manaReserve": 0,
+              "safety": -0.8,
+              "baselineScore": 1.85
+            },
+            {
+              "damage": 0.1,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.8,
+              "baselineScore": 1.55
+            }
+          ],
+          "preferredIndex": 1
+        }
+      ]
+    },
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.05,
+              "baselineScore": 1.3
+            },
+            {
+              "damage": 0.8,
+              "board": 0.2,
+              "manaReserve": -0.1,
+              "safety": 0.2,
+              "baselineScore": 0.9
+            }
+          ],
+          "preferredIndex": 1
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0.4,
+              "board": -0.4,
+              "manaReserve": 0.2,
+              "safety": -0.2,
+              "baselineScore": 1.7
+            },
+            {
+              "damage": 0.02,
+              "board": 0.7,
+              "manaReserve": 0.0,
+              "safety": 0.3,
+              "baselineScore": 1.9
+            }
+          ],
+          "preferredIndex": 1
+        }
+      ]
+    },
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0.1,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.8,
+              "baselineScore": 1.65
+            },
+            {
+              "damage": 0.05,
+              "board": -0.1,
+              "manaReserve": 0,
+              "safety": -0.8,
+              "baselineScore": 1.95
+            }
+          ],
+          "preferredIndex": 0
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0.2,
+              "board": 0.1,
+              "manaReserve": 0.8,
+              "safety": 0.1,
+              "baselineScore": 1.25
+            },
+            {
+              "damage": 0.4,
+              "board": 0.1,
+              "manaReserve": -0.8,
+              "safety": 0,
+              "baselineScore": 1.45
+            }
+          ],
+          "preferredIndex": 0
+        }
+      ]
+    },
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0.4,
+              "board": -0.4,
+              "manaReserve": 0.2,
+              "safety": -0.2,
+              "baselineScore": 1.8
+            },
+            {
+              "damage": 0.02,
+              "board": 0.7,
+              "manaReserve": 0.0,
+              "safety": 0.3,
+              "baselineScore": 1.5
+            }
+          ],
+          "preferredIndex": 1
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.05,
+              "baselineScore": 1.4
+            },
+            {
+              "damage": 0.8,
+              "board": 0.2,
+              "manaReserve": -0.1,
+              "safety": 0.2,
+              "baselineScore": 1.0
+            }
+          ],
+          "preferredIndex": 1
+        }
+      ]
+    },
+    {
+      "decisions": [
+        {
+          "candidates": [
+            {
+              "damage": 0.2,
+              "board": 0.1,
+              "manaReserve": 0.8,
+              "safety": 0.1,
+              "baselineScore": 1.35
+            },
+            {
+              "damage": 0.4,
+              "board": 0.1,
+              "manaReserve": -0.8,
+              "safety": 0,
+              "baselineScore": 1.55
+            }
+          ],
+          "preferredIndex": 0
+        },
+        {
+          "candidates": [
+            {
+              "damage": 0.1,
+              "board": 0.1,
+              "manaReserve": 0.1,
+              "safety": 0.8,
+              "baselineScore": 2.25
+            },
+            {
+              "damage": 0.05,
+              "board": -0.1,
+              "manaReserve": 0,
+              "safety": -0.8,
+              "baselineScore": 2.05
+            }
+          ],
+          "preferredIndex": 0
+        }
+      ]
+    }
+  ]
+}

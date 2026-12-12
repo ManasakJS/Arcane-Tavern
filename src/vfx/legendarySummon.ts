@@ -20,12 +20,14 @@ export function getLegendarySummonArtwork(cardId: string): string | undefined {
   const baseId = cardId.startsWith('glo-echo-') ? cardId.slice('glo-echo-'.length) : cardId;
   return artworks[`./legendary-art/${baseId}.webp`];
 }
+export const VAMPIRE_MANOR_MAID_ID = 'dec12-black-044';
+
 export function getLegendarySummon(cardId: string) {
   const def = findCardDef(cardId);
-  if (!def || def.type !== 'CREATURE' || def.rarity !== 'LEGENDARY') return null;
+  if (!def || def.type !== 'CREATURE' || (def.rarity !== 'LEGENDARY' && cardId !== VAMPIRE_MANOR_MAID_ID)) return null;
   const hues: Key[] = def.color === 'COLORLESS' ? ['COLORLESS'] :
     def.color === 'MULTI' ? def.colors : [def.color];
-  return { url: getLegendarySummonArtwork(cardId), styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]) };
+  return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1, styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]) };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;
 
@@ -65,9 +67,9 @@ export function summonChoreography(age: number) {
 }
 
 /** Fit using a single divisor; the origin can be close to any viewport edge. */
-export function fitLegendarySprite(at: Point, iw: number, ih: number, vw: number, vh: number) {
-  const maxW = Math.min(330, vw*.76, vw-16);
-  const maxH = Math.min(278, vh*.49, vh-16);
+export function fitLegendarySprite(at: Point, iw: number, ih: number, vw: number, vh: number, sizeFactor = 1) {
+  const maxW = Math.min(330, vw*.76, vw-16) * sizeFactor;
+  const maxH = Math.min(278, vh*.49, vh-16) * sizeFactor;
   const scale = Math.max(.001, Math.min(maxW/iw,maxH/ih));
   const w = iw*scale, h = ih*scale;
   return {x:clamp(at.x, w/2+8, vw-w/2-8), y:clamp(at.y-12,h+8,vh-8),w,h};
@@ -293,7 +295,7 @@ export function drawLegendarySummon(
   drawShockwaves(ctx,at,bands,budget.samples,false,low);
   summon.styles.forEach((style,i)=>sigil(ctx,style,at,radius*(1-.19*i),reduced?0:age,power*(i===0?1:.94),i===0?1:-1,low));
   if (!reduced && image?.complete && image.naturalWidth>0) {
-    const box=fitLegendarySprite(at,image.naturalWidth,image.naturalHeight,vw,vh);
+    const box=fitLegendarySprite(at,image.naturalWidth,image.naturalHeight,vw,vh,summon.spriteScale);
     const move=summonChoreography(age);
     const w=box.w*move.scale,h=box.h*move.scale;
     const x=clamp(at.x+(box.x-at.x)*move.rise,w/2+7,vw-w/2-7);

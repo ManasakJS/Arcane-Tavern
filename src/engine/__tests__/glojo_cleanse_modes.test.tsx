@@ -18,6 +18,8 @@ vi.mock('../cardRegistry', async (importOriginal) => {
       name: id, nameEn: id, keywords: [] } as CardDefinition;
   };
   return { ...actual, getCardDef: (id: string) => fixture(id) ?? actual.getCardDef(id),
+    getCardDefView: (id: string) => fixture(id) ?? actual.getCardDefView(id),
+    findCardDefView: (id: string) => fixture(id) ?? actual.findCardDefView(id),
     findCardDef: (id: string) => fixture(id) ?? actual.findCardDef(id) };
 });
 

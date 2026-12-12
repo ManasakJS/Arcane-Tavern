@@ -2,7 +2,7 @@ import {isLeviathanPair,LEVIATHAN_ID} from './glojoConfirmed';
 import { getWhiteZone } from './whiteTime';
 import { isFrozen } from './types';
 import { getResourceMeta } from '../data/colors';
-import { findCardDef, getCardDef } from './cardRegistry';
+import { findCardDefView as findCardDef, getCardDefView as getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
 import { canAffordManaCost, getMinimumX, withInstanceManaCost } from './mana';
 import {

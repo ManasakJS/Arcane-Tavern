@@ -224,3 +224,19 @@ describe('UI/client regressions (U4/U5/U6/U7)', () => {
     expect(within(rulesRegion).getByText(/Restore 1 HP to your hero/)).toBeTruthy();
   });
 });
+
+it('lets the player opt into local bot learning and clear it by switching off',async()=>{
+  const {localBotReplay}=await import('../../storage/localBotReplay');
+  localBotReplay.setEnabled(false);
+  localStorage.setItem(localeKey,'en');
+  render(<LocaleProvider><App /></LocaleProvider>);
+  fireEvent.click(screen.getByRole('button',{name:/^Settings$/i}));
+  const check=screen.getByRole('checkbox',{name:/Let the bot learn from my matches/i}) as HTMLInputElement;
+  expect(check.checked).toBe(false);
+  fireEvent.click(check);
+  expect(check.checked).toBe(true);
+  expect(localBotReplay.enabled()).toBe(true);
+  fireEvent.click(check);
+  expect(check.checked).toBe(false);
+  expect(localBotReplay.enabled()).toBe(false);
+});

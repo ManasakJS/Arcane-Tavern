@@ -1,10 +1,12 @@
-import { presetPlayAdjustment, presetSacrificeBonus } from './botPresetPlans';
+import {hardOpeningMulligan} from './hardOpeningPlan';
+import type { BotReplayProfile } from './botReplayProfile';
+import { presetPlayAdjustment, presetSacrificeBonus, presetWetTargetGain } from './botPresetPlans';
 import {pickLeviathanPair} from './glojoConfirmed';
 import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates } from './reducer';
-import { findCardDef, getCardDef } from './cardRegistry';
+import { findCardDefView as findCardDef, getCardDefView as getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
-import { pickHardVisiblePlay, planBotAttack, planBotBlocks } from './aiTactics';
+import { planVisibleTurn, planBotAttack, planBotBlocks, proveSpellFinish, shouldDeepenCounterattack, type ReplayCandidateInspection } from './aiTactics';
 import { scoreTwoPlayPlan } from './aiStrategy';
 import { nextRandom, shuffleWithRng } from './rng';
 import {
@@ -69,9 +71,15 @@ import {
 
 /**
  * Selects cards to replace during the AI's Mulligan phase.
- * Replaces cards costing 4+ mana to smooth the early-game curve.
+ * Hard plans with seen cards; other cases use the standard redraw heuristic.
  */
-export function computeAiMulligan(state: GameState, playerId: PlayerId = 'ai'): string[] {
+export function computeAiMulligan(
+  state:GameState,playerId:PlayerId='ai',difficulty:AiDifficulty=state.aiDifficulty,
+):string[] {
+  if(difficulty==='hard'&&state.phase==='MULLIGAN'){
+    const planned=hardOpeningMulligan(state,playerId);
+    if(planned)return planned;
+  }
   const player = state.players[playerId];
   const opening = player.hand.map(card => ({card, def:getCardDef(card.cardId)}));
   const hasStarter = opening.some(({def}) => def.type === 'CREATURE' && def.cost <= 3);
@@ -89,6 +97,7 @@ interface PlayableCardInfo {
   def: CardDefinition;
   requiresTarget: boolean;
   xValue: number;
+  mainTargets?:readonly TargetRef[];
 }
 
 interface ActivatableAbilityInfo {
@@ -475,9 +484,13 @@ function chooseOptimalPlayXValue(
   return maxX >= 1 ? maxX : null;
 }
 
+/** Scoped to one ranked position; never cache an authoritative/mutable board. */
+function mainCardTargets(state:GameState,info:PlayableCardInfo):readonly TargetRef[] {
+  return info.mainTargets??=(getValidTargetsForCard(state,'ai',info.instance.instanceId));
+}
 function chooseCleanseMode(state: GameState, info: PlayableCardInfo) {
   let best: { target: TargetRef; castMode: string; score: number } | undefined;
-  const targets = getValidTargetsForCard(state, 'ai', info.instance.instanceId);
+  const targets = mainCardTargets(state,info);
   for (const creature of getBoardMinions(state.players.ai)) {
     const target: TargetRef = { kind: 'MINION', instanceId: creature.instanceId };
     if (!isTargetInList(targets, target)) continue;
@@ -495,8 +508,14 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
   const player = state.players[playerId];
   const result: PlayableCardInfo[] = [];
 
+  const hasCreatureSlot=getFreeBoardSlots(player).length>0;
   for (const instance of player.hand) {
+    // Rollout draws are unknown to the bot; do not enumerate fake candidates.
+    if (instance.instanceId.startsWith('forecast-')) continue;
     const def = withInstanceManaCost(getCardDef(instance.cardId), instance, state, playerId);
+    // The effective printed cost is an unconditional lower bound even for X.
+    // Reject impossible casts before scanning targets, zones, and special modes.
+    if ((def.type==='CREATURE'&&!hasCreatureSlot) || !canAffordManaCost(player.manaPool,def.manaCost,0)) continue;
     let xValue = 0;
     if (def.manaCost.hasX) {
       const chosenX = chooseOptimalPlayXValue(state, def);
@@ -718,6 +737,20 @@ function isSpellPointlessInMain(
   return false;
 }
 
+/** A high-stat creature is not always the most important one to remove. */
+function removalThreatScore(state:GameState,minion:MinionInstance):number {
+  const eff=getEffectiveCreatureStats(state,minion);
+  const value=getCreatureValueScore(state,minion);
+  if (isFrozen(minion.statuses) || minion.statuses.sleep>0 ||
+      (minion.cannotFightThroughTurn??-1)>=state.turnNumber+1) return value-12;
+  if (eff.keywords.includes('WALL') || eff.attack<=0) return value-5;
+  const allies=getBoardMinions(state.players.ai);
+  const open=allies.every(blocker=>!canBlockAttacker(blocker,minion,state));
+  const lethal=open && eff.attack >= state.players.ai.hero.hp +
+    (eff.keywords.includes('ARMOR_PIERCE')?0:state.players.ai.hero.armor);
+  return value+(lethal?28:open?Math.min(eff.attack,7):0);
+}
+
 function pickTargetForEffects(
   state: GameState,
   req: TargetRequirement,
@@ -793,7 +826,7 @@ function pickTargetForEffects(
     (e.type === 'MOVE_CREATURE_ADJACENT' && req === 'ENEMY_MINION') ||
     (e.type === 'PHASE_TARGET_UNTIL_OWNER_TURN' && req === 'ENEMY_MINION'))) {
     const topEnemy = [...legalEnemyBoard].sort(
-      (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
+      (a, b) => removalThreatScore(state, b) - removalThreatScore(state, a),
     )[0];
     if (topEnemy) {
       return { kind: 'MINION', instanceId: topEnemy.instanceId };
@@ -818,6 +851,12 @@ function pickTargetForEffects(
   if (effects.some((e) => e.type === 'APPLY_STATUS')) {
     const statusEff = effects.find((e) => e.type === 'APPLY_STATUS');
     if (statusEff && statusEff.type === 'APPLY_STATUS') {
+      if (statusEff.status === 'wet') {
+        const ranked = [...legalEnemyBoard].map(m=>({m,gain:presetWetTargetGain(state,m,statusEff.amount)}))
+          .sort((a,b)=>b.gain-a.gain || removalThreatScore(state,b.m)-removalThreatScore(state,a.m));
+        if (ranked[0]?.gain>0) return {kind:'MINION',instanceId:ranked[0].m.instanceId};
+      }
+
       if (statusEff.status === 'freeze') {
         // Prioritize wet & high-value untapped enemy creatures
         const bestFreeze = [...legalEnemyBoard].sort((a, b) => {
@@ -890,7 +929,7 @@ function pickTargetForEffects(
       const eff = getEffectiveCreatureStats(state, m);
       return getEffectiveDamageDealt(rawDmg, eff.armor, m.statuses.laceration) >= eff.health;
     })
-    .sort((a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a))[0];
+    .sort((a, b) => removalThreatScore(state, b) - removalThreatScore(state, a))[0];
 
   if (killableEnemy) {
     return { kind: 'MINION', instanceId: killableEnemy.instanceId };
@@ -918,7 +957,7 @@ function pickTargetForMainCard(
   cardInfo: PlayableCardInfo,
 ): TargetRef | undefined {
   if (!cardInfo.requiresTarget) return undefined;
-  const validTargets = getValidTargetsForCard(state, 'ai', cardInfo.instance.instanceId);
+  const validTargets = mainCardTargets(state,cardInfo);
   return pickTargetForEffects(
     state,
     cardInfo.def.targetRequirement,
@@ -1756,7 +1795,7 @@ function scoreMainPhaseCard(
   const aiBoard = getBoardMinions(ai);
   const enemyBoard = getBoardMinions(enemy);
   const validTargets = cardInfo.requiresTarget
-    ? getValidTargetsForCard(state, 'ai', cardInfo.instance.instanceId)
+    ? mainCardTargets(state,cardInfo)
     : undefined;
 
   if (def.boardSlotPair) return scoreBoardSlotPair(state, def)?.score ?? -10;
@@ -1776,6 +1815,21 @@ function scoreMainPhaseCard(
 
   if (isSpellPointlessInMain(state, def, validTargets)) {
     return -10;
+  }
+
+  // Hold a plain removal Instant when it cannot meaningfully swing the
+  // current board. The lethal check above always wins over resource saving.
+  if (difficulty==='normal' && def.type==='INSTANT' && def.effects.length===1 &&
+      !def.manaCost.hasX && enemy.hero.hp>8 && ai.hero.hp+ai.hero.armor>8 &&
+      !willEnterCombat && !getBoardMinions(ai).some(m=>m.summoningSickness && m.attack>0)) {
+    const only=def.effects[0];
+    const bareRemoval=only.type==='DAMAGE'||only.type==='DESTROY_MINION'||only.type==='BOUNCE_MINION';
+    if (bareRemoval && (validTargets?.length ?? 0)>0 && !enemyBoard.some(m=>{
+      if (!isTargetInList(validTargets!,{kind:'MINION',instanceId:m.instanceId}))return false;
+      const stats=getEffectiveCreatureStats(state,m);
+      return stats.attack>=2 || Boolean(findCardDef(m.cardId)?.activatedAbility) ||
+        stats.keywords.includes('DEATHTOUCH') || stats.keywords.includes('FLYING');
+    })) return -2;
   }
 
   if (difficulty === 'hard' && step === 'MAIN_1' && willEnterCombat) {
@@ -2235,9 +2289,236 @@ function pickForgeSacrifice(state: GameState): MinionInstance | undefined {
     })[0];
 }
 
+/** Legal options at this point in a turn. Rollouts call the same rules again
+ * after setup, so newly enabled abilities/targets can be found without recursion.
+ */
+function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,limit:number,simulated=false,emergency=false):
+  {action:GameAction;score:number}[] {
+  if (state.turnStep!=='MAIN_1' && state.turnStep!=='MAIN_2') return [];
+  const step = state.turnStep;
+  const plannedAttackers = step === 'MAIN_1' ? selectAttackers(state, effectiveDifficulty) : [];
+  const willEnterCombat = step === 'MAIN_1' && plannedAttackers.length > 0;
+  const attackerSet = new Set(plannedAttackers);
+
+  const cardCandidates = getPlayableCards(state, 'ai')
+    .map((info) => {
+      const score = info.def.cleanseModes ? (chooseCleanseMode(state, info)?.score ?? 0)
+        : scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat);
+      const adjustment = score > 0 && score < 150 && !info.def.cleanseModes
+        ? presetPlayAdjustment(state, info.def, info.instance.instanceId) : 0;
+      return { kind: 'CARD' as const, info, score: score + adjustment };
+    })
+    .filter((entry) => entry.score > 0);
+
+  const abilityCandidates = getActivatableAbilities(state, 'ai')
+    .map((info) => {
+      const evalResult = scoreActivatableAbility(
+        state,
+        info,
+        step,
+        willEnterCombat,
+        attackerSet,
+      );
+      return {
+        kind: 'ABILITY' as const,
+        info,
+        score: evalResult.score,
+        target: evalResult.target,
+      };
+    })
+    .filter((entry) => entry.score > 0);
+
+  const resourceCandidates = evaluateGraveyardResourceActions(state, step).map((res) => ({
+    kind: 'RESOURCE' as const,
+    color: res.color,
+    score: res.score,
+    target: res.target,
+  }));
+
+  const spread = effectiveDifficulty === 'hard' ? 0.65 : 1.5;
+  let decisionSeed = aiDecisionSeed(state);
+  // Only nudge positive card plays; clear tactical preferences still rank higher.
+  const variedCards = cardCandidates.map((candidate) => {
+    const random = nextRandom(decisionSeed);
+    decisionSeed = random.nextState;
+    return { ...candidate, score: candidate.score + random.value * spread };
+  });
+  if (!simulated && effectiveDifficulty === 'hard' && variedCards.length > 1) {
+    const player = state.players.ai;
+    const slots = getFreeBoardSlots(player).length;
+    // Keep the search bounded to six good legal plays. Extra score rewards
+    // holding the right color for a second useful play instead of spending it all.
+    const top = [...variedCards].sort((a,b)=>b.score-a.score).slice(0,6);
+    const lines = top.map(({info,score}) => ({
+      manaCost:info.def.manaCost, x:getEffectiveXCost(state,info.def,info.xValue),
+      score, addsCreature:info.def.type==='CREATURE',
+    }));
+    const scores = lines.map(line=>scoreTwoPlayPlan(
+      line,lines,player.manaPool,player.tappedLands,player.deckColors,slots,
+    ));
+    top.forEach((entry,i)=>{entry.score=scores[i];});
+  }
+  const combined = [...variedCards, ...abilityCandidates, ...resourceCandidates].sort(
+    (a, b) => b.score - a.score,
+  );
+
+  let ordered=combined;
+  if(emergency&&!simulated&&combined.length>1&&combined[0].score<150){
+    const hasFlyer=getBoardMinions(state.players.player).some(m=>hasKeyword(m,'FLYING',state)&&!isFrozen(m.statuses));
+    const answer=combined.find(option=>{
+      if(option.kind==='RESOURCE')return false;
+      const def=option.info.def;
+      if(option.kind==='CARD'&&def.type==='CREATURE'&&
+        (!hasFlyer||def.keywords.includes('REACH')||def.keywords.includes('FLYING'))&&!def.cannotBlock)return true;
+      const effects=option.kind==='ABILITY'?option.info.ability.effects:def.effects;
+      return effects.some(e=>e.type==='DAMAGE'||e.type==='DESTROY_MINION'||e.type==='BOUNCE_MINION'||
+        e.type==='HEAL_HERO'||e.type==='AOE_ENEMY_MINIONS'||e.type==='AOE_ALL_ENEMIES'||
+        (e.type==='APPLY_STATUS'&&e.status==='freeze'));
+    });
+    // Do not bury a reasonable defense under a high-scoring expensive cast.
+    if(answer&&answer!==combined[0])ordered=[combined[0],answer,...combined.slice(1).filter(x=>x!==answer)];
+  }
+  const lines: {action:GameAction;score:number}[] = [];
+  for (const best of ordered) {
+    if (lines.length >= limit || (!emergency&&lines.length&&combined[0].score-best.score>15)) break;
+    if (best.kind === 'CARD') {
+      const chosen = best.info;
+      const targets = chosen.def.multiCreatureTargets ? chooseMultiCreaturePlay(state, chosen) : undefined;
+      if (chosen.def.multiCreatureTargets && !targets) continue;
+      const mode = chosen.def.cleanseModes ? chooseCleanseMode(state, chosen) : undefined;
+      if (chosen.def.cleanseModes && !mode) continue;
+      const boardSlotPair = scoreBoardSlotPair(state, chosen.def)?.pair;
+      const target = mode?.target ?? (chosen.def.multiCreatureTargets || boardSlotPair ? undefined : pickTargetForMainCard(state, chosen));
+      if (chosen.requiresTarget && !target && !targets && !boardSlotPair) continue;
+
+      const slotIndex =
+        chosen.def.type === 'CREATURE'
+          ? chooseCreatureSlotIndex(state, chosen.def)
+          : target && chosen.def.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')
+            ? getAdjacentMoveSlots(state, target, chosen.def)[0]
+            : undefined;
+
+      const action: GameAction = {
+        type: 'PLAY_CARD',
+        playerId: 'ai',
+        instanceId: chosen.instance.instanceId,
+        ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
+        ...(mode ? { castMode: mode.castMode } : {}),
+        ...(slotIndex !== undefined ? { slotIndex } : {}),
+        ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
+      };
+      if (best.score>=150)return [{action,score:best.score}];
+      lines.push({action,score:best.score}); continue;
+    }
+
+    if (best.kind === 'RESOURCE') {
+      const resCheck = canUseGraveyardResource(state, 'ai', best.color);
+      if (!resCheck.valid) continue;
+      if (resCheck.requiresTarget && !best.target) continue;
+
+      const action: GameAction = {
+        type: 'USE_GRAVEYARD_RESOURCE',
+        playerId: 'ai',
+        color: best.color,
+        ...(best.target ? { target: best.target } : {}),
+      };
+      if (best.score>=150)return [{action,score:best.score}];
+      lines.push({action,score:best.score}); continue;
+    }
+
+    const abilityInfo = best.info;
+    if (abilityInfo.requiresTarget && !best.target) continue;
+
+    const action: GameAction = {
+      type: 'ACTIVATE_ABILITY',
+      playerId: 'ai',
+      sourceKind: abilityInfo.sourceKind,
+      instanceId: abilityInfo.instanceId,
+      abilityId: abilityInfo.ability.id,
+      ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
+      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : abilityInfo.ability.effects.some(e=>e.type==='WHITE_AURELIA') ? {xValue: ((state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)?.whiteAureliaMask??0)&1) ? 2 : 1} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
+      ...(best.target ? { target: best.target } : {}),
+    };
+    if (best.score>=150)return [{action,score:best.score}];
+    lines.push({action,score:best.score});
+  }
+
+
+  if (step === 'MAIN_1') {
+    const readyGroup = getBoardMinions(state.players.ai)
+      .filter(m=>canAttackCreature(state,'ai',m.instanceId).valid);
+    const groupTrigger = getBoardMinions(state.players.ai).some(m=>{
+      const group=findCardDef(m.cardId)?.groupAttackBuff;
+      return !!group&&group.minimum<=readyGroup.length;
+    });
+    if (plannedAttackers.length>0 || groupTrigger) {
+      if (!lines.length || (!simulated && lines[0].score<19)) {
+        lines.push({action:{type:'ENTER_COMBAT',playerId:'ai'},score:0});
+      }
+      return lines;
+    }
+  }
+
+  if (!lines.length || (!simulated && lines[0].score<11 && state.players.ai.hand.some(c=>findCardDef(c.cardId)?.type==='INSTANT'))) {
+    lines.push({action:{type:'END_TURN',playerId:'ai'},score:0});
+  }
+  return lines;
+}
+
+function finishingSpellActions(state:GameState):GameAction[] {
+  const hero:TargetRef={kind:'HERO',playerId:'player'};
+  const canFinish=(def:CardDefinition)=>{
+    return (def.type==='INSTANT'||def.type==='SORCERY') &&
+      !def.cleanseModes&&!def.boardSlotPair&&!def.multiCreatureTargets &&
+      def.effects.every(e=>['DAMAGE','DRAIN_TARGET','X_DAMAGE','AOE_ALL_ENEMIES','APPLY_STATUS'].includes(e.type)) && def.effects.some(e=>
+        e.type==='DAMAGE'||e.type==='DRAIN_TARGET'||e.type==='X_DAMAGE'||e.type==='AOE_ALL_ENEMIES');
+  };
+  if(!state.players.ai.hand.some(c=>!c.instanceId.startsWith('forecast-')&&canFinish(getCardDef(c.cardId))))return [];
+  return getPlayableCards(state,'ai').flatMap(info=>{
+    if(!canFinish(info.def))return [];
+    const aoe=!info.requiresTarget&&info.def.effects.some(e=>e.type==='AOE_ALL_ENEMIES');
+    if(!aoe&&(!info.requiresTarget||!isTargetInList(mainCardTargets(state,info),hero)))return [];
+    return [{type:'PLAY_CARD',playerId:'ai',instanceId:info.instance.instanceId,
+      ...(aoe?{}:{target:hero}),
+      ...(info.def.manaCost.hasX?{xValue:info.xValue}:{})} satisfies GameAction];
+  });
+}
+
+/** Offline audit uses this exact check, with replayable rules and no hidden inputs. */
+export function inspectHardSpellFinish(state:GameState):GameAction|undefined {
+  return proveSpellFinish(state,finishingSpellActions);
+}
+
+function mainPlanCandidates(state:GameState,difficulty:AiDifficulty) {
+  const crowded=getBoardMinions(state.players.ai).length+getBoardMinions(state.players.player).length>7;
+  const emergency=difficulty==='hard'&&shouldDeepenCounterattack(state);
+  const options=rankMainPhaseOptions(state,difficulty,emergency?4:crowded?1:difficulty==='hard'?3:2,false,emergency);
+
+  if(options.length<=1 || options[0].score>=150) return options.slice(0,1);
+  const second=options[1];
+  const holdBranch=second.action.type==='ENTER_COMBAT'||second.action.type==='END_TURN';
+  return !emergency && !holdBranch && options[0].score-second.score>(difficulty==='hard'?12:7)
+    ? options.slice(0,1):options;
+}
+
+/** Local replay curator only. The caller compares the observed human move to
+ * action, and persists only the numeric features. No live logging/upload.
+ */
+export function inspectReplayTurnOptions(state:GameState,difficulty:AiDifficulty):ReplayCandidateInspection[] {
+  if (state.phase!=='PLAYING'||state.activePlayer!=='ai'||state.pendingBoardKeepChoice||state.pendingDrawHandChoice) return [];
+  if (difficulty==='hard'&&inspectHardSpellFinish(state)) return [];
+  const legal=mainPlanCandidates(state,difficulty);
+  if (legal.length<2) return [];
+  const rows:ReplayCandidateInspection[]=[];
+  planVisibleTurn(state,legal,difficulty,after=>rankMainPhaseOptions(after,difficulty,1,true),
+    selectAttackers,selectBlockers,undefined,row=>rows.push(row));
+  return rows.some(row=>row.features.baselineScore===160)?[]:rows;
+}
+
 export function computeNextAiAction(
   state: GameState,
   difficulty?: AiDifficulty,
+  profile?: BotReplayProfile,
 ): GameAction | null {
   if (state.phase !== 'PLAYING') {
     return null;
@@ -2327,175 +2608,12 @@ export function computeNextAiAction(
   }
 
   if (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2') {
-    const step = state.turnStep;
-    const plannedAttackers = step === 'MAIN_1' ? selectAttackers(state, effectiveDifficulty) : [];
-    const willEnterCombat = step === 'MAIN_1' && plannedAttackers.length > 0;
-    const attackerSet = new Set(plannedAttackers);
-
-    const cardCandidates = getPlayableCards(state, 'ai')
-      .map((info) => {
-        const score = info.def.cleanseModes ? (chooseCleanseMode(state, info)?.score ?? 0)
-          : scoreMainPhaseCard(state, info, step, effectiveDifficulty, willEnterCombat);
-        const adjustment = score > 0 && score < 150 && !info.def.cleanseModes
-          ? presetPlayAdjustment(state, info.def, info.instance.instanceId) : 0;
-        return { kind: 'CARD' as const, info, score: score + adjustment };
-      })
-      .filter((entry) => entry.score > 0);
-
-    const abilityCandidates = getActivatableAbilities(state, 'ai')
-      .map((info) => {
-        const evalResult = scoreActivatableAbility(
-          state,
-          info,
-          step,
-          willEnterCombat,
-          attackerSet,
-        );
-        return {
-          kind: 'ABILITY' as const,
-          info,
-          score: evalResult.score,
-          target: evalResult.target,
-        };
-      })
-      .filter((entry) => entry.score > 0);
-
-    const resourceCandidates = evaluateGraveyardResourceActions(state, step).map((res) => ({
-      kind: 'RESOURCE' as const,
-      color: res.color,
-      score: res.score,
-      target: res.target,
-    }));
-
-    const spread = effectiveDifficulty === 'hard' ? 0.65 : 1.5;
-    let decisionSeed = aiDecisionSeed(state);
-    // Only nudge positive card plays; clear tactical preferences still rank higher.
-    const variedCards = cardCandidates.map((candidate) => {
-      const random = nextRandom(decisionSeed);
-      decisionSeed = random.nextState;
-      return { ...candidate, score: candidate.score + random.value * spread };
-    });
-    if (effectiveDifficulty === 'hard' && variedCards.length > 1) {
-      const player = state.players.ai;
-      const slots = getFreeBoardSlots(player).length;
-      // Keep the search bounded to six good legal plays. Extra score rewards
-      // holding the right color for a second useful play instead of spending it all.
-      const top = [...variedCards].sort((a,b)=>b.score-a.score).slice(0,6);
-      const lines = top.map(({info,score}) => ({
-        manaCost:info.def.manaCost, x:getEffectiveXCost(state,info.def,info.xValue),
-        score, addsCreature:info.def.type==='CREATURE',
-      }));
-      const scores = lines.map(line=>scoreTwoPlayPlan(
-        line,lines,player.manaPool,player.tappedLands,player.deckColors,slots,
-      ));
-      top.forEach((entry,i)=>{entry.score=scores[i];});
-    }
-    const combined = [...variedCards, ...abilityCandidates, ...resourceCandidates].sort(
-      (a, b) => b.score - a.score,
-    );
-
-    const closeMainChoice = effectiveDifficulty === 'hard' && combined.length > 1 &&
-      combined[0].score - combined[1].score <= 12 &&
-      getBoardMinions(state.players.ai).length + getBoardMinions(state.players.player).length <= 7;
-    const lines: {action:GameAction;score:number}[] = [];
-    for (const best of combined) {
-      if (closeMainChoice && (lines.length >= 3 || (lines.length && combined[0].score - best.score > 15))) break;
-      if (best.kind === 'CARD') {
-        const chosen = best.info;
-        const targets = chosen.def.multiCreatureTargets ? chooseMultiCreaturePlay(state, chosen) : undefined;
-        if (chosen.def.multiCreatureTargets && !targets) continue;
-        const mode = chosen.def.cleanseModes ? chooseCleanseMode(state, chosen) : undefined;
-        if (chosen.def.cleanseModes && !mode) continue;
-        const boardSlotPair = scoreBoardSlotPair(state, chosen.def)?.pair;
-        const target = mode?.target ?? (chosen.def.multiCreatureTargets || boardSlotPair ? undefined : pickTargetForMainCard(state, chosen));
-        if (chosen.requiresTarget && !target && !targets && !boardSlotPair) continue;
-
-        const slotIndex =
-          chosen.def.type === 'CREATURE'
-            ? chooseCreatureSlotIndex(state, chosen.def)
-            : target && chosen.def.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')
-              ? getAdjacentMoveSlots(state, target, chosen.def)[0]
-              : undefined;
-
-        const check = canPlayCard(
-          state,
-          'ai',
-          chosen.instance.instanceId,
-          chosen.xValue,
-          slotIndex,
-        );
-        if (!check.valid) continue;
-
-        const action: GameAction = {
-          type: 'PLAY_CARD',
-          playerId: 'ai',
-          instanceId: chosen.instance.instanceId,
-          ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
-          ...(mode ? { castMode: mode.castMode } : {}),
-          ...(slotIndex !== undefined ? { slotIndex } : {}),
-          ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
-        };
-        if (!closeMainChoice) return action;
-        lines.push({action,score:best.score}); continue;
-      }
-
-      if (best.kind === 'RESOURCE') {
-        const resCheck = canUseGraveyardResource(state, 'ai', best.color);
-        if (!resCheck.valid) continue;
-        if (resCheck.requiresTarget && !best.target) continue;
-
-        const action: GameAction = {
-          type: 'USE_GRAVEYARD_RESOURCE',
-          playerId: 'ai',
-          color: best.color,
-          ...(best.target ? { target: best.target } : {}),
-        };
-        if (!closeMainChoice) return action;
-        lines.push({action,score:best.score}); continue;
-      }
-
-      const abilityInfo = best.info;
-      const check = canActivateAbility(
-        state,
-        'ai',
-        abilityInfo.sourceKind,
-        abilityInfo.instanceId,
-        abilityInfo.ability.id,
-        abilityInfo.xValue,
-        abilityInfo.paymentMode,
-      );
-      if (!check.valid) continue;
-      if (abilityInfo.requiresTarget && !best.target) continue;
-
-      const action: GameAction = {
-        type: 'ACTIVATE_ABILITY',
-        playerId: 'ai',
-        sourceKind: abilityInfo.sourceKind,
-        instanceId: abilityInfo.instanceId,
-        abilityId: abilityInfo.ability.id,
-        ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
-        ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : abilityInfo.ability.effects.some(e=>e.type==='WHITE_AURELIA') ? {xValue: ((state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)?.whiteAureliaMask??0)&1) ? 2 : 1} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
-        ...(best.target ? { target: best.target } : {}),
-      };
-      if (!closeMainChoice) return action;
-      lines.push({action,score:best.score});
-    }
-    if (lines.length) return pickHardVisiblePlay(state,lines);
-
-    if (step === 'MAIN_1') {
-      const readyGroup = getBoardMinions(state.players.ai)
-        .filter(m=>canAttackCreature(state,'ai',m.instanceId).valid);
-      const groupTrigger = getBoardMinions(state.players.ai).some(m=>{
-        const group=findCardDef(m.cardId)?.groupAttackBuff;
-        return !!group&&group.minimum<=readyGroup.length;
-      });
-      if (plannedAttackers.length>0 || groupTrigger) return {type:'ENTER_COMBAT',playerId:'ai'};
-    }
-
-    return {
-      type: 'END_TURN',
-      playerId: 'ai',
-    };
+    const finish=effectiveDifficulty==='hard'?inspectHardSpellFinish(state):undefined;
+    if(finish)return finish;
+    const options=mainPlanCandidates(state,effectiveDifficulty);
+    if (options.length<=1) return options[0]?.action??null;
+    return planVisibleTurn(state,options,effectiveDifficulty,
+      after=>rankMainPhaseOptions(after,effectiveDifficulty,1,true),selectAttackers,selectBlockers,profile);
   }
 
   return null;

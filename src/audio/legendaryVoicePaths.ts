@@ -1,6 +1,6 @@
 import { audioBus } from './audioBus';
 
-// Only playable, collectible Legendary Creatures get a same-origin summon audio cue.
+// Summon cues are allow-listed, including one Rare cinematic exception.
 export const LEGENDARY_VOICE_IDS: ReadonlySet<string> = new Set([
   'aeon_chronomancer',
   'chronos_rex',
@@ -13,6 +13,7 @@ export const LEGENDARY_VOICE_IDS: ReadonlySet<string> = new Set([
   'dec11-white-051',
   'dec11-white-053',
   'dec11-white-055',
+  'dec12-black-044',
   'dreadlord_malakor',
   'ex-black-026',
   'ex-black-027',

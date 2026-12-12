@@ -22,6 +22,8 @@ vi.mock('../cardRegistry', async (importOriginal) => {
       art:{theme:'nature', emblem:'test', accentColor:'#000', bgGradient:'#000'}};
   };
   return {...actual, getCardDef:(id:string) => fixture(id) ?? actual.getCardDef(id),
+    getCardDefView: (id: string) => fixture(id) ?? actual.getCardDefView(id),
+    findCardDefView: (id: string) => fixture(id) ?? actual.findCardDefView(id),
     findCardDef:(id:string) => fixture(id) ?? actual.findCardDef(id)};
 });
 

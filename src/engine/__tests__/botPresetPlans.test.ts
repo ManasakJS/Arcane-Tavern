@@ -58,3 +58,16 @@ it('Hard choice does not depend on hidden hand identities or hidden future draws
  s.players.player.hand=[{cardId:'squire_token',instanceId:'hidden'}];
  expect(computeNextAiAction(s)).toEqual(move);
 });
+
+it('Frozen Rites spreads Wet to a second threat instead of stacking more on its primed target', () => {
+ const s=scene('variant_blue_black_frozen_rites');
+ s.players.ai.manaPool.BLUE=3;
+ s.players.ai.hand=[{cardId:'dec11-blue-001',instanceId:'wet'}];
+ placeMinionInSlot(s,'ai',getCardDef('dec11-blue-015'),'mage',0);
+ const enemy=placeMinionInSlot(s,'player',getCardDef('iron_golem'),'primed',0);
+ enemy.statuses.wet=2; enemy.attack=12;
+ const second=placeMinionInSlot(s,'player',getCardDef('iron_golem'),'dry',1);
+ second.attack=5;
+ expect(computeNextAiAction(s)).toMatchObject({type:'PLAY_CARD',instanceId:'wet',
+   target:{kind:'MINION',instanceId:'dry'}});
+});

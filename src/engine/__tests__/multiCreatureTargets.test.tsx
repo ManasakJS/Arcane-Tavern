@@ -17,7 +17,9 @@ vi.mock('../cardRegistry', async (importOriginal) => {
     ? { ...registry.getCardDef('flame_sweep'), id, manaCost: { colored: {}, generic: 1 }, ...fixture.patch }
     : registry.getCardDef(id);
   return { ...registry, getCardDef: resolve, findCardDef: (id: string) =>
-    id === 'fixture-multi' ? resolve(id) : registry.findCardDef(id) };
+    id === 'fixture-multi' ? resolve(id) : registry.findCardDef(id),
+    getCardDefView: (id: string) => id === 'fixture-multi' ? resolve(id) : registry.getCardDefView(id),
+    findCardDefView: (id: string) => id === 'fixture-multi' ? resolve(id) : registry.findCardDefView(id) };
 });
 vi.mock('@/audio/sfx', () => ({ sfx: { play: vi.fn() } }));
 

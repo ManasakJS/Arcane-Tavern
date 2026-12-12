@@ -2,6 +2,7 @@ import glojoRetired from "@/data/dec12-glojo-black-retired.json";
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getCollectibleCards } from '@/engine/cardRegistry';
 import { audioBus } from './audioBus';
+import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import { LEGENDARY_VOICE_IDS, legendaryEffectPath, legendaryVoicePath, LegendaryVoices } from './legendaryVoicePaths';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -10,7 +11,8 @@ describe('Legendary summon audio', () => {
   it('retains released summon clips, leaving the new staged audio unassigned', () => {
     const cards = getCollectibleCards().filter(c => c.rarity === 'LEGENDARY' && c.type === 'CREATURE' && !['dec12-black-031','dec12-black-032','dec12-black-033','dec12-black-035','dec12-black-086','dec12-blue-020','dec12-purple-eresa-day'].includes(c.id));
     for (const id of ['dec12-black-031','dec12-black-032','dec12-black-035','dec12-black-086','dec12-blue-020']) expect(legendaryVoicePath(id)).toBeUndefined();
-    expect([...LEGENDARY_VOICE_IDS].filter(id=>!glojoRetired.includes(id)).sort()).toEqual(cards.map(c => c.id).sort());
+    expect([...LEGENDARY_VOICE_IDS].filter(id=>!glojoRetired.includes(id)).sort()).toEqual([...cards.map(c => c.id), VAMPIRE_MANOR_MAID_ID].sort());
+    expect(legendaryVoicePath(VAMPIRE_MANOR_MAID_ID)).toBe('/audio/summon-dec12-black-044.mp3');
     for (const id of ['ex-red-028','ex-gray-031','glo-grn-015','red-rework-phoenix']) {
       expect(legendaryVoicePath(id)).toBe(`/audio/summon-${id}.mp3`);
     }

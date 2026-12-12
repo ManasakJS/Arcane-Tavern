@@ -1,3 +1,4 @@
+import { localBotReplay } from '../storage/localBotReplay';
 import { DECK_SIZE } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
@@ -60,6 +61,8 @@ const DeckAvatarBadge: React.FC<{ deck: DeckPreset }> = ({ deck }) => {
 
 export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoReview?: () => void}> = ({onStartTutorial,onOpenGlojoReview}) => {
   const { locale, setLocale, t } = useLocale();
+  const [learning,setLearning]=useState(()=>localBotReplay.status());
+  useEffect(()=>localBotReplay.subscribe(()=>setLearning(localBotReplay.status())),[]);
   const settings = useGameStore((s) => s.settings);
   const customDecks = useGameStore((s) => s.customDecks);
   const online = useGameStore((s) => s.online);
@@ -615,6 +618,22 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                     );
                   })}
                 </div>
+              </div>
+
+              <div className="space-y-1 rounded-xl border border-tavern-gold/25 p-3">
+                <label className="flex items-center justify-between gap-3 min-h-[44px] text-xs font-semibold">
+                  <span>{t("ให้บอทเรียนจากแมตช์ของฉัน","Let the bot learn from my matches")}</span>
+                  <input type="checkbox" checked={learning.enabled} className="h-4 w-4 accent-cyan-400"
+                    onChange={event=>localBotReplay.setEnabled(event.target.checked)} />
+                </label>
+                <p className="text-[11px] leading-relaxed text-tavern-parchment/65">
+                  {t("เรียนหลังชนะบอท จัดเก็บบนเครื่องเท่านั้น ปิดแล้วล้างข้อมูล ไม่เรียนจาก PvP",
+                     "Learns after wins against the bot. Stored on this device only. Turning off clears the data. No PvP training.")}
+                </p>
+                {learning.enabled && <p className="text-[11px] text-tavern-gold-bright" aria-live="polite">
+                  {learning.active?t("เปิดใช้แผนที่เรียนรู้แล้ว","Learned preferences active"):
+                    t(`กำลังสะสมตัวอย่างจาก ${learning.matches} แมตช์`,`Learning examples from ${learning.matches} matches`)}
+                </p>}
               </div>
 
             </div>

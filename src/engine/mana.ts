@@ -1,4 +1,4 @@
-import {findCardDef} from './cardRegistry';
+import {findCardDefView as findCardDef} from './cardRegistry';
 import {
   MAX_MANA_PER_COLOR,
   type CardDefinition,
