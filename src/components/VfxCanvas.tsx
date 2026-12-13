@@ -3,6 +3,8 @@ import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
 import { prepareNamedSpell, usesNamedSpell } from '@/vfx/namedSpellFx';
 import { warmLegendaryMeteor } from '@/vfx/legendaryMeteor';
+import { HYDRA_ONSLAUGHT_ID, warmHydraOnslaught } from '@/vfx/hydraOnslaught';
+import { HYDRA_FEAST_ID, warmHydraFeast } from '@/vfx/hydraFeast';
 import { DOOM_SPELL_ID, warmDoomBlackHole } from '@/vfx/doomBlackHole';
 import { warmGrayTimeSpell } from '@/vfx/grayTimeSpellFx';
 import { effekseerLayerFor, prepareEffekseerLayer } from '@/vfx/effekseerSprites';
@@ -107,6 +109,8 @@ export function VfxCanvas() {
           prepareSpellAtlas();
           for (const cue of cues) {
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
+            if (cue.cinematic === 'hydraOnslaught') { if (cue.hydraStrikes?.length) warmHydraOnslaught(); continue; }
+            if (cue.cinematic === 'hydraFeast') { if (cue.hydraConsumed) warmHydraFeast(); continue; }
             if (cue.cinematic === 'grayTime') { warmGrayTimeSpell(cue.cardId); continue; }
             prepareSpellParticles(cue);
             if (cue.cinematic === 'legendaryMeteor') warmLegendaryMeteor();
@@ -149,6 +153,8 @@ export function VfxCanvas() {
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
+        if (event.cardId === HYDRA_ONSLAUGHT_ID) warmHydraOnslaught();
+        if (event.cardId === HYDRA_FEAST_ID) warmHydraFeast();
         if (event.cardId === DOOM_SPELL_ID) warmDoomBlackHole();
         warmGrayTimeSpell(event.cardId);
         prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);

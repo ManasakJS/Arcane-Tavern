@@ -866,6 +866,7 @@ export const GameBoard: React.FC = () => {
 
             <button
               type="button"
+              data-graveyard-owner="player"
               onClick={() => openGraveyard('player')}
               aria-label={t("เปิดสุสานของคุณ")}
               className="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-purple-950/75 border border-purple-400/50 text-purple-100 text-[11px] font-bold flex items-center gap-1"
@@ -876,6 +877,7 @@ export const GameBoard: React.FC = () => {
 
             <button
               type="button"
+              data-graveyard-owner="ai"
               onClick={() => openGraveyard('ai')}
               aria-label={t("เปิดสุสานคู่ต่อสู้")}
               className="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-stone-900/85 border border-rose-400/45 text-rose-200 text-[11px] font-bold flex items-center gap-1"
