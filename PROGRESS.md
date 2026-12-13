@@ -6,6 +6,8 @@
 
 ## 1. Current Snapshot (2026-12-12)
 
+- **Ledger of the Seven Cities HD:** native rerender at 768×432 per frame for desktop High FX, including narrow desktop windows. Mobile devices and Low FX keep the existing 384×216 atlas; reduced-motion still skips animated sprites, and unavailable HD frames fall back without delaying effects.
+
 - **Ledger of the Seven Cities (test build):** native Effekseer bake from the supplied source uses an isolated book-and-seven-seals intro with the original chimes. The two hero wards and up to two anonymous card flights follow emitted armor and draw events; neither the card's rules nor server hand visibility changed.
 - **Spell VFX standard going forward:** start from the card art and actual gameplay, give each spell a distinctive prop or visual silhouette, author moveable prop and particle layers independently in Effekseer, and time feedback from confirmed game outcomes. Respect actual targets and private hands, preload on use, support low motion, and check desktop and phone layouts. Preserve effects explicitly marked as “use the old version”.
 

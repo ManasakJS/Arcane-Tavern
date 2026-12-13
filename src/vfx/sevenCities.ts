@@ -1,20 +1,47 @@
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors, SpellCue } from './spellShowcase';
-import type { Point } from './types';
+import type { FxQuality, Point } from './types';
 
 export const LEDGER_ID = 'ex-neutral-036';
 export const LEDGER_ARMOR_MS = 1970;
 export const LEDGER_DURATION_MS = 3350;
 const TILE_W = 384, TILE_H = 216, COLS = 6, FRAMES = 48;
+const HD_FRAMES_PER_PAGE = 16, HD_COLS = 4;
 let atlas: HTMLImageElement | undefined;
 let ward: HTMLImageElement | undefined;
+let hdAtlases: HTMLImageElement[] | undefined;
 
-export function warmSevenCities() {
-  if (atlas || typeof Image === 'undefined') return;
-  atlas = new Image(); atlas.decoding = 'async';
-  atlas.src = import.meta.env.BASE_URL + 'fx/effekseer/ledger-seven-cities.webp';
-  ward = new Image(); ward.decoding = 'async';
-  ward.src = import.meta.env.BASE_URL + 'fx/effekseer/ledger-seven-cities-ward.webp';
+const loadLedgerImage = (name: string) => {
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = import.meta.env.BASE_URL + 'fx/effekseer/' + name;
+  return img;
+};
+
+/** Device input signals, not window size: resizing a desktop must not lower quality. */
+export const isLedgerMobileDevice = (userAgent: string, coarsePointer: boolean,
+  touchPoints: boolean, mobileHint = false) =>
+  mobileHint || /Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(userAgent) ||
+  (coarsePointer && touchPoints);
+
+export const prefersLedgerHD = (quality: FxQuality, mobile: boolean, reduced: boolean) =>
+  quality === 'high' && !mobile && !reduced;
+
+export function warmSevenCities(high = false) {
+  if (typeof Image === 'undefined') return;
+  atlas ??= loadLedgerImage('ledger-seven-cities.webp');
+  ward ??= loadLedgerImage('ledger-seven-cities-ward.webp');
+  if (high) hdAtlases ??= [1, 2, 3].map(n => loadLedgerImage(`ledger-seven-cities-hd-${n}.webp`));
+}
+
+/** Both scales use the same frame clock. A missing HD page does not delay the spell. */
+export function ledgerFrame(f: number, high: boolean, ready: readonly boolean[]) {
+  const page = Math.floor(f / HD_FRAMES_PER_PAGE);
+  if (high && ready[page]) {
+    const n = f % HD_FRAMES_PER_PAGE, w = TILE_W * 2, h = TILE_H * 2;
+    return {page, x:(n % HD_COLS) * w, y:Math.floor(n / HD_COLS) * h, w, h};
+  }
+  return {page:-1, x:(f % COLS) * TILE_W, y:Math.floor(f / COLS) * TILE_H, w:TILE_W, h:TILE_H};
 }
 
 type Cast = Extract<GameEvent, {type:'SPELL_CAST'}>;
@@ -72,9 +99,13 @@ export function drawSevenCities(ctx:CanvasRenderingContext2D,cue:SpellCue,ms:num
   const at={x:clamp(cue.at.x,w/2,vw-w/2),y:clamp(cue.at.y,h/2,vh-h/2)};
   ctx.save();
   const f=Math.floor(ms*.015);
-  if(!reduced&&f<FRAMES&&atlas?.complete&&atlas.naturalWidth===TILE_W*COLS){
+  const high = !reduced && !compact;
+  const ready = high ? hdAtlases?.map(img => img.complete && img.naturalWidth === TILE_W * 2 * HD_COLS) ?? [] : [];
+  const tile = ledgerFrame(f, high, ready);
+  const sprite = tile.page < 0 ? atlas : hdAtlases?.[tile.page];
+  if(!reduced&&f<FRAMES&&sprite?.complete&&sprite.naturalWidth){
     ctx.globalAlpha=clamp((FRAMES-f)/5,0,1);
-    ctx.drawImage(atlas,f%COLS*TILE_W,Math.floor(f/COLS)*TILE_H,TILE_W,TILE_H,at.x-w/2,at.y-h/2,w,h);
+    ctx.drawImage(sprite,tile.x,tile.y,tile.w,tile.h,at.x-w/2,at.y-h/2,w,h);
   } else if(!reduced&&f<FRAMES) {
     filigree(ctx,at,w*.16,Math.sin(Math.PI*f/FRAMES)*.7);
   }
