@@ -35,6 +35,12 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   const practiceCard=(id:string)=>({cardId:id,instanceId:`c${state.nextInstanceNum++}`});
   if(card.graveyardCardX)player.graveyard.push(...Array.from({length:6},()=>practiceCard(card.graveyardCardX!)));
   if(card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING'))player.hero.hp=15;
+  if(cardId==='dec13-green-007'){
+    player.hero.hp=player.hero.maxHp-6;
+    player.hand=[practiceCard('arcane_conduit')];
+  }
+  if(cardId==='glo-ctl-grn-12') player.hero.hp=player.hero.maxHp-8;
+  if(cardId==='dec13-green-001') player.deck.push(practiceCard('dec13-green-012'));
   if(cardId==='dec13-midas-003')player.hand[0].midasGauntletBonus=12;
   if(cardId==='dec13-midas-015')player.hand.push(practiceCard('dawn_squire'),practiceCard('dawn_squire'));
   if(cardId==='dec13-midas-013')player.hand.push(practiceCard('dec13-midas-010'),practiceCard('dec13-midas-010'));
@@ -61,6 +67,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   if(cardId==='dec13-midas-027')player.resources.YELLOW=12;
   player.graveyard.push(...player.deck.splice(0, 3));
   state.players.ai.graveyard.push(...state.players.ai.deck.splice(0, 3));
+  if (cardId==='dec13-green-007') player.deck.unshift(practiceCard(cardId),practiceCard(cardId),practiceCard('dec13-green-002'));
   // Both sides have legal creature targets, with the center/front pair still open.
   const practiceCopies = card.effects.find(e=>e.type==='SWORD_GRAVE_DISARM'||e.type==='SKELETON_QUEEN_CALL'||e.type==='WATER_SWORD_SPEED');
   if (practiceCopies) {
@@ -70,13 +77,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
       player.graveyard.push({instanceId:`c${state.nextInstanceNum++}`,cardId});
     }
   }
-  if (card.effects.some(e => e.type === 'EXILE_NON_HYDRAS_FOR_HYDRA_GRAVE')) {
-    // Stable practice fodder, independent of the opening draw or current preset.
-    player.graveyard = ['dawn_squire', 'dawn_squire', 'glo-grn-016',
-      'dec11-grn-hydra-one-head', 'dec11-grn-hydra-one-head', 'dec11-grn-hydra-one-head']
-      .map(cardId => ({ cardId, instanceId: `c${state.nextInstanceNum++}` }));
-  }
-  if (card.effects.some(e => e.type === 'EXILE_OWN_HYDRAS_FOR_DAMAGE')) {
+  if (card.effects.some(e => e.type === 'HYDRA_GRAVE_DAMAGE')) {
     player.graveyard = ['dec11-grn-hydra-one-head', 'dec11-grn-hydra-one-head', 'dawn_squire',
       'dec11-grn-twinhead-hydra', 'dec11-grn-hydra-one-head']
       .map(cardId => ({ cardId, instanceId: `c${state.nextInstanceNum++}` }));
@@ -102,6 +103,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
       const isMaid=side==='player' && maidEffect!==undefined;
       const isSafeLegendary=((card.id==='dec12-black-034'||card.id==='dec13-purple-017')&&slot===3)||(card.id==='dec12-gray-059'&&side==='ai');
       const def=isSafeLegendary?getCardDef('dec11-grn-king-hedgehog')
+        :side==='ai' && (card.id==='dec13-green-022'||card.id==='dec13-green-004') && slot===0 ? getCardDef('dec13-green-002')
         :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
       const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary});
       if(card.id==='glo-clr-grn-03'&&slot===0){

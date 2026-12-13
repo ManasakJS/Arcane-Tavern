@@ -108,6 +108,7 @@ import { PRIMEVAL_FOREST_ID, PRIMEVAL_FOREST_IMPACT_MS } from '@/vfx/primevalFor
 import { SIN_JUDGE_ID, SIN_JUDGE_VERDICT_MS } from '@/vfx/sinJudge';
 import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/arcaneCodex';
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
+import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
 import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
 import { PURPLE_BLACK_HOLE_EXILE_VISUAL_MS } from '@/vfx/purpleBlackHole';
@@ -2535,7 +2536,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'FIELD_PLAYED': {
             sfx.play('field_play');
-            // The arena itself unfolds from the Field card; no extra flash layer.
+            if(event.cardId===HYDRA_GOD_SANCTUARY){
+              const cues=planGreenSpell(event,{
+                hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+                board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:380}:null;},
+                target:getTargetCenter,
+                slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
+                field:getFieldCenter,
+              },events);
+              if(cues?.length)vfxBus.emit({type:'SPELL_SHOWCASE',cues});
+            }
             break;
           }
           case 'ABILITY_ACTIVATED': {
@@ -2640,6 +2650,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const spellCues = spellCard ? planSpellShowcase(spellCard, event, {
               hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
               target: getTargetCenter,
+              slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
               graveyard: getGraveyardCenter,
               deck:getDeckCenter,
               draw:(side,localId)=>{

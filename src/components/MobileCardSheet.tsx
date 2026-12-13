@@ -1,3 +1,4 @@
+import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import { MidasComboTag } from './MidasComboTag';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
 import { isFrozen } from '@/engine/types';
@@ -248,7 +249,7 @@ export const MobileCardSheet: React.FC = () => {
         boardMinion.statuses.burn > 0 ||
         boardMinion.statuses.wet > 0 ||
         isFrozen(boardMinion.statuses) ||
-        boardMinion.statuses.sleep > 0 ||
+        creatureSleepStacks(boardMinion) > 0 ||
         combatWear ||
         boardMinion.tapped ||
         boardMinion.summoningSickness),
@@ -405,10 +406,10 @@ export const MobileCardSheet: React.FC = () => {
                       Freeze {boardMinion.statuses.innateFreeze ? '∞' : boardMinion.statuses.freeze}
                     </span>
                   )}
-                  {boardMinion.statuses.sleep > 0 && (
+                  {creatureSleepStacks(boardMinion) > 0 && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950 border border-indigo-400/70 text-indigo-200 font-bold">
                       <Clock className="w-3.5 h-3.5" />
-                      Sleep {boardMinion.statuses.sleep}
+                      Sleep {creatureSleepStacks(boardMinion)}
                     </span>
                   )}
                   {combatWear && (

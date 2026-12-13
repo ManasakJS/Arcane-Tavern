@@ -1,3 +1,4 @@
+import { ONE_HEADED_HYDRA, syncHydraQueenForms } from './greenHydraQueen';
 import {MANA_COLOR_ORDER} from './mana';
 import {triggerMidasTurnEnd, tradeMidasCard, isMidasHandChoice, validMidasHandChoice, autoMidasHandChoice, settleMidasHandChoice, midasCommandCandidates, resolveMidasCommand, midasPlayableMana, pruneMidasCrown} from './midas';
 import { EXCALIBUR_WAVE } from './midasQueen';
@@ -54,6 +55,7 @@ import {
   phaseCreature,
   resolveDeaths,
   resolveEffects,
+  resolveHydraGraveDamage,
   returnPhasedCreatures,
   setCreatureTapped,
   spendPlayerMana,
@@ -80,6 +82,7 @@ import {
   STARTING_HERO_HP,
   TURN_GUIDELINE_MS,
   type CardInstance,
+  type CardEffect,
   type FieldInstance,
   type GameAction,
   type GameState,
@@ -553,10 +556,11 @@ function handlePlayCard(
   const handIndex = player.hand.findIndex((c) => c.instanceId === action.instanceId);
   const [playedCard] = player.hand.splice(handIndex, 1);
   // Supplemental spell costs do not consume a use of the resource bar action.
+  let supplementalPaid = 0;
   if (cardDef.graveResourceCost) {
     const {color, amount: minimum, spendUpTo} = cardDef.graveResourceCost;
-    const amount = Math.min(spendUpTo ?? minimum, player.resources[color]);
-    spendSupplementalResource(draft,action.playerId,color,amount,events);
+    supplementalPaid = Math.min(spendUpTo ?? minimum, player.resources[color]);
+    spendSupplementalResource(draft,action.playerId,color,supplementalPaid,events);
   }
 
   const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
@@ -575,11 +579,16 @@ function handlePlayCard(
     ...(effectiveTargets ? { targets: effectiveTargets } : {}),
   };
   const originalHandIds=new Set(player.hand.map(c=>c.instanceId));
+  const primaryEffects = cardDef.effects.flatMap((effect): CardEffect[] => {
+    if (effect.type !== 'HEAL_HERO_PER_SUPPLEMENTAL_COST') return [effect];
+    const heal = Math.floor(supplementalPaid / effect.units);
+    return heal > 0 ? [{type:'HEAL_HERO',amount:heal}] : [];
+  });
   const resolvePlayedEffects = (sourceInstanceId: string): Set<string> => {
     const destroyed = resolveEffects(
       draft, action.playerId, cardDef, sourceInstanceId, effectiveTarget, events, xValue, cleanseMode
-        ? [...cardDef.effects, { type: 'REMOVE_CREATURE_STATUS', ...cleanseMode }]
-        : undefined, action.boardSlotPair?.startIndex??requestedSlot,undefined,undefined,
+        ? [...primaryEffects, { type: 'REMOVE_CREATURE_STATUS', ...cleanseMode }]
+        : primaryEffects, action.boardSlotPair?.startIndex??requestedSlot,undefined,undefined,
       action.boardSlotPair?.side==='BOTH'?undefined:action.boardSlotPair?.side,
     );
     const orderThreshold = cardDef.boardSlotPair?.ownerOrdersBelowDeckMinAttack;
@@ -836,7 +845,7 @@ function handlePlayCard(
       destroyMarked = resolvePlayedEffects(field.instanceId);
     }
   } else {
-    events.push({
+    if (!cardDef.effects.some(e=>e.type==='HYDRA_GRAVE_DAMAGE')) events.push({
       id: allocEventId(draft),
       type: 'SPELL_CAST',
       playerId: action.playerId,
@@ -1048,6 +1057,12 @@ function handleUseGraveyardResource(
       break;
     }
     case 'GREEN': {
+      if (player.fertilizerUpgradedForMatch) {
+        const slot=chooseFreeBoardSlot(player);
+        if(slot!==undefined) placeMinionInSlot(draft,action.playerId,getCardDef(ONE_HEADED_HYDRA),
+          allocInstanceId(draft),slot,{isToken:true},events);
+        break;
+      }
       if (effectiveTarget && effectiveTarget.kind === 'MINION') {
         const targetMinion = player.board.find(
           (m) => m?.instanceId === effectiveTarget.instanceId,
@@ -1378,7 +1393,16 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   return board;
 }
 
+export function getHydraGraveChoiceCandidates(state: GameState, playerId: PlayerId) {
+  const pending=state.pendingBoardKeepChoice;
+  if (pending?.outcome!=='HYDRA_GRAVE'||pending.playerId!==playerId) return [];
+  const eligible=new Set(pending.eligibleInstanceIds);
+  return state.players[playerId].graveyard.filter(card=>eligible.has(card.instanceId));
+}
+
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
+  if(state.pendingBoardKeepChoice?.outcome==='HYDRA_GRAVE')
+    return getHydraGraveChoiceCandidates(state,playerId).map(card=>card.instanceId);
   if (state.pendingBoardKeepChoice?.outcome === 'EXCALIBUR_CHOICE' && state.pendingBoardKeepChoice.playerId === playerId) {
     const legendary = getBoardKeepChoiceCandidates(state,playerId).map(c=>c.instanceId);
     const hasNonLegendary = getBoardMinions(state.players[getOpponentId(playerId)]).some(
@@ -1418,10 +1442,22 @@ function handleResolveBoardKeepChoice(
   if (!Array.isArray(choices) || choices.length < min || choices.length > max ||
       new Set(choices).size !== choices.length ||
       choices.some(id => !getBoardKeepChoiceEligibleIds(state,action.playerId).includes(id))) {
-    throw new Error('Choose the allowed number of distinct creatures on your own board');
+    throw new Error(pending.outcome==='HYDRA_GRAVE' ? 'Choose distinct Hydra cards from your own graveyard' :
+      'Choose the allowed number of distinct creatures on your own board');
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(pending.outcome==='HYDRA_GRAVE'){
+    delete draft.pendingBoardKeepChoice;
+    draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+    const def=findCardDef(pending.casterCardId??'');
+    if (def) resolveHydraGraveDamage(draft,action.playerId,pending.sourceInstanceId,def,choices,events);
+    resolveDeaths(draft,events);
+    checkHeroDeath(draft,events);
+    syncActiveClockPlayer(draft);
+    offerGrayPhaseSlotChoice(draft,events);
+    return {state:draft,events};
+  }
   if(pending.outcome==='MIDAS_COMMAND'){
     delete draft.pendingBoardKeepChoice;
     resolveMidasCommand(draft,action.playerId,pending.sourceInstanceId,choices,events);
@@ -1630,7 +1666,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome === 'EXILE_SELECTED_DRAW'
+    const ids = pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
@@ -1946,6 +1982,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
   }
   syncValerianSunlightBurn(draft,out.events);
   const eresaChanged=syncEresaForms(draft);
-  if(syncEvangelineForms(draft)||eresaChanged){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
+  const hydraQueenChanged=syncHydraQueenForms(draft);
+  if(syncEvangelineForms(draft)||eresaChanged||hydraQueenChanged){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
   return advancePveObjective(state,out);
 }

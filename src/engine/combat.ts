@@ -86,7 +86,10 @@ export function applyOnDamageStatuses(
   for (const key of ON_DAMAGE_STATUS_KEYS) {
     if (overflow && key === 'bleeding') continue;
     const grantedPoison = key === 'poison' && hasKeyword(sourceMinion,'INFLICT_POISON',draft) ? 1 : 0;
-    const amt = Math.max(statuses?.[key] ?? 0, grantedPoison) + (key === 'bleeding' ? extraBleed : 0);
+    const recipient = key === 'poison' && def?.poisonOnFlyingDamage && target.kind === 'MINION'
+      ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
+    const flyingPoison = recipient && hasKeyword(recipient,'FLYING',draft) ? def?.poisonOnFlyingDamage ?? 0 : 0;
+    const amt = Math.max(statuses?.[key] ?? 0, grantedPoison, flyingPoison) + (key === 'bleeding' ? extraBleed : 0);
     if (amt && amt > 0) {
       applyStatus(draft, sourcePlayerId, target, key, amt, events, hpDamageDealt);
     }

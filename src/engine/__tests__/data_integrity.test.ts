@@ -1,3 +1,5 @@
+import greenDec13Retired from '@/data/dec13-green-retired.json';
+import greenDec13Cards from '@/data/dec13-green-cards.json';
 import purplePainWave from '@/data/dec13-purple-pain-cards.json';
 import purpleManorWave from '@/data/dec13-purple-manor-cards.json';
 import midasCards from '@/data/dec13-midas-cards.json';
@@ -162,6 +164,7 @@ const VALID_FIELD_BIOMES = new Set<string>([
 ]);
 const VALID_FIELD_AURAS = new Set<string>([
   'FRIENDLY_CREATURES_BUFF',
+  'FRIENDLY_HYDRA_TRAMPLE',
   'MANA_BONUS_ON_PICK',
   'END_OF_TURN_ARMOR',
   'END_OF_TURN_DAMAGE',
@@ -327,8 +330,8 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport];
-    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired]);
+    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards];
+    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
 
@@ -336,7 +339,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(uniqueIds.size).toBe(authored.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport].filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards].filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);

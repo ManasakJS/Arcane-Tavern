@@ -27,6 +27,9 @@ type TimeAccent = Readonly<{
 // Authored using the existing, locally baked Effekseer atlases. Each Gray
 // Legend uses a different clock/ward profile without adding a plugin runtime.
 const timeAccents: Readonly<Partial<Record<string, TimeAccent>>> = {
+  'dec13-green-001': { layer:'named-roots', start:.06, length:1.51, width:3.06, height:1.55, y:.31, rotation:0, opacity:.86 },
+  'dec13-green-015': { layer:'grain-thorn', start:.14, length:1.65, width:2.83, height:1.94, y:.55, rotation:.15, opacity:.86 },
+  'dec13-green-016': { layer:'shadow', start:.13, length:1.72, width:2.66, height:1.8, y:.51, rotation:-.19, opacity:.83 },
   [EVANGELINE_VAMPIRE]: { layer:'ward', start:.09, length:1.32, width:2.25, height:1.67, y:.61, rotation:-.22, opacity:.78 },
   [ROTTEN_BLOOD_QUEEN]: { layer:'grain-thorn', start:.16, length:1.24, width:2.95, height:1.38, y:.48, rotation:.13, opacity:.72 },
   'dec12-gray-026': { layer:'clock', start:.09, length:1.32, width:2.25, height:1.67, y:.61, rotation:-.22, opacity:.78 },
@@ -40,6 +43,9 @@ const baseSummonId = (id: string) => {
   return base === EVANGELINE_HUMAN ? EVANGELINE_VAMPIRE : base;
 };
 const manorStyles: Partial<Record<string, Style>> = {
+  'dec13-green-001': {key:'GREEN',ink:'#477f3d',light:'#b9db69',core:'#f7e89d',sides:9,ripple:4},
+  'dec13-green-015': {key:'GREEN',ink:'#167f69',light:'#7cf0c0',core:'#e7ffe2',sides:7,ripple:6},
+  'dec13-green-016': {key:'GREEN',ink:'#275661',light:'#80d6b3',core:'#c1b5fb',sides:7,ripple:6},
   [EVANGELINE_VAMPIRE]: {key:'BLACK',ink:'#9d183e',light:'#ff7796',core:'#ffe6cb',sides:8,ripple:5},
   [ROTTEN_BLOOD_QUEEN]: {key:'BLACK',ink:'#561942',light:'#cd7f9a',core:'#ecf5cb',sides:6,ripple:9},
 };
@@ -56,9 +62,10 @@ export function getLegendarySummon(cardId: string) {
     def.color === 'MULTI' ? def.colors : [def.color];
   const manorStyle = manorStyles[baseSummonId(cardId)];
   const timeAccent = timeAccents[baseSummonId(cardId)];
+  const greenDissolve=cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
   return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
-    nativeId, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
+    nativeId, greenDissolve, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;
 
@@ -169,7 +176,8 @@ function dissolveSprite(
   stage.drawImage(canvas,left,top,w,h);
   stage.shadowBlur=0;
   const base=summon.styles[0];
-  for(let i=0;i<motes.length;i+=(low?4:compact?2:1)){
+  const vivid=summon.greenDissolve;
+  for(let i=0;i<motes.length;i+=(low?(vivid?3:4):compact?2:1)){
     const c=motes[i];
     // Delays track the same threshold used to erase the sprite, not a separate burst.
     const a=(fade-c.threshold)*1.85+(age>2.16?(age-2.16)*1.07:0);
@@ -179,7 +187,12 @@ function dissolveSprite(
     const px=left+c.x*w+side*wave*(29+23*c.y);
     const py=top+c.y*h-wave*(18+31*c.y)+Math.sin(c.angle)*10*wave;
     const strength=smooth(q/.12)*(1-smooth((q-.36)/.64));
-    const r=(low?.84:1.02)+(1-q)*(.47+cellHash(c.x*189,c.y*243)*1.12);
+    const r=((low?.84:1.02)+(1-q)*(.47+cellHash(c.x*189,c.y*243)*1.12))*(vivid?1.23:1);
+    if(vivid&&i%3===0) {
+      stage.globalAlpha=strength*.66;stage.fillStyle=base.core;
+      stage.beginPath();stage.moveTo(px,py-r*2.1);stage.quadraticCurveTo(px+r*1.55,py-r*.5,px,py+r*2.1);
+      stage.quadraticCurveTo(px-r*.9,py+r*.3,px,py-r*2.1);stage.fill();
+    }
     stage.globalAlpha=strength*.21;stage.fillStyle=base.ink;stage.beginPath();stage.arc(px,py,r*2.1,0,tau);stage.fill();
     stage.globalAlpha=strength*.88;stage.strokeStyle=summon.styles[i%summon.styles.length].light;stage.lineWidth=.75;
     stage.beginPath();stage.moveTo(px-side*(3+3*wave),py+4*wave);stage.lineTo(px,py);stage.stroke();
@@ -197,6 +210,29 @@ export function prepareLegendaryImage(url?: string) {
   img.src = url;
   spriteCache.set(url, img);
   return img;
+}
+
+export function greenShiftEchoChoreography(ageMs:number,durationMs:number) {
+  const t=ageMs/durationMs;
+  const fade=smooth((t-.34)/.54);
+  return {rise:smooth((t-.12)/.23),fade,opacity:.82*smooth((t-.12)/.19)*(1-smooth((fade-.42)/.58))};
+}
+/** The temporary large preview disperses. The actual unit/card remains rendered by the board. */
+export function drawGreenShiftEcho(ctx:CanvasRenderingContext2D,image:HTMLImageElement|undefined,cardId:string,
+  at:Point,ageMs:number,durationMs:number,vw:number,vh:number,low:boolean) {
+  if(!image?.complete||!image.naturalWidth||ageMs>=durationMs||ageMs<0)return;
+  const summon=getLegendarySummon(cardId);if(!summon)return;
+  const phase=greenShiftEchoChoreography(ageMs,durationMs);
+  if(phase.rise<=0)return;
+  const box=fitLegendarySprite(at,image.naturalWidth,image.naturalHeight,vw,vh,.88);
+  const scale=.64+.22*phase.rise;
+  const w=box.w*scale,h=box.h*scale;
+  const left=clamp(box.x-w/2,6,vw-w-6),top=clamp(box.y-h-phase.fade*19,6,vh-h-6);
+  ctx.save();ctx.globalAlpha=phase.opacity;
+  const layer=phase.fade>0?dissolveLayer(image,low?240:480):undefined;
+  if(layer) dissolveSprite(ctx,image,layer,left,top,w,h,phase.fade,ageMs/1000,summon,low,low);
+  else if(phase.opacity>.009) ctx.drawImage(image,left,top,w,h);
+  ctx.restore();
 }
 
 type Particle = {a:number; dist:number; loft:number; delay:number; life:number; r:number; spin:number};
@@ -304,7 +340,7 @@ function drawShockwaves(ctx:CanvasRenderingContext2D, at:Point,
 
 export function drawLegendarySummon(
   ctx: CanvasRenderingContext2D, summon: LegendarySummon, image: HTMLImageElement|undefined,
-  particles: Particle[], at: Point, age:number, vw:number, vh:number, quality:FxQuality, reduced = false,
+  particles: Particle[], at: Point, age:number, vw:number, vh:number, quality:FxQuality, reduced = false, authoredBackground=false,
 ) {
   if (age<0 || age>LEGENDARY_SUMMON_DURATION || vw<40 || vh<40) return;
   const low=quality==='low';
@@ -323,17 +359,17 @@ export function drawLegendarySummon(
   const bands=shockwaveBands(summon,age,radius,budget);
   ctx.save();
   ctx.globalCompositeOperation='source-over';
-  if(!low && !reduced && power>.01){
+  if(!authoredBackground && !low && !reduced && power>.01){
     const halo=ctx.createRadialGradient(at.x,at.y,0,at.x,at.y,radius*1.4);
     halo.addColorStop(0,primary.ink+'79');halo.addColorStop(.55,primary.ink+'23');halo.addColorStop(1,primary.ink+'00');
     ctx.globalAlpha=power*.50;ctx.fillStyle=halo;
     ctx.fillRect(at.x-radius*1.4,at.y-radius*1.4,radius*2.8,radius*2.8);
 
   }
-  drawShockwaves(ctx,at,bands,budget.samples,false,low);
+  if(!authoredBackground)drawShockwaves(ctx,at,bands,budget.samples,false,low);
   // Optional backdrop only; keep standard legibility and avoid texture work in
   // the low-FX/reduced-motion paths. One stamp, no interpolation or overdraw.
-  if (!low && !reduced && summon.timeAccent) {
+  if (!authoredBackground && !low && !reduced && summon.timeAccent) {
     const a = summon.timeAccent;
     const t = (age-a.start)/a.length;
     if (t>=0 && t<1) {
@@ -343,7 +379,7 @@ export function drawLegendarySummon(
         a.rotation,compact,false);
     }
   }
-  summon.styles.forEach((style,i)=>sigil(ctx,style,at,radius*(1-.19*i),reduced?0:age,power*(i===0?1:.94),i===0?1:-1,low));
+  if(!authoredBackground)summon.styles.forEach((style,i)=>sigil(ctx,style,at,radius*(1-.19*i),reduced?0:age,power*(i===0?1:.94),i===0?1:-1,low));
   if (!reduced && image?.complete && image.naturalWidth>0) {
     const box=fitLegendarySprite(at,image.naturalWidth,image.naturalHeight,vw,vh,summon.spriteScale);
     const move=summonChoreography(age);
@@ -359,9 +395,9 @@ export function drawLegendarySummon(
     } else ctx.drawImage(image,x-w/2,y-h,w,h);
     ctx.shadowBlur=0;
   }
-  drawShockwaves(ctx,at,bands,budget.samples,true,low);
+  if(!authoredBackground)drawShockwaves(ctx,at,bands,budget.samples,true,low);
   if(!reduced) {
-    for(let i=0;i<Math.min(particles.length,budget.sparks);i++){
+    for(let i=0;i<Math.min(particles.length,authoredBackground?Math.ceil(budget.sparks*.38):budget.sparks);i++){
       const p=particles[i], style=summon.styles[i%summon.styles.length];
       const q=(age-p.delay)/p.life;
       if(q>0&&q<1){

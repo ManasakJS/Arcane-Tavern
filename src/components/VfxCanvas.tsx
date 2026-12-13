@@ -1,3 +1,5 @@
+import { drawGreenLegendary, greenLegendaryArrival, greenLegendaryCardClip, greenLegendaryDuration, greenLegendaryShift, warmGreenLegendary, type GreenLegendaryClip } from '@/vfx/greenLegendaryNative';
+import { drawHydraQueenShift, hydraQueenShiftDuration, hydraQueenShifts, warmHydraQueenShift } from '@/vfx/greenHydraShift';
 import { hasBakedSpellIntro, warmLegendaryIntro, drawLegendaryIntro, MIDAS_NATIVE_PROP_IDS } from '@/vfx/legendaryRefresh';
 import { ICE_STORM_ID } from '@/vfx/authoredBattleSpells';
 import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
@@ -33,10 +35,11 @@ import { readViewportMode } from '@/hooks/useViewportMode';
 import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
 import { getSlotCenter, getTargetCenter } from '@/vfx/domCoords';
 import {
-  drawLegendarySummon, getLegendarySummon, legendaryParticles,
+  drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, type LegendarySummon,
 } from '@/vfx/legendarySummon';
 import type { PlayerId } from '@/engine/types';
+import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
 import type { SpellCue } from '@/vfx/spellShowcase';
 import type { Point } from '@/vfx/types';
@@ -45,7 +48,7 @@ import { ERESA_DAY, ERESA_NIGHT } from '@/engine/glojoConfirmed';
 
 type SummonFx = {
   instanceId: string; side: PlayerId; slot: number; queuedAt: number;
-  summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey;
+  summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey; greenScene?:GreenLegendaryClip;
   particles: ReturnType<typeof legendaryParticles>; startedAt?: number; at?: Point;
 };
 
@@ -131,6 +134,8 @@ export function VfxCanvas() {
       const inspectedId=state.practiceCardId ?? state.inspectedCard?.cardId ?? state.hoveredCard?.cardId;
       if(!inspectedId||!hand.some(card=>card.cardId===inspectedId))return;
       warmLegendaryIntro(inspectedId,high);
+      warmGreenSpell(inspectedId,!high);
+      warmGreenLegendary(greenLegendaryCardClip(inspectedId),high);
       if(inspectedId===PURPLE_BLACK_HOLE)warmPurpleBlackHole(high);
       if(inspectedId===ROTTEN_BLOOD_QUEEN)warmPurpleNative('queen-summon',high);
       if(inspectedId===EVANGELINE_CHAMBER)warmPurpleNative('chamber-entry',high);
@@ -147,6 +152,11 @@ export function VfxCanvas() {
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
           for (const cue of cues) {
+            if(cue.green){
+              warmGreenSpell(cue.cardId,!narrativeWantsHD());
+              if(cue.green.kind==='sanctuary')warmGreenLegendary('sanctuary-arrival',narrativeWantsHD());
+              continue;
+            }
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
@@ -161,7 +171,10 @@ export function VfxCanvas() {
             if (cue.cinematic === 'arcaneCodex') { warmArcaneCodex(); continue; }
             if (cue.cinematic === 'arcaneSphere') { warmArcaneSphere(); continue; }
             if (cue.cinematic === 'hydraOnslaught') { if (cue.hydraStrikes?.length) warmHydraOnslaught(); continue; }
-            if (cue.cinematic === 'hydraFeast') { if (cue.hydraConsumed) warmHydraFeast(); continue; }
+            if (cue.cinematic === 'hydraFeast') {
+              if (cue.hydraConsumed) { warmHydraFeast(); warmGreenLegendary('hydra-feast',narrativeWantsHD()); }
+              continue;
+            }
             if (cue.cinematic === 'grayTime') { warmGrayTimeSpell(cue.cardId); continue; }
             prepareSpellParticles(cue);
             if (cue.cinematic === 'legendaryMeteor') warmLegendaryMeteor();
@@ -184,7 +197,7 @@ export function VfxCanvas() {
 
     const crests: GuardCrest[] = [];
     const summonFx: SummonFx[] = [];
-    const shifts: Array<EresaShift & { start: number; evangeline?: boolean }> = [];
+    const shifts: Array<EresaShift & { start: number; evangeline?: boolean; hydraQueen?: boolean }> = [];
     const seenSummons = new Set<string>();
     const unsubscribeSummons = useGameStore.subscribe((next, previous) => {
       if (next.practiceCardId!==previous.practiceCardId||next.gameState?.players.player.hand!==previous.gameState?.players.player.hand||next.inspectedCard!==previous.inspectedCard||next.hoveredCard!==previous.hoveredCard) warmHeldCinematics(next);
@@ -197,12 +210,18 @@ export function VfxCanvas() {
       }
       if (!document.hidden && next.displayState !== previous.displayState) {
         const transformations = [
-          ...eresaShifts(previous.displayState, next.displayState).map(shift => ({...shift, evangeline:false})),
-          ...evangelineShifts(previous.displayState, next.displayState).map(shift => ({...shift, evangeline:true})),
+          ...eresaShifts(previous.displayState, next.displayState).map(shift => ({...shift, hydraQueen:false, evangeline:false})),
+          ...evangelineShifts(previous.displayState, next.displayState).map(shift => ({...shift, hydraQueen:false, evangeline:true})),
+          ...hydraQueenShifts(previous.displayState, next.displayState).map(shift => ({...shift, hydraQueen:true, evangeline:false})),
         ];
         for (const shift of transformations) {
           if (!reduceMotion?.matches) {
             if(shift.evangeline){warmPurpleNative(shift.intoNight?'eva-dusk':'eva-dawn',narrativeWantsHD());preparePurpleManorFx();}
+            else if(shift.hydraQueen){
+              warmHydraQueenShift();
+              warmGreenLegendary(greenLegendaryShift(shift.intoNight),narrativeWantsHD());
+              prepareLegendaryImage(getLegendarySummon(shift.intoNight?'dec13-green-016':'dec13-green-015')?.url);
+            }
             else prepareEresaShift();
           }
           if (shifts.length >= 4) shifts.shift();
@@ -247,6 +266,7 @@ export function VfxCanvas() {
         }
       }
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
+        warmGreenLegendary(greenLegendaryCardClip(event.cardId),narrativeWantsHD());
         warmLegendaryIntro(event.cardId,narrativeWantsHD());
         if(event.cardId===LEDGER_ID)warmSevenCities(narrativeWantsHD());
         if(event.cardId===TIME_DUEL_ID)warmTimeDuel();
@@ -273,12 +293,14 @@ export function VfxCanvas() {
         const summon = getLegendarySummon(event.cardId);
         if(summon?.nativeId)warmLegendaryIntro(summon.nativeId,narrativeWantsHD());
         if (!summon) return;
+        const greenScene=greenLegendaryArrival(event.cardId);
+        if(greenScene&&!reduceMotion?.matches)warmGreenLegendary(greenScene,narrativeWantsHD());
         if(seenSummons.size >= 128) seenSummons.delete(seenSummons.values().next().value!);
         seenSummons.add(event.id);
         if (summonFx.length >= 3) summonFx.shift();
         const manorScene=event.cardId===EVANGELINE_HUMAN?'eva-summon-day':event.cardId===EVANGELINE_VAMPIRE?'eva-summon-night':event.cardId===ROTTEN_BLOOD_QUEEN?'queen-summon':undefined;
         if(manorScene&&!reduceMotion?.matches)warmPurpleNative(manorScene,narrativeWantsHD());
-        summonFx.push({ instanceId: event.instanceId, side: event.playerId,manorScene,
+        summonFx.push({ instanceId: event.instanceId, side: event.playerId,manorScene,greenScene,
           slot: event.slotIndex ?? event.boardIndex, summon,
           image: reduceMotion?.matches ? undefined : prepareLegendaryImage(summon.url),
           particles: legendaryParticles(event.id), queuedAt: performance.now() });
@@ -344,8 +366,15 @@ export function VfxCanvas() {
           const fx = spellFx[i], age = nowMs - fx.start;
           const reduce = Boolean(reduceMotion?.matches);
           if (age >= spellMotionLifetime(fx.cue, reduce)) spellFx.splice(i, 1);
-          else drawSpellMotion(ctx, fx.cue, age, qualityRef.current, reduce,
-            (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||fx.cue.cardId===PURPLE_BLACK_HOLE||hasBakedSpellIntro(fx.cue.cardId))) ? narrativeFxMobile() : compactSpellFx, particleBudget);
+          else {
+            const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':
+              fx.cue.cinematic==='hydraFeast'&&fx.cue.hydraConsumed?'hydra-feast':undefined;
+            const hd=narrativeWantsHD();
+            const detail=Boolean(greenKey&&!reduce&&drawGreenLegendary(ctx,greenKey,age,fx.cue.at,viewportW,viewportH,hd,
+              Math.min(viewportW*.90,greenKey==='hydra-feast'?820:650),Math.min(viewportH*.73,520)));
+            drawSpellMotion(ctx,fx.cue,age,qualityRef.current,reduce,
+              (greenKey || fx.cue.green || (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||fx.cue.cardId===PURPLE_BLACK_HOLE||hasBakedSpellIntro(fx.cue.cardId)))) ? narrativeFxMobile() : compactSpellFx,particleBudget,detail);
+          }
         }
         for(let i=midasProps.length-1;i>=0;i--){
           const fx=midasProps[i],age=nowMs-fx.start, t=age/2400;
@@ -392,19 +421,34 @@ export function VfxCanvas() {
             const y=Math.max(h*.45,Math.min(viewportH-h*.44,fx.at.y-h*.30));
             if(drawPurpleNative(ctx,fx.manorScene,age*1000,{x,y},{width:w,height:h},narrativeWantsHD(),Boolean(reduceMotion?.matches)))continue;
           }
+          const reduce=Boolean(reduceMotion?.matches);
+          const greenDrawn=Boolean(fx.greenScene&&!reduce&&drawGreenLegendary(ctx,fx.greenScene,age*1000,fx.at,
+            viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.92,900),Math.min(viewportH*.76,620)));
+          const summonQuality=fx.greenScene&&!narrativeWantsHD()?'low':qualityRef.current;
           drawLegendarySummon(ctx, fx.summon, fx.image, fx.particles, fx.at, age, viewportW, viewportH,
-            qualityRef.current, Boolean(reduceMotion?.matches));
+            summonQuality, reduce,greenDrawn);
         }
         for (let i = shifts.length - 1; i >= 0; i--) {
           const fx = shifts[i], age = nowMs - fx.start;
           const reduce = Boolean(reduceMotion?.matches);
           const key=fx.intoNight?'eva-dusk':'eva-dawn';
-          if (age >= (fx.evangeline ? (reduce?evangelineShiftDuration(true):purpleNativeDuration(key,evangelineShiftDuration(false))) : eresaShiftDuration(reduce))) { shifts.splice(i, 1); continue; }
+          if (age >= (fx.evangeline ? (reduce?evangelineShiftDuration(true):purpleNativeDuration(key,evangelineShiftDuration(false))) : fx.hydraQueen?(reduce?hydraQueenShiftDuration(true):greenLegendaryDuration(greenLegendaryShift(fx.intoNight),hydraQueenShiftDuration(false))):eresaShiftDuration(reduce))) { shifts.splice(i, 1); continue; }
           const at = getTargetCenter({ kind: 'MINION', instanceId: fx.instanceId });
           if (at && at.x > 0 && at.y > 0 && at.x < viewportW && at.y < viewportH) {
             const width=Math.min(viewportW*.85,viewportH*1.35,900);
+
             if(fx.evangeline && drawPurpleNative(ctx,key,age,at,{width,height:width*9/16},narrativeWantsHD(),reduce))continue;
-            (fx.evangeline ? drawEvangelineShift : drawEresaShift)(ctx, at, age, fx.intoNight,
+            if(fx.hydraQueen&&!reduce) {
+              const clip=greenLegendaryShift(fx.intoNight);
+              const hd=narrativeWantsHD();
+              const rendered=drawGreenLegendary(ctx,clip,age,at,viewportW,viewportH,hd,Math.min(viewportW*.90,690),Math.min(viewportH*.76,535));
+              if(!rendered)drawHydraQueenShift(ctx,at,age,fx.intoNight,!hd,false,viewportW,viewportH);
+              const form=fx.intoNight?'dec13-green-016':'dec13-green-015';
+              drawGreenShiftEcho(ctx,prepareLegendaryImage(getLegendarySummon(form)?.url),form,at,age,
+                greenLegendaryDuration(clip,hydraQueenShiftDuration(false)),viewportW,viewportH,!hd);
+              continue;
+            }
+            (fx.evangeline ? drawEvangelineShift : fx.hydraQueen ? drawHydraQueenShift : drawEresaShift)(ctx, at, age, fx.intoNight,
               compactSpellFx || qualityRef.current === 'low', reduce, viewportW, viewportH);
           }
         }

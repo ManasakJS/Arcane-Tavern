@@ -16,6 +16,7 @@ import { HYDRA_FEAST_ID } from './hydraFeast';
 import { DOOM_SPELL_ID } from './doomBlackHole';
 import { PURPLE_BLACK_HOLE } from './purpleManorCinematics';
 import { planGrayTimeSpellCast } from './grayTimeSpellFx';
+import { planGreenSpell, type GreenArt } from './greenSpellFx';
 
 export type SpellKind = 'bolt' | 'wave' | 'shield' | 'growth' | 'veil' | 'ritual';
 export type SpellSignature = 'impact' | 'surge' | 'ward' | 'bloom' | 'restore' | 'bind' | 'rift' | 'mana' | 'insight' | 'countdown' | 'invoke';
@@ -33,7 +34,7 @@ const palette: Record<ManaColor | 'COLORLESS', Tint> = {
 };
 // Non-impact Legendary rituals still need cast feedback, without faking a hit.
 const additionalLegendaryRituals = new Set(['glo-clr-blk-03','dec12-black-036','dec12-black-034', 'dec11-white-052', 'dec11-blue-019', HYDRA_FEAST_ID, 'ex-neutral-035']);
-const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'EXILE_OWN_HYDRAS_FOR_DAMAGE', 'COLLAPSE_ENEMY_WET_FREEZE','BOARD_DAMAGE_HEAL_PER_KILLED']);
+const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'HYDRA_GRAVE_DAMAGE', 'COLLAPSE_ENEMY_WET_FREEZE','BOARD_DAMAGE_HEAL_PER_KILLED']);
 const guard = new Set(['GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
   'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR', 'HERO_ARMOR_OR_WALL_HP']);
 const growth = new Set(['BUFF_ALL_FRIENDLY', 'BUFF_MINION', 'COMBAT_HEALTH_BUFF', 'INCREASE_MAX_HP',
@@ -106,7 +107,7 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
+  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean; green?: GreenArt };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
@@ -116,6 +117,7 @@ export type SpellAnchors = {
   codexHand?: () => readonly CodexHandMark[];
   flanks?: (side: PlayerId) => (Point & { width: number })[];
   target: (ref: TargetRef) => Point | null;
+  slot?: (side:PlayerId, index:number)=>Point|null;
   owner?: (ref: TargetRef) => PlayerId | undefined;
 };
 
@@ -182,6 +184,8 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   const grayTime = planGrayTimeSpellCast(cast, anchors);
   if (grayTime) return grayTime;
   if (card.type !== 'INSTANT' && card.type !== 'SORCERY') return [];
+  const green = planGreenSpell(cast, anchors, batch);
+  if (green) return green;
   const profile = spellShowcaseProfile(card);
   const effects = profile?.effects ?? allEffects(card);
   const direct = profile?.direct ?? effects.some(activatesDamage);
@@ -293,7 +297,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       const e = batch[i];
       if (e.type === 'SPELL_CAST' || e.type === 'CARD_PLAYED') break;
       if (e.type !== 'DAMAGE_DEALT' || e.sourceCardId !== card.id || e.sourcePlayerId !== cast.playerId ||
-          e.sourceInstanceId !== cast.instanceId || (e.amount <= 0 && !e.armorAbsorbed)) continue;
+          e.sourceInstanceId !== cast.instanceId || e.target.kind !== 'MINION' || (e.amount <= 0 && !e.armorAbsorbed)) continue;
       const at = anchors.target(e.target);
       if (at) hits.push({ at, guarded: e.amount === 0 });
     }
@@ -314,21 +318,28 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0, scale:1, seed:spellSeed(cast.id)}];
   }
   if (card.id === HYDRA_FEAST_ID) {
-    const own = anchors.board(cast.playerId);
+    const enemy = anchors.board(foe);
     const grave = anchors.graveyard?.(cast.playerId) ?? undefined;
-    const at = own ?? grave ?? anchors.hero(cast.playerId);
+    const at = enemy ?? grave ?? anchors.hero(cast.playerId);
     if (!at) return [];
     const start = batch.findIndex(e => e.id === cast.id);
+    const hydraStrikes: HydraStrike[] = [];
     let hydraConsumed = 0;
     if (start !== -1) {
       for (let i = start + 1; i < batch.length; i++) {
         const event = batch[i];
-        if (event.type !== 'GRAVEYARD_UPDATED' || event.playerId !== cast.playerId) break;
-        hydraConsumed += event.removedCardIds?.length ?? 0;
+        if (event.type==='SPELL_CAST'||event.type==='CARD_PLAYED') break;
+        if (event.type === 'GRAVEYARD_UPDATED' && event.playerId === cast.playerId && !hydraConsumed)
+          hydraConsumed = event.removedCardIds?.length ?? 0;
+        if (event.type==='DAMAGE_DEALT' && event.sourcePlayerId===cast.playerId && event.sourceInstanceId===cast.instanceId &&
+          event.sourceCardId===card.id && event.target.kind==='MINION') {
+          const p=anchors.target(event.target);
+          if(p) hydraStrikes.push({at:p,guarded:event.amount===0});
+        }
       }
     }
-    return [{kind:'ritual', cardId:card.id, cinematic:'hydraFeast', at, from:grave, width:own?.width,
-      hydraConsumed, signature:'invoke', motif:'vine', glow:'#6bea8e', accent:'#ffd884', core:'#e2ffb9',
+    return [{kind:'ritual', cardId:card.id, cinematic:'hydraFeast', at, from:grave, width:enemy?.width,
+      hydraStrikes, hydraConsumed, signature:'invoke', motif:'vine', glow:'#6bea8e', accent:'#ffd884', core:'#e2ffb9',
       delay:0, scale:1, seed:spellSeed(cast.id)}];
   }
   if (card.id === DOOM_SPELL_ID || card.id === PURPLE_BLACK_HOLE) {

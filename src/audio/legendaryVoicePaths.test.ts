@@ -1,3 +1,4 @@
+import greenRetired from '@/data/dec13-green-retired.json';
 import grayRetired from "@/data/dec12-gray-retired.json";
 import glojoRetired from "@/data/dec12-glojo-black-retired.json";
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,9 +11,9 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Legendary summon audio', () => {
   it('retains released summon clips, leaving the new staged audio unassigned', () => {
-    const cards = getCollectibleCards().filter(c => c.rarity === 'LEGENDARY' && c.type === 'CREATURE' && !c.id.startsWith('dec12-gray-') && !c.id.startsWith('dec13-midas-') && !c.id.startsWith('dec13-purple-') && !['dec12-black-031','dec12-black-032','dec12-black-033','dec12-black-035','dec12-black-086','dec12-blue-020','dec12-purple-eresa-day'].includes(c.id));
+    const cards = getCollectibleCards().filter(c => c.rarity === 'LEGENDARY' && c.type === 'CREATURE' && !c.id.startsWith('dec12-gray-') && !c.id.startsWith('dec13-midas-') && !c.id.startsWith('dec13-purple-') && !c.id.startsWith('dec13-green-') && !['dec12-black-031','dec12-black-032','dec12-black-033','dec12-black-035','dec12-black-086','dec12-blue-020','dec12-purple-eresa-day'].includes(c.id));
     for (const id of ['dec13-purple-001','dec13-purple-018','dec13-midas-001','dec13-midas-036','dec13-midas-039','dec12-black-031','dec12-black-032','dec12-black-035','dec12-black-086','dec12-blue-020']) expect(legendaryVoicePath(id)).toBeUndefined();
-    expect([...LEGENDARY_VOICE_IDS].filter(id=>!glojoRetired.includes(id) && !grayRetired.includes(id)).sort()).toEqual([...cards.map(c => c.id), VAMPIRE_MANOR_MAID_ID].sort());
+    expect([...LEGENDARY_VOICE_IDS].filter(id=>!glojoRetired.includes(id) && !grayRetired.includes(id) && !greenRetired.includes(id)).sort()).toEqual([...cards.map(c => c.id), VAMPIRE_MANOR_MAID_ID].sort());
     expect(legendaryVoicePath(VAMPIRE_MANOR_MAID_ID)).toBe('/audio/summon-dec12-black-044.mp3');
     for (const id of ['ex-red-028','ex-gray-031','glo-grn-015','red-rework-phoenix']) {
       expect(legendaryVoicePath(id)).toBe(`/audio/summon-${id}.mp3`);

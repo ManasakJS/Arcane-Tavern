@@ -85,23 +85,32 @@ describe('December green update', () => {
     expect(state.players.player.graveyard.filter(c => c.cardId === 'dec11-grn-hydra-one-head')).toHaveLength(4);
   });
 
-  it('exiles only available non-Hydras, oldest first, and generates one grave entry per actual exile', () => {
+  it('Carrion Feast exiles only chosen allied Hydras and hits all opposing creatures once for X', () => {
     const state = setup();
     state.players.player.graveyard = [
-      { instanceId:'old-food', cardId:'iron_golem' },
-      { instanceId:'first-hydra', cardId:'dec11-grn-hydra-one-head' },
-      { instanceId:'new-food', cardId:'iron_golem' },
+      {instanceId:'stay',cardId:'glo-grn-014'},
+      {instanceId:'a',cardId:'dec11-grn-hydra-one-head'},
+      {instanceId:'nonhydra',cardId:'iron_golem'},
+      {instanceId:'b',cardId:'dec13-green-012'},
     ];
-    state.players.ai.graveyard = [{ instanceId:'enemy-food', cardId:'iron_golem' }];
-    const { state: first } = cast(state, 'dec11-grn-hydra-carrion-feast');
-    expect(first.players.player.graveyard.some(entry => entry.instanceId === 'old-food')).toBe(false);
-    expect(first.players.player.graveyard.some(entry => entry.instanceId === 'new-food')).toBe(true);
-    expect(first.players.player.graveyard.filter(entry => entry.cardId === 'dec11-grn-hydra-one-head')).toHaveLength(2);
-    first.players.player.manaPool.GREEN = 24;
-    const { state: second } = cast(first, 'dec11-grn-hydra-carrion-feast');
-    expect(second.players.player.graveyard.some(entry => entry.instanceId === 'new-food')).toBe(false);
-    expect(second.players.player.graveyard.filter(entry => entry.cardId === 'dec11-grn-hydra-one-head')).toHaveLength(3);
-    expect(second.players.ai.graveyard).toEqual(state.players.ai.graveyard);
+    state.players.ai.graveyard=[{instanceId:'enemy-hydra',cardId:'glo-grn-014'}];
+    const enemy1=put(state,'ai',0), enemy2=put(state,'ai',1), ally=put(state,'player',0);
+    const {state:pending,events:preEvents} = cast(state, 'dec11-grn-hydra-carrion-feast');
+    expect(pending.pendingBoardKeepChoice).toMatchObject({outcome:'HYDRA_GRAVE',limit:3});
+    expect(preEvents.some(e=>e.type==='SPELL_CAST')).toBe(false);
+    const choose=(instanceIds:string[])=>dispatchAction(pending,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds});
+    for(const bad of [['spell'],['a','a'],['enemy-hydra'],['nonhydra']]) expect(()=>choose(bad)).toThrow();
+    const {state:result,events}=choose(['a','b']);
+    expect(result.players.player.graveyard.map(c=>c.instanceId)).toEqual(['stay','nonhydra','spell']);
+    expect(result.players.ai.graveyard).toEqual(state.players.ai.graveyard);
+    expect(result.players.player.board[0]!.health).toBe(ally.health);
+    expect(result.players.ai.board[0]!.health).toBe(enemy1.health-2);
+    expect(result.players.ai.board[1]!.health).toBe(enemy2.health-2);
+    expect(result.players.ai.hero.hp).toBe(state.players.ai.hero.hp);
+    expect(events.filter(e=>e.type==='DAMAGE_DEALT')).toEqual([
+      expect.objectContaining({target:{kind:'MINION',instanceId:enemy1.instanceId},amount:2}),
+      expect.objectContaining({target:{kind:'MINION',instanceId:enemy2.instanceId},amount:2}),
+    ]);
   });
 
   it('opens Sanctuary with four 1/1s and spends exactly four Fertilizer to trigger Ravenous ETB', () => {

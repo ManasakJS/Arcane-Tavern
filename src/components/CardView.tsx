@@ -1,3 +1,4 @@
+import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import {getActiveCombatWear} from '@/engine/midasQueen';
 import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
@@ -863,7 +864,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
     minion.statuses.burn > 0 ||
     minion.statuses.wet > 0 ||
     isFrozen(minion.statuses) ||
-    minion.statuses.sleep > 0 ||
+    creatureSleepStacks(minion) > 0 ||
     (minion.statuses.vulnerable > 0 || minion.statuses.innateVulnerable) || minion.statuses.weakened > 0 ||
     hasCombatWear;
 
@@ -1034,7 +1035,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                       className="pointer-events-none absolute inset-0 z-10 bg-cyan-400/20 border-2 border-cyan-200/70"
                     />
                   )}
-                  {minion.statuses.sleep > 0 && !isFrozen(minion.statuses) && (
+                  {creatureSleepStacks(minion) > 0 && !isFrozen(minion.statuses) && (
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 z-10 bg-indigo-950/35"
@@ -1150,13 +1151,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze}
                 </span>
               )}
-              {minion.statuses.sleep > 0 && (
+              {creatureSleepStacks(minion) > 0 && (
                 <span
-                  title={t(`Sleep ${minion.statuses.sleep} (หลับจากการสลับวัน/คืน — ห้ามโจมตี)`, `Sleep ${minion.statuses.sleep} (Day/Night change; cannot attack)`)}
+                  title={t(`Sleep ${creatureSleepStacks(minion)} (หลับจากการสลับวัน/คืน — ห้ามโจมตี)`, `Sleep ${creatureSleepStacks(minion)} (Day/Night change; cannot attack)`)}
                   className="px-1 py-0 rounded-full bg-indigo-900/95 border border-indigo-300 text-[8px] font-display font-extrabold text-indigo-100 flex items-center gap-0.5 shadow"
                 >
                   <Clock className="w-2.5 h-2.5 text-indigo-200" />
-                  {minion.statuses.sleep}
+                  {creatureSleepStacks(minion)}
                 </span>
               )}
               {(minion.statuses.vulnerable > 0 || minion.statuses.innateVulnerable) && <span title={t("เปราะบาง: รับดาเมจสองเท่า", "Vulnerable: takes double damage")} className="px-1 rounded-full bg-rose-950 text-rose-200 text-[8px]">×2</span>}

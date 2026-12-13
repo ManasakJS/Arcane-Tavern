@@ -185,6 +185,7 @@ export interface ActivatedAbility {
   onlyAt?: TimeOfDay;
   ownerTurnCooldown?: number;
   excludedTargetCardId?: string;
+  maxTargetRarity?: CardRarity;
   paymentOptions?: AbilityPaymentOption[];
   nightCost?: ManaCost;
   usesPerInstance?: number;
@@ -203,6 +204,7 @@ export interface ActivatedAbility {
 
 export interface FieldAura {
   kind:
+    | 'FRIENDLY_HYDRA_TRAMPLE'
     | 'FRIENDLY_CREATURES_BUFF'
     | 'MANA_BONUS_ON_PICK'
     | 'END_OF_TURN_ARMOR'
@@ -297,7 +299,14 @@ export type CardEffect =
   | { type: 'SKELETON_QUEEN_CALL'; cardId: string }
   | { type: 'SHUFFLE_RANDOM_NAMED_CARDS'; nameIncludes: string; count: number }
   | { type: 'PREVENT_NEXT_HEAL'; amount: number }
-  | { type: 'BUFF_CREATURES_IN_HAND'; attack: number }
+  | { type: 'BUFF_CREATURES_IN_HAND'; attack: number; health?: number }
+  | { type: 'DRAW_RANDOM_FIELD' }
+  | { type: 'SHUFFLE_GENERATED_CARDS'; cardId: string; count: number; greenDiscount?: number }
+  | { type: 'SUMMON_LION_ROSTER' }
+  | { type: 'SUMMON_GREEN_STAMPEDE' }
+  | { type: 'HEAL_HERO_PER_SUPPLEMENTAL_COST'; units: number }
+  | { type: 'SERPENT_CONSTRICT'; amount: number }
+  | { type: 'BUFF_FRIENDLY_WALL_HP'; amount: number }
   | { type: 'HEAL_ALL_FRIENDLY_CREATURES'; amount: number }
   | { type: 'BUFF_CENTER_HP'; normal: number; center: number }
   | { type: 'HERO_ARMOR_OR_WALL_HP'; amount: number }
@@ -309,8 +318,7 @@ export type CardEffect =
   | { type: 'PAY_SCRAP_FOR_ARMOR_AND_SORCERY'; cost: number; armor: number }
   | { type: 'OCTOPUS_GRAPPLE' }
   | { type: 'LOCK_CENTER_SLOTS'; upcomingTurns: number }
-  | { type: 'EXILE_OWN_HYDRAS_FOR_DAMAGE'; amount: number }
-  | { type: 'EXILE_NON_HYDRAS_FOR_HYDRA_GRAVE'; cardId: string }
+  | { type: 'HYDRA_GRAVE_DAMAGE'; mode: 'SPLIT' | 'BOARD' }
   | { type: 'FOREST_RECLAIM_BLEEDING'; count: number; damagePerStack: number }
   | { type: 'TRIGGER_OR_APPLY_BOARD_BLEEDING'; multiplier: number; count: number; damagePerStack: number }
   | { type: 'QUILL_BURST' }
@@ -358,7 +366,7 @@ export type CardEffect =
       replaceSameCard?: true;
       perDeclaredFriendlyAttacker?: true;
     }
-  | { type: 'TIMED_KEYWORD'; keyword: Keyword; operation: 'GRANT' | 'REMOVE'; duration: 'NEXT_OWNER_TURN' | 'UNTIL_CASTER_TURN' }
+  | { type: 'TIMED_KEYWORD'; keyword: Keyword; operation: 'GRANT' | 'REMOVE'; duration: 'NEXT_OWNER_TURN' | 'UNTIL_CASTER_TURN' | 'TWO_GLOBAL_TURNS' }
   | { type: 'COMBAT_ARMOR_WITH_ZERO_ATTACK'; amount: number }
   | { type: 'COMBAT_HEALTH_BUFF'; amount: number; flankHeal?: number }
   | { type: 'TIMED_CREATURE_ARMOR'; amount: number; duration: 'TURN' | 'UNTIL_CASTER_TURN'; atCasterTurnEnd?: true }
@@ -420,6 +428,8 @@ export type CardEffect =
   | { type: 'REMOVE_CREATURE_ARMOR'; amount: number }
   | { type: 'GAIN_GRAVEYARD_RESOURCE'; color: ManaColor; amount: number }
   | { type: 'UPGRADE_FLAME_FOR_MATCH' }
+  | { type: 'UPGRADE_FERTILIZER_FOR_MATCH' }
+  | { type: 'HYDRA_QUEEN_SACRIFICE' }
   | { type: 'APPLY_STATUS'; status: StatusKind; amount: number; onlyAt?: TimeOfDay; survivingTargetOnly?: true; onBlockedAttacker?: true; applyToSource?: true }
   | { type: 'APPLY_STATUS_BY_TARGET_STATE'; ifStatus: StatusKind; present: StatusKind; absent: StatusKind; amount: number }
   | { type: 'REMOVE_CREATURE_STATUS'; status: StatusKind; amount: number | 'ALL'; healIfRemoved?: number; allowHero?: true }
@@ -685,7 +695,9 @@ export interface CardDefinition {
   attackBuffIfEnemyTapped?: { attack: number; health: number };
   globalFriendlyAura?: { attack: number; health: number };
   directionalFriendlyAura?: { left: { attack: number; health: number }; right: { attack: number; health: number } };
-  namedFriendlyAura?: { cardId: string; attack: number; health: number };
+  poisonOnFlyingDamage?: number;
+  autoCastOnDraw?: true;
+  namedFriendlyAura?: ({ cardId: string } | { nameIncludes: string }) & { attack: number; health: number };
   selfClockCostMs?: number;
   graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number};
   lowHpBonus?: LowHpBonus;
@@ -734,7 +746,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE';
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
   opponentMustMaximize?: true;
@@ -924,6 +936,7 @@ export interface PlayerState {
   resourceUsesThisTurn: ManaPool;
   /** Syrren unlock; belongs to the player and lasts until this match ends. */
   flameUpgradedForMatch?: true;
+  fertilizerUpgradedForMatch?: true;
   flameHeroTargetedThisTurn?: true;
   pendingMeteors?: { dueTurn: number; amount: number; cardId: string; sourceInstanceId: string }[];
   phasedOut: PhasedOutMinion[];

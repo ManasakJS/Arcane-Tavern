@@ -33,6 +33,8 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
     const s=makeState();
     if (card.graveResourceCost) s.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
     s.players.player.hand=[{instanceId:'card-to-test',cardId:id}];
+    if(card.effects.some(e=>e.type==='HYDRA_GRAVE_DAMAGE'))
+      s.players.player.graveyard=[{instanceId:'candidate-hydra',cardId:'dec11-grn-hydra-one-head'}];
     let target:TargetRef|undefined;
     if(card.targetRequirement==='ENEMY_MINION'||card.targetRequirement==='ANY_MINION')target={kind:'MINION',instanceId:'test-ai'};
     if(card.targetRequirement==='FRIENDLY_MINION')target={kind:'MINION',instanceId:'test-player'};
@@ -88,7 +90,9 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
       ...(card.cleanseModes?{castMode:card.cleanseModes[0].status}:{}),
       ...(card.type==='CREATURE'?{slotIndex:3}:adjacent!==undefined?{slotIndex:adjacent}:{})});
     expect(result.state.players.player.hand.some(c=>c.instanceId==='card-to-test')).toBe(false);
-    expect(result.events.some(e=>e.type===(card.type==='CREATURE'?'MINION_SUMMONED':card.type==='FIELD'?'FIELD_PLAYED':'SPELL_CAST'))).toBe(true);
+    const eventState=result.state.pendingBoardKeepChoice?.outcome==='HYDRA_GRAVE'?
+      dispatchAction(result.state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['candidate-hydra']}) : result;
+    expect(eventState.events.some(e=>e.type===(card.type==='CREATURE'?'MINION_SUMMONED':card.type==='FIELD'?'FIELD_PLAYED':'SPELL_CAST'))).toBe(true);
   });
 });
 

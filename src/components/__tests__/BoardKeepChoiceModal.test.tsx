@@ -35,6 +35,26 @@ describe('Board keep modal', () => {
     expect(resolve).toHaveBeenCalledWith(['player0','player1','player2']);
   });
 
+  it('selects grave cards by instance and permits 0 or several, never board slots', () => {
+    const resolve=vi.fn();
+    act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));
+    const state=stateFor('player');
+    state.pendingBoardKeepChoice={playerId:'player',casterId:'player',sourceInstanceId:'spell',
+      outcome:'HYDRA_GRAVE',limit:2,eligibleInstanceIds:['g1','g2']};
+    state.players.player.graveyard=[
+      {cardId:'dec11-grn-hydra-one-head',instanceId:'g1'},
+      {cardId:'dec11-grn-hydra-one-head',instanceId:'g2'},
+      {cardId:'glo-grn-007',instanceId:'other'},
+    ];
+    render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
+    const [one,two,submit]=screen.getAllByRole('button') as HTMLButtonElement[];
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(one);fireEvent.click(two);fireEvent.click(one);
+    fireEvent.click(submit);
+    expect(resolve).toHaveBeenCalledWith(['g2']);
+  });
+
   it('only exposes waiting copy when the other seat chooses', () => {
     render(<LocaleProvider><BoardKeepChoiceModal state={stateFor('ai')}/></LocaleProvider>);
     expect(screen.getByRole('dialog')).toBeTruthy();
