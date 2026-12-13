@@ -20,7 +20,7 @@ function spell(id: string) {
 describe('GLOJO PDF card revision', () => {
   it('revises card definitions without changing protected cards', () => {
     expect(getCardDef('lightning_bolt').rarity).toBe('RARE');
-    expect(getCardDef('glo-grn-013').health).toBe(8);
+    expect(getCardDef('glo-grn-013')).toMatchObject({health:5,attack:5});
     expect(getCardDef('glo-yel-004').combatWear).toEqual({attackDelta:0,healthDelta:-1});
     expect(getCardDef('glo-grn-014').rarity).toBe('LEGENDARY');
     expect(getCardDef('glo-grn-029').effects.map(effect=>effect.type)).toEqual(['HEAL_HERO','SUMMON_TOKEN']);
@@ -227,41 +227,48 @@ describe('GLOJO confirmed Green cards', () => {
   const put = (s: ReturnType<typeof spell>, owner: 'player'|'ai', id: string, slot=0) =>
     placeMinionInSlot(s,owner,getCardDef('glo-grn-007'),id,slot)!;
 
-  it('spends at most seven fertilizer for one temporary ATK and heals allies only', () => {
+  it('spends up to eight fertilizer for one temporary +1/+1 and heals only its hero', () => {
     const s=spell('glo-ctl-grn-12');
     s.players.player.resources.GREEN=10;
+    s.players.player.hero.hp=20;
     const ally=put(s,'player','ally'), enemy=put(s,'ai','enemy');
     ally.health-=3; enemy.health-=3;
     const {state:result,events}=play(s);
-    // The spell also grants the ordinary +1 when it enters the graveyard.
-    expect(events).toContainEqual(expect.objectContaining({type:'RESOURCE_USED',costPaid:7,remaining:3}));
+    // The eight-mana spell also grants the normal +2 when it enters the graveyard.
+    expect(events).toContainEqual(expect.objectContaining({type:'RESOURCE_USED',costPaid:8,remaining:2}));
     expect(result.players.player.resources.GREEN).toBe(4);
-    expect(result.players.player.board[0]).toMatchObject({tempAttackBonus:1,health:ally.health+2});
+    expect(result.players.player.board[0]).toMatchObject({tempAttackBonus:1,tempHealthBonus:1,health:ally.health+1});
     expect(result.players.ai.board[0]!.health).toBe(enemy.health);
-    expect(result.players.player.hero.hp).toBe(s.players.player.hero.hp);
+    expect(result.players.player.hero.hp).toBe(24);
+    s.players.player.resources.GREEN=3;
+    expect(play(s).state.players.player.hero.hp).toBe(21);
+    s.players.player.resources.GREEN=1;
+    expect(play(s).state.players.player.hero.hp).toBe(20);
     s.players.player.resources.GREEN=0;
     expect(()=>play(s)).toThrow();
   });
 
-  it('exiles only allied Hydras and prioritizes living enemy creatures before the hero', () => {
-    const s=spell('glo-pdf-grn-hydra-onslaught');
-    s.players.player.graveyard=[
-      {instanceId:'a',cardId:'glo-grn-014'},{instanceId:'b',cardId:'glo-grn-007'},
+  it('Onslaught may hit the same surviving creature repeatedly but never hits a hero', () => {
+    const fixture=spell('glo-pdf-grn-hydra-onslaught');
+    fixture.players.player.graveyard=[
+      {instanceId:'a',cardId:'glo-grn-014'},
+      {instanceId:'b',cardId:'glo-grn-007'},
       {instanceId:'x',cardId:'dec11-grn-hydra-one-head'},
-      {instanceId:'field',cardId:'dec11-grn-hydra-sanctuary'},
+      {instanceId:'field',cardId:'dec13-green-012'},
     ];
-    s.players.ai.graveyard=[{instanceId:'z',cardId:'glo-grn-014'}];
-    put(s,'ai','eligible');
-    const enemy = s.players.ai.board.find(m=>m?.instanceId==='eligible')!;
-    enemy.health = 1;
-    const {state:result,events}=play(s);
+    fixture.players.ai.graveyard=[{instanceId:'z',cardId:'glo-grn-014'}];
+    put(fixture,'ai','eligible');
+    const enemy = fixture.players.ai.board.find(m=>m?.instanceId==='eligible')!;
+    enemy.armor=0;
+    enemy.health=2;
+    const {state: pending}=play(fixture);
+    const {state:result,events}=dispatchAction(pending,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['a','x','field']});
     expect(result.players.player.graveyard.some(c=>['a','x','field'].includes(c.instanceId))).toBe(false);
     expect(result.players.player.graveyard.some(c=>c.instanceId==='b')).toBe(true);
     expect(result.players.ai.graveyard.some(c=>c.instanceId==='z')).toBe(true);
-    expect(result.players.ai.hero.hp).toBe(s.players.ai.hero.hp-2);
-    expect(result.players.ai.hero.statuses.bleeding).toBe(0);
+    expect(result.players.ai.hero.hp).toBe(fixture.players.ai.hero.hp);
     expect(events.filter(e=>e.type==='DAMAGE_DEALT').map(e=>e.target)).toEqual([
-      {kind:'MINION',instanceId:'eligible'},{kind:'HERO',playerId:'ai'},{kind:'HERO',playerId:'ai'},
+      {kind:'MINION',instanceId:'eligible'},{kind:'MINION',instanceId:'eligible'},
     ]);
   });
 

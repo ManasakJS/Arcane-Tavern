@@ -27,7 +27,7 @@ describe('red rework card additions using the existing engine', () => {
   it('grants the friendly creature a Final Trigger that damages only the opposing slot on death', () => {
     const s=fixture('explosive-collar');
     placeMinionInSlot(s,'player',getCardDef('ember_goblin'),'collared',3);
-    placeMinionInSlot(s,'ai',getCardDef('glo-grn-013'),'opposite',3);
+    placeMinionInSlot(s,'ai',getCardDef('dec13-green-025'),'opposite',3);
     placeMinionInSlot(s,'ai',getCardDef('glo-grn-013'),'untouched',2);
     const {state}=play(s,{target:{kind:'MINION',instanceId:'collared'}});
     const h=state.players.ai.board[3]!.health;
