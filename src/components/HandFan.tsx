@@ -623,6 +623,7 @@ export const OpponentHandBar: React.FC<{ count: number; hand?: CardInstance[] }>
   return (
     <div
       className="flex items-center justify-center gap-0.5 h-7 sm:h-8"
+      data-opponent-hand
       aria-label={t(`การ์ดบนมือคู่ต่อสู้ ${displayCount} ใบ`, `${displayCount} cards in opponent’s hand`)}
     >
       {Array.from({ length: visualCount }).map((_, idx) => (

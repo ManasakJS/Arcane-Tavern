@@ -3,6 +3,7 @@ import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
 import { prepareNamedSpell, usesNamedSpell } from '@/vfx/namedSpellFx';
 import { warmLegendaryMeteor } from '@/vfx/legendaryMeteor';
+import { LEDGER_ID, warmSevenCities } from '@/vfx/sevenCities';
 import { TIME_DUEL_ID,warmTimeDuel } from '@/vfx/timeDuel';
 import { COSMIC_RESET_ID, warmCosmicReset } from '@/vfx/cosmicReset';
 import { TIME_CHAOS_ID, warmTimeChaos } from '@/vfx/timeChaos';
@@ -118,6 +119,7 @@ export function VfxCanvas() {
           prepareSpellAtlas();
           for (const cue of cues) {
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
+            if(cue.cinematic==='sevenCities'){warmSevenCities();continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
             if (cue.cinematic === 'cosmicReset') { warmCosmicReset(); continue; }
             if (cue.cinematic === 'timeChaos') { if(cue.chaosWaves)warmTimeChaos(); continue; }
@@ -171,6 +173,7 @@ export function VfxCanvas() {
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
+        if(event.cardId===LEDGER_ID)warmSevenCities();
         if(event.cardId===TIME_DUEL_ID)warmTimeDuel();
         if (event.cardId === COSMIC_RESET_ID) warmCosmicReset();
         if (event.cardId === TIME_CHAOS_ID) warmTimeChaos();
