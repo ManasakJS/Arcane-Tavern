@@ -24,20 +24,21 @@ function activate(s:GameState,id:string,sourceKind:'FIELD'|'MINION',target?:stri
     abilityId:getCardDef(id).activatedAbility!.id,...(target?{target:{kind:'MINION',instanceId:target}}:{})}).state;
 }
 describe('December 12 confirmed rulings',()=>{
- it('Manor costs six piercing HP, summons two 2/1s, and gives one seeded matching card',()=>{
+ it('Manor costs three piercing HP at night, summons three 2/1s, and gives one seeded matching card',()=>{
    const s=play(match(card(51)));
+   s.timeOfDay='NIGHT';
    s.players.player.hero.armor=5;
    const result=activate(s,card(51),'FIELD');
    const p=result.players.player;
-   expect(p.hero).toMatchObject({hp:34,armor:5});
+   expect(p.hero).toMatchObject({hp:37,armor:5});
    const tokens=p.board.filter(Boolean);
-   expect(tokens).toHaveLength(2);
+   expect(tokens).toHaveLength(3);
    for(const t of tokens) expect(t).toMatchObject({cardId:card(53),attack:2,health:1});
    expect(p.hand).toHaveLength(1);
    expect(getCardDef(p.hand[0]!.cardId).name).toContain('คฤหาสน์แวมไพร์');
    expect(activate(s,card(51),'FIELD').players.player.hand).toEqual(p.hand);
    resolveDeaths(result,[],new Set(tokens.map(t=>t!.instanceId)));
-   expect(p.hero.maxHp).toBe(42);
+   expect(p.hero.maxHp).toBe(43);
  });
  it('Bone Digestion pays purple, rejects enemy and Graveyard Skeleton, then adds printed cost in own grave',()=>{
    const s=play(match(card(38)),3);

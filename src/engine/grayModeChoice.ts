@@ -1,5 +1,5 @@
 import {resolveMidasGreed, settleMidasCargo} from './midas';
-import {allocEventId,emitClockUpdated,emitManaUpdated,healTarget, syncActiveClockPlayer} from './effects';
+import {allocInstanceId,allocEventId,emitClockUpdated,emitManaUpdated,healTarget, syncActiveClockPlayer} from './effects';
 import {spendGrayCardTime} from './grayCore';
 import type {GameEvent} from './events';
 import { MATCH_CLOCK_MS, MAX_MANA_PER_COLOR, TURN_GUIDELINE_MS, type GameState, type PlayerId, type PendingBoardKeepChoice } from './types';
@@ -8,6 +8,12 @@ import {getOpponentId} from './validation';
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'dec13-purple-009':[
+    {id:'eva-dish-082',th:'ทาร์ทาร์เนื้อกวาง',en:'Venison Tartare'},
+    {id:'eva-dish-083',th:'อกเป็ดย่างหนังกรอบ',en:'Crispy Duck Breast'},
+    {id:'eva-dish-084',th:'เนื้อวัวอบห่อแป้งพัฟ',en:'Golden Beef Wellington'},
+    {id:'eva-dish-085',th:'เค้กช็อกโกแลตไส้เชอร์รีดำ',en:'Dark Chocolate Black Cherry Cake'},
+  ],
   'dec13-midas-022':[
     {id:'midas-box-roll',th:'เสี่ยงรับทรัพยากรทุกสี 6 หน่วย',en:'Roll to gain 6 of each resource'},
     {id:'midas-box-trade',th:'สับใบนี้เข้าเด็คศัตรูและเพิ่มโอกาสสำเร็จ 5%',en:'Send this card to the enemy deck and increase its odds by 5%'},
@@ -59,6 +65,10 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
   const self=draft.players[caster],opponent=getOpponentId(caster);
+  if(id==='dec13-purple-009'){
+    self.hand.push({instanceId:allocInstanceId(draft),cardId:'dec12-black-'+mode.slice(-3)});
+    return;
+  }
   if(mode.startsWith('midas-box-')||mode.startsWith('midas-empty-')){
     if(pending?.midasPaidCard)settleMidasCargo(draft,caster,mode,pending.midasPaidCard,events,pending.midasSpentMana,pending.midasCrownPaid);
     return;

@@ -11,6 +11,7 @@ import { noteGrayBrideTurnActivity, resolveGrayBrideEndTurn } from './grayBride'
 import {finishGrayAfkOwnerTurn,isGrayAfk} from './grayClockControl';
 import { GRAY_SLOT_PREFIX, grayFreeReturnSlots, offerGrayPhaseSlotChoice, spendGrayCardTime } from './grayCore';
 import { putPhasedCreatureBack } from './effects';
+import {EVANGELINE,EVANGELINE_DAY,syncEvangelineForms} from './purpleEvangeline';
 import {combineLeviathanHand,ERESA_DAY,ERESA_NIGHT,isLeviathanPair,LEVIATHAN_ID,LEVIATHAN_PIECES,syncEresaForms} from './glojoConfirmed';
 import {setWhiteZone} from './whiteTime';
 import {resolveDarkChainsEndTurn,resolveWhiteEndTurn} from './effects';
@@ -68,7 +69,7 @@ import { cloneManaPool, createEmptyManaPool, getMinimumX, getTurnManaGain, withI
 import { nextInt, shuffleWithRng } from './rng';
 import {
   createEmptyStatuses,
-  resolveBurnTick,
+  resolveBurnTick, syncValerianSunlightBurn,
   resolveEndOfTurnPoison,
   resolveStatusEndOfTurn,
 } from './status';
@@ -741,7 +742,7 @@ function handlePlayCard(
     draft,
     action.playerId,
     cardDef.manaCost,
-    cardDef.maxManaX ? 0 : effectiveXCost,
+    cardDef.maxManaX || cardDef.graveyardCardX ? 0 : effectiveXCost,
     events,
     playedCard.instanceId,
   );
@@ -767,7 +768,8 @@ function handlePlayCard(
     const minion = placeMinionInSlot(
       draft,
       action.playerId,
-      cardDef.id === ERESA_DAY && draft.timeOfDay === 'NIGHT' ? getCardDef(ERESA_NIGHT) : cardDef,
+      cardDef.id === ERESA_DAY && draft.timeOfDay === 'NIGHT' ? getCardDef(ERESA_NIGHT)
+        : cardDef.id===EVANGELINE && draft.timeOfDay==='DAY' ? getCardDef(EVANGELINE_DAY) : cardDef,
       playedCard.instanceId,
       slotIndex,
       { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip },
@@ -1942,6 +1944,8 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
       p.hand=combineLeviathanHand(p.hand,()=>allocInstanceId(draft));
     }
   }
-  if(syncEresaForms(draft)){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
+  syncValerianSunlightBurn(draft,out.events);
+  const eresaChanged=syncEresaForms(draft);
+  if(syncEvangelineForms(draft)||eresaChanged){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
   return advancePveObjective(state,out);
 }

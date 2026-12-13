@@ -130,6 +130,7 @@ function getMaxPayableX(
   if (!canAffordManaCost(player.manaPool, cost, 0)) {
     return 0;
   }
+  if (def.graveyardCardX) return player.graveyard.filter(c=>c.cardId===def.graveyardCardX).length;
   if (def.maxManaX) return Math.min(def.maxManaX.cap,player.maxManaPool[def.maxManaX.color]);
   const baseMax = getMaxAffordableX(player.manaPool, cost);
   const discount = state.timeOfDay === 'NIGHT' ? (def.nightBonus?.xDiscount ?? 0) : 0;
@@ -449,6 +450,7 @@ function chooseOptimalPlayXValue(
 ): number | null {
   const maxX = getMaxPayableX(state, 'ai', def, def.manaCost);
   if (!def.manaCost.hasX) return 0;
+  if (def.graveyardCardX) return maxX>=3 ? maxX - maxX%3 : null;
   if (def.maxManaX) {
     if (!getBoardMinions(state.players.player).length) return null;
     const save = Math.max(0,state.players.ai.maxManaPool[def.maxManaX.color]-1);

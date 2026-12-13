@@ -1,3 +1,5 @@
+import purplePainWave from '@/data/dec13-purple-pain-cards.json';
+import purpleManorWave from '@/data/dec13-purple-manor-cards.json';
 import midasCards from '@/data/dec13-midas-cards.json';
 import midasQueen from '@/data/dec13-midas-queen-cards.json';
 import midasSupport from '@/data/dec13-midas-support-cards.json';
@@ -205,6 +207,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
       case 'SELF_DAMAGE':
         expect(effect.amount).toBeGreaterThan(0);
         break;
+      case 'STEAL_NON_LEGENDARY_GRAVE_CARDS':
       case 'DRAW_CARDS':
       case 'SUMMON_TOKEN':
         expect(effect.count).toBeGreaterThan(0);
@@ -324,7 +327,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport];
+    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport];
     const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
@@ -333,7 +336,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(uniqueIds.size).toBe(authored.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport].filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport].filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -521,6 +524,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         'HEAL_TARGET',
         'DRAIN_TARGET',
         'BUFF_MINION',
+        'GRANT_PERMANENT_BLEED_BUFF',
         'TEMP_BUFF_MINION',
         'TAP_MINION',
         'BOUNCE_MINION',
@@ -542,7 +546,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       const hasTargetedEffect = card.id==='dec13-midas-003' || card.effects.some(e=>e.type==='MIDAS'&&e.action==='HORSE') ||
         card.effects.some(e=>e.type==='RECYCLE_MANOR_MAID' && !e.allowHand) ||
         card.effects.some(e=>e.type==='GRAY_CORE' && ['PHASE','REMOVE_FIRST_STRIKE','EXILE_TARGET','TIMED_HEALTH'].includes(e.action)) ||
-        Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
+        Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some(e=>e.type==='PURPLE_SIDE'&&['FIRE_SKELETONS','PAIN_SPELL','BLOODY_GRIN'].includes(e.action)) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||
         card.effects.some((e) => e.type === 'GAIN_ARMOR' && e.target === 'TARGET');
       if (card.targetRequirement !== 'NONE') {
         expect(hasTargetedEffect || card.effects.some(e => e.type === 'SHUFFLE_CREATURE_ECHOES' || (e.type === 'RANDOM_BLOOD_VIAL' && !e.alwaysSelf)), card.id).toBe(true);

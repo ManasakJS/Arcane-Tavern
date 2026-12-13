@@ -249,7 +249,9 @@ function dealStatusDamage(
 ): void {
   const minion=ref.kind==='MINION'
     ?draft.players[owner].board.find(m=>m?.instanceId===ref.instanceId) : undefined;
-  const blocked=minion && preventsWhiteCreatureDamage(draft,minion);
+  const evangeline=minion?.cardId==='dec13-purple-001';
+  const blocked=minion && (preventsWhiteCreatureDamage(draft,minion)||(evangeline&&status==='burn'));
+  if(evangeline&&(status==='bleeding'||status==='laceration'||status==='wet'))damage*=2;
   const skeletonBefore=minion?skeletonStatsBeforeChange(draft,minion):undefined;
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
@@ -266,6 +268,11 @@ function dealStatusDamage(
   });
 }
 
+/** Scale actual hero healing, not HP reset or max-HP gain. */
+export function heroHealingForTurn(draft:GameState,receiver:PlayerId,amount:number):number {
+  return (draft.players[receiver].purplePainHealThroughTurn??-1)>=draft.turnNumber ? amount*2 : amount;
+}
+
 /** Award once when a creature dies to a batch containing Forest Reclaims Bleeding. */
 export function awardForestReclaimLethal(draft: GameState, source: PlayerId, events: GameEvent[]): void {
   const player = draft.players[source];
@@ -277,7 +284,7 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
   });
   const field = player.field ? findCardDef(player.field.cardId)?.fieldAura : undefined;
   const amount=whiteRemielMultiplier(draft,source,'HEAL')+(field?.kind==='HEALING_BONUS'?field.amount:0);
-  const result = applyHealingWithLaceration(player.hero,amount);
+  const result = applyHealingWithLaceration(player.hero,heroHealingForTurn(draft,source,amount));
   storeWhiteHealing(draft,result.healedAmount);
   if (result.healedAmount > 0) {
     events.push({
@@ -422,7 +429,7 @@ export function resolveEndOfTurnPoison(
   }
 
   for (const minion of player.board) {
-    if (!minion || minion.statuses.poison <= 0) continue;
+    if (!minion || minion.statuses.poison <= 0 || findCardDef(minion.cardId)?.poisonImmune) continue;
     const step = 1 + poisonAmplify;
     minion.statuses.poison = Math.max(0, minion.statuses.poison - step);
 
@@ -486,12 +493,38 @@ export function resolveStartOfTurnStatuses(
   processTarget({kind:'HERO',playerId},player.hero);
 }
 
+/** Daylight Burn has an independent source. Never overwrite ordinary Burn or its clocks. */
+export function syncValerianSunlightBurn(draft:GameState,events?:GameEvent[],one?:MinionInstance):void {
+  const candidates=one?[one]:[...draft.players.player.board,...draft.players.ai.board];
+  for(const minion of candidates) {
+    if(minion?.cardId!=='dec12-black-086')continue;
+    const {statuses,ownerId,instanceId}=minion;
+    const stacks=getBurnStacks(statuses,other(ownerId));
+    const sunCount=stacks.filter(stack=>stack.sunlight).length;
+    const target:TargetRef={kind:'MINION',instanceId};
+    if (draft.timeOfDay==='DAY' && sunCount<3) {
+      const amount=3-sunCount;
+      const added=Array.from({length:amount},():BurnStack=>({
+        sourcePlayerId:ownerId,ticksLeft:BURN_MAX_TICKS,ownElapsedMs:0,opposingElapsedMs:0,permanent:true,sunlight:true,
+      }));
+      setBurnStacks(statuses,[...stacks,...added],ownerId);
+      if(events)events.push({id:nextEventId(draft),type:'STATUS_APPLIED',sourcePlayerId:ownerId,
+        target,status:'burn',amount,totalStacks:statuses.burn});
+    } else if(draft.timeOfDay==='NIGHT' && sunCount>0) {
+      setBurnStacks(statuses,stacks.filter(stack=>!stack.sunlight),ownerId);
+      if(events)events.push({id:nextEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:ownerId,
+        target,status:'burn',amount:sunCount,totalStacks:statuses.burn});
+    }
+  }
+}
+
 /** Timed stacks have three shared ticks. Permanent stacks use the same damage
  * cadence without expiring; both preserve independent partial turn clocks. */
 export function resolveBurnTick(
   draft: GameState, activeTurn: PlayerId, deltaMs: number, events: GameEvent[],
 ): void {
   if (deltaMs <= 0) return;
+  syncValerianSunlightBurn(draft,events);
   for (const owner of ['player','ai'] as const) {
     const tickTarget = (ref: TargetRef, target: DamageableTarget) => {
       if (target.statuses.burn <= 0) return;

@@ -6,7 +6,7 @@ const valerian='dec12-black-086';
 const manor='dec12-black-051';
 function activate(seed:number, armor=0) {
   const s=createMatch({aiDeckId:'green_deck',playerDeckId:'variant_black_manor',aiDifficulty:'normal',seed}).state;
-  s.phase='PLAYING'; s.turnStep='MAIN_1'; s.activePlayer='player';
+  s.phase='PLAYING'; s.turnStep='MAIN_1'; s.activePlayer='player'; s.timeOfDay='NIGHT';
   const own=s.players.player;
   own.hero.armor=armor;
   own.manaPool.BLACK=40; own.maxManaPool.BLACK=40;
@@ -24,24 +24,24 @@ describe('Vampire Manor and Valerian',()=>{
     expect(own.hand).toHaveLength(1);
     expect(own.hand[0].cardId).not.toBe(valerian);
     expect(own.board.filter(m=>m?.cardId===valerian).map(m=>m?.instanceId)).toEqual(['original-valerian']);
-    expect(own.board.filter(m=>m?.cardId==='dec12-black-053')).toHaveLength(2);
-    expect(own.hero.hp).toBe(34);
+    expect(own.board.filter(m=>m?.cardId==='dec12-black-053')).toHaveLength(3);
+    expect(own.hero.hp).toBe(37);
     expect(own.field?.tapped).toBe(true);
     expect(getDeckPreset('variant_black_manor').cardIds.filter(id=>id===valerian)).toHaveLength(1);
     expect(getCardDef(valerian)).toMatchObject({rarity:'LEGENDARY',attack:15,health:15});
   });
-  it('deals six to the owner through armor without consuming armor or damaging the enemy',()=>{
+  it('deals three to the owner through armor without consuming armor or damaging the enemy',()=>{
     const {state,events}=activate(13,9);
-    expect(state.players.player.hero).toMatchObject({hp:34,armor:9});
+    expect(state.players.player.hero).toMatchObject({hp:37,armor:9});
     expect(state.players.ai.hero.hp).toBe(40);
     expect(events).toContainEqual(expect.objectContaining({
-      type:'DAMAGE_DEALT',target:{kind:'HERO',playerId:'player'},amount:6,
+      type:'DAMAGE_DEALT',target:{kind:'HERO',playerId:'player'},amount:3,
     }));
   });
   it.each(['normal','hard'] as const)('does not spend lethal HP in %s even behind armor',aiDifficulty=>{
     const s=createMatch({playerDeckId:'green_deck',aiDeckId:'variant_black_manor',aiDifficulty,seed:13}).state;
-    s.phase='PLAYING';s.activePlayer='ai';s.turnStep='MAIN_2';
-    s.players.ai.hero.hp=6;s.players.ai.hero.armor=12;
+    s.phase='PLAYING';s.activePlayer='ai';s.turnStep='MAIN_2';s.timeOfDay='NIGHT';
+    s.players.ai.hero.hp=3;s.players.ai.hero.armor=12;
     s.players.ai.hand=[];
     s.players.ai.field={instanceId:'manor-ai',cardId:manor,ownerId:'ai',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
     expect(computeNextAiAction(s,aiDifficulty)).not.toMatchObject({type:'ACTIVATE_ABILITY',abilityId:'vampire-manor'});

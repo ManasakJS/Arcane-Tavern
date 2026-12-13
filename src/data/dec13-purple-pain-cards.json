@@ -1,0 +1,316 @@
+[
+  {
+    "id": "dec13-purple-015",
+    "name": "รวบกระดูกแล้วยิง",
+    "nameEn": "Bone Volley",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0,
+      "hasX": true,
+      "minX": 1
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำโครงกระดูกสุสานฝ่ายเราออกจากเกม X ตัว สร้างความเสียหายแก่ครีเชอร์ฝ่ายตรงข้าม 1 ตัว 1 หน่วยต่อโครงกระดูก 3 ตัวที่นำออก",
+    "descriptionEn": "Exile X of your Graveyard Skeletons. Deal 1 damage to a chosen enemy creature for every 3 exiled.",
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "PURPLE_SIDE",
+        "action": "FIRE_SKELETONS"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "graveyardCardX": "dec12-black-002"
+  },
+  {
+    "id": "dec13-purple-019",
+    "name": "ชายอ้วนเหม็นขายเลือด",
+    "nameEn": "Foul Blood Merchant",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Tap: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 4 หน่วย แล้วสุ่มรับขวดเลือด 1 ใบขึ้นมือ",
+    "descriptionEn": "Tap: Your hero takes 4 piercing damage. Add a random Blood Vial to your hand.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 5,
+    "activatedAbility": {
+      "id": "purple-blood-vial",
+      "name": "ขายเลือด",
+      "description": "รับดาเมจทะลุเกราะ 4 และสุ่มรับขวดเลือด",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SELF_DAMAGE",
+          "amount": 4,
+          "piercing": true
+        },
+        {
+          "type": "RANDOM_GENERATED_CARD",
+          "cardIds": [
+            "dec12-black-065",
+            "dec12-black-067",
+            "dec12-black-069"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-purple-023",
+    "name": "หมอเถื่อนผู้ชอบความทรมาน",
+    "nameEn": "Torment Quack",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "เมื่อการ์ดฝ่ายเราทำความเสียหายถึง HP ของฮีโร่ฝ่ายเรา ให้ครีเชอร์นี้ +2/+2 ถาวร สูงสุด 3 ครั้ง",
+    "descriptionEn": "When your own card deals HP damage to your hero, this creature gets +2/+2 permanently, up to 3 times.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 4
+  },
+  {
+    "id": "dec13-purple-025",
+    "name": "ความมืดปกคลุม",
+    "nameEn": "Enveloping Darkness",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เปลี่ยนเป็นกลางคืนเฉพาะเทิร์นนี้ จบเทิร์นคืนช่วงเวลาเดิม",
+    "descriptionEn": "It becomes Night for this turn. Restore the previous time of day at end of turn.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PURPLE_SIDE",
+        "action": "DARKNESS"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-028",
+    "name": "จงเจ็บปวด!",
+    "nameEn": "Suffer!",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ใช้ได้เมื่อฮีโร่ฝ่ายเรามี HP ไม่เกิน 30: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 5 แล้วสร้างดาเมจ 5 ใส่ครีเชอร์ศัตรู 1 ตัว ถ้า HP ก่อนร่ายไม่เกิน 15 เพิ่มดาเมจใส่ครีเชอร์เป็น 7",
+    "descriptionEn": "Cast at 30 hero HP or less: Your hero takes 5 piercing damage, then deal 5 to an enemy creature. If your hero had at most 15 HP before the cast, deal 7 instead.",
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "PURPLE_SIDE",
+        "action": "PAIN_SPELL"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-031",
+    "name": "ชื่นชอบความทรมานและความเสี่ยง",
+    "nameEn": "Delight in Pain and Risk",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ใช้ได้เมื่อฮีโร่ฝ่ายเรามี HP ไม่เกิน 15: หาร HP ปัจจุบันครึ่งหนึ่ง ปัดลง ไม่ถือเป็นดาเมจ เทิร์นนี้ฮีโร่ฝ่ายเราได้รับการฟื้น HP เป็นสองเท่า",
+    "descriptionEn": "Cast at 15 hero HP or less: Halve your hero’s current HP, rounded down. This is not damage. Your hero receives double healing this turn.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PURPLE_SIDE",
+        "action": "RISK_HEALING"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-032",
+    "name": "แสยะยิ้มเปื้อนเลือด",
+    "nameEn": "Bloodstained Grin",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 5 หน่วย ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +5/+5 จนจบเทิร์นและตายเมื่อจบเทิร์น ถ้า HP ฮีโร่หลังรับดาเมจไม่เกิน 10 เรียกผู้คลั่งไคล่ความเจ็บปวด 2 ตัว และมอบ +2/+2 ถาวรให้ทั้งคู่",
+    "descriptionEn": "Your hero takes 5 piercing damage. A friendly creature gets +5/+5 until end of turn and dies then. If your hero is at most 10 HP after the damage, summon two Pain Fanatics and give each +2/+2 permanently.",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "PURPLE_SIDE",
+        "action": "BLOODY_GRIN"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-033",
+    "name": "ผู้ถ่ายโอนเลือด",
+    "nameEn": "Blood Transfuser",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ETB: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 8 หน่วย เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ได้รับ +0/+10 ถาวร",
+    "descriptionEn": "ETB: Your hero takes 8 piercing damage. Give a chosen friendly creature +0/+10 permanently.",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 8,
+        "piercing": true
+      },
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 10
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 6
+  }
+]

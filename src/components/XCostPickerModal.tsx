@@ -151,7 +151,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
 
   const autoTapPreview = useMemo(() => {
     if (!baseCost) return null;
-    const paymentX = cardDef?.maxManaX ? 0 : effectiveX;
+    const paymentX = cardDef?.maxManaX || cardDef?.graveyardCardX ? 0 : effectiveX;
     const player = gameState.players.player;
     if (!canAffordManaCost(player.manaPool, baseCost, paymentX)) {
       return null;
@@ -167,7 +167,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
     } catch {
       return null;
     }
-  }, [baseCost, cardDef?.maxManaX, effectiveX, gameState.players.player]);
+  }, [baseCost, cardDef?.maxManaX, cardDef?.graveyardCardX, effectiveX, gameState.players.player]);
 
   const effectLines = useMemo(() => {
     if (!cardDef || !picker) return [];
@@ -175,8 +175,9 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       picker.mode === 'ACTIVATE_ABILITY' && activeAbility
         ? activeAbility.effects
         : cardDef.effects;
+    if (cardDef.graveyardCardX) return [t(`นำโครงกระดูกออก ${xValue} ตัว · สร้างความเสียหาย ${Math.floor(xValue/3)} หน่วย`,`Exile ${xValue} Skeletons · deal ${Math.floor(xValue/3)} damage`)];
     return summarizeXEffects(effects, xValue, locale === 'en');
-  }, [cardDef, picker, activeAbility, xValue, locale]);
+  }, [cardDef, picker, activeAbility, xValue, locale, t]);
 
   if (!picker || !cardDef || !baseCost) return null;
   if (cardDef.id===LEVIATHAN_ID && picker.mode==='ACTIVATE_ABILITY') {

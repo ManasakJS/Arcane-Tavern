@@ -12,6 +12,7 @@ import {isGrayAfk} from './grayClockControl';
 import {advanceGrayTempo,expireGrayCoins,forfeitSpeedrunners,resolveGrayTempo} from './grayTempo';
 import {advanceGrayTrain,getGrayTrainDueTurn,summonGrayTrain} from './grayTrain';
 import {advanceGrayCoreAtStart,offerGrayPhaseSlotChoice,resolveGrayCore,spendGrayCardTime} from './grayCore';
+import {ageEvangelineCosts,resolveEvangelineEffect,syncEvangelineForms,toVampireBase} from './purpleEvangeline';
 import {ERESA_DAY,ERESA_NIGHT,syncEresaForms,isLeviathanPair,LEVIATHAN_PIECES,combineLeviathanHand} from './glojoConfirmed';
 import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_DOME_CHARGE_CAP, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef, getCardDef, getAllCards, getCollectibleCards } from './cardRegistry';
@@ -37,13 +38,13 @@ import { nextInt, shuffleWithRng } from './rng';
 import { applyHandBurnMark, canChooseForgeDrill } from './handBurn';
 import {
   applyDamageWithArmorAndLaceration,
-  applyHealingWithLaceration,
+  applyHealingWithLaceration,heroHealingForTurn,
   createEmptyStatuses,
   consumeArmor,
   resolveStartOfTurnStatuses,
   resolveBleedingOnCombatAction,
   consumeBleeding, awardForestReclaimLethal,
-  getBleedingDamage, getWetTurns, getBurnStacks, setBurnStacks,
+  getBleedingDamage, getWetTurns, getBurnStacks, setBurnStacks, syncValerianSunlightBurn,
 } from './status';
 import {
   BURN_COMBUSTION_BONUS,
@@ -85,6 +86,8 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.evangelineCostTurns && {evangelineCostTurns:[...player.evangelineCostTurns]}),
+    ...(player.purpleBloodRain && {purpleBloodRain:player.purpleBloodRain.map(entry=>({...entry}))}),
     ...(player.scheduledGrayCore && {scheduledGrayCore:player.scheduledGrayCore.map(entry=>({...entry}))}),
     ...(player.scheduledBlueEffects && { scheduledBlueEffects:player.scheduledBlueEffects.map(entry => ({...entry, effects:[...entry.effects]})) }),
     ...(player.pendingCreatureEchoes ? {pendingCreatureEchoes:[...player.pendingCreatureEchoes]} : {}),
@@ -399,7 +402,7 @@ export function findMinionOnBoard(
   return undefined;
 }
 
-function removeCreatureFromCombatTracking(draft: GameState, instanceId: string): void {
+export function removeCreatureFromCombatTracking(draft: GameState, instanceId: string): void {
   if (!draft.combat) return;
   draft.combat.attackers = draft.combat.attackers.filter((id) => id !== instanceId);
   delete draft.combat.blockers[instanceId];
@@ -635,8 +638,9 @@ export function healTarget(
   }
 
   if (target.kind === 'HERO') {
-    const hero = draft.players[target.playerId].hero;
-    const res = applyHealingWithLaceration(hero, effectiveAmount);
+    const receiver = draft.players[target.playerId];
+    const hero = receiver.hero;
+    const res = applyHealingWithLaceration(hero,heroHealingForTurn(draft,target.playerId,effectiveAmount));
     storeWhiteHealing(draft,res.healedAmount);
     if (res.healedAmount > 0) {
       events.push({
@@ -688,6 +692,17 @@ function thawInnateFreeze(
     amount: 1, totalStacks: minion.statuses.freeze, innateFreeze: true });
 }
 
+function healBloodQueenDamage(
+  draft: GameState, owner: PlayerId, opposing: PlayerId, sourceInstanceId: string | undefined,
+  sourceCardId: string | undefined, damage: number, events: GameEvent[],
+): void {
+  if (sourceCardId!=='dec13-purple-018' || !sourceInstanceId || owner===opposing || damage<2) return;
+  const queen=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+  const hp=draft.players[owner].hero.hp;
+  if(queen?.cardId===sourceCardId && queen.ownerId===owner && hp>0 && hp<10)
+    healTarget(draft,owner,sourceCardId,{kind:'HERO',playerId:owner},Math.floor(damage/2),events);
+}
+
 export function applyDamage(
   draft: GameState,
   sourcePlayerId: PlayerId,
@@ -724,6 +739,15 @@ export function applyDamage(
       remainingHp: res.remainingHp,
     });
     if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
+    if (target.playerId === sourcePlayerId && sourceCardId && findCardDef(sourceCardId) &&
+        !opts?.nonCard && !opts?.combatAttack && res.hpDamage > 0) {
+      for (const doctor of getBoardMinions(draft.players[sourcePlayerId])) {
+        if (doctor.cardId !== 'dec13-purple-023' || (doctor.purplePainBuffs ?? 0) >= 3) continue;
+        doctor.purplePainBuffs = (doctor.purplePainBuffs ?? 0) + 1;
+        buffCreature(draft,doctor,2,2,false,undefined,events);
+      }
+    }
+    healBloodQueenDamage(draft,sourcePlayerId,target.playerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
     return res.hpDamage;
   }
 
@@ -770,6 +794,7 @@ export function applyDamage(
     }
   }
   if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
+  healBloodQueenDamage(draft,sourcePlayerId,found.ownerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
   return res.hpDamage;
 }
 
@@ -846,12 +871,13 @@ export function applyStatus(
     if (!found) {
       return;
     }
+    const statusDef=findCardDef(found.minion.cardId);
+    if ((status==='burn'&&statusDef?.burnImmune)||(status==='poison'&&statusDef?.poisonImmune))return;
     if (status === 'burn' && found.minion.statuses.innateFreeze) {
       // Intercept the attempt before it can register a stack or cause Combustion.
       thawInnateFreeze(draft, sourcePlayerId, found.minion, events);
       return;
     }
-    if (status === 'burn' && findCardDef(found.minion.cardId)?.burnImmune) return;
     statuses = found.minion.statuses;
     targetOwnerId = found.ownerId;
     isMinion = true;
@@ -937,13 +963,17 @@ export function applyStatus(
       }
     }
   } else if (status === 'burn' && statuses.burn >= BURN_COMBUSTION_STACKS) {
-    const stacks = getBurnStacks(statuses, getOpponentId(targetOwnerId)).slice(0, BURN_COMBUSTION_STACKS);
+    const all = getBurnStacks(statuses,getOpponentId(targetOwnerId));
+    const ordinary = all.filter(stack=>!stack.sunlight);
+    if(ordinary.length<BURN_COMBUSTION_STACKS) return;
+    const stacks = ordinary.slice(0,BURN_COMBUSTION_STACKS);
+    const sunlight = all.filter(stack=>stack.sunlight);
     const damage = stacks.reduce((sum, s) => sum + s.ticksLeft, BURN_COMBUSTION_BONUS);
-    setBurnStacks(statuses, [], targetOwnerId);
+    setBurnStacks(statuses,sunlight,targetOwnerId);
     statuses.burnImmunityOwnerTurns = BURN_IMMUNITY_OWNER_TURNS;
     events.push({
       id: allocEventId(draft), type: 'STATUS_EVOLVED', playerId: targetOwnerId,
-      target, fromStatus: 'burn', toStatus: 'combustion', stacks: stacks.length, totalStacks: 0, damage,
+      target, fromStatus: 'burn', toStatus: 'combustion', stacks: stacks.length, totalStacks: sunlight.length, damage,
     });
     applyDamage(draft, sourcePlayerId, undefined, undefined, target, damage, events);
   }
@@ -984,6 +1014,7 @@ export function isNonLegendaryBounceCandidate(minion: MinionInstance) {
 
 function boardCardIdInOtherZone(cardId: string): string {
   if (cardId === ERESA_NIGHT) return ERESA_DAY;
+  if(toVampireBase(cardId)!==cardId) return toVampireBase(cardId);
   if (cardId === 'dec12-black-3201' || cardId === 'dec12-black-3202') return 'dec12-black-032';
   return cardId;
 }
@@ -1241,6 +1272,7 @@ export function placeMinionInSlot(
     });
   }
 
+  syncValerianSunlightBurn(draft,events,minion);
   if (cardDef.selfBurnOnEnter) {
     applyStatus(draft, ownerId, {kind:'MINION',instanceId}, 'burn',
       cardDef.selfBurnOnEnter.stacks, events ?? [], undefined, cardDef.selfBurnOnEnter.permanent);
@@ -1311,6 +1343,53 @@ export function resolveEffects(
 
   for (const effect of effectsList) {
     switch (effect.type) {
+      case 'PURPLE_SIDE': {
+        const ownHero:TargetRef={kind:'HERO',playerId:sourcePlayerId};
+        if (effect.action==='FIRE_SKELETONS') {
+          const picks=player.graveyard.filter(c=>c.cardId===cardDef.graveyardCardX).slice(0,xValue);
+          if (target?.kind!=='MINION' || findMinionOnBoard(draft,target.instanceId)?.ownerId!==opponentId || picks.length!==xValue || !picks.length) break;
+          const ids=new Set(picks.map(c=>c.instanceId));
+          player.graveyard=player.graveyard.filter(c=>!ids.has(c.instanceId));
+          for (const card of picks) recordPermanentExile(draft,sourcePlayerId,card);
+          events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,count:player.graveyard.length,removedCardIds:picks.map(c=>c.cardId)});
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target,Math.floor(xValue/3),events);
+        } else if (effect.action==='DARKNESS') {
+          if (draft.timeOfDay==='NIGHT') break;
+          draft.purpleDarknessRestore ??= {timeOfDay:draft.timeOfDay,atTurn:draft.turnNumber};
+          const from=draft.timeOfDay;
+          draft.timeOfDay='NIGHT';
+          syncEresaForms(draft);
+          syncEvangelineForms(draft);
+          syncValerianSunlightBurn(draft,events);
+          events.push({id:allocEventId(draft),type:'TIME_OF_DAY_CHANGED',from,to:'NIGHT',
+            roundNumber:draft.roundNumber,turnNumber:draft.turnNumber,reason:'CARD_EFFECT'});
+        } else if (effect.action==='PAIN_SPELL') {
+          const before=player.hero.hp;
+          if (before>30 || target?.kind!=='MINION' || findMinionOnBoard(draft,target.instanceId)?.ownerId!==opponentId) break;
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,ownHero,5,events,{piercing:true});
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target,before<=15?7:5,events);
+        } else if (effect.action==='RISK_HEALING') {
+          if (player.hero.hp>15) break;
+          player.hero.hp=Math.floor(player.hero.hp/2);
+          player.purplePainHealThroughTurn=draft.turnNumber;
+          events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:sourcePlayerId,hp:player.hero.hp,maxHp:player.hero.maxHp});
+        } else if (effect.action==='BLOODY_GRIN') {
+          const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+          if (found?.ownerId!==sourcePlayerId) break;
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,ownHero,5,events,{piercing:true});
+          buffCreature(draft,found.minion,5,5,true,undefined,events);
+          found.minion.purpleGrinDeathTurn=draft.turnNumber;
+          if (player.hero.hp>10) break;
+          const fanatic=getCardDef('dec13-purple-027');
+          for(let i=0;i<2;i++){
+            const slot=chooseFreeBoardSlot(player,undefined);
+            if(slot===undefined)break;
+            const spawned=placeMinionInSlot(draft,sourcePlayerId,fanatic,allocInstanceId(draft),slot,{isToken:true},events);
+            buffCreature(draft,spawned,2,2,false,undefined,events);
+          }
+        }
+        break;
+      }
       case 'MIDAS':
         resolveMidasEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,effect.action,target,events,departedMidasRefund);
         break;
@@ -1859,6 +1938,36 @@ export function resolveEffects(
         break;
       }
 
+      case 'EVANGELINE': {
+        resolveEvangelineEffect(draft,sourcePlayerId,effect.action,events);
+        break;
+      }
+      case 'GRANT_PERMANENT_BLEED_BUFF': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(m?.ownerId===sourcePlayerId && findCardDef(m.cardId)?.name.includes('คฤหาสน์แวมไพร์')){
+          buffCreature(draft,m,effect.attack,effect.health,false,undefined,events);
+          if(!m.keywords.includes('INFLICT_BLEED'))m.keywords.push('INFLICT_BLEED');
+        }
+        break;
+      }
+      case 'SCHEDULE_BLOOD_RAIN': {
+        (player.purpleBloodRain ??= []).push({sourceInstanceId,damageStartsRemaining:3});
+        break;
+      }
+      case 'HEAL_HERO_PER_GRAVE_COPY': {
+        const copies = player.graveyard.filter(c=>c.cardId===cardDef.id && c.instanceId!==sourceInstanceId).length;
+        healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},effect.base + effect.perCopy*copies,events);
+        break;
+      }
+      case 'GAIN_RANDOM_SOURCE_KEYWORD': {
+        const source=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+        if (!source || source.ownerId!==sourcePlayerId || !effect.keywords.length) break;
+        const roll=nextInt(draft.rngState,effect.keywords.length);
+        draft.rngState=roll.nextState;
+        const keyword=effect.keywords[roll.value];
+        if (!source.keywords.includes(keyword)) source.keywords.push(keyword);
+        break;
+      }
       case 'HEAL_HERO': {
         healTarget(
           draft,
@@ -2164,6 +2273,32 @@ export function resolveEffects(
         if (findMinionOnBoard(draft,sourceInstanceId)?.ownerId === sourcePlayerId) {
           resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,
             [{type:'ADD_GENERATED_CARD_TO_HAND',cardId:effect.cardId}]);
+        }
+        break;
+      }
+      case 'STEAL_NON_LEGENDARY_GRAVE_CARDS': {
+        const eligible = enemy.graveyard.filter(card => {
+          const definition = findCardDef(card.cardId);
+          return definition !== undefined && definition.rarity !== 'LEGENDARY';
+        });
+        if (!eligible.length) break;
+        const picked = eligible.length > effect.count ? shuffleWithRng(eligible, draft.rngState) : undefined;
+        if (picked) draft.rngState = picked.nextState;
+        const stolen = (picked?.items ?? eligible).slice(0, effect.count);
+        const instances = new Set(stolen.map(card => card.instanceId));
+        enemy.graveyard = enemy.graveyard.filter(card => !instances.has(card.instanceId));
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:opponentId,
+          count:enemy.graveyard.length,removedCardIds:stolen.map(card=>card.cardId)});
+        player.graveyard.push(...stolen.map(card=>({...card,graveyardOriginalOwnerId:card.graveyardOriginalOwnerId ?? opponentId})));
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
+          count:player.graveyard.length,addedCardIds:stolen.map(card=>card.cardId)});
+        break;
+      }
+      case 'EXILE_NON_LEGENDARY_BOARD': {
+        const board = [...getBoardMinions(player), ...getBoardMinions(enemy)];
+        for (const minion of board) {
+          const definition = findCardDef(minion.cardId);
+          if (definition && definition.rarity !== 'LEGENDARY') exileCreature(draft,minion.instanceId,events);
         }
         break;
       }
@@ -3273,7 +3408,9 @@ export function resolveEffects(
         if (!found) break;
         const status = found.minion.statuses;
         const temporaryWeakened=effect.status==='weakened' && found.minion.weakenedThisTurn===draft.turnNumber;
-        const raw=status[effect.status];
+        const raw=effect.status==='burn'
+          ? getBurnStacks(status,getOpponentId(found.ownerId)).filter(stack=>!stack.sunlight).length
+          : status[effect.status];
         // A creature's Poison value is a lethal countdown, not a count of
         // poison stacks. A cleanse must never move the countdown toward zero.
         const partialPoison=effect.status==='poison' && effect.amount!=='ALL';
@@ -3288,7 +3425,8 @@ export function resolveEffects(
         }
         if (effect.status === 'wet') status.wetTurns = getWetTurns(status).slice(removed);
         if (effect.status === 'burn') {
-          setBurnStacks(status, getBurnStacks(status, getOpponentId(found.ownerId)).slice(removed), found.ownerId);
+          let left=removed;
+          setBurnStacks(status,getBurnStacks(status,getOpponentId(found.ownerId)).filter(stack=>stack.sunlight || left--<=0),found.ownerId);
         } else if (partialPoison) {
           status.poison=removed===total ? 0 : Math.min(3,raw+removed);
         } else {
@@ -3444,6 +3582,7 @@ export function resolveEffects(
           draft.timeOfDay = effect.timeOfDay;
           advanceGraveyardFog(draft);
           syncEresaForms(draft);
+          syncEvangelineForms(draft);
           draft.dayNightTurnsElapsed = 0;
           draft.dayNightShiftCooldownRounds = DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS;
           events.push({
@@ -3455,6 +3594,7 @@ export function resolveEffects(
             turnNumber: draft.turnNumber,
             reason: 'CARD_EFFECT',
           });
+          syncValerianSunlightBurn(draft,events);
           resolveCreatureEchoes(draft,events);
         }
         break;
@@ -3848,7 +3988,13 @@ export function resolveDeaths(
       }
       const graveCardId = boardCardIdInOtherZone(minion.cardId);
       const def = findCardDef(graveCardId);
-      if (!replacement && def) {
+      if (!replacement && def?.finalTriggerExilesSelf && !suppressFinalTriggers?.has(minion.instanceId)) {
+        recordExiledBoardCard(draft,minion);
+        events.push({id:allocEventId(draft),type:'FINAL_TRIGGER_FIRED',playerId:ownerId,
+          sourceInstanceId:minion.instanceId,cardId:minion.cardId});
+        events.push({id:allocEventId(draft),type:'CREATURE_LEFT_BOARD',ownerId,instanceId:minion.instanceId,
+          cardId:minion.cardId,destination:'EXILE'});
+      } else if (!replacement && def) {
         addCardToGraveyard(
           draft,
           ownerId,
@@ -4039,6 +4185,25 @@ export function cleanupEndOfTurn(
 ): void {
   forfeitSpeedrunners(draft,events);
   expireMidasTemporaryMana(draft,events);
+  const grinDeaths=new Set(Object.values(draft.players).flatMap(getBoardMinions)
+    .filter(m=>m.purpleGrinDeathTurn!==undefined && m.purpleGrinDeathTurn<=draft.turnNumber).map(m=>m.instanceId));
+  if(grinDeaths.size) resolveDeaths(draft,events,grinDeaths);
+  for(const p of Object.values(draft.players)){
+    if((p.purplePainHealThroughTurn??Infinity)<=draft.turnNumber)delete p.purplePainHealThroughTurn;
+  }
+  const darkness=draft.purpleDarknessRestore;
+  if (darkness && darkness.atTurn<=draft.turnNumber) {
+    delete draft.purpleDarknessRestore;
+    const from=draft.timeOfDay;
+    draft.timeOfDay=darkness.timeOfDay;
+    if (from!==darkness.timeOfDay){
+      syncEresaForms(draft);
+      syncEvangelineForms(draft);
+      syncValerianSunlightBurn(draft,events);
+      events.push({id:allocEventId(draft),type:'TIME_OF_DAY_CHANGED',from,to:darkness.timeOfDay,
+        roundNumber:draft.roundNumber,turnNumber:draft.turnNumber,reason:'CARD_EFFECT'});
+    }
+  }
   let clearedBuffCount = 0;
 
   for (const ownerId of ['player', 'ai'] as const) {
@@ -4058,7 +4223,15 @@ export function cleanupEndOfTurn(
         else delete minion.pendingEndTurnArmor;
       }
     }
-    const expiringPhased = owner.phasedOut.filter(entry => entry.retryIfBoardFull || entry.minion.proudMaidCasts || entry.minion.expireGrantedHealth).map(entry => entry.minion);
+    const grinPhased = new Set(owner.phasedOut
+      .filter(({minion}) => (minion.purpleGrinDeathTurn ?? Infinity) <= draft.turnNumber)
+      .map(({minion}) => minion.instanceId));
+    // Phase-out protects an absent creature from board effects, not their expiry.
+    const expiringPhased = owner.phasedOut.filter(entry => entry.retryIfBoardFull || entry.minion.proudMaidCasts ||
+      entry.minion.expireGrantedHealth || grinPhased.has(entry.minion.instanceId)).map(entry => entry.minion);
+    for (const {minion} of owner.phasedOut) {
+      if (grinPhased.has(minion.instanceId)) delete minion.purpleGrinDeathTurn;
+    }
     for (const minion of [...getBoardMinions(owner), ...expiringPhased]) {
       const skeletonBefore=skeletonStatsBeforeChange(draft,minion);
       if (
@@ -4369,6 +4542,7 @@ export function startTurn(
     draft.timeOfDay = prevTime === 'DAY' ? 'NIGHT' : 'DAY';
     advanceGraveyardFog(draft);
     syncEresaForms(draft);
+          syncEvangelineForms(draft);
     draft.dayNightTurnsElapsed = 0;
 
     events.push({
@@ -4404,6 +4578,7 @@ export function startTurn(
   const updatedPlayer = applyTurnStartManaAndUntap(draft.players[playerId]);
   draft.players[playerId] = updatedPlayer;
   advanceMidasTurn(draft,playerId,events);
+  ageEvangelineCosts(updatedPlayer);
 
   for (const minion of getBoardMinions(updatedPlayer)) {
     if (!minion.tapped && previouslyTappedIds.has(minion.instanceId)) {
@@ -4419,6 +4594,7 @@ export function startTurn(
 
   advanceGrayCoreAtStart(draft,playerId,events);
   returnPhasedCreatures(draft, playerId, events, 'START');
+  syncValerianSunlightBurn(draft,events);
   advanceGrayTempo(draft,events);
   advanceGrayTrain(draft,events);
 
@@ -4443,13 +4619,27 @@ export function startTurn(
   if (draft.phase === 'PLAYING') {
     resolveScheduledBlueEffects(draft,events,true);
   }
+  if (draft.phase === 'PLAYING' && updatedPlayer.purpleBloodRain?.length) {
+    const pending = updatedPlayer.purpleBloodRain;
+    delete updatedPlayer.purpleBloodRain;
+    for (const rain of pending) {
+      const target:TargetRef={kind:'HERO',playerId};
+      if (rain.damageStartsRemaining) {
+        (updatedPlayer.purpleBloodRain ??= []).push({...rain,damageStartsRemaining:rain.damageStartsRemaining-1});
+        applyDamage(draft,playerId,rain.sourceInstanceId,'dec13-purple-024',target,4,events,{piercing:true});
+        checkHeroDeath(draft,events);
+        if (draft.winner) return;
+      } else healTarget(draft,playerId,'dec13-purple-024',target,16,events);
+    }
+  }
   resolveStartOfTurnStatuses(draft, playerId, events);
   resolveDeaths(draft, events);
   checkHeroDeath(draft, events);
 
   if (draft.phase === 'PLAYING') {
     // Bring phased creatures and newly transformed creatures up to the current time.
-    if(syncEresaForms(draft)) {
+    const eresaChanged=syncEresaForms(draft);
+    if(syncEvangelineForms(draft)||eresaChanged) {
       resolveDeaths(draft,events);
       checkHeroDeath(draft,events);
       if(draft.winner)return;

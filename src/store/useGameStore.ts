@@ -110,6 +110,8 @@ import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/a
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
 import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
+import { PURPLE_BLACK_HOLE_EXILE_VISUAL_MS } from '@/vfx/purpleBlackHole';
+import { PURPLE_BLACK_HOLE } from '@/vfx/purpleManorCinematics';
 import { GRAY_CLAW_ID, planGrayClawImpact } from '@/vfx/grayTimeSpellFx';
 import type { FxQuality, Point, VfxElement } from '@/vfx';
 
@@ -647,6 +649,7 @@ function computeMaxXForCost(
   cost: ManaCost
 ): number {
   const player = state.players[playerId];
+  if (cardDef.graveyardCardX) return player.graveyard.filter(c=>c.cardId===cardDef.graveyardCardX).length;
   if (cardDef.maxManaX) return Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color]);
   const baseMax = getMaxAffordableX(player.manaPool, cost);
   const discount =
@@ -2039,6 +2042,7 @@ function getEventDurationMs(event: GameEvent): number {
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
       if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        if(event.cardId===PURPLE_BLACK_HOLE) return PURPLE_BLACK_HOLE_EXILE_VISUAL_MS;
         if(event.cardId===ARCANE_SPHERE_ID) return ARCANE_SPHERE_IMPACT_MS;
         if(event.cardId===LEDGER_ID)return LEDGER_ARMOR_MS;
         if(event.cardId===TIME_DUEL_ID)return TIME_DUEL_IMPACT_MS;

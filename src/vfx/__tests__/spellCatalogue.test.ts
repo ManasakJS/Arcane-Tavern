@@ -33,7 +33,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   state.clock.remainingMs = { player: 150_000, ai: 210_000 };
   for (const seat of seats) {
     const side = state.players[seat];
-    side.hero.hp = card.whiteHeroHpBelow!==undefined?card.whiteHeroHpBelow-1:24;
+    side.hero.hp = card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING')?15:(card.whiteHeroHpBelow!==undefined?card.whiteHeroHpBelow-1:24);
+    if(card.graveyardCardX)side.graveyard=Array.from({length:6},(_,i)=>({instanceId:seat+'-purple-grave-'+i,cardId:card.graveyardCardX!}));
     side.manaPool = createEmptyManaPool();
     for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
       const mana=Math.max(12,card.manaCost.colored[color]??0);

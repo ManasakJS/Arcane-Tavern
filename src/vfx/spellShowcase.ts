@@ -14,6 +14,7 @@ import { ARCANE_SPHERE_ID, type SphereHit } from './arcaneSphere';
 import { HYDRA_ONSLAUGHT_ID, type HydraStrike } from './hydraOnslaught';
 import { HYDRA_FEAST_ID } from './hydraFeast';
 import { DOOM_SPELL_ID } from './doomBlackHole';
+import { PURPLE_BLACK_HOLE } from './purpleManorCinematics';
 import { planGrayTimeSpellCast } from './grayTimeSpellFx';
 
 export type SpellKind = 'bolt' | 'wave' | 'shield' | 'growth' | 'veil' | 'ritual';
@@ -105,7 +106,7 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
+  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
@@ -330,7 +331,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       hydraConsumed, signature:'invoke', motif:'vine', glow:'#6bea8e', accent:'#ffd884', core:'#e2ffb9',
       delay:0, scale:1, seed:spellSeed(cast.id)}];
   }
-  if (card.id === DOOM_SPELL_ID) {
+  if (card.id === DOOM_SPELL_ID || card.id === PURPLE_BLACK_HOLE) {
     const own = anchors.board(cast.playerId), enemy = anchors.board(foe);
     const center = own && enemy ? { x: (own.x + enemy.x) / 2, y: (own.y + enemy.y) / 2 }
       : own ?? enemy;
@@ -344,9 +345,10 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       if (from) doomInfall.push(from);
     }
     return [{
-      kind:'wave', cardId:card.id, cinematic:'doomBlackHole', signature:'rift', motif:'shadow',
+      kind:'wave', cardId:card.id, cinematic:card.id===PURPLE_BLACK_HOLE?'purpleBlackHole':'doomBlackHole', signature:'rift', motif:'shadow',
       at:center, width:Math.max(own?.width ?? 0, enemy?.width ?? 0), doomInfall,
-      glow:'#a775ff', accent:'#e8b9ff', core:'#f6dbff', delay:0, scale:1.25, seed:spellSeed(cast.id),
+      ...(card.id===PURPLE_BLACK_HOLE ? {glow:'#b64083', accent:'#e872aa', core:'#ffe4d5'}
+        : {glow:'#a775ff', accent:'#e8b9ff', core:'#f6dbff'}), delay:0, scale:1.25, seed:spellSeed(cast.id),
     }];
   }
   const origin = anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
