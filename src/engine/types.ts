@@ -114,7 +114,8 @@ export type Keyword =
   | 'UNTAPPABLE'
   | 'ARMOR_PIERCE'
   | 'INFLICT_BLEED'
-  | 'INFLICT_POISON';
+  | 'INFLICT_POISON'
+  | 'COMBO';
 
 export type CardRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
