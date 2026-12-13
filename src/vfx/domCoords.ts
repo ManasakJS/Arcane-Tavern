@@ -118,6 +118,10 @@ export function getHeroPowerCenter(playerId: PlayerId): Point | null {
   return getElementCenter(`[data-hero-power-owner="${escapeAttrValue(playerId)}"]`);
 }
 
+export function getGraveyardCenter(side: PlayerId): Point | null {
+  return getElementCenter(`[data-graveyard-owner="${escapeAttrValue(side)}"]`);
+}
+
 export function getBoardSideCenter(side: PlayerId): Point | null {
   return getElementCenter(`[data-board-side="${escapeAttrValue(side)}"]`);
 }

@@ -1,5 +1,7 @@
 import type { CardDefinition, CardEffect, GameEvent, ManaColor, PlayerId, TargetRef } from '@/engine';
 import type { Point } from './types';
+import { HYDRA_ONSLAUGHT_ID, type HydraStrike } from './hydraOnslaught';
+import { HYDRA_FEAST_ID } from './hydraFeast';
 import { DOOM_SPELL_ID } from './doomBlackHole';
 import { planGrayTimeSpellCast } from './grayTimeSpellFx';
 
@@ -18,7 +20,7 @@ const palette: Record<ManaColor | 'COLORLESS', Tint> = {
   COLORLESS: { glow: '#9cafca', core: '#f3f7ff', motif: 'arcane' },
 };
 // Non-impact Legendary rituals still need cast feedback, without faking a hit.
-const additionalLegendaryRituals = new Set(['glo-clr-blk-03','dec12-black-036','dec12-black-034', 'dec11-white-052', 'dec11-blue-019', 'dec11-grn-hydra-carrion-feast', 'ex-neutral-035']);
+const additionalLegendaryRituals = new Set(['glo-clr-blk-03','dec12-black-036','dec12-black-034', 'dec11-white-052', 'dec11-blue-019', HYDRA_FEAST_ID, 'ex-neutral-035']);
 const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'EXILE_OWN_HYDRAS_FOR_DAMAGE', 'COLLAPSE_ENEMY_WET_FREEZE','BOARD_DAMAGE_HEAL_PER_KILLED']);
 const guard = new Set(['GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
   'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR', 'HERO_ARMOR_OR_WALL_HP']);
@@ -92,10 +94,11 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'grayTime'; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
+  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught'; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
+  graveyard?: (side: PlayerId) => Point | null;
   flanks?: (side: PlayerId) => (Point & { width: number })[];
   target: (ref: TargetRef) => Point | null;
   owner?: (ref: TargetRef) => PlayerId | undefined;
@@ -165,6 +168,53 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   const effects = profile?.effects ?? allEffects(card);
   const direct = profile?.direct ?? effects.some(activatesDamage);
   const foe = otherSide(cast.playerId);
+  if (card.id === HYDRA_ONSLAUGHT_ID) {
+    const source = anchors.graveyard?.(cast.playerId) ?? anchors.board(cast.playerId) ?? anchors.hero(cast.playerId);
+    if (!source) return [];
+    const hits: HydraStrike[] = [];
+    const start = batch.findIndex(e => e.id === cast.id);
+    if (start >= 0) for (let i = start + 1; i < batch.length; i++) {
+      const e = batch[i];
+      if (e.type === 'SPELL_CAST' || e.type === 'CARD_PLAYED') break;
+      if (e.type !== 'DAMAGE_DEALT' || e.sourceCardId !== card.id || e.sourcePlayerId !== cast.playerId ||
+          e.sourceInstanceId !== cast.instanceId || (e.amount <= 0 && !e.armorAbsorbed)) continue;
+      const at = anchors.target(e.target);
+      if (at) hits.push({ at, guarded: e.amount === 0 });
+    }
+    // In extreme token decks keep the animation bounded but retain every impacted target.
+    const visualHits = hits.slice(0, 17);
+    if (hits.length > 24) {
+      const seen = new Set(visualHits.map(({at}) => `${at.x},${at.y}`));
+      for (const hit of hits.slice(17)) {
+        const key = `${hit.at.x},${hit.at.y}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        visualHits.push(hit);
+      }
+    }
+    return [{kind:'ritual', cardId:card.id, cinematic:'hydraOnslaught', at:source,
+      hydraStrikes:hits.length > 24 ? visualHits.slice(0, 24) : hits,
+      signature:'invoke', motif:'vine', glow:'#6bea8e', accent:'#c5ec82', core:'#e2ffb9',
+      delay:0, scale:1, seed:spellSeed(cast.id)}];
+  }
+  if (card.id === HYDRA_FEAST_ID) {
+    const own = anchors.board(cast.playerId);
+    const grave = anchors.graveyard?.(cast.playerId) ?? undefined;
+    const at = own ?? grave ?? anchors.hero(cast.playerId);
+    if (!at) return [];
+    const start = batch.findIndex(e => e.id === cast.id);
+    let hydraConsumed = 0;
+    if (start !== -1) {
+      for (let i = start + 1; i < batch.length; i++) {
+        const event = batch[i];
+        if (event.type !== 'GRAVEYARD_UPDATED' || event.playerId !== cast.playerId) break;
+        hydraConsumed += event.removedCardIds?.length ?? 0;
+      }
+    }
+    return [{kind:'ritual', cardId:card.id, cinematic:'hydraFeast', at, from:grave, width:own?.width,
+      hydraConsumed, signature:'invoke', motif:'vine', glow:'#6bea8e', accent:'#ffd884', core:'#e2ffb9',
+      delay:0, scale:1, seed:spellSeed(cast.id)}];
+  }
   if (card.id === DOOM_SPELL_ID) {
     const own = anchors.board(cast.playerId), enemy = anchors.board(foe);
     const center = own && enemy ? { x: (own.x + enemy.x) / 2, y: (own.y + enemy.y) / 2 }

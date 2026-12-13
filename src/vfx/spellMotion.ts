@@ -3,6 +3,8 @@ import {armoryFxFor,drawArmorySpell} from './armorySpellFx';
 import {drawSpellParticles, SPELL_PARTICLE_LIFETIME, type ParticleBudget} from './spellParticles';
 import { drawNamedSpell } from './namedSpellFx';
 import {drawLegendaryMeteor, LEGENDARY_METEOR_MS} from './legendaryMeteor';
+import { drawHydraOnslaught, HYDRA_ONSLAUGHT_MS } from './hydraOnslaught';
+import { drawHydraFeast, HYDRA_FEAST_MS } from './hydraFeast';
 import { drawDoomBlackHole, DOOM_BLACK_HOLE_MS } from './doomBlackHole';
 import { drawGrayTimeSpell, GRAY_TIME_FX_MS } from './grayTimeSpellFx';
 import { drawEffekseerCue } from './effekseerSprites';
@@ -576,6 +578,14 @@ function castSignature(ctx:CanvasRenderingContext2D,c:SpellCue,t:number,r:number
 
 export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elapsed: number, quality: FxQuality,
   reduced: boolean, compact: boolean, particleBudget?:ParticleBudget) {
+  if (c.cinematic === 'hydraOnslaught') {
+    drawHydraOnslaught(ctx, c.at, c.hydraStrikes ?? [], elapsed, reduced, compact || quality === 'low');
+    return;
+  }
+  if (c.cinematic === 'hydraFeast') {
+    drawHydraFeast(ctx, c.at, c.from, c.width ?? 400, c.hydraConsumed ?? 0, elapsed, reduced);
+    return;
+  }
   if (c.cinematic === 'grayTime') {
     drawGrayTimeSpell(ctx, c, elapsed, reduced);
     return;
@@ -647,4 +657,4 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
 
 export const SPELL_MOTION_LIFETIME = SPELL_PARTICLE_LIFETIME;
 
-export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : cue.cinematic === 'grayTime' ? GRAY_TIME_FX_MS : SPELL_MOTION_LIFETIME;
+export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.cinematic === 'hydraOnslaught' ? (cue.hydraStrikes?.length ? HYDRA_ONSLAUGHT_MS : 390) : cue.cinematic === 'hydraFeast' ? (cue.hydraConsumed ? HYDRA_FEAST_MS : 390) : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : cue.cinematic === 'grayTime' ? GRAY_TIME_FX_MS : SPELL_MOTION_LIFETIME;
