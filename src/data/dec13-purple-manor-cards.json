@@ -1,0 +1,1201 @@
+[
+  {
+    "id": "dec13-purple-001",
+    "name": "เอวานเจลีน ชายาเจ้าชายวาเลเรียน",
+    "nameEn": "Evangeline, Consort of Valerian",
+    "cost": 30,
+    "manaCost": {
+      "colored": {
+        "BLACK": 30
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ลดค่าร่าย 1 ต่อครีเชอร์ชื่อคฤหาสน์แวมไพร์แต่ละใบในมือ เด็ค และสุสานฝ่ายเรา เพิ่ม 2 ต่อคนรับใช้สาวคฤหาสน์แวมไพร์ในสนาม มือ เด็ค และสุสานฝ่ายเรา (เกิน 40 ได้)\nFlying / Armor Pierce / Haste / Lifelink / Healing\nไม่รับผลจาก Burn และ Poison รับดาเมจจาก Wet, Freeze, Bleeding และ Laceration สองเท่า\nกลางวัน: เปลี่ยนเป็นเอวานเจลีนผู้แฝงตัวกับมนุษย์ (10/10) โดยไม่เปิด ETB",
+    "descriptionEn": "Costs 1 less for each Vampire Manor creature in your hand, deck or graveyard, and 2 more for each Vampire Manor Maid in your four zones. Flying / Armor Pierce / Haste / Lifelink / Healing. Immune to Burn and Poison; takes double Wet, Freeze, Bleeding and Laceration damage. Day: Transform into the Human Disguise (10/10) without an ETB.",
+    "keywords": [
+      "FLYING",
+      "ARMOR_PIERCE",
+      "HASTE",
+      "LIFELINK",
+      "HEALING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 20,
+    "health": 20,
+    "burnImmune": true,
+    "poisonImmune": true,
+    "namedCreatureManaDiscount": {
+      "nameIncludes": "คฤหาสน์แวมไพร์",
+      "color": "BLACK"
+    }
+  },
+  {
+    "id": "dec13-purple-002",
+    "name": "เอวานเจลีนผู้แฝงตัวกับมนุษย์",
+    "nameEn": "Evangeline in Human Disguise",
+    "cost": 30,
+    "manaCost": {
+      "colored": {
+        "BLACK": 30
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "กลางคืน: กลับเป็นเอวานเจลีน ชายาเจ้าชายวาเลเรียน (20/20) โดยไม่เปิด ETB",
+    "descriptionEn": "Night: Return to Evangeline, Consort of Valerian (20/20), without an ETB.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 10,
+    "health": 10
+  },
+  {
+    "id": "dec13-purple-003",
+    "name": "สาวรับใช้ของเอวานเจลีนคฤหาสน์แวมไพร์",
+    "nameEn": "Evangeline's Vampire Manor Maid",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "Flying\nETB: เพิ่ม Max HP ฮีโร่ฝ่ายเรา 4 หน่วย",
+    "descriptionEn": "Flying\nETB: Increase your hero’s maximum HP by 4.",
+    "keywords": [
+      "FLYING",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "INCREASE_MAX_HP",
+        "amount": 4
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 1
+  },
+  {
+    "id": "dec13-purple-004",
+    "name": "หัวหน้าสาวรับใช้ของเอวานเจลีนคฤหาสน์แวมไพร์",
+    "nameEn": "Evangeline’s Vampire Manor Head Maid",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "ETB: นำสาวรับใช้ของเอวานเจลีนขึ้นมือสูงสุด 2 ใบ เอาจากเด็คก่อน ใบที่นำจากสุสานได้ +0/+2",
+    "descriptionEn": "ETB: Put up to two Evangeline Maids into your hand, from the deck first. Copies retrieved from the graveyard gain +0/+2.",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EVANGELINE",
+        "action": "HEAD_MAID"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 3
+  },
+  {
+    "id": "dec13-purple-005",
+    "name": "เอวานเจลีนเรียกเหล่าเมดมาประชุม",
+    "nameEn": "Evangeline Holds a Maid Assembly",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "นำคนรับใช้สาวคฤหาสน์แวมไพร์ฝ่ายเราออกจากเกม สูงสุด 4 ใบต่อโซน: มือ เด็ค และสุสาน",
+    "descriptionEn": "Exile up to four Vampire Manor Maids each from your hand, deck and graveyard.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EVANGELINE",
+        "action": "MAID_MEETING"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-006",
+    "name": "เมดดูแลเสื้อผ้าของเอวานเจลีนคฤหาสน์แวมไพร์",
+    "nameEn": "Evangeline’s Vampire Manor Wardrobe Maid",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ETB: ลดค่าร่ายเอวานเจลีนลง 1 หน่วย",
+    "descriptionEn": "ETB: Evangeline costs 1 less.",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EVANGELINE",
+        "action": "REDUCE_EVA"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 2
+  },
+  {
+    "id": "dec13-purple-007",
+    "name": "เมดเสิร์ฟอาหารของเอวานเจลีนคฤหาสน์แวมไพร์",
+    "nameEn": "Evangeline’s Vampire Manor Serving Maid",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Final Trigger: ลดค่าร่ายเอวานเจลีนลง 1 หน่วย",
+    "descriptionEn": "Final Trigger: Evangeline costs 1 less.",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 2,
+    "finalTrigger": [
+      {
+        "type": "EVANGELINE",
+        "action": "REDUCE_EVA"
+      }
+    ]
+  },
+  {
+    "id": "dec13-purple-008",
+    "name": "เตรียมชุดและดาบ และเครื่องสำอาง",
+    "nameEn": "Prepare the Dress, Blade and Makeup",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "มอบ +3/+3 และ Bleeding ถาวรให้ครีเชอร์ฝ่ายเรา 1 ตัวที่มีชื่อคฤหาสน์แวมไพร์",
+    "descriptionEn": "Give an allied Vampire Manor creature +3/+3 and Bleeding permanently.",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "GRANT_PERMANENT_BLEED_BUFF",
+        "attack": 3,
+        "health": 3
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คฤหาสน์แวมไพร์"
+    }
+  },
+  {
+    "id": "dec13-purple-009",
+    "name": "แม่ครัวประจำตัวของเอวานเจลีนคฤหาสน์แวมไพร์",
+    "nameEn": "Evangeline’s Vampire Manor Cook",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Tap: เลือกอาหาร 1 จาก 4 เมนูขึ้นมือ",
+    "descriptionEn": "Tap: Choose one of four dishes to add to your hand.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 4,
+    "activatedAbility": {
+      "id": "evangeline-menu",
+      "name": "เลือกอาหาร",
+      "description": "เลือกอาหาร 1 อย่างขึ้นมือ",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-purple-010",
+    "name": "ห้องบรรทมชายาในคฤหาสน์แวมไพร์",
+    "nameEn": "The Consort’s Vampire Manor Chamber",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "FIELD",
+    "description": "Tap, จ่ายมานาม่วง 6: ฟื้น HP ฮีโร่ฝ่ายเรา 6 หน่วย แล้วเรียกร่างจำแลงโลหิตของเอวานเจลีน 3/1 สองตัว",
+    "descriptionEn": "Tap, pay 6 Purple mana: Heal your hero for 6 and summon two 3/1 Blood Avatars of Evangeline.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "fieldBiome": "STONE",
+    "activatedAbility": {
+      "id": "evangeline-chamber",
+      "name": "ร่างจำแลงโลหิต",
+      "description": "ฟื้น HP ฮีโร่ฝ่ายเรา 6 หน่วยและเรียกร่างจำแลงโลหิต 2 ตัว",
+      "cost": {
+        "colored": {
+          "BLACK": 6
+        },
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "HEAL_HERO",
+          "amount": 6
+        },
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec13-purple-011",
+          "count": 2,
+          "resolveEntryEffects": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-purple-011",
+    "name": "ร่างจำแลงโลหิตของเอวานเจลีน",
+    "nameEn": "Blood Avatar of Evangeline",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "ETB: สุ่มรับ Flying, Armor Pierce, Haste, Lifelink หรือ Healing หนึ่งอย่าง\nFinal Trigger: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 4 หน่วย",
+    "descriptionEn": "ETB: Gain one random keyword: Flying, Armor Pierce, Haste, Lifelink or Healing.\nFinal Trigger: Deal 4 piercing damage to your hero.",
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_RANDOM_SOURCE_KEYWORD",
+        "keywords": [
+          "FLYING",
+          "ARMOR_PIERCE",
+          "HASTE",
+          "LIFELINK",
+          "HEALING"
+        ]
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 1,
+    "noDefaultTokenCombatWear": true,
+    "finalTrigger": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 4,
+        "piercing": true
+      }
+    ]
+  },
+  {
+    "id": "dec13-purple-012",
+    "name": "ห้องพักผ่อนส่วนตัวของเอวานเจลีนคฤหาสน์แวมไพร์",
+    "nameEn": "Evangeline’s Private Vampire Manor Lounge",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ฟื้น HP ฮีโร่ฝ่ายเรา 4 หน่วย และเพิ่มอีก 4 หน่วยต่อการ์ดห้องพักผ่อนนี้แต่ละใบในสุสานฝ่ายเรา",
+    "descriptionEn": "Heal your hero for 4 plus 4 for each other copy of this card in your graveyard.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "HEAL_HERO_PER_GRAVE_COPY",
+        "base": 4,
+        "perCopy": 4
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-013",
+    "name": "คนรับใช้สาวคฤหาสน์แวมไพร์ เจอองค์ชายวาเลเรียน",
+    "nameEn": "The Vampire Manor Maid Meets Prince Valerian",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำคนรับใช้สาวคฤหาสน์แวมไพร์ 1 ใบจากมือเข้าเด็ค และนำวาเลเรียน 1 ใบจากเด็คขึ้นมือ ถ้ามีเอวานเจลีนฝ่ายเรา คูณค่าร่าย 2 นาน 10 เทิร์นฝ่ายเรา (แต่ละชั้นหมดอายุแยกกัน)",
+    "descriptionEn": "Return one Vampire Manor Maid from your hand to your deck and put one Valerian from your deck into your hand. If you have Evangeline, double her cost for 10 of your turns. Multipliers expire independently.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EVANGELINE",
+        "action": "VALERIAN_MEETING"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-014",
+    "name": "สุสานสวนกุหลาบดำคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Black Rose Cemetery",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "BLACK": 10
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำคนรับใช้สาว 1 ใบจากเด็คลงสุสาน และนำวาเลเรียน 1 ใบจากสุสานเข้าเด็ค ถ้ามีเอวานเจลีนฝ่ายเรา คูณค่าร่าย 2 นาน 10 เทิร์นฝ่ายเรา (แต่ละชั้นหมดอายุแยกกัน)",
+    "descriptionEn": "Move one Vampire Manor Maid from your deck to your graveyard and one Valerian from your graveyard into your deck. If you have Evangeline, double her cost for 10 of your turns. Multipliers expire independently.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EVANGELINE",
+        "action": "VALERIAN_CEMETERY"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-016",
+    "name": "ขโมยสุสาน",
+    "nameEn": "Grave Robbery",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "สุ่มย้ายการ์ดจากสุสานฝ่ายตรงข้ามสูงสุด 8 ใบมาที่สุสานเรา ยกเว้นการ์ดระดับตำนาน",
+    "descriptionEn": "Move up to 8 random non-Legendary cards from your opponent’s graveyard to yours.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "STEAL_NON_LEGENDARY_GRAVE_CARDS",
+        "count": 8
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-017",
+    "name": "หลุมดำ",
+    "nameEn": "Black Hole",
+    "cost": 30,
+    "manaCost": {
+      "colored": {
+        "BLACK": 30
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "description": "นำครีเชอร์ทั้งสองฝั่งออกจากเกม ยกเว้นระดับตำนาน โดยไม่กระตุ้น Final Trigger",
+    "descriptionEn": "Exile all non-Legendary creatures on both sides without triggering Final Trigger.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EXILE_NON_LEGENDARY_BOARD"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-018",
+    "name": "ราชินีโลหิตเน่า",
+    "nameEn": "Rotten Blood Queen",
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "BLACK": 40
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ค่าร่ายมานาม่วงลดลง 1 ต่อ HP ที่ฮีโร่ฝ่ายเราขาดจากค่าสูงสุด (ต่ำสุด 0)\nต่ำกว่า 20 HP: +5/+5\nต่ำกว่า 15 HP: Reach และ Lifelink\nต่ำกว่า 10 HP: เมื่อสร้างดาเมจถึง HP ศัตรู ฮีโร่ฝ่ายเราฟื้น HP ครึ่งหนึ่งของดาเมจ (ปัดลง)",
+    "descriptionEn": "Costs 1 less Purple for each HP your hero is missing (minimum 0).\nBelow 20 HP: +5/+5.\nBelow 15 HP: Reach and Lifelink.\nBelow 10 HP: When this creature damages an enemy’s HP, heal your hero for half the HP damage dealt (rounded down).",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#972853",
+      "bgGradient": "linear-gradient(135deg,#210f25,#691b45)"
+    },
+    "attack": 12,
+    "health": 12,
+    "lowHpBonus": {
+      "threshold": 19,
+      "attackBonus": 5,
+      "healthBonus": 5,
+      "description": "เมื่อฮีโร่มี HP ต่ำกว่า 20: +5/+5"
+    }
+  },
+  {
+    "id": "dec13-purple-020",
+    "name": "โล่โลหิต",
+    "nameEn": "Blood Shield",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 6 หน่วย ครีเชอร์ฝ่ายเราได้รับ +0/+4 จนจบเทิร์น",
+    "descriptionEn": "Deal 6 piercing damage to your hero. Your creatures gain +0/+4 until end of turn.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 6,
+        "piercing": true
+      },
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 0,
+        "health": 4,
+        "temporary": true
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-021",
+    "name": "ดาบโลหิต",
+    "nameEn": "Blood Sword",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 6 หน่วย ครีเชอร์ฝ่ายเราได้รับ +4/+0 จนจบเทิร์น",
+    "descriptionEn": "Deal 6 piercing damage to your hero. Your creatures gain +4/+0 until end of turn.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 6,
+        "piercing": true
+      },
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 4,
+        "health": 0,
+        "temporary": true
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-022",
+    "name": "กรีดเลือด",
+    "nameEn": "Draw Blood",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 4 หน่วย",
+    "descriptionEn": "Deal 4 piercing damage to your hero.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 4,
+        "piercing": true
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-024",
+    "name": "ฝนเลือด",
+    "nameEn": "Blood Rain",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เมื่อเริ่มเทิร์นฝ่ายเรา 3 ครั้งถัดไป ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 4 หน่วย เมื่อเริ่มเทิร์นฝ่ายเราครั้งที่ 4 ฟื้น HP ฮีโร่ 16 หน่วยแทน",
+    "descriptionEn": "At the start of your next three turns, deal 4 piercing damage to your hero. At the start of your fourth turn, heal your hero for 16 instead.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_BLOOD_RAIN"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-026",
+    "name": "ช่างไม่เย็บแผล",
+    "nameEn": "Seamless Surgeon",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 20: ได้รับ +2/+2 และ Untiring",
+    "descriptionEn": "While your hero has 20 HP or less, this creature gets +2/+2 and Untiring",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 6,
+    "lowHpBonus": {
+      "threshold": 20,
+      "attackBonus": 2,
+      "healthBonus": 2,
+      "grantKeywords": [
+        "UNTIRING"
+      ],
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 20"
+    }
+  },
+  {
+    "id": "dec13-purple-027",
+    "name": "ผู้คลั่งไคล้ความเจ็บปวด",
+    "nameEn": "Pain Fanatic",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLACK": 1
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 15: ได้รับ +2/+2",
+    "descriptionEn": "While your hero has 15 HP or less, this creature gets +2/+2",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 2,
+    "lowHpBonus": {
+      "threshold": 15,
+      "attackBonus": 2,
+      "healthBonus": 2,
+      "grantKeywords": [],
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 15"
+    }
+  },
+  {
+    "id": "dec13-purple-029",
+    "name": "จงใจรับแสงแดดเผา",
+    "nameEn": "Deliberate Sunburn",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ร่ายได้เฉพาะกลางวัน: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 4 หน่วย",
+    "descriptionEn": "Day only: Deal 4 piercing damage to your hero.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SELF_DAMAGE",
+        "amount": 4,
+        "piercing": true
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "onlyPlayableAt": "DAY"
+  },
+  {
+    "id": "dec13-purple-030",
+    "name": "แวมไพร์อันเดธเย็บศพ",
+    "nameEn": "Undead Vampire Corpse Stitcher",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 15: ได้รับ +4/+4\nFinal Trigger: ฟื้น HP ฮีโร่ฝ่ายเรา 4 หน่วย",
+    "descriptionEn": "While your hero has 15 HP or less, this creature gets +4/+4\nFinal Trigger: Heal your hero for 4 HP.",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 4,
+    "lowHpBonus": {
+      "threshold": 15,
+      "attackBonus": 4,
+      "healthBonus": 4,
+      "grantKeywords": [],
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 15"
+    },
+    "finalTrigger": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "id": "dec13-purple-034",
+    "name": "แวมไพร์อ่อนแอ",
+    "nameEn": "Weak Vampire",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 30: ได้รับ +2/+2\nกลางคืน: Flying",
+    "descriptionEn": "While your hero has 30 HP or less, this creature gets +2/+2\nNight: Flying",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 1,
+    "health": 1,
+    "lowHpBonus": {
+      "threshold": 30,
+      "attackBonus": 2,
+      "healthBonus": 2,
+      "grantKeywords": [],
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 30"
+    },
+    "nightBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ],
+      "description": "กลางคืน: Flying"
+    }
+  },
+  {
+    "id": "dec13-purple-035",
+    "name": "แวมไพร์มองหาเลือด",
+    "nameEn": "Bloodseeking Vampire",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 20: ได้รับ +4/+4\nกลางคืน: Flying",
+    "descriptionEn": "While your hero has 20 HP or less, this creature gets +4/+4\nNight: Flying",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 2,
+    "lowHpBonus": {
+      "threshold": 20,
+      "attackBonus": 4,
+      "healthBonus": 4,
+      "grantKeywords": [],
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 20"
+    },
+    "nightBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ],
+      "description": "กลางคืน: Flying"
+    }
+  },
+  {
+    "id": "dec13-purple-036",
+    "name": "แวมไพร์ผอมแห้ง",
+    "nameEn": "Emaciated Vampire",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 10: ได้รับ +3/+3\nกลางคืน: Flying",
+    "descriptionEn": "While your hero has 10 HP or less, this creature gets +3/+3\nNight: Flying",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 3,
+    "lowHpBonus": {
+      "threshold": 10,
+      "attackBonus": 3,
+      "healthBonus": 3,
+      "grantKeywords": [],
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 10"
+    },
+    "nightBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ],
+      "description": "กลางคืน: Flying"
+    }
+  },
+  {
+    "id": "dec13-purple-037",
+    "name": "โลงศพห้องนิทราคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Sleeping Chamber Coffin",
+    "cost": 15,
+    "manaCost": {
+      "colored": {
+        "BLACK": 15
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำคนรับใช้สาว 1 ตัวจากสนามขึ้นมือ และนำวาเลเรียน 1 ตัวจากสนามเข้าเด็คพร้อมเพิ่มค่าร่ายม่วง 10 ถาวร ถ้ามีเอวานเจลีนฝ่ายเรา คูณค่าร่าย 2 นาน 10 เทิร์นฝ่ายเรา (แต่ละชั้นหมดอายุแยกกัน)",
+    "descriptionEn": "Return one Vampire Manor Maid from your board to your hand. Shuffle a Valerian from your board into your deck with +10 permanent Purple cost. If you have Evangeline, double her cost for 10 of your turns. Multipliers expire independently.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EVANGELINE",
+        "action": "VALERIAN_COFFIN"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  },
+  {
+    "id": "dec13-purple-038",
+    "name": "คนรับใช้สาวคฤหาสน์แวมไพร์ ลาออก",
+    "nameEn": "The Vampire Manor Maid Resigns",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ถ้ามีวาเลเรียนบนสนาม ในมือ เด็ค หรือสุสานฝ่ายเรา ให้นำคนรับใช้สาวคฤหาสน์แวมไพร์ทุกใบจากโซนเหล่านั้นออกจากเกม ล็อกค่าร่ายวาเลเรียนที่ม่วง 90 และเอวานเจลีนที่ม่วง 30 ตลอดเกม",
+    "descriptionEn": "If you have Valerian in one of your four zones, exile all Vampire Manor Maids in those zones and lock Valerian’s cost at 90 and Evangeline’s at 30 Purple mana for the rest of the game.",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "EVANGELINE",
+        "action": "RETIRE_MAID"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    }
+  }
+]

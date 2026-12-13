@@ -2140,10 +2140,10 @@
     "id": "dec12-black-077",
     "name": "ห้องเก็บสมบัติคฤหาสน์แวมไพร์",
     "nameEn": "Vampire Manor Treasury",
-    "cost": 8,
+    "cost": 10,
     "manaCost": {
       "colored": {
-        "BLACK": 8
+        "BLACK": 10
       },
       "generic": 0
     },
@@ -2153,47 +2153,47 @@
     ],
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "ได้รับทรัพยากรทั้งเจ็ดสีอย่างละ 4 หน่วย และเพิ่มทองคำเลือดขึ้นมือ 4 ใบ",
+    "description": "ได้รับทรัพยากรทั้งเจ็ดสีอย่างละ 2 หน่วย และเพิ่มทองคำเลือดขึ้นมือ 3 ใบ",
     "effects": [
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "YELLOW",
-        "amount": 4
+        "amount": 2
       },
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "WHITE",
-        "amount": 4
+        "amount": 2
       },
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "BLUE",
-        "amount": 4
+        "amount": 2
       },
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "BLACK",
-        "amount": 4
+        "amount": 2
       },
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "RED",
-        "amount": 4
+        "amount": 2
       },
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "GREEN",
-        "amount": 4
+        "amount": 2
       },
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "GRAY",
-        "amount": 4
+        "amount": 2
       },
       {
         "type": "ADD_GENERATED_CARD_TO_HAND",
         "cardId": "dec12-black-078",
-        "count": 4
+        "count": 3
       }
     ],
     "keywords": [],
@@ -2204,7 +2204,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "descriptionEn": "Gain 2 of each of the seven resources and add 3 Blood Gold cards to your hand."
   },
   {
     "id": "dec12-black-036",
@@ -2383,8 +2384,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "FIELD",
-    "description": "Tap: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 6 เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 2 ตัว แล้วสุ่มรับการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบขึ้นมือ (ยกเว้นวาเลเรียนและคฤหาสน์แวมไพร์)",
-    "descriptionEn": "Tap: Deal 6 piercing damage to your hero. Summon two 2/1 Vampire Blood Servants, then add one random Vampire Manor card to your hand, excluding Valerian and Vampire Manor itself.",
+    "description": "Tap: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 3 หน่วย เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 3 ตัว แล้วสุ่มรับการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบขึ้นมือ (ยกเว้นวาเลเรียนและคฤหาสน์แวมไพร์)\nกลางวัน: ใช้ความสามารถ Tap ไม่ได้",
+    "descriptionEn": "Tap: Deal 3 piercing damage to your hero. Summon three 2/1 Vampire Blood Servants, then add one random Vampire Manor card to your hand, excluding Valerian and Vampire Manor itself.\nDay: This ability cannot be activated.",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2399,7 +2400,7 @@
     "activatedAbility": {
       "id": "vampire-manor",
       "name": "เรียกข้ารับใช้และรับการ์ดคฤหาสน์",
-      "description": "เรียกข้ารับใช้และรับการ์ดคฤหาสน์",
+      "description": "เฉพาะกลางคืน: ฮีโร่เรารับดาเมจทะลุเกราะ 3 เรียกข้ารับใช้ 3 ตัวและรับการ์ดคฤหาสน์แบบสุ่ม",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2410,20 +2411,24 @@
       "effects": [
         {
           "type": "SELF_DAMAGE",
-          "amount": 6,
+          "amount": 3,
           "piercing": true
         },
         {
           "type": "SUMMON_TOKEN",
           "tokenCardId": "dec12-black-053",
-          "count": 2
+          "count": 3
         },
         {
           "type": "GENERATE_RANDOM_NAMED_CARD",
           "nameIncludes": "คฤหาสน์แวมไพร์",
-          "excludedCardIds": ["dec12-black-086", "dec12-black-051"]
+          "excludedCardIds": [
+            "dec12-black-086",
+            "dec12-black-051"
+          ]
         }
-      ]
+      ],
+      "onlyAt": "NIGHT"
     }
   },
   {
@@ -2515,7 +2520,7 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ค่าร่ายมานาม่วงลด 1 จนต่ำสุด 0 ต่อครีเชอร์ที่มีชื่อคฤหาสน์แวมไพร์แต่ละใบในมือ เด็ค และสุสานฝ่ายเรา • Flying / Trample / Haste / First Strike / Lifelink / Healing / Untiring / Bleeding • Healing: ฟื้น HP ตัวเองครึ่งหนึ่งของดาเมจต่อสู้ที่ทำถึง HP (ปัดลง) • เปราะบาง: ครีเชอร์นี้รับดาเมจสองเท่า",
+    "description": "ค่าร่ายมานาม่วงลด 1 จนต่ำสุด 0 ต่อครีเชอร์ที่มีชื่อคฤหาสน์แวมไพร์แต่ละใบในมือ เด็ค และสุสานฝ่ายเรา • Flying / Trample / Haste / First Strike / Lifelink / Healing / Untiring / Bleeding • Healing: ฟื้น HP ตัวเองครึ่งหนึ่งของดาเมจต่อสู้ที่ทำถึง HP (ปัดลง) • เปราะบาง: ครีเชอร์นี้รับดาเมจสองเท่า\nกลางวัน: ติด Burn จากแสงแดด 3 สแต็ก เมื่อเข้ากลางคืนเอา Burn จากแสงแดดออก\nFinal Trigger: นำการ์ดนี้ออกจากเกม",
     "effects": [],
     "keywords": [
       "FLYING",
@@ -2525,7 +2530,8 @@
       "LIFELINK",
       "HEALING",
       "UNTIRING",
-      "INFLICT_BLEED"
+      "INFLICT_BLEED",
+      "FINAL_TRIGGER"
     ],
     "targetRequirement": "NONE",
     "collectible": true,
@@ -2541,7 +2547,12 @@
     "namedCreatureManaDiscount": {
       "nameIncludes": "คฤหาสน์แวมไพร์",
       "color": "BLACK"
-    }
+    },
+    "descriptionEn": "Costs 1 less Purple for each creature with Vampire Manor in its name in your hand, deck, or graveyard (minimum 0). Innately Vulnerable.\nDay: Has 3 sunlight Burn stacks; at night remove only the sunlight Burn.\nFinal Trigger: Exile this card.",
+    "dayBonus": {
+      "description": "กลางวัน: ติด Burn จากแสงแดด 3 สแต็ก"
+    },
+    "finalTriggerExilesSelf": true
   },
   {
     "id": "dec12-black-026",

@@ -1,0 +1,183 @@
+{
+  "eva-dawn": {
+    "frames": 37,
+    "fps": 15,
+    "low": {
+      "width": 384,
+      "height": 216,
+      "columns": 5,
+      "rows": 4,
+      "pages": [
+        "evangeline-dawn-low-1.webp",
+        "evangeline-dawn-low-2.webp"
+      ]
+    },
+    "high": {
+      "width": 768,
+      "height": 432,
+      "columns": 5,
+      "rows": 4,
+      "pages": [
+        "evangeline-dawn-hd-1.webp",
+        "evangeline-dawn-hd-2.webp"
+      ]
+    }
+  },
+  "eva-dusk": {
+    "frames": 37,
+    "fps": 15,
+    "low": {
+      "width": 384,
+      "height": 216,
+      "columns": 5,
+      "rows": 4,
+      "pages": [
+        "evangeline-dusk-low-1.webp",
+        "evangeline-dusk-low-2.webp"
+      ]
+    },
+    "high": {
+      "width": 768,
+      "height": 432,
+      "columns": 5,
+      "rows": 4,
+      "pages": [
+        "evangeline-dusk-hd-1.webp",
+        "evangeline-dusk-hd-2.webp"
+      ]
+    }
+  },
+  "eva-summon-day": {
+    "frames": 80,
+    "fps": 20,
+    "low": {
+      "width": 384,
+      "height": 216,
+      "columns": 8,
+      "rows": 5,
+      "pages": [
+        "day-low-0.webp"
+      ],
+      "frames": 40,
+      "fps": 10
+    },
+    "high": {
+      "width": 768,
+      "height": 432,
+      "columns": 5,
+      "rows": 8,
+      "pages": [
+        "day-hd-0.webp",
+        "day-hd-1.webp"
+      ]
+    }
+  },
+  "eva-summon-night": {
+    "frames": 80,
+    "fps": 20,
+    "low": {
+      "width": 384,
+      "height": 216,
+      "columns": 8,
+      "rows": 5,
+      "pages": [
+        "night-low-0.webp"
+      ],
+      "frames": 40,
+      "fps": 10
+    },
+    "high": {
+      "width": 768,
+      "height": 432,
+      "columns": 5,
+      "rows": 8,
+      "pages": [
+        "night-hd-0.webp",
+        "night-hd-1.webp"
+      ]
+    }
+  },
+  "queen-summon": {
+    "frames": 80,
+    "fps": 20,
+    "low": {
+      "width": 384,
+      "height": 216,
+      "columns": 8,
+      "rows": 5,
+      "pages": [
+        "queen-low-0.webp"
+      ],
+      "frames": 40,
+      "fps": 10
+    },
+    "high": {
+      "width": 768,
+      "height": 432,
+      "columns": 5,
+      "rows": 8,
+      "pages": [
+        "queen-hd-0.webp",
+        "queen-hd-1.webp"
+      ]
+    }
+  },
+  "chamber-entry": {
+    "frames": 60,
+    "fps": 24,
+    "low": {
+      "width": 384,
+      "height": 216,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "chamber-arrival-low-1.webp",
+        "chamber-arrival-low-2.webp",
+        "chamber-arrival-low-3.webp"
+      ]
+    },
+    "high": {
+      "width": 768,
+      "height": 432,
+      "columns": 3,
+      "rows": 3,
+      "pages": [
+        "chamber-arrival-hd-1.webp",
+        "chamber-arrival-hd-2.webp",
+        "chamber-arrival-hd-3.webp",
+        "chamber-arrival-hd-4.webp",
+        "chamber-arrival-hd-5.webp",
+        "chamber-arrival-hd-6.webp",
+        "chamber-arrival-hd-7.webp"
+      ]
+    }
+  },
+  "chamber-activate": {
+    "frames": 48,
+    "fps": 24,
+    "low": {
+      "width": 384,
+      "height": 216,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "chamber-ritual-low-1.webp",
+        "chamber-ritual-low-2.webp"
+      ]
+    },
+    "high": {
+      "width": 768,
+      "height": 432,
+      "columns": 3,
+      "rows": 3,
+      "pages": [
+        "chamber-ritual-hd-1.webp",
+        "chamber-ritual-hd-2.webp",
+        "chamber-ritual-hd-3.webp",
+        "chamber-ritual-hd-4.webp",
+        "chamber-ritual-hd-5.webp",
+        "chamber-ritual-hd-6.webp"
+      ]
+    }
+  }
+}
