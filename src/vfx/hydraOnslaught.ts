@@ -1,4 +1,5 @@
 import type { Point } from './types';
+import { drawEffekseerLayer, prepareEffekseerLayer } from './effekseerSprites';
 
 export const HYDRA_ONSLAUGHT_ID = 'glo-pdf-grn-hydra-onslaught';
 export const HYDRA_ONSLAUGHT_MS = 1470;
@@ -11,6 +12,9 @@ export function warmHydraOnslaught() {
   atlas = new Image();
   atlas.decoding = 'async';
   atlas.src = import.meta.env.BASE_URL + 'fx/blender-hydra-onslaught.webp';
+  prepareEffekseerLayer('growth');
+  prepareEffekseerLayer('grain-thorn');
+  prepareEffekseerLayer('ward');
 }
 
 const limit = (x: number) => Math.max(0, Math.min(1, x));
@@ -45,6 +49,10 @@ export function drawHydraOnslaught(ctx: CanvasRenderingContext2D, origin: Point,
   const hasAtlas = atlas?.complete && atlas.naturalWidth === SIZE * COLUMNS;
   const portal = Math.sin(Math.PI * limit(elapsed / 805));
   if (portal > 0) {
+    // Ground wisps use the existing Effekseer bake only when the spell has real strikes.
+    const w = compact ? 82 : 122;
+    drawEffekseerLayer(ctx, 'growth', elapsed / 805, origin.x, origin.y - 6,
+      w, w * .79, portal * .76, 0, compact, false);
     ctx.lineWidth = 2.4;
     ctx.strokeStyle = '#90e4a0';
     ctx.globalAlpha = portal * .68;
@@ -93,6 +101,12 @@ export function drawHydraOnslaught(ctx: CanvasRenderingContext2D, origin: Point,
     const impact = (t - .56) / .44;
     if (impact < 0) continue;
     const power = Math.sin(Math.PI * limit(impact));
+    // Match the recorded damage result. Armour contacts get a gold flash rather
+    // than reproducing an HP hit. Disable crossfades on the repeated emitters.
+    const w = guarded ? (compact ? 70 : 88) : (compact ? 80 : 112);
+    drawEffekseerLayer(ctx, guarded ? 'ward' : 'grain-thorn', impact,
+      at.x, at.y - (guarded ? 9 : 0), w, w * (guarded ? .84 : .94),
+      power * (guarded ? .57 : .84), guarded ? 0 : curve * .018, compact, false);
     ctx.strokeStyle = guarded ? '#e8d8a1' : '#d8fbad';
     ctx.globalAlpha = power * .90;
     ctx.lineWidth = guarded ? 2.8 : 1.6;

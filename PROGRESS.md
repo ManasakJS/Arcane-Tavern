@@ -6,6 +6,26 @@
 
 ## 1. Current Snapshot (2026-12-12)
 
+- **Hydra Onslaught polish (test build):** actual Blender heads remain the center; Effekseer growth at emergence and distinct HP/armor impact accents follow real targets.
+
+- **Battle Beyond Time VFX (test build):** Carved obsidian arenas part along a Blender rift, layered with a reversed native Effekseer clock face, split dial shards and clock particles. An effect at each actual hero reset and anonymous fragments returning only to decks that receive cards track the real public events. No changes to mana, deck order, or reset rules.
+
+- **Reset the Cosmic Clock VFX (test build):** obsidian clock hands rewind against an inward blue-violet spiral galaxy and fine stars only after the player chooses. An owner-only trail connects the sacrificed clock/HP to the value actually reset. Both mode rules are unchanged.
+
+- **Great Time Chaos VFX (test build):** A Blender gravity fracture pulls light from actual banished creatures and graveyards. A public event records successful waves, not projected outcomes; the free Bride cast uses the same path. No RNG, exile eligibility, or card mechanics changes.
+
+- **Out of Time Battlefield VFX (test build):** A fractured Blender clockwork iris plays once after both choices and marks only the creatures actually phased out, simultaneously. The ordinary next-owner-turn return and ETB rules are unchanged.
+
+- **Forest Reclaim VFX (test build):** Blender roots advance from the forest floor. Native Effekseer growth, root grips, and dust are anchored only to real enemy Bleeding targets. Actual hero healing from the spell gets a small nature pulse. No gameplay changes.
+
+- **Primeval Forest VFX (test build):** Blender roots, carved druid ring and luminous spores; overlays distinguish the actual Bleeding trigger from newly applied stacks. No gameplay changes.
+
+- **The Sin Judge VFX (test build):** Blender obsidian judgment scales, amethyst seal, and native Effekseer gold/ash trails keyed to actual outcomes. Marks resolved non-Legendary deaths, distinguishes the actual self-heal and backlash, and does not change gameplay.
+
+- **Supreme Arcane Codex VFX (test build):** Blender folio and three miniature codices, with marks that follow the actual generated local hand cards without exposing the opposing hand. No cost, effects, or deck changes.
+
+- **Arcane Sphere VFX (test build):** Blender compression and shattering astrolabe, scaled by Blue mana spent, with a native Effekseer seal and crystal/gold dust only at actual creature hits on both rows. No cost, damage, or deck changes.
+
 - **Vampire Manor release:** Manor random draws no longer create an extra Valerian. The Rare maid has a full-body, transparent Legendary-style entrance with Thai audio; rarity and card mechanics are unchanged.
 
 - **Hard opening redraw (test build):** plans the first three own turns using only cards already seen in the opening hand. In-game mana picking and Normal are unchanged from the previous test build. With fresh seeds and 20 held-out presets, the candidate won 131/240 against the same test build without the redraw change (206 vs. 215 unplayable turns out of 720 in the first three own turns). Against the live snapshot it won 138/240; neither comparison had a stalled match. No live deployment.

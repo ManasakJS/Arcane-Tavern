@@ -3,6 +3,15 @@ import {armoryFxFor,drawArmorySpell} from './armorySpellFx';
 import {drawSpellParticles, SPELL_PARTICLE_LIFETIME, type ParticleBudget} from './spellParticles';
 import { drawNamedSpell } from './namedSpellFx';
 import {drawLegendaryMeteor, LEGENDARY_METEOR_MS} from './legendaryMeteor';
+import { TIME_DUEL_MS,drawTimeDuel } from './timeDuel';
+import { COSMIC_RESET_MS, drawCosmicReset } from './cosmicReset';
+import { TIME_CHAOS_MS, drawTimeChaos } from './timeChaos';
+import { TIME_FIELD_MS, drawTimeField } from './timeField';
+import { FOREST_RECLAIM_MS, drawForestReclaim } from './forestReclaim';
+import { PRIMEVAL_FOREST_MS, drawPrimevalForest } from './primevalForest';
+import { SIN_JUDGE_MS, drawSinJudge } from './sinJudge';
+import { drawArcaneCodex, ARCANE_CODEX_MS } from './arcaneCodex';
+import { ARCANE_SPHERE_MS, drawArcaneSphere } from './arcaneSphere';
 import { drawHydraOnslaught, HYDRA_ONSLAUGHT_MS } from './hydraOnslaught';
 import { drawHydraFeast, HYDRA_FEAST_MS } from './hydraFeast';
 import { drawDoomBlackHole, DOOM_BLACK_HOLE_MS } from './doomBlackHole';
@@ -578,6 +587,42 @@ function castSignature(ctx:CanvasRenderingContext2D,c:SpellCue,t:number,r:number
 
 export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elapsed: number, quality: FxQuality,
   reduced: boolean, compact: boolean, particleBudget?:ParticleBudget) {
+  if (c.cinematic === 'timeDuel') {
+    drawTimeDuel(ctx,c,elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'cosmicReset') {
+    drawCosmicReset(ctx,c,elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'timeChaos') {
+    drawTimeChaos(ctx,c,elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'timeField') {
+    drawTimeField(ctx,c,elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'forestReclaim') {
+    drawForestReclaim(ctx,c.at,c.width??400,c.forestMarks??[],elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'primevalForest') {
+    drawPrimevalForest(ctx,c.at,c.width??400,c.primevalMarks??[],elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'sinJudge') {
+    drawSinJudge(ctx,c.at,c.width??400,c.verdict??{marks:[],heal:0,backlash:0},elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'arcaneCodex') {
+    drawArcaneCodex(ctx,c.at,c.codexTargets,c.width??400,elapsed,reduced,compact||quality==='low');
+    return;
+  }
+  if (c.cinematic === 'arcaneSphere') {
+    drawArcaneSphere(ctx, c.at, c.width ?? 400, c.sphereMana ?? 20, c.sphereHits ?? [], elapsed, reduced, compact || quality === 'low');
+    return;
+  }
   if (c.cinematic === 'hydraOnslaught') {
     drawHydraOnslaught(ctx, c.at, c.hydraStrikes ?? [], elapsed, reduced, compact || quality === 'low');
     return;
@@ -657,4 +702,4 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
 
 export const SPELL_MOTION_LIFETIME = SPELL_PARTICLE_LIFETIME;
 
-export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.cinematic === 'hydraOnslaught' ? (cue.hydraStrikes?.length ? HYDRA_ONSLAUGHT_MS : 390) : cue.cinematic === 'hydraFeast' ? (cue.hydraConsumed ? HYDRA_FEAST_MS : 390) : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : cue.cinematic === 'grayTime' ? GRAY_TIME_FX_MS : SPELL_MOTION_LIFETIME;
+export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.cinematic === 'timeDuel' ? TIME_DUEL_MS : cue.cinematic === 'cosmicReset' ? COSMIC_RESET_MS : cue.cinematic === 'timeChaos' ? (cue.chaosWaves ? TIME_CHAOS_MS : 390) : cue.cinematic === 'timeField' ? TIME_FIELD_MS : cue.cinematic === 'forestReclaim' ? (cue.forestMarks?.length ? FOREST_RECLAIM_MS : 390) : cue.cinematic === 'primevalForest' ? PRIMEVAL_FOREST_MS : cue.cinematic === 'sinJudge' ? SIN_JUDGE_MS : cue.cinematic === 'arcaneCodex' ? ARCANE_CODEX_MS : cue.cinematic === 'arcaneSphere' ? ARCANE_SPHERE_MS : cue.cinematic === 'hydraOnslaught' ? (cue.hydraStrikes?.length ? HYDRA_ONSLAUGHT_MS : 390) : cue.cinematic === 'hydraFeast' ? (cue.hydraConsumed ? HYDRA_FEAST_MS : 390) : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : cue.cinematic === 'grayTime' ? GRAY_TIME_FX_MS : SPELL_MOTION_LIFETIME;

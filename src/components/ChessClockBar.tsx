@@ -46,7 +46,7 @@ export const ChessClockBar: React.FC<ChessClockBarProps> = ({
       aria-label={t("นาฬิกาการแข่งขัน (Chess Clock)")}
     >
       {/* AI / Opponent Match Clock */}
-      <div
+      <div data-match-clock-owner="ai"
         title={t(`เวลาคงเหลือของ ${opponentName}: ${formatClockMs(aiMs)}`, `${opponentName} — Time remaining: ${formatClockMs(aiMs)}`)}
         className={`flex items-center gap-1 px-1.5 py-0.5 rounded-lg border tabular-nums font-display font-bold transition-colors ${
           active === 'ai'
@@ -100,7 +100,7 @@ export const ChessClockBar: React.FC<ChessClockBarProps> = ({
       </div>
 
       {/* Player Match Clock */}
-      <div
+      <div data-match-clock-owner="player"
         title={t(`เวลาคงเหลือของคุณ: ${formatClockMs(playerMs)}`, `Your time remaining: ${formatClockMs(playerMs)}`)}
         className={`flex items-center gap-1 px-1.5 py-0.5 rounded-lg border tabular-nums font-display font-bold transition-colors ${
           active === 'player'

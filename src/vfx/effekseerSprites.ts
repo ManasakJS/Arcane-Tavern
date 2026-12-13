@@ -1,5 +1,5 @@
 import type { SpellCue } from './spellShowcase';
-export type EffekseerLayer='meteor'|'fire'|'frost'|'water'|'lightning'|'ward'|'growth'|'restore'|'shadow'|'steel'|'clock'|'arcane'|'burst'|'smoke'|'meteor-legend-blast'|'grain-ember'|'grain-tide'|'grain-crystal'|'grain-thorn'|'grain-gold'|'grain-ash'|'grain-clock';
+export type EffekseerLayer='meteor'|'fire'|'frost'|'water'|'lightning'|'ward'|'growth'|'restore'|'shadow'|'steel'|'clock'|'arcane'|'burst'|'smoke'|'meteor-legend-blast'|'grain-ember'|'grain-tide'|'grain-crystal'|'grain-thorn'|'grain-gold'|'grain-ash'|'grain-clock'|'named-watch'|'named-roots';
 const images=new Map<EffekseerLayer,HTMLImageElement>();
 const frameSize=144, columns=6,frameCount=24;
 const motifs:Record<SpellCue['motif'],EffekseerLayer>={

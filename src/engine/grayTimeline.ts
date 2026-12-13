@@ -28,6 +28,7 @@ export function recordPermanentExile(draft:GameState,zoneOwner:PlayerId,card:Car
  * release of that archive, and each real instance goes back to its own deck. */
 export function restoreExileTimeline(draft:GameState,events:GameEvent[]):void {
   const sides=['player','ai'] as const;
+  const returned={player:draft.players.player.exiledCards?.length??0,ai:draft.players.ai.exiledCards?.length??0};
   for(const side of sides){
     const player=draft.players[side];
     player.hero.hp=STARTING_HERO_HP;
@@ -45,6 +46,7 @@ export function restoreExileTimeline(draft:GameState,events:GameEvent[]):void {
     player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
   }
 
+  events.push({id:allocEventId(draft),type:'EXILE_TIMELINE_RESTORED',returned});
   for(const side of sides){
     const player=draft.players[side];
     const draw=Math.min(player.deck.length,Math.max(0,8-player.hand.length));

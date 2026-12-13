@@ -1,3 +1,6 @@
+import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
+import { TIME_CHAOS_ID } from '../timeChaos';
+import { TIME_FIELD_ID, planTimeFieldImpact } from '../timeField';
 import { GRAY_CLAW_ID, planGrayClawImpact } from '../grayTimeSpellFx';
 import { advanceGrayDragon } from '@/engine/grayDragon';
 import { describe, expect, it } from 'vitest';
@@ -185,6 +188,26 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
           const marker=effectEvents.find(e=>e.type==='SCHEDULED_SPELL_IMPACT'&&e.cardId===GRAY_CLAW_ID);
           if(marker?.type!=='SCHEDULED_SPELL_IMPACT')throw Error('Missing actual delayed visual event');
           const cue=planGrayClawImpact(marker,anchors);
+          out=cue?[cue]:[];
+        }
+        if(card.id===COSMIC_RESET_ID){
+          expect(out).toEqual([]);
+          const picked=resolveMandatoryChoiceOnTimeout(played.state);
+          const batch=mirrored?projectEventsForSeat(picked.events,'ai'):picked.events;
+          const event=batch.find(e=>e.type==='COSMIC_CLOCK_RESET_RESOLVED');
+          const cue=event&&planCosmicReset(event,{...anchors,clock:()=>null});
+          out=cue?[cue]:[];
+        }
+        if(card.id===TIME_CHAOS_ID) {
+          out=planSpellShowcase(card,cast,anchors,events);
+          expect(out[0]?.chaosWaves).toBeGreaterThanOrEqual(1);
+        }
+        if(card.id===TIME_FIELD_ID){
+          expect(out).toEqual([]);
+          const first=resolveMandatoryChoiceOnTimeout(played.state);
+          expect(first.events.some(e=>e.type==='CREATURE_PHASED_OUT')).toBe(false);
+          const second=resolveMandatoryChoiceOnTimeout(first.state);
+          const cue=planTimeFieldImpact(mirrored?projectEventsForSeat(second.events,'ai'):second.events,anchors);
           out=cue?[cue]:[];
         }
         if (card.id === 'glo-ctl-red-15') {

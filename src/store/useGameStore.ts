@@ -89,6 +89,8 @@ import {
 import {
   getBoardSideCenter,
   getGraveyardCenter,
+  getDeckCenter,
+  getMatchClockCenter,
   getFieldCenter,
   getLandCenter,
   getSlotCenter,
@@ -98,7 +100,15 @@ import {
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
+import { TIME_DUEL_ID,TIME_DUEL_IMPACT_MS } from '@/vfx/timeDuel';
+import { COSMIC_RESET_ID, planCosmicReset } from '@/vfx/cosmicReset';
+import { TIME_FIELD_ID, isTimeFieldPhase, planTimeFieldImpact } from '@/vfx/timeField';
+import { FOREST_RECLAIM_ID, FOREST_RECLAIM_IMPACT_MS } from '@/vfx/forestReclaim';
+import { PRIMEVAL_FOREST_ID, PRIMEVAL_FOREST_IMPACT_MS } from '@/vfx/primevalForest';
+import { SIN_JUDGE_ID, SIN_JUDGE_VERDICT_MS } from '@/vfx/sinJudge';
+import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/arcaneCodex';
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
+import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
 import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
 import { GRAY_CLAW_ID, planGrayClawImpact } from '@/vfx/grayTimeSpellFx';
 import type { FxQuality, Point, VfxElement } from '@/vfx';
@@ -1661,6 +1671,12 @@ function applyVisualEventToDisplayState(
       }
       break;
     }
+    case 'COSMIC_CLOCK_RESET_RESOLVED': {
+      const hero=next.players[event.playerId].hero;
+      hero.hp=event.hp;hero.maxHp=event.maxHp;
+      next.clock.remainingMs[event.playerId]=event.clockMs;
+      break;
+    }
     case 'HERO_HP_RESET': {
       const hero = next.players[event.playerId].hero;
       hero.hp = event.hp;
@@ -2061,6 +2077,13 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SCHEDULED_SPELL_IMPACT':
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
+      if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        if(event.cardId===ARCANE_SPHERE_ID) return ARCANE_SPHERE_IMPACT_MS;
+        if(event.cardId===TIME_DUEL_ID)return TIME_DUEL_IMPACT_MS;
+        if(event.cardId===FOREST_RECLAIM_ID) return FOREST_RECLAIM_IMPACT_MS;
+        if(event.cardId===PRIMEVAL_FOREST_ID) return PRIMEVAL_FOREST_IMPACT_MS;
+        if(event.cardId===SIN_JUDGE_ID) return SIN_JUDGE_VERDICT_MS;
+      }
       return event.cardId === DOOM_SPELL_ID ? DOOM_EXILE_VISUAL_MS : 220;
     case 'BATTLECRY_TRIGGERED':
       return event.cardId === 'inferno_hellkite' ||
@@ -2301,12 +2324,26 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }));
 
     let visualState = get().displayState ?? beforeState;
+    const fieldPhases=events.filter(isTimeFieldPhase);
 
     try {
       for (const event of events) {
         if (sessionId !== activeSessionId) return;
 
         const prevVisualState = visualState;
+        if(event===fieldPhases[0]){
+          // Read positions before removing any creature from the displayed board.
+          const cue=planTimeFieldImpact(fieldPhases,{
+            target:getTargetCenter,
+            board:side=>{
+              const a=getSlotCenter(side,0,'CREATURE'), b=getSlotCenter(side,6,'CREATURE');
+              if(a&&b)return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:Math.abs(a.x-b.x)*7/6};
+              const p=getBoardSideCenter(side);
+              return p?{...p,width:410}:null;
+            },
+          });
+          if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+        }
         const preTargetCenter =
           event.type === 'MINION_DIED' || event.type === 'CREATURE_BOUNCED'
             ? getTargetCenter({ kind: 'MINION', instanceId: event.instanceId })
@@ -2519,7 +2556,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'CREATURE_PHASED_OUT':
           case 'CREATURE_PHASED_IN': {
+            if(isTimeFieldPhase(event)&&event!==fieldPhases[0])break;
             sfx.play('phase_out');
+            if(isTimeFieldPhase(event))break;
             const pos =
               getTargetCenter({ kind: 'MINION', instanceId: event.instanceId }) ??
               getBoardSideCenter(event.ownerId);
@@ -2545,6 +2584,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
+          case 'COSMIC_CLOCK_RESET_RESOLVED': {
+            const cue=planCosmicReset(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+              clock:getMatchClockCenter,board:getBoardSideCenter});
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            break;
+          }
           case 'SCHEDULED_SPELL_IMPACT': {
             if (event.cardId !== GRAY_CLAW_ID) break;
             const cue = planGrayClawImpact(event, {
@@ -2565,11 +2610,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
+            if(event.cardId===TIME_FIELD_ID||event.cardId===COSMIC_RESET_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            const newLocalCodices = event.cardId===ARCANE_CODEX_ID && event.playerId==='player'
+              ? getNewCodexHandIds(beforeState,finalState) : [];
             sfx.play('play_spell', spellCard?.color, event.cardId, 'cast');
             const spellCues = spellCard ? planSpellShowcase(spellCard, event, {
               hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
               target: getTargetCenter,
               graveyard: getGraveyardCenter,
+              deck:getDeckCenter,
+              codexHand: newLocalCodices.length ? () => newLocalCodices.flatMap(({instanceId,tier})=>{
+                const at=codexHandCardPoint(instanceId);
+                return at ? [{at,tier}] : [];
+              }) : undefined,
               owner: (ref) => ref.kind === 'HERO' ? ref.playerId
                 : ref.kind === 'MINION' ? findMinionOnAnyBoard(prevVisualState, ref.instanceId)?.ownerId : undefined,
               flanks: (side) => {
@@ -2843,6 +2896,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             sfx.play('heal');
             const healAt = getTargetCenter(event.target);
             if (healAt) {
+              if(event.sourceCardId===FOREST_RECLAIM_ID) vfxBus.emit({type:'BUFF_RING',at:healAt,element:'nature'});
               vfxBus.emit({
                 type: 'HEAL_MOTES',
                 at: healAt,
@@ -3019,7 +3073,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
         }
 
-        const duration = event.type === 'GAME_OVER' && get().pveActiveNpcId ? 0 : getEventDurationMs(event);
+        const skipDelay=event.type==='GAME_OVER'&&get().pveActiveNpcId ||
+          isTimeFieldPhase(event)&&event!==fieldPhases[fieldPhases.length-1];
+        const duration = skipDelay ? 0 : getEventDurationMs(event);
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
           if (!alive) return;

@@ -54,6 +54,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
       <>
         <div
           data-board-side={playerId}
+          data-deck-owner={playerId}
           title={t(`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
           aria-label={t(`กองการ์ด${sideLabel} ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
           style={{
@@ -122,7 +123,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
       className="relative z-20 flex items-center gap-1.5 sm:gap-2 select-none pointer-events-auto"
     >
       {/* Library (Deck Stack) */}
-      <div
+      <div data-deck-owner={playerId}
         title={t(`กองการ์ด${sideLabel}: เหลือ ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
         aria-label={t(`กองการ์ด${sideLabel} ${deckCount} ใบ`, `${sideLabel} Deck: ${deckCount} cards left`)}
         className={`relative ${pileSize}`}

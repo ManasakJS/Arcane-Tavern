@@ -1,3 +1,5 @@
+import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
+import { TIME_FIELD_ID, planTimeFieldImpact } from '../timeField';
 import { GRAY_CLAW_ID, planGrayClawImpact } from '../grayTimeSpellFx';
 import type { CardDefinition, GameEvent } from '@/engine';
 import { planResolvedSpellImpact, planSpellShowcase, type SpellAnchors } from '../spellShowcase';
@@ -7,6 +9,16 @@ export function coverageCues(card: CardDefinition, cast: Extract<GameEvent, { ty
   if (card.id === GRAY_CLAW_ID) {
     const cue=planGrayClawImpact(cast,anchors);
     return cue ? [cue] : [];
+  }
+  if(card.id===COSMIC_RESET_ID){
+    const cue=planCosmicReset({type:'COSMIC_CLOCK_RESET_RESOLVED',id:cast.id,playerId:cast.playerId,
+      mode:'gray-life',hp:40,maxHp:40,clockMs:110000},{...anchors,clock:()=>null});
+    return cue?[cue]:[];
+  }
+  if(card.id===TIME_FIELD_ID){
+    const cue=planTimeFieldImpact([{type:'CREATURE_PHASED_OUT',id:cast.id,sourceSpellId:card.id,
+      cardId:'squire_token',instanceId:'fixture-target',ownerId:cast.playerId,turns:1}],anchors);
+    return cue?[cue]:[];
   }
   if (card.id !== 'glo-ctl-red-15') return planSpellShowcase(card, cast, anchors);
   const target = { kind: 'MINION', instanceId: 'fixture-target' } as const;

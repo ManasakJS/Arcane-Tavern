@@ -1493,7 +1493,7 @@ function handleResolveBoardKeepChoice(
   } else if (pending.outcome === 'DESTROY') {
     resolveDeaths(draft, events, new Set(remaining));
   } else if (pending.outcome === 'PHASE') {
-    for (const id of remaining) phaseCreature(draft, id, events);
+    for (const id of remaining) phaseCreature(draft, id, events, {retryIfBoardFull:true,sourceSpellId:pending.casterCardId});
     resolveDeaths(draft, events);
   } else {
     // Both choices are locked before touching either board; normal bounce has no reactions.

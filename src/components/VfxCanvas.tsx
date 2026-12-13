@@ -3,6 +3,15 @@ import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
 import { prepareNamedSpell, usesNamedSpell } from '@/vfx/namedSpellFx';
 import { warmLegendaryMeteor } from '@/vfx/legendaryMeteor';
+import { TIME_DUEL_ID,warmTimeDuel } from '@/vfx/timeDuel';
+import { COSMIC_RESET_ID, warmCosmicReset } from '@/vfx/cosmicReset';
+import { TIME_CHAOS_ID, warmTimeChaos } from '@/vfx/timeChaos';
+import { TIME_FIELD_ID, warmTimeField } from '@/vfx/timeField';
+import { FOREST_RECLAIM_ID, warmForestReclaim } from '@/vfx/forestReclaim';
+import { PRIMEVAL_FOREST_ID, warmPrimevalForest } from '@/vfx/primevalForest';
+import { SIN_JUDGE_ID, warmSinJudge } from '@/vfx/sinJudge';
+import { ARCANE_CODEX_ID, warmArcaneCodex } from '@/vfx/arcaneCodex';
+import { ARCANE_SPHERE_ID, warmArcaneSphere } from '@/vfx/arcaneSphere';
 import { HYDRA_ONSLAUGHT_ID, warmHydraOnslaught } from '@/vfx/hydraOnslaught';
 import { HYDRA_FEAST_ID, warmHydraFeast } from '@/vfx/hydraFeast';
 import { DOOM_SPELL_ID, warmDoomBlackHole } from '@/vfx/doomBlackHole';
@@ -109,6 +118,15 @@ export function VfxCanvas() {
           prepareSpellAtlas();
           for (const cue of cues) {
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
+            if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
+            if (cue.cinematic === 'cosmicReset') { warmCosmicReset(); continue; }
+            if (cue.cinematic === 'timeChaos') { if(cue.chaosWaves)warmTimeChaos(); continue; }
+            if (cue.cinematic === 'timeField') { warmTimeField(); continue; }
+            if (cue.cinematic === 'forestReclaim') { if(cue.forestMarks?.length) warmForestReclaim(); continue; }
+            if (cue.cinematic === 'primevalForest') { warmPrimevalForest(); continue; }
+            if (cue.cinematic === 'sinJudge') { warmSinJudge(); continue; }
+            if (cue.cinematic === 'arcaneCodex') { warmArcaneCodex(); continue; }
+            if (cue.cinematic === 'arcaneSphere') { warmArcaneSphere(); continue; }
             if (cue.cinematic === 'hydraOnslaught') { if (cue.hydraStrikes?.length) warmHydraOnslaught(); continue; }
             if (cue.cinematic === 'hydraFeast') { if (cue.hydraConsumed) warmHydraFeast(); continue; }
             if (cue.cinematic === 'grayTime') { warmGrayTimeSpell(cue.cardId); continue; }
@@ -153,6 +171,15 @@ export function VfxCanvas() {
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
+        if(event.cardId===TIME_DUEL_ID)warmTimeDuel();
+        if (event.cardId === COSMIC_RESET_ID) warmCosmicReset();
+        if (event.cardId === TIME_CHAOS_ID) warmTimeChaos();
+        if (event.cardId === TIME_FIELD_ID) warmTimeField();
+        if (event.cardId === FOREST_RECLAIM_ID) warmForestReclaim();
+        if (event.cardId === PRIMEVAL_FOREST_ID) warmPrimevalForest();
+        if (event.cardId === SIN_JUDGE_ID) warmSinJudge();
+        if (event.cardId === ARCANE_CODEX_ID) warmArcaneCodex();
+        if (event.cardId === ARCANE_SPHERE_ID) warmArcaneSphere();
         if (event.cardId === HYDRA_ONSLAUGHT_ID) warmHydraOnslaught();
         if (event.cardId === HYDRA_FEAST_ID) warmHydraFeast();
         if (event.cardId === DOOM_SPELL_ID) warmDoomBlackHole();
