@@ -60,3 +60,19 @@ it('shows the reserve when inspecting the Dome on mobile', () => {
     useGameStore.setState(previous);
   }
 });
+
+it.each(['player', 'ai'] as const)('marks Raquel-affected units on the board for %s', (side) => {
+  const state=testState();
+  const minion=placeMinionInSlot(state,side,getCardDef('dawn_squire'),'locked-unit',3);
+  const token=(render3DOverlay:boolean)=><BoardMinionToken minion={minion} isPlayerMinion={side==='player'}
+    isAttackable={false} isTargetable={false} isAttacking={false} isTakingDamage={false} isBuffed={false}
+    floatingIndicators={[]} render3DOverlay={render3DOverlay} onClick={()=>{}}/>;
+  const view=render(token(false));
+  const label='ราเควล: เพิ่ม ATK หรือ Max HP ไม่ได้';
+  expect(screen.queryByTitle(label)).toBeNull();
+  minion.edenStatsLocked=true;
+  view.rerender(token(false));
+  expect(screen.getByTitle(label)).toBeTruthy();
+  view.rerender(token(true));
+  expect(screen.getByTitle(label)).toBeTruthy();
+});
