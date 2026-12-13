@@ -69,6 +69,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
       priorityPlayer: 'player', tricksPassedBy: [],
     };
   }
+  if (card.effects.some(e=>e.type==='HYDRA_GRAVE_DAMAGE'))
+    state.players.player.graveyard=Array.from({length:3},(_,i)=>({instanceId:'hydra-choice-'+i,cardId:'dec11-grn-hydra-one-head'}));
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
   if(card.id==='dec13-midas-012')state.players.player.field={
@@ -115,7 +117,13 @@ function play(card: CardDefinition, state: GameState) {
     ...(card.cleanseModes?.[0] ? {castMode: card.cleanseModes[0].status} : {}),
     ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair)[0]} : {}),
   };
-  return dispatchAction(state, action);
+  const begun=dispatchAction(state,action);
+  const pending=begun.state.pendingBoardKeepChoice;
+  if (pending?.outcome==='HYDRA_GRAVE') {
+    const resolved=dispatchAction(begun.state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:(pending.eligibleInstanceIds??[]).slice(0,2)});
+    return {state:resolved.state,events:[...begun.events,...resolved.events]};
+  }
+  return begun;
 }
 
 
