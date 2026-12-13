@@ -100,7 +100,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
 function play(card: CardDefinition, state: GameState) {
   const instanceId = state.players.player.hand[0].instanceId;
   let slotIndex: number | undefined;
-  const xValue = card.manaCost.hasX || card.maxManaX ? 3 : undefined;
+  const xValue = card.id==='dec13-time-002'?3:card.id==='dec13-time-010'?5:card.manaCost.hasX || card.maxManaX ? 3 : undefined;
+  const timeMode=card.id==='dec13-time-002'?'HEADS':card.id==='dec13-time-012'?'OVER':undefined;
   const check = canPlayCard(state, 'player', instanceId, xValue);
   if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
   const targets = card.multiCreatureTargets ? getMultiCreatureSelections(state, 'player', instanceId).sort((a,b)=>b.length-a.length)[0] : undefined;
@@ -115,7 +116,7 @@ function play(card: CardDefinition, state: GameState) {
     throw Error('No legal target in test setup');
   }
   const action: GameAction = {
-    type: 'PLAY_CARD', playerId: 'player', instanceId, slotIndex, target, targets, xValue,
+    type: 'PLAY_CARD', playerId: 'player', instanceId, slotIndex, target, targets, xValue, timeMode,
     ...(card.cleanseModes?.[0] ? {castMode: card.cleanseModes[0].status} : {}),
     ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair)[0]} : {}),
   };
