@@ -1,3 +1,4 @@
+import {EMBER_CREATURE_CINEMATICS,EMBER_SUNFORGE_ID,EMBER_ECLIPSE_ID,EMBER_OTHER_AOE_IDS} from '@/vfx/emberVfxIds';
 import {EDEN_CREATURE_IDS,EDEN_SPELL_IDS,EDEN_GARDEN_ID,EDEN_WARNING_ID,drawEdenLegendary,edenLegendaryCardClip,edenLegendaryDuration,warmEdenLegendary} from '@/vfx/edenLegendaryNative';
 import {drawFrostLegendary,drawFrostAcademyPortrait,frostLegendaryCardClip,frostLegendaryDuration,warmFrostLegendary,QINGLING_ID,FROST_ACADEMY_ID,type FrostLegendaryClip} from '@/vfx/frostLegendaryNative';
 import { drawGreenLegendary, greenLegendaryArrival, greenLegendaryCardClip, greenLegendaryDuration, greenLegendaryShift, warmGreenLegendary, type GreenLegendaryClip } from '@/vfx/greenLegendaryNative';
@@ -119,7 +120,7 @@ export function VfxCanvas() {
     }
 
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
-    const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string}> = [];
+    const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string;at?:Point}> = [];
     const ritualSince:Partial<Record<PlayerId,number>>={};
     const ritualMarks:Array<{side:PlayerId;target:import('@/engine/types').TargetRef;slot?:number;start:number}> = [];
     const seenChamberEvents=new Set<string>();
@@ -244,14 +245,15 @@ export function VfxCanvas() {
       }
       if (!reduceMotion?.matches && (event.type==='SPELL_CAST'||event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED')) {
         const id=event.cardId;
-        const field=id===EDEN_GARDEN_ID&&(event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED');
-        if (field||event.type==='SPELL_CAST'&&(EDEN_SPELL_IDS.has(id)||id==='dec13-eden-029')) {
+        const field=(id===EDEN_GARDEN_ID||id===EMBER_SUNFORGE_ID)&&(event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED');
+        if (field||event.type==='SPELL_CAST'&&(EDEN_SPELL_IDS.has(id)||id==='dec13-eden-029'||id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(id))) {
           const clip=edenLegendaryCardClip(event.type==='ABILITY_ACTIVATED'?id+'-activate':id);
           if(clip){
             warmEdenLegendary(clip,narrativeWantsHD());
             if(midasProps.length>=3)midasProps.shift();
             midasProps.push({id,side:event.playerId,start:performance.now(),edenClip:clip,
-              portrait:field&&event.type==='FIELD_PLAYED'?prepareLegendaryImage(getLegendarySummonArtwork(EDEN_GARDEN_ID)):undefined});
+              at:id===EMBER_SUNFORGE_ID&&event.type==='ABILITY_ACTIVATED'&&event.target ? getTargetCenter(event.target)??undefined:undefined,
+              portrait:field&&event.type==='FIELD_PLAYED'?prepareLegendaryImage(getLegendarySummonArtwork(id)):undefined});
             wake();
           }
         }
@@ -324,7 +326,7 @@ export function VfxCanvas() {
         if (!summon) return;
         const greenScene=greenLegendaryArrival(event.cardId);
         const frostScene=event.cardId===QINGLING_ID?'qingling-arrival':undefined;
-        const edenScene=EDEN_CREATURE_IDS.has(event.cardId)?edenLegendaryCardClip(event.cardId):undefined;
+        const edenScene=(EDEN_CREATURE_IDS.has(event.cardId)||EMBER_CREATURE_CINEMATICS.has(event.cardId))?edenLegendaryCardClip(event.cardId):undefined;
         if(edenScene&&!reduceMotion?.matches)warmEdenLegendary(edenScene,narrativeWantsHD());
         if(frostScene&&!reduceMotion?.matches)warmFrostLegendary(frostScene,narrativeWantsHD());
         if(greenScene&&!reduceMotion?.matches)warmGreenLegendary(greenScene,narrativeWantsHD());
@@ -414,8 +416,9 @@ export function VfxCanvas() {
           if (fx.edenClip) {
             if(reduceMotion?.matches||age>=edenLegendaryDuration(fx.edenClip,0)){midasProps.splice(i,1);continue;}
             const fallback={x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
-            const at=fx.id===EDEN_GARDEN_ID?(getSlotCenter(fx.side,0,'FIELD')??fallback)
-              :fx.id===EDEN_WARNING_ID?(getTargetCenter({kind:'HERO',playerId:fx.side})??fallback):fallback;
+            const at=fx.at??((fx.id===EDEN_GARDEN_ID||fx.id===EMBER_SUNFORGE_ID)?(getSlotCenter(fx.side,0,'FIELD')??fallback)
+              :(fx.id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(fx.id))?{x:viewportW*.5,y:viewportH*.48}
+              :fx.id===EDEN_WARNING_ID?(getTargetCenter({kind:'HERO',playerId:fx.side})??fallback):fallback);
             if(fx.portrait)drawFrostAcademyPortrait(ctx,fx.portrait,age,at,viewportW,viewportH);
             drawEdenLegendary(ctx,fx.edenClip,age,at,viewportW,viewportH,narrativeWantsHD(),
               Math.min(viewportW*.95,880),Math.min(viewportH*.73,560));

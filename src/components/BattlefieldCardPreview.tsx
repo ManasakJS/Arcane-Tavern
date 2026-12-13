@@ -23,7 +23,7 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ede
         {card.id===EDEN_GARDEN_ID && edenGardenCharges!==undefined && <GardenHealingCharge charges={edenGardenCharges}/>}
         {card.whiteGlassDome && whiteDomeCharges !== undefined && <GlassDomeCharge charges={whiteDomeCharges} />}
         {edenStatsLocked && <EdenStatsLock />}
-        <p>{description}</p>
+        <p className={card.id.startsWith('dec13-ember-')?'whitespace-pre-line':undefined}>{description}</p>
         {combatWear && (
           <p><strong>{t('สึกหรอ', 'Combat Wear')}: </strong>
             {`ATK ${combatWear.attackDelta} / DEF ${combatWear.healthDelta}`}

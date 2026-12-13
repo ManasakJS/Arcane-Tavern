@@ -35,6 +35,9 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
   const groups = getMultiCreatureSelections(state, 'player', picker.instanceId);
   const legalIds = new Set(groups.flatMap((group) => group.map((target) => target.instanceId)));
   const ordered = rule.orderedRoles;
+  const emperor=def.id==='dec13-ember-014';
+  const ritual=def.id==='dec13-ember-017';
+  const emperorCount=emperor?(groups[0]?.length??0):0;
   const isPrefix = (prefix: SelectedCreatureRef[], group: SelectedCreatureRef[]) =>
     prefix.every((item, index) => item.instanceId === group[index]?.instanceId);
   let current = selected.filter((target) => legalIds.has(target.instanceId));
@@ -194,7 +197,9 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
         {t('เลือกครีเชอร์เป้าหมาย', 'Choose target creatures')}: {cardText(locale, def).name}
       </h2>
       <p id="multi-target-copy" className="text-sm mt-1 text-tavern-parchment/85">
-        {rule.coordinatedClash ? t('เลือกครีเชอร์ฝ่ายเราที่พร้อมสู้ 1–3 ตัว และศัตรู 1 ตัว','Choose 1–3 ready allies and one enemy')
+        {emperor ? t(`เลือกสังเวยครีเชอร์ฝ่ายเรา ${emperorCount} ตัว • ฮีโร่เสีย ${(2-emperorCount)*4} HP สำหรับจำนวนที่ขาด`,`Sacrifice ${emperorCount} allies • Your hero loses ${(2-emperorCount)*4} HP for the missing creatures`)
+          : ritual ? t('เลือกครีเชอร์ฝ่ายเราที่ไม่ใช่โทเคน 1 ตัวเพื่อสังเวย และครีเชอร์ศัตรู 1 ตัวเพื่อรับดาเมจ', 'Choose one non-token ally to sacrifice and one enemy creature to take damage')
+          : rule.coordinatedClash ? t('เลือกครีเชอร์ฝ่ายเราที่พร้อมสู้ 1–3 ตัว และศัตรู 1 ตัว','Choose 1–3 ready allies and one enemy')
           : rule.sacrificeFirstForHalfBaseStats ? t(
           'เลือกตัวที่จะสังเวยก่อน แล้วเลือกตัวที่จะรับ ATK และ HP',
           'Choose the creature to sacrifice first, then the creature that receives the stats.',
@@ -204,7 +209,7 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
         ) : rule.opposingPair ? t('เลือกฝ่ายเรา 1 ตัวและศัตรู 1 ตัว', 'Choose one ally and one enemy') : rule.min === rule.max
           ? t(`เลือก ${rule.max} ตัว`, `Choose exactly ${rule.max}`)
           : t(`เลือก ${rule.min}–${rule.max} ตัว`, `Choose ${rule.min}–${rule.max}`)}
-        {ordered && !rule.sacrificeFirstForHalfBaseStats && (
+        {ordered && !ritual && !rule.sacrificeFirstForHalfBaseStats && (
           <span className="block text-xs mt-1">
             {t('หลัก', 'Primary')}: {ordered.primary.side === 'ENEMY' ? t('ศัตรู', 'Enemy') : t('ฝ่ายเรา', 'Ally')}
             {ordered.primary.filter?.requiredStatus === 'wet' && ' · Wet'}

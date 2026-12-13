@@ -361,7 +361,7 @@ export const MobileCardSheet: React.FC = () => {
                 )}
                 {boardMinion?.edenStatsLocked && <EdenStatsLock />}
                 {cardDef.keywords.includes('COMBO') && <MidasComboTag />}
-                <p className={`text-tavern-parchment/90 leading-relaxed ${cardDef.keywords.includes('COMBO') ? 'whitespace-pre-line' : ''}`}>
+                <p className={`text-tavern-parchment/90 leading-relaxed ${cardDef.keywords.includes('COMBO') || cardDef.id.startsWith('dec13-ember-') ? 'whitespace-pre-line' : ''}`}>
                   {cardText(locale, cardDef).description}
                 </p>
               </div>
