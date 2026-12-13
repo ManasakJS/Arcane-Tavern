@@ -166,6 +166,23 @@
 
 /* Phone HUD: the screen is the boundary, not the desktop breakpoint. */
 .phone-primary-action { display: contents; }
+/* Keep the arena height stable when combat buttons and priority change. */
+.tavern-battle:not([data-phone-layout]) .phone-player-actions {
+  flex: 1 1 700px;
+  min-width: min(100%, 700px);
+  justify-content: flex-end;
+  min-height: 64px;
+}
+.tavern-battle:not([data-phone-layout]) .phone-primary-action > * {
+  flex-shrink: 0;
+}
+.tavern-battle:not([data-phone-layout]) .phone-player-actions > div:has(+ [data-mana-tray]) {
+  flex-direction: column;
+  gap: 4px;
+}
+.tavern-battle:not([data-phone-layout]) .phone-player-actions > div:has(+ [data-mana-tray]) > [aria-label] {
+  width: 56px;
+}
 [data-phone-layout] .phone-match-layout { gap: 3px; }
 [data-phone-layout] :is(.phone-match-header, .phone-match-footer, .phone-resource-summary) { flex: 0 0 auto; }
 [data-phone-layout] :is(.phone-hud-status, .phone-opponent-hud, .phone-player-actions) { min-width: 0; }
