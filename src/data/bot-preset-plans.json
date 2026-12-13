@@ -793,5 +793,214 @@
       "dec12-gray-034"
     ],
     "roster": "cfa452a5"
+  },
+  "variant_yellow_muster": {
+    "styles": [
+      "wide",
+      "ramp"
+    ],
+    "keyCards": [
+      "dec13-midas-053",
+      "dec13-midas-052",
+      "dec13-midas-006",
+      "dec13-midas-043",
+      "glo-yel-021"
+    ],
+    "roster": "b9b03c1c"
+  },
+  "variant_white_dispatch": {
+    "styles": [
+      "wide",
+      "tempo"
+    ],
+    "keyCards": [
+      "dec11-white-059",
+      "dec13-eden-038",
+      "dec11-white-058",
+      "dec13-eden-035",
+      "dec13-eden-036"
+    ],
+    "roster": "83a9eb87"
+  },
+  "variant_blue_fusion": {
+    "styles": [
+      "tempo",
+      "ramp"
+    ],
+    "keyCards": [
+      "dec13-frost-009",
+      "dec13-frost-004",
+      "dec13-frost-005",
+      "dec13-frost-013",
+      "dec13-frost-020",
+      "dec13-frost-022"
+    ],
+    "roster": "d062dc4e"
+  },
+  "variant_black_pulse": {
+    "styles": [
+      "heal",
+      "tempo"
+    ],
+    "keyCards": [
+      "dec13-purple-023",
+      "dec13-purple-034",
+      "dec13-purple-035",
+      "dec13-purple-021",
+      "dec13-purple-018"
+    ],
+    "roster": "edaf339a"
+  },
+  "variant_red_ignition": {
+    "styles": [
+      "burn",
+      "tempo"
+    ],
+    "keyCards": [
+      "red-rework-flame-wizard",
+      "dec13-ember-001",
+      "dec13-ember-015",
+      "dec13-ember-009",
+      "dec13-ember-018",
+      "dec13-ember-002"
+    ],
+    "roster": "3de163b7"
+  },
+  "variant_green_pack": {
+    "styles": [
+      "wide",
+      "bleed"
+    ],
+    "keyCards": [
+      "timber_wolf_alpha",
+      "dec13-green-023",
+      "glo-grn-003",
+      "glo-grn-024",
+      "stampede_rhino",
+      "glo-grn-009"
+    ],
+    "roster": "d138b013"
+  },
+  "variant_gray_seconds": {
+    "styles": [
+      "ramp",
+      "tempo"
+    ],
+    "keyCards": [
+      "dec12-gray-035",
+      "dec12-gray-002",
+      "dec13-time-005",
+      "dec13-time-009",
+      "dec12-gray-009",
+      "time_investment"
+    ],
+    "roster": "26790c1f"
+  },
+  "variant_yellow_green_canopy": {
+    "styles": [
+      "guard",
+      "ramp"
+    ],
+    "keyCards": [
+      "dec13-midas-040",
+      "dec13-midas-045",
+      "dec13-green-004",
+      "dec13-green-003",
+      "dec13-midas-006",
+      "dec13-midas-041"
+    ],
+    "roster": "6aba462e"
+  },
+  "variant_white_black_legacy": {
+    "styles": [
+      "sacrifice",
+      "heal",
+      "grave"
+    ],
+    "keyCards": [
+      "dec13-eden-036",
+      "dec11-white-062",
+      "dec11-white-063",
+      "ex-multi-006",
+      "blood_ritual",
+      "ex-black-010"
+    ],
+    "roster": "71afca84"
+  },
+  "variant_black_green_wake": {
+    "styles": [
+      "sacrifice",
+      "wide",
+      "grave"
+    ],
+    "keyCards": [
+      "ex-multi-012",
+      "glo-grn-020",
+      "glo-grn-021",
+      "blood_ritual",
+      "glo-grn-016",
+      "ex-black-010"
+    ],
+    "roster": "d1533280"
+  },
+  "variant_black_red_brand": {
+    "styles": [
+      "sacrifice",
+      "burn"
+    ],
+    "keyCards": [
+      "ex-multi-021",
+      "red-rework-fire-scorpion",
+      "red-rework-flame-wizard",
+      "shadow_reaper",
+      "blood_ritual",
+      "searing_ignition"
+    ],
+    "roster": "aaf680e4"
+  },
+  "variant_yellow_red_charge": {
+    "styles": [
+      "wide",
+      "tempo"
+    ],
+    "keyCards": [
+      "glo-yel-024",
+      "ex-red-013",
+      "ex-multi-025",
+      "glo-yel-018",
+      "ex-multi-004",
+      "glo-yel-027"
+    ],
+    "roster": "01cf6777"
+  },
+  "variant_blue_green_stings": {
+    "styles": [
+      "ramp",
+      "tempo"
+    ],
+    "keyCards": [
+      "dec13-green-019",
+      "dec13-green-003",
+      "dec11-blue-055",
+      "dec13-frost-010",
+      "dec13-frost-020",
+      "dec11-blue-010"
+    ],
+    "roster": "165d458a"
+  },
+  "variant_white_gray_sky": {
+    "styles": [
+      "tempo",
+      "guard"
+    ],
+    "keyCards": [
+      "time_investment",
+      "dec12-gray-009",
+      "sky_griffin",
+      "dec13-eden-044",
+      "ex-white-005",
+      "time_extension_edict"
+    ],
+    "roster": "ee3b3361"
   }
 }
