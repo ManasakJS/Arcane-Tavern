@@ -1,9 +1,11 @@
 import type { GameEvent, PlayerId } from '@/engine';
 import type { Point } from './types';
+import { drawLegendaryIntro, TEMPORAL_DRAGON_BREATH_ID } from './legendaryRefresh';
 import type { SpellAnchors, SpellCue } from './spellShowcase';
 
 const width = 320, height = 192, columns = 6, frames = 30;
 export const GRAY_TIME_FX_MS = 1667;
+export const TEMPORAL_DRAGON_BREATH_MS = 2400;
 export const GRAY_CLAW_ID = 'dec12-gray-051';
 
 const variants = {
@@ -11,7 +13,7 @@ const variants = {
   'dec12-gray-032': { scope: 'offer', accent: '#ffd395', core: '#fef7e6', glow:'#86bff7' },
   'dec12-gray-036': { scope: 'row', accent: '#ffd18a', core: '#eef6ff', glow:'#8cadf7' },
   'dec12-gray-051': { scope: 'board', accent: '#c0eaff', core: '#ecfbff', glow:'#a17ef5' },
-  'dec12-gray-052': { scope: 'board', accent: '#c3f5ff', core: '#f1feff', glow:'#64c5fb' },
+  [TEMPORAL_DRAGON_BREATH_ID]: { scope: 'board', accent: '#c3f5ff', core: '#f1feff', glow:'#64c5fb' },
 } as const;
 type TimeId = keyof typeof variants;
 type Scope = typeof variants[TimeId]['scope'];
@@ -23,7 +25,7 @@ const atlas = new Map<TimeId, HTMLImageElement>();
 /** Assets are decoded on first use, not part of initial load. A four-spell sequence
  * cannot retain eight decoded textures on a low-memory phone. */
 export function warmGrayTimeSpell(id?: string) {
-  if (!isTimeId(id) || typeof Image === 'undefined') return;
+  if (!isTimeId(id) || id===TEMPORAL_DRAGON_BREATH_ID || typeof Image === 'undefined') return;
   const old = atlas.get(id);
   if (old) {
     atlas.delete(id);
@@ -82,10 +84,11 @@ export function planGrayClawImpact(
 
 const bounds = (x: number, lo: number, hi: number) => Math.min(Math.max(x,lo),Math.max(lo,hi));
 const isSmall = (scope: Scope) => scope === 'offer';
-export function drawGrayTimeSpell(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:number,reduced:boolean) {
+export function drawGrayTimeSpell(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:number,reduced:boolean,hi=false) {
   if (!isTimeId(cue.cardId)) return;
   const {scope} = variants[cue.cardId];
-  const t = elapsed / (reduced ? 390 : GRAY_TIME_FX_MS);
+  const dragon = cue.cardId === TEMPORAL_DRAGON_BREATH_ID;
+  const t = elapsed / (reduced ? 390 : dragon ? TEMPORAL_DRAGON_BREATH_MS : GRAY_TIME_FX_MS);
   if (t<0 || t>=1) return;
   const vw = ctx.canvas?.clientWidth || ctx.canvas?.width || 960;
   const vh = ctx.canvas?.clientHeight || ctx.canvas?.height || 540;
@@ -95,6 +98,9 @@ export function drawGrayTimeSpell(ctx:CanvasRenderingContext2D,cue:SpellCue,elap
   const h = w * height / width * (scope === 'row' ? .75 : .96);
   const x = bounds(cue.at.x,w*.51,vw-w*.51);
   const y = bounds(cue.at.y,h*.51,vh-h*.51);
+  if (dragon && drawLegendaryIntro(ctx,cue.cardId,t,{
+    x,y,w:Math.min(vw*.99,w*1.35),h:Math.min(vh*.90,w*.76),
+  },reduced,hi)) return;
   const img = reduced ? undefined : atlas.get(cue.cardId);
   ctx.save();
   if (img?.complete && img.naturalWidth === width*columns && img.naturalHeight === height*Math.ceil(frames/columns)) {
