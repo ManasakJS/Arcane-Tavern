@@ -4,6 +4,7 @@ import { createCardPractice } from '@/engine/cardPractice';
 import { projectEventsForSeat } from '../../../server/projection';
 import { planSpellShowcase } from '../spellShowcase';
 import { spellMotionLifetime } from '../spellMotion';
+import { prefersLedgerHD, ledgerFrame, isLedgerMobileDevice } from '../sevenCities';
 
 const card = getCardDef('ex-neutral-036');
 const hero = (side: PlayerId) => ({ x: 40, y: side === 'player' ? 520 : 90 });
@@ -35,5 +36,30 @@ describe('Ledger of the Seven Cities presentation', () => {
     const [cue]=planSpellShowcase(card,cast,anchors,events.filter(e=>e.type!=='ARMOR_GAINED'));
     expect(cue.ledgerArmor).toEqual([]);
     expect(cue.ledgerDraws).toEqual([]);
+  });
+});
+
+describe('Ledger HD asset selection', () => {
+  it('keeps HD off phones, low settings and reduced motion', () => {
+    expect(prefersLedgerHD('high',false,false)).toBe(true);
+    expect(prefersLedgerHD('high',true,false)).toBe(false);
+    expect(prefersLedgerHD('low',false,false)).toBe(false);
+    expect(prefersLedgerHD('high',false,true)).toBe(false);
+  });
+
+  it('does not treat a narrow window or a fine-pointer touchscreen PC as mobile', () => {
+    expect(isLedgerMobileDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', false, false)).toBe(false);
+    expect(isLedgerMobileDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', false, true)).toBe(false);
+    expect(isLedgerMobileDevice('Mozilla/5.0 (Linux; Android 13; Pixel 7)', false, false)).toBe(true);
+    expect(isLedgerMobileDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X)', true, true)).toBe(true);
+    expect(isLedgerMobileDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X)', false, false, true)).toBe(true);
+  });
+
+  it('keeps exact animation timing across the three HD sheets and falls back per page', () => {
+    expect(ledgerFrame(15, true, [true,true,true])).toEqual({page:0,x:2304,y:1296,w:768,h:432});
+    expect(ledgerFrame(16, true, [true,true,true])).toEqual({page:1,x:0,y:0,w:768,h:432});
+    expect(ledgerFrame(32, true, [true,true,true])).toEqual({page:2,x:0,y:0,w:768,h:432});
+    expect(ledgerFrame(16, true, [true,false,true])).toEqual({page:-1,x:1536,y:432,w:384,h:216});
+    expect(ledgerFrame(0, false, [true,true,true])).toEqual({page:-1,x:0,y:0,w:384,h:216});
   });
 });
