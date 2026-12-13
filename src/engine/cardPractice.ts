@@ -21,6 +21,15 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   Object.assign(state, { phase: 'PLAYING', turnStep: 'MAIN_1', turnNumber: 1, firstPlayer: 'player', activePlayer: 'player' });
   state.clock.activeClockPlayer = 'player';
   const player = state.players.player;
+  if(card.id==='dec12-gray-033'){
+    player.hero.hp=14;state.players.ai.hero.hp=27;state.permanentExileCount=4;
+    for(const side of ['player','ai'] as const)state.players[side].exiledCards=['dawn_squire','glo-grn-016'].map(cardId=>({cardId,instanceId:`c${state.nextInstanceNum++}`}));
+  }
+  if(card.id==='dec12-gray-029'){
+    player.hero.hp=23;
+    state.clock.remainingMs.player=281_000;
+  }
+  if (card.id === 'dec12-black-034') player.hero.hp = player.hero.maxHp - 8;
   player.hand = [{ instanceId: `c${state.nextInstanceNum++}`, cardId }];
   if(card.whiteHeroHpBelow!==undefined) {
     player.hero.hp=card.whiteHeroHpBelow-1;
@@ -60,6 +69,12 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
       'dec11-grn-twinhead-hydra', 'dec11-grn-hydra-one-head']
       .map(cardId => ({ cardId, instanceId: `c${state.nextInstanceNum++}` }));
   }
+  if(card.id==='dec12-gray-059'){
+    // Demonstrate actual field and graveyard pulls with one stable eligible zone per side.
+    player.graveyard=[];
+    state.players.ai.graveyard=['dawn_squire','glo-grn-016','dawn_squire']
+      .map(cardId=>({cardId,instanceId:`c${state.nextInstanceNum++}`}));
+  }
   const maidEffect=card.effects.find(e=>e.type==='RECYCLE_MANOR_MAID'||e.type==='PROUD_MANOR_MAIDS'||e.type==='LAZY_MANOR_MAIDS');
   if (card.id==='dec12-black-050') player.deck.unshift({instanceId:`c${state.nextInstanceNum++}`,cardId:'dec12-black-051'});
   if (maidEffect?.type==='RECYCLE_MANOR_MAID' && maidEffect.chance!==undefined)
@@ -67,11 +82,19 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   const target = getCardDef('glo-grn-016');
   for (const side of ['player', 'ai'] as const) {
     state.players[side].mulliganDone = true;
-    for (const slot of side==='player'&&card.id==='dec11-white-024'?[1,5]:[0,6]) {
+    const slots = card.id === 'glo-clr-gry-03' ? [0,2,4,6] : card.id === 'dec12-black-034' ? [0,3,6]
+      : side==='player'&&card.id==='dec11-white-024'?[1,5]:[0,6];
+    for (const slot of slots) {
       const isWhiteTarget=side==='player'&&card.creatureTargetFilter?.requiredManaColor==='WHITE';
       const isMaid=side==='player' && maidEffect!==undefined;
-      const def=isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
-      const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid});
+      const isSafeLegendary=(card.id==='dec12-black-034'&&slot===3)||(card.id==='dec12-gray-059'&&side==='ai');
+      const def=isSafeLegendary?getCardDef('dec11-grn-king-hedgehog')
+        :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
+      const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary});
+      if(card.id==='glo-clr-grn-03'&&slot===0){
+        m.statuses.bleeding=1;
+        m.statuses.bleedingDamage=[1];
+      }
       if(side==='player'&&card.id==='dec11-white-006') m.statuses.burn=2;
       if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }

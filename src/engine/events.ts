@@ -192,6 +192,23 @@ export type GameEvent =
     }
   | {
       id: string;
+      type: 'COSMIC_CLOCK_RESET_RESOLVED';
+      playerId: PlayerId;
+      mode: 'gray-life' | 'gray-time';
+      hp: number;
+      maxHp: number;
+      clockMs: number;
+    }
+  | { id: string; type: 'EXILE_TIMELINE_RESTORED'; returned: Record<PlayerId,number> }
+  | {
+      id: string;
+      type: 'TEMPORAL_CHAOS_RESOLVED';
+      waves: Array<Array<
+        { ownerId: PlayerId; zone: 'BOARD'; instanceId: string } |
+        { ownerId: PlayerId; zone: 'GRAVE' }>>;
+    }
+  | {
+      id: string;
       type: 'ATTACKERS_CONFIRMED';
       attackingPlayer: PlayerId;
       attackerInstanceIds: string[];
@@ -228,6 +245,7 @@ export type GameEvent =
       instanceId: string;
       cardId: string;
       turns: number;
+      sourceSpellId?: string;
     }
   | {
       id: string;

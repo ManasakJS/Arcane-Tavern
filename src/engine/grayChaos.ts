@@ -82,12 +82,20 @@ function exileChaosGraveCard(draft:GameState,ownerId:PlayerId,candidate:ChaosCan
 export function resolveGreatTimeChaos(draft:GameState,events:GameEvent[]):void {
   const sides=['player','ai'] as const;
   const pools={player:boardAndGravePool(draft,'player'),ai:boardAndGravePool(draft,'ai')};
+  if(!pools.player.length&&!pools.ai.length)return;
+  // Record only public locations, never the identity of a card in the graveyard.
+  const resolved: Extract<GameEvent,{type:'TEMPORAL_CHAOS_RESOLVED'}>={id:allocEventId(draft),type:'TEMPORAL_CHAOS_RESOLVED',waves:[]};
+  events.push(resolved);
   for (let probability=1;pools.player.length||pools.ai.length;probability*=.5) {
+
     if (probability<1 && roll(draft)>=probability) return;
+    const wave: (typeof resolved.waves)[number]=[];
+    resolved.waves.push(wave);
     for (const side of sides) {
       const pool=pools[side];
       if (!pool.length) continue;
       const [target]=pool.splice(Math.floor(roll(draft)*pool.length),1);
+      wave.push(target.zone==='BOARD'?{zone:'BOARD',ownerId:side,instanceId:target.instanceId}:{zone:'GRAVE',ownerId:side});
       if (target.zone==='BOARD') exileCreature(draft,target.instanceId,events);
       else exileChaosGraveCard(draft,side,target,events);
     }

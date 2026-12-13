@@ -1025,7 +1025,8 @@ export function exileCreature(draft: GameState, instanceId: string, events: Game
 export function phaseCreature(
   draft: GameState, instanceId: string, events: GameEvent[],
   options: {turns?: number; bonusAttack?: number; bonusHealth?: number;
-    retryIfBoardFull?: true; returnAt?: 'END'; grantOnReturn?:Keyword; chooseGraySlot?:true; grayPugAway?:true} = {retryIfBoardFull: true},
+    retryIfBoardFull?: true; returnAt?: 'END'; grantOnReturn?:Keyword; chooseGraySlot?:true; grayPugAway?:true;
+    sourceSpellId?:string} = {retryIfBoardFull: true},
 ): void {
   const found = findMinionOnBoard(draft, instanceId);
   if (!found) return;
@@ -1046,7 +1047,8 @@ export function phaseCreature(
     ...(options.chooseGraySlot ? {chooseGraySlot:true} : {}),
   });
   events.push({id: allocEventId(draft), type: 'CREATURE_PHASED_OUT',
-    ownerId, instanceId: minion.instanceId, cardId: minion.cardId, turns});
+    ownerId, instanceId: minion.instanceId, cardId: minion.cardId, turns,
+    ...(options.sourceSpellId ? {sourceSpellId:options.sourceSpellId} : {})});
 }
 
 export function buffCreature(

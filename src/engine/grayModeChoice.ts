@@ -1,4 +1,4 @@
-import {emitClockUpdated,emitManaUpdated,healTarget, syncActiveClockPlayer} from './effects';
+import {allocEventId,emitClockUpdated,emitManaUpdated,healTarget, syncActiveClockPlayer} from './effects';
 import {spendGrayCardTime} from './grayCore';
 import type {GameEvent} from './events';
 import { MATCH_CLOCK_MS, MAX_MANA_PER_COLOR, TURN_GUIDELINE_MS, type GameState, type PlayerId } from './types';
@@ -61,6 +61,10 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
   }else if(mode==='gray-treaty-enemy-clock'){
     addTime(opponent,300_000);
     healTarget(draft,caster,id,{kind:'HERO',playerId:caster},24,events);
+  }
+  if(id===GRAY_RESET&&(mode==='gray-life'||mode==='gray-time')){
+    events.push({type:'COSMIC_CLOCK_RESET_RESOLVED',id:allocEventId(draft),playerId:caster,mode,
+      hp:self.hero.hp,maxHp:self.hero.maxHp,clockMs:draft.clock.remainingMs[caster]});
   }
   emitClockUpdated(draft,events);
 }
