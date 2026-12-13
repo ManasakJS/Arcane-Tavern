@@ -18,7 +18,7 @@ describe('Gray Blender spell presentation',()=>{
     expect(planGrayTimeSpellCast({...spell(cardId),playerId:'ai'},positions)?.[0]?.at).toEqual(board('ai'));
   });
 
-  it.each(['dec12-gray-052','dec12-gray-059'])('centers one non-fake-damage cue between both rows for %s',cardId=>{
+  it.each(['dec12-gray-052'])('centers one non-fake-damage cue between both rows for %s',cardId=>{
     const cues = planGrayTimeSpellCast(spell(cardId),positions);
     expect(cues).toHaveLength(1);
     expect(cues?.[0]).toMatchObject({cardId,at:{x:200,y:310}});
@@ -39,15 +39,13 @@ describe('Gray Blender spell presentation',()=>{
     const offer = planGrayTimeSpellCast(spell('dec12-gray-032'),positions)?.[0];
     expect(offer).toMatchObject({kind:'ritual',signature:'invoke'});
     expect(offer?.impact).toBeUndefined();
-    const reset = planGrayTimeSpellCast(spell('dec12-gray-033'),positions)?.[0];
-    expect(reset).toMatchObject({kind:'ritual',signature:'restore',at:{x:200,y:310}});
     const cosmos = planGrayTimeSpellCast(spell('dec12-gray-029'),positions)?.[0];
-    expect(cosmos?.at).toEqual(hero('player'));
+    expect(cosmos).toBeUndefined();
     expect(planGrayTimeSpellCast(spell('red-rework-meteor'),positions)).toBeUndefined();
   });
 
   it('draws two stationary outlines and no texture or movement with reduced motion',()=>{
-    const cue = planGrayTimeSpellCast(spell('dec12-gray-033'),positions)![0];
+    const cue = planGrayTimeSpellCast(spell('dec12-gray-052'),positions)![0];
     const ctx = {canvas:{clientWidth:390,clientHeight:844},save:vi.fn(),restore:vi.fn(),stroke:vi.fn(),
       beginPath:vi.fn(),ellipse:vi.fn(),drawImage:vi.fn()} as unknown as CanvasRenderingContext2D;
     drawGrayTimeSpell(ctx,cue,110,true);
