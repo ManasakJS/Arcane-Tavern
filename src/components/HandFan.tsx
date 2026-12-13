@@ -1,3 +1,4 @@
+import {queenCreatureBonus} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -411,6 +412,7 @@ export const HandFan: React.FC<HandFanProps> = ({
             const burnSeconds = isHiddenCard ? undefined : getHandBurnSeconds(gameState, 'player', cardInst);
             const baseDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
             const cardDef = baseDef ? withInstanceManaCost(baseDef, cardInst, gameState, 'player') : undefined;
+            const queenBonus = queenCreatureBonus(gameState.players.player,baseDef);
             const check =
               !isAnimating && cardDef
                 ? canPlayCard(gameState, 'player', cardInst.instanceId)
@@ -557,8 +559,8 @@ export const HandFan: React.FC<HandFanProps> = ({
                 >
                   <CardView
                     card={cardDef}
-                    attackOverride={cardInst.handAttackBonus !== undefined ? (cardDef?.attack ?? 0) + cardInst.handAttackBonus : undefined}
-                    healthOverride={cardInst.handHealthPenalty !== undefined ? Math.max(0, (cardDef?.health ?? 0) - cardInst.handHealthPenalty) : undefined}
+                    attackOverride={queenBonus || cardInst.handAttackBonus !== undefined ? (cardDef?.attack ?? 0) + (cardInst.handAttackBonus ?? 0) + queenBonus : undefined}
+                    healthOverride={queenBonus || cardInst.handHealthBonus !== undefined || cardInst.handHealthPenalty !== undefined ? Math.max(0,(cardDef?.health ?? 0) + (cardInst.handHealthBonus ?? 0) + queenBonus - (cardInst.handHealthPenalty ?? 0)) : undefined}
                     cardId={cardDef ? undefined : cardInst.cardId}
                     paintedFrame
                     size={cardSize}

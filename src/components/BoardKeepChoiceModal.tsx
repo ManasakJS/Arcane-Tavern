@@ -1,3 +1,5 @@
+import {EXCALIBUR_WAVE} from '../engine/midasQueen';
+import {MIDAS_REDEPLOY_SLOT,midasRedeployDestinations} from '../engine/midasSupport';
 import {GRAY_SLOT_PREFIX,grayFreeReturnSlots} from '../engine/grayCore';
 import {grayModeOptions} from '../engine/grayModeChoice';
 import {useEffect, useRef, useState} from 'react';
@@ -38,13 +40,20 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const {min,max} = getBoardKeepChoiceBounds(state,'player');
   const candidates = mine ? getBoardKeepChoiceCandidates(state,'player') : [];
   const gray=pending.outcome==='GRAY_PHASE_SLOT';
-  const slots=pending.outcome==='WHITE_BOUNDARY_SLOT'||gray;
-  const selectable=gray?grayFreeReturnSlots(state,'player'):state.players.player.board.map((_,i)=>i);
-  const slotPrefix=gray?GRAY_SLOT_PREFIX:'white-slot-';
+  const midasSlot=pending.outcome==='MIDAS_REDEPLOY_SLOT';
+  const midasPair=pending.outcome==='MIDAS_REDEPLOY_PAIR';
+  const village=pending.outcome==='MIDAS_VILLAGE_EXILE';
+  const slots=pending.outcome==='WHITE_BOUNDARY_SLOT'||gray||midasSlot;
+  const selectable=gray?grayFreeReturnSlots(state,'player'):midasSlot?midasRedeployDestinations(state,'player'):state.players.player.board.map((_,i)=>i);
+  const slotPrefix=gray?GRAY_SLOT_PREFIX:midasSlot?MIDAS_REDEPLOY_SLOT:'white-slot-';
   const eresa=pending.outcome==='ERESA_HP_BUFF';
   const modeChoice=pending.outcome==='GRAY_MODE_CHOICE';
+  const excalibur=pending.outcome==='EXCALIBUR_CHOICE';
   const options=modeChoice?grayModeOptions(pending.casterCardId):[];
-  const title = modeChoice?t('เลือกผลของการ์ด','Choose an effect'):gray?t('เลือกช่องให้ครีเชอร์กลับลงสนาม','Choose where your phased creature returns'):eresa?t('เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4','Choose a friendly creature to receive +0/+4'):slots?t('เลือกช่องเขตแดนฝั่งเรา','Choose your sanctuary slot'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('เลือกครีเชอร์ที่ไม่ถูกลด ATK','Choose a creature to keep its ATK'):pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
+  const title = pending.outcome==='MIDAS_COMMAND'?t('เลือกครีเชอร์สึกหรอ 0–5 ตัว','Choose 0–5 creatures with Wear'):excalibur?t('เลือกผลของ Excalibur','Choose the effect of Excalibur'):midasPair?t('เลือกครีเชอร์ฝ่ายเรา 2 ตัว','Choose two friendly creatures')
+    :midasSlot?t('เลือกช่องว่างที่จะย้ายไป','Choose an empty destination')
+    :village?t('เลือกครีเชอร์ค่าร่าย 0 สองตัว','Choose two zero-cost creatures')
+    :modeChoice?t('เลือกผลของการ์ด','Choose an effect'):gray?t('เลือกช่องให้ครีเชอร์กลับลงสนาม','Choose where your phased creature returns'):eresa?t('เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4','Choose a friendly creature to receive +0/+4'):slots?t('เลือกช่องเขตแดนฝั่งเรา','Choose your sanctuary slot'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('เลือกครีเชอร์ที่ไม่ถูกลด ATK','Choose a creature to keep its ATK'):pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
     : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ส่งใต้เด็ค','Choose a creature to put under your deck')
     : (pending.outcome === 'BOUNCE_HIGHEST' || pending.outcome === 'BOUNCE_NONLEGENDARY') ? t('เลือกครีเชอร์กลับขึ้นมือ','Choose a creature to return to your hand')
     : pending.outcome === 'EXILE_SELECTED_DRAW' ? t('เลือกครีเชอร์ที่จะนำออกจากเกม','Choose creatures to exile')
@@ -58,7 +67,10 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
       {mine ? title :
         t('รออีกฝ่ายเลือก', 'Waiting for the other side to choose')}
     </h2>
-    <p className="text-sm mt-1 mb-2">{modeChoice?t('เลือกหนึ่งผลตามข้อความการ์ด','Choose one of the listed outcomes.'):eresa?t('เอเรซามอบ +0/+4 ให้ครีเชอร์ที่เลือก 1 ตัว','Eresa gives +0/+4 to the single selected creature.'):slots?t('เลือกช่องว่างได้','Empty slots are allowed.'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('ครีเชอร์ที่ไม่ถูกเลือกจะเสีย ATK 4 จนจบเทิร์น','Unselected creatures lose 4 ATK this turn.'):pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
+    <p className="text-sm mt-1 mb-2">{pending.outcome==='MIDAS_COMMAND'?t('เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง','Choose zero for a Letter, or trade chosen creatures for Miners.'):excalibur?t('กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว','Destroy all non-Legendary enemies or choose one enemy Legendary.'):midasPair?t('เลือกตามลำดับที่จะย้าย','Choose in the order they should move.')
+      :midasSlot?t('ครีเชอร์ตัวที่ '+(pending.midasSecondMove?2:1),'Creature '+(pending.midasSecondMove?2:1))
+      :village?t('ครีเชอร์ที่เลือกจะถูกนำออกจากเกม ไม่ลงสุสาน','Exile both creatures without sending them to a graveyard.')
+      :modeChoice?t('เลือกหนึ่งผลตามข้อความการ์ด','Choose one of the listed outcomes.'):eresa?t('เอเรซามอบ +0/+4 ให้ครีเชอร์ที่เลือก 1 ตัว','Eresa gives +0/+4 to the single selected creature.'):slots?t('เลือกช่องว่างได้','Empty slots are allowed.'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('ครีเชอร์ที่ไม่ถูกเลือกจะเสีย ATK 4 จนจบเทิร์น','Unselected creatures lose 4 ATK this turn.'):pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
       : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ ATK ตั้งแต่ 4 ขึ้นไป','Choose a creature with at least 4 ATK.')
       : pending.outcome === 'BOUNCE_NONLEGENDARY' ? t('เลือกครีเชอร์ของคุณที่ไม่ใช่โทเคนหรือระดับตำนาน','Choose one of your non-token, non-Legendary creatures.')
       : pending.outcome === 'BOUNCE_HIGHEST' ? t('เลือกจากครีเชอร์ที่ไม่ใช่โทเคนและมี ATK สูงที่สุด','Choose among your highest-ATK non-token creatures.')
@@ -76,6 +88,9 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
         ? t(`เลือก ${max} ตัว`, `Choose exactly ${max}`)
         : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>
       <div className="flex flex-wrap gap-2 justify-center my-3">
+        {excalibur && <button type="button" disabled={submitted} aria-pressed={selected[0]===EXCALIBUR_WAVE}
+          className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
+          onClick={()=>setSelected([EXCALIBUR_WAVE])}>{t('ทำลายศัตรูที่ไม่ใช่ Legendary ทั้งหมด','Destroy all non-Legendary enemies')}</button>}
         {options.map(option=><button type="button" key={option.id} disabled={submitted} aria-pressed={selected[0]===option.id}
           className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
           onClick={()=>setSelected([option.id])}>{t(option.th,option.en)}</button>)}
@@ -86,13 +101,13 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
           const stats = getEffectiveCreatureStats(state,minion);
           const kept = selected.includes(minion.instanceId);
           return <button type="button" key={minion.instanceId}
-            disabled={submitted || (!kept && selected.length >= max)} aria-pressed={kept}
+            disabled={submitted || (!excalibur && !kept && selected.length >= max)} aria-pressed={kept}
             aria-label={`${cardText(locale,def).name} #${minion.slotIndex+1}, ${stats.attack}/${stats.health}`}
             className="relative rounded-xl ring-offset-black ring-offset-2 ring-amber-400 focus-visible:ring-2 aria-pressed:ring-2 disabled:opacity-45"
-            onClick={() => setSelected(current => kept ? current.filter(id => id !== minion.instanceId) : [...current,minion.instanceId])}>
+            onClick={() => setSelected(current => kept ? current.filter(id => id !== minion.instanceId) : excalibur ? [minion.instanceId] : [...current,minion.instanceId])}>
             <CardView card={def} size="xs" selected={kept} attackOverride={stats.attack}
               healthOverride={stats.health} maxHealthOverride={stats.maxHealth} armorOverride={stats.armor}/>
-            <span className="block pt-1 text-[10px] text-tavern-parchment">{pending.outcome === 'BOTTOM_ORDER' && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}#{minion.slotIndex+1}</span>
+            <span className="block pt-1 text-[10px] text-tavern-parchment">{(pending.outcome === 'BOTTOM_ORDER' || midasPair) && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}#{minion.slotIndex+1}{village ? (minion.ownerId==='player'?t(' · เรา',' · Yours'):t(' · ศัตรู',' · Enemy')) : ''}</span>
           </button>;
         })}
       </div>

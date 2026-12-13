@@ -1,4 +1,4 @@
-import { hasBakedSpellIntro, warmLegendaryIntro } from '@/vfx/legendaryRefresh';
+import { hasBakedSpellIntro, warmLegendaryIntro, drawLegendaryIntro, MIDAS_NATIVE_PROP_IDS } from '@/vfx/legendaryRefresh';
 import { ICE_STORM_ID } from '@/vfx/authoredBattleSpells';
 import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
@@ -109,6 +109,7 @@ export function VfxCanvas() {
     }
 
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
+    const midasProps: Array<{id:string;side:'player'|'ai';start:number}> = [];
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const narrativeFxMobile = () => isLedgerMobileDevice(navigator.userAgent,
       Boolean(window.matchMedia?.('(pointer: coarse)').matches), navigator.maxTouchPoints > 0,
@@ -161,7 +162,7 @@ export function VfxCanvas() {
         wake();
         return;
       }
-      if (cmd.type === 'CLEAR_ALL') spellFx.length = 0;
+      if (cmd.type === 'CLEAR_ALL') spellFx.length = midasProps.length = 0;
       engine.spawn(cmd);
       wake();
     });
@@ -175,7 +176,7 @@ export function VfxCanvas() {
       if (next.gameState?.matchId !== previous.gameState?.matchId) {
         shifts.length = 0;
         summonFx.length = 0;
-        spellFx.length = 0;
+        spellFx.length = midasProps.length = 0;
         seenSummons.clear();
       }
       if (!document.hidden && next.displayState !== previous.displayState) {
@@ -188,6 +189,13 @@ export function VfxCanvas() {
       }
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
+      if (!reduceMotion?.matches && (event.type==='FIELD_PLAYED'||event.type==='SCHEDULED_SPELL_IMPACT'||event.type==='SPELL_CAST') &&
+          MIDAS_NATIVE_PROP_IDS.has(event.cardId) && (event.cardId!=='dec13-midas-037'||event.type==='SCHEDULED_SPELL_IMPACT')){
+        warmLegendaryIntro(event.cardId,narrativeWantsHD());
+        if(midasProps.length>=3)midasProps.shift();
+        midasProps.push({id:event.cardId,side:event.playerId,start:performance.now()});
+        wake();
+      }
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
         warmLegendaryIntro(event.cardId,narrativeWantsHD());
         if(event.cardId===LEDGER_ID)warmSevenCities(narrativeWantsHD());
@@ -208,6 +216,7 @@ export function VfxCanvas() {
       } else if (event.type === 'MINION_SUMMONED' && !seenSummons.has(event.id)) {
         if (!reduceMotion?.matches && (event.cardId === ERESA_DAY || event.cardId === ERESA_NIGHT)) prepareEresaShift();
         const summon = getLegendarySummon(event.cardId);
+        if(summon?.nativeId)warmLegendaryIntro(summon.nativeId,narrativeWantsHD());
         if (!summon) return;
         if(seenSummons.size >= 128) seenSummons.delete(seenSummons.values().next().value!);
         seenSummons.add(event.id);
@@ -239,7 +248,7 @@ export function VfxCanvas() {
     let hadActiveFrame = false;
 
     const hasWork = () =>
-      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
+      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || midasProps.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
 
     function wake() {
       if (rafId !== undefined || document.hidden || (!hasWork() && !hadActiveFrame)) return;
@@ -254,7 +263,7 @@ export function VfxCanvas() {
       }
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       rafId = undefined;
-      crests.length = summonFx.length = spellFx.length = shifts.length = 0;
+      crests.length = summonFx.length = spellFx.length = midasProps.length = shifts.length = 0;
       engine.clear();
       if (hadActiveFrame) ctx.clearRect(0, 0, viewportW, viewportH);
       hadActiveFrame = false;
@@ -280,6 +289,15 @@ export function VfxCanvas() {
           if (age >= spellMotionLifetime(fx.cue, reduce)) spellFx.splice(i, 1);
           else drawSpellMotion(ctx, fx.cue, age, qualityRef.current, reduce,
             (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||hasBakedSpellIntro(fx.cue.cardId))) ? narrativeFxMobile() : compactSpellFx, particleBudget);
+        }
+        for(let i=midasProps.length-1;i>=0;i--){
+          const fx=midasProps[i],t=(nowMs-fx.start)/2400;
+          if(t>=1||reduceMotion?.matches){midasProps.splice(i,1);continue;}
+          const w=Math.min(viewportW*.87,viewportH*1.18,655),h=w*9/16;
+          const field=fx.id==='dec13-midas-013'?getSlotCenter(fx.side,0,'FIELD'):null;
+          const x=Math.min(viewportW-w/2-6,Math.max(w/2+6,field?.x??viewportW/2));
+          const y=Math.min(viewportH-h/2-6,Math.max(h/2+6,field?.y??viewportH*.5));
+          drawLegendaryIntro(ctx,fx.id,t,{x,y,w,h},false,narrativeWantsHD());
         }
         for (let i = summonFx.length - 1; i >= 0; i--) {
           const fx = summonFx[i];
