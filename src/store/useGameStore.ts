@@ -1,3 +1,4 @@
+import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
 import {validMidasHandChoice} from '@/engine/midas';
 import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback, type PveMove, type PveTicket } from '@/engine/pveActions';
@@ -1111,7 +1112,9 @@ function buildLogLanguage(
               ? (en ? `${card.nameEn} was shuffled into its owner's deck` : `${card.name} ถูกสับกลับเข้าเด็คเจ้าของ`)
             : event.destination === 'EXILE'
               ? (en ? `${card.nameEn} was exiled` : `${card.name} ถูกนำออกจากเกม`)
-              : (en ? `${card.nameEn} dissipated` : `${card.name} สลายไป`);
+              : event.destination === 'GRAVEYARD'
+                ? (en ? `${card.nameEn} was sent to its owner's graveyard` : `${card.name} ถูกส่งลงสุสานเจ้าของ`)
+                : (en ? `${card.nameEn} dissipated` : `${card.name} สลายไป`);
         entries.push({id: `log_${event.id}`, turn: currentTurn, playerId: event.ownerId,
           text, kind: 'card'});
         break;
@@ -4668,7 +4671,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (Array.isArray(instanceId)) {
         if (!gameState || isAnimating ||
           !(validEndTurnDiscardChoice(gameState, 'player', instanceId) ||
-            validGrayDragonEyesChoice(gameState, 'player', instanceId) || validMidasHandChoice(gameState,'player',instanceId))) return;
+            validGrayDragonEyesChoice(gameState, 'player', instanceId) || validMidasHandChoice(gameState,'player',instanceId) ||
+            !!gameState.pendingDrawHandChoice&&isEdenHandChoice(gameState.pendingDrawHandChoice.destination)&&validEdenHandChoice(gameState,'player',gameState.pendingDrawHandChoice.destination,instanceId))) return;
         sfx.play('click');
         executePlayerAction({type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',
           instanceId:instanceId[0]??'',instanceIds:instanceId});
