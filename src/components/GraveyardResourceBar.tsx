@@ -241,7 +241,9 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
               )
             : color === 'BLUE' && waterDropAppliesWet(gameState,'player')
               ? t('มอบ Wet 1 ให้ครีเชอร์ศัตรู 1 ตัว', 'Apply 1 Wet to an enemy creature.')
-              : t(meta.description),
+              : color==='GREEN' && player.fertilizerUpgradedForMatch
+                ? t('ปุ๋ย 2 หน่วยเรียกไฮดร้าหนึ่งหัว 1/1 ใช้ได้ 4 ครั้งต่อเทิร์น', 'Spend 2 Fertilizer to summon a 1/1 One-Headed Hydra, up to four times per turn.')
+                : t(meta.description),
           color === 'RED' && !player.flameUpgradedForMatch && flameAppliesBurn(gameState, 'player') ? t('จอมเวทเพลิงไฟ: ให้ Burn 1 Stack แทนดาเมจ', 'Flame Wizard: Apply one Burn stack instead of damage.') : null,
           t(`ใช้ ${check.effectiveCost} หน่วย | เหลือสิทธิ์เทิร์นนี้ ${remainingUses}/${check.effectiveMaxUses}`, `Cost: ${check.effectiveCost}. Uses left this turn: ${remainingUses}/${check.effectiveMaxUses}`),
           !check.valid && check.reason ? t(`สถานะ: ${check.reason}`, `Status: ${resourceReason}`) : null,

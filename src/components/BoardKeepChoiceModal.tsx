@@ -1,3 +1,4 @@
+import {getHydraGraveChoiceCandidates} from '../engine/reducer';
 import {EXCALIBUR_WAVE} from '../engine/midasQueen';
 import {MIDAS_REDEPLOY_SLOT,midasRedeployDestinations} from '../engine/midasSupport';
 import {GRAY_SLOT_PREFIX,grayFreeReturnSlots} from '../engine/grayCore';
@@ -39,6 +40,8 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const mine = pending.playerId === 'player';
   const {min,max} = getBoardKeepChoiceBounds(state,'player');
   const candidates = mine ? getBoardKeepChoiceCandidates(state,'player') : [];
+  const hydra=pending.outcome==='HYDRA_GRAVE';
+  const hydraCards = hydra && mine ? getHydraGraveChoiceCandidates(state,'player') : [];
   const gray=pending.outcome==='GRAY_PHASE_SLOT';
   const midasSlot=pending.outcome==='MIDAS_REDEPLOY_SLOT';
   const midasPair=pending.outcome==='MIDAS_REDEPLOY_PAIR';
@@ -50,7 +53,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const modeChoice=pending.outcome==='GRAY_MODE_CHOICE';
   const excalibur=pending.outcome==='EXCALIBUR_CHOICE';
   const options=modeChoice?grayModeOptions(pending.casterCardId):[];
-  const title = pending.outcome==='MIDAS_COMMAND'?t('เลือกครีเชอร์สึกหรอ 0–5 ตัว','Choose 0–5 creatures with Wear'):excalibur?t('เลือกผลของ Excalibur','Choose the effect of Excalibur'):midasPair?t('เลือกครีเชอร์ฝ่ายเรา 2 ตัว','Choose two friendly creatures')
+  const title = hydra ? t('เลือกการ์ดไฮดร้าในสุสาน','Choose Hydra cards from your graveyard') : pending.outcome==='MIDAS_COMMAND'?t('เลือกครีเชอร์สึกหรอ 0–5 ตัว','Choose 0–5 creatures with Wear'):excalibur?t('เลือกผลของ Excalibur','Choose the effect of Excalibur'):midasPair?t('เลือกครีเชอร์ฝ่ายเรา 2 ตัว','Choose two friendly creatures')
     :midasSlot?t('เลือกช่องว่างที่จะย้ายไป','Choose an empty destination')
     :village?t('เลือกครีเชอร์ค่าร่าย 0 สองตัว','Choose two zero-cost creatures')
     :modeChoice?t('เลือกผลของการ์ด','Choose an effect'):gray?t('เลือกช่องให้ครีเชอร์กลับลงสนาม','Choose where your phased creature returns'):eresa?t('เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4','Choose a friendly creature to receive +0/+4'):slots?t('เลือกช่องเขตแดนฝั่งเรา','Choose your sanctuary slot'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('เลือกครีเชอร์ที่ไม่ถูกลด ATK','Choose a creature to keep its ATK'):pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
@@ -67,7 +70,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
       {mine ? title :
         t('รออีกฝ่ายเลือก', 'Waiting for the other side to choose')}
     </h2>
-    <p className="text-sm mt-1 mb-2">{pending.outcome==='MIDAS_COMMAND'?t('เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง','Choose zero for a Letter, or trade chosen creatures for Miners.'):excalibur?t('กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว','Destroy all non-Legendary enemies or choose one enemy Legendary.'):midasPair?t('เลือกตามลำดับที่จะย้าย','Choose in the order they should move.')
+    <p className="text-sm mt-1 mb-2">{hydra ? t('นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่','Only the chosen cards are exiled. Hero targets are not affected.') : pending.outcome==='MIDAS_COMMAND'?t('เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง','Choose zero for a Letter, or trade chosen creatures for Miners.'):excalibur?t('กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว','Destroy all non-Legendary enemies or choose one enemy Legendary.'):midasPair?t('เลือกตามลำดับที่จะย้าย','Choose in the order they should move.')
       :midasSlot?t('ครีเชอร์ตัวที่ '+(pending.midasSecondMove?2:1),'Creature '+(pending.midasSecondMove?2:1))
       :village?t('ครีเชอร์ที่เลือกจะถูกนำออกจากเกม ไม่ลงสุสาน','Exile both creatures without sending them to a graveyard.')
       :modeChoice?t('เลือกหนึ่งผลตามข้อความการ์ด','Choose one of the listed outcomes.'):eresa?t('เอเรซามอบ +0/+4 ให้ครีเชอร์ที่เลือก 1 ตัว','Eresa gives +0/+4 to the single selected creature.'):slots?t('เลือกช่องว่างได้','Empty slots are allowed.'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('ครีเชอร์ที่ไม่ถูกเลือกจะเสีย ATK 4 จนจบเทิร์น','Unselected creatures lose 4 ATK this turn.'):pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
@@ -86,7 +89,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
     {mine && <>
       <p className="text-sm mt-2">{min === max
         ? t(`เลือก ${max} ตัว`, `Choose exactly ${max}`)
-        : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>
+        : hydra ? t(`เลือกได้สูงสุด ${max} ใบ`, `Choose up to ${max} cards`) : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>
       <div className="flex flex-wrap gap-2 justify-center my-3">
         {excalibur && <button type="button" disabled={submitted} aria-pressed={selected[0]===EXCALIBUR_WAVE}
           className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
@@ -96,7 +99,18 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
           onClick={()=>setSelected([option.id])}>{t(option.th,option.en)}</button>)}
         {slots && state.players.player.board.map((m,i)=><button key={i} type="button" disabled={submitted || !selectable.includes(i)} aria-pressed={selected[0]===slotPrefix+i} onClick={()=>setSelected([slotPrefix+i])}
           className="rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800">{i+1} · {m?cardText(locale,getCardDef(m.cardId)).name:t('ว่าง','Empty')}</button>)}
-        {!slots && !modeChoice && candidates.map(minion => {
+        {hydraCards.map((card,i) => {
+          const def=getCardDef(card.cardId);
+          const kept=selected.includes(card.instanceId);
+          return <button type="button" key={card.instanceId}
+            disabled={submitted || (!kept && selected.length >= max)} aria-pressed={kept}
+            aria-label={`${cardText(locale,def).name} #${i+1}`}
+            className="relative rounded-xl ring-offset-black ring-offset-2 ring-amber-400 focus-visible:ring-2 aria-pressed:ring-2 disabled:opacity-45"
+            onClick={() => setSelected(current => kept ? current.filter(id => id!==card.instanceId) : [...current,card.instanceId])}>
+            <CardView card={def} size="xs" selected={kept}/>
+          </button>;
+        })}
+        {!hydra && !slots && !modeChoice && candidates.map(minion => {
           const def = getCardDef(minion.cardId);
           const stats = getEffectiveCreatureStats(state,minion);
           const kept = selected.includes(minion.instanceId);
