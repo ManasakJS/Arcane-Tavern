@@ -1,3 +1,4 @@
+import grayManifest from '@/data/gray-time-vfx.json';
 import manifest from '@/data/eden-legendary-vfx.json';
 import emberManifest from '@/data/ember-legendary-vfx.json';
 import type { Point } from './types';
@@ -11,10 +12,10 @@ export const EDEN_CREATURE_IDS:ReadonlySet<string>=new Set([
 export const EDEN_SPELL_IDS:ReadonlySet<string>=new Set([
   EDEN_WARNING_ID,'dec11-white-041','dec13-eden-017',
 ]);
-const clips={...manifest,...emberManifest} as Readonly<Partial<Record<string,NativeAtlas>>>;
+const clips={...manifest,...emberManifest,...grayManifest} as Readonly<Partial<Record<string,NativeAtlas>>>;
 const imageCache=new Map<string,Map<number,HTMLImageElement>>();
 const maxCachedClips=4;
-const baseUrl=(key:string)=>import.meta.env.BASE_URL+'fx/'+(key.startsWith('dec13-ember-')?'ember-legendary':'eden-legendary')+'/';
+const baseUrl=(key:string)=>import.meta.env.BASE_URL+'fx/'+(key.startsWith('dec13-ember-')?'ember-legendary':key.startsWith('dec13-time-')?'gray-time':'eden-legendary')+'/';
 export const edenLegendaryCardClip=(id:string|undefined):string|undefined=>id&&clips[id]?id:undefined;
 
 export function edenLegendaryDuration(key:string,fallback:number) {
