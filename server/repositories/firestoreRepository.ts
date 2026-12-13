@@ -1,4 +1,5 @@
-import { applyVerifiedPveVictory, readPveProgress, type PveWinResult } from '../../src/engine/pveProgress';
+import { accountProgress, pveReceipt, settleVerifiedMatch } from './accountProgress';
+import { MAX_STAGE, type PveProgress, type PveMatchResult } from '../../src/engine/pveProgress';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
   DeckLimitError,
@@ -9,6 +10,8 @@ import {
   type MatchOutcome,
   type PlayerProfile,
   type StoredCustomDeck,
+  type StoredPveMatch,
+  type VerifiedPveMatch,
 } from './types';
 
 const DEFAULT_MMR = 1000;
@@ -44,6 +47,7 @@ export class FirestorePlayerRepository implements IPlayerRepository {
         const existing = snap.data() as PlayerProfile;
         const updated: PlayerProfile = {
           ...existing,
+          ...accountProgress(existing),
           id: playerId,
           displayName: sanitizedName,
           updatedAt: now,
@@ -59,7 +63,7 @@ export class FirestorePlayerRepository implements IPlayerRepository {
         wins: 0,
         losses: 0,
         draws: 0,
-        pveProgress: readPveProgress(),
+        ...accountProgress(),
         createdAt: now,
         updatedAt: now,
       };
@@ -69,20 +73,56 @@ export class FirestorePlayerRepository implements IPlayerRepository {
   }
 
   async getProfile(playerId: string): Promise<PlayerProfile | null> {
-    const snap = await this.db.collection('users').doc(playerId).get();
-    if (!snap.exists) return null;
-    const data = snap.data() as PlayerProfile | undefined;
-    return data ? { ...data, id: playerId, pveProgress: readPveProgress(data.pveProgress) } : null;
-  }
-
-  async recordVerifiedPveWin(playerId: string, stage: number): Promise<PveWinResult | null> {
     const ref = this.db.collection('users').doc(playerId);
-    return this.db.runTransaction(async (tx) => {
+    return this.db.runTransaction(async tx => {
       const snap = await tx.get(ref);
       if (!snap.exists) return null;
-      const result = applyVerifiedPveVictory((snap.data() as PlayerProfile).pveProgress, stage);
-      if (result.advanced) tx.set(ref, { pveProgress: result.progress, updatedAt: Date.now() }, { merge: true });
+      const data = snap.data() as PlayerProfile;
+      const grant = accountProgress(data);
+      if (!data.starterGoldGranted) tx.set(ref, grant, { merge: true });
+      return { ...data, ...grant, id: playerId };
+    });
+  }
+
+  async recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null> {
+    const ref = this.db.collection('users').doc(playerId);
+    const logRef = ref.collection('pveMatchLogs').doc(match.runId);
+    return this.db.runTransaction(async tx => {
+      const [snap, log] = await Promise.all([tx.get(ref), tx.get(logRef)]);
+      if (!snap.exists) return null;
+      const data = snap.data() as PlayerProfile;
+      const {pveProgress} = accountProgress(data);
+      if (log.exists) return pveReceipt(pveProgress, log.data() as StoredPveMatch);
+      const result = settleVerifiedMatch(pveProgress, match);
+      if (result.advanced || !data.starterGoldGranted) {
+        tx.set(ref, { starterGoldGranted: true, pveProgress: result.progress, updatedAt: Date.now() }, { merge: true });
+      }
+      tx.set(logRef, {...match, advanced:result.advanced, goldAwarded:result.goldAwarded});
       return result;
+    });
+  }
+
+  async getVerifiedPveMatch(playerId: string, runId: string): Promise<PveMatchResult | null> {
+    const ref = this.db.collection('users').doc(playerId);
+    return this.db.runTransaction(async tx => {
+      const log = await tx.get(ref.collection('pveMatchLogs').doc(runId));
+      if (!log.exists) return null;
+      const profile = await tx.get(ref);
+      if (!profile.exists) return null;
+      return pveReceipt(accountProgress(profile.data() as PlayerProfile).pveProgress, log.data() as StoredPveMatch);
+    });
+  }
+
+  async choosePveEnding(playerId: string, ending: NonNullable<PveProgress['ending']>) {
+    const ref = this.db.collection('users').doc(playerId);
+    return this.db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return null;
+      const progress = accountProgress(snap.data() as PlayerProfile).pveProgress;
+      if (progress.clearedStages !== MAX_STAGE) return null;
+      const pveProgress = { ...progress, ending: progress.ending ?? ending };
+      tx.set(ref, { starterGoldGranted: true, pveProgress, updatedAt: Date.now() }, { merge: true });
+      return pveProgress;
     });
   }
 

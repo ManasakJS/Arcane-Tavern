@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { audioBus } from '@/audio/audioBus';
 import { bgm, getAppBgmMood } from '@/audio/bgm';
 import { useViewportMode } from '@/hooks/useViewportMode';
-import { useAuthStore } from '@/store/useAuthStore';
+import { launchAccountPve, selectAccountEnding, useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
 import { AuthModal } from './components/AuthModal';
 import { LobbyScreen } from './components/LobbyScreen';
@@ -36,6 +36,16 @@ const AppContent: React.FC = () => {
   const openPveCampaign = useGameStore((s) => s.openPveCampaign);
   const startPveMatch = useGameStore((s) => s.startPveMatch);
   const returnToLobby = useGameStore((s) => s.returnToLobby);
+  const uid = useAuthStore(s => s.user?.uid);
+  const authStatus = useAuthStore(s => s.status);
+  const profileReady = useAuthStore(s => s.profile?.id === s.user?.uid && !!s.profile?.pveProgress);
+  const saving = useGameStore(s => s.pveSaving);
+  const saveError = useGameStore(s => s.pveSaveError);
+  const [launching, setLaunching] = useState(false);
+  useEffect(() => { setPveError(null); }, [uid]);
+  useEffect(() => {
+    if (uid && screen === 'PVE' && !saving && !saveError) void useAuthStore.getState().refreshProfile();
+  }, [uid,screen,saving,saveError]);
   const pveProgress = useGameStore((s) => s.pveProgress);
   const pveLastResult = useGameStore((s) => s.pveLastResult);
   const pveLastNpcId = useGameStore((s) => s.pveLastNpcId);
@@ -152,13 +162,37 @@ const AppContent: React.FC = () => {
     const deck = getDeckList().find((d) => d.id === settings.playerDeckId);
     return (
       <Suspense fallback={<div role="status" className="p-6 text-amber-100">{t('กำลังเปิดแคมเปญ…', 'Opening campaign…')}</div>}>
-        <PveCampaign
+        <PveCampaign key={uid ?? 'offline'}
+          account={!!uid} accountEnding={pveProgress.ending}
+          onEnding={uid ? async ending => {
+            try { await selectAccountEnding(uid,ending); setPveError(null); }
+            catch { setPveError(t('บันทึกตอนจบไม่ได้ ลองอีกครั้ง', 'Cannot save ending. Please retry.')); }
+          } : undefined}
+          saving={saving || launching}
+          onRetry={saveError ? () => useGameStore.getState().retryPveSave() : undefined}
+          onDismiss={saveError ? () => useGameStore.getState().dismissPveSave() : undefined}
           clearedStages={pveProgress.clearedStages} gold={pveProgress.gold}
           deckName={deck ? t(deck.name, deck.nameEn) : t('เด็คเริ่มต้น', 'Starter deck')}
           matchResult={pveLastResult ?? undefined} initialNpcId={pveLastResult?.npcId ?? pveLastNpcId ?? undefined}
           launchError={pveError ?? undefined}
-          onStart={(npcId) => {
-            if (startPveMatch(npcId)) setPveError(null);
+          onStart={async (npcId) => {
+            if (saving || launching || saveError) return;
+            if (authStatus === 'LOADING' || (uid && !profileReady)) {
+              setPveError(t('กำลังโหลดบัญชี โปรดลองอีกครั้ง', 'Waiting for account. Try again.'));
+              void useAuthStore.getState().refreshProfile();
+              return;
+            }
+            if (uid && deck) {
+              setLaunching(true);
+              try {
+                if (await launchAccountPve(uid,npcId,deck)) setPveError(null);
+                else setPveError(t('เริ่มด่านไม่ได้ ตรวจสอบเด็คและด่าน', 'Check deck and stage.'));
+              } catch {
+                setPveError(t('เริ่มด่านออนไลน์ไม่ได้ ตรวจสอบการเชื่อมต่อและเด็ค', 'Unable to start. Check connection and deck.'));
+              } finally { setLaunching(false); }
+              return;
+            }
+            if (!uid && startPveMatch(npcId)) setPveError(null);
             else setPveError(t('ยังเริ่มด่านนี้ไม่ได้ เช็กว่าด่านปลดล็อกแล้วและเด็คมีการ์ดที่ใช้ได้ครบ 40 ใบ', 'Check that this Episode is unlocked and the deck has 40 legal cards.'));
           }}
           onClose={() => { setPveError(null); returnToLobby(); }}

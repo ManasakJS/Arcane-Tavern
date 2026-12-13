@@ -15,6 +15,12 @@ type Episode = {
 type Chapter = { number: number; id: string; theme: string; color: string; leader: string; story: string; stages: Episode[] };
 
 export type PveCampaignProps = {
+  account?: boolean;
+  accountEnding?: CampaignEnding;
+  onEnding?: (choice: CampaignEnding) => Promise<void>;
+  saving?: boolean;
+  onRetry?: () => void;
+  onDismiss?: () => void;
   clearedStages: number;
   gold: number;
   deckName: string;
@@ -83,7 +89,7 @@ function EpisodePortrait({ episode, frame, chapterId }: { episode: Episode; fram
   );
 }
 
-export default function PveCampaign({ clearedStages, gold, deckName, onStart, onClose, initialNpcId, launchError, matchResult }: PveCampaignProps) {
+export default function PveCampaign({ account,accountEnding,onEnding,saving,onRetry,onDismiss,clearedStages, gold, deckName, onStart, onClose, initialNpcId, launchError, matchResult }: PveCampaignProps) {
   const { t } = useLocale();
   const progress = readPveProgress({ clearedStages, gold });
   const [chapterNumber, setChapterNumber] = useState(() => chapters.find((ch) =>
@@ -91,7 +97,10 @@ export default function PveCampaign({ clearedStages, gold, deckName, onStart, on
   const chapter = chapters.find((ch) => ch.number === chapterNumber && progress.clearedStages >= (ch.number - 1) * PVE_STAGES_PER_CHAPTER);
   const [selected, setSelected] = useState<Episode>();
   const [dialogueIndex, setDialogueIndex] = useState(0);
-  const [ending, setEnding] = useState<CampaignEnding | undefined>(readEnding);
+  const [localEnding, setEnding] = useState<CampaignEnding | undefined>(() => account ? undefined : readEnding());
+  const ending = account ? accountEnding : localEnding;
+  const [choosing,setChoosing] = useState(false);
+  const goldLabel = account ? t('ทองบัญชี','Account Gold') : t('ทอง PvE ในเครื่อง','Local PvE Gold');
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const previousButton = useRef<HTMLButtonElement | null>(null);
@@ -160,6 +169,12 @@ export default function PveCampaign({ clearedStages, gold, deckName, onStart, on
 
   function chooseEnding(choice: CampaignEnding) {
     if (ending || progress.clearedStages !== chapters.length * PVE_STAGES_PER_CHAPTER) return;
+    if (account) {
+      if (!onEnding || choosing) return;
+      setChoosing(true);
+      void onEnding(choice).finally(() => setChoosing(false));
+      return;
+    }
     setEnding(choice);
     try { localStorage.setItem(endingKey, choice); } catch { /* Ending can still be read this session. */ }
   }
@@ -183,11 +198,17 @@ export default function PveCampaign({ clearedStages, gold, deckName, onStart, on
             <div><small>PROJECT ARCANE TCG · PVE CAMPAIGN</small><h1>{t('คืนที่โลกไม่ยอมจบ', 'The Night That Would Not End')}</h1></div>
           </div>
           <div className="pve-campaign__header-side">
-            <output aria-label={t('ทอง PvE ในเครื่อง', 'Local PvE Gold')}>{t('ทอง PvE ในเครื่อง', 'Local PvE Gold')} <b>{progress.gold.toLocaleString()}</b></output>
+            <output aria-label={goldLabel}>{goldLabel} <b>{progress.gold.toLocaleString()}</b></output>
             <button type="button" onClick={onClose}>{t('กลับโรงเตี๊ยม', 'Back to Tavern')}</button>
           </div>
         </header>
 
+        {saving && <p role="status" className="pve-campaign__notice">{t('กำลังซิงก์กับบัญชี…','Syncing account…')}</p>}
+        {onRetry && <div role="alert" className="pve-campaign__notice">
+          {t('ยังไม่ได้บันทึกผลด่านนี้ โปรดลองใหม่ก่อนปิดเกม','Stage not saved yet. Retry before closing.')}
+          <button type="button" onClick={onRetry}>{t('ลองบันทึกใหม่','Retry save')}</button>
+          <button type="button" onClick={onDismiss}>{t('ทิ้งผลที่ยังไม่ได้บันทึก','Discard unsaved result')}</button>
+        </div>}
         {matchResult && (
           <p className={`pve-campaign__notice${matchResult.won ? ' is-won' : ''}`} role="status">
             {matchResult.won ? t('ชนะการต่อสู้', 'Battle won') : t('ยังไม่ผ่านด่านนี้ ลองใหม่ได้', 'Episode not cleared. Try again.')}
@@ -205,8 +226,8 @@ export default function PveCampaign({ clearedStages, gold, deckName, onStart, on
                 <p>{t('เจ้าสาวส่งกุญแจเฟืองให้เจ้า “จะให้ระฆังดังเมื่อไหร่ คราวนี้เจ้าเลือกเอง”',
                   'The Bride hands you the winding key. “This time, you decide when the bell rings.”')}</p>
                 <div className="pve-campaign__ending-options">
-                  <button type="button" onClick={() => chooseEnding('dawn')}>{t('ปล่อยให้รุ่งเช้ามาถึง', 'Let dawn come')}</button>
-                  <button type="button" onClick={() => chooseEnding('one-more-night')}>{t('ยืดคืนอีกครั้งเพื่อช่วยคนที่เหลือ', 'Hold the night once more to rescue the others')}</button>
+                  <button type="button" disabled={choosing} onClick={() => chooseEnding('dawn')}>{t('ปล่อยให้รุ่งเช้ามาถึง', 'Let dawn come')}</button>
+                  <button type="button" disabled={choosing} onClick={() => chooseEnding('one-more-night')}>{t('ยืดคืนอีกครั้งเพื่อช่วยคนที่เหลือ', 'Hold the night once more to rescue the others')}</button>
                 </div>
               </>}
           </section>

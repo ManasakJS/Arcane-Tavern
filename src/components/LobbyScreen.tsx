@@ -298,6 +298,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                 </span>
                 <span className="lobby-account-pill__mmr">
                   {authProfile?.mmr ?? 1000} MMR
+                  {authProfile?.pveProgress && <> · {authProfile.pveProgress.gold.toLocaleString()} Gold</>}
                 </span>
               </>
             ) : (

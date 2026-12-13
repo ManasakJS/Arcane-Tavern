@@ -1,4 +1,5 @@
-import { applyVerifiedPveVictory, readPveProgress, type PveWinResult } from '../../src/engine/pveProgress';
+import { accountProgress, pveReceipt, settleVerifiedMatch } from './accountProgress';
+import { MAX_STAGE, type PveProgress, type PveMatchResult } from '../../src/engine/pveProgress';
 import {
   DeckLimitError,
   MAX_CUSTOM_DECKS_PER_USER,
@@ -11,6 +12,8 @@ import {
   type MatchSummary,
   type PlayerProfile,
   type StoredCustomDeck,
+  type StoredPveMatch,
+  type VerifiedPveMatch,
 } from './types';
 
 const DEFAULT_MMR = 1000;
@@ -19,6 +22,7 @@ const DEFAULT_LOSS_DELTA = -25;
 
 export class InMemoryPlayerRepository implements IPlayerRepository {
   private readonly profiles = new Map<string, PlayerProfile>();
+  private readonly pveMatches = new Map<string, StoredPveMatch>();
 
   async upsertGuest(playerId: string, displayName: string): Promise<PlayerProfile> {
     const now = Date.now();
@@ -28,6 +32,7 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
     if (existing) {
       const updated: PlayerProfile = {
         ...existing,
+        ...accountProgress(existing),
         displayName: sanitizedName,
         updatedAt: now,
       };
@@ -42,7 +47,7 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
       wins: 0,
       losses: 0,
       draws: 0,
-      pveProgress: readPveProgress(),
+      ...accountProgress(),
       createdAt: now,
       updatedAt: now,
     };
@@ -52,15 +57,36 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
 
   async getProfile(playerId: string): Promise<PlayerProfile | null> {
     const profile = this.profiles.get(playerId);
-    return profile ? { ...profile, pveProgress: readPveProgress(profile.pveProgress) } : null;
+    return profile ? { ...profile, ...accountProgress(profile) } : null;
   }
 
-  async recordVerifiedPveWin(playerId: string, stage: number): Promise<PveWinResult | null> {
+  async choosePveEnding(playerId: string, ending: NonNullable<PveProgress['ending']>) {
+    const profile = this.profiles.get(playerId);
+    const progress = profile?.pveProgress;
+    if (!profile || !progress || progress.clearedStages !== MAX_STAGE) return null;
+    const pveProgress = { ...progress, ending: progress.ending ?? ending };
+    this.profiles.set(playerId, { ...profile, pveProgress, updatedAt: Date.now() });
+    return { ...pveProgress };
+  }
+
+  async recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null> {
     const profile = this.profiles.get(playerId);
     if (!profile) return null;
-    const result = applyVerifiedPveVictory(profile.pveProgress, stage);
+    const key = JSON.stringify([playerId, match.runId]);
+    const {pveProgress} = accountProgress(profile);
+    const prior = this.pveMatches.get(key);
+    if (prior) return pveReceipt(pveProgress, prior);
+    const result = settleVerifiedMatch(pveProgress, match);
     if (result.advanced) this.profiles.set(playerId, { ...profile, pveProgress: { ...result.progress }, updatedAt: Date.now() });
+    this.pveMatches.set(key, {...match, advanced:result.advanced, goldAwarded:result.goldAwarded});
+    if (this.pveMatches.size > 2048) this.pveMatches.delete(this.pveMatches.keys().next().value!);
     return result;
+  }
+
+  async getVerifiedPveMatch(playerId: string, runId: string): Promise<PveMatchResult | null> {
+    const profile = this.profiles.get(playerId);
+    const log = this.pveMatches.get(JSON.stringify([playerId,runId]));
+    return profile && log ? pveReceipt(accountProgress(profile).pveProgress,log) : null;
   }
 
   async recordMatchResult(

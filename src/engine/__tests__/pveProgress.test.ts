@@ -26,14 +26,18 @@ describe('PvE chapter gold', () => {
     const repo = new InMemoryPlayerRepository();
     await repo.upsertGuest('player-1', 'One');
     await repo.upsertGuest('player-2', 'Two');
-    for (let stage = 1; stage < 10; stage++) await repo.recordVerifiedPveWin('player-1', stage);
+    const win = (stage:number, runId = String(stage)) => ({
+      runId,npcId:'episode-'+stage,stage,won:true,outcome:'WIN',endReason:'HP_ZERO',
+      turnsPlayed:10,startedAt:100,endedAt:200,
+    } as const);
+    for (let stage = 1; stage < 10; stage++) await repo.recordVerifiedPveMatch('player-1', win(stage));
     const results = await Promise.all([
-      repo.recordVerifiedPveWin('player-1', 10),
-      repo.recordVerifiedPveWin('player-1', 10),
+      repo.recordVerifiedPveMatch('player-1', win(10)),
+      repo.recordVerifiedPveMatch('player-1', win(10, 'another-run')),
     ]);
     expect(results.map((r) => r?.goldAwarded).sort()).toEqual([0, 100]);
-    expect(await repo.getProfile('player-1')).toMatchObject({ pveProgress: { gold: 100, clearedStages: 10 } });
-    expect(await repo.getProfile('player-2')).toMatchObject({ pveProgress: { gold: 0, clearedStages: 0 } });
-    expect(await repo.recordVerifiedPveWin('missing', 1)).toBeNull();
+    expect(await repo.getProfile('player-1')).toMatchObject({ pveProgress: { gold: 150, clearedStages: 10 } });
+    expect(await repo.getProfile('player-2')).toMatchObject({ pveProgress: { gold: 50, clearedStages: 0 } });
+    expect(await repo.recordVerifiedPveMatch('missing', win(1))).toBeNull();
   });
 });

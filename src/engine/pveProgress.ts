@@ -1,10 +1,11 @@
 export const PVE_STAGES_PER_CHAPTER = 10;
 export const PVE_CHAPTER_GOLD = [100, 150, 200, 250, 300, 350, 400] as const;
-const MAX_STAGE = PVE_STAGES_PER_CHAPTER * PVE_CHAPTER_GOLD.length;
+export const MAX_STAGE = PVE_STAGES_PER_CHAPTER * PVE_CHAPTER_GOLD.length;
 
 export interface PveProgress {
   readonly clearedStages: number;
   readonly gold: number;
+  readonly ending?: 'dawn' | 'one-more-night';
 }
 
 export interface PveWinResult {
@@ -13,9 +14,16 @@ export interface PveWinResult {
   readonly goldAwarded: number;
 }
 
+export interface PveMatchResult extends PveWinResult {
+  readonly won: boolean;
+}
+
 export function readPveProgress(data?: Partial<PveProgress> | null): PveProgress {
   const validValue = (value = 0) => Number.isSafeInteger(value) && value >= 0 ? value : 0;
-  return { clearedStages: Math.min(MAX_STAGE, validValue(data?.clearedStages)), gold: validValue(data?.gold) };
+  return { clearedStages: Math.min(MAX_STAGE, validValue(data?.clearedStages)), gold: validValue(data?.gold),
+    ...(data?.clearedStages === MAX_STAGE && (data.ending === 'dawn' || data.ending === 'one-more-night')
+      ? { ending: data.ending } : {}),
+  };
 }
 
 // Called by the authoritative PvE match resolver. Never grant from a client-supplied result.

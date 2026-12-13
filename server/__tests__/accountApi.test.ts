@@ -100,6 +100,43 @@ describe('server HTTP Account & Deck API + Quick-Match-Only MMR', () => {
     }
   });
 
+  it('requires a token, rejects fabricated wins, stage skips and cross-account submissions', async () => {
+    const { baseUrl, playerRepo } = await startTestServer();
+    const post = (action:string, body:object, token='token-alice') => fetch(baseUrl+'/api/pve/'+action, {
+      method:'POST', headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}, body: JSON.stringify(body),
+    });
+    await playerRepo.upsertGuest('uid_alice','Alice');
+    const start = {npcId:'white-01', deck:{deckId:'red_deck'}};
+    expect((await post('start',start,'invalid')).status).toBe(401);
+    expect((await post('start',{...start,npcId:'white-02'})).status).toBe(409);
+    expect((await post('start',{...start,deck:{deckId:'x',cardIds:[]}})).status).toBe(409);
+    expect((await post('ending',{ending:'dawn'})).status).toBe(409);
+    const {runId} = await (await post('start',start)).json() as {runId:string};
+    expect(runId).toBeTruthy();
+    const bad = {runId, gold:100000, won:true, moves:[{type:'CONCEDE',playerId:'ai'}]};
+    expect((await post('finish',bad,'token-bob')).status).toBe(409);
+    expect((await post('finish',bad)).status).toBe(409);
+    expect((await playerRepo.getProfile('uid_alice'))?.pveProgress).toEqual({clearedStages:0,gold:50});
+  });
+
+  it('logs an account concession without granting progress and can retry its saved receipt', async () => {
+    const {baseUrl,playerRepo} = await startTestServer();
+    await playerRepo.upsertGuest('uid_alice','Alice');
+    const post = (path:string, body:object) => fetch(baseUrl+'/api/pve/'+path,{
+      method:'POST',headers:{Authorization:'Bearer token-alice','Content-Type':'application/json'},
+      body:JSON.stringify(body),
+    });
+    const start = await post('start',{npcId:'white-01',deck:{deckId:'red_deck'}});
+    expect(start.status).toBe(200);
+    const {runId} = await start.json() as {runId:string};
+    const body = {runId,moves:[{type:'CONCEDE',playerId:'player'}]};
+    const result = await post('finish',body);
+    expect(result.status).toBe(200);
+    const saved = await result.json();
+    expect(saved).toMatchObject({won:false,advanced:false,goldAwarded:0,progress:{clearedStages:0,gold:50}});
+    expect(await (await post('finish',body)).json()).toEqual(saved);
+  });
+
   it('rejects unauthenticated requests (401) and reports 503 when auth is not configured', async () => {
     const { baseUrl: unconfiguredUrl } = await startTestServer(false);
     const healthRes = await fetch(`${unconfiguredUrl}/api/health`);
@@ -137,7 +174,7 @@ describe('server HTTP Account & Deck API + Quick-Match-Only MMR', () => {
       displayName: 'Alice',
       mmr: 1000,
       wins: 0,
-      pveProgress: { clearedStages: 0, gold: 0 },
+      pveProgress: { clearedStages: 0, gold: 50 },
     });
 
     const badPatch = await fetch(`${baseUrl}/api/me`, {
@@ -160,7 +197,7 @@ describe('server HTTP Account & Deck API + Quick-Match-Only MMR', () => {
     });
     expect(patchRes.status).toBe(200);
     const patched = (await patchRes.json()) as { profile: { displayName: string } };
-    expect(patched.profile).toMatchObject({ displayName: 'Alice Mage', pveProgress: { clearedStages: 0, gold: 0 } });
+    expect(patched.profile).toMatchObject({ displayName: 'Alice Mage', pveProgress: { clearedStages: 0, gold: 50 } });
   });
 
   it('validates custom decks, enforces 20-deck cap, isolates users (IDOR), and merges sync non-destructively', async () => {

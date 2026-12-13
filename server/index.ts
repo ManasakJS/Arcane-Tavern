@@ -1,3 +1,6 @@
+import { PveSessions } from './pveSessions';
+import type { OnlineDeckSubmission } from './protocol';
+import type { PveMove } from '../src/engine/pveActions';
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { promises as fs } from 'node:fs';
@@ -377,6 +380,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
     ...(authVerifier ? { authVerifier } : {}),
   });
 
+  const pve = new PveSessions(playerRepo);
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     void (async () => {
       const method = req.method ?? 'GET';
@@ -403,6 +407,27 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           ...stats,
           ...lobby,
         });
+        return;
+      }
+
+      if (method === 'POST' && ['/api/pve/start','/api/pve/finish','/api/pve/ending'].includes(pathname)) {
+        const verified = await authenticateRequest(req, res, authVerifier);
+        if (!verified) return;
+        const body = await readJsonBody(req, pathname === '/api/pve/finish' ? 512 * 1024 : 16384) as
+          { npcId?: string; deck?: OnlineDeckSubmission; runId?: string; moves?: PveMove[]; ending?: string } | null;
+        const uid = verified.uid;
+        let result: object | null = null;
+        if (pathname === '/api/pve/start' && body?.npcId && body.deck) {
+          const progress = (await playerRepo.getProfile(uid))?.pveProgress;
+          if (progress) result = pve.start(uid, progress, body.npcId, body.deck);
+        } else if (pathname === '/api/pve/finish' && body?.runId && Array.isArray(body.moves)) {
+          result = await pve.finish(uid, body.runId, body.moves);
+        } else if (pathname === '/api/pve/ending' && (body?.ending === 'dawn' || body?.ending === 'one-more-night')) {
+          const progress = await playerRepo.choosePveEnding(uid, body.ending);
+          if (progress) result = { progress };
+        }
+        if (!result) sendJson(res, 409, { ok:false, code:'INVALID_PVE', error:'Invalid or expired campaign action' });
+        else sendJson(res, 200, { ok:true, ...result });
         return;
       }
 

@@ -1,4 +1,5 @@
-import type { PveProgress } from '@/engine/pveProgress';
+import type { PveTicket, PveMove } from '@/engine/pveActions';
+import type { PveProgress, PveMatchResult } from '@/engine/pveProgress';
 import type { DeckPreset } from '@/engine/types';
 
 export interface ClientPlayerProfile {
@@ -132,5 +133,23 @@ export async function syncLocalDecksToCloud(
   return authorizedJson<SyncDecksResponse>('/api/decks/sync', token, {
     method: 'POST',
     body: JSON.stringify({ decks }),
+  });
+}
+
+export async function startCloudPve(token: string, npcId: string, deck: DeckPreset) {
+  return authorizedJson<PveTicket & {progress: PveProgress}>('/api/pve/start', token, {
+    method: 'POST', body: JSON.stringify({npcId, deck: {deckId:deck.id, cardIds:deck.cardIds, colors:deck.colors}})
+  });
+}
+
+export async function finishCloudPve(token: string, runId: string, moves: PveMove[]) {
+  return authorizedJson<PveMatchResult>('/api/pve/finish', token, {
+    method:'POST', body:JSON.stringify({runId,moves})
+  });
+}
+
+export async function saveCloudEnding(token: string, ending: NonNullable<PveProgress['ending']>) {
+  return authorizedJson<{progress:PveProgress}>('/api/pve/ending', token, {
+    method:'POST', body:JSON.stringify({ending})
   });
 }

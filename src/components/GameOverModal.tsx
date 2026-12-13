@@ -90,6 +90,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
   const returnToLobby = useGameStore((s) => s.returnToLobby);
   const returnToPveCampaign = useGameStore((s) => s.returnToPveCampaign);
   const pveNpcId = useGameStore((s) => s.pveActiveNpcId);
+  const pveAccount = useGameStore(s => s.pveAccountId);
+  const pveSaving = useGameStore(s => s.pveSaving);
+  const pveSaveError = useGameStore(s => s.pveSaveError);
   const pveResult = useGameStore((s) => s.pveLastResult);
   const requestRematch = useGameStore((s) => s.requestRematch);
   const leaveOnlineMatch = useGameStore((s) => s.leaveOnlineMatch);
@@ -219,9 +222,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               <div className="match-end-kicker" aria-hidden="true">{verdict}</div>
               <h2 id={titleId} tabIndex={-1} ref={headingRef}>{title}</h2>
               <p id={detailId}>{subtitle}</p>
+              {pveNpcId && pveSaving && <p role="status">{t('กำลังบันทึกผลแมตช์…','Saving match result…')}</p>}
+              {pveNpcId && pveSaveError && <p role="alert">{t('ยังไม่บันทึก กลับแผนที่เพื่อลองใหม่','Not saved. Retry on the campaign map.')}</p>}
               {pveNpcId && pveResult?.npcId === pveNpcId && pveResult.goldAwarded > 0 && (
                 <p className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-1 font-bold text-amber-100">
-                  {t(`รางวัลเคลียร์บทครั้งแรก +${pveResult.goldAwarded} ทอง (เซฟในเครื่อง)`, `First chapter clear +${pveResult.goldAwarded} Gold (local)`)}
+                  {pveAccount ? t('รางวัลเข้าบัญชีแล้ว +' + pveResult.goldAwarded + ' ทอง', 'Account credited +' + pveResult.goldAwarded + ' Gold') : t(`รางวัลเคลียร์บทครั้งแรก +${pveResult.goldAwarded} ทอง (เซฟในเครื่อง)`, `First chapter clear +${pveResult.goldAwarded} Gold (local)`)}
                 </p>
               )}
             </div>

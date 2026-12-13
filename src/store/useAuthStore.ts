@@ -17,6 +17,9 @@ import {
   deleteCloudDeck,
   fetchCloudDecks,
   fetchMyProfile,
+  finishCloudPve,
+  startCloudPve,
+  saveCloudEnding,
   saveCloudDeck,
   syncLocalDecksToCloud,
   updateMyDisplayName,
@@ -70,6 +73,34 @@ export interface AuthStoreState {
 let activeAuthUnsub: (() => void) | null = null;
 let authListenerUsers = 0;
 let activeHydrateGeneration = 0;
+
+async function accountToken(uid: string) {
+  const token = await getCurrentIdToken();
+  if (!token || useAuthStore.getState().user?.uid !== uid) throw new Error('Sign in again');
+  return token;
+}
+
+function updateAccountProgress(uid: string, progress: NonNullable<ClientPlayerProfile['pveProgress']>) {
+  const {user,profile} = useAuthStore.getState();
+  if (user?.uid !== uid || profile?.id !== uid) throw new Error('Account changed');
+  useAuthStore.setState({profile:{...profile,pveProgress:progress}});
+}
+
+export async function launchAccountPve(uid: string, npcId: string, deck: DeckPreset) {
+  const ticket = await startCloudPve(await accountToken(uid), npcId, deck);
+  updateAccountProgress(uid, ticket.progress);
+  const game = useGameStore.getState();
+  if (game.pveAccountId !== uid || game.screen !== 'PVE') return false;
+  const selected = game.getDeckList().find(item => item.id === deck.id);
+  if (!selected || selected.cardIds.length !== deck.cardIds.length ||
+      selected.cardIds.some((id,index) => id !== deck.cardIds[index])) return false;
+  return game.startPveMatch(npcId, deck.id, { ticket });
+}
+
+export async function selectAccountEnding(uid: string, ending: 'dawn' | 'one-more-night') {
+  const result = await saveCloudEnding(await accountToken(uid), ending);
+  updateAccountProgress(uid, result.progress);
+}
 
 function syncDeckHooksRegistration(): void {
   registerGameStoreAuthHooks({
@@ -147,6 +178,11 @@ function syncDeckHooksRegistration(): void {
       return true;
     },
 
+    onPveFinish: async (uid,runId,moves) => {
+      const result = await finishCloudPve(await accountToken(uid),runId,moves);
+      updateAccountProgress(uid,result.progress);
+      return result;
+    },
     onOnlineMatchEnded: () => {
       if (useAuthStore.getState().status === 'AUTHENTICATED') {
         void useAuthStore.getState().refreshProfile();
@@ -165,6 +201,7 @@ async function hydrateSignedInUser(user: AuthUserSummary, generation: number): P
 
   useAuthStore.setState({
     status: 'AUTHENTICATED',
+    profile: null,
     user,
     syncStatus: 'SYNCING',
     error: null,
@@ -369,7 +406,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       const token = await getCurrentIdToken();
       if (!token) return;
       const profile = await fetchMyProfile(token);
-      if (get().status === 'AUTHENTICATED') {
+      if (get().status === 'AUTHENTICATED' && get().user?.uid === profile.id) {
         set({ profile });
       }
     } catch {
@@ -393,3 +430,10 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     }
   },
 }));
+
+useAuthStore.subscribe((state, previous) => {
+  if (state.user?.uid === previous.user?.uid && state.profile === previous.profile) return;
+  const uid = state.user?.uid ?? null;
+  const progress = state.profile?.id === uid ? state.profile?.pveProgress : undefined;
+  useGameStore.getState().setPveAccount(uid, progress);
+});
