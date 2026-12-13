@@ -14,6 +14,7 @@ export const LEGENDARY_VOICE_IDS: ReadonlySet<string> = new Set([
   'dec11-white-051',
   'dec13-eden-031',
   'dec13-ember-013',
+  'dec13-time-007',
   'dec11-white-053',
   'dec11-white-055',
   'dec12-black-044',
@@ -42,7 +43,7 @@ export function legendaryVoicePath(cardId: string): string | undefined {
 
 export type LegendaryEffectCue = 'cast' | 'final';
 const EFFECT_IDS: Readonly<Record<LegendaryEffectCue, ReadonlySet<string>>> = {
-  cast: new Set(['dec11-white-052', 'dec11-white-054', 'ex-neutral-036', 'dec12-gray-029']),
+  cast: new Set(['dec11-white-052', 'dec11-white-054', 'ex-neutral-036', 'dec12-gray-029','dec13-time-007']),
   final: new Set(['dec11-white-044']),
 };
 
