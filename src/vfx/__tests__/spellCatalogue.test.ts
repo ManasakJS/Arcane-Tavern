@@ -72,6 +72,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if (card.effects.some(e=>e.type==='HYDRA_GRAVE_DAMAGE'))
     state.players.player.graveyard=Array.from({length:3},(_,i)=>({instanceId:'hydra-choice-'+i,cardId:'dec11-grn-hydra-one-head'}));
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
+  if(card.id==='dec13-frost-016')state.players.player.resources.BLUE=6;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
   if(card.id==='dec13-midas-012')state.players.player.field={
     cardId:'dec13-midas-013',instanceId:'midas-fixture-field',ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false,

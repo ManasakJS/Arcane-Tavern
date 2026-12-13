@@ -21,6 +21,20 @@ const plan = (cardId: string, fields?: Parameters<typeof cast>[1]) =>
   planSpellShowcase(findCardDef(cardId)!, cast(cardId, fields), anchors);
 
 describe('spell showcase', () => {
+  it('renders real Harmony hero follow-ups as separate ice/water shots, without inventing a hero hit',()=>{
+    const cardId='dec13-frost-023', ev=cast(cardId);
+    const mark=(id:string,status:'freeze'|'wet',instanceId=ev.instanceId)=>({
+      id,type:'STATUS_APPLIED' as const,sourcePlayerId:ev.playerId,
+      sourceCardId:cardId,sourceInstanceId:instanceId,target:{kind:'HERO' as const,playerId:'ai' as const},
+      amount:1,totalStacks:1,status,
+    });
+    const card=findCardDef(cardId)!;
+    const fx=planSpellShowcase(card,ev,anchors,[ev,mark('a','freeze'),mark('b','wet'),mark('other','wet','other')]);
+    expect(fx.filter(x=>x.at.y===anchors.hero('ai').y).map(x=>x.motif)).toEqual(['frost','water']);
+    expect(fx[1].delay).toBeLessThan(fx[2].delay);
+    expect(planSpellShowcase(card,ev,anchors,[ev]).filter(x=>x.at.y===anchors.hero('ai').y)).toEqual([]);
+  });
+
   it('profiles every reviewed collectible, without touching other spells, tokens or creatures', () => {
     const modified = getAllCards().filter(c => spellShowcaseProfile(c));
     expect(modified.length).toBeGreaterThanOrEqual(160);
