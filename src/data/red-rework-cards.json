@@ -858,15 +858,11 @@
     "nameEn": "Raw Meat",
     "cost": 1,
     "manaCost": {
-      "colored": {
-        "RED": 1
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 1
     },
-    "color": "RED",
-    "colors": [
-      "RED"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "type": "SORCERY",
     "rarity": "COMMON",
     "description": "ฮีโร่ฝ่ายเราเสีย HP 3 หน่วย",
@@ -893,15 +889,11 @@
     "nameEn": "Perfectly Cooked Meat",
     "cost": 1,
     "manaCost": {
-      "colored": {
-        "RED": 1
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 1
     },
-    "color": "RED",
-    "colors": [
-      "RED"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "type": "SORCERY",
     "rarity": "COMMON",
     "description": "ฮีโร่ฝ่ายเราฟื้น HP 5 หน่วย",
@@ -928,15 +920,11 @@
     "nameEn": "Delicious Meat",
     "cost": 1,
     "manaCost": {
-      "colored": {
-        "RED": 1
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 1
     },
-    "color": "RED",
-    "colors": [
-      "RED"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "type": "SORCERY",
     "rarity": "COMMON",
     "description": "ฟื้นฟู HP 6 หน่วยให้ฮีโร่หรือครีเชอร์เป้าหมาย 1 ตัว",
@@ -1039,15 +1027,11 @@
     "nameEn": "Crab Claw",
     "cost": 1,
     "manaCost": {
-      "colored": {
-        "RED": 1
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 1
     },
-    "color": "RED",
-    "colors": [
-      "RED"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "type": "SORCERY",
     "rarity": "COMMON",
     "keywords": [],
