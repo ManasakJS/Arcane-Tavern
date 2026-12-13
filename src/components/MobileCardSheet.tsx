@@ -1,3 +1,4 @@
+import { MidasComboTag } from './MidasComboTag';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
 import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
@@ -353,7 +354,8 @@ export const MobileCardSheet: React.FC = () => {
                 {cardDef.whiteGlassDome && boardMinion && (
                   <GlassDomeCharge charges={boardMinion.whiteDomeCharges ?? 0} />
                 )}
-                <p className="text-tavern-parchment/90 leading-relaxed">
+                {cardDef.keywords.includes('COMBO') && <MidasComboTag />}
+                <p className={`text-tavern-parchment/90 leading-relaxed ${cardDef.keywords.includes('COMBO') ? 'whitespace-pre-line' : ''}`}>
                   {cardText(locale, cardDef).description}
                 </p>
               </div>
