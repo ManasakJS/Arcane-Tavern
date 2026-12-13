@@ -1,3 +1,4 @@
+import { LEGENDARY_REFRESH_IDS, warmLegendaryIntro } from '@/vfx/legendaryRefresh';
 import { ICE_STORM_ID } from '@/vfx/authoredBattleSpells';
 import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
@@ -109,16 +110,19 @@ export function VfxCanvas() {
 
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const ledgerMobile = () => isLedgerMobileDevice(navigator.userAgent,
+    const narrativeFxMobile = () => isLedgerMobileDevice(navigator.userAgent,
       Boolean(window.matchMedia?.('(pointer: coarse)').matches), navigator.maxTouchPoints > 0,
       (navigator as Navigator & {userAgentData?: {mobile?: boolean}}).userAgentData?.mobile);
-    const ledgerWantsHD = () => prefersLedgerHD(qualityRef.current, ledgerMobile(), Boolean(reduceMotion?.matches));
-    const warmHeldLedger = (state: ReturnType<typeof useGameStore.getState>) => {
-      if (!document.hidden && ledgerWantsHD() && state.gameState?.players.player.hand.some(card=>card.cardId===LEDGER_ID)) {
-        warmSevenCities(true);
-      }
+    const narrativeWantsHD = () => prefersLedgerHD(qualityRef.current, narrativeFxMobile(), Boolean(reduceMotion?.matches));
+    const warmHeldCinematics = (state: ReturnType<typeof useGameStore.getState>) => {
+      const hand = state.gameState?.players.player.hand;
+      if (document.hidden || reduceMotion?.matches || !hand) return;
+      const high=narrativeWantsHD();
+      if(high&&hand.some(card=>card.cardId===LEDGER_ID))warmSevenCities(true);
+      const inspectedId=state.practiceCardId ?? state.inspectedCard?.cardId ?? state.hoveredCard?.cardId;
+      if(inspectedId&&hand.some(card=>card.cardId===inspectedId))warmLegendaryIntro(inspectedId,high);
     };
-    warmHeldLedger(useGameStore.getState());
+    warmHeldCinematics(useGameStore.getState());
     const unsubscribe = vfxBus.subscribe((cmd) => {
       if (document.hidden) return;
       if (cmd.type === 'SPELL_SHOWCASE') {
@@ -128,10 +132,11 @@ export function VfxCanvas() {
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
           for (const cue of cues) {
+            warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
-            if(cue.cinematic==='sevenCities'){warmSevenCities(ledgerWantsHD());continue;}
+            if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
-            if (cue.cinematic === 'cosmicReset') { warmCosmicReset(); continue; }
+            if (cue.cinematic === 'cosmicReset') { warmCosmicReset(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'timeChaos') { if(cue.chaosWaves)warmTimeChaos(); continue; }
             if (cue.cinematic === 'timeField') { warmTimeField(); continue; }
             if (cue.cinematic === 'forestReclaim') { if(cue.forestMarks?.length) warmForestReclaim(); continue; }
@@ -166,7 +171,7 @@ export function VfxCanvas() {
     const shifts: Array<EresaShift & { start: number }> = [];
     const seenSummons = new Set<string>();
     const unsubscribeSummons = useGameStore.subscribe((next, previous) => {
-      if (next.gameState?.players.player.hand !== previous.gameState?.players.player.hand) warmHeldLedger(next);
+      if (next.practiceCardId!==previous.practiceCardId||next.gameState?.players.player.hand!==previous.gameState?.players.player.hand||next.inspectedCard!==previous.inspectedCard||next.hoveredCard!==previous.hoveredCard) warmHeldCinematics(next);
       if (next.gameState?.matchId !== previous.gameState?.matchId) {
         shifts.length = 0;
         summonFx.length = 0;
@@ -184,9 +189,10 @@ export function VfxCanvas() {
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
-        if(event.cardId===LEDGER_ID)warmSevenCities(ledgerWantsHD());
+        warmLegendaryIntro(event.cardId,narrativeWantsHD());
+        if(event.cardId===LEDGER_ID)warmSevenCities(narrativeWantsHD());
         if(event.cardId===TIME_DUEL_ID)warmTimeDuel();
-        if (event.cardId === COSMIC_RESET_ID) warmCosmicReset();
+        if (event.cardId === COSMIC_RESET_ID) warmCosmicReset(narrativeWantsHD());
         if (event.cardId === TIME_CHAOS_ID) warmTimeChaos();
         if (event.cardId === TIME_FIELD_ID) warmTimeField();
         if (event.cardId === FOREST_RECLAIM_ID) warmForestReclaim();
@@ -273,7 +279,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           if (age >= spellMotionLifetime(fx.cue, reduce)) spellFx.splice(i, 1);
           else drawSpellMotion(ctx, fx.cue, age, qualityRef.current, reduce,
-            fx.cue.cinematic === 'sevenCities' ? ledgerMobile() : compactSpellFx, particleBudget);
+            (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||LEGENDARY_REFRESH_IDS.has(fx.cue.cardId))) ? narrativeFxMobile() : compactSpellFx, particleBudget);
         }
         for (let i = summonFx.length - 1; i >= 0; i--) {
           const fx = summonFx[i];

@@ -1,15 +1,14 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors, SpellCue } from './spellShowcase';
 import type { Point } from './types';
 
 export const TIME_CHAOS_ID='dec12-gray-059';
 export const TIME_CHAOS_MS=1850;
-const W=448,H=320,COLS=7,FRAMES=42,TAU=2*Math.PI;
+const W=448,H=320,TAU=2*Math.PI;
 export type ChaosMark={at:Point;wave:number;grave:boolean};
-let atlas:HTMLImageElement|undefined;
 export function warmTimeChaos(){
-  if(atlas||typeof Image==='undefined')return;
-  atlas=new Image();atlas.decoding='async';atlas.src=import.meta.env.BASE_URL+'fx/blender-great-temporal-chaos.webp';
+
 }
 
 export function planTimeChaos(cast:Extract<GameEvent,{type:'SPELL_CAST'}>,anchors:SpellAnchors,
@@ -44,10 +43,7 @@ export function drawTimeChaos(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:
   const w=Math.min(vw*.96,vh*1.25,Math.max(260,(cue.width??445)*1.04)),h=w*H/W;
   const x=Math.max(w*.5,Math.min(vw-w*.5,cue.at.x)),y=Math.max(h*.51,Math.min(vh-h*.51,cue.at.y));
   ctx.save();
-  if(!reduced&&waves&&atlas?.complete&&atlas.naturalWidth===W*COLS){
-    const f=Math.floor(t*FRAMES);ctx.globalAlpha=Math.min(1,t*10,(1-t)*6.5);
-    ctx.drawImage(atlas,f%COLS*W,Math.floor(f/COLS)*H,W,H,x-w/2,y-h/2,w,h);
-  }else{
+  if(!(waves&&drawLegendaryIntro(ctx,'dec12-gray-059',t,{x,y,w,h},reduced,!compact,Math.min(1,t*10,(1-t)*6.5)))) {
     ctx.globalAlpha=Math.sin(t*Math.PI)*.75;ctx.strokeStyle='#a7b5dd';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.moveTo(x-20,y-18);ctx.lineTo(x-5,y-3);ctx.lineTo(x+9,y-10);
     ctx.lineTo(x+20,y+20);ctx.stroke();

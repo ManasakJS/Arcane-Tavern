@@ -6,6 +6,10 @@
 
 ## 1. Current Snapshot (2026-12-12)
 
+- **Ten refreshed Legendary spell effects (test only):** separate native Effekseer projects and 16:9 bakes for each affected spell. The Layer loader selects 768×432 Desktop High FX and 384×216 on mobile/Low FX, bounds resident images, and keeps reduced-motion fallbacks. Existing events still choose actual casts, targets, hidden-card redaction, and mechanics. Ledger of the Seven Cities, No Retreat, Eden Edict, and Rare Hydra Onslaught are not touched. The refinement pass changes only the three Green and three Gray effects in the requested group: detailed roots and ruins, independently articulated Hydra jaws, chipped slate bridge and engraved time aperture, and a modeled fractured obsidian hourglass. The first review set and Cosmic Reset keep their previously presented designs.
+
+- **Cosmic Clock Effekseer redesign (test build):** gilded hourglass and layered Roman dial rewind inside counter-rotating galaxy rings. Reset Life and Reset Time use distinct outcome marks anchored to the actual hero or clock, with sound only after confirmation. Desktop High FX is HD; mobile and Low FX use the lighter bake. No rules change.
+
 - **Ledger of the Seven Cities HD:** native rerender at 768×432 per frame for desktop High FX, including narrow desktop windows. Mobile devices and Low FX keep the existing 384×216 atlas; reduced-motion still skips animated sprites, and unavailable HD frames fall back without delaying effects.
 
 - **Ledger of the Seven Cities (test build):** native Effekseer bake from the supplied source uses an isolated book-and-seven-seals intro with the original chimes. The two hero wards and up to two anonymous card flights follow emitted armor and draw events; neither the card's rules nor server hand visibility changed.

@@ -1,3 +1,4 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import { drawEffekseerLayer,prepareEffekseerLayer } from './effekseerSprites';
 import type { Point } from './types';
 
@@ -5,15 +6,9 @@ export const FOREST_RECLAIM_ID = 'glo-ctl-grn-15';
 export const FOREST_RECLAIM_MS = 1790;
 export const FOREST_RECLAIM_IMPACT_MS = 645;
 
-const WIDTH=448, HEIGHT=320, COLUMNS=7, FRAMES=42, TAU=2*Math.PI;
-let atlas:HTMLImageElement|undefined;
+const WIDTH=448, HEIGHT=320, TAU=2*Math.PI;
 export function warmForestReclaim(){
-  if(typeof Image==='undefined')return;
   prepareEffekseerLayer('growth');prepareEffekseerLayer('named-roots');prepareEffekseerLayer('grain-thorn');
-  if(atlas)return;
-  atlas=new Image();
-  atlas.decoding='async';
-  atlas.src=import.meta.env.BASE_URL+'fx/blender-forest-reclaim-v2.webp';
 }
 
 export function drawForestReclaim(ctx:CanvasRenderingContext2D, center:Point, rowWidth:number,
@@ -32,11 +27,7 @@ export function drawForestReclaim(ctx:CanvasRenderingContext2D, center:Point, ro
       drawEffekseerLayer(ctx,'growth',g,x,y+h*.14,w*.79,h*.57,Math.sin(g*Math.PI)*.38,-.17,compact,false);
     }
   }
-  if(!reduced&&marks.length&&atlas?.complete&&atlas.naturalWidth===WIDTH*COLUMNS){
-    const f=Math.floor(t*FRAMES);
-    ctx.globalAlpha=Math.min(1,t*11,(1-t)*7);
-    ctx.drawImage(atlas,f%COLUMNS*WIDTH,Math.floor(f/COLUMNS)*HEIGHT,WIDTH,HEIGHT,x-w/2,y-h/2,w,h);
-  }else{
+  if(!(marks.length&&drawLegendaryIntro(ctx,'glo-ctl-grn-15',t,{x,y,w,h},reduced,!compact,Math.min(1,t*11,(1-t)*7)))) {
     const r=(marks.length?46:29)*(1+Math.sin(t*Math.PI));
     const g=ctx.createRadialGradient(x,y,0,x,y,r);
     g.addColorStop(0,'#f0a89bc4');g.addColorStop(.36,'#9c365993');g.addColorStop(1,'#53283700');

@@ -1,3 +1,4 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import { drawEffekseerLayer,prepareEffekseerLayer } from './effekseerSprites';
 import type { Point } from './types';
 
@@ -6,14 +7,10 @@ export const SIN_JUDGE_MS=1770;
 export const SIN_JUDGE_VERDICT_MS=705;
 export type VerdictMark={at:Point; mercy:boolean};
 export type Verdict={marks:readonly VerdictMark[]; hero?:Point; heal:number; backlash:number};
-const W=448,H=320,COLS=8,FRAMES=38,TAU=Math.PI*2;
-let atlas: HTMLImageElement|undefined;
+const W=448,H=320,TAU=Math.PI*2;
 
 export function warmSinJudge(){
-  if(typeof Image==='undefined')return;
   for(const layer of ['shadow','restore','grain-ash','grain-gold'] as const)prepareEffekseerLayer(layer);
-  if(atlas)return;
-  atlas=new Image();atlas.decoding='async';atlas.src=import.meta.env.BASE_URL+'fx/blender-sin-judge.webp';
 }
 const cap=(v:number)=>Math.max(0,Math.min(1,v));
 function seal(ctx:CanvasRenderingContext2D,p:Point,r:number,color:string,a:number,ornate:boolean){
@@ -40,11 +37,7 @@ export function drawSinJudge(ctx:CanvasRenderingContext2D,at:Point,width:number,
     if(rise>0&&rise<1)drawEffekseerLayer(ctx,'shadow',rise,x,y+h*.12,w*.75,h*.74,
       Math.sin(rise*Math.PI)*.38,-.12,compact,false);
   }
-  if(!reduced&&atlas?.complete&&atlas.naturalWidth===W*COLS){
-    const f=Math.floor(t*FRAMES);
-    ctx.globalAlpha=cap(t*12)*cap((1-t)*6.5);
-    ctx.drawImage(atlas,f%COLS*W,Math.floor(f/COLS)*H,W,H,x-w/2,y-h/2,w,h);
-  }else{
+  if(!(drawLegendaryIntro(ctx,'dec12-black-034',t,{x,y,w,h},reduced,!compact,cap(t*12)*cap((1-t)*6.5)))) {
     seal(ctx,{x,y},w*(.10+.052*t),'#d4a4f8',Math.sin(Math.PI*t)*.77,!reduced);
   }
   const marks=v.marks.slice(0,14);

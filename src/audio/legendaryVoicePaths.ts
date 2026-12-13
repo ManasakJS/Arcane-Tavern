@@ -39,7 +39,7 @@ export function legendaryVoicePath(cardId: string): string | undefined {
 
 export type LegendaryEffectCue = 'cast' | 'final';
 const EFFECT_IDS: Readonly<Record<LegendaryEffectCue, ReadonlySet<string>>> = {
-  cast: new Set(['dec11-white-052', 'dec11-white-054', 'ex-neutral-036']),
+  cast: new Set(['dec11-white-052', 'dec11-white-054', 'ex-neutral-036', 'dec12-gray-029']),
   final: new Set(['dec11-white-044']),
 };
 

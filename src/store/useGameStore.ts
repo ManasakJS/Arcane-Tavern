@@ -2593,6 +2593,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'COSMIC_CLOCK_RESET_RESOLVED': {
+            sfx.play('play_spell','GRAY',COSMIC_RESET_ID,'cast');
             const cue=planCosmicReset(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
               clock:getMatchClockCenter,board:getBoardSideCenter});
             if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
@@ -2618,7 +2619,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
-            if(event.cardId===TIME_FIELD_ID||event.cardId===COSMIC_RESET_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===COSMIC_RESET_ID)break;
+            if(event.cardId===TIME_FIELD_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             const newLocalCodices = event.cardId===ARCANE_CODEX_ID && event.playerId==='player'
               ? getNewCodexHandIds(beforeState,finalState) : [];
             sfx.play('play_spell', spellCard?.color, event.cardId, 'cast');

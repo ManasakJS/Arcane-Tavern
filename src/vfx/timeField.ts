@@ -1,13 +1,12 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors, SpellCue } from './spellShowcase';
 
 export const TIME_FIELD_ID='glo-clr-gry-03';
 export const TIME_FIELD_MS=1820;
-const W=448,H=320,COLS=7,FRAMES=42,TAU=2*Math.PI;
-let atlas:HTMLImageElement|undefined;
+const W=448,H=320,TAU=2*Math.PI;
 export function warmTimeField(){
-  if(atlas||typeof Image==='undefined')return;
-  atlas=new Image();atlas.decoding='async';atlas.src=import.meta.env.BASE_URL+'fx/blender-time-field.webp';
+
 }
 
 export function isTimeFieldPhase(event:GameEvent):event is Extract<GameEvent,{type:'CREATURE_PHASED_OUT'}> & {sourceSpellId:typeof TIME_FIELD_ID}{
@@ -36,11 +35,7 @@ export function drawTimeField(ctx:CanvasRenderingContext2D, cue:SpellCue,elapsed
   const w=Math.min(vw*.96,vh*1.28,Math.max(255,(cue.width??410)*1.08)),h=w*H/W;
   const x=Math.max(w*.5,Math.min(vw-w*.5,cue.at.x)),y=Math.max(h*.51,Math.min(vh-h*.51,cue.at.y));
   ctx.save();
-  if(!reduced&&atlas?.complete&&atlas.naturalWidth===W*COLS){
-    const f=Math.floor(t*FRAMES);
-    ctx.globalAlpha=Math.min(1,t*10,(1-t)*6.5);
-    ctx.drawImage(atlas,f%COLS*W,Math.floor(f/COLS)*H,W,H,x-w/2,y-h/2,w,h);
-  }else{
+  if(!(drawLegendaryIntro(ctx,'glo-clr-gry-03',t,{x,y,w,h},reduced,!compact,Math.min(1,t*10,(1-t)*6.5)))) {
     ctx.globalAlpha=Math.sin(t*Math.PI)*.78;ctx.strokeStyle='#b9dcff';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.ellipse(x,y,w*.29,h*.29,0,0,TAU);ctx.stroke();
     ctx.beginPath();ctx.ellipse(x,y,w*.24,h*.23,0,0,TAU);ctx.stroke();

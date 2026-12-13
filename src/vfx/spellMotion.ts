@@ -633,7 +633,7 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
     return;
   }
   if (c.cinematic === 'hydraFeast') {
-    drawHydraFeast(ctx, c.at, c.from, c.width ?? 400, c.hydraConsumed ?? 0, elapsed, reduced);
+    drawHydraFeast(ctx, c.at, c.from, c.width ?? 400, c.hydraConsumed ?? 0, elapsed, reduced, compact||quality==='low');
     return;
   }
   if (c.cinematic === 'grayTime') {
