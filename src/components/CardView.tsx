@@ -4,6 +4,7 @@ import { cardText, useLocale } from '../i18n/Locale';
 import { getColorDef } from '@/engine';
 import { ManaCrest } from './ManaCrest';
 import { GlassDomeCharge } from './GlassDomeCharge';
+import { MidasComboTag } from './MidasComboTag';
 import React, { useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -98,6 +99,11 @@ const KEYWORD_META: Record<
   Keyword,
   { th: string; en: string; badgeClass: string; icon: React.ReactNode }
 > = {
+  COMBO: {
+    th: 'คอมโบ', en: 'Combo',
+    badgeClass: 'bg-amber-950/95 text-amber-100 border-amber-400/80',
+    icon: <Sparkles className="w-2.5 h-2.5" />,
+  },
   FLYING: {
     th: 'บิน',
     en: 'Flying',
@@ -410,7 +416,9 @@ export const CardView: React.FC<CardViewProps> = ({
   const displayHp = healthOverride ?? baseHp;
   const displayMaxHp = maxHealthOverride ?? baseHp;
   const displayArmor = armorOverride ?? card.baseArmor ?? 0;
-  const displayKeywords = effectiveKeywordsOverride ?? card.keywords;
+  const cardKeywords = effectiveKeywordsOverride ?? card.keywords;
+  const hasCombo = cardKeywords.includes('COMBO');
+  const displayKeywords = cardKeywords.filter(keyword => keyword !== 'COMBO');
   const descText = resolvedDescText;
 
   const isBuffed = isCreature && (displayAtk > baseAtk || displayHp > baseHp);
@@ -555,7 +563,7 @@ export const CardView: React.FC<CardViewProps> = ({
               <span>{displayArmor}</span>
             </span>
           )}
-          {isLarge && <span className="rarity-label">{rarity}</span>}
+          {hasCombo ? <MidasComboTag /> : isLarge && <span className="rarity-label">{rarity}</span>}
         </div>
 
         {/* Parchment Rules & Lore Box */}
@@ -582,7 +590,7 @@ export const CardView: React.FC<CardViewProps> = ({
           {descText && (
             <p
               ref={descRef}
-              className={`rarity-description text-tavern-ink font-medium leading-snug break-words ${
+              className={`rarity-description text-tavern-ink font-medium leading-snug break-words ${hasCombo ? 'whitespace-pre-line' : ''} ${
                 isLarge
                   ? 'text-[11px]'
                   : isSmall

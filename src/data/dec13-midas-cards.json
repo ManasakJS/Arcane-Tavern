@@ -996,7 +996,7 @@
     "type": "SORCERY",
     "rarity": "COMMON",
     "collectible": false,
-    "keywords": [],
+    "keywords": ["COMBO"],
     "targetRequirement": "NONE",
     "effects": [
       {
@@ -1004,7 +1004,8 @@
         "action": "LETTER_MERGE"
       }
     ],
-    "description": "ใส่ข้อความลงไป\" หากมีจดหมายจากไมดาสบนมือ 1 ใบนอกจากใบนี้ให้รวมเป็นการ์ด จดหมายจากไมดาส 2 ใบ\nYou're nothing but a walking pile of shit.",
+    "description": "You're nothing but a walking pile of shit.",
+    "descriptionEn": "You're nothing but a walking pile of shit.",
     "art": {
       "theme": "gold",
       "emblem": "gold",
@@ -1028,7 +1029,7 @@
     "type": "SORCERY",
     "rarity": "COMMON",
     "collectible": false,
-    "keywords": [],
+    "keywords": ["COMBO"],
     "targetRequirement": "NONE",
     "effects": [
       {
@@ -1036,7 +1037,8 @@
         "action": "LETTER_MERGE"
       }
     ],
-    "description": "หากมีจดหมายจากไมดาสบนมือให้รวมกับการ์ดนี้ เป็นการ์ด จดหมายจากไมดาส 3 ใบ",
+    "description": "You're nothing but a walking pile of shit.\nI’ve scraped brighter things off my boots.",
+    "descriptionEn": "You're nothing but a walking pile of shit.\nI’ve scraped brighter things off my boots.",
     "art": {
       "theme": "gold",
       "emblem": "gold",
@@ -1060,7 +1062,7 @@
     "type": "SORCERY",
     "rarity": "COMMON",
     "collectible": false,
-    "keywords": [],
+    "keywords": ["COMBO"],
     "targetRequirement": "NONE",
     "effects": [
       {
@@ -1068,7 +1070,8 @@
         "action": "LETTER_MERGE"
       }
     ],
-    "description": "หากมีจดหมายจากไมดาสบนมือให้รวมกับการ์ดนี้ เป็นการ์ด จดหมายจากไมดาส 4 ใบ",
+    "description": "You're nothing but a walking pile of shit.\nI’ve scraped brighter things off my boots.\nEven my chamber pot is worth more than you.",
+    "descriptionEn": "You're nothing but a walking pile of shit.\nI’ve scraped brighter things off my boots.\nEven my chamber pot is worth more than you.",
     "art": {
       "theme": "gold",
       "emblem": "gold",
@@ -1092,7 +1095,7 @@
     "type": "SORCERY",
     "rarity": "COMMON",
     "collectible": false,
-    "keywords": [],
+    "keywords": ["COMBO"],
     "targetRequirement": "NONE",
     "effects": [
       {
@@ -1100,7 +1103,8 @@
         "action": "LETTER_MERGE"
       }
     ],
-    "description": "การ์ดใบนี้ไม่ถูกนำไปรวมเพิ่มแล้ว หากมีจดหมายจากไมดาส อยู่บนมือ",
+    "description": "You're nothing but a walking pile of shit.\nI’ve scraped brighter things off my boots.\nEven my chamber pot is worth more than you.\nIf wit were gold, you’d still owe me change.",
+    "descriptionEn": "You're nothing but a walking pile of shit.\nI’ve scraped brighter things off my boots.\nEven my chamber pot is worth more than you.\nIf wit were gold, you’d still owe me change.",
     "art": {
       "theme": "gold",
       "emblem": "gold",
