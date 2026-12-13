@@ -1,0 +1,186 @@
+{
+  "queen-arrival": {
+    "fps": 20,
+    "frames": 45,
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "hydra-queen-arrival-hd-0.webp",
+        "hydra-queen-arrival-hd-1.webp",
+        "hydra-queen-arrival-hd-2.webp",
+        "hydra-queen-arrival-hd-3.webp",
+        "hydra-queen-arrival-hd-4.webp"
+      ],
+      "fps": 20,
+      "frames": 45
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "hydra-queen-arrival-low-0.webp"
+      ],
+      "fps": 10,
+      "frames": 23
+    }
+  },
+  "queen-night": {
+    "fps": 20,
+    "frames": 45,
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "hydra-queen-night-hd-0.webp",
+        "hydra-queen-night-hd-1.webp",
+        "hydra-queen-night-hd-2.webp",
+        "hydra-queen-night-hd-3.webp",
+        "hydra-queen-night-hd-4.webp"
+      ],
+      "fps": 20,
+      "frames": 45
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "hydra-queen-night-low-0.webp"
+      ],
+      "fps": 10,
+      "frames": 23
+    }
+  },
+  "queen-dawn": {
+    "fps": 20,
+    "frames": 45,
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "hydra-queen-dawn-hd-0.webp",
+        "hydra-queen-dawn-hd-1.webp",
+        "hydra-queen-dawn-hd-2.webp",
+        "hydra-queen-dawn-hd-3.webp",
+        "hydra-queen-dawn-hd-4.webp"
+      ],
+      "fps": 20,
+      "frames": 45
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "hydra-queen-dawn-low-0.webp"
+      ],
+      "fps": 10,
+      "frames": 23
+    }
+  },
+  "hydra-feast": {
+    "fps": 24,
+    "frames": 52,
+    "high": {
+      "width": 480,
+      "height": 320,
+      "columns": 4,
+      "rows": 4,
+      "pages": [
+        "hydra-feast-high-00.webp",
+        "hydra-feast-high-01.webp",
+        "hydra-feast-high-02.webp",
+        "hydra-feast-high-03.webp"
+      ]
+    },
+    "low": {
+      "width": 240,
+      "height": 160,
+      "columns": 6,
+      "rows": 5,
+      "pages": [
+        "hydra-feast-low-00.webp"
+      ],
+      "fps": 12,
+      "frames": 26
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0.66
+    }
+  },
+  "turtle-arrival": {
+    "fps": 24,
+    "frames": 52,
+    "high": {
+      "width": 480,
+      "height": 320,
+      "columns": 4,
+      "rows": 4,
+      "pages": [
+        "turtle-arrival-high-00.webp",
+        "turtle-arrival-high-01.webp",
+        "turtle-arrival-high-02.webp",
+        "turtle-arrival-high-03.webp"
+      ]
+    },
+    "low": {
+      "width": 240,
+      "height": 160,
+      "columns": 6,
+      "rows": 5,
+      "pages": [
+        "turtle-arrival-low-00.webp"
+      ],
+      "fps": 12,
+      "frames": 26
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0.66
+    }
+  },
+  "sanctuary-arrival": {
+    "fps": 24,
+    "frames": 48,
+    "high": {
+      "width": 456,
+      "height": 384,
+      "columns": 4,
+      "rows": 5,
+      "pages": [
+        "sanctuary-arrival-hd-1.webp",
+        "sanctuary-arrival-hd-2.webp",
+        "sanctuary-arrival-hd-3.webp"
+      ],
+      "fps": 24,
+      "frames": 48
+    },
+    "low": {
+      "width": 285,
+      "height": 240,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "sanctuary-arrival-low-1.webp"
+      ],
+      "fps": 12,
+      "frames": 24
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0.68
+    }
+  }
+}

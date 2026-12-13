@@ -63,12 +63,14 @@
       "tempo"
     ],
     "keyCards": [
-      "elven_scout",
-      "worldspine_behemoth",
+      "dec13-green-003",
+      "dec13-green-001",
       "glo-ctl-grn-09",
-      "glo-grn-011"
+      "glo-grn-011",
+      "dec13-green-009",
+      "dec13-green-008"
     ],
-    "roster": "eaf96c50"
+    "roster": "2688dcb7"
   },
   "gray_deck": {
     "styles": [
@@ -141,9 +143,9 @@
     "keyCards": [
       "glo-yel-023",
       "ex-multi-017",
-      "glo-grn-019"
+      "dec13-green-023"
     ],
-    "roster": "6a06b8d3"
+    "roster": "7e0cf6f9"
   },
   "yg_chronomech": {
     "styles": [
@@ -203,7 +205,7 @@
       "dec11-white-018",
       "glo-grn-029"
     ],
-    "roster": "a3a99a3d"
+    "roster": "e9c73eb1"
   },
   "pair_white_gray": {
     "styles": [
@@ -250,10 +252,10 @@
     "keyCards": [
       "glo-ctl-grn-01",
       "glo-ctl-grn-14",
-      "glo-grn-019",
-      "glo-grn-023"
+      "dec13-green-023",
+      "dec13-green-013"
     ],
-    "roster": "cfa79253"
+    "roster": "4eb306e4"
   },
   "pair_blue_gray": {
     "styles": [
@@ -290,7 +292,7 @@
       "ex-multi-012",
       "ex-black-010"
     ],
-    "roster": "49849c27"
+    "roster": "87ac660b"
   },
   "pair_black_gray": {
     "styles": [
@@ -310,12 +312,12 @@
       "burn"
     ],
     "keyCards": [
-      "elven_scout",
-      "worldspine_behemoth",
+      "dec13-green-003",
+      "dec13-green-001",
       "red-rework-flame-wizard",
       "ex-red-015"
     ],
-    "roster": "d62b585c"
+    "roster": "9554b7ea"
   },
   "pair_red_gray": {
     "styles": [
@@ -341,7 +343,7 @@
       "dec12-gray-001",
       "dec12-gray-031"
     ],
-    "roster": "a421c506"
+    "roster": "433b9e96"
   },
   "variant_white_bellkeep": {
     "styles": [
@@ -379,7 +381,7 @@
       "glo-ctl-yel-01",
       "ancient_treant_wall"
     ],
-    "roster": "71a13d94"
+    "roster": "f8a85978"
   },
   "variant_blue_red_air": {
     "styles": [
@@ -457,10 +459,12 @@
     "keyCards": [
       "dec11-grn-hydra-egg",
       "dec11-grn-twinhead-hydra",
-      "dec11-grn-hydra-sanctuary",
-      "glo-pdf-grn-hydra-onslaught"
+      "dec13-green-012",
+      "glo-pdf-grn-hydra-onslaught",
+      "dec13-green-015",
+      "dec13-green-011"
     ],
-    "roster": "6e440fd3"
+    "roster": "65c5eb7c"
   },
   "variant_green_quills": {
     "styles": [
@@ -472,7 +476,7 @@
       "dec11-grn-king-hedgehog",
       "glo-pdf-grn-canopy-veil"
     ],
-    "roster": "97fa952c"
+    "roster": "6156e50e"
   },
   "variant_green_venom": {
     "styles": [
@@ -481,11 +485,13 @@
     ],
     "keyCards": [
       "venomfang_stalker",
-      "toxic_spore_burst",
-      "canopy_archer",
-      "glo-ctl-grn-09"
+      "dec13-green-020",
+      "dec13-green-004",
+      "glo-ctl-grn-09",
+      "dec13-green-005",
+      "dec13-green-022"
     ],
-    "roster": "41070f3e"
+    "roster": "b7fa3678"
   },
   "variant_red_forgedeath": {
     "styles": [
@@ -565,7 +571,7 @@
       "dec11-blue-058",
       "dec11-blue-031"
     ],
-    "roster": "63b6095c"
+    "roster": "855e27a1"
   },
   "variant_green_white_tall": {
     "styles": [
@@ -578,7 +584,7 @@
       "stampede_rhino",
       "dec11-white-025"
     ],
-    "roster": "4ab25817"
+    "roster": "0c667cf8"
   },
   "variant_yellow_white_walls": {
     "styles": [

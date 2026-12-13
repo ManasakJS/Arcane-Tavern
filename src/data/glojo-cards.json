@@ -1027,10 +1027,10 @@
     "id": "glo-ctl-grn-12",
     "name": "ปุ๋ยจากซากสนาม",
     "nameEn": "ปุ๋ยจากซากสนาม",
-    "cost": 6,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "GREEN": 6
+        "GREEN": 8
       },
       "generic": 0
     },
@@ -1039,7 +1039,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "จ่ายปุ๋ยเท่าที่มี สูงสุด 7 หน่วย (อย่างน้อย 1) ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+0 จนจบเทิร์นและฟื้น HP 2",
+    "description": "จ่ายปุ๋ยเท่าที่มี สูงสุด 8 หน่วย (อย่างน้อย 1) ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+1 จนจบเทิร์น และฟื้น HP ฮีโร่ฝ่ายเรา 1 แต้มต่อปุ๋ย 2 หน่วยที่จ่าย",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1054,19 +1054,20 @@
       {
         "type": "BUFF_ALL_FRIENDLY",
         "attack": 1,
-        "health": 0,
+        "health": 1,
         "temporary": true
       },
       {
-        "type": "HEAL_ALL_FRIENDLY_CREATURES",
-        "amount": 2
+        "type": "HEAL_HERO_PER_SUPPLEMENTAL_COST",
+        "units": 2
       }
     ],
     "graveResourceCost": {
       "color": "GREEN",
       "amount": 1,
-      "spendUpTo": 7
-    }
+      "spendUpTo": 8
+    },
+    "descriptionEn": "Spend up to 8 Fertilizer (minimum 1). Give your creatures +1/+1 until end of turn and heal your hero for 1 per 2 Fertilizer paid."
   },
   {
     "id": "glo-ctl-grn-13",
@@ -5629,7 +5630,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "Haste",
+    "description": "Bleeding",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -5639,13 +5640,15 @@
     },
     "type": "CREATURE",
     "targetRequirement": "NONE",
-    "keywords": [
-      "HASTE"
-    ],
+    "keywords": [],
     "effects": [],
     "attack": 3,
     "health": 2,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "descriptionEn": "Bleeding"
   },
   {
     "id": "glo-grn-007",
@@ -5805,7 +5808,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "เจาะเกราะ • แผลลึก • Haste เมื่อวางช่องริมซ้ายหรือขวา",
+    "description": "Trample • เมื่ออยู่ช่องริมซ้ายหรือขวา: Armor Pierce",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -5816,22 +5819,20 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "keywords": [
-      "ARMOR_PIERCE"
+      "TRAMPLE"
     ],
     "effects": [],
-    "onDamageStatuses": {
-      "laceration": 1
-    },
     "positionRule": {
       "kind": "FLANK",
       "grantKeywords": [
-        "HASTE"
+        "ARMOR_PIERCE"
       ],
-      "description": "ได้ Haste เมื่ออยู่ช่องริม"
+      "description": "ได้ Armor Pierce เมื่ออยู่ช่องริมซ้ายหรือขวา"
     },
     "attack": 4,
     "health": 4,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Trample. While on either flank: Armor Pierce."
   },
   {
     "id": "glo-grn-012",
@@ -5902,8 +5903,8 @@
       "HASTE"
     ],
     "effects": [],
-    "attack": 6,
-    "health": 8,
+    "attack": 5,
+    "health": 5,
     "baseArmor": 0
   },
   {
@@ -8356,7 +8357,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "นำการ์ดที่มีชื่อไฮดร้าทั้งหมดจากสุสานฝ่ายเราออกจากเกม ใบละ 1 ดาเมจใส่ครีเชอร์ศัตรูแบบสุ่ม หากไม่มีครีเชอร์ศัตรูเหลือ ให้ทำดาเมจใส่ฮีโร่ศัตรูแทน",
+    "description": "เลือกการ์ดชื่อไฮดร้าในสุสานฝ่ายเราเพื่อนำออกจากเกม ใบละ 1 ดาเมจใส่ครีเชอร์ศัตรูแบบสุ่ม เป้าซ้ำได้และไม่โดนฮีโร่",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -8369,11 +8370,11 @@
     "keywords": [],
     "effects": [
       {
-        "type": "EXILE_OWN_HYDRAS_FOR_DAMAGE",
-        "amount": 1
+        "type": "HYDRA_GRAVE_DAMAGE",
+        "mode": "SPLIT"
       }
     ],
-    "descriptionEn": "Exile all cards named Hydra from your graveyard. For each one, deal 1 damage to a random surviving enemy creature, or to the enemy hero if none remain."
+    "descriptionEn": "Exile any number of Hydra cards from your graveyard. Each card exiled deals 1 damage to a random enemy creature. Repeated hits are possible. Never damages heroes."
   },
   {
     "id": "glo-pdf-grn-clash-titans",
@@ -9096,12 +9097,12 @@
     "keywords": [],
     "effects": [
       {
-        "type": "EXILE_NON_HYDRAS_FOR_HYDRA_GRAVE",
-        "cardId": "dec11-grn-hydra-one-head"
+        "type": "HYDRA_GRAVE_DAMAGE",
+        "mode": "BOARD"
       }
     ],
-    "description": "นับการ์ดที่มีชื่อไฮดร้าในสุสานฝ่ายเรา นำการ์ดอื่นในสุสานฝ่ายเราออกจากเกมตามจำนวนที่นับได้ โดยเริ่มจากใบเก่าสุด เพิ่มไฮดร้าหนึ่งหัว 1/1 หนึ่งใบลงสุสานฝ่ายเราต่อการ์ดที่นำออกจริงหนึ่งใบ",
-    "descriptionEn": "Count cards named Hydra in your graveyard. Exile up to that many non-Hydra cards from your graveyard, oldest first. Add a 1/1 One-Headed Hydra to your graveyard for each card exiled this way.",
+    "description": "เลือกการ์ดชื่อไฮดร้า X ใบในสุสานฝ่ายเราเพื่อนำออกจากเกม ทำดาเมจ X ใส่ครีเชอร์ศัตรูทุกตัว ไม่โดนฮีโร่",
+    "descriptionEn": "Exile X Hydra cards from your graveyard. Deal X damage to every enemy creature. Never damages heroes.",
     "cost": 12,
     "manaCost": {
       "colored": {

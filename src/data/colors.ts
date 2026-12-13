@@ -247,7 +247,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'อสูรยักษ์ Trample ผสานแผลฉกรรจ์และเปลวไฟเผาผลาญ',
     accentColor: '#fb923c',
     frameGradient: 'linear-gradient(135deg, #450a0a 0%, #15803d 55%, #f97316 100%)',
-    signatureCardId: 'worldspine_behemoth',
+    signatureCardId: 'dec13-green-001',
   },
   {
     id: 'gw_sunfang',
