@@ -1,4 +1,4 @@
-import { accountProgress, pveReceipt, settleVerifiedMatch } from './accountProgress';
+import { accountProgress, pveReceipt, settleVerifiedMatch, validMidasPvpGoldCredit } from './accountProgress';
 import { MAX_STAGE, type PveProgress, type PveMatchResult } from '../../src/engine/pveProgress';
 import {
   DeckLimitError,
@@ -9,6 +9,7 @@ import {
   type IPlayerRepository,
   type MatchAggregateStats,
   type MatchOutcome,
+  type MidasPvpGoldCredit,
   type MatchSummary,
   type PlayerProfile,
   type StoredCustomDeck,
@@ -22,6 +23,7 @@ const DEFAULT_LOSS_DELTA = -25;
 
 export class InMemoryPlayerRepository implements IPlayerRepository {
   private readonly profiles = new Map<string, PlayerProfile>();
+  private readonly midasPvpGoldReceipts = new Set<string>();
   private readonly pveMatches = new Map<string, StoredPveMatch>();
 
   async upsertGuest(playerId: string, displayName: string): Promise<PlayerProfile> {
@@ -87,6 +89,18 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
     const profile = this.profiles.get(playerId);
     const log = this.pveMatches.get(JSON.stringify([playerId,runId]));
     return profile && log ? pveReceipt(accountProgress(profile).pveProgress,log) : null;
+  }
+
+  async creditMidasPvpGold(playerId: string, reward: MidasPvpGoldCredit): Promise<boolean> {
+    if (!validMidasPvpGoldCredit(reward) || this.midasPvpGoldReceipts.has(reward.settlementId)) return false;
+    const profile = this.profiles.get(playerId);
+    if (!profile) return false;
+    const {pveProgress,starterGoldGranted} = accountProgress(profile);
+    const gold = pveProgress.gold + reward.amount;
+    if (!Number.isSafeInteger(gold)) return false;
+    this.profiles.set(playerId,{...profile,starterGoldGranted,pveProgress:{...pveProgress,gold},updatedAt:Date.now()});
+    this.midasPvpGoldReceipts.add(reward.settlementId);
+    return true;
   }
 
   async recordMatchResult(

@@ -1,5 +1,6 @@
+import {MAX_MIDAS_PVP_GOLD} from '../midasPvpGold';
 import { applyVerifiedPveVictory, readPveProgress, type PveProgress } from '../../src/engine/pveProgress';
-import type { PlayerProfile, StoredPveMatch, VerifiedPveMatch } from './types';
+import type { MidasPvpGoldCredit, PlayerProfile, StoredPveMatch, VerifiedPveMatch } from './types';
 
 export const STARTING_GOLD = 50;
 
@@ -22,4 +23,8 @@ export function settleVerifiedMatch(progress: PveProgress, match: VerifiedPveMat
 
 export function pveReceipt(progress: PveProgress, log: StoredPveMatch) {
   return {progress, won:log.won, advanced:log.advanced, goldAwarded:log.goldAwarded};
+}
+
+export function validMidasPvpGoldCredit(reward: MidasPvpGoldCredit): boolean {
+  return Number.isSafeInteger(reward.amount) && reward.amount > 0 && reward.amount <= MAX_MIDAS_PVP_GOLD;
 }

@@ -32,12 +32,20 @@ export interface VerifiedPveMatch {
 
 export type StoredPveMatch = VerifiedPveMatch & Pick<PveMatchResult, 'advanced' | 'goldAwarded'>;
 
+export interface MidasPvpGoldCredit {
+  /** Global server-issued UUID, not the seeded in-game id. */
+  settlementId: string;
+  matchId: string;
+  amount: number;
+}
+
 export interface IPlayerRepository {
   upsertGuest(playerId: string, displayName: string): Promise<PlayerProfile>;
   getProfile(playerId: string): Promise<PlayerProfile | null>;
   choosePveEnding(playerId: string, ending: NonNullable<PveProgress['ending']>): Promise<PveProgress | null>;
   recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null>;
   getVerifiedPveMatch(playerId: string, runId: string): Promise<PveMatchResult | null>;
+  creditMidasPvpGold(playerId: string, reward: MidasPvpGoldCredit): Promise<boolean>;
   recordMatchResult(
     playerId: string,
     outcome: MatchOutcome,

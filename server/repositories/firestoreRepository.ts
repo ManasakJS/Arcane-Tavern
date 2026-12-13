@@ -1,4 +1,4 @@
-import { accountProgress, pveReceipt, settleVerifiedMatch } from './accountProgress';
+import { accountProgress, pveReceipt, settleVerifiedMatch, validMidasPvpGoldCredit } from './accountProgress';
 import { MAX_STAGE, type PveProgress, type PveMatchResult } from '../../src/engine/pveProgress';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
@@ -8,6 +8,7 @@ import {
   type IDeckRepository,
   type IPlayerRepository,
   type MatchOutcome,
+  type MidasPvpGoldCredit,
   type PlayerProfile,
   type StoredCustomDeck,
   type StoredPveMatch,
@@ -123,6 +124,25 @@ export class FirestorePlayerRepository implements IPlayerRepository {
       const pveProgress = { ...progress, ending: progress.ending ?? ending };
       tx.set(ref, { starterGoldGranted: true, pveProgress, updatedAt: Date.now() }, { merge: true });
       return pveProgress;
+    });
+  }
+
+  async creditMidasPvpGold(playerId: string, reward: MidasPvpGoldCredit): Promise<boolean> {
+    if (!validMidasPvpGoldCredit(reward)) return false;
+    const userRef = this.db.collection('users').doc(playerId);
+    const receiptRef = this.db.collection('pvpMidasRewards').doc(reward.settlementId);
+    return this.db.runTransaction(async tx => {
+      const receipt = await tx.get(receiptRef);
+      if (receipt.exists) return false;
+      const user = await tx.get(userRef);
+      if (!user.exists) return false;
+      const {pveProgress,starterGoldGranted} = accountProgress(user.data() as PlayerProfile);
+      const gold = pveProgress.gold + reward.amount;
+      if (!Number.isSafeInteger(gold)) return false;
+      const updatedAt = Date.now();
+      tx.set(userRef,{starterGoldGranted,pveProgress:{...pveProgress,gold},updatedAt},{merge:true});
+      tx.set(receiptRef,{matchId:reward.matchId,winnerUid:playerId,amount:reward.amount,createdAt:updatedAt});
+      return true;
     });
   }
 
