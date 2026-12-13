@@ -1,0 +1,753 @@
+[
+  {
+    "id": "dec13-time-001",
+    "name": "ลูกเต๋าเวลา",
+    "nameEn": "Time Dice",
+    "cost": 3,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ถอยเต๋า 1-6 แต้ม\nหากออกเลขคู่ : เพิ่มเวลา 10 วินาที คูณด้วยจำนวนเลขที่ออก. สิ้นสุดผลของการ์ดนี้\nหากออกเลขคี่ : เฟชการ์ดนี้ออกไปตามหน้าลูกเต๋าที่ออก และเมื่อกลับมา ให้ทำการถอยใหม่อีกครั้ง.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "DICE"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-002",
+    "name": "เหรียญกาลเวลา",
+    "nameEn": "Coin of Time",
+    "cost": 3,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือกค่าระหว่าง 1-10 เทิร์น และทาย หัว หรือ ก้อย\nหากทายถูก : ในอีก X เทิร์น (ค่าเท่ากับจำนวนที่เราเลือก) รับการ์ดครีเชอร์ค่าร่ายสีเทาแบบสุ่ม สุ่มระดับแรร์ โดยจำนวนค่าร่ายลดลงตามจำนวนที่เราระบุไว้ (ไม่สามารถรับการ์ดระดับตำนานได้)\nหากทายผิด : ในอีก X เทิร์น (ค่าเท่ากับจำนวนที่เราเลือก) มีโอกาส 80% ที่จะรับ โจรขโมยเวลา 1 ใบ และ 20% ที่จะได้รับการ์ด นักฆ่าจากอดีต 1 ใบ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "COIN"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-003",
+    "name": "โจรขโมยเวลา",
+    "nameEn": "Time Thief",
+    "cost": 3,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ETB: เสียเวลาการแข่งขัน 30 วินาที มีโอกาส 90% ที่โจรจะออกจากเกมถาวรทันที และ 10% ที่จะอยู่บนสนาม",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "THIEF"
+      }
+    ],
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-004",
+    "name": "แมวส้มในชานชาลารถไฟแห่งกาลเวลา",
+    "nameEn": "Orange Cat of the Temporal Platform",
+    "cost": 1,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "เฉพาะตอนเริ่มเทิร์นของเรา: หมาปัํก จะเพิ่มโอกาสอีก 20% ที่จะได้รับการ์ด Epic และมีโอกาส 80% ที่ครีเชอร์ตัวนี้จะ เฟชออกจากเกมถาวร พร้อมการ์ดบนมือเรา 1 ใบแบบสุ่ม (สามารถสุ่มโดนระดับตำนานได้)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-005",
+    "name": "อัศวินไขลาน",
+    "nameEn": "Clockwork Knight",
+    "cost": 4,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "หลับตลอดเวลา ยกเว้นจะปลุกด้วยความสามารถใบอื่น หรือการ์ดใบนี้\nใช้ความสามารถเทิร์นละครั้ง : จ่ายเวลา 20 วินาที เพื่อปลุกการ์ดใบนี้ให้ตื่น จนจบเทิร์นนี้เท่านั้น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 5,
+    "health": 6,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec13-time-005-ability",
+      "name": "พยายามปลุกให้ตื่น",
+      "description": "สละเวลาแข่งขัน 20 วินาที",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_TIME_WAVE",
+          "action": "WAKE_KNIGHT"
+        }
+      ],
+      "oncePerTurn": true
+    }
+  },
+  {
+    "id": "dec13-time-006",
+    "name": "ตัวตลกเวลา",
+    "nameEn": "Time Jester",
+    "cost": 3,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "Main Phase 1 / Main Phase 2. เฉพาะของเทิร์นตัวเองเท่านั้น\nแต่ละช่วงที่ระบุไว้ มีโอกาส 50% ที่มันจะเฟชตัวเองออก และมีโอกาส 50% ที่ถ้ามันเฟชตัวเองอยู่นอกเกมด้วยผลเอฟเฟคนี้ มันจะเฟชตัวเองกลับมา ถ้าลงไม่ได้ให้รอต่อ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 5,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-007",
+    "name": "มังกรโบราณผู้หลับใหล",
+    "nameEn": "Ancient Sleeping Dragon",
+    "cost": 12,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Flying / First Strike\n\nหลับใหลตลอดกาลจนกว่าจะถูกปลุกด้วยเอฟเฟกต์นี้เท่านั้น\n\nเมื่อเริ่มเทิร์นของคุณ มีโอกาส 0.5% ที่จะตื่นขึ้น เมื่อตื่นแล้วจะไม่กลับไปหลับอีก\n\nAbility: สละเวลาการแข่งขัน 20 วินาที (ใช้ได้เทิร์นละ 3 ครั้ง) เพื่อพยายามปลุกมัน มีโอกาสสำเร็จ 0.5% หากไม่สำเร็จ\n เพิ่มโอกาสสำเร็จในการกดปลุกครั้งถัดไป 0.75 จุดเปอร์เซ็นต์ โอกาสที่สะสมไว้ไม่หายแม้ไม่ได้กดปลุกในเทิร์นนั้น",
+    "keywords": [
+      "FLYING",
+      "FIRST_STRIKE"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 12
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 24,
+    "health": 24,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec13-time-007-ability",
+      "name": "พยายามปลุกให้ตื่น",
+      "description": "สละเวลาแข่งขัน 20 วินาที",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_TIME_WAVE",
+          "action": "WAKE_DRAGON"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-time-008",
+    "name": "นาฬิกาทรายย้อนกลับ",
+    "nameEn": "Rewinding Hourglass",
+    "cost": 4,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เมื่อใช้งาน ให้บันทึกจำนวนมานาที่คุณใช้ไปในเทิร์นนี้ จากนั้นเริ่มนับถอยหลัง 3 เทิร์น (รวมถึงการร่ายการ์ดนี้ด้วย)\n\nเมื่อเริ่มเทิร์นที่ 3 หลังจากใช้งาน คุณจะได้รับมานาคืนเท่ากับ 50% ของมานาที่ใช้ไปทั้งหมด (ปัดลง) \nแต่หากคุณใช้มานามากกว่าหรือเท่ากับจำนวนที่บันทึกไว้ก่อนหน้านี้ในเทิร์นใดๆ การนับถอยหลังและความสามารถนี้จะถูกยกเลิกโมฆะ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "HOURGLASS"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-009",
+    "name": "ธนาคารแห่งกาลเวลาวินาที",
+    "nameEn": "Bank of Temporal Seconds",
+    "cost": 5,
+    "type": "FIELD",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เมื่อเริ่มเทิร์นของคุณ ให้หักเวลาการแข่งขัน 5 วินาที และสะสมเวลาภาษี 8 วินาที\n\nทุกครั้งที่คุณใช้เอฟเฟกต์การ์ดที่มีความสามารถประเภท สละเวลาการแข่งขัน ให้ลดเวลาภาษีที่สะสมอยู่ในการ์ดใบนี้ลง โดยคำนวณจาก 50% ของเวลาที่สละไป (ปัดลงเป็นจำนวนเต็ม)\n\nหากเวลาภาษีสะสมเกิน 60 วินาที หรือถูกหักจนมีค่าติดลบ ให้ทำลายการ์ดใบนี้ทันที และยึดเวลาการแข่งขันของคุณ 3 นาที",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "BANK"
+      }
+    ],
+    "fieldBiome": "CHRONOS"
+  },
+  {
+    "id": "dec13-time-010",
+    "name": "ผู้จำนำอนาคต",
+    "nameEn": "Pawner of Tomorrow",
+    "cost": 3,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือก 5-10 เทิร์น\nและเมื่อถึงเทิร์นที่เลือก เราจะ AFK ไม่สามารถทำอะไรได้ มีเพียงแค่จั่วการ์ด และกดจบเทิร์นเท่านั้น. และเมื่อเริ่มครั้งต่อไปหลังจาก AFK นั้น \nสุ่มรับการ์ด ระดับ Epic 2 ใบสีใดก็ได้ในเกมนี้ ค่าร่ายลดลงทุกสีบนตัวการ์ด แบบสุ่ม 1-5",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "PAWN"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-011",
+    "name": "ผู้สืบทอดวินาทีที่ 0",
+    "nameEn": "Heir of Second Zero",
+    "cost": 4,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB : เมื่อลงมา ให้บันทึกเวลาที่ใช้เล่นในเทิร์นนี้ลงไป. แล้วเฟซตัวเองออกจากสนาม\nในแต่ละรอบการเล่นของเรา เมื่อถึงเวลาที่มันบึกทึก มีโอกาส 50% ที่มันจะกลับมา. ถ้าลงไม่ได้ให้รอต่อ. โดยไม่แสดง ETB ซ้ำ",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "HEIR"
+      }
+    ],
+    "attack": 7,
+    "health": 7,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-012",
+    "name": "ผู้เฝ้ามองระหว่างเทิร์น",
+    "nameEn": "Observer Between Turns",
+    "cost": 4,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่อใช้ให้เลือกว่า อีกฝ่ายจะใช้เวลาเล่น45 วินาทีขึ้นไป หรือ ต่ำกว่า 45 วินาที ในการเล่นรอบถัดไปของเขา\nเมื่อคุณเลือกถูก คุณได้เวลาการแข่งขันในเกมนี้เพิ่มขึ้น 90 วินาที พร้อมจั่วการ์ด 1 ใบ แต่ถ้าคุณเลือกผิด คุณเสียเวลาการแข่งขัน 90 วินาที",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "WATCHER"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-013",
+    "name": "ผู้เดินทางข้ามเฟส",
+    "nameEn": "Phase Traveler",
+    "cost": 0,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "จ่าย Max Mana สีเทา X หน่วย และส่งการ์ดนี้ไปยังเฟซข้างหน้าแบบสุ่ม 1-10 เทิร์น\nเมื่อได้รับการ์ดนี้อีกครั้ง การ์ดใบนี้จะมีเอฟเฟคข้างล่าง\nได้รับ Max Mana สีเทา X และเพิ่มมานาเทา X ชั่วคร่าวในเทิร์นนี้เท่านั้น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {},
+      "generic": 0,
+      "hasX": true,
+      "xColor": "GRAY",
+      "minX": 1
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "TRAVEL"
+      }
+    ],
+    "maxManaX": {
+      "color": "GRAY",
+      "cap": 40
+    }
+  },
+  {
+    "id": "dec13-time-014",
+    "name": "ระฆังตีบอกเวลา",
+    "nameEn": "Hour Bell",
+    "cost": 3,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่อเริ่มเทิร์นถัดไป ให้สุ่มตัวเลข 1–6 และแสดงให้เราเห็น \nเมื่อจบเทิร์น หากจำนวนการ์ดที่คุณเล่นในเทิร์นนี้ตรงกับตัวเลขที่สุ่มได้ จะได้รับ Max Mana เทา +1 และเวลาในการแข่งขันเพิ่ม 30 วินาที\nหากไม่ตรงกัน จะเสียเวลาในการแข่งขัน 30 วิแทน",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "BELL"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-015",
+    "name": "นักหลบซ่อน",
+    "nameEn": "Hideaway",
+    "cost": 4,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "เมื่อจบเทิร์นของคุณ การ์ดใบนี้จะหายไปจากสนาม / เมื่อเริ่มเทิร์นถัดไป จะกลับเข้าสู่สนามโดยอัตโนมัติ\nทุกครั้งที่กลับเข้าสู่สนาม ได้รับ +0/+1 (สูงสุด 3 ครั้ง)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-016",
+    "name": "กบ AFK กระโดดข้ามเวลา",
+    "nameEn": "AFK Time-Hopping Frog",
+    "cost": 3,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ในเทิร์นนี้ (ไม่นับเทิร์นที่การ์ดใบนี้ลงมา) หากคุณกดจบเทิร์นโดยไม่ทำอะไรเลยนอกจากจั่วการ์ด และเลือกมานาสี ตามกลไกปกติของเกม. การ์ดใบนี้เฟชออกจากสนาม\nอีก 2 เทิร์นถัดไปหลังจากการ์ดนี้เฟชออกจากสนาม มันจะกลับมา การ์ดนี้ได้รับ +4/+4 ถาวร (เกิดผลเพียงครั้งเดียว)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-017",
+    "name": "นักเดินทางผู้หลับใหล",
+    "nameEn": "Sleeping Traveler",
+    "cost": 2,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "wall . Reach\nเมื่อจบเทิร์นของคุณ ให้เข้าสู่สถานะหลับใหล. ทุกครั้งที่เริ่มเทิร์น มีโอกาส 50% ที่จะตื่นขึ้น. หากไม่ตื่น จะได้รับ +0/+1 หน่วย (เพิ่มได้สูงสุด 3 ครั้ง และ)",
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-018",
+    "name": "เหรียญสองด้าน",
+    "nameEn": "Two-Sided Coin",
+    "cost": 1,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "เมื่อเริ่มเทิร์น ให้สุ่มหัวหรือก้อย\n- หัว: ได้รับมานาเทา 2 หน่วย ชั่วคร่าว\n- ก้อย: จั่วการ์ด 1 ใบ\nการ์ดใบนี้ใช้ได้เทิร์นละครั้ง",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "COIN_TWO"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-019",
+    "name": "แมวเฝ้าประตูเวลา",
+    "nameEn": "Cat of the Time Gate",
+    "cost": 3,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "สุ่มทุกครั้งเมื่อเริ่มเทิร์นของคู่แข่ง มีโอกาส 50% ที่จะเฟซออกจากสนาม และ \nหากเฟซออกจากสนามอยู่มีโอกาส 50% ที่จะกลับเข้ามาในสนาม พร้อม +3/+3 Reach \n(ค่าพลังนี้เพิ่มเพียงครั้งเดียว หลังจากเพิ่มแล้วจะไม่เฟซตัวเองออกอีกต่อไป)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-time-020",
+    "name": "ดอกไม้ที่บานผิดฤดู",
+    "nameEn": "Flower Out of Season",
+    "cost": 2,
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "สุ่มทุกครั้งเมื่อเริ่มของทั้งสองฝั่ง. เอฟเฟคของการ์ดนี้เปลี่ยนแบบสุ่ม และแรนดอมค่าบนการ์ดแบบสุ่มเช่นกัน ทุกเทิร์นที่อยู่บนมือ โดยมีความสามารถดังนี้\n- ได้รับทรัพยากรเหลือง สุ่ม 0-8 หน่วย\n- ได่รับทรัพยากรฟ้า สุ่ม 0-4 หน่วย\n- ได้รับทรัพยากรแดง สุ่ม 0-4 หน่วย\n- ได้รับทรัพยากรเขียว สุ่ม 0-4 หน่วย\n- ได่รับทรัพยากรดำ สุ่ม 0-8 หน่วย\n- ได้รับทรัพยากรเทา สุ่ม 0-8 หน่วย\n- ได้รับทรัพยากรแสง สุ่ม 0-8 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "FLOWER"
+      }
+    ]
+  },
+  {
+    "id": "dec13-time-021",
+    "name": "นักเดินเล่นระหว่างช่องเวลา",
+    "nameEn": "Walker Between Time Slots",
+    "cost": 3,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ความสามารถการ์ดนี้ถูกเปลี่ยนเมื่ออยู่ช่องต่าง ดังนี้ และมีโอกาส 80% เมื่อเริ่มเทิร์นทุกครั้งที่การ์ดนี้จะย้ายช่องอัตโนมัติด้วยตัวเอง (ถ้าสามารถย้ายได้)\nแต่ถ้าย้ายไม่ได้ มีโอกาส 80% ที่จะเฟซตัวเองออกจนกว่าจะเริ่มเทิร์น และกลับมายังช่องที่ลงได้ ถ้าลงไม่ได้ให้รอต่อ\n\nช่อง Flank : ได้รับ Reach / Fly\nช่อง Center : ได้รับ Wall\nช่องอื่นๆ นอกจากที่ระบุ : ได้รับ +3/+3 เมื่ออยู่บนเงื่อนไขนี้",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0
+  }
+]

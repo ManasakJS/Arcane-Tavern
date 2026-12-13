@@ -34,7 +34,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Reach\n- Molten Armor 1\n\nEffect:\n- ETB มอบ Burn 1 Stack แก่ครีเชอร์ศัตรู 1 ตัว\n- ขณะบล็อก หากยังมี Armor เหลืออยู่ ได้รับ +2 ATK จนจบการต่อสู้",
+    "description": "Reach • Molten Armor 1\nเข้าสนาม: มอบ Burn 1 แก่ครีเชอร์ศัตรู 1 ตัว\nขณะบล็อก ถ้ายังมีเกราะ ได้ ATK +2 จนจบการต่อสู้",
     "attack": 5,
     "health": 5,
     "baseArmor": 2,
@@ -67,7 +67,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- เมื่อครีเชอร์ที่ติด Burn ตาย รับ Flame 1 หน่วย สูงสุด 2 ครั้งต่อเทิร์น\n- Tap จ่าย Flame 3 หน่วย และ HP ฮีโร่เรา 2 หน่วย เพื่อจั่วการ์ด 1 ใบ\n\nDownside:\n- ไม่สามารถใช้ Tap หากฮีโร่เรามี HP ไม่เกิน 2",
+    "description": "เมื่อครีเชอร์ติด Burn ตาย รับ Flame 1 (สูงสุด 2 ครั้ง/เทิร์น)\nTap: จ่าย 3 Flame และ 2 HP ฮีโร่เรา เพื่อจั่ว 1 ใบ (ต้องมี HP มากกว่า 2)",
     "attack": 4,
     "health": 4,
     "baseArmor": 0,
@@ -128,7 +128,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Trample\n\nEffect:\n- ไม่สามารถติด Burn\n- ETB ลบ Burn จากตัวละครฝ่ายเรารวมกันสูงสุด 4 Stack โดยเลือกเป้าหมายได้\n- ได้รับ +1/+1 ถาวรต่อ Stack ที่ลบ\n- โบนัสสูงสุด +4/+4",
+    "description": "Trample • ภูมิคุ้มกัน Burn\nเข้าสนาม: เลือกตัวละครฝ่ายเรา 1 เป้าหมาย ลบ Burn สูงสุด 4\nครีเชอร์นี้ได้ +1/+1 ถาวรต่อสแต็กที่ลบ",
     "attack": 6,
     "health": 5,
     "baseArmor": 0,
@@ -168,7 +168,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- ETB มอบ Armor 2 แก่ครีเชอร์ฝ่ายเราอีก 1 ตัว\n- Tap จ่าย Flame 2 หน่วย ให้ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +2 ATK และ Armor Pierce จนจบเทิร์น",
+    "description": "เข้าสนาม: มอบ Armor 2 ให้ครีเชอร์ฝ่ายเราอีก 1 ตัว\nTap (2 Flame): ให้ครีเชอร์ฝ่ายเรา 1 ตัวได้ ATK +2 และ Armor Pierce จนจบเทิร์น",
     "attack": 5,
     "health": 4,
     "baseArmor": 0,
@@ -224,7 +224,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Haste\n- First Strike\n\nEffect:\n- เมื่อประกาศโจมตี หากฮีโร่ศัตรูติด Burn ได้รับ +2 ATK จนจบการต่อสู้\n- เมื่อสังหารครีเชอร์ด้วยการต่อสู้ มอบ Burn 1 Stack แก่ฮีโร่ศัตรู สูงสุดหนึ่งครั้งต่อเทิร์น",
+    "description": "Haste • First Strike\nเมื่อประกาศโจมตี ถ้าฮีโร่ศัตรูติด Burn ได้ ATK +2 จนจบการต่อสู้\nเมื่อสังหารครีเชอร์ในการต่อสู้ มอบ Burn 1 แก่ฮีโร่ศัตรู (1 ครั้ง/เทิร์น)",
     "attack": 6,
     "health": 4,
     "baseArmor": 0
@@ -256,7 +256,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Overheat 3\n\nEffect:\n- เวทสีแดงใบแรกที่เราร่ายในแต่ละเทิร์นของเราลดค่าร่าย 1 หน่วย ต่ำสุด 1\n- Overheat 3 สุ่มนำการ์ดเวทสีแดงจากเด็คขึ้นมือ 1 ใบ\n\nDownside:\n- ทุกครั้งที่ได้รับส่วนลดจากความสามารถนี้ ฮีโร่เราเสีย HP 1 หน่วย\n- ส่วนลดจากการ์ดชื่อนี้ไม่ซ้อนกัน",
+    "description": "เวทแดงใบแรกในเทิร์นเรา ร่ายถูกลง 1 (ต่ำสุด 1) แลกกับ 1 HP ฮีโร่เรา ผลไม่ซ้อนกัน\nOverheat 3: สุ่มเวทแดง 1 ใบจากเด็คขึ้นมือ",
     "attack": 5,
     "health": 5,
     "baseArmor": 0,
@@ -297,7 +297,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Flying\n- Molten Armor 1\n- Inferno\n\nEffect:\n- ETB มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูแบบสุ่มไม่ซ้ำสูงสุด 3 ตัว\n- Inferno ได้รับ Haste",
+    "description": "Flying • Molten Armor 1\nเข้าสนาม: สุ่มมอบ Burn 1 แก่ครีเชอร์ศัตรูไม่ซ้ำ สูงสุด 3 ตัว\nInferno: ได้ Haste",
     "attack": 7,
     "health": 6,
     "baseArmor": 0,
@@ -333,7 +333,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Wall\n- Reach\n- Molten Armor 2\n\nEffect:\n- Tap จ่ายมานาแดง 3 และ Flame 2 หน่วย\n- สร้างดาเมจ 2 หน่วยแก่ครีเชอร์ศัตรูทุกตัว\n\nDownside:\n- ตัวเองรับดาเมจทะลุเกราะ 3 หน่วย\n- ไม่ Untap ในเทิร์นถัดไปของเรา",
+    "description": "Wall • Reach • Molten Armor 2\nTap (มานาแดง 3 + 2 Flame): ทำ 2 ดาเมจแก่ครีเชอร์ศัตรูทั้งหมด\nตัวเองรับ 3 ดาเมจทะลุเกราะ และยังเหนื่อยล้าในเทิร์นถัดไปของเรา",
     "attack": 7,
     "health": 10,
     "baseArmor": 2,
@@ -397,7 +397,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Armor Pierce\n- Detonate\n\nEffect:\n- ETB Detonate ครีเชอร์ศัตรู 1 ตัว\n- หากเป้าหมายตายจากความสามารถนี้ จั่วการ์ด 1 ใบและรับ Flame 1 หน่วย",
+    "description": "Armor Pierce\nเข้าสนาม: Detonate ครีเชอร์ศัตรู 1 ตัว หากเป้าหมายตายจากผลนี้ จั่ว 1 ใบและรับ Flame 1",
     "attack": 7,
     "health": 5,
     "baseArmor": 0
@@ -431,7 +431,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Trample\n- Overheat 4\n\nEffect:\n- Overheat 4 ได้รับ Haste และ Armor Pierce จนจบเทิร์น\n- เมื่อสร้างดาเมจจากการต่อสู้ถึง HP ฮีโร่ศัตรู มอบ Burn 1 Stack\n\nDownside:\n- หากใช้ Overheat เมื่อจบเทิร์นนี้ ครีเชอร์ตัวนี้รับดาเมจทะลุเกราะ 5 หน่วย",
+    "description": "Trample\nOverheat 4: ได้ Haste และ Armor Pierce จนจบเทิร์น แล้วรับ 5 ดาเมจทะลุเกราะ\nเมื่อโจมตีเข้า HP ฮีโร่ศัตรู มอบ Burn 1",
     "attack": 10,
     "health": 7,
     "baseArmor": 0,
@@ -472,7 +472,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- ขณะร่าย เลือกนำครีเชอร์สีแดงที่ไม่ใช่โทเคนในสุสานเราออกจากเกม เพื่อลดค่าร่ายใบละ 1 หน่วย สูงสุด 5 หน่วย\n- ETB นำครีเชอร์สีแดงที่ไม่ใช่ Legendary ค่าร่ายพื้นฐานไม่เกิน 6 จากสุสานกลับขึ้นมือ 1 ใบ\n- Final Trigger รับ Flame 2 หน่วย",
+    "description": "ขณะร่าย: นำครีเชอร์แดงที่ไม่ใช่โทเคนจากสุสานเราออกจากเกม เพื่อลดค่าร่ายใบละ 1 (สูงสุด 5)\nเข้าสนาม: สุ่มครีเชอร์แดงที่ไม่ใช่ Legendary ค่าร่ายพื้นฐานไม่เกิน 6 จากสุสานเราขึ้นมือ 1 ใบ\nFinal: รับ Flame 2",
     "attack": 7,
     "health": 5,
     "baseArmor": 0,
@@ -518,7 +518,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Flying\n- Molten Armor 2\n- Detonate\n- Desperation 15\n\nETB:\n- มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูทุกตัว\n\nAura — เพลิงนิรันดร์:\n- ครั้งแรกในแต่ละเทิร์นที่การ์ดอื่นฝ่ายเรามอบ Burn แก่ศัตรู เพิ่ม Burn อีก 1 Stack แก่เป้าหมายหนึ่งตัว\n- ไม่สามารถ Trigger ตัวเองซ้ำได้\n\nTap — พิพากษาด้วยเพลิง:\n- จ่าย Flame 5 หน่วย\n- Detonate ตัวละครศัตรู 1 ตัว\n\nDesperation 15:\n- ลดค่าใช้ Tap เหลือ Flame 4 หน่วย\n\nDownside:\n- เมื่อเริ่มเทิร์นเรา จ่าย Flame 2 หน่วย หรือฮีโร่เราติด Burn 1 Stack",
+    "description": "Flying • Molten Armor 2\nเข้าสนาม: มอบ Burn 1 แก่ครีเชอร์ศัตรูทั้งหมด\nครั้งแรกในแต่ละเทิร์นที่การ์ดอื่นฝ่ายเรามอบ Burn แก่ศัตรู สุ่มเพิ่ม Burn 1 ให้หนึ่งเป้าหมายจากผลนั้น\nTap (5 Flame): Detonate ศัตรู 1 เป้าหมาย • Desperation 15: จ่ายเพียง 4 Flame\nเริ่มเทิร์นเรา: จ่าย 2 Flame หรือฮีโร่เราติด Burn 1",
     "attack": 10,
     "health": 9,
     "baseArmor": 0,
@@ -583,7 +583,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Flying\n- Trample\n- Armor Pierce\n- Afterburn\n- Desperation 8\n\nETB — กลืนกินสุริยัน:\n- เปลี่ยนช่วงเวลาเป็นกลางคืน\n- สร้างดาเมจ 4 หน่วยแก่ครีเชอร์ทั้งหมดทั้งสองฝ่าย ยกเว้นตัวเอง\n\nAfterburn:\n- มอบ Burn 2 Stack แก่ฮีโร่ศัตรู\n\nDesperation 8:\n- ได้รับ +3 ATK\n\nDownside:\n- เมื่อลงสนาม ฮีโร่เราเสีย HP 5 หน่วยทะลุเกราะ\n- เมื่อเข้าสู่กลางวัน สูญเสีย Armor ทั้งหมด\n- ไม่มี Haste ติดตัว",
+    "description": "Flying • Trample • Armor Pierce\nเข้าสนาม: เปลี่ยนเป็นกลางคืน ทำ 4 ดาเมจแก่ครีเชอร์อื่นทั้งหมด และฮีโร่เราเสีย 5 HP ทะลุเกราะ\nAfterburn: มอบ Burn 2 แก่ฮีโร่ศัตรู\nDesperation 8: ATK +3 • เข้าสู่กลางวัน: เสียเกราะทั้งหมด",
     "attack": 15,
     "health": 11,
     "baseArmor": 3,
@@ -626,7 +626,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Trample\n- First Strike\n- Molten Armor 2\n- Desperation 8\n\nPassive — บัลลังก์แห่งผู้ล่วงลับ:\n- ลดค่าร่าย 1 หน่วยต่อครีเชอร์สีแดงที่ไม่ใช่โทเคนในสุสานเรา\n- ลดสูงสุด 8 หน่วย\n- ค่าร่ายต่ำสุด 22 หลังรวมส่วนลดทั้งหมด\n\nETB — ราชาผู้เผาโลก:\n- สังเวยครีเชอร์ฝ่ายเราอีก 2 ตัวก่อน\n- หากมีไม่ครบ ฮีโร่เราเสีย HP 4 หน่วยทะลุเกราะต่อตัวที่ขาด\n- จากนั้น Detonate ครีเชอร์ศัตรูทุกตัว สูงสุดตัวละ 4 ดาเมจ\n\nActivated Ability — คำบัญชาจักรพรรดิ:\n- จ่าย Flame 6 หน่วย\n- ไม่ต้อง Tap\n- ใช้ได้เทิร์นละครั้งในเทิร์นฝ่ายเรา\n- ไม่สามารถใช้ในเทิร์นที่เข้าสนาม\n- เลือกหนึ่งความสามารถ\n\n1. มอบ +3/+1 แก่ครีเชอร์ฝ่ายเราทุกตัวจนจบเทิร์น\n2. สร้างดาเมจ 4 หน่วยแก่ฮีโร่ศัตรู\n3. เรียกอัศวินเกราะลาวา 1 ตัวโดยไม่เปิด ETB\n\nDesperation 8:\n- ลดค่าใช้คำบัญชาเหลือ Flame 5 หน่วย\n\nFinal Trigger:\n- ฮีโร่ทั้งสองฝ่ายรับดาเมจ 4 หน่วย",
+    "description": "Trample • First Strike • Molten Armor 2\nลดค่าร่าย 1 ต่อครีเชอร์แดงที่ไม่ใช่โทเคนในสุสานเรา (สูงสุด 8; ค่าร่ายต่ำสุด 22)\nเข้าสนาม: สังเวยครีเชอร์ฝ่ายเราอีก 2 ตัว ฮีโร่เราเสีย 4 HP ทะลุเกราะต่อตัวที่ขาด จากนั้น Detonate ครีเชอร์ศัตรูทั้งหมด (ตัวละไม่เกิน 4 ดาเมจ)\nจ่าย 6 Flame เลือก 1: ครีเชอร์ฝ่ายเราทั้งหมด +3/+1 จนจบเทิร์น / ทำ 4 ดาเมจแก่ฮีโร่ศัตรู / เรียกอัศวินเกราะลาวา 1 ตัวโดยไม่เปิดผลเข้าสนาม\nไม่ต้อง Tap ใช้ได้ 1 ครั้งต่อเทิร์นเรา ยกเว้นเทิร์นที่ลง • Desperation 8: จ่ายเพียง 5 Flame\nFinal: ทำ 4 ดาเมจแก่ฮีโร่ทั้งสองฝ่าย",
     "attack": 16,
     "health": 12,
     "baseArmor": 4,
@@ -698,7 +698,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Overheat 3\n\nEffect:\n- มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูทุกตัว\n- Overheat 3 สร้างดาเมจเพิ่มเติม 2 หน่วยแก่ครีเชอร์ทั้งหมดทั้งสองฝ่าย",
+    "description": "มอบ Burn 1 แก่ครีเชอร์ศัตรูทั้งหมด\nOverheat 3: ทำ 2 ดาเมจแก่ครีเชอร์ทั้งหมดทั้งสองฝ่าย",
     "emberOverheat": 3
   },
   {
@@ -733,7 +733,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- จ่าย HP ฮีโร่เรา 4 หน่วยทะลุเกราะ\n- จั่วการ์ด 2 ใบ\n- รับ Flame 1 หน่วย\n\nRestriction:\n- ใช้ไม่ได้หากฮีโร่เรามี HP ไม่เกิน 4"
+    "description": "จ่าย 4 HP ฮีโร่เราโดยไม่ผ่านเกราะ (ต้องมี HP มากกว่า 4)\nจั่ว 2 ใบและรับ Flame 1"
   },
   {
     "id": "dec13-ember-017",
@@ -767,7 +767,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- สังเวยครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่ใช่โทเคน\n- สร้างดาเมจเท่ากับ ATK ก่อนสังเวยแก่ครีเชอร์ศัตรู 1 ตัว สูงสุด 10 หน่วย\n- รับ Flame 2 หน่วย\n- เปิด Final Trigger ตามปกติ\n\nRestriction:\n- ต้องมีครีเชอร์ฝ่ายเราที่สามารถสังเวยได้และเป้าหมายศัตรูที่ถูกต้องก่อนร่าย",
+    "description": "สังเวยครีเชอร์ฝ่ายเราที่ไม่ใช่โทเคน 1 ตัว (Final ทำงานตามปกติ)\nทำดาเมจเท่า ATK ก่อนสังเวยแก่ครีเชอร์ศัตรู 1 ตัว (สูงสุด 10) และรับ Flame 2",
     "multiCreatureTargets": {
       "min": 2,
       "max": 2,
@@ -811,7 +811,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Detonate\n\nEffect:\n- Detonate ตัวละครทั้งหมดทั้งสองฝ่าย\n- ดาเมจครีเชอร์สูงสุดตัวละ 6 หน่วย\n- ดาเมจฮีโร่สูงสุดฝ่ายละ 4 หน่วย\n- ใช้เพดานดาเมจหลังคำนวณตัวคูณทั้งหมด\n\nDownside:\n- สามารถทำให้เจ้าของการ์ดแพ้ได้"
+    "description": "Detonate ครีเชอร์และฮีโร่ทั้งสองฝ่าย\nหลังคำนวณตัวคูณ ดาเมจไม่เกิน 6 ต่อครีเชอร์ และ 4 ต่อฮีโร่"
   },
   {
     "id": "dec13-ember-019",
@@ -845,7 +845,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- สุ่มสร้างดาเมจ 3 หน่วย จำนวน 7 ครั้งแก่ครีเชอร์ศัตรู\n- เป้าหมายซ้ำได้\n- คำนวณทีละครั้งและเลือกเป้าหมายที่ยังมีชีวิตอยู่\n- ดาเมจพื้นฐานรวมสูงสุด 21 หน่วย\n\nDownside:\n- หากไม่มีครีเชอร์ศัตรูเหลือ อุกกาบาตที่เหลือตกใส่ครีเชอร์ฝ่ายเราแบบสุ่ม\n- หากไม่มีครีเชอร์ทั้งสองฝ่าย ฮีโร่เรารับดาเมจ 1 หน่วยต่ออุกกาบาตที่เหลือ\n- ไม่สามารถสร้างดาเมจโดยตรงแก่ฮีโร่ศัตรูได้"
+    "description": "สุ่มทำ 3 ดาเมจแก่ครีเชอร์ศัตรู 7 ครั้ง เลือกใหม่ทีละครั้งและซ้ำเป้าหมายได้\nถ้าศัตรูหมดสนาม ให้สุ่มโดนครีเชอร์ฝ่ายเราแทน ถ้าทั้งสนามว่าง ฮีโร่เรารับ 1 ดาเมจต่อครั้ง"
   },
   {
     "id": "dec13-ember-020",
@@ -879,7 +879,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- เปลี่ยนช่วงเวลาเป็นกลางคืน\n- สร้างดาเมจ 9 หน่วยแก่ครีเชอร์ทั้งหมดทั้งสองฝ่าย\n- ทำลาย Field ทั้งสองฝ่าย\n- ฮีโร่ทั้งสองฝ่ายติด Burn 2 Stack\n- ฮีโร่ผู้ร่ายเสีย HP เพิ่มเติม 5 หน่วยทะลุเกราะ\n- หลังร่ายสำเร็จ นำการ์ดนี้ออกจากเกม\n\nRestriction:\n- ไม่สามารถนำการ์ดใบนี้ที่ถูกนำออกจากเกมกลับมาใช้ผ่านสุสานได้"
+    "description": "เปลี่ยนเป็นกลางคืน ทำ 9 ดาเมจแก่ครีเชอร์ทั้งหมด และทำลาย Field ทั้งสองฝ่าย\nฮีโร่ทั้งสองติด Burn 2 ฮีโร่เราเสีย 5 HP ทะลุเกราะ แล้วนำการ์ดนี้ออกจากเกม"
   },
   {
     "id": "dec13-ember-021",
@@ -913,7 +913,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- เลือกครีเชอร์ศัตรู 1 ตัว\n- ทำลาย Armor สูงสุด 4 หน่วย\n- จากนั้นสร้างดาเมจ 4 หน่วยแก่เป้าหมาย"
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ทำลายเกราะสูงสุด 4 แล้วทำ 4 ดาเมจแก่ตัวนั้น"
   },
   {
     "id": "dec13-ember-022",
@@ -947,7 +947,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Combat Tricks\n- Desperation 8\n\nEffect:\n- เลือกครีเชอร์ฝ่ายเราที่กำลังโจมตี 1 ตัว\n- ได้รับ +3 ATK, Trample และ Armor Pierce จนจบการต่อสู้\n\nDesperation 8:\n- ได้รับ +5 ATK แทน +3 ATK\n\nDownside:\n- หลังจบการต่อสู้ ครีเชอร์นั้นรับดาเมจทะลุเกราะ 5 หน่วย\n\nRestriction:\n- ไม่สามารถใช้การ์ดชื่อนี้ซ้ำกับเป้าหมายเดิมในการต่อสู้เดียวกัน",
+    "description": "ให้ครีเชอร์ฝ่ายเราที่กำลังโจมตี 1 ตัวได้ ATK +3, Trample และ Armor Pierce จนจบการต่อสู้\nDesperation 8: เพิ่มเป็น ATK +5 แทน\nหลังต่อสู้ เป้าหมายรับ 5 ดาเมจทะลุเกราะ ใช้ได้ครั้งเดียวต่อเป้าหมายต่อการต่อสู้",
     "emberDesperation": 8,
     "castWindow": "COMBAT_TRICKS",
     "creatureTargetFilter": {
@@ -986,7 +986,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Effect:\n- เลือกครีเชอร์สีแดงฝ่ายเรา 1 ตัว\n- ลบ Freeze และ Wet ทั้งหมดทันที\n- ครั้งแรกที่เป้าหมายกำลังจะตายจากดาเมจภายในเทิร์นนี้ ให้เหลือ HP 1 แทน\n\nDownside:\n- เมื่อป้องกันการตายสำเร็จ ฮีโร่เราเสีย HP 4 หน่วยทะลุเกราะ\n\nRestriction:\n- ไม่ป้องกันการทำลายโดยตรง\n- ไม่ป้องกันการสังเวย\n- ไม่ป้องกันการนำออกจากเกม\n- เอฟเฟกต์ป้องกันการตายจากการ์ดชื่อนี้ไม่ซ้อนกัน",
+    "description": "ลบ Wet และ Freeze จากครีเชอร์แดงฝ่ายเรา 1 ตัว\nครั้งแรกที่จะตายจากดาเมจในเทิร์นนี้ ให้เหลือ 1 HP แทน แล้วฮีโร่เราเสีย 4 HP ทะลุเกราะ ผลไม่ซ้อนกัน",
     "creatureTargetFilter": {
       "requiredManaColor": "RED"
     }
@@ -1023,7 +1023,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Desperation 15\n\nETB:\n- รับ Flame 2 หน่วย\n\nAura:\n- ครีเชอร์สีแดงฝ่ายเราที่มีค่าร่ายพื้นฐานตั้งแต่ 6 ขึ้นไปได้รับ +2 ATK\n\nTap:\n- จ่าย Flame 3 หน่วย\n- มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูไม่ซ้ำสูงสุด 2 ตัว\n\nDesperation 15:\n- เพิ่มโบนัส Aura เป็น +3 ATK แทน +2 ATK\n\nDownside:\n- เมื่อเริ่มเทิร์นเรา ฮีโร่เราเสีย HP 1 หน่วย\n\nFinal Trigger:\n- ฮีโร่เราเสีย HP 3 หน่วย",
+    "description": "เข้าสนาม: รับ Flame 2\nครีเชอร์แดงฝ่ายเราค่าร่ายพื้นฐาน 6 ขึ้นไปได้ ATK +2 • Desperation 15: เพิ่มเป็น ATK +3\nTap (3 Flame): สุ่มมอบ Burn 1 ให้ครีเชอร์ศัตรูไม่ซ้ำ สูงสุด 2 ตัว\nเริ่มเทิร์นเรา: ฮีโร่เราเสีย 1 HP • Final: ฮีโร่เราเสีย 3 HP",
     "activatedAbility": {
       "id": "dec13-ember-024-ability",
       "name": "เผาไหม้จากทะเลลาวา",
@@ -1086,7 +1086,7 @@
       "accentColor": "#ff8a46",
       "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
     },
-    "description": "Keywords:\n- Meltdown\n\nETB:\n- เพิ่ม Max Mana แดง 2 หน่วย\n- ไม่เติมมานาปัจจุบันทันที\n\nAura:\n- เมื่อเริ่มเทิร์นเรา รับ Flame 2 หน่วย\n- ครีเชอร์สีแดงใบแรกที่เราร่ายในแต่ละเทิร์นของเราลดค่าร่าย 2 หน่วย ต่ำสุด 3\n- การ์ดที่มีค่าร่ายต่ำกว่า 3 อยู่แล้วจะไม่ถูกเพิ่มค่าร่าย\n\nTap — หลอมดวงอาทิตย์:\n- จ่าย Flame 8 หน่วย และมานาแดง 6 หน่วย\n- เลือกครีเชอร์สีแดงฝ่ายเรา 1 ตัว\n- ได้รับ +4/+3 ถาวร\n- ได้รับ Flying และ Trample จนจบเทิร์น\n- ใช้ได้ทุก 2 เทิร์นฝ่ายเรา\n- ครีเชอร์แต่ละตัวรับโบนัสถาวรจากความสามารถนี้ได้ครั้งเดียว\n\nDownside:\n- เมื่อเริ่มเทิร์นเรา ฮีโร่เราติด Burn 1 Stack\n- เมื่อใช้ความสามารถหลอมดวงอาทิตย์ ฮีโร่เราเสีย HP 3 หน่วยทะลุเกราะ\n\nFinal Trigger:\n- ฮีโร่เราติด Burn 2 Stack",
+    "description": "Meltdown\nเข้าสนาม: Max Mana แดง +2 ไม่เติมมานาทันที\nเริ่มเทิร์นเรา: รับ Flame 2 และฮีโร่เราติด Burn 1\nครีเชอร์แดงใบแรกในเทิร์นเราร่ายถูกลง 2 (ลดได้ถึง 3 ไม่เพิ่มค่าร่ายเดิม)\nTap (มานาแดง 6 + 8 Flame): ให้ครีเชอร์แดงฝ่ายเรา 1 ตัวได้ +4/+3 ถาวร พร้อม Flying และ Trample จนจบเทิร์น ฮีโร่เราเสีย 3 HP ทะลุเกราะ\nใช้ได้ทุก 2 เทิร์นเรา ครีเชอร์แต่ละตัวรับผลได้ครั้งเดียว • Final: ฮีโร่เราติด Burn 2",
     "activatedAbility": {
       "id": "dec13-ember-025-ability",
       "name": "หลอมดวงอาทิตย์",
