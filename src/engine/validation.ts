@@ -1,3 +1,4 @@
+import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName } from './greenHydraQueen';
 import {isMidasRecruit,midasPlayableMana} from './midas';
 import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
 import {isGrayAfk} from './grayClockControl';
@@ -441,7 +442,7 @@ export function isValidMultiCreatureSelection(
       (['player', 'ai'] as const).some(side => chosen.filter(minion => minion.ownerId === side).length > rule.maxPerSide!)) return false;
   if (rule.coordinatedClash && (chosen.filter(minion => minion.ownerId !== playerId).length !== 1 ||
       chosen.some(minion => minion.ownerId === playerId && (minion.tapped || minion.summoningSickness
-        || minion.statuses.sleep > 0 || isFrozen(minion.statuses) || hasKeyword(minion,'WALL',state))))) return false;
+        || creatureSleepStacks(minion) > 0 || isFrozen(minion.statuses) || hasKeyword(minion,'WALL',state))))) return false;
   if (rule.opposingPair &&
       (chosen.length !== 2 || chosen.filter((minion) => minion.ownerId === playerId).length !== 1)) return false;
   if ((rule.adjacent || rule.sameRow) && chosen.some((minion) => minion.ownerId !== chosen[0].ownerId)) return false;
@@ -537,7 +538,7 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
-  if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002') {
+  if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId === HYDRA_QUEEN_NIGHT) {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId);
@@ -728,10 +729,18 @@ export function canPlayCard(
  * Validates whether a creature or Field card on the board can activate its ActivatedAbility.
  */
 export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
+  const sacrificesNonHydra=ability.effects.some(effect=>effect.type==='HYDRA_QUEEN_SACRIFICE');
   const police=ability.effects.some(effect=>effect.type==='GRAY_TEMPO'&&effect.action==='GROUND');
   return getValidTargetsForRequirement(state,playerId,ability.targetRequirement).filter(target =>
+    (!sacrificesNonHydra || (target.kind==='MINION' && (() => {
+      const victim=findMinionByInstanceId(state,target.instanceId);
+      const def=victim&&findCardDef(victim.cardId);
+      return !!def&&!hasHydraName(def.name,def.nameEn);
+    })())) &&
     (!police||target.kind==='MINION'&&hasKeyword(findMinionByInstanceId(state,target.instanceId)!,'FLYING',state))&&
     checkDestroyCaps(state,ability.effects,target) === null &&
+    (!ability.maxTargetRarity || (target.kind==='MINION' &&
+      RARITY_RANK[findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId ?? '')?.rarity ?? 'LEGENDARY']<=RARITY_RANK[ability.maxTargetRarity])) &&
     (!ability.excludedTargetCardId || target.kind !== 'MINION' ||
       findMinionByInstanceId(state,target.instanceId)?.cardId !== ability.excludedTargetCardId));
 }
@@ -939,6 +948,7 @@ export function getValidGraveyardResourceTargets(
   playerId: PlayerId,
   color: ManaColor,
 ): TargetRef[] {
+  if (color==='GREEN' && state.players[playerId].fertilizerUpgradedForMatch) return [];
   const targets = getValidTargetsForRequirement(state, playerId,
     color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
   if (color === 'RED' && (state.players[playerId].flameUpgradedForMatch || !state.players[playerId].flameHeroTargetedThisTurn)) {
@@ -963,11 +973,12 @@ export function canUseGraveyardResource(
   const meta = getResourceMeta(color);
   const mods = getResourceUpgradeModifiers(state, playerId, color);
   const wetReplacement = color === 'BLUE' && waterDropAppliesWet(state,playerId);
-  const effectiveCost = wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
+  const hydraReplacement = color==='GREEN' && !!state.players[playerId].fertilizerUpgradedForMatch;
+  const effectiveCost = hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
   const effectiveMaxUses = color === 'RED'
     ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
-    : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
-  const requiresTarget = meta.targetRequirement !== 'NONE';
+    : hydraReplacement ? 4 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
+  const requiresTarget = !hydraReplacement && meta.targetRequirement !== 'NONE';
   if (isGrayAfk(state, playerId)) {
     return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
   }
@@ -1004,6 +1015,9 @@ export function canUseGraveyardResource(
   }
 
   const player = state.players[playerId];
+  if(hydraReplacement && !getFreeBoardSlots(player).length) {
+    return {valid:false,reason:'No free creature slot',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
+  }
   const uses = player.resourceUsesThisTurn[color] ?? 0;
   if (uses >= effectiveMaxUses) {
     return {
@@ -1111,7 +1125,7 @@ export function canAttackCreature(
       reason: 'ยูนิตถูกแช่แข็ง (Freeze) ไม่สามารถโจมตีได้',
     };
   }
-  if (minion.statuses.sleep > 0) {
+  if (creatureSleepStacks(minion) > 0) {
     return {
       valid: false,
       reason: 'ยูนิตกำลังหลับ (Sleep) จากการเปลี่ยนกลางวัน/กลางคืน ไม่สามารถโจมตีได้',

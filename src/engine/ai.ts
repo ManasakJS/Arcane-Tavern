@@ -1,3 +1,4 @@
+import { creatureSleepStacks } from './greenHydraQueen';
 import {isMidasHandChoice,autoMidasHandChoice} from './midas';
 import {EXCALIBUR_WAVE, getActiveCombatWear} from './midasQueen';
 import { MIDAS_REDEPLOY_SLOT, midasRedeployDestinations } from './midasSupport';
@@ -12,7 +13,8 @@ import { grayPlayAdjustment } from './grayBotStrategy';
 import { pickGrayMode } from './grayModeChoice';
 import {pickLeviathanPair} from './glojoConfirmed';
 import { isFrozen } from './types';
-import { getBoardKeepChoiceCandidates } from './reducer';
+import { getBoardKeepChoiceCandidates, getHydraGraveChoiceCandidates } from './reducer';
+import { hasHydraName } from './effects';
 import { findCardDefView as findCardDef, getCardDefView as getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
 import { planVisibleTurn, planBotAttack, planBotBlocks, proveSpellFinish, shouldDeepenCounterattack, type ReplayCandidateInspection } from './aiTactics';
@@ -224,7 +226,7 @@ function getCreatureValueScore(state: GameState, minion: MinionInstance): number
     minion.statuses.laceration * 0.7 +
     minion.statuses.burn * 0.9 +
     minion.statuses.freeze * 1.2 +
-    minion.statuses.sleep * 0.5;
+    creatureSleepStacks(minion) * 0.5;
 
   return Math.max(
     0.5,
@@ -754,7 +756,7 @@ function isSpellPointlessInMain(
 function removalThreatScore(state:GameState,minion:MinionInstance):number {
   const eff=getEffectiveCreatureStats(state,minion);
   const value=getCreatureValueScore(state,minion);
-  if (isFrozen(minion.statuses) || minion.statuses.sleep>0 ||
+  if (isFrozen(minion.statuses) || creatureSleepStacks(minion)>0 ||
       (minion.cannotFightThroughTurn??-1)>=state.turnNumber+1) return value-12;
   if (eff.keywords.includes('WALL') || eff.attack<=0) return value-5;
   const allies=getBoardMinions(state.players.ai);
@@ -782,7 +784,7 @@ function pickTargetForEffects(
     isTargetInList(validTargets, { kind: 'MINION', instanceId: m.instanceId }),
   );
 
-  if (effects.some((e) => e.type === 'SACRIFICE_FRIENDLY_FOR')) {
+  if (effects.some((e) => e.type === 'SACRIFICE_FRIENDLY_FOR' || e.type==='HYDRA_QUEEN_SACRIFICE')) {
     const legalAllies = aiBoard.filter((m) =>
       isTargetInList(validTargets, { kind: 'MINION', instanceId: m.instanceId }));
     const sac = selectBestSacrificeTarget(state, legalAllies, sourceMinionId);
@@ -965,11 +967,28 @@ function pickTargetForEffects(
   return validTargets[0];
 }
 
+function pickPoisonMushroomTarget(state: GameState): MinionInstance | undefined {
+  if (!getBoardMinions(state.players.player).length) return undefined;
+  const candidates=getBoardMinions(state.players.ai).filter(m=>{
+    const def=findCardDef(m.cardId);
+    return !m.statuses.poison && !hasKeyword(m,'INFLICT_POISON',state) && !m.summoningSickness &&
+      !m.tapped && !m.statuses.sleep && !isFrozen(m.statuses) &&
+      getEffectiveCreatureStats(state,m).attack>0 && !hasKeyword(m,'WALL',state) &&
+      !hasKeyword(m,'FLYING',state) && (def?.cost??99)<=4;
+  });
+  return candidates.sort((a,b)=>Number(hasKeyword(b,'FINAL_TRIGGER',state))-Number(hasKeyword(a,'FINAL_TRIGGER',state)) ||
+    (findCardDef(a.cardId)?.cost??0)-(findCardDef(b.cardId)?.cost??0))[0];
+}
+
 function pickTargetForMainCard(
   state: GameState,
   cardInfo: PlayableCardInfo,
 ): TargetRef | undefined {
   if (!cardInfo.requiresTarget) return undefined;
+  if (cardInfo.def.id==='dec13-green-005') {
+    const candidate=pickPoisonMushroomTarget(state);
+    return candidate ? {kind:'MINION',instanceId:candidate.instanceId} : undefined;
+  }
   const validTargets = mainCardTargets(state,cardInfo);
   return pickTargetForEffects(
     state,
@@ -1818,6 +1837,12 @@ function scoreMainPhaseCard(
     return targets ? 2 + targets.length * 3 : -10;
   }
 
+  if (def.id==='dec13-green-005') return willEnterCombat && pickPoisonMushroomTarget(state) ? 6 : -30;
+  if (def.id==='dec13-green-009') {
+    const free=getFreeBoardSlots(ai).length;
+    return free>=2 ? free>=3 ? 24 : 13 : -25;
+  }
+
   // Do not save a legal finishing spell for combat tricks or Main 2.
   const canTargetHero = validTargets?.some((t) => t.kind === 'HERO' && t.playerId === 'player');
   if (!def.manaCost.hasX && def.effects.some(e =>
@@ -2026,6 +2051,16 @@ function scoreMainPhaseCard(
         score += Math.min(12, ai.graveyard.length * 2) - 4;
         break;
       }
+      case 'HYDRA_GRAVE_DAMAGE': {
+        const fuel=ai.graveyard.filter(c=>hasHydraName(findCardDef(c.cardId))).length;
+        if (!fuel||!enemyBoard.length) { score-=35; break; }
+        if (eff.mode==='SPLIT') score+=Math.min(fuel,enemyBoard.length*5)*2.5-4;
+        else score+=enemyBoard.reduce((value,m)=>{
+          const {health,armor}=getEffectiveCreatureStats(state,m);
+          return value+(fuel>=health+armor ? getCreatureValueScore(state,m):Math.min(fuel,health+armor));
+        },0)-5;
+        break;
+      }
       case 'EXILE_SELECTED_DRAW': {
         score += ai.deck.length >= 3 && ai.hand.length <= 5 && pickForgeSacrifice(state) ? 13 : -18;
         break;
@@ -2116,6 +2151,13 @@ function scoreActivatableAbility(
     return { score: -1 };
   }
 
+  if (info.ability.effects.some(effect=>effect.type==='HYDRA_QUEEN_SACRIFICE')) {
+    const target=pickTargetForEffects(state,info.ability.targetRequirement,info.ability.effects,validTargets,0,info.instanceId);
+    const victim=target?.kind==='MINION'?aiBoard.find(m=>m.instanceId===target.instanceId):undefined;
+    if(!victim)return {score:-1};
+    if(victim.attack+victim.health>12&&!getCardDef(victim.cardId).finalTrigger?.length)return {score:-1};
+    return {score:step==='MAIN_2'?14:9,target};
+  }
   if (info.ability.id === 'vampire-manor') {
     const cost = info.ability.effects.reduce((n, fx) => n + (fx.type === 'SELF_DAMAGE' ? fx.amount : 0), 0);
     // This Manor damage pierces armor. Pay for board value only when there is enough actual HP left.
@@ -2214,6 +2256,10 @@ function evaluateGraveyardResourceActions(
         break;
       }
       case 'GREEN': {
+        if(ai.fertilizerUpgradedForMatch) {
+          candidates.push({color,score:step==='MAIN_2'?13:7});
+          break;
+        }
         const target = selectBestFriendlyBuffTarget(state, aiBoard);
         if (target) {
           candidates.push({
@@ -2559,6 +2605,14 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    if (state.pendingBoardKeepChoice.outcome==='HYDRA_GRAVE') {
+      const candidates=getHydraGraveChoiceCandidates(state,'ai');
+      const enemies=getBoardMinions(state.players.player).map(m=>getEffectiveCreatureStats(state,m));
+      const effect=findCardDef(state.pendingBoardKeepChoice.casterCardId??'')?.effects.find(e=>e.type==='HYDRA_GRAVE_DAMAGE');
+      const health=enemies.map(m=>Math.max(0,m.health+m.armor));
+      const useful=effect?.mode==='BOARD' ? Math.max(0,...health) : health.reduce((sum,h)=>sum+h,0);
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:candidates.slice(0,useful).map(c=>c.instanceId)};
+    }
     if (state.pendingBoardKeepChoice.outcome==='EXCALIBUR_CHOICE') {
       const value = (m:MinionInstance) => getCreatureValueScore(state,m);
       const best = getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>value(b)-value(a))[0];

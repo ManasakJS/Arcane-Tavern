@@ -174,7 +174,8 @@ export function getEffectiveCreatureStats(
       attackBonus += global.attack;
       healthBonus += global.health;
     }
-    if (aura?.cardId === minion.cardId) {
+    if (aura && ('cardId' in aura
+      ? aura.cardId === minion.cardId : cardDef?.name.includes(aura.nameIncludes))) {
       attackBonus += aura.attack;
       healthBonus += aura.health;
     }
@@ -185,6 +186,9 @@ export function getEffectiveCreatureStats(
   if (activeField) {
     const fieldDef = findCardDef(activeField.cardId);
     const aura = fieldDef?.fieldAura;
+    if (aura?.kind === 'FRIENDLY_HYDRA_TRAMPLE' && cardDef && /ไฮดร[า้]/u.test(cardDef.name)) {
+      keywordSet.add('TRAMPLE');
+    }
     if (aura?.kind === 'FRIENDLY_CREATURES_BUFF') {
       const colorMatches =
         !aura.targetColor || Boolean(cardDef?.colors.includes(aura.targetColor));
@@ -220,8 +224,10 @@ export function getEffectiveCreatureStats(
   if (minion.grantedFrontDamageFinal) keywordSet.add('FINAL_TRIGGER');
   if (minion.poisonGrantOwnerTurns) keywordSet.add('INFLICT_POISON');
 
+  let removeTimedFlying = false;
   for (const modifier of minion.timedKeywords ?? []) {
     if (modifier.throughTurn < state.turnNumber) continue;
+    if (modifier.keyword === 'FLYING') removeTimedFlying = modifier.operation === 'REMOVE';
     if (modifier.operation === 'GRANT') keywordSet.add(modifier.keyword);
     else keywordSet.delete(modifier.keyword);
   }
@@ -249,7 +255,7 @@ export function getEffectiveCreatureStats(
       keywordSet.add('FLYING');
     }
   }
-  if (groundedByBargain||minion.grayPermanentGrounded) keywordSet.delete('FLYING');
+  if (groundedByBargain || minion.grayPermanentGrounded || removeTimedFlying) keywordSet.delete('FLYING');
   if (cardDef?.whiteGraveSelfBuffCap !== undefined) {
     const count = owner.graveyard.filter(card=>card.cardId===minion.cardId).length;
     attackBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.attack));

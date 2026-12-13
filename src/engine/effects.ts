@@ -1,3 +1,4 @@
+import { HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD, isHydraQueenForm, syncHydraQueenForms } from './greenHydraQueen';
 import {advanceMidasTurn, resolveMidasEffect, debitMidasTemporaryMana, expireMidasTemporaryMana, midasPlayableMana, spendMidasCrown} from './midas';
 import {isQueenDamageReduced, isQueenYellowCreature, offerExcaliburChoice, queenCreatureBonus} from './midasQueen';
 import {armMidasRaid,hasMidasRaid,markMidasRaidKill,MIDAS_RAID_ID} from './midasRaid';
@@ -203,8 +204,42 @@ export function cloneGameState(state: GameState): GameState {
 /**
  * Allocates the next sequential event ID on a cloned draft state.
  */
-function hasHydraName(definition?: CardDefinition): boolean {
+export function hasHydraName(definition?: CardDefinition): boolean {
   return !!definition && (/ไฮดร้?า/.test(definition.name) || /\bhydra\b/i.test(definition.nameEn));
+}
+
+/** Selection has been validated against the owner's graveyard by the reducer. */
+export function resolveHydraGraveDamage(
+  draft: GameState, side: PlayerId, sourceInstanceId: string, def: CardDefinition,
+  selectedIds: readonly string[], events: GameEvent[],
+) {
+  const effect = def.effects.find(e => e.type === 'HYDRA_GRAVE_DAMAGE');
+  if (!effect || !selectedIds.length) return;
+  const player = draft.players[side];
+  const selected = new Set(selectedIds);
+  const exiled = player.graveyard.filter(card => selected.has(card.instanceId) && hasHydraName(findCardDef(card.cardId)));
+  if (!exiled.length) return;
+  const exileIds = new Set(exiled.map(card=>card.instanceId));
+  player.graveyard = player.graveyard.filter(card=>!exileIds.has(card.instanceId));
+  events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:side,instanceId:sourceInstanceId,cardId:def.id});
+  for (const card of exiled) recordPermanentExile(draft,side,card);
+  events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:side,
+    count:player.graveyard.length,removedCardIds:exiled.map(card=>card.cardId)});
+  const enemy = draft.players[getOpponentId(side)];
+  const living = () => getBoardMinions(enemy).filter(m=>getEffectiveCreatureStats(draft,m).health>0);
+  const hit = (m: MinionInstance, amount: number) =>
+    applyDamage(draft,side,sourceInstanceId,def.id,{kind:'MINION',instanceId:m.instanceId},amount,events);
+  if (effect.mode === 'BOARD') {
+    for (const m of living()) hit(m,exiled.length);
+    return;
+  }
+  for (let i=0;i<exiled.length;i++) {
+    const pool=living();
+    if (!pool.length) break; // no fallback damage to heroes
+    const roll=nextInt(draft.rngState,pool.length);
+    draft.rngState=roll.nextState;
+    hit(pool[roll.value],1);
+  }
 }
 
 export function allocEventId(draft: GameState): string {
@@ -541,6 +576,7 @@ export function drawCards(
   const player = draft.players[playerId];
   const addedToHand: CardInstance[] = [];
 
+  let nextIndex = firstIndex;
   for (let i = 0; i < count; i++) {
     if (player.deck.length === 0) {
       player.fatigueCounter += 1;
@@ -558,7 +594,16 @@ export function drawCards(
       continue;
     }
 
-    const drawn = player.deck.splice(i === 0 ? firstIndex : 0, 1)[0]!;
+    const drawn = player.deck.splice(nextIndex, 1)[0]!;
+    nextIndex = 0;
+    const definition = findCardDef(drawn.cardId);
+    if (definition?.autoCastOnDraw) {
+      events.push({ id:allocEventId(draft), type:'SPELL_CAST', playerId, instanceId:drawn.instanceId, cardId:drawn.cardId });
+      resolveEffects(draft,playerId,definition,drawn.instanceId,undefined,events);
+      addCardToGraveyard(draft,playerId,drawn,events,false);
+      i--; // The auto-cast token replaces this draw (all iterations consume a deck card).
+      continue;
+    }
     player.hand.push(drawn);
     addedToHand.push(drawn);
     events.push({
@@ -1013,6 +1058,7 @@ export function isNonLegendaryBounceCandidate(minion: MinionInstance) {
 }
 
 function boardCardIdInOtherZone(cardId: string): string {
+  if (cardId === HYDRA_QUEEN_NIGHT) return HYDRA_QUEEN_DAY;
   if (cardId === ERESA_NIGHT) return ERESA_DAY;
   if(toVampireBase(cardId)!==cardId) return toVampireBase(cardId);
   if (cardId === 'dec12-black-3201' || cardId === 'dec12-black-3202') return 'dec12-black-032';
@@ -1208,6 +1254,9 @@ export function placeMinionInSlot(
   },
   events?: GameEvent[],
 ): MinionInstance {
+  if (isHydraQueenForm(cardDef.id)) {
+    cardDef = getCardDef(draft.timeOfDay==='NIGHT' ? HYDRA_QUEEN_NIGHT : HYDRA_QUEEN_DAY);
+  }
   const player = draft.players[ownerId];
   const allowedBonus = (value = 0) => cardDef.cannotGainStats ? Math.min(0, value) : value;
   const blessing = queenCreatureBonus(player, cardDef);
@@ -1360,6 +1409,7 @@ export function resolveEffects(
           draft.timeOfDay='NIGHT';
           syncEresaForms(draft);
           syncEvangelineForms(draft);
+          syncHydraQueenForms(draft);
           syncValerianSunlightBurn(draft,events);
           events.push({id:allocEventId(draft),type:'TIME_OF_DAY_CHANGED',from,to:'NIGHT',
             roundNumber:draft.roundNumber,turnNumber:draft.turnNumber,reason:'CARD_EFFECT'});
@@ -1830,6 +1880,25 @@ export function resolveEffects(
       case 'GAIN_X_GRAVE_RESOURCE':
         resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,[{type:'GAIN_GRAVEYARD_RESOURCE',color:effect.color,amount:xValue}]);
         break;
+      case 'UPGRADE_FERTILIZER_FOR_MATCH': {
+        player.fertilizerUpgradedForMatch = true;
+        break;
+      }
+      case 'HYDRA_QUEEN_SACRIFICE': {
+        if (target?.kind!=='MINION') break;
+        const sacrificed=findMinionOnBoard(draft,target.instanceId);
+        const sacrificedDef=sacrificed&&findCardDef(sacrificed.minion.cardId);
+        if (!sacrificed||sacrificed.ownerId!==sourcePlayerId||!sacrificedDef||
+          hasHydraName(sacrificedDef)) break;
+        resolveDeaths(draft,events,new Set([target.instanceId]));
+        const landing=chooseFreeBoardSlot(player,sacrificed.index);
+        if (landing===undefined) break;
+        const guard=getCardDef(HYDRA_ROYAL_GUARD), id=allocInstanceId(draft);
+        placeMinionInSlot(draft,sourcePlayerId,guard,id,landing,{isToken:true},events);
+        events.push({id:allocEventId(draft),cardId:guard.id,type:'BATTLECRY_TRIGGERED',sourceInstanceId:id,playerId:sourcePlayerId});
+        for(const marked of resolveEffects(draft,sourcePlayerId,guard,id,undefined,events)) destroyMarked.add(marked);
+        break;
+      }
       case 'UPGRADE_FLAME_FOR_MATCH': {
         player.flameUpgradedForMatch = true;
         break;
@@ -2074,43 +2143,12 @@ export function resolveEffects(
         break;
       }
 
-      case 'EXILE_OWN_HYDRAS_FOR_DAMAGE': {
-        const isHydra = (card: CardInstance) => hasHydraName(findCardDef(card.cardId));
-        const banished = player.graveyard.filter(isHydra);
-        if (!banished.length) break;
-        player.graveyard = player.graveyard.filter(card => !isHydra(card));
-        for (const card of banished) recordPermanentExile(draft,sourcePlayerId,card);
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
-          count:player.graveyard.length,removedCardIds:banished.map(card=>card.cardId)});
-        for (const _ of banished) {
-          const creatures = getBoardMinions(enemy).filter(minion =>
-            !destroyMarked.has(minion.instanceId) && minion.health > 0 && getEffectiveCreatureStats(draft, minion).health > 0);
-          let target: TargetRef = {kind:'HERO',playerId:opponentId};
-          if (creatures.length) {
-            const roll = nextInt(draft.rngState,creatures.length);
-            draft.rngState = roll.nextState;
-            target = {kind:'MINION',instanceId:creatures[roll.value].instanceId};
-          }
-          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target,effect.amount,events);
-        }
-        break;
-      }
-
-      case 'EXILE_NON_HYDRAS_FOR_HYDRA_GRAVE': {
-        if (!findCardDef(effect.cardId)) break;
-        const hasHydraCardName = (entry: CardInstance) => hasHydraName(findCardDef(entry.cardId));
-        const hydraCount = player.graveyard.filter(hasHydraCardName).length;
-        // The graveyard is chronological; spend oldest eligible cards first.
-        const exiled = player.graveyard.filter(entry => !hasHydraCardName(entry)).slice(0, hydraCount);
-        if (!exiled.length) break;
-        const exiledInstances = new Set(exiled.map(entry => entry.instanceId));
-        player.graveyard = player.graveyard.filter(entry => !exiledInstances.has(entry.instanceId));
-        for (const card of exiled) recordPermanentExile(draft,sourcePlayerId,card);
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
-          count:player.graveyard.length,removedCardIds:exiled.map(entry=>entry.cardId)});
-        for (let n = 0; n < exiled.length; n++) {
-          addCardToGraveyard(draft,sourcePlayerId,{instanceId:allocInstanceId(draft),cardId:effect.cardId},events,false);
-        }
+      case 'HYDRA_GRAVE_DAMAGE': {
+        const eligibleInstanceIds = player.graveyard.filter(card=>hasHydraName(findCardDef(card.cardId))).map(card=>card.instanceId);
+        if (!eligibleInstanceIds.length) break;
+        draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
+          outcome:'HYDRA_GRAVE',limit:eligibleInstanceIds.length,eligibleInstanceIds,casterCardId:cardDef.id};
+        syncActiveClockPlayer(draft);
         break;
       }
 
@@ -2173,11 +2211,31 @@ export function resolveEffects(
         break;
       }
 
+      case 'DRAW_RANDOM_FIELD': {
+        const matching = player.deck.flatMap((card,index) =>
+          findCardDef(card.cardId)?.type === 'FIELD' ? [index] : []);
+        if (matching.length) {
+          const roll = nextInt(draft.rngState, matching.length);
+          draft.rngState = roll.nextState;
+          player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+          drawCards(draft, sourcePlayerId, 1, events, matching[roll.value]);
+        }
+        break;
+      }
+      case 'BUFF_FRIENDLY_WALL_HP': {
+        for (const minion of getBoardMinions(player)) {
+          if (hasKeyword(minion, 'WALL', draft)) {
+            buffCreature(draft, minion, 0, effect.amount, false, undefined, events);
+          }
+        }
+        break;
+      }
       case 'BUFF_CREATURES_IN_HAND': {
         for (const card of player.hand) {
           const def = findCardDef(card.cardId);
-          if (def?.type === 'CREATURE' && (!def.cannotGainStats || effect.attack <= 0)) {
+          if (def?.type === 'CREATURE' && (!def.cannotGainStats || (effect.attack <= 0 && (effect.health ?? 0) <= 0))) {
             card.handAttackBonus = (card.handAttackBonus ?? 0) + effect.attack;
+            if (effect.health) card.handHealthBonus = (card.handHealthBonus ?? 0) + effect.health;
           }
         }
         break;
@@ -2368,6 +2426,58 @@ export function resolveEffects(
           const roll=nextInt(draft.rngState,targets.length);
           draft.rngState=roll.nextState;
           buffCreature(draft,targets[roll.value],1,1,false,undefined,events);
+        }
+        break;
+      }
+      case 'SHUFFLE_GENERATED_CARDS': {
+        if (!findCardDef(effect.cardId)) break;
+        for (let i=0;i<effect.count;i++) {
+          player.deck.push({cardId:effect.cardId,instanceId:allocInstanceId(draft),
+            ...(effect.greenDiscount && {coloredManaDiscount:{GREEN:effect.greenDiscount}})});
+        }
+        const shuffled=shuffleWithRng(player.deck,draft.rngState);
+        draft.rngState=shuffled.nextState;
+        player.deck=shuffled.items;
+        player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        break;
+      }
+      case 'SERPENT_CONSTRICT': {
+        const source=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+        const victim=target?.kind==='MINION' ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
+        if (source?.ownerId===sourcePlayerId && victim && victim.ownerId!==sourcePlayerId &&
+            findCardDef(victim.cardId)?.rarity!=='LEGENDARY') {
+          buffCreature(draft,source,0,-effect.amount,false,undefined,events);
+          buffCreature(draft,victim,0,-effect.amount,false,undefined,events);
+        }
+        break;
+      }
+      case 'SUMMON_GREEN_STAMPEDE': {
+        const creatures = getCollectibleCards().filter(c=>c.type==='CREATURE' &&
+          c.color==='GREEN' && c.colors.length===1 && c.manaCost.colored.GREEN !== undefined && c.cost<=8);
+        for (const rarity of ['EPIC','RARE','COMMON'] as const) {
+          const slot = chooseFreeBoardSlot(player);
+          if (slot === undefined) break;
+          const pool = creatures.filter(c=>c.rarity===rarity);
+          if (!pool.length) continue;
+          const roll = nextInt(draft.rngState,pool.length);
+          draft.rngState = roll.nextState;
+          placeMinionInSlot(draft,sourcePlayerId,pool[roll.value],allocInstanceId(draft),slot,{isToken:true},events);
+        }
+        break;
+      }
+      case 'SUMMON_LION_ROSTER': {
+        const pool = ['glo-grn-001','glo-grn-002','glo-grn-016','glo-tok-grn-raven',
+          'glo-tok-grn-lion-cub','glo-tok-grn-beast','glo-tok-grn-mouse','glo-grn-003',
+          'glo-grn-004','glo-grn-017','glo-grn-005','glo-grn-006','dec13-green-024'];
+        while (pool.length) {
+          const slot=chooseFreeBoardSlot(player);
+          if (slot===undefined) break;
+          const roll=nextInt(draft.rngState,pool.length);
+          draft.rngState=roll.nextState;
+          const [id]=pool.splice(roll.value,1);
+          const tokenDef=getCardDef(id), tokenId=allocInstanceId(draft);
+          placeMinionInSlot(draft,sourcePlayerId,tokenDef,tokenId,slot,{isToken:true},events);
+          for (const id of resolveEffects(draft,sourcePlayerId,tokenDef,tokenId,undefined,events)) destroyMarked.add(id);
         }
         break;
       }
@@ -2736,7 +2846,7 @@ export function resolveEffects(
         if (effect.type === 'TIMED_KEYWORD') {
           const throughTurn = effect.duration === 'NEXT_OWNER_TURN'
             ? draft.turnNumber + (draft.activePlayer === minion.ownerId ? 2 : 1)
-            : draft.turnNumber + (draft.activePlayer === sourcePlayerId ? 1 : 0);
+            : draft.turnNumber + (effect.duration === 'TWO_GLOBAL_TURNS' || draft.activePlayer === sourcePlayerId ? 1 : 0);
           minion.timedKeywords = [...(minion.timedKeywords ?? []), {
             throughTurn, keyword: effect.keyword, operation: effect.operation,
           }];
@@ -3583,6 +3693,7 @@ export function resolveEffects(
           advanceGraveyardFog(draft);
           syncEresaForms(draft);
           syncEvangelineForms(draft);
+          syncHydraQueenForms(draft);
           draft.dayNightTurnsElapsed = 0;
           draft.dayNightShiftCooldownRounds = DAY_NIGHT_SHIFT_COOLDOWN_ROUNDS;
           events.push({
@@ -4199,6 +4310,7 @@ export function cleanupEndOfTurn(
     if (from!==darkness.timeOfDay){
       syncEresaForms(draft);
       syncEvangelineForms(draft);
+      syncHydraQueenForms(draft);
       syncValerianSunlightBurn(draft,events);
       events.push({id:allocEventId(draft),type:'TIME_OF_DAY_CHANGED',from,to:darkness.timeOfDay,
         roundNumber:draft.roundNumber,turnNumber:draft.turnNumber,reason:'CARD_EFFECT'});
@@ -4543,6 +4655,7 @@ export function startTurn(
     advanceGraveyardFog(draft);
     syncEresaForms(draft);
           syncEvangelineForms(draft);
+          syncHydraQueenForms(draft);
     draft.dayNightTurnsElapsed = 0;
 
     events.push({
@@ -4557,7 +4670,7 @@ export function startTurn(
 
     for (const boardOwner of ['player', 'ai'] as const) {
       for (const minion of getBoardMinions(draft.players[boardOwner])) {
-        if (!(minion.heldTime && minion.heldTime.throughTurn >= draft.turnNumber) && !hasKeyword(minion, 'UNTIRING', draft)) {
+        if (!isHydraQueenForm(minion.cardId) && !(minion.heldTime && minion.heldTime.throughTurn >= draft.turnNumber) && !hasKeyword(minion, 'UNTIRING', draft)) {
           minion.statuses.sleep = 1;
           events.push({
             id: allocEventId(draft),
@@ -4639,7 +4752,8 @@ export function startTurn(
   if (draft.phase === 'PLAYING') {
     // Bring phased creatures and newly transformed creatures up to the current time.
     const eresaChanged=syncEresaForms(draft);
-    if(syncEvangelineForms(draft)||eresaChanged) {
+    const hydraQueenChanged=syncHydraQueenForms(draft);
+    if(syncEvangelineForms(draft)||eresaChanged||hydraQueenChanged) {
       resolveDeaths(draft,events);
       checkHeroDeath(draft,events);
       if(draft.winner)return;
