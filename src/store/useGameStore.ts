@@ -100,6 +100,7 @@ import {
   resolveCardVfxElement,
   vfxBus,
 } from '@/vfx';
+import { LEDGER_ID, LEDGER_ARMOR_MS, ledgerResolvedEvents } from '@/vfx/sevenCities';
 import { TIME_DUEL_ID,TIME_DUEL_IMPACT_MS } from '@/vfx/timeDuel';
 import { COSMIC_RESET_ID, planCosmicReset } from '@/vfx/cosmicReset';
 import { TIME_FIELD_ID, isTimeFieldPhase, planTimeFieldImpact } from '@/vfx/timeField';
@@ -2079,6 +2080,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SPELL_CAST':
       if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         if(event.cardId===ARCANE_SPHERE_ID) return ARCANE_SPHERE_IMPACT_MS;
+        if(event.cardId===LEDGER_ID)return LEDGER_ARMOR_MS;
         if(event.cardId===TIME_DUEL_ID)return TIME_DUEL_IMPACT_MS;
         if(event.cardId===FOREST_RECLAIM_ID) return FOREST_RECLAIM_IMPACT_MS;
         if(event.cardId===PRIMEVAL_FOREST_ID) return PRIMEVAL_FOREST_IMPACT_MS;
@@ -2325,6 +2327,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     let visualState = get().displayState ?? beforeState;
     const fieldPhases=events.filter(isTimeFieldPhase);
+    const ledgerArmor = new Map<string, boolean>();
+    for (const cast of events) if (cast.type==='SPELL_CAST' && cast.cardId===LEDGER_ID) {
+      const {armor}=ledgerResolvedEvents(cast,events);
+      armor.forEach((mark,i)=>ledgerArmor.set(mark.id,i===0 && armor.length===2 &&
+        events[events.findIndex(e=>e.id===mark.id)+1]?.id===armor[1].id));
+    }
 
     try {
       for (const event of events) {
@@ -2619,6 +2627,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               target: getTargetCenter,
               graveyard: getGraveyardCenter,
               deck:getDeckCenter,
+              draw:(side,localId)=>{
+                if(side==='player' && localId){const p=codexHandCardPoint(localId);if(p)return p;}
+                const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();
+                return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;
+              },
               codexHand: newLocalCodices.length ? () => newLocalCodices.flatMap(({instanceId,tier})=>{
                 const at=codexHandCardPoint(instanceId);
                 return at ? [{at,tier}] : [];
@@ -2915,8 +2928,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'ARMOR_GAINED': {
-            sfx.play('armor');
-            const armorAt = getTargetCenter(event.target);
+            if (!ledgerArmor.has(event.id) || !ledgerArmor.get(event.id)) sfx.play('armor');
+            const armorAt = ledgerArmor.has(event.id) ? null : getTargetCenter(event.target);
             if (armorAt) {
               vfxBus.emit({
                 type: 'ARMOR_SHIELD',
@@ -3074,7 +3087,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
 
         const skipDelay=event.type==='GAME_OVER'&&get().pveActiveNpcId ||
-          isTimeFieldPhase(event)&&event!==fieldPhases[fieldPhases.length-1];
+          isTimeFieldPhase(event)&&event!==fieldPhases[fieldPhases.length-1] || ledgerArmor.get(event.id)===true;
         const duration = skipDelay ? 0 : getEventDurationMs(event);
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
