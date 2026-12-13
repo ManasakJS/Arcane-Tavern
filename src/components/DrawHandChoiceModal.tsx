@@ -1,6 +1,5 @@
 import {isMidasHandChoice,midasHandCandidates} from '@/engine/midas';
-import {endTurnDiscardCount} from '@/engine/endTurnHandLimit';
-import {END_TURN_HAND_LIMIT} from '@/engine/types';
+import {endTurnDiscardCount, getEndTurnHandLimit} from '@/engine/endTurnHandLimit';
 import {grayDragonEyeCandidates,grayDragonEyesBounds} from '@/engine/grayDragonEyes';
 import { useEffect, useRef, useState } from 'react';
 import { getCardDef, type GameState } from '@/engine';
@@ -74,8 +73,8 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
   const description = owner
     ? dragon ? t(`เลือก ${wanted} ใบขึ้นมือ ใบที่เหลือจะอยู่ตามลำดับเดิม (${eligibleSelected.length}/${wanted})`,
       `Choose ${wanted} to keep. The others stay in order. (${eligibleSelected.length}/${wanted})`)
-    : endDiscard ? t(`เลือกทิ้ง ${wanted} ใบ ให้เหลือ ${END_TURN_HAND_LIMIT} ใบในมือ (${eligibleSelected.length}/${wanted})`,
-      `Discard ${wanted} cards to keep ${END_TURN_HAND_LIMIT} in hand. (${eligibleSelected.length}/${wanted})`)
+    : endDiscard ? t(`เลือกทิ้ง ${wanted} ใบ ให้เหลือ ${getEndTurnHandLimit(state,'player')} ใบในมือ (${eligibleSelected.length}/${wanted})`,
+      `Discard ${wanted} cards to keep ${getEndTurnHandLimit(state,'player')} in hand. (${eligibleSelected.length}/${wanted})`)
     : midas ? castle ? t('เลือกก้อนเล็ก 10% หรือก้อนใหญ่ 50% ต่อใบ','Small nuggets add 10%; large ones add 50% each.') : t('เลือกครีเชอร์ค่าร่ายไม่เกิน 3 ให้ครบสองใบ','Choose two creatures costing 3 or less.')
     : housekeeper ? t('เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด',
       'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.')

@@ -465,7 +465,6 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             !isCenterLocked &&
             ownerId === pickSide &&
             isCreatureSlotPick &&
-            minion === null &&
             validSlotPicks.includes(idx);
           const isPlacedHere =
             !isCenterLocked &&
@@ -703,6 +702,12 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                       }`
                 }
               >
+                {isSlotPickable&&<button
+                  type="button"
+                  aria-label={t(`สลับกับช่อง ${idx+1}`,`Swap with slot ${idx+1}`)}
+                  onClick={(e)=>{e.stopPropagation();commitSlotPlacement(idx);}}
+                  className="absolute inset-0 z-30 flex items-end justify-center rounded-xl border-2 border-cyan-300 bg-cyan-950/20 pb-1 text-xs text-cyan-100"
+                ><span className="rounded bg-black/80 px-1">{t('สลับ','Swap')}</span></button>}
                 <PlacementLanding
                   key={minion.instanceId}
                   animate={landingId === minion.instanceId}
