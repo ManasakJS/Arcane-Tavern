@@ -73,6 +73,7 @@ export interface AuthStoreState {
 let activeAuthUnsub: (() => void) | null = null;
 let authListenerUsers = 0;
 let activeHydrateGeneration = 0;
+let profileRefreshGeneration = 0;
 
 async function accountToken(uid: string) {
   const token = await getCurrentIdToken();
@@ -402,11 +403,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   refreshProfile: async () => {
     if (get().status !== 'AUTHENTICATED') return;
+    const generation = ++profileRefreshGeneration;
     try {
       const token = await getCurrentIdToken();
       if (!token) return;
       const profile = await fetchMyProfile(token);
-      if (get().status === 'AUTHENTICATED' && get().user?.uid === profile.id) {
+      if (generation === profileRefreshGeneration && get().status === 'AUTHENTICATED' && get().user?.uid === profile.id) {
         set({ profile });
       }
     } catch {

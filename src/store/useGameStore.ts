@@ -1,3 +1,4 @@
+import {validMidasHandChoice} from '@/engine/midas';
 import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback, type PveMove, type PveTicket } from '@/engine/pveActions';
 import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
 import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
@@ -274,6 +275,8 @@ export interface InspectedCardInfo {
 
 export interface OnlineState {
   connectionStatus: ConnectionStatus;
+  matchId?: string;
+  midasPvpGold?: number;
   displayName: string;
   onlineCount: number;
   queueCount: number;
@@ -3502,7 +3505,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         onlineEventChain = Promise.resolve();
         saveSessionToken(msg.sessionToken);
         const sessionId = activeSessionId;
-        const prevMatchId = get().gameState?.matchId;
+        const prevMatchId = get().online.matchId;
         const isSameMatchReconnect =
           prevMatchId === msg.matchId && msg.events.length === 0;
 
@@ -3531,6 +3534,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           online: {
             ...state.online,
             matchmakingStatus: 'IN_MATCH',
+            matchId: msg.matchId,
+            midasPvpGold: isSameMatchReconnect ? state.online.midasPvpGold : undefined,
             roomJoinPending: false,
             roomCode: msg.roomCode ?? state.online.roomCode,
             opponentName: msg.opponentName,
@@ -3597,6 +3602,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             return runEventQueue(latestBefore, msg.state, msg.events, sessionId);
           });
         }
+        break;
+      }
+
+      case 'MIDAS_PVP_GOLD': {
+        const {gameMode,online,gameState} = get();
+        if (gameMode !== 'ONLINE' || online.matchId !== msg.matchId ||
+            gameState?.phase !== 'GAME_OVER' || gameState.winner !== 'PLAYER_WIN' ||
+            !Number.isSafeInteger(msg.amount) || msg.amount < 0 || msg.amount > 40 || online.midasPvpGold !== undefined) break;
+        set({online:{...online,midasPvpGold:msg.amount}});
+        // An earlier game-over refresh may have completed before Firestore settled the award.
+        if (msg.amount > 0) authHooks?.onOnlineMatchEnded?.();
         break;
       }
 
@@ -4624,7 +4640,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (Array.isArray(instanceId)) {
         if (!gameState || isAnimating ||
           !(validEndTurnDiscardChoice(gameState, 'player', instanceId) ||
-            validGrayDragonEyesChoice(gameState, 'player', instanceId))) return;
+            validGrayDragonEyesChoice(gameState, 'player', instanceId) || validMidasHandChoice(gameState,'player',instanceId))) return;
         sfx.play('click');
         executePlayerAction({type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',
           instanceId:instanceId[0]??'',instanceIds:instanceId});
