@@ -1,3 +1,4 @@
+import { EVANGELINE_HUMAN, EVANGELINE_VAMPIRE, ROTTEN_BLOOD_QUEEN } from './purpleManorCinematics';
 import {drawLegendaryIntro, MIDAS_NATIVE_SUMMON_IDS} from './legendaryRefresh';
 import { findCardDef } from '@/engine/cardRegistry';
 import type { ManaColor } from '@/engine/types';
@@ -26,16 +27,25 @@ type TimeAccent = Readonly<{
 // Authored using the existing, locally baked Effekseer atlases. Each Gray
 // Legend uses a different clock/ward profile without adding a plugin runtime.
 const timeAccents: Readonly<Partial<Record<string, TimeAccent>>> = {
+  [EVANGELINE_VAMPIRE]: { layer:'ward', start:.09, length:1.32, width:2.25, height:1.67, y:.61, rotation:-.22, opacity:.78 },
+  [ROTTEN_BLOOD_QUEEN]: { layer:'grain-thorn', start:.16, length:1.24, width:2.95, height:1.38, y:.48, rotation:.13, opacity:.72 },
   'dec12-gray-026': { layer:'clock', start:.09, length:1.32, width:2.25, height:1.67, y:.61, rotation:-.22, opacity:.78 },
   'dec12-gray-030': { layer:'steel', start:.15, length:1.57, width:2.99, height:1.09, y:.17, rotation:0, opacity:.71 },
   'dec12-gray-031': { layer:'lightning', start:.06, length:1.13, width:3.15, height:1.87, y:.57, rotation:.21, opacity:.64 },
   'dec12-gray-046': { layer:'grain-clock', start:.02, length:.83, width:3.37, height:.75, y:.29, rotation:-.23, opacity:.82 },
   'dec12-gray-058': { layer:'ward', start:.34, length:1.51, width:2.57, height:2.19, y:.83, rotation:0, opacity:.67 },
 };
-const baseSummonId = (id: string) => id.startsWith('glo-echo-') ? id.slice('glo-echo-'.length) : id;
+const baseSummonId = (id: string) => {
+  const base = id.startsWith('glo-echo-') ? id.slice('glo-echo-'.length) : id;
+  return base === EVANGELINE_HUMAN ? EVANGELINE_VAMPIRE : base;
+};
+const manorStyles: Partial<Record<string, Style>> = {
+  [EVANGELINE_VAMPIRE]: {key:'BLACK',ink:'#9d183e',light:'#ff7796',core:'#ffe6cb',sides:8,ripple:5},
+  [ROTTEN_BLOOD_QUEEN]: {key:'BLACK',ink:'#561942',light:'#cd7f9a',core:'#ecf5cb',sides:6,ripple:9},
+};
 
 export function getLegendarySummonArtwork(cardId: string): string | undefined {
-  return artworks[`./legendary-art/${baseSummonId(cardId)}.webp`];
+  return artworks[`./legendary-art/${cardId}.webp`] ?? artworks[`./legendary-art/${baseSummonId(cardId)}.webp`];
 }
 export const VAMPIRE_MANOR_MAID_ID = 'dec12-black-044';
 
@@ -44,10 +54,11 @@ export function getLegendarySummon(cardId: string) {
   if (!def || def.type !== 'CREATURE' || (def.rarity !== 'LEGENDARY' && cardId !== VAMPIRE_MANOR_MAID_ID)) return null;
   const hues: Key[] = def.color === 'COLORLESS' ? ['COLORLESS'] :
     def.color === 'MULTI' ? def.colors : [def.color];
+  const manorStyle = manorStyles[baseSummonId(cardId)];
   const timeAccent = timeAccents[baseSummonId(cardId)];
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
   return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
-    nativeId, styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
+    nativeId, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;
 
