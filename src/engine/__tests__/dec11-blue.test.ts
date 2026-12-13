@@ -44,8 +44,9 @@ describe('December 11 blue set', () => {
     expect(after.players.player.manaPool.BLUE).toBe(1);
     expect(after.players.ai.board[2]?.statuses.wet).toBe(3);
     after.players.player.manaPool.BLUE=10;
+    after.players.ai.board[2]!.statuses.wet=1;
     expect(canPlayCard(after,'player',undertow).valid).toBe(false);
-    after.players.ai.board[2]!.statuses.wet=4;
+    after.players.ai.board[2]!.statuses.wet=2;
     expect(canPlayCard(after,'player',undertow).valid).toBe(true);
   });
 
