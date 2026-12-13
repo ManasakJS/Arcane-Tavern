@@ -49,7 +49,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
       const hp = slotIndex === 1 ? 4 : 2;
       board[slotIndex] = {
         instanceId: `${seat}-fixture-${slotIndex}`,
-        cardId: card.creatureTargetFilter?.requiredCardId ?? (card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : card.creatureTargetFilter?.requiredNameIncludes==='คฤหาสน์แวมไพร์' ? 'dec12-black-044' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin'),
+        cardId: card.creatureTargetFilter?.requiredCardId ?? (card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : card.creatureTargetFilter?.requiredNameIncludes==='เต้าหู้' ? 'dec11-white-057' : card.creatureTargetFilter?.requiredNameIncludes==='คฤหาสน์แวมไพร์' ? 'dec12-black-044' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin'),
         ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
         armor: armored ? 2 : 0, keywords: card.multiCreatureTargets?.coordinatedClash ? ['FLYING'] : ['FLYING','REACH','WALL','HASTE','FIRST_STRIKE','LIFELINK'], tempAttackBonus: 0, tempHealthBonus: 0,
         tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: card.creatureTargetFilter?.minStatusStacks?.status==='wet' ? card.creatureTargetFilter.minStatusStacks.amount : 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
@@ -74,6 +74,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   if(card.id==='dec13-frost-016')state.players.player.resources.BLUE=6;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  if(card.id==='dec13-eden-005')state.players.player.hand.push(...Array.from({length:4},(_,i)=>({instanceId:'eden-pot-tofu-'+i,cardId:'dec11-white-057'})));
   if(card.id==='dec13-midas-012')state.players.player.field={
     cardId:'dec13-midas-013',instanceId:'midas-fixture-field',ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false,
   };
