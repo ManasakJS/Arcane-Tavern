@@ -366,6 +366,15 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ownerId: mapPid(event.ownerId),
       };
 
+    case 'COSMIC_CLOCK_RESET_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId)};
+
+    case 'EXILE_TIMELINE_RESTORED':
+      return seat==='player'?event:{...event,returned:{player:event.returned.ai,ai:event.returned.player}};
+
+    case 'TEMPORAL_CHAOS_RESOLVED':
+      return {...event,waves:event.waves.map(wave=>wave.map(target=>({...target,ownerId:mapPid(target.ownerId)})))};
+
     case 'CREATURE_PHASED_OUT':
       return {
         ...event,
