@@ -31,6 +31,14 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   }
   if (card.id === 'dec12-black-034') player.hero.hp = player.hero.maxHp - 8;
   player.hand = [{ instanceId: `c${state.nextInstanceNum++}`, cardId }];
+  const practiceCard=(id:string)=>({cardId:id,instanceId:`c${state.nextInstanceNum++}`});
+  if(cardId==='dec13-midas-003')player.hand[0].midasGauntletBonus=12;
+  if(cardId==='dec13-midas-015')player.hand.push(practiceCard('dawn_squire'),practiceCard('dawn_squire'));
+  if(cardId==='dec13-midas-013')player.hand.push(practiceCard('dec13-midas-010'),practiceCard('dec13-midas-010'));
+  if(cardId==='dec13-midas-012')player.field={
+    cardId:'dec13-midas-013',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false,
+  };
+
   if(card.whiteHeroHpBelow!==undefined) {
     player.hero.hp=card.whiteHeroHpBelow-1;
     const legendary=findCardDef('dec11-white-051');
@@ -47,6 +55,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   for (const color of state.players.ai.deckColors) {
     state.players.ai.maxManaPool[color] = state.players.ai.manaPool[color] = 5;
   }
+  if(cardId==='dec13-midas-027')player.resources.YELLOW=12;
   player.graveyard.push(...player.deck.splice(0, 3));
   state.players.ai.graveyard.push(...state.players.ai.deck.splice(0, 3));
   // Both sides have legal creature targets, with the center/front pair still open.
@@ -83,6 +92,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   for (const side of ['player', 'ai'] as const) {
     state.players[side].mulliganDone = true;
     const slots = card.id === 'glo-clr-gry-03' ? [0,2,4,6] : card.id === 'dec12-black-034' ? [0,3,6]
+      : side==='ai'&&card.id==='glo-ctl-yel-12'?[0,1,5,6]
       : side==='player'&&card.id==='dec11-white-024'?[1,5]:[0,6];
     for (const slot of slots) {
       const isWhiteTarget=side==='player'&&card.creatureTargetFilter?.requiredManaColor==='WHITE';

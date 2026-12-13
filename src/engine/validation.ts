@@ -1,3 +1,5 @@
+import {isMidasRecruit,midasPlayableMana} from './midas';
+import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
 import {isGrayAfk} from './grayClockControl';
 import {GRAY_TEMPO_POLICE_COST_MS} from './grayTempo';
 import {GRAY_CORE} from './grayCore';
@@ -539,6 +541,13 @@ export function canPlayCard(
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId);
+  if(cardDef.id==='dec13-midas-012'&&!player.field)
+    return {valid:false,reason:'ต้องมี Field ฝั่งเรา',requiresTarget:false};
+  if(cardDef.id==='dec13-midas-015'&&player.hand.filter(c=>c.instanceId!==instanceId&&isMidasRecruit(c)).length<2)
+    return {valid:false,reason:'ต้องมีครีเชอร์ค่าร่ายไม่เกิน 3 จำนวน 2 ใบในมือ',requiresTarget:false};
+  if (cardDef.id === MIDAS_SUPPORT_IDS.redeploy && !hasMidasRedeploySpace(state,playerId)) {
+    return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเรา 2 ตัวและช่องว่าง',requiresTarget:false};
+  }
   if(cardDef.id===GRAY_CORE.center && !isBoardSlotAvailable(player,3))
     return {valid:false,reason:'ช่อง Center ต้องว่างและลงครีเชอร์ได้',requiresTarget:false};
   if(cardDef.id.startsWith('dec12-gray-') && (cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
@@ -641,7 +650,8 @@ export function canPlayCard(
 
   const minX = getMinimumX(cardDef.manaCost);
   // Omitting X is a UI/priority preflight. A submitted cast must satisfy the printed minimum.
-  const chosenX = cardDef.xMustUseAllOf ? Math.min(40,player.manaPool[cardDef.xMustUseAllOf]) : xValue ?? minX;
+  const playableMana=midasPlayableMana(player,instanceId);
+  const chosenX = cardDef.xMustUseAllOf ? Math.min(40,playableMana[cardDef.xMustUseAllOf]) : xValue ?? minX;
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
@@ -656,7 +666,7 @@ export function canPlayCard(
   if (cardDef.maxManaX && effectiveX > Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color])) {
     return {valid:false,reason:'Insufficient maximum mana for chosen X',requiresTarget};
   }
-  if (!canAffordManaCost(player.manaPool, cardDef.manaCost, cardDef.maxManaX ? 0 : effectiveX)) {
+  if (!canAffordManaCost(playableMana, cardDef.manaCost, cardDef.maxManaX ? 0 : effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
@@ -759,6 +769,11 @@ export function canActivateAbility(
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
 
+  if(ability.id==='midas-castle-miners'&&!player.hand.some(c=>c.cardId==='dec13-midas-009'||c.cardId==='dec13-midas-010'))
+    return {valid:false,reason:'ต้องมีก้อนทองในมือเพื่อจ่าย',requiresTarget:false};
+  if (cardDef.id === MIDAS_SUPPORT_IDS.village && midasVillageCandidates(state).length < 2) {
+    return {valid:false,reason:'ต้องมีครีเชอร์ค่าร่าย 0 บนสนาม 2 ตัว',requiresTarget:false};
+  }
   const validTargets = getValidAbilityTargets(state,playerId,ability);
   const requiresTarget = ability.targetRequirement !== 'NONE';
 
@@ -849,11 +864,11 @@ export function canActivateAbility(
   if (ability.paymentOptions) {
     const legal = ability.paymentOptions.some(option =>
       (paymentMode === undefined || paymentMode === option.mode) &&
-      (option.mode === 'MAX_MANA' ? player.maxManaPool : player.manaPool)[option.color] >= option.amount);
+      (option.mode === 'MAX_MANA' ? player.maxManaPool : midasPlayableMana(player))[option.color] >= option.amount);
     if (!legal) return {valid:false,reason:'Not enough mana for this activation',requiresTarget};
   }
   const effectiveX = getEffectiveXCost(state, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
-  if (!canAffordManaCost(player.manaPool, (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
+  if (!canAffordManaCost(midasPlayableMana(player), (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 

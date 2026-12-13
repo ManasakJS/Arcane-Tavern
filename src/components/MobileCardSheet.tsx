@@ -1,3 +1,4 @@
+import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
 import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect } from 'react';
@@ -90,6 +91,7 @@ export const MobileCardSheet: React.FC = () => {
   const handInstance = inspectedCard?.source === 'HAND'
     ? state?.players[inspectedCard.ownerId].hand.find(c=>c.instanceId===inspectedCard.instanceId)
     : undefined;
+  const queenBonus = state && handInstance && inspectedCard ? queenCreatureBonus(state.players[inspectedCard.ownerId],printed) : 0;
   const cardDef = printed ? withInstanceManaCost(printed, handInstance, state ?? undefined, inspectedCard?.ownerId) : undefined;
 
   if (!inspectedCard || !state || !cardDef) {
@@ -137,12 +139,7 @@ export const MobileCardSheet: React.FC = () => {
   const effective = boardMinion ? getEffectiveCreatureStats(state, boardMinion) : null;
   const isDay = state.timeOfDay === 'DAY';
 
-  const hasCombatWear = Boolean(
-    boardMinion &&
-      (boardMinion.combatWear ||
-        boardMinion.attack < boardMinion.baseAttack ||
-        boardMinion.maxHealth < boardMinion.baseHealth),
-  );
+  const combatWear = boardMinion ? getActiveCombatWear(state,boardMinion) : undefined;
 
   const isDeclaredAttacker = Boolean(
     boardMinion && state.combat?.attackers.includes(boardMinion.instanceId),
@@ -251,7 +248,7 @@ export const MobileCardSheet: React.FC = () => {
         boardMinion.statuses.wet > 0 ||
         isFrozen(boardMinion.statuses) ||
         boardMinion.statuses.sleep > 0 ||
-        hasCombatWear ||
+        combatWear ||
         boardMinion.tapped ||
         boardMinion.summoningSickness),
   );
@@ -335,8 +332,8 @@ export const MobileCardSheet: React.FC = () => {
                 card={cardDef}
                 paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
-                attackOverride={effective?.attack ?? (handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + handInstance.handAttackBonus : undefined)}
-                healthOverride={effective?.health ?? (handInstance?.handHealthPenalty !== undefined ? Math.max(0, (cardDef.health ?? 0) - handInstance.handHealthPenalty) : undefined)}
+                attackOverride={effective?.attack ?? (queenBonus || handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + (handInstance?.handAttackBonus ?? 0) + queenBonus : undefined)}
+                healthOverride={effective?.health ?? (queenBonus || handInstance?.handHealthBonus !== undefined || handInstance?.handHealthPenalty !== undefined ? Math.max(0,(cardDef.health ?? 0) + (handInstance?.handHealthBonus ?? 0) + queenBonus - (handInstance?.handHealthPenalty ?? 0)) : undefined)}
                 maxHealthOverride={effective?.maxHealth}
                 armorOverride={effective?.armor ?? boardMinion?.armor}
                 effectiveKeywordsOverride={effective?.keywords}
@@ -412,8 +409,8 @@ export const MobileCardSheet: React.FC = () => {
                       Sleep {boardMinion.statuses.sleep}
                     </span>
                   )}
-                  {hasCombatWear && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("สึกหรอ", "Combat Wear")} {boardMinion.combatWear && `${boardMinion.combatWear.attackDelta}/${boardMinion.combatWear.healthDelta}`}</span>
+                  {combatWear && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("สึกหรอ", "Combat Wear")} {combatWear.attackDelta}/{combatWear.healthDelta}</span>
                   )}
                   {boardMinion.tapped && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">

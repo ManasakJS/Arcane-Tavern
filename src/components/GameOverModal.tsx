@@ -222,6 +222,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               <div className="match-end-kicker" aria-hidden="true">{verdict}</div>
               <h2 id={titleId} tabIndex={-1} ref={headingRef}>{title}</h2>
               <p id={detailId}>{subtitle}</p>
+              {isOnline && isWin && online.midasPvpGold !== undefined && (
+                <p role="status" className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-1 font-bold text-amber-100">
+                  {online.midasPvpGold > 0
+                    ? t(`สมบัติไมดาสมอบ +${online.midasPvpGold} ทองเข้าบัญชี`, `Midas’s treasure grants +${online.midasPvpGold} Gold to your account.`)
+                    : t('สมบัติไมดาสไม่มอบทองในแมตช์นี้','Midas’s treasure granted no Gold this match.')}
+                </p>
+              )}
               {pveNpcId && pveSaving && <p role="status">{t('กำลังบันทึกผลแมตช์…','Saving match result…')}</p>}
               {pveNpcId && pveSaveError && <p role="alert">{t('ยังไม่บันทึก กลับแผนที่เพื่อลองใหม่','Not saved. Retry on the campaign map.')}</p>}
               {pveNpcId && pveResult?.npcId === pveNpcId && pveResult.goldAwarded > 0 && (

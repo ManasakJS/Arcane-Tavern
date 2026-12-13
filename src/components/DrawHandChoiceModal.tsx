@@ -1,3 +1,4 @@
+import {isMidasHandChoice,midasHandCandidates} from '@/engine/midas';
 import {endTurnDiscardCount} from '@/engine/endTurnHandLimit';
 import {END_TURN_HAND_LIMIT} from '@/engine/types';
 import {grayDragonEyeCandidates,grayDragonEyesBounds} from '@/engine/grayDragonEyes';
@@ -44,15 +45,19 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
   const owner = pending.playerId === 'player';
   const dragon = pending.destination === 'GRAY_DRAGON_EYES';
   const endDiscard = pending.destination === 'END_TURN_DISCARD';
-  const multi = dragon || endDiscard;
+  const midas=isMidasHandChoice(pending.destination);
+  const castle=pending.destination==='MIDAS_CASTLE';
+  const midasCards=midas&&owner?midasHandCandidates(state,'player'):[];
+  const multi = dragon || endDiscard || midas;
   const wanted = dragon ? grayDragonEyesBounds(state.players.player)
-    : endDiscard ? endTurnDiscardCount(state, 'player') : 1;
+    : endDiscard ? endTurnDiscardCount(state, 'player') : midas ? castle ? midasCards.length : Math.min(2,midasCards.length) : 1;
   const discard = pending.destination === 'DISCARD';
   const housekeeper = pending.destination === 'HOUSEKEEPER_BOTTOM';
   const train = pending.destination === 'FORGE_DRILL';
   const title = owner
     ? dragon ? t('ดวงตามังกรเวลา', 'Eyes of the Time Dragon')
     : endDiscard ? t('ทิ้งการ์ดก่อนจบเทิร์น', 'End of turn: discard cards')
+    : midas ? castle ? t('เลือกก้อนทอง','Choose gold nuggets') : t('เลือกครีเชอร์ที่จะทิ้ง','Choose Creatures to discard')
     : housekeeper ? t('แม่บ้านจัดการ์ดบนเด็ค', 'Housekeeper: Arrange the deck')
     : train ? t('เลือกครีเชอร์บนมือเพื่อฝึกศึก', 'Choose a Creature in hand to train')
     : discard
@@ -60,16 +65,18 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
       : t('เลือกการ์ดที่จะวางใต้เด็ค', 'Choose a card to put on the bottom of your deck')
     : t('รอคู่ต่อสู้เลือกการ์ด', 'Waiting for opponent’s card choice');
   const hand = !owner ? [] : dragon ? grayDragonEyeCandidates(state,'player')
+    : midas ? midasCards
     : housekeeper ? state.players.player.deck.slice(0,3)
     : state.players.player.hand.filter(card => !train || canChooseForgeDrill(card));
   // A timed mark can remove a selected card while the clock continues.
   const eligibleSelected = selected.filter(id => hand.some(card => card.instanceId === id));
-  const available = eligibleSelected.length === wanted;
+  const available = castle ? eligibleSelected.length >= Math.min(1,wanted) : eligibleSelected.length === wanted;
   const description = owner
     ? dragon ? t(`เลือก ${wanted} ใบขึ้นมือ ใบที่เหลือจะอยู่ตามลำดับเดิม (${eligibleSelected.length}/${wanted})`,
       `Choose ${wanted} to keep. The others stay in order. (${eligibleSelected.length}/${wanted})`)
     : endDiscard ? t(`เลือกทิ้ง ${wanted} ใบ ให้เหลือ ${END_TURN_HAND_LIMIT} ใบในมือ (${eligibleSelected.length}/${wanted})`,
       `Discard ${wanted} cards to keep ${END_TURN_HAND_LIMIT} in hand. (${eligibleSelected.length}/${wanted})`)
+    : midas ? castle ? t('เลือกก้อนเล็ก 10% หรือก้อนใหญ่ 50% ต่อใบ','Small nuggets add 10%; large ones add 50% each.') : t('เลือกครีเชอร์ค่าร่ายไม่เกิน 3 ให้ครบสองใบ','Choose two creatures costing 3 or less.')
     : housekeeper ? t('เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด',
       'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.')
     : train

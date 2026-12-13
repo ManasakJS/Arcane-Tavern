@@ -106,6 +106,9 @@ function getWsOpenReadyState(): number {
 export type ServerMessageListener = (msg: ServerMessage) => void;
 export type StatusChangeListener = (status: ConnectionStatus) => void;
 
+const isLobbyEntry = (msg: ClientMessage) =>
+  msg.type === 'QUEUE_JOIN' || msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN';
+
 export class OnlineClient {
   private ws: WebSocket | null = null;
   private status: ConnectionStatus = 'DISCONNECTED';
@@ -116,6 +119,7 @@ export class OnlineClient {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingMessages: ClientMessage[] = [];
+  private waitingForAuthHello = false;
   private idTokenProvider: (() => Promise<string | null>) | null = null;
   private readonly messageListeners = new Set<ServerMessageListener>();
   private readonly statusListeners = new Set<StatusChangeListener>();
@@ -184,6 +188,7 @@ export class OnlineClient {
     this.manualDisconnect = true;
     this.reconnectAttempts = 0;
     this.pendingMessages = [];
+    this.waitingForAuthHello = false;
     this.clearTimers();
 
     if (this.ws) {
@@ -202,6 +207,14 @@ export class OnlineClient {
 
   send(msg: ClientMessage): boolean {
     const openState = getWsOpenReadyState();
+    if (msg.type === 'QUEUE_LEAVE' || msg.type === 'LEAVE_MATCH') {
+      this.pendingMessages = this.pendingMessages.filter(pending=>!isLobbyEntry(pending));
+    }
+    if (this.ws && this.waitingForAuthHello && isLobbyEntry(msg)) {
+      this.pendingMessages = this.pendingMessages.filter(pending=>!isLobbyEntry(pending));
+      this.pendingMessages.push(msg);
+      return true;
+    }
     if (this.ws && this.ws.readyState === openState) {
       try {
         this.ws.send(JSON.stringify(msg));
@@ -257,6 +270,7 @@ export class OnlineClient {
     }
 
     this.ws = socket;
+    this.waitingForAuthHello = Boolean(this.idTokenProvider);
 
     socket.onopen = () => {
       if (this.ws !== socket) return;
@@ -266,6 +280,7 @@ export class OnlineClient {
 
       const finishHandshake = (idToken: string | null) => {
         if (this.ws !== socket) return;
+        this.waitingForAuthHello = false;
         this.send({
           type: 'HELLO',
           displayName: this.displayName,

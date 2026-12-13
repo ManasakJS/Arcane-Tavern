@@ -1,3 +1,4 @@
+import { MIDAS_QUEEN_ID } from './midasQueen';
 import { findCardDefView as findCardDef } from './cardRegistry';
 import { getDayNightCrestBonus } from './status';
 import {
@@ -252,7 +253,7 @@ export function getEffectiveCreatureStats(
   for(const removal of minion.grayKeywordRemoval??[])if(removal.throughTurn>=state.turnNumber)keywordSet.delete(removal.keyword);
 
   // 6. Vigilance is strictly FLANK-only (slots 0 and 6)
-  if (!isFlankSlot(minion.slotIndex)) {
+  if (!isFlankSlot(minion.slotIndex) && minion.cardId !== MIDAS_QUEEN_ID) {
     keywordSet.delete('VIGILANCE');
   }
 

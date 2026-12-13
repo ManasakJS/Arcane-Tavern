@@ -1,3 +1,4 @@
+import {getActiveCombatWear} from '@/engine/midasQueen';
 import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { getColorDef } from '@/engine';
@@ -770,10 +771,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   const isStatBuffed =
     displayAtk > minion.baseAttack || displayHp > minion.baseHealth;
   const isHpDamaged = displayHp < displayMaxHp;
-  const hasCombatWear =
-    minion.attack < minion.baseAttack ||
-    minion.maxHealth < minion.baseHealth ||
-    Boolean(minion.combatWear);
+  const combatWear = gameState ? getActiveCombatWear(gameState,minion) : minion.combatWear;
+  const hasCombatWear = Boolean(combatWear);
 
   const isToken = card ? !card.collectible : false;
   const boardRarity = card?.rarity ?? 'COMMON';
@@ -1156,12 +1155,12 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               {minion.statuses.weakened > 0 && <span title={t("อ่อนกำลัง: ATK ลดครึ่งหนึ่ง", "Weakened: ATK halved")} className="px-1 rounded-full bg-violet-950 text-violet-200 text-[8px]">ATK½</span>}
               {hasCombatWear && (
                 <span
-                  title={minion.combatWear
-                    ? t(`สึกหรอ ATK ${minion.combatWear.attackDelta} / DEF ${minion.combatWear.healthDelta}`, `Combat Wear: ATK ${minion.combatWear.attackDelta} / DEF ${minion.combatWear.healthDelta}`)
+                  title={combatWear
+                    ? t(`สึกหรอ ATK ${combatWear.attackDelta} / DEF ${combatWear.healthDelta}`, `Combat Wear: ATK ${combatWear.attackDelta} / DEF ${combatWear.healthDelta}`)
                     : t("สึกหรอจากการต่อสู้", "Combat Wear")}
                   className="px-1 py-0 rounded-full bg-stone-800/95 border border-amber-200/70 text-[7px] font-display font-bold text-amber-200 shadow"
                 >
-                  {t("สึกหรอ", "Wear")} {minion.combatWear && `${minion.combatWear.attackDelta}/${minion.combatWear.healthDelta}`}
+                  {t("สึกหรอ", "Wear")} {combatWear && `${combatWear.attackDelta}/${combatWear.healthDelta}`}
                 </span>
               )}
             </div>

@@ -1,3 +1,8 @@
+import {MANA_COLOR_ORDER} from './mana';
+import {triggerMidasTurnEnd, tradeMidasCard, isMidasHandChoice, validMidasHandChoice, autoMidasHandChoice, settleMidasHandChoice, midasCommandCandidates, resolveMidasCommand, midasPlayableMana, pruneMidasCrown} from './midas';
+import { EXCALIBUR_WAVE } from './midasQueen';
+import {finishMidasRaidTurn,markMidasRaidKill} from './midasRaid';
+import { MIDAS_REDEPLOY_SLOT, midasRedeployDestinations, midasVillageCandidates } from './midasSupport';
 import { advancePveObjective } from './pveObjectives';
 import {chooseEndTurnDiscards, endTurnDiscardCount, validEndTurnDiscardChoice} from './endTurnHandLimit';
 import {grayDragonEyeCandidates,grayDragonEyesBounds,validGrayDragonEyesChoice} from './grayDragonEyes';
@@ -26,6 +31,7 @@ import {
   allocEventId,
   allocInstanceId,
   applyDamage,
+  applySearingCenter,
   applyStatus,
   buffCreature,
   bounceCreature,
@@ -476,7 +482,7 @@ function handlePlayCard(
 ): { state: GameState; events: GameEvent[] } {
   const pendingCard = state.players[action.playerId].hand.find(c => c.instanceId === action.instanceId);
   const fullColor = pendingCard ? findCardDef(pendingCard.cardId)?.xMustUseAllOf : undefined;
-  const xValue = fullColor ? Math.min(40,state.players[action.playerId].manaPool[fullColor]) : action.xValue ?? 0;
+  const xValue = fullColor ? Math.min(40,midasPlayableMana(state.players[action.playerId],action.instanceId)[fullColor]) : action.xValue ?? 0;
   const requestedSlot = action.slotIndex ?? action.boardIndex;
 
   const playCheck = canPlayCard(
@@ -729,12 +735,15 @@ function handlePlayCard(
 
   draft.stats.cardsPlayed[action.playerId] += 1;
 
+  const manaBeforeMidasCargo = {...player.manaPool};
+  const crownsBefore=player.midasCrownGrants??[];
   const manaSpent = spendPlayerMana(
     draft,
     action.playerId,
     cardDef.manaCost,
     cardDef.maxManaX ? 0 : effectiveXCost,
     events,
+    playedCard.instanceId,
   );
 
   if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
@@ -834,13 +843,23 @@ function handlePlayCard(
       ...targetEvent,
     });
 
-    destroyMarked = resolvePlayedEffects(playedCard.instanceId);
+    if(cardDef.id!=='dec13-midas-019')destroyMarked = resolvePlayedEffects(playedCard.instanceId);
 
-    if (cardDef.storeBlueManaOnFirstCast && !playedCard.storedBlueMana) {
+    if(cardDef.id==='dec13-midas-024'){
+      tradeMidasCard(draft,action.playerId,playedCard);
+    }else if((cardDef.id==='dec13-midas-022'||cardDef.id==='dec13-midas-023')&&draft.pendingBoardKeepChoice){
+      draft.pendingBoardKeepChoice.midasPaidCard=playedCard;
+      draft.pendingBoardKeepChoice.midasSpentMana=Object.fromEntries(
+        MANA_COLOR_ORDER.map(color=>[color,manaBeforeMidasCargo[color]-player.manaPool[color]]));
+      draft.pendingBoardKeepChoice.midasCrownPaid=crownsBefore.map(grant=>({
+        ...grant,remaining:grant.remaining-(player.midasCrownGrants?.find(g=>g.id===grant.id)?.remaining??0),
+      })).filter(grant=>grant.remaining>0);
+    }else if (cardDef.storeBlueManaOnFirstCast && !playedCard.storedBlueMana) {
       player.hand.splice(handIndex,0,{...playedCard,storedBlueMana:true});
     } else {
       const {storedBlueMana: _stored, ...discarded} = playedCard;
       addCardToGraveyard(draft, action.playerId, discarded, events, cardDef.collectible);
+      if(cardDef.id==='dec13-midas-019')destroyMarked=resolvePlayedEffects(playedCard.instanceId);
     }
   }
 
@@ -1279,6 +1298,7 @@ function handleEndTurn(
   const poisonLethalIds = resolveEndOfTurnPoison(draft, action.playerId, events);
   resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
+  triggerMidasTurnEnd(draft,action.playerId,events);
   resolveDeaths(draft, events, poisonLethalIds);
   checkHeroDeath(draft, events);
 
@@ -1318,6 +1338,7 @@ export function endTurnOnTimeout(state: GameState, playerId: PlayerId) {
 
 /** Cleanup occurred before an excess-hand choice; resume without running it twice. */
 function finishTurnTransition(draft: GameState, endingPlayer: PlayerId, events: GameEvent[]): void {
+  finishMidasRaidTurn(draft,endingPlayer);
   draft.stats.turnsPlayed += 1;
   const nextPlayer = getOpponentId(endingPlayer);
 
@@ -1336,8 +1357,14 @@ function finishTurnTransition(draft: GameState, endingPlayer: PlayerId, events: 
 
 export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerId) {
   const pending = state.pendingBoardKeepChoice;
+  if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if (pending.outcome === 'EXCALIBUR_CHOICE') {
+    return getBoardMinions(state.players[getOpponentId(pending.casterId)])
+      .filter(minion => findCardDef(minion.cardId)?.rarity === 'LEGENDARY');
+  }
   const board = getBoardMinions(state.players[playerId]);
+  if (pending.outcome === 'MIDAS_VILLAGE_EXILE') return midasVillageCandidates(state);
   if (pending.eligibleInstanceIds) return board.filter(m => pending.eligibleInstanceIds!.includes(m.instanceId));
   if (pending.outcome === 'BOTTOM_SELECTED') return board.filter(m => getEffectiveCreatureStats(state,m).attack >= 4);
   if (pending.outcome === 'BOUNCE_NONLEGENDARY') return board.filter(isNonLegendaryBounceCandidate);
@@ -1350,6 +1377,15 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
 }
 
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
+  if (state.pendingBoardKeepChoice?.outcome === 'EXCALIBUR_CHOICE' && state.pendingBoardKeepChoice.playerId === playerId) {
+    const legendary = getBoardKeepChoiceCandidates(state,playerId).map(c=>c.instanceId);
+    const hasNonLegendary = getBoardMinions(state.players[getOpponentId(playerId)]).some(
+      minion => findCardDef(minion.cardId)?.rarity !== 'LEGENDARY');
+    // A timeout picks a viable option instead of defaulting to an empty board wipe.
+    return hasNonLegendary ? [EXCALIBUR_WAVE, ...legendary] : [...legendary, EXCALIBUR_WAVE];
+  }
+  if(state.pendingBoardKeepChoice?.outcome==='MIDAS_REDEPLOY_SLOT' && state.pendingBoardKeepChoice.playerId===playerId)
+    return midasRedeployDestinations(state,playerId).map(i=>MIDAS_REDEPLOY_SLOT+i);
   if(state.pendingBoardKeepChoice?.outcome==='GRAY_MODE_CHOICE' && state.pendingBoardKeepChoice.playerId===playerId)
     return [...(state.pendingBoardKeepChoice.eligibleInstanceIds??[])];
   if(state.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT' && state.pendingBoardKeepChoice.playerId===playerId)
@@ -1384,9 +1420,84 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(pending.outcome==='MIDAS_COMMAND'){
+    delete draft.pendingBoardKeepChoice;
+    resolveMidasCommand(draft,action.playerId,pending.sourceInstanceId,choices,events);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if (pending.outcome === 'EXCALIBUR_CHOICE') {
+    delete draft.pendingBoardKeepChoice;
+    const opponents = getBoardMinions(draft.players[getOpponentId(pending.casterId)]);
+    const chosen = choices[0];
+    const marked = new Set(opponents.filter(minion => chosen === EXCALIBUR_WAVE
+      ? findCardDef(minion.cardId)?.rarity !== 'LEGENDARY'
+      : minion.instanceId === chosen && findCardDef(minion.cardId)?.rarity === 'LEGENDARY')
+      .map(minion => minion.instanceId));
+    events.push({type:'SCHEDULED_SPELL_IMPACT',id:allocEventId(draft),cardId:'dec13-midas-037',playerId:pending.casterId});
+    for(const minion of opponents)if(marked.has(minion.instanceId))
+      markMidasRaidKill(draft,pending.casterId,'dec13-midas-037',minion);
+    resolveDeaths(draft,events,marked,undefined,marked);
+    checkHeroDeath(draft,events);
+    if (draft.phase === 'PLAYING' && !draft.pendingBoardKeepChoice && !draft.pendingDrawHandChoice &&
+        draft.turnStep === 'COMBAT_TRICKS') advanceCombatTricksAfterInstant(draft,pending.casterId,events);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if (pending.outcome==='MIDAS_REDEPLOY_PAIR') {
+    if (choices.length !== 2) throw new Error('Choose exactly two friendly creatures');
+    draft.pendingBoardKeepChoice={...pending,outcome:'MIDAS_REDEPLOY_SLOT',limit:1,
+      midasMoveIds:[choices[0],choices[1]]};
+    if (!midasRedeployDestinations(draft,action.playerId).length) {
+      draft.pendingBoardKeepChoice.midasMoveIds=[choices[1],choices[0]];
+    }
+    draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
+    emitClockUpdated(draft,events);
+    return {state:draft,events};
+  }
+  if (pending.outcome==='MIDAS_REDEPLOY_SLOT') {
+    const owner=action.playerId;
+    const selected=pending.midasMoveIds?.[pending.midasSecondMove?1:0];
+    const found=selected ? findMinionOnBoard(draft,selected) : undefined;
+    const slot=Number(choices[0]?.slice(MIDAS_REDEPLOY_SLOT.length));
+    delete draft.pendingBoardKeepChoice;
+    if (found && found.ownerId===owner && Number.isInteger(slot)) {
+      draft.players[owner].board[found.index]=null;
+      draft.players[owner].board[slot]=found.minion;
+      found.minion.slotIndex=slot;
+      events.push({id:allocEventId(draft),type:'CREATURE_MOVED',ownerId:owner,instanceId:found.minion.instanceId,
+        cardId:found.minion.cardId,fromSlot:found.index,toSlot:slot});
+      applySearingCenter(draft,found.minion,events);
+      if (!pending.midasSecondMove) draft.pendingBoardKeepChoice={...pending,midasSecondMove:true};
+    }
+    draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
+    emitClockUpdated(draft,events);
+    if (!draft.pendingBoardKeepChoice) {
+      resolveDeaths(draft,events);
+      checkHeroDeath(draft,events);
+      if (draft.phase==='PLAYING' && draft.turnStep==='COMBAT_TRICKS') {
+        advanceCombatTricksAfterInstant(draft,pending.casterId,events);
+      }
+    }
+    return {state:draft,events};
+  }
+  if (pending.outcome==='MIDAS_VILLAGE_EXILE') {
+    if (choices.length!==2) throw new Error('Choose exactly two zero-cost creatures');
+    delete draft.pendingBoardKeepChoice;
+    for (const chosen of choices) exileCreature(draft,chosen,events);
+    const def=findCardDef(pending.casterCardId??'');
+    if (def) resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,
+      [{type:'MODIFY_COLOR_MAX_MANA',color:'YELLOW',amount:1}]);
+    draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+    syncActiveClockPlayer(draft);
+    emitClockUpdated(draft,events);
+    return {state:draft,events};
+  }
   if(pending.outcome==='GRAY_MODE_CHOICE'){
     delete draft.pendingBoardKeepChoice;
-    applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events);
+    applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
     if(draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);
     emitClockUpdated(draft,events);
@@ -1491,6 +1602,10 @@ function handleResolveBoardKeepChoice(
       {kind:'MINION',instanceId:id},pending.damage ?? 0,events);
     resolveDeaths(draft,events);
   } else if (pending.outcome === 'DESTROY') {
+    for(const id of remaining){
+      const found=findMinionOnBoard(draft,id);
+      if(found)markMidasRaidKill(draft,pending.casterId,pending.casterCardId,found.minion);
+    }
     resolveDeaths(draft, events, new Set(remaining));
   } else if (pending.outcome === 'PHASE') {
     for (const id of remaining) phaseCreature(draft, id, events, {retryIfBoardFull:true,sourceSpellId:pending.casterCardId});
@@ -1557,6 +1672,13 @@ function handleResolveDrawHandChoice(
     return {state:draft, events};
   }
 
+  if(isMidasHandChoice(pending.destination)){
+    if(!validMidasHandChoice(state,action.playerId,action.instanceIds))throw new Error('Invalid Midas payment selection');
+    const draft=cloneGameState(state);
+    const events:GameEvent[]=[];
+    settleMidasHandChoice(draft,action.playerId,action.instanceIds!,events);
+    return {state:draft,events};
+  }
   if (pending.destination === 'GRAY_DRAGON_EYES') {
     if (!validGrayDragonEyesChoice(state,action.playerId,action.instanceIds)) throw new Error('Choose the allowed number of distinct cards from the top ten');
     const draft=cloneGameState(state);
@@ -1657,6 +1779,10 @@ export function resolveDrawHandChoiceOnTimeout(
       instanceId:ids[0]??'',instanceIds:ids});
   }
 
+  if(isMidasHandChoice(pending.destination)){
+    const ids=autoMidasHandChoice(state,pending.playerId);
+    return handleResolveDrawHandChoice(state,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:pending.playerId,instanceId:ids[0]??'',instanceIds:ids});
+  }
   const fallback = pending.destination==='HOUSEKEEPER_BOTTOM' ? state.players[pending.playerId].deck[2] : state.players[pending.playerId].hand.find(card =>
     pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card));
   if (!fallback) {
@@ -1793,6 +1919,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     out.state = next.state;
     out.events.push(...next.events);
   }
+  if(out.state!==state)pruneMidasCrown(out.state,action.type==='PLAY_CARD'?action.instanceId:undefined);
   if(out.state===state||out.state.phase!=='PLAYING') return advancePveObjective(state,out);
   const draft=out.state;
   const bleedingProcs=out.events.filter(event=>event.type==='STATUS_TRIGGERED'&&event.status==='bleeding').length;

@@ -1,3 +1,6 @@
+import {isMidasHandChoice,autoMidasHandChoice} from './midas';
+import {EXCALIBUR_WAVE, getActiveCombatWear} from './midasQueen';
+import { MIDAS_REDEPLOY_SLOT, midasRedeployDestinations } from './midasSupport';
 import {chooseEndTurnDiscards} from './endTurnHandLimit';
 import {chooseGrayDragonEyesForBot} from './grayDragonEyes';
 import {isGrayAfk} from './grayClockControl';
@@ -166,8 +169,8 @@ function diesToBleedOnCombat(state: GameState, minion: MinionInstance): boolean 
   return minion.health - bleed <= 0 || eff.health - bleed <= 0;
 }
 
-function getCombatWearHealthDelta(minion: MinionInstance, role: 'ATTACK' | 'BLOCK'): number {
-  const wear = minion.combatWear;
+function getCombatWearHealthDelta(state:GameState, minion: MinionInstance, role: 'ATTACK' | 'BLOCK'): number {
+  const wear = getActiveCombatWear(state,minion);
   if (!wear) return 0;
   const triggersBoth = wear.onAttack === undefined && wear.onBlock === undefined;
   const shouldTrigger =
@@ -687,6 +690,7 @@ function isSpellPointlessInMain(
   }
 
   for (const effect of def.effects) {
+    if (effect.type === 'EXCALIBUR_CHOICE' && enemyBoard.length === 0) return true;
     if (effect.type === 'AOE_ENEMY_MINIONS' && def.type !== 'CREATURE' && enemyBoard.length === 0) {
       return true;
     }
@@ -1021,7 +1025,7 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
       .filter((att) => {
         const effAtt = getEffectiveCreatureStats(state, att);
         if (effAtt.attack <= 0) return false;
-        const wearHp = getCombatWearHealthDelta(att, 'ATTACK');
+        const wearHp = getCombatWearHealthDelta(state,att, 'ATTACK');
         if (effAtt.health - getBleedDamageOnCombat(att) + wearHp <= 0) return false;
 
         const legalBlockers = untappedBlockers.filter((b) => canBlockAttacker(b, att, state));
@@ -1050,7 +1054,7 @@ function selectAttackers(state: GameState, difficulty: AiDifficulty): string[] {
     if (effAtt.attack <= 0) continue;
 
     const attBleed = getBleedDamageOnCombat(att);
-    const attWearHp = getCombatWearHealthDelta(att, 'ATTACK');
+    const attWearHp = getCombatWearHealthDelta(state,att, 'ATTACK');
     const attPostBleedHp = effAtt.health - attBleed;
 
     const legalBlockers = untappedBlockers.filter((b) => canBlockAttacker(b, att, state));
@@ -1170,7 +1174,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
 
       const effBlk = getEffectiveCreatureStats(state, blk);
       const blkPostBleedHp = effBlk.health - getBleedDamageOnCombat(blk);
-      const blkWearHp = getCombatWearHealthDelta(blk, 'BLOCK');
+      const blkWearHp = getCombatWearHealthDelta(state,blk, 'BLOCK');
 
       const blkFs = hasKeyword(blk, 'FIRST_STRIKE', state);
       const blkDt = hasKeyword(blk, 'DEATHTOUCH', state);
@@ -1928,6 +1932,13 @@ function scoreMainPhaseCard(
   let score = def.cost * 2.4 + 4;
   for (const eff of def.effects) {
     switch (eff.type) {
+      case 'EXCALIBUR_CHOICE': {
+        const value = (m:MinionInstance) => getCreatureValueScore(state,m);
+        const legendary = enemyBoard.filter(m=>findCardDef(m.cardId)?.rarity === 'LEGENDARY');
+        const other = enemyBoard.filter(m=>findCardDef(m.cardId)?.rarity !== 'LEGENDARY');
+        score += Math.max(0, ...legendary.map(value), other.reduce((sum,m)=>sum+value(m),0));
+        break;
+      }
       case 'AOE_ENEMY_MINIONS':
       case 'AOE_ALL_ENEMIES': {
         const kills = enemyBoard.filter((m) => {
@@ -2546,10 +2557,29 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    if (state.pendingBoardKeepChoice.outcome==='EXCALIBUR_CHOICE') {
+      const value = (m:MinionInstance) => getCreatureValueScore(state,m);
+      const best = getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>value(b)-value(a))[0];
+      const cascadeValue = getBoardMinions(state.players.player).filter(m=>findCardDef(m.cardId)?.rarity !== 'LEGENDARY')
+        .reduce((sum,m)=>sum+value(m),0);
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',
+        instanceIds:[best && value(best)>cascadeValue ? best.instanceId : EXCALIBUR_WAVE]};
+    }
     if (state.pendingBoardKeepChoice.outcome==='GRAY_MODE_CHOICE') {
       const pending=state.pendingBoardKeepChoice;
       const option=pickGrayMode(state,pending.casterCardId,pending.casterId,'ai');
       return option?{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[option]}:null;
+    }
+    if (state.pendingBoardKeepChoice.outcome==='MIDAS_REDEPLOY_SLOT') {
+      const slots=midasRedeployDestinations(state,'ai').sort((a,b)=>Math.abs(a-3)-Math.abs(b-3)||a-b);
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:slots.length?[MIDAS_REDEPLOY_SLOT+slots[0]]:[]};
+    }
+    if (state.pendingBoardKeepChoice.outcome==='MIDAS_VILLAGE_EXILE') {
+      const ranked=getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>{
+        const value=(m:MinionInstance)=>getCreatureValueScore(state,m)*(m.ownerId==='ai'?-1:1);
+        return value(b)-value(a);
+      });
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:ranked.slice(0,2).map(m=>m.instanceId)};
     }
     if (state.pendingBoardKeepChoice.outcome==='GRAY_PHASE_SLOT') {
       const slots=grayFreeReturnSlots(state,'ai').sort((a,b)=>Math.abs(a-3)-Math.abs(b-3)||a-b);
@@ -2573,6 +2603,10 @@ export function computeNextAiAction(
 
   if (state.pendingDrawHandChoice) {
     if (state.pendingDrawHandChoice.playerId !== 'ai') return null;
+    if(isMidasHandChoice(state.pendingDrawHandChoice.destination)){
+      const ids=autoMidasHandChoice(state,'ai');
+      return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0]??'',instanceIds:ids};
+    }
     if (state.pendingDrawHandChoice.destination==='GRAY_DRAGON_EYES') {
       const ids=chooseGrayDragonEyesForBot(state,'ai');
       return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0]??'',instanceIds:ids};

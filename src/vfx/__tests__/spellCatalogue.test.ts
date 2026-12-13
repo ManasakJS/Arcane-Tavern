@@ -70,6 +70,14 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   }
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  if(card.id==='dec13-midas-012')state.players.player.field={
+    cardId:'dec13-midas-013',instanceId:'midas-fixture-field',ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false,
+  };
+  if(card.id==='dec13-midas-015')state.players.player.hand.push(
+    {instanceId:'midas-recruit-a',cardId:twoCost.id},{instanceId:'midas-recruit-b',cardId:twoCost.id},
+  );
+  if(card.id==='dec13-midas-003')state.players.player.hand[0].midasGauntletBonus=12;
+
   if(card.effects.some(e=>e.type==='TRAIN_MARKED_HAND_CREATURE'))state.players.player.hand.push({instanceId:'training-candidate',cardId:twoCost.id});
   const graveCost=card.effects.find(e=>e.type==='FILL_BOARD_FROM_GRAVE_COST');
   if(graveCost?.type==='FILL_BOARD_FROM_GRAVE_COST')state.players.player.graveyard=

@@ -1,3 +1,6 @@
+import midasCards from '@/data/dec13-midas-cards.json';
+import midasQueen from '@/data/dec13-midas-queen-cards.json';
+import midasSupport from '@/data/dec13-midas-support-cards.json';
 import grayCore from '@/data/dec12-gray-core-cards.json';
 import grayAdvanced from '@/data/dec12-gray-advanced-cards.json';
 import grayTrain from '@/data/dec12-gray-train-cards.json';
@@ -320,7 +323,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride];
+    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport];
     const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
@@ -329,7 +332,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(uniqueIds.size).toBe(authored.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride].filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport].filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -495,7 +498,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
       // Target requirement consistency with effects
       const targetedEffectTypes = new Set([
-        'GRANT_FRONT_DAMAGE_FINAL',
+        'GRANT_FRONT_DAMAGE_FINAL', 'MIDAS_REACH_VOLLEY',
         'WHITE_TREAT_BURN', 'WHITE_GRANT_KEYWORD', 'WHITE_BOTTOM_CREATURE_HEAL', 'WHITE_OATH_WARD', 'WHITE_RESTORE_CREATURE',
         'DAMAGE',
         'MARK_GRAVE_RESOURCE_DENIAL',
@@ -535,7 +538,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         'PHASE_TARGET_UNTIL_OWNER_TURN',
         'MARK_DARK_CHAINS',
       ]);
-      const hasTargetedEffect =
+      const hasTargetedEffect = card.id==='dec13-midas-003' || card.effects.some(e=>e.type==='MIDAS'&&e.action==='HORSE') ||
         card.effects.some(e=>e.type==='RECYCLE_MANOR_MAID' && !e.allowHand) ||
         card.effects.some(e=>e.type==='GRAY_CORE' && ['PHASE','REMOVE_FIRST_STRIKE','EXILE_TARGET','TIMED_HEALTH'].includes(e.action)) ||
         Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||

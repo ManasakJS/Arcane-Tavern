@@ -1,3 +1,5 @@
+import {markMidasRaidKill} from './midasRaid';
+import {midasCombatDamageBonus} from './midasSupport';
 import { isFrozen } from './types';
 import { findCardDef } from './cardRegistry';
 import {
@@ -5,6 +7,7 @@ import {
   applyDamage,
   applyStatus,
   buffCreature,
+  exileCreature,
   checkHeroDeath,
   cloneGameState,
   emitClockUpdated,
@@ -153,7 +156,7 @@ function resolveStrikeStep(
       const effAtt = getEffectiveCreatureStats(draft, att);
       strikingAttackers.push({
         att,
-        power: Math.min(effAtt.attack,combatAttackCap),
+        power: Math.min(effAtt.attack + midasCombatDamageBonus(draft,att),combatAttackCap),
         survivingBlockers,
         wasBlocked: Boolean(blockedSnapshot[attId]),
       });
@@ -165,7 +168,7 @@ function resolveStrikeStep(
         (step === 'REGULAR' || hasKeyword(blk, 'FIRST_STRIKE', draft));
       if (blkStrikesNow) {
         const effBlk = getEffectiveCreatureStats(draft, blk);
-        strikingBlockers.push({ blk, power: Math.min(effBlk.attack,combatAttackCap), att });
+        strikingBlockers.push({ blk, power: Math.min(effBlk.attack + midasCombatDamageBonus(draft,blk),combatAttackCap), att });
       }
     }
   }
@@ -274,6 +277,7 @@ function resolveStrikeStep(
           if (dealt > 0) {
             attackerDealtAnyHpDamage = true;
             if (hasDeathtouch && !reflect) {
+              markMidasRaidKill(draft,attackingPlayer,att.cardId,blk);
               deathtouchMarked.add(blk.instanceId);
             }
             applyOnDamageStatuses(draft, attackingPlayer, att, recipient, dealt, events);
@@ -345,6 +349,7 @@ function resolveStrikeStep(
     recordHealing(blk,dealt);
     if (dealt > 0) {
       if (hasKeyword(blk, 'DEATHTOUCH', draft)) {
+        markMidasRaidKill(draft,defendingPlayer,blk.cardId,att);
         deathtouchMarked.add(att.instanceId);
       }
       applyOnDamageStatuses(draft, defendingPlayer, blk, attTarget, dealt, events);
@@ -369,6 +374,12 @@ function resolveStrikeStep(
     healTarget(draft,minion.ownerId,minion.cardId,{kind:'MINION',instanceId:minion.instanceId},Math.floor(dealt/2),events);
   }
 
+  // Castle miners leave the game when their assigned block is complete, before death resources.
+  for(const {blk} of strikingBlockers) if(blk.cardId==='dec13-midas-014'){
+    const defender=findMinionOnBoard(draft,blk.instanceId)?.minion;
+    if(defender)resolveCombatWear(draft,defender,'BLOCK',events);
+    exileCreature(draft,blk.instanceId,events);
+  }
   // 4. Resolve state-based deaths before applying Combat Wear to survivors
   resolveDeaths(draft, events, deathtouchMarked, 'COMBAT');
 

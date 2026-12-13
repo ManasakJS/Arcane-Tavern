@@ -1,3 +1,4 @@
+import {getActiveCombatWear} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
 import {BoardKeepChoiceModal} from './BoardKeepChoiceModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -1382,7 +1383,7 @@ export const GameBoard: React.FC = () => {
             {hoveredCardDef ? (
               <BattlefieldCardPreview
                 card={hoveredCardDef}
-                combatWear={hoveredBoardMinion?.combatWear}
+                combatWear={hoveredBoardMinion ? getActiveCombatWear(state,hoveredBoardMinion) : undefined}
                 whiteDomeCharges={hoveredBoardMinion ? (hoveredBoardMinion.whiteDomeCharges ?? 0) : undefined}
                 attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
                 healthOverride={hoveredEffective?.health ?? hoveredCard.health}
@@ -1494,7 +1495,7 @@ export const GameBoard: React.FC = () => {
 
       {gameState?.phase === 'PLAYING' && gameState.pendingBoardKeepChoice &&
         (!isAnimating || displayState?.pendingBoardKeepChoice?.sourceInstanceId === gameState.pendingBoardKeepChoice.sourceInstanceId) && (
-        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}`} state={gameState} />
+        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}`} state={gameState} />
       )}
       {gameState?.phase === 'PLAYING' && gameState.pendingDrawHandChoice &&
         (!isAnimating || displayState?.pendingDrawHandChoice?.sourceInstanceId === gameState.pendingDrawHandChoice.sourceInstanceId) && (

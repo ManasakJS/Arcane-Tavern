@@ -4,14 +4,17 @@ export const LEGENDARY_REFRESH_IDS: ReadonlySet<string> = new Set([
   'dec11-blue-037','dec11-blue-019','glo-clr-gry-03','dec12-gray-059',
   'dec12-gray-033','dec12-gray-029','dec12-black-034',
 ]);
+export const MIDAS_NATIVE_PROP_IDS: ReadonlySet<string>=new Set(['dec13-midas-013','dec13-midas-037','dec13-midas-048']);
+export const MIDAS_NATIVE_SUMMON_IDS: ReadonlySet<string> = new Set(['dec13-midas-001','dec13-midas-036','dec13-midas-039','dec13-midas-046']);
 export const TEMPORAL_DRAGON_BREATH_ID = 'dec12-gray-052';
 export const hasBakedSpellIntro = (id: string) => id === TEMPORAL_DRAGON_BREATH_ID || LEGENDARY_REFRESH_IDS.has(id);
 const cached = new Map<string,{low:HTMLImageElement;high?:HTMLImageElement[]}>();
 const load=(key:string,base:string)=>{
   const img=new Image();
   img.decoding='async';
+  const midas=MIDAS_NATIVE_SUMMON_IDS.has(key)||MIDAS_NATIVE_PROP_IDS.has(key);
   const folder=key===TEMPORAL_DRAGON_BREATH_ID?'temporal-dragon':'legendary-refresh/'+key;
-  img.src=import.meta.env.BASE_URL+'fx/effekseer/'+folder+'/'+base+'.webp';
+  img.src=import.meta.env.BASE_URL+'fx/effekseer/'+(midas?key+'-'+base:folder+'/'+base)+'.webp';
   void img.decode?.().catch(()=>{});
   return img;
 };
@@ -19,7 +22,7 @@ const loaded=(img:HTMLImageElement|undefined,w:number,h:number)=>Boolean(img?.co
 
 /** Bounded residency: never keep the decoded HD sheets for all eleven spells at once. */
 export function warmLegendaryIntro(id:string|undefined,hi:boolean){
-  if(!id||!hasBakedSpellIntro(id)||typeof Image==='undefined')return;
+  if(!id||(!hasBakedSpellIntro(id)&&!MIDAS_NATIVE_SUMMON_IDS.has(id)&&!MIDAS_NATIVE_PROP_IDS.has(id))||typeof Image==='undefined')return;
   const state=cached.get(id)??{low:load(id,'low')};
   if(hi)state.high??=[load(id,'hd-1'),load(id,'hd-2')];
   cached.delete(id);
@@ -48,6 +51,7 @@ export function drawLegendaryIntro(ctx:CanvasRenderingContext2D,id:string,t:numb
   const w=Math.min(box.w,box.h*16/9),h=w*9/16;
   ctx.save();
   ctx.globalAlpha=opacity;
+  if(MIDAS_NATIVE_SUMMON_IDS.has(id)||MIDAS_NATIVE_PROP_IDS.has(id))ctx.globalCompositeOperation='source-over';
   ctx.drawImage(image,f.x,f.y,f.width,f.height,box.x-w/2,box.y-h/2,w,h);
   ctx.restore();
   return true;

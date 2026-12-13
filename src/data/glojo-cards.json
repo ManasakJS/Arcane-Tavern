@@ -433,16 +433,16 @@
     "cost": 6,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 6
       },
-      "generic": 5
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
       "YELLOW"
     ],
     "rarity": "EPIC",
-    "description": "ให้ครีเชอร์ศัตรูที่อยู่ Flank แต่ละตัวทำดาเมจใส่ครีเชอร์ข้าง ๆ ฝั่งเดียวกันเท่ากับ ATK ของตัวที่อยู่ Flank",
+    "description": "ครีเชอร์ศัตรูช่อง 1 กับ 2 และช่อง 7 กับ 6 สร้างความเสียหายใส่กันตาม ATK ของแต่ละตัว มีผลเฉพาะคู่ที่อยู่ครบ",
     "collectible": true,
     "art": {
       "theme": "gold",
@@ -458,7 +458,7 @@
         "type": "FLANKS_STRIKE_ADJACENT"
       }
     ],
-    "descriptionEn": "Each enemy in a Flank slot deals damage equal to its ATK to its inward neighbor."
+    "descriptionEn": "Enemy creatures in slots 1 and 2, and in slots 7 and 6, deal damage to each other equal to their respective ATK. Each pair must be present."
   },
   {
     "id": "glo-ctl-yel-13",
@@ -4587,7 +4587,7 @@
       "YELLOW"
     ],
     "rarity": "RARE",
-    "description": "ETB: เรียกผู้ติดตามอัศวิน 2 ตัว",
+    "description": "ETB: เรียกผู้ติดตามอัศวิน 2 ตัว • สึกหรอ −1/−1",
     "collectible": true,
     "art": {
       "theme": "gold",
@@ -4604,12 +4604,18 @@
       {
         "type": "SUMMON_TOKEN",
         "tokenCardId": "glo-yel-003",
-        "count": 2
+        "count": 2,
+        "useSummonedCardWear": true
       }
     ],
     "attack": 6,
     "health": 6,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Summon two Knight Retainers. • Combat Wear −1/−1.",
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    }
   },
   {
     "id": "glo-yel-011",
@@ -5062,10 +5068,10 @@
     "id": "glo-yel-022",
     "name": "แม่ทัพยุทธการ",
     "nameEn": "แม่ทัพยุทธการ",
-    "cost": 9,
+    "cost": 10,
     "manaCost": {
       "colored": {
-        "YELLOW": 9
+        "YELLOW": 10
       },
       "generic": 0
     },
@@ -5074,7 +5080,7 @@
       "YELLOW"
     ],
     "rarity": "EPIC",
-    "description": "ETB: เรียกนักรบผู้ผ่านสนามรบ 1 ตัว • ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+1 ตราบที่ใบนี้อยู่ในสนาม",
+    "description": "ETB: เรียกองครักษ์ราชสำนักและองครักษ์ปราการโล่อย่างละ 1 ตัว",
     "collectible": true,
     "art": {
       "theme": "gold",
@@ -5090,17 +5096,19 @@
     "effects": [
       {
         "type": "SUMMON_TOKEN",
-        "tokenCardId": "glo-yel-005",
+        "tokenCardId": "glo-yel-019",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "aegis_bastion_guard",
         "count": 1
       }
     ],
-    "globalFriendlyAura": {
-      "attack": 1,
-      "health": 1
-    },
-    "attack": 7,
-    "health": 8,
-    "baseArmor": 0
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Summon one Royal Court Guard and one Aegis Bastion Guard."
   },
   {
     "id": "glo-yel-023",
@@ -7915,11 +7923,11 @@
       "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
     },
     "combatWear": {
-      "attackDelta": -1,
+      "attackDelta": -2,
       "healthDelta": 0
     },
-    "description": "Reach • สึกหรอ −1/−0",
-    "descriptionEn": "Reach • Combat Wear −1/−0."
+    "description": "Reach • สึกหรอ −2/−0",
+    "descriptionEn": "Reach • Combat Wear −2/−0."
   },
   {
     "id": "glo-pdf-yel-catapult",

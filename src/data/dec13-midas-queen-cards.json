@@ -1,0 +1,85 @@
+[
+  {
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "targetRequirement": "NONE",
+    "id": "dec13-midas-036",
+    "name": "ราชินิ อาเธอเรีย เพนทากอน",
+    "nameEn": "Queen Aetheria Pentagon",
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 40
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "description": "โจมตีได้โดยไม่เหนื่อยล้าจากทุกช่อง • ได้รับดาเมจจากการ์ดและสถานะครึ่งหนึ่ง (ปัดลง) ครีเชอร์ฝ่ายเราไม่ติดผลสึกหรอขณะราชินีอยู่บนสนาม • ETB: ครีเชอร์ค่าร่ายเหลืองล้วนฝ่ายเราได้รับ +5/+5 ถาวรทุกโซนจนจบเกม • Final Trigger: เพิ่ม Excalibur 1 ใบขึ้นมือ",
+    "descriptionEn": "Can attack without tapping from any slot. Takes half damage from cards and statuses (rounded down). Your creatures ignore Combat Wear while the Queen is on the battlefield. ETB: Your mono-Yellow creatures gain +5/+5 in all zones for the rest of this match. Final Trigger: Add Excalibur to your hand.",
+    "art": {
+      "theme": "gold",
+      "emblem": "crown",
+      "accentColor": "#e8bc60",
+      "bgGradient": "linear-gradient(145deg,#2d200f,#826945)"
+    },
+    "collectible": true,
+    "attack": 12,
+    "health": 12,
+    "keywords": [
+      "REACH",
+      "FIRST_STRIKE",
+      "VIGILANCE",
+      "UNTIRING",
+      "HEALING",
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [
+      {
+        "type": "QUEEN_YELLOW_BLESSING"
+      }
+    ],
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-midas-037",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "targetRequirement": "NONE",
+    "id": "dec13-midas-037",
+    "name": "Excalibur",
+    "nameEn": "Excalibur",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "description": "เลือกหนึ่งอย่าง: ทำลายครีเชอร์ศัตรูทุกตัวที่ไม่ใช่ Legendary หรือทำลายครีเชอร์ Legendary ฝ่ายตรงข้าม 1 ตัว ครีเชอร์ที่ถูกทำลายด้วย Excalibur จะไม่ทำงาน Final Trigger",
+    "descriptionEn": "Choose: Destroy all non-Legendary enemy creatures, or destroy one chosen Legendary enemy creature. Creatures destroyed by Excalibur do not activate Final Trigger.",
+    "art": {
+      "theme": "gold",
+      "emblem": "sword",
+      "accentColor": "#e8bc60",
+      "bgGradient": "linear-gradient(145deg,#2d200f,#826945)"
+    },
+    "collectible": false,
+    "keywords": [],
+    "effects": [
+      {
+        "type": "EXCALIBUR_CHOICE"
+      }
+    ]
+  }
+]

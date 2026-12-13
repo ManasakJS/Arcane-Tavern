@@ -1,0 +1,1241 @@
+[
+  {
+    "id": "dec13-midas-001",
+    "name": "กษัตริย์ทองคำไมดาส",
+    "nameEn": "Midas, the Golden King",
+    "cost": 24,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 24
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "KING_ENTRY"
+      }
+    ],
+    "description": "ค่าร่ายการ์ดนี้ลดลง ตามจำนวน จดหมายไมดาช ที่ถูกเพิ่มเข้ามาในมือผู้เล่นเจ้าของการ์ดนี้ระหว่างเล่น. ลดค่าร่ายสูงสุด 12 หน่วย\nETB : เปลี่ยนทรัพยากรอะไหล่ที่มีอยู่ทั้งหมดเป็นมานาสีเหลือง. จนกว่ามานาจะ Max หากมานา Max แล้วให้นำทรัพยากรอะไหล่ส่วนเกิน +2/+2 ให้ กษัตริย์ทองคำไมดาส ถาวร\nFinal Trigger : ถ้าคุณมี จดหมายจากไมดาส อยู่บนมือนำการ์ดนั้นลงสุสานพร้อมการ์ดใบนี้ สุ่มรับการ์ดสมบัติของไมดาส 1 อย่างไม่ซ้ำกัน หากมี \"จดหมายจากไมดาส 4 ใบ\" รับทุกอย่าง\n- เกราะของไมดาส\n- สมบัติของไมดาส\n- มงกุฎของไมดาส\n- ขึ้นอำนาจแทนไมดาส",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 12,
+    "health": 12,
+    "finalTrigger": [
+      {
+        "type": "MIDAS",
+        "action": "KING_FINAL"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-002",
+    "name": "หลอมทองให้ไมดาส",
+    "nameEn": "Gold for Midas",
+    "cost": 8,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "FORGE"
+      }
+    ],
+    "description": "เอาทรัพยากรอะไหล่ทั้งหมดออก (ขั้นต่ำ 1) และเพิ่มการ์ด ถุงมือทองคำของไมดาส 1 ใบ.โดยมันมีความสามารถมอบ +X/+X ให้ตามจำนวน ทรัพยากรอะไหล่ที่เอาออกด้วยวิธีนี้\nถ้าคุณไม่มีอะไหล่ให้พอสำหรับใช้การ์ดใบนี้ จดหมายจากไมดาส 1 ใบ แทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-003",
+    "name": "ถุงมือทองคำของไมดาส",
+    "nameEn": "Golden Gauntlet of Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "GAUNTLET"
+      }
+    ],
+    "description": "มอบ +X/+X ให้ตามจำนวนอะไหล่ที่ใช้เพื่อการ์ดใบนี้",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-004",
+    "name": "ม้าของนักรบ",
+    "nameEn": "The Warrior’s Horse",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "HORSE"
+      }
+    ],
+    "description": "มอบคีย์เวิร์ค First Strike และ +0/+4ให้ครีเชอร์ฝ่ายเรา 1 ตัวถาวร ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-005",
+    "name": "อำนาจของไมดาส",
+    "nameEn": "The Power of Midas",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "POWER"
+      }
+    ],
+    "description": "เปลี่ยนอะไหล่ทั้งหมด เพื่อลดค่าร่ายการ์ดครีเชอร์ กษัตริย์ทองคำไมดาส ไม่ว่าการ์ดใบนั้นจะอยู่ที่ไหน\nอะไหล่ทุกๆ 1 หน่วยลดค่าร่ายสีเหลือง 1 หน่วย",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-006",
+    "name": "นักขุดทอง",
+    "nameEn": "Gold Digger",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "YELLOW",
+        "amount": 1
+      }
+    ],
+    "description": "สึกหรอ : -2/-1\nETB : เพิ่ม Max Mana สีเหลือง +1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "combatWear": {
+      "attackDelta": -2,
+      "healthDelta": -1
+    },
+    "attack": 4,
+    "health": 5
+  },
+  {
+    "id": "dec13-midas-007",
+    "name": "เปลี่ยนกำลังพลเป็นนักขุดเหมือง",
+    "nameEn": "Turn the Ranks into Miners",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "RECRUIT"
+      }
+    ],
+    "description": "นำการ์ดครีเชอร์ค่าร่ายต่ำกว่า 3 จากในเด็คออกจากเกมส์ 3 ใบ เพิ่มรับการ์ด นักขุดเหมืองทอง 3 ใบขึ้นมือ\nหากไม่มีการ์ดครีเชอร์ให้นำออกจากเกม รับการ 'จดหมายจากไมดาสแทน'",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-008",
+    "name": "นักขุดเหมือง",
+    "nameEn": "Gold Miner",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "ORE_DROP"
+      }
+    ],
+    "description": "สึกหรอ : -2/-2\nETB : รับการ์ด ก้อนทองคำป่นเปื้อน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "combatWear": {
+      "attackDelta": -2,
+      "healthDelta": -2
+    },
+    "attack": 4,
+    "health": 4
+  },
+  {
+    "id": "dec13-midas-009",
+    "name": "ก้อนทองคำป่นเปื้อน",
+    "nameEn": "Tainted Gold Nugget",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "SMALL_ORE"
+      }
+    ],
+    "description": "มีโอกาสเพียง 10% ที่จะได้รับมานาเหลือง 1 หน่วยชั่วคราวในเทิร์นนี้เท่านั้น\nเมื่อมีการ์ดชื่อซ้ำนี้กัน 4 ใบบนมือ รวมเป็นการ์ด ก้อนทองคำป่นเปื้อนก้อนใหญ่",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-010",
+    "name": "ก้อนทองคำป่นเปื้อนก้อนใหญ่",
+    "nameEn": "Large Tainted Gold Nugget",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "LARGE_ORE"
+      }
+    ],
+    "description": "มีโอกาสเพียง 50% ที่จะได้รับมานาเหลือง 4 หน่วยชั่วคราวในเทิร์นนี้เท่านั้น",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "colors": [
+      "YELLOW"
+    ],
+    "color": "YELLOW",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "id": "dec13-midas-011",
+    "name": "คำสั่งจากไมดาส",
+    "nameEn": "Command of Midas",
+    "description": "เลือกครีเชอร์ฝั่งเราที่ใช้มานาเหลืองล้วนและมีสึกหรอ 0–5 ตัว นำออกจากเกมโดยไม่ได้อะไหล่ จากนั้นเรียกนักขุดเหมืองตามจำนวนที่นำออก ถ้าเลือก 0 ตัว ได้จดหมายจากไมดาส 1 ใบ",
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "COMMAND"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-012",
+    "name": "เหมืองทองคำไมดาส",
+    "nameEn": "The Gold Mine of Midas",
+    "cost": 7,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 7
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "MINE"
+      }
+    ],
+    "description": "ทำลายการ์ด Field ของตัวเอง 1 ใบ เพื่อรับก้อนทองคำป่นเปื้อนก้อนใหญ่ 4 ใบขึ้นมือ ใบที่ขึ้นมือไม่ได้\nมีโอกาส 50% ที่จะได้รับทอง 4 หน่วย ชั่วคราว ต่อจำนวนการ์ดที่ไม่สามารถขึ้นมือได้",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-013",
+    "name": "ปราศาททองคำไมดาส",
+    "nameEn": "The Golden Castle of Midas",
+    "cost": 8,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "type": "FIELD",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ความสามารถการ์ดนี้มีโอกาสสำเร็จที่ ขึ้นอยู่กับการ์ดที่ทิ้ง และจำนวน\nก้อนทองคำป่นเปื้อน โอกาสสำเร็จ 10% ต่อใบ\nก้อนทองคำป่นเปื้อนก้อนใหญ่ โอกาสสำเร็จ 50% ต่อใบ\nTap : เลือกทิ้ง ก้อนทองคำป่นเปื้อน, ก้อนทองคำป่นเปื้อนก้อนใหญ่ X ใบ\nมีโอกาส X% จะสำเร็จ. หลังจากทิ้งการ์ดเหล่านั้นเรียก \"นักขุดเหมืองจากปราศาททองคำ\"\n4 ตัวบนสนาม ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "fieldBiome": "CITADEL",
+    "activatedAbility": {
+      "id": "midas-castle-miners",
+      "name": "ขุดใต้ปราสาท",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS",
+          "action": "CASTLE_CHOICE"
+        }
+      ],
+      "description": "ทิ้งก้อนทองเล็กหรือใหญ่เพื่อเสี่ยงเรียกนักขุดเหมือง 4 ตัว"
+    }
+  },
+  {
+    "id": "dec13-midas-014",
+    "name": "นักขุดเหมืองจากปราศาททองคำ",
+    "nameEn": "Miner of the Golden Castle",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [
+      "WALL"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Wall / สึกหรอ -10/-10\nหลังจาก Block เสร็จนำการ์ดนี้ออกจากเกม และไม่ได้รับอะไหล่ ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "combatWear": {
+      "attackDelta": -10,
+      "healthDelta": -10
+    },
+    "attack": 0,
+    "health": 5
+  },
+  {
+    "id": "dec13-midas-015",
+    "name": "ใบสมัครรับคนขุดเหมืองไมดาส",
+    "nameEn": "Midas Mine Recruitment",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "APPLICATION_CHOICE"
+      }
+    ],
+    "description": "ทิ้งการ์ดครีเชอร์ที่มีค่าร่าย 3 หรือต่ำกว่าบนมือ 2 ใบ เพิ่ม นักขุดเหมือง 2 ใบในมือขึ้น",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-016",
+    "name": "คำโกหกของไมดาส",
+    "nameEn": "Midas’s Lie",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "OFFER_MODE"
+      }
+    ],
+    "description": "เลือกตัวเลือกต่อไปนี้\n1.มีโอกาส 80% ในอีก 2 เทิร์นหลังจากนี้ ได้รับมานาสีที่ตัวเองมีมากสุด 3 หน่วยชั่วคราว มีโอกาสล้มเหลว 20%\n2. มีโอกาส 20% ในอีก 6 เทิร์นหลังจากนี้ ได้รับมานาสีที่ตัวเองมีมากสุด 6 หน่วยชั่วคราว มีโอกาสล้มเหลว 80%\nหากล้มเหลวได้รับ จดหมายจากไมดาส",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-017",
+    "name": "ความโลภของไมดาส",
+    "nameEn": "Midas’s Greed",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "GREED_FIRST"
+      }
+    ],
+    "description": "จั่วการ์ด 1 ใบ มีโอกาส 100% ที่จะลดค่าร่ายของการ์ดที่จั่วลง 2 ถาวร (เฉพาะมานาสีเหลือง)\nสามารถเลือกจั่วต่อได้ (สูงสุด 3 ครั้ง) โดยโอกาสจะลดลง 50% ทุกครั้งที่จั่ว และค่าร่ายการ์ดที่จั่วนั้นจะลดมากขึ้นทุก 2 หน่วย\nหากจั่วแล้วไม่ลดค่าร่าย ให้เพิ่มค่าร่ายสีใดสีหนึ่งในการ์ดนั้น 2 เท่าแทน (สูงสุดร่าย 40 หน่วย) และรับ จดหมายจากไมดาส 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-018",
+    "name": "คนรับใช้ของไมดาส",
+    "nameEn": "Servant of Midas",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "มีโอกาส 70% ที่ครีเชอร์ตัวนี้จะสั่ง Tap เมื่อจบเทิร์นเรา",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 4,
+    "health": 5
+  },
+  {
+    "colors": [
+      "YELLOW"
+    ],
+    "color": "YELLOW",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "id": "dec13-midas-019",
+    "name": "ไมดาสไม่เห็น",
+    "nameEn": "Midas Looks Away",
+    "description": "มีโอกาส 100% ที่จะได้รับทรัพยากรอะไหล่ 4 หน่วย\nโอกาสของการ์ดนี้ลดลง 25% ต่อการ์ด \"ไมดาสไม่เห็น\" ในสุสานของเรา\nหากล้มเหลว รับการ์ดจดหมายจากไมดาส และเสียทรัพยากรอะไหล่ทั้งหมด",
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "BLIND"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-020",
+    "name": "เพชฌฆาตรับใช้ของไมดาส",
+    "nameEn": "Executioner of Midas",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "มีโอกาส 50% เมื่อทำการ โจมตี หรือ Block จะ สึกหรอ -6/-0\nFinal Trigger : การ์ดใบนี้ไม่ให้ทรัพยากรเมื่อตาย. แต่จะได้มานาเหลืองคืน 3 หน่วย จนจบเทิร์นนั้น",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "combatWear": {
+      "attackDelta": -6,
+      "healthDelta": 0
+    },
+    "attack": 9,
+    "health": 9,
+    "finalTrigger": [
+      {
+        "type": "MIDAS",
+        "action": "REFUND_THREE"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-021",
+    "name": "คนสนิทของไมดาส",
+    "nameEn": "Confidant of Midas",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "สึกหรอ -6/-0 \nเมื่อเริ่มต้นแต่ละเทิร์นมีโอกาส 50% ที่จะ ลดมานาเหลือง 1 หน่วย และนำไปเพิ่มจำนวนมานาเหลืองที่จะได้คืน ของความสามารถ Final Trigger\nFinal Trigger : การ์ดใบนี้ไม่ให้ทรัพยากรเมื่อตาย. แต่จะได้มานาเหลืองคืน 2 หน่วย จนจบเทิร์นนั้น",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "combatWear": {
+      "attackDelta": -6,
+      "healthDelta": 0
+    },
+    "attack": 7,
+    "health": 9,
+    "finalTrigger": [
+      {
+        "type": "MIDAS",
+        "action": "REFUND_CONFIDANT"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-022",
+    "name": "กล่องสินค้าของไมดาส",
+    "nameEn": "Midas’s Cargo",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "OFFER_MODE"
+      }
+    ],
+    "description": "เลือก 1 อย่าง\n1.มีโอกาส 5% ที่จะได้รับทรัพยากรทุกอย่าง 6 หน่วย และสับการ์ด กล่องสินค้าเปล่าของไมดาส 1 ใบเข้าเด็คอีกฝ่าย\n2.นำการ์ดนี้เข้าเด็คฝ่ายตรงข้ามและเพิ่มโอกาส ข้อที่ 1 อีก 5%\nหากล้มเหลว ได้รับ จดหมายจากไมดาส",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-023",
+    "name": "กล่องสินค้าเปล่าของไมดาส",
+    "nameEn": "Midas’s Empty Cargo",
+    "cost": 4,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 4
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "OFFER_MODE"
+      }
+    ],
+    "description": "เลือก 1 อย่าง\n1.ทิ้งการ์ดนี้ และรับมานาที่ใช้ร่ายการ์ดใบนี้คืน\n2. มีโอกาส 5% ที่จะได้รับการ์ด โทเคน ประเภท Instant หรือ Sorcery สีใดก็ได้ในเกมนี้ สุ่ม 1-4 ใบขึ้นมือ\nหากล้มเหลว ได้รับ จดหมายจากไมดาส",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-024",
+    "name": "กลโกงของไมดาส",
+    "nameEn": "Midas’s Deceit",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 2
+      },
+      {
+        "type": "MIDAS",
+        "action": "TRADE_SELF"
+      }
+    ],
+    "description": "จั่วการ์ด 2 ใบ นำการ์ดใบนี้สับเข้าเด็คอีกฝ่าย",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-025",
+    "name": "ทหารของไมดาส",
+    "nameEn": "Soldier of Midas",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "สึกหรอ -6/-0\nFinal Trigger : การ์ดใบนี้ไม่ให้ทรัพยากรเมื่อตาย. แต่จะได้มานาเหลืองคืน 3 หน่วย จนจบเทิร์นนั้น",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "combatWear": {
+      "attackDelta": -6,
+      "healthDelta": 0
+    },
+    "attack": 6,
+    "health": 12,
+    "finalTrigger": [
+      {
+        "type": "MIDAS",
+        "action": "REFUND_THREE"
+      }
+    ]
+  },
+  {
+    "colors": [
+      "YELLOW"
+    ],
+    "color": "YELLOW",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "id": "dec13-midas-026",
+    "name": "แหวนทั้งสิบวงของไมดาส",
+    "nameEn": "The Ten Rings of Midas",
+    "description": "มอบ +2/+2 ให้ครีเชอร์ฝ่ายเรา 7 ช่อง. หากช่องไหนไม่มีครีเชอร์ เพิ่มโอกาส 15% ต่อ 1 ช่องที่ไม่มีครีเชอร์ \nและโอกาสของค่านั้น มีผลต่อการยกเลิกเอฟเฟคทั้งหมดของการ์ดใบนี้ หากถูกยกเลิกเอฟเฟค ให้มอบการ์ด \n\"จดหมายจากไมดาส\" 1 ใบ",
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 7
+      },
+      "generic": 0
+    },
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "RINGS"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-027",
+    "name": "ไมดาสละโมบ",
+    "nameEn": "The Avarice of Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 3
+      }
+    ],
+    "description": "จ่ายอะไหล่ 12 หน่วย จั่วการ์ด 3 ใบ ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "graveResourceCost": {
+      "color": "YELLOW",
+      "amount": 12
+    }
+  },
+  {
+    "id": "dec13-midas-028",
+    "name": "จดหมายจากไมดาส",
+    "nameEn": "Letter from Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "LETTER_MERGE"
+      }
+    ],
+    "description": "ใส่ข้อความลงไป\" หากมีจดหมายจากไมดาสบนมือ 1 ใบนอกจากใบนี้ให้รวมเป็นการ์ด จดหมายจากไมดาส 2 ใบ\nYou're nothing but a walking pile of shit.",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-029",
+    "name": "จดหมายจากไมดาส 2 ใบ",
+    "nameEn": "Two Letters from Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "LETTER_MERGE"
+      }
+    ],
+    "description": "หากมีจดหมายจากไมดาสบนมือให้รวมกับการ์ดนี้ เป็นการ์ด จดหมายจากไมดาส 3 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-030",
+    "name": "จดหมายจากไมดาส 3 ใบ",
+    "nameEn": "Three Letters from Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "LETTER_MERGE"
+      }
+    ],
+    "description": "หากมีจดหมายจากไมดาสบนมือให้รวมกับการ์ดนี้ เป็นการ์ด จดหมายจากไมดาส 4 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-031",
+    "name": "จดหมายจากไมดาส 4 ใบ",
+    "nameEn": "Four Letters from Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "LETTER_MERGE"
+      }
+    ],
+    "description": "การ์ดใบนี้ไม่ถูกนำไปรวมเพิ่มแล้ว หากมีจดหมายจากไมดาส อยู่บนมือ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-032",
+    "name": "เกราะของไมดาส",
+    "nameEn": "Armor of Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 30
+      }
+    ],
+    "description": "เพิ่มเกราะให้ฮีโร่เรา 30 หน่วย\nถ้ายังถือใบนี้เมื่อชนะ PvP กับผู้เล่นที่ล็อกอินอีกคนในแมตช์ที่จบปกติ ให้สุ่มทองบัญชีจากสมบัติที่ถืออยู่",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-033",
+    "name": "สมบัติของไมดาส",
+    "nameEn": "Treasure of Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "YELLOW",
+        "amount": 100
+      }
+    ],
+    "description": "ได้รับอะไหล่ 100 หน่วย\nถ้ายังถือใบนี้เมื่อชนะ PvP กับผู้เล่นที่ล็อกอินอีกคนในแมตช์ที่จบปกติ ให้สุ่มทองบัญชีจากสมบัติที่ถืออยู่",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-034",
+    "name": "มงกุฎของไมดาส",
+    "nameEn": "Crown of Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "CROWN"
+      }
+    ],
+    "description": "รับมานาเหลืองทันทีสูงสุด 40 หน่วย มานาส่วนที่เพิ่มใช้ได้ในเทิร์นนี้เฉพาะกับการ์ดที่อยู่ในมือตอนร่าย\nถ้ายังถือใบนี้เมื่อชนะ PvP กับผู้เล่นที่ล็อกอินอีกคนในแมตช์ที่จบปกติ ให้สุ่มทองบัญชีจากสมบัติที่ถืออยู่",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-035",
+    "name": "ขึ้นอำนาจแทนไมดาส",
+    "nameEn": "Succeeding Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS",
+        "action": "HAND_DISCOUNT"
+      }
+    ],
+    "description": "ลดค่าร่ายมานาเหลืองของการ์ดทุกใบในมือตอนนี้ลง 12 หน่วยถาวร\nถ้ายังถือใบนี้เมื่อชนะ PvP กับผู้เล่นที่ล็อกอินอีกคนในแมตช์ที่จบปกติ ให้สุ่มทองบัญชีจากสมบัติที่ถืออยู่",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  }
+]
