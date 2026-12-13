@@ -1,3 +1,4 @@
+import {nextTimeCastPicker,TIME_DRAGON,type TimeChoice} from '@/components/grayTimeIds';
 import {getEmberSpiritFuel} from '@/engine/redEmber';
 import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
@@ -159,7 +160,7 @@ export type InteractionState =
       pendingSlotIndex?: number;
       pendingXValue?: number;
       pendingCastMode?: string;
-      pendingOverheat?: boolean;
+      pendingOverheat?: boolean|'FLAME';
       pendingEmberGraveIds?: string[];
       isPlacedPreview?: boolean;
     }
@@ -321,7 +322,7 @@ export interface PveLocalMatchResult {
   goldAwarded: number;
 }
 
-type CastCardOptions = { castMode?: string; boardSlotPair?: BoardSlotPair; target?: TargetRef; targets?: SelectedCreatureRef[]; slotIndex?: number; xValue?: number; overheat?: boolean; emberGraveIds?: string[] };
+type CastCardOptions = { castMode?: string; boardSlotPair?: BoardSlotPair; target?: TargetRef; targets?: SelectedCreatureRef[]; slotIndex?: number; xValue?: number; overheat?: boolean|'FLAME'; emberGraveIds?: string[]; timeMode?:TimeChoice };
 export type EmberChoice =
   | {kind:'OVERHEAT'|'GRAVE'; cardId:string;instanceId:string;opts:CastCardOptions}
   | {kind:'COMMAND';cardId:string;instanceId:string;abilityId:string};
@@ -364,6 +365,8 @@ export interface GameStoreState {
   interaction: InteractionState;
   xPicker: XPickerState | null;
   emberChoice: EmberChoice | null;
+  timeCastPicker:{cardId:string;instanceId:string;mode:'COIN'|'WATCHER'|'PLEDGE'|'TRAVEL'}|null;
+  cancelTimeCastPicker:()=>void;
   castModePicker: { cardId: string; instanceId: string } | null;
   multiTargetPicker: { cardId: string; instanceId: string; xValue?: number; slotIndex?: number } | null;
   pointerPos: Point;
@@ -410,7 +413,7 @@ export interface GameStoreState {
     opts?: CastCardOptions
   ) => void;
   cancelEmberChoice: () => void;
-  confirmEmberChoice: (value:boolean|string[]|number) => void;
+  confirmEmberChoice: (value:boolean|'FLAME'|string[]|number) => void;
   cancelCastModePicker: () => void;
   cancelMultiTargetPicker: () => void;
   playCardToBoard: (instanceId: string, boardIndex?: number, target?: TargetRef) => void;
@@ -1064,6 +1067,10 @@ function buildLogLanguage(
             : (en ? `${card.nameEn} phased back onto the battlefield (${event.attack}/${event.health})` : `${card.name} กลับจากเฟสเข้าสู่สนาม (${event.attack}/${event.health})`),
           kind: 'buff',
         });
+        break;
+      }
+      case 'TIME_DRAGON_AWAKENED': {
+        entries.push({id:`log_${event.id}`,turn:currentTurn,playerId:event.playerId,text:en?'The Ancient Dragon awakened.':'มังกรโบราณตื่นขึ้น',kind:'card'});
         break;
       }
       case 'TIME_OF_DAY_CHANGED': {
@@ -2223,6 +2230,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       opponentRevealCard: null,
       turnBanner: null,
       xPicker: null,
+      timeCastPicker:null,
       emberChoice: null,
       castModePicker: null,
       multiTargetPicker: null,
@@ -2438,6 +2446,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
+          case 'TIME_DRAGON_AWAKENED':
+            sfx.play('play_spell','GRAY',TIME_DRAGON,'cast');
+            break;
           case 'TIME_OF_DAY_CHANGED': {
             sfx.play(event.to === 'DAY' ? 'day_shift' : 'night_shift');
             vfxBus.emit({ type: 'DAY_NIGHT_SHIFT', to: event.to });
@@ -2565,6 +2576,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'ABILITY_ACTIVATED': {
+            if(event.cardId===TIME_DRAGON){sfx.play('tap');break;}
             const abCard = findCardDef(event.cardId);
             sfx.play('play_spell', abCard?.color);
             const abElement = resolveCardVfxElement(event.cardId);
@@ -3384,6 +3396,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     set({
       interaction: { mode: 'IDLE' },
       xPicker: null,
+      timeCastPicker:null,
       emberChoice: null,
       castModePicker: null,
       multiTargetPicker: null,
@@ -3430,6 +3443,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        timeCastPicker:null,
         emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
@@ -3558,6 +3572,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           recapLog: isSameMatchReconnect ? state.recapLog : [],
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          timeCastPicker:null,
           emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
@@ -3605,6 +3620,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           gameState: msg.state,
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          timeCastPicker:null,
           emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
@@ -3733,6 +3749,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 hoveredCard: null,
                 inspectedCard: null,
                 xPicker: null,
+                timeCastPicker:null,
                 emberChoice: null,
                 castModePicker: null,
                 multiTargetPicker: null,
@@ -3860,6 +3877,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     recapLog: [],
     interaction: { mode: 'IDLE' },
     xPicker: null,
+    timeCastPicker:null,
     emberChoice: null,
     castModePicker: null,
     multiTargetPicker: null,
@@ -4048,6 +4066,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,
+        timeCastPicker:null,
         emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
@@ -4411,6 +4430,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         recapLog: [],
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        timeCastPicker:null,
         emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
@@ -4441,6 +4461,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set({
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          timeCastPicker:null,
           emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
@@ -4481,6 +4502,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         turnSecondsLeft: DEFAULT_TURN_SECONDS,
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        timeCastPicker:null,
         emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
@@ -4550,7 +4572,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
 
-      if (cardDef.emberOverheat && opts?.overheat === undefined && gameState.players.player.hero.hp > cardDef.emberOverheat) {
+      const timeChoice=nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined);
+      if(timeChoice&&((timeChoice==='COIN'||timeChoice==='WATCHER')&&opts?.timeMode===undefined||
+        timeChoice!=='WATCHER'&&opts?.xValue===undefined)){
+        set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},timeCastPicker:{cardId:cardDef.id,instanceId,mode:timeChoice}});
+        return;
+      }
+      if(timeChoice)set({timeCastPicker:null});
+
+      if (cardDef.emberOverheat && opts?.overheat === undefined && (gameState.players.player.hero.hp > cardDef.emberOverheat || gameState.players.player.resources.RED >= cardDef.emberOverheat)) {
         set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},
           emberChoice:{kind:'OVERHEAT',instanceId,cardId:cardDef.id,opts:opts??{}}});
         return;
@@ -4560,7 +4590,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           emberChoice:{kind:'GRAVE',instanceId,cardId:cardDef.id,opts:opts??{}}});
         return;
       }
-      if (cardDef.manaCost.hasX && opts?.xValue === undefined) {
+      if (cardDef.manaCost.hasX && opts?.xValue === undefined && card.timeReturnX===undefined) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
         set({
@@ -4661,6 +4691,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           set({
             hoveredCard: null,
             xPicker: null,
+            timeCastPicker:null,
             emberChoice: null,
             castModePicker: null,
             multiTargetPicker: null,
@@ -4689,9 +4720,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         slotIndex: opts?.slotIndex,
         boardIndex: opts?.slotIndex,
         xValue: opts?.xValue,
-        overheat:opts?.overheat,emberGraveIds:opts?.emberGraveIds,
+        overheat:opts?.overheat,emberGraveIds:opts?.emberGraveIds,timeMode:opts?.timeMode,
       });
     },
+    cancelTimeCastPicker:()=>set({timeCastPicker:null}),
     cancelEmberChoice: () => set({emberChoice:null}),
     confirmEmberChoice: (value) => {
       const {emberChoice:choice,gameState,isAnimating}=get();
@@ -4704,8 +4736,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           instanceId:choice.instanceId,abilityId:choice.abilityId,xValue:value});
         return;
       }
-      if(choice.kind==='OVERHEAT'&&typeof value==='boolean'){
-        if(value&&gameState.players.player.hero.hp<=(getCardDef(choice.cardId).emberOverheat??0))return;
+      if(choice.kind==='OVERHEAT'&&(typeof value==='boolean'||value==='FLAME')){
+        const cost=getCardDef(choice.cardId).emberOverheat??0;
+        const player=gameState.players.player;
+        if(value&&(!cost||(value==='FLAME'?player.resources.RED<cost:player.hero.hp<=cost)))return;
         set({emberChoice:null});
         get().playCard(choice.instanceId,{...choice.opts,overheat:value});
       }else if(choice.kind==='GRAVE'&&Array.isArray(value)){
@@ -4766,7 +4800,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
@@ -4832,7 +4866,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
@@ -5658,6 +5692,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set({
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          timeCastPicker:null,
           emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
@@ -5726,6 +5761,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,
+        timeCastPicker:null,
         emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
