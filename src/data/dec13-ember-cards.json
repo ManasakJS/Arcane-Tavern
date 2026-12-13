@@ -1,0 +1,1122 @@
+[
+  {
+    "id": "dec13-ember-001",
+    "name": "อัศวินเกราะลาวา",
+    "nameEn": "Magma Plate Knight",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [
+      "REACH",
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "KNIGHT"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Reach\n- Molten Armor 1\n\nEffect:\n- ETB มอบ Burn 1 Stack แก่ครีเชอร์ศัตรู 1 ตัว\n- ขณะบล็อก หากยังมี Armor เหลืออยู่ ได้รับ +2 ATK จนจบการต่อสู้",
+    "attack": 5,
+    "health": 5,
+    "baseArmor": 2,
+    "emberMoltenArmor": 1
+  },
+  {
+    "id": "dec13-ember-002",
+    "name": "นักเก็บเกี่ยวเถ้ากระดูก",
+    "nameEn": "Ashbone Harvester",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- เมื่อครีเชอร์ที่ติด Burn ตาย รับ Flame 1 หน่วย สูงสุด 2 ครั้งต่อเทิร์น\n- Tap จ่าย Flame 3 หน่วย และ HP ฮีโร่เรา 2 หน่วย เพื่อจั่วการ์ด 1 ใบ\n\nDownside:\n- ไม่สามารถใช้ Tap หากฮีโร่เรามี HP ไม่เกิน 2",
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec13-ember-002-ability",
+      "name": "จ่ายเปลวเพลิง 3 และ HP 2 เพื่อจั่วการ์ด",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "description": "จ่ายเปลวเพลิง 3 และ HP 2 เพื่อจั่วการ์ด",
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 3
+      },
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "HARVEST"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-ember-003",
+    "name": "ซาลาแมนเดอร์กลืนเพลิง",
+    "nameEn": "Embermaw Salamander",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "RED": 7
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [
+      "TRAMPLE",
+      "ETB"
+    ],
+    "targetRequirement": "FRIENDLY",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "SALAMANDER"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Trample\n\nEffect:\n- ไม่สามารถติด Burn\n- ETB ลบ Burn จากตัวละครฝ่ายเรารวมกันสูงสุด 4 Stack โดยเลือกเป้าหมายได้\n- ได้รับ +1/+1 ถาวรต่อ Stack ที่ลบ\n- โบนัสสูงสุด +4/+4",
+    "attack": 6,
+    "health": 5,
+    "baseArmor": 0,
+    "burnImmune": true
+  },
+  {
+    "id": "dec13-ember-004",
+    "name": "นายช่างหลอมศาสตราจักรวรรดิ",
+    "nameEn": "Imperial Magma Forgemaster",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "RED": 7
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "FORGE_ENTER"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- ETB มอบ Armor 2 แก่ครีเชอร์ฝ่ายเราอีก 1 ตัว\n- Tap จ่าย Flame 2 หน่วย ให้ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +2 ATK และ Armor Pierce จนจบเทิร์น",
+    "attack": 5,
+    "health": 4,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec13-ember-004-ability",
+      "name": "หลอมศาสตรา",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "FRIENDLY_MINION",
+      "tapSelf": true,
+      "description": "หลอมศาสตรา",
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 2
+      },
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "FORGE_TAP"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-ember-005",
+    "name": "หมาป่าล่าเปลววิญญาณ",
+    "nameEn": "Soulfire Direwolf",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [
+      "HASTE",
+      "FIRST_STRIKE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Haste\n- First Strike\n\nEffect:\n- เมื่อประกาศโจมตี หากฮีโร่ศัตรูติด Burn ได้รับ +2 ATK จนจบการต่อสู้\n- เมื่อสังหารครีเชอร์ด้วยการต่อสู้ มอบ Burn 1 Stack แก่ฮีโร่ศัตรู สูงสุดหนึ่งครั้งต่อเทิร์น",
+    "attack": 6,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-ember-006",
+    "name": "จอมเวทแห่งเตาหลอมต้องห้าม",
+    "nameEn": "Forbidden Furnace Magus",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Overheat 3\n\nEffect:\n- เวทสีแดงใบแรกที่เราร่ายในแต่ละเทิร์นของเราลดค่าร่าย 1 หน่วย ต่ำสุด 1\n- Overheat 3 สุ่มนำการ์ดเวทสีแดงจากเด็คขึ้นมือ 1 ใบ\n\nDownside:\n- ทุกครั้งที่ได้รับส่วนลดจากความสามารถนี้ ฮีโร่เราเสีย HP 1 หน่วย\n- ส่วนลดจากการ์ดชื่อนี้ไม่ซ้อนกัน",
+    "attack": 5,
+    "health": 5,
+    "baseArmor": 0,
+    "emberOverheat": 3
+  },
+  {
+    "id": "dec13-ember-007",
+    "name": "เฟลกรา มังกรปีกเถ้าถ่าน",
+    "nameEn": "Felgra, Ashwing Dragon",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "RED": 9
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [
+      "FLYING",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "FELGRA"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Flying\n- Molten Armor 1\n- Inferno\n\nEffect:\n- ETB มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูแบบสุ่มไม่ซ้ำสูงสุด 3 ตัว\n- Inferno ได้รับ Haste",
+    "attack": 7,
+    "health": 6,
+    "baseArmor": 0,
+    "emberMoltenArmor": 1
+  },
+  {
+    "id": "dec13-ember-008",
+    "name": "ยักษ์แบกปล่องภูเขาไฟ",
+    "nameEn": "Volcanic Crater Titan",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "RED": 10
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Wall\n- Reach\n- Molten Armor 2\n\nEffect:\n- Tap จ่ายมานาแดง 3 และ Flame 2 หน่วย\n- สร้างดาเมจ 2 หน่วยแก่ครีเชอร์ศัตรูทุกตัว\n\nDownside:\n- ตัวเองรับดาเมจทะลุเกราะ 3 หน่วย\n- ไม่ Untap ในเทิร์นถัดไปของเรา",
+    "attack": 7,
+    "health": 10,
+    "baseArmor": 2,
+    "activatedAbility": {
+      "id": "dec13-ember-008-ability",
+      "name": "ปล่อยพลังจากปล่อง",
+      "cost": {
+        "colored": {
+          "RED": 3
+        },
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "description": "ปล่อยพลังจากปล่อง",
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 2
+      },
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "TITAN"
+        }
+      ]
+    },
+    "emberMoltenArmor": 2
+  },
+  {
+    "id": "dec13-ember-009",
+    "name": "ผู้พิพากษาแห่งเปลวเพลิง",
+    "nameEn": "Flamebound Inquisitor",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "RED": 10
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [
+      "ARMOR_PIERCE",
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "INQUISITOR"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Armor Pierce\n- Detonate\n\nEffect:\n- ETB Detonate ครีเชอร์ศัตรู 1 ตัว\n- หากเป้าหมายตายจากความสามารถนี้ จั่วการ์ด 1 ใบและรับ Flame 1 หน่วย",
+    "attack": 7,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-ember-010",
+    "name": "อสูรสงครามแห่งเตานรก",
+    "nameEn": "Hellforge Warbeast",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "RED": 12
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [
+      "TRAMPLE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Trample\n- Overheat 4\n\nEffect:\n- Overheat 4 ได้รับ Haste และ Armor Pierce จนจบเทิร์น\n- เมื่อสร้างดาเมจจากการต่อสู้ถึง HP ฮีโร่ศัตรู มอบ Burn 1 Stack\n\nDownside:\n- หากใช้ Overheat เมื่อจบเทิร์นนี้ ครีเชอร์ตัวนี้รับดาเมจทะลุเกราะ 5 หน่วย",
+    "attack": 10,
+    "health": 7,
+    "baseArmor": 0,
+    "emberOverheat": 4
+  },
+  {
+    "id": "dec13-ember-011",
+    "name": "วิญญาณแห่งนครที่ถูกเผา",
+    "nameEn": "Spirit of the Fallen Capital",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "RED": 12
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "SPIRIT"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- ขณะร่าย เลือกนำครีเชอร์สีแดงที่ไม่ใช่โทเคนในสุสานเราออกจากเกม เพื่อลดค่าร่ายใบละ 1 หน่วย สูงสุด 5 หน่วย\n- ETB นำครีเชอร์สีแดงที่ไม่ใช่ Legendary ค่าร่ายพื้นฐานไม่เกิน 6 จากสุสานกลับขึ้นมือ 1 ใบ\n- Final Trigger รับ Flame 2 หน่วย",
+    "attack": 7,
+    "health": 5,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "RED_EMBER",
+        "action": "SPIRIT_DEATH"
+      }
+    ]
+  },
+  {
+    "id": "dec13-ember-012",
+    "name": "อิกนิสซา ราชินีแห่งเพลิงนิรันดร์",
+    "nameEn": "Ignissa, Queen of Eternal Flame",
+    "cost": 16,
+    "manaCost": {
+      "colored": {
+        "RED": 16
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [
+      "FLYING",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "QUEEN_ENTER"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Flying\n- Molten Armor 2\n- Detonate\n- Desperation 15\n\nETB:\n- มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูทุกตัว\n\nAura — เพลิงนิรันดร์:\n- ครั้งแรกในแต่ละเทิร์นที่การ์ดอื่นฝ่ายเรามอบ Burn แก่ศัตรู เพิ่ม Burn อีก 1 Stack แก่เป้าหมายหนึ่งตัว\n- ไม่สามารถ Trigger ตัวเองซ้ำได้\n\nTap — พิพากษาด้วยเพลิง:\n- จ่าย Flame 5 หน่วย\n- Detonate ตัวละครศัตรู 1 ตัว\n\nDesperation 15:\n- ลดค่าใช้ Tap เหลือ Flame 4 หน่วย\n\nDownside:\n- เมื่อเริ่มเทิร์นเรา จ่าย Flame 2 หน่วย หรือฮีโร่เราติด Burn 1 Stack",
+    "attack": 10,
+    "health": 9,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec13-ember-012-ability",
+      "name": "พิพากษาด้วยเพลิง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "ENEMY",
+      "tapSelf": true,
+      "description": "พิพากษาด้วยเพลิง",
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 5
+      },
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "QUEEN_TAP"
+        }
+      ]
+    },
+    "emberMoltenArmor": 2,
+    "emberDesperation": 15
+  },
+  {
+    "id": "dec13-ember-013",
+    "name": "อาซรากอน มังกรกลืนดวงอาทิตย์",
+    "nameEn": "Azragon, the Sun Devourer",
+    "cost": 22,
+    "manaCost": {
+      "colored": {
+        "RED": 22
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [
+      "FLYING",
+      "TRAMPLE",
+      "ARMOR_PIERCE",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "DRAGON_ENTER"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Flying\n- Trample\n- Armor Pierce\n- Afterburn\n- Desperation 8\n\nETB — กลืนกินสุริยัน:\n- เปลี่ยนช่วงเวลาเป็นกลางคืน\n- สร้างดาเมจ 4 หน่วยแก่ครีเชอร์ทั้งหมดทั้งสองฝ่าย ยกเว้นตัวเอง\n\nAfterburn:\n- มอบ Burn 2 Stack แก่ฮีโร่ศัตรู\n\nDesperation 8:\n- ได้รับ +3 ATK\n\nDownside:\n- เมื่อลงสนาม ฮีโร่เราเสีย HP 5 หน่วยทะลุเกราะ\n- เมื่อเข้าสู่กลางวัน สูญเสีย Armor ทั้งหมด\n- ไม่มี Haste ติดตัว",
+    "attack": 15,
+    "health": 11,
+    "baseArmor": 3,
+    "emberDesperation": 8
+  },
+  {
+    "id": "dec13-ember-014",
+    "name": "วัลคาเรธ จักรพรรดิแห่งเถ้าถ่าน",
+    "nameEn": "Valkareth, Emperor of the Last Ember",
+    "cost": 30,
+    "manaCost": {
+      "colored": {
+        "RED": 30
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [
+      "TRAMPLE",
+      "FIRST_STRIKE",
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "EMPEROR_ENTER"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Trample\n- First Strike\n- Molten Armor 2\n- Desperation 8\n\nPassive — บัลลังก์แห่งผู้ล่วงลับ:\n- ลดค่าร่าย 1 หน่วยต่อครีเชอร์สีแดงที่ไม่ใช่โทเคนในสุสานเรา\n- ลดสูงสุด 8 หน่วย\n- ค่าร่ายต่ำสุด 22 หลังรวมส่วนลดทั้งหมด\n\nETB — ราชาผู้เผาโลก:\n- สังเวยครีเชอร์ฝ่ายเราอีก 2 ตัวก่อน\n- หากมีไม่ครบ ฮีโร่เราเสีย HP 4 หน่วยทะลุเกราะต่อตัวที่ขาด\n- จากนั้น Detonate ครีเชอร์ศัตรูทุกตัว สูงสุดตัวละ 4 ดาเมจ\n\nActivated Ability — คำบัญชาจักรพรรดิ:\n- จ่าย Flame 6 หน่วย\n- ไม่ต้อง Tap\n- ใช้ได้เทิร์นละครั้งในเทิร์นฝ่ายเรา\n- ไม่สามารถใช้ในเทิร์นที่เข้าสนาม\n- เลือกหนึ่งความสามารถ\n\n1. มอบ +3/+1 แก่ครีเชอร์ฝ่ายเราทุกตัวจนจบเทิร์น\n2. สร้างดาเมจ 4 หน่วยแก่ฮีโร่ศัตรู\n3. เรียกอัศวินเกราะลาวา 1 ตัวโดยไม่เปิด ETB\n\nDesperation 8:\n- ลดค่าใช้คำบัญชาเหลือ Flame 5 หน่วย\n\nFinal Trigger:\n- ฮีโร่ทั้งสองฝ่ายรับดาเมจ 4 หน่วย",
+    "attack": 16,
+    "health": 12,
+    "baseArmor": 4,
+    "activatedAbility": {
+      "id": "dec13-ember-014-ability",
+      "name": "คำบัญชาจักรพรรดิ",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": false,
+      "description": "คำบัญชาจักรพรรดิ",
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 6
+      },
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "EMPEROR_ORDER"
+        }
+      ],
+      "oncePerTurn": true
+    },
+    "emberMoltenArmor": 2,
+    "emberDesperation": 8,
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": []
+    },
+    "finalTrigger": [
+      {
+        "type": "RED_EMBER",
+        "action": "EMPEROR_DEATH"
+      }
+    ]
+  },
+  {
+    "id": "dec13-ember-015",
+    "name": "พายุมรณะเถ้าถ่าน",
+    "nameEn": "Ashen Deathstorm",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "STORM"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Overheat 3\n\nEffect:\n- มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูทุกตัว\n- Overheat 3 สร้างดาเมจเพิ่มเติม 2 หน่วยแก่ครีเชอร์ทั้งหมดทั้งสองฝ่าย",
+    "emberOverheat": 3
+  },
+  {
+    "id": "dec13-ember-016",
+    "name": "หลอมเลือดสู่เปลวเพลิง",
+    "nameEn": "Blood into Flame",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "RED": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "BLOOD"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- จ่าย HP ฮีโร่เรา 4 หน่วยทะลุเกราะ\n- จั่วการ์ด 2 ใบ\n- รับ Flame 1 หน่วย\n\nRestriction:\n- ใช้ไม่ได้หากฮีโร่เรามี HP ไม่เกิน 4"
+  },
+  {
+    "id": "dec13-ember-017",
+    "name": "พิธีกรรมบูชายัญเตานรก",
+    "nameEn": "Ritual of the Hellforge",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "RITUAL"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- สังเวยครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่ใช่โทเคน\n- สร้างดาเมจเท่ากับ ATK ก่อนสังเวยแก่ครีเชอร์ศัตรู 1 ตัว สูงสุด 10 หน่วย\n- รับ Flame 2 หน่วย\n- เปิด Final Trigger ตามปกติ\n\nRestriction:\n- ต้องมีครีเชอร์ฝ่ายเราที่สามารถสังเวยได้และเป้าหมายศัตรูที่ถูกต้องก่อนร่าย",
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "opposingPair": {
+        "friendlyFilter": {
+          "nonToken": true
+        }
+      }
+    }
+  },
+  {
+    "id": "dec13-ember-018",
+    "name": "จุดชนวนมหาวิบัติ",
+    "nameEn": "Cataclysmic Detonation",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "RED": 12
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "CATACLYSM"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Detonate\n\nEffect:\n- Detonate ตัวละครทั้งหมดทั้งสองฝ่าย\n- ดาเมจครีเชอร์สูงสุดตัวละ 6 หน่วย\n- ดาเมจฮีโร่สูงสุดฝ่ายละ 4 หน่วย\n- ใช้เพดานดาเมจหลังคำนวณตัวคูณทั้งหมด\n\nDownside:\n- สามารถทำให้เจ้าของการ์ดแพ้ได้"
+  },
+  {
+    "id": "dec13-ember-019",
+    "name": "ฝนอุกกาบาตเจ็ดดวง",
+    "nameEn": "Seven Falling Stars",
+    "cost": 15,
+    "manaCost": {
+      "colored": {
+        "RED": 15
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "METEORS"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- สุ่มสร้างดาเมจ 3 หน่วย จำนวน 7 ครั้งแก่ครีเชอร์ศัตรู\n- เป้าหมายซ้ำได้\n- คำนวณทีละครั้งและเลือกเป้าหมายที่ยังมีชีวิตอยู่\n- ดาเมจพื้นฐานรวมสูงสุด 21 หน่วย\n\nDownside:\n- หากไม่มีครีเชอร์ศัตรูเหลือ อุกกาบาตที่เหลือตกใส่ครีเชอร์ฝ่ายเราแบบสุ่ม\n- หากไม่มีครีเชอร์ทั้งสองฝ่าย ฮีโร่เรารับดาเมจ 1 หน่วยต่ออุกกาบาตที่เหลือ\n- ไม่สามารถสร้างดาเมจโดยตรงแก่ฮีโร่ศัตรูได้"
+  },
+  {
+    "id": "dec13-ember-020",
+    "name": "วันสิ้นโลกแห่งสุริยคราส",
+    "nameEn": "The Last Solar Eclipse",
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "RED": 24
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "ECLIPSE"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- เปลี่ยนช่วงเวลาเป็นกลางคืน\n- สร้างดาเมจ 9 หน่วยแก่ครีเชอร์ทั้งหมดทั้งสองฝ่าย\n- ทำลาย Field ทั้งสองฝ่าย\n- ฮีโร่ทั้งสองฝ่ายติด Burn 2 Stack\n- ฮีโร่ผู้ร่ายเสีย HP เพิ่มเติม 5 หน่วยทะลุเกราะ\n- หลังร่ายสำเร็จ นำการ์ดนี้ออกจากเกม\n\nRestriction:\n- ไม่สามารถนำการ์ดใบนี้ที่ถูกนำออกจากเกมกลับมาใช้ผ่านสุสานได้"
+  },
+  {
+    "id": "dec13-ember-021",
+    "name": "ระเบิดแก่นมานา",
+    "nameEn": "Mana Core Rupture",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "RED": 5
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "RUPTURE"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- เลือกครีเชอร์ศัตรู 1 ตัว\n- ทำลาย Armor สูงสุด 4 หน่วย\n- จากนั้นสร้างดาเมจ 4 หน่วยแก่เป้าหมาย"
+  },
+  {
+    "id": "dec13-ember-022",
+    "name": "ลมหายใจสุดท้ายแห่งนักรบ",
+    "nameEn": "Warrior's Last Breath",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "RED": 6
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "LAST_BREATH"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Combat Tricks\n- Desperation 8\n\nEffect:\n- เลือกครีเชอร์ฝ่ายเราที่กำลังโจมตี 1 ตัว\n- ได้รับ +3 ATK, Trample และ Armor Pierce จนจบการต่อสู้\n\nDesperation 8:\n- ได้รับ +5 ATK แทน +3 ATK\n\nDownside:\n- หลังจบการต่อสู้ ครีเชอร์นั้นรับดาเมจทะลุเกราะ 5 หน่วย\n\nRestriction:\n- ไม่สามารถใช้การ์ดชื่อนี้ซ้ำกับเป้าหมายเดิมในการต่อสู้เดียวกัน",
+    "emberDesperation": 8,
+    "castWindow": "COMBAT_TRICKS",
+    "creatureTargetFilter": {
+      "declaredAttacker": true
+    }
+  },
+  {
+    "id": "dec13-ember-023",
+    "name": "สัญญาแห่งเพลิงอมตะ",
+    "nameEn": "Pact of Undying Fire",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "RED": 8
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "PACT"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Effect:\n- เลือกครีเชอร์สีแดงฝ่ายเรา 1 ตัว\n- ลบ Freeze และ Wet ทั้งหมดทันที\n- ครั้งแรกที่เป้าหมายกำลังจะตายจากดาเมจภายในเทิร์นนี้ ให้เหลือ HP 1 แทน\n\nDownside:\n- เมื่อป้องกันการตายสำเร็จ ฮีโร่เราเสีย HP 4 หน่วยทะลุเกราะ\n\nRestriction:\n- ไม่ป้องกันการทำลายโดยตรง\n- ไม่ป้องกันการสังเวย\n- ไม่ป้องกันการนำออกจากเกม\n- เอฟเฟกต์ป้องกันการตายจากการ์ดชื่อนี้ไม่ซ้อนกัน",
+    "creatureTargetFilter": {
+      "requiredManaColor": "RED"
+    }
+  },
+  {
+    "id": "dec13-ember-024",
+    "name": "เมืองหลวงบนทะเลลาวา",
+    "nameEn": "Capital of the Molten Sea",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "RED": 10
+      },
+      "generic": 0
+    },
+    "type": "FIELD",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "CAPITAL_ENTER"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Desperation 15\n\nETB:\n- รับ Flame 2 หน่วย\n\nAura:\n- ครีเชอร์สีแดงฝ่ายเราที่มีค่าร่ายพื้นฐานตั้งแต่ 6 ขึ้นไปได้รับ +2 ATK\n\nTap:\n- จ่าย Flame 3 หน่วย\n- มอบ Burn 1 Stack แก่ครีเชอร์ศัตรูไม่ซ้ำสูงสุด 2 ตัว\n\nDesperation 15:\n- เพิ่มโบนัส Aura เป็น +3 ATK แทน +2 ATK\n\nDownside:\n- เมื่อเริ่มเทิร์นเรา ฮีโร่เราเสีย HP 1 หน่วย\n\nFinal Trigger:\n- ฮีโร่เราเสีย HP 3 หน่วย",
+    "activatedAbility": {
+      "id": "dec13-ember-024-ability",
+      "name": "เผาไหม้จากทะเลลาวา",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "description": "เผาไหม้จากทะเลลาวา",
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 3
+      },
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "CAPITAL_TAP"
+        }
+      ]
+    },
+    "emberDesperation": 15,
+    "fieldBiome": "VOLCANO",
+    "finalTrigger": [
+      {
+        "type": "RED_EMBER",
+        "action": "CAPITAL_DEATH"
+      }
+    ]
+  },
+  {
+    "id": "dec13-ember-025",
+    "name": "เตาหลอมดวงอาทิตย์",
+    "nameEn": "The Sunforge",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "RED": 18
+      },
+      "generic": 0
+    },
+    "type": "FIELD",
+    "color": "RED",
+    "colors": [
+      "RED"
+    ],
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "SUNFORGE_ENTER"
+      }
+    ],
+    "art": {
+      "theme": "fire",
+      "emblem": "flame",
+      "accentColor": "#ff8a46",
+      "bgGradient": "linear-gradient(135deg,#220813,#652022 60%,#b9461a)"
+    },
+    "description": "Keywords:\n- Meltdown\n\nETB:\n- เพิ่ม Max Mana แดง 2 หน่วย\n- ไม่เติมมานาปัจจุบันทันที\n\nAura:\n- เมื่อเริ่มเทิร์นเรา รับ Flame 2 หน่วย\n- ครีเชอร์สีแดงใบแรกที่เราร่ายในแต่ละเทิร์นของเราลดค่าร่าย 2 หน่วย ต่ำสุด 3\n- การ์ดที่มีค่าร่ายต่ำกว่า 3 อยู่แล้วจะไม่ถูกเพิ่มค่าร่าย\n\nTap — หลอมดวงอาทิตย์:\n- จ่าย Flame 8 หน่วย และมานาแดง 6 หน่วย\n- เลือกครีเชอร์สีแดงฝ่ายเรา 1 ตัว\n- ได้รับ +4/+3 ถาวร\n- ได้รับ Flying และ Trample จนจบเทิร์น\n- ใช้ได้ทุก 2 เทิร์นฝ่ายเรา\n- ครีเชอร์แต่ละตัวรับโบนัสถาวรจากความสามารถนี้ได้ครั้งเดียว\n\nDownside:\n- เมื่อเริ่มเทิร์นเรา ฮีโร่เราติด Burn 1 Stack\n- เมื่อใช้ความสามารถหลอมดวงอาทิตย์ ฮีโร่เราเสีย HP 3 หน่วยทะลุเกราะ\n\nFinal Trigger:\n- ฮีโร่เราติด Burn 2 Stack",
+    "activatedAbility": {
+      "id": "dec13-ember-025-ability",
+      "name": "หลอมดวงอาทิตย์",
+      "cost": {
+        "colored": {
+          "RED": 6
+        },
+        "generic": 0
+      },
+      "targetRequirement": "FRIENDLY_MINION",
+      "tapSelf": true,
+      "description": "หลอมดวงอาทิตย์",
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 8
+      },
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "SUNFORGE_TAP"
+        }
+      ],
+      "ownerTurnCooldown": 2
+    },
+    "fieldBiome": "VOLCANO",
+    "finalTrigger": [
+      {
+        "type": "RED_EMBER",
+        "action": "SUNFORGE_DEATH"
+      }
+    ]
+  }
+]
