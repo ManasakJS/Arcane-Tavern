@@ -1,3 +1,5 @@
+import {nextInt as midasRoll} from './rng';
+import {getActiveCombatWear, isQueenDamageReduced} from './midasQueen';
 import { skeletonStatsBeforeChange, rememberSkeletonLethalChange } from './skeletonKing';
 import { awakenWhiteDamageCrest, getWhiteZone, preventsWhiteCreatureDamage, storeWhiteHealing, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef } from './cardRegistry';
@@ -108,7 +110,7 @@ export function consumeArmor(target: DamageableTarget, requested: number): numbe
 export function applyDamageWithArmorAndLaceration(
   target: DamageableTarget,
   rawAmount: number,
-  opts?: { piercing?: boolean },
+  opts?: { piercing?: boolean; halve?: boolean },
 ): DamageResolutionResult {
   if (rawAmount <= 0) {
     const currentHp = isHeroDamageTarget(target) ? target.hp : target.health;
@@ -124,8 +126,9 @@ export function applyDamageWithArmorAndLaceration(
   }
 
   const lacerationBonus = Math.max(0, target.statuses.laceration);
-  const effectiveDamage = (rawAmount + lacerationBonus) *
+  const amplified = (rawAmount + lacerationBonus) *
     (!isHeroDamageTarget(target) && (target.statuses.vulnerable > 0 || target.statuses.innateVulnerable) ? 2 : 1);
+  const effectiveDamage = opts?.halve ? Math.floor(amplified / 2) : amplified;
   const piercing = Boolean(opts?.piercing);
 
   let armorAbsorbed = 0;
@@ -250,6 +253,7 @@ function dealStatusDamage(
   const skeletonBefore=minion?skeletonStatsBeforeChange(draft,minion):undefined;
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
+    halve: minion ? isQueenDamageReduced(minion) : false,
   });
   if (minion) {
     rememberSkeletonLethalChange(draft,minion,skeletonBefore);
@@ -355,7 +359,7 @@ export function resolveCombatWear(
   role: 'ATTACK' | 'BLOCK',
   events: GameEvent[],
 ): void {
-  const wear = minion.combatWear;
+  const wear = getActiveCombatWear(draft,minion);
   if (!wear || minion.health <= 0) {
     return;
   }
@@ -370,6 +374,11 @@ export function resolveCombatWear(
     return;
   }
 
+  if(minion.cardId==='dec13-midas-020'){
+    const roll=midasRoll(draft.rngState,2);
+    draft.rngState=roll.nextState;
+    if(roll.value!==0)return;
+  }
   minion.attack = Math.max(0, minion.attack + wear.attackDelta);
   minion.health = Math.max(1, minion.health + wear.healthDelta);
   minion.maxHealth = Math.max(1, minion.maxHealth + wear.healthDelta);

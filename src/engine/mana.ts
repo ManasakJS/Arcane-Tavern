@@ -29,7 +29,7 @@ export function getMinimumX(cost: ManaCost): number {
 /** Effective printed pips for a particular card instance; never changes the catalog. */
 export function withInstanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip'>,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -40,6 +40,15 @@ export function withInstanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  if (def.id==='dec13-midas-003' && instance.midasGauntletBonus) {
+    const amount=instance.midasGauntletBonus;
+    def={...def,description:'มอบ +'+amount+'/+'+amount+' ให้ครีเชอร์ฝ่ายเรา 1 ตัวถาวร',
+      descriptionEn:'Give an allied creature +'+amount+'/+'+amount+' permanently.',effects:[{type:'BUFF_MINION',attack:amount,health:amount}]};
+  }
+  if(def.id==='dec13-midas-022'&&instance.midasTradeChance){
+    const chance=instance.midasTradeChance;
+    def={...def,description:def.description.replace('5% ที่จะได้รับ',chance+'% ที่จะได้รับ')};
+  }
   const pip=instance.fixedManaPip;
   if(pip)return {...def,cost:1,manaCost:pip==='GENERIC'?{colored:{},generic:1}:{colored:{[pip]:1},generic:0}};
   const historyDiscount = def.historyBlueDiscount === 'OWN_BLUE_SPENT' && ownerId
@@ -47,6 +56,8 @@ export function withInstanceManaCost(
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
       ? state?.creatureFreezeApplications ?? 0 : 0;
   const exileDiscount = def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0;
+  const midasDiscount = def.id==='dec13-midas-001' && state && ownerId
+    ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
   const named = def.namedCreatureManaDiscount;
   const zones = ownerId && state?.players[ownerId];
   const namedDiscount = named && zones
@@ -54,7 +65,7 @@ export function withInstanceManaCost(
         const match = findCardDef(cardId);
         return match?.type === 'CREATURE' && match.name.includes(named.nameIncludes);
       }).length : 0;
-  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount) return def;
+  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount) return def;
   const colored = { ...def.manaCost.colored };
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
@@ -62,8 +73,8 @@ export function withInstanceManaCost(
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
       (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
-      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0));
-    if (discount <= 0) continue;
+      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0));
+    if (discount === 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];
     else colored[color] = required - discount;

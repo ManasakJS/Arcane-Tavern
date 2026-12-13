@@ -215,6 +215,12 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | {type:'MIDAS'; action:import('./midas').MidasEffect}
+  | { type: 'QUEEN_YELLOW_BLESSING' }
+  | { type: 'EXCALIBUR_CHOICE' }
+  | { type: 'MIDAS_REDEPLOY' | 'MIDAS_REACH_VOLLEY' | 'MIDAS_SKY_SHOTS' | 'MIDAS_VILLAGE_EXILE' | 'MIDAS_CIVILIANS' }
+  | { type: 'MIDAS_TEMP_YELLOW'; amount: number }
+  | { type: 'MIDAS_RAID'; turns: number; count: 'GLOBAL' | 'OWNER' }
   | { type: 'GREAT_TIME_CHAOS' }
   | { type: 'RESTORE_EXILE_TIMELINE' }
   | { type: 'WHITE_TREAT_BURN' }
@@ -371,7 +377,7 @@ export type CardEffect =
   | { type: 'ADD_GENERATED_CARD_TO_HAND'; cardId: string; count?: number }
   | { type: 'COOK_RANDOM_MEAT'; rawCardId: string; excellentCardId: string }
   | { type: 'TRANSFORM_MEAT_IN_HAND'; intoCardId: string }
-  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true; resolveEntryEffects?: true }
+  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true; resolveEntryEffects?: true; useSummonedCardWear?: true }
   | { type: 'AOE_ENEMY_MINIONS'; amount: number }
   | { type: 'RANDOM_ENEMY_CREATURE_DAMAGE'; amount: number; count: number }
   | {
@@ -586,6 +592,9 @@ export interface CardDefinition {
   whiteAurelia?: true;
   whiteGroundedAtNight?: true;
   whiteGuardianAura?: 'LEFT' | 'RIGHT' | 'CENTER';
+  midasWallReachCombatBonus?: true;
+  midasHalfFlyingDamage?: true;
+  noDefaultTokenCombatWear?: true;
   whiteDamageCrest?: 'FLYING' | 'WALL' | 'REACH_TO_FLYING';
   whiteGraveSelfBuffCap?: number;
   historyExileDiscount?: true;
@@ -680,6 +689,8 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  midasGauntletBonus?: number;
+  midasTradeChance?: number;
   /** Original owner when Fog redirected this publicly known card to another graveyard. */
   graveyardOriginalOwnerId?: PlayerId;
   fixedManaPip?: ManaColor | 'GENERIC';
@@ -706,19 +717,24 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND';
+  midasMoveIds?: [string, string];
+  midasSecondMove?: true;
   opponentMustMaximize?: true;
   casterMustMaximize?: true;
   damage?: number;
   eligibleInstanceIds?: string[];
   casterCardId?: string;
+  midasPaidCard?: CardInstance;
+  midasSpentMana?: Partial<ManaPool>;
+  midasCrownPaid?: readonly MidasCrownGrant[];
   /** Server-only until both decisions resolve. Empty array also marks a submitted choice. */
   casterKept?: string[];
 }
 
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
-  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD';
+  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE';
   /** Identifies the cast or ending turn, not any private hand cards. */
   sourceInstanceId: string;
 }
@@ -730,6 +746,7 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  midasRaidKillSource?: string;
   /** Number of this creature owner’s untap steps to skip. */
   skipUntapOwnerTurns?: number;
   enteredBoardAtTurn?:number;
@@ -789,6 +806,7 @@ export interface MinionInstance {
   totalDeathReactions?: number;
   lastDeathReaction?: Readonly<{ turnNumber: number; count: number }>;
   combatWear?: CombatWear;
+  midasBonusRefund?: number;
 }
 
 export interface FieldInstance {
@@ -827,7 +845,22 @@ export interface HeroState {
   statuses: StatusEffects;
 }
 
+export interface MidasCrownGrant {
+  readonly id:string;
+  readonly remaining:number;
+  readonly eligibleIds:readonly string[];
+}
+
 export interface PlayerState {
+  midasCrownGrants?: readonly MidasCrownGrant[];
+  midasLettersAdded?: number;
+  midasScrapDiscount?: number;
+  midasRewardsSeen?: readonly string[];
+  midasTempMana?: Partial<ManaPool>;
+  /** Persistent +ATK/+HP from Queen Aetheria for the owner’s mono-Yellow creatures. */
+  queenYellowCreatureBonus?: number;
+  midasRaidOwnerTurns?: number;
+  midasRaidThroughTurn?: number;
   /** Authority-only cards in permanent exile that can reenter a deck. */
   exiledCards?: CardInstance[];
   /** Global turn stamp of the owner’s last deliberate play for AFK Bride. */

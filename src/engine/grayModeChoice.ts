@@ -1,12 +1,33 @@
+import {resolveMidasGreed, settleMidasCargo} from './midas';
 import {allocEventId,emitClockUpdated,emitManaUpdated,healTarget, syncActiveClockPlayer} from './effects';
 import {spendGrayCardTime} from './grayCore';
 import type {GameEvent} from './events';
-import { MATCH_CLOCK_MS, MAX_MANA_PER_COLOR, TURN_GUIDELINE_MS, type GameState, type PlayerId } from './types';
+import { MATCH_CLOCK_MS, MAX_MANA_PER_COLOR, TURN_GUIDELINE_MS, type GameState, type PlayerId, type PendingBoardKeepChoice } from './types';
 import {getOpponentId} from './validation';
 
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'dec13-midas-022':[
+    {id:'midas-box-roll',th:'เสี่ยงรับทรัพยากรทุกสี 6 หน่วย',en:'Roll to gain 6 of each resource'},
+    {id:'midas-box-trade',th:'สับใบนี้เข้าเด็คศัตรูและเพิ่มโอกาสสำเร็จ 5%',en:'Send this card to the enemy deck and increase its odds by 5%'},
+  ],
+  'dec13-midas-023':[
+    {id:'midas-empty-refund',th:'ทิ้งและรับมานาที่จ่ายคืน',en:'Discard and refund the mana paid'},
+    {id:'midas-empty-roll',th:'โอกาส 5% รับเวทโทเคนสุ่ม 1–4 ใบ',en:'5% chance to gain 1–4 random spell tokens'},
+  ],
+  'dec13-midas-016':[
+    {id:'midas-lie-short',th:'อีก 2 เทิร์น: โอกาส 80% ได้มานา 3',en:'In 2 turns: 80% chance to gain 3 mana'},
+    {id:'midas-lie-long',th:'อีก 6 เทิร์น: โอกาส 20% ได้มานา 6',en:'In 6 turns: 20% chance to gain 6 mana'},
+  ],
+  'dec13-midas-017':[
+    {id:'midas-greed-stop',th:'พอแค่นี้',en:'Stop drawing'},
+    {id:'midas-greed-draw-two',th:'จั่วใบที่ 2: โอกาส 50% ลดมานาเหลือง 4',en:'Second draw: 50% chance for a 4 yellow discount'},
+  ],
+  'dec13-midas-017-next':[
+    {id:'midas-greed-stop',th:'พอแค่นี้',en:'Stop drawing'},
+    {id:'midas-greed-draw-three',th:'จั่วใบที่ 3: โอกาส 25% ลดมานาเหลือง 6',en:'Third draw: 25% chance for a 6 yellow discount'},
+  ],
   [GRAY_RESET]:[
     {id:'gray-life',th:'สละเวลาแข่งขันครึ่งหนึ่ง เพื่อรีเซ็ต HP เป็น 40',en:'Give up half your match time to reset your HP to 40'},
     {id:'gray-time',th:'สละ HP ครึ่งหนึ่ง เพื่อรีเซ็ตเวลาเป็น 15 นาที',en:'Give up half your HP to reset your time to 15 minutes'},
@@ -35,9 +56,25 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
   syncActiveClockPlayer(draft);
   emitClockUpdated(draft,events);
 }
-export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[]){
+export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
   const self=draft.players[caster],opponent=getOpponentId(caster);
+  if(mode.startsWith('midas-box-')||mode.startsWith('midas-empty-')){
+    if(pending?.midasPaidCard)settleMidasCargo(draft,caster,mode,pending.midasPaidCard,events,pending.midasSpentMana,pending.midasCrownPaid);
+    return;
+  }
+  if(mode==='midas-greed-stop')return;
+  if(mode==='midas-greed-draw-two'||mode==='midas-greed-draw-three'){
+    resolveMidasGreed(draft,caster,'dec13-midas-017',source??id,mode==='midas-greed-draw-two'?2:3,events);
+    return;
+  }
+  if(mode==='midas-lie-short'||mode==='midas-lie-long'){
+    const short=mode==='midas-lie-short';
+    const turns=short?2:6;
+    (self.scheduledBlueEffects??=[]).push({turns,dueTurn:draft.turnNumber+turns,cardId:id,sourceInstanceId:source??id,
+      effects:[{type:'MIDAS',action:short?'LIE_SHORT':'LIE_LONG'}]});
+    return;
+  }
   const addTime=(side:PlayerId,ms:number)=>{draft.clock.remainingMs[side]+=ms;};
   const addMana=(amount:number)=>{
     self.maxManaPool.GRAY=Math.min(MAX_MANA_PER_COLOR,self.maxManaPool.GRAY+amount);
