@@ -1,0 +1,637 @@
+[
+  {
+    "id": "dec13-midas-038",
+    "name": "ปรับขบวนฉับพลัน",
+    "nameEn": "Sudden Redeployment",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "INSTANT",
+    "rarity": "EPIC",
+    "description": "ย้ายครีเชอร์ฝ่ายเรา 2 ตัวไปช่องว่างฝั่งเรา โดยไม่กระตุ้น ETB และไม่ล้างสถานะ",
+    "descriptionEn": "Move two friendly creatures to empty friendly slots without triggering ETB or clearing statuses.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_REDEPLOY"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-039",
+    "name": "นักรบโล่ระดับตำนาน",
+    "nameEn": "Legendary Shield Warrior",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 18
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "description": "Wall • Reach • ครีเชอร์ฝ่ายเราที่มีทั้ง Wall และ Reach ทำความเสียหายจากการโจมตีหรือบล็อกเพิ่ม 2",
+    "descriptionEn": "Wall • Reach • Friendly creatures with both Wall and Reach deal 2 extra damage when attacking or blocking.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 8,
+    "health": 26,
+    "midasWallReachCombatBonus": true
+  },
+  {
+    "id": "dec13-midas-040",
+    "name": "กองสนับสนุนพลธนู",
+    "nameEn": "Auxiliary Archer Company",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "เรียกนักธนูสนับสนุน 3 ตัวลงบนสนาม",
+    "descriptionEn": "Summon three Auxiliary Archers.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec13-midas-041",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-041",
+    "name": "นักธนูสนับสนุน",
+    "nameEn": "Auxiliary Archer",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "Reach • สึกหรอ −0/−1",
+    "descriptionEn": "Reach • Combat Wear −0/−1",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 1,
+    "health": 3,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    }
+  },
+  {
+    "id": "dec13-midas-042",
+    "name": "นายช่างประจำแนวหน้า",
+    "nameEn": "Frontline Artificer",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "Tap: ตัวนี้ได้รับ −1/−1 และครีเชอร์ฝ่ายเราที่เลือก 1 ตัวได้รับ +0/+2 ถาวร",
+    "descriptionEn": "Tap: This creature gets −1/−1. A chosen friendly creature gets +0/+2 permanently.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 6,
+    "health": 6,
+    "activatedAbility": {
+      "id": "dec13-midas-042-tap",
+      "name": "ซ่อมแนวหน้า",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "FRIENDLY_MINION",
+      "effects": [
+        {
+          "type": "BUFF_SOURCE",
+          "attack": -1,
+          "health": -1
+        },
+        {
+          "type": "BUFF_MINION",
+          "attack": 0,
+          "health": 2
+        }
+      ],
+      "description": "เสีย −1/−1 มอบ +0/+2 ถาวรให้ครีเชอร์ฝ่ายเรา"
+    }
+  },
+  {
+    "id": "dec13-midas-043",
+    "name": "ผู้บัญชาการกองรบรับมือน่านฟ้า",
+    "nameEn": "Skywatch Commander",
+    "cost": 11,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 11
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "description": "Reach • ETB: เรียกนักธนูสนับสนุน พลธนูสนับสนุน และอัศวินชั้นสูง อย่างละ 1 ตัว",
+    "descriptionEn": "Reach • ETB: Summon one Auxiliary Archer, Supporting Archer, and High Knight.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [
+      "REACH",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec13-midas-041",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-017",
+        "count": 1
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-yel-011",
+        "count": 1
+      }
+    ],
+    "attack": 9,
+    "health": 9
+  },
+  {
+    "id": "dec13-midas-044",
+    "name": "ค่ายฝึกทหารฝึกหัด",
+    "nameEn": "Squire Training Camp",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "สร้างทหารฝึกหัด 5 ใบไว้ใต้เด็คของเรา",
+    "descriptionEn": "Create five Squires at the bottom of your deck.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BOTTOM_GENERATED",
+        "cardId": "glo-yel-001",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-045",
+    "name": "กองพลธนูระดมยิง",
+    "nameEn": "Archer Corps Volley",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 10
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "INSTANT",
+    "rarity": "EPIC",
+    "description": "สร้างความเสียหาย 2 แก่ครีเชอร์ศัตรู 1 ตัว เพิ่ม 3 ต่อครีเชอร์ที่มี Reach บนสนาม",
+    "descriptionEn": "Deal 2 damage to a chosen enemy creature, plus 3 for each creature with Reach on the board.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_REACH_VOLLEY"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-046",
+    "name": "นักธนูระดับตำนาน",
+    "nameEn": "Legendary Archer",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 12
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "description": "Reach • First Strike • รับความเสียหายจากครีเชอร์ Flying ลดครึ่งหนึ่ง • Tap: สุ่มครีเชอร์ Flying ฝ่ายตรงข้ามสูงสุด 3 ตัว ยิงตัวละ 4",
+    "descriptionEn": "Reach • First Strike • Takes half damage from Flying creatures. Tap: Deal 4 damage to up to three random enemy Flying creatures.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [
+      "REACH",
+      "FIRST_STRIKE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 12,
+    "health": 12,
+    "midasHalfFlyingDamage": true,
+    "activatedAbility": {
+      "id": "dec13-midas-046-tap",
+      "name": "ระดมยิงน่านฟ้า",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_SKY_SHOTS"
+        }
+      ],
+      "description": "สุ่มยิงครีเชอร์ Flying ฝ่ายตรงข้ามสูงสุด 3 ตัว ตัวละ 4"
+    }
+  },
+  {
+    "id": "dec13-midas-047",
+    "name": "ราชามอบทองเสริมกำลัง",
+    "nameEn": "Royal Reinforcement Grant",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "description": "เพิ่ม Max Mana สีเหลือง 2 หน่วย",
+    "descriptionEn": "Increase your maximum yellow mana by 2.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "YELLOW",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-048",
+    "name": "ราชาไร้เสื้อผ้า",
+    "nameEn": "The Unclothed King",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "description": "เพิ่ม Max Mana สีเหลือง 4 และเมื่อเริ่มเทิร์นถัดไปของเรา ได้มานาเหลืองชั่วคราว 4 หน่วย",
+    "descriptionEn": "Increase your maximum yellow mana by 4. On your next turn, gain 4 temporary yellow mana.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "YELLOW",
+        "amount": 4
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "MIDAS_TEMP_YELLOW",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-049",
+    "name": "ประกาศปล้นเพื่อรับวิกฤต",
+    "nameEn": "Crisis Raiding Decree",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "ตั้งแต่ร่ายจนจบ 3 เทิร์นรวม: เมื่อการ์ดฝ่ายเราที่มีมานาสีเหลืองมากที่สุดอย่างเดียวทำลายครีเชอร์ฝ่ายตรงข้าม รับอะไหล่เพิ่ม 2 หน่วยต่อตัว",
+    "descriptionEn": "For three global turns including the cast turn, gain 2 extra Scrap per enemy creature destroyed by your Yellow cards. Multicolor cards qualify only when Yellow is their unique highest printed mana color.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_RAID",
+        "turns": 3,
+        "count": "GLOBAL"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-050",
+    "name": "ชาวบ้าน",
+    "noDefaultTokenCombatWear": true,
+    "nameEn": "Villager",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "ไม่มีความสามารถ",
+    "descriptionEn": "No abilities.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 0,
+    "health": 2
+  },
+  {
+    "id": "dec13-midas-051",
+    "name": "ชาวนา",
+    "noDefaultTokenCombatWear": true,
+    "nameEn": "Farmer",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "ไม่มีความสามารถ",
+    "descriptionEn": "No abilities.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 0,
+    "health": 2
+  },
+  {
+    "id": "dec13-midas-052",
+    "name": "หมู่บ้าน",
+    "nameEn": "Village",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "FIELD",
+    "rarity": "RARE",
+    "description": "Tap: นำครีเชอร์ค่าร่าย 0 บนสนามออกจากเกม 2 ตัว แล้วเพิ่ม Max Mana สีเหลือง 1",
+    "descriptionEn": "Tap: Exile exactly two zero-cost creatures on the board, then increase your maximum yellow mana by 1.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "fieldBiome": "CITADEL",
+    "activatedAbility": {
+      "id": "dec13-midas-052-tap",
+      "name": "แลกแรงงาน",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_VILLAGE_EXILE"
+        }
+      ],
+      "description": "นำครีเชอร์ค่าร่าย 0 ออกจากเกม 2 ตัว แล้วเพิ่ม Max Mana 1"
+    }
+  },
+  {
+    "id": "dec13-midas-053",
+    "name": "เจรจากับพลเรือน",
+    "nameEn": "Negotiate with Civilians",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "สุ่มเรียกชาวบ้านหรือชาวนา 4 ตัว ถ้ามีชาวบ้านและชาวนาในสุสานเรารวมกันเกิน 2 ใบ การ์ดนี้ไม่ทำงาน",
+    "descriptionEn": "Randomly summon four Villagers or Farmers. Has no effect if your graveyard contains more than two of those cards combined.",
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "⚜",
+      "accentColor": "#e6bd67",
+      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CIVILIANS"
+      }
+    ]
+  }
+]
