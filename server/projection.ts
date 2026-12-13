@@ -176,6 +176,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
 
   // Unrevealed rolls are not visible to either PvP client until they fire.
   for (const player of Object.values(projected.players)) {
+    delete player.timeJobs;
     delete player.scheduledGrayManaTurns;
     delete player.scheduledGrayDragonClaws;
     delete player.exiledCards;
@@ -185,6 +186,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
   const hiddenOpponent = projected.players.ai;
+  delete hiddenOpponent.timeJobs;delete hiddenOpponent.timeBellTarget;delete hiddenOpponent.timeManaSpent;
   delete hiddenOpponent.midasCrownGrants;
   const hiddenEpoch = hiddenOpponent.hiddenZoneEpoch;
   hiddenOpponent.hand = hiddenOpponent.hand.map((card, i) => ({
@@ -229,6 +231,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         newInstanceIds: [...event.newInstanceIds],
       };
 
+    case 'TIME_DRAGON_AWAKENED':return {...event,playerId:mapPid(event.playerId)};
     case 'TURN_STARTED':
       return {
         ...event,
