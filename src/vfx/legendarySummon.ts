@@ -1,3 +1,4 @@
+import {drawLegendaryIntro, MIDAS_NATIVE_SUMMON_IDS} from './legendaryRefresh';
 import { findCardDef } from '@/engine/cardRegistry';
 import type { ManaColor } from '@/engine/types';
 import type { FxQuality, Point } from './types';
@@ -44,8 +45,9 @@ export function getLegendarySummon(cardId: string) {
   const hues: Key[] = def.color === 'COLORLESS' ? ['COLORLESS'] :
     def.color === 'MULTI' ? def.colors : [def.color];
   const timeAccent = timeAccents[baseSummonId(cardId)];
+  const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
   return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
-    styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
+    nativeId, styles: (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;
 
@@ -296,6 +298,13 @@ export function drawLegendarySummon(
   if (age<0 || age>LEGENDARY_SUMMON_DURATION || vw<40 || vh<40) return;
   const low=quality==='low';
   const compact=Math.min(vw,vh)<560;
+  if(summon.nativeId&&!reduced&&age<2.4){
+    const w=Math.min(vw-16,Math.max(235,vw*.68),vh*1.25);
+    const h=w*9/16;
+    const x=clamp(at.x,w/2+8,vw-w/2-8);
+    const y=clamp(at.y-h*.23,h/2+8,vh-h/2-8);
+    if(drawLegendaryIntro(ctx,summon.nativeId,age/2.4,{x,y,w,h},false,!low))return;
+  }
   const budget=legendaryRenderBudget(quality,compact,reduced);
   const radius=Math.min(144,vw*.23,vh*.25)*(.62+.38*out(age/.49));
   const power=smooth(age/.15)*(1-smooth((age-(reduced?.18:1.12))/(reduced?.23:.8)));
