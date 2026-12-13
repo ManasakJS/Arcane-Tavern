@@ -54,6 +54,8 @@ export type ServerMessage =
       turnDurationSeconds: number;
       clock: MatchClockState;
     }
+  /** Private result sent only to the verified winning account. No hand identities. */
+  | { type: 'MIDAS_PVP_GOLD'; matchId: string; amount: number }
   | { type: 'OPPONENT_DISCONNECTED'; graceSeconds: number }
   | { type: 'OPPONENT_RECONNECTED'; opponentName: string }
   | { type: 'EMOTE_RECEIVED'; from: 'opponent' | 'self'; text: string }

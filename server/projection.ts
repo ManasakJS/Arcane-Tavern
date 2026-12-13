@@ -120,6 +120,9 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;
+    delete pendingBoard.midasPaidCard;
+    delete pendingBoard.midasSpentMana;
+    delete pendingBoard.midasCrownPaid;
     if (seat === 'ai') {
       pendingBoard.playerId = flipPlayerId(pendingBoard.playerId);
       pendingBoard.casterId = flipPlayerId(pendingBoard.casterId);
@@ -182,6 +185,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
   const hiddenOpponent = projected.players.ai;
+  delete hiddenOpponent.midasCrownGrants;
   const hiddenEpoch = hiddenOpponent.hiddenZoneEpoch;
   hiddenOpponent.hand = hiddenOpponent.hand.map((card, i) => ({
     instanceId: hiddenEpoch === undefined ? card.instanceId : hiddenSlotId(hiddenEpoch, 'hand', i),

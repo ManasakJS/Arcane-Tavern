@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { getMidasPvpGold } from './midasPvpGold';
 import { createMatch, dispatchAction, endTurnOnTimeout, resolveMandatoryChoiceOnTimeout } from '../src/engine/reducer';
 import type { GameEvent } from '../src/engine/events';
 import {
@@ -46,11 +47,17 @@ export interface RoomManagerConfig {
   authVerifier?: AuthVerifier;
   requireAuthForStats?: boolean;
   seedFn?: () => number;
+  midasGoldRollFn?: () => number;
 }
+
+type LobbyEntryMessage = Extract<ClientMessage, {type:'QUEUE_JOIN' | 'ROOM_CREATE' | 'ROOM_JOIN'}>;
 
 interface ClientSession {
   clientId: string;
   conn: ClientConnection;
+  authGeneration?: number;
+  authVerificationPending?: boolean;
+  pendingLobbyEntry?: LobbyEntryMessage;
   displayName: string;
   playerId: string;
   authenticated: boolean;
@@ -92,6 +99,7 @@ interface SeatRuntime {
 
 interface MatchSession {
   matchId: string;
+  midasSettlementId: string;
   roomCode?: string;
   state: GameState;
   seats: Record<PlayerId, SeatRuntime>;
@@ -178,6 +186,7 @@ export class RoomManager {
   private readonly authVerifier?: AuthVerifier;
   private readonly requireAuthForStats: boolean;
   private readonly seedFn: () => number;
+  private readonly midasGoldRollFn?: () => number;
 
   private readonly clients = new Map<string, ClientSession>();
   private readonly queue: MatchParticipant[] = [];
@@ -201,6 +210,7 @@ export class RoomManager {
     this.authVerifier = config.authVerifier;
     this.requireAuthForStats = config.requireAuthForStats ?? Boolean(config.authVerifier);
     this.seedFn = config.seedFn ?? (() => randomInt(1, 0x7fffffff));
+    this.midasGoldRollFn = config.midasGoldRollFn;
   }
 
   getLobbyStats(): { onlineCount: number; queueCount: number; activeMatches: number } {
@@ -306,6 +316,14 @@ export class RoomManager {
       return;
     }
 
+    if (client.authVerificationPending &&
+        (msg.type === 'QUEUE_JOIN' || msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN')) {
+      // Freeze the verified match seats only after this client's authentication finishes.
+      client.pendingLobbyEntry = msg;
+      return;
+    }
+    if (msg.type === 'QUEUE_LEAVE' || msg.type === 'LEAVE_MATCH') delete client.pendingLobbyEntry;
+
     switch (msg.type) {
       case 'PING':
         this.sendToClient(clientId, { type: 'PONG' });
@@ -383,6 +401,9 @@ export class RoomManager {
   ): void {
     client.displayName = sanitizeDisplayName(msg.displayName);
     const idToken = typeof msg.idToken === 'string' ? msg.idToken.trim() : '';
+    const generation = (client.authGeneration ?? 0) + 1;
+    client.authGeneration = generation;
+    client.authVerificationPending = Boolean(idToken && this.authVerifier);
 
     if (idToken && this.authVerifier) {
       void this.authVerifier
@@ -390,7 +411,7 @@ export class RoomManager {
         .then((verified) => {
           if (this.disposed) return;
           const activeClient = this.clients.get(client.clientId);
-          if (!activeClient) return;
+          if (activeClient?.authGeneration !== generation) return;
           if (!verified) {
             activeClient.authenticated = false;
             activeClient.playerId = activeClient.clientId;
@@ -399,6 +420,7 @@ export class RoomManager {
               'AUTH_INVALID',
               'Invalid auth token; continuing as guest',
             );
+            this.flushPendingLobbyEntry(activeClient);
             return;
           }
           activeClient.playerId = verified.uid;
@@ -410,13 +432,15 @@ export class RoomManager {
             }
           }
           void this.playerRepo.upsertGuest(verified.uid, activeClient.displayName).catch(() => {});
+          this.flushPendingLobbyEntry(activeClient);
         })
         .catch(() => {
           if (this.disposed) return;
           const activeClient = this.clients.get(client.clientId);
-          if (!activeClient) return;
+          if (activeClient?.authGeneration !== generation) return;
           activeClient.authenticated = false;
           activeClient.playerId = activeClient.clientId;
+          this.flushPendingLobbyEntry(activeClient);
         });
     } else if (!this.requireAuthForStats) {
       if (typeof msg.playerId === 'string' && msg.playerId.trim()) {
@@ -428,10 +452,18 @@ export class RoomManager {
       client.playerId = client.clientId;
     }
 
+    if (!client.authVerificationPending) this.flushPendingLobbyEntry(client);
     this.sendToClient(client.clientId, {
       type: 'LOBBY_STATS',
       ...this.getLobbyStats(),
     });
+  }
+
+  private flushPendingLobbyEntry(client: ClientSession): void {
+    client.authVerificationPending = false;
+    const entry = client.pendingLobbyEntry;
+    delete client.pendingLobbyEntry;
+    if (entry) this.handleMessage(client.clientId,entry);
   }
 
   private ensureAvailableForLobby(client: ClientSession): boolean {
@@ -1011,6 +1043,7 @@ export class RoomManager {
     const now = Date.now();
     const match: MatchSession = {
       matchId,
+      midasSettlementId: randomUUID(),
       roomCode,
       state,
       seats,
@@ -1407,6 +1440,27 @@ export class RoomManager {
         endedAt: Date.now(),
       })
       .catch(() => {});
+
+    // Quick matches and private rooms use the same reward gate, independently of MMR.
+    const midas = getMidasPvpGold(match.state,match.seats,this.midasGoldRollFn);
+    if (midas && winnerSeat !== 'DRAW') {
+      const winner = match.seats[winnerSeat];
+      // Let STATE_UPDATE arrive before the private reward notification and never delay game over.
+      void Promise.resolve().then(async () => {
+        if (midas.amount > 0) {
+          const credited = await this.playerRepo.creditMidasPvpGold(midas.winnerUid,{
+            settlementId:match.midasSettlementId,matchId:match.matchId,amount:midas.amount,
+          });
+          if (!credited) return;
+        }
+        const client = winner.clientId ? this.clients.get(winner.clientId) : undefined;
+        if (client?.authenticated && client.playerId === midas.winnerUid && client.matchId === match.matchId && winner.connected) {
+          this.sendToClient(client.clientId,{type:'MIDAS_PVP_GOLD',matchId:match.matchId,amount:midas.amount});
+        }
+      }).catch(() => {
+        console.error('[midas-gold] Could not settle PvP reward.');
+      });
+    }
 
     // Private Rooms never alter Win/Loss/MMR (prevents boosting with friends).
     if (match.roomCode) {
