@@ -49,6 +49,12 @@ export function withInstanceManaCost(
     const chance=instance.midasTradeChance;
     def={...def,description:def.description.replace('5% ที่จะได้รับ',chance+'% ที่จะได้รับ')};
   }
+  const own=ownerId && state?.players[ownerId];
+  const evangeline=def.id==='dec13-purple-001';
+  if (own?.valerianMaidRetired && (evangeline || def.id==='dec12-black-086')) {
+    const cost=evangeline?30:90;
+    return {...def,cost,manaCost:{colored:{BLACK:cost},generic:0}};
+  }
   const pip=instance.fixedManaPip;
   if(pip)return {...def,cost:1,manaCost:pip==='GENERIC'?{colored:{},generic:1}:{colored:{[pip]:1},generic:0}};
   const historyDiscount = def.historyBlueDiscount === 'OWN_BLUE_SPENT' && ownerId
@@ -59,13 +65,20 @@ export function withInstanceManaCost(
   const midasDiscount = def.id==='dec13-midas-001' && state && ownerId
     ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
   const named = def.namedCreatureManaDiscount;
-  const zones = ownerId && state?.players[ownerId];
+  const zones = own;
+  const bloodQueenDiscount = def.id==='dec13-purple-018' && own ? Math.max(0,own.hero.maxHp-own.hero.hp) : 0;
   const namedDiscount = named && zones
     ? [...zones.hand, ...zones.deck, ...zones.graveyard].filter(({cardId}) => {
         const match = findCardDef(cardId);
         return match?.type === 'CREATURE' && match.name.includes(named.nameIncludes);
       }).length : 0;
-  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount) return def;
+  if (evangeline && own) {
+    const maids=[...own.board,...own.hand,...own.deck,...own.graveyard].filter(c=>c?.cardId==='dec12-black-044').length;
+    const base=Math.max(0,(def.manaCost.colored.BLACK??0)+2*maids-namedDiscount-(instance.coloredManaDiscount?.BLACK??0)-(own.evangelineMaidDiscount??0));
+    const cost=Math.min(Number.MAX_SAFE_INTEGER,base*2**Math.min(53,own.evangelineCostTurns?.length??0));
+    return {...def,cost,manaCost:{colored:cost?{BLACK:cost}:{},generic:0}};
+  }
+  if (!evangeline && !instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount) return def;
   const colored = { ...def.manaCost.colored };
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
@@ -73,7 +86,7 @@ export function withInstanceManaCost(
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
       (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
-      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0));
+      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount:0));
     if (discount === 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];

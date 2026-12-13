@@ -537,10 +537,13 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
-  if(card.cardId === 'dec12-purple-eresa-night') {
+  if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002') {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId);
+  if (cardDef.onlyPlayableAt && state.timeOfDay !== cardDef.onlyPlayableAt) {
+    return {valid:false, reason:cardDef.onlyPlayableAt === 'DAY' ? 'ร่ายได้เฉพาะกลางวัน' : 'ร่ายได้เฉพาะกลางคืน', requiresTarget:false};
+  }
   if(cardDef.id==='dec13-midas-012'&&!player.field)
     return {valid:false,reason:'ต้องมี Field ฝั่งเรา',requiresTarget:false};
   if(cardDef.id==='dec13-midas-015'&&player.hand.filter(c=>c.instanceId!==instanceId&&isMidasRecruit(c)).length<2)
@@ -636,6 +639,12 @@ export function canPlayCard(
        state.combat.attackers.length < cardDef.minEnemyAttackers)) {
     return { valid: false, reason: 'Not enough declared enemy attackers', requiresTarget };
   }
+  if (cardDef.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='PAIN_SPELL') && player.hero.hp>30) {
+    return {valid:false,reason:'ฮีโร่ต้องมี HP ไม่เกิน 30',requiresTarget};
+  }
+  if (cardDef.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING') && player.hero.hp>15) {
+    return {valid:false,reason:'ฮีโร่ต้องมี HP ไม่เกิน 15',requiresTarget};
+  }
   if (cardDef.whiteHeroHpBelow !== undefined && player.hero.hp >= cardDef.whiteHeroHpBelow) {
     return {valid:false,reason:`ฮีโร่ต้องมี HP ต่ำกว่า ${cardDef.whiteHeroHpBelow}`,requiresTarget};
   }
@@ -666,7 +675,10 @@ export function canPlayCard(
   if (cardDef.maxManaX && effectiveX > Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color])) {
     return {valid:false,reason:'Insufficient maximum mana for chosen X',requiresTarget};
   }
-  if (!canAffordManaCost(playableMana, cardDef.manaCost, cardDef.maxManaX ? 0 : effectiveX)) {
+  if (cardDef.graveyardCardX && chosenX > player.graveyard.filter(c=>c.cardId===cardDef.graveyardCardX).length) {
+    return {valid:false,reason:'โครงกระดูกสุสานของฝ่ายเราไม่พอ',requiresTarget};
+  }
+  if (!canAffordManaCost(playableMana, cardDef.manaCost, cardDef.maxManaX || cardDef.graveyardCardX ? 0 : effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
@@ -769,6 +781,9 @@ export function canActivateAbility(
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
 
+  if (ability.onlyAt && state.timeOfDay !== ability.onlyAt) {
+    return {valid:false, reason:ability.onlyAt === 'DAY' ? 'ใช้ความสามารถได้เฉพาะกลางวัน' : 'ใช้ความสามารถได้เฉพาะกลางคืน', requiresTarget:false};
+  }
   if(ability.id==='midas-castle-miners'&&!player.hand.some(c=>c.cardId==='dec13-midas-009'||c.cardId==='dec13-midas-010'))
     return {valid:false,reason:'ต้องมีก้อนทองในมือเพื่อจ่าย',requiresTarget:false};
   if (cardDef.id === MIDAS_SUPPORT_IDS.village && midasVillageCandidates(state).length < 2) {

@@ -327,6 +327,7 @@ function resolveStrikeStep(
     if (power <= 0) continue;
 
     const attTarget: TargetRef = { kind: 'MINION', instanceId: att.instanceId };
+    const blockerHadLifelink = hasKeyword(blk, 'LIFELINK', draft);
     events.push({
       id: allocEventId(draft),
       type: 'COMBAT_STRIKE',
@@ -353,7 +354,7 @@ function resolveStrikeStep(
         deathtouchMarked.add(att.instanceId);
       }
       applyOnDamageStatuses(draft, defendingPlayer, blk, attTarget, dealt, events);
-      if (hasKeyword(blk, 'LIFELINK', draft)) {
+      if (blockerHadLifelink) {
         lifelinkGain[defendingPlayer] +=
           dealt + getNightDrainBonus(draft, defendingPlayer, findCardDef(blk.cardId));
       }

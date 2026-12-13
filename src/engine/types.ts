@@ -87,6 +87,8 @@ export interface BurnStack {
   opposingElapsedMs: number;
   /** Still ticks at the usual rate, but does not expire from ticking. */
   permanent?: true;
+  /** Separate from dispellable Burn sources; managed by the day/night cycle. */
+  sunlight?: true;
 }
 
 export interface CombatWear {
@@ -180,6 +182,7 @@ export interface AbilityPaymentOption {
   effects: CardEffect[];
 }
 export interface ActivatedAbility {
+  onlyAt?: TimeOfDay;
   ownerTurnCooldown?: number;
   excludedTargetCardId?: string;
   paymentOptions?: AbilityPaymentOption[];
@@ -216,6 +219,7 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | { type: 'PURPLE_SIDE'; action: 'FIRE_SKELETONS' | 'DARKNESS' | 'PAIN_SPELL' | 'RISK_HEALING' | 'BLOODY_GRIN' }
   | {type:'MIDAS'; action:import('./midas').MidasEffect}
   | { type: 'QUEEN_YELLOW_BLESSING' }
   | { type: 'EXCALIBUR_CHOICE' }
@@ -281,6 +285,11 @@ export type CardEffect =
   | { type: 'RANDOM_ENEMY_CREATURE_STATUS'; status: StatusKind; amount: number }
   | { type: 'GRANT_FRONT_DAMAGE_FINAL'; amount: number }
   | { type: 'HEAL_HERO'; amount: number }
+  | { type: 'HEAL_HERO_PER_GRAVE_COPY'; base: number; perCopy: number }
+  | { type: 'GAIN_RANDOM_SOURCE_KEYWORD'; keywords: readonly Keyword[] }
+  | { type: 'SCHEDULE_BLOOD_RAIN' }
+  | { type: 'EVANGELINE'; action: import('./purpleEvangeline').EvangelineEffect }
+  | { type: 'GRANT_PERMANENT_BLEED_BUFF'; attack: number; health: number }
   | { type: 'HEAL_HERO_IF_TARGET_SURVIVES'; amount: number }
   | { type: 'MARK_GRAVE_RESOURCE_DENIAL' }
   | { type: 'MARK_DARK_CHAINS' }
@@ -312,6 +321,8 @@ export type CardEffect =
   | { type: 'HEAL_TARGET'; amount: number; dayBonus?: number; maxHpIfFriendlyDied?: number }
   | { type: 'DRAIN_TARGET'; amount: number; onlyAt?: TimeOfDay }
   | { type: 'EXILE_BOARD_BY_COST'; maxCost: number }
+  | { type: 'EXILE_NON_LEGENDARY_BOARD' }
+  | { type: 'STEAL_NON_LEGENDARY_GRAVE_CARDS'; count: number }
   | { type: 'STRIP_BOARD_ARMOR' }
   | { type: 'DENY_ENEMY_DEATH_RESOURCES' }
   | { type: 'FIND_DECK_CARD'; nameIncludes?: string; cardType?: CardType; rarity?: CardRarity; maxCost?: number; chance?: number }
@@ -583,6 +594,7 @@ export interface BoardSlotPairRule {
 }
 
 export interface CardDefinition {
+  onlyPlayableAt?: TimeOfDay;
   graveyardOnly?: true;
   whiteHeroHpBelow?: number;
   whiteLightAdjacentAtNight?: true;
@@ -601,6 +613,7 @@ export interface CardDefinition {
   historyExileDiscount?: true;
   historyBlueDiscount?: 'OWN_BLUE_SPENT' | 'CREATURE_FREEZE_APPLICATIONS';
   maxManaX?: { color: ManaColor; cap: number };
+  graveyardCardX?: string;
   storeBlueManaOnFirstCast?: true;
   waterDropWetField?: true;
   requiresAvailableMana?: { color: ManaColor; amount: number };
@@ -647,6 +660,8 @@ export interface CardDefinition {
   deathTransformCardId?: string;
   resourceOnTokenDeath?: true;
   diesInDaylight?: true;
+  /** Exile instead of entering a graveyard when the creature’s Final Trigger is not suppressed. */
+  finalTriggerExilesSelf?: true;
   summonsOnAnyCreatureDeath?: string;
   selfBurnOnEnter?: { stacks: number; permanent?: true };
   cannotBlock?: true;
@@ -654,6 +669,7 @@ export interface CardDefinition {
   startsWithInnateVulnerable?: true;
   namedCreatureManaDiscount?: { nameIncludes: string; color: ManaColor };
   burnImmune?: true;
+  poisonImmune?: true;
   /** Rejects effects that would increase this creature's ATK or maximum HP. */
   cannotGainStats?: true;
   replacesFlameDamageWithBurn?: true;
@@ -747,6 +763,8 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  purplePainBuffs?: number;
+  purpleGrinDeathTurn?: number;
   midasRaidKillSource?: string;
   /** Number of this creature owner’s untap steps to skip. */
   skipUntapOwnerTurns?: number;
@@ -853,6 +871,7 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  purplePainHealThroughTurn?: number;
   midasCrownGrants?: readonly MidasCrownGrant[];
   midasLettersAdded?: number;
   midasScrapDiscount?: number;
@@ -883,6 +902,10 @@ export interface PlayerState {
   blueManaSpent?: number;
   flaskBlueThisTurn?: number;
   centerLockedThroughTurn?: number;
+  evangelineCostTurns?: number[];
+  evangelineMaidDiscount?: number;
+  valerianMaidRetired?: true;
+  purpleBloodRain?: { sourceInstanceId: string; damageStartsRemaining: number }[];
   scheduledBlueEffects?: { turns: number; sourceInstanceId: string; cardId: string; effects: CardEffect[]; dueTurn?: number; ownerOnly?: boolean }[];
   pendingCreatureEchoes?: string[];
   allyDeathSummonUsage?: Record<string,{turnNumber:number;count:number}>;
@@ -977,6 +1000,7 @@ export interface PveObjectiveState {
 }
 
 export interface GameState {
+  purpleDarknessRestore?: { timeOfDay: TimeOfDay; atTurn: number };
   /** Only initialized by the local PvE Episode match constructor. */
   pveObjective?: PveObjectiveState;
   /** Public count; includes all permanent exiles, even after those cards return. */

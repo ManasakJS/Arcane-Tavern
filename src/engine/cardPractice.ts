@@ -20,6 +20,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   });
   Object.assign(state, { phase: 'PLAYING', turnStep: 'MAIN_1', turnNumber: 1, firstPlayer: 'player', activePlayer: 'player' });
   state.clock.activeClockPlayer = 'player';
+  state.timeOfDay = card.onlyPlayableAt ?? card.activatedAbility?.onlyAt ?? state.timeOfDay;
   const player = state.players.player;
   if(card.id==='dec12-gray-033'){
     player.hero.hp=14;state.players.ai.hero.hp=27;state.permanentExileCount=4;
@@ -29,9 +30,11 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     player.hero.hp=23;
     state.clock.remainingMs.player=281_000;
   }
-  if (card.id === 'dec12-black-034') player.hero.hp = player.hero.maxHp - 8;
+  if (card.id === 'dec12-black-034' || card.id === 'dec13-purple-010') player.hero.hp = player.hero.maxHp - 8;
   player.hand = [{ instanceId: `c${state.nextInstanceNum++}`, cardId }];
   const practiceCard=(id:string)=>({cardId:id,instanceId:`c${state.nextInstanceNum++}`});
+  if(card.graveyardCardX)player.graveyard.push(...Array.from({length:6},()=>practiceCard(card.graveyardCardX!)));
+  if(card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING'))player.hero.hp=15;
   if(cardId==='dec13-midas-003')player.hand[0].midasGauntletBonus=12;
   if(cardId==='dec13-midas-015')player.hand.push(practiceCard('dawn_squire'),practiceCard('dawn_squire'));
   if(cardId==='dec13-midas-013')player.hand.push(practiceCard('dec13-midas-010'),practiceCard('dec13-midas-010'));
@@ -91,13 +94,13 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   const target = getCardDef('glo-grn-016');
   for (const side of ['player', 'ai'] as const) {
     state.players[side].mulliganDone = true;
-    const slots = card.id === 'glo-clr-gry-03' ? [0,2,4,6] : card.id === 'dec12-black-034' ? [0,3,6]
+    const slots = card.id === 'glo-clr-gry-03' ? [0,2,4,6] : (card.id === 'dec12-black-034'||card.id==='dec13-purple-017') ? [0,3,6]
       : side==='ai'&&card.id==='glo-ctl-yel-12'?[0,1,5,6]
       : side==='player'&&card.id==='dec11-white-024'?[1,5]:[0,6];
     for (const slot of slots) {
       const isWhiteTarget=side==='player'&&card.creatureTargetFilter?.requiredManaColor==='WHITE';
       const isMaid=side==='player' && maidEffect!==undefined;
-      const isSafeLegendary=(card.id==='dec12-black-034'&&slot===3)||(card.id==='dec12-gray-059'&&side==='ai');
+      const isSafeLegendary=((card.id==='dec12-black-034'||card.id==='dec13-purple-017')&&slot===3)||(card.id==='dec12-gray-059'&&side==='ai');
       const def=isSafeLegendary?getCardDef('dec11-grn-king-hedgehog')
         :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
       const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary});
