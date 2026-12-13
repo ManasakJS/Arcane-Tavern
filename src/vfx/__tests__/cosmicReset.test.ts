@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dispatchAction,getCardDef,type PlayerId } from '@/engine';
 import { createCardPractice } from '@/engine/cardPractice';
 import { projectEventsForSeat } from '../../../server/projection';
-import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
+import { COSMIC_RESET_ID,planCosmicReset,cosmicResetTile } from '../cosmicReset';
 import { planSpellShowcase } from '../spellShowcase';
 import { spellMotionLifetime } from '../spellMotion';
 
@@ -31,4 +31,10 @@ describe('Cosmic clock exchange visuals',()=>{
     expect(result.state.players.player.board).toEqual(s.players.player.board);
     expect(result.events.some(e=>e.type==='DAMAGE_DEALT'||e.type==='HEALING_DONE')).toBe(false);
   });
+});
+
+it('keeps the same rewind frame at HD page boundaries and during low-resolution fallback',()=>{
+ expect(cosmicResetTile(17,[true,true])).toEqual({sheet:0,x:1536,y:2160,w:768,h:432});
+ expect(cosmicResetTile(18,[true,true])).toEqual({sheet:1,x:0,y:0,w:768,h:432});
+ expect(cosmicResetTile(18,[true,false])).toEqual({sheet:-1,x:0,y:648,w:384,h:216});
 });
