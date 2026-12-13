@@ -6,6 +6,10 @@
 
 ## 1. Current Snapshot (2026-12-12)
 
+- **Ledger of the Seven Cities (test build):** native Effekseer bake from the supplied source uses an isolated book-and-seven-seals intro with the original chimes. The two hero wards and up to two anonymous card flights follow emitted armor and draw events; neither the card's rules nor server hand visibility changed.
+- **Spell VFX standard going forward:** start from the card art and actual gameplay, give each spell a distinctive prop or visual silhouette, author moveable prop and particle layers independently in Effekseer, and time feedback from confirmed game outcomes. Respect actual targets and private hands, preload on use, support low motion, and check desktop and phone layouts. Preserve effects explicitly marked as “use the old version”.
+
+
 - **Hydra Onslaught polish (test build):** actual Blender heads remain the center; Effekseer growth at emergence and distinct HP/armor impact accents follow real targets.
 
 - **Battle Beyond Time VFX (test build):** Carved obsidian arenas part along a Blender rift, layered with a reversed native Effekseer clock face, split dial shards and clock particles. An effect at each actual hero reset and anonymous fragments returning only to decks that receive cards track the real public events. No changes to mana, deck order, or reset rules.
