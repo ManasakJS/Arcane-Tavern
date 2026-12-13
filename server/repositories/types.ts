@@ -1,4 +1,4 @@
-import type { PveProgress, PveWinResult } from '../../src/engine/pveProgress';
+import type { PveProgress, PveMatchResult } from '../../src/engine/pveProgress';
 import type { EndReason, ManaColor, PlayerId } from '../../src/engine/types';
 
 export const MAX_CUSTOM_DECKS_PER_USER = 20;
@@ -11,16 +11,33 @@ export interface PlayerProfile {
   losses: number;
   draws: number;
   pveProgress?: PveProgress;
+  starterGoldGranted?: boolean;
   createdAt: number;
   updatedAt: number;
 }
 
 export type MatchOutcome = 'WIN' | 'LOSS' | 'DRAW';
 
+export interface VerifiedPveMatch {
+  runId: string;
+  npcId: string;
+  stage: number;
+  won: boolean;
+  outcome: MatchOutcome;
+  endReason: EndReason;
+  turnsPlayed: number;
+  startedAt: number;
+  endedAt: number;
+}
+
+export type StoredPveMatch = VerifiedPveMatch & Pick<PveMatchResult, 'advanced' | 'goldAwarded'>;
+
 export interface IPlayerRepository {
   upsertGuest(playerId: string, displayName: string): Promise<PlayerProfile>;
   getProfile(playerId: string): Promise<PlayerProfile | null>;
-  recordVerifiedPveWin(playerId: string, stage: number): Promise<PveWinResult | null>;
+  choosePveEnding(playerId: string, ending: NonNullable<PveProgress['ending']>): Promise<PveProgress | null>;
+  recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null>;
+  getVerifiedPveMatch(playerId: string, runId: string): Promise<PveMatchResult | null>;
   recordMatchResult(
     playerId: string,
     outcome: MatchOutcome,
