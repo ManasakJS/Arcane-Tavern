@@ -1,3 +1,4 @@
+import {TIME_DRAGON,timeAct,timeAfterPug,timeBeforeStart,timeManaSpent,timeTurnStart} from './grayTimeWave';
 import {getAdjacentMoveSlots} from './validation';
 import {resolveFrostEffect} from './frostWave';
 import { HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD, isHydraQueenForm, syncHydraQueenForms } from './greenHydraQueen';
@@ -91,6 +92,7 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.timeJobs&&{timeJobs:player.timeJobs.map(j=>({...j}))}),
     ...(player.evangelineCostTurns && {evangelineCostTurns:[...player.evangelineCostTurns]}),
     ...(player.purpleBloodRain && {purpleBloodRain:player.purpleBloodRain.map(entry=>({...entry}))}),
     ...(player.scheduledGrayCore && {scheduledGrayCore:player.scheduledGrayCore.map(entry=>({...entry}))}),
@@ -411,6 +413,7 @@ export function spendPlayerMana(
       prevPool[color] - Math.max(0, player.maxManaPool[color] - prevTapped[color]),
     );
     const spentFromColor = prevPool[color] - result.manaPool[color];
+    timeManaSpent(draft,playerId,color,spentFromColor);
     const landSpent = Math.max(0, spentFromColor - prevTemp);
     debitMidasTemporaryMana(player,color,spentFromColor-(color==='YELLOW'?crownUsed:0));
     if(player.edenTemporaryMana?.[color])player.edenTemporaryMana={...player.edenTemporaryMana,[color]:Math.max(0,player.edenTemporaryMana[color]-spentFromColor)};
@@ -1322,7 +1325,7 @@ export function placeMinionInSlot(
     tempAttackBonus: 0,
     tempHealthBonus: 0,
     tempKeywords: [],
-    statuses: { ...createEmptyStatuses(), ...(cardDef.startsWithInnateFreeze && { innateFreeze: true }), ...(cardDef.startsWithInnateVulnerable && { innateVulnerable: true }) },
+    statuses: { ...createEmptyStatuses(), ...((cardDef.id===TIME_DRAGON||cardDef.id==='dec13-time-005')&&{sleep:1}), ...(cardDef.startsWithInnateFreeze && { innateFreeze: true }), ...(cardDef.startsWithInnateVulnerable && { innateVulnerable: true }) },
     tapped: false,
     summoningSickness: false,
     activatedUsedThisTurn: false,
@@ -1660,6 +1663,7 @@ export function resolveEffects(
         healTarget(draft,sourcePlayerId,cardDef.id,target,Math.max(0,m.maxHealth-m.health),events);
         break;
       }
+      case 'GRAY_TIME_WAVE':timeAct(draft,sourcePlayerId,cardDef,sourceInstanceId,events,effect.action,xValue);break;
       case 'RED_EMBER':
         resolveEmber(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,effect.action,xValue);
         break;
@@ -4496,7 +4500,7 @@ export function returnPhasedCreatures(
   if (updatedPlayer.phasedOut.length > 0) {
     const remainingPhased = [];
     for (const entry of updatedPlayer.phasedOut) {
-      if(entry.grayPugAway || entry.grayTempoDueTurn!==undefined || entry.grayDragonReturnTurn!==undefined){remainingPhased.push(entry);continue;}
+      if(entry.minion.timePhase || entry.grayPugAway || entry.grayTempoDueTurn!==undefined || entry.grayDragonReturnTurn!==undefined){remainingPhased.push(entry);continue;}
       if ((entry.returnAt ?? 'START') !== boundary) {
         remainingPhased.push(entry);
         continue;
@@ -4644,6 +4648,7 @@ export function startTurn(
   playerId: PlayerId,
   events: GameEvent[],
 ): void {
+  timeBeforeStart(draft,playerId);
   expireGrayCoins(draft,events);
   for (const owner of Object.values(draft.players)) {
     for (const card of owner.hand) delete card.temporaryBlueManaDiscount;
@@ -4827,6 +4832,8 @@ export function startTurn(
       if(draft.winner)return;
     }
     advanceGrayPugs(draft,playerId,events);
+    timeAfterPug(draft,playerId,events);
+    timeTurnStart(draft,playerId,events);
     emberStartTurn(draft,playerId,events);
     checkHeroDeath(draft,events);if(draft.winner)return;
     // Start triggers only see creatures still present after start-of-turn statuses.

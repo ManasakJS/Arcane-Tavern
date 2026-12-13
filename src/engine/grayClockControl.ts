@@ -4,7 +4,7 @@ import { nextInt } from './rng';
 import { type GameState, type PlayerId } from './types';
 
 export function isGrayAfk(state: GameState, owner: PlayerId): boolean {
-  return (state.players[owner].grayAfkOwnerTurnsRemaining ?? 0) > 0;
+  return state.players[owner].timeAfkThisTurn===true||(state.players[owner].grayAfkOwnerTurnsRemaining ?? 0) > 0;
 }
 
 export function finishGrayAfkOwnerTurn(draft: GameState, owner: PlayerId): void {

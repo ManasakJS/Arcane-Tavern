@@ -226,6 +226,7 @@ export type GameEvent =
       instanceId: string;
       tapped: boolean;
     }
+  | {id:string;type:'TIME_DRAGON_AWAKENED';playerId:PlayerId;instanceId:string;slotIndex:number}
   | { id: string; type: 'CREATURE_MOVED'; ownerId: PlayerId; instanceId: string;
       cardId: string; fromSlot: number; toSlot: number }
   | { id: string; type: 'CREATURE_LEFT_BOARD'; ownerId: PlayerId; instanceId: string;

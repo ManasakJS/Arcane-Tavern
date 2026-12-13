@@ -1,3 +1,4 @@
+import {TIME_DRAGON,timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,emberAbilityFlame,emberId,getEmberSpiritFuel} from './redEmber';
 import {edenHandCandidates,edenId} from './whiteEden';
 import {FROST_QINGLING,FROST_AVATAR_RITUAL,hasFrostBladeInHand,getFrostAbilityCost,getFrostAvatarOptions} from './frostWave';
@@ -559,6 +560,7 @@ export function canPlayCard(
     emberGraveIds?.length??Math.min(fuel.length,5));
   if(cardDef.id===emberId(16)&&player.hero.hp<=4)return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อจ่าย',requiresTarget:false};
 
+  if(cardDef.id===timeId(18)&&player.timeTwoCoinTurn===state.turnNumber)return {valid:false,reason:'ใช้เหรียญสองด้านได้เทิร์นละครั้ง',requiresTarget:false};
   if (cardDef.onlyPlayableAt && state.timeOfDay !== cardDef.onlyPlayableAt) {
     return {valid:false, reason:cardDef.onlyPlayableAt === 'DAY' ? 'ร่ายได้เฉพาะกลางวัน' : 'ร่ายได้เฉพาะกลางคืน', requiresTarget:false};
   }
@@ -818,6 +820,8 @@ export function canActivateAbility(
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
 
+  if((cardDef.id===timeId(5)||cardDef.id===TIME_DRAGON||cardDef.id==='dec12-gray-011')&&state.clock.remainingMs[playerId]<(cardDef.id==='dec12-gray-011'?45000:20000))return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
+  if(cardDef.id===TIME_DRAGON&&(minionSource?.timeDragonAwake||minionSource?.timeDragonAttemptTurn===state.turnNumber&&(minionSource.timeDragonAttemptCount??0)>=3))return {valid:false,reason:'มังกรตื่นแล้วหรือพยายามครบ 3 ครั้งในเทิร์นนี้',requiresTarget:false};
   if (ability.onlyAt && state.timeOfDay !== ability.onlyAt) {
     return {valid:false, reason:ability.onlyAt === 'DAY' ? 'ใช้ความสามารถได้เฉพาะกลางวัน' : 'ใช้ความสามารถได้เฉพาะกลางคืน', requiresTarget:false};
   }

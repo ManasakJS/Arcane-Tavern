@@ -1,3 +1,4 @@
+import {timeBankPayment} from './grayTimeWave';
 import { findCardDef } from './cardRegistry';
 import { allocInstanceId, buffCreature, emitClockUpdated, exileCreature, findMinionOnBoard, phaseCreature, placeMinionInSlot, syncActiveClockPlayer } from './effects';
 import type { GameEvent } from './events';
@@ -26,6 +27,7 @@ export function spendGrayCardTime(draft:GameState, owner:PlayerId, ms:number, ev
   draft.clock.remainingMs[owner]=Math.max(0,before-Math.max(0,ms));
   if(draft.clock.remainingMs[owner]===before)return;
   emitClockUpdated(draft,events);
+  timeBankPayment(draft,owner,before-draft.clock.remainingMs[owner],events);
   for(const member of getBoardMinions(draft.players[owner])) {
     if(member.cardId!==GRAY_CORE.recorder || (member.grayClockReactions??0)>=3)continue;
     member.grayClockReactions=(member.grayClockReactions??0)+1;

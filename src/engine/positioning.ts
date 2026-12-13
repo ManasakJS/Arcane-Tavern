@@ -118,6 +118,11 @@ export function getEffectiveCreatureStats(
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
 
+  if(minion.cardId==='dec13-time-021'){
+    if(isFlankSlot(minion.slotIndex)){keywordSet.add('REACH');keywordSet.add('FLYING');}
+    else if(isCenterSlot(minion.slotIndex))keywordSet.add('WALL');
+    else{attackBonus+=3;healthBonus+=3;}
+  }
   // 1. Self position rule (FLANK / CENTER)
   if (cardDef?.positionRule) {
     const rule = cardDef.positionRule;
