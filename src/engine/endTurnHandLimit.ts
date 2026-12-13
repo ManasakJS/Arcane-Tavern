@@ -1,3 +1,4 @@
+import {EDEN_BURNT} from './whiteEden';
 import {findCardDef} from './cardRegistry';
 import {getTotalAvailableMana, withInstanceManaCost} from './mana';
 import { END_TURN_HAND_LIMIT, type GameState, type PlayerId } from './types';
@@ -7,8 +8,10 @@ export function getEndTurnHandLimit(state: GameState, owner: PlayerId): number {
 }
 
 export function endTurnDiscardCount(state: GameState, owner: PlayerId): number {
-  return Math.max(0, state.players[owner].hand.length - getEndTurnHandLimit(state,owner));
+  return Math.min(endTurnDiscardCandidates(state,owner).length,Math.max(0, state.players[owner].hand.length - getEndTurnHandLimit(state,owner)));
 }
+
+export const endTurnDiscardCandidates=(state:GameState,owner:PlayerId)=>state.players[owner].hand.filter(card=>card.cardId!==EDEN_BURNT);
 
 export function validEndTurnDiscardChoice(
   state: GameState,
@@ -21,7 +24,7 @@ export function validEndTurnDiscardChoice(
       selected.length !== endTurnDiscardCount(state, owner) || new Set(selected).size !== selected.length) {
     return false;
   }
-  const eligible = new Set(state.players[owner].hand.map(card => card.instanceId));
+  const eligible = new Set(endTurnDiscardCandidates(state,owner).map(card => card.instanceId));
   return selected.every(id => typeof id === 'string' && eligible.has(id));
 }
 
@@ -31,7 +34,7 @@ export function chooseEndTurnDiscards(state: GameState, owner: PlayerId): string
   const reserve = getTotalAvailableMana(player) + 2;
   const counts = new Map<string, number>();
   for (const card of player.hand) counts.set(card.cardId, (counts.get(card.cardId) ?? 0) + 1);
-  const candidates = player.hand.map((card, order) => {
+  const candidates = endTurnDiscardCandidates(state,owner).map((card, order) => {
     const def = findCardDef(card.cardId);
     const cost = def ? withInstanceManaCost(def, card, state, owner).cost : 99;
     const score = Math.max(0, cost - reserve) * 1.2 +

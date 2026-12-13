@@ -1,3 +1,4 @@
+import {bankEdenHealing} from './whiteEden';
 import {nextInt as midasRoll} from './rng';
 import {getActiveCombatWear, isQueenDamageReduced} from './midasQueen';
 import { skeletonStatsBeforeChange, rememberSkeletonLethalChange } from './skeletonKing';
@@ -286,6 +287,7 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
   const amount=whiteRemielMultiplier(draft,source,'HEAL')+(field?.kind==='HEALING_BONUS'?field.amount:0);
   const result = applyHealingWithLaceration(player.hero,heroHealingForTurn(draft,source,amount));
   storeWhiteHealing(draft,result.healedAmount);
+  bankEdenHealing(draft,source,sourceCardId,result.healedAmount);
   if (result.healedAmount > 0) {
     events.push({
       id: nextEventId(draft), type: 'HEALING_DONE', sourcePlayerId: source, sourceCardId,

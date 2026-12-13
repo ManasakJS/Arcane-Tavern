@@ -1,0 +1,1583 @@
+[
+  {
+    "id": "dec13-eden-001",
+    "name": "เต้าหู้หมาโผบินได้",
+    "nameEn": "Winged Tofu Hound",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "ได้รับ +1/+1 ตามจำนวน เต้าหู้บินได้แห่งสวนวรรค์ที่อยู่ในสุสานฝั่งตัวเอง (ATK/HP ตัวนี้สูงสุดที่ 4/4)\nถ้ามี \"พ่อครัวสวรรค์ราดซอสพริก\" อยู่บนสนามฝั่งเรา การ์ดใบนี้ได้รับ +0/+1 ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 0,
+    "health": 1,
+    "edenTofuScaling": 4
+  },
+  {
+    "id": "dec13-eden-002",
+    "name": "พ่อครัวสวรรค์ราดซอสพริก",
+    "nameEn": "Celestial Chili Chef",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "Tap: มอบ Haste ให้ครีเชอร์ฝ่ายเรา 1 ตัวที่มีคำว่า เต้าหู้ ในชื่อ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 2,
+    "health": 3,
+    "activatedAbility": {
+      "id": "dec13-eden-002-action",
+      "name": "มอบ Haste แก่เต้าหู้ 1 ตัว",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "FRIENDLY_MINION",
+      "description": "มอบ Haste แก่เต้าหู้ 1 ตัว",
+      "effects": [
+        {
+          "type": "WHITE_EDEN",
+          "action": "GRANT_HASTE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-eden-003",
+    "name": "นางฟ้าสวรรค์ผู้ช่วยเชฟ",
+    "nameEn": "Heavenly Sous-Chef Fairy",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "ETB: สุ่มนำการ์ดที่มีคำว่า พ่อครัว ในชื่อจากเด็คขึ้นมือเรา 1 ใบ",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "DRAW_CHEF"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 1,
+    "health": 2
+  },
+  {
+    "id": "dec13-eden-004",
+    "name": "กะทะเหล็กของสวรรค์",
+    "nameEn": "Heavenly Iron Skillet",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "นำครีเชอร์ที่มีชื่อเต้าหู้บนสนามฝ่ายเราออก 4 ตัวพอดี แล้วสุ่มรับอาหาร 2 ใบ (ต่อใบ: เมนูตำนาน 1% / ข้าวผัด 90% / เมนูทั่วไป 4% / อาหารไหม้ 5%)",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "เต้าหู้"
+    },
+    "multiCreatureTargets": {
+      "min": 4,
+      "max": 4,
+      "effects": [
+        {
+          "type": "EDEN_COOK_FUEL"
+        }
+      ],
+      "afterEffects": [
+        {
+          "type": "WHITE_EDEN",
+          "action": "COOK_KITCHEN"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-eden-005",
+    "name": "หม้อต้มเหล็กของพ่อครัวสวรรค์",
+    "nameEn": "Celestial Chef’s Iron Pot",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "นำการ์ดที่มีชื่อเต้าหู้ในมือเราออก 4 ใบพอดี แล้วสุ่มรับอาหาร 2 ใบ (ต่อใบ: เมนูตำนาน 1% / เมนูทั่วไป 90% / ข้าวผัด 1% / อาหารไหม้ 8%)",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "COOK_POT"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-006",
+    "name": "เชฟกะทะเหล็กสวรรค์",
+    "nameEn": "Heavenly Iron Wok Chef",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "description": "Tap: สุ่มรับกะทะเหล็กหรือหม้อต้มเหล็ก 1 ใบขึ้นมือ\nAura: เพิ่มโอกาสสุ่มได้เมนูตำนาน 25 จุดเปอร์เซ็นต์ต่อเชฟบนสนามฝ่ายเรา (รวมได้สูงสุด 100%)",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 4,
+    "health": 6,
+    "activatedAbility": {
+      "id": "dec13-eden-006-action",
+      "name": "สร้างกะทะหรือหม้อต้ม 1 ใบ",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "description": "สร้างกะทะหรือหม้อต้ม 1 ใบ",
+      "effects": [
+        {
+          "type": "WHITE_EDEN",
+          "action": "CREATE_COOKWARE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-eden-007",
+    "name": "งานในครัวบนสวรรค์วุ่นวาย",
+    "nameEn": "Chaos in the Heavenly Kitchen",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "สุ่มรับการ์ดที่มีคำว่า 'เมนูเต้าหู้' อยู่ในชื่อ 2 ใบขึ้นมือ (มีโอกาส 1% ที่จะได้การ์ดเต้าหู้ระดับตำนาน / มีโอกาส 90% จะได้ข้าวผัด)",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "COOK_KITCHEN"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-008",
+    "name": "เต้าหู้ช่วยอีกแรง",
+    "nameEn": "Helping Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "นำการ์ดครีเชอร์เต้าหู้จากสุนามฝั่งเรา เข้าเด็คและจั่วการ์ด 3 ใบ",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "RETURN_TOFU"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "เต้าหู้"
+    }
+  },
+  {
+    "id": "dec13-eden-009",
+    "name": "เต้าหู้เล่นน้ำ",
+    "nameEn": "Tofu Takes a Dip",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "สลับพลังโจมตี และ พลังชีวิตของครีเชอร์ที่ติดชื่อ 'เต้าหู้' ของตัวมันเอง 1 ตัว จนจบเทิร์นนี้",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "SWAP_TOFU"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "เต้าหู้"
+    }
+  },
+  {
+    "id": "dec13-eden-010",
+    "name": "เต้าหู้บินสูง",
+    "nameEn": "High-Flying Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "มอบคีย์เวิร์ค Flying ให้ครีเชอร์ที่มีคำว่า 'เต้าหู้' อยู่ในชื่อ จนจบเทิร์นนี้",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 0,
+        "grantKeywords": [
+          "FLYING"
+        ]
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "เต้าหู้"
+    }
+  },
+  {
+    "id": "dec13-eden-011",
+    "name": "พวกเต้าหู้ไปไหน?",
+    "nameEn": "Where Did the Tofu Go?",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "สุ่มนำครีเชอร์เต้าหู้ 1–10 ใบจากเด็คฝ่ายเรา แล้วสุ่มแบ่งลงสองสุสาน ฝั่งใดฝั่งหนึ่งอาจไม่ได้รับเลย",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "SCATTER"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-012",
+    "name": "พาเต้าหู้กลับบ้าน",
+    "nameEn": "Bring the Tofu Home",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "นำการ์ดครีเชอร์เต้าหู้จากสุสานฝ่ายเราเข้าเด็ค 2 ใบ แต่หากฝ่ายตรงข้ามมี ครีเชอร์เต้าหู้อยู่ในชื่อ ในสุสาน สุ่มนำกลับเข้าเด็คเรา 1-4 ใบด้วย และจั่วการ์ดเพิ่ม 1 ใบ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "BRING_HOME"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-013",
+    "name": "เต้าหู้บอกอร่อย",
+    "nameEn": "Tofu Calls It Delicious",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "เลือกเวทเมนูเต้าหู้ในมือเรา 1 ใบ เมื่อร่ายใบนั้นภายในเทิร์นนี้ ให้เอฟเฟกต์ทำงานสองครั้งโดยจ่ายค่าร่ายครั้งเดียว ไม่รวมเมนูประเภทครีเชอร์",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "DOUBLE_MENU"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-014",
+    "name": "เต้าหู้บอกไม่อร่อย",
+    "nameEn": "Tofu Calls It Awful",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {
+        "WHITE": 0
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "เลือกทิ้งการ์ดบนมือฝ่ายเรา 2 ใบ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "DISCARD_TWO"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-015",
+    "name": "เต้าหู้โกรธ",
+    "nameEn": "Angry Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "description": "ถ้ามีครีเชอร์ชื่อเต้าหู้ฝ่ายเราเพียง 1 ตัวที่กำลังถูกลด ATK ด้วยผลการ์ดฝ่ายเราเอง ให้นำตัวนั้นลงสุสาน แล้วสร้างความเสียหายแก่ฮีโร่ทั้งสองฝ่ายฝ่ายละครึ่งของ ATK ปัจจุบันหลังลด (ฝ่ายตรงข้ามปัดขึ้น ฝ่ายเราปัดลง)",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "ANGRY_TOFU"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-016",
+    "name": "เต้าหู้งอล",
+    "nameEn": "Sulking Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "เมื่อการ์ดนี้ลงมา มีโอกาส 80% ที่จะขึ้นมือเจ้าของ / ได้รับ +1/+1 ตามจำนวน เต้าหู้บินได้แห่งสวนวรรค์ที่อยู่ในสุสานฝั่งตัวเอง (เพิ่มพลังได้สูงสุด +4/+4)",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "SULK"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 3,
+    "health": 3,
+    "edenTofuScaling": 4
+  },
+  {
+    "id": "dec13-eden-017",
+    "name": "ลาก่อนเต้าหู้",
+    "nameEn": "Farewell, Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "description": "นำการ์ดครีเชอร์ที่มีชื่อ เต้าหู้ ออกจากเกมส์ทั้ง ไม่ว่าอยู่ที่ไหน (เฉพาะฝ่ายเรา) ฟื้นและเพิ่ม Max HP ให้ฮีโร่เรา 1 หน่วย ต่อ เต้าหู้ที่นำออกด้วยเกมนี้. หลังจากนี้จนจบเกม ไม่สามารถเรียกครีเชอร์ หรือรับการ์ด ที่ติดชื่อเต้าหู้ได้อีก ตลอดไป หากใช้ผลเหล่านั้น จะเสียค่าร่ายและเสียทรัพยากรตามกลไกเกมปกติ แต่จะถือว่าเป็นโมฆะ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "FAREWELL"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-018",
+    "name": "เมนูเต้าหู้ทรงเครื่อง",
+    "nameEn": "Loaded Tofu",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "มอบ +0/+3 ให้ครีเชอร์ 1 ตัว",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 3
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-019",
+    "name": "เมนูเต้าหู้ไข่น้ำแดง",
+    "nameEn": "Tofu in Egg Gravy",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "มอบ +3/+0 ให้ครีเชอร์ 1 ตัว",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 3,
+        "health": 0
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-020",
+    "name": "เมนูเต้าหู้ผัดซอสเห็ดหอม",
+    "nameEn": "Shiitake-Glazed Tofu",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "มอบเกราะให้ ฮีโร่ เรา 5 หน่วย",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 5
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-021",
+    "name": "เมนูเต้าหู้ยำสมุนไพร",
+    "nameEn": "Herbed Tofu Salad",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "ฟื้น HP ให้ฮีโร่เรา 5 หน่วย",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 5
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-022",
+    "name": "เมนูซุปเต้าหู้เห็ดหอม",
+    "nameEn": "Shiitake Tofu Soup",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "จั่วการ์ด 2 ใบ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 2
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-023",
+    "name": "เมนูเต้าหู้นมสด",
+    "nameEn": "Tofu Milk",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "รีเฟซมานาสีที่เยอะสุด 2 หน่วย",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "REFRESH_MANA"
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-024",
+    "name": "เมนูพุดดิ้งเต้าหู้",
+    "nameEn": "Tofu Pudding",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "เพิ่ม Max mana สีใดก็ได้แบบสุ่ม 1 สี",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "RANDOM_MAX"
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-025",
+    "name": "เมนูเต้าหู้ตุ๋นโลหิตมังกร",
+    "nameEn": "Dragonblood-Braised Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "description": "Flying / ได้รับ +1/+1 ตามจำนวน เต้าหู้บินได้แห่งสวนวรรค์ที่อยู่ในสุสานฝั่งตัวเอง (ATK/HP ตัวนี้สูงสุดที่ 8/8)",
+    "keywords": [
+      "FLYING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 0,
+    "health": 1,
+    "edenTofuScaling": 8
+  },
+  {
+    "id": "dec13-eden-026",
+    "name": "เมนูเต้าหู้ทองคำทรงเครื่อง",
+    "nameEn": "Golden Tofu Supreme",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "description": "Wall /  ได้รับ +1/+1 ตามจำนวน เต้าหู้บินได้แห่งสวนวรรค์ที่อยู่ในสุสานฝั่งตัวเอง (ATK/HP ตัวนี้สูงสุดที่ 8/8)",
+    "keywords": [
+      "WALL"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 0,
+    "health": 1,
+    "edenTofuScaling": 8
+  },
+  {
+    "id": "dec13-eden-027",
+    "name": "เมนูเต้าหู้เห็ดทรัฟเฟิล",
+    "nameEn": "Truffle Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "description": "Haste /  ได้รับ +1/+1 ตามจำนวน เต้าหู้บินได้แห่งสวนวรรค์ที่อยู่ในสุสานฝั่งตัวเอง (ATK/HP ตัวนี้สูงสุดที่ 8/8)",
+    "keywords": [
+      "HASTE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 0,
+    "health": 1,
+    "edenTofuScaling": 8
+  },
+  {
+    "id": "dec13-eden-028",
+    "name": "เมนูเต้าหู้ตุ๋นจักรพรรดิ",
+    "nameEn": "Emperor’s Stewed Tofu",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "WHITE": 10
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "description": "Flying / Trample / Haste / ได้รับ +1/+1 ตามจำนวน เต้าหู้บินได้แห่งสวนวรรค์ที่อยู่ในสุสานฝั่งตัวเอง (ATK/HP ตัวนี้สูงสุดที่ 12/12)",
+    "keywords": [
+      "FLYING",
+      "TRAMPLE",
+      "HASTE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 0,
+    "health": 1,
+    "edenTofuScaling": 12
+  },
+  {
+    "id": "dec13-eden-029",
+    "name": "ข้าวผัด",
+    "nameEn": "Fried Rice",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "description": "ฟื้น Mana สีที่มีมากสุดแบบสุ่ม 1-4 หน่วย ชั่วคร่าวจนจบเทิร์นนี้",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "FRIED_RICE"
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-030",
+    "name": "อาหารไหม้",
+    "nameEn": "Burnt Food",
+    "color": "COLORLESS",
+    "colors": [],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "มอบ -5/-5 ให้ครีเชอร์ฝ่ายเรา 1 ตัว\nการ์ดใบนี้ไม่สามารถเลือกทิ้งจะกลไกหลักของเกมหากมือของคุณเต็ม จะต้องทิ้งด้วยเอฟเฟคของการ์ด หรือความสามารถครีเชอร์เท่านั้น",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "BURNT_DEBUFF"
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-031",
+    "name": "ราเกล ผู้ดูแลความยุติธรรม มหาเทวทูตแห่งอีเดน",
+    "nameEn": "Raquel, Archangel of Eden’s Justice",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "WHITE": 24
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "description": "Flying / Healing / Lifelink / Untiring\nETB: ฝ่ายที่มี HP ฮีโร่สูงกว่าจั่ว 4 ใบ ถ้าเท่ากันไม่จั่ว จากนั้นแบ่ง HP ปัจจุบันของทั้งสองฝ่ายคนละครึ่ง เศษปัดขึ้นให้ฝ่ายที่จั่ว และขยาย Max HP ถ้าจำเป็น ครีเชอร์ที่ไม่ใช่ Legendary ที่อยู่บนสนามทั้งสองฝั่งกลายเป็น 4/4 ถาวรและเพิ่ม ATK หรือ Max HP ไม่ได้",
+    "keywords": [
+      "FLYING",
+      "HEALING",
+      "LIFELINK",
+      "UNTIRING",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "RAQUEL"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 12,
+    "health": 12
+  },
+  {
+    "id": "dec13-eden-032",
+    "name": "ไปรษณีย์สวรรค์",
+    "nameEn": "Heavenly Post Office",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "สับการ์ด จดหมายจากสวรรค์ ลงเด็คทั้งสองฝ่าย. ฝ่ายเราได้ 4 ใบ ฝ่ายตรงข้ามได้ 2 ใบ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "POST_OFFICE"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-033",
+    "name": "จดหมายจากสวรรค์",
+    "nameEn": "Letter from Heaven",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "description": "เลือก 1 อย่าง .ฟื้นฟู HP ให้ฮีโร่เรา 2 หน่วย หรือ ขยาย Max HP ให้ฮีโร่เรา 2 หน่วย (ไม่ฟื้น HP)",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-034",
+    "name": "กองบรรณาธิการของสวรรค์",
+    "nameEn": "Heavenly Editorial Board",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "กลางวัน : Flying \nกลางคืน : มีโอกาส 50% เมื่อเริ่มเทิร์น ติดสถานะ 'หลับ'",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 3,
+    "health": 3,
+    "dayBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ]
+    },
+    "edenNightSleep": true
+  },
+  {
+    "id": "dec13-eden-035",
+    "name": "นางฟ้าส่งจดหมายจากสวรรค์",
+    "nameEn": "Heavenly Courier Fairy",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "ETB : รับการ์ด จดหมายจากสวรรค์ 1 ใบขึ้นมือ",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-eden-033"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 3,
+    "health": 2
+  },
+  {
+    "id": "dec13-eden-036",
+    "name": "บุรษส่งจดหมายจากสวรรค์",
+    "nameEn": "Heavenly Postman",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "Final Trigger :  รับการ์ด จดหมายจากสวรรค์ 1 ใบขึ้นมือ",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 4,
+    "health": 3,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-eden-033"
+      }
+    ]
+  },
+  {
+    "id": "dec13-eden-037",
+    "name": "อบรมเด็กฝึกงานส่งจดหมาย",
+    "nameEn": "Mail Apprentice Training",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "สับการ์ด เด็กส่งจดหมายแห่งสวรรค์ 3 ใบเข้าเด็ค จั่วการ์ด 1 ใบ",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "dec11-white-056",
+        "count": 3
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-038",
+    "name": "ส่งมอบละอองแสง",
+    "nameEn": "Delivering the Mote of Light",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "description": "ทำลายครีเชอร์ชื่อ ละอองแสง บนสนามเรา 1 ตัว จั่วการ์ด 3 ใบ",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SACRIFICE_FRIENDLY_FOR",
+        "bonusEffects": [
+          {
+            "type": "DRAW_CARDS",
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "creatureTargetFilter": {
+      "requiredCardId": "dec11-white-058"
+    }
+  },
+  {
+    "id": "dec13-eden-039",
+    "name": "สวนสวรรค์อีเดน",
+    "nameEn": "Garden of Eden",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "type": "FIELD",
+    "rarity": "LEGENDARY",
+    "description": "Aura : การนี้กักเก็บผลของการฟื้นฟูครึ่งหนึ่งจากทุกแหล่ง ที่ฝ่ายเราเป็นคนสร้าง (กักเก็บสูง 80 หน่วย)\nTap จ่ายทรัพยากรแสง 4 หน่วย : สุ่มลดค่าร่ายสีขาวบนมือเรา 1 ใบลง 2 หน่วย ถาวร. และฟื้นฟู HP ฮีโร่เรา 1-4 หน่วย ใช้จากพลังที่เก็บและหักเฉพาะ HP ที่ฟื้นจริง ไม่เก็บฮีลเกิน Max HP หากเก็บไว้ 0 ก็ยังกดเพื่อลดค่าร่ายอย่างเดียวได้",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "activatedAbility": {
+      "id": "dec13-eden-039-action",
+      "name": "จ่ายแสง 4 เพื่อลดค่าร่ายและฟื้น HP",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "description": "จ่ายแสง 4 เพื่อลดค่าร่ายและฟื้น HP",
+      "effects": [
+        {
+          "type": "WHITE_EDEN",
+          "action": "GARDEN_RELEASE"
+        }
+      ],
+      "graveResourceCost": {
+        "color": "WHITE",
+        "amount": 4
+      }
+    },
+    "fieldBiome": "SANCTUARY"
+  },
+  {
+    "id": "dec13-eden-040",
+    "name": "คำสั่งของมหาเทวทูต",
+    "nameEn": "Archangel’s Order",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "description": "มอบ Flying ให้ครีเชอร์ฝ่ายเราทั้งหมดในเทิร์นนี้เท่านั้น พร้อมลบ -6/-0 จนจบเทิร์นนี้เท่านั้น",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WHITE_EDEN",
+        "action": "ARCHANGEL_ORDER"
+      }
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    }
+  },
+  {
+    "id": "dec13-eden-041",
+    "name": "พลทหารสวรรค์ขององครักษ์ทูตแห่งสวรรค์",
+    "nameEn": "Heavenly Guard Private",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "กลางวัน : Flying",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 3,
+    "health": 2,
+    "dayBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ]
+    }
+  },
+  {
+    "id": "dec13-eden-042",
+    "name": "ทหารสวรรค์ขององครักษ์ทูตทูตแห่งสวรรค์",
+    "nameEn": "Heavenly Guard Soldier",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "description": "กลางวัน : Flying",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 5,
+    "health": 2,
+    "dayBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ]
+    }
+  },
+  {
+    "id": "dec13-eden-043",
+    "name": "พลโล่องครักษ์ทูต",
+    "nameEn": "Archangel Shieldbearer",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "กลางวัน : Flying / Wall",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 1,
+    "health": 4,
+    "dayBonus": {
+      "grantKeywords": [
+        "FLYING",
+        "WALL"
+      ]
+    }
+  },
+  {
+    "id": "dec13-eden-044",
+    "name": "กริฟฟินขององครักษ์ทูต",
+    "nameEn": "Heavenly Guard Griffin",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "description": "Flying",
+    "keywords": [
+      "FLYING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "attack": 2,
+    "health": 1
+  }
+]

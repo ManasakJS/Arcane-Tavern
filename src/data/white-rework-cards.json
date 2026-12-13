@@ -1428,10 +1428,10 @@
     "name": "ห้องพยาบาลแห่งวิหารศักดิ์สิทธิ์",
     "nameEn": "Cathedral Infirmary",
     "type": "SORCERY",
-    "cost": 16,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "WHITE": 16
+        "WHITE": 8
       },
       "generic": 0
     },
@@ -1439,8 +1439,8 @@
     "colors": [
       "WHITE"
     ],
-    "rarity": "EPIC",
-    "description": "เมื่อจบเทิร์นล้างสถานะผิดปกติทุกอย่างออกจากครีเชอร์ฝ่ายเรา และ ฮีโร่เรา (มีผล 3 เทิร์น)",
+    "rarity": "LEGENDARY",
+    "description": "เมื่อจบเทิร์นของเรา ล้างสถานะผิดปกติออกจากฮีโร่และครีเชอร์ฝ่ายเรา ทำงาน 3 เทิร์นของเรา",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1499,10 +1499,10 @@
     "name": "สัญญาแห่งแสง",
     "nameEn": "Covenant of Light",
     "type": "SORCERY",
-    "cost": 12,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "WHITE": 12
+        "WHITE": 6
       },
       "generic": 0
     },
@@ -1870,7 +1870,7 @@
       "WHITE"
     ],
     "rarity": "LEGENDARY",
-    "description": "Flying / Vigilance /  Lifelink\nTap สามารถเลือกยอมสละความสามารถต่างๆ เหล่านี้เพื่อมอบพลังให้กับครีเชอร์ตัวนี้ได้ เลือกได้สูงสุด 3 อย่าง ในคร่าวเดียว\nสละ Flying: ครีเชอร์ตัวนี้ได้รับ +6/+6 จนกว่าจะเลือกคืน Flying\nสละ/หรือไม่มี Vigilance : ได้รับ Reach / Armor Pierce / First Strike\nสละ/หรือไม่มี Lifelink : ได้รับ Trample / Untiring\nเมื่อใช้ Tap เพื่อคืนคีย์เวิร์ดที่สละไป ให้ถอดโบนัสที่แลกมาจากคีย์เวิร์ดนั้นด้วย รับคีย์เวิร์ดเพิ่มจากการ์ดอื่นไม่ได้",
+    "description": "Flying / Vigilance /  Lifelink\nใช้ความสามารถไม่ต้อง Tap (เทิร์นละครั้ง) สามารถเลือกยอมสละความสามารถต่างๆ เหล่านี้เพื่อมอบพลังให้กับครีเชอร์ตัวนี้ได้ เลือกได้สูงสุด 3 อย่าง ในคร่าวเดียว\nสละ/หรือไม่มี Flying  : มอบ +6/+6 จนกว่าจะคืน Flying\nสละ/หรือไม่มี Vigilance : ได้รับ Reach / Armor Pierce / First Strike\nสละ/หรือไม่มี Lifelink : ได้รับ Trample / Untiring\nสามารถสั่ง Tap เพื่อคืนความสามารถกลับได้. ครีเชอร์ตัวนี้ไม่สามารถรับผลคีย์เวิร์ดต่างๆ เพิ่มได้จากผลการ์ดอื่น นอกจากการกระทำของตัวมันเอง.",
     "keywords": [
       "FLYING",
       "VIGILANCE",
@@ -1893,7 +1893,7 @@
         "colored": {},
         "generic": 0
       },
-      "tapSelf": true,
+      "tapSelf": false,
       "targetRequirement": "NONE",
       "description": "แลกหรือคืนปีกแห่งคำปฏิญาณ",
       "effects": [
@@ -1911,10 +1911,10 @@
     "name": "สารเตือนจากเหล่ามหาเทวทูตแห่งอีเดน",
     "nameEn": "Edict from the Angels of Eden",
     "type": "SORCERY",
-    "cost": 24,
+    "cost": 16,
     "manaCost": {
       "colored": {
-        "WHITE": 24
+        "WHITE": 16
       },
       "generic": 0
     },
@@ -1923,7 +1923,7 @@
       "WHITE"
     ],
     "rarity": "LEGENDARY",
-    "description": "ใช้ได้เมื่อเงื่อนไข พลังชีวิตต่ำกว่า 15 หน่วย : ลดค่าร่ายการ์ดระดับตำนานบนมือเราทั้งหมดลงครึ่งหนึ่งแบบถาวร (หากมีค่าร่ายสองสีบนตัวการ์ด สุ่มลดสีหนึ่ง)",
+    "description": "ใช้ได้เมื่อเงื่อนไข พลังชีวิตต่ำกว่า 15 หน่วย : ฟื้นฟู HP ฮีโร่เรา 30 หน่วย ลดค่าร่ายการ์ดที่ใช้มานาสีขาวลง 6 หน่วยทั้งหมดบนมือ (หากมีค่าร่ายสองสีบนตัวการ์ด สุ่มลดสีหนึ่ง)",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1934,7 +1934,8 @@
     },
     "effects": [
       {
-        "type": "WHITE_DISCOUNT_LEGENDARIES"
+        "type": "WHITE_EDEN",
+        "action": "EDICT"
       }
     ],
     "targetRequirement": "NONE",

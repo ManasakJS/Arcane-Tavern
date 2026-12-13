@@ -256,6 +256,13 @@ export function getEffectiveCreatureStats(
     }
   }
   if (groundedByBargain || minion.grayPermanentGrounded || removeTimedFlying) keywordSet.delete('FLYING');
+  if (cardDef?.edenTofuScaling !== undefined) {
+    const count = owner.graveyard.filter(card=>card.cardId==="dec11-white-057").length;
+    const cap=cardDef.edenTofuScaling;
+    attackBonus += Math.min(count,minion.cardId==="dec13-eden-016" ? cap : Math.max(0,cap-(cardDef.attack??0)));
+    healthBonus += Math.min(count,minion.cardId==="dec13-eden-016" ? cap : Math.max(0,cap-(cardDef.health??0)));
+    if(minion.cardId==="dec13-eden-001" && owner.board.some(m=>m?.cardId==="dec13-eden-002"))healthBonus++;
+  }
   if (cardDef?.whiteGraveSelfBuffCap !== undefined) {
     const count = owner.graveyard.filter(card=>card.cardId===minion.cardId).length;
     attackBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.attack));
@@ -278,7 +285,7 @@ export function getEffectiveCreatureStats(
   ) ?? 0;
 
   if (minion.health < minion.maxHealth) attackBonus += cardDef?.damagedAttackBonus ?? 0;
-  if (cardDef?.cannotGainStats) {
+  if (minion.edenStatsLocked || cardDef?.cannotGainStats) {
     attackBonus = Math.min(0, attackBonus);
     healthBonus = Math.min(0, healthBonus);
   }

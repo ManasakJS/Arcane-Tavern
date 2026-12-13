@@ -1,3 +1,6 @@
+import {EdenStatsLock} from './EdenStatsLock';
+import {GardenHealingCharge} from './GardenHealingCharge';
+import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import type { ComponentProps } from 'react';
 import type { CardDefinition, CombatWear } from '@/engine';
 import { cardText, useLocale } from '@/i18n/Locale';
@@ -6,9 +9,9 @@ import { GlassDomeCharge } from './GlassDomeCharge';
 
 type Props = Pick<ComponentProps<typeof CardView>,
   'attackOverride' | 'healthOverride' | 'maxHealthOverride' | 'armorOverride' |
-  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number };
+  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number; edenGardenCharges?: number; edenStatsLocked?: boolean };
 
-export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ...stats }: Props) {
+export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, edenGardenCharges, edenStatsLocked, ...stats }: Props) {
   const { locale, t } = useLocale();
   const { description } = cardText(locale, card);
   return (
@@ -17,7 +20,9 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ...
         className="arcane-card-hover-preview__face" {...stats} />
       <section className="arcane-card-effect-note" aria-label={t('เอฟเฟกต์การ์ด', 'Card effects')}>
         <h3>{t('เอฟเฟกต์การ์ด', 'Card effects')}</h3>
+        {card.id===EDEN_GARDEN_ID && edenGardenCharges!==undefined && <GardenHealingCharge charges={edenGardenCharges}/>}
         {card.whiteGlassDome && whiteDomeCharges !== undefined && <GlassDomeCharge charges={whiteDomeCharges} />}
+        {edenStatsLocked && <EdenStatsLock />}
         <p>{description}</p>
         {combatWear && (
           <p><strong>{t('สึกหรอ', 'Combat Wear')}: </strong>

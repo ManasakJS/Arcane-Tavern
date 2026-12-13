@@ -9,7 +9,7 @@ import {getEffectiveCreatureStats} from '../positioning';
 import {resolveCombatDamage} from '../combat';
 import sheet from './white-glojo-audit.json';
 
-const white = getAllCards().filter(c=>c.color==='WHITE'&&!c.retired);
+const white = getAllCards().filter(c=>c.color==='WHITE'&&!c.retired&&!c.id.startsWith('dec13-eden-'));
 const playable = white.filter(c=>c.collectible);
 const id=(row:number)=>'dec11-white-'+String(row).padStart(3,'0');
 function manaFor(state:GameState,amount:number) {
@@ -35,10 +35,11 @@ function add(s:GameState,n:number,side:PlayerId,slot:number,instanceId:string) {
 describe('White source and legal-cast audit',()=>{
  it.each(sheet.rows)('matches GLOJO row $row: $name',row=>{
   const c=getCardDef(id(row.row)),tier={ขาว:'COMMON',ฟ้า:'RARE',ม่วง:'EPIC',ส้ม:'LEGENDARY',โทเคน:'COMMON'} as Record<string,string>;
-  expect(c.cost).toBe(row.cost);
-  expect(c.rarity).toBe(tier[row.rarity]);
+  const cost=({41:8,43:6,52:16} as Record<number,number>)[row.row]??row.cost;
+  expect(c.cost).toBe(cost);
+  expect(c.rarity).toBe(row.row===41?'LEGENDARY':tier[row.rarity]);
   expect(c.collectible).toBe(row.rarity!=='โทเคน');
-  expect(c.manaCost).toEqual({colored:row.cost?{WHITE:row.cost}:{},generic:0});
+  expect(c.manaCost).toEqual({colored:cost?{WHITE:cost}:{},generic:0});
   expect(c.colors).toEqual(['WHITE']);
   if(row.stats.includes('/')) {
     const [atk,hp]=row.stats.split('/').map(Number);
@@ -219,7 +220,7 @@ describe('White condition and targeting edges',()=>{
   const kw=getEffectiveCreatureStats(s,m).keywords;
   expect(kw).toContain('FLYING');expect(kw).not.toContain('REACH');
  });
- it('allows the Eden edict only below 15 life and permanently discounts current Legendary hand cards',()=>{
+ it('allows the Eden edict only below 15 life and heals and permanently discounts white cards currently in hand',()=>{
   const s=fixture(getCardDef(id(52))),p=s.players.player;
   const initial=p.hand[0]!.instanceId;
   p.hero.hp=15;
@@ -227,8 +228,9 @@ describe('White condition and targeting edges',()=>{
   p.hero.hp=14;
   p.hand.push({cardId:id(25),instanceId:'common'},{cardId:id(55),instanceId:'future-legend'});
   const a=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:initial});
-  expect(a.state.players.player.hand.find(c=>c.instanceId==='common')?.coloredManaDiscount).toBeUndefined();
-  expect(a.state.players.player.hand.find(c=>c.instanceId==='future-legend')?.coloredManaDiscount?.WHITE).toBe(4);
+  expect(a.state.players.player.hand.find(c=>c.instanceId==='common')?.coloredManaDiscount?.WHITE).toBe(6);
+  expect(a.state.players.player.hand.find(c=>c.instanceId==='future-legend')?.coloredManaDiscount?.WHITE).toBe(6)
+  expect(a.state.players.player.hero.hp).toBe(40);
  });
  it('Seven Bells applies across both sides, halves with floor one on allies, and lasts four global turns',()=>{
   const s=fixture(getCardDef(id(54))),ally=add(s,51,'player',2,'ally'),foe=add(s,51,'ai',2,'foe');
@@ -289,14 +291,14 @@ describe('White end-of-turn, combat, and permanent changes',()=>{
   expect(getEffectiveCreatureStats(s,m).keywords).toContain('FLYING');
   expect(getEffectiveCreatureStats(s,m).keywords).not.toContain('REACH');
  });
- it('Infirmary cleanses on each of the three global endings, never after expiration',()=>{
+ it('Infirmary cleanses on three caster endings, never on an opposing end or after expiration',()=>{
   const s=fixture(getCardDef(id(41)));
   const m=add(s,25,'player',3,'patient');s.players.player.hero.statuses.burn=1;
   resolveEffects(s,'player',getCardDef(id(41)),'infirmary',undefined,[]);
-  for(let t=0;t<4;t++){
-   m.statuses.bleeding=1;m.statuses.bleedingDamage=[2];s.turnNumber=1+t;
+  for(let t=0;t<7;t++){
+   m.statuses.bleeding=1;m.statuses.bleedingDamage=[2];s.turnNumber=1+t;s.activePlayer=t%2?'ai':'player';
    resolveWhiteEndTurn(s,[]);
-   expect(m.statuses.bleeding).toBe(t<3?0:1);
+   expect(m.statuses.bleeding).toBe(t%2===0&&t<5?0:1);
   }
   expect(s.players.player.hero.statuses.burn).toBe(0);
  });

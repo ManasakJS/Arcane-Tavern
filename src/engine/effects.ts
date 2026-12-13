@@ -9,6 +9,7 @@ import { skeletonStatsBeforeChange, rememberSkeletonLethalChange, skeletonRebirt
 import {advanceGrayDragon,phaseGrayDragonBreath,scheduleGrayDragonClaw} from './grayDragon';
 import {grayDragonEyesBounds} from './grayDragonEyes';
 import {advanceGrayPugs,resolveGreatTimeChaos} from './grayChaos';
+import {bankEdenHealing,edenBlocksCard,isTofu,resolveEdenEffect} from './whiteEden';
 import {recordPermanentExile,restoreExileTimeline} from './grayTimeline';
 import {offerGrayModeChoice} from './grayModeChoice';
 import {isGrayAfk} from './grayClockControl';
@@ -411,6 +412,7 @@ export function spendPlayerMana(
     const spentFromColor = prevPool[color] - result.manaPool[color];
     const landSpent = Math.max(0, spentFromColor - prevTemp);
     debitMidasTemporaryMana(player,color,spentFromColor-(color==='YELLOW'?crownUsed:0));
+    if(player.edenTemporaryMana?.[color])player.edenTemporaryMana={...player.edenTemporaryMana,[color]:Math.max(0,player.edenTemporaryMana[color]-spentFromColor)};
     player.tappedLands[color] = Math.min(
       player.maxManaPool[color],
       prevTapped[color] + landSpent,
@@ -599,6 +601,7 @@ export function drawCards(
 
     const drawn = player.deck.splice(nextIndex, 1)[0]!;
     nextIndex = 0;
+    if(edenBlocksCard(draft,playerId,drawn.cardId)){recordPermanentExile(draft,playerId,drawn);continue;}
     const definition = findCardDef(drawn.cardId);
     if (definition?.autoCastOnDraw) {
       events.push({ id:allocEventId(draft), type:'SPELL_CAST', playerId, instanceId:drawn.instanceId, cardId:drawn.cardId });
@@ -690,6 +693,7 @@ export function healTarget(
     const hero = receiver.hero;
     const res = applyHealingWithLaceration(hero,heroHealingForTurn(draft,target.playerId,effectiveAmount));
     storeWhiteHealing(draft,res.healedAmount);
+    bankEdenHealing(draft,sourcePlayerId,sourceCardId,res.healedAmount);
     if (res.healedAmount > 0) {
       events.push({
         id: allocEventId(draft),
@@ -715,6 +719,7 @@ export function healTarget(
   }
   const res = applyHealingWithLaceration(found.minion, effectiveAmount);
   storeWhiteHealing(draft,res.healedAmount);
+  bankEdenHealing(draft,sourcePlayerId,sourceCardId,res.healedAmount);
   if (res.healedAmount > 0) {
     events.push({
       id: allocEventId(draft),
@@ -1123,6 +1128,14 @@ export function exileCreature(draft: GameState, instanceId: string, events: Game
     ownerId, instanceId, cardId:minion.cardId, destination:'EXILE'});
 }
 
+export function moveCreatureToOwnGraveyard(draft:GameState,minion:MinionInstance,events:GameEvent[]):void {
+  const {ownerId,instanceId,cardId,coloredManaDiscount,fixedManaPip,activatedUseCount}=minion;
+  draft.players[ownerId].board[minion.slotIndex]=null;
+  removeCreatureFromCombatTracking(draft,instanceId);
+  addCardToGraveyard(draft,ownerId,{instanceId,cardId:boardCardIdInOtherZone(cardId),coloredManaDiscount,fixedManaPip,activatedUseCount},events,false);
+  events.push({id:allocEventId(draft),type:'CREATURE_LEFT_BOARD',ownerId,instanceId,cardId,destination:'GRAVEYARD'});
+}
+
 export function phaseCreature(
   draft: GameState, instanceId: string, events: GameEvent[],
   options: {turns?: number; bonusAttack?: number; bonusHealth?: number;
@@ -1161,7 +1174,7 @@ export function buffCreature(
   grantKeywords: Keyword[] | undefined,
   events: GameEvent[],
 ): void {
-  if (findCardDef(minion.cardId)?.cannotGainStats) {
+  if (minion.edenStatsLocked || findCardDef(minion.cardId)?.cannotGainStats) {
     attackDelta = Math.min(0, attackDelta);
     healthDelta = Math.min(0, healthDelta);
     if (attackDelta === 0 && healthDelta === 0 && !grantKeywords?.length) return;
@@ -1305,6 +1318,7 @@ export function placeMinionInSlot(
     ...(wear ? {combatWear:{...wear}} : {}),
   };
 
+  if(edenBlocksCard(draft,ownerId,cardDef.id)) {recordPermanentExile(draft,ownerId,{instanceId,cardId:cardDef.id});return minion;}
   player.board[slotIndex] = minion;
   minion.summoningSickness = !hasKeyword(minion, 'HASTE', draft);
 
@@ -1381,6 +1395,8 @@ export function resolveEffects(
   const player = draft.players[sourcePlayerId];
   const opponentId = getOpponentId(sourcePlayerId);
   const enemy = draft.players[opponentId];
+  if(cardDef.type==='CREATURE'&&edenBlocksCard(draft,sourcePlayerId,cardDef.id))return destroyMarked;
+  const priorTofuAttack=new Map(getBoardMinions(player).filter(m=>isTofu(m.cardId)).map(m=>[m.instanceId,getEffectiveCreatureStats(draft,m).attack]));
   const effectsList = effectsOverride ?? cardDef.effects;
   const fromEvent = events.length;
   const damageFromThisEffect = (ref: TargetRef) => {
@@ -1548,7 +1564,7 @@ export function resolveEffects(
         player.whiteReflectionThroughTurn=draft.turnNumber;
         break;
       case 'WHITE_INFRIMARY':
-        player.whiteInfirmaryThroughTurn=draft.turnNumber+2;
+        player.whiteInfirmaryOwnerEnds=3;
         break;
       case 'WHITE_COVENANT':
         draft.whiteCovenants=[...(draft.whiteCovenants??[]),{caster:sourcePlayerId,cardId:cardDef.id,throughTurn:draft.turnNumber+2}];
@@ -1633,6 +1649,15 @@ export function resolveEffects(
         healTarget(draft,sourcePlayerId,cardDef.id,target,Math.max(0,m.maxHealth-m.health),events);
         break;
       }
+      case 'EDEN_COOK_FUEL': {
+        if(target?.kind!=='MINION')break;
+        const selected=findMinionOnBoard(draft,target.instanceId);
+        if(selected?.ownerId===sourcePlayerId&&isTofu(selected.minion.cardId))exileCreature(draft,target.instanceId,events);
+        break;
+      }
+      case 'WHITE_EDEN':
+        resolveEdenEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,effect.action);
+        break;
       case 'WHITE_DISCOUNT_LEGENDARIES':
         if (player.hero.hp >= 15) break;
         for (const inHand of player.hand) {
@@ -2266,7 +2291,7 @@ export function resolveEffects(
           const hpBonus = effect.maxHpIfFriendlyDied ?? 0;
           if (hpBonus && target.kind === 'MINION' && player.lastCreatureDeathTurn === draft.turnNumber) {
             const minion = findMinionOnBoard(draft, target.instanceId)?.minion;
-            if (minion && minion.ownerId === sourcePlayerId && !findCardDef(minion.cardId)?.cannotGainStats) minion.maxHealth += hpBonus;
+            if (minion && minion.ownerId === sourcePlayerId && !minion.edenStatsLocked && !findCardDef(minion.cardId)?.cannotGainStats) minion.maxHealth += hpBonus;
           }
           healTarget(draft, sourcePlayerId, cardDef.id, target, effect.amount + bonus, events);
         }
@@ -3057,7 +3082,7 @@ export function resolveEffects(
       }
 
       case 'ADD_GENERATED_CARD_TO_HAND': {
-        if (!findCardDef(effect.cardId)) break;
+        if (!findCardDef(effect.cardId)||edenBlocksCard(draft,sourcePlayerId,effect.cardId)) break;
         for (let i=0;i<(effect.count ?? 1);i++) {
           player.hand.push({ instanceId: allocInstanceId(draft), cardId: effect.cardId });
         }
@@ -3729,6 +3754,7 @@ export function resolveEffects(
         if (effect.amount > 0) {
           player.hero.maxHp += effect.amount;
           player.hero.hp += effect.amount;
+          bankEdenHealing(draft,sourcePlayerId,cardDef.id,effect.amount);
           events.push({
             id: allocEventId(draft),
             type: 'HEALING_DONE',
@@ -3755,7 +3781,7 @@ export function resolveEffects(
         const nextAttack = form.attack ?? 0;
         const nextHealth = form.health ?? 1;
         const healthDelta = nextHealth - evolving.baseHealth;
-        if (findCardDef(evolving.cardId)?.cannotGainStats &&
+        if ((evolving.edenStatsLocked || findCardDef(evolving.cardId)?.cannotGainStats) &&
             (nextAttack > evolving.baseAttack || healthDelta > 0)) break;
         evolving.attack = Math.max(0, evolving.attack + nextAttack - evolving.baseAttack);
         evolving.maxHealth = Math.max(1, evolving.maxHealth + healthDelta);
@@ -3780,7 +3806,7 @@ export function resolveEffects(
           const prevHp = m.health;
           const nextAtk = Math.max(0, prevHp);
           const nextHp = prevAtk;
-          if (findCardDef(m.cardId)?.cannotGainStats &&
+          if ((m.edenStatsLocked || findCardDef(m.cardId)?.cannotGainStats) &&
               (nextAtk > prevAtk || nextHp > prevHp || nextHp > m.maxHealth)) break;
           m.attack = nextAtk;
           m.health = nextHp;
@@ -3990,6 +4016,10 @@ export function resolveEffects(
     }
   }
 
+  for(const m of getBoardMinions(player)){
+    const before=priorTofuAttack.get(m.instanceId);
+    if(before!==undefined&&getEffectiveCreatureStats(draft,m).attack<before)m.edenAttackLoweredFrom??=before;
+  }
   return destroyMarked;
 }
 
@@ -4310,6 +4340,10 @@ export function cleanupEndOfTurn(
 ): void {
   forfeitSpeedrunners(draft,events);
   expireMidasTemporaryMana(draft,events);
+  for(const p of Object.values(draft.players))if(p.edenTemporaryMana){
+    for(const color of Object.keys(p.edenTemporaryMana) as ManaColor[])p.manaPool[color]=Math.max(0,p.manaPool[color]-(p.edenTemporaryMana[color]??0));
+    delete p.edenTemporaryMana;emitManaUpdated(draft,p.id,events);
+  }
   const grinDeaths=new Set(Object.values(draft.players).flatMap(getBoardMinions)
     .filter(m=>m.purpleGrinDeathTurn!==undefined && m.purpleGrinDeathTurn<=draft.turnNumber).map(m=>m.instanceId));
   if(grinDeaths.size) resolveDeaths(draft,events,grinDeaths);
@@ -4409,7 +4443,7 @@ export function putPhasedCreatureBack(
   const updatedPlayer=draft.players[playerId];
   const returning = entry.minion;
   returning.slotIndex = slot;
-  const locked = findCardDef(returning.cardId)?.cannotGainStats;
+  const locked = returning.edenStatsLocked || findCardDef(returning.cardId)?.cannotGainStats;
   const attackBonus = locked ? Math.min(0, entry.bonusAttack) : entry.bonusAttack;
   const healthBonus = locked ? Math.min(0, entry.bonusHealth) : entry.bonusHealth;
   returning.attack = Math.max(0, returning.attack + attackBonus);
@@ -4777,6 +4811,7 @@ export function startTurn(
     for (const minion of getBoardMinions(draft.players[playerId])) {
       if (!findMinionOnBoard(draft, minion.instanceId)) continue;
       const def = findCardDef(minion.cardId);
+      if(def?.edenNightSleep&&draft.timeOfDay==='NIGHT'&&!minion.statuses.sleep){const chance=nextInt(draft.rngState,2);draft.rngState=chance.nextState;if(chance.value===0)applyStatus(draft,playerId,{kind:'MINION',instanceId:minion.instanceId},'sleep',1,events);}
       if (!def?.ownerTurnStartEffects?.length) continue;
       const marked = resolveEffects(draft, playerId, def, minion.instanceId, undefined, events,
         0, def.ownerTurnStartEffects);
@@ -4840,7 +4875,8 @@ export function resolveDarkChainsEndTurn(draft:GameState,owner:PlayerId,events:G
 
 export function resolveWhiteEndTurn(draft:GameState,events:GameEvent[]) {
   for(const [owner,p] of Object.entries(draft.players) as [PlayerId,PlayerState][]) {
-    if((p.whiteInfirmaryThroughTurn??-1)>=draft.turnNumber) {
+    if(owner===draft.activePlayer&&(p.whiteInfirmaryOwnerEnds??0)>0) {
+      p.whiteInfirmaryOwnerEnds=(p.whiteInfirmaryOwnerEnds??0)-1;
       const def=findCardDef('dec11-white-041');
       if(def) {
         const targets:TargetRef[]=[{kind:'HERO',playerId:owner},...getBoardMinions(p).map(m=>({kind:'MINION' as const,instanceId:m.instanceId}))];

@@ -1,3 +1,6 @@
+import {EdenStatsLock} from './EdenStatsLock';
+import {GardenHealingCharge} from './GardenHealingCharge';
+import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import { MidasComboTag } from './MidasComboTag';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
@@ -352,9 +355,11 @@ export const MobileCardSheet: React.FC = () => {
                   </span>
                   {locale === 'th' && <span className="text-[11px] text-tavern-parchment/60 truncate">{cardDef.nameEn}</span>}
                 </div>
+                {boardField?.cardId===EDEN_GARDEN_ID && <GardenHealingCharge charges={boardField.edenGardenStoredHealing??0} />}
                 {cardDef.whiteGlassDome && boardMinion && (
                   <GlassDomeCharge charges={boardMinion.whiteDomeCharges ?? 0} />
                 )}
+                {boardMinion?.edenStatsLocked && <EdenStatsLock />}
                 {cardDef.keywords.includes('COMBO') && <MidasComboTag />}
                 <p className={`text-tavern-parchment/90 leading-relaxed ${cardDef.keywords.includes('COMBO') ? 'whitespace-pre-line' : ''}`}>
                   {cardText(locale, cardDef).description}

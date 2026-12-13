@@ -5,9 +5,15 @@ import type {GameEvent} from './events';
 import { MATCH_CLOCK_MS, MAX_MANA_PER_COLOR, TURN_GUIDELINE_MS, type GameState, type PlayerId, type PendingBoardKeepChoice } from './types';
 import {getOpponentId} from './validation';
 
+import {EDEN_LETTER} from './whiteEden';
+
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'dec13-eden-033':[
+    {id:'eden-letter-heal',th:'ฟื้นฟู HP 2 หน่วย',en:'Heal your hero for 2 HP'},
+    {id:'eden-letter-max',th:'เพิ่ม Max HP 2 หน่วย ไม่ฮีล',en:'Increase maximum HP by 2 without healing'},
+  ],
   'dec13-purple-009':[
     {id:'eva-dish-082',th:'ทาร์ทาร์เนื้อกวาง',en:'Venison Tartare'},
     {id:'eva-dish-083',th:'อกเป็ดย่างหนังกรอบ',en:'Crispy Duck Breast'},
@@ -65,6 +71,11 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
   const self=draft.players[caster],opponent=getOpponentId(caster);
+  if(id===EDEN_LETTER){
+    if(mode==='eden-letter-heal')healTarget(draft,caster,id,{kind:'HERO',playerId:caster},2,events);
+    else {self.hero.maxHp+=2;events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:caster,hp:self.hero.hp,maxHp:self.hero.maxHp});}
+    return;
+  }
   if(id==='dec13-purple-009'){
     self.hand.push({instanceId:allocInstanceId(draft),cardId:'dec12-black-'+mode.slice(-3)});
     return;

@@ -1,3 +1,4 @@
+import {EDEN_BURNT,edenHandCandidates,edenHandBounds,isEdenHandChoice} from './whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from './frostWave';
 import { creatureSleepStacks } from './greenHydraQueen';
 import {isMidasHandChoice,autoMidasHandChoice} from './midas';
@@ -583,6 +584,12 @@ function getActivatableAbilities(
       }
     }
 
+    if(def.whiteAurelia){
+      xValue=[1,2,4].find(bit=>
+        !((player.board.find(m=>m?.instanceId===instance.instanceId)?.whiteAureliaMask??0)&bit)&&
+        canActivateAbility(state,playerId,sourceKind,instance.instanceId,ability.id,bit).valid)??0;
+      if(xValue===0)return; // Don't restore crests merely because the ability is free.
+    }
     const paymentMode = ability.paymentOptions && [...ability.paymentOptions]
       .sort((a,b)=>Number(a.mode==='MAX_MANA')-Number(b.mode==='MAX_MANA'))
       .find(option=>canActivateAbility(state,playerId,sourceKind,instance.instanceId,ability.id,0,option.mode).valid)?.mode;
@@ -2513,7 +2520,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       instanceId: abilityInfo.instanceId,
       abilityId: abilityInfo.ability.id,
       ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
-      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : abilityInfo.ability.effects.some(e=>e.type==='WHITE_AURELIA') ? {xValue: ((state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)?.whiteAureliaMask??0)&1) ? 2 : 1} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
+      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : abilityInfo.def.whiteAurelia ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
       ...(best.target ? { target: best.target } : {}),
     };
     if (best.score>=150)return [{action,score:best.score}];
@@ -2661,6 +2668,13 @@ export function computeNextAiAction(
 
   if (state.pendingDrawHandChoice) {
     if (state.pendingDrawHandChoice.playerId !== 'ai') return null;
+    if(isEdenHandChoice(state.pendingDrawHandChoice.destination)){
+      const mode=state.pendingDrawHandChoice.destination;
+      const choices=edenHandCandidates(state,'ai',mode);
+      if(mode==='EDEN_DISCARD')choices.sort((a,b)=>Number(b.cardId===EDEN_BURNT)-Number(a.cardId===EDEN_BURNT)||getCardDef(b.cardId).cost-getCardDef(a.cardId).cost);
+      const ids=choices.slice(0,edenHandBounds(state,'ai',mode).min).map(c=>c.instanceId);
+      return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0]??'',instanceIds:ids};
+    }
     if(isMidasHandChoice(state.pendingDrawHandChoice.destination)){
       const ids=autoMidasHandChoice(state,'ai');
       return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0]??'',instanceIds:ids};

@@ -17,6 +17,7 @@ const testCard=(id:string,night=true)=>{
  for(const m of [a,b]){m.health=4;m.maxHealth=10;m.attack=7;m.armor=0;}
  Object.assign(a.statuses,{burn:2,poison:2,sleep:1,freeze:1,wet:1,bleeding:1,vulnerable:id.endsWith('035')?1:0,weakened:1,laceration:0});
  p.deck=[{cardId:'aegis_archmage',instanceId:'wrong'},{cardId:'dec11-white-002',instanceId:'white'},...p.deck];
+ if(id==='dec13-eden-003')p.deck=[{cardId:'dec13-eden-002',instanceId:'exact-chef'}];
  const action: Extract<GameAction,{type:'PLAY_CARD'}>={type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId,
   ...(c.type==='CREATURE'?{slotIndex:2}:{}),target:getValidTargetsForCard(s,'player',p.hand[0]!.instanceId)[0]};
  return {s,action,result:dispatchAction(s,action)};
@@ -39,6 +40,10 @@ describe('White entry effects through the normal play action',()=>{
   }
   if(c.type==='CREATURE')expect(events.some(e=>e.type==='BATTLECRY_TRIGGERED')).toBe(true);
   switch(c.id){
+    case 'dec13-eden-003':expect(p.hand.some(c=>c.cardId==='dec13-eden-002')).toBe(true);break;
+    case 'dec13-eden-016':expect(p.board[2]?.cardId==='dec13-eden-016'||p.hand.some(c=>c.cardId==='dec13-eden-016')).toBe(true);break;
+    case 'dec13-eden-031':expect([p.hero.hp,q.hero.hp,getEffectiveCreatureStats(o,a).maxHealth,getEffectiveCreatureStats(o,b).maxHealth]).toEqual([20,20,4,4]);break;
+    case 'dec13-eden-035':expect(p.hand.some(c=>c.cardId==='dec13-eden-033')).toBe(true);break;
     case 'dawn_chorister':expect(p.hero.hp).toBe(21);break;
     case 'radiant_cleric':expect(a.health).toBe(6);expect(getResourceUpgradeModifiers(o,'player','WHITE').bonusAmount).toBe(2);break;
     case 'celestial_sanctuary_field':expect(o.timeOfDay).toBe('DAY');expect(p.hero.hp).toBe(24);break;
