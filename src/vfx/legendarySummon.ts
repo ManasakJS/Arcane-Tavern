@@ -43,6 +43,7 @@ const baseSummonId = (id: string) => {
   return base === EVANGELINE_HUMAN ? EVANGELINE_VAMPIRE : base;
 };
 const manorStyles: Partial<Record<string, Style>> = {
+  'dec13-frost-001': {key:'BLUE',ink:'#2566b9',light:'#78edee',core:'#defbff',sides:8,ripple:6},
   'dec13-green-001': {key:'GREEN',ink:'#477f3d',light:'#b9db69',core:'#f7e89d',sides:9,ripple:4},
   'dec13-green-015': {key:'GREEN',ink:'#167f69',light:'#7cf0c0',core:'#e7ffe2',sides:7,ripple:6},
   'dec13-green-016': {key:'GREEN',ink:'#275661',light:'#80d6b3',core:'#c1b5fb',sides:7,ripple:6},
@@ -62,7 +63,7 @@ export function getLegendarySummon(cardId: string) {
     def.color === 'MULTI' ? def.colors : [def.color];
   const manorStyle = manorStyles[baseSummonId(cardId)];
   const timeAccent = timeAccents[baseSummonId(cardId)];
-  const greenDissolve=cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
+  const greenDissolve=cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
   return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
     nativeId, greenDissolve, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
