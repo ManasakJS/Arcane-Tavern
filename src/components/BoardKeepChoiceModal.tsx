@@ -53,9 +53,11 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const modeChoice=pending.outcome==='GRAY_MODE_CHOICE';
   const excalibur=pending.outcome==='EXCALIBUR_CHOICE';
   const options=modeChoice?grayModeOptions(pending.casterCardId):[];
+  const ignissaUpkeep=modeChoice&&pending.casterCardId==='dec13-ember-012';
   const title = hydra ? t('เลือกการ์ดไฮดร้าในสุสาน','Choose Hydra cards from your graveyard') : pending.outcome==='MIDAS_COMMAND'?t('เลือกครีเชอร์สึกหรอ 0–5 ตัว','Choose 0–5 creatures with Wear'):excalibur?t('เลือกผลของ Excalibur','Choose the effect of Excalibur'):midasPair?t('เลือกครีเชอร์ฝ่ายเรา 2 ตัว','Choose two friendly creatures')
     :midasSlot?t('เลือกช่องว่างที่จะย้ายไป','Choose an empty destination')
     :village?t('เลือกครีเชอร์ค่าร่าย 0 สองตัว','Choose two zero-cost creatures')
+    :ignissaUpkeep?t('เพลิงนิรันดร์: เลือกค่าเลี้ยงดู','Eternal Flame: choose upkeep')
     :modeChoice?t('เลือกผลของการ์ด','Choose an effect'):gray?t('เลือกช่องให้ครีเชอร์กลับลงสนาม','Choose where your phased creature returns'):eresa?t('เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4','Choose a friendly creature to receive +0/+4'):slots?t('เลือกช่องเขตแดนฝั่งเรา','Choose your sanctuary slot'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('เลือกครีเชอร์ที่ไม่ถูกลด ATK','Choose a creature to keep its ATK'):pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
     : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ส่งใต้เด็ค','Choose a creature to put under your deck')
     : (pending.outcome === 'BOUNCE_HIGHEST' || pending.outcome === 'BOUNCE_NONLEGENDARY') ? t('เลือกครีเชอร์กลับขึ้นมือ','Choose a creature to return to your hand')
@@ -73,6 +75,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
     <p className="text-sm mt-1 mb-2">{hydra ? t('นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่','Only the chosen cards are exiled. Hero targets are not affected.') : pending.outcome==='MIDAS_COMMAND'?t('เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง','Choose zero for a Letter, or trade chosen creatures for Miners.'):excalibur?t('กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว','Destroy all non-Legendary enemies or choose one enemy Legendary.'):midasPair?t('เลือกตามลำดับที่จะย้าย','Choose in the order they should move.')
       :midasSlot?t('ครีเชอร์ตัวที่ '+(pending.midasSecondMove?2:1),'Creature '+(pending.midasSecondMove?2:1))
       :village?t('ครีเชอร์ที่เลือกจะถูกนำออกจากเกม ไม่ลงสุสาน','Exile both creatures without sending them to a graveyard.')
+      :ignissaUpkeep?t('จ่าย Flame 2 หรือให้ฮีโร่เราติด Burn 1 สแต็ก','Pay 2 Flame or apply one Burn stack to your hero.')
       :modeChoice?t('เลือกหนึ่งผลตามข้อความการ์ด','Choose one of the listed outcomes.'):eresa?t('เอเรซามอบ +0/+4 ให้ครีเชอร์ที่เลือก 1 ตัว','Eresa gives +0/+4 to the single selected creature.'):slots?t('เลือกช่องว่างได้','Empty slots are allowed.'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('ครีเชอร์ที่ไม่ถูกเลือกจะเสีย ATK 4 จนจบเทิร์น','Unselected creatures lose 4 ATK this turn.'):pending.outcome === 'BOTTOM_ORDER' ? t('คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)','Select in the order you want to draw them (first comes first).')
       : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ ATK ตั้งแต่ 4 ขึ้นไป','Choose a creature with at least 4 ATK.')
       : pending.outcome === 'BOUNCE_NONLEGENDARY' ? t('เลือกครีเชอร์ของคุณที่ไม่ใช่โทเคนหรือระดับตำนาน','Choose one of your non-token, non-Legendary creatures.')

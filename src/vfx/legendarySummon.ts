@@ -1,3 +1,4 @@
+import {EMBER_CREATURE_CINEMATICS} from './emberVfxIds';
 import {EDEN_CREATURE_IDS} from './edenLegendaryNative';
 import { EVANGELINE_HUMAN, EVANGELINE_VAMPIRE, ROTTEN_BLOOD_QUEEN } from './purpleManorCinematics';
 import {drawLegendaryIntro, MIDAS_NATIVE_SUMMON_IDS} from './legendaryRefresh';
@@ -50,6 +51,9 @@ const manorStyles: Partial<Record<string, Style>> = {
   'dec13-eden-026': {key:'WHITE',ink:'#a36c39',light:'#fbd47d',core:'#fff5cc',sides:8,ripple:7},
   'dec13-eden-027': {key:'WHITE',ink:'#769b6c',light:'#e6eba6',core:'#f8f2cb',sides:6,ripple:7},
   'dec13-eden-028': {key:'WHITE',ink:'#987281',light:'#fadc99',core:'#fff2cd',sides:10,ripple:6},
+  'dec13-ember-012': {key:'RED',ink:'#761734',light:'#ff9455',core:'#ffe8bd',sides:8,ripple:7},
+  'dec13-ember-013': {key:'RED',ink:'#492046',light:'#ffb04d',core:'#fff0b4',sides:10,ripple:9},
+  'dec13-ember-014': {key:'RED',ink:'#6e2820',light:'#eab060',core:'#fff2cb',sides:7,ripple:8},
   'dec13-frost-001': {key:'BLUE',ink:'#2566b9',light:'#78edee',core:'#defbff',sides:8,ripple:6},
   'dec13-green-001': {key:'GREEN',ink:'#477f3d',light:'#b9db69',core:'#f7e89d',sides:9,ripple:4},
   'dec13-green-015': {key:'GREEN',ink:'#167f69',light:'#7cf0c0',core:'#e7ffe2',sides:7,ripple:6},
@@ -70,7 +74,7 @@ export function getLegendarySummon(cardId: string) {
     def.color === 'MULTI' ? def.colors : [def.color];
   const manorStyle = manorStyles[baseSummonId(cardId)];
   const timeAccent = timeAccents[baseSummonId(cardId)];
-  const greenDissolve=EDEN_CREATURE_IDS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
+  const greenDissolve=EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
   return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
     nativeId, greenDissolve, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };

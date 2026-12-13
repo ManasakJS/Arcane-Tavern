@@ -1,3 +1,4 @@
+import {EmberCardTags} from './EmberCardTags';
 import {EdenStatsLock} from './EdenStatsLock';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import {getActiveCombatWear} from '@/engine/midasQueen';
@@ -589,10 +590,11 @@ export const CardView: React.FC<CardViewProps> = ({
             </div>
           )}
 
+          {isLarge && <EmberCardTags card={card} />}
           {descText && (
             <p
               ref={descRef}
-              className={`rarity-description text-tavern-ink font-medium leading-snug break-words ${hasCombo ? 'whitespace-pre-line' : ''} ${
+              className={`rarity-description text-tavern-ink font-medium leading-snug break-words ${hasCombo || card.id.startsWith('dec13-ember-') ? 'whitespace-pre-line' : ''} ${
                 isLarge
                   ? 'text-[11px]'
                   : isSmall

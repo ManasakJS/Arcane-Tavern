@@ -1,7 +1,9 @@
+import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
+import {recordPermanentExile} from './grayTimeline';
 import {combineFrostHand,enterFrostAcademy,leaveFrostAcademy,settleFrostStoneTurn,FROST_QINGLING,FROST_AVATAR_RITUAL,FROST_COMBO_PARTS,getFrostAbilityCost} from './frostWave';
 import { ONE_HEADED_HYDRA, syncHydraQueenForms } from './greenHydraQueen';
 import {edenBlocksCard,edenHandBounds,edenHandCandidates,isEdenHandChoice,settleEdenHandChoice,validEdenHandChoice} from './whiteEden';
-import {MANA_COLOR_ORDER} from './mana';
+import {MANA_COLOR_ORDER,instanceManaCost} from './mana';
 import {triggerMidasTurnEnd, tradeMidasCard, isMidasHandChoice, validMidasHandChoice, autoMidasHandChoice, settleMidasHandChoice, midasCommandCandidates, resolveMidasCommand, midasPlayableMana, pruneMidasCrown} from './midas';
 import { EXCALIBUR_WAVE } from './midasQueen';
 import {finishMidasRaidTurn,markMidasRaidKill} from './midasRaid';
@@ -497,6 +499,7 @@ function handlePlayCard(
     action.instanceId,
     xValue,
     requestedSlot,
+    action.emberGraveIds??[],
   );
   if (!playCheck.valid) {
     throw new Error(playCheck.reason ?? 'Illegal PLAY_CARD action');
@@ -505,7 +508,10 @@ function handlePlayCard(
   const cardInHand = state.players[action.playerId].hand.find(
     (c) => c.instanceId === action.instanceId,
   )!;
-  const cardDef = withInstanceManaCost(getCardDef(cardInHand.cardId), cardInHand, state, action.playerId);
+  const baseCardDef=getCardDef(cardInHand.cardId);
+  if(action.overheat!==undefined&&typeof action.overheat!=='boolean')throw new Error('Invalid Overheat choice');
+  if(action.overheat&&(!baseCardDef.emberOverheat||state.players[action.playerId].hero.hp<=baseCardDef.emberOverheat))throw new Error('Cannot pay Overheat HP');
+  const cardDef = withInstanceManaCost(baseCardDef, cardInHand, state, action.playerId,action.emberGraveIds?.length??0);
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
   if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
@@ -528,7 +534,7 @@ function handlePlayCard(
 
   if (cardDef.multiCreatureTargets) {
     if (action.target !== undefined ||
-        !isValidMultiCreatureSelection(state, action.playerId, action.instanceId, action.targets)) {
+        !isValidMultiCreatureSelection(state, action.playerId, action.instanceId, cardDef.id===EMBER_EMPEROR?action.targets??[]:action.targets)) {
       throw new Error('Invalid creature selection for card "' + cardDef.id + '"');
     }
   } else if (action.targets !== undefined) {
@@ -557,6 +563,16 @@ function handlePlayCard(
 
   const handIndex = player.hand.findIndex((c) => c.instanceId === action.instanceId);
   const [playedCard] = player.hand.splice(handIndex, 1);
+  if(action.emberGraveIds?.length){
+    const fuel=new Set(action.emberGraveIds),burned=player.graveyard.filter(c=>fuel.has(c.instanceId));
+    for(const c of burned)recordPermanentExile(draft,action.playerId,c);
+    player.graveyard=player.graveyard.filter(c=>!fuel.has(c.instanceId));
+    events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:player.graveyard.length,removedCardIds:burned.map(c=>c.cardId)});
+  }
+  if(action.overheat)emberLoseHP(draft,action.playerId,cardDef.emberOverheat!,events);
+  const spellDiscount=(baseCardDef.type==='INSTANT'||baseCardDef.type==='SORCERY')&&baseCardDef.colors.includes('RED')&&
+    cardDef.cost<instanceManaCost(baseCardDef,cardInHand,state,action.playerId).cost;
+  emberFirstCast(draft,action.playerId,baseCardDef,spellDiscount,events);
   // Supplemental spell costs do not consume a use of the resource bar action.
   let supplementalPaid = 0;
   if (cardDef.graveResourceCost) {
@@ -568,7 +584,7 @@ function handlePlayCard(
   const effectiveXCost = getEffectiveXCost(draft, cardDef, xValue);
   const effectiveTargets = cardDef.boardSlotPair && action.boardSlotPair
     ? getBoardSlotPairTargets(state, action.boardSlotPair, cardDef.boardSlotPair)
-    : cardDef.multiCreatureTargets ? action.targets?.map((ref) => ({ ...ref })) : undefined;
+    : cardDef.multiCreatureTargets ? (action.targets??(cardDef.id===EMBER_EMPEROR?[]:undefined))?.map((ref) => ({ ...ref })) : undefined;
   const effectiveTarget = playCheck.requiresTarget ? action.target : undefined;
   const chosenPair = cardDef.multiCreatureTargets?.opposingPair && effectiveTargets
     ? {
@@ -588,6 +604,18 @@ function handlePlayCard(
     return heal > 0 ? [{type:'HEAL_HERO',amount:heal}] : [];
   });
   const resolvePlayedEffects = (sourceInstanceId: string): Set<string> => {
+    if(cardDef.id===EMBER_EMPEROR){
+      const sacrifices=new Set((effectiveTargets??[]).map(t=>t.instanceId));
+      resolveDeaths(draft,events,sacrifices);
+      return resolveEffects(draft,action.playerId,cardDef,sourceInstanceId,undefined,events,sacrifices.size);
+    }
+    if(cardDef.id===emberId(17)&&chosenPair){
+      const m=findMinionOnBoard(draft,chosenPair.friendly.instanceId)?.minion;
+      if(!m)return new Set();
+      const atk=getEffectiveCreatureStats(draft,m).attack;
+      resolveDeaths(draft,events,new Set([m.instanceId]));
+      return resolveEffects(draft,action.playerId,cardDef,sourceInstanceId,chosenPair.enemy,events,atk);
+    }
     const destroyed = resolveEffects(
       draft, action.playerId, cardDef, sourceInstanceId, effectiveTarget, events, xValue, cleanseMode
         ? [...primaryEffects, { type: 'REMOVE_CREATURE_STATUS', ...cleanseMode }]
@@ -784,7 +812,7 @@ function handlePlayCard(
         : cardDef.id===EVANGELINE && draft.timeOfDay==='DAY' ? getCardDef(EVANGELINE_DAY) : cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip },
+      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip },
       events,
     );
 
@@ -812,6 +840,9 @@ function handlePlayCard(
     const oldField = player.field;
     if (oldField) {
       leaveFrostAcademy(draft,action.playerId,oldField,events);
+      player.field=null;
+      const oldEmberDef=findCardDef(oldField.cardId);
+      if(oldEmberDef?.finalTrigger?.some(e=>e.type==='RED_EMBER'))resolveEffects(draft,action.playerId,oldEmberDef,oldField.instanceId,undefined,events,0,oldEmberDef.finalTrigger);
       const oldDef = findCardDef(oldField.cardId);
       if (oldDef) {
         addCardToGraveyard(
@@ -870,6 +901,8 @@ function handlePlayCard(
       draft.pendingBoardKeepChoice.midasCrownPaid=crownsBefore.map(grant=>({
         ...grant,remaining:grant.remaining-(player.midasCrownGrants?.find(g=>g.id===grant.id)?.remaining??0),
       })).filter(grant=>grant.remaining>0);
+    }else if(cardDef.id===EMBER_ECLIPSE){
+      draft.permanentExileCount=(draft.permanentExileCount??0)+1;
     }else if (cardDef.storeBlueManaOnFirstCast && !playedCard.storedBlueMana) {
       player.hand.splice(handIndex,0,{...playedCard,storedBlueMana:true});
     } else {
@@ -879,6 +912,7 @@ function handlePlayCard(
     }
   }
 
+  if(action.overheat)emberOverheatEffects(draft,action.playerId,cardDef,playedCard.instanceId,events);
   resolveDeaths(draft, events, destroyMarked);
   checkHeroDeath(draft, events);
   checkClockExpiration(draft, events);
@@ -916,6 +950,7 @@ function handleActivateAbility(
 
   const cardDef = getCardDef(source.cardId);
   const ability = cardDef.activatedAbility!;
+  if(cardDef.id===EMBER_EMPEROR&&xValue===0)throw new Error('Choose an Imperial Command');
   if(cardDef.id===LEVIATHAN_ID&&!isLeviathanPair(xValue))throw new Error('Choose exactly two different Leviathan spells');
   if (cardDef.whiteAurelia && xValue<1) throw new Error('Choose at least one crest to swap');
   const paymentOption = ability.paymentOptions?.find(option=>option.mode===action.paymentMode);
@@ -952,7 +987,7 @@ function handleActivateAbility(
   }
   if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
   if (ability.usesPerInstance !== undefined) draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
-  if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
+  if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,emberAbilityFlame(draft,action.playerId,cardDef.id,ability.graveResourceCost.amount),events);
 
   // Cooking must resolve its burnt-menu mishap before the chef taps.
   const cooking = ability.tapSelf && draftMinion && ability.effects[0]?.type === 'COOK_RANDOM_MEAT'
@@ -1962,6 +1997,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     throw new Error('AFK: only ending your turn is allowed');
   }
   const out=dispatchCoreAction(state,action);
+  if(out.state!==state)emberDaybreak(out.state,state.timeOfDay,out.events);
   noteGrayBrideTurnActivity(state,out.state,action,out.events);
   // An AFK seat cannot hold up a mandatory prompt or force the opponent to wait through combat.
   while (out.state.phase === 'PLAYING') {

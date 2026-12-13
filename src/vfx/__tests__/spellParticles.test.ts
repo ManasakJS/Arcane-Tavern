@@ -1,3 +1,4 @@
+import emberCards from '@/data/dec13-ember-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
 import frostWave from '@/data/dec13-frost-cards.json';
 import greenWave from '@/data/dec13-green-cards.json';
@@ -33,7 +34,7 @@ const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef713
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
  const removed = [...glojoRetired,...grayRetired,...greenRetired].map(getCardDef).filter(c=>['INSTANT','SORCERY'].includes(c.type)).length;
- expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenWave,...frostWave,...whiteEdenCards].filter(c=>!('retired' in c && c.retired)&&['INSTANT','SORCERY'].includes(c.type)).length);
+ expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenWave,...frostWave,...whiteEdenCards,...emberCards].filter(c=>!('retired' in c && c.retired)&&['INSTANT','SORCERY'].includes(c.type)).length);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

@@ -1,0 +1,308 @@
+{
+  "dec13-ember-012": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-012-hd-0.webp",
+        "dec13-ember-012-hd-1.webp",
+        "dec13-ember-012-hd-2.webp",
+        "dec13-ember-012-hd-3.webp",
+        "dec13-ember-012-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-012-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-013": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-013-hd-0.webp",
+        "dec13-ember-013-hd-1.webp",
+        "dec13-ember-013-hd-2.webp",
+        "dec13-ember-013-hd-3.webp",
+        "dec13-ember-013-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-013-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-014": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-014-hd-0.webp",
+        "dec13-ember-014-hd-1.webp",
+        "dec13-ember-014-hd-2.webp",
+        "dec13-ember-014-hd-3.webp",
+        "dec13-ember-014-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-014-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-015": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-015-hd-0.webp",
+        "dec13-ember-015-hd-1.webp",
+        "dec13-ember-015-hd-2.webp",
+        "dec13-ember-015-hd-3.webp",
+        "dec13-ember-015-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-015-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-018": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-018-hd-0.webp",
+        "dec13-ember-018-hd-1.webp",
+        "dec13-ember-018-hd-2.webp",
+        "dec13-ember-018-hd-3.webp",
+        "dec13-ember-018-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-018-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-019": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-019-hd-0.webp",
+        "dec13-ember-019-hd-1.webp",
+        "dec13-ember-019-hd-2.webp",
+        "dec13-ember-019-hd-3.webp",
+        "dec13-ember-019-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-019-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-020": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-020-hd-0.webp",
+        "dec13-ember-020-hd-1.webp",
+        "dec13-ember-020-hd-2.webp",
+        "dec13-ember-020-hd-3.webp",
+        "dec13-ember-020-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-020-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-025": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-025-hd-0.webp",
+        "dec13-ember-025-hd-1.webp",
+        "dec13-ember-025-hd-2.webp",
+        "dec13-ember-025-hd-3.webp",
+        "dec13-ember-025-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-025-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-ember-025-activate": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-025-activate-hd-0.webp",
+        "dec13-ember-025-activate-hd-1.webp",
+        "dec13-ember-025-activate-hd-2.webp",
+        "dec13-ember-025-activate-hd-3.webp",
+        "dec13-ember-025-activate-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-ember-025-activate-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  }
+}

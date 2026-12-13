@@ -1,3 +1,4 @@
+import {EmberChoiceModal} from './EmberChoiceModal';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import {getActiveCombatWear} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
@@ -1485,6 +1486,7 @@ export const GameBoard: React.FC = () => {
       <MobileCardSheet />
       <MultiTargetPicker state={gameState} />
       <CastModePicker state={gameState} />
+      <EmberChoiceModal state={gameState} />
 
       <XCostPickerModal
         picker={xPicker}

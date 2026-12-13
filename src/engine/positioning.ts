@@ -1,3 +1,4 @@
+import {emberId,emberInferno} from './redEmber';
 import { MIDAS_QUEEN_ID } from './midasQueen';
 import { findCardDefView as findCardDef } from './cardRegistry';
 import { getDayNightCrestBonus } from './status';
@@ -289,6 +290,14 @@ export function getEffectiveCreatureStats(
     attackBonus = Math.min(0, attackBonus);
     healthBonus = Math.min(0, healthBonus);
   }
+  if(cardDef?.colors.includes('RED')&&cardDef.cost>=6&&owner.field?.cardId===emberId(24))attackBonus+=owner.hero.hp<=15?3:2;
+  if(minion.cardId===emberId(13)&&owner.hero.hp<=8)attackBonus+=3;
+  if(minion.cardId===emberId(7)&&emberInferno(state,minion.ownerId))keywordSet.add('HASTE');
+  if(state.combat?.attackers.includes(minion.instanceId)){
+    if(minion.cardId===emberId(5)&&minion.emberWolfAttack)attackBonus+=2;
+    if(minion.emberLastBreath){attackBonus+=minion.emberLastBreathAttack??3;keywordSet.add('TRAMPLE');keywordSet.add('ARMOR_PIERCE');}
+  }
+  if(minion.cardId===emberId(1)&&minion.armor>0&&Object.values(state.combat?.blockers??{}).some(list=>list.includes(minion.instanceId)))attackBonus+=2;
   const baseWithBonus=minion.attack+attackBonus;
   const effectiveAttack = Math.max(0, (cardDef?.whiteCannotGainAttack?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;

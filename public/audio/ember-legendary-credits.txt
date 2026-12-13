@@ -1,0 +1,4 @@
+Azragon’s nonverbal summon audio was adapted from Alligatorbellow1.ogg (U.S. Fish & Wildlife Service; public domain, PD-USGov-FWS).
+Source: https://commons.wikimedia.org/wiki/File:Alligatorbellow1.ogg
+Original SHA-1: 2aeb224d882cd645bdac3378b9442075a36b89ef
+Adaptation: trim, lower pitch, filter, gently compress, normalize and fade.
