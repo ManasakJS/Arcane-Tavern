@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createEmptyManaPool, type GameState } from '@/engine';
 import { loadLocalPveProgress, LOCAL_PVE_PROGRESS_KEY, saveLocalPveProgress } from '@/storage/localPveProgress';
-import { useGameStore } from '@/store/useGameStore';
+import { registerGameStoreAuthHooks, useGameStore } from '@/store/useGameStore';
 
 const clean = { clearedStages: 0, gold: 0 };
 function reset() {
@@ -134,4 +134,40 @@ describe('PvE campaign local store', () => {
     saveLocalPveProgress({ clearedStages:10,gold:999999 });
     expect(loadLocalPveProgress()).toEqual({clearedStages:20,gold:250});
   });
+});
+
+it('separates guest progress and cloud saves, including retries and account switches', async () => {
+  reset();
+  const game = useGameStore.getState;
+  saveLocalPveProgress({clearedStages:20,gold:250});
+  let attempts = 0;
+  registerGameStoreAuthHooks({onPveFinish: async (uid,id,moves) => {
+    expect(uid).toBe('a');
+    expect(id).toBe('ticket');
+    expect(moves.length).toBeGreaterThan(0);
+    if (++attempts === 1) throw new Error('offline');
+    return {progress:{gold:50,clearedStages:3},goldAwarded:0,advanced:true,won:true};
+  }});
+  try {
+    game().setPveAccount('a',{clearedStages:2,gold:50});
+    game().openPveCampaign();
+    expect(game().pveProgress).toEqual({clearedStages:2,gold:50});
+    expect(game().startPveMatch('white-03','red_deck')).toBe(false);
+    expect(game().startPveMatch('white-03','red_deck',{instantAnimations:true,ticket:{runId:'ticket',seed:419,colors:['RED']}})).toBe(true);
+    prepareLethal();
+    await Promise.resolve();
+    expect(game().pveSaveError).toBe(true);
+    expect(game().pveProgress.clearedStages).toBe(2);
+    game().retryPveSave();
+    await Promise.resolve();
+    expect(game().pveProgress.clearedStages).toBe(3);
+    game().setPveAccount('b',{clearedStages:0,gold:50});
+    expect(game().pveProgress).toEqual({clearedStages:0,gold:50});
+    game().setPveAccount(null);
+    expect(game().pveProgress).toEqual({clearedStages:20,gold:250});
+  } finally {
+    registerGameStoreAuthHooks(null);
+    game().setPveAccount(null);
+    reset();
+  }
 });
