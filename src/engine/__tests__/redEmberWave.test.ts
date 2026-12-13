@@ -40,6 +40,20 @@ describe('Empire of the Last Ember',()=>{
   expect(r.state.players.player.hero).toMatchObject({hp:1,armor:7});
   expect(r.events.some(e=>e.type==='DAMAGE_DEALT'&&e.target.kind==='HERO')).toBe(false);
  });
+ it('pays all Overheat in Flame without spending HP, or rejects it if short',()=>{
+  const s=createCardPractice(id(15),42)!;const p=s.players.player;const instanceId=p.hand[0]!.instanceId;
+  p.hero.hp=3;p.hero.armor=7;p.resources.RED=2;
+  board(s,Q,4,0,'overheat-target');
+  const action={type:'PLAY_CARD',playerId:P,instanceId,overheat:'FLAME'} as const;
+  expect(()=>dispatchAction(s,action)).toThrow();
+  p.resources.RED=3;
+  const r=dispatchAction(s,action);
+  expect(r.state.players.player.hero).toMatchObject({hp:3,armor:7});
+  expect(r.state.players.player.resources.RED).toBe(1); // The resolved red spell then grants one Flame.
+  expect(r.events).toContainEqual(expect.objectContaining({type:"RESOURCE_USED",color:"RED",costPaid:3}));
+  expect(r.state.players.ai.board[0]?.health).toBe(2);
+  expect(r.state.players.ai.board[0]?.statuses.burn).toBe(1);
+ });
  it('detonates hero stacks up to four raw damage and removes Burn before armor',()=>{
   const s=blank(),p=s.players.ai;p.hero.armor=3;const before=p.hero.hp;p.hero.statuses.burn=3;
   run(s,18);
