@@ -145,6 +145,7 @@ const VALID_KEYWORDS = new Set<string>([
   'ARMOR_PIERCE',
   'INFLICT_BLEED',
   'INFLICT_POISON',
+  'COMBO',
 ]);
 const VALID_POSITION_RULES = new Set<string>(['FLANK', 'CENTER', 'ADJACENT_AURA']);
 const VALID_FIELD_BIOMES = new Set<string>([
