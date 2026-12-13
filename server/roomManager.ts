@@ -1441,6 +1441,26 @@ export class RoomManager {
       })
       .catch(() => {});
 
+    const seats = [match.seats.player,match.seats.ai] as const;
+    if (seats.every(s => s.authenticated) && seats[0].playerId !== seats[1].playerId) {
+      const durationMs = Math.max(0, Date.now() - match.startedAt);
+      const earlyExit = endReason !== 'HP_ZERO' && (match.state.stats.turnsPlayed < 4 || durationMs < 120000);
+      void this.playerRepo.settlePvp({
+        settlementId:match.midasSettlementId,matchId:match.matchId,
+        players:[seats[0].playerId,seats[1].playerId],
+        winner:winnerSeat === 'DRAW' ? null : winnerSeat === 'player' ? 0 : 1,
+        durationMs,earlyExit,
+      }).then(awards => {
+        if (!awards) return;
+        seats.forEach((seat,i) => {
+          const client = seat.clientId && this.clients.get(seat.clientId);
+          if (client && client.authenticated && client.playerId === seat.playerId && client.matchId === match.matchId && seat.connected) {
+            this.sendToClient(client.clientId,{type:'PVP_REWARD',matchId:match.matchId,...awards[i]});
+          }
+        });
+      }).catch(() => console.error('[pvp] Could not settle match gold'));
+    }
+
     // Quick matches and private rooms use the same reward gate, independently of MMR.
     const midas = getMidasPvpGold(match.state,match.seats,this.midasGoldRollFn);
     if (midas && winnerSeat !== 'DRAW') {
