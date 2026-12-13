@@ -1,3 +1,4 @@
+import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import { isFrozen } from '@/engine/types';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -702,7 +703,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
     } else if (minion.statuses.burn > 0) {
       topMat.emissive.copy(BURN_EMISSIVE);
       topMat.emissiveIntensity = 0.2;
-    } else if (minion.statuses.sleep > 0) {
+    } else if (creatureSleepStacks(minion) > 0) {
       topMat.emissive.copy(SLEEP_EMISSIVE);
       topMat.emissiveIntensity = 0.18;
     } else {
@@ -715,7 +716,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
     minion.statuses.freeze,
     minion.statuses.innateFreeze,
     minion.statuses.burn,
-    minion.statuses.sleep,
+    creatureSleepStacks(minion),
   ]);
 
   const isRaised =
