@@ -1,3 +1,5 @@
+import purplePainWave from '@/data/dec13-purple-pain-cards.json';
+import purpleManorWave from '@/data/dec13-purple-manor-cards.json';
 import midasCards from '@/data/dec13-midas-cards.json';
 import midasQueen from '@/data/dec13-midas-queen-cards.json';
 import midasSupport from '@/data/dec13-midas-support-cards.json';
@@ -124,7 +126,7 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport];
+    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport];
     const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired]);
     expect(getAllCards()).toHaveLength(authored.length);
     expect(cards).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
@@ -132,7 +134,7 @@ describe('Expansion catalog and balance constraints', () => {
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
     expect(getAllDecks()).toHaveLength(rawDecks.length);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
-    for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...glojoStaging,...glojoBlackWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]&&!('retired' in c&&c.retired)).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&(glojoBlackRetired.includes(c.id)||grayRetired.includes(c.id))).length));
+    for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]&&!('retired' in c&&c.retired)).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&(glojoBlackRetired.includes(c.id)||grayRetired.includes(c.id))).length));
     expect(split('WHITE')).toEqual([20,24,13,6].map((n,i)=>
       n + whiteCards.filter(c=>c.collectible&&c.rarity===rarities[i]).length -
         whiteRetired.filter(id=>getCardDef(id).color==='WHITE'&&getCardDef(id).rarity===rarities[i]).length));

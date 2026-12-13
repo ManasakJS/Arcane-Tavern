@@ -1,0 +1,135 @@
+import {describe,expect,it} from 'vitest';
+import {canActivateAbility,canPlayCard,createMatch,dispatchAction,getCardDef,getEffectiveCreatureStats,resolveDeaths} from '..';
+import {cleanupEndOfTurn,placeMinionInSlot,startTurn} from '../effects';
+const id=(n:number)=>'dec13-purple-'+String(n).padStart(3,'0');
+function game() {
+  const {state}=createMatch({playerDeckId:'variant_black_manor',aiDeckId:'green_deck',aiDifficulty:'normal',seed:74});
+  Object.assign(state,{phase:'PLAYING',activePlayer:'player',turnStep:'MAIN_1'});
+  state.players.player.hand=[];
+  state.players.player.manaPool.BLACK=40;
+  return state;
+}
+function play(state:ReturnType<typeof game>,cardId:string,extra:object={}) {
+  state.players.player.hand.push({cardId,instanceId:'play'});
+  return dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:'play',...extra});
+}
+describe('Purple Manor Dec 13, confirmed mechanics',()=>{
+  it('Treasury costs 10, grants two of every resource and three Blood Gold cards',()=>{
+    const s=game(), before={...s.players.player.resources};
+    const {state}=play(s,'dec12-black-077'), p=state.players.player;
+    expect(getCardDef('dec12-black-077').manaCost.colored.BLACK).toBe(10);
+    expect(p.manaPool.BLACK).toBe(30);
+    for (const color of Object.keys(before) as (keyof typeof before)[]) expect(p.resources[color]-before[color]).toBe(color==='BLACK'?4:2);
+    expect(p.hand.map(x=>x.cardId)).toEqual(Array(3).fill('dec12-black-078'));
+  });
+  it('prohibits Manor Tap in daylight for both sides before payment',()=>{
+    const s=game();
+    const own=s.players.player;
+    own.field={cardId:'dec12-black-051',instanceId:'f',ownerId:'player',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
+    const action={type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId:'f',abilityId:'vampire-manor'} as const;
+    expect(canActivateAbility(s,'player','FIELD','f','vampire-manor').valid).toBe(false);
+    expect(()=>dispatchAction(s,action)).toThrow();
+    expect(own.hero.hp).toBe(40);expect(own.field.tapped).toBe(false);
+    s.timeOfDay='NIGHT';own.hero.armor=9;
+    const p=dispatchAction(s,action).state.players.player;
+    expect(p.hero).toMatchObject({hp:37,armor:9});
+    expect(p.board.filter(c=>c?.cardId==='dec12-black-053')).toHaveLength(3);
+    expect(p.hand).toHaveLength(1);
+    expect(p.hand[0].cardId).not.toBe('dec12-black-086');
+  });
+  it('the new maid raises own hero maximum HP by four on entry',()=>{
+    const s=game(), p=play(s,id(3),{slotIndex:0}).state.players.player;
+    expect(p.hero.maxHp).toBe(44);expect(p.board[0]?.keywords).toContain('FLYING');
+  });
+  it.each([[20,0,4],[21,4,0]])('adds temporary friendly stats for %i', (n,attack,hp)=>{
+    const s=game();placeMinionInSlot(s,'player',getCardDef('dawn_squire'),'own',0);placeMinionInSlot(s,'ai',getCardDef('dawn_squire'),'enemy',0);
+    s.players.player.hero.armor=10;
+    const r=play(s,id(n));const m=r.state.players.player.board[0]!;
+    expect(r.state.players.player.hero).toMatchObject({hp:34,armor:10});
+    expect(m.tempAttackBonus??0).toBe(attack);expect(m.tempHealthBonus??0).toBe(hp);
+    expect(r.state.players.ai.board[0]?.tempHealthBonus??0).toBe(0);
+    cleanupEndOfTurn(r.state,[],'player');expect(m.tempAttackBonus??0).toBe(0);expect(m.tempHealthBonus??0).toBe(0);
+  });
+  it('daylight spell cannot be cast at night and deals four through armor by day',()=>{
+    const s=game();s.timeOfDay='NIGHT';s.players.player.hand.push({cardId:id(29),instanceId:'day'});
+    expect(canPlayCard(s,'player','day').valid).toBe(false);
+    expect(s.players.player.hero.hp).toBe(40);
+    s.timeOfDay='DAY';s.players.player.hero.armor=15;
+    const {state}=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'day'});
+    expect(state.players.player.hero).toMatchObject({hp:36,armor:15});
+  });
+  it('Black Hole exiles both sides without triggering final abilities or affecting Legendary creatures',()=>{
+    const s=game();
+    const own=placeMinionInSlot(s,'player',getCardDef(id(30)),'own',0);
+    placeMinionInSlot(s,'ai',getCardDef(id(27)),'enemy',0);
+    placeMinionInSlot(s,'ai',getCardDef('dec12-black-086'),'legend',1);
+    s.players.player.hero.hp=30;
+    const {state}=play(s,id(17));
+    expect(state.players.player.hero.hp).toBe(30);
+    expect(state.players.player.exiledCards?.some(c=>c.instanceId===own.instanceId)).toBe(true);
+    expect(state.players.ai.exiledCards?.some(c=>c.instanceId==='enemy')).toBe(true);
+    expect(state.players.ai.board[1]?.instanceId).toBe('legend');
+    expect(state.players.player.graveyard.some(c=>c.instanceId===own.instanceId)).toBe(false);
+  });
+  it('graveyard theft transfers up to eight real non-Legendary entries without generating resource',()=>{
+    const s=game();s.players.ai.graveyard=Array.from({length:10},(_,i)=>({cardId:'dawn_squire',instanceId:'victim'+i}));
+    s.players.ai.graveyard.push({cardId:'dec12-black-086',instanceId:'legend'});
+    const before={...s.players.player.resources};
+    const r=play(s,id(16));
+    expect(r.state.players.player.graveyard.filter(c=>c.instanceId.startsWith('victim'))).toHaveLength(8);
+    expect(r.state.players.ai.graveyard.map(c=>c.instanceId)).toContain('legend');
+    expect(r.state.players.ai.graveyard).toHaveLength(3);
+    expect(r.state.players.player.resources.WHITE).toBe(before.WHITE);
+  });
+  it.each([[34,30,2],[35,20,4],[36,10,3]])('updates vampire %i at the inclusive HP threshold and grants Flying only at night',(n,threshold,buff)=>{
+    const s=game(), d=getCardDef(id(n)), p=s.players.player;
+    const m=placeMinionInSlot(s,'player',d,'vamp',0);
+    p.hero.hp=threshold+1;
+    expect(getEffectiveCreatureStats(s,m).attack).toBe(d.attack);
+    p.hero.hp=threshold;
+    expect(getEffectiveCreatureStats(s,m).attack).toBe(d.attack!+buff);
+    expect(getEffectiveCreatureStats(s,m).keywords).not.toContain('FLYING');
+    s.timeOfDay='NIGHT';expect(getEffectiveCreatureStats(s,m).keywords).toContain('FLYING');
+  });
+  it('the undead seamstress heals its own hero on an ordinary death',()=>{
+    const s=game();s.players.player.hero.hp=12;
+    const m=placeMinionInSlot(s,'player',getCardDef(id(30)),'seamstress',0);
+    expect(getEffectiveCreatureStats(s,m).attack).toBe(4);
+    resolveDeaths(s,[],new Set([m.instanceId]));
+    expect(s.players.player.hero.hp).toBe(16);
+  });
+  it('Blood Rain ticks on exactly three future owner starts, and heals on the fourth',()=>{
+    const s=game();s.players.player.hero.hp=35;s.players.player.hero.armor=9;
+    const {state}=play(s,id(24)); const hp=()=>state.players.player.hero.hp;
+    expect(hp()).toBe(35);
+    for (const want of [31,27,23,39]) {
+      state.activePlayer='ai';state.turnNumber++;startTurn(state,'ai',[]);
+      expect(hp()).toBe(want===39?23:want+4);
+      state.activePlayer='player';state.turnNumber++;startTurn(state,'player',[]);
+      expect(hp()).toBe(want);
+    }
+    expect(state.players.player.hero.armor).toBe(9);
+  });
+  it('Evangeline’s room counts the two older copies but not its resolving cast',()=>{
+    const s=game();s.players.player.hero.hp=15;
+    s.players.player.graveyard=Array.from({length:2},(_,i)=>({cardId:id(12),instanceId:'room'+i}));
+    expect(play(s,id(12)).state.players.player.hero.hp).toBe(27);
+  });
+  it('Evangeline’s chamber spends six Purple mana, heals six and gives each clone exactly one persistent keyword',()=>{
+    const s=game();s.players.player.hero.hp=24;
+    const field=play(s,id(10)).state;
+    const {state}=dispatchAction(field,{type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId:'play',abilityId:'evangeline-chamber'});
+    const p=state.players.player;
+    expect(p.manaPool.BLACK).toBe(26);
+    expect(p.hero.hp).toBe(30);
+    const clones=p.board.filter(c=>c?.cardId===id(11));
+    expect(clones).toHaveLength(2);
+    for(const clone of clones) {
+      expect(clone?.keywords.filter(k=>['FLYING','ARMOR_PIERCE','HASTE','LIFELINK','HEALING'].includes(k))).toHaveLength(1);
+      expect(clone?.tempKeywords).toEqual([]);
+    }
+    resolveDeaths(state,[],new Set([clones[0]!.instanceId]));
+    expect(p.hero.hp).toBe(26);
+  });
+
+});
