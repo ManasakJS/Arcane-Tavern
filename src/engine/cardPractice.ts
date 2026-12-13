@@ -1,3 +1,4 @@
+import {FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD} from './frostWave';
 import { findCardDef, getAllDecks, getCardDef } from './cardRegistry';
 import { placeMinionInSlot } from './effects';
 import { createMatch } from './reducer';
@@ -33,6 +34,16 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   if (card.id === 'dec12-black-034' || card.id === 'dec13-purple-010') player.hero.hp = player.hero.maxHp - 8;
   player.hand = [{ instanceId: `c${state.nextInstanceNum++}`, cardId }];
   const practiceCard=(id:string)=>({cardId:id,instanceId:`c${state.nextInstanceNum++}`});
+  if(cardId==='dec13-frost-001'||cardId==='dec13-frost-013'){
+    player.hand.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE].flatMap(id=>[practiceCard(id),practiceCard(id)]));
+  }
+  if(['dec13-frost-022','dec13-frost-023','dec12-blue-023'].includes(cardId)){
+    player.graveyard.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD].flatMap(id=>Array.from({length:3},()=>practiceCard(id))));
+  }
+  if(cardId==='dec13-frost-008'||cardId==='dec13-frost-009') {
+    player.hand.push(practiceCard('dec13-frost-004'));
+    player.deck.unshift(practiceCard('dec13-frost-005'),practiceCard('dec13-frost-010'));
+  }
   if(card.graveyardCardX)player.graveyard.push(...Array.from({length:6},()=>practiceCard(card.graveyardCardX!)));
   if(card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING'))player.hero.hp=15;
   if(cardId==='dec13-green-007'){
@@ -114,5 +125,11 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
       if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }
   }
+  if (cardId==='dec13-frost-015'||cardId==='dec11-blue-008') {
+    const examples=state.players.ai.board.filter(Boolean).slice(0,3);
+    for (const creature of examples) if(creature){creature.statuses.wet=2;creature.statuses.wetTurns=[2,2];}
+  }
+  if(cardId==='dec13-frost-003')for(const m of player.board)if(m){m.tapped=false;m.summoningSickness=false;}
+  if(cardId==='dec13-frost-016')player.resources.BLUE=Math.max(6,player.resources.BLUE);
   return state;
 }

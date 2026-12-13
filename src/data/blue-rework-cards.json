@@ -286,14 +286,10 @@
     "rarity": "EPIC",
     "keywords": [],
     "targetRequirement": "ANY_MINION",
-    "effects": [
-      {
-        "type": "BOUNCE_MINION"
-      }
-    ],
+    "effects": [],
     "collectible": true,
-    "description": "นำครีเชอร์ที่ติด Wet อย่างน้อย 4 Stack กลับขึ้นมือเจ้าของ",
-    "descriptionEn": "Return one creature with at least 4 Wet stacks to its owner’s hand.",
+    "description": "เลือกครีเชอร์บนสนามที่ติด Wet อย่างน้อย 2 Stack สูงสุด 2 ตัว ยกเว้นระดับ Legendary แล้วนำกลับขึ้นมือเจ้าของ",
+    "descriptionEn": "Return up to two non-Legendary creatures with at least 2 Wet stacks to their owners’ hands.",
     "art": {
       "theme": "frost",
       "emblem": "water",
@@ -303,8 +299,18 @@
     "creatureTargetFilter": {
       "minStatusStacks": {
         "status": "wet",
-        "amount": 4
-      }
+        "amount": 2
+      },
+      "notLegendary": true
+    },
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 2,
+      "effects": [
+        {
+          "type": "BOUNCE_MINION"
+        }
+      ]
     }
   },
   {

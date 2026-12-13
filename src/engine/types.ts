@@ -221,6 +221,7 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | { type: "FROST_WAVE"; action: import("./frostWave").FrostAction; mode?: import("./frostWave").FrostMode; count?: number; repeat?: boolean; damage?: number; wet?: number; discount?: boolean }
   | { type: 'PURPLE_SIDE'; action: 'FIRE_SKELETONS' | 'DARKNESS' | 'PAIN_SPELL' | 'RISK_HEALING' | 'BLOODY_GRIN' }
   | {type:'MIDAS'; action:import('./midas').MidasEffect}
   | { type: 'QUEEN_YELLOW_BLESSING' }
@@ -422,7 +423,7 @@ export type CardEffect =
   | { type: 'BOUNCE_MINION'; ownerDraws?: number; permanentColoredDiscount?: number }
   | { type: 'PUT_CREATURE_UNDER_DECK' }
   | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
-  | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; anyEmptySlot?: true }
+  | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; anyEmptySlot?: true; frostSwap?: true }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
   | { type: 'REMOVE_CREATURE_ARMOR'; amount: number }
@@ -718,6 +719,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  frostFreeCastTurn?: number;
   midasGauntletBonus?: number;
   midasTradeChance?: number;
   /** Original owner when Fog redirected this publicly known card to another graveyard. */
@@ -832,6 +834,10 @@ export interface MinionInstance {
   tapped: boolean;
   summoningSickness: boolean;
   activatedUsedThisTurn: boolean;
+  frostAbilityTurn?: number;
+  frostAbilityUses?: number;
+  frostDualEdgeTurn?: number;
+  frostDualEdgeStacks?: number;
   activatedUseCount?: number;
   /** Replaced, never mutated, when the creature reacts during a global turn. */
   totalDeathReactions?: number;
@@ -841,6 +847,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  frostMaxManaBonus?: number;
   ownerTurnAbilityCooldown?: number;
   instanceId: string;
   cardId: string;
@@ -912,6 +919,7 @@ export interface PlayerState {
   whiteReflectionThroughTurn?: number;
   whiteInfirmaryThroughTurn?: number;
   blueManaSpent?: number;
+  frostStoneReward?: { turn: number; spentBefore: number; temporary: number; rewards: number };
   flaskBlueThisTurn?: number;
   centerLockedThroughTurn?: number;
   evangelineCostTurns?: number[];

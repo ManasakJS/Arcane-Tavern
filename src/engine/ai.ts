@@ -1,3 +1,4 @@
+import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from './frostWave';
 import { creatureSleepStacks } from './greenHydraQueen';
 import {isMidasHandChoice,autoMidasHandChoice} from './midas';
 import {EXCALIBUR_WAVE, getActiveCombatWear} from './midasQueen';
@@ -450,6 +451,7 @@ function chooseOptimalPlayXValue(
   state: GameState,
   def: CardDefinition,
 ): number | null {
+  if(def.id===FROST_AVATAR_RITUAL)return Math.max(0,...getFrostAvatarOptions(state,"ai"))||null;
   const maxX = getMaxPayableX(state, 'ai', def, def.manaCost);
   if (!def.manaCost.hasX) return 0;
   if (def.graveyardCardX) return maxX>=3 ? maxX - maxX%3 : null;

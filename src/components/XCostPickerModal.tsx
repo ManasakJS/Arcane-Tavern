@@ -1,3 +1,4 @@
+import {FROST_AVATAR_RITUAL,FROST_ICE_KNIFE,getFrostAvatarOptions} from '@/engine/frostWave';
 import { isLeviathanPair,LEVIATHAN_ID,LEVIATHAN_PIECES } from '@/engine/glojoConfirmed';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
@@ -96,9 +97,11 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   const printed = picker?.mode === 'PLAY_CARD' ? getCardDef(picker.cardId) : undefined;
   const minX = printed?.xMustUseAllOf && picker ? picker.maxX : printed ? getMinimumX(printed.manaCost) : 0;
   const [xValue, setXValue] = useState<number>(1);
+  const [avatarCount,setAvatarCount] = useState(1);
 
   useEffect(() => {
     if (!picker) return;
+    setAvatarCount(1);
     setXValue((getCardDef(picker.cardId).whiteAurelia||picker.cardId===LEVIATHAN_ID)?0:Math.max(minX,picker.maxX>=1?1:0));
   }, [picker, minX]);
 
@@ -107,7 +110,7 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onCancel();
-      } else if (e.key === 'Enter' && picker.mode !== 'ABILITY_PAYMENT') {
+      } else if (e.key === 'Enter' && picker.mode !== 'ABILITY_PAYMENT' && picker.cardId!==FROST_AVATAR_RITUAL) {
         if(picker.cardId===LEVIATHAN_ID && !isLeviathanPair(xValue))return;
         if (xValue >= Math.max(minX,getCardDef(picker.cardId).whiteAurelia?1:0) && xValue <= picker.maxX) onConfirm(xValue);
       }
@@ -180,6 +183,26 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   }, [cardDef, picker, activeAbility, xValue, locale, t]);
 
   if (!picker || !cardDef || !baseCost) return null;
+  if(cardDef.id===FROST_AVATAR_RITUAL&&picker.mode==='PLAY_CARD'){
+    const all=getFrostAvatarOptions(gameState,'player');
+    const sizes=[...new Set(all.map(x=>Math.ceil(x/6)))];
+    const options=all.filter(x=>Math.ceil(x/6)===avatarCount).map(x=>(x-1)%6+1);
+    const x=(avatarCount-1)*6+xValue;
+    return <div role="dialog" aria-modal="true" aria-label={t('เลือกร่างจำแลงน้ำ','Choose Water Avatars')} className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4">
+      <div className="tavern-dialog w-full max-w-md rounded-2xl p-5 space-y-3">
+        <h2>{t('เลือกร่างจำแลงน้ำ','Choose Water Avatars')}</h2>
+        <div>{t('จำนวนร่าง · มานาฟ้าสูงสุดที่เสีย','Avatars · maximum blue mana lost')}</div>
+        <div className="flex flex-wrap gap-2">{sizes.map(n=><button type="button" key={n} aria-pressed={avatarCount===n} onClick={()=>setAvatarCount(n)}
+          className="min-h-11 rounded border px-3 aria-pressed:bg-cyan-900">{n} · {4*n}</button>)}</div>
+        <div>{t('หยดน้ำที่ใช้ · HP ของแต่ละร่าง','Drops spent · HP of each avatar')}</div>
+        <div className="flex flex-wrap gap-2">{options.map(n=><button type="button" key={n} aria-pressed={xValue===n} onClick={()=>setXValue(n)}
+          className="min-h-11 rounded border px-3 aria-pressed:bg-cyan-900">{n}</button>)}</div>
+        <div className="flex justify-between"><button type="button" onClick={onCancel} className="p-2">{t('ยกเลิก','Cancel')}</button>
+          <button type="button" disabled={!all.includes(x)} onClick={()=>onConfirm(x)}
+          className="rounded bg-cyan-400 px-4 py-2 text-black disabled:opacity-40">{t('ยืนยัน','Confirm')}</button></div>
+      </div>
+    </div>;
+  }
   if (cardDef.id===LEVIATHAN_ID && picker.mode==='ACTIVATE_ABILITY') {
     return <div role="dialog" aria-modal="true" aria-label={t('เลือกคอมโบเลวีอาธาน','Choose Leviathan spells')} className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4">
       <div className="tavern-dialog w-full max-w-md rounded-2xl p-5 space-y-3">
@@ -218,13 +241,14 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
         </h2>
         {cardDef.activatedAbility?.paymentOptions?.map((option,index) => {
           const legal = canActivateAbility(gameState,'player',sourceKind,instanceId,abilityId,0,option.mode).valid;
-          const count = option.effects.find(e=>e.type==='ADD_GENERATED_CARD_TO_HAND')?.count ?? 0;
+          const generated = option.effects.find(e=>e.type==='ADD_GENERATED_CARD_TO_HAND');
+          const count = generated?.count ?? 0;
           const label = option.mode === 'MAX_MANA'
             ? t(`ลดมานาฟ้าสูงสุด ${option.amount} หน่วย`,`Lose ${option.amount} maximum blue mana`)
             : t(`จ่ายมานาฟ้า ${option.amount} หน่วย`,`Spend ${option.amount} blue mana`);
           return <button key={option.mode} type="button" disabled={!legal} onClick={()=>onConfirm(index)}
             className="block w-full p-3 rounded-lg text-left border border-cyan-300/60 text-cyan-100 disabled:opacity-35">
-            <strong>{label}</strong> · {t(`รับมีดน้ำบิน ${count} ใบ`,`Create ${count} Water Blades`)}
+            <strong>{label}</strong> · {generated?.cardId===FROST_ICE_KNIFE?t(`รับมีดน้ำแข็งบิน ${count} ใบ`,`Create ${count} Flying Frost Knives`):t(`รับมีดน้ำบิน ${count} ใบ`,`Create ${count} Water Blades`)}
           </button>;
         })}
         <button type="button" onClick={onCancel} className="p-2 text-tavern-parchment">{t('ยกเลิก','Cancel')}</button>

@@ -1,0 +1,252 @@
+import { findCardDef,getCardDef } from './cardRegistry';
+import { allocEventId,allocInstanceId,applyDamage,applyStatus,addCardToGraveyard,drawCards,emitManaUpdated,findMinionOnBoard,resolveDeaths,resolveEffects,spendSupplementalResource,placeMinionInSlot,chooseFreeBoardSlot,setCreatureTapped } from './effects';
+import { getEffectiveCreatureStats,getBoardMinions,getFreeBoardSlots } from './positioning';
+import { nextInt,shuffleWithRng } from './rng';
+import { isFrozen,MAX_MANA_PER_COLOR,type ActivatedAbility,type CardDefinition,type CardEffect,type CardInstance,type FieldInstance,type GameState,type PlayerId,type TargetRef } from './types';
+import { getOpponentId,getTargetRejectionReason,getValidTargetsForRequirement,hasKeyword } from './validation';
+import { getWhiteZone } from './whiteTime';
+import { recordPermanentExile } from './grayTimeline';
+import type { GameEvent } from './events';
+
+const F=(n:number)=>'dec13-frost-'+String(n).padStart(3,'0');
+export const FROST_QINGLING=F(1), FROST_ACADEMY=F(2),FROST_AVATAR_RITUAL=F(16);
+export const FROST_WATER_KNIFE='dec11-blue-046', FROST_ICE_KNIFE=F(21), FROST_WATER_SWORD='dec12-blue-021';
+export const FROST_BLADE_IDS=[FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD] as const;
+const ALL_BLADES=new Set<string>(FROST_BLADE_IDS);
+const COMBOS: readonly [string,string,string][]=[
+  [F(4),F(5),F(6)],['dec12-blue-018',F(10),F(11)],['dec12-blue-019',F(18),F(19)],['dec12-blue-023',F(22),F(23)],
+];
+export const FROST_COMBO_PARTS=new Set(COMBOS.flatMap(([a,b])=>[a,b]));
+export type FrostAction='TRAIN'|'FREE_BLADES'|'STONE_SCHEDULE'|'STONE_START'|'SEARCH_COMBO'|'VOLLEY'|'DUAL_EDGE'|'RAIN'|'AVATARS'|'MASTER_ETB'|'KNIFE'|'SPEED'|'QINGLING'|'ACADEMY';
+export type FrostMode='FREEZE'|'MIXED'|'MIX_FROZEN'|'WATER_DAMAGE';
+type FrostEffect=Extract<CardEffect,{type:'FROST_WAVE'}>;
+
+export function combineFrostHand(state:GameState, owner:PlayerId, discountFor?:string):void {
+  const p=state.players[owner];
+  for(const [a,b,into] of COMBOS) {
+    for (;;) {
+      const i=p.hand.findIndex(c=>c.cardId===a);const j=p.hand.findIndex(c=>c.cardId===b);
+      if(i<0||j<0)break;
+      const plate:CardInstance={cardId:into,instanceId:allocInstanceId(state)};
+      if(p.hand[i].instanceId===discountFor||p.hand[j].instanceId===discountFor) {
+        const color=getCardDef(into).colors[0]!;
+        plate.coloredManaDiscount={[color]:1};
+      }
+      p.hand[Math.min(i,j)]=plate;
+      p.hand.splice(Math.max(i,j),1);
+    }
+  }
+}
+
+export function getFrostAbilityCost(ability:ActivatedAbility, source:FieldInstance|{activatedUseCount?:number}) {
+  if(ability.id!=='frost-arcane-academy')return undefined;
+  return {colored:{BLUE:Math.min(20,2+(source.activatedUseCount??0)*3)},generic:0};
+}
+
+export function hasFrostBladeInHand(state:GameState,owner:PlayerId):boolean {
+  return state.players[owner].hand.some(c=>ALL_BLADES.has(c.cardId));
+}
+
+export function getFrostAvatarOptions(state:GameState,owner:PlayerId):number[] {
+  const p=state.players[owner];
+  const choices:number[]=[];
+  const cap=Math.min(3,Math.floor(p.maxManaPool.BLUE/4),getFreeBoardSlots(p).length);
+  for(let count=1;count<=cap;count++) {
+    for(let drops=1;drops<=Math.min(6,p.resources.BLUE);drops++) choices.push((count-1)*6+drops);
+  }
+  return choices;
+}
+
+export function enterFrostAcademy(state:GameState,owner:PlayerId,events:GameEvent[]) {
+  const p=state.players[owner];
+  if(p.field?.cardId!==FROST_ACADEMY)return;
+  const bonus=Math.min(2,MAX_MANA_PER_COLOR-p.maxManaPool.BLUE);
+  p.field.frostMaxManaBonus=bonus;
+  p.maxManaPool.BLUE+=bonus;
+  // Like most max-mana growth effects, aura increases capacity, not current mana.
+  if(bonus)emitManaUpdated(state,owner,events);
+}
+
+export function leaveFrostAcademy(state:GameState,owner:PlayerId,field:FieldInstance,events:GameEvent[]) {
+  if(field.cardId!==FROST_ACADEMY||!field.frostMaxManaBonus)return;
+  resolveEffects(state,owner,getCardDef(field.cardId),field.instanceId,undefined,events,0,
+    [{type:'MODIFY_COLOR_MAX_MANA',color:'BLUE',amount:-field.frostMaxManaBonus}]);
+}
+
+export function settleFrostStoneTurn(state:GameState, owner:PlayerId,events:GameEvent[]):void {
+  const p=state.players[owner];const reward=p.frostStoneReward;
+  if(!reward || reward.turn!==state.turnNumber)return;
+  delete p.frostStoneReward;
+  const spent=p.blueManaSpent??0;
+  if(p.manaPool.BLUE>=2&&spent>reward.spentBefore) {
+    resolveEffects(state,owner,getCardDef(F(7)),'frost-stone',undefined,events,0,
+      [{type:'MODIFY_COLOR_MAX_MANA',color:'BLUE',amount:2*reward.rewards}]);
+  }
+  p.manaPool.BLUE=Math.max(0,p.manaPool.BLUE-Math.max(0,reward.temporary-(spent-reward.spentBefore)));
+  emitManaUpdated(state,owner,events);
+}
+
+export function resolveFrostEffect(
+  state:GameState,owner:PlayerId,card:CardDefinition,source:string,target:TargetRef|undefined,events:GameEvent[],x:number,effect:FrostEffect,
+):void {
+  const p=state.players[owner];const opposite=getOpponentId(owner); const enemy=state.players[opposite];
+  const enemyHero={kind:'HERO',playerId:opposite} as const;
+  const ref=(instanceId:string)=>({kind:'MINION',instanceId}) as const;
+  const living=()=>getBoardMinions(enemy).filter(m=>getEffectiveCreatureStats(state,m).health>0);
+  const roll=(n:number)=>{const r=nextInt(state.rngState,n);state.rngState=r.nextState;return r.value;};
+  const status=(target:TargetRef,key:'wet'|'freeze',amount:number)=>applyStatus(state,owner,target,key,amount,events);
+  const dealt=(target:TargetRef,amount:number)=>applyDamage(state,owner,source,card.id,target,amount,events);
+  const gen=(id:string,count:number,free=false)=>{
+    for(let i=0;i<count;i++) p.hand.push({cardId:id,instanceId:allocInstanceId(state),...(free && {frostFreeCastTurn:state.turnNumber})});
+  };
+  const remove=(cards:CardInstance[],from:'hand'|'graveyard')=>{
+    if(!cards.length)return;
+    const ids=new Set(cards.map(c=>c.instanceId));
+    p[from]=p[from].filter(c=>!ids.has(c.instanceId));
+    if(from==='graveyard') {
+      for(const c of cards)recordPermanentExile(state,owner,c);
+      events.push({id:allocEventId(state),type:'GRAVEYARD_UPDATED',playerId:owner,count:p.graveyard.length,removedCardIds:cards.map(c=>c.cardId)});
+    } else for(const c of cards)addCardToGraveyard(state,owner,c,events,false);
+  };
+  const hasState=(t:TargetRef,key:'freeze'|'wet')=>{
+    const st=t.kind==='HERO'?state.players[t.playerId].hero.statuses:findMinionOnBoard(state,t.instanceId)?.minion.statuses;
+    return !!st && (key==='freeze'?isFrozen(st):st.wet>0);
+  };
+
+  switch(effect.action) {
+    case 'TRAIN': {
+      for(const m of getBoardMinions(p)) {
+        if(m.tapped||isFrozen(m.statuses)||(m.summoningSickness&&!hasKeyword(m,'HASTE',state))||hasKeyword(m,'UNTAPPABLE',state)||getWhiteZone(state,m,'BOUNDARY'))continue;
+        setCreatureTapped(state,owner,m,true,events);
+        if(m.tapped)gen(roll(2)===0?FROST_WATER_KNIFE:FROST_ICE_KNIFE,2);
+      }
+      return;
+    }
+    case 'FREE_BLADES':
+      gen(FROST_WATER_KNIFE,8,true);gen(FROST_ICE_KNIFE,8,true);return;
+    case 'STONE_SCHEDULE':
+      resolveEffects(state,owner,card,source,undefined,events,0,[{
+        type:'SCHEDULE_TURN_EFFECTS',turns:4,onceOn:'NEXT_OWNER_TURN',effects:[{type:'FROST_WAVE',action:'STONE_START'}],
+      }]);return;
+    case 'STONE_START': {
+      const reward=p.frostStoneReward;
+      const temporary=Math.min(2,MAX_MANA_PER_COLOR-p.manaPool.BLUE);
+      p.frostStoneReward={turn:state.turnNumber,spentBefore:p.blueManaSpent??0,temporary:(reward?.temporary??0)+temporary,rewards:(reward?.rewards??0)+1};
+      p.manaPool.BLUE+=temporary;emitManaUpdated(state,owner,events);return;
+    }
+    case 'SEARCH_COMBO':
+      for(let i=0;i<(effect.count??1);i++) {
+        const idx=p.deck.findIndex(c=>findCardDef(c.cardId)?.keywords.includes('COMBO'));
+        if(idx<0)break;
+        const found=drawCards(state,owner,1,events,idx)[0];
+        if(effect.discount&&found)combineFrostHand(state,owner,found.instanceId);
+      }return;
+    case 'VOLLEY': {
+      const victims=living();
+      if(!victims.length)return;
+      const mode=effect.mode??'FREEZE';
+      const shuffled=effect.repeat?undefined:shuffleWithRng(victims,state.rngState);
+      if(shuffled)state.rngState=shuffled.nextState;
+      for(let i=0;i<(effect.count??1);i++) {
+        const pool=effect.repeat?living():undefined;
+        const victim=pool?(pool.length?pool[roll(pool.length)]:undefined):shuffled?.items[i];
+        if(!victim)break;
+        const t=ref(victim.instanceId);
+        if(hasState(t,'freeze')||(mode==='MIXED'&&hasState(t,'wet'))) {
+          dealt(t,effect.damage??1);
+          if(getEffectiveCreatureStats(state,victim).health<=0)resolveDeaths(state,events);
+        } else {
+          const key=mode==='FREEZE'||roll(2)===0?'freeze':'wet';
+          status(t,key,key==='wet'?effect.wet??1:1);
+        }
+      }return;
+    }
+    case 'DUAL_EDGE': {
+      const m=target?.kind==='MINION'?findMinionOnBoard(state,target.instanceId)?.minion:undefined;
+      if(m){m.frostDualEdgeStacks=(m.frostDualEdgeTurn===state.turnNumber?(m.frostDualEdgeStacks??0):0)+1;m.frostDualEdgeTurn=state.turnNumber;}
+      return;
+    }
+    case 'RAIN': {
+      const blades=p.hand.filter(c=>c.cardId===FROST_WATER_KNIFE||c.cardId===FROST_ICE_KNIFE);
+      if(!blades.length)return;
+      for (const blade of blades) {
+        const bladeDef=getCardDef(blade.cardId);
+        const choices=getValidTargetsForRequirement(state,owner,bladeDef.targetRequirement).filter(t=>!getTargetRejectionReason(state,owner,bladeDef,t)&&(t.kind==='HERO' ? t.playerId===opposite : living().some(m=>m.instanceId===t.instanceId)));
+        if(!choices.length)continue; // No legal enemy target, keep this blade in hand.
+        const target=choices[roll(choices.length)]!;
+        p.hand=p.hand.filter(c=>c.instanceId!==blade.instanceId);
+        events.push({id:allocEventId(state),type:'SPELL_CAST',playerId:owner,instanceId:blade.instanceId,cardId:blade.cardId,target});
+        const doomed=resolveEffects(state,owner,bladeDef,blade.instanceId,target,events);
+        addCardToGraveyard(state,owner,blade,events,false);
+        resolveDeaths(state,events,doomed);
+        if(enemy.hero.hp<=0)break;
+      }
+      return;
+    }
+    case 'AVATARS': {
+      if(!getFrostAvatarOptions(state,owner).includes(x))return;
+      const count=Math.ceil(x/6);const droplets=(x-1)%6+1;
+      spendSupplementalResource(state,owner,"BLUE",droplets,events);
+      resolveEffects(state,owner,card,source,undefined,events,0,[{type:'MODIFY_COLOR_MAX_MANA',color:'BLUE',amount:-4*count}]);
+      const avatar=getCardDef(F(17));
+      for(let i=0;i<count;i++){
+        const slot=chooseFreeBoardSlot(p);
+        if(slot===undefined)break;
+        const summoned=placeMinionInSlot(state,owner,avatar,allocInstanceId(state),slot,{isToken:true,bonusHealth:droplets-1},events);
+        summoned.baseHealth=droplets;
+      }return;
+    }
+    case 'MASTER_ETB':
+      for(const m of living()){
+        const t=ref(m.instanceId);dealt(t,2);status(t,'freeze',1);
+      }return;
+    case 'KNIFE':
+      if(target){if(hasState(target,'freeze'))dealt(target,1);else status(target,'freeze',1);}return;
+    case 'SPEED': {
+      const blades=p.graveyard.filter(c=>ALL_BLADES.has(c.cardId)).slice(0,effect.count??0);
+      remove(blades,'graveyard');
+      const mode=effect.mode;
+      const harmony=mode==='MIXED';
+      let bonus=0;
+      for(const _ of blades){
+        const pool=living();if(!pool.length)break;
+        const m=pool[roll(pool.length)]!;const t=ref(m.instanceId);
+        if(mode==='WATER_DAMAGE'||hasState(t,'freeze')||(harmony&&hasState(t,'wet'))) {
+          dealt(t,(harmony?2:1)+bonus);
+          if(getEffectiveCreatureStats(state,m).health<=0) {
+            const beforeDeath=events.length;
+            resolveDeaths(state,events);
+            if(!events.slice(beforeDeath).some(e=>e.type==='MINION_DIED'&&e.instanceId===m.instanceId))continue;
+            bonus=harmony?Math.min(7,bonus+1):bonus+1;
+            if(harmony){
+              const validStatuses:Array<'freeze'|'wet'>=[];
+              if(!hasState(enemyHero,'freeze'))validStatuses.push('freeze');
+              if(enemy.hero.statuses.wet<6)validStatuses.push('wet');
+              if(validStatuses.length){
+                const at=events.length;
+                status(enemyHero,validStatuses[roll(validStatuses.length)]!,1);
+                const applied=events[at];
+                if(applied?.type==='STATUS_APPLIED'){
+                  applied.sourceCardId=card.id;
+                  applied.sourceInstanceId=source;
+                }
+              }
+            }
+          }
+        }else status(t,mode==='FREEZE'||roll(2)===0?'freeze':'wet',1);
+      }return;
+    }
+    case 'QINGLING': {
+      const removed=p.hand.filter(c=>ALL_BLADES.has(c.cardId));remove(removed,'hand');
+      for (const _ of removed) {
+        const choices=[...living().map(m=>ref(m.instanceId)),enemyHero];
+        status(choices[roll(choices.length)]!,roll(2)===0?'freeze':'wet',1);
+      }return;
+    }
+    case 'ACADEMY': {
+      const count=Math.min(6,2+(p.field?.activatedUseCount??0));
+      if(p.field)p.field.activatedUseCount=(p.field.activatedUseCount??0)+1;
+      gen(FROST_WATER_KNIFE,count);gen(FROST_ICE_KNIFE,count);return;
+    }
+  }
+}

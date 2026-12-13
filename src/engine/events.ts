@@ -314,6 +314,8 @@ export type GameEvent =
       id: string;
       type: 'STATUS_APPLIED';
       sourcePlayerId: PlayerId;
+      sourceCardId?: string;
+      sourceInstanceId?: string;
       target: TargetRef;
       status: StatusKind;
       amount: number;

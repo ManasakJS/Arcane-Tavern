@@ -8,6 +8,7 @@ export const LEGENDARY_VOICE_IDS: ReadonlySet<string> = new Set([
   'dec11-blue-038',
   'dec11-blue-042',
   'dec11-blue-065',
+  'dec13-frost-001',
   'dec11-grn-king-hedgehog',
   'dec11-white-044',
   'dec11-white-051',

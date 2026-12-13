@@ -190,6 +190,31 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   const effects = profile?.effects ?? allEffects(card);
   const direct = profile?.direct ?? effects.some(activatesDamage);
   const foe = otherSide(cast.playerId);
+  if (card.id==='dec13-frost-023') {
+    const row=anchors.board(foe);
+    const hero=anchors.hero(foe);
+    const origin=anchors.graveyard?.(cast.playerId)??anchors.hero(cast.playerId);
+    if (!row&&!origin) return [];
+    const seed=spellSeed(card.id+cast.id);
+    const cues:SpellCue[]=[{kind:row?'wave':'ritual',cardId:card.id,at:row??origin!,width:row?.width,
+      glow:'#52caff',accent:'#a6f3fb',core:'#e7fcff',motif:'water',seed,delay:0,scale:1.08,signature:'surge'}];
+    if (hero&&(row||origin)) {
+      const first=batch.findIndex(e=>e.id===cast.id);
+      if(first!==-1)for(let i=first+1;i<batch.length&&cues.length<8;i++){
+        const event=batch[i];
+        if(event.type==='SPELL_CAST'||event.type==='CARD_PLAYED')break;
+        if(event.type!=='STATUS_APPLIED'||event.sourceCardId!==card.id||event.sourceInstanceId!==cast.instanceId||
+          event.sourcePlayerId!==cast.playerId||event.target.kind!=='HERO'||event.target.playerId!==foe||
+          (event.status!=='wet'&&event.status!=='freeze'))continue;
+        const cold=event.status==='freeze';
+        cues.push({kind:'bolt',cardId:card.id,at:hero,from:row??origin!,
+          glow:cold?'#91d9ff':'#4bdbe0',accent:cold?'#d2eeff':'#87fbf4',core:'#eaffff',
+          motif:cold?'frost':'water',signature:'bind',scale:cold?.94:.8,
+          seed:spellSeed(event.id),delay:225+(cues.length-1)*80});
+      }
+    }
+    return cues;
+  }
   if (card.id === FOREST_RECLAIM_ID) {
     const row=anchors.board(foe), at=row??anchors.hero(foe);
     if(!at)return [];

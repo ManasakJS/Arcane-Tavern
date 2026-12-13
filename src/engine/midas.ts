@@ -1,3 +1,4 @@
+import {leaveFrostAcademy} from './frostWave';
 import {recordPermanentExile} from './grayTimeline';
 import { findCardDef, getAllCards } from './cardRegistry';
 import {
@@ -179,7 +180,7 @@ export function resolveMidasEffect(s:GameState,owner:PlayerId,def:CardDefinition
     case 'LARGE_ORE':if(chance(s,50))giveMana(s,owner,4,events,'YELLOW',true);return;
     case 'MINE':{
       if(!p.field)return;
-      const field=p.field;p.field=null;
+      const field=p.field;leaveFrostAcademy(s,owner,field,events);p.field=null;
       addCardToGraveyard(s,owner,{cardId:field.cardId,instanceId:field.instanceId},events);
       for(let i=0;i<4;i++)pushCard(s,owner,midasId(10));
       return;

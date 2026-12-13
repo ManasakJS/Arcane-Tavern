@@ -1,3 +1,4 @@
+import {FROST_QINGLING,FROST_AVATAR_RITUAL,hasFrostBladeInHand,getFrostAbilityCost,getFrostAvatarOptions} from './frostWave';
 import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName } from './greenHydraQueen';
 import {isMidasRecruit,midasPlayableMana} from './midas';
 import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
@@ -180,7 +181,10 @@ export function getAdjacentMoveSlots(state: GameState, target: TargetRef, cardDe
   if (from < 0) return [];
   const anywhere = cardDef?.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT' && e.anyEmptySlot);
   const destinations = anywhere ? Array.from({ length: MAX_CREATURE_SLOTS }, (_, i) => i) : [from - 1, from + 1];
-  return destinations.filter(i => isBoardSlotAvailable(state.players[owner], i));
+  const eligibleForSwap=cardDef?.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT'&&e.frostSwap) &&
+    board.filter(c=>c && c.statuses.wet>=2).length>=2;
+  return destinations.filter(i => isBoardSlotAvailable(state.players[owner], i) ||
+    (eligibleForSwap && i!==from && (board[i]?.statuses.wet??0)>=2));
 }
 
 function checkCreatureTargetFilter(
@@ -673,13 +677,18 @@ export function canPlayCard(
     return {valid:false,reason:'Not enough graveyard resources',requiresTarget};
   }
   const effectiveX = getEffectiveXCost(state, cardDef, chosenX);
+  if(cardDef.id===FROST_AVATAR_RITUAL){
+    const choices=getFrostAvatarOptions(state,playerId);
+    if(!choices.length||(xValue!==undefined&&!choices.includes(chosenX)))
+      return {valid:false,reason:'ต้องมีช่องว่าง มานาฟ้าสูงสุดอย่างน้อย 4 และหยดน้ำอย่างน้อย 1',requiresTarget};
+  }
   if (cardDef.maxManaX && effectiveX > Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color])) {
     return {valid:false,reason:'Insufficient maximum mana for chosen X',requiresTarget};
   }
   if (cardDef.graveyardCardX && chosenX > player.graveyard.filter(c=>c.cardId===cardDef.graveyardCardX).length) {
     return {valid:false,reason:'โครงกระดูกสุสานของฝ่ายเราไม่พอ',requiresTarget};
   }
-  if (!canAffordManaCost(playableMana, cardDef.manaCost, cardDef.maxManaX || cardDef.graveyardCardX ? 0 : effectiveX)) {
+  if (!canAffordManaCost(playableMana, cardDef.manaCost, cardDef.maxManaX || cardDef.graveyardCardX || cardDef.id===FROST_AVATAR_RITUAL ? 0 : effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 
@@ -793,7 +802,14 @@ export function canActivateAbility(
   if (ability.onlyAt && state.timeOfDay !== ability.onlyAt) {
     return {valid:false, reason:ability.onlyAt === 'DAY' ? 'ใช้ความสามารถได้เฉพาะกลางวัน' : 'ใช้ความสามารถได้เฉพาะกลางคืน', requiresTarget:false};
   }
-  if(ability.id==='midas-castle-miners'&&!player.hand.some(c=>c.cardId==='dec13-midas-009'||c.cardId==='dec13-midas-010'))
+  if(cardDef.id===FROST_QINGLING) {
+    if(minionSource?.frostAbilityTurn===state.turnNumber&&(minionSource.frostAbilityUses??0)>=2)
+      return {valid:false,reason:'ใช้ความสามารถครบ 2 ครั้งแล้ว',requiresTarget:false};
+    if(!hasFrostBladeInHand(state,playerId))
+      return {valid:false,reason:'ต้องมีมีดน้ำบิน มีดน้ำแข็งบิน หรือดาบน้ำบินในมือ',requiresTarget:false};
+    if(xValue!==0)return {valid:false,reason:'ความสามารถนี้ทิ้งคมดาบที่เข้าเงื่อนไขทั้งหมด โดยไม่ต้องเลือกจำนวน',requiresTarget:false};
+  }
+  if(ability.id==='midas-castle-miners' &&!player.hand.some(c=>c.cardId==='dec13-midas-009'||c.cardId==='dec13-midas-010'))
     return {valid:false,reason:'ต้องมีก้อนทองในมือเพื่อจ่าย',requiresTarget:false};
   if (cardDef.id === MIDAS_SUPPORT_IDS.village && midasVillageCandidates(state).length < 2) {
     return {valid:false,reason:'ต้องมีครีเชอร์ค่าร่าย 0 บนสนาม 2 ตัว',requiresTarget:false};
@@ -892,7 +908,7 @@ export function canActivateAbility(
     if (!legal) return {valid:false,reason:'Not enough mana for this activation',requiresTarget};
   }
   const effectiveX = getEffectiveXCost(state, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
-  if (!canAffordManaCost(midasPlayableMana(player), (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
+  if (!canAffordManaCost(midasPlayableMana(player), getFrostAbilityCost(ability,source) || (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
 

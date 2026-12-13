@@ -1,3 +1,4 @@
+import {drawFrostLegendary,drawFrostAcademyPortrait,frostLegendaryCardClip,frostLegendaryDuration,warmFrostLegendary,QINGLING_ID,FROST_ACADEMY_ID,type FrostLegendaryClip} from '@/vfx/frostLegendaryNative';
 import { drawGreenLegendary, greenLegendaryArrival, greenLegendaryCardClip, greenLegendaryDuration, greenLegendaryShift, warmGreenLegendary, type GreenLegendaryClip } from '@/vfx/greenLegendaryNative';
 import { drawHydraQueenShift, hydraQueenShiftDuration, hydraQueenShifts, warmHydraQueenShift } from '@/vfx/greenHydraShift';
 import { hasBakedSpellIntro, warmLegendaryIntro, drawLegendaryIntro, MIDAS_NATIVE_PROP_IDS } from '@/vfx/legendaryRefresh';
@@ -36,7 +37,7 @@ import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
 import { getSlotCenter, getTargetCenter } from '@/vfx/domCoords';
 import {
   drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
-  LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, type LegendarySummon,
+  LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, getLegendarySummonArtwork, type LegendarySummon,
 } from '@/vfx/legendarySummon';
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
@@ -48,7 +49,7 @@ import { ERESA_DAY, ERESA_NIGHT } from '@/engine/glojoConfirmed';
 
 type SummonFx = {
   instanceId: string; side: PlayerId; slot: number; queuedAt: number;
-  summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey; greenScene?:GreenLegendaryClip;
+  summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey; greenScene?:GreenLegendaryClip; frostScene?:FrostLegendaryClip;
   particles: ReturnType<typeof legendaryParticles>; startedAt?: number; at?: Point;
 };
 
@@ -117,7 +118,7 @@ export function VfxCanvas() {
     }
 
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
-    const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean}> = [];
+    const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement}> = [];
     const ritualSince:Partial<Record<PlayerId,number>>={};
     const ritualMarks:Array<{side:PlayerId;target:import('@/engine/types').TargetRef;slot?:number;start:number}> = [];
     const seenChamberEvents=new Set<string>();
@@ -136,6 +137,7 @@ export function VfxCanvas() {
       warmLegendaryIntro(inspectedId,high);
       warmGreenSpell(inspectedId,!high);
       warmGreenLegendary(greenLegendaryCardClip(inspectedId),high);
+      warmFrostLegendary(frostLegendaryCardClip(inspectedId),high);
       if(inspectedId===PURPLE_BLACK_HOLE)warmPurpleBlackHole(high);
       if(inspectedId===ROTTEN_BLOOD_QUEEN)warmPurpleNative('queen-summon',high);
       if(inspectedId===EVANGELINE_CHAMBER)warmPurpleNative('chamber-entry',high);
@@ -238,6 +240,15 @@ export function VfxCanvas() {
         midasProps.push({id:event.cardId,side:event.playerId,start:performance.now()});
         wake();
       }
+      if (!reduceMotion?.matches && (event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED') && event.cardId===FROST_ACADEMY_ID) {
+        const ritual=event.type==='ABILITY_ACTIVATED';
+        const key=ritual?'academy-activate':'academy-arrival';
+        warmFrostLegendary(key,narrativeWantsHD());
+        if(midasProps.length>=3)midasProps.shift();
+        midasProps.push({id:event.cardId,side:event.playerId,start:performance.now(),ritual,
+          portrait:ritual?undefined:prepareLegendaryImage(getLegendarySummonArtwork(FROST_ACADEMY_ID))});
+        wake();
+      }
       if (event.type==='FIELD_PLAYED' && event.cardId===EVANGELINE_CHAMBER ||
           event.type==='ABILITY_ACTIVATED' && event.cardId===EVANGELINE_CHAMBER && event.abilityId==='evangeline-chamber') {
         if(!seenChamberEvents.has(event.id)){
@@ -267,6 +278,7 @@ export function VfxCanvas() {
       }
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
         warmGreenLegendary(greenLegendaryCardClip(event.cardId),narrativeWantsHD());
+        warmFrostLegendary(frostLegendaryCardClip(event.cardId),narrativeWantsHD());
         warmLegendaryIntro(event.cardId,narrativeWantsHD());
         if(event.cardId===LEDGER_ID)warmSevenCities(narrativeWantsHD());
         if(event.cardId===TIME_DUEL_ID)warmTimeDuel();
@@ -294,13 +306,15 @@ export function VfxCanvas() {
         if(summon?.nativeId)warmLegendaryIntro(summon.nativeId,narrativeWantsHD());
         if (!summon) return;
         const greenScene=greenLegendaryArrival(event.cardId);
+        const frostScene=event.cardId===QINGLING_ID?'qingling-arrival':undefined;
+        if(frostScene&&!reduceMotion?.matches)warmFrostLegendary(frostScene,narrativeWantsHD());
         if(greenScene&&!reduceMotion?.matches)warmGreenLegendary(greenScene,narrativeWantsHD());
         if(seenSummons.size >= 128) seenSummons.delete(seenSummons.values().next().value!);
         seenSummons.add(event.id);
         if (summonFx.length >= 3) summonFx.shift();
         const manorScene=event.cardId===EVANGELINE_HUMAN?'eva-summon-day':event.cardId===EVANGELINE_VAMPIRE?'eva-summon-night':event.cardId===ROTTEN_BLOOD_QUEEN?'queen-summon':undefined;
         if(manorScene&&!reduceMotion?.matches)warmPurpleNative(manorScene,narrativeWantsHD());
-        summonFx.push({ instanceId: event.instanceId, side: event.playerId,manorScene,greenScene,
+        summonFx.push({ instanceId: event.instanceId, side: event.playerId,manorScene,greenScene,frostScene,
           slot: event.slotIndex ?? event.boardIndex, summon,
           image: reduceMotion?.matches ? undefined : prepareLegendaryImage(summon.url),
           particles: legendaryParticles(event.id), queuedAt: performance.now() });
@@ -378,6 +392,14 @@ export function VfxCanvas() {
         }
         for(let i=midasProps.length-1;i>=0;i--){
           const fx=midasProps[i],age=nowMs-fx.start, t=age/2400;
+          if (fx.id===FROST_ACADEMY_ID) {
+            const key=fx.ritual?'academy-activate':'academy-arrival';
+            if (reduceMotion?.matches||age>=frostLegendaryDuration(key,0)) { midasProps.splice(i,1);continue; }
+            const at=getSlotCenter(fx.side,0,'FIELD') ?? {x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
+            if(fx.portrait)drawFrostAcademyPortrait(ctx,fx.portrait,age,at,viewportW,viewportH);
+            drawFrostLegendary(ctx,key,age,at,viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.94,820),Math.min(viewportH*.7,500));
+            continue;
+          }
           if (fx.id===EVANGELINE_CHAMBER) {
             const reduce=Boolean(reduceMotion?.matches);
             const key=fx.ritual?'chamber-activate':'chamber-entry';
@@ -424,9 +446,11 @@ export function VfxCanvas() {
           const reduce=Boolean(reduceMotion?.matches);
           const greenDrawn=Boolean(fx.greenScene&&!reduce&&drawGreenLegendary(ctx,fx.greenScene,age*1000,fx.at,
             viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.92,900),Math.min(viewportH*.76,620)));
-          const summonQuality=fx.greenScene&&!narrativeWantsHD()?'low':qualityRef.current;
+          const frostDrawn=Boolean(fx.frostScene&&!reduce&&drawFrostLegendary(ctx,fx.frostScene,age*1000,fx.at,
+            viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.94,900),Math.min(viewportH*.76,600)));
+          const summonQuality=(fx.greenScene||fx.frostScene)&&!narrativeWantsHD()?'low':qualityRef.current;
           drawLegendarySummon(ctx, fx.summon, fx.image, fx.particles, fx.at, age, viewportW, viewportH,
-            summonQuality, reduce,greenDrawn);
+            summonQuality, reduce,greenDrawn||frostDrawn);
         }
         for (let i = shifts.length - 1; i >= 0; i--) {
           const fx = shifts[i], age = nowMs - fx.start;

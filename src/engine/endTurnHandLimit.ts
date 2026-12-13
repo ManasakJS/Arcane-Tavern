@@ -2,8 +2,12 @@ import {findCardDef} from './cardRegistry';
 import {getTotalAvailableMana, withInstanceManaCost} from './mana';
 import { END_TURN_HAND_LIMIT, type GameState, type PlayerId } from './types';
 
+export function getEndTurnHandLimit(state: GameState, owner: PlayerId): number {
+  return state.players[owner].field?.cardId === "dec13-frost-002" ? 14 : END_TURN_HAND_LIMIT;
+}
+
 export function endTurnDiscardCount(state: GameState, owner: PlayerId): number {
-  return Math.max(0, state.players[owner].hand.length - END_TURN_HAND_LIMIT);
+  return Math.max(0, state.players[owner].hand.length - getEndTurnHandLimit(state,owner));
 }
 
 export function validEndTurnDiscardChoice(
