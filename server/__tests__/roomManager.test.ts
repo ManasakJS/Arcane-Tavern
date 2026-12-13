@@ -606,11 +606,13 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(activeSync!.turnSecondsLeft).toBe(80);
       expect(activeSync!.clock).toEqual({
         remainingMs: { player: MATCH_CLOCK_MS - 10_000, ai: MATCH_CLOCK_MS },
+        ownerTurnElapsedMs: { player: 10_000, ai: 0 },
         turnRemainingMs: 80_000,
         activeClockPlayer: 'player',
       });
       expect(inactiveSync!.clock).toEqual({
         remainingMs: { player: MATCH_CLOCK_MS, ai: MATCH_CLOCK_MS - 10_000 },
+        ownerTurnElapsedMs: { player: 0, ai: 10_000 },
         turnRemainingMs: 80_000,
         activeClockPlayer: 'ai',
       });
