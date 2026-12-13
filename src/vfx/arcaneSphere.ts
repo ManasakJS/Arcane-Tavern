@@ -1,3 +1,4 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import { drawEffekseerLayer,prepareEffekseerLayer } from './effekseerSprites';
 import type { Point } from './types';
 
@@ -5,16 +6,10 @@ export const ARCANE_SPHERE_ID = 'dec11-blue-037';
 export const ARCANE_SPHERE_MS = 1785;
 export const ARCANE_SPHERE_IMPACT_MS = 900; // Visual event queue only.
 export type SphereHit = { at: Point; guarded: boolean };
-const W=448,H=320,COLS=7,FRAMES=42,TAU=Math.PI*2;
-let atlas: HTMLImageElement | undefined;
+const W=448,H=320,TAU=Math.PI*2;
 
 export function warmArcaneSphere() {
-  if(typeof Image==='undefined')return;
   for(const layer of ['arcane','grain-crystal','grain-gold'] as const)prepareEffekseerLayer(layer);
-  if(atlas)return;
-  atlas=new Image();
-  atlas.decoding='async';
-  atlas.src=import.meta.env.BASE_URL+'fx/blender-arcane-mass-orb.webp';
 }
 
 function cap(n:number) { return Math.max(0,Math.min(1,n)); }
@@ -34,11 +29,7 @@ export function drawArcaneSphere(ctx:CanvasRenderingContext2D, center:Point, row
     if(seal>0&&seal<1)drawEffekseerLayer(ctx,'arcane',seal,x,y+h*.10,w*.83,h*.73,
       Math.sin(Math.PI*seal)*(.35+charge*.20),-seal*.20,compact,false);
   }
-  if(!reduced && atlas?.complete && atlas.naturalWidth===W*COLS){
-    const f=Math.min(FRAMES-1,Math.floor(t*FRAMES));
-    ctx.globalAlpha=Math.min(1,t*12)*cap((1-t)*6); 
-    ctx.drawImage(atlas,f%COLS*W,Math.floor(f/COLS)*H,W,H,x-w/2,y-h/2,w,h);
-  }else{
+  if(!(drawLegendaryIntro(ctx,'dec11-blue-037',t,{x,y,w,h},reduced,!compact,Math.min(1,t*12)*cap((1-t)*6)))) {
     const r=(reduced?.10:.07+.14*Math.sin(t*Math.PI))*w;
     const gl=ctx.createRadialGradient(x,y,0,x,y,r);
     gl.addColorStop(0,'#eef7ffea');gl.addColorStop(.33,'#85d4faca');gl.addColorStop(.73,'#7550e1ab');gl.addColorStop(1,'#38228400');

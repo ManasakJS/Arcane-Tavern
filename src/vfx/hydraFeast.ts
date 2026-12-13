@@ -1,19 +1,16 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import type { Point } from './types';
 
 export const HYDRA_FEAST_ID = 'dec11-grn-hydra-carrion-feast';
 export const HYDRA_FEAST_MS = 1750;
-const W = 384, H = 288, COLS = 7, FRAMES = 42;
-let atlas: HTMLImageElement | undefined;
+const W = 384, H = 288;
 
 export function warmHydraFeast() {
-  if (atlas || typeof Image === 'undefined') return;
-  atlas = new Image();
-  atlas.decoding = 'async';
-  atlas.src = import.meta.env.BASE_URL + 'fx/blender-hydra-feast.webp';
+
 }
 
 export function drawHydraFeast(ctx: CanvasRenderingContext2D, at: Point, from: Point | undefined,
-  width: number, consumed: number, elapsed: number, reduced: boolean) {
+  width: number, consumed: number, elapsed: number, reduced: boolean, compact=false) {
   const t = elapsed / (reduced || !consumed ? 390 : HYDRA_FEAST_MS);
   if (t < 0 || t >= 1) return;
   const vw = ctx.canvas?.clientWidth || ctx.canvas?.width || 960;
@@ -38,10 +35,7 @@ export function drawHydraFeast(ctx: CanvasRenderingContext2D, at: Point, from: P
     }
   }
   ctx.globalAlpha = 1;
-  if (!reduced && consumed && atlas?.complete && atlas.naturalWidth === COLS * W) {
-    const i = Math.min(FRAMES - 1, Math.floor(t * FRAMES));
-    ctx.drawImage(atlas, (i % COLS) * W, Math.floor(i / COLS) * H, W, H, x - w / 2, y - h / 2, w, h);
-  } else {
+  if(!(consumed&&drawLegendaryIntro(ctx,'dec11-grn-hydra-carrion-feast',t,{x,y,w,h},reduced,!compact,1))) {
     // Graceful cue for cold cache, reduced motion, or nothing eligible to consume.
     const focus = reduced || !consumed ? from ?? { x, y } : { x, y };
     const radius = Math.min(86, w * (consumed && !reduced ? .2 : .10));

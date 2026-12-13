@@ -1,4 +1,4 @@
-import { drawEffekseerLayer,prepareEffekseerLayer } from './effekseerSprites';
+import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors,SpellCue } from './spellShowcase';
 import type { Point } from './types';
@@ -7,16 +7,8 @@ export const TIME_DUEL_ID='dec12-gray-033';
 export const TIME_DUEL_MS=1850;
 export const TIME_DUEL_IMPACT_MS=595;
 export type DuelDeckMark={at:Point;count:number};
-const W=448,H=320,COLS=7,FRAMES=42,TAU=2*Math.PI;
-let atlas:HTMLImageElement|undefined;
-export function warmTimeDuel(){
-  if(typeof Image==='undefined')return;
-  prepareEffekseerLayer('clock');
-  prepareEffekseerLayer('named-watch');
-  prepareEffekseerLayer('grain-clock');
-  if(atlas)return;
-  atlas=new Image();atlas.decoding='async';atlas.src=import.meta.env.BASE_URL+'fx/blender-duel-beyond-time.webp';
-}
+const W=448,H=320,TAU=2*Math.PI;
+export function warmTimeDuel(){}
 
 export function planTimeDuel(cast:Extract<GameEvent,{type:'SPELL_CAST'}>,anchors:SpellAnchors,events:readonly GameEvent[]):SpellCue|undefined{
   const a=anchors.board('player'),b=anchors.board('ai');
@@ -51,40 +43,10 @@ export function drawTimeDuel(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:n
   const w=Math.min(vw*.96,vh*1.27,Math.max(270,(cue.width??445)*1.04)),h=w*H/W;
   const x=Math.max(w*.50,Math.min(vw-w*.5,cue.at.x)),y=Math.max(h*.5,Math.min(vh-h*.5,cue.at.y));
   ctx.save();
-  if(!reduced){
-    // The existing native Effekseer clock bake is projected on the broken arena floor.
-    const ring=(t-.10)/.89;
-    drawEffekseerLayer(ctx,'clock',ring,x,y+h*.12,w*.91,h*.60,.54,-.10,compact,false);
-  }
-  if(!reduced&&atlas?.complete&&atlas.naturalWidth===W*COLS){
-    const f=Math.floor(t*FRAMES);ctx.globalAlpha=Math.min(1,t*10,(1-t)*6.5);
-    ctx.drawImage(atlas,f%COLS*W,Math.floor(f/COLS)*H,W,H,x-w/2,y-h/2,w,h);
-  }else{
+  if(!(drawLegendaryIntro(ctx,'dec12-gray-033',t,{x,y,w,h},reduced,!compact,Math.min(1,t*10,(1-t)*6.5)))) {
     ctx.globalAlpha=Math.sin(Math.PI*t)*.52;ctx.strokeStyle='#9cc3eb';ctx.lineWidth=1.4;
     ctx.beginPath();ctx.moveTo(x-w*.06,y+h*.12);ctx.lineTo(x+w*.024,y+h*.011);
     ctx.lineTo(x-w*.026,y-h*.043);ctx.lineTo(x+w*.045,y-h*.14);ctx.stroke();
-  }
-  if(!reduced){
-    const wind=(t-.16)/.72;
-    if(wind>0&&wind<1){
-      const alpha=Math.sin(wind*Math.PI);
-      const cy=y-h*.105, size=Math.min(w*.61, h*.85);
-      // Reverse the original Effekseer dial sequence. Clip at display time so
-      // each fragment can peel away from the center of the existing rift.
-      const parts=compact?2:3;
-      for(let i=0;i<parts;i++){
-        const a=i*TAU/parts +wind*.49,span=TAU/parts;
-        const mid=a+span/2, gap=size*(.014+wind*.070);
-        const cx=x+gap*Math.cos(mid), dy=cy+gap*Math.sin(mid);
-        ctx.save();
-        ctx.beginPath();ctx.moveTo(cx,dy);
-        ctx.arc(cx,dy,size*.7,a+.035,a+span-.035);
-        ctx.closePath();ctx.clip();
-        drawEffekseerLayer(ctx,'named-watch',1-wind,cx,dy,size,size,alpha*.86,-wind*.92,compact,false);
-        ctx.restore();
-      }
-      drawEffekseerLayer(ctx,'grain-clock',1-wind,x,cy+h*.02,size*1.14,size*.97,alpha*.77,wind*1.02,compact,false);
-    }
   }
   const q=reduced?t:(t-.32)/.60;
   if(q>0&&q<1){

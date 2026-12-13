@@ -1,14 +1,13 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import type { Point } from './types';
 
 export const PRIMEVAL_FOREST_ID='glo-clr-grn-03';
 export const PRIMEVAL_FOREST_MS=1910;
 export const PRIMEVAL_FOREST_IMPACT_MS=695;
 export type PrimevalMark={at:Point;result:'grown'|'triggered'|'warded'};
-const W=448,H=320,COLS=7,FRAMES=42,TAU=Math.PI*2;
-let atlas:HTMLImageElement|undefined;
+const W=448,H=320,TAU=Math.PI*2;
 export function warmPrimevalForest(){
-  if(atlas||typeof Image==='undefined')return;
-  atlas=new Image();atlas.decoding='async';atlas.src=import.meta.env.BASE_URL+'fx/blender-primeval-forest.webp';
+
 }
 const cap=(n:number)=>Math.max(0,Math.min(1,n));
 
@@ -20,11 +19,7 @@ export function drawPrimevalForest(ctx:CanvasRenderingContext2D,center:Point,row
   const w=Math.min(vw*.97,vh*1.18,Math.max(278,rowWidth*1.10)),h=w*H/W;
   const x=Math.max(w*.50,Math.min(vw-w*.50,center.x)), y=Math.max(h*.52,Math.min(vh-h*.51,center.y));
   ctx.save();
-  if(!reduced&&atlas?.complete&&atlas.naturalWidth===W*COLS){
-    const f=Math.floor(t*FRAMES);
-    ctx.globalAlpha=cap(t*12)*cap((1-t)*6.5);
-    ctx.drawImage(atlas,f%COLS*W,Math.floor(f/COLS)*H,W,H,x-w/2,y-h/2,w,h);
-  }else{
+  if(!(drawLegendaryIntro(ctx,'glo-clr-grn-03',t,{x,y,w,h},reduced,!compact,cap(t*12)*cap((1-t)*6.5)))) {
     const r=w*(.075+.078*Math.sin(t*Math.PI));
     const ramp=ctx.createRadialGradient(x,y,0,x,y,r);
     ramp.addColorStop(0,'#d6feb5bd');ramp.addColorStop(.43,'#66cb89ab');ramp.addColorStop(1,'#18452d00');

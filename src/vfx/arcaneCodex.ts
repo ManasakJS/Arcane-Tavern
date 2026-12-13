@@ -1,3 +1,4 @@
+import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameState } from '@/engine/types';
 import type { Point } from './types';
 
@@ -6,14 +7,10 @@ export const ARCANE_CODEX_MS = 2100;
 export const CODEX_GENERATED_IDS = ['dec11-blue-016','dec11-blue-017','dec11-blue-018'] as const;
 export type CodexHandMark = { at: Point; tier: number };
 
-const W = 448, H = 320, COLS = 7, FRAMES = 42, TAU = Math.PI * 2;
-let atlas: HTMLImageElement | undefined;
+const W = 448, H = 320, TAU = Math.PI * 2;
 
 export function warmArcaneCodex() {
-  if (atlas || typeof Image === 'undefined') return;
-  atlas = new Image();
-  atlas.decoding = 'async';
-  atlas.src = import.meta.env.BASE_URL + 'fx/blender-supreme-arcane-codex.webp';
+
 }
 
 /** Keep this helper on the locally controlled player's side. No opponent-hand lookup. */
@@ -68,11 +65,7 @@ export function drawArcaneCodex(ctx: CanvasRenderingContext2D, at: Point,
   const x=Math.max(w*.5,Math.min(vw-w*.5,at.x));
   const y=Math.max(h*.52,Math.min(vh-h*.52,at.y-h*.07));
   ctx.save();
-  if (!reduced && atlas?.complete && atlas.naturalWidth===W*COLS) {
-    const f=Math.floor(t*FRAMES);
-    ctx.globalAlpha=cap(t*17)*cap((1-t)*8);
-    ctx.drawImage(atlas,f%COLS*W,Math.floor(f/COLS)*H,W,H,x-w*.5,y-h*.5,w,h);
-  } else {
+  if(!(drawLegendaryIntro(ctx,'dec11-blue-019',t,{x,y,w,h},reduced,!compact,cap(t*17)*cap((1-t)*8)))) {
     const a=Math.sin(Math.PI*t),r=w*(reduced?.10:.076+.085*t);
     mark(ctx,{x,y},r,a*.71,0,reduced);
     if (!reduced) mark(ctx,{x,y},r*.68,a*.55,1,false);
