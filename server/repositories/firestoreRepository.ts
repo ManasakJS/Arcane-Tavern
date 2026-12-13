@@ -1,3 +1,4 @@
+import {settleProfiles, type PvpMatch} from '../pvpGold';
 import { accountProgress, pveReceipt, settleVerifiedMatch, validMidasPvpGoldCredit } from './accountProgress';
 import { MAX_STAGE, type PveProgress, type PveMatchResult } from '../../src/engine/pveProgress';
 import type { Firestore } from 'firebase-admin/firestore';
@@ -124,6 +125,22 @@ export class FirestorePlayerRepository implements IPlayerRepository {
       const pveProgress = { ...progress, ending: progress.ending ?? ending };
       tx.set(ref, { starterGoldGranted: true, pveProgress, updatedAt: Date.now() }, { merge: true });
       return pveProgress;
+    });
+  }
+
+  async settlePvp(match: PvpMatch) {
+    if (match.players[0] === match.players[1]) return null;
+    const receipt = this.db.collection('pvpMatchRewards').doc(match.settlementId);
+    const refs = match.players.map(uid => this.db.collection('users').doc(uid));
+    return this.db.runTransaction(async tx => {
+      if ((await tx.get(receipt)).exists) return null;
+      const first = await tx.get(refs[0]);
+      const second = await tx.get(refs[1]);
+      if (!first.exists || !second.exists) return null;
+      const {changes,awards} = settleProfiles(match,[first.data() as PlayerProfile,second.data() as PlayerProfile]);
+      refs.forEach((ref,i) => tx.set(ref,changes[i],{merge:true}));
+      tx.set(receipt,{...match,awards,createdAt:Date.now()});
+      return awards;
     });
   }
 

@@ -278,6 +278,7 @@ export interface InspectedCardInfo {
 export interface OnlineState {
   connectionStatus: ConnectionStatus;
   matchId?: string;
+  pvpReward?: { amount:number; streak:number; timeBonus:number };
   midasPvpGold?: number;
   displayName: string;
   onlineCount: number;
@@ -3539,6 +3540,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             ...state.online,
             matchmakingStatus: 'IN_MATCH',
             matchId: msg.matchId,
+            pvpReward: isSameMatchReconnect ? state.online.pvpReward : undefined,
             midasPvpGold: isSameMatchReconnect ? state.online.midasPvpGold : undefined,
             roomJoinPending: false,
             roomCode: msg.roomCode ?? state.online.roomCode,
@@ -3606,6 +3608,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             return runEventQueue(latestBefore, msg.state, msg.events, sessionId);
           });
         }
+        break;
+      }
+
+      case 'PVP_REWARD': {
+        const {gameMode,online,gameState} = get();
+        if (gameMode !== 'ONLINE' || online.matchId !== msg.matchId || online.pvpReward ||
+            gameState?.phase !== 'GAME_OVER' || ![msg.amount,msg.streak,msg.timeBonus].every(v => Number.isSafeInteger(v) && v >= 0)) break;
+        set({online:{...online,pvpReward:{amount:msg.amount,streak:msg.streak,timeBonus:msg.timeBonus}}});
+        authHooks?.onOnlineMatchEnded?.();
         break;
       }
 

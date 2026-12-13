@@ -11,6 +11,7 @@ export interface PlayerProfile {
   losses: number;
   draws: number;
   pveProgress?: PveProgress;
+  pvpWinStreak?: number;
   starterGoldGranted?: boolean;
   createdAt: number;
   updatedAt: number;
@@ -45,6 +46,7 @@ export interface IPlayerRepository {
   choosePveEnding(playerId: string, ending: NonNullable<PveProgress['ending']>): Promise<PveProgress | null>;
   recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null>;
   getVerifiedPveMatch(playerId: string, runId: string): Promise<PveMatchResult | null>;
+  settlePvp(input: import('../pvpGold').PvpMatch): Promise<import('../pvpGold').PvpAwards | null>;
   creditMidasPvpGold(playerId: string, reward: MidasPvpGoldCredit): Promise<boolean>;
   recordMatchResult(
     playerId: string,

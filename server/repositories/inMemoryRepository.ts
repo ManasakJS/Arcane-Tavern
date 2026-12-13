@@ -1,3 +1,4 @@
+import {settleProfiles, type PvpMatch} from '../pvpGold';
 import { accountProgress, pveReceipt, settleVerifiedMatch, validMidasPvpGoldCredit } from './accountProgress';
 import { MAX_STAGE, type PveProgress, type PveMatchResult } from '../../src/engine/pveProgress';
 import {
@@ -89,6 +90,20 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
     const profile = this.profiles.get(playerId);
     const log = this.pveMatches.get(JSON.stringify([playerId,runId]));
     return profile && log ? pveReceipt(accountProgress(profile).pveProgress,log) : null;
+  }
+
+  private readonly pvpReceipts = new Set<string>();
+
+  async settlePvp(match: PvpMatch) {
+    const [a,b] = match.players;
+    if (a === b || this.pvpReceipts.has(match.settlementId)) return null;
+    const first = this.profiles.get(a), second = this.profiles.get(b);
+    if (!first || !second) return null;
+    const {changes,awards} = settleProfiles(match,[first,second]);
+    this.profiles.set(a,{...first,...changes[0]});
+    this.profiles.set(b,{...second,...changes[1]});
+    this.pvpReceipts.add(match.settlementId);
+    return awards;
   }
 
   async creditMidasPvpGold(playerId: string, reward: MidasPvpGoldCredit): Promise<boolean> {

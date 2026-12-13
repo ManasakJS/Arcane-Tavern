@@ -133,8 +133,10 @@ describe('Midas PvP reward',()=>{
         await vi.waitFor(()=>expect(winnerLog.filter(message=>message.type==='MIDAS_PVP_GOLD'))
           .toEqual([{type:'MIDAS_PVP_GOLD',matchId:started.matchId,amount}]));
         expect(loserLog.some(message=>message.type==='MIDAS_PVP_GOLD')).toBe(false);
-        expect((await playerRepo.getProfile('a'))?.pveProgress?.gold).toBe(50+amount);
-        expect((await playerRepo.getProfile('b'))?.pveProgress?.gold).toBe(50);
+        expect((await playerRepo.getProfile('a'))?.pveProgress?.gold).toBe(55+amount);
+        expect((await playerRepo.getProfile('b'))?.pveProgress?.gold).toBe(52);
+        expect(winnerLog).toContainEqual(expect.objectContaining({type:'PVP_REWARD',amount:5,streak:1}));
+        expect(loserLog).toContainEqual(expect.objectContaining({type:'PVP_REWARD',amount:2,streak:0}));
         manager['recordMatchCompletion'](session);
         expect(roll).toHaveBeenCalledTimes(1);
       } finally {
