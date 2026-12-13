@@ -580,22 +580,22 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     const cardById = new Map(getAllCards().map((c) => [c.id, c]));
 
     // Assert
-    expect(rawDecks).toHaveLength(62);
+    expect(rawDecks).toHaveLength(76);
     expect(allDecks).toHaveLength(rawDecks.length);
     expect(allColors).toHaveLength(7);
     expect(GUILD_PAIRS).toHaveLength(8);
     expect(Object.keys(RESOURCE_META).sort()).toEqual([...VALID_MANA_COLORS].sort());
     expect(new Set(allDecks.map((d) => d.id)).size).toBe(rawDecks.length);
     expect(allDecks.map((d) => d.id)).toEqual(expect.arrayContaining(EXPECTED_DECK_IDS));
-    expect(allDecks.filter((deck) => deck.colors.length === 1)).toHaveLength(28);
+    expect(allDecks.filter((deck) => deck.colors.length === 1)).toHaveLength(35);
     const colors = [...VALID_MANA_COLORS];
     const expectedPairs = colors.flatMap((first, index) =>
       colors.slice(index + 1).map((second) => [first, second].sort().join('+')));
     const pairDecks = allDecks.filter((deck) => deck.colors.length === 2);
-    expect(pairDecks).toHaveLength(34);
+    expect(pairDecks).toHaveLength(41);
     expect(pairDecks.filter((deck) => !deck.id.startsWith('variant_'))
       .map((deck) => [...deck.colors].sort().join('+')).sort()).toEqual(expectedPairs.sort());
-    expect(allDecks.filter((deck) => deck.id.startsWith('variant_'))).toHaveLength(34);
+    expect(allDecks.filter((deck) => deck.id.startsWith('variant_'))).toHaveLength(48);
     expect(new Set(allDecks.flatMap(deck => deck.cardIds)).size).toBeGreaterThanOrEqual(340);
     expect(pairDecks.every((deck) => deck.color === 'MULTI')).toBe(true);
     expect(getDeckPreset('gray_chrono_deck')).toEqual(getDeckPreset('yg_chronomech'));

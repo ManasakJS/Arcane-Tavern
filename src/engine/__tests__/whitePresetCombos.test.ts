@@ -6,10 +6,10 @@ const WHITE = getAllDecks().filter(deck => deck.colors.includes('WHITE'));
 const SECOND_COLORS = ['BLACK', 'BLUE', 'GRAY', 'GREEN', 'RED', 'YELLOW'];
 
 describe('White preset identity', () => {
-  it('offers seven mono and eleven dual decks, with all six White partnerships represented', () => {
-    expect(WHITE.filter(deck => deck.colors.length === 1)).toHaveLength(7);
+  it('offers eight mono and thirteen dual decks, with all six White partnerships represented', () => {
+    expect(WHITE.filter(deck => deck.colors.length === 1)).toHaveLength(8);
     const mixed = WHITE.filter(deck => deck.colors.length === 2);
-    expect(mixed).toHaveLength(11);
+    expect(mixed).toHaveLength(13);
     expect([...new Set(mixed.flatMap(deck => deck.colors).filter(color => color !== 'WHITE'))].sort()).toEqual(SECOND_COLORS);
   });
 
