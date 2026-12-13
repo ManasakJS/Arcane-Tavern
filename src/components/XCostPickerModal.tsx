@@ -223,11 +223,11 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
         {[[1,'Flying','+6/+6'],[2,'Vigilance','Reach · Armor Pierce · First Strike'],[4,'Lifelink','Trample · Untiring']].map(([b,k,bonus])=>{
           const bit=Number(b);return <label key={bit} className="flex gap-2 min-h-11 items-center">
             <input type="checkbox" checked={!!(xValue&bit)} onChange={()=>setXValue(old=>old^bit)}/>
-            <span>{mask&bit?t('คืน','Restore'):t('แลก','Swap')} {k} · {bonus}</span>
+            <span>{mask&bit?t('คืน (Tap)','Restore (Tap)'):t('แลก','Swap')} {k} · {bonus}</span>
           </label>;
         })}
         <div className="flex gap-2"><button type="button" onClick={onCancel}>{t('ยกเลิก','Cancel')}</button>
-          <button type="button" className="rounded bg-amber-400 text-black px-4 py-2 disabled:opacity-50" disabled={!xValue} onClick={()=>onConfirm(xValue)}>{t('ยืนยัน','Confirm')}</button></div>
+          <button type="button" className="rounded bg-amber-400 text-black px-4 py-2 disabled:opacity-50" disabled={!xValue||!canActivateAbility(gameState,'player','MINION',picker.instanceId,cardDef.activatedAbility!.id,xValue).valid} onClick={()=>onConfirm(xValue)}>{t('ยืนยัน','Confirm')}</button></div>
       </div>
     </div>;
   }

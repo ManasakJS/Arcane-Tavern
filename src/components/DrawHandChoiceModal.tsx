@@ -1,5 +1,6 @@
 import {isMidasHandChoice,midasHandCandidates} from '@/engine/midas';
-import {endTurnDiscardCount, getEndTurnHandLimit} from '@/engine/endTurnHandLimit';
+import {edenHandBounds,edenHandCandidates,isEdenHandChoice} from '@/engine/whiteEden';
+import {endTurnDiscardCandidates,endTurnDiscardCount, getEndTurnHandLimit} from '@/engine/endTurnHandLimit';
 import {grayDragonEyeCandidates,grayDragonEyesBounds} from '@/engine/grayDragonEyes';
 import { useEffect, useRef, useState } from 'react';
 import { getCardDef, type GameState } from '@/engine';
@@ -47,8 +48,10 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
   const midas=isMidasHandChoice(pending.destination);
   const castle=pending.destination==='MIDAS_CASTLE';
   const midasCards=midas&&owner?midasHandCandidates(state,'player'):[];
-  const multi = dragon || endDiscard || midas;
-  const wanted = dragon ? grayDragonEyesBounds(state.players.player)
+  const eden=isEdenHandChoice(pending.destination)?pending.destination:undefined;
+  const bounds=eden?edenHandBounds(state,'player',eden):undefined;
+  const multi = dragon || endDiscard || midas || !!eden;
+  const wanted = bounds ? bounds.max : dragon ? grayDragonEyesBounds(state.players.player)
     : endDiscard ? endTurnDiscardCount(state, 'player') : midas ? castle ? midasCards.length : Math.min(2,midasCards.length) : 1;
   const discard = pending.destination === 'DISCARD';
   const housekeeper = pending.destination === 'HOUSEKEEPER_BOTTOM';
@@ -57,6 +60,9 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
     ? dragon ? t('ดวงตามังกรเวลา', 'Eyes of the Time Dragon')
     : endDiscard ? t('ทิ้งการ์ดก่อนจบเทิร์น', 'End of turn: discard cards')
     : midas ? castle ? t('เลือกก้อนทอง','Choose gold nuggets') : t('เลือกครีเชอร์ที่จะทิ้ง','Choose Creatures to discard')
+    : eden==='EDEN_POT' ? t('เลือกเต้าหู้ใส่หม้อ','Choose tofu for the pot')
+    : eden==='EDEN_DOUBLE' ? t('เลือกเมนูเต้าหู้ที่จะทำงานสองครั้ง','Choose a tofu dish to double')
+    : eden==='EDEN_DISCARD' ? t('เลือกการ์ดที่จะทิ้ง','Choose cards to discard')
     : housekeeper ? t('แม่บ้านจัดการ์ดบนเด็ค', 'Housekeeper: Arrange the deck')
     : train ? t('เลือกครีเชอร์บนมือเพื่อฝึกศึก', 'Choose a Creature in hand to train')
     : discard
@@ -65,17 +71,20 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
     : t('รอคู่ต่อสู้เลือกการ์ด', 'Waiting for opponent’s card choice');
   const hand = !owner ? [] : dragon ? grayDragonEyeCandidates(state,'player')
     : midas ? midasCards
+    : eden ? edenHandCandidates(state,'player',eden)
+    : endDiscard ? endTurnDiscardCandidates(state,'player')
     : housekeeper ? state.players.player.deck.slice(0,3)
     : state.players.player.hand.filter(card => !train || canChooseForgeDrill(card));
   // A timed mark can remove a selected card while the clock continues.
   const eligibleSelected = selected.filter(id => hand.some(card => card.instanceId === id));
-  const available = castle ? eligibleSelected.length >= Math.min(1,wanted) : eligibleSelected.length === wanted;
+  const available = bounds ? eligibleSelected.length>=bounds.min&&eligibleSelected.length<=bounds.max : castle ? eligibleSelected.length >= Math.min(1,wanted) : eligibleSelected.length === wanted;
   const description = owner
     ? dragon ? t(`เลือก ${wanted} ใบขึ้นมือ ใบที่เหลือจะอยู่ตามลำดับเดิม (${eligibleSelected.length}/${wanted})`,
       `Choose ${wanted} to keep. The others stay in order. (${eligibleSelected.length}/${wanted})`)
     : endDiscard ? t(`เลือกทิ้ง ${wanted} ใบ ให้เหลือ ${getEndTurnHandLimit(state,'player')} ใบในมือ (${eligibleSelected.length}/${wanted})`,
       `Discard ${wanted} cards to keep ${getEndTurnHandLimit(state,'player')} in hand. (${eligibleSelected.length}/${wanted})`)
     : midas ? castle ? t('เลือกก้อนเล็ก 10% หรือก้อนใหญ่ 50% ต่อใบ','Small nuggets add 10%; large ones add 50% each.') : t('เลือกครีเชอร์ค่าร่ายไม่เกิน 3 ให้ครบสองใบ','Choose two creatures costing 3 or less.')
+    : bounds ? t(`เลือก ${bounds.min===bounds.max?bounds.max:`${bounds.min}–${bounds.max}`} ใบ (${eligibleSelected.length}/${wanted})`,`Choose ${bounds.min===bounds.max?bounds.max:`${bounds.min}–${bounds.max}`} (${eligibleSelected.length}/${wanted})`)
     : housekeeper ? t('เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด',
       'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.')
     : train

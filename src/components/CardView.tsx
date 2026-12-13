@@ -1,3 +1,4 @@
+import {EdenStatsLock} from './EdenStatsLock';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import {getActiveCombatWear} from '@/engine/midasQueen';
 import { isFrozen } from '@/engine/types';
@@ -1086,8 +1087,9 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           )}
 
           {/* Top-Right Status Counters (Poison, Bleeding, Laceration, Burn+Bar, Wet, Freeze, Sleep, Wear) */}
-          {(hasAnyStatus || domeCharges !== undefined) && (
+          {(hasAnyStatus || domeCharges !== undefined || minion.edenStatsLocked) && (
             <div className="absolute -top-1.5 -right-1 z-20 flex flex-col items-end gap-0.5">
+              {minion.edenStatsLocked && <EdenStatsLock compact />}
               {domeCharges !== undefined && <GlassDomeCharge charges={domeCharges} compact />}
               {minion.statuses.poison > 0 && (
                 <span

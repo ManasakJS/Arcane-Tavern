@@ -1,3 +1,5 @@
+import {GardenHealingCharge} from './GardenHealingCharge';
+import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -243,6 +245,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
     canActivateAbility(gameState, playerId, 'FIELD', field.instanceId, ability!.id).valid;
 
   const isUsed = field.tapped || field.activatedUsedThisTurn;
+  const gardenCharge=field.cardId===EDEN_GARDEN_ID?field.edenGardenStoredHealing??0:undefined;
   const inspectPayload: FieldInspectInfo = {
     source: 'FIELD',
     instanceId: field.instanceId,
@@ -336,6 +339,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               </span>
             ) : null}
 
+            {gardenCharge!==undefined && <span className="absolute bottom-0.5 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
             {isUsed && (
               <span
                 title={field.tapped ? t("แท็ปแล้ว") : t("ใช้สกิลเทิร์นนี้แล้ว")}
@@ -501,6 +505,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               </span>
             ) : null}
 
+            {gardenCharge!==undefined && <span className="absolute bottom-4 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
             {/* Tapped / Used-this-turn indicator */}
             {isUsed && (
               <span

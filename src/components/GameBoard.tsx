@@ -1,3 +1,4 @@
+import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import {getActiveCombatWear} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
 import {BoardKeepChoiceModal} from './BoardKeepChoiceModal';
@@ -219,6 +220,9 @@ export const GameBoard: React.FC = () => {
       state.players.player.field?.instanceId === hoveredCard.instanceId ||
       state.players.ai.field?.instanceId === hoveredCard.instanceId);
 
+  const hoveredGarden = hoveredCard?.instanceId
+    ? ([state.players.player.field,state.players.ai.field]).find(field=>field?.instanceId===hoveredCard.instanceId&&field?.cardId===EDEN_GARDEN_ID)
+    : undefined;
   const hoveredBoardMinion =
     hoveredStillPresent && hoveredCard?.instanceId
       ? state.players.player.board.find(
@@ -1385,6 +1389,8 @@ export const GameBoard: React.FC = () => {
                 card={hoveredCardDef}
                 combatWear={hoveredBoardMinion ? getActiveCombatWear(state,hoveredBoardMinion) : undefined}
                 whiteDomeCharges={hoveredBoardMinion ? (hoveredBoardMinion.whiteDomeCharges ?? 0) : undefined}
+                edenStatsLocked={hoveredBoardMinion?.edenStatsLocked}
+                edenGardenCharges={hoveredGarden ? hoveredGarden.edenGardenStoredHealing??0 : undefined}
                 attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
                 healthOverride={hoveredEffective?.health ?? hoveredCard.health}
                 maxHealthOverride={hoveredEffective?.maxHealth ?? hoveredCard.maxHealth}
