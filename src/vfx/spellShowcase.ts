@@ -1,5 +1,15 @@
 import type { CardDefinition, CardEffect, GameEvent, ManaColor, PlayerId, TargetRef } from '@/engine';
 import type { Point } from './types';
+import { findCardDef } from '@/engine';
+import { TIME_DUEL_ID,planTimeDuel,type DuelDeckMark } from './timeDuel';
+import { COSMIC_RESET_ID } from './cosmicReset';
+import { TIME_CHAOS_ID, planTimeChaos, type ChaosMark } from './timeChaos';
+import { TIME_FIELD_ID } from './timeField';
+import { FOREST_RECLAIM_ID } from './forestReclaim';
+import { PRIMEVAL_FOREST_ID, type PrimevalMark } from './primevalForest';
+import { SIN_JUDGE_ID, type Verdict } from './sinJudge';
+import { ARCANE_CODEX_ID, type CodexHandMark } from './arcaneCodex';
+import { ARCANE_SPHERE_ID, type SphereHit } from './arcaneSphere';
 import { HYDRA_ONSLAUGHT_ID, type HydraStrike } from './hydraOnslaught';
 import { HYDRA_FEAST_ID } from './hydraFeast';
 import { DOOM_SPELL_ID } from './doomBlackHole';
@@ -94,11 +104,13 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught'; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
+  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel'; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
+  deck?: (side:PlayerId)=>Point|null;
   graveyard?: (side: PlayerId) => Point | null;
+  codexHand?: () => readonly CodexHandMark[];
   flanks?: (side: PlayerId) => (Point & { width: number })[];
   target: (ref: TargetRef) => Point | null;
   owner?: (ref: TargetRef) => PlayerId | undefined;
@@ -160,7 +172,9 @@ export function planResolvedSpellImpact(
 }
 
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[] = []): SpellCue[] {
-  if (card.id === ASHES_AFTER_BATTLEFIELD) return [];
+  if (card.id === ASHES_AFTER_BATTLEFIELD || card.id === TIME_FIELD_ID || card.id === COSMIC_RESET_ID) return [];
+  if(card.id===TIME_DUEL_ID){const cue=planTimeDuel(cast,anchors,batch);return cue?[cue]:[];}
+  if(card.id===TIME_CHAOS_ID){const cue=planTimeChaos(cast,anchors,batch);return cue?[cue]:[];}
   const grayTime = planGrayTimeSpellCast(cast, anchors);
   if (grayTime) return grayTime;
   if (card.type !== 'INSTANT' && card.type !== 'SORCERY') return [];
@@ -168,6 +182,104 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   const effects = profile?.effects ?? allEffects(card);
   const direct = profile?.direct ?? effects.some(activatesDamage);
   const foe = otherSide(cast.playerId);
+  if (card.id === FOREST_RECLAIM_ID) {
+    const row=anchors.board(foe), at=row??anchors.hero(foe);
+    if(!at)return [];
+    const start=batch.findIndex(e=>e.id===cast.id), marks:Point[]=[];
+    const seen=new Set<string>();
+    for(let i=start+1;start>=0&&i<batch.length;i++){
+      const e=batch[i];
+      if(e.type==='SPELL_CAST'||e.type==='CARD_PLAYED'||e.type==='FINAL_TRIGGER_FIRED')break;
+      if(e.type!=='STATUS_APPLIED'||e.sourcePlayerId!==cast.playerId||e.status!=='bleeding'||
+        e.target.kind!=='MINION'||anchors.owner?.(e.target)!==foe||seen.has(e.target.instanceId))continue;
+      const p=anchors.target(e.target);
+      if(!p)continue;
+      seen.add(e.target.instanceId);marks.push(p);
+    }
+    return [{kind:'wave',cardId:card.id,cinematic:'forestReclaim',at,width:row?.width,forestMarks:marks,
+      signature:'bind',motif:'vine',glow:'#cf6775',accent:'#b2e87b',core:'#ffd1b2',delay:0,scale:1,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === PRIMEVAL_FOREST_ID) {
+    const own=anchors.board(cast.playerId), enemy=anchors.board(foe);
+    const at=own&&enemy?{x:(own.x+enemy.x)/2,y:(own.y+enemy.y)/2}:own??enemy??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const index=batch.findIndex(e=>e.id===cast.id), marks:PrimevalMark[]=[];
+    const seen=new Set<string>();
+    for(let i=index+1;index>=0&&i<batch.length;i++){
+      const e=batch[i];
+      if(e.type==='CARD_PLAYED'||e.type==='SPELL_CAST'||e.type==='MINION_DIED'||e.type==='FINAL_TRIGGER_FIRED')break;
+      if((e.type!=='STATUS_APPLIED'&&e.type!=='STATUS_TRIGGERED')||e.status!=='bleeding'||e.target.kind!=='MINION')continue;
+      if(e.type==='STATUS_APPLIED'&&e.sourcePlayerId!==cast.playerId)continue;
+      if(seen.has(e.target.instanceId))continue;
+      const p=anchors.target(e.target);
+      if(!p)continue;
+      seen.add(e.target.instanceId);
+      marks.push({at:p,result:e.type==='STATUS_APPLIED'?'grown':e.amount>0?'triggered':'warded'});
+    }
+    return [{kind:'wave',cardId:card.id,cinematic:'primevalForest',at,primevalMarks:marks,
+      width:Math.max(own?.width??0,enemy?.width??0)||400,
+      signature:'surge',motif:'vine',glow:'#83df96',accent:'#efae7f',core:'#e7ffd3',delay:0,scale:1,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === SIN_JUDGE_ID) {
+    const own = anchors.board(cast.playerId), enemy = anchors.board(foe);
+    const center = own && enemy ? {x:(own.x+enemy.x)/2,y:(own.y+enemy.y)/2}
+      : own ?? enemy ?? anchors.hero(cast.playerId);
+    if (!center) return [];
+    const start = batch.findIndex(e=>e.id===cast.id);
+    const verdict: Verdict={marks:[],hero:anchors.hero(cast.playerId)??undefined,heal:0,backlash:0};
+    const marks: Verdict['marks'][number][]=[];
+    for(let i=start+1;start>=0&&i<batch.length;i++){
+      const e=batch[i];
+      if(e.type==='SPELL_CAST'||e.type==='CARD_PLAYED')break;
+      // Deaths from the resolution, not an area approximation over surviving Legendary creatures.
+      if(e.type==='MINION_DIED' && findCardDef(e.cardId)?.rarity!=='LEGENDARY'){
+        const at=anchors.target({kind:'MINION',instanceId:e.instanceId});
+        if(at)marks.push({at,mercy:e.ownerId===cast.playerId});
+      }
+      if(e.type==='HEALING_DONE'&&e.sourceCardId===card.id&&e.sourcePlayerId===cast.playerId&&
+        e.target.kind==='HERO'&&e.target.playerId===cast.playerId)verdict.heal+=e.amount;
+      if(e.type==='DAMAGE_DEALT'&&e.sourceCardId===card.id&&e.sourceInstanceId===cast.instanceId&&
+        e.sourcePlayerId===cast.playerId&&e.target.kind==='HERO'&&e.target.playerId===cast.playerId)
+        verdict.backlash+=e.amount+(e.armorAbsorbed??0);
+    }
+    verdict.marks=marks;
+    return [{kind:'wave',cinematic:'sinJudge',cardId:card.id,at:center,verdict,
+      width:Math.max(own?.width??0,enemy?.width??0)||400,
+      signature:'rift',motif:'shadow',glow:'#d290f5',accent:'#ea98c0',core:'#faeaff',
+      delay:0,scale:1,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === ARCANE_CODEX_ID) {
+    const own = anchors.board(cast.playerId);
+    const at = own ?? anchors.hero(cast.playerId);
+    if (!at) return [];
+    return [{kind:'ritual',cinematic:'arcaneCodex',cardId:card.id,at,width:own?.width,
+      codexTargets:cast.playerId === 'player' ? anchors.codexHand : undefined,
+      signature:'insight',motif:'arcane',glow:'#b2eaff',accent:'#b99bfa',core:'#edf5ff',
+      delay:0,scale:1,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === ARCANE_SPHERE_ID) {
+    const own = anchors.board(cast.playerId), enemy = anchors.board(foe);
+    const at = own && enemy ? {x:(own.x+enemy.x)/2,y:(own.y+enemy.y)/2}
+      : own ?? enemy ?? anchors.hero(cast.playerId);
+    if (!at) return [];
+    const start = batch.findIndex(e => e.id === cast.id);
+    const paid = batch.slice(0, start < 0 ? 0 : start).find(e => e.type==='CARD_PLAYED' &&
+      e.instanceId===cast.instanceId && e.playerId===cast.playerId && e.cardId===card.id);
+    const sphereHits: SphereHit[] = [];
+    for (let i=start+1; start>=0 && i<batch.length; i++) {
+      const e=batch[i];
+      if (e.type==='CARD_PLAYED' || e.type==='SPELL_CAST') break;
+      if (e.type!=='DAMAGE_DEALT' || e.sourcePlayerId!==cast.playerId || e.sourceInstanceId!==cast.instanceId ||
+          e.sourceCardId!==card.id || e.target.kind!=='MINION' || (e.amount<=0 && !e.armorAbsorbed)) continue;
+      const p=anchors.target(e.target);
+      if(p)sphereHits.push({at:p,guarded:e.amount===0});
+    }
+    return [{kind:'wave',cardId:card.id,cinematic:'arcaneSphere',at,
+      width:Math.max(own?.width??0,enemy?.width??0)||400,
+      sphereMana:paid?.type==='CARD_PLAYED'?paid.manaSpent:20,sphereHits,
+      signature:'surge',motif:'arcane',glow:'#99caff',accent:'#c8a2ff',core:'#eef7ff',
+      delay:0,scale:1.2,seed:spellSeed(cast.id)}];
+  }
   if (card.id === HYDRA_ONSLAUGHT_ID) {
     const source = anchors.graveyard?.(cast.playerId) ?? anchors.board(cast.playerId) ?? anchors.hero(cast.playerId);
     if (!source) return [];

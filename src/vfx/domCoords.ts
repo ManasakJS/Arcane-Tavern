@@ -114,8 +114,16 @@ export function reactToHeroHit(target: Extract<TargetRef, { kind: 'HERO' }>): vo
   ], { duration: 160, easing: 'ease-out' }));
 }
 
+export function getMatchClockCenter(side:PlayerId):Point|null {
+  return getElementCenter(`[data-match-clock-owner="${escapeAttrValue(side)}"]`);
+}
+
 export function getHeroPowerCenter(playerId: PlayerId): Point | null {
   return getElementCenter(`[data-hero-power-owner="${escapeAttrValue(playerId)}"]`);
+}
+
+export function getDeckCenter(side:PlayerId):Point|null {
+  return getElementCenter(`[data-deck-owner="${escapeAttrValue(side)}"]`);
 }
 
 export function getGraveyardCenter(side: PlayerId): Point | null {

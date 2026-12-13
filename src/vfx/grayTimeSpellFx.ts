@@ -8,13 +8,10 @@ export const GRAY_CLAW_ID = 'dec12-gray-051';
 
 const variants = {
   'dec12-gray-027': { scope: 'row', accent: '#e2bc72', core: '#ecf7ff', glow:'#83b9ff' },
-  'dec12-gray-029': { scope: 'hero', accent: '#f7cd90', core: '#fcf3da', glow:'#90a9ff' },
   'dec12-gray-032': { scope: 'offer', accent: '#ffd395', core: '#fef7e6', glow:'#86bff7' },
-  'dec12-gray-033': { scope: 'reset', accent: '#ffd594', core: '#fdf2dc', glow:'#94cfff' },
   'dec12-gray-036': { scope: 'row', accent: '#ffd18a', core: '#eef6ff', glow:'#8cadf7' },
   'dec12-gray-051': { scope: 'board', accent: '#c0eaff', core: '#ecfbff', glow:'#a17ef5' },
   'dec12-gray-052': { scope: 'board', accent: '#c3f5ff', core: '#f1feff', glow:'#64c5fb' },
-  'dec12-gray-059': { scope: 'board', accent: '#e7c2ff', core: '#fff1ff', glow:'#8d8bff' },
 } as const;
 type TimeId = keyof typeof variants;
 type Scope = typeof variants[TimeId]['scope'];
@@ -55,14 +52,12 @@ function cueFor(id: TimeId, owner: PlayerId, sourceId: string, anchors: Pick<Spe
   const center = mid(own,foe);
   // A negotiation is not a heal, and a hero reset is not a board strike. Keep
   // both cues free of engine impact, damage particles, and card hit reactions.
-  const at = scope === 'row' ? own : scope === 'hero' ? anchors.hero(owner) ?? own
-    : scope === 'offer' ? mid(own, anchors.hero(owner)) ?? center : center;
+  const at = scope === 'row' ? own : scope === 'offer' ? mid(own, anchors.hero(owner)) ?? center : center;
   if (!at) return;
-  const size = scope === 'row' ? own?.width : scope === 'hero' ? 168
-    : scope === 'offer' ? 238 : Math.max(own?.width ?? 0,foe?.width ?? 0);
+  const size = scope === 'row' ? own?.width : scope === 'offer' ? 238 : Math.max(own?.width ?? 0,foe?.width ?? 0);
   return {
-    cinematic:'grayTime', kind:scope === 'hero' || scope === 'offer' || scope === 'reset' ? 'ritual' : 'wave',
-    signature:scope === 'hero' || scope === 'reset' ? 'restore' : scope === 'offer' ? 'invoke' : 'rift',
+    cinematic:'grayTime', kind:scope === 'offer' ? 'ritual' : 'wave',
+    signature:scope === 'offer' ? 'invoke' : 'rift',
     motif:'time', cardId:id, at, width:size || 360, delay:0, scale:1.16, glow,accent,core, seed:visualSeed(sourceId),
   };
 }
@@ -86,7 +81,7 @@ export function planGrayClawImpact(
 }
 
 const bounds = (x: number, lo: number, hi: number) => Math.min(Math.max(x,lo),Math.max(lo,hi));
-const isSmall = (scope: Scope) => scope === 'hero' || scope === 'offer';
+const isSmall = (scope: Scope) => scope === 'offer';
 export function drawGrayTimeSpell(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:number,reduced:boolean) {
   if (!isTimeId(cue.cardId)) return;
   const {scope} = variants[cue.cardId];
