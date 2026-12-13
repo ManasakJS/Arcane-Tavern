@@ -1,8 +1,10 @@
 import pvePlans from '../data/pve-npc-decks.json';
 import plans from '../data/bot-preset-plans.json';
 import { findCardDefView as findCardDef } from './cardRegistry';
-import { getBoardMinions, getFreeBoardSlots } from './positioning';
-import { canAffordManaCost, getMinimumX, withInstanceManaCost } from './mana';
+import { FROST_BLADE_IDS, FROST_COMBO_PARTS } from './frostWave';
+import { canAttackCreature } from './validation';
+import { getEffectiveCreatureStats, getBoardMinions, getFreeBoardSlots } from './positioning';
+import { spendManaAutoTap, canAffordManaCost, getMinimumX, withInstanceManaCost } from './mana';
 import type { CardDefinition, CardEffect, GameState, MinionInstance } from './types';
 
 type Style = 'wide'|'armor'|'heal'|'wet'|'grave'|'sacrifice'|'tempo'|'burn'|'ramp'|'guard'|'bleed'|'poison'|'manor';
@@ -41,6 +43,8 @@ export function presetPlayAdjustment(state:GameState,def:CardDefinition,instance
   const fx=def.effects;
   const key=plan.keyCards.includes(def.id);
   const closeToDeath=own.hero.hp+own.hero.armor<=8;
+  const combo=comboBonus(state,def,allies,enemies,space);
+  if(combo<=-100)return combo;
   let bonus=key?1.5:0;
   const affordableOtherAlly=()=>space>0&&own.hand.some(c=>{
     if(c.instanceId===instanceId)return false;
@@ -102,7 +106,7 @@ export function presetPlayAdjustment(state:GameState,def:CardDefinition,instance
   if(has('tempo')&&def.type==='CREATURE'&&def.keywords.includes('HASTE')&&state.turnStep==='MAIN_1')bonus+=2.5;
   if(has('burn')&&fx.some(e=>applies(e,'burn'))&&enemies.some(m=>m.statuses.burn>0))bonus+=3;
   if(has('heal')&&own.hero.maxHp-own.hero.hp>=4&&fx.some(e=>e.type==='HEAL_HERO'))bonus+=4;
-  return Math.max(-45,Math.min(16,bonus));
+  return Math.max(-45,Math.min(16,bonus))+combo;
 }
 
 /** Wet reaches its payoff at two stacks in Snow Mage lines. Spread additional
@@ -123,6 +127,21 @@ export function presetSacrificeBonus(state:GameState,minion:MinionInstance):numb
   const plan=getPresetBotPlan(state.players.ai.deckId);
   if(!plan?.styles.includes('sacrifice'))return 0;
   const enemy=getBoardMinions(state.players.player);
+  switch(state.players.ai.deckId){
+    case 'variant_white_black_legacy':
+      if(minion.cardId==='dec11-white-062'&&state.players.ai.hand.some(c=>c.cardId==='dec11-white-063'))return 25;
+      if(minion.cardId==='dec13-eden-036')return 18;
+      break;
+    case 'variant_black_green_wake':
+      if(minion.cardId==='glo-grn-020')return -18;
+      if(minion.cardId==='ex-multi-012')return 22;
+      if(minion.cardId==='glo-grn-016')return 8;
+      break;
+    case 'variant_black_red_brand':
+      if(minion.cardId==='shadow_reaper'&&enemy.length>=2)return 24;
+      if(minion.cardId==='red-rework-fire-scorpion'&&enemy.length)return 12;
+      break;
+  }
   if(minion.cardId==='dec11-blue-015'&&plan.styles.includes('wet')){
     const ready=enemy.filter(m=>m.statuses.wet>=2&&!m.statuses.freeze).length;
     return ready?Math.min(24,12+ready*4):-13;
@@ -132,3 +151,133 @@ export function presetSacrificeBonus(state:GameState,minion:MinionInstance):numb
     plan.styles.includes('grave')&&getFreeBoardSlots(state.players.ai).length>=1)return 5;
   return 0;
 }
+
+// Prefer a setup only when its payoff can still be paid for this turn.
+// Never inspect the deck order or opponents' hands.
+function comboBonus(s:GameState, card:CardDefinition, allies:MinionInstance[], enemies:MinionInstance[], space:number){
+  const p=s.players.ai, foe=s.players.player, id=card.id;
+  const holds=(...ids:string[])=>p.hand.some(c=>ids.includes(c.cardId));
+  const out=(...ids:string[])=>allies.some(m=>ids.includes(m.cardId));
+  const follow=(...ids:string[])=>{
+    if(!holds(...ids)||!canAffordManaCost(p.manaPool,card.manaCost,0))return false;
+    const left=spendManaAutoTap(p.manaPool,p.tappedLands,card.manaCost,0,p.deckColors).manaPool;
+    return p.hand.some(c=>{
+      if(!ids.includes(c.cardId))return false;
+      const base=findCardDef(c.cardId);
+      if(!base||base.type==='CREATURE'&&space<=Number(card.type==='CREATURE'))return false;
+      const cost=withInstanceManaCost(base,c,s,'ai').manaCost;
+      return canAffordManaCost(left,cost,getMinimumX(cost));
+    });
+  };
+  const ready=()=>allies.filter(m=>canAttackCreature(s,'ai',m.instanceId).valid);
+  const sacrifice=card.effects.some(e=>e.type==='SACRIFICE_FRIENDLY_FOR');
+  const burned=enemies.some(m=>m.statuses.burn>0);
+  const urgent=p.hero.hp+p.hero.armor<=8;
+  switch(id){
+    case 'dec13-ember-018': {
+      const damage=(burn:number,armor:number,cap:number)=>Math.max(0,Math.min(cap,burn*2)-armor);
+      const self=damage(p.hero.statuses.burn,p.hero.armor,4);
+      const hit=damage(foe.hero.statuses.burn,foe.hero.armor,4);
+      if(self>=p.hero.hp)return -100;
+      if(hit>=foe.hero.hp)return 80;
+      const swing=(ms:MinionInstance[])=>ms.reduce((v,m)=>{
+        const stats=getEffectiveCreatureStats(s,m), n=damage(m.statuses.burn,stats.armor,6);
+        return v+Math.min(n,stats.health)+(n>=stats.health?stats.attack:0);
+      },0);
+      const net=hit-self+swing(enemies)-swing(allies);
+      return net<=0||(!urgent&&net<4&&hit===0)?-100:Math.min(18,net);
+    }
+    case 'dec13-ember-015':
+      if(!enemies.length)return -100;
+      return !burned&&follow('dec13-ember-009','dec13-ember-018')?35:enemies.length*2;
+    case 'dec13-ember-009': return burned?12:!urgent&&follow('dec13-ember-015','red-rework-flame-wizard','dec13-ember-001')?-34:0;
+    case 'dec13-frost-013': {
+      const n=p.hand.filter(c=>c.cardId==='dec11-blue-046'||c.cardId==='dec13-frost-021').length;
+      return !n||!enemies.length?-100:n>=3?22:urgent?0:-12;
+    }
+    case 'dec13-frost-022':
+    case 'dec13-frost-023':
+      return !enemies.length||!p.graveyard.some(c=>FROST_BLADE_IDS.some(b=>b===c.cardId))?-100:10;
+    case 'dec13-frost-010':
+    case 'dec13-frost-018':return enemies.length?6:-100;
+    case 'dec13-frost-009':
+    case 'dec13-frost-008':return p.hand.some(c=>FROST_COMBO_PARTS.has(c.cardId))?18:4;
+    case 'dec13-frost-004':
+    case 'dec13-frost-005':
+      return !urgent&&follow('dec13-frost-009','dec13-frost-008')?-28:holds('dec13-frost-013')?10:0;
+    case 'dec11-white-063':
+      return p.graveyard.some(c=>c.cardId==='dec11-white-064')&&
+        (p.hero.hp<p.hero.maxHp||allies.some(m=>m.health<m.maxHealth))?9:-100;
+    case 'dec13-eden-038':return out('dec11-white-058')?14:-100;
+    case 'dec13-midas-053':
+      if(space===0||p.graveyard.filter(c=>['dec13-midas-050','dec13-midas-051'].includes(c.cardId)).length>2)return -100;
+      return space>=3?12:0;
+    case 'dec13-midas-040':return space===0?-100:space>=2&&holds('dec13-midas-045')?14:space>=3?8:0;
+    case 'dec13-midas-045':
+      return enemies.length&&follow('dec13-midas-040')&&space>=2&&!urgent?-22:0;
+    case 'dec13-purple-021':
+      if(p.hero.hp<=6||s.turnStep!=='MAIN_1'||!ready().length)return -100;
+      return ready().length>=2?15:0;
+    case 'dec13-purple-028':if(p.hero.hp<=5)return -100;break;
+    case 'dec13-purple-033':if(p.hero.hp<=8)return -100;break;
+    case 'glo-grn-021':
+      if([p,foe].some(x=>x.lastCreatureDeathTurn===s.turnNumber))return space>=3?14:0;
+      return !urgent&&allies.length&&follow('blood_ritual','ex-black-010')?-32:0;
+    case 'dec13-green-020':if(!enemies.length)return -100;break;
+  }
+  switch(p.deckId){
+    case 'variant_yellow_muster':
+      if(id==='dec13-midas-052'&&(holds('dec13-midas-053')||allies.filter(m=>findCardDef(m.cardId)?.cost===0).length>=2))return 15;
+      break;
+    case 'variant_white_dispatch':
+      if(id==='dec11-white-059'&&holds('dec13-eden-038')&&space>=2)return 18;
+      break;
+    case 'variant_blue_fusion':
+      if(id==='dec13-frost-020'&&enemies.length&&holds('dec13-frost-022','dec12-blue-023'))return 12;
+      break;
+    case 'variant_black_pulse':
+      if(id==='dec13-purple-023'&&holds('dec13-purple-021','dec13-purple-028','dec13-purple-033'))return 17;
+      if(id==='dec13-purple-018'&&p.hero.hp<15)return 14;
+      break;
+    case 'variant_red_ignition':
+    case 'variant_black_red_brand':
+      if(!burned&&enemies.length&&['red-rework-flame-wizard','dec13-ember-001'].includes(id)&&
+        follow('ex-multi-021','ex-red-023','dec13-ember-009'))return 26;
+      if(burned&&['ex-multi-021','ex-red-023'].includes(id))return 14;
+      if(sacrifice&&out('red-rework-fire-scorpion','shadow_reaper')&&enemies.length>=2)return 13;
+      break;
+    case 'variant_green_pack':
+      if(id==='dec13-green-023')return 6*allies.filter(m=>findCardDef(m.cardId)?.name.includes('หมาป่า')).length;
+      if(id==='timber_wolf_alpha'&&space>=2)return 9;
+      if(id==='glo-grn-024')return s.turnStep==='MAIN_1'&&ready().length?3*allies.length:-100;
+      break;
+    case 'variant_gray_seconds':
+      if(id==='dec12-gray-035'&&holds('hourglass_acolyte','time_investment','dec12-gray-001','dec12-gray-034'))return 20;
+      if(id==='dec13-time-009'&&out('dec13-time-005','dec12-gray-002'))return 10;
+      break;
+    case 'variant_yellow_green_canopy':
+      if(id==='dec13-midas-006'||id==='dec13-green-003')return 6;
+      break;
+    case 'variant_white_black_legacy':
+      if(sacrifice&&out('dec13-eden-036','dec11-white-062'))return 14;
+      if(id==='dec13-eden-036'&&holds('blood_ritual','ex-multi-006'))return 11;
+      break;
+    case 'variant_black_green_wake':
+      if(id==='glo-grn-020'&&follow('blood_ritual','ex-black-010')&&allies.length)return 21;
+      if(sacrifice&&out('ex-multi-012','glo-grn-016'))return holds('glo-grn-021')?21:11;
+      break;
+    case 'variant_yellow_red_charge':
+      if(id==='ex-multi-025')return s.turnStep==='MAIN_1'&&ready().length>=2?19:0;
+      if(['glo-yel-018','ex-red-013'].includes(id)&&ready().length>=2)return 14;
+      break;
+    case 'variant_blue_green_stings':
+      if(id==='dec13-green-019')return enemies.some(m=>m.statuses.freeze)?15:6;
+      if(id==='dec13-green-003'&&holds('dec13-green-019'))return 12;
+      break;
+    case 'variant_white_gray_sky':
+      if(id==='time_investment'&&ready().some(m=>getEffectiveCreatureStats(s,m).keywords.includes('FLYING')))return 17;
+      break;
+  }
+  return 0;
+}
+

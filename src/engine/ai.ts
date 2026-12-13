@@ -967,7 +967,7 @@ function pickTargetForEffects(
     return { kind: 'MINION', instanceId: killableEnemy.instanceId };
   }
 
-  if (req === 'ENEMY_MINION') {
+  if (req === 'ENEMY_MINION' || (req==='ANY_MINION'&&effects.some(e=>e.type==='DAMAGE'))) {
     const topThreat = [...legalEnemyBoard].sort(
       (a, b) => getCreatureValueScore(state, b) - getCreatureValueScore(state, a),
     )[0];
@@ -1007,6 +1007,73 @@ function pickTargetForMainCard(
     return candidate ? {kind:'MINION',instanceId:candidate.instanceId} : undefined;
   }
   const validTargets = mainCardTargets(state,cardInfo);
+  const id=cardInfo.def.id;
+  const preferred=(units:MinionInstance[],value:(m:MinionInstance)=>number)=>{
+    let best:TargetRef|undefined, rank=0;
+    for(const m of units){
+      const target:TargetRef={kind:'MINION',instanceId:m.instanceId};
+      if(!isTargetInList(validTargets,target))continue;
+      const v=value(m);
+      if(v>rank){best=target;rank=v;}
+    }
+    return best;
+  };
+  const own=state.players.ai;
+  const foe=state.players.player;
+  const direct=cardInfo.def.effects.find(e=>e.type==='DAMAGE'||e.type==='DRAIN_TARGET');
+  const face:TargetRef={kind:'HERO',playerId:'player'};
+  if(direct&&isTargetInList(validTargets,face)&&
+     getEffectiveDamageDealt(direct.amount,foe.hero.armor,foe.hero.statuses.laceration)>=foe.hero.hp)return face;
+  // A low-value blocker may be the only answer to a lethal flying attack.
+  if(state.turnStep==='MAIN_1'&&state.aiDifficulty==='hard'&&
+     (direct||cardInfo.def.effects.some(e=>e.type==='DESTROY_MINION'||e.type==='TAP_MINION'||
+       e.type==='BOUNCE_MINION'||(e.type==='APPLY_STATUS'&&e.status==='freeze')))){
+    const guards=getBoardMinions(foe).filter(b=>!b.tapped&&!isFrozen(b.statuses));
+    const hitters=getBoardMinions(own).filter(m=>canAttackCreature(state,'ai',m.instanceId).valid&&!diesToBleedOnCombat(state,m))
+      .map(m=>({atk:getEffectiveCreatureStats(state,m).attack,blocks:guards.filter(b=>canBlockAttacker(b,m,state))}));
+    const need=getEffectiveHeroSurvivability(foe.hero)-hitters.reduce((v,x)=>v+(x.blocks.length?0:x.atk),0);
+    if(need>0){
+      const unlock=preferred(guards,b=>{
+        const stats=getEffectiveCreatureStats(state,b);
+        if(direct&&getEffectiveDamageDealt(direct.amount,stats.armor,b.statuses.laceration)<stats.health)return 0;
+        const freed=hitters.reduce((v,x)=>v+(x.blocks.length===1&&x.blocks[0]===b?x.atk:0),0);
+        return freed>=need?freed:0;
+      });
+      if(unlock)return unlock;
+    }
+  }
+  if(id==='dec13-ember-009'||id==='ex-multi-021'||id==='ex-red-023'||id==='dec13-green-020'){
+    const choice=preferred(getBoardMinions(state.players.player),m=>{
+      const stats=getEffectiveCreatureStats(state,m);
+      const raw=id==='dec13-ember-009'?Math.min(m.statuses.burn*2,6):
+        id==='dec13-green-020'?3:m.statuses.burn?4:2;
+      const hit=getEffectiveDamageDealt(raw,stats.armor,m.statuses.laceration);
+      return hit>=stats.health?40+stats.attack+stats.health:hit*2;
+    });
+    if(choice)return choice;
+  }
+  if(id==='time_investment'||id==='glo-grn-024'){
+    const guards=getBoardMinions(state.players.player).filter(m=>!m.tapped&&!isFrozen(m.statuses));
+    const choice=preferred(getBoardMinions(own),m=>{
+      if(!canAttackCreature(state,'ai',m.instanceId).valid||diesToBleedOnCombat(state,m))return 0;
+      const stats=getEffectiveCreatureStats(state,m);
+      const open=!guards.some(b=>canBlockAttacker(b,m,state));
+      return (open?35:stats.keywords.includes('TRAMPLE')?16:0)+stats.attack+1;
+    });
+    if(choice)return choice;
+  }
+  if((id==='red-rework-flame-wizard'||id==='searing_ignition')&&
+     own.hand.some(c=>['dec13-ember-009','ex-multi-021','ex-red-023'].includes(c.cardId))){
+    const choice=preferred(getBoardMinions(state.players.player),m=>{
+      const stats=getEffectiveCreatureStats(state,m);
+      const hp=stats.health+stats.armor-(id==='searing_ignition'?1:0);
+      if(hp<=0)return 0;
+      const reach=own.hand.some(c=>c.cardId==='ex-multi-021'||c.cardId==='ex-red-023')?4:2;
+      return (hp<=reach?30:0)+(m.statuses.burn?0:6)+Math.min(12,stats.attack);
+    });
+    if(choice)return choice;
+  }
+
   return pickTargetForEffects(
     state,
     cardInfo.def.targetRequirement,
@@ -2497,7 +2564,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
         ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
         ...(mode ? { castMode: mode.castMode } : {}),
         ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
-        ...(chosen.def.emberOverheat?(state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
+        ...(chosen.def.emberOverheat&&worthwhileOverheat(state,chosen.def)?(state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
         ...(slotIndex !== undefined ? { slotIndex } : {}),
         ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
         ...(chosen.def.id===timeId(2)?{xValue:1,timeMode:'HEADS' as const}:{}),
@@ -2586,6 +2653,18 @@ export function inspectHardSpellFinish(state:GameState):GameAction|undefined {
   return proveSpellFinish(state,finishingSpellActions);
 }
 
+// Do not pay for a symmetric sweep when it kills more of our own board.
+function worthwhileOverheat(s:GameState,def:CardDefinition){
+  if(def.id!=='dec13-ember-015')return true;
+  const value=(m:MinionInstance)=>{
+    const stats=getEffectiveCreatureStats(s,m);
+    const hit=getEffectiveDamageDealt(2,stats.armor,m.statuses.laceration);
+    return hit>=stats.health?stats.attack+stats.health:hit;
+  };
+  const total=(ms:MinionInstance[])=>ms.reduce((n,m)=>n+value(m),0);
+  return total(getBoardMinions(s.players.player))>total(getBoardMinions(s.players.ai));
+}
+
 function mainPlanCandidates(state:GameState,difficulty:AiDifficulty) {
   const crowded=getBoardMinions(state.players.ai).length+getBoardMinions(state.players.player).length>7;
   const emergency=difficulty==='hard'&&shouldDeepenCounterattack(state);
@@ -2593,7 +2672,7 @@ function mainPlanCandidates(state:GameState,difficulty:AiDifficulty) {
   // crowding/emergency limits, so standard matches and busy turns stay unchanged.
   const lateStage=state.pveNpcStage??0;
   const hardChoices=lateStage>=9?5:lateStage>=7?4:3;
-  const options=rankMainPhaseOptions(state,difficulty,emergency?4:crowded?1:difficulty==='hard'?hardChoices:2,false,emergency);
+  const options=rankMainPhaseOptions(state,difficulty,emergency?4:crowded?(difficulty==='hard'?2:1):difficulty==='hard'?hardChoices:2,false,emergency);
 
   if(options.length<=1 || options[0].score>=150) return options.slice(0,1);
   const second=options[1];

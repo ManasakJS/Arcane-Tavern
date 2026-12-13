@@ -218,6 +218,22 @@ function alternatives(state: GameState, base: Blocks, side: PlayerId, limit: num
   };
   seen.add(ordered.map(id=>(base[id]??[]).join(',')).join('|'));
   add({});
+  if(limit>=8){
+    // Try a combined block
+    // when no individual defender can trade with the attacker.
+    for(const a of assailants){
+      const stats=getEffectiveCreatureStats(state,a);
+      const legal=blockers.filter(b=>canBlockAttacker(b,a,state));
+      const power=(m:MinionInstance)=>getEffectiveCreatureStats(state,m).attack;
+      legal.sort((x,y)=>power(y)-power(x));
+      if(legal.length<2||power(legal[0])>=stats.health+stats.armor||
+        power(legal[0])+power(legal[1])<stats.health+stats.armor)continue;
+      const pair=legal.slice(0,2).map(m=>m.instanceId);
+      const rest=Object.fromEntries(Object.entries(base).map(([id,ids])=>[id,ids.filter(b=>!pair.includes(b))]));
+      add({...rest,[a.instanceId]:pair});
+      break;
+    }
+  }
   // Reassigning one defender can uncover several greedy mistakes, especially
   // when two threats can share only one Reach blocker or a lethal chump.
   for (const a of assailants) {
@@ -282,6 +298,11 @@ export function planBotAttack(state: GameState,difficulty: AiDifficulty, fallbac
   };
   const all=attacking.map(m=>m.instanceId);
   add(base); add(all); add([]);
+  if(difficulty==='hard'){
+    // Compare taking free damage while leaving the rest of the board up.
+    const free=attacking.filter(m=>!opposing.some(b=>canBlockAttacker(b,m,state)));
+    if(free.length)add(free.map(m=>m.instanceId));
+  }
   const flyingCounter=deep && opposing.some(m=>getEffectiveCreatureStats(state,m).keywords.includes('FLYING'));
   const guardRank=(m:MinionInstance)=>get(m).health+get(m).armor
     + (flyingCounter && (get(m).keywords.includes('REACH') || get(m).keywords.includes('FLYING'))?9:0)
