@@ -1,4 +1,5 @@
-import {chooseEndTurnDiscards, validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
+import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback, type PveMove, type PveTicket } from '@/engine/pveActions';
+import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
 import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import { localBotReplay } from '../storage/localBotReplay';
@@ -24,9 +25,9 @@ import {
   createEmptyManaPool,
   createEmptyStatuses,
   createMatch,
-  dispatchAction,
-  endTurnOnTimeout,
-  resolveMandatoryChoiceOnTimeout,
+  dispatchAction as reduceAction,
+  endTurnOnTimeout as reduceTimeout,
+  resolveMandatoryChoiceOnTimeout as reduceChoice,
   findCardDef,
   getAllDecks,
   getCardDef,
@@ -34,8 +35,6 @@ import {
   getFreeBoardSlots,
   getAdjacentMoveSlots,
   getMaxAffordableX,
-  getEffectiveXCost,
-  getMinimumX,
   withInstanceManaCost,
   getOpponentId,
   getResourceMeta,
@@ -45,7 +44,6 @@ import {
   getBoardSlotPairOptions,
   getValidAbilityTargets,
   getValidGraveyardResourceTargets,
-  MANA_COLOR_ORDER,
   nextInt,
 } from '@/engine';
 import type {
@@ -295,6 +293,7 @@ export interface GameStoreAuthHooks {
   persistCustomDeck?: (deck: DeckPreset) => boolean;
   removeCustomDeck?: (deckId: string) => boolean;
   onOnlineMatchEnded?: () => void;
+  onPveFinish?: (uid: string, runId: string, moves: PveMove[]) => Promise<import('@/engine/pveProgress').PveMatchResult>;
 }
 
 let authHooks: GameStoreAuthHooks | null = null;
@@ -313,12 +312,18 @@ export interface PveLocalMatchResult {
 export interface GameStoreState {
   screen: 'LOBBY' | 'PVE' | 'GAME';
   pveProgress: PveProgress;
+  pveAccountId: string | null;
+  pveSaving: boolean;
+  pveSaveError: boolean;
+  setPveAccount: (uid: string | null, progress?: PveProgress) => void;
+  retryPveSave: () => void;
+  dismissPveSave: () => void;
   pveActiveNpcId: string | null;
   pveLastNpcId: string | null;
   pveLastResult: PveLocalMatchResult | null;
   openPveCampaign: () => void;
   returnToPveCampaign: () => void;
-  startPveMatch: (npcId: string, playerDeckId?: string, options?: { seed?: number; instantAnimations?: boolean }) => boolean;
+  startPveMatch: (npcId: string, playerDeckId?: string, options?: { seed?: number; instantAnimations?: boolean; ticket?: PveTicket }) => boolean;
   practiceCardId: string | null;
   practiceReturnCardId: string | null;
   startCardPractice: (cardId: string) => void;
@@ -475,19 +480,7 @@ function clearAllPendingTimers(): void {
   pendingTimers.clear();
 }
 
-export function isAiPriority(state: GameState): boolean {
-  if (state.phase !== 'PLAYING') return false;
-  if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'ai';
-  if (state.pendingDrawHandChoice) return state.pendingDrawHandChoice.playerId === 'ai';
-  if (state.turnStep === 'DECLARE_BLOCKERS') {
-    return state.combat?.defendingPlayer === 'ai';
-  }
-  if (state.turnStep === 'COMBAT_TRICKS') {
-    return state.combat?.priorityPlayer === 'ai';
-  }
-  return state.activePlayer === 'ai';
-}
-
+export { isAiPriority } from '@/engine/pveActions';
 export function isPlayerPriority(state: GameState): boolean {
   if (state.phase !== 'PLAYING') return false;
   if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'player';
@@ -642,42 +635,6 @@ function formatStatusLabel(status: StatusKind, en = false): string {
     case 'sleep':
       return 'หลับ (Sleep)';
   }
-}
-
-function chooseAutoPrimaryManaColor(state: GameState, playerId: PlayerId): ManaColor {
-  const player = state.players[playerId];
-  const fallback = player.deckColors[0] ?? player.hero.color;
-  if (player.deckColors.length <= 1) {
-    return fallback;
-  }
-
-  const deficits = createEmptyManaPool();
-
-  for (const card of player.hand) {
-    const printed = findCardDef(card.cardId);
-    if (!printed) continue;
-    const def = withInstanceManaCost(printed, card, state, playerId);
-    for (const color of MANA_COLOR_ORDER) {
-      const {manaCost: cost} = def;
-      const req = (cost.colored[color] ?? 0) +
-        (cost.xColor === color ? Math.max(0, getEffectiveXCost(state, def, getMinimumX(cost))) : 0);
-      const missing = Math.max(0, req - player.maxManaPool[color]);
-      if (missing > 0) {
-        deficits[color] += missing * 2 + 1;
-      }
-    }
-  }
-
-  let best = fallback;
-  let bestScore = -1;
-  for (const color of player.deckColors) {
-    const score = deficits[color];
-    if (score > bestScore) {
-      bestScore = score;
-      best = color;
-    }
-  }
-  return bestScore > 0 ? best : fallback;
 }
 
 function computeMaxXForCost(
@@ -2129,7 +2086,45 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   bgm.syncSettings(initialAudio);
 
   const canUseLocalBotReplay=()=>get().gameMode==='BOT' && !get().practiceCardId && !get().pveActiveNpcId;
+  type AccountRun = {uid:string; runId:string; matchId:string; npcId:string; moves:PveMove[]};
+  let run: AccountRun | undefined;
+  let pending: AccountRun | undefined;
+  const logMove = (state:GameState, move:PveMove) => {
+    if (run && run.matchId === state.matchId && get().pveActiveNpcId === run.npcId) run.moves.push(move);
+  };
+  const dispatchAction: typeof reduceAction = (state, action) => {
+    const result = reduceAction(state, action);
+    logMove(state, action.type !== 'TICK_CLOCK' && action.playerId === 'ai' ? 'bot' : action);
+    return result;
+  };
+  const endTurnOnTimeout: typeof reduceTimeout = (...args) => {
+    const result = reduceTimeout(...args);
+    logMove(args[0], 'timeout-end');
+    return result;
+  };
+  const resolveMandatoryChoiceOnTimeout: typeof reduceChoice = (...args) => {
+    const result = reduceChoice(...args);
+    logMove(args[0], 'timeout-choice');
+    return result;
+  };
+  const saveAccountMatch = async () => {
+    const entry = pending;
+    if (!entry || get().pveSaving || entry.uid !== get().pveAccountId) return;
+    set({pveSaving:true,pveSaveError:false});
+    try {
+      const result = await authHooks?.onPveFinish?.(entry.uid, entry.runId, entry.moves);
+      if (!result) throw new Error('Unavailable');
+      if (pending !== entry || entry.uid !== get().pveAccountId) return;
+      pending = undefined;
+      set({pveSaving:false,pveProgress:result.progress,
+        pveLastResult:{npcId:entry.npcId,won:result.won,advanced:result.advanced,goldAwarded:result.goldAwarded}});
+    } catch {
+      if (pending === entry) set({pveSaving:false,pveSaveError:true});
+    }
+  };
+
   const freshestPveProgress = (current: PveProgress): PveProgress => {
+    if (get().pveAccountId) return current;
     const saved = loadLocalPveProgress();
     return saved.clearedStages > current.clearedStages ? saved : current;
   };
@@ -2145,6 +2140,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     const npc = PVE_NPC_MATCHES.find(match => match.id === npcId);
     if (!npc) return;
     const won = finalState.winner === 'PLAYER_WIN' && finalState.endReason !== 'CONCEDE' && finalState.pveObjective?.status === 'WON';
+    if (run || current.pveAccountId) {
+      const finished = run;
+      run = undefined;
+      if (finished && current.pveAccountId === finished.uid && finished.matchId === finalState.matchId) {
+        pending = finished;
+        void saveAccountMatch();
+      }
+      set({pveLastResult:{npcId,won,advanced:false,goldAwarded:0}});
+      return;
+    }
     const progress = freshestPveProgress(current.pveProgress);
     const stage = (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage;
     const result = won
@@ -3111,30 +3116,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
   };
 
-  const buildSafeAiFallback = (state: GameState): GameAction => {
-    if (state.pendingDrawHandChoice?.destination === 'END_TURN_DISCARD' &&
-        state.pendingDrawHandChoice.playerId === 'ai') {
-      const ids = chooseEndTurnDiscards(state, 'ai');
-      return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0] ?? '',instanceIds:ids};
-    }
-    switch (state.turnStep) {
-      case 'MANA_PICK':
-        return {
-          type: 'PICK_TURN_MANA',
-          playerId: 'ai',
-          color: chooseAutoPrimaryManaColor(state, 'ai'),
-        };
-      case 'DECLARE_BLOCKERS':
-        return { type: 'CONFIRM_BLOCKERS', playerId: 'ai' };
-      case 'COMBAT_TRICKS':
-        return { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
-      case 'DECLARE_ATTACKERS':
-        return { type: 'CONFIRM_ATTACKERS', playerId: 'ai' };
-      default:
-        return { type: 'END_TURN', playerId: 'ai' };
-    }
-  };
-
   const maybeAutoPickPlayerManaSync = (sessionId: number): void => {
     if (sessionId !== activeSessionId) return;
     const { settings, gameState } = get();
@@ -3774,6 +3755,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   return {
     screen: 'LOBBY',
     pveProgress: loadLocalPveProgress(),
+    pveAccountId:null,
+    pveSaving:false,
+    pveSaveError:false,
+    retryPveSave: () => { void saveAccountMatch(); },
+    dismissPveSave: () => {
+      if (!get().pveSaving) { pending = undefined; set({pveSaveError:false,pveLastResult:null}); }
+    },
+    setPveAccount: (uid, progress) => {
+      const current = get();
+      if (uid !== current.pveAccountId) {
+        if (current.pveActiveNpcId) current.returnToPveCampaign();
+        run = pending = undefined;
+        set({pveAccountId:uid,pveSaving:false,pveSaveError:false,pveLastResult:null,pveLastNpcId:null,
+          pveProgress:uid ? progress ?? {clearedStages:0,gold:0} : loadLocalPveProgress()});
+      } else if (uid && progress && progress.clearedStages >= current.pveProgress.clearedStages) {
+        set({pveProgress:progress});
+      }
+    },
     pveActiveNpcId: null,
     pveLastNpcId: null,
     pveLastResult: null,
@@ -4190,6 +4189,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     startPveMatch: (npcId, playerDeckId, options) => {
+      if (pending || Boolean(get().pveAccountId) !== Boolean(options?.ticket)) return false;
       const current = get();
       if (current.screen !== 'PVE' || current.gameMode === 'ONLINE' ||
           current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending) return false;
@@ -4202,20 +4202,23 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         (!playerDeckId ? decks.find(deck => deck.id === getColorDef(current.settings.playerColor).starterDeckId) : undefined);
       if (!playerDeck || !validateCustomDeck(playerDeck.cardIds, getCardDef).valid) return false;
 
-      const seed = options?.seed ?? (globalThis.crypto?.getRandomValues
+      const seed = options?.ticket?.seed ?? options?.seed ?? (globalThis.crypto?.getRandomValues
         ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0]
         : Math.floor(Math.random() * 0x100000000));
       const match = createPveNpcMatch(npcId, {
         playerDeckId: playerDeck.id,
         playerDeckCardIds: playerDeck.cardIds,
-        playerColor: resolveDeckPrimaryColor(playerDeck, current.settings.playerColor),
-        playerColors: playerDeck.colors,
+        playerColor: options?.ticket?.colors[0] ?? resolveDeckPrimaryColor(playerDeck, current.settings.playerColor),
+        playerColors: options?.ticket?.colors ?? playerDeck.colors,
         seed,
       });
       if (!match) return false;
 
       stopOpponentDisconnectTimer();
       cancelSession();
+      run = options?.ticket && current.pveAccountId
+        ? { uid:current.pveAccountId, runId:options.ticket.runId, matchId:match.state.matchId,npcId,moves:[] }
+        : undefined;
       instantAnimationsMode = Boolean(options?.instantAnimations);
       set({
         gameMode: 'BOT',
