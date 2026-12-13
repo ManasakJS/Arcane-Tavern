@@ -1,3 +1,4 @@
+import {EMBER_EMPEROR,EMBER_SPIRIT,emberAbilityFlame,emberId,getEmberSpiritFuel} from './redEmber';
 import {edenHandCandidates,edenId} from './whiteEden';
 import {FROST_QINGLING,FROST_AVATAR_RITUAL,hasFrostBladeInHand,getFrostAbilityCost,getFrostAvatarOptions} from './frostWave';
 import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName } from './greenHydraQueen';
@@ -296,6 +297,7 @@ export function getTargetRejectionReason(
   }
 
   if (cardDef) {
+    if(cardDef.id===emberId(22)&&minion.emberLastBreath)return 'ใช้การ์ดนี้กับครีเชอร์ตัวนี้แล้วในการต่อสู้ครั้งนี้';
     const filterReason = checkCreatureTargetFilter(state, minion, cardDef.creatureTargetFilter);
     if (filterReason) return filterReason;
     const roles = cardDef.multiCreatureTargets?.orderedRoles;
@@ -307,6 +309,7 @@ export function getTargetRejectionReason(
     }
     const pair = cardDef.multiCreatureTargets?.opposingPair;
     const friendly = minion.ownerId === playerId;
+    if(cardDef.id===emberId(17)&&friendly&&minion.createdToken)return 'ใช้โทเคนเป็นเครื่องสังเวยไม่ได้';
     const sideFilter = friendly ? pair?.friendlyFilter : pair?.enemyFilter;
     const sideEffects = friendly ? pair?.friendlyEffects : pair?.enemyEffects;
     const sideReason = checkCreatureTargetFilter(state, minion, sideFilter);
@@ -429,6 +432,7 @@ export function isValidMultiCreatureSelection(
   if (!rule || !Array.isArray(selection) || selection.length < rule.min ||
       selection.length > Math.min(MAX_CREATURE_SLOTS, rule.max)) return false;
   const legal = getValidTargetsForCard(state, playerId, instanceId);
+  if(handCard.cardId===EMBER_EMPEROR&&selection.length!==Math.min(2,legal.length))return false;
   const distinct = new Set<string>();
   for (const candidate of selection) {
     if (!candidate || candidate.kind !== 'MINION' || typeof candidate.instanceId !== 'string' ||
@@ -527,6 +531,7 @@ export function canPlayCard(
   instanceId: string,
   xValue?: number,
   slotIndex?: number,
+  emberGraveIds?:readonly string[],
 ): PlayCardValidationResult {
   if (isGrayAfk(state, playerId)) return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget:false};
   if (state.phase !== 'PLAYING') {
@@ -546,7 +551,14 @@ export function canPlayCard(
   if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId === HYDRA_QUEEN_NIGHT) {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
-  const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId);
+  const fuel=card.cardId===EMBER_SPIRIT?getEmberSpiritFuel(state,playerId):[];
+  if(emberGraveIds!==undefined&&(!Array.isArray(emberGraveIds)||emberGraveIds.length>5||
+      new Set(emberGraveIds).size!==emberGraveIds.length||emberGraveIds.some(id=>!fuel.some(c=>c.instanceId===id))))
+    return {valid:false,reason:'เลือกครีเชอร์สีแดงในสุสานตนเองสูงสุด 5 ใบ',requiresTarget:false};
+  const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
+    emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id===emberId(16)&&player.hero.hp<=4)return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อจ่าย',requiresTarget:false};
+
   if (cardDef.onlyPlayableAt && state.timeOfDay !== cardDef.onlyPlayableAt) {
     return {valid:false, reason:cardDef.onlyPlayableAt === 'DAY' ? 'ร่ายได้เฉพาะกลางวัน' : 'ร่ายได้เฉพาะกลางคืน', requiresTarget:false};
   }
@@ -743,6 +755,7 @@ export function canPlayCard(
 export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
   const sacrificesNonHydra=ability.effects.some(effect=>effect.type==='HYDRA_QUEEN_SACRIFICE');
   const tofu=ability.effects.some(e=>e.type==='WHITE_EDEN'&&e.action==='GRANT_HASTE');
+  const forge=ability.effects.some(e=>e.type==='RED_EMBER'&&e.action==='SUNFORGE_TAP');
   const police=ability.effects.some(effect=>effect.type==='GRAY_TEMPO'&&effect.action==='GROUND');
   return getValidTargetsForRequirement(state,playerId,ability.targetRequirement).filter(target =>
     (!sacrificesNonHydra || (target.kind==='MINION' && (() => {
@@ -751,6 +764,7 @@ export function getValidAbilityTargets(state:GameState, playerId:PlayerId, abili
       return !!def&&!hasHydraName(def.name,def.nameEn);
     })())) &&
     (!tofu||target.kind==='MINION'&&findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId??'')?.name.includes('เต้าหู้')===true)&&
+    (!forge||target.kind==='MINION'&&(()=>{const m=findMinionByInstanceId(state,target.instanceId);return !!m&&!state.players[playerId].emberForgedIds?.includes(m.instanceId)&&findCardDef(m.cardId)?.colors.includes('RED')===true;})())&&
     (!police||target.kind==='MINION'&&hasKeyword(findMinionByInstanceId(state,target.instanceId)!,'FLYING',state))&&
     checkDestroyCaps(state,ability.effects,target) === null &&
     (!ability.maxTargetRarity || (target.kind==='MINION' &&
@@ -901,7 +915,10 @@ export function canActivateAbility(
   if(cardDef.id.startsWith('dec12-gray-') && ability.effects.some(e=>e.type==='SPEND_CLOCK_BUFF'&&e.seconds*1000>state.clock.remainingMs[playerId]))
     return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget};
 
-  if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < ability.graveResourceCost.amount) {
+  if(cardDef.id===emberId(2)&&player.hero.hp<=2)return {valid:false,reason:'ต้องมี HP มากกว่า 2 เพื่อจ่าย',requiresTarget};
+  if(cardDef.id===EMBER_EMPEROR&&(minionSource?.enteredBoardAtTurn===state.turnNumber||!Number.isInteger(xValue)||xValue<0||xValue>3||
+      (xValue===3&&getFreeBoardSlots(player).length===0)))return {valid:false,reason:'ยังใช้คำบัญชานี้ไม่ได้',requiresTarget};
+  if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < emberAbilityFlame(state,playerId,cardDef.id,ability.graveResourceCost.amount)) {
     return {valid:false, reason:'Not enough graveyard resources', requiresTarget};
   }
   if (ability.effects.some(e=>e.type==='RANDOM_GROUNDED_ENEMY_DAMAGE') &&

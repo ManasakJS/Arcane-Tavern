@@ -1,3 +1,4 @@
+import {EMBER_EMPEROR,EMBER_SPIRIT,getEmberSpiritFuel} from './redEmber';
 import {EDEN_BURNT,edenHandCandidates,edenHandBounds,isEdenHandChoice} from './whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from './frostWave';
 import { creatureSleepStacks } from './greenHydraQueen';
@@ -106,6 +107,7 @@ export function computeAiMulligan(
 }
 
 interface PlayableCardInfo {
+  emberGraveIds?:string[];
   instance: CardInstance;
   def: CardDefinition;
   requiresTarget: boolean;
@@ -529,7 +531,11 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
   for (const instance of player.hand) {
     // Rollout draws are unknown to the bot; do not enumerate fake candidates.
     if (instance.instanceId.startsWith('forecast-')) continue;
-    const def = withInstanceManaCost(getCardDef(instance.cardId), instance, state, playerId);
+    const base=getCardDef(instance.cardId);
+    const gross=withInstanceManaCost(base,instance,state,playerId);
+    const needed=base.id===EMBER_SPIRIT?Math.max(0,(gross.manaCost.colored.RED??0)-player.manaPool.RED):0;
+    const fuel=needed>0?getEmberSpiritFuel(state,playerId).slice(0,Math.min(5,needed)).map(c=>c.instanceId):undefined;
+    const def=needed?withInstanceManaCost(base,instance,state,playerId,fuel?.length):gross;
     // The effective printed cost is an unconditional lower bound even for X.
     // Reject impossible casts before scanning targets, zones, and special modes.
     if ((def.type==='CREATURE'&&!hasCreatureSlot) || !canAffordManaCost(player.manaPool,def.manaCost,0)) continue;
@@ -539,10 +545,11 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
       if (chosenX === null) continue;
       xValue = chosenX;
     }
-    const check = canPlayCard(state, playerId, instance.instanceId, xValue);
+    const check = canPlayCard(state, playerId, instance.instanceId, xValue,undefined,fuel);
     if (check.valid) {
       result.push({
         instance,
+        emberGraveIds:fuel,
         def,
         requiresTarget: check.requiresTarget,
         xValue,
@@ -567,7 +574,7 @@ function getActivatableAbilities(
     const ability = def?.activatedAbility;
     if (!def || !ability) return;
 
-    let xValue = 0;
+    let xValue = def.id===EMBER_EMPEROR?2:0;
     if (ability.cost.hasX) {
       const maxX = getMaxPayableX(state, playerId, def, ability.cost);
       if (maxX < 1) return;
@@ -2488,6 +2495,8 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
         instanceId: chosen.instance.instanceId,
         ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
         ...(mode ? { castMode: mode.castMode } : {}),
+        ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
+        ...(chosen.def.emberOverheat&&state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}),
         ...(slotIndex !== undefined ? { slotIndex } : {}),
         ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
       };
@@ -2520,7 +2529,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       instanceId: abilityInfo.instanceId,
       abilityId: abilityInfo.ability.id,
       ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
-      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : abilityInfo.def.whiteAurelia ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
+      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : (abilityInfo.def.whiteAurelia||abilityInfo.def.id===EMBER_EMPEROR) ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
       ...(best.target ? { target: best.target } : {}),
     };
     if (best.score>=150)return [{action,score:best.score}];

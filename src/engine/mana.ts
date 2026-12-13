@@ -1,3 +1,4 @@
+import {emberPrice} from './redEmber';
 import {findCardDefView as findCardDef} from './cardRegistry';
 import {
   MAX_MANA_PER_COLOR,
@@ -28,6 +29,16 @@ export function getMinimumX(cost: ManaCost): number {
 
 /** Effective printed pips for a particular card instance; never changes the catalog. */
 export function withInstanceManaCost(
+  def: CardDefinition,
+  instance?: Parameters<typeof instanceManaCost>[1],
+  state?:GameState,
+  ownerId?:PlayerId,
+  emberFuel=0,
+):CardDefinition{
+  const price=instanceManaCost(def,instance,state,ownerId);
+  return state&&ownerId&&instance?emberPrice(price,def,state,ownerId,emberFuel):price;
+}
+export function instanceManaCost(
   def: CardDefinition,
   instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn'>,
   state?: GameState,

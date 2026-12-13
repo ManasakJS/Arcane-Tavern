@@ -1,3 +1,4 @@
+import {emberPactPrevents,emberPactPrice} from './redEmber';
 import {bankEdenHealing} from './whiteEden';
 import {nextInt as midasRoll} from './rng';
 import {getActiveCombatWear, isQueenDamageReduced} from './midasQueen';
@@ -111,7 +112,7 @@ export function consumeArmor(target: DamageableTarget, requested: number): numbe
 export function applyDamageWithArmorAndLaceration(
   target: DamageableTarget,
   rawAmount: number,
-  opts?: { piercing?: boolean; halve?: boolean },
+  opts?: { piercing?: boolean; halve?: boolean; cap?:number },
 ): DamageResolutionResult {
   if (rawAmount <= 0) {
     const currentHp = isHeroDamageTarget(target) ? target.hp : target.health;
@@ -129,7 +130,7 @@ export function applyDamageWithArmorAndLaceration(
   const lacerationBonus = Math.max(0, target.statuses.laceration);
   const amplified = (rawAmount + lacerationBonus) *
     (!isHeroDamageTarget(target) && (target.statuses.vulnerable > 0 || target.statuses.innateVulnerable) ? 2 : 1);
-  const effectiveDamage = opts?.halve ? Math.floor(amplified / 2) : amplified;
+  const effectiveDamage = Math.min(opts?.cap??Infinity,opts?.halve ? Math.floor(amplified / 2) : amplified);
   const piercing = Boolean(opts?.piercing);
 
   let armorAbsorbed = 0;
@@ -258,6 +259,8 @@ function dealStatusDamage(
     piercing: status === 'bleeding' || status === 'laceration',
     halve: minion ? isQueenDamageReduced(minion) : false,
   });
+  const prevented=minion&&res.hpDamage>0?emberPactPrevents(draft,minion):0;
+  if(prevented&&minion){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=1;}
   if (minion) {
     rememberSkeletonLethalChange(draft,minion,skeletonBefore);
     awakenWhiteDamageCrest(draft,minion,res.hpDamage);
@@ -267,6 +270,7 @@ function dealStatusDamage(
     id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,
     target: ref, status, amount: res.hpDamage, remainingHp: res.remainingHp,
   });
+  if(prevented&&minion)emberPactPrice(draft,minion,events);
 }
 
 /** Scale actual hero healing, not HP reset or max-HP gain. */

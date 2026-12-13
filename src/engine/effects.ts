@@ -9,6 +9,7 @@ import { skeletonStatsBeforeChange, rememberSkeletonLethalChange, skeletonRebirt
 import {advanceGrayDragon,phaseGrayDragonBreath,scheduleGrayDragonClaw} from './grayDragon';
 import {grayDragonEyesBounds} from './grayDragonEyes';
 import {advanceGrayPugs,resolveGreatTimeChaos} from './grayChaos';
+import {EMBER_SUNFORGE,emberAfterDamage,emberBurnExtra,emberDaybreak,emberDeathPulse,emberEndTurn,emberPactPrevents,emberPactPrice,emberStartTurn,resolveEmber} from './redEmber';
 import {bankEdenHealing,edenBlocksCard,isTofu,resolveEdenEffect} from './whiteEden';
 import {recordPermanentExile,restoreExileTimeline} from './grayTimeline';
 import {offerGrayModeChoice} from './grayModeChoice';
@@ -542,6 +543,7 @@ export function addCardToGraveyard(
     instanceId: card.instanceId,
     cardId: card.cardId,
     ...(graveyardOwnerId !== ownerId && {graveyardOriginalOwnerId:ownerId}),
+    ...(card.createdToken && {createdToken:true}),
     ...(card.coloredManaDiscount && {coloredManaDiscount: {...card.coloredManaDiscount}}),
     ...(card.fixedManaPip && {fixedManaPip:card.fixedManaPip}),
   });
@@ -764,7 +766,7 @@ export function applyDamage(
   target: TargetRef,
   amount: number,
   events: GameEvent[],
-  opts?: { piercing?: boolean; nonCard?: boolean; combatAttack?: boolean },
+  opts?: { piercing?: boolean; nonCard?: boolean; combatAttack?: boolean; cap?:number },
 ): number {
   if (amount <= 0) {
     return 0;
@@ -800,6 +802,7 @@ export function applyDamage(
         buffCreature(draft,doctor,2,2,false,undefined,events);
       }
     }
+    emberAfterDamage(draft,sourceInstanceId,undefined,target,res.hpDamage,opts?.combatAttack,events);
     healBloodQueenDamage(draft,sourcePlayerId,target.playerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
     return res.hpDamage;
   }
@@ -819,6 +822,8 @@ export function applyDamage(
   const canTrackRaid = sourceCardId && hasMidasRaid(draft,sourcePlayerId) &&
     found.ownerId !== sourcePlayerId && getEffectiveCreatureStats(draft,found.minion).health>0;
   const res = applyDamageWithArmorAndLaceration(found.minion, amount, {...opts, halve: isQueenDamageReduced(found.minion)});
+  const prevented=res.hpDamage>0?emberPactPrevents(draft,found.minion):0;
+  if(prevented){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=getEffectiveCreatureStats(draft,found.minion).health;}
   rememberSkeletonLethalChange(draft,found.minion,skeletonBefore);
   if (canTrackRaid && res.hpDamage>0 && getEffectiveCreatureStats(draft,found.minion).health<=0) {
     markMidasRaidKill(draft,sourcePlayerId,sourceCardId,found.minion);
@@ -840,6 +845,7 @@ export function applyDamage(
     piercing: opts?.piercing || undefined,
     remainingHp: res.remainingHp,
   });
+  if(prevented)emberPactPrice(draft,found.minion,events);
   if (res.hpDamage > 0 && found.minion.statuses.innateFreeze && sourceCardId) {
     const cost = findCardDef(sourceCardId)?.manaCost;
     if ((cost?.colored.RED ?? 0) > 0 || (cost?.hasX && cost.xColor === 'RED')) {
@@ -847,6 +853,7 @@ export function applyDamage(
     }
   }
   if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
+  emberAfterDamage(draft,sourceInstanceId,found.minion,target,res.hpDamage,opts?.combatAttack,events);
   healBloodQueenDamage(draft,sourcePlayerId,found.ownerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
   return res.hpDamage;
 }
@@ -1015,7 +1022,8 @@ export function applyStatus(
         awardForestReclaimLethal(draft, getOpponentId(targetOwnerId), events);
       }
     }
-  } else if (status === 'burn' && statuses.burn >= BURN_COMBUSTION_STACKS) {
+  } else if (status === 'burn' && statuses.burn >= BURN_COMBUSTION_STACKS &&
+      (target.kind!=='HERO'||draft.players[targetOwnerId].field?.cardId!==EMBER_SUNFORGE)) {
     const all = getBurnStacks(statuses,getOpponentId(targetOwnerId));
     const ordinary = all.filter(stack=>!stack.sunlight);
     if(ordinary.length<BURN_COMBUSTION_STACKS) return;
@@ -1091,6 +1099,7 @@ export function bounceCreature(
   owner.hand.push({
     instanceId: minion.instanceId,
     cardId: boardCardIdInOtherZone(minion.cardId),
+    ...(minion.createdToken && {createdToken:true}),
     ...(minion.activatedUseCount !== undefined && {activatedUseCount:minion.activatedUseCount}),
     ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),
     ...(minion.fixedManaPip && {fixedManaPip:minion.fixedManaPip}),
@@ -1150,6 +1159,7 @@ export function phaseCreature(
   removeCreatureFromCombatTracking(draft, minion.instanceId);
   minion.tapped = false;
   minion.summoningSickness = false;
+  delete minion.emberAfterburnAt;delete minion.emberLastBreath;delete minion.emberLastBreathAttack;
   const turns = options.grayPugAway ? 0 : Math.max(1, options.turns ?? 1);
   owner.phasedOut.push({
     minion, turnsRemaining: turns,
@@ -1295,6 +1305,7 @@ export function placeMinionInSlot(
   const minion: MinionInstance = {
     instanceId,
     ...(trainDue===undefined?{}:{grayTrainDueTurn:trainDue}),
+    ...(isToken&&{createdToken:true}),
     cardId: cardDef.id,
     ...(opts?.coloredManaDiscount && {coloredManaDiscount: {...opts.coloredManaDiscount}}),
     ...(opts?.fixedManaPip && {fixedManaPip:opts.fixedManaPip}),
@@ -1320,7 +1331,7 @@ export function placeMinionInSlot(
 
   if(edenBlocksCard(draft,ownerId,cardDef.id)) {recordPermanentExile(draft,ownerId,{instanceId,cardId:cardDef.id});return minion;}
   player.board[slotIndex] = minion;
-  minion.summoningSickness = !hasKeyword(minion, 'HASTE', draft);
+  minion.summoningSickness = cardDef.id==='dec13-ember-007'||!hasKeyword(minion, 'HASTE', draft);
 
   if (events) {
     events.push({
@@ -1649,6 +1660,9 @@ export function resolveEffects(
         healTarget(draft,sourcePlayerId,cardDef.id,target,Math.max(0,m.maxHealth-m.health),events);
         break;
       }
+      case 'RED_EMBER':
+        resolveEmber(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,effect.action,xValue);
+        break;
       case 'EDEN_COOK_FUEL': {
         if(target?.kind!=='MINION')break;
         const selected=findMinionOnBoard(draft,target.instanceId);
@@ -3729,6 +3743,7 @@ export function resolveEffects(
         ) {
           const prev = draft.timeOfDay;
           draft.timeOfDay = effect.timeOfDay;
+          emberDaybreak(draft,prev,events);
           advanceGraveyardFog(draft);
           syncEresaForms(draft);
           syncEvangelineForms(draft);
@@ -4016,6 +4031,7 @@ export function resolveEffects(
     }
   }
 
+  emberBurnExtra(draft,sourcePlayerId,cardDef.id,events,fromEvent);
   for(const m of getBoardMinions(player)){
     const before=priorTofuAttack.get(m.instanceId);
     if(before!==undefined&&getEffectiveCreatureStats(draft,m).attack<before)m.edenAttackLoweredFrom??=before;
@@ -4030,6 +4046,7 @@ function reactToCreatureDeaths(
   combatDeaths: boolean,
   deadList: readonly { ownerId: PlayerId; minion: MinionInstance }[],
 ): void {
+  emberDeathPulse(draft,deadList,events);
   for (const ownerId of ['player', 'ai'] as const) {
     const owner = draft.players[ownerId];
     // Snapshot surviving listeners: summons don't retroactively see this batch.
@@ -4153,7 +4170,7 @@ export function resolveDeaths(
         addCardToGraveyard(
           draft,
           ownerId,
-          { instanceId: minion.instanceId, cardId: graveCardId, coloredManaDiscount: minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip },
+          { instanceId: minion.instanceId, cardId: graveCardId, coloredManaDiscount: minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
           events,
           (def.collectible || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
           draft.players[opponentId].graveyardFogActive ? opponentId : ownerId,
@@ -4340,6 +4357,7 @@ export function cleanupEndOfTurn(
 ): void {
   forfeitSpeedrunners(draft,events);
   expireMidasTemporaryMana(draft,events);
+  emberEndTurn(draft,activePlayerId,events);
   for(const p of Object.values(draft.players))if(p.edenTemporaryMana){
     for(const color of Object.keys(p.edenTemporaryMana) as ManaColor[])p.manaPool[color]=Math.max(0,p.manaPool[color]-(p.edenTemporaryMana[color]??0));
     delete p.edenTemporaryMana;emitManaUpdated(draft,p.id,events);
@@ -4355,6 +4373,7 @@ export function cleanupEndOfTurn(
     delete draft.purpleDarknessRestore;
     const from=draft.timeOfDay;
     draft.timeOfDay=darkness.timeOfDay;
+    emberDaybreak(draft,from,events);
     if (from!==darkness.timeOfDay){
       syncEresaForms(draft);
       syncEvangelineForms(draft);
@@ -4700,6 +4719,7 @@ export function startTurn(
   if (draft.dayNightTurnsElapsed >= DAY_NIGHT_CYCLE_TURNS) {
     const prevTime = draft.timeOfDay;
     draft.timeOfDay = prevTime === 'DAY' ? 'NIGHT' : 'DAY';
+    emberDaybreak(draft,prevTime,events);
     advanceGraveyardFog(draft);
     syncEresaForms(draft);
           syncEvangelineForms(draft);
@@ -4807,6 +4827,8 @@ export function startTurn(
       if(draft.winner)return;
     }
     advanceGrayPugs(draft,playerId,events);
+    emberStartTurn(draft,playerId,events);
+    checkHeroDeath(draft,events);if(draft.winner)return;
     // Start triggers only see creatures still present after start-of-turn statuses.
     for (const minion of getBoardMinions(draft.players[playerId])) {
       if (!findMinionOnBoard(draft, minion.instanceId)) continue;

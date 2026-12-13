@@ -1,3 +1,4 @@
+import {emberBurnExtra,emberEndCombat} from './redEmber';
 import {markMidasRaidKill} from './midasRaid';
 import {midasCombatDamageBonus} from './midasSupport';
 import { isFrozen } from './types';
@@ -82,6 +83,7 @@ export function applyOnDamageStatuses(
   const def = findCardDef(sourceMinion.cardId);
   const statuses = def?.onDamageStatuses;
   const extraBleed = hasKeyword(sourceMinion, 'INFLICT_BLEED', draft) ? 1 : 0;
+  const before=events.length;
 
   for (const key of ON_DAMAGE_STATUS_KEYS) {
     if (overflow && key === 'bleeding') continue;
@@ -95,6 +97,7 @@ export function applyOnDamageStatuses(
       applyStatus(draft, sourcePlayerId, target, key, amt, events, hpDamageDealt);
     }
   }
+  if(def)emberBurnExtra(draft,sourcePlayerId,def.id,events,before);
 }
 
 function applyAttackDamage(
@@ -423,6 +426,11 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
   }
 
   if (draft.phase === 'PLAYING') {
+    emberEndCombat(draft,events);
+    resolveDeaths(draft,events);
+    checkHeroDeath(draft,events);
+  }
+  if (draft.phase === 'PLAYING') {
     const activePlayer = draft.activePlayer;
     for (const player of Object.values(draft.players)) {
       for (const minion of [...getBoardMinions(player), ...player.phasedOut.map((entry) => entry.minion)]) {
@@ -601,6 +609,10 @@ export function handleConfirmAttackers(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
 
+  const foe=draft.players[action.playerId==='player'?'ai':'player'];
+  for(const m of getBoardMinions(draft.players[action.playerId]))if(m.cardId==='dec13-ember-005'){
+    m.emberWolfAttack=attackerIds.includes(m.instanceId)&&foe.hero.statuses.burn>0;
+  }
   events.push({
     id: allocEventId(draft),
     type: 'ATTACKERS_CONFIRMED',

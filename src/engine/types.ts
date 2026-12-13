@@ -251,6 +251,7 @@ export type CardEffect =
   | { type: 'WHITE_RESTORE_CREATURE' }
   | { type: 'WHITE_DISCOUNT_LEGENDARIES' }
   | { type:'EDEN_COOK_FUEL' }
+  | {type:'RED_EMBER';action:import('./redEmber').EmberAction}
   | { type: 'WHITE_EDEN'; action: import('./whiteEden').EdenAction }
   | { type: 'WHITE_SEVEN_BELLS' }
   | { type: 'WHITE_COUNCIL_PULSE'; amount: number }
@@ -607,6 +608,9 @@ export interface BoardSlotPairRule {
 }
 
 export interface CardDefinition {
+  emberOverheat?:number;
+  emberMoltenArmor?:number;
+  emberDesperation?:number;
   edenTofuScaling?: number;
   edenNightSleep?: true;
   onlyPlayableAt?: TimeOfDay;
@@ -723,6 +727,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  createdToken?:true;
   edenDoubleThroughTurn?: number;
   frostFreeCastTurn?: number;
   midasGauntletBonus?: number;
@@ -782,6 +787,16 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  createdToken?:true;
+  emberOverheatBurnTurn?:number;
+  emberMoltenTurn?:number;
+  emberWolfTurn?:number;
+  emberWolfAttack?:boolean;
+  emberAfterburnAt?:number;
+  emberHarvest?:{turn:number;count:number};
+  emberLastBreath?:boolean;
+  emberLastBreathAttack?:number;
+  emberPactThroughTurn?:number;
   edenAureliaSurrenderTurn?: number;
   edenAttackLoweredFrom?: number;
   edenStatsLocked?: true;
@@ -899,6 +914,11 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  emberFirstCreatureTurn?:number;
+  emberFirstSpellTurn?:number;
+  emberQueenBonusTurn?:number;
+  emberMeltdownTurn?:number;
+  emberForgedIds?:string[];
   edenTofuBanned?: true;
   edenTemporaryMana?: Partial<ManaPool>;
   purplePainHealThroughTurn?: number;
@@ -1086,6 +1106,8 @@ export type GameAction =
   | { type: 'PICK_TURN_MANA'; playerId: PlayerId; color: ManaColor }
   | {
       type: 'PLAY_CARD';
+      overheat?:boolean;
+      emberGraveIds?:string[];
       castMode?: string;
       playerId: PlayerId;
       instanceId: string;
