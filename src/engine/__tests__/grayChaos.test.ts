@@ -178,7 +178,9 @@ describe('Great Time Chaos',()=>{
     if(passed>0){const gate=nextRandom(r);r=gate.nextState;if(gate.value>=Math.pow(.5,passed))break;}
     const pick=nextRandom(r);r=pick.nextState;remaining.splice(Math.floor(pick.value*remaining.length),1);passed++;
    }
-   const {state}=castChaos(trial);
+   const {state,events}=castChaos(trial);
+   const marker=events.find(e=>e.type==='TEMPORAL_CHAOS_RESOLVED');
+   expect(marker?.waves).toEqual(Array.from({length:passed},()=>[{ownerId:'ai',zone:'GRAVE'}]));
    expect(state.players.ai.graveyard.map(c=>c.instanceId)).toEqual(remaining.map(c=>c.instanceId));
    expect(state.rngState).toBe(r);
   }
