@@ -7597,14 +7597,10 @@
     "nameEn": "Boar Meat",
     "cost": 1,
     "manaCost": {
-      "colored": {
-        "GREEN": 1
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 1
     },
-    "colors": [
-      "GREEN"
-    ],
+    "colors": [],
     "type": "SORCERY",
     "rarity": "COMMON",
     "keywords": [],
@@ -7624,7 +7620,7 @@
     },
     "id": "glo-tok-grn-boar-meat",
     "name": "เนื้อหมูป่า",
-    "color": "GREEN",
+    "color": "COLORLESS",
     "collectible": false
   },
   {
@@ -8533,15 +8529,11 @@
     "nameEn": "Banana",
     "cost": 1,
     "manaCost": {
-      "colored": {
-        "GREEN": 1
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 1
     },
-    "color": "GREEN",
-    "colors": [
-      "GREEN"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "description": "ครีเชอร์ทุกใบที่อยู่ในมือเราตอนร่ายได้รับ +1/+0",
     "collectible": false,
@@ -8567,15 +8559,11 @@
     "nameEn": "Fruit",
     "cost": 1,
     "manaCost": {
-      "colored": {
-        "GREEN": 1
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 1
     },
-    "color": "GREEN",
-    "colors": [
-      "GREEN"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "description": "ฟื้น HP 2 ให้ฮีโร่หรือครีเชอร์ 1 ตัว",
     "collectible": false,

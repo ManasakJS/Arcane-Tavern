@@ -966,10 +966,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "SORCERY",
     "description": "นำการ์ดที่ติดชื่อแวมไพร์ 1 ใบจากเด็คขึ้นมือ",
@@ -998,10 +996,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "INSTANT",
     "description": "ฟื้น HP ฮีโร่เราขึ้น 12 หน่วย",
@@ -1030,10 +1026,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "INSTANT",
     "description": "สุ่มฟื้น HP หรือสร้างความเสียหาย 1–12 หน่วยแก่ฮีโร่ฝ่ายเรา",
@@ -1063,10 +1057,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "INSTANT",
     "description": "เลือกครีเชอร์หรือฮีโร่ฝ่ายใดก็ได้ สุ่มฟื้น HP หรือสร้างความเสียหาย 1–12 หน่วย",
@@ -1240,10 +1232,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "SORCERY",
     "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +4/+0 จนจบเทิร์น",
@@ -1273,10 +1263,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "SORCERY",
     "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +0/+4 จนจบเทิร์น",
@@ -1306,10 +1294,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "SORCERY",
     "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +1/+1 ถาวร",
@@ -1339,10 +1325,8 @@
       "colored": {},
       "generic": 0
     },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "rarity": "COMMON",
     "type": "SORCERY",
     "description": "ฟื้น HP ฮีโร่ฝ่ายเรา 4 หน่วย",

@@ -2064,10 +2064,8 @@
     "id": "dec11-blue-049",
     "name": "ปลาธรรมดา",
     "nameEn": "Common Fish",
-    "color": "BLUE",
-    "colors": [
-      "BLUE"
-    ],
+    "color": "COLORLESS",
+    "colors": [],
     "cost": 0,
     "manaCost": {
       "colored": {},
