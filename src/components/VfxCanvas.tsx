@@ -1,4 +1,4 @@
-import { LEGENDARY_REFRESH_IDS, warmLegendaryIntro } from '@/vfx/legendaryRefresh';
+import { hasBakedSpellIntro, warmLegendaryIntro } from '@/vfx/legendaryRefresh';
 import { ICE_STORM_ID } from '@/vfx/authoredBattleSpells';
 import {armoryFxFor, prepareArmorySpell} from '@/vfx/armorySpellFx';
 import {newParticleBudget, prepareSpellParticles} from '@/vfx/spellParticles';
@@ -279,7 +279,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           if (age >= spellMotionLifetime(fx.cue, reduce)) spellFx.splice(i, 1);
           else drawSpellMotion(ctx, fx.cue, age, qualityRef.current, reduce,
-            (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||LEGENDARY_REFRESH_IDS.has(fx.cue.cardId))) ? narrativeFxMobile() : compactSpellFx, particleBudget);
+            (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||hasBakedSpellIntro(fx.cue.cardId))) ? narrativeFxMobile() : compactSpellFx, particleBudget);
         }
         for (let i = summonFx.length - 1; i >= 0; i--) {
           const fx = summonFx[i];

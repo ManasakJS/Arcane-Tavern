@@ -4,10 +4,14 @@ export const LEGENDARY_REFRESH_IDS: ReadonlySet<string> = new Set([
   'dec11-blue-037','dec11-blue-019','glo-clr-gry-03','dec12-gray-059',
   'dec12-gray-033','dec12-gray-029','dec12-black-034',
 ]);
+export const TEMPORAL_DRAGON_BREATH_ID = 'dec12-gray-052';
+export const hasBakedSpellIntro = (id: string) => id === TEMPORAL_DRAGON_BREATH_ID || LEGENDARY_REFRESH_IDS.has(id);
 const cached = new Map<string,{low:HTMLImageElement;high?:HTMLImageElement[]}>();
 const load=(key:string,base:string)=>{
   const img=new Image();
-  img.decoding='async';img.src=import.meta.env.BASE_URL+'fx/effekseer/legendary-refresh/'+key+'/'+base+'.webp';
+  img.decoding='async';
+  const folder=key===TEMPORAL_DRAGON_BREATH_ID?'temporal-dragon':'legendary-refresh/'+key;
+  img.src=import.meta.env.BASE_URL+'fx/effekseer/'+folder+'/'+base+'.webp';
   void img.decode?.().catch(()=>{});
   return img;
 };
@@ -15,7 +19,7 @@ const loaded=(img:HTMLImageElement|undefined,w:number,h:number)=>Boolean(img?.co
 
 /** Bounded residency: never keep the decoded HD sheets for all eleven spells at once. */
 export function warmLegendaryIntro(id:string|undefined,hi:boolean){
-  if(!id||!LEGENDARY_REFRESH_IDS.has(id)||typeof Image==='undefined')return;
+  if(!id||!hasBakedSpellIntro(id)||typeof Image==='undefined')return;
   const state=cached.get(id)??{low:load(id,'low')};
   if(hi)state.high??=[load(id,'hd-1'),load(id,'hd-2')];
   cached.delete(id);
