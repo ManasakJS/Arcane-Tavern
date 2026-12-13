@@ -88,6 +88,7 @@ import {
 } from '@/net/onlineClient';
 import {
   getBoardSideCenter,
+  getGraveyardCenter,
   getFieldCenter,
   getLandCenter,
   getSlotCenter,
@@ -2568,6 +2569,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const spellCues = spellCard ? planSpellShowcase(spellCard, event, {
               hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
               target: getTargetCenter,
+              graveyard: getGraveyardCenter,
               owner: (ref) => ref.kind === 'HERO' ? ref.playerId
                 : ref.kind === 'MINION' ? findMinionOnAnyBoard(prevVisualState, ref.instanceId)?.ownerId : undefined,
               flanks: (side) => {

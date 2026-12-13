@@ -84,6 +84,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
         <button
           type="button"
           data-board-side={playerId}
+          data-graveyard-owner={playerId}
           onClick={(e) => {
             e.stopPropagation();
             onOpenGraveyard(playerId);
@@ -169,6 +170,7 @@ export const DeckGraveyardPile: React.FC<DeckGraveyardPileProps> = ({
       {/* Graveyard Pile (Clickable) */}
       <button
         type="button"
+        data-graveyard-owner={playerId}
         onClick={(e) => {
           e.stopPropagation();
           onOpenGraveyard(playerId);

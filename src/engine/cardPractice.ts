@@ -49,6 +49,17 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
       player.graveyard.push({instanceId:`c${state.nextInstanceNum++}`,cardId});
     }
   }
+  if (card.effects.some(e => e.type === 'EXILE_NON_HYDRAS_FOR_HYDRA_GRAVE')) {
+    // Stable practice fodder, independent of the opening draw or current preset.
+    player.graveyard = ['dawn_squire', 'dawn_squire', 'glo-grn-016',
+      'dec11-grn-hydra-one-head', 'dec11-grn-hydra-one-head', 'dec11-grn-hydra-one-head']
+      .map(cardId => ({ cardId, instanceId: `c${state.nextInstanceNum++}` }));
+  }
+  if (card.effects.some(e => e.type === 'EXILE_OWN_HYDRAS_FOR_DAMAGE')) {
+    player.graveyard = ['dec11-grn-hydra-one-head', 'dec11-grn-hydra-one-head', 'dawn_squire',
+      'dec11-grn-twinhead-hydra', 'dec11-grn-hydra-one-head']
+      .map(cardId => ({ cardId, instanceId: `c${state.nextInstanceNum++}` }));
+  }
   const maidEffect=card.effects.find(e=>e.type==='RECYCLE_MANOR_MAID'||e.type==='PROUD_MANOR_MAIDS'||e.type==='LAZY_MANOR_MAIDS');
   if (card.id==='dec12-black-050') player.deck.unshift({instanceId:`c${state.nextInstanceNum++}`,cardId:'dec12-black-051'});
   if (maidEffect?.type==='RECYCLE_MANOR_MAID' && maidEffect.chance!==undefined)
