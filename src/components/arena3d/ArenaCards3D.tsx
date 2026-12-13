@@ -463,7 +463,7 @@ const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
           const [wx, , wz] = getCreatureSlotWorldPos(side, idx);
           const isPlayer = side === 'player';
           const occupant = gameState.players[side].board[idx];
-          const isPickable = side === pickSide && !occupant && validSlotPicks.includes(idx);
+          const isPickable = side === pickSide && validSlotPicks.includes(idx);
           const isDragHover = isPlayer && !occupant && isDraggingCard && dragInsertIndex === idx;
           const isFlank = isFlankSlot(idx);
           const isCenter = isCenterSlot(idx);
