@@ -1,0 +1,104 @@
+{
+  "qingling-arrival": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "fps": 20,
+      "frames": 45,
+      "pages": [
+        "qingling-arrival-hd-0.webp",
+        "qingling-arrival-hd-1.webp",
+        "qingling-arrival-hd-2.webp",
+        "qingling-arrival-hd-3.webp",
+        "qingling-arrival-hd-4.webp"
+      ]
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "fps": 10,
+      "frames": 23,
+      "pages": [
+        "qingling-arrival-low-0.webp"
+      ]
+    }
+  },
+  "academy-arrival": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "fps": 20,
+      "frames": 45,
+      "pages": [
+        "academy-arrival-hd-0.webp",
+        "academy-arrival-hd-1.webp",
+        "academy-arrival-hd-2.webp",
+        "academy-arrival-hd-3.webp",
+        "academy-arrival-hd-4.webp"
+      ]
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "fps": 10,
+      "frames": 23,
+      "pages": [
+        "academy-arrival-low-0.webp"
+      ]
+    }
+  },
+  "academy-activate": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "fps": 20,
+      "frames": 45,
+      "pages": [
+        "academy-activate-hd-0.webp",
+        "academy-activate-hd-1.webp",
+        "academy-activate-hd-2.webp",
+        "academy-activate-hd-3.webp",
+        "academy-activate-hd-4.webp"
+      ]
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "fps": 10,
+      "frames": 23,
+      "pages": [
+        "academy-activate-low-0.webp"
+      ]
+    }
+  }
+}

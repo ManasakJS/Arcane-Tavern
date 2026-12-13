@@ -350,7 +350,7 @@
     ],
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 6 ตัว: มอบ Wet 1 หรือทำดาเมจ 1 แทนถ้าติด Wet อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 6 ใบในสุสานฝ่ายเรา",
+    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 6 ตัว: มอบ Wet 1 หรือทำดาเมจ 1 แทนถ้าติด Wet อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 6 ใบในสุสานฝ่ายเรา\nคอมโบ: รวมอัตโนมัติเมื่อมี พายุมีดเหมันต์ บนมือ เป็น พายุคู่คมดาบเหมันต์วารี",
     "effects": [
       {
         "type": "WATER_KNIFE_VOLLEY",
@@ -363,7 +363,9 @@
         "count": 6
       }
     ],
-    "keywords": [],
+    "keywords": [
+      "COMBO"
+    ],
     "targetRequirement": "NONE",
     "collectible": true,
     "art": {
@@ -390,7 +392,7 @@
     ],
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 7 ตัว: มอบ Wet 2 หรือทำดาเมจ 1 แทนถ้าติด Wet อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 14 ใบในสุสานฝ่ายเรา",
+    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 7 ตัว: มอบ Wet 2 หรือทำดาเมจ 1 แทนถ้าติด Wet อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 14 ใบในสุสานฝ่ายเรา\nคอมโบ: รวมอัตโนมัติเมื่อมี มีดเหมันต์ถาโถม บนมือ เป็น คมดาบวารีเหมันต์ถล่มคู่",
     "effects": [
       {
         "type": "WATER_KNIFE_VOLLEY",
@@ -403,7 +405,9 @@
         "count": 14
       }
     ],
-    "keywords": [],
+    "keywords": [
+      "COMBO"
+    ],
     "targetRequirement": "NONE",
     "collectible": true,
     "art": {
@@ -556,18 +560,19 @@
       "BLUE"
     ],
     "rarity": "EPIC",
-    "type": "INSTANT",
-    "description": "นำดาบน้ำบินและมีดน้ำบินออกจากสุสานฝ่ายเรา รวมกันสูงสุด 8 ใบ สุ่มยิงครีเชอร์ศัตรู 1 ครั้งต่อใบ เริ่มที่ 1 ดาเมจ ทุกครั้งที่ฆ่าได้เพิ่มดาเมจลูกถัดไปอีก 1",
-    "descriptionEn": "Exile up to 8 Flying Water Swords and Water Blades total from your graveyard. For each card exiled, hit a random enemy creature for 1 damage, increasing the damage of subsequent hits by 1 each time this kills a creature.",
+    "type": "SORCERY",
+    "description": "นำดาบน้ำบิน มีดน้ำบิน และมีดน้ำแข็งบิน ออกจากสุสานฝ่ายเรา รวมกันสูงสุด 8 ใบ สุ่มยิงครีเชอร์ศัตรู 1 ครั้งต่อใบ เริ่มที่ดาเมจ 1 และเมื่อฆ่าได้เพิ่มดาเมจครั้งถัดไปอีก 1\nคอมโบ: รวมอัตโนมัติเมื่อมี ความไวดุจเหมันต์ บนมือ เป็น ประสานเหมันต์และวารี",
     "effects": [
       {
-        "type": "WATER_SWORD_SPEED",
-        "cardId": "dec12-blue-021",
-        "knifeCardId": "dec11-blue-046",
+        "type": "FROST_WAVE",
+        "action": "SPEED",
+        "mode": "WATER_DAMAGE",
         "count": 8
       }
     ],
-    "keywords": [],
+    "keywords": [
+      "COMBO"
+    ],
     "targetRequirement": "NONE",
     "collectible": true,
     "art": {

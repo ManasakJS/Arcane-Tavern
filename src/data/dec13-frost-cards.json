@@ -1,0 +1,942 @@
+[
+  {
+    "id": "dec13-frost-001",
+    "name": "ชิงหลิง มหาตำนานมีดวารีเหมันต์",
+    "nameEn": "Qingling, Frostwater Blade Legend",
+    "cost": 30,
+    "manaCost": {
+      "colored": {
+        "BLUE": 30
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "collectible": true,
+    "keywords": [
+      "REACH"
+    ],
+    "description": "Reach\n\nเมื่อสร้างความเสียหายจากการต่อสู้ถึง HP เป้าหมายติด Wet +4 และ Freeze +1\n\nสลายคมดาบ (ไม่ต้อง Tap, เทิร์นละ 2 ครั้ง): ทิ้งมีดน้ำบิน มีดน้ำแข็งบิน และดาบน้ำบินทุกใบจากมือเราลงสุสาน ต่อการ์ดที่ทิ้ง 1 ใบ สุ่มมอบ Wet 1 หรือ Freeze 1 ให้ตัวละครศัตรู 1 เป้า รวมฮีโร่ศัตรู ทั้งสองสถานะสะสมได้",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "attack": 7,
+    "health": 25,
+    "onDamageStatuses": {
+      "wet": 4,
+      "freeze": 1
+    },
+    "activatedAbility": {
+      "id": "frost-qingling-discard",
+      "name": "สลายคมดาบ / Shatter Blades",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": false,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "FROST_WAVE",
+          "action": "QINGLING"
+        }
+      ],
+      "description": "ทิ้งมีดน้ำบิน มีดน้ำแข็งบิน และดาบน้ำบินทั้งหมดในมือ ต่อใบสุ่มมอบ Wet 1 หรือ Freeze 1 ให้ตัวละครศัตรู รวมฮีโร่ (ไม่ต้อง Tap, เทิร์นละ 2 ครั้ง)"
+    }
+  },
+  {
+    "id": "dec13-frost-002",
+    "name": "มหาสำนักอาเคนคมดาบ",
+    "nameEn": "Grand Arcane Sword Academy",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "FIELD",
+    "collectible": true,
+    "keywords": [],
+    "description": "Aura: ตราบที่การ์ดนี้อยู่บนสนาม มานาฟ้าสูงสุดของเรา +2 และเมื่อจบเทิร์นทิ้งการ์ดให้เหลือไม่เกิน 14 ใบ ระหว่างเทิร์นยังจั่วได้ตามปกติ\n\nTap (เทิร์นละครั้ง): จ่ายมานาฟ้า 2 หน่วย รับมีดน้ำบินและมีดน้ำแข็งบินอย่างละ 2 ใบขึ้นมือ ทุกครั้งที่ใช้ ค่าร่ายครั้งถัดไปเพิ่ม 3 (สูงสุด 20) และจำนวนที่รับเพิ่มอย่างละ 1 (สูงสุดอย่างละ 6)",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "fieldBiome": "OCEAN",
+    "activatedAbility": {
+      "id": "frost-arcane-academy",
+      "name": "ฝึกคมดาบ / Drill Twin Blades",
+      "cost": {
+        "colored": {
+          "BLUE": 2
+        },
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "FROST_WAVE",
+          "action": "ACADEMY"
+        }
+      ],
+      "description": "ฝึกคมดาบ / Drill Twin Blades"
+    }
+  },
+  {
+    "id": "dec13-frost-003",
+    "name": "ฝึกสอนรำดาบ",
+    "nameEn": "Blade-Dance Training",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "สั่งใช้งาน Tap ครีเชอร์ทั้งหมดฝ่ายเราที่สามารถ Tap ได้. สุ่มรับการ์ด มีดน้ำบิน หรือ มีดน้ำแข็งบิน แบบใดแบบหนึ่ง 2 ใบ ต่อจำนวนครีเชอร์ที่สั่ง Tap ด้วยความสามารถนี้",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "TRAIN"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-004",
+    "name": "คัมภีร์วิชาดาบวารี",
+    "nameEn": "Water Sword Manual",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [
+      "COMBO"
+    ],
+    "description": "รับมีดน้ำบินขึ้นมือ 8 ใบ \nคอมโบ : หากมี คัมภีร์วิชาดาบเหมันต์ อยู่บนมือให้รวมกันเป็นการ์ด ผสานคัมภีย์วิชาดาบสองธาตุ",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 8
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-005",
+    "name": "คัมภีร์วิชาดาบเหมันต์",
+    "nameEn": "Frost Sword Manual",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [
+      "COMBO"
+    ],
+    "description": "รับมีดน้ำแข็งบินขึ้นมือ 8 ใบ\nคอมโบ : หากมี คัมภีร์วิชาดาบวารี อยู่บนมือให้รวมกันเป็นการ์ด ผสานคัมภีย์วิชาดาบสองธาตุ",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 8
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-006",
+    "name": "ผสานคัมภีย์วิชาดาบสองธาตุ",
+    "nameEn": "Twin-Element Sword Codex",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": false,
+    "keywords": [],
+    "description": "รับมีดน้ำบินขึ้นมือ 8 ใบ และ รับมีดน้ำแข็งบินขึ้นมือ 8 ใบ ค่าร่ายการ์ดที่ขึ้นมือด้วยวิธีนี้ ร่าย 0 ภายในเทิร์นนี้เท่านั้น",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "FREE_BLADES"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-007",
+    "name": "หินสีฟ้าเรือนแสง",
+    "nameEn": "Luminous Blue Stone",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "เมื่อเริ่มเทิร์นที่สองของเรานับจากนี้ รับมานาฟ้าชั่วคราว +2 สำหรับเทิร์นนั้น ถ้าใช้มานาฟ้าอย่างน้อย 1 และจบเทิร์นโดยเหลือมานาฟ้าอย่างน้อย 2 ให้เพิ่มมานาฟ้าสูงสุด +2",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "STONE_SCHEDULE"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-008",
+    "name": "วารี ผสาน เหมันต์",
+    "nameEn": "Water and Winter",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "นำการ์ดที่มีคีย์เวิร์ดคอมโบจากเด็คขึ้นมือ 1 ใบ ถ้าการ์ดที่เพิ่งได้รวมกับอีกใบสำเร็จ ให้การ์ดผลลัพธ์ลดค่าร่าย 1 หน่วย ถ้าไม่รวม ค่าร่ายไม่เปลี่ยน",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "SEARCH_COMBO",
+        "count": 1,
+        "discount": true
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-009",
+    "name": "สมดุลแห่งพลัง",
+    "nameEn": "Balance of Power",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "นำการ์ดที่มีคีย์เวิร์ดคอมโบจากเด็คขึ้นมือสูงสุด 2 ใบ",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "SEARCH_COMBO",
+        "count": 2
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-010",
+    "name": "พายุมีดเหมันต์",
+    "nameEn": "Frost Knife Storm",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [
+      "COMBO"
+    ],
+    "description": "สุ่มครีเชอร์ศัตรูที่สามารถซ้ำได้สูงสุด 6 ตัว: มอบ Freeze 1 Stack หากติด Freeze อยู่แล้วให้ทำความเสียหาย 1 แทน การเพิ่ม Stack Freeze ซ้ำ จากนั้นเพิ่มมีดน้ำแข็งบิน 6 ใบในสุสานฝ่ายเรา\nคอมโบ : หากมีการ์ด พายุมีดน้ำบินบนมือ ให้รวมทั้งสองด้วยกัน เป็นการ์ด \"พายุคู่คมดาบเหมันต์วารี",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "VOLLEY",
+        "mode": "FREEZE",
+        "count": 6,
+        "repeat": true,
+        "damage": 1
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec13-frost-021",
+        "count": 6
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-011",
+    "name": "พายุคู่คมดาบเหมันต์วารี",
+    "nameEn": "Twin-Edge Storm of Frost and Water",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": false,
+    "keywords": [],
+    "description": "สุ่มครีเชอร์ศัตรูสูงสุด 12 ครั้ง สุ่มซ้ำได้: มอบ Wet 1 หรือ Freeze 1 ถ้าติด Wet หรือ Freeze อยู่แล้วให้สร้างความเสียหาย 1 แทน จากนั้นเพิ่มมีดน้ำบิน 6 ใบ และมีดน้ำแข็งบิน 6 ใบในสุสานของเรา",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "VOLLEY",
+        "mode": "MIXED",
+        "count": 12,
+        "repeat": true,
+        "damage": 1
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-blue-046",
+        "count": 6
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec13-frost-021",
+        "count": 6
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-012",
+    "name": "ดาบคู่สองธาตุ",
+    "nameEn": "Blade of Two Elements",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "INSTANT",
+    "collectible": true,
+    "keywords": [],
+    "description": "มอบความสามารถนี้ให้ครีเชอร์บนสนาม 1 ตัว จนจบเทิร์นนี้เท่านั้น\n\"เมื่อครีเชอร์ตัวนี้นี้สร้างความเสียหายจากการต่อสู้ถึง HP. ตัวละครดั่งกล่าวติด Wet +1 และ Freeze +1 เทิร์น",
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "DUAL_EDGE"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-013",
+    "name": "ฝนดาบ",
+    "nameEn": "Sword Rain",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "ร่ายมีดน้ำบินและมีดน้ำแข็งบินทั้งหมดในมือโดยไม่จ่ายมานา แต่ละใบสุ่มเล็งเป้าศัตรูที่ความสามารถของมันเล็งได้ ถ้าไม่มีเป้าที่ใช้ได้ ให้เก็บใบนั้นไว้ในมือ",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "RAIN"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-014",
+    "name": "นักระบำมีดเหมันต์",
+    "nameEn": "Frost Knife Dancer",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "collectible": true,
+    "keywords": [],
+    "description": "เลือกใช้งาน Tap โดยจ่ายรูปแบบใดรูปแบบหนึ่งเท่านั้น\nTap จ่ายมานาสีฟ้า 3 หน่วย : รับ มีดน้ำแข็งบิน ขึ้นมือ 1 ใบ\nTap จ่าย Max มานาสีฟ้า 3 หน่วย : รับ มีดน้ำแข็งบิน ขึ้นมือ 2 ใบ",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "attack": 2,
+    "health": 6,
+    "activatedAbility": {
+      "id": "frost-dancer-knives",
+      "name": "รับมีดเหมันต์ / Draw Frost Knives",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [],
+      "description": "รับมีดเหมันต์ / Draw Frost Knives",
+      "paymentOptions": [
+        {
+          "mode": "CURRENT_MANA",
+          "color": "BLUE",
+          "amount": 3,
+          "effects": [
+            {
+              "type": "ADD_GENERATED_CARD_TO_HAND",
+              "cardId": "dec13-frost-021",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "mode": "MAX_MANA",
+          "color": "BLUE",
+          "amount": 3,
+          "effects": [
+            {
+              "type": "ADD_GENERATED_CARD_TO_HAND",
+              "cardId": "dec13-frost-021",
+              "count": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-frost-015",
+    "name": "คลื่นย้ายตำแหน่ง",
+    "nameEn": "Displacement Wave",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "ย้ายครีเชอร์ศัตรูที่ติด Wet อย่างน้อย 2 สแต็กไปช่องว่าง หรือเลือกครีเชอร์ศัตรูที่เข้าเงื่อนไข 2 ตัวให้สลับตำแหน่งกัน",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "anyEmptySlot": true,
+        "armor": 0,
+        "frostSwap": true
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "creatureTargetFilter": {
+      "minStatusStacks": {
+        "status": "wet",
+        "amount": 2
+      }
+    }
+  },
+  {
+    "id": "dec13-frost-016",
+    "name": "ร่างน้ำจำแลง",
+    "nameEn": "Water Avatar Ritual",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0,
+      "hasX": true,
+      "minX": 1
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "เลือกจ่ายมานาฟ้าสูงสุด 4, 8 หรือ 12 หน่วย เพื่อเรียกร่างจำแลงน้ำ 1, 2 หรือ 3 ตัว และเลือกจ่ายหยดน้ำแยกอีก 1–6 หน่วย แต่ละร่างมี ATK 4 และ HP เท่ากับหยดน้ำที่จ่าย เมื่อร่างใดตาย คืนมานาฟ้าสูงสุด 4 หน่วยต่อร่าง",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "AVATARS"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-017",
+    "name": "ร่างจำแลงน้ำ",
+    "nameEn": "Water Avatar",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "collectible": false,
+    "keywords": [],
+    "description": "Final Trigger : รับ Max Mana ฟ้า คืนตามผลของการ์ดที่เรียกมันมา",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "attack": 4,
+    "health": 1,
+    "finalTrigger": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "id": "dec13-frost-018",
+    "name": "มีดเหมันต์ถาโถม",
+    "nameEn": "Frost Knife Deluge",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "BLUE": 9
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [
+      "COMBO"
+    ],
+    "description": "สุ่มครีเชอร์ศัตรูไม่ซ้ำสูงสุด 7 ตัว: มอบ Freeze 1 หรือสร้างความเสียหาย 2 ถ้าเป้าหมายติด Freeze อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน 14 ใบในสุสานฝ่ายเรา\nคอมโบ: รวมกับ มีดน้ำบินถาโถม ในมือเป็น คมดาบวารีเหมันต์ถล่มคู่",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "VOLLEY",
+        "mode": "FREEZE",
+        "count": 7,
+        "repeat": false,
+        "damage": 2
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-blue-046",
+        "count": 14
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-019",
+    "name": "คมดาบวารีเหมันต์ถล่มคู่",
+    "nameEn": "Frostwater Blade Cataclysm",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": false,
+    "keywords": [],
+    "description": "สุ่มครีเชอร์ศัตรูซ้ำได้สูงสุด จำนวน 12 ครั้ง: มอบ Wet 2 หรือ Freeze 1 หรือทำดาเมจ 2 แทนถ้าติด Freeze อยู่แล้ว จากนั้นเพิ่มมีดน้ำบิน และมีดน้ำแข็งบิน อย่างละ 14 ใบในสุสานฝ่ายเรา",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "VOLLEY",
+        "mode": "MIX_FROZEN",
+        "count": 12,
+        "repeat": true,
+        "damage": 2,
+        "wet": 2
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-blue-046",
+        "count": 14
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec13-frost-021",
+        "count": 14
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-020",
+    "name": "ปรมาจารย์มีดน้ำเหมันต์",
+    "nameEn": "Frostwater Knife Master",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "collectible": true,
+    "keywords": [],
+    "description": "ETB: เพิ่มมีดน้ำแข็งบิน 8 ใบในสุสานฝ่ายเรา แล้วทำดาเมจ 2 และมอบ Freeze 1 ให้ครีเชอร์ศัตรูทุกตัว",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec13-frost-021",
+        "count": 8
+      },
+      {
+        "type": "FROST_WAVE",
+        "action": "MASTER_ETB"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "attack": 6,
+    "health": 10
+  },
+  {
+    "id": "dec13-frost-021",
+    "name": "มีดน้ำแข็งบิน",
+    "nameEn": "Flying Frost Knife",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": false,
+    "keywords": [],
+    "description": "Freeze 1 ใส่เป้าหมาย ถ้าโดน Freeze อยู่แล้วสร้างความเสียหาย 1 แทน",
+    "targetRequirement": "ANY",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "KNIFE"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-022",
+    "name": "ความไวดุจเหมันต์",
+    "nameEn": "Swift as Winter",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [
+      "COMBO"
+    ],
+    "description": "นำมีดน้ำบิน มีดน้ำแข็งบิน หรือดาบน้ำบินจากสุสานเราออกจากเกมรวมสูงสุด 8 ใบ ต่อใบสุ่มมอบ Freeze 1 ให้ครีเชอร์ศัตรู หรือตี 1 ดาเมจถ้าติด Freeze อยู่แล้ว ดาเมจเพิ่ม 1 ทุกครั้งที่สังหาร\nคอมโบ: รวมกับ ความไวดุจสายน้ำ ในมือเป็น ประสานเหมันต์และวารี",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "SPEED",
+        "mode": "FREEZE",
+        "count": 8
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  },
+  {
+    "id": "dec13-frost-023",
+    "name": "ประสานเหมันต์และวารี",
+    "nameEn": "Harmony of Frost and Water",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": false,
+    "keywords": [],
+    "description": "นำมีดน้ำบิน มีดน้ำแข็งบิน หรือดาบน้ำบินจากสุสานเราออกจากเกมรวมสูงสุด 24 ใบ ต่อใบสุ่มมอบ Wet 1 หรือ Freeze 1 ให้ครีเชอร์ศัตรู ถ้าติด Wet หรือ Freeze อยู่แล้วให้สร้างความเสียหายแทน เริ่มที่ 2 และได้โบนัส +1 ต่อครีเชอร์ศัตรูที่สังหาร สูงสุด +7\nเมื่อสังหารครีเชอร์ศัตรู ยิงแยกใส่ฮีโร่ศัตรู 1 ครั้ง สุ่มมอบ Freeze 1 หรือ Wet 1 โดยไม่เกิน Freeze 1 และ Wet 6 บนฮีโร่",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "SPEED",
+        "mode": "MIXED",
+        "count": 24
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    }
+  }
+]
