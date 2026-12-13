@@ -243,7 +243,6 @@
     "name": "ปลาหล่นจากกาลเวลา",
     "nameEn": "Fish Fall Through Time",
     "description": "สุ่มรับการ์ดที่มีคำว่า \"ปลา\" ในชื่อการ์ด ทั้งหมดในเกมนี้ จนเต็มมือ ยกเว้นการ์ดระดับตำนาน. ค่าร่ายสีของการ์ดที่ได้รับ ลดเหลือ 1 หน่วย",
-    "descriptionEn": "Fill your hand by randomly generating non-Legendary cards with ปลา in their Thai names. Each generated card costs one mana of its color.",
     "type": "SORCERY",
     "color": "GRAY",
     "colors": [
@@ -262,8 +261,8 @@
     "targetRequirement": "NONE",
     "effects": [
       {
-        "type": "GRAY_TEMPO",
-        "action": "FILL_FISH"
+        "type": "GRAY_TIME_WAVE",
+        "action": "FISH"
       }
     ],
     "art": {

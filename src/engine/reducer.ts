@@ -1,3 +1,4 @@
+import {timeAct,timeCastModeOkay,timeId,timeNoteAction,timeTick,timeTurnEnd} from './grayTimeWave';
 import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
 import {recordPermanentExile} from './grayTimeline';
 import {combineFrostHand,enterFrostAcademy,leaveFrostAcademy,settleFrostStoneTurn,FROST_QINGLING,FROST_AVATAR_RITUAL,FROST_COMBO_PARTS,getFrostAbilityCost} from './frostWave';
@@ -509,8 +510,12 @@ function handlePlayCard(
     (c) => c.instanceId === action.instanceId,
   )!;
   const baseCardDef=getCardDef(cardInHand.cardId);
-  if(action.overheat!==undefined&&typeof action.overheat!=='boolean')throw new Error('Invalid Overheat choice');
-  if(action.overheat&&(!baseCardDef.emberOverheat||state.players[action.playerId].hero.hp<=baseCardDef.emberOverheat))throw new Error('Cannot pay Overheat HP');
+  if(!timeCastModeOkay(baseCardDef,action.timeMode,xValue))throw new Error('ตัวเลือกการเดิมพันกาลเวลาไม่ถูกต้อง');
+  const overheat=action.overheat, overheatCost=baseCardDef.emberOverheat??0;
+  const caster=state.players[action.playerId];
+  if(overheat!==undefined&&typeof overheat!=='boolean'&&overheat!=='FLAME')throw new Error('Invalid Overheat choice');
+  if(overheat&&(!overheatCost||(overheat==='FLAME'?caster.resources.RED<overheatCost:caster.hero.hp<=overheatCost)))
+    throw new Error(overheat==='FLAME'?'Cannot pay Overheat Flame':'Cannot pay Overheat HP');
   const cardDef = withInstanceManaCost(baseCardDef, cardInHand, state, action.playerId,action.emberGraveIds?.length??0);
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
   if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
@@ -569,7 +574,8 @@ function handlePlayCard(
     player.graveyard=player.graveyard.filter(c=>!fuel.has(c.instanceId));
     events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:player.graveyard.length,removedCardIds:burned.map(c=>c.cardId)});
   }
-  if(action.overheat)emberLoseHP(draft,action.playerId,cardDef.emberOverheat!,events);
+  if(overheat==='FLAME')spendSupplementalResource(draft,action.playerId,'RED',overheatCost,events);
+  else if(overheat)emberLoseHP(draft,action.playerId,overheatCost,events);
   const spellDiscount=(baseCardDef.type==='INSTANT'||baseCardDef.type==='SORCERY')&&baseCardDef.colors.includes('RED')&&
     cardDef.cost<instanceManaCost(baseCardDef,cardInHand,state,action.playerId).cost;
   emberFirstCast(draft,action.playerId,baseCardDef,spellDiscount,events);
@@ -604,6 +610,12 @@ function handlePlayCard(
     return heal > 0 ? [{type:'HEAL_HERO',amount:heal}] : [];
   });
   const resolvePlayedEffects = (sourceInstanceId: string): Set<string> => {
+    const timeEffect=cardDef.effects.find(e=>e.type==='GRAY_TIME_WAVE');
+    if(timeEffect?.type==='GRAY_TIME_WAVE'){
+      timeAct(draft,action.playerId,cardDef,sourceInstanceId,events,timeEffect.action,xValue,action.timeMode,playedCard);
+      if(doubled)timeAct(draft,action.playerId,cardDef,sourceInstanceId,events,timeEffect.action,xValue,action.timeMode,playedCard);
+      return new Set();
+    }
     if(cardDef.id===EMBER_EMPEROR){
       const sacrifices=new Set((effectiveTargets??[]).map(t=>t.instanceId));
       resolveDeaths(draft,events,sacrifices);
@@ -775,6 +787,7 @@ function handlePlayCard(
   };
 
   draft.stats.cardsPlayed[action.playerId] += 1;
+  if(draft.activePlayer===action.playerId)player.timeCasts=(player.timeCasts??0)+1;
 
   const manaBeforeMidasCargo = {...player.manaPool};
   const crownsBefore=player.midasCrownGrants??[];
@@ -901,6 +914,8 @@ function handlePlayCard(
       draft.pendingBoardKeepChoice.midasCrownPaid=crownsBefore.map(grant=>({
         ...grant,remaining:grant.remaining-(player.midasCrownGrants?.find(g=>g.id===grant.id)?.remaining??0),
       })).filter(grant=>grant.remaining>0);
+    }else if(cardDef.id===timeId(1)||cardDef.id===timeId(13)){
+      // Time wave owns phase and grave lifecycle for the same physical spell.
     }else if(cardDef.id===EMBER_ECLIPSE){
       draft.permanentExileCount=(draft.permanentExileCount??0)+1;
     }else if (cardDef.storeBlueManaOnFirstCast && !playedCard.storedBlueMana) {
@@ -1230,6 +1245,7 @@ function handleTickClock(
   draft.clock.turnRemainingMs = Math.max(0, draft.clock.turnRemainingMs - action.deltaMs);
 
   const { expired, flame } = advanceHandBurnClock(draft, action.deltaMs);
+  timeTick(draft,draft.activePlayer,events);
   if (expired) {
     // Never reveal which hidden card was removed, even to the player receiving the public event.
     const ownerId = draft.activePlayer;
@@ -1372,8 +1388,12 @@ function handleEndTurn(
     return { state: draft, events };
   }
 
+  timeTurnEnd(draft,action.playerId,manuallyEnded,events);
+  checkClockExpiration(draft,events);
+  if((draft as GameState).phase==='GAME_OVER')return {state:draft,events};
   // 2. Cleanup temp buffs & clear Sleep on active player's creatures (NO auto-heal!)
   cleanupEndOfTurn(draft, events, action.playerId);
+  for(const m of getBoardMinions(draft.players[action.playerId]))if(m.cardId===timeId(5))m.statuses.sleep=1;
   returnPhasedCreatures(draft, action.playerId, events, 'END');
   resolveDeaths(draft, events);
   checkHeroDeath(draft, events);
@@ -1997,6 +2017,8 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     throw new Error('AFK: only ending your turn is allowed');
   }
   const out=dispatchCoreAction(state,action);
+  timeNoteAction(state,out.state,action,out.events);
+  if(out.state!==state)checkClockExpiration(out.state,out.events);
   if(out.state!==state)emberDaybreak(out.state,state.timeOfDay,out.events);
   noteGrayBrideTurnActivity(state,out.state,action,out.events);
   // An AFK seat cannot hold up a mandatory prompt or force the opponent to wait through combat.

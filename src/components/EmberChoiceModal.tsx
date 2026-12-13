@@ -40,10 +40,11 @@ export function EmberChoiceModal({state}:{state:GameState|null}){
     className="w-[calc(100%-1rem)] max-w-sm max-h-[85dvh] overflow-y-auto tavern-dialog tavern-wood-bg rounded-2xl border-2 border-orange-400 text-tavern-parchment p-4 backdrop:bg-black/75">
     <h2 id="ember-choice-title" className="font-display font-extrabold text-lg text-orange-200">{cardText(locale,card).name}</h2>
     {picker.kind==='OVERHEAT'&&<>
-      <p className="my-2 text-sm">{t(`HP ปัจจุบัน ${player.hero.hp} • จ่าย ${paid} HP เพื่อเปิด Overheat โดยไม่นับเป็นการรับดาเมจ`,`Current HP ${player.hero.hp} • Pay ${paid} HP for Overheat. This is not damage.`)}</p>
+      <p className="my-2 text-sm">{t(`HP ${player.hero.hp} • Flame ${player.resources.RED} • เลือกจ่ายแบบเดียวเพื่อเปิด Overheat`,`HP ${player.hero.hp} • Flame ${player.resources.RED} • Choose one payment for Overheat.`)}</p>
       <div className="grid gap-2">
         <button className={choiceClass} disabled={player.hero.hp<=paid} onClick={()=>resolve(true)}>{t(`จ่าย ${paid} HP • เปิด Overheat`,`Pay ${paid} HP • Overheat`)}</button>
-        <button className={choiceClass} onClick={()=>resolve(false)}>{t('ร่ายปกติ ไม่จ่าย HP','Cast normally without paying HP')}</button>
+        <button className={choiceClass} disabled={player.resources.RED<paid} onClick={()=>resolve('FLAME')}>{t(`จ่าย ${paid} Flame • เปิด Overheat`,`Pay ${paid} Flame • Overheat`)}</button>
+        <button className={choiceClass} onClick={()=>resolve(false)}>{t('ร่ายปกติ ไม่เปิด Overheat','Cast normally without Overheat')}</button>
       </div>
     </>}
     {picker.kind==='GRAVE'&&<>

@@ -6761,7 +6761,7 @@
       "GRAY"
     ],
     "rarity": "RARE",
-    "description": "จั่ว 4 ใบหลังผ่านไป 3 เทิร์น นับเทิร์นของทั้งสองฝั่ง",
+    "description": "จั่ว 4 ใบหลังผ่านไป 3 เทิร์น นับเฉพาะเทิร์นตัวเอง",
     "collectible": true,
     "art": {
       "theme": "temporal",
@@ -6774,9 +6774,8 @@
     "keywords": [],
     "effects": [
       {
-        "type": "SCHEDULE_DRAW_CARDS",
-        "count": 4,
-        "turns": 3
+        "type": "GRAY_TIME_WAVE",
+        "action": "FUTURE_NOTES"
       }
     ]
   },

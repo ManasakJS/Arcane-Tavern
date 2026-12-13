@@ -251,6 +251,7 @@ export type CardEffect =
   | { type: 'WHITE_RESTORE_CREATURE' }
   | { type: 'WHITE_DISCOUNT_LEGENDARIES' }
   | { type:'EDEN_COOK_FUEL' }
+  | {type:'GRAY_TIME_WAVE';action:import('./grayTimeWave').TimeAction}
   | {type:'RED_EMBER';action:import('./redEmber').EmberAction}
   | { type: 'WHITE_EDEN'; action: import('./whiteEden').EdenAction }
   | { type: 'WHITE_SEVEN_BELLS' }
@@ -727,6 +728,8 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  timeFlower?:{color:ManaColor;amount:number};
+  timeReturnX?:number;
   createdToken?:true;
   edenDoubleThroughTurn?: number;
   frostFreeCastTurn?: number;
@@ -787,6 +790,19 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  timePhase?:import('./grayTimeWave').TimePhase;
+  timePhaseWait?:number;
+  timeDragonAwake?:boolean;
+  timeDragonAttemptTurn?:number;
+  timeDragonAttemptCount?:number;
+  timeDragonFailedAttempts?:number;
+  timeHeirAt?:number;
+  timeHeirAttemptTurn?:number;
+  timeHideReturns?:number;
+  timeFrogDone?:boolean;
+  timeSleeper?:boolean;
+  timeSleeperBuffs?:number;
+  timeGateCatDone?:boolean;
   createdToken?:true;
   emberOverheatBurnTurn?:number;
   emberMoltenTurn?:number;
@@ -870,6 +886,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  timeBankSeconds?:number;
   edenGardenStoredHealing?: number;
   frostMaxManaBonus?: number;
   ownerTurnAbilityCooldown?: number;
@@ -914,6 +931,16 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  timeJobs?:import('./grayTimeWave').TimeJob[];
+  timeManaSpent?:Partial<ManaPool>;
+  timeTempMana?:Partial<ManaPool>;
+  timeBellTarget?:number;
+  timeClockStartedAt?:number;
+  timeCasts?:number;
+  timeMainPhaseKey?:string;
+  timeTurnBusy?:boolean;
+  timeAfkThisTurn?:boolean;
+  timeTwoCoinTurn?:number;
   emberFirstCreatureTurn?:number;
   emberFirstSpellTurn?:number;
   emberQueenBonusTurn?:number;
@@ -1106,7 +1133,8 @@ export type GameAction =
   | { type: 'PICK_TURN_MANA'; playerId: PlayerId; color: ManaColor }
   | {
       type: 'PLAY_CARD';
-      overheat?:boolean;
+      timeMode?:import('./grayTimeWave').TimeMode;
+      overheat?:boolean|'FLAME';
       emberGraveIds?:string[];
       castMode?: string;
       playerId: PlayerId;

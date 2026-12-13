@@ -20,7 +20,7 @@ it('offers optional Overheat and cancel leaves the card in hand',()=>{
  const {state,instanceId,store}=setup('dec13-ember-015');
  act(()=>store.selectHandCard(instanceId));renderState(state);
  expect(screen.getByRole('button',{name:'จ่าย 3 HP • เปิด Overheat'})).toBeTruthy();
- expect(screen.getByRole('button',{name:'ร่ายปกติ ไม่จ่าย HP'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'ร่ายปกติ ไม่เปิด Overheat'})).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'ยกเลิก'}));
  expect(useGameStore.getState().gameState?.players.player.hand.some(c=>c.instanceId===instanceId)).toBe(true);
  expect(useGameStore.getState().emberChoice).toBeNull();
@@ -28,12 +28,22 @@ it('offers optional Overheat and cancel leaves the card in hand',()=>{
 it.each([[true,22],[false,25]] as const)('casts Ashen Deathstorm with Overheat=%s',(pay,hp)=>{
  const {state,instanceId,store}=setup('dec13-ember-015');
  act(()=>store.selectHandCard(instanceId));renderState(state);
- fireEvent.click(screen.getByRole('button',{name:pay?'จ่าย 3 HP • เปิด Overheat':'ร่ายปกติ ไม่จ่าย HP'}));
+ fireEvent.click(screen.getByRole('button',{name:pay?'จ่าย 3 HP • เปิด Overheat':'ร่ายปกติ ไม่เปิด Overheat'}));
  const p=useGameStore.getState().gameState!.players.player;
  expect(p.hero.hp).toBe(hp);expect(p.hand.some(c=>c.instanceId===instanceId)).toBe(false);
 });
+it('offers Flame even when HP cannot cover Overheat',()=>{
+ const {state,instanceId,store}=setup('dec13-ember-015',3);
+ state.players.player.resources.RED=3;
+ act(()=>store.selectHandCard(instanceId));renderState(state);
+ expect((screen.getByRole('button',{name:'จ่าย 3 HP • เปิด Overheat'}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'จ่าย 3 Flame • เปิด Overheat'}));
+ const p=useGameStore.getState().gameState!.players.player;
+ expect(p.hero.hp).toBe(3);expect(p.resources.RED).toBe(1); // One Flame gained after the red spell resolves.
+});
 it('does not offer to spend the last HP on Overheat',()=>{
- const {instanceId,store}=setup('dec13-ember-015',3);
+ const {state,instanceId,store}=setup('dec13-ember-015',3);
+ state.players.player.resources.RED=0;
  act(()=>store.selectHandCard(instanceId));
  expect(useGameStore.getState().emberChoice).toBeNull();
  expect(useGameStore.getState().gameState?.players.player.hero.hp).toBe(3);

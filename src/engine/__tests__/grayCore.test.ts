@@ -157,11 +157,20 @@ describe('Gray expansion core',()=>{
     const station=draft.players.player.field!;
     const tapped=dispatchAction(draft,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'FIELD',
       instanceId:station.instanceId,abilityId:id(11)+'-tap'}).state;
-    expect(tapped.clock.remainingMs.player).toBe(330_000);
+    expect(tapped.clock.remainingMs.player).toBe(255_000);
+    const queued=tapped.players.player.timeJobs?.find(job=>job.kind==='TRAIN');
+    expect(queued).toBeDefined();
+    expect(queued?.kind).toBe('TRAIN');
+    const turns=queued!.turns;
+    expect([1,2]).toContain(turns);
+    const count=queued?.kind==='TRAIN'?queued.count:0;
+    expect(count).toBeGreaterThanOrEqual(0);
+    expect(count).toBeLessThanOrEqual(3);
     next(tapped,'ai',9);next(tapped,'player',10);
-    expect(tapped.players.player.scheduledGrayCore?.length).toBe(1);
+    expect(tapped.players.player.timeJobs?.length).toBe(turns===2?1:0);
     next(tapped,'ai',11);next(tapped,'player',12);
-    expect(tapped.players.player.scheduledGrayCore).toEqual([]);
+    expect(tapped.players.player.timeJobs).toEqual([]);
+    expect(tapped.clock.remainingMs.player).toBe(255_000+(count>0?15_000:0));
     expect(tapped.players.player.board.filter(m=>m?.cardId===id(12))).toHaveLength(1);
     expect(tapped.players.player.field?.instanceId).toBe(station.instanceId);
   });

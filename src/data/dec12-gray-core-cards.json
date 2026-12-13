@@ -418,7 +418,7 @@
       "generic": 0
     },
     "rarity": "EPIC",
-    "description": "ETB: เมื่อเริ่มเทิร์นถัดไปของเรา เรียกผู้โดยสารจากทั่วกาลเวลาสูงสุด 3 ตัวตามช่องว่าง\nอัปเกรด Time: ได้เวลาเพิ่มอีก 20 วินาทีเมื่อใช้ทรัพยากร Time\nTap: เพิ่มเวลาแข่งขัน 30 วินาที และเมื่อเริ่มเทิร์นของเราครั้งที่ 2 ถัดจากนี้ เรียกผู้โดยสารสูงสุด 3 ตัวตามช่องว่าง",
+    "description": "ETB : ในเทิร์นหน้าเรียก ผู้โดยสารจากทั่วกาลเวลา สูงสุด 3 ตัวเข้าสนาม\nอัปเกรด Time: +20 วิ\nTap สละเวลาการแข่งขันตัวเอง 45 วินาที : สุ่มใน 1-2 เทิร์นหน้าเรียก ผู้โดยสารจากทั่วกาลเวลา 0-3 ตัวเข้าสนาม. หากเทิร์นไหนบนสนามเต็มแล้ว และเรียกลงมาไม่ได้ ให้ข้ามผลของการเรียกรอบนั้น แล้วคืนเวลา 15 วิแทน",
     "collectible": true,
     "art": {
       "theme": "temporal",
@@ -431,16 +431,15 @@
     ],
     "effects": [
       {
-        "type": "GRAY_CORE",
-        "action": "SCHEDULE_PASSENGERS",
-        "turns": 1
+        "type": "GRAY_TIME_WAVE",
+        "action": "STATION_ENTER"
       }
     ],
     "targetRequirement": "NONE",
     "activatedAbility": {
       "id": "dec12-gray-011-tap",
       "name": "สถานีรถไฟกาลเวลา",
-      "description": "เหนื่อยล้า: เพิ่มเวลาแข่งขัน 30 วินาที เริ่มเทิร์นของเราครั้งที่ 2 ถัดจากนี้เรียกผู้โดยสารสูงสุด 3 ตัวตามช่องว่าง",
+      "description": "สละเวลาแข่งขัน 45 วินาที เรียกผู้โดยสารในอีก 1–2 เทิร์น",
       "cost": {
         "colored": {},
         "generic": 0
@@ -449,14 +448,8 @@
       "targetRequirement": "NONE",
       "effects": [
         {
-          "type": "GRAY_CORE",
-          "action": "ADD_MATCH_TIME",
-          "seconds": 30
-        },
-        {
-          "type": "GRAY_CORE",
-          "action": "SCHEDULE_PASSENGERS",
-          "turns": 2
+          "type": "GRAY_TIME_WAVE",
+          "action": "STATION_TAP"
         }
       ]
     },
@@ -464,8 +457,7 @@
       "color": "GRAY",
       "bonusAmount": 4
     },
-    "fieldBiome": "CHRONOS",
-    "descriptionEn": "ETB: At the start of your next turn, summon up to 3 Passengers Across Time into available slots. Time resource grants 20 extra seconds. Tap: add 30 match seconds and summon up to 3 Passengers at the second start of your turn after this ability."
+    "fieldBiome": "CHRONOS"
   },
   {
     "id": "dec12-gray-012",

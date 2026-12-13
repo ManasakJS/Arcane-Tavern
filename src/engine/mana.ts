@@ -40,7 +40,7 @@ export function withInstanceManaCost(
 }
 export function instanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn'>,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -51,6 +51,7 @@ export function instanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  if(def.id==='dec13-time-013'&&instance.timeReturnX!==undefined)return {...def,cost:0,manaCost:{colored:{},generic:0},maxManaX:undefined};
   if (state && instance.frostFreeCastTurn === state.turnNumber) return {...def,cost:0,manaCost:{colored:{},generic:0}};
   if (def.id==='dec13-midas-003' && instance.midasGauntletBonus) {
     const amount=instance.midasGauntletBonus;

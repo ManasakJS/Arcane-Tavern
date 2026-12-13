@@ -1,3 +1,5 @@
+import {TimeDragonWakeReadout,TimeTravelerReadout,TimeFlowerResult,TimeTaxReadout} from './TimeWaveReadouts';
+import type {CardInstance,MinionInstance} from '@/engine/types';
 import {EdenStatsLock} from './EdenStatsLock';
 import {GardenHealingCharge} from './GardenHealingCharge';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
@@ -9,9 +11,9 @@ import { GlassDomeCharge } from './GlassDomeCharge';
 
 type Props = Pick<ComponentProps<typeof CardView>,
   'attackOverride' | 'healthOverride' | 'maxHealthOverride' | 'armorOverride' |
-  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number; edenGardenCharges?: number; edenStatsLocked?: boolean };
+  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number; edenGardenCharges?: number; edenStatsLocked?: boolean; timeTaxSeconds?:number; timeFlowerCard?:CardInstance; timeReturnAmount?:number;timeDragon?:MinionInstance };
 
-export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, edenGardenCharges, edenStatsLocked, ...stats }: Props) {
+export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, edenGardenCharges, edenStatsLocked, timeTaxSeconds,timeFlowerCard,timeReturnAmount,timeDragon,...stats }: Props) {
   const { locale, t } = useLocale();
   const { description } = cardText(locale, card);
   return (
@@ -23,6 +25,10 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ede
         {card.id===EDEN_GARDEN_ID && edenGardenCharges!==undefined && <GardenHealingCharge charges={edenGardenCharges}/>}
         {card.whiteGlassDome && whiteDomeCharges !== undefined && <GlassDomeCharge charges={whiteDomeCharges} />}
         {edenStatsLocked && <EdenStatsLock />}
+        {timeDragon&&<TimeDragonWakeReadout minion={timeDragon}/>}
+        {timeTaxSeconds!==undefined&&<TimeTaxReadout seconds={timeTaxSeconds}/>}
+        {timeReturnAmount!==undefined&&<TimeTravelerReadout amount={timeReturnAmount}/>}
+        {timeFlowerCard&&<TimeFlowerResult card={timeFlowerCard}/>}
         <p className={card.id.startsWith('dec13-ember-')?'whitespace-pre-line':undefined}>{description}</p>
         {combatWear && (
           <p><strong>{t('สึกหรอ', 'Combat Wear')}: </strong>

@@ -1,3 +1,4 @@
+import {timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,getEmberSpiritFuel} from './redEmber';
 import {EDEN_BURNT,edenHandCandidates,edenHandBounds,isEdenHandChoice} from './whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from './frostWave';
@@ -2496,9 +2497,12 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
         ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
         ...(mode ? { castMode: mode.castMode } : {}),
         ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
-        ...(chosen.def.emberOverheat&&state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}),
+        ...(chosen.def.emberOverheat?(state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
         ...(slotIndex !== undefined ? { slotIndex } : {}),
         ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
+        ...(chosen.def.id===timeId(2)?{xValue:1,timeMode:'HEADS' as const}:{}),
+        ...(chosen.def.id===timeId(10)?{xValue:5}:{}),
+        ...(chosen.def.id===timeId(12)?{timeMode:'UNDER' as const}:{}),
       };
       if (best.score>=150)return [{action,score:best.score}];
       lines.push({action,score:best.score}); continue;
