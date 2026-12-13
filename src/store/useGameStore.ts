@@ -1,3 +1,4 @@
+import {getEmberSpiritFuel} from '@/engine/redEmber';
 import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
 import {validMidasHandChoice} from '@/engine/midas';
@@ -158,6 +159,8 @@ export type InteractionState =
       pendingSlotIndex?: number;
       pendingXValue?: number;
       pendingCastMode?: string;
+      pendingOverheat?: boolean;
+      pendingEmberGraveIds?: string[];
       isPlacedPreview?: boolean;
     }
   | {
@@ -318,6 +321,10 @@ export interface PveLocalMatchResult {
   goldAwarded: number;
 }
 
+type CastCardOptions = { castMode?: string; boardSlotPair?: BoardSlotPair; target?: TargetRef; targets?: SelectedCreatureRef[]; slotIndex?: number; xValue?: number; overheat?: boolean; emberGraveIds?: string[] };
+export type EmberChoice =
+  | {kind:'OVERHEAT'|'GRAVE'; cardId:string;instanceId:string;opts:CastCardOptions}
+  | {kind:'COMMAND';cardId:string;instanceId:string;abilityId:string};
 export interface GameStoreState {
   screen: 'LOBBY' | 'PVE' | 'GAME';
   pveProgress: PveProgress;
@@ -356,6 +363,7 @@ export interface GameStoreState {
   recapLog: RecapEntry[];
   interaction: InteractionState;
   xPicker: XPickerState | null;
+  emberChoice: EmberChoice | null;
   castModePicker: { cardId: string; instanceId: string } | null;
   multiTargetPicker: { cardId: string; instanceId: string; xValue?: number; slotIndex?: number } | null;
   pointerPos: Point;
@@ -399,8 +407,10 @@ export interface GameStoreState {
   resolveBoardKeepChoice: (instanceIds: string[]) => void;
   playCard: (
     instanceId: string,
-    opts?: { castMode?: string; boardSlotPair?: BoardSlotPair; target?: TargetRef; targets?: SelectedCreatureRef[]; slotIndex?: number; xValue?: number }
+    opts?: CastCardOptions
   ) => void;
+  cancelEmberChoice: () => void;
+  confirmEmberChoice: (value:boolean|string[]|number) => void;
   cancelCastModePicker: () => void;
   cancelMultiTargetPicker: () => void;
   playCardToBoard: (instanceId: string, boardIndex?: number, target?: TargetRef) => void;
@@ -2213,6 +2223,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       opponentRevealCard: null,
       turnBanner: null,
       xPicker: null,
+      emberChoice: null,
       castModePicker: null,
       multiTargetPicker: null,
       inspectedCard: null,
@@ -3373,6 +3384,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     set({
       interaction: { mode: 'IDLE' },
       xPicker: null,
+      emberChoice: null,
       castModePicker: null,
       multiTargetPicker: null,
       hoveredCard: null,
@@ -3418,6 +3430,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
         hoveredCard: null,
@@ -3545,6 +3558,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           recapLog: isSameMatchReconnect ? state.recapLog : [],
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
           inspectedCard: null,
@@ -3591,6 +3605,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           gameState: msg.state,
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
           hoveredCard: pruneHoveredCard(state.hoveredCard, msg.state),
@@ -3718,6 +3733,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 hoveredCard: null,
                 inspectedCard: null,
                 xPicker: null,
+                emberChoice: null,
                 castModePicker: null,
                 multiTargetPicker: null,
                 graveyardModalPlayer: null,
@@ -3844,6 +3860,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     recapLog: [],
     interaction: { mode: 'IDLE' },
     xPicker: null,
+    emberChoice: null,
     castModePicker: null,
     multiTargetPicker: null,
     pointerPos: { x: 0, y: 0 },
@@ -4031,6 +4048,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,
+        emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
         graveyardModalPlayer: null,
@@ -4393,6 +4411,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         recapLog: [],
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
         inspectedCard: null,
@@ -4422,6 +4441,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set({
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
         });
@@ -4461,6 +4481,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         turnSecondsLeft: DEFAULT_TURN_SECONDS,
         interaction: { mode: 'IDLE' },
         xPicker: null,
+        emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
       });
@@ -4517,7 +4538,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         'player',
         instanceId,
         requestedX,
-        opts?.slotIndex
+        opts?.slotIndex,
+        opts?.emberGraveIds,
       );
       if (!check.valid) return;
 
@@ -4528,6 +4550,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
 
+      if (cardDef.emberOverheat && opts?.overheat === undefined && gameState.players.player.hero.hp > cardDef.emberOverheat) {
+        set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},
+          emberChoice:{kind:'OVERHEAT',instanceId,cardId:cardDef.id,opts:opts??{}}});
+        return;
+      }
+      if (cardDef.id==='dec13-ember-011' && opts?.emberGraveIds===undefined && getEmberSpiritFuel(gameState,'player').length) {
+        set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},
+          emberChoice:{kind:'GRAVE',instanceId,cardId:cardDef.id,opts:opts??{}}});
+        return;
+      }
       if (cardDef.manaCost.hasX && opts?.xValue === undefined) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
@@ -4614,6 +4646,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             boardIndex: opts.slotIndex,
             xValue: opts.xValue,
             castMode: opts.castMode,
+            overheat:opts.overheat,emberGraveIds:opts.emberGraveIds,
             target: opts.target,
           });
           return;
@@ -4628,6 +4661,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           set({
             hoveredCard: null,
             xPicker: null,
+            emberChoice: null,
             castModePicker: null,
             multiTargetPicker: null,
             interaction: {
@@ -4640,6 +4674,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               pendingSlotIndex: opts?.slotIndex,
               pendingXValue: opts?.xValue,
               pendingCastMode: opts?.castMode,
+              pendingOverheat:opts?.overheat,pendingEmberGraveIds:opts?.emberGraveIds,
               isPlacedPreview: isCreature,
             },
           });
@@ -4654,7 +4689,31 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         slotIndex: opts?.slotIndex,
         boardIndex: opts?.slotIndex,
         xValue: opts?.xValue,
+        overheat:opts?.overheat,emberGraveIds:opts?.emberGraveIds,
       });
+    },
+    cancelEmberChoice: () => set({emberChoice:null}),
+    confirmEmberChoice: (value) => {
+      const {emberChoice:choice,gameState,isAnimating}=get();
+      if(!choice||!gameState||isAnimating||!isPlayerPriority(gameState))return;
+      if(choice.kind==='COMMAND'){
+        if(typeof value!=='number'||!Number.isInteger(value)||value<1||value>3||
+          !canActivateAbility(gameState,'player','MINION',choice.instanceId,choice.abilityId,value).valid)return;
+        set({emberChoice:null});
+        executePlayerAction({type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',
+          instanceId:choice.instanceId,abilityId:choice.abilityId,xValue:value});
+        return;
+      }
+      if(choice.kind==='OVERHEAT'&&typeof value==='boolean'){
+        if(value&&gameState.players.player.hero.hp<=(getCardDef(choice.cardId).emberOverheat??0))return;
+        set({emberChoice:null});
+        get().playCard(choice.instanceId,{...choice.opts,overheat:value});
+      }else if(choice.kind==='GRAVE'&&Array.isArray(value)){
+        if(new Set(value).size!==value.length||value.length>5||
+          !canPlayCard(gameState,'player',choice.instanceId,choice.opts.xValue,choice.opts.slotIndex,value).valid)return;
+        set({emberChoice:null});
+        get().playCard(choice.instanceId,{...choice.opts,emberGraveIds:value});
+      }
     },
 
     cancelCastModePicker: () => set({ castModePicker: null }),
@@ -4707,7 +4766,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
+      if (cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
@@ -4773,7 +4832,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex });
+      if (cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
@@ -5080,6 +5139,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const ability = cardDef.activatedAbility;
       if (!ability || ability.id !== abilityId) return;
 
+      if (cardDef.id==='dec13-ember-014') {
+        set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},
+          emberChoice:{kind:'COMMAND',cardId:cardDef.id,instanceId,abilityId}});
+        return;
+      }
       if (cardDef.whiteAurelia || cardDef.id==='dec11-blue-038') {
         sfx.play('click');
         set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ACTIVATE_ABILITY',cardId:cardDef.id,instanceId,sourceKind,abilityId,maxX:cardDef.whiteAurelia?7:15}});
@@ -5490,7 +5554,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             boardIndex: resolvedSlot,
             slotIndex: resolvedSlot,
             xValue: interaction.pendingXValue,
-            castMode: interaction.pendingCastMode,
+            castMode:interaction.pendingCastMode,
+            overheat:interaction.pendingOverheat,emberGraveIds:interaction.pendingEmberGraveIds,
             target,
           });
           break;
@@ -5593,6 +5658,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         set({
           interaction: { mode: 'IDLE' },
           xPicker: null,
+          emberChoice: null,
           castModePicker: null,
           multiTargetPicker: null,
           hoveredCard: null,
@@ -5660,6 +5726,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         hoveredCard: null,
         inspectedCard: null,
         xPicker: null,
+        emberChoice: null,
         castModePicker: null,
         multiTargetPicker: null,
         graveyardModalPlayer: null,
