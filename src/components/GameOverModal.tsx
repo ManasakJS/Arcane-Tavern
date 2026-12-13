@@ -222,6 +222,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ gameState }) => {
               <div className="match-end-kicker" aria-hidden="true">{verdict}</div>
               <h2 id={titleId} tabIndex={-1} ref={headingRef}>{title}</h2>
               <p id={detailId}>{subtitle}</p>
+              {isOnline && online.pvpReward && (
+                <p role="status" className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-1 font-bold text-amber-100">
+                  {t('รางวัล PvP','PvP reward')} +{online.pvpReward.amount} Gold
+                  {online.pvpReward.timeBonus > 0 && <> · {t('รวมโบนัสเวลา','Time included')} +{online.pvpReward.timeBonus}</>}
+                  {online.pvpReward.streak > 0 && <> · {t('ชนะต่อเนื่อง','Win streak')} {online.pvpReward.streak}</>}
+                  {online.pvpReward.streak >= 5 && online.pvpReward.amount > 0 && ' ×1.5'}
+                </p>
+              )}
               {isOnline && isWin && online.midasPvpGold !== undefined && (
                 <p role="status" className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-1 font-bold text-amber-100">
                   {online.midasPvpGold > 0
