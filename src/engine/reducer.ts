@@ -1,5 +1,6 @@
 import {combineFrostHand,enterFrostAcademy,leaveFrostAcademy,settleFrostStoneTurn,FROST_QINGLING,FROST_AVATAR_RITUAL,FROST_COMBO_PARTS,getFrostAbilityCost} from './frostWave';
 import { ONE_HEADED_HYDRA, syncHydraQueenForms } from './greenHydraQueen';
+import {edenBlocksCard,edenHandBounds,edenHandCandidates,isEdenHandChoice,settleEdenHandChoice,validEdenHandChoice} from './whiteEden';
 import {MANA_COLOR_ORDER} from './mana';
 import {triggerMidasTurnEnd, tradeMidasCard, isMidasHandChoice, validMidasHandChoice, autoMidasHandChoice, settleMidasHandChoice, midasCommandCandidates, resolveMidasCommand, midasPlayableMana, pruneMidasCrown} from './midas';
 import { EXCALIBUR_WAVE } from './midasQueen';
@@ -580,7 +581,8 @@ function handlePlayCard(
     ...(effectiveTargets ? { targets: effectiveTargets } : {}),
   };
   const originalHandIds=new Set(player.hand.map(c=>c.instanceId));
-  const primaryEffects = cardDef.effects.flatMap((effect): CardEffect[] => {
+  const doubled = playedCard.edenDoubleThroughTurn===draft.turnNumber && cardDef.type!=='CREATURE';
+  const primaryEffects = (doubled?[...cardDef.effects,...cardDef.effects]:cardDef.effects).flatMap((effect): CardEffect[] => {
     if (effect.type !== 'HEAL_HERO_PER_SUPPLEMENTAL_COST') return [effect];
     const heal = Math.floor(supplementalPaid / effect.units);
     return heal > 0 ? [{type:'HEAL_HERO',amount:heal}] : [];
@@ -794,7 +796,7 @@ function handlePlayCard(
       cardDef.targetRequirement === 'NONE' ||
       (playCheck.requiresTarget && (effectiveTarget !== undefined || effectiveTargets !== undefined));
 
-    if (hasEtbEffects && canResolveTargetedEtb && (!cardDef.etbCenterOnly || isCenterSlot(slotIndex))) {
+    if (!edenBlocksCard(draft,action.playerId,cardDef.id) && hasEtbEffects && canResolveTargetedEtb && (!cardDef.etbCenterOnly || isCenterSlot(slotIndex))) {
       events.push({
         id: allocEventId(draft),
         type: 'BATTLECRY_TRIGGERED',
@@ -961,6 +963,10 @@ function handleActivateAbility(
   }
 
   let tapAfterActivation=ability.tapSelf;
+  if(cardDef.whiteAurelia&&draftMinion){
+    tapAfterActivation=((draftMinion.whiteAureliaMask??0)&xValue)!==0;
+    if(!tapAfterActivation)draftMinion.edenAureliaSurrenderTurn=draft.turnNumber;
+  }
   if (draftField && ability.fieldUsesPerTurn!==undefined) {
     const used=(draftPlayer.fieldAbilityUsesThisTurn?.[ability.id]??0)+1;
     draftPlayer.fieldAbilityUsesThisTurn={...draftPlayer.fieldAbilityUsesThisTurn,[ability.id]:used};
@@ -1718,6 +1724,12 @@ function handleResolveDrawHandChoice(
     return {state:draft, events};
   }
 
+  if(isEdenHandChoice(pending.destination)){
+    if(!validEdenHandChoice(state,action.playerId,pending.destination,action.instanceIds))throw new Error('Invalid Eden hand choice');
+    const draft=cloneGameState(state),events:GameEvent[]=[];
+    settleEdenHandChoice(draft,action.playerId,pending.destination,action.instanceIds,events);
+    return {state:draft,events};
+  }
   if(isMidasHandChoice(pending.destination)){
     if(!validMidasHandChoice(state,action.playerId,action.instanceIds))throw new Error('Invalid Midas payment selection');
     const draft=cloneGameState(state);
@@ -1825,6 +1837,10 @@ export function resolveDrawHandChoiceOnTimeout(
       instanceId:ids[0]??'',instanceIds:ids});
   }
 
+  if(isEdenHandChoice(pending.destination)){
+    const ids=edenHandCandidates(state,pending.playerId,pending.destination).slice(0,edenHandBounds(state,pending.playerId,pending.destination).min).map(c=>c.instanceId);
+    return handleResolveDrawHandChoice(state,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:pending.playerId,instanceId:ids[0]??'',instanceIds:ids});
+  }
   if(isMidasHandChoice(pending.destination)){
     const ids=autoMidasHandChoice(state,pending.playerId);
     return handleResolveDrawHandChoice(state,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:pending.playerId,instanceId:ids[0]??'',instanceIds:ids});

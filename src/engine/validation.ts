@@ -1,3 +1,4 @@
+import {edenHandCandidates,edenId} from './whiteEden';
 import {FROST_QINGLING,FROST_AVATAR_RITUAL,hasFrostBladeInHand,getFrostAbilityCost,getFrostAvatarOptions} from './frostWave';
 import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName } from './greenHydraQueen';
 import {isMidasRecruit,midasPlayableMana} from './midas';
@@ -549,6 +550,8 @@ export function canPlayCard(
   if (cardDef.onlyPlayableAt && state.timeOfDay !== cardDef.onlyPlayableAt) {
     return {valid:false, reason:cardDef.onlyPlayableAt === 'DAY' ? 'ร่ายได้เฉพาะกลางวัน' : 'ร่ายได้เฉพาะกลางคืน', requiresTarget:false};
   }
+  if(cardDef.id===edenId(9)&&edenHandCandidates(state,playerId,'EDEN_POT').length<4)
+    return {valid:false,reason:'ต้องมีการ์ดชื่อเต้าหู้ในมืออย่างน้อย 4 ใบ',requiresTarget:false};
   if(cardDef.id==='dec13-midas-012'&&!player.field)
     return {valid:false,reason:'ต้องมี Field ฝั่งเรา',requiresTarget:false};
   if(cardDef.id==='dec13-midas-015'&&player.hand.filter(c=>c.instanceId!==instanceId&&isMidasRecruit(c)).length<2)
@@ -739,6 +742,7 @@ export function canPlayCard(
  */
 export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
   const sacrificesNonHydra=ability.effects.some(effect=>effect.type==='HYDRA_QUEEN_SACRIFICE');
+  const tofu=ability.effects.some(e=>e.type==='WHITE_EDEN'&&e.action==='GRANT_HASTE');
   const police=ability.effects.some(effect=>effect.type==='GRAY_TEMPO'&&effect.action==='GROUND');
   return getValidTargetsForRequirement(state,playerId,ability.targetRequirement).filter(target =>
     (!sacrificesNonHydra || (target.kind==='MINION' && (() => {
@@ -746,6 +750,7 @@ export function getValidAbilityTargets(state:GameState, playerId:PlayerId, abili
       const def=victim&&findCardDef(victim.cardId);
       return !!def&&!hasHydraName(def.name,def.nameEn);
     })())) &&
+    (!tofu||target.kind==='MINION'&&findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId??'')?.name.includes('เต้าหู้')===true)&&
     (!police||target.kind==='MINION'&&hasKeyword(findMinionByInstanceId(state,target.instanceId)!,'FLYING',state))&&
     checkDestroyCaps(state,ability.effects,target) === null &&
     (!ability.maxTargetRarity || (target.kind==='MINION' &&
@@ -817,7 +822,16 @@ export function canActivateAbility(
   const validTargets = getValidAbilityTargets(state,playerId,ability);
   const requiresTarget = ability.targetRequirement !== 'NONE';
 
-  if (ability.tapSelf && minionSource && isFrozen(minionSource.statuses)) {
+  const mask=minionSource?.whiteAureliaMask??0;
+  const restoring=cardDef.whiteAurelia&&xValue>0&&(xValue&mask)!==0;
+  const taps=ability.tapSelf||restoring;
+  if(cardDef.whiteAurelia&&minionSource){
+    const canSurrender=mask!==7&&minionSource.edenAureliaSurrenderTurn!==state.turnNumber;
+    const canRestore=mask!==0&&!minionSource.tapped&&!minionSource.summoningSickness&&!isFrozen(minionSource.statuses)&&!getWhiteZone(state,minionSource,'BOUNDARY');
+    if(xValue===0&&!canSurrender&&!canRestore || xValue>0&&(restoring?((xValue&mask)!==xValue||!canRestore):!canSurrender))
+      return {valid:false,reason:'เลือกสละหรือคืนพรทีละแบบ ตามเงื่อนไขการใช้ในเทิร์นนี้',requiresTarget:false};
+  }
+  if (taps && minionSource && isFrozen(minionSource.statuses)) {
     return {
       valid: false,
       reason: 'สิ่งมีชีวิตถูกแช่แข็ง (Freeze) ไม่สามารถใช้ความสามารถได้',
@@ -843,18 +857,18 @@ export function canActivateAbility(
     };
   }
 
-  if (ability.tapSelf && minionSource && hasKeyword(minionSource, 'UNTAPPABLE', state)) {
+  if (taps && minionSource && hasKeyword(minionSource, 'UNTAPPABLE', state)) {
     return { valid:false, reason:'ต้องทำให้ครีเชอร์เหนื่อยเพื่อจ่ายค่าความสามารถ', requiresTarget };
   }
 
-  if (minionSource && getWhiteZone(state,minionSource,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: ใช้ Tap ไม่ได้',requiresTarget};
-  if (ability.tapSelf && source.tapped) {
+  if (minionSource && (!cardDef.whiteAurelia||taps) && getWhiteZone(state,minionSource,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: ใช้ Tap ไม่ได้',requiresTarget};
+  if (taps && source.tapped) {
     return { valid: false, reason: 'Source is tapped', requiresTarget };
   }
 
   if (
     minionSource &&
-    ability.tapSelf &&
+    taps &&
     minionSource.summoningSickness &&
     !hasKeyword(minionSource, 'HASTE', state)
   ) {

@@ -32,9 +32,11 @@ export function changeCreatureForm(minion: MinionInstance, from: CardDefinition,
   minion.cardId=to.id;
   minion.baseAttack=to.attack;
   minion.baseHealth=to.health;
-  minion.attack+=deltaAttack;
-  minion.maxHealth+=deltaHealth;
-  minion.health+=deltaHealth;
+  if(!minion.edenStatsLocked){
+    minion.attack+=deltaAttack;
+    minion.maxHealth+=deltaHealth;
+    minion.health+=deltaHealth;
+  }
   return true;
 }
 

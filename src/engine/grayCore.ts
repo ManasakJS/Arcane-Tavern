@@ -111,7 +111,7 @@ export function resolveGrayCore(draft:GameState,owner:PlayerId,def:CardDefinitio
       if(isBoardSlotAvailable(p,3))summon(GRAY_CORE.centerToken,3);
       break;
     case 'TIMED_HEALTH':
-      if(targetCreature?.ownerId===owner && !findCardDef(targetCreature.cardId)?.cannotGainStats){
+      if(targetCreature?.ownerId===owner && !targetCreature.edenStatsLocked && !findCardDef(targetCreature.cardId)?.cannotGainStats){
         buffCreature(draft,targetCreature,0,4,false,undefined,events);
         targetCreature.grayHealthLayers=[...(targetCreature.grayHealthLayers??[]),
           {throughTurn:draft.turnNumber+1,amount:4}];

@@ -52,6 +52,16 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   }
   if(cardId==='glo-ctl-grn-12') player.hero.hp=player.hero.maxHp-8;
   if(cardId==='dec13-green-001') player.deck.push(practiceCard('dec13-green-012'));
+  if(cardId==='dec13-eden-005')for(let i=0;i<4;i++)player.hand.push(practiceCard('dec13-eden-001'));
+  if(cardId==='dec13-eden-013')player.hand.push(practiceCard('dec13-eden-018'));
+  if(cardId==='dec13-eden-014')player.hand.push(practiceCard('dec13-eden-030'),practiceCard('dec13-eden-001'));
+  if(cardId==='dec13-eden-003')player.deck.unshift(practiceCard('dec13-eden-002'));
+  if(cardId==='dec13-eden-011')for(let i=0;i<8;i++)player.deck.unshift(practiceCard('dec11-white-057'));
+  if(cardId==='dec13-eden-012') {
+    player.graveyard.push(practiceCard('dec11-white-057'),practiceCard('dec11-white-057'));
+    state.players.ai.graveyard.push(practiceCard('dec11-white-057'));
+  }
+  if(cardId==='dec13-eden-039')player.hero.hp=24;
   if(cardId==='dec13-midas-003')player.hand[0].midasGauntletBonus=12;
   if(cardId==='dec13-midas-015')player.hand.push(practiceCard('dawn_squire'),practiceCard('dawn_squire'));
   if(cardId==='dec13-midas-013')player.hand.push(practiceCard('dec13-midas-010'),practiceCard('dec13-midas-010'));
@@ -106,17 +116,21 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   const target = getCardDef('glo-grn-016');
   for (const side of ['player', 'ai'] as const) {
     state.players[side].mulliganDone = true;
-    const slots = card.id === 'glo-clr-gry-03' ? [0,2,4,6] : (card.id === 'dec12-black-034'||card.id==='dec13-purple-017') ? [0,3,6]
+    const slots = side==='player'&&card.id==='dec13-eden-004'?[0,2,4,6]:card.id === 'glo-clr-gry-03' ? [0,2,4,6] : (card.id === 'dec12-black-034'||card.id==='dec13-purple-017') ? [0,3,6]
       : side==='ai'&&card.id==='glo-ctl-yel-12'?[0,1,5,6]
       : side==='player'&&card.id==='dec11-white-024'?[1,5]:[0,6];
     for (const slot of slots) {
       const isWhiteTarget=side==='player'&&card.creatureTargetFilter?.requiredManaColor==='WHITE';
       const isMaid=side==='player' && maidEffect!==undefined;
       const isSafeLegendary=((card.id==='dec12-black-034'||card.id==='dec13-purple-017')&&slot===3)||(card.id==='dec12-gray-059'&&side==='ai');
-      const def=isSafeLegendary?getCardDef('dec11-grn-king-hedgehog')
+      const tofuFixture = side==='player'&&(slot===0||card.id==='dec13-eden-004')&&(['dec13-eden-004','dec13-eden-008','dec13-eden-009','dec13-eden-010','dec13-eden-015','dec13-eden-017','dec13-eden-002'].includes(cardId)||card.creatureTargetFilter?.requiredNameIncludes==='เต้าหู้');
+      const def=side==='player'&&slot===0&&card.creatureTargetFilter?.requiredCardId ? getCardDef(card.creatureTargetFilter.requiredCardId)
+        :tofuFixture?getCardDef('dec11-white-057')
+        :isSafeLegendary?getCardDef('dec11-grn-king-hedgehog')
         :side==='ai' && (card.id==='dec13-green-022'||card.id==='dec13-green-004') && slot===0 ? getCardDef('dec13-green-002')
         :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
       const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary});
+      if(cardId==='dec13-eden-015'&&tofuFixture)m.edenAttackLoweredFrom=m.attack+2;
       if(card.id==='glo-clr-grn-03'&&slot===0){
         m.statuses.bleeding=1;
         m.statuses.bleedingDamage=[1];

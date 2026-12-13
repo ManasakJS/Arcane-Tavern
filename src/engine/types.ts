@@ -250,6 +250,8 @@ export type CardEffect =
   | { type: 'WHITE_OATH_WARD' }
   | { type: 'WHITE_RESTORE_CREATURE' }
   | { type: 'WHITE_DISCOUNT_LEGENDARIES' }
+  | { type:'EDEN_COOK_FUEL' }
+  | { type: 'WHITE_EDEN'; action: import('./whiteEden').EdenAction }
   | { type: 'WHITE_SEVEN_BELLS' }
   | { type: 'WHITE_COUNCIL_PULSE'; amount: number }
   | { type: 'ERESA_DAY_AURA' }
@@ -545,7 +547,7 @@ export interface CreatureDeathReaction {
 export type SelectedCreatureRef = Extract<TargetRef, { kind: 'MINION' }>;
 export type PerCreatureEffect =
   | Extract<CardEffect, { type: 'DAMAGE' | 'HEAL_TARGET' | 'APPLY_STATUS' |
-        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
+        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
   | (Extract<CardEffect, { type: 'REDUCE_ATTACK' }> & { target?: never })
   | (Extract<CardEffect, { type: 'GAIN_ARMOR' }> & { target: 'TARGET' });
 
@@ -605,6 +607,8 @@ export interface BoardSlotPairRule {
 }
 
 export interface CardDefinition {
+  edenTofuScaling?: number;
+  edenNightSleep?: true;
   onlyPlayableAt?: TimeOfDay;
   graveyardOnly?: true;
   whiteHeroHpBelow?: number;
@@ -719,6 +723,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  edenDoubleThroughTurn?: number;
   frostFreeCastTurn?: number;
   midasGauntletBonus?: number;
   midasTradeChance?: number;
@@ -765,7 +770,7 @@ export interface PendingBoardKeepChoice {
 
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
-  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE';
+  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE' | import('./whiteEden').EdenHandChoice;
   /** Identifies the cast or ending turn, not any private hand cards. */
   sourceInstanceId: string;
 }
@@ -777,6 +782,9 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  edenAureliaSurrenderTurn?: number;
+  edenAttackLoweredFrom?: number;
+  edenStatsLocked?: true;
   purplePainBuffs?: number;
   purpleGrinDeathTurn?: number;
   midasRaidKillSource?: string;
@@ -847,6 +855,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  edenGardenStoredHealing?: number;
   frostMaxManaBonus?: number;
   ownerTurnAbilityCooldown?: number;
   instanceId: string;
@@ -890,6 +899,8 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  edenTofuBanned?: true;
+  edenTemporaryMana?: Partial<ManaPool>;
   purplePainHealThroughTurn?: number;
   midasCrownGrants?: readonly MidasCrownGrant[];
   midasLettersAdded?: number;
@@ -917,7 +928,7 @@ export interface PlayerState {
   whiteResourceHealBonus?: number;
   whiteZones?: ReadonlyArray<{zone:'HEAL'|'DAYLIGHT'|'BOUNDARY'; slot:number; caster:PlayerId; throughTurn:number; cardId:string}>;
   whiteReflectionThroughTurn?: number;
-  whiteInfirmaryThroughTurn?: number;
+  whiteInfirmaryOwnerEnds?: number;
   blueManaSpent?: number;
   frostStoneReward?: { turn: number; spentBefore: number; temporary: number; rewards: number };
   flaskBlueThisTurn?: number;
