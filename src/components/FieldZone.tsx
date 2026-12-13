@@ -1,3 +1,5 @@
+import {TimeTaxReadout} from './TimeWaveReadouts';
+import {TIME_BANK} from './grayTimeIds';
 import {GardenHealingCharge} from './GardenHealingCharge';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import { cardText, useLocale } from '../i18n/Locale';
@@ -245,6 +247,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
     canActivateAbility(gameState, playerId, 'FIELD', field.instanceId, ability!.id).valid;
 
   const isUsed = field.tapped || field.activatedUsedThisTurn;
+  const timeTax=field.cardId===TIME_BANK?field.timeBankSeconds??0:undefined;
   const gardenCharge=field.cardId===EDEN_GARDEN_ID?field.edenGardenStoredHealing??0:undefined;
   const inspectPayload: FieldInspectInfo = {
     source: 'FIELD',
@@ -339,6 +342,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               </span>
             ) : null}
 
+            {timeTax!==undefined&&<span className="absolute bottom-0.5 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-0.5 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
             {isUsed && (
               <span
@@ -505,6 +509,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
               </span>
             ) : null}
 
+            {timeTax!==undefined&&<span className="absolute bottom-4 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-4 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
             {/* Tapped / Used-this-turn indicator */}
             {isUsed && (

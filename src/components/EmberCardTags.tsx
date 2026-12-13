@@ -10,7 +10,7 @@ export function EmberCardTags({card}:{card:CardDefinition}){
   const {t}=useLocale();
   if(!card.id.startsWith('dec13-ember-'))return null;
   const tags:{name:string;description:string}[]=[];
-  if(card.emberOverheat)tags.push({name:`Overheat ${card.emberOverheat}`,description:t('เลือกลด HP ฮีโร่เพื่อเปิดเอฟเฟกต์เพิ่ม ไม่นับเป็นดาเมจ','Optional hero HP cost on cast; not damage.')});
+  if(card.emberOverheat)tags.push({name:`Overheat ${card.emberOverheat}`,description:t('เลือกจ่าย Flame หรือ HP ฮีโร่เต็มจำนวนเพื่อเปิดเอฟเฟกต์เพิ่ม การจ่าย HP ไม่นับเป็นดาเมจ','Pay the full cost in either Flame or hero HP. The HP payment is not damage.')});
   if(card.emberMoltenArmor)tags.push({name:`Molten Armor ${card.emberMoltenArmor}`,description:t('เมื่อดาเมจต่อสู้ถึง HP ตัวนี้ มอบ Burn แก่ครีเชอร์ต้นทาง ครั้งเดียวต่อเทิร์น','When combat damage reaches this creature’s HP, Burn the source creature once per turn.')});
   if(card.emberDesperation)tags.push({name:`Desperation ${card.emberDesperation}`,description:t('มีผลเมื่อ HP ฮีโร่เราไม่เกินเกณฑ์','Active at or below the stated hero HP.')});
   for(const name of POWER_BY_CARD[card.id]??[]){

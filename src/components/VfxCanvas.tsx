@@ -1,3 +1,4 @@
+import {TIME_DRAGON} from './grayTimeIds';
 import {EMBER_CREATURE_CINEMATICS,EMBER_SUNFORGE_ID,EMBER_ECLIPSE_ID,EMBER_OTHER_AOE_IDS} from '@/vfx/emberVfxIds';
 import {EDEN_CREATURE_IDS,EDEN_SPELL_IDS,EDEN_GARDEN_ID,EDEN_WARNING_ID,drawEdenLegendary,edenLegendaryCardClip,edenLegendaryDuration,warmEdenLegendary} from '@/vfx/edenLegendaryNative';
 import {drawFrostLegendary,drawFrostAcademyPortrait,frostLegendaryCardClip,frostLegendaryDuration,warmFrostLegendary,QINGLING_ID,FROST_ACADEMY_ID,type FrostLegendaryClip} from '@/vfx/frostLegendaryNative';
@@ -236,6 +237,17 @@ export function VfxCanvas() {
       }
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
+      if(event.type==='TIME_DRAGON_AWAKENED'&&!reduceMotion?.matches){
+        const clip=edenLegendaryCardClip(TIME_DRAGON+'-wake');
+        const at=getTargetCenter({kind:'MINION',instanceId:event.instanceId})??getSlotCenter(event.playerId,event.slotIndex,'CREATURE');
+        if(clip){
+          warmEdenLegendary(clip,narrativeWantsHD());
+          if(midasProps.length>=3)midasProps.shift();
+          midasProps.push({id:TIME_DRAGON,side:event.playerId,start:performance.now(),edenClip:clip,at:at??undefined,
+            portrait:prepareLegendaryImage(getLegendarySummonArtwork(TIME_DRAGON+'-wake'))});
+          wake();
+        }
+      }
       if (!reduceMotion?.matches && (event.type==='FIELD_PLAYED'||event.type==='SCHEDULED_SPELL_IMPACT'||event.type==='SPELL_CAST') &&
           MIDAS_NATIVE_PROP_IDS.has(event.cardId) && (event.cardId!=='dec13-midas-037'||event.type==='SCHEDULED_SPELL_IMPACT')){
         warmLegendaryIntro(event.cardId,narrativeWantsHD());
@@ -295,6 +307,7 @@ export function VfxCanvas() {
         }
       }
       if (event.type === 'CARD_PLAYED' && !reduceMotion?.matches) {
+        if(event.cardId===TIME_DRAGON)warmEdenLegendary(edenLegendaryCardClip(TIME_DRAGON+'-wake'),narrativeWantsHD());
         warmGreenLegendary(greenLegendaryCardClip(event.cardId),narrativeWantsHD());
         warmFrostLegendary(frostLegendaryCardClip(event.cardId),narrativeWantsHD());
         warmEdenLegendary(edenLegendaryCardClip(event.cardId),narrativeWantsHD());
@@ -326,7 +339,7 @@ export function VfxCanvas() {
         if (!summon) return;
         const greenScene=greenLegendaryArrival(event.cardId);
         const frostScene=event.cardId===QINGLING_ID?'qingling-arrival':undefined;
-        const edenScene=(EDEN_CREATURE_IDS.has(event.cardId)||EMBER_CREATURE_CINEMATICS.has(event.cardId))?edenLegendaryCardClip(event.cardId):undefined;
+        const edenScene=(EDEN_CREATURE_IDS.has(event.cardId)||EMBER_CREATURE_CINEMATICS.has(event.cardId)||event.cardId===TIME_DRAGON)?edenLegendaryCardClip(event.cardId):undefined;
         if(edenScene&&!reduceMotion?.matches)warmEdenLegendary(edenScene,narrativeWantsHD());
         if(frostScene&&!reduceMotion?.matches)warmFrostLegendary(frostScene,narrativeWantsHD());
         if(greenScene&&!reduceMotion?.matches)warmGreenLegendary(greenScene,narrativeWantsHD());

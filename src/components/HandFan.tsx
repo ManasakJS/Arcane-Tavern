@@ -1,3 +1,4 @@
+import {TimeTravelerReadout,TimeFlowerResult} from './TimeWaveReadouts';
 import {queenCreatureBonus} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
 import React, { useEffect, useRef, useState } from 'react';
@@ -569,6 +570,8 @@ export const HandFan: React.FC<HandFanProps> = ({
                     selected={isSelected || isInspectedOnTouch}
                     dimmed={hasPlayerPriority && !check.valid}
                   />
+                  {cardInst.timeReturnX!==undefined&&<span className="pointer-events-none absolute left-1 top-7 z-30"><TimeTravelerReadout amount={cardInst.timeReturnX} compact/></span>}
+                  {cardInst.timeFlower&&<span className="pointer-events-none absolute left-1 top-7 z-30"><TimeFlowerResult card={cardInst} compact/></span>}
                   {burnSeconds !== undefined && (
                     <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1.5 py-0.5 text-[10px] font-bold text-rose-100">
                       {t(`สลายใน ${burnSeconds} วิ`, `Expires in ${burnSeconds}s`)}

@@ -1,3 +1,6 @@
+import {TimeBellReadout} from './TimeWaveReadouts';
+import {TIME_BANK,TIME_DRAGON} from './grayTimeIds';
+import {TimeCastPicker} from './TimeCastPicker';
 import {EmberChoiceModal} from './EmberChoiceModal';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import {getActiveCombatWear} from '@/engine/midasQueen';
@@ -202,6 +205,7 @@ export const GameBoard: React.FC = () => {
   });
 
   if (!state) return null;
+  const bellTarget=gameState?.activePlayer==='player'?gameState.players.player.timeBellTarget:undefined;
   const pveSettled = Boolean(pveNpcId) && state.phase === 'GAME_OVER' && !isAnimating;
   const isDay = state.timeOfDay === 'DAY';
   const starterArena = fieldScene.player === 'STONE' && fieldScene.ai === 'STONE';
@@ -221,6 +225,7 @@ export const GameBoard: React.FC = () => {
       state.players.player.field?.instanceId === hoveredCard.instanceId ||
       state.players.ai.field?.instanceId === hoveredCard.instanceId);
 
+  const hoveredTimeBank=[state.players.player.field,state.players.ai.field].find(f=>f?.cardId===TIME_BANK&&f.instanceId===hoveredCard?.instanceId);
   const hoveredGarden = hoveredCard?.instanceId
     ? ([state.players.player.field,state.players.ai.field]).find(field=>field?.instanceId===hoveredCard.instanceId&&field?.cardId===EDEN_GARDEN_ID)
     : undefined;
@@ -629,6 +634,7 @@ export const GameBoard: React.FC = () => {
               compact={isCompactLandscape || isMobilePortrait}
               opponentName={opponentDisplayName || 'AI'}
             />
+            {bellTarget!==undefined&&<TimeBellReadout target={bellTarget}/>}
 
             {isOnlineMode ? (
               <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-950/85 border border-emerald-400/60 text-[11px] font-bold text-emerald-100">
@@ -1391,6 +1397,10 @@ export const GameBoard: React.FC = () => {
                 combatWear={hoveredBoardMinion ? getActiveCombatWear(state,hoveredBoardMinion) : undefined}
                 whiteDomeCharges={hoveredBoardMinion ? (hoveredBoardMinion.whiteDomeCharges ?? 0) : undefined}
                 edenStatsLocked={hoveredBoardMinion?.edenStatsLocked}
+                timeDragon={hoveredBoardMinion?.cardId===TIME_DRAGON?hoveredBoardMinion:undefined}
+                timeTaxSeconds={hoveredTimeBank?.timeBankSeconds??(hoveredTimeBank?0:undefined)}
+                timeReturnAmount={hoveredHandInstance?.timeReturnX}
+                timeFlowerCard={hoveredHandInstance?.timeFlower?hoveredHandInstance:undefined}
                 edenGardenCharges={hoveredGarden ? hoveredGarden.edenGardenStoredHealing??0 : undefined}
                 attackOverride={hoveredEffective?.attack ?? hoveredCard.attack}
                 healthOverride={hoveredEffective?.health ?? hoveredCard.health}
@@ -1487,6 +1497,7 @@ export const GameBoard: React.FC = () => {
       <MultiTargetPicker state={gameState} />
       <CastModePicker state={gameState} />
       <EmberChoiceModal state={gameState} />
+      <TimeCastPicker state={gameState} />
 
       <XCostPickerModal
         picker={xPicker}
