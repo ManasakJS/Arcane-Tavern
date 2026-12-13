@@ -1,0 +1,410 @@
+{
+  "dec11-white-051": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec11-white-051-hd-0.webp",
+        "dec11-white-051-hd-1.webp",
+        "dec11-white-051-hd-2.webp",
+        "dec11-white-051-hd-3.webp",
+        "dec11-white-051-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec11-white-051-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec11-white-052": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec11-white-052-hd-0.webp",
+        "dec11-white-052-hd-1.webp",
+        "dec11-white-052-hd-2.webp",
+        "dec11-white-052-hd-3.webp",
+        "dec11-white-052-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec11-white-052-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec11-white-041": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec11-white-041-hd-0.webp",
+        "dec11-white-041-hd-1.webp",
+        "dec11-white-041-hd-2.webp",
+        "dec11-white-041-hd-3.webp",
+        "dec11-white-041-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec11-white-041-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-017": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-017-hd-0.webp",
+        "dec13-eden-017-hd-1.webp",
+        "dec13-eden-017-hd-2.webp",
+        "dec13-eden-017-hd-3.webp",
+        "dec13-eden-017-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-017-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-025": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-025-hd-0.webp",
+        "dec13-eden-025-hd-1.webp",
+        "dec13-eden-025-hd-2.webp",
+        "dec13-eden-025-hd-3.webp",
+        "dec13-eden-025-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-025-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-026": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-026-hd-0.webp",
+        "dec13-eden-026-hd-1.webp",
+        "dec13-eden-026-hd-2.webp",
+        "dec13-eden-026-hd-3.webp",
+        "dec13-eden-026-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-026-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-027": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-027-hd-0.webp",
+        "dec13-eden-027-hd-1.webp",
+        "dec13-eden-027-hd-2.webp",
+        "dec13-eden-027-hd-3.webp",
+        "dec13-eden-027-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-027-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-028": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-028-hd-0.webp",
+        "dec13-eden-028-hd-1.webp",
+        "dec13-eden-028-hd-2.webp",
+        "dec13-eden-028-hd-3.webp",
+        "dec13-eden-028-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-028-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-031": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-031-hd-0.webp",
+        "dec13-eden-031-hd-1.webp",
+        "dec13-eden-031-hd-2.webp",
+        "dec13-eden-031-hd-3.webp",
+        "dec13-eden-031-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-031-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-039": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-039-hd-0.webp",
+        "dec13-eden-039-hd-1.webp",
+        "dec13-eden-039-hd-2.webp",
+        "dec13-eden-039-hd-3.webp",
+        "dec13-eden-039-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-039-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-039-activate": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-039-activate-hd-0.webp",
+        "dec13-eden-039-activate-hd-1.webp",
+        "dec13-eden-039-activate-hd-2.webp",
+        "dec13-eden-039-activate-hd-3.webp",
+        "dec13-eden-039-activate-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-039-activate-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  },
+  "dec13-eden-029": {
+    "fps": 20,
+    "frames": 45,
+    "origin": {
+      "x": 0.5,
+      "y": 0.69
+    },
+    "high": {
+      "width": 704,
+      "height": 396,
+      "columns": 2,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-029-hd-0.webp",
+        "dec13-eden-029-hd-1.webp",
+        "dec13-eden-029-hd-2.webp",
+        "dec13-eden-029-hd-3.webp",
+        "dec13-eden-029-hd-4.webp"
+      ],
+      "frames": 45,
+      "fps": 20
+    },
+    "low": {
+      "width": 344,
+      "height": 194,
+      "columns": 5,
+      "rows": 5,
+      "pages": [
+        "dec13-eden-029-low-0.webp"
+      ],
+      "frames": 23,
+      "fps": 10
+    }
+  }
+}
