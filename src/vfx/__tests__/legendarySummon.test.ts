@@ -15,6 +15,7 @@ describe('Legendary summon presentation', () => {
     const urls = cards.map(c => getLegendarySummonArtwork(c.id));
     expect(urls.every(Boolean)).toBe(true);
     expect(new Set(urls).size).toBe(cards.length);
+    expect(getLegendarySummonArtwork('dec13-purple-002')).not.toBe(getLegendarySummonArtwork('dec13-purple-001'));
     expect(getLegendarySummon('squire_token')).toBeNull();
     expect(getLegendarySummon(getAllCards().find(c => c.rarity === 'LEGENDARY' && c.type !== 'CREATURE')!.id)).toBeNull();
   });
