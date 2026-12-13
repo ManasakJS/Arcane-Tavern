@@ -89,7 +89,8 @@ export function applyOnDamageStatuses(
     const recipient = key === 'poison' && def?.poisonOnFlyingDamage && target.kind === 'MINION'
       ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
     const flyingPoison = recipient && hasKeyword(recipient,'FLYING',draft) ? def?.poisonOnFlyingDamage ?? 0 : 0;
-    const amt = Math.max(statuses?.[key] ?? 0, grantedPoison, flyingPoison) + (key === 'bleeding' ? extraBleed : 0);
+    const twin = sourceMinion.frostDualEdgeTurn===draft.turnNumber && (key==="wet" || key==="freeze") ? (sourceMinion.frostDualEdgeStacks??1) : 0;
+    const amt = Math.max(statuses?.[key] ?? 0, grantedPoison, flyingPoison) + twin + (key === 'bleeding' ? extraBleed : 0);
     if (amt && amt > 0) {
       applyStatus(draft, sourcePlayerId, target, key, amt, events, hpDamageDealt);
     }

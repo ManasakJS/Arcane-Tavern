@@ -29,7 +29,7 @@ export function getMinimumX(cost: ManaCost): number {
 /** Effective printed pips for a particular card instance; never changes the catalog. */
 export function withInstanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance'>,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -40,6 +40,7 @@ export function withInstanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  if (state && instance.frostFreeCastTurn === state.turnNumber) return {...def,cost:0,manaCost:{colored:{},generic:0}};
   if (def.id==='dec13-midas-003' && instance.midasGauntletBonus) {
     const amount=instance.midasGauntletBonus;
     def={...def,description:'มอบ +'+amount+'/+'+amount+' ให้ครีเชอร์ฝ่ายเรา 1 ตัวถาวร',

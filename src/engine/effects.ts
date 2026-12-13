@@ -1,3 +1,5 @@
+import {getAdjacentMoveSlots} from './validation';
+import {resolveFrostEffect} from './frostWave';
 import { HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD, isHydraQueenForm, syncHydraQueenForms } from './greenHydraQueen';
 import {advanceMidasTurn, resolveMidasEffect, debitMidasTemporaryMana, expireMidasTemporaryMana, midasPlayableMana, spendMidasCrown} from './midas';
 import {isQueenDamageReduced, isQueenYellowCreature, offerExcaliburChoice, queenCreatureBonus} from './midasQueen';
@@ -90,6 +92,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
     ...(player.evangelineCostTurns && {evangelineCostTurns:[...player.evangelineCostTurns]}),
     ...(player.purpleBloodRain && {purpleBloodRain:player.purpleBloodRain.map(entry=>({...entry}))}),
     ...(player.scheduledGrayCore && {scheduledGrayCore:player.scheduledGrayCore.map(entry=>({...entry}))}),
+    ...(player.frostStoneReward && {frostStoneReward:{...player.frostStoneReward}}),
     ...(player.scheduledBlueEffects && { scheduledBlueEffects:player.scheduledBlueEffects.map(entry => ({...entry, effects:[...entry.effects]})) }),
     ...(player.pendingCreatureEchoes ? {pendingCreatureEchoes:[...player.pendingCreatureEchoes]} : {}),
     ...(player.allyDeathSummonUsage ? {allyDeathSummonUsage:{...player.allyDeathSummonUsage}} : {}),
@@ -1392,6 +1395,9 @@ export function resolveEffects(
 
   for (const effect of effectsList) {
     switch (effect.type) {
+      case 'FROST_WAVE':
+        resolveFrostEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,xValue,effect);
+        break;
       case 'PURPLE_SIDE': {
         const ownHero:TargetRef={kind:'HERO',playerId:sourcePlayerId};
         if (effect.action==='FIRE_SKELETONS') {
@@ -3360,12 +3366,20 @@ export function resolveEffects(
       case 'MOVE_CREATURE_ADJACENT': {
         if (target?.kind !== 'MINION' || selectedSlot === undefined) break;
         const found = findMinionOnBoard(draft, target.instanceId);
-        if (!found || (!effect.anyEmptySlot && Math.abs(found.index - selectedSlot) !== 1) ||
-            !isBoardSlotAvailable(draft.players[found.ownerId], selectedSlot)) break;
+        if (!found || (!effect.anyEmptySlot && Math.abs(found.index - selectedSlot) !== 1)) break;
+        const other=effect.frostSwap?draft.players[found.ownerId].board[selectedSlot]:undefined;
+        if(other&&!getAdjacentMoveSlots(draft,target,cardDef).includes(selectedSlot))break;
+        if(!other&&!isBoardSlotAvailable(draft.players[found.ownerId],selectedSlot))break;
         const board = draft.players[found.ownerId].board;
-        board[found.index] = null;
+        // Finish both position changes before enforcing position-dependent effects.
+        board[found.index] = other??null;
         board[selectedSlot] = found.minion;
         found.minion.slotIndex = selectedSlot;
+        if(other){
+          other.slotIndex=found.index;
+          events.push({id:allocEventId(draft),type:'CREATURE_MOVED',ownerId:found.ownerId,instanceId:other.instanceId,cardId:other.cardId,fromSlot:selectedSlot,toSlot:found.index});
+          applySearingCenter(draft,other,events);
+        }
         events.push({id: allocEventId(draft), type: 'CREATURE_MOVED', ownerId: found.ownerId,
           instanceId: found.minion.instanceId, cardId: found.minion.cardId,
           fromSlot: found.index, toSlot: selectedSlot});

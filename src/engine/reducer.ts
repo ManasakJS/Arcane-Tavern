@@ -1,3 +1,4 @@
+import {combineFrostHand,enterFrostAcademy,leaveFrostAcademy,settleFrostStoneTurn,FROST_QINGLING,FROST_AVATAR_RITUAL,FROST_COMBO_PARTS,getFrostAbilityCost} from './frostWave';
 import { ONE_HEADED_HYDRA, syncHydraQueenForms } from './greenHydraQueen';
 import {MANA_COLOR_ORDER} from './mana';
 import {triggerMidasTurnEnd, tradeMidasCard, isMidasHandChoice, validMidasHandChoice, autoMidasHandChoice, settleMidasHandChoice, midasCommandCandidates, resolveMidasCommand, midasPlayableMana, pruneMidasCrown} from './midas';
@@ -751,7 +752,7 @@ function handlePlayCard(
     draft,
     action.playerId,
     cardDef.manaCost,
-    cardDef.maxManaX || cardDef.graveyardCardX ? 0 : effectiveXCost,
+    cardDef.maxManaX || cardDef.graveyardCardX || cardDef.id===FROST_AVATAR_RITUAL ? 0 : effectiveXCost,
     events,
     playedCard.instanceId,
   );
@@ -808,6 +809,7 @@ function handlePlayCard(
   } else if (cardDef.type === 'FIELD') {
     const oldField = player.field;
     if (oldField) {
+      leaveFrostAcademy(draft,action.playerId,oldField,events);
       const oldDef = findCardDef(oldField.cardId);
       if (oldDef) {
         addCardToGraveyard(
@@ -829,6 +831,7 @@ function handlePlayCard(
       activatedUsedThisTurn: false,
     };
     player.field = field;
+    enterFrostAcademy(draft,action.playerId,events);
     draft.lastFieldPlayedBy = action.playerId;
 
     events.push({
@@ -943,7 +946,7 @@ function handleActivateAbility(
   } else if (paymentOption) {
     spendPlayerMana(draft,action.playerId,{colored:{[paymentOption.color]:paymentOption.amount},generic:0},0,events);
   } else {
-    spendPlayerMana(draft, action.playerId, (draft.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveXCost, events);
+    spendPlayerMana(draft, action.playerId, getFrostAbilityCost(ability,draftSource) || (draft.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveXCost, events);
   }
   if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
   if (ability.usesPerInstance !== undefined) draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
@@ -969,6 +972,10 @@ function handleActivateAbility(
     } else if (draftField) {
       draftField.tapped = true;
     }
+  }
+  if (cardDef.id===FROST_QINGLING&&draftMinion) {
+    draftMinion.frostAbilityUses=(draftMinion.frostAbilityTurn===draft.turnNumber?(draftMinion.frostAbilityUses??0):0)+1;
+    draftMinion.frostAbilityTurn=draft.turnNumber;
   }
   if (ability.oncePerTurn) {
     draftSource.activatedUsedThisTurn = true;
@@ -1316,6 +1323,7 @@ function handleEndTurn(
   resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
   triggerMidasTurnEnd(draft,action.playerId,events);
+  settleFrostStoneTurn(draft,action.playerId,events);
   resolveDeaths(draft, events, poisonLethalIds);
   checkHeroDeath(draft, events);
 
@@ -1976,6 +1984,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
   }
   for(const owner of ['player','ai'] as const) {
     const p=draft.players[owner];
+    if(!draft.pendingDrawHandChoice && p.hand.length>=2 && p.hand.some(c=>FROST_COMBO_PARTS.has(c.cardId)))combineFrostHand(draft,owner);
     if(!draft.pendingDrawHandChoice && p.hand.length>=4 && p.hand.some(c=>LEVIATHAN_HAND_IDS.has(c.cardId))) {
       p.hand=combineLeviathanHand(p.hand,()=>allocInstanceId(draft));
     }
