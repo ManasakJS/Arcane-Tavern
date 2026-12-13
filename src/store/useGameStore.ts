@@ -1,3 +1,4 @@
+import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
 import {validMidasHandChoice} from '@/engine/midas';
 import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback, type PveMove, type PveTicket } from '@/engine/pveActions';
 import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
@@ -651,6 +652,7 @@ function computeMaxXForCost(
   cost: ManaCost
 ): number {
   const player = state.players[playerId];
+  if (cardDef.id===FROST_AVATAR_RITUAL) return Math.max(0,...getFrostAvatarOptions(state,playerId));
   if (cardDef.graveyardCardX) return player.graveyard.filter(c=>c.cardId===cardDef.graveyardCardX).length;
   if (cardDef.maxManaX) return Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color]);
   const baseMax = getMaxAffordableX(player.manaPool, cost);
