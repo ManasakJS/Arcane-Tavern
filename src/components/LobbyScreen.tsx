@@ -1,3 +1,6 @@
+import {PackShop} from './PackShop';
+import {packRequest} from '../store/useAuthStore';
+import {Store,PackageOpen} from 'lucide-react';
 import { localBotReplay } from '../storage/localBotReplay';
 import { DECK_SIZE } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
@@ -102,6 +105,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     pageHeading.current?.focus();
     window.scrollTo(0, 0);
   }, [page]);
+  const [shop,setShop]=useState<'buy'|'open'>();
   const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
   const returnCardId = useGameStore((s) => s.practiceReturnCardId);
   const dismissPracticeReturn = useGameStore((s) => s.dismissPracticeReturn);
@@ -318,6 +322,8 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
           }}>
             <button type="button" aria-current={page === 'home' ? 'page' : undefined} onClick={() => goToPage('home')}><Play aria-hidden="true" />{t("เล่น")}</button>
             <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />{t("เด็ค")}</button>
+            <button type="button" onClick={()=>authUser&&authProfile?.id===authUser.uid?setShop('buy'):setAuthModalOpen(true)}><Store/>ร้านค้า</button>
+            <button type="button" onClick={()=>authUser&&authProfile?.id===authUser.uid?setShop('open'):setAuthModalOpen(true)}><PackageOpen/>เปิดแพ็ก</button>
             <button type="button" ref={collectionMenu} aria-haspopup="dialog" onClick={() => { sfx.play('click'); setCollectionOpen(true); }}><BookOpen aria-hidden="true" />{t("คลังการ์ด", "Collection")}</button>
             <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />{t("ตั้งค่า")}</button>
             <button type="button" onClick={() => { sfx.play('click'); setHowToPlayOpen(true); }}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
@@ -338,6 +344,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
           </nav>
         </header>
 
+        {shop&&authUser&&authProfile?.id===authUser.uid&&<PackShop key={authUser.uid} initial={shop} close={()=>setShop(undefined)} request={o=>packRequest(authUser.uid,o)}/>}
         <main className="lobby-frame-width lobby-main">
           {page === 'home' && (
             <>
