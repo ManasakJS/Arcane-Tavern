@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState, type CSSProperties} from 'react';
 import {Coins, Store, PackageOpen, Library, X, Sparkles} from 'lucide-react';
 import {packNames,packKinds,packPrice,type Pack,type PackView,type Order} from '../engine/packs';
-import {getCardDefView} from '../engine/cardRegistry';
+import {DeckCardDetail} from './DeckCardDetail';
+import {getCardDef,getCardDefView} from '../engine/cardRegistry';
 import {CardArtSvg} from './CardArtSvg';
 import './PackShop.css';
 
@@ -41,6 +42,7 @@ export function PackShop({initial,request,close}:Props) {
   const [busy,setBusy]=useState(true);
   const [notice,say]=useState('');
   const [confirm,ask]=useState<1|10>();
+  const [detail,inspect]=useState<string>();
   const [page,show]=useState(-1);
   const [turned,turn]=useState<number[]>([]);
   const [retry,setRetry]=useState<Order>();
@@ -77,7 +79,7 @@ export function PackShop({initial,request,close}:Props) {
   const frozen=busy||!!retry;
   const batch=drops.slice(page*5,page*5+5);
   const all=turned.length===5;
-  return <dialog className="pk" ref={dialog} style={css({'--hue':seals[kind][0]})}
+  return <><dialog className="pk" ref={dialog} style={css({'--hue':seals[kind][0]})}
     aria-label="ร้านค้าและเปิดแพ็ก" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <header><nav>{([['buy','ร้านค้า',Store],['open','เปิดแพ็ก',PackageOpen],['cards','การ์ดของฉัน',Library]] as const).map(([id,label,Icon])=>
       <button key={id} aria-pressed={tab===id} disabled={frozen} onClick={()=>go(id)}><Icon size={17}/>{label}{id==='open'?' ('+total+')':''}</button>)}</nav>
@@ -106,18 +108,19 @@ export function PackShop({initial,request,close}:Props) {
           <p className="pk-pity"><Sparkles size={16}/> การันตี Legendary ภายในอีก {30-inv.pity} ซอง</p>
           <progress max={30} value={inv.pity}/>
           <details><summary>อัตราสุ่มและการ์ดซ้ำ</summary>โอกาสพื้นฐานต่อใบ Common 65% · Rare 25% · Epic 8% · Legendary 2% หาก 4 ใบแรกเป็น Common ใบสุดท้ายจะเป็น Rare ขึ้นไป การันตี Legendary ทุก 30 ซองรวมทุกสี รีเซ็ตเมื่อสุ่มได้ระดับนี้<br/>
-          สะสมสูงสุด 4 / 3 / 2 / 1 ใบตามลำดับ สุ่มจากใบที่ยังไม่เต็มก่อน เมื่อครบทั้งระดับในแพ็กนั้นแล้วจะได้รับ 1 / 3 / 10 / 30 Gold แทนตามลำดับ</details>
+          สุ่มเฉพาะใบที่ยังไม่มีในระดับที่ออกของแพ็กนี้ เมื่อสะสมครบระดับนั้นแล้ว รับทองแทนต่อใบ · Common 2 · Rare 4 · Epic 6 · Legendary 10 Gold</details>
         </div>
       </div>
     </>}
     {inv&&tab==='cards'&&<><h2>การ์ดของฉัน</h2><p>สะสมจากซองแล้ว {Object.keys(inv.cards).length} แบบ</p>
-      <div className="pk-library">{Object.entries(inv.cards).map(([id,n])=><div key={id} style={css({'--shine':glints[getCardDefView(id).rarity??'COMMON']})}><Face id={id} amount={n}/></div>)}</div></>}
+      <div className="pk-library">{Object.entries(inv.cards).map(([id,n])=><button key={id} aria-haspopup="dialog" aria-label={'ดูรายละเอียด '+getCardDefView(id).name+' จำนวน '+n+' ใบ'} onClick={()=>inspect(id)} style={css({'--shine':glints[getCardDefView(id).rarity??'COMMON']})}><Face id={id} amount={n}/></button>)}</div></>}
     {page>=0&&<div key={page} className="pk-reveal">
       <div className="pk-burst" aria-hidden="true">{[0,1].map(i=><div key={i}><Wrapper kind={kind}/></div>)}
       {Array.from({length:36},(_,i)=><i key={i} style={css({'--angle':i*137.5+'deg','--reach':(19+i%9*3)+'vmin'})}/>)}</div>
       <small>บันทึกแล้ว　·　ซอง {page+1} / {drops.length/5}</small>
-      <div className="pk-row">{batch.map(({card,gold},i)=><button key={i} aria-label={turned.includes(i)?getCardDefView(card).name:'พลิกใบที่ '+(i+1)}
-        aria-disabled={turned.includes(i)} className={turned.includes(i)?'pk-up':''} onClick={()=>turn(old=>old.includes(i)?old:[...old,i])}
+      <p>แตะเพื่อพลิกการ์ด · แตะหน้าการ์ดเพื่อดูรายละเอียด</p>
+      <div className="pk-row">{batch.map(({card,gold},i)=><button key={i} aria-label={turned.includes(i)?'ดูรายละเอียด '+getCardDefView(card).name:'พลิกใบที่ '+(i+1)}
+        aria-haspopup={turned.includes(i)?'dialog':undefined} className={turned.includes(i)?'pk-up':''} onClick={()=>turned.includes(i)?inspect(card):turn(old=>[...old,i])}
         style={css({'--i':i,'--shine':turned.includes(i)?glints[getCardDefView(card).rarity??'COMMON']:'transparent'})}>
         <div className="pk-flip"><div className="pk-back" aria-hidden="true"/>{turned.includes(i)&&<Face id={card} gold={gold}/>}</div></button>)}</div>
       <div className="pk-actions">{!all?<button onClick={()=>turn([0,1,2,3,4])}>พลิกทั้งหมด</button>:
@@ -125,5 +128,7 @@ export function PackShop({initial,request,close}:Props) {
       <button onClick={()=>go('cards')}>ดูคลังการ์ด</button></div>
     </div>}
     </section>
-  </dialog>;
+  </dialog>
+    {detail&&<DeckCardDetail card={getCardDef(detail)} onClose={()=>inspect(undefined)}/>}
+  </>;
 }
