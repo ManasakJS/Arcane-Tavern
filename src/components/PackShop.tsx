@@ -56,7 +56,7 @@ export function PackShop({initial,request,close}:Props) {
       else if(!order){
         if(initial==='open')select(packKinds.find(k=>next.inventory.packs[k])??'STANDARD');
       } else if(order.action==='buy'){
-        setTab('open');say('เก็บ '+packNames[order.kind]+' × '+order.count+' ซองแล้ว');
+        say('เก็บ '+packNames[order.kind]+' × '+order.count+' ซองแล้ว');
       } else reveal(0);
     }catch{setRetry(order);say('เชื่อมต่อไม่ได้ ลองตรวจสอบรายการเดิมอีกครั้ง');}
     finally{lock.current=false;setBusy(false);}
@@ -77,7 +77,6 @@ export function PackShop({initial,request,close}:Props) {
   const frozen=busy||!!retry;
   const batch=drops.slice(page*5,page*5+5);
   const all=turned.length===5;
-  const featured=batch.some(d=>getCardDefView(d.card).rarity==='LEGENDARY');
   return <dialog className="pk" ref={dialog} style={css({'--hue':seals[kind][0]})}
     aria-label="ร้านค้าและเปิดแพ็ก" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <header><nav>{([['buy','ร้านค้า',Store],['open','เปิดแพ็ก',PackageOpen],['cards','การ์ดของฉัน',Library]] as const).map(([id,label,Icon])=>
@@ -113,14 +112,14 @@ export function PackShop({initial,request,close}:Props) {
     </>}
     {inv&&tab==='cards'&&<><h2>การ์ดของฉัน</h2><p>สะสมจากซองแล้ว {Object.keys(inv.cards).length} แบบ</p>
       <div className="pk-library">{Object.entries(inv.cards).map(([id,n])=><div key={id} style={css({'--shine':glints[getCardDefView(id).rarity??'COMMON']})}><Face id={id} amount={n}/></div>)}</div></>}
-    {page>=0&&<div key={page} className={'pk-reveal'+(featured?' pk-sun':'')}>
+    {page>=0&&<div key={page} className="pk-reveal">
       <div className="pk-burst" aria-hidden="true">{[0,1].map(i=><div key={i}><Wrapper kind={kind}/></div>)}
       {Array.from({length:36},(_,i)=><i key={i} style={css({'--angle':i*137.5+'deg','--reach':(19+i%9*3)+'vmin'})}/>)}</div>
       <small>บันทึกแล้ว　·　ซอง {page+1} / {drops.length/5}</small>
       <div className="pk-row">{batch.map(({card,gold},i)=><button key={i} aria-label={turned.includes(i)?getCardDefView(card).name:'พลิกใบที่ '+(i+1)}
-        className={turned.includes(i)?'pk-up':''} onClick={()=>turn(old=>old.includes(i)?old:[...old,i])}
-        style={css({'--i':i,'--shine':glints[getCardDefView(card).rarity??'COMMON']})}>
-        <div className="pk-flip"><div className="pk-back">✦</div><Face id={card} gold={gold}/></div></button>)}</div>
+        aria-disabled={turned.includes(i)} className={turned.includes(i)?'pk-up':''} onClick={()=>turn(old=>old.includes(i)?old:[...old,i])}
+        style={css({'--i':i,'--shine':turned.includes(i)?glints[getCardDefView(card).rarity??'COMMON']:'transparent'})}>
+        <div className="pk-flip"><div className="pk-back" aria-hidden="true"/>{turned.includes(i)&&<Face id={card} gold={gold}/>}</div></button>)}</div>
       <div className="pk-actions">{!all?<button onClick={()=>turn([0,1,2,3,4])}>พลิกทั้งหมด</button>:
       <button onClick={()=>reveal((page+1)*5<drops.length?page+1:-1)}>{(page+1)*5<drops.length?'ซองถัดไป':'เสร็จสิ้น'}</button>}
       <button onClick={()=>go('cards')}>ดูคลังการ์ด</button></div>
