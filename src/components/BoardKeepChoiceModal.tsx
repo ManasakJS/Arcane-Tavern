@@ -56,7 +56,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const ignissaUpkeep=modeChoice&&pending.casterCardId==='dec13-ember-012';
   const title = hydra ? t('เลือกการ์ดไฮดร้าในสุสาน','Choose Hydra cards from your graveyard') : pending.outcome==='MIDAS_COMMAND'?t('เลือกครีเชอร์สึกหรอ 0–5 ตัว','Choose 0–5 creatures with Wear'):excalibur?t('เลือกผลของ Excalibur','Choose the effect of Excalibur'):midasPair?t('เลือกครีเชอร์ฝ่ายเรา 2 ตัว','Choose two friendly creatures')
     :midasSlot?t('เลือกช่องว่างที่จะย้ายไป','Choose an empty destination')
-    :village?t('เลือกครีเชอร์ค่าร่าย 0 สองตัว','Choose two zero-cost creatures')
+    :village?t('เลือกครีเชอร์ค่าร่าย 0 ฝั่งเราสองตัว','Choose two friendly zero-cost creatures')
     :ignissaUpkeep?t('เพลิงนิรันดร์: เลือกค่าเลี้ยงดู','Eternal Flame: choose upkeep')
     :modeChoice?t('เลือกผลของการ์ด','Choose an effect'):gray?t('เลือกช่องให้ครีเชอร์กลับลงสนาม','Choose where your phased creature returns'):eresa?t('เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4','Choose a friendly creature to receive +0/+4'):slots?t('เลือกช่องเขตแดนฝั่งเรา','Choose your sanctuary slot'):pending.outcome==='WHITE_REDUCE_UNSELECTED'?t('เลือกครีเชอร์ที่ไม่ถูกลด ATK','Choose a creature to keep its ATK'):pending.outcome === 'BOTTOM_ORDER' ? t('เรียงการ์ดใต้เด็ค', 'Order cards at the bottom of your deck')
     : pending.outcome === 'BOTTOM_SELECTED' ? t('เลือกครีเชอร์ส่งใต้เด็ค','Choose a creature to put under your deck')
@@ -124,7 +124,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
             onClick={() => setSelected(current => kept ? current.filter(id => id !== minion.instanceId) : excalibur ? [minion.instanceId] : [...current,minion.instanceId])}>
             <CardView card={def} size="xs" selected={kept} attackOverride={stats.attack}
               healthOverride={stats.health} maxHealthOverride={stats.maxHealth} armorOverride={stats.armor}/>
-            <span className="block pt-1 text-[10px] text-tavern-parchment">{(pending.outcome === 'BOTTOM_ORDER' || midasPair) && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}#{minion.slotIndex+1}{village ? (minion.ownerId==='player'?t(' · เรา',' · Yours'):t(' · ศัตรู',' · Enemy')) : ''}</span>
+            <span className="block pt-1 text-[10px] text-tavern-parchment">{(pending.outcome === 'BOTTOM_ORDER' || midasPair) && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}#{minion.slotIndex+1}</span>
           </button>;
         })}
       </div>
