@@ -182,7 +182,7 @@ function hardRetaliationRisk(state:GameState):number {
   return hpAfter<=0?90+incoming*1.4:incoming*1.4+Math.max(0,7-hpAfter)*2;
 }
 
-function forecastScore(state: GameState, counterattack: boolean | 'hard'): number {
+export function forecastScore(state: GameState, counterattack: boolean | 'hard'): number {
   if (state.winner === 'AI_WIN') return 100000;
   if (state.winner === 'PLAYER_WIN') return -100000;
   if (state.winner === 'DRAW') return 0;
@@ -204,7 +204,7 @@ function simulateBlocks(projected: GameState, blocks: Blocks): GameState {
   return result.state;
 }
 
-function alternatives(state: GameState, base: Blocks, side: PlayerId, limit: number): Blocks[] {
+export function alternatives(state: GameState, base: Blocks, side: PlayerId, limit: number): Blocks[] {
   const attackerSide = getOpponentId(side);
   const ordered = state.combat?.attackers ?? [];
   const assailants = getBoardMinions(state.players[attackerSide]).filter(m => ordered.includes(m.instanceId))

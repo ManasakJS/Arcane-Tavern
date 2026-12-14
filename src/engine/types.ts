@@ -3,7 +3,7 @@ import type {GrayCoreRule} from './grayCore';
 
 export type PlayerId = 'player' | 'ai';
 
-export type AiDifficulty = 'normal' | 'hard';
+export type AiDifficulty = 'normal' | 'hard' | 'nightmare';
 
 export type ManaColor =
   | 'YELLOW'
