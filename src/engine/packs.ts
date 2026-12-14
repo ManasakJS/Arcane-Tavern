@@ -6,7 +6,7 @@ export const packNames = {
 };
 export type Pack = keyof typeof packNames;
 export const packKinds = Object.keys(packNames) as Pack[];
-export const refund: Record<CardRarity,number> = { COMMON:1, RARE:3, EPIC:10, LEGENDARY:30 };
+export const refund: Record<CardRarity,number> = { COMMON:2, RARE:4, EPIC:6, LEGENDARY:10 };
 export function packPrice(kind: Pack, count: 1|10) {
   return (kind === 'STANDARD' ? 20 : 30) * count - (count === 10 ? 10 : 0);
 }
