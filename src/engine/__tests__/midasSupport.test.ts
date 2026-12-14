@@ -177,22 +177,31 @@ describe('Midas support effects',()=>{
     s.turnNumber=8;startTurn(s,'player',[]);
     expect(s.players.player.manaPool.YELLOW).toBe(22);
   });
-  it('Village selects two printed zero-cost creatures across sides, only exiles and cannot tap again',()=>{
+  it.each(['player','ai'] as const)('Village keeps targets on the caster’s battlefield (%s)',owner=>{
     let s=fixture();
-    const mine=put(s,'player',0,id(50));const enemy=put(s,'ai',0,id(51));
-    const expensive=put(s,'ai',1,'glo-yel-001');
+    s.activePlayer=owner;
+    const other=owner==='player'?'ai':'player';
+    const mine=put(s,owner,0,id(50));const enemy=put(s,other,0,id(51));
+    const expensive=put(s,owner,1,'glo-yel-001');
+    s.players[owner].hand.push({instanceId:'in-hand',cardId:id(51)});
+    s.players[owner].graveyard.push({instanceId:'in-grave',cardId:id(51)});
     s=cast(s,52).state;
-    s.players.player.maxManaPool.YELLOW=15;
-    const field=s.players.player.field!;
-    s=act(s,'player',52,field.instanceId).state;
-    expect(getBoardKeepChoiceCandidates(s,'player').map(m=>m.instanceId)).toEqual([mine.instanceId,enemy.instanceId]);
-    expect(()=>choose(s,mine.instanceId,expensive.instanceId)).toThrow();
-    const after=choose(s,mine.instanceId,enemy.instanceId);
+    s.players[owner].maxManaPool.YELLOW=15;
+    const field=s.players[owner].field!;
+    expect(canActivateAbility(s,owner,'FIELD',field.instanceId,id(52)+'-tap').valid).toBe(false);
+    const second=put(s,owner,2,id(51));
+    s=act(s,owner,52,field.instanceId).state;
+    expect(getBoardKeepChoiceCandidates(s,owner).map(m=>m.instanceId)).toEqual([mine.instanceId,second.instanceId]);
+    for(const invalid of [enemy.instanceId,expensive.instanceId,'in-hand','in-grave',mine.instanceId]){
+      expect(()=>choose(s,mine.instanceId,invalid)).toThrow();
+    }
+    const after=choose(s,mine.instanceId,second.instanceId);
     expect(after.events.filter(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE')).toHaveLength(2);
     expect(after.events.some(e=>e.type==='FINAL_TRIGGER_FIRED'||e.type==='RESOURCE_GAINED')).toBe(false);
-    expect(after.state.players.player.maxManaPool.YELLOW).toBe(16);
-    expect(after.state.players.ai.board[1]?.instanceId).toBe(expensive.instanceId);
-    expect(canActivateAbility(after.state,'player','FIELD',field.instanceId,id(52)+'-tap').valid).toBe(false);
+    expect(after.state.players[owner].maxManaPool.YELLOW).toBe(16);
+    expect(after.state.players[other].board[0]?.instanceId).toBe(enemy.instanceId);
+    expect(after.state.players[owner].board[1]?.instanceId).toBe(expensive.instanceId);
+    expect(canActivateAbility(after.state,owner,'FIELD',field.instanceId,id(52)+'-tap').valid).toBe(false);
   });
   it('registers Auxiliary Archer, Villager, and Farmer as collectible Common creatures',()=>{
     for(const row of [41,50,51])expect(getCardDef(id(row))).toMatchObject({collectible:true,rarity:'COMMON'});
