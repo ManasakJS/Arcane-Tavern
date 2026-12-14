@@ -1,9 +1,33 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { version } from './package.json';
+
+const revision = process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || '';
+const buildId = /^[a-f0-9]{7,40}$/i.test(revision)
+  ? revision.slice(0, 7)
+  : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ') + ' TH';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'arcane-build-label',
+    transformIndexHtml() {
+      return [{
+        tag: 'span',
+        injectTo: 'body' as const,
+        attrs: {
+          id: 'arcane-version',
+          style: [
+            'position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%)',
+            'z-index:9999;pointer-events:none;user-select:none;white-space:nowrap',
+            'padding:0 8px;border:1px solid #c9a36460;border-top:0;border-radius:0 0 7px 7px',
+            'background:#170f0de6;color:#f4d499;font:600 10px/12px ui-monospace,monospace',
+          ].join(';'),
+        },
+        children: `v${version} · ${buildId}`,
+      }];
+    },
+  }],
   clearScreen: false,
   resolve: {
     alias: {
