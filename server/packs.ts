@@ -2,7 +2,6 @@ import type { CardRarity } from '../src/engine/types';
 import { randomInt } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import { getCollectibleCards } from '../src/engine/cardRegistry';
-import { maxCopiesPerCard } from '../src/engine/deckRules';
 import { packKinds, packPrice, refund, emptyInventory, type Order, type Inventory, type PackView } from '../src/engine/packs';
 import { accountProgress } from './repositories/accountProgress';
 import type { PlayerProfile } from './repositories/types';
@@ -47,7 +46,7 @@ export function settle(view:PackView, order:Order, roll:(max:number)=>number = r
       legendary ||= tier === 'LEGENDARY';
       const choices = pool.filter(c=>(c.rarity ?? 'COMMON') === tier);
       if (!choices.length) throw new Error('Pack tier unavailable');
-      const available = choices.filter(c=>(inv.cards[c.id] ?? 0)<maxCopiesPerCard(tier));
+      const available = choices.filter(c=>(inv.cards[c.id] ?? 0)===0);
       const options = available.length ? available : choices;
       const card = options[roll(options.length)].id;
       const credit = available.length ? 0 : refund[tier];
