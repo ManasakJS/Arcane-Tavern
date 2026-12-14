@@ -23,6 +23,7 @@ export interface Point {
 }
 
 export type VfxCommand =
+  | { type: 'FALLING_STAR'; at: Point; index: number }
   | { type: 'SPELL_SHOWCASE'; cues: readonly SpellCue[] }
   | { type: 'COLOR_STRIKE'; color: CardColor; from: Point; to: Point; damage: number }
   | { type: 'PROJECTILE'; from: Point; to: Point; element: VfxElement; durationMs?: number }

@@ -1,4 +1,5 @@
 import {TIME_DRAGON} from './grayTimeIds';
+import {drawStar,STARS_ID,type Star} from '@/vfx/sevenFallingStars';
 import {EMBER_CREATURE_CINEMATICS,EMBER_SUNFORGE_ID,EMBER_ECLIPSE_ID,EMBER_OTHER_AOE_IDS} from '@/vfx/emberVfxIds';
 import {EDEN_CREATURE_IDS,EDEN_SPELL_IDS,EDEN_GARDEN_ID,EDEN_WARNING_ID,drawEdenLegendary,edenLegendaryCardClip,edenLegendaryDuration,warmEdenLegendary} from '@/vfx/edenLegendaryNative';
 import {drawFrostLegendary,drawFrostAcademyPortrait,frostLegendaryCardClip,frostLegendaryDuration,warmFrostLegendary,QINGLING_ID,FROST_ACADEMY_ID,type FrostLegendaryClip} from '@/vfx/frostLegendaryNative';
@@ -121,6 +122,7 @@ export function VfxCanvas() {
     }
 
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
+    const stars:Star[]=[];
     const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string;at?:Point}> = [];
     const ritualSince:Partial<Record<PlayerId,number>>={};
     const ritualMarks:Array<{side:PlayerId;target:import('@/engine/types').TargetRef;slot?:number;start:number}> = [];
@@ -151,6 +153,13 @@ export function VfxCanvas() {
     warmHeldCinematics(useGameStore.getState());
     const unsubscribe = vfxBus.subscribe((cmd) => {
       if (document.hidden) return;
+      if(cmd.type==='FALLING_STAR'){
+        if(!reduceMotion?.matches){
+          stars.push({at:cmd.at,index:cmd.index,start:performance.now()});
+          wake();
+        }
+        return;
+      }
       if (cmd.type === 'SPELL_SHOWCASE') {
         const cues = cmd.cues.filter(cue => reduceMotion?.matches || cue.cardId!==ICE_STORM_ID).slice(0,8);
         if (!cues.length) return; // The full Ice Storm cue is owned by AtmosphereFx.
@@ -196,7 +205,7 @@ export function VfxCanvas() {
         wake();
         return;
       }
-      if (cmd.type === 'CLEAR_ALL') spellFx.length = midasProps.length = 0;
+      if (cmd.type === 'CLEAR_ALL') stars.length = spellFx.length = midasProps.length = 0;
       engine.spawn(cmd);
       wake();
     });
@@ -210,7 +219,7 @@ export function VfxCanvas() {
       if (next.gameState?.matchId !== previous.gameState?.matchId) {
         shifts.length = 0;
         summonFx.length = 0;
-        spellFx.length = midasProps.length = 0;
+        stars.length = spellFx.length = midasProps.length = 0;
         seenSummons.clear();
         seenChamberEvents.clear();ritualMarks.length=0;delete ritualSince.player;delete ritualSince.ai;
       }
@@ -258,7 +267,7 @@ export function VfxCanvas() {
       if (!reduceMotion?.matches && (event.type==='SPELL_CAST'||event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED')) {
         const id=event.cardId;
         const field=(id===EDEN_GARDEN_ID||id===EMBER_SUNFORGE_ID)&&(event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED');
-        if (field||event.type==='SPELL_CAST'&&(EDEN_SPELL_IDS.has(id)||id==='dec13-eden-029'||id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(id))) {
+        if (id!==STARS_ID && (field||event.type==='SPELL_CAST'&&(EDEN_SPELL_IDS.has(id)||id==='dec13-eden-029'||id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(id)))) {
           const clip=edenLegendaryCardClip(event.type==='ABILITY_ACTIVATED'?id+'-activate':id);
           if(clip){
             warmEdenLegendary(clip,narrativeWantsHD());
@@ -375,7 +384,7 @@ export function VfxCanvas() {
     let hadActiveFrame = false;
 
     const hasWork = () =>
-      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || midasProps.length > 0 || ritualMarks.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
+      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || stars.length > 0 || midasProps.length > 0 || ritualMarks.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
 
     function wake() {
       if (rafId !== undefined || document.hidden || (!hasWork() && !hadActiveFrame)) return;
@@ -390,7 +399,7 @@ export function VfxCanvas() {
       }
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       rafId = undefined;
-      crests.length = summonFx.length = spellFx.length = midasProps.length = shifts.length = ritualMarks.length = 0;
+      crests.length = summonFx.length = stars.length = spellFx.length = midasProps.length = shifts.length = ritualMarks.length = 0;
       engine.clear();
       if (hadActiveFrame) ctx.clearRect(0, 0, viewportW, viewportH);
       hadActiveFrame = false;
@@ -423,6 +432,10 @@ export function VfxCanvas() {
             drawSpellMotion(ctx,fx.cue,age,qualityRef.current,reduce,
               (greenKey || fx.cue.green || (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||fx.cue.cardId===PURPLE_BLACK_HOLE||hasBakedSpellIntro(fx.cue.cardId)))) ? narrativeFxMobile() : compactSpellFx,particleBudget,detail);
           }
+        }
+        for(let i=stars.length-1;i>=0;i--){
+          const star=stars[i];
+          if(reduceMotion?.matches||!drawStar(ctx,star,nowMs-star.start,viewportW,viewportH,compactSpellFx||qualityRef.current==='low'))stars.splice(i,1);
         }
         for(let i=midasProps.length-1;i>=0;i--){
           const fx=midasProps[i],age=nowMs-fx.start, t=age/2400;
