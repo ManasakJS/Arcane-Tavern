@@ -73,8 +73,19 @@ export async function trade(db:Firestore, uid:string, order?:Order) {
     if (!order) return view;
     const result = settle(view,order);
     if (result.inventory !== inventory) {
+      const now = Date.now();
+      if (order.action === 'open') {
+        const {version, reveals} = result.inventory;
+        if (reveals?.length !== order.count * 5) throw new Error('Incomplete pack results');
+        const history = profile.collection('packHistory').doc(version + '-' + order.id);
+        tx.set(history, {
+          openedAt: now, orderId: order.id, version, kind: order.kind, count: order.count,
+          goldBefore: view.gold, goldAfter: result.gold, refundedGold: result.gold - view.gold,
+          reveals,
+        });
+      }
       tx.set(bag,result.inventory);
-      tx.set(profile,{starterGoldGranted:true,pveProgress:{...pveProgress,gold:result.gold},updatedAt:Date.now()},{merge:true});
+      tx.set(profile,{starterGoldGranted:true,pveProgress:{...pveProgress,gold:result.gold},updatedAt:now},{merge:true});
     }
     return result;
   });
