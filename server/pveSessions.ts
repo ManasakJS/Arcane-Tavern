@@ -1,24 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { setImmediate as yieldToServer } from 'node:timers/promises';
 import { createPveNpcMatch, PVE_NPC_MATCHES } from '../src/engine/pveNpcMatches';
-import { PVE_STAGES_PER_CHAPTER, type PveProgress, type PveMatchResult } from '../src/engine/pveProgress';
+import { PVE_STAGES_PER_CHAPTER, type PveProgress } from '../src/engine/pveProgress';
 import { computeAiMulligan, computeNextAiAction, dispatchAction, endTurnOnTimeout,
   resolveMandatoryChoiceOnTimeout, type GameState, type GameAction } from '../src/engine';
 import { isAiPriority, buildSafeAiFallback, type PveMove } from '../src/engine/pveActions';
 import { validateDeckSubmission, type ValidatedDeck } from './deckValidator';
 import type { OnlineDeckSubmission } from './protocol';
-import type { IPlayerRepository, VerifiedPveMatch } from './repositories/types';
-
-interface Session {
-  runId: string;
-  npcId: string;
-  stage: number;
-  deck: ValidatedDeck;
-  seed: number;
-  started: number;
-  verifying?: boolean;
-  saved?: boolean;
-}
+import type { IPlayerRepository, PveRun, VerifiedPveMatch } from './repositories/types';
 
 function advanceBot(state: GameState) {
   if (state.phase === 'MULLIGAN' && state.players.player.mulliganDone && !state.players.ai.mulliganDone) {
@@ -35,7 +24,7 @@ function advanceBot(state: GameState) {
 
 // Only accept a legal replay of the issued match. Never deserialize client game state,
 // bot decisions, reward amounts, account IDs or victory flags.
-async function verify(run: Session, moves: PveMove[]): Promise<VerifiedPveMatch | false> {
+async function verify(run: PveRun, moves: PveMove[]): Promise<VerifiedPveMatch | false> {
   const match = createPveNpcMatch(run.npcId, {
     playerDeckId: run.deck.deckId, playerDeckCardIds: run.deck.cardIds,
     playerColors: run.deck.colors, playerColor: run.deck.colors[0], seed: run.seed,
@@ -84,11 +73,11 @@ async function verify(run: Session, moves: PveMove[]): Promise<VerifiedPveMatch 
 }
 
 export class PveSessions {
-  private readonly sessions = new Map<string,Session>();
+  private readonly verifying = new Set<string>();
   constructor(private readonly repo: IPlayerRepository,
     private readonly nextSeed = () => randomInt(1, 0x100000000)) {}
 
-  start(uid: string, progress: PveProgress, npcId: string, submission: OnlineDeckSubmission) {
+  async start(uid: string, progress: PveProgress, npcId: string, submission: OnlineDeckSubmission) {
     const npc = PVE_NPC_MATCHES.find(x => x.id === npcId);
     if (!npc) return null;
     const stage = (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage;
@@ -97,35 +86,27 @@ export class PveSessions {
     try { deck = validateDeckSubmission(submission); } catch { return null; }
     if (deck.deckId.length > 128 || deck.colors.length > 7) return null;
     const started = Date.now();
-    for (const [id, run] of this.sessions) {
-      if (started - run.started > 7200000 && !run.verifying) this.sessions.delete(id);
-    }
-    if (this.sessions.get(uid)?.verifying || this.sessions.size >= 2048 && !this.sessions.has(uid)) return null;
+    if (this.verifying.has(uid)) return null;
     const seed = this.nextSeed();
     const runId = randomUUID();
-    this.sessions.set(uid,{ runId, npcId, deck, stage, seed, started });
+    await this.repo.savePveRun(uid,{ runId, npcId, deck, stage, seed, started });
     return {runId, seed, progress, colors: deck.colors};
   }
 
   async finish(uid: string, runId: string, moves: PveMove[]) {
-    const run = this.sessions.get(uid);
     if (typeof runId !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(runId)) return null;
-    if (!run || run.runId !== runId || run.saved || Date.now() - run.started > 7200000) {
-      return this.repo.getVerifiedPveMatch(uid,runId);
-    }
-    if (run.verifying) return null;
-    run.verifying = true;
+    if (this.verifying.has(uid)) return null;
+    this.verifying.add(uid);
     try {
+      const receipt = await this.repo.getVerifiedPveMatch(uid,runId);
+      if (receipt) return receipt;
+      const run = await this.repo.loadPveRun(uid);
+      if (!run || run.runId !== runId || Date.now() - run.started > 7200000) return null;
       const match = await verify(run, moves).catch(() => false as const);
-      if (!match) {
-        this.sessions.delete(uid);
-        return null;
-      }
-      const result: PveMatchResult | null = await this.repo.recordVerifiedPveMatch(uid,match);
-      if (result) run.saved = true;
-      return result;
+      if (!match) return null;
+      return await this.repo.recordVerifiedPveMatch(uid,match);
     } finally {
-      run.verifying = false;
+      this.verifying.delete(uid);
     }
   }
 }
