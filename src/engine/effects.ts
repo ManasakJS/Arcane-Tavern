@@ -1,3 +1,4 @@
+import {SKELETON_KING_ID,royalTargets} from './skeletonKing';
 import {TIME_DRAGON,timeAct,timeAfterPug,timeBeforeStart,timeManaSpent,timeTurnStart} from './grayTimeWave';
 import {getAdjacentMoveSlots} from './validation';
 import {resolveFrostEffect} from './frostWave';
@@ -6,7 +7,6 @@ import {advanceMidasTurn, resolveMidasEffect, debitMidasTemporaryMana, expireMid
 import {isQueenDamageReduced, isQueenYellowCreature, offerExcaliburChoice, queenCreatureBonus} from './midasQueen';
 import {armMidasRaid,hasMidasRaid,markMidasRaidKill,MIDAS_RAID_ID} from './midasRaid';
 import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
-import { skeletonStatsBeforeChange, rememberSkeletonLethalChange, skeletonRebirth, SKELETON_KING_ID } from './skeletonKing';
 import {advanceGrayDragon,phaseGrayDragonBreath,scheduleGrayDragonClaw} from './grayDragon';
 import {grayDragonEyesBounds} from './grayDragonEyes';
 import {advanceGrayPugs,resolveGreatTimeChaos} from './grayChaos';
@@ -93,6 +93,8 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.kingReturns&&{kingReturns:{...player.kingReturns}}),
+    ...(player.returningKings&&{returningKings:[...player.returningKings]}),
     ...(player.timeJobs&&{timeJobs:player.timeJobs.map(j=>({...j}))}),
     ...(player.evangelineCostTurns && {evangelineCostTurns:[...player.evangelineCostTurns]}),
     ...(player.purpleBloodRain && {purpleBloodRain:player.purpleBloodRain.map(entry=>({...entry}))}),
@@ -822,13 +824,11 @@ export function applyDamage(
     if (source && hasKeyword(source,'FLYING',draft)) amount = Math.floor(amount / 2);
   }
   if (amount <= 0) return 0;
-  const skeletonBefore=skeletonStatsBeforeChange(draft,found.minion);
   const canTrackRaid = sourceCardId && hasMidasRaid(draft,sourcePlayerId) &&
     found.ownerId !== sourcePlayerId && getEffectiveCreatureStats(draft,found.minion).health>0;
   const res = applyDamageWithArmorAndLaceration(found.minion, amount, {...opts, halve: isQueenDamageReduced(found.minion)});
   const prevented=res.hpDamage>0?emberPactPrevents(draft,found.minion):0;
   if(prevented){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=getEffectiveCreatureStats(draft,found.minion).health;}
-  rememberSkeletonLethalChange(draft,found.minion,skeletonBefore);
   if (canTrackRaid && res.hpDamage>0 && getEffectiveCreatureStats(draft,found.minion).health<=0) {
     markMidasRaidKill(draft,sourcePlayerId,sourceCardId,found.minion);
   }
@@ -1193,11 +1193,9 @@ export function buffCreature(
     healthDelta = Math.min(0, healthDelta);
     if (attackDelta === 0 && healthDelta === 0 && !grantKeywords?.length) return;
   }
-  const skeletonBefore=healthDelta<0?skeletonStatsBeforeChange(draft,minion):undefined;
   minion.attack = Math.max(0, minion.attack + attackDelta);
   minion.health += healthDelta;
   minion.maxHealth = Math.max(1, minion.maxHealth + healthDelta);
-  rememberSkeletonLethalChange(draft,minion,skeletonBefore);
 
   if (temporary) {
     minion.tempAttackBonus += attackDelta;
@@ -1281,6 +1279,9 @@ export function placeMinionInSlot(
     fixedManaPip?: CardInstance['fixedManaPip'];
     isToken?: boolean;
     tokenSource?: CardDefinition;
+    royalRite?:'army'|'command'|'return';
+    royalSource?:string;
+    souls?:number;
   },
   events?: GameEvent[],
 ): MinionInstance {
@@ -1334,6 +1335,10 @@ export function placeMinionInSlot(
   };
 
   if(edenBlocksCard(draft,ownerId,cardDef.id)) {recordPermanentExile(draft,ownerId,{instanceId,cardId:cardDef.id});return minion;}
+  if(cardDef.id===SKELETON_KING_ID){
+    minion.souls=opts?.souls??0;
+    minion.royalReturns=player.kingReturns?.[instanceId]??0;
+  }
   player.board[slotIndex] = minion;
   minion.summoningSickness = cardDef.id==='dec13-ember-007'||!hasKeyword(minion, 'HASTE', draft);
 
@@ -1341,6 +1346,8 @@ export function placeMinionInSlot(
     events.push({
       id: allocEventId(draft),
       type: 'MINION_SUMMONED',
+      ...(opts?.royalRite&&{royalRite:opts.royalRite,royalSource:opts.royalSource}),
+      ...(minion.souls!==undefined&&{souls:minion.souls,royalReturns:minion.royalReturns}),
       playerId: ownerId,
       instanceId: minion.instanceId,
       cardId: minion.cardId,
@@ -1426,6 +1433,28 @@ export function resolveEffects(
 
   for (const effect of effectsList) {
     switch (effect.type) {
+      case 'ROYAL_RAISE': {
+        const king=player.board.find(m=>m?.instanceId===sourceInstanceId);
+        if(!king||king.cardId!==SKELETON_KING_ID)break;
+        const picks=royalTargets(draft,sourcePlayerId,effect.command);
+        if(!picks.length)break;
+        if(effect.command){
+          if((king.souls??0)<2)break;
+          king.souls=king.souls!-2;
+        }
+        for(const card of picks){
+          const slot=chooseFreeBoardSlot(player,king.slotIndex);
+          if(slot===undefined)break;
+          player.graveyard.splice(player.graveyard.indexOf(card),1);
+          events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
+            count:player.graveyard.length,removedCardIds:[card.cardId]});
+          const raised=placeMinionInSlot(draft,sourcePlayerId,getCardDef(card.cardId),card.instanceId,slot,
+            {isToken:card.createdToken||!getCardDef(card.cardId).collectible,
+             royalRite:effect.command?'command':'army',royalSource:king.instanceId},events);
+          raised.royalExile=true;
+        }
+        break;
+      }
       case 'FROST_WAVE':
         resolveFrostEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,xValue,effect);
         break;
@@ -3821,7 +3850,6 @@ export function resolveEffects(
             : findMinionOnBoard(draft, sourceInstanceId);
         if (swapRef) {
           const m = swapRef.minion;
-          const skeletonBefore=skeletonStatsBeforeChange(draft,m);
           const prevAtk = m.attack;
           const prevHp = m.health;
           const nextAtk = Math.max(0, prevHp);
@@ -3833,7 +3861,6 @@ export function resolveEffects(
           if (nextHp >= 1) {
             m.maxHealth = nextHp;
           }
-          rememberSkeletonLethalChange(draft,m,skeletonBefore);
           events.push({
             id: allocEventId(draft),
             type: 'MINION_BUFFED',
@@ -4106,7 +4133,7 @@ export function resolveDeaths(
       minion: MinionInstance;
       attackAtDeath: number;
       replacement?: CardDefinition;
-      rebirth?: ReturnType<typeof skeletonRebirth>;
+
     }> = [];
 
     for (const ownerId of ['player', 'ai'] as const) {
@@ -4122,11 +4149,10 @@ export function resolveDeaths(
           (draft.timeOfDay === 'DAY' && findCardDef(minion.cardId)?.diesInDaylight === true)
         ) {
           const suppressFinal = suppressFinalTriggers?.has(minion.instanceId) ?? false;
-          const rebirth = suppressFinal ? undefined : skeletonRebirth(draft,minion);
-          const replacementId = suppressFinal ? undefined : rebirth ? SKELETON_KING_ID : findCardDef(minion.cardId)?.deathTransformCardId;
+          const replacementId = suppressFinal || minion.royalExile ? undefined : findCardDef(minion.cardId)?.deathTransformCardId;
           const replacement = replacementId ? findCardDef(replacementId) : undefined;
           deadList.push({ownerId, slotIndex, minion, attackAtDeath:effective.attack,
-            ...(replacement?.type === 'CREATURE' && {replacement,rebirth}),
+            ...(replacement?.type === 'CREATURE' && {replacement}),
           });
         }
       }
@@ -4150,9 +4176,22 @@ export function resolveDeaths(
       draft.stats.minionsDestroyed[opponentId] += 1;
       removeCreatureFromCombatTracking(draft, minion.instanceId);
 
+      const harvestedBy:string[]=[];
+      if(!minion.createdToken){
+        for(const side of Object.values(draft.players))for(const m of side.board){
+          if(m?.cardId!==SKELETON_KING_ID||deadList.some(d=>d.minion===m)||(m.souls??0)>=6)continue;
+          m.souls=(m.souls??0)+1;
+          harvestedBy.push(m.instanceId);
+        }
+      }
+      const waiting=minion.cardId===SKELETON_KING_ID&&!minion.royalExile&&
+        !suppressFinalTriggers?.has(minion.instanceId)&&(minion.souls??0)>=3&&
+        (player.kingReturns?.[minion.instanceId]??0)<3;
       events.push({
         id: allocEventId(draft),
         type: 'MINION_DIED',
+        ...(harvestedBy.length&&{harvestedBy}),
+        ...(waiting?{royalFate:'waiting' as const}:minion.royalExile?{royalFate:'exile' as const}:{}),
         ownerId,
         instanceId: minion.instanceId,
         cardId: minion.cardId,
@@ -4165,7 +4204,15 @@ export function resolveDeaths(
       }
       const graveCardId = boardCardIdInOtherZone(minion.cardId);
       const def = findCardDef(graveCardId);
-      if (!replacement && def?.finalTriggerExilesSelf && !suppressFinalTriggers?.has(minion.instanceId)) {
+      if(waiting){
+        (player.returningKings??=[]).push({instanceId:minion.instanceId,slot:slotIndex,souls:minion.souls!-3,token:minion.createdToken});
+        events.push({id:allocEventId(draft),type:'FINAL_TRIGGER_FIRED',playerId:ownerId,
+          sourceInstanceId:minion.instanceId,cardId:minion.cardId});
+      }else if(minion.royalExile){
+        recordExiledBoardCard(draft,minion);
+        events.push({id:allocEventId(draft),type:'CREATURE_LEFT_BOARD',ownerId,instanceId:minion.instanceId,
+          cardId:minion.cardId,destination:'EXILE'});
+      }else if (!replacement && def?.finalTriggerExilesSelf && !suppressFinalTriggers?.has(minion.instanceId)) {
         recordExiledBoardCard(draft,minion);
         events.push({id:allocEventId(draft),type:'FINAL_TRIGGER_FIRED',playerId:ownerId,
           sourceInstanceId:minion.instanceId,cardId:minion.cardId});
@@ -4186,7 +4233,7 @@ export function resolveDeaths(
     // Reserve the dead creature's own slot before incidental death summons can
     // use it. Clear all simultaneous deaths first so neither form is mistaken
     // for one of the creatures in the same lethal batch.
-    for (const {ownerId, slotIndex, minion, replacement, rebirth} of deadList) {
+    for (const {ownerId, slotIndex, minion, replacement} of deadList) {
       if (!replacement) continue;
       events.push({
         id: allocEventId(draft),
@@ -4196,24 +4243,7 @@ export function resolveDeaths(
         cardId: minion.cardId,
       });
       const nextId=allocInstanceId(draft);
-      if (!rebirth) {
-        placeMinionInSlot(draft, ownerId, replacement, nextId, slotIndex, undefined, events);
-        continue;
-      }
-      const returned=placeMinionInSlot(draft,ownerId,replacement,nextId,slotIndex,{
-        bonusAttack:rebirth.attack-(replacement.attack??0),
-        bonusHealth:rebirth.maxHealth-(replacement.health??1),
-        coloredManaDiscount:minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip,
-      },events);
-      // Permanent board auras still apply to the new summon; don't bake that same aura in twice.
-      const entered=getEffectiveCreatureStats(draft,returned);
-      returned.attack=Math.max(0,returned.attack+rebirth.attack-entered.attack);
-      returned.maxHealth=Math.max(1,returned.maxHealth+rebirth.maxHealth-entered.maxHealth);
-      returned.health=rebirth.health-(entered.health-rebirth.maxHealth);
-      const stats=getEffectiveCreatureStats(draft,returned);
-      const summon=events.find(e=>e.type==='MINION_SUMMONED'&&e.instanceId===nextId);
-      if(summon?.type==='MINION_SUMMONED') {summon.attack=stats.attack;summon.health=stats.health;}
-
+      placeMinionInSlot(draft, ownerId, replacement, nextId, slotIndex, undefined, events);
     }
 
     if (cascadeDepth < 8) {
@@ -4417,7 +4447,6 @@ export function cleanupEndOfTurn(
       if (grinPhased.has(minion.instanceId)) delete minion.purpleGrinDeathTurn;
     }
     for (const minion of [...getBoardMinions(owner), ...expiringPhased]) {
-      const skeletonBefore=skeletonStatsBeforeChange(draft,minion);
       if (
         minion.tempAttackBonus !== 0 ||
         minion.tempHealthBonus !== 0 ||
@@ -4445,7 +4474,6 @@ export function cleanupEndOfTurn(
         minion.health = minion.maxHealth;
       }
 
-      rememberSkeletonLethalChange(draft,minion,skeletonBefore);
       if (activePlayerId === ownerId && minion.statuses.sleep > 0) {
         minion.statuses.sleep = 0;
       }
@@ -4905,6 +4933,21 @@ export function startTurn(
       if(m) healTarget(draft,playerId,z.cardId,{kind:'MINION',instanceId:m.instanceId},3,events);
     }
     resolveRedExpiry(draft, events);
+    const due=owner.returningKings;
+    if(due){
+      delete owner.returningKings;
+      for(const entry of due){
+        const slot=chooseFreeBoardSlot(owner,entry.slot);
+        if(slot===undefined){
+          addCardToGraveyard(draft,playerId,{cardId:SKELETON_KING_ID,instanceId:entry.instanceId,createdToken:entry.token},events,false);
+          continue;
+        }
+        const counts=owner.kingReturns??={};
+        counts[entry.instanceId]=(counts[entry.instanceId]??0)+1;
+        placeMinionInSlot(draft,playerId,getCardDef(SKELETON_KING_ID),entry.instanceId,slot,
+          {isToken:!!entry.token,royalRite:'return',souls:entry.souls},events);
+      }
+    }
     resolveScheduledDraws(draft, events);
     resolveScheduledBlueEffects(draft,events,false);
     checkHeroDeath(draft, events);

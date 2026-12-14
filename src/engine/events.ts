@@ -123,6 +123,10 @@ export type GameEvent =
   | {
       id: string;
       type: 'MINION_SUMMONED';
+      royalRite?:'army'|'command'|'return';
+      royalSource?:string;
+      souls?:number;
+      royalReturns?:number;
       playerId: PlayerId;
       instanceId: string;
       cardId: string;
@@ -431,6 +435,8 @@ export type GameEvent =
   | {
       id: string;
       type: 'MINION_DIED';
+      harvestedBy?:string[];
+      royalFate?:'exile'|'waiting';
       ownerId: PlayerId;
       instanceId: string;
       cardId: string;

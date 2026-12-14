@@ -775,6 +775,8 @@ export function getValidAbilityTargets(state:GameState, playerId:PlayerId, abili
       findMinionByInstanceId(state,target.instanceId)?.cardId !== ability.excludedTargetCardId));
 }
 
+import {royalTargets} from './skeletonKing';
+
 export function canActivateAbility(
   state: GameState,
   playerId: PlayerId,
@@ -822,6 +824,10 @@ export function canActivateAbility(
 
   if((cardDef.id===timeId(5)||cardDef.id===TIME_DRAGON||cardDef.id==='dec12-gray-011')&&state.clock.remainingMs[playerId]<(cardDef.id==='dec12-gray-011'?45000:20000))return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
   if(cardDef.id===TIME_DRAGON&&(minionSource?.timeDragonAwake||minionSource?.timeDragonAttemptTurn===state.turnNumber&&(minionSource.timeDragonAttemptCount??0)>=3))return {valid:false,reason:'มังกรตื่นแล้วหรือพยายามครบ 3 ครั้งในเทิร์นนี้',requiresTarget:false};
+  if(ability.id==='royal-command'){
+    if((minionSource?.souls??0)<2)return {valid:false,reason:'ต้องมีอย่างน้อย 2 Soul',requiresTarget:false};
+    if(!royalTargets(state,playerId,true).length)return {valid:false,reason:'ต้องมีช่องว่างและครีเชอร์ในสุสานค่าร่ายไม่เกิน 5',requiresTarget:false};
+  }
   if (ability.onlyAt && state.timeOfDay !== ability.onlyAt) {
     return {valid:false, reason:ability.onlyAt === 'DAY' ? 'ใช้ความสามารถได้เฉพาะกลางวัน' : 'ใช้ความสามารถได้เฉพาะกลางคืน', requiresTarget:false};
   }

@@ -221,6 +221,7 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | { type:'ROYAL_RAISE'; command:boolean }
   | { type: "FROST_WAVE"; action: import("./frostWave").FrostAction; mode?: import("./frostWave").FrostMode; count?: number; repeat?: boolean; damage?: number; wet?: number; discount?: boolean }
   | { type: 'PURPLE_SIDE'; action: 'FIRE_SKELETONS' | 'DARKNESS' | 'PAIN_SPELL' | 'RISK_HEALING' | 'BLOODY_GRIN' }
   | {type:'MIDAS'; action:import('./midas').MidasEffect}
@@ -790,6 +791,9 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  souls?:number;
+  royalExile?:boolean;
+  royalReturns?:number;
   timePhase?:import('./grayTimeWave').TimePhase;
   timePhaseWait?:number;
   timeDragonAwake?:boolean;
@@ -931,6 +935,8 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  kingReturns?:Record<string,number>;
+  returningKings?:Array<{instanceId:string;slot:number;souls:number;token?:true}>;
   timeJobs?:import('./grayTimeWave').TimeJob[];
   timeManaSpent?:Partial<ManaPool>;
   timeTempMana?:Partial<ManaPool>;
