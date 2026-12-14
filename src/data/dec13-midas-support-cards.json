@@ -569,8 +569,8 @@
     ],
     "type": "FIELD",
     "rarity": "RARE",
-    "description": "Tap: นำครีเชอร์ค่าร่าย 0 บนสนามออกจากเกม 2 ตัว แล้วเพิ่ม Max Mana สีเหลือง 1",
-    "descriptionEn": "Tap: Exile exactly two zero-cost creatures on the board, then increase your maximum yellow mana by 1.",
+    "description": "Tap: นำครีเชอร์ค่าร่าย 0 บนสนามฝ่ายเราออกจากเกม 2 ตัว แล้วเพิ่ม Max Mana สีเหลือง 1",
+    "descriptionEn": "Tap: Exile exactly two zero-cost creatures on your battlefield, then increase your maximum yellow mana by 1.",
     "collectible": true,
     "art": {
       "theme": "gold",
@@ -597,7 +597,7 @@
           "type": "MIDAS_VILLAGE_EXILE"
         }
       ],
-      "description": "นำครีเชอร์ค่าร่าย 0 ออกจากเกม 2 ตัว แล้วเพิ่ม Max Mana 1"
+      "description": "นำครีเชอร์ค่าร่าย 0 บนสนามฝ่ายเราออกจากเกม 2 ตัว แล้วเพิ่ม Max Mana 1"
     }
   },
   {

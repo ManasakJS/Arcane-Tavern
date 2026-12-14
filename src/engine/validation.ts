@@ -834,8 +834,8 @@ export function canActivateAbility(
   }
   if(ability.id==='midas-castle-miners' &&!player.hand.some(c=>c.cardId==='dec13-midas-009'||c.cardId==='dec13-midas-010'))
     return {valid:false,reason:'ต้องมีก้อนทองในมือเพื่อจ่าย',requiresTarget:false};
-  if (cardDef.id === MIDAS_SUPPORT_IDS.village && midasVillageCandidates(state).length < 2) {
-    return {valid:false,reason:'ต้องมีครีเชอร์ค่าร่าย 0 บนสนาม 2 ตัว',requiresTarget:false};
+  if (cardDef.id === MIDAS_SUPPORT_IDS.village && midasVillageCandidates(state, playerId).length < 2) {
+    return {valid:false,reason:'ต้องมีครีเชอร์ค่าร่าย 0 บนสนามฝ่ายเรา 2 ตัว',requiresTarget:false};
   }
   const validTargets = getValidAbilityTargets(state,playerId,ability);
   const requiresTarget = ability.targetRequirement !== 'NONE';

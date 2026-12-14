@@ -33,8 +33,8 @@ export function midasRedeployDestinations(state: GameState, owner: PlayerId): nu
   });
 }
 
-export function midasVillageCandidates(state: GameState): MinionInstance[] {
-  return Object.values(state.players).flatMap(getBoardMinions).filter(m => {
+export function midasVillageCandidates(state: GameState, owner: PlayerId): MinionInstance[] {
+  return getBoardMinions(state.players[owner]).filter(m => {
     const card = findCardDefView(m.cardId);
     return card?.type === 'CREATURE' && card.cost === 0;
   });

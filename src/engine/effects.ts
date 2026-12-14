@@ -1518,7 +1518,7 @@ export function resolveEffects(
         break;
       }
       case 'MIDAS_VILLAGE_EXILE': {
-        if (midasVillageCandidates(draft).length<2) break;
+        if (midasVillageCandidates(draft, sourcePlayerId).length<2) break;
         draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
           casterCardId:cardDef.id,outcome:'MIDAS_VILLAGE_EXILE',limit:2,casterMustMaximize:true};
         draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;

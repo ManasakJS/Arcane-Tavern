@@ -1450,7 +1450,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
       .filter(minion => findCardDef(minion.cardId)?.rarity === 'LEGENDARY');
   }
   const board = getBoardMinions(state.players[playerId]);
-  if (pending.outcome === 'MIDAS_VILLAGE_EXILE') return midasVillageCandidates(state);
+  if (pending.outcome === 'MIDAS_VILLAGE_EXILE') return midasVillageCandidates(state, pending.casterId);
   if (pending.eligibleInstanceIds) return board.filter(m => pending.eligibleInstanceIds!.includes(m.instanceId));
   if (pending.outcome === 'BOTTOM_SELECTED') return board.filter(m => getEffectiveCreatureStats(state,m).attack >= 4);
   if (pending.outcome === 'BOUNCE_NONLEGENDARY') return board.filter(isNonLegendaryBounceCandidate);
@@ -1591,7 +1591,7 @@ function handleResolveBoardKeepChoice(
     return {state:draft,events};
   }
   if (pending.outcome==='MIDAS_VILLAGE_EXILE') {
-    if (choices.length!==2) throw new Error('Choose exactly two zero-cost creatures');
+    if (choices.length!==2) throw new Error('Choose exactly two friendly zero-cost creatures');
     delete draft.pendingBoardKeepChoice;
     for (const chosen of choices) exileCreature(draft,chosen,events);
     const def=findCardDef(pending.casterCardId??'');
