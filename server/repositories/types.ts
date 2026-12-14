@@ -19,6 +19,15 @@ export interface PlayerProfile {
 
 export type MatchOutcome = 'WIN' | 'LOSS' | 'DRAW';
 
+export interface PveRun {
+  runId: string;
+  npcId: string;
+  stage: number;
+  deck: import('../deckValidator').ValidatedDeck;
+  seed: number;
+  started: number;
+}
+
 export interface VerifiedPveMatch {
   runId: string;
   npcId: string;
@@ -44,6 +53,8 @@ export interface IPlayerRepository {
   upsertGuest(playerId: string, displayName: string): Promise<PlayerProfile>;
   getProfile(playerId: string): Promise<PlayerProfile | null>;
   choosePveEnding(playerId: string, ending: NonNullable<PveProgress['ending']>): Promise<PveProgress | null>;
+  savePveRun(playerId: string, run: PveRun): Promise<void>;
+  loadPveRun(playerId: string): Promise<PveRun | null>;
   recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null>;
   getVerifiedPveMatch(playerId: string, runId: string): Promise<PveMatchResult | null>;
   settlePvp(input: import('../pvpGold').PvpMatch): Promise<import('../pvpGold').PvpAwards | null>;

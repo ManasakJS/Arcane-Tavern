@@ -13,6 +13,7 @@ import {
   type PlayerProfile,
   type StoredCustomDeck,
   type StoredPveMatch,
+  type PveRun,
   type VerifiedPveMatch,
 } from './types';
 
@@ -84,6 +85,20 @@ export class FirestorePlayerRepository implements IPlayerRepository {
       if (!data.starterGoldGranted) tx.set(ref, grant, { merge: true });
       return { ...data, ...grant, id: playerId };
     });
+  }
+
+  // One server-issued ticket per account, replaced when the next match starts.
+  private activeRun(playerId: string) {
+    return this.db.collection('users').doc(playerId).collection('pveSessions').doc('active');
+  }
+
+  async savePveRun(playerId: string, run: PveRun) {
+    await this.activeRun(playerId).set(run);
+  }
+
+  async loadPveRun(playerId: string) {
+    const snap = await this.activeRun(playerId).get();
+    return snap.exists ? snap.data() as PveRun : null;
   }
 
   async recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null> {

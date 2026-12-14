@@ -15,6 +15,7 @@ import {
   type PlayerProfile,
   type StoredCustomDeck,
   type StoredPveMatch,
+  type PveRun,
   type VerifiedPveMatch,
 } from './types';
 
@@ -70,6 +71,18 @@ export class InMemoryPlayerRepository implements IPlayerRepository {
     const pveProgress = { ...progress, ending: progress.ending ?? ending };
     this.profiles.set(playerId, { ...profile, pveProgress, updatedAt: Date.now() });
     return { ...pveProgress };
+  }
+
+  private readonly activeRuns = new Map<string, PveRun>();
+
+  async savePveRun(playerId: string, run: PveRun) {
+    this.activeRuns.delete(playerId);
+    this.activeRuns.set(playerId,run);
+    if (this.activeRuns.size > 2048) this.activeRuns.delete(this.activeRuns.keys().next().value!);
+  }
+
+  async loadPveRun(playerId: string) {
+    return this.activeRuns.get(playerId) ?? null;
   }
 
   async recordVerifiedPveMatch(playerId: string, match: VerifiedPveMatch): Promise<PveMatchResult | null> {
