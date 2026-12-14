@@ -1,3 +1,4 @@
+import { trade, validOrder } from './packs';
 import { PveSessions } from './pveSessions';
 import type { OnlineDeckSubmission } from './protocol';
 import type { PveMove } from '../src/engine/pveActions';
@@ -408,6 +409,18 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           ...lobby,
         });
         return;
+      }
+
+      if (pathname === '/api/packs' && (method === 'GET' || method === 'POST')) {
+        const user = await authenticateRequest(req,res,authVerifier);
+        if (!user) return;
+        if (!firebaseRuntime.enabled) return sendJson(res,503,{ok:false,code:'NO_FIREBASE'});
+        const order = method === 'POST' ? await readJsonBody(req,1024) : undefined;
+        if (method === 'POST' && !validOrder(order)) return sendJson(res,400,{ok:false,code:'INVALID_PACK'});
+        res.setHeader('Cache-Control','no-store');
+        const result = await trade(firebaseRuntime.db,user.uid,validOrder(order) ? order : undefined);
+        if (!result) return sendJson(res,409,{ok:false,code:'NO_PROFILE'});
+        return sendJson(res,200,{ok:true,...result});
       }
 
       if (method === 'POST' && ['/api/pve/start','/api/pve/finish','/api/pve/ending'].includes(pathname)) {
