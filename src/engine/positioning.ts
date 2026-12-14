@@ -303,7 +303,7 @@ export function getEffectiveCreatureStats(
     if(minion.emberLastBreath){attackBonus+=minion.emberLastBreathAttack??3;keywordSet.add('TRAMPLE');keywordSet.add('ARMOR_PIERCE');}
   }
   if(minion.cardId===emberId(1)&&minion.armor>0&&Object.values(state.combat?.blockers??{}).some(list=>list.includes(minion.instanceId)))attackBonus+=2;
-  const baseWithBonus=minion.attack+attackBonus;
+  const baseWithBonus=minion.attack+attackBonus+(minion.souls??0);
   const effectiveAttack = Math.max(0, (cardDef?.whiteCannotGainAttack?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   return {

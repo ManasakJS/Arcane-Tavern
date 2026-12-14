@@ -1,71 +1,97 @@
 import {describe,expect,it} from 'vitest';
 import {getCardDef} from '../cardRegistry';
-import {applyDamage, buffCreature, placeMinionInSlot, resolveDeaths} from '../effects';
+import {applyDamage,placeMinionInSlot,resolveDeaths,resolveEffects,startTurn} from '../effects';
 import {getEffectiveCreatureStats} from '../positioning';
-import {createMatch} from '../reducer';
-import {resolveStatusEndOfTurn} from '../status';
+import {createMatch,dispatchAction} from '../reducer';
+import {canActivateAbility} from '../validation';
 import type {GameEvent} from '../events';
+import {SKELETON_KING_ID as KING} from '../skeletonKing';
 
-const KING='dec12-black-032';
-function setup() {
- const state=createMatch({playerDeckId:'black_deck',aiDeckId:'blue_deck',aiDifficulty:'normal',seed:42}).state;
- state.players.player.board.fill(null);
- state.players.player.graveyard=[];
- state.players.player.resources.BLACK=0;
- const king=placeMinionInSlot(state,'player',getCardDef(KING),'our-king',3);
+const card=(id:string)=>({instanceId:'g'+id,cardId:'dec12-black-'+id});
+const command={type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'king',abilityId:'royal-command'} as const;
+function setup(){
+ const s=createMatch({playerDeckId:'black_deck',aiDeckId:'blue_deck',aiDifficulty:'normal',seed:42}).state;
+ s.phase='PLAYING';s.turnStep='MAIN_1';s.activePlayer='player';
+ const p=s.players.player;
+ p.board.fill(null);p.graveyard=[];p.manaPool.BLACK=12;
+ const king=placeMinionInSlot(s,'player',getCardDef(KING),'king',3);
  const events:GameEvent[]=[];
- const hit=(instanceId:string,amount:number)=>applyDamage(state,'ai',undefined,undefined,{kind:'MINION',instanceId},amount,events);
- return {state,king,events,hit};
+ const kill=(...ids:string[])=>resolveDeaths(s,events,new Set(ids));
+ const allowed=()=>canActivateAbility(s,'player','MINION','king','royal-command').valid;
+ return {s,p,king,events,kill,allowed};
 }
-function stats(state: ReturnType<typeof setup>['state']) {
- const king=state.players.player.board[3];
- return king && getEffectiveCreatureStats(state,king);
-}
-describe('Skeleton King rebirth uses stats immediately before dying',()=>{
- it('uses pre-lethal HP from current damage, not printed 12 or overkill HP',()=>{
-  const {state,king,events,hit}=setup();
-  hit(king.instanceId,5);hit(king.instanceId,20);hit(king.instanceId,8);
-  resolveDeaths(state,events);
-  expect(state.players.player.board[3]?.cardId).toBe(KING);
-  expect(stats(state)).toMatchObject({attack:8,health:3,maxHealth:12});
-  expect(events.filter(e=>e.type==='FINAL_TRIGGER_FIRED')).toHaveLength(1);
-  expect(state.players.player.graveyard).toEqual([]);
-  expect(state.players.player.resources.BLACK).toBe(0);
+describe('Skeleton King',()=>{
+ it('plays a 12/12 for 12 black and raises an optimal pair without replaying their ETB',()=>{
+  const {s,p}=setup();p.board.fill(null);p.hand=[{instanceId:'king',cardId:KING}];
+  p.graveyard=['031','027','020','010'].map(card);
+  const {state,events}=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'king',slotIndex:3});
+  expect(state.players.player.manaPool.BLACK).toBe(0);
+  expect(state.players.player.board[3]).toMatchObject({attack:12,health:12,souls:0});
+  expect(state.players.player.graveyard.map(c=>c.cardId)).toEqual(['031','027'].map(n=>card(n).cardId));
+  expect(events.filter(e=>e.type==='MINION_SUMMONED'&&e.royalRite==='army')).toHaveLength(2);
+  expect(state.players.player.board.filter(Boolean)).toHaveLength(3);
  });
- it.each([[12,4,false],[3,8,false],[4,8,true],[12,3,false]])('honors the exact threshold at %s/%s', (attack,hp,revives)=>{
-  const {state,king,events,hit}=setup();
-  king.attack=attack;king.health=hp;
-  hit(king.instanceId,20);resolveDeaths(state,events);
-  if(revives)expect(stats(state)).toMatchObject({attack:0,health:4});
-  else {
-   expect(state.players.player.board[3]).toBeNull();
-   expect(state.players.player.graveyard).toContainEqual(expect.objectContaining({cardId:KING}));
-   expect(events.filter(e=>e.type==='FINAL_TRIGGER_FIRED')).toHaveLength(0);
+ it('counts non-token deaths on both sides independently and caps ATK',()=>{
+  const {s,king,kill}=setup();
+  const other=placeMinionInSlot(s,'ai',getCardDef(KING),'other',2);
+  for(let i=0;i<9;i++){
+    placeMinionInSlot(s,i%2?'ai':'player',getCardDef('fire_elemental'),'body'+i,0,{isToken:i===0});
+    kill('body'+i);
+    expect(king.souls).toBe(Math.min(i,6));
+    expect(other.souls).toBe(king.souls);
   }
+  expect(getEffectiveCreatureStats(s,king).attack).toBe(18);
+  kill('other');expect(s.players.ai.returningKings?.[0].souls).toBe(3);
+  expect(king.souls).toBe(6);
  });
- it('applies the same rule to destruction without HP damage; a second rebirth uses the weakened values',()=>{
-  const {state,king,events}=setup();
-  king.attack=11;king.health=10;
-  resolveDeaths(state,events,new Set([king.instanceId]));
-  expect(stats(state)).toMatchObject({attack:7,health:6});
-  resolveDeaths(state,events,new Set([state.players.player.board[3]!.instanceId]));
-  expect(stats(state)).toMatchObject({attack:3,health:2});
-  resolveDeaths(state,events,new Set([state.players.player.board[3]!.instanceId]));
-  expect(state.players.player.board[3]).toBeNull();
-  expect(events.filter(e=>e.type==='FINAL_TRIGGER_FIRED')).toHaveLength(2);
+ it('requires Soul, a valid grave and a free slot, then spends 4 black and 2 Soul once',()=>{
+  const {s,p,king,allowed}=setup();king.souls=4;
+  p.graveyard=[card('027')];expect(allowed()).toBe(false);
+  p.graveyard.push(card('020'),card('010'));king.souls=1;expect(allowed()).toBe(false);
+  king.souls=4;expect(allowed()).toBe(true);
+  const {state,events}=dispatchAction(s,command);
+  const q=state.players.player;
+  expect(q.manaPool.BLACK).toBe(8);expect(q.board[3]?.souls).toBe(2);
+  expect(king.souls).toBe(4);
+  expect(canActivateAbility(state,'player','MINION','king','royal-command').valid).toBe(false);
+  expect(events.some(e=>e.type==='MINION_SUMMONED'&&e.royalRite==='command')).toBe(true);
+  resolveDeaths(state,events,new Set(['g020']));
+  expect(q.graveyard.some(c=>c.instanceId==='g020')).toBe(false);
+  expect(events.some(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE')).toBe(true);
  });
- it('uses the damage snapshot when Frozen and Wet trigger at end turn',()=>{
-  const {state,king,events}=setup();
-  king.health=9;king.statuses.freeze=1;king.statuses.wet=5;king.statuses.weakened=1;
-  resolveStatusEndOfTurn(state,'player',events);resolveDeaths(state,events);
-  expect(stats(state)).toMatchObject({attack:2,health:5,maxHealth:12});
-  expect(events).toContainEqual(expect.objectContaining({type:'STATUS_TRIGGERED',status:'wet',amount:10}));
+ it('returns three times only on friendly starts, retaining excess Souls and no ETB',()=>{
+  const {s,p,events,kill}=setup();p.graveyard=[card('010')];
+  for(let i=1;i<=3;i++){
+    s.players.player.board[3]!.souls=5;
+    applyDamage(s,'ai',undefined,undefined,{kind:'MINION',instanceId:'king'},99,events);
+    resolveDeaths(s,events);expect(s.players.player.board[3]).toBeNull();
+    startTurn(s,'ai',events);expect(s.players.player.board[3]).toBeNull();
+    startTurn(s,'player',events);
+    expect(s.players.player.board[3]).toMatchObject({instanceId:'king',health:12,souls:2,royalReturns:i});
+    expect(s.players.player.graveyard).toHaveLength(1);
+
+  }
+  const owner=s.players.player;
+  resolveEffects(s,'player',getCardDef(KING),'x',{kind:'MINION',instanceId:'king'},events,0,[{type:'BOUNCE_MINION'}]);
+  expect(owner.hand.some(c=>c.instanceId==='king')).toBe(true);
+  owner.hand=owner.hand.filter(c=>c.instanceId!=='king');
+  const replay=placeMinionInSlot(s,'player',getCardDef(KING),'king',3);
+  expect(replay.souls).toBe(0);expect(replay.royalReturns).toBe(3);
+  replay.souls=6;kill('king');expect(owner.returningKings).toBeUndefined();
+  expect(owner.graveyard.some(c=>c.instanceId==='king')).toBe(true);
  });
- it('takes the values that preceded lethal stat loss',()=>{
-  const {state,king,events}=setup();
-  king.attack=13;king.health=8;
-  buffCreature(state,king,-12,-9,false,undefined,events);
-  resolveDeaths(state,events);
-  expect(stats(state)).toMatchObject({attack:9,health:4,maxHealth:12});
+ it('does not count itself or simultaneous casualties toward its own revival',()=>{
+  const {s,p,king,kill}=setup();king.souls=2;
+  placeMinionInSlot(s,'ai',getCardDef('fire_elemental'),'body',0);
+  kill('king','body');expect(p.returningKings).toBeUndefined();
+ });
+ it('never overwrites occupied slots',()=>{
+   const {s,p,king,kill,allowed,events}=setup();king.souls=3;p.graveyard=[card('010')];
+   for(let i=0;i<7;i++)if(i!==3)placeMinionInSlot(s,'player',getCardDef('fire_elemental'),'f'+i,i);
+   expect(allowed()).toBe(false);kill('king');
+   placeMinionInSlot(s,'player',getCardDef('fire_elemental'),'f3',3);
+   startTurn(s,'player',events);
+   expect(s.players.player.board[3]?.instanceId).toBe('f3');
+   expect(s.players.player.graveyard.some(c=>c.instanceId==='king')).toBe(true);
  });
 });

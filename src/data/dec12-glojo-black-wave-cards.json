@@ -714,12 +714,37 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "Final Trigger: ใช้ ATK และ HP ก่อนจังหวะที่ตาย ลบ 4/4 แล้วคืนชีพ ถ้า ATK ต่ำกว่า 4 หรือ HP หลังลบเหลือ 0 หรือต่ำกว่า จะไม่คืนชีพ",
-    "descriptionEn": "Final Trigger: Use this creature’s ATK and remaining HP immediately before it died. Revive it with 4 less of each, only if its ATK was at least 4 and the remaining HP after subtraction is above 0.",
-    "effects": [],
+    "description": "ETB: คืนชีพครีเชอร์ที่ไม่ใช่ Legendary สูงสุด 2 ใบ ค่าร่ายรวม ≤ 8 จากสุสานเรา • ครีเชอร์อื่นที่ไม่ใช่ Token ตาย ได้ 1 Soul (สูงสุด 6) +1 ATK ต่อ Soul • Final Trigger: ใช้ 3 Soul คืนชีพเต็ม HP ต้นเทิร์นเราถัดไป เก็บ Soul ที่เหลือ ไม่เกิด ETB สูงสุด 3 ครั้งต่อใบต่อเกม • ครีเชอร์อื่นที่ชุบด้วยราชาตายแล้วออกจากเกม",
+    "descriptionEn": "ETB: Raise up to 2 non-Legendary creatures costing ≤8 total from your graveyard. Other non-token deaths grant 1 Soul (max 6). +1 ATK per Soul. Final Trigger: Spend 3 Souls to return at full HP next friendly turn with remaining Souls, without ETB, up to 3 times per card per game. Other creatures raised by the King are exiled on death.",
+    "effects": [
+      {
+        "type": "ROYAL_RAISE",
+        "command": false
+      }
+    ],
     "keywords": [
+      "ETB",
       "FINAL_TRIGGER"
     ],
+    "activatedAbility": {
+      "id": "royal-command",
+      "name": "พระบัญชาแห่งความตาย",
+      "cost": {
+        "colored": {
+          "BLACK": 4
+        },
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "ROYAL_RAISE",
+          "command": true
+        }
+      ],
+      "description": "เทิร์นละครั้ง ใช้ 2 Soul คืนชีพครีเชอร์ค่าร่ายไม่เกิน 5 จากสุสานเรา 1 ใบ"
+    },
     "targetRequirement": "NONE",
     "collectible": true,
     "art": {

@@ -2,7 +2,6 @@ import {emberPactPrevents,emberPactPrice} from './redEmber';
 import {bankEdenHealing} from './whiteEden';
 import {nextInt as midasRoll} from './rng';
 import {getActiveCombatWear, isQueenDamageReduced} from './midasQueen';
-import { skeletonStatsBeforeChange, rememberSkeletonLethalChange } from './skeletonKing';
 import { awakenWhiteDamageCrest, getWhiteZone, preventsWhiteCreatureDamage, storeWhiteHealing, whiteRemielMultiplier } from './whiteTime';
 import { findCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
@@ -254,7 +253,6 @@ function dealStatusDamage(
   const evangeline=minion?.cardId==='dec13-purple-001';
   const blocked=minion && (preventsWhiteCreatureDamage(draft,minion)||(evangeline&&status==='burn'));
   if(evangeline&&(status==='bleeding'||status==='laceration'||status==='wet'))damage*=2;
-  const skeletonBefore=minion?skeletonStatsBeforeChange(draft,minion):undefined;
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
     halve: minion ? isQueenDamageReduced(minion) : false,
@@ -262,7 +260,6 @@ function dealStatusDamage(
   const prevented=minion&&res.hpDamage>0?emberPactPrevents(draft,minion):0;
   if(prevented&&minion){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=1;}
   if (minion) {
-    rememberSkeletonLethalChange(draft,minion,skeletonBefore);
     awakenWhiteDamageCrest(draft,minion,res.hpDamage);
   }
   if (source !== owner) draft.stats.damageDealt[source] += res.hpDamage;
