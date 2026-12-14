@@ -27,7 +27,7 @@ it.each(packKinds)('opens only eligible cards and guarantees a rare or higher in
   expect(cards).toHaveLength(50);
   expect(cards.every(c=>c.collectible&&!c.retired&&(kind==='STANDARD'||kind===c.color))).toBe(true);
   for(let i=4;i<50;i+=5)expect(cards[i].rarity).toBe('RARE');
-  for(const [id,n] of Object.entries(opened.inventory.cards)) expect(n).toBeLessThanOrEqual(maxCopiesPerCard(getCardDef(id).rarity));
+  for(const [,n] of Object.entries(opened.inventory.cards)) expect(n).toBe(1);
 });
 it('keeps balances on rejection and rejects unexpected fields',()=>{
   const v={...init(),gold:19};
@@ -43,7 +43,7 @@ it('forces a legendary by pack 30 and credits only exhausted tiers',()=>{
   for(const c of getCollectibleCards().filter(c=>c.color==='RED'))v.inventory.cards[c.id]=maxCopiesPerCard(c.rarity);
   const result=settle(v,order('open','RED'),m=>m-1);
   expect(result.inventory.pity).toBe(0);
-  expect(result.gold).toBe(534);
+  expect(result.gold).toBe(518);
   expect(result.inventory.cards).toEqual(v.inventory.cards);
 });
 it('saves stock, gold and cards atomically per uid and recovers the last opening',async()=>{
@@ -64,4 +64,17 @@ it('saves stock, gold and cards atomically per uid and recovers the last opening
   expect(store.get('users/a').pveProgress).toEqual({gold:30,clearedStages:2});
   expect(Object.values(opened!.inventory.cards).reduce((a,b)=>a+b,0)).toBe(5);
   expect(await trade(db,'b')).toEqual({...init(),gold:50});
+});
+it.each([['COMMON',99,2],['RARE',20,4],['EPIC',5,6],['LEGENDARY',0,10]] as const)('collects the last %s once before refunding only that tier',(tier,roll,credit)=>{
+  const v=init();
+  v.inventory.packs.STANDARD=1;
+  const pool=getCollectibleCards().filter(c=>(c.rarity??'COMMON')===tier);
+  const last=pool.pop()!;
+  for(const c of pool)v.inventory.cards[c.id]=1;
+  let i=0;
+  const result=settle(v,order('open','STANDARD'),()=>i++%2===0?roll:0);
+  expect(result.inventory.reveals![0]).toEqual({card:last.id,gold:0});
+  expect(result.inventory.reveals!.map(d=>d.gold)).toEqual([0,credit,credit,credit,tier==='COMMON'?0:credit]);
+  expect(result.gold).toBe(500+credit*(tier==='COMMON'?3:4));
+  expect(result.inventory.cards[last.id]).toBe(1);
 });
