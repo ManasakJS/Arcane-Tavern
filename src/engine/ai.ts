@@ -1,3 +1,4 @@
+import {chooseNightmare} from './nightmare';
 import {timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,getEmberSpiritFuel} from './redEmber';
 import {EDEN_BURNT,edenHandCandidates,edenHandBounds,isEdenHandChoice} from './whiteEden';
@@ -91,7 +92,7 @@ import {
 export function computeAiMulligan(
   state:GameState,playerId:PlayerId='ai',difficulty:AiDifficulty=state.aiDifficulty,
 ):string[] {
-  if(difficulty==='hard'&&state.phase==='MULLIGAN'){
+  if(difficulty!=='normal'&&state.phase==='MULLIGAN'){
     const planned=hardOpeningMulligan(state,playerId);
     if(planned)return planned;
   }
@@ -2704,6 +2705,18 @@ export function computeNextAiAction(
     return null;
   }
 
+  if ((difficulty ?? state.aiDifficulty)==='nightmare') {
+    // A Hard view prevents recursive search and keeps all other modes unchanged.
+    const view:GameState={...state,aiDifficulty:'hard'};
+    const base=computeNextAiAction(view,'hard',profile);
+    if(!base||state.pveNpcStage!==undefined||state.pveObjective||state.pendingBoardKeepChoice||
+      state.pendingDrawHandChoice||isGrayAfk(state,'ai'))return base;
+    if(base.type==='PLAY_CARD'&&base.target?.kind==='HERO'&&base.target.playerId==='player'&&
+       inspectHardSpellFinish(view))return base;
+    return chooseNightmare(view,base,forecastMove,
+      s=>rankMainPhaseOptions(s,'hard',4,false,true).map(x=>x.action));
+  }
+
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     if (state.pendingBoardKeepChoice.outcome==='HYDRA_GRAVE') {
@@ -2856,4 +2869,17 @@ export function computeNextAiAction(
   }
 
   return null;
+}
+
+/** Inexpensive policy for both seats below the Nightmare search root. */
+function forecastMove(s:GameState):GameAction|null {
+  if(s.pendingBoardKeepChoice||s.pendingDrawHandChoice||isGrayAfk(s,'ai'))
+    return computeNextAiAction(s,'hard');
+  if(s.turnStep==='MAIN_1'||s.turnStep==='MAIN_2')
+    return inspectHardSpellFinish(s)??rankMainPhaseOptions(s,'hard',1,true)[0]?.action??null;
+  if(s.turnStep==='DECLARE_ATTACKERS')
+    return {type:'CONFIRM_ATTACKERS',playerId:'ai',attackerInstanceIds:selectAttackers(s,'hard')};
+  if(s.turnStep==='DECLARE_BLOCKERS')
+    return {type:'CONFIRM_BLOCKERS',playerId:'ai',assignments:selectBlockers(s,'hard')};
+  return computeNextAiAction(s,'hard');
 }
