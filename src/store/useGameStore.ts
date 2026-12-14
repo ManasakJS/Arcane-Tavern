@@ -2020,6 +2020,8 @@ function applyVisualEventToDisplayState(
   return next;
 }
 
+import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
+
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
     case 'COMBAT_STRIKE':
@@ -2364,6 +2366,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }));
 
     let visualState = get().displayState ?? beforeState;
+    let starIndex=0;
     const fieldPhases=events.filter(isTimeFieldPhase);
     const ledgerArmor = new Map<string, boolean>();
     for (const cast of events) if (cast.type==='SPELL_CAST' && cast.cardId===LEDGER_ID) {
@@ -2376,6 +2379,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       for (const event of events) {
         if (sessionId !== activeSessionId) return;
 
+        let starFlight=false;
+        if(event.type==='SPELL_CAST'&&event.cardId===STARS_ID)starIndex=0;
+        if(event.type==='DAMAGE_DEALT'&&event.sourceCardId===STARS_ID&&!instantAnimationsMode&&
+            typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+          const at=getTargetCenter(event.target);
+          const index=starIndex++%7;
+          if(at){
+            vfxBus.emit({type:'FALLING_STAR',at,index});
+            if(!await sleepForSession(flightMs(index),sessionId))return;
+            starFlight=true;
+          }
+        }
         const prevVisualState = visualState;
         if(event===fieldPhases[0]){
           // Read positions before removing any creature from the displayed board.
@@ -2671,6 +2686,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
             if(event.cardId===COSMIC_RESET_ID)break;
+            if(event.cardId===STARS_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===TIME_FIELD_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             const newLocalCodices = event.cardId===ARCANE_CODEX_ID && event.playerId==='player'
               ? getNewCodexHandIds(beforeState,finalState) : [];
@@ -3142,7 +3158,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         const skipDelay=event.type==='GAME_OVER'&&get().pveActiveNpcId ||
           isTimeFieldPhase(event)&&event!==fieldPhases[fieldPhases.length-1] || ledgerArmor.get(event.id)===true;
-        const duration = skipDelay ? 0 : getEventDurationMs(event);
+        const duration = skipDelay ? 0 : starFlight ? 45 : getEventDurationMs(event);
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
           if (!alive) return;
