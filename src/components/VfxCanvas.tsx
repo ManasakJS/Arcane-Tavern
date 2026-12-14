@@ -1,3 +1,4 @@
+import {drawRoyal,type RoyalFx} from './skeletonKingFx';
 import {TIME_DRAGON} from './grayTimeIds';
 import {drawStar,STARS_ID,type Star} from '@/vfx/sevenFallingStars';
 import {EMBER_CREATURE_CINEMATICS,EMBER_SUNFORGE_ID,EMBER_ECLIPSE_ID,EMBER_OTHER_AOE_IDS} from '@/vfx/emberVfxIds';
@@ -123,6 +124,7 @@ export function VfxCanvas() {
 
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
     const stars:Star[]=[];
+    const rites:RoyalFx[]=[];
     const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string;at?:Point}> = [];
     const ritualSince:Partial<Record<PlayerId,number>>={};
     const ritualMarks:Array<{side:PlayerId;target:import('@/engine/types').TargetRef;slot?:number;start:number}> = [];
@@ -205,7 +207,7 @@ export function VfxCanvas() {
         wake();
         return;
       }
-      if (cmd.type === 'CLEAR_ALL') stars.length = spellFx.length = midasProps.length = 0;
+      if (cmd.type === 'CLEAR_ALL') rites.length = stars.length = spellFx.length = midasProps.length = 0;
       engine.spawn(cmd);
       wake();
     });
@@ -219,7 +221,7 @@ export function VfxCanvas() {
       if (next.gameState?.matchId !== previous.gameState?.matchId) {
         shifts.length = 0;
         summonFx.length = 0;
-        stars.length = spellFx.length = midasProps.length = 0;
+        rites.length = stars.length = spellFx.length = midasProps.length = 0;
         seenSummons.clear();
         seenChamberEvents.clear();ritualMarks.length=0;delete ritualSince.player;delete ritualSince.ai;
       }
@@ -246,6 +248,24 @@ export function VfxCanvas() {
       }
       const event = next.activeEvent;
       if (document.hidden || !event || event.id === previous.activeEvent?.id) return;
+      if(!reduceMotion?.matches&&(event.type==='MINION_SUMMONED'||event.type==='MINION_DIED')){
+        const start=performance.now();
+        const center=(instanceId:string)=>getTargetCenter({kind:'MINION',instanceId});
+        if(event.type==='MINION_SUMMONED'){
+          const kind=event.royalRite??(event.cardId==='dec12-black-032'?'crown':undefined);
+          const at=kind&&getSlotCenter(event.playerId,event.slotIndex,'CREATURE');
+          if(kind&&at)rites.push({kind,at,start,from:event.royalSource?center(event.royalSource)??undefined:undefined});
+        }else{
+          const from=center(event.instanceId)??getSlotCenter(event.ownerId,event.slotIndex,'CREATURE');
+          if(from&&event.royalFate)rites.push({kind:event.royalFate,at:from,start});
+          if(from)for(const id of event.harvestedBy??[]){
+            const at=center(id);
+            if(at)rites.push({kind:'harvest',at,from,start});
+          }
+        }
+        if(rites.length>16)rites.splice(0,rites.length-16);
+        if(rites.length)wake();
+      }
       if(event.type==='TIME_DRAGON_AWAKENED'&&!reduceMotion?.matches){
         const clip=edenLegendaryCardClip(TIME_DRAGON+'-wake');
         const at=getTargetCenter({kind:'MINION',instanceId:event.instanceId})??getSlotCenter(event.playerId,event.slotIndex,'CREATURE');
@@ -384,7 +404,7 @@ export function VfxCanvas() {
     let hadActiveFrame = false;
 
     const hasWork = () =>
-      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || stars.length > 0 || midasProps.length > 0 || ritualMarks.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
+      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || rites.length > 0 || stars.length > 0 || midasProps.length > 0 || ritualMarks.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
 
     function wake() {
       if (rafId !== undefined || document.hidden || (!hasWork() && !hadActiveFrame)) return;
@@ -399,7 +419,7 @@ export function VfxCanvas() {
       }
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       rafId = undefined;
-      crests.length = summonFx.length = stars.length = spellFx.length = midasProps.length = shifts.length = ritualMarks.length = 0;
+      crests.length = summonFx.length = rites.length = stars.length = spellFx.length = midasProps.length = shifts.length = ritualMarks.length = 0;
       engine.clear();
       if (hadActiveFrame) ctx.clearRect(0, 0, viewportW, viewportH);
       hadActiveFrame = false;
@@ -436,6 +456,10 @@ export function VfxCanvas() {
         for(let i=stars.length-1;i>=0;i--){
           const star=stars[i];
           if(reduceMotion?.matches||!drawStar(ctx,star,nowMs-star.start,viewportW,viewportH,compactSpellFx||qualityRef.current==='low'))stars.splice(i,1);
+        }
+        for(let i=rites.length-1;i>=0;i--){
+          const scale=Math.max(.42,Math.min(1.3,viewportW/1120,viewportH/700));
+          if(reduceMotion?.matches||!drawRoyal(ctx,rites[i],nowMs,scale,compactSpellFx||qualityRef.current==='low'))rites.splice(i,1);
         }
         for(let i=midasProps.length-1;i>=0;i--){
           const fx=midasProps[i],age=nowMs-fx.start, t=age/2400;

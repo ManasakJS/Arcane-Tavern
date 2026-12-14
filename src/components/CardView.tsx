@@ -1089,6 +1089,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
           )}
 
           {/* Top-Right Status Counters (Poison, Bleeding, Laceration, Burn+Bar, Wet, Freeze, Sleep, Wear) */}
+          {minion.souls!==undefined && (
+            <span className="pointer-events-none absolute bottom-[21%] left-1/2 z-20 -translate-x-1/2 rounded-full border border-emerald-300/80 bg-slate-950/95 px-1.5 text-[10px] font-bold text-emerald-100 whitespace-nowrap"
+              aria-label={t(`วิญญาณ ${minion.souls} จาก 6 คืนชีพแล้ว ${minion.royalReturns??0} จาก 3`,`Souls ${minion.souls}/6, revivals ${minion.royalReturns??0}/3`)}>
+              <svg viewBox="0 0 16 18" width="11" height="13" className="inline-block align-middle" aria-hidden="true"><path fill="#60ffce" d="M8 0C10 6 15 7 15 11a7 7 0 1 1-14 0C1 7 7 6 8 0Z"/><path fill="#104c52" d="M4 9l3 2v2H5zm8 0-3 2v2h2z"/></svg>
+              {minion.souls}/6 <span className="text-amber-200">↻{minion.royalReturns??0}/3</span>
+            </span>
+          )}
           {(hasAnyStatus || domeCharges !== undefined || minion.edenStatsLocked) && (
             <div className="absolute -top-1.5 -right-1 z-20 flex flex-col items-end gap-0.5">
               {minion.edenStatsLocked && <EdenStatsLock compact />}
