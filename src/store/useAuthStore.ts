@@ -439,3 +439,15 @@ useAuthStore.subscribe((state, previous) => {
   const progress = state.profile?.id === uid ? state.profile?.pveProgress : undefined;
   useGameStore.getState().setPveAccount(uid, progress);
 });
+
+export async function packRequest(uid:string,order?:import('../engine/packs').Order) {
+  const {authorizedJson}=await import('../net/accountApi');
+  const view=await authorizedJson<import('../engine/packs').PackView>('/api/packs',await accountToken(uid),
+    {signal:AbortSignal.timeout(18000),...(order?{method:'POST',body:JSON.stringify(order)}:{})});
+  const progress=useAuthStore.getState().profile?.pveProgress;
+  if(!progress || !view.inventory || !Number.isSafeInteger(view.gold))throw Error('Account unavailable');
+  updateAccountProgress(uid,{...progress,gold:view.gold});
+  const game=useGameStore.getState();
+  if(game.pveAccountId===uid)useGameStore.setState({pveProgress:{...game.pveProgress,gold:view.gold}});
+  return view;
+}
