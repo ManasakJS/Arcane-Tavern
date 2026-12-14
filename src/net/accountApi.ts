@@ -32,7 +32,7 @@ export class AccountApiError extends Error {
   }
 }
 
-async function authorizedJson<T>(
+export async function authorizedJson<T>(
   path: string,
   token: string,
   init: RequestInit = {},
