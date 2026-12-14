@@ -119,10 +119,26 @@ export function PackShop({initial,request,close}:Props) {
       {Array.from({length:36},(_,i)=><i key={i} style={css({'--angle':i*137.5+'deg','--reach':(19+i%9*3)+'vmin'})}/>)}</div>
       <small>บันทึกแล้ว　·　ซอง {page+1} / {drops.length/5}</small>
       <p>แตะเพื่อพลิกการ์ด · แตะหน้าการ์ดเพื่อดูรายละเอียด</p>
-      <div className="pk-row">{batch.map(({card,gold},i)=><button key={i} aria-label={turned.includes(i)?'ดูรายละเอียด '+getCardDefView(card).name:'พลิกใบที่ '+(i+1)}
-        aria-haspopup={turned.includes(i)?'dialog':undefined} className={turned.includes(i)?'pk-up':''} onClick={()=>turned.includes(i)?inspect(card):turn(old=>[...old,i])}
-        style={css({'--i':i,'--shine':turned.includes(i)?glints[getCardDefView(card).rarity??'COMMON']:'transparent'})}>
-        <div className="pk-flip"><div className="pk-back" aria-hidden="true"/>{turned.includes(i)&&<Face id={card} gold={gold}/>}</div></button>)}</div>
+      <div className="pk-row">{batch.map(({card,gold},i)=>{
+        const face=turned.includes(i)?getCardDefView(card):undefined;
+        const tier=face?.rarity??'COMMON';
+        return <button key={i} type="button" aria-label={face?'ดูรายละเอียด '+face.name:'พลิกใบที่ '+(i+1)}
+          aria-haspopup={face?'dialog':undefined} className={face?'pk-up':''}
+          onClick={()=>face?inspect(card):turn(old=>old.includes(i)?old:[...old,i])}
+          style={css({'--i':i,'--shine':face?glints[tier]:'transparent'})}>
+          <div className="pk-dealt">
+            {tier!=='COMMON'&&<div className={'pk-aura pk-'+tier} aria-hidden="true">
+              {Array.from({length:16},(_,k)=>{
+                const x=[0,25,50,75,100,100,100,100,100,75,50,25,0,0,0,0][k];
+                const y=[0,0,0,0,0,25,50,75,100,100,100,100,100,75,50,25][k];
+                return <i key={k} style={css({left:x+'%',top:y+'%','--drift':(x-50)*1.65+'%','--lift':(y-50)*1.6-24+'%',
+                  '--lag':(k*47%123)+'ms','--tilt':(k%2?1:-1)*(24+k*3)+'deg'})}/>;
+              })}
+            </div>}
+            <div className="pk-flip"><div className="pk-back" aria-hidden="true"/>{face&&<Face id={card} gold={gold}/>}</div>
+          </div>
+        </button>;
+      })}</div>
       <div className="pk-actions">{!all?<button onClick={()=>turn([0,1,2,3,4])}>พลิกทั้งหมด</button>:
       <button onClick={()=>reveal((page+1)*5<drops.length?page+1:-1)}>{(page+1)*5<drops.length?'ซองถัดไป':'เสร็จสิ้น'}</button>}
       <button onClick={()=>go('cards')}>ดูคลังการ์ด</button></div>
