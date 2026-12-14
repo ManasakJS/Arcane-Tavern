@@ -419,7 +419,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         let result: object | null = null;
         if (pathname === '/api/pve/start' && body?.npcId && body.deck) {
           const progress = (await playerRepo.getProfile(uid))?.pveProgress;
-          if (progress) result = pve.start(uid, progress, body.npcId, body.deck);
+          if (progress) result = await pve.start(uid, progress, body.npcId, body.deck);
         } else if (pathname === '/api/pve/finish' && body?.runId && Array.isArray(body.moves)) {
           result = await pve.finish(uid, body.runId, body.moves);
         } else if (pathname === '/api/pve/ending' && (body?.ending === 'dawn' || body?.ending === 'one-more-night')) {
