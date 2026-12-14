@@ -1693,6 +1693,7 @@ function applyVisualEventToDisplayState(
           Math.min(event.slotIndex ?? event.boardIndex, p.board.length - 1)
         );
         const summoned: MinionInstance = {
+          ...(event.souls!==undefined&&{souls:event.souls,royalReturns:event.royalReturns}),
           instanceId: event.instanceId,
           cardId: event.cardId,
           ownerId: event.playerId,
@@ -1738,6 +1739,7 @@ function applyVisualEventToDisplayState(
           (item): item is MinionInstance => item !== null && item.instanceId === event.instanceId
         );
         if (m) {
+          if(event.abilityId==='royal-command')m.souls=Math.max(0,(m.souls??0)-2);
           m.activatedUsedThisTurn = true;
           if (abilityDef?.tapSelf) {
             m.tapped = true;
@@ -1976,6 +1978,9 @@ function applyVisualEventToDisplayState(
       break;
     }
     case 'MINION_DIED': {
+      if(event.harvestedBy)for(const side of Object.values(next.players))for(const m of side.board){
+        if(m&&event.harvestedBy.includes(m.instanceId))m.souls=Math.min(6,(m.souls??0)+1);
+      }
       const p = next.players[event.ownerId];
       for (let i = 0; i < p.board.length; i++) {
         if (p.board[i]?.instanceId === event.instanceId) {
