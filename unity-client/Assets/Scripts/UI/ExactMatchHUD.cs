@@ -22,13 +22,27 @@ namespace ArcaneTavern.UI
         private static readonly string[] ColorShort = { "Y", "W", "B", "K", "R", "G", "T" };
         private static readonly string[] ColorThai = { "เหลือง", "ขาว", "ฟ้า", "ดำ", "แดง", "เขียว", "เทา" };
 
+        private static readonly string[] ResourceShort = { "อะไหล่", "แสง", "น้ำ", "ศพ", "ไฟ", "ปุ๋ย", "เวลา" };
+        private const int ResourceSpriteStart = 8;
+        private const int OpponentCrestSprite = 17;
+        private const int PlayerCrestSprite = 18;
+        private const int ShieldSprite = 19;
+        private const int PlateSprite = 20;
+        private const int TileSprite = 21;
+        private static readonly Color Bronze = new Color(0.90f, 0.76f, 0.57f);
+        private static readonly Color InkWhite = new Color(1f, 0.95f, 0.85f);
+        private static readonly Color DimValue = new Color(0.78f, 0.76f, 0.76f);
+        private static readonly Sprite[] BattleSprites = new Sprite[22];
+        private static Texture2D _battleAtlas;
+        private static bool _lookedUpBattleAtlas;
+
         private RectTransform _hudRoot;
 
         // Top-Left Match Clock & Opponent Mana Plate
         private Text _roundTurnText;
         private Text _chessClockText;
         private Text _oppManaTotalText;
-        private readonly Image[] _oppManaBgs = new Image[7];
+        private readonly Image[] _oppManaIcons = new Image[7];
         private readonly Text[] _oppManaCounts = new Text[7];
 
         // Top-Center Opponent Hero Medallion + Nameplate + Hand Fan
@@ -51,6 +65,7 @@ namespace ArcaneTavern.UI
 
         // Bottom-Left Player Hero Medallion + Nameplate + Graveyard Shrine Bar
         private readonly Button[] _resBtns = new Button[7];
+        private readonly Image[] _resIcons = new Image[7];
         private readonly Image[] _resBgs = new Image[7];
         private readonly Text[] _resTexts = new Text[7];
         private Button _plyHeroBtn;
@@ -75,7 +90,7 @@ namespace ArcaneTavern.UI
         private readonly Text[] _phaseRailTexts = new Text[6];
         private Text _plyManaTotalText;
         private readonly Text[] _manaTexts = new Text[7];
-        private readonly Image[] _manaBgs = new Image[7];
+        private readonly Image[] _manaIcons = new Image[7];
         private Button _attackAllBtn;
         private Button _quickEndTurnBtn;
         private Button _primaryBtn;
@@ -263,6 +278,65 @@ namespace ArcaneTavern.UI
                 _hudRoot.gameObject.SetActive(visible);
         }
 
+        private static Sprite BattleSprite(int index, Sprite fallback)
+        {
+            if (!_lookedUpBattleAtlas)
+            {
+                _battleAtlas = Resources.Load<Texture2D>("TempleBattleHUD");
+                _lookedUpBattleAtlas = true;
+            }
+            if (_battleAtlas == null || _battleAtlas.width != 1024 || _battleAtlas.height != 512) return fallback;
+
+            // Authoring atlas is top-down; Unity sprite rectangles are bottom-up.
+            if (BattleSprites[index] == null)
+            {
+                const int cell = 128;
+                var rect = new Rect(index % 8 * cell, (3 - index / 8) * cell, cell, cell);
+                float edge = index == PlateSprite ? 24f : index == TileSprite ? 16f : 0f;
+                var border = new Vector4(edge, edge, edge, edge);
+                BattleSprites[index] = Sprite.Create(_battleAtlas, rect, new Vector2(0.5f, 0.5f),
+                    100f, 0, SpriteMeshType.FullRect, border);
+            }
+            return BattleSprites[index];
+        }
+
+        private static bool DressPlate(RectTransform panel, int spriteIndex = PlateSprite)
+        {
+            Sprite plate = BattleSprite(spriteIndex, null);
+            if (plate == null) return false;
+            Image img = panel.GetComponent<Image>();
+            img.sprite = plate;
+            img.type = Image.Type.Sliced;
+            img.color = Color.white;
+            return true;
+        }
+
+        private static Image AddBattleIcon(RectTransform parent, string name, int spriteIndex, float size, Vector2 pos, Color fallbackColor)
+        {
+            Sprite icon = BattleSprite(spriteIndex, null);
+            RectTransform rect = UiFactory.CreatePanel(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), pos, new Vector2(size, size), icon != null ? Color.white : fallbackColor, null, false);
+            Image img = rect.GetComponent<Image>();
+            img.sprite = icon != null ? icon : FantasyUiArt.CircleSprite;
+            img.type = Image.Type.Simple;
+            return img;
+        }
+
+        private static void PaintMana(Image icon, Text count, int value, int max, bool showMax)
+        {
+            if (count != null)
+            {
+                count.text = showMax ? $"{value}/{max}" : value.ToString();
+                count.color = value > 0 ? InkWhite : DimValue;
+            }
+            if (icon != null)
+            {
+                Color color = icon.color;
+                color.a = value > 0 ? 1f : max > 0 ? 0.70f : 0.42f;
+                icon.color = color;
+            }
+        }
+
         private void BuildTopPlates(Font font, Sprite orbSprite)
         {
             Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.90f);
@@ -272,6 +346,7 @@ namespace ArcaneTavern.UI
             RectTransform topLeftPlate = UiFactory.CreatePanel(_hudRoot, "MatchClockAndOppManaPlate",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(24f, -18f), new Vector2(318f, 84f), plateBg, goldRim, false);
+            DressPlate(topLeftPlate);
             UiFactory.AddDepthShadow(topLeftPlate.gameObject);
 
             _roundTurnText = UiFactory.CreateFixedText(topLeftPlate, "RoundTurn", font, 14, FontStyle.Bold, TextAnchor.MiddleLeft,
@@ -301,25 +376,13 @@ namespace ArcaneTavern.UI
 
             for (int i = 0; i < 7; i++)
             {
-                Color c = StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]);
-                GameObject gemGo = new GameObject($"OppCrystal_{ColorShort[i]}");
-                gemGo.transform.SetParent(topLeftPlate, false);
-                RectTransform gemRect = gemGo.AddComponent<RectTransform>();
-                gemRect.anchorMin = new Vector2(0f, 0f);
-                gemRect.anchorMax = new Vector2(0f, 0f);
-                gemRect.pivot = new Vector2(0f, 0.5f);
-                gemRect.anchoredPosition = new Vector2(64f + i * 35f, 22f);
-                gemRect.sizeDelta = new Vector2(28f, 28f);
-
-                Image gemBg = gemGo.AddComponent<Image>();
-                gemBg.sprite = FantasyUiArt.CircleSprite;
-                gemBg.type = Image.Type.Simple;
-                gemBg.color = new Color(c.r * 0.28f + 0.06f, c.g * 0.28f + 0.06f, c.b * 0.28f + 0.06f, 0.45f);
-                gemBg.raycastTarget = false;
-                _oppManaBgs[i] = gemBg;
-
-                _oppManaCounts[i] = UiFactory.CreateText(gemRect, "Val", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    new Color(0.95f, 0.97f, 1f, 0.85f), "0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                RectTransform cell = UiFactory.CreatePanel(topLeftPlate, $"OppCrystal_{ColorShort[i]}",
+                    Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f),
+                    new Vector2(64f + i * 35f, 22f), new Vector2(28f, 36f), Color.clear, null, false);
+                _oppManaIcons[i] = AddBattleIcon(cell, "Crystal", i, 22f, new Vector2(0f, 7f),
+                    StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]));
+                _oppManaCounts[i] = UiFactory.CreateText(cell, "Val", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    DimValue, "0", Vector2.zero, new Vector2(1f, 0.43f), Vector2.zero, Vector2.zero);
             }
 
             // Top-Center Opponent Card-Back Fan (symmetrically tucked along top center-right)
@@ -336,6 +399,7 @@ namespace ArcaneTavern.UI
             RectTransform oppInfoPlate = UiFactory.CreatePanel(_hudRoot, "OpponentNameplate",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f),
                 new Vector2(-248f, -48f), new Vector2(226f, 54f), plateBg, goldRim, false);
+            DressPlate(oppInfoPlate);
             UiFactory.AddDepthShadow(oppInfoPlate.gameObject);
 
             _oppNameText = UiFactory.CreateFixedText(oppInfoPlate, "OppName", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
@@ -350,7 +414,7 @@ namespace ArcaneTavern.UI
                 new Color(1f, 0.76f, 0.44f, 1f), "",
                 new Vector2(0f, 0f), new Vector2(38f, 6f), new Vector2(178f, 18f));
 
-            CreateHeroMedallion(_hudRoot, "OpponentHeroCrest", new Vector2(0.5f, 1f), new Vector2(-264f, -48f), 64f,
+            CreateHeroMedallion(_hudRoot, "OpponentHeroCrest", new Vector2(0.5f, 1f), new Vector2(-264f, -48f), 64f, OpponentCrestSprite,
                 new Color(0.58f, 0.12f, 0.15f, 0.98f), new Color(1f, 0.80f, 0.34f, 1f), orbSprite, font, "40",
                 out _oppHeroBtn, out _oppHeroGlow, out _oppHpText, out _oppArmorGo, out _oppArmorText);
             _oppHeroBtn.onClick.AddListener(() => OnOpponentHeroClicked?.Invoke());
@@ -376,23 +440,31 @@ namespace ArcaneTavern.UI
             RectTransform resBar = UiFactory.CreatePanel(_hudRoot, "GraveyardResourceBar",
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(24f, 108f), new Vector2(382f, 52f), plateBg, goldRim, true);
+            DressPlate(resBar);
             UiFactory.AddDepthShadow(resBar.gameObject);
-
-            string[] resShort = { "อะไหล่", "แสง", "น้ำ", "ศพ", "ไฟ", "ปุ๋ย", "เวลา" };
             for (int i = 0; i < 7; i++)
             {
                 string colorKey = ColorOrder[i];
                 Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
-                _resBtns[i] = UiFactory.CreateButton(resBar, $"Res_{colorKey}", font, $"{resShort[i]}\n0/1", 11,
-                    new Vector2(0f, 0.5f), new Vector2(9f + i * 52.5f, 0f), new Vector2(49f, 38f),
-                    new Color(0.10f, 0.12f, 0.18f, 0.92f), new Color(0.82f, 0.87f, 0.94f, 0.92f),
-                    new Color(c.r, c.g, c.b, 0.65f), out _resBgs[i], out _resTexts[i]);
+                _resBtns[i] = UiFactory.CreateButton(resBar, $"Res_{colorKey}", font, "0/1", 11,
+                    new Vector2(0f, 0.5f), new Vector2(9f + i * 52.5f, 0f), new Vector2(49f, 43f),
+                    new Color(0.10f, 0.12f, 0.18f), InkWhite, null, out _resBgs[i], out _resTexts[i]);
                 // Override anchor/pivot cleanly to left-middle inside bar
                 RectTransform rRect = _resBtns[i].GetComponent<RectTransform>();
                 rRect.anchorMin = new Vector2(0f, 0.5f);
                 rRect.anchorMax = new Vector2(0f, 0.5f);
                 rRect.pivot = new Vector2(0f, 0.5f);
                 rRect.anchoredPosition = new Vector2(9f + i * 52.5f, 0f);
+                DressPlate(rRect, TileSprite);
+                _resIcons[i] = AddBattleIcon(rRect, "ResourceSeal", ResourceSpriteStart + i, 17f, new Vector2(0f, 11f), c);
+                UiFactory.CreateText(rRect, "ResourceName", font, 10, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    Bronze, ResourceShort[i], new Vector2(0f, 0.24f), new Vector2(1f, 0.55f), Vector2.zero, Vector2.zero);
+                var resourceValue = _resTexts[i].rectTransform;
+                resourceValue.anchorMin = Vector2.zero;
+                resourceValue.anchorMax = new Vector2(1f, 0.30f);
+                resourceValue.offsetMin = Vector2.zero;
+                resourceValue.offsetMax = Vector2.zero;
+                _resTexts[i].transform.SetAsLastSibling();
 
                 string captured = colorKey;
                 _resBtns[i].onClick.AddListener(() => OnGraveyardResourceClicked?.Invoke(captured));
@@ -402,6 +474,7 @@ namespace ArcaneTavern.UI
             RectTransform plyPlate = UiFactory.CreatePanel(_hudRoot, "PlayerNameplate",
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
                 new Vector2(70f, 56f), new Vector2(246f, 54f), plateBg, goldRim, false);
+            DressPlate(plyPlate);
             UiFactory.AddDepthShadow(plyPlate.gameObject);
 
             _plyNameText = UiFactory.CreateFixedText(plyPlate, "PlayerName", font, 14, FontStyle.Bold, TextAnchor.MiddleLeft,
@@ -412,7 +485,7 @@ namespace ArcaneTavern.UI
                 new Color(1f, 0.76f, 0.44f, 1f), "",
                 new Vector2(0f, 0f), new Vector2(40f, 6f), new Vector2(198f, 18f));
 
-            CreateHeroMedallion(_hudRoot, "PlayerHeroCrest", new Vector2(0f, 0f), new Vector2(60f, 56f), 72f,
+            CreateHeroMedallion(_hudRoot, "PlayerHeroCrest", new Vector2(0f, 0f), new Vector2(60f, 56f), 72f, PlayerCrestSprite,
                 new Color(0.10f, 0.46f, 0.30f, 0.98f), new Color(1f, 0.84f, 0.36f, 1f), orbSprite, font, "40",
                 out _plyHeroBtn, out _plyHeroGlow, out _plyHpText, out _plyArmorGo, out _plyArmorText);
             _plyHeroBtn.onClick.AddListener(() => OnPlayerHeroClicked?.Invoke());
@@ -426,6 +499,7 @@ namespace ArcaneTavern.UI
                 new Color(0.05f, 0.07f, 0.13f, 0.95f),
                 new Color(0.96f, 0.78f, 0.32f, 0.92f), true);
             UiFactory.AddDepthShadow(bar.gameObject);
+            DressPlate(bar);
             _manaPickBarGo = bar.gameObject;
 
             UiFactory.CreateFixedText(bar, "Label", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
@@ -440,7 +514,19 @@ namespace ArcaneTavern.UI
                     new Vector2(0f, 0.5f), new Vector2(148f + i * 56f, 0f), new Vector2(50f, 52f),
                     new Color(c.r * 0.42f + 0.10f, c.g * 0.42f + 0.10f, c.b * 0.42f + 0.10f, 0.98f),
                     Color.white, new Color(c.r, c.g, c.b, 0.95f),
-                    out _hexManaBgs[i], out _);
+                    out _hexManaBgs[i], out Text manaLabel);
+                var pickRect = _hexManaBtns[i].GetComponent<RectTransform>();
+                Sprite plate = BattleSprite(TileSprite, null);
+                if (plate != null)
+                {
+                    _hexManaBgs[i].sprite = plate;
+                    _hexManaBgs[i].type = Image.Type.Sliced;
+                    _hexManaBgs[i].color = Color.white;
+                }
+                AddBattleIcon(pickRect, "ChoiceCrystal", i, 29f, new Vector2(0f, 8f), c);
+                manaLabel.rectTransform.anchorMax = new Vector2(1f, 0.34f);
+                manaLabel.rectTransform.offsetMin = Vector2.zero;
+                manaLabel.rectTransform.offsetMax = Vector2.zero;
                 _hexManaRims[i] = _hexManaBtns[i].GetComponent<Outline>();
 
                 string captured = colorKey;
@@ -481,6 +567,7 @@ namespace ArcaneTavern.UI
             RectTransform manaDock = UiFactory.CreatePanel(_hudRoot, "PlayerManaCrystalDock",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-24f, 88f), new Vector2(392f, 56f), plateBg, goldRim, false);
+            DressPlate(manaDock);
             UiFactory.AddDepthShadow(manaDock.gameObject);
 
             _plyManaTotalText = UiFactory.CreateFixedText(manaDock, "ManaTotal", font, 16, FontStyle.Bold, TextAnchor.MiddleLeft,
@@ -490,28 +577,16 @@ namespace ArcaneTavern.UI
             for (int i = 0; i < 7; i++)
             {
                 string colorKey = ColorOrder[i];
-                Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
-                GameObject gemGo = new GameObject($"PlyCrystal_{colorKey}");
-                gemGo.transform.SetParent(manaDock, false);
-                RectTransform gemRect = gemGo.AddComponent<RectTransform>();
-                gemRect.anchorMin = new Vector2(0f, 0.5f);
-                gemRect.anchorMax = new Vector2(0f, 0.5f);
-                gemRect.pivot = new Vector2(0f, 0.5f);
-                gemRect.anchoredPosition = new Vector2(84f + i * 43f, 0f);
-                gemRect.sizeDelta = new Vector2(39f, 39f);
-
-                Image gemBg = gemGo.AddComponent<Image>();
-                gemBg.sprite = FantasyUiArt.CircleSprite;
-                gemBg.type = Image.Type.Simple;
-                gemBg.color = new Color(c.r * 0.24f, c.g * 0.24f, c.b * 0.24f, 0.55f);
-                gemBg.raycastTarget = false;
-                _manaBgs[i] = gemBg;
-
-                _manaTexts[i] = UiFactory.CreateText(gemRect, "Val", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    Color.white, $"{ColorShort[i]}\n0/0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                Outline txtOutline = _manaTexts[i].gameObject.AddComponent<Outline>();
-                txtOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-                txtOutline.effectDistance = new Vector2(1f, -1f);
+                RectTransform cell = UiFactory.CreatePanel(manaDock, $"PlyCrystal_{colorKey}",
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(84f + i * 43f, 0f), new Vector2(39f, 47f), Color.clear, null, false);
+                _manaIcons[i] = AddBattleIcon(cell, "Crystal", i, 28f, new Vector2(0f, 7f),
+                    StreamingCardCatalog.GetManaUnityColor(colorKey));
+                _manaTexts[i] = UiFactory.CreateText(cell, "Val", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    DimValue, "0/0", Vector2.zero, new Vector2(1f, 0.33f), Vector2.zero, Vector2.zero);
+                _manaTexts[i].resizeTextForBestFit = true;
+                _manaTexts[i].resizeTextMinSize = 9;
+                _manaTexts[i].resizeTextMaxSize = 12;
             }
 
             // 3. Bottom-Right Action Row: Heroic Primary Command Plate + Combat/Turn Shortcuts
@@ -990,6 +1065,7 @@ namespace ArcaneTavern.UI
             Vector2 anchor,
             Vector2 anchoredPos,
             float size,
+            int crestIndex,
             Color fillCol,
             Color rimCol,
             Sprite orbSprite,
@@ -1004,7 +1080,9 @@ namespace ArcaneTavern.UI
             RectTransform root = UiFactory.CreatePanel(parent, name, anchor, anchor, new Vector2(0.5f, 0.5f),
                 anchoredPos, new Vector2(size, size), fillCol, null, true);
             Image bg = root.GetComponent<Image>();
-            bg.sprite = FantasyUiArt.CircleSprite;
+            Sprite crest = BattleSprite(crestIndex, null);
+            bg.sprite = crest != null ? crest : FantasyUiArt.CircleSprite;
+            if (crest != null) bg.color = Color.white;
             bg.type = Image.Type.Simple;
             UiFactory.AddDepthShadow(root.gameObject, 3f);
 
@@ -1017,33 +1095,47 @@ namespace ArcaneTavern.UI
             glowImg.sprite = orbSprite != null ? orbSprite : FantasyUiArt.CircleSprite;
             glowImg.type = Image.Type.Simple;
 
-            // Ornate gilded bezel overlay
-            GameObject bezelGo = new GameObject("MedallionBezel");
-            bezelGo.transform.SetParent(root, false);
-            RectTransform bezelRect = bezelGo.AddComponent<RectTransform>();
-            bezelRect.anchorMin = Vector2.zero;
-            bezelRect.anchorMax = Vector2.one;
-            bezelRect.offsetMin = new Vector2(-3f, -3f);
-            bezelRect.offsetMax = new Vector2(3f, 3f);
-            Image bezelImg = bezelGo.AddComponent<Image>();
-            bezelImg.sprite = FantasyUiArt.MedallionFrameSprite;
-            bezelImg.type = Image.Type.Simple;
-            bezelImg.color = rimCol;
-            bezelImg.raycastTarget = false;
+            Image crestImage = null;
+            if (crest != null)
+            {
+                // Keep the existing target glow behind the crest artwork.
+                glowRect.SetAsFirstSibling();
+                crestImage = AddBattleIcon(root, "EngravedCrest", crestIndex, size, Vector2.zero, fillCol);
+                // The visible crest stays a child so the targeting halo is not painted over it.
+                bg.color = Color.clear;
+            }
+            else
+            {
+                // Fallback gilded bezel overlay
+                GameObject bezelGo = new GameObject("MedallionBezel");
+                bezelGo.transform.SetParent(root, false);
+                RectTransform bezelRect = bezelGo.AddComponent<RectTransform>();
+                bezelRect.anchorMin = Vector2.zero;
+                bezelRect.anchorMax = Vector2.one;
+                bezelRect.offsetMin = new Vector2(-3f, -3f);
+                bezelRect.offsetMax = new Vector2(3f, 3f);
+                Image bezelImg = bezelGo.AddComponent<Image>();
+                bezelImg.sprite = FantasyUiArt.MedallionFrameSprite;
+                bezelImg.type = Image.Type.Simple;
+                bezelImg.color = rimCol;
+                bezelImg.raycastTarget = false;
+            }
 
             btn = root.gameObject.AddComponent<Button>();
-            btn.targetGraphic = bg;
+            btn.targetGraphic = crestImage != null ? crestImage : bg;
             UiFactory.ApplyButtonTransition(btn);
 
             hpTxt = UiFactory.CreateText(root, "HP", font, Mathf.RoundToInt(size * 0.36f), FontStyle.Bold, TextAnchor.MiddleCenter,
-                Color.white, initialHp, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                InkWhite, initialHp, Vector2.zero, new Vector2(1f, crest == null ? 1f : 0.70f), Vector2.zero, Vector2.zero);
             Outline o = hpTxt.gameObject.AddComponent<Outline>();
             o.effectColor = new Color(0f, 0f, 0f, 0.94f);
             o.effectDistance = new Vector2(1.6f, -1.6f);
 
             RectTransform armorRect = UiFactory.CreatePanel(root, "ArmorBadge", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f),
-                new Vector2(-4f, 6f), new Vector2(28f, 26f), new Color(0.18f, 0.26f, 0.42f, 0.98f), new Color(0.84f, 0.92f, 1f, 1f), false);
-            armorRect.GetComponent<Image>().sprite = FantasyUiArt.CircleSprite;
+                new Vector2(-4f, 6f), new Vector2(28f, 30f), new Color(0.18f, 0.26f, 0.42f, 0.98f), null, false);
+            Sprite shield = BattleSprite(ShieldSprite, null);
+            armorRect.GetComponent<Image>().sprite = shield != null ? shield : FantasyUiArt.CircleSprite;
+            if (shield != null) armorRect.GetComponent<Image>().color = Color.white;
             armorRect.GetComponent<Image>().type = Image.Type.Simple;
             armorGo = armorRect.gameObject;
             armorTxt = UiFactory.CreateText(armorRect, "Val", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -1092,18 +1184,7 @@ namespace ArcaneTavern.UI
                     int avail = 0;
                     ai.manaPool?.TryGetValue(ColorOrder[i], out avail);
                     oppTotalMana += avail;
-                    if (_oppManaCounts[i] != null)
-                    {
-                        _oppManaCounts[i].text = avail.ToString();
-                        _oppManaCounts[i].color = avail > 0 ? Color.white : new Color(0.75f, 0.80f, 0.88f, 0.48f);
-                    }
-                    if (_oppManaBgs[i] != null)
-                    {
-                        Color col = StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]);
-                        _oppManaBgs[i].color = avail > 0
-                            ? new Color(col.r * 0.55f + 0.16f, col.g * 0.55f + 0.16f, col.b * 0.55f + 0.16f, 0.96f)
-                            : new Color(col.r * 0.22f + 0.05f, col.g * 0.22f + 0.05f, col.b * 0.22f + 0.05f, 0.42f);
-                    }
+                    PaintMana(_oppManaIcons[i], _oppManaCounts[i], avail, 0, false);
                 }
                 if (_oppManaTotalText != null) _oppManaTotalText.text = $"✦ {oppTotalMana}";
             }
@@ -1149,22 +1230,10 @@ namespace ArcaneTavern.UI
                     totalAvail += avail;
                     totalMax += max;
 
-                    if (_manaTexts[i] != null)
-                    {
-                        _manaTexts[i].text = $"{ColorShort[i]}\n{avail}/{max}";
-                        _manaTexts[i].color = avail > 0 ? Color.white : new Color(0.75f, 0.80f, 0.88f, 0.52f);
-                    }
-                    if (_manaBgs[i] != null)
-                    {
-                        Color col = StreamingCardCatalog.GetManaUnityColor(cKey);
-                        _manaBgs[i].color = avail > 0
-                            ? new Color(col.r * 0.56f + 0.16f, col.g * 0.56f + 0.16f, col.b * 0.56f + 0.16f, 0.98f)
-                            : new Color(col.r * 0.20f + 0.05f, col.g * 0.20f + 0.05f, col.b * 0.20f + 0.05f, max > 0 ? 0.68f : 0.36f);
-                    }
+                    PaintMana(_manaIcons[i], _manaTexts[i], avail, max, true);
                 }
                 if (_plyManaTotalText != null) _plyManaTotalText.text = $"✦ {totalAvail}/{totalMax}";
 
-                string[] resShort = { "อะไหล่", "แสง", "น้ำ", "ศพ", "ไฟ", "ปุ๋ย", "เวลา" };
                 for (int i = 0; i < 7; i++)
                 {
                     string cKey = ColorOrder[i];
@@ -1172,14 +1241,19 @@ namespace ArcaneTavern.UI
                     ply.resources?.TryGetValue(cKey, out count);
                     ProjectedUsableResourceSummary resMeta = GetUsableSummary(opts, cKey);
                     if (_resTexts[i] != null)
-                        _resTexts[i].text = $"{resShort[i]}\n{count}/{(resMeta.cost > 0 ? resMeta.cost : 1)}";
-                    if (_resBtns[i] != null) _resBtns[i].interactable = resMeta.valid;
-                    if (_resBgs[i] != null)
                     {
-                        _resBgs[i].color = resMeta.valid
-                            ? new Color(0.18f, 0.42f, 0.30f, 0.98f)
-                            : new Color(0.09f, 0.11f, 0.16f, 0.86f);
+                        _resTexts[i].text = $"{count}/{(resMeta.cost > 0 ? resMeta.cost : 1)}";
+                        _resTexts[i].color = resMeta.valid ? InkWhite : DimValue;
                     }
+                    if (_resBtns[i] != null) _resBtns[i].interactable = resMeta.valid;
+                    if (_resIcons[i] != null)
+                    {
+                        Color tint = _resIcons[i].color;
+                        tint.a = resMeta.valid ? 1f : count > 0 ? 0.72f : 0.55f;
+                        _resIcons[i].color = tint;
+                    }
+                    if (_resBgs[i] != null)
+                        _resBgs[i].color = resMeta.valid ? Color.white : new Color(0.72f, 0.70f, 0.68f);
                 }
             }
 
