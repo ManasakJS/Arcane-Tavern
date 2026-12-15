@@ -4,7 +4,26 @@
 
 ---
 
-## 1. Current Snapshot (2026-12-12)
+## 1. Current Snapshot (2026-12-15)
+
+- **Unity 3D Client — Wave D Completed (Full Feature Parity Wave A–D Complete: Firebase REST Auth, 8-Pack Shop, TH/EN Locale, 3-Channel Audio Mixer, Bot Turn Timer Toggle & Build Version Display):**
+  1. **Data Export & Build Metadata ([sync-unity-assets.ps1](file:///d:/Arcane-Tavern/scripts/sync-unity-assets.ps1), [ArcaneLocale.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/ArcaneLocale.cs)):**
+     - Export `build-info.json` (`0.1.0` / `e83f961`) และ `i18n-en.json` (`menu.en.json` + `card-details.en.json` + `card-descriptions.en.json`) ลง `StreamingAssets/Data/`
+     - `ArcaneLocale`: จัดการสลับภาษา **TH ↔ EN** แบบ Real-time ทั้ง UI และข้อความการ์ด + ป้ายเวอร์ชัน `BuildVersionLabel` (`v0.1.0 · e83f961`) ใน Lobby และ In-Match HUD
+  2. **Pack Shop (8 ซอง + Pity + Refund) & Firebase REST Account Auth ([PackShopService.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/PackShopService.cs), [FirebaseAuthService.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Net/FirebaseAuthService.cs)):**
+     - รองรับครบ 8 ซอง (`STANDARD` 20G/190G + 7 สี 30G/290G), 5 ใบ/ซอง, การันตี Rare+ ช่อง 5, Pity 30 ซองสำหรับ Legendary, ป้องกันซ้ำใน Tier + ชดเชยทอง `2/4/6/10`, ต่อ `/api/packs` เมื่อ Sign-In Firebase และบันทึก Atomic (`pack_inventory_v1.json`) สำหรับ Guest
+     - `FirebaseAuthService`: รองรับ Email/Password Sign-In / Sign-Up (`ARCANE_FIREBASE_API_KEY` runtime env, ไม่มี Secret Hardcode), ซิงก์เด็คขึ้นคลาวด์ (`/api/decks/sync`), โปรไฟล์ MMR/สถิติ (`/api/me`), ส่ง `idToken` บน WS `HELLO` และสลับโหมด Guest Name ได้ทันที
+  3. **3-Channel Audio Mixer & Bot Turn Timer ([ArenaAudioManager.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Audio/ArenaAudioManager.cs), [ExactMatchHUD.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/ExactMatchHUD.cs), [LobbyScreenUI.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/LobbyScreenUI.cs), [RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs), [server/protocol.ts](file:///d:/Arcane-Tavern/server/protocol.ts), [server/roomManager.ts](file:///d:/Arcane-Tavern/server/roomManager.ts)):**
+     - มิกเซอร์เสียง 3 ช่อง (`Master` / `BGM` / `SFX` Slider + Individual Mute + `PlayerPrefs`) ทั้งในหน้า Settings และ Popover ระหว่างแมตช์
+     - Toggle จับเวลาเทิร์นโหมด Vs AI (`BOT_MATCH_START.turnTimerEnabled`) โดยไม่กระทบจับเวลา Online PvP
+  - **Verification (Wave D Quality Gates):** `npx.cmd tsc --noEmit` (0 errors), `npx.cmd tsc -p tsconfig.server.json --noEmit` (0 errors), `npm.cmd test -- --run` (**231/231 Test Files, 2,827/2,827 Tests Passed, 0 Failed, 0 Skipped**), `npm.cmd run build:all` (`dist/` Vite `8.64s` + `dist-server/index.mjs` `2.6mb` in `32ms`), `sync-unity-assets.ps1` (`1,115` cards, `76` preset decks, `7` PvE chapters, `i18n-en`, `build-info`), Unity Recompile & `Arcane Tavern/Build Temple Arena Scene` + `editor save_all` (**0 Errors, `sceneDirty: false`**), Live Play Mode E2E (`packs=8 goldAfterBuyAndOpen=180 drops=5 owned=5`, `locale=en build=v0.1.0 · e83f961 master=0.85 bgm=0.45 sfx=0.90`, `authModalOpen=True`, Bot Match `turnTimerEnabled=false` → `PLAYING/MAIN_1` + In-Match `AudioMixerPopover` open, `PRE_PLAY_PORT_3001_OPEN=False`, `POST_STOP_PORT_3001_OPEN=False`, `consoleErrors: 0, consoleWarnings: 0`, `playMode: stopped`).
+  - **Previous Completed (2026-12-15):**
+    - **Wave A:** Static Lobby Camera, Ember & Time Cast modals, Opponent Card Reveal, Emotes, Online PvP Auto-Reconnect & Rewards Toast, Post-Match Turning Points Recap, Special Card Tags.
+    - **Wave B:** Custom 40-Card Deck Builder, `DeckCodeCodec.cs` (`ARCANE1:`), `CustomDeckStorage.cs`, Custom tab + Code Modal, Custom `OnlineDeckSubmissionDto` Bot/PvP submission.
+    - **Wave C:** PvE Story Campaign (7 บท / 70 ด่าน / 2 ฉากจบ `dawn` & `one-more-night`), Card Practice จากคลังการ์ด, Guided Tutorial 45 ขั้นตอน.
+  - **Next Step:** Feature parity เสร็จครบ Waves A–D แล้ว + ตั้งค่า Auto-Deploy Filter ใน [render.yaml](file:///d:/Arcane-Tavern/render.yaml) (`buildFilter.ignoredPaths` ยกเว้น `unity-client/**`), อัปเดต [unity-client/.gitignore](file:///d:/Arcane-Tavern/unity-client/.gitignore) (`CardArt/` & `Audio/`), [unity-client/README.md](file:///d:/Arcane-Tavern/unity-client/README.md) และ [scripts/build-unity-win64.ps1](file:///d:/Arcane-Tavern/scripts/build-unity-win64.ps1) สำหรับแพ็ก `.exe` + Setup Installer เรียบร้อย — พร้อมเข้าสู่ช่วง **3D VFX / Visual Polish & Steam/Mobile Packaging** ตามแผนต่อไป
+
+## 1b. Earlier Snapshot (2026-12-12)
 
 - **Midas Letters (test build):** all four pile cards show a localized Combo tag and exactly one cumulative insult per Letter. The automatic four-stack cap, overflow into a new pile, and King treasure resolution are unchanged.
 

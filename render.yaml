@@ -4,6 +4,14 @@ services:
     runtime: node
     buildCommand: npm ci --include=dev && npm run build:all
     startCommand: npm run start
+    buildFilter:
+      ignoredPaths:
+        - unity-client/**
+        - scripts/sync-unity-assets.ps1
+        - scripts/build-unity-win64.ps1
+        - builds/**
+        - docs/**
+        - "**/*.md"
     envVars:
       - key: NODE_ENV
         value: production

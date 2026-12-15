@@ -1,14 +1,21 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { getMidasPvpGold } from './midasPvpGold';
+import { computeAiMulligan, computeNextAiAction } from '../src/engine/ai';
+import { getAllDecks } from '../src/engine/cardRegistry';
+import { createCardPractice } from '../src/engine/cardPractice';
+import { createPveNpcMatch, PVE_NPC_MATCHES } from '../src/engine/pveNpcMatches';
 import { createMatch, dispatchAction, endTurnOnTimeout, resolveMandatoryChoiceOnTimeout } from '../src/engine/reducer';
+import { activeLesson, advanceGuide, lessons, startGuide, type Guide } from '../src/tutorial/guidedMatch';
 import type { GameEvent } from '../src/engine/events';
 import {
   TURN_GUIDELINE_MS,
+  type AiDifficulty,
   type GameAction,
   type GameState,
   type PlayerId,
 } from '../src/engine/types';
 import { validateDeckSubmission, type ValidatedDeck } from './deckValidator';
+import { computeProjectedPlayOptions } from './playOptions';
 import {
   projectClockForSeat,
   projectEventsForSeat,
@@ -50,7 +57,7 @@ export interface RoomManagerConfig {
   midasGoldRollFn?: () => number;
 }
 
-type LobbyEntryMessage = Extract<ClientMessage, {type:'QUEUE_JOIN' | 'ROOM_CREATE' | 'ROOM_JOIN'}>;
+type LobbyEntryMessage = Extract<ClientMessage, {type:'QUEUE_JOIN' | 'ROOM_CREATE' | 'ROOM_JOIN' | 'BOT_MATCH_START' | 'PVE_MATCH_START' | 'CARD_PRACTICE_START' | 'TUTORIAL_START'}>;
 
 interface ClientSession {
   clientId: string;
@@ -101,6 +108,13 @@ interface MatchSession {
   matchId: string;
   midasSettlementId: string;
   roomCode?: string;
+  isBotMatch?: boolean;
+  botTurnTimerDisabled?: boolean;
+  pveNpcId?: string;
+  practiceCardId?: string;
+  tutorialGuide?: Guide;
+  aiDifficulty?: AiDifficulty;
+  botTimer?: ReturnType<typeof setTimeout> | null;
   state: GameState;
   seats: Record<PlayerId, SeatRuntime>;
   startedAt: number;
@@ -277,15 +291,19 @@ export class RoomManager {
     if (client.matchId && client.seat) {
       const match = this.matches.get(client.matchId);
       if (match) {
-        const seatInfo = match.seats[client.seat];
-        if (seatInfo.clientId === clientId) {
-          seatInfo.clientId = null;
-          seatInfo.connected = false;
+        if (match.isBotMatch) {
+          this.cleanupMatch(match);
+        } else {
+          const seatInfo = match.seats[client.seat];
+          if (seatInfo.clientId === clientId) {
+            seatInfo.clientId = null;
+            seatInfo.connected = false;
 
-          if (match.state.phase !== 'GAME_OVER') {
-            this.startDisconnectGrace(match, seatInfo);
-          } else if (!match.seats.player.connected && !match.seats.ai.connected) {
-            this.cleanupMatch(match);
+            if (match.state.phase !== 'GAME_OVER') {
+              this.startDisconnectGrace(match, seatInfo);
+            } else if (!match.seats.player.connected && !match.seats.ai.connected) {
+              this.cleanupMatch(match);
+            }
           }
         }
       }
@@ -317,7 +335,7 @@ export class RoomManager {
     }
 
     if (client.authVerificationPending &&
-        (msg.type === 'QUEUE_JOIN' || msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN')) {
+        (msg.type === 'QUEUE_JOIN' || msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN' || msg.type === 'BOT_MATCH_START' || msg.type === 'PVE_MATCH_START' || msg.type === 'CARD_PRACTICE_START' || msg.type === 'TUTORIAL_START')) {
       // Freeze the verified match seats only after this client's authentication finishes.
       client.pendingLobbyEntry = msg;
       return;
@@ -331,6 +349,30 @@ export class RoomManager {
 
       case 'HELLO':
         this.handleHello(client, msg);
+        return;
+
+      case 'BOT_MATCH_START':
+        this.handleBotMatchStart(client, msg);
+        return;
+
+      case 'PVE_MATCH_START':
+        this.handlePveMatchStart(client, msg);
+        return;
+
+      case 'CARD_PRACTICE_START':
+        this.handleCardPracticeStart(client, msg);
+        return;
+
+      case 'TUTORIAL_START':
+        this.handleTutorialStart(client, msg);
+        return;
+
+      case 'TUTORIAL_ADVANCE':
+        this.handleTutorialAdvance(client, msg);
+        return;
+
+      case 'QUERY_PLAY_OPTIONS':
+        this.handleQueryPlayOptions(client, msg);
         return;
 
       case 'QUEUE_JOIN':
@@ -894,6 +936,63 @@ export class RoomManager {
       });
     }
 
+    if (match.tutorialGuide) {
+      const displayName = match.seats.player.displayName;
+      const clientId = client.clientId;
+      const playerId = match.seats.player.playerId;
+      const authenticated = match.seats.player.authenticated;
+      this.cleanupMatch(match, false);
+      const fakeClient = this.clients.get(clientId);
+      if (fakeClient) {
+        fakeClient.playerId = playerId;
+        fakeClient.authenticated = authenticated;
+        this.handleTutorialStart(fakeClient, { type: 'TUTORIAL_START', displayName });
+      }
+      this.broadcastLobbyStats();
+      return;
+    }
+
+    if (match.isBotMatch) {
+      const playerDeck = match.seats.player.deck;
+      const aiDeck = match.seats.ai.deck;
+      const aiDifficulty = match.aiDifficulty ?? 'hard';
+      const pveNpcId = match.pveNpcId;
+      const practiceCardId = match.practiceCardId;
+      const displayName = match.seats.player.displayName;
+      const clientId = client.clientId;
+      const playerId = match.seats.player.playerId;
+      const authenticated = match.seats.player.authenticated;
+      this.cleanupMatch(match, false);
+      if (pveNpcId) {
+        const fakeClient = this.clients.get(clientId);
+        if (fakeClient) {
+          fakeClient.playerId = playerId;
+          fakeClient.authenticated = authenticated;
+          this.handlePveMatchStart(fakeClient, {
+            type: 'PVE_MATCH_START',
+            displayName,
+            npcId: pveNpcId,
+            deck: { deckId: playerDeck.deckId, deckName: playerDeck.deckName, cardIds: playerDeck.cardIds, colors: playerDeck.colors },
+          });
+        }
+      } else if (practiceCardId) {
+        const fakeClient = this.clients.get(clientId);
+        if (fakeClient) {
+          fakeClient.playerId = playerId;
+          fakeClient.authenticated = authenticated;
+          this.handleCardPracticeStart(fakeClient, { type: 'CARD_PRACTICE_START', displayName, cardId: practiceCardId });
+        }
+      } else {
+        this.startBotSession(
+          { clientId, playerId, authenticated, displayName, deck: playerDeck, sessionToken: randomUUID() },
+          aiDeck,
+          aiDifficulty,
+        );
+      }
+      this.broadcastLobbyStats();
+      return;
+    }
+
     if (
       seatInfo.rematchRequested &&
       opponentInfo.rematchRequested &&
@@ -942,6 +1041,19 @@ export class RoomManager {
     const seat = client.seat;
 
     if (match) {
+      if (match.isBotMatch) {
+        this.cleanupMatch(match);
+        client.matchId = undefined;
+        client.seat = undefined;
+        client.roomCode = undefined;
+        this.sendToClient(client.clientId, {
+          type: 'MATCH_CLOSED',
+          reason: 'LEFT_MATCH',
+        });
+        this.broadcastLobbyStats();
+        return;
+      }
+
       if (match.state.phase !== 'GAME_OVER') {
         try {
           const result = dispatchAction(match.state, {
@@ -1088,6 +1200,11 @@ export class RoomManager {
       turnSecondsLeft: this.getTurnSecondsLeft(match),
       turnDurationSeconds: match.turnDurationSeconds,
     });
+    this.sendToClient(p1.clientId, {
+      type: 'PLAY_OPTIONS_RESULT',
+      requestId: 'auto',
+      options: computeProjectedPlayOptions(state, 'player'),
+    });
 
     this.sendToClient(p2.clientId, {
       type: 'MATCH_START',
@@ -1101,8 +1218,606 @@ export class RoomManager {
       turnSecondsLeft: this.getTurnSecondsLeft(match),
       turnDurationSeconds: match.turnDurationSeconds,
     });
+    this.sendToClient(p2.clientId, {
+      type: 'PLAY_OPTIONS_RESULT',
+      requestId: 'auto',
+      options: computeProjectedPlayOptions(state, 'ai'),
+    });
 
     return match;
+  }
+
+  private handleBotMatchStart(
+    client: ClientSession,
+    msg: Extract<ClientMessage, { type: 'BOT_MATCH_START' }>,
+  ): void {
+    if (!this.ensureAvailableForLobby(client)) return;
+    this.cancelPendingLobbyEntries(client);
+
+    const displayName = sanitizeDisplayName(msg.displayName || client.displayName);
+    client.displayName = displayName;
+
+    let playerDeck: ValidatedDeck;
+    try {
+      playerDeck = validateDeckSubmission(
+        msg.deck && typeof msg.deck === 'object' && msg.deck.deckId
+          ? msg.deck
+          : { deckId: 'white_deck' },
+      );
+    } catch (err) {
+      this.sendError(client.clientId, 'INVALID_DECK', err instanceof Error ? err.message : 'Invalid player deck');
+      return;
+    }
+
+    let aiDeckId = typeof msg.aiDeckId === 'string' ? msg.aiDeckId.trim() : '';
+    if (!aiDeckId || aiDeckId === 'random') {
+      const presets = getAllDecks().filter((p) => p.id !== playerDeck.deckId);
+      const pool = presets.length > 0 ? presets : getAllDecks();
+      aiDeckId = pool[randomInt(0, pool.length)]?.id ?? 'red_deck';
+    }
+
+    let aiDeck: ValidatedDeck;
+    try {
+      aiDeck = validateDeckSubmission({ deckId: aiDeckId });
+    } catch {
+      aiDeck = validateDeckSubmission({ deckId: 'red_deck' });
+    }
+
+    const difficulty: AiDifficulty = msg.aiDifficulty === 'normal' ? 'normal' : 'hard';
+    const turnTimerEnabled = msg.turnTimerEnabled !== false;
+    this.startBotSession(
+      {
+        clientId: client.clientId,
+        playerId: client.playerId,
+        authenticated: client.authenticated,
+        displayName,
+        deck: playerDeck,
+        sessionToken: randomUUID(),
+      },
+      aiDeck,
+      difficulty,
+      turnTimerEnabled,
+    );
+    this.broadcastLobbyStats();
+  }
+
+  private handlePveMatchStart(
+    client: ClientSession,
+    msg: Extract<ClientMessage, { type: 'PVE_MATCH_START' }>,
+  ): void {
+    if (!this.ensureAvailableForLobby(client)) return;
+    this.cancelPendingLobbyEntries(client);
+
+    const npcId = typeof msg.npcId === 'string' ? msg.npcId.trim() : '';
+    const npc = PVE_NPC_MATCHES.find((x) => x.id === npcId);
+    if (!npc) {
+      this.sendError(client.clientId, 'INVALID_PVE_STAGE', `Unknown PvE stage "${npcId}"`);
+      return;
+    }
+
+    const displayName = sanitizeDisplayName(msg.displayName || client.displayName);
+    client.displayName = displayName;
+
+    let playerDeck: ValidatedDeck;
+    try {
+      playerDeck = validateDeckSubmission(
+        msg.deck && typeof msg.deck === 'object' && msg.deck.deckId
+          ? msg.deck
+          : { deckId: 'white_deck' },
+      );
+    } catch (err) {
+      this.sendError(client.clientId, 'INVALID_DECK', err instanceof Error ? err.message : 'Invalid player deck');
+      return;
+    }
+
+    const created = createPveNpcMatch(npc.id, {
+      playerDeckId: playerDeck.deckId,
+      playerDeckCardIds: playerDeck.cardIds,
+      playerColors: playerDeck.colors,
+      playerColor: playerDeck.colors[0],
+      seed: this.seedFn(),
+    });
+    if (!created) {
+      this.sendError(client.clientId, 'INVALID_PVE_STAGE', `Failed to initialize PvE stage "${npcId}"`);
+      return;
+    }
+
+    const aiReplace = computeAiMulligan(created.state, 'ai', npc.difficulty);
+    const mulliganApplied = dispatchAction(created.state, {
+      type: 'CONFIRM_MULLIGAN',
+      playerId: 'ai',
+      replaceInstanceIds: aiReplace,
+    });
+
+    const aiDeck: ValidatedDeck = {
+      deckId: `pve-${npc.id}`,
+      deckName: npc.npc,
+      cardIds: [...npc.cardIds],
+      colors: [...npc.colors],
+    };
+
+    this.launchSinglePlayerSession(
+      {
+        clientId: client.clientId,
+        playerId: client.playerId,
+        authenticated: client.authenticated,
+        displayName,
+        deck: playerDeck,
+        sessionToken: randomUUID(),
+      },
+      mulliganApplied.state,
+      [...created.events, ...mulliganApplied.events],
+      aiDeck,
+      `${npc.npc} (PvE)`,
+      npc.difficulty,
+      { isBotMatch: true, pveNpcId: npc.id },
+    );
+    this.broadcastLobbyStats();
+  }
+
+  private handleCardPracticeStart(
+    client: ClientSession,
+    msg: Extract<ClientMessage, { type: 'CARD_PRACTICE_START' }>,
+  ): void {
+    if (!this.ensureAvailableForLobby(client)) return;
+    this.cancelPendingLobbyEntries(client);
+
+    const cardId = typeof msg.cardId === 'string' ? msg.cardId.trim() : '';
+    const state = createCardPractice(cardId, this.seedFn());
+    if (!state) {
+      this.sendError(client.clientId, 'INVALID_CARD', `Cannot start practice for card "${cardId}"`);
+      return;
+    }
+
+    const displayName = sanitizeDisplayName(msg.displayName || client.displayName);
+    client.displayName = displayName;
+
+    const playerDeck: ValidatedDeck = {
+      deckId: state.players.player.deckId || 'practice',
+      deckName: 'Card Practice',
+      cardIds: state.players.player.deck.map((c) => c.cardId),
+      colors: state.players.player.deckColors,
+    };
+    const aiDeck: ValidatedDeck = {
+      deckId: state.players.ai.deckId || 'practice-ai',
+      deckName: 'Practice Target Dummy',
+      cardIds: state.players.ai.deck.map((c) => c.cardId),
+      colors: state.players.ai.deckColors,
+    };
+
+    this.launchSinglePlayerSession(
+      {
+        clientId: client.clientId,
+        playerId: client.playerId,
+        authenticated: client.authenticated,
+        displayName,
+        deck: playerDeck,
+        sessionToken: randomUUID(),
+      },
+      state,
+      [],
+      aiDeck,
+      'สนามฝึกการ์ด (AI)',
+      'normal',
+      { isBotMatch: true, practiceCardId: cardId },
+    );
+    this.broadcastLobbyStats();
+  }
+
+  private handleTutorialStart(
+    client: ClientSession,
+    msg: Extract<ClientMessage, { type: 'TUTORIAL_START' }>,
+  ): void {
+    if (!this.ensureAvailableForLobby(client)) return;
+    this.cancelPendingLobbyEntries(client);
+
+    const displayName = sanitizeDisplayName(msg.displayName || client.displayName);
+    client.displayName = displayName;
+
+    const guide = startGuide();
+    const playerDeck: ValidatedDeck = {
+      deckId: 'tutorial-player',
+      deckName: 'Tutorial Deck',
+      cardIds: guide.state.players.player.deck.map((c) => c.cardId),
+      colors: guide.state.players.player.deckColors,
+    };
+    const aiDeck: ValidatedDeck = {
+      deckId: 'tutorial-ai',
+      deckName: 'Instructor',
+      cardIds: guide.state.players.ai.deck.map((c) => c.cardId),
+      colors: guide.state.players.ai.deckColors,
+    };
+
+    this.launchSinglePlayerSession(
+      {
+        clientId: client.clientId,
+        playerId: client.playerId,
+        authenticated: client.authenticated,
+        displayName,
+        deck: playerDeck,
+        sessionToken: randomUUID(),
+      },
+      guide.state,
+      [],
+      aiDeck,
+      'ครูฝึกหอคอย (Tutorial)',
+      'normal',
+      { isBotMatch: false, tutorialGuide: guide },
+    );
+    this.emitTutorialStep(client.clientId, guide);
+    this.broadcastLobbyStats();
+  }
+
+  private handleTutorialAdvance(
+    client: ClientSession,
+    msg: Extract<ClientMessage, { type: 'TUTORIAL_ADVANCE' }>,
+  ): void {
+    if (!client.matchId) {
+      this.sendError(client.clientId, 'NOT_IN_MATCH', 'You are not in an active match');
+      return;
+    }
+    const match = this.matches.get(client.matchId);
+    if (!match || !match.tutorialGuide) {
+      this.sendError(client.clientId, 'NOT_TUTORIAL', 'Active match is not a Guided Tutorial');
+      return;
+    }
+
+    const lessonId = typeof msg.lessonId === 'string' ? msg.lessonId.trim() : '';
+    const nextGuide = advanceGuide(match.tutorialGuide, lessonId);
+    match.tutorialGuide = nextGuide;
+    match.state = nextGuide.state;
+
+    this.sendToClient(client.clientId, {
+      type: 'STATE_UPDATE',
+      matchId: match.matchId,
+      state: projectStateForSeat(match.state, 'player'),
+      events: [],
+      turnSecondsLeft: 999,
+      turnDurationSeconds: 999,
+    });
+    this.sendToClient(client.clientId, {
+      type: 'PLAY_OPTIONS_RESULT',
+      requestId: 'tutorial',
+      options: computeProjectedPlayOptions(match.state, 'player'),
+    });
+    this.emitTutorialStep(client.clientId, nextGuide);
+  }
+
+  private emitTutorialStep(clientId: string, guide: Guide): void {
+    const cur = activeLesson(guide);
+    if (!cur) {
+      this.sendToClient(clientId, {
+        type: 'TUTORIAL_STEP',
+        stepIndex: lessons.length,
+        totalSteps: lessons.length,
+        lessonId: 'complete',
+        control: 'command',
+        title: 'จบบทฝึกสมบูรณ์!',
+        titleEn: 'Tutorial Complete!',
+        detail: 'คุณผ่านครบทุกขั้นตอนพื้นฐานของ Arcane Tavern แล้ว พร้อมลงสนามจริง!',
+        detailEn: 'You have completed all core Arcane Tavern drills and are ready for battle!',
+        buttonLabel: 'กลับหน้าหลัก',
+        buttonLabelEn: 'Return to Lobby',
+        completed: true,
+      });
+      return;
+    }
+
+    this.sendToClient(clientId, {
+      type: 'TUTORIAL_STEP',
+      stepIndex: guide.index,
+      totalSteps: lessons.length,
+      lessonId: cur.id,
+      control: cur.control,
+      title: cur.title[0],
+      titleEn: cur.title[1],
+      detail: cur.detail[0],
+      detailEn: cur.detail[1],
+      ...(cur.button ? { buttonLabel: cur.button[0], buttonLabelEn: cur.button[1] } : {}),
+      completed: false,
+    });
+  }
+
+  private launchSinglePlayerSession(
+    human: MatchParticipant,
+    state: GameState,
+    events: GameEvent[],
+    aiDeck: ValidatedDeck,
+    aiDisplayName: string,
+    difficulty: AiDifficulty,
+    flags: { isBotMatch: boolean; pveNpcId?: string; practiceCardId?: string; tutorialGuide?: Guide },
+  ): MatchSession {
+    const matchId = this.matches.has(state.matchId)
+      ? `${state.matchId}_${++this.matchSeq}`
+      : state.matchId;
+
+    const aiToken = randomUUID();
+    const seats: Record<PlayerId, SeatRuntime> = {
+      player: {
+        seat: 'player',
+        clientId: human.clientId,
+        playerId: human.playerId,
+        authenticated: human.authenticated,
+        displayName: human.displayName,
+        deck: human.deck,
+        sessionToken: human.sessionToken,
+        connected: true,
+        graceTimer: null,
+        rematchRequested: false,
+        lastEmoteAt: 0,
+      },
+      ai: {
+        seat: 'ai',
+        clientId: null,
+        playerId: `bot_${aiDeck.deckId}`,
+        authenticated: false,
+        displayName: aiDisplayName,
+        deck: aiDeck,
+        sessionToken: aiToken,
+        connected: true,
+        graceTimer: null,
+        rematchRequested: false,
+        lastEmoteAt: 0,
+      },
+    };
+
+    const now = Date.now();
+    const match: MatchSession = {
+      matchId,
+      midasSettlementId: randomUUID(),
+      isBotMatch: flags.isBotMatch,
+      ...(flags.pveNpcId ? { pveNpcId: flags.pveNpcId } : {}),
+      ...(flags.practiceCardId ? { practiceCardId: flags.practiceCardId } : {}),
+      ...(flags.tutorialGuide ? { tutorialGuide: flags.tutorialGuide } : {}),
+      aiDifficulty: difficulty,
+      botTimer: null,
+      state,
+      seats,
+      startedAt: now,
+      summarySaved: false,
+      turnDurationSeconds: this.shortTurnSeconds,
+      turnDeadlineMs: now + this.shortTurnSeconds * 1000,
+      lastClockTickMs: now,
+      turnTimer: null,
+      turnSyncInterval: null,
+      clockTickInterval: null,
+    };
+
+    this.matches.set(matchId, match);
+    this.sessionTokens.set(human.sessionToken, { matchId, seat: 'player' });
+
+    const client = this.clients.get(human.clientId);
+    if (client) {
+      client.matchId = matchId;
+      client.seat = 'player';
+      client.roomCode = undefined;
+    }
+
+    this.resetTurnTimer(match);
+    this.sendToClient(human.clientId, {
+      type: 'MATCH_START',
+      matchId,
+      sessionToken: human.sessionToken,
+      seat: 'player',
+      opponentName: seats.ai.displayName,
+      state: projectStateForSeat(state, 'player'),
+      events: projectEventsForSeat(events, 'player', state),
+      turnSecondsLeft: this.getTurnSecondsLeft(match),
+      turnDurationSeconds: match.turnDurationSeconds,
+    });
+    this.sendToClient(human.clientId, {
+      type: 'PLAY_OPTIONS_RESULT',
+      requestId: 'auto',
+      options: computeProjectedPlayOptions(state, 'player'),
+    });
+
+    return match;
+  }
+
+  private startBotSession(
+    human: MatchParticipant,
+    aiDeck: ValidatedDeck,
+    difficulty: AiDifficulty,
+    turnTimerEnabled = true,
+  ): MatchSession {
+    const created = createMatch({
+      playerDeckId: human.deck.deckId,
+      aiDeckId: aiDeck.deckId,
+      playerDeckCardIds: human.deck.cardIds,
+      aiDeckCardIds: aiDeck.cardIds,
+      playerColors: human.deck.colors,
+      aiColors: aiDeck.colors,
+      aiDifficulty: difficulty,
+      seed: this.seedFn(),
+    });
+
+    const aiReplace = computeAiMulligan(created.state, 'ai', difficulty);
+    const mulliganApplied = dispatchAction(created.state, {
+      type: 'CONFIRM_MULLIGAN',
+      playerId: 'ai',
+      replaceInstanceIds: aiReplace,
+    });
+
+    const state = mulliganApplied.state;
+    const events = [...created.events, ...mulliganApplied.events];
+    const matchId = this.matches.has(state.matchId)
+      ? `${state.matchId}_${++this.matchSeq}`
+      : state.matchId;
+
+    const aiToken = randomUUID();
+    const seats: Record<PlayerId, SeatRuntime> = {
+      player: {
+        seat: 'player',
+        clientId: human.clientId,
+        playerId: human.playerId,
+        authenticated: human.authenticated,
+        displayName: human.displayName,
+        deck: human.deck,
+        sessionToken: human.sessionToken,
+        connected: true,
+        graceTimer: null,
+        rematchRequested: false,
+        lastEmoteAt: 0,
+      },
+      ai: {
+        seat: 'ai',
+        clientId: null,
+        playerId: `bot_${aiDeck.deckId}`,
+        authenticated: false,
+        displayName: `${aiDeck.deckName} (AI)`,
+        deck: aiDeck,
+        sessionToken: aiToken,
+        connected: true,
+        graceTimer: null,
+        rematchRequested: false,
+        lastEmoteAt: 0,
+      },
+    };
+
+    const now = Date.now();
+    const match: MatchSession = {
+      matchId,
+      midasSettlementId: randomUUID(),
+      isBotMatch: true,
+      ...(turnTimerEnabled ? {} : { botTurnTimerDisabled: true }),
+      aiDifficulty: difficulty,
+      botTimer: null,
+      state,
+      seats,
+      startedAt: now,
+      summarySaved: false,
+      turnDurationSeconds: this.shortTurnSeconds,
+      turnDeadlineMs: now + this.shortTurnSeconds * 1000,
+      lastClockTickMs: now,
+      turnTimer: null,
+      turnSyncInterval: null,
+      clockTickInterval: null,
+    };
+
+    this.matches.set(matchId, match);
+    this.sessionTokens.set(human.sessionToken, { matchId, seat: 'player' });
+
+    const client = this.clients.get(human.clientId);
+    if (client) {
+      client.matchId = matchId;
+      client.seat = 'player';
+      client.roomCode = undefined;
+    }
+
+    this.resetTurnTimer(match);
+    this.sendToClient(human.clientId, {
+      type: 'MATCH_START',
+      matchId,
+      sessionToken: human.sessionToken,
+      seat: 'player',
+      opponentName: seats.ai.displayName,
+      state: projectStateForSeat(state, 'player'),
+      events: projectEventsForSeat(events, 'player', state),
+      turnSecondsLeft: this.getTurnSecondsLeft(match),
+      turnDurationSeconds: match.turnDurationSeconds,
+    });
+    this.sendToClient(human.clientId, {
+      type: 'PLAY_OPTIONS_RESULT',
+      requestId: 'auto',
+      options: computeProjectedPlayOptions(state, 'player'),
+    });
+
+    return match;
+  }
+
+  private handleQueryPlayOptions(
+    client: ClientSession,
+    msg: Extract<ClientMessage, { type: 'QUERY_PLAY_OPTIONS' }>,
+  ): void {
+    if (!client.matchId || !client.seat) {
+      this.sendError(client.clientId, 'NOT_IN_MATCH', 'You are not in an active match');
+      return;
+    }
+    const match = this.matches.get(client.matchId);
+    if (!match) {
+      this.sendError(client.clientId, 'MATCH_NOT_FOUND', 'Match not found');
+      return;
+    }
+    this.sendToClient(client.clientId, {
+      type: 'PLAY_OPTIONS_RESULT',
+      requestId: typeof msg.requestId === 'string' && msg.requestId ? msg.requestId : 'auto',
+      options: computeProjectedPlayOptions(match.state, client.seat),
+    });
+  }
+
+  private scheduleBotStepIfNeeded(match: MatchSession): void {
+    if (match.botTimer) {
+      clearTimeout(match.botTimer);
+      match.botTimer = null;
+    }
+    if (
+      this.disposed ||
+      !match.isBotMatch ||
+      match.state.phase !== 'PLAYING' ||
+      getActingSeat(match.state) !== 'ai'
+    ) {
+      return;
+    }
+    match.botTimer = setTimeout(() => {
+      this.runNextBotStep(match.matchId);
+    }, 380);
+  }
+
+  private runNextBotStep(matchId: string): void {
+    if (this.disposed) return;
+    const match = this.matches.get(matchId);
+    if (
+      !match ||
+      !match.isBotMatch ||
+      match.state.phase !== 'PLAYING' ||
+      getActingSeat(match.state) !== 'ai'
+    ) {
+      return;
+    }
+    match.botTimer = null;
+
+    this.syncMatchClock(match);
+    if (match.state.phase !== 'PLAYING' || getActingSeat(match.state) !== 'ai') return;
+
+    let action = computeNextAiAction(match.state, match.aiDifficulty ?? 'hard');
+    if (!action) {
+      const settled = resolveMandatoryChoiceOnTimeout(match.state);
+      if (settled.state !== match.state) {
+        this.applyMatchTransition(match, settled.state, settled.events);
+        return;
+      }
+      switch (match.state.turnStep) {
+        case 'MANA_PICK': {
+          const aiPlayer = match.state.players.ai;
+          action = { type: 'PICK_TURN_MANA', playerId: 'ai', color: aiPlayer.deckColors[0] ?? aiPlayer.hero.color };
+          break;
+        }
+        case 'DECLARE_ATTACKERS':
+          action = { type: 'CONFIRM_ATTACKERS', playerId: 'ai', attackerInstanceIds: [] };
+          break;
+        case 'DECLARE_BLOCKERS':
+          action = { type: 'CONFIRM_BLOCKERS', playerId: 'ai', assignments: {} };
+          break;
+        case 'COMBAT_TRICKS':
+          action = { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
+          break;
+        default:
+          action = { type: 'END_TURN', playerId: 'ai' };
+          break;
+      }
+    }
+
+    try {
+      const res = dispatchAction(match.state, action);
+      this.applyMatchTransition(match, res.state, res.events);
+    } catch {
+      try {
+        const res = dispatchAction(match.state, { type: 'END_TURN', playerId: 'ai' });
+        this.applyMatchTransition(match, res.state, res.events);
+      } catch {
+        // Ignore if match transitioned concurrently
+      }
+    }
   }
 
   private applyMatchTransition(
@@ -1116,6 +1831,11 @@ export class RoomManager {
 
     match.state = nextState;
     match.lastClockTickMs = Date.now();
+
+    if (match.botTimer) {
+      clearTimeout(match.botTimer);
+      match.botTimer = null;
+    }
 
     if (nextState.phase === 'GAME_OVER') {
       this.clearMatchTimers(match);
@@ -1158,11 +1878,18 @@ export class RoomManager {
           turnSecondsLeft,
           turnDurationSeconds: match.turnDurationSeconds,
         });
+        this.sendToClient(seatInfo.clientId, {
+          type: 'PLAY_OPTIONS_RESULT',
+          requestId: 'auto',
+          options: computeProjectedPlayOptions(nextState, seat),
+        });
       }
     }
 
     if (nextState.phase === 'GAME_OVER') {
       this.broadcastLobbyStats();
+    } else {
+      this.scheduleBotStepIfNeeded(match);
     }
   }
 
@@ -1225,7 +1952,7 @@ export class RoomManager {
       match.turnSyncInterval = null;
     }
 
-    if (match.state.phase === 'GAME_OVER') return;
+    if (match.state.phase === 'GAME_OVER' || match.tutorialGuide || (match.isBotMatch && match.botTurnTimerDisabled)) return;
 
     const durationSeconds=override?.duration??
       (match.state.phase === 'MULLIGAN' || match.state.turnStep === 'COMBAT_TRICKS'
@@ -1413,6 +2140,7 @@ export class RoomManager {
   private recordMatchCompletion(match: MatchSession): void {
     if (match.summarySaved) return;
     match.summarySaved = true;
+    if (match.isBotMatch || match.tutorialGuide) return;
 
     const winnerSeat: PlayerId | 'DRAW' =
       match.state.winner === 'PLAYER_WIN'
@@ -1513,6 +2241,10 @@ export class RoomManager {
   }
 
   private clearMatchTimers(match: MatchSession): void {
+    if (match.botTimer) {
+      clearTimeout(match.botTimer);
+      match.botTimer = null;
+    }
     if (match.turnTimer) {
       clearTimeout(match.turnTimer);
       match.turnTimer = null;

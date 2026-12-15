@@ -1,0 +1,381 @@
+using System;
+using System.Collections;
+using ArcaneTavern.Arena;
+using ArcaneTavern.Cards;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ArcaneTavern.VFX
+{
+    /// <summary>
+    /// URP particle, transient point-light, shockwave, projectile, slash, and floating combat text VFX system.
+    /// </summary>
+    public class ArenaVFXManager : MonoBehaviour
+    {
+        [SerializeField] private Material additiveParticleMat;
+        [SerializeField] private Material shockwaveRingMat;
+        [SerializeField] private Material slashMat;
+        [SerializeField] private Transform floatingTextRoot;
+        [SerializeField] private Camera mainCamera;
+        [SerializeField] private ArenaCameraShake cameraShake;
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        public void Configure(
+            Material particleMat,
+            Material ringMat,
+            Material slashMaterial,
+            Transform textRoot,
+            Camera cam,
+            ArenaCameraShake shake)
+        {
+            additiveParticleMat = particleMat;
+            shockwaveRingMat = ringMat;
+            slashMat = slashMaterial;
+            floatingTextRoot = textRoot;
+            mainCamera = cam;
+            cameraShake = shake;
+        }
+
+        public void PlaySummonVFX(Vector3 pos, Color themeColor, bool isLegendary)
+        {
+            StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.05f, themeColor, 0.4f, isLegendary ? 3.2f : 2.2f, 0.38f));
+            SpawnSparkBurst(pos + Vector3.up * 0.14f, themeColor, isLegendary ? 34 : 24, 2.8f, 0.72f);
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.65f, themeColor, isLegendary ? 14f : 10f, 6.0f, 0.55f));
+
+            if (isLegendary)
+            {
+                StartCoroutine(CoCelestialPillar(pos, themeColor, 0.65f));
+                if (cameraShake != null)
+                    cameraShake.AddTrauma(0.24f);
+                SpawnFloatingText(pos + Vector3.up * 0.65f, "LEGENDARY!", new Color(1.0f, 0.86f, 0.30f, 1f));
+            }
+        }
+
+        public void PlayCombatImpactVFX(Vector3 pos, Color slashColor)
+        {
+            StartCoroutine(CoSlashArc(pos + Vector3.up * 0.35f, slashColor, 0.24f));
+            SpawnSparkBurst(pos + Vector3.up * 0.28f, slashColor, 28, 3.6f, 0.55f);
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.55f, slashColor, 14f, 7.0f, 0.28f));
+
+            if (cameraShake != null)
+                cameraShake.AddTrauma(0.28f);
+        }
+
+        public void PlaySpellProjectileVFX(Vector3 from, Vector3 to, Color coreColor, Action onImpact)
+        {
+            StartCoroutine(CoSpellProjectile(from, to, coreColor, onImpact));
+        }
+
+        public void PlayHealBuffVFX(Vector3 pos)
+        {
+            Color healGreen = new Color(0.32f, 0.96f, 0.56f, 1f);
+            Color goldAccent = new Color(1.0f, 0.88f, 0.42f, 1f);
+            StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.06f, healGreen, 0.35f, 2.0f, 0.42f));
+            SpawnSparkBurst(pos + Vector3.up * 0.12f, Color.Lerp(healGreen, goldAccent, 0.35f), 24, 2.1f, 0.82f);
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.6f, healGreen, 8.5f, 5.5f, 0.45f));
+        }
+
+        public void PlayCardDestroyVFX(Vector3 pos, Color themeColor)
+        {
+            Color shatterCol = Color.Lerp(themeColor, new Color(1.0f, 0.36f, 0.18f, 1f), 0.55f);
+            StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.08f, shatterCol, 0.35f, 2.4f, 0.34f));
+            SpawnSparkBurst(pos + Vector3.up * 0.20f, shatterCol, 36, 3.8f, 0.65f);
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.6f, shatterCol, 12f, 6.2f, 0.38f));
+
+            if (cameraShake != null)
+                cameraShake.AddTrauma(0.20f);
+        }
+
+        public void SpawnFloatingText(Vector3 worldPos, string text, Color color)
+        {
+            if (floatingTextRoot == null || mainCamera == null) return;
+
+            Vector3 screenPos = mainCamera.WorldToScreenPoint(worldPos);
+            if (screenPos.z < 0f) return;
+
+            GameObject go = new GameObject("FloatingCombatText");
+            go.transform.SetParent(floatingTextRoot, false);
+            RectTransform rect = go.AddComponent<RectTransform>();
+            rect.position = screenPos;
+            rect.sizeDelta = new Vector2(300f, 64f);
+
+            Text label = go.AddComponent<Text>();
+            label.font = ArenaFontProvider.GetFont();
+            label.fontSize = 30;
+            label.fontStyle = FontStyle.Bold;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = color;
+            label.text = text;
+            label.raycastTarget = false;
+
+            Outline outline = go.AddComponent<Outline>();
+            outline.effectColor = new Color(0.03f, 0.03f, 0.05f, 0.92f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            StartCoroutine(CoFloatText(rect, label, screenPos));
+        }
+
+        private IEnumerator CoFloatText(RectTransform rect, Text label, Vector3 startScreenPos)
+        {
+            float duration = 0.95f;
+            float elapsed = 0f;
+            Color baseColor = label.color;
+
+            while (elapsed < duration && rect != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = 1f - Mathf.Pow(1f - t, 3f);
+
+                rect.position = startScreenPos + new Vector3(0f, 85f * ease, 0f);
+                float punchScale = t < 0.16f ? Mathf.Lerp(0.65f, 1.22f, t / 0.16f) : Mathf.Lerp(1.22f, 1.0f, (t - 0.16f) / 0.84f);
+                rect.localScale = Vector3.one * punchScale;
+
+                Color c = baseColor;
+                c.a = t > 0.65f ? Mathf.Lerp(1f, 0f, (t - 0.65f) / 0.35f) : 1f;
+                label.color = c;
+                yield return null;
+            }
+
+            if (rect != null)
+                Destroy(rect.gameObject);
+        }
+
+        private IEnumerator CoShockwaveRing(Vector3 pos, Color color, float startScale, float endScale, float duration)
+        {
+            if (shockwaveRingMat == null) yield break;
+
+            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = "VFX_ShockwaveRing";
+            Destroy(quad.GetComponent<Collider>());
+            quad.transform.position = pos;
+            quad.transform.rotation = Quaternion.Euler(90f, UnityEngine.Random.Range(0f, 360f), 0f);
+
+            Renderer rend = quad.GetComponent<Renderer>();
+            rend.sharedMaterial = shockwaveRingMat;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+
+            MaterialPropertyBlock propBlock = new MaterialPropertyBlock();
+            float elapsed = 0f;
+            while (elapsed < duration && quad != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = 1f - Mathf.Pow(1f - t, 2.4f);
+                float s = Mathf.Lerp(startScale, endScale, ease);
+                quad.transform.localScale = new Vector3(s, s, 1f);
+
+                float alpha = (1f - t) * (1f - t);
+                propBlock.SetColor(BaseColorId, new Color(color.r * 1.6f, color.g * 1.6f, color.b * 1.6f, alpha));
+                rend.SetPropertyBlock(propBlock);
+                yield return null;
+            }
+
+            if (quad != null)
+                Destroy(quad);
+        }
+
+        private IEnumerator CoSlashArc(Vector3 pos, Color color, float duration)
+        {
+            if (slashMat == null) yield break;
+
+            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = "VFX_CombatSlash";
+            Destroy(quad.GetComponent<Collider>());
+            quad.transform.position = pos;
+            quad.transform.rotation = Quaternion.Euler(52f, UnityEngine.Random.Range(-40f, 40f), UnityEngine.Random.Range(-35f, 35f));
+
+            Renderer rend = quad.GetComponent<Renderer>();
+            rend.sharedMaterial = slashMat;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+
+            MaterialPropertyBlock propBlock = new MaterialPropertyBlock();
+            float elapsed = 0f;
+            while (elapsed < duration && quad != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float s = Mathf.Lerp(0.95f, 2.35f, 1f - Mathf.Pow(1f - t, 2f));
+                quad.transform.localScale = new Vector3(s, s * 0.72f, 1f);
+                quad.transform.Rotate(0f, 0f, 190f * Time.deltaTime, Space.Self);
+
+                float alpha = Mathf.Sin(t * Mathf.PI);
+                propBlock.SetColor(BaseColorId, new Color(color.r * 1.9f, color.g * 1.9f, color.b * 1.9f, alpha));
+                rend.SetPropertyBlock(propBlock);
+                yield return null;
+            }
+
+            if (quad != null)
+                Destroy(quad);
+        }
+
+        private IEnumerator CoCelestialPillar(Vector3 pos, Color color, float duration)
+        {
+            if (additiveParticleMat == null) yield break;
+
+            GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            pillar.name = "VFX_CelestialPillar";
+            Destroy(pillar.GetComponent<Collider>());
+            pillar.transform.position = pos + Vector3.up * 2.2f;
+            if (mainCamera != null)
+            {
+                Vector3 lookDir = pillar.transform.position - mainCamera.transform.position;
+                lookDir.y = 0f;
+                if (lookDir.sqrMagnitude > 0.001f)
+                    pillar.transform.rotation = Quaternion.LookRotation(lookDir);
+            }
+
+            Renderer rend = pillar.GetComponent<Renderer>();
+            rend.sharedMaterial = additiveParticleMat;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+
+            MaterialPropertyBlock propBlock = new MaterialPropertyBlock();
+            float elapsed = 0f;
+            while (elapsed < duration && pillar != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float width = Mathf.Lerp(1.65f, 0.25f, t);
+                pillar.transform.localScale = new Vector3(width, 5.2f, 1f);
+
+                float alpha = (1f - t) * 0.85f;
+                propBlock.SetColor(BaseColorId, new Color(color.r * 1.8f, color.g * 1.8f, color.b * 1.8f, alpha));
+                rend.SetPropertyBlock(propBlock);
+                yield return null;
+            }
+
+            if (pillar != null)
+                Destroy(pillar);
+        }
+
+        private IEnumerator CoSpellProjectile(Vector3 from, Vector3 to, Color coreColor, Action onImpact)
+        {
+            GameObject orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            orb.name = "VFX_SpellProjectile";
+            Destroy(orb.GetComponent<Collider>());
+            orb.transform.position = from;
+            orb.transform.localScale = Vector3.one * 0.28f;
+
+            Renderer rend = orb.GetComponent<Renderer>();
+            if (additiveParticleMat != null)
+                rend.sharedMaterial = additiveParticleMat;
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+
+            MaterialPropertyBlock propBlock = new MaterialPropertyBlock();
+            propBlock.SetColor(BaseColorId, new Color(coreColor.r * 2.2f, coreColor.g * 2.2f, coreColor.b * 2.2f, 1f));
+            rend.SetPropertyBlock(propBlock);
+
+            Light flyLight = orb.AddComponent<Light>();
+            flyLight.type = LightType.Point;
+            flyLight.color = coreColor;
+            flyLight.range = 6.5f;
+            flyLight.intensity = 10f;
+            flyLight.shadows = LightShadows.None;
+
+            Vector3 mid = (from + to) * 0.5f + Vector3.up * 1.85f;
+            float duration = 0.36f;
+            float elapsed = 0f;
+            float nextTrailTime = 0f;
+
+            while (elapsed < duration && orb != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float inv = 1f - t;
+                Vector3 pos = inv * inv * from + 2f * inv * t * mid + t * t * to;
+                orb.transform.position = pos;
+
+                if (elapsed >= nextTrailTime)
+                {
+                    nextTrailTime += 0.045f;
+                    SpawnSparkBurst(pos, coreColor, 4, 0.65f, 0.28f);
+                }
+                yield return null;
+            }
+
+            if (orb != null)
+                Destroy(orb);
+
+            StartCoroutine(CoShockwaveRing(to + Vector3.up * 0.06f, coreColor, 0.45f, 2.8f, 0.35f));
+            SpawnSparkBurst(to + Vector3.up * 0.2f, coreColor, 36, 4.2f, 0.65f);
+            StartCoroutine(CoTransientLight(to + Vector3.up * 0.65f, coreColor, 16f, 8.0f, 0.36f));
+
+            if (cameraShake != null)
+                cameraShake.AddTrauma(0.32f);
+
+            onImpact?.Invoke();
+        }
+
+        private IEnumerator CoTransientLight(Vector3 pos, Color color, float peakIntensity, float range, float duration)
+        {
+            GameObject go = new GameObject("VFX_FlashLight");
+            go.transform.position = pos;
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.range = range;
+            l.intensity = peakIntensity;
+            l.shadows = LightShadows.None;
+
+            float elapsed = 0f;
+            while (elapsed < duration && go != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                l.intensity = Mathf.Lerp(peakIntensity, 0f, t * t);
+                yield return null;
+            }
+
+            if (go != null)
+                Destroy(go);
+        }
+
+        private void SpawnSparkBurst(Vector3 pos, Color color, int count, float speed, float lifetime)
+        {
+            if (additiveParticleMat == null) return;
+
+            GameObject fx = new GameObject("VFX_SparkBurst");
+            fx.transform.position = pos;
+
+            ParticleSystem ps = fx.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.duration = lifetime;
+            main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.55f, lifetime);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.45f, speed);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.22f);
+            main.startColor = new Color(color.r * 1.4f, color.g * 1.4f, color.b * 1.4f, 0.95f);
+            main.gravityModifier = 0.25f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.22f;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f),
+                new Keyframe(1f, 0f)));
+
+            ParticleSystemRenderer psRend = fx.GetComponent<ParticleSystemRenderer>();
+            psRend.sharedMaterial = additiveParticleMat;
+            psRend.renderMode = ParticleSystemRenderMode.Billboard;
+
+            ps.Play();
+        }
+    }
+}
