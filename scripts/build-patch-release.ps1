@@ -172,7 +172,8 @@ $hotPatchManifest = [ordered]@{
     deletedPaths = @()
 }
 $hotPatchManifestPath = Join-Path $OutputDir "hotpatch-manifest.json"
-$hotPatchManifest | ConvertTo-Json -Depth 6 | Set-Content -Path $hotPatchManifestPath -Encoding UTF8
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($hotPatchManifestPath, ($hotPatchManifest | ConvertTo-Json -Depth 6), $utf8NoBom)
 
 # 4. Package Layer 1 (Launcher Delta Bundles: core, server, node-runtime, launcher)
 Write-Host "[4/4] Packaging Layer 1 Launcher Delta bundles..." -ForegroundColor Yellow
@@ -255,21 +256,23 @@ $launcherManifest = [ordered]@{
     deletedPaths = @()
 }
 $launcherManifestPath = Join-Path $OutputDir "launcher-manifest.json"
-$launcherManifest | ConvertTo-Json -Depth 6 | Set-Content -Path $launcherManifestPath -Encoding UTF8
+[System.IO.File]::WriteAllText($launcherManifestPath, ($launcherManifest | ConvertTo-Json -Depth 6), $utf8NoBom)
 
 # Write patch-config.json & pre-seeded launcher-state.json into Win64 build dir if present
 if ($hasWin64Build) {
     $patchCfgPath = Join-Path $Win64Dir "patch-config.json"
-    [ordered]@{
+    $patchCfgJson = ([ordered]@{
         releaseBaseUrl = $ReleaseBaseUrl
         gameExecutable = "ArcaneTavern3D.exe"
-    } | ConvertTo-Json -Depth 4 | Set-Content -Path $patchCfgPath -Encoding UTF8
+    } | ConvertTo-Json -Depth 4)
+    [System.IO.File]::WriteAllText($patchCfgPath, $patchCfgJson, $utf8NoBom)
 
     $launcherStatePath = Join-Path $Win64Dir "launcher-state.json"
-    [ordered]@{
+    $launcherStateJson = ([ordered]@{
         version = $Version
         installedBundles = $installedHashes
-    } | ConvertTo-Json -Depth 4 | Set-Content -Path $launcherStatePath -Encoding UTF8
+    } | ConvertTo-Json -Depth 4)
+    [System.IO.File]::WriteAllText($launcherStatePath, $launcherStateJson, $utf8NoBom)
 }
 
 $releaseAssets = Get-ChildItem -Path $OutputDir -File | Where-Object { $_.Extension -in @('.json', '.zip') } | Sort-Object Name

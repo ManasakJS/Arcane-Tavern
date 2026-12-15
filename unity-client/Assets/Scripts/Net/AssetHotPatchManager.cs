@@ -112,7 +112,8 @@ namespace ArcaneTavern.Net
 
                 try
                 {
-                    manifest = JsonConvert.DeserializeObject<HotPatchManifestData>(req.downloadHandler.text);
+                    string raw = (req.downloadHandler.text ?? string.Empty).TrimStart('\uFEFF').Trim();
+                    manifest = JsonConvert.DeserializeObject<HotPatchManifestData>(raw);
                 }
                 catch (Exception ex)
                 {
@@ -282,7 +283,8 @@ namespace ArcaneTavern.Net
                 string cfgPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "patch-config.json"));
                 if (File.Exists(cfgPath))
                 {
-                    var cfg = JsonConvert.DeserializeObject<HotPatchConfigData>(File.ReadAllText(cfgPath, Encoding.UTF8));
+                    string raw = (File.ReadAllText(cfgPath, Encoding.UTF8) ?? string.Empty).TrimStart('\uFEFF').Trim();
+                    var cfg = JsonConvert.DeserializeObject<HotPatchConfigData>(raw);
                     if (cfg != null && !string.IsNullOrWhiteSpace(cfg.releaseBaseUrl))
                         url = cfg.releaseBaseUrl.Trim();
                 }
@@ -305,7 +307,8 @@ namespace ArcaneTavern.Net
 
             try
             {
-                var parsed = JsonConvert.DeserializeObject<HotPatchStateData>(File.ReadAllText(statePath, Encoding.UTF8));
+                string raw = (File.ReadAllText(statePath, Encoding.UTF8) ?? string.Empty).TrimStart('\uFEFF').Trim();
+                var parsed = JsonConvert.DeserializeObject<HotPatchStateData>(raw);
                 if (parsed != null)
                 {
                     if (parsed.installedBundles == null)

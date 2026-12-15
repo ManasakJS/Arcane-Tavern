@@ -1,6 +1,7 @@
 ﻿param(
     [switch]$SkipSync,
-    [switch]$SkipUnityBuild
+    [switch]$SkipUnityBuild,
+    [switch]$PackageOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,9 +15,12 @@ $win64Dir = Join-Path $buildsRoot "ArcaneTavern3D-Win64"
 $exePath = Join-Path $win64Dir "ArcaneTavern3D.exe"
 $serverDir = Join-Path $win64Dir "Server"
 $setupExePath = Join-Path $buildsRoot "ArcaneTavern3D-Setup.exe"
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path $csc)) { throw "csc.exe (.NET 4.x) not found at $csc" }
 
 Write-Host "=== Arcane Tavern 3D — Windows x64 Build & Installer Packager ===" -ForegroundColor Cyan
 
+if (-not $PackageOnly) {
 # 1. Ensure StreamingAssets Data / CardArt / Audio are synced
 $cardArtDir = Join-Path $unityDir "Assets\StreamingAssets\CardArt"
 $dataBuildInfo = Join-Path $unityDir "Assets\StreamingAssets\Data\build-info.json"
@@ -153,9 +157,6 @@ try {
 }
 
 # 3b. Compile native Windows Launcher & Auto-Patcher + patch-config.json
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if (-not (Test-Path $csc)) { throw "csc.exe (.NET 4.x) not found at $csc" }
-
 $launcherCs = Join-Path $repoRoot "launcher\ArcaneTavernLauncher.cs"
 $launcherExe = Join-Path $win64Dir "ArcaneTavernLauncher.exe"
 if (Test-Path $launcherCs) {
@@ -172,10 +173,14 @@ if (Test-Path $launcherCs) {
     if ($LASTEXITCODE -ne 0) { throw "csc compilation of ArcaneTavernLauncher.cs failed" }
 
     $patchCfgPath = Join-Path $win64Dir "patch-config.json"
-    [ordered]@{
+    $patchCfgJson = ([ordered]@{
         releaseBaseUrl = "https://github.com/ManasakJS/Arcane-Tavern/releases/latest/download/"
         gameExecutable = "ArcaneTavern3D.exe"
-    } | ConvertTo-Json -Depth 4 | Set-Content -Path $patchCfgPath -Encoding UTF8
+    } | ConvertTo-Json -Depth 4)
+    [System.IO.File]::WriteAllText($patchCfgPath, $patchCfgJson, (New-Object System.Text.UTF8Encoding($false)))
+}
+} else {
+    Write-Host "[1-3b] Packaging Win64 directory as-is (-PackageOnly)." -ForegroundColor Gray
 }
 
 # 4. Compress builds\ArcaneTavern3D-Win64 into temporary ZIP

@@ -97,7 +97,7 @@ namespace ArcaneTavernLauncher
 
             try
             {
-                string json = File.ReadAllText(cfgPath, Encoding.UTF8);
+                string json = (File.ReadAllText(cfgPath, Encoding.UTF8) ?? string.Empty).TrimStart('\uFEFF').Trim();
                 var ser = new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024 };
                 var parsed = ser.Deserialize<PatchConfig>(json);
                 if (parsed != null)
@@ -270,7 +270,7 @@ namespace ArcaneTavernLauncher
             if (!File.Exists(statePath)) return state;
             try
             {
-                string raw = File.ReadAllText(statePath, Encoding.UTF8);
+                string raw = (File.ReadAllText(statePath, Encoding.UTF8) ?? string.Empty).TrimStart('\uFEFF').Trim();
                 var parsed = _json.Deserialize<LauncherState>(raw);
                 if (parsed != null)
                 {
@@ -336,7 +336,7 @@ namespace ArcaneTavernLauncher
                         manifestRaw = await resp.Content.ReadAsStringAsync();
                     }
 
-                    LauncherManifest manifest = _json.Deserialize<LauncherManifest>(manifestRaw);
+                    LauncherManifest manifest = _json.Deserialize<LauncherManifest>((manifestRaw ?? string.Empty).TrimStart('\uFEFF').Trim());
                     if (manifest == null || manifest.bundles == null)
                         throw new Exception("รูปแบบไฟล์ launcher-manifest.json ไม่ถูกต้อง");
 
