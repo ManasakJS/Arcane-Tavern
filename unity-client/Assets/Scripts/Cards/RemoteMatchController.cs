@@ -107,6 +107,7 @@ namespace ArcaneTavern.Cards
         private string _activeTutorialLessonId;
         private bool _tutorialCompleted;
         private bool _botTurnTimerEnabled = true;
+        private LocalServerBootstrap _serverBootstrap;
 
         private BoardCard3DView _hoveredCard;
         private ArenaSlotView _hoveredSlot;
@@ -176,6 +177,8 @@ namespace ArcaneTavern.Cards
             BuildFieldOverlays();
 
             // Deterministic runtime UI initialization & Z-order: Diegetic -> HUD -> Hand -> ChoiceModals -> QuickStart/Lobby
+            if (_serverBootstrap == null)
+                _serverBootstrap = FindAnyObjectByType<LocalServerBootstrap>(FindObjectsInactive.Include);
             if (authService == null)
                 authService = FindAnyObjectByType<FirebaseAuthService>(FindObjectsInactive.Include) ?? gameObject.AddComponent<FirebaseAuthService>();
             if (wsClient != null)
@@ -191,6 +194,8 @@ namespace ArcaneTavern.Cards
 
             SubscribeAll();
             HandleAuthStateChanged();
+            if (lobbyUI != null && wsClient != null)
+                lobbyUI.SetServerModeVisuals(_serverBootstrap != null && _serverBootstrap.IsOnlineMode, wsClient.ServerUrl);
         }
 
         private void Start()
@@ -292,6 +297,7 @@ namespace ArcaneTavern.Cards
                 lobbyUI.OnAutoPickDefaultChanged += HandleLobbyAutoPickChanged;
                 lobbyUI.OnHighFxChanged += HandleLobbyHighFxChanged;
                 lobbyUI.OnBotTurnTimerChanged += HandleLobbyBotTurnTimerChanged;
+                lobbyUI.OnServerModeChanged += HandleLobbyServerModeChanged;
             }
             if (authService != null)
                 authService.OnAuthStateChanged += HandleAuthStateChanged;
@@ -389,6 +395,7 @@ namespace ArcaneTavern.Cards
                 lobbyUI.OnAutoPickDefaultChanged -= HandleLobbyAutoPickChanged;
                 lobbyUI.OnHighFxChanged -= HandleLobbyHighFxChanged;
                 lobbyUI.OnBotTurnTimerChanged -= HandleLobbyBotTurnTimerChanged;
+                lobbyUI.OnServerModeChanged -= HandleLobbyServerModeChanged;
             }
             if (authService != null)
                 authService.OnAuthStateChanged -= HandleAuthStateChanged;
@@ -450,16 +457,29 @@ namespace ArcaneTavern.Cards
             matchHUD?.ShowToast($"★ {who} เชื่อมต่อกลับเข้าสู่แมตช์แล้ว", new Color(0.42f, 0.96f, 0.62f, 1f), 3.5f);
         }
 
-        private void HandleLobbyJoinQueue(string deckId) => wsClient?.SendQueueJoin("Player", deckId);
-        private void HandleLobbyCreateRoom(string deckId) => wsClient?.SendRoomCreate("Player", deckId);
-        private void HandleLobbyJoinRoom(string code, string deckId) => wsClient?.SendRoomJoin(code, "Player", deckId);
-        private void HandleLobbyJoinQueueDeck(OnlineDeckSubmissionDto deck) => wsClient?.SendQueueJoin("Player", deck);
-        private void HandleLobbyCreateRoomDeck(OnlineDeckSubmissionDto deck) => wsClient?.SendRoomCreate("Player", deck);
-        private void HandleLobbyJoinRoomDeck(string code, OnlineDeckSubmissionDto deck) => wsClient?.SendRoomJoin(code, "Player", deck);
+        private void HandleLobbyJoinQueue(string deckId) => wsClient?.SendQueueJoin(CurrentPlayerName, deckId);
+        private void HandleLobbyCreateRoom(string deckId) => wsClient?.SendRoomCreate(CurrentPlayerName, deckId);
+        private void HandleLobbyJoinRoom(string code, string deckId) => wsClient?.SendRoomJoin(code, CurrentPlayerName, deckId);
+        private void HandleLobbyJoinQueueDeck(OnlineDeckSubmissionDto deck) => wsClient?.SendQueueJoin(CurrentPlayerName, deck);
+        private void HandleLobbyCreateRoomDeck(OnlineDeckSubmissionDto deck) => wsClient?.SendRoomCreate(CurrentPlayerName, deck);
+        private void HandleLobbyJoinRoomDeck(string code, OnlineDeckSubmissionDto deck) => wsClient?.SendRoomJoin(code, CurrentPlayerName, deck);
         private void HandleReconnectClicked() => wsClient?.Connect();
         private void HandleLobbyAutoPickChanged(bool enabled) => matchHUD?.SetAutoPickMana(enabled);
         private void HandleLobbyHighFxChanged(bool enabled) => matchHUD?.SetHighFx(enabled);
         private void HandleLobbyBotTurnTimerChanged(bool enabled) => _botTurnTimerEnabled = enabled;
+
+        private void HandleLobbyServerModeChanged(bool useOnline)
+        {
+            if (_serverBootstrap == null)
+                _serverBootstrap = FindAnyObjectByType<LocalServerBootstrap>(FindObjectsInactive.Include);
+            _serverBootstrap?.SwitchServerMode(useOnline);
+            if (wsClient != null)
+            {
+                authService?.ConfigureServerUrl(wsClient.HttpBaseUrl);
+                lobbyUI?.SetServerModeVisuals(useOnline, wsClient.ServerUrl);
+                lobbyUI?.SetConnectionStatus(false, useOnline ? "กำลังเชื่อมต่อ Render..." : "กำลังเริ่ม Server ในเครื่อง...", 0);
+            }
+        }
 
         private void HandleAuthStateChanged()
         {

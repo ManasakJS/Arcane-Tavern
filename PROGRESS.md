@@ -21,7 +21,7 @@
     - **Wave A:** Static Lobby Camera, Ember & Time Cast modals, Opponent Card Reveal, Emotes, Online PvP Auto-Reconnect & Rewards Toast, Post-Match Turning Points Recap, Special Card Tags.
     - **Wave B:** Custom 40-Card Deck Builder, `DeckCodeCodec.cs` (`ARCANE1:`), `CustomDeckStorage.cs`, Custom tab + Code Modal, Custom `OnlineDeckSubmissionDto` Bot/PvP submission.
     - **Wave C:** PvE Story Campaign (7 บท / 70 ด่าน / 2 ฉากจบ `dawn` & `one-more-night`), Card Practice จากคลังการ์ด, Guided Tutorial 45 ขั้นตอน.
-  - **Next Step:** Feature parity เสร็จครบ Waves A–D แล้ว + ตั้งค่า Auto-Deploy Filter ใน [render.yaml](file:///d:/Arcane-Tavern/render.yaml) (`buildFilter.ignoredPaths` ยกเว้น `unity-client/**`), อัปเดต [unity-client/.gitignore](file:///d:/Arcane-Tavern/unity-client/.gitignore) (`CardArt/` & `Audio/`), [unity-client/README.md](file:///d:/Arcane-Tavern/unity-client/README.md) และ [scripts/build-unity-win64.ps1](file:///d:/Arcane-Tavern/scripts/build-unity-win64.ps1) สำหรับแพ็ก `.exe` + Setup Installer เรียบร้อย — พร้อมเข้าสู่ช่วง **3D VFX / Visual Polish & Steam/Mobile Packaging** ตามแผนต่อไป
+  - **Next Step:** Feature parity เสร็จครบ Waves A–D แล้ว + ตั้งค่า Render Online Default (`wss://arcane-tavern-5vma.onrender.com/ws`) คู่กับตัวสลับ **ออนไลน์ (Render) ↔ ออฟไลน์ (Local 3001)** ใน Settings + Auto-Deploy Filter ([render.yaml](file:///d:/Arcane-Tavern/render.yaml)) + [scripts/build-unity-win64.ps1](file:///d:/Arcane-Tavern/scripts/build-unity-win64.ps1) — พร้อมเข้าสู่ช่วง **3D VFX / Visual Polish & Steam/Mobile Packaging** ตามแผนต่อไป
 
 ## 1b. Earlier Snapshot (2026-12-12)
 

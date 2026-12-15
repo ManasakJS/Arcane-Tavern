@@ -16,6 +16,10 @@ namespace ArcaneTavern.Net
     /// </summary>
     public class LocalServerBootstrap : MonoBehaviour
     {
+        public const string OnlineRenderWsUrl = "wss://arcane-tavern-5vma.onrender.com/ws";
+        public const string LocalWsUrl = "ws://localhost:3001/ws";
+        private const string ServerModePrefKey = "arcane_server_mode";
+
         [SerializeField] private ArcaneWsClient wsClient;
         [SerializeField] private bool autoStartLocalServer = true;
         [SerializeField] private int localPort = 3001;
@@ -24,6 +28,9 @@ namespace ArcaneTavern.Net
         private CancellationTokenSource _cts;
         private volatile bool _readyToConnect;
         private bool _connectDispatched;
+        private bool _isOnlineMode;
+
+        public bool IsOnlineMode => _isOnlineMode;
 
         public void Configure(ArcaneWsClient client, bool enableAutoStart = true, int port = 3001)
         {
@@ -37,8 +44,53 @@ namespace ArcaneTavern.Net
             if (wsClient == null)
                 wsClient = GetComponent<ArcaneWsClient>();
 
-            if (autoStartLocalServer && wsClient != null && IsLocalServerUrl(wsClient.ServerUrl))
-                wsClient.SetAutoConnect(false);
+#if UNITY_EDITOR
+            const string defaultMode = "local";
+#else
+            const string defaultMode = "online";
+#endif
+            string savedMode = PlayerPrefs.GetString(ServerModePrefKey, defaultMode);
+            _isOnlineMode = string.Equals(savedMode, "online", StringComparison.OrdinalIgnoreCase);
+
+            if (wsClient != null)
+            {
+                wsClient.SetServerUrl(_isOnlineMode ? OnlineRenderWsUrl : LocalWsUrl);
+                if (autoStartLocalServer && IsLocalServerUrl(wsClient.ServerUrl))
+                    wsClient.SetAutoConnect(false);
+            }
+        }
+
+        public void SwitchServerMode(bool useOnline)
+        {
+            _isOnlineMode = useOnline;
+            PlayerPrefs.SetString(ServerModePrefKey, useOnline ? "online" : "local");
+            PlayerPrefs.Save();
+
+            if (_cts != null)
+            {
+                _cts.Cancel();
+                _cts.Dispose();
+                _cts = null;
+            }
+
+            if (wsClient == null) return;
+            string targetUrl = useOnline ? OnlineRenderWsUrl : LocalWsUrl;
+            wsClient.SetServerUrl(targetUrl);
+
+            if (useOnline)
+            {
+                ShutdownSpawnedProcess();
+                _readyToConnect = false;
+                _connectDispatched = true;
+                wsClient.Connect(targetUrl);
+            }
+            else
+            {
+                _readyToConnect = false;
+                _connectDispatched = false;
+                _cts = new CancellationTokenSource();
+                _ = EnsureServerAndConnectAsync(_cts.Token);
+            }
         }
 
         private void Start()

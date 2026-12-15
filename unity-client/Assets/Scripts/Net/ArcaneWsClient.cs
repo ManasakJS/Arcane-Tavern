@@ -20,6 +20,12 @@ namespace ArcaneTavern.Net
 
         public void SetAutoConnect(bool value) => autoConnectOnStart = value;
 
+        public void SetServerUrl(string url)
+        {
+            if (!string.IsNullOrWhiteSpace(url))
+                serverUrl = url.Trim();
+        }
+
         private readonly JsonSerializerSettings _jsonSettings = new JsonSerializerSettings
         {
             NullValueHandling = NullValueHandling.Ignore,

@@ -57,6 +57,7 @@ namespace ArcaneTavern.UI
         public event Action<bool> OnAutoPickDefaultChanged;
         public event Action<bool> OnHighFxChanged;
         public event Action<bool> OnBotTurnTimerChanged;
+        public event Action<bool> OnServerModeChanged;
         public event Action<string, OnlineDeckSubmissionDto> OnStartPveStage;
         public event Action<string> OnStartCardPractice;
         public event Action OnStartTutorial;
@@ -274,8 +275,12 @@ namespace ArcaneTavern.UI
         private Image _setLangEnBg;
         private Image _setDayBg;
         private Image _setNightBg;
+        private Text _setServerUrlText;
         private Text _setServerConnText;
         private Text _setBuildVersionText;
+        private Image _setModeOnlineBg;
+        private Image _setModeLocalBg;
+        private bool _isOnlineServerMode;
 
         // Wave D: Pack Shop widgets
         private Text _shopGoldText;
@@ -1453,21 +1458,33 @@ namespace ArcaneTavern.UI
                 new Color(0.14f, 0.17f, 0.26f, 0.96f), Color.white, null, out _setLangEnBg, out _);
             langEnBtn.onClick.AddListener(() => { PlayClick(); ArcaneLocale.SetLocale("en"); });
 
-            UiFactory.CreateFixedText(rightCard, "ServerTitle", _font, 14, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.88f, 0.52f, 1f), "Authoritative Game Server:",
-                new Vector2(0f, 1f), new Vector2(20f, -264f), new Vector2(360f, 24f));
+            UiFactory.CreateFixedText(rightCard, "ServerTitle", _font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.88f, 0.52f, 1f), "เซิร์ฟเวอร์เล่นเกม (Server Mode):",
+                new Vector2(0f, 1f), new Vector2(20f, -242f), new Vector2(246f, 24f));
 
-            UiFactory.CreateFixedText(rightCard, "ServerUrl", _font, 13, FontStyle.Normal, TextAnchor.MiddleLeft,
+            Button modeOnlineBtn = UiFactory.CreateButton(
+                rightCard, "ServerModeOnlineBtn", _font, "★ ออนไลน์ (Render)", 12,
+                new Vector2(1f, 1f), new Vector2(-148f, -226f), new Vector2(122f, 32f),
+                new Color(0.14f, 0.44f, 0.30f, 0.96f), Color.white, null, out _setModeOnlineBg, out _);
+            modeOnlineBtn.onClick.AddListener(() => { PlayClick(); OnServerModeChanged?.Invoke(true); });
+
+            Button modeLocalBtn = UiFactory.CreateButton(
+                rightCard, "ServerModeLocalBtn", _font, "● ออฟไลน์ (Local)", 12,
+                new Vector2(1f, 1f), new Vector2(-20f, -226f), new Vector2(122f, 32f),
+                new Color(0.14f, 0.17f, 0.26f, 0.96f), Color.white, null, out _setModeLocalBg, out _);
+            modeLocalBtn.onClick.AddListener(() => { PlayClick(); OnServerModeChanged?.Invoke(false); });
+
+            _setServerUrlText = UiFactory.CreateFixedText(rightCard, "ServerUrl", _font, 12, FontStyle.Normal, TextAnchor.MiddleLeft,
                 new Color(0.72f, 0.86f, 0.98f, 1f), $"Endpoint: {defaultServerUrl}",
-                new Vector2(0f, 1f), new Vector2(20f, -294f), new Vector2(490f, 24f));
+                new Vector2(0f, 1f), new Vector2(20f, -274f), new Vector2(490f, 22f));
 
             _setServerConnText = UiFactory.CreateFixedText(rightCard, "ServerState", _font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(1f, 0.82f, 0.36f, 1f), "สถานะ: กำลังเชื่อมต่อ...",
-                new Vector2(0f, 1f), new Vector2(20f, -324f), new Vector2(490f, 24f));
+                new Vector2(0f, 1f), new Vector2(20f, -304f), new Vector2(490f, 24f));
 
             _setBuildVersionText = UiFactory.CreateFixedText(rightCard, "BuildVer", _font, 12, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(0.95f, 0.84f, 0.54f, 0.95f), $"Build: {ArcaneLocale.BuildVersionLabel}",
-                new Vector2(0f, 1f), new Vector2(20f, -356f), new Vector2(490f, 22f));
+                new Vector2(0f, 1f), new Vector2(20f, -334f), new Vector2(490f, 22f));
 
             Button setReconnectBtn = UiFactory.CreateButton(
                 rightCard, "SettingsReconnectBtn", _font, "เชื่อมต่อเซิร์ฟเวอร์ใหม่", 14,
@@ -2314,6 +2331,20 @@ namespace ArcaneTavern.UI
                 _setNightBg.color = isNight ? new Color(0.20f, 0.38f, 0.72f, 0.96f) : new Color(0.14f, 0.17f, 0.26f, 0.94f);
             if (_setBuildVersionText != null)
                 _setBuildVersionText.text = $"Build: {ArcaneLocale.BuildVersionLabel}";
+            if (_setModeOnlineBg != null)
+                _setModeOnlineBg.color = _isOnlineServerMode ? new Color(0.14f, 0.48f, 0.34f, 0.96f) : new Color(0.13f, 0.16f, 0.24f, 0.94f);
+            if (_setModeLocalBg != null)
+                _setModeLocalBg.color = !_isOnlineServerMode ? new Color(0.18f, 0.44f, 0.72f, 0.96f) : new Color(0.13f, 0.16f, 0.24f, 0.94f);
+        }
+
+        public void SetServerModeVisuals(bool isOnline, string activeEndpoint)
+        {
+            _isOnlineServerMode = isOnline;
+            if (!string.IsNullOrEmpty(activeEndpoint))
+                defaultServerUrl = activeEndpoint;
+            if (_setServerUrlText != null)
+                _setServerUrlText.text = $"Endpoint: {defaultServerUrl}";
+            RefreshSettingsControls();
         }
 
         private void ApplyConnectionVisuals()
