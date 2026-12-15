@@ -87,6 +87,36 @@ namespace ArcaneTavern.VFX
                 cameraShake.AddTrauma(0.20f);
         }
 
+        public void PlayFinalTriggerVFX(Vector3 pos, Color accentColor)
+        {
+            Color soulCol = Color.Lerp(accentColor, new Color(0.68f, 0.32f, 1.0f, 1f), 0.55f);
+            StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.08f, soulCol, 0.35f, 2.8f, 0.45f));
+            SpawnSparkBurst(pos + Vector3.up * 0.24f, soulCol, 28, 2.6f, 0.78f);
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.65f, soulCol, 11f, 5.8f, 0.45f));
+            SpawnFloatingText(pos + Vector3.up * 0.72f, "✦ Final Trigger!", new Color(0.92f, 0.78f, 1.0f, 1f));
+        }
+
+        public void PlayPhaseSleepWaveVFX(Vector3 centerPos, bool isNight)
+        {
+            Color waveCol = isNight
+                ? new Color(0.46f, 0.34f, 0.96f, 1f)
+                : new Color(0.72f, 0.58f, 0.96f, 1f);
+            StartCoroutine(CoShockwaveRing(centerPos + Vector3.up * 0.12f, waveCol, 0.6f, 10.5f, 0.78f));
+            SpawnSparkBurst(centerPos + Vector3.up * 0.26f, waveCol, 26, 3.4f, 0.95f);
+            StartCoroutine(CoTransientLight(centerPos + Vector3.up * 1.4f, waveCol, 8.5f, 10f, 0.70f));
+        }
+
+        public void PlayCreatureSleepVFX(Vector3 pos, bool isNight)
+        {
+            Color dreamCol = isNight
+                ? new Color(0.56f, 0.42f, 1.0f, 1f)
+                : new Color(0.74f, 0.58f, 1.0f, 1f);
+            StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.08f, dreamCol, 0.25f, 1.85f, 0.48f));
+            SpawnSparkBurst(pos + Vector3.up * 0.26f, dreamCol, 18, 1.4f, 0.95f);
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.65f, dreamCol, 7.5f, 4.2f, 0.48f));
+            SpawnFloatingText(pos + Vector3.up * 0.76f, "Zzz หลับไหล!", new Color(0.78f, 0.64f, 1.0f, 1f));
+        }
+
         public void SpawnFloatingText(Vector3 worldPos, string text, Color color)
         {
             if (floatingTextRoot == null || mainCamera == null) return;

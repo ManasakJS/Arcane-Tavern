@@ -112,7 +112,9 @@ namespace ArcaneTavern.VFX
             IReadOnlyDictionary<string, BoardCard3DView> boardByInstanceId,
             Vector3 opponentHeroPos,
             Vector3 playerHeroPos,
-            IReadOnlyDictionary<string, BoardCard3DView> dyingByInstanceId = null)
+            IReadOnlyDictionary<string, BoardCard3DView> dyingByInstanceId = null,
+            bool defendingPlayerChoosingBlockers = false,
+            bool activelyAimingBlocker = false)
         {
             EnsureMaterials();
 
@@ -148,14 +150,16 @@ namespace ArcaneTavern.VFX
 
                         // Draw directional link FROM blocker -> attacker so defender's intercept path reads clearly
                         Vector3 blkPos = blockerView.RestPosition + Vector3.up * 0.24f;
-                        DrawLink(used++, blkPos, attPos, pairCol, isBlockedPair: true, arcHeight: 0.72f);
+                        DrawLink(used++, blkPos, attPos, pairCol, isBlockedPair: true, arcHeight: 0.72f, alphaScale: 1f, widthScale: 1f);
                     }
                 }
                 else
                 {
-                    // Bold crimson arc from unblocked attacker -> enemy Hero
+                    // Bold crimson arc from unblocked attacker -> enemy Hero (softened while defender picks blockers)
                     Color crimson = new Color(1.0f, 0.24f, 0.20f, 1f);
-                    DrawLink(used++, attPos, heroDest, crimson, isBlockedPair: false, arcHeight: 0.88f);
+                    float unblockedAlpha = defendingPlayerChoosingBlockers ? (activelyAimingBlocker ? 0.26f : 0.48f) : 1f;
+                    float unblockedWidth = defendingPlayerChoosingBlockers ? 0.65f : 1f;
+                    DrawLink(used++, attPos, heroDest, crimson, isBlockedPair: false, arcHeight: 0.88f, alphaScale: unblockedAlpha, widthScale: unblockedWidth);
                 }
             }
 
@@ -177,7 +181,7 @@ namespace ArcaneTavern.VFX
             return false;
         }
 
-        private void DrawLink(int poolIndex, Vector3 p0, Vector3 p2, Color tint, bool isBlockedPair, float arcHeight)
+        private void DrawLink(int poolIndex, Vector3 p0, Vector3 p2, Color tint, bool isBlockedPair, float arcHeight, float alphaScale = 1f, float widthScale = 1f)
         {
             LinkVisual link = GetOrCreateLink(poolIndex);
             link.Root.SetActive(true);
@@ -192,17 +196,18 @@ namespace ArcaneTavern.VFX
                 _outlinePositions[i] = pt - Vector3.up * 0.015f;
             }
 
-            float outlineWidth = isBlockedPair ? 0.185f : 0.175f;
-            float coreWidth = isBlockedPair ? 0.105f : 0.095f;
+            float outlineWidth = (isBlockedPair ? 0.185f : 0.175f) * widthScale;
+            float coreWidth = (isBlockedPair ? 0.105f : 0.095f) * widthScale;
 
+            Color outlineCol = new Color(0.03f, 0.04f, 0.07f, 0.92f * alphaScale);
             link.OutlineLine.startWidth = outlineWidth;
             link.OutlineLine.endWidth = outlineWidth * 0.88f;
-            link.OutlineLine.startColor = new Color(0.03f, 0.04f, 0.07f, 0.92f);
-            link.OutlineLine.endColor = new Color(0.03f, 0.04f, 0.07f, 0.92f);
+            link.OutlineLine.startColor = outlineCol;
+            link.OutlineLine.endColor = outlineCol;
             link.OutlineLine.SetPositions(_outlinePositions);
 
             Color coreCol = Color.Lerp(tint, Color.white, 0.15f);
-            coreCol.a = 0.98f;
+            coreCol.a = 0.98f * alphaScale;
             if (link.CoreMatInstance != null)
                 link.CoreMatInstance.SetColor(BaseColorId, coreCol);
             link.CoreLine.startWidth = coreWidth;
@@ -214,16 +219,18 @@ namespace ArcaneTavern.VFX
             // Animated directional pulse beads moving from p0 -> p2
             float speed = isBlockedPair ? 0.72f : 0.85f;
             float baseOffset = (Time.time * speed) % 1f;
+            Color beadCol = Color.Lerp(tint, Color.white, 0.35f);
+            beadCol.a *= alphaScale;
             for (int b = 0; b < BeadsPerLink; b++)
             {
                 float t = (baseOffset + b / (float)BeadsPerLink) % 1f;
                 float inv = 1f - t;
                 Vector3 beadPos = inv * inv * p0 + 2f * inv * t * p1 + t * t * p2 + Vector3.up * 0.02f;
                 link.Beads[b].transform.position = beadPos;
-                float s = Mathf.Lerp(0.11f, 0.16f, Mathf.Sin(t * Mathf.PI));
+                float s = Mathf.Lerp(0.11f, 0.16f, Mathf.Sin(t * Mathf.PI)) * Mathf.Lerp(0.75f, 1f, widthScale);
                 link.Beads[b].transform.localScale = Vector3.one * s;
 
-                _propBlock.SetColor(BaseColorId, Color.Lerp(tint, Color.white, 0.35f));
+                _propBlock.SetColor(BaseColorId, beadCol);
                 link.BeadRenderers[b].SetPropertyBlock(_propBlock);
             }
 
@@ -241,14 +248,18 @@ namespace ArcaneTavern.VFX
             }
 
             // Endpoints (Start Anchor & Target Impact Disc)
+            Color startCol = tint;
+            startCol.a *= alphaScale;
             link.StartMarker.transform.position = p0;
-            link.StartMarker.transform.localScale = new Vector3(0.22f, 0.04f, 0.22f);
-            _propBlock.SetColor(BaseColorId, tint);
+            link.StartMarker.transform.localScale = new Vector3(0.22f * widthScale, 0.04f, 0.22f * widthScale);
+            _propBlock.SetColor(BaseColorId, startCol);
             link.StartRenderer.SetPropertyBlock(_propBlock);
 
+            Color endCol = Color.Lerp(tint, Color.white, 0.25f);
+            endCol.a *= alphaScale;
             link.EndMarker.transform.position = p2 + Vector3.up * 0.02f;
-            link.EndMarker.transform.localScale = new Vector3(0.28f * pulse, 0.05f, 0.28f * pulse);
-            _propBlock.SetColor(BaseColorId, Color.Lerp(tint, Color.white, 0.25f));
+            link.EndMarker.transform.localScale = new Vector3(0.28f * pulse * widthScale, 0.05f, 0.28f * pulse * widthScale);
+            _propBlock.SetColor(BaseColorId, endCol);
             link.EndRenderer.SetPropertyBlock(_propBlock);
         }
 

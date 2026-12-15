@@ -27,6 +27,7 @@ namespace ArcaneTavern.Cards
 
         private Vector3 _restPosition;
         private Transform _visualRoot;
+        private BoxCollider _boxCollider;
         private Renderer _chassisRenderer;
         private Renderer _trimRenderer;
         private Renderer _frameOverlayRenderer;
@@ -76,6 +77,8 @@ namespace ArcaneTavern.Cards
         private bool _isDeclaredBlocker;
         private bool _isBlockable;
         private bool _isAttackable;
+        private bool _isValidBlockTarget;
+        private bool _dimmedForBlockSelection;
         private bool _hasValidAbility;
         private bool _dimInactive;
         private bool _isTapped;
@@ -85,6 +88,7 @@ namespace ArcaneTavern.Cards
         private bool _isFlying;
         private bool _isFrozen;
         private bool _isAsleep;
+        private bool _suppressSleepVisual;
         private bool _hasBurn;
         private bool _hasBleed;
         private bool _hasPoison;
@@ -203,6 +207,7 @@ namespace ArcaneTavern.Cards
         {
             _restPosition = restPos;
             _propBlock = new MaterialPropertyBlock();
+            _boxCollider = GetComponent<BoxCollider>();
 
             GameObject visualGo = new GameObject("VisualRoot");
             visualGo.transform.SetParent(transform, false);
@@ -720,7 +725,8 @@ namespace ArcaneTavern.Cards
         {
             StatusEffectsDto st = minion?.statuses;
             _isFrozen = st != null && (st.freeze > 0 || st.innateFreeze);
-            _isAsleep = st != null && st.sleep > 0;
+            bool showSleep = st != null && st.sleep > 0 && !_suppressSleepVisual;
+            _isAsleep = showSleep;
             _hasBurn = st != null && st.burn > 0;
             _hasBleed = st != null && (st.bleeding > 0 || st.laceration > 0);
             _hasPoison = st != null && st.poison > 0;
@@ -734,7 +740,7 @@ namespace ArcaneTavern.Cards
                     string lbl = st.innateFreeze && st.freeze == 0 ? "❄ แช่แข็งถาวร" : (st.freeze > 1 ? $"❄ แช่แข็ง x{st.freeze}" : "❄ แช่แข็ง");
                     ApplyPill(_statusPills[idx++], lbl, new Color(0.06f, 0.36f, 0.62f, 0.96f), new Color(0.54f, 0.94f, 1.0f, 1f), Color.white);
                 }
-                if (st.sleep > 0 && idx < _statusPills.Count)
+                if (showSleep && idx < _statusPills.Count)
                 {
                     string lbl = st.sleep > 1 ? $"Zzz หลับ x{st.sleep}" : "Zzz หลับ";
                     ApplyPill(_statusPills[idx++], lbl, new Color(0.26f, 0.12f, 0.52f, 0.96f), new Color(0.76f, 0.60f, 1.0f, 1f), Color.white);
@@ -881,6 +887,14 @@ namespace ArcaneTavern.Cards
                 _abilityPillGo.SetActive(hasValidAbility);
         }
 
+        public void SetSuppressSleepVisual(bool suppress)
+        {
+            if (_suppressSleepVisual == suppress) return;
+            _suppressSleepVisual = suppress;
+            if (ServerMinion != null)
+                RefreshStatusesDisplay(ServerMinion);
+        }
+
         public void SetCombatFlags(
             bool attackable,
             bool declaredAttacker,
@@ -897,12 +911,26 @@ namespace ArcaneTavern.Cards
             _dimInactive = dimInactive;
 
             if (_inactiveDimOverlay != null)
-                _inactiveDimOverlay.color = dimInactive ? new Color(0.02f, 0.03f, 0.06f, 0.42f) : Color.clear;
+                _inactiveDimOverlay.color = (_dimInactive || _dimmedForBlockSelection)
+                    ? new Color(0.02f, 0.03f, 0.06f, _dimmedForBlockSelection ? 0.52f : 0.42f)
+                    : Color.clear;
 
             if (_zzzBadgeGo != null)
                 _zzzBadgeGo.SetActive(showZzz && _combatPairNumber <= 0 && !attackable && !declaredAttacker);
 
             RefreshCombatPill();
+        }
+
+        public void SetBlockerTargetVisual(bool isValidBlockTarget, bool dimInvalid)
+        {
+            if (_isDying) return;
+            _isValidBlockTarget = isValidBlockTarget;
+            _dimmedForBlockSelection = dimInvalid;
+
+            if (_inactiveDimOverlay != null)
+                _inactiveDimOverlay.color = (_dimInactive || _dimmedForBlockSelection)
+                    ? new Color(0.02f, 0.03f, 0.06f, _dimmedForBlockSelection ? 0.52f : 0.42f)
+                    : Color.clear;
         }
 
         public void SetCombatPairBadge(int pairNumber, Color pairColor, bool isAttacker)
@@ -1004,6 +1032,12 @@ namespace ArcaneTavern.Cards
                 _visualRoot.localPosition = Vector3.Lerp(_visualRoot.localPosition, targetLocalPos, k);
                 _visualRoot.localRotation = Quaternion.Slerp(_visualRoot.localRotation, targetRot, k);
                 _visualRoot.localScale = Vector3.Lerp(_visualRoot.localScale, targetScale, k);
+
+                if (_boxCollider != null)
+                {
+                    Vector3 lp = _visualRoot.localPosition;
+                    _boxCollider.center = new Vector3(lp.x, lp.y + 0.04f, lp.z);
+                }
             }
 
             UpdateAuraColor();
@@ -1025,6 +1059,17 @@ namespace ArcaneTavern.Cards
                 float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 6f);
                 auraCol = new Color(1.0f * pulse, 0.82f * pulse, 0.24f * pulse, 0.95f);
                 rimCol = new Color(1.0f, 0.86f, 0.24f, 0.95f);
+            }
+            else if (_isValidBlockTarget)
+            {
+                float pulse = 0.78f + 0.22f * Mathf.Sin(Time.time * 8f);
+                auraCol = Color.Lerp(new Color(0.18f, 0.90f, 1.0f, 0.98f), new Color(1.0f, 0.88f, 0.30f, 0.98f), 0.35f * pulse);
+                rimCol = new Color(0.32f, 0.96f, 1.0f, 1.0f);
+            }
+            else if (_dimmedForBlockSelection)
+            {
+                auraCol = new Color(0.28f, 0.10f, 0.12f, 0.35f);
+                rimCol = new Color(0.35f, 0.14f, 0.16f, 0.38f);
             }
             else if (_isDeclaredAttacker || _isAttackTarget)
             {
@@ -1101,6 +1146,7 @@ namespace ArcaneTavern.Cards
 
             if (_auraRenderer != null)
             {
+                if (_propBlock == null) _propBlock = new MaterialPropertyBlock();
                 _auraRenderer.GetPropertyBlock(_propBlock);
                 _propBlock.SetColor(BaseColorId, auraCol);
                 _auraRenderer.SetPropertyBlock(_propBlock);

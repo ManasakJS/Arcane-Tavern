@@ -50,6 +50,10 @@ namespace ArcaneTavern.Arena
         private int _dayNightTurnsElapsed;
         private float _lastBlend;
         private bool _tooltipOpen;
+        private bool _hasCachedText;
+        private bool _cachedTextIsNight;
+        private int _cachedTextElapsed;
+        private bool _cachedTextInMatch;
 
         private RectTransform _spineFillRect;
         private Image _spineTrackImg;
@@ -168,16 +172,22 @@ namespace ArcaneTavern.Arena
 
             if (sunIconImage != null)
             {
+                float sunFade = Mathf.Clamp01(_lastBlend * 1.35f);
                 Color c = sunIconImage.color;
                 c.a = Mathf.Clamp01(1f - _lastBlend * 1.4f);
                 sunIconImage.color = c;
+                float sunScale = Mathf.Lerp(1.0f, 0.84f, sunFade);
+                sunIconImage.rectTransform.localScale = new Vector3(sunScale, sunScale, 1f);
             }
 
             if (moonIconImage != null)
             {
+                float moonRise = Mathf.Clamp01((_lastBlend - 0.20f) * 1.35f);
                 Color c = moonIconImage.color;
                 c.a = Mathf.Clamp01((_lastBlend - 0.25f) * 1.4f);
                 moonIconImage.color = c;
+                float moonScale = Mathf.Lerp(0.84f, 1.0f, moonRise);
+                moonIconImage.rectTransform.localScale = new Vector3(moonScale, moonScale, 1f);
             }
 
             if (capsuleBackground != null)
@@ -540,24 +550,28 @@ namespace ArcaneTavern.Arena
             if (!_hybridBuilt) return;
 
             bool isNight = _inLiveMatch ? _matchTimeIsNight : (_lastBlend >= 0.5f);
+            bool visualIsNight = _lastBlend >= 0.5f;
             int elapsed = _inLiveMatch ? Mathf.Clamp(_dayNightTurnsElapsed, 0, CycleTurns) : 0;
             int turnsLeft = Mathf.Clamp(CycleTurns - elapsed, 0, CycleTurns);
             bool isUrgent = _inLiveMatch && turnsLeft <= 2;
             float progress = elapsed / (float)CycleTurns;
+            float b = _lastBlend;
 
-            // Vertical Thread & Progress Fill
+            // Vertical Thread & Progress Fill (smoothly blended via _lastBlend)
             if (_spineTrackImg != null)
             {
-                _spineTrackImg.color = isNight
-                    ? new Color(0.73f, 0.90f, 0.99f, 0.45f)
-                    : new Color(0.99f, 0.83f, 0.30f, 0.48f);
+                _spineTrackImg.color = Color.Lerp(
+                    new Color(0.99f, 0.83f, 0.30f, 0.48f),
+                    new Color(0.73f, 0.90f, 0.99f, 0.45f),
+                    b);
             }
             if (_spineFillRect != null && _spineFillImg != null)
             {
                 _spineFillRect.sizeDelta = new Vector2(0f, SpineHeight * progress);
-                _spineFillImg.color = isNight
-                    ? new Color(0.73f, 0.90f, 0.99f, 0.96f)
-                    : new Color(1.0f, 0.82f, 0.28f, 0.96f);
+                _spineFillImg.color = Color.Lerp(
+                    new Color(1.0f, 0.82f, 0.28f, 0.96f),
+                    new Color(0.73f, 0.90f, 0.99f, 0.96f),
+                    b);
             }
 
             // 5 Progressive Phase Beads (matching SunMoonDial.tsx)
@@ -569,7 +583,7 @@ namespace ArcaneTavern.Arena
                 float size = isCurrentBead ? 20f : 15f;
                 _beadRects[i].sizeDelta = new Vector2(size, size);
 
-                if (!isNight)
+                if (!visualIsNight)
                 {
                     _beadBgImages[i].color = isCurrentBead
                         ? new Color(0.99f, 0.94f, 0.54f, 0.96f)
@@ -620,30 +634,53 @@ namespace ArcaneTavern.Arena
             if (_finialStarImg != null)
             {
                 if (finialStarSprite != null) _finialStarImg.sprite = finialStarSprite;
-                _finialStarImg.color = isNight
-                    ? new Color(0.73f, 0.90f, 0.99f, 0.98f)
-                    : new Color(0.99f, 0.83f, 0.30f, 0.98f);
+                _finialStarImg.color = Color.Lerp(
+                    new Color(0.99f, 0.83f, 0.30f, 0.98f),
+                    new Color(0.73f, 0.90f, 0.99f, 0.98f),
+                    b);
             }
 
-            // Countdown Badge
-            if (_countdownText != null)
-                _countdownText.text = turnsLeft.ToString();
-
+            // Countdown Badge colors (smoothly blended)
             if (!isUrgent && _countdownBadgeBg != null && _countdownBadgeOutline != null && _countdownText != null)
             {
-                if (isNight)
-                {
-                    _countdownBadgeBg.color = new Color(0.02f, 0.04f, 0.12f, 0.78f);
-                    _countdownBadgeOutline.effectColor = new Color(0.49f, 0.82f, 0.99f, 0.68f);
-                    _countdownText.color = new Color(0.73f, 0.90f, 0.99f, 1f);
-                }
-                else
-                {
-                    _countdownBadgeBg.color = new Color(0.04f, 0.03f, 0.02f, 0.72f);
-                    _countdownBadgeOutline.effectColor = new Color(0.96f, 0.75f, 0.28f, 0.68f);
-                    _countdownText.color = new Color(0.99f, 0.90f, 0.54f, 1f);
-                }
+                _countdownBadgeBg.color = Color.Lerp(
+                    new Color(0.04f, 0.03f, 0.02f, 0.72f),
+                    new Color(0.02f, 0.04f, 0.12f, 0.78f),
+                    b);
+                _countdownBadgeOutline.effectColor = Color.Lerp(
+                    new Color(0.96f, 0.75f, 0.28f, 0.68f),
+                    new Color(0.49f, 0.82f, 0.99f, 0.68f),
+                    b);
+                _countdownText.color = Color.Lerp(
+                    new Color(0.99f, 0.90f, 0.54f, 1f),
+                    new Color(0.73f, 0.90f, 0.99f, 1f),
+                    b);
             }
+
+            if (_tooltipOutline != null)
+            {
+                _tooltipOutline.effectColor = Color.Lerp(
+                    new Color(0.94f, 0.72f, 0.28f, 0.78f),
+                    new Color(0.45f, 0.76f, 0.98f, 0.78f),
+                    b);
+            }
+
+            // Zero-GC cached text formatting: only reformat when phase/turn state actually changes
+            if (_hasCachedText &&
+                _cachedTextIsNight == isNight &&
+                _cachedTextElapsed == elapsed &&
+                _cachedTextInMatch == _inLiveMatch)
+            {
+                return;
+            }
+
+            _hasCachedText = true;
+            _cachedTextIsNight = isNight;
+            _cachedTextElapsed = elapsed;
+            _cachedTextInMatch = _inLiveMatch;
+
+            if (_countdownText != null)
+                _countdownText.text = turnsLeft.ToString();
 
             // Thai Tooltip Content
             if (_tooltipPanel != null)
@@ -678,13 +715,6 @@ namespace ArcaneTavern.Arena
                     _tooltipCountdownText.text = turnsLeft <= 1
                         ? $"สิ้นสุดเทิร์นนี้จะเปลี่ยนเข้าสู่ช่วง {nextPhase}"
                         : $"อีก {turnsLeft} เทิร์น เวลาในอารีนาจะสลับเป็น {nextPhase}";
-                }
-
-                if (_tooltipOutline != null)
-                {
-                    _tooltipOutline.effectColor = isNight
-                        ? new Color(0.45f, 0.76f, 0.98f, 0.78f)
-                        : new Color(0.94f, 0.72f, 0.28f, 0.78f);
                 }
             }
         }

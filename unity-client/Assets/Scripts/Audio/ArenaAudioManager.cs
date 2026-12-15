@@ -27,6 +27,8 @@ namespace ArcaneTavern.Audio
         private readonly AudioSource[] _sfxPool = new AudioSource[6];
         private int _sfxCursor;
         private string _currentBgmKey;
+        private Coroutine _bgmFadeRoutine;
+        private float _bgmFadeMultiplier = 1f;
         private float _masterVolume = 1f;
         private bool _isMuted;
         private bool _bgmMuted;
@@ -136,7 +138,7 @@ namespace ArcaneTavern.Audio
 
         private void ApplyChannelVolumes()
         {
-            float bv = EffectiveBgmVolume;
+            float bv = EffectiveBgmVolume * _bgmFadeMultiplier;
             float sv = EffectiveSfxVolume;
             if (_bgmSource != null) _bgmSource.volume = bv;
             for (int i = 0; i < _sfxPool.Length; i++)
@@ -244,10 +246,62 @@ namespace ArcaneTavern.Audio
 
         private void PlayBgmClip(AudioClip clip)
         {
-            if (_bgmSource == null) return;
+            if (_bgmSource == null || clip == null) return;
+            if (_bgmFadeRoutine != null)
+            {
+                StopCoroutine(_bgmFadeRoutine);
+                _bgmFadeRoutine = null;
+            }
+
+            if (_bgmSource.isPlaying && _bgmSource.clip != null && _bgmSource.clip != clip)
+            {
+                _bgmFadeRoutine = StartCoroutine(CoCrossfadeBgm(clip, 0.70f, 1.05f));
+                return;
+            }
+
+            _bgmFadeMultiplier = 1f;
             _bgmSource.clip = clip;
             _bgmSource.volume = EffectiveBgmVolume;
             _bgmSource.Play();
+        }
+
+        private IEnumerator CoCrossfadeBgm(AudioClip nextClip, float fadeOutSeconds, float fadeInSeconds)
+        {
+            float startMult = _bgmFadeMultiplier;
+            float outDur = Mathf.Max(0.05f, fadeOutSeconds);
+            float elapsed = 0f;
+            while (elapsed < outDur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                _bgmFadeMultiplier = Mathf.Lerp(startMult, 0f, Mathf.Clamp01(elapsed / outDur));
+                if (_bgmSource != null)
+                    _bgmSource.volume = EffectiveBgmVolume * _bgmFadeMultiplier;
+                yield return null;
+            }
+
+            _bgmFadeMultiplier = 0f;
+            if (_bgmSource != null)
+            {
+                _bgmSource.clip = nextClip;
+                _bgmSource.volume = 0f;
+                _bgmSource.Play();
+            }
+
+            float inDur = Mathf.Max(0.05f, fadeInSeconds);
+            elapsed = 0f;
+            while (elapsed < inDur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                _bgmFadeMultiplier = Mathf.Clamp01(elapsed / inDur);
+                if (_bgmSource != null)
+                    _bgmSource.volume = EffectiveBgmVolume * _bgmFadeMultiplier;
+                yield return null;
+            }
+
+            _bgmFadeMultiplier = 1f;
+            if (_bgmSource != null)
+                _bgmSource.volume = EffectiveBgmVolume;
+            _bgmFadeRoutine = null;
         }
 
         private void PlayOneShotPooled(AudioClip clip, float vol)
