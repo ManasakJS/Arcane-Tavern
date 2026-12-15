@@ -41,6 +41,7 @@ namespace ArcaneTavern.VFX
         private readonly Vector3[] _corePositions = new Vector3[CurvePoints];
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private RuneTrail runeTrail;
 
         public void Configure(Material additiveBeadMat, Material reticleRingMat)
         {
@@ -184,6 +185,17 @@ namespace ArcaneTavern.VFX
 
         public void ShowArc(Vector3 startWorld, Vector3 endWorld, Color tint, bool lockedOnTarget = false)
         {
+            if (!runeTrail) runeTrail = RuneTrail.Create(transform, true);
+            if (runeTrail.IsReady)
+            {
+                _isVisible = true;
+                if (_visualRoot) _visualRoot.SetActive(false);
+                var mode = tint.r > .9f && tint.g < .5f ? RuneTrail.Kind.Attack
+                    : tint.b > .8f && tint.r < .35f ? RuneTrail.Kind.Block : RuneTrail.Kind.Choose;
+                runeTrail.Set(startWorld + Vector3.up * .25f, endWorld + Vector3.up * .10f,
+                    mode, apexHeight, lockedOnTarget, 1f, 1f);
+                return;
+            }
             EnsureCreated();
             _isVisible = true;
             _visualRoot.SetActive(true);
@@ -316,6 +328,7 @@ namespace ArcaneTavern.VFX
 
         public void Hide()
         {
+            if (runeTrail) runeTrail.gameObject.SetActive(false);
             if (!_isVisible && _visualRoot == null) return;
             _isVisible = false;
 

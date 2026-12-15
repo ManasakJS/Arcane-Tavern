@@ -39,6 +39,7 @@ namespace ArcaneTavern.VFX
 
         public void PlaySummonVFX(Vector3 pos, Color themeColor, bool isLegendary)
         {
+            ArcaneSigil.Emit(transform, pos, themeColor, ArcaneSigil.Phase.Summon, isLegendary);
             StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.05f, themeColor, 0.4f, isLegendary ? 3.2f : 2.2f, 0.38f));
             SpawnSparkBurst(pos + Vector3.up * 0.14f, themeColor, isLegendary ? 34 : 24, 2.8f, 0.72f);
             StartCoroutine(CoTransientLight(pos + Vector3.up * 0.65f, themeColor, isLegendary ? 14f : 10f, 6.0f, 0.55f));
@@ -64,6 +65,7 @@ namespace ArcaneTavern.VFX
 
         public void PlaySpellProjectileVFX(Vector3 from, Vector3 to, Color coreColor, Action onImpact)
         {
+            ArcaneSigil.Emit(transform, from, coreColor, ArcaneSigil.Phase.Cast);
             StartCoroutine(CoSpellProjectile(from, to, coreColor, onImpact));
         }
 
@@ -78,6 +80,7 @@ namespace ArcaneTavern.VFX
 
         public void PlayCardDestroyVFX(Vector3 pos, Color themeColor)
         {
+            ArcaneSigil.Emit(transform, pos, themeColor, ArcaneSigil.Phase.Depart);
             Color shatterCol = Color.Lerp(themeColor, new Color(1.0f, 0.36f, 0.18f, 1f), 0.55f);
             StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.08f, shatterCol, 0.35f, 2.4f, 0.34f));
             SpawnSparkBurst(pos + Vector3.up * 0.20f, shatterCol, 36, 3.8f, 0.65f);
