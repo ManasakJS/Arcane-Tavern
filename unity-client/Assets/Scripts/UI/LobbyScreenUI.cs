@@ -3622,6 +3622,8 @@ namespace ArcaneTavern.UI
             var auth = FindAnyObjectByType<FirebaseAuthService>(FindObjectsInactive.Include);
             if (_authNameInput != null && auth != null)
                 _authNameInput.text = auth.EffectiveDisplayName;
+            if (_authEmailInput != null && auth != null && string.IsNullOrEmpty(_authEmailInput.text) && !string.IsNullOrEmpty(auth.SavedEmail))
+                _authEmailInput.text = auth.SavedEmail;
             RefreshAccountVisuals();
             _authModalRoot.SetActive(true);
         }

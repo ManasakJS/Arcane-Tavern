@@ -23,6 +23,7 @@ namespace ArcaneTavern.Cards
         public string CardId => ServerCard != null ? ServerCard.cardId : (Instance != null ? Instance.def.id : string.Empty);
         public RectTransform Rect { get; private set; }
         public bool AnchorCardDuringDrag { get; set; }
+        public bool IsDragging => _isDragging;
 
         private HandControllerUI _owner;
         private CanvasGroup _canvasGroup;

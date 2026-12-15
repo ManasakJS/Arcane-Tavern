@@ -6,7 +6,16 @@
 
 ## 1. Current Snapshot (2026-12-16)
 
-- **Unity 3D Client & Server — Match Interaction Bugfixes, Dynamic Cost Display & Sequential Combat Impact Pacing (Ready for `v0.06`) (Completed):**
+- **Unity 3D Client & Server — Board Click Drag-Lock, Blocker Unassign & Persistent Login (`v0.07` Ready) (Completed):**
+  1. **Stuck Hand-Drag Board Click Lock Fix ([RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs#L2665-L2670), [HandCardUI.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/HandCardUI.cs#L26)):**
+     - เพิ่มตัวล้างสถานะ `_isDraggingHandCard` และ `_isDraggingBlocker` อัตโนมัติใน `Update()` เมื่อไม่ได้กดเมาส์ซ้ายค้าง (กันการค้างเมื่อการ์ดบนมือถูก rebuild/disable กลาง drag จน hover ยังขึ้นแต่คลิกเลือกบล็อก/สกิล Field ไม่ทำงาน), รีเซ็ต `_isDraggingHandCard` ใน `ClearTargetMode()` / `ResetDayNightTransitionState()` / `HandleMatchStart()` / `HandleMatchClosed()`, และเพิ่ม fallback `UpdateBoardHover` ใน `HandleBoardLeftClick()`
+  2. **Blocker Unassign Fix ([combat.ts](file:///d:/Arcane-Tavern/src/engine/combat.ts#L751-L777), [ProtocolModels.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Net/ProtocolModels.cs#L7-L14), [RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs#L3539-L3560)):**
+     - เพิ่ม `AssignBlockerActionDto` พร้อม `[JsonProperty(NullValueHandling = NullValueHandling.Include)]` เพื่อไม่ให้ `ArcaneWsClient` ตัด field `attackerInstanceId: null` ทิ้งเวลายกเลิกบล็อก, ปรับ `handleAssignBlocker` ให้รองรับ `action.attackerInstanceId != null`, และให้คลิกซ้าย/คลิกขวาบนตัวบล็อกที่ถูกกำหนดแล้วสั่งยกเลิกบล็อกได้ทันที
+  3. **Persistent Firebase Login & Email Recall ([FirebaseAuthService.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Net/FirebaseAuthService.cs#L108-L115), [LobbyScreenUI.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/LobbyScreenUI.cs#L3619-L3629)):**
+     - แคช `apiKey` สาธารณะลง `firebase_client_config.json` ใน `persistentDataPath` ทันทีเมื่อดึงจากเซิร์ฟเวอร์สำเร็จ (พร้อม timeout 25s สำหรับ Render cold-start), คง `arcane_fb_refresh_token` ไว้เมื่อเกิด network/timeout ชั่วคราว (ลบเฉพาะเมื่อ Firebase ตอบปฏิเสธ token จริง), และจำ/เติม `arcane_saved_email` ให้อัตโนมัติในหน้า Login (ไม่เก็บ password)
+  - **Verification:** `npx.cmd tsc --noEmit` (0 errors), `npx.cmd tsc -p tsconfig.server.json --noEmit` (0 errors), `npm.cmd test -- --run` (**232/232 Test Files, 2,833/2,833 Tests Passed, 0 Failed, 0 Skipped**), `npm.cmd run build:all` (`dist/` + `dist-server/index.mjs` `2.6mb`), Unity `6000.7.0f1` `script recompile` + `console status` (**`compilationFailed: false`, `consoleErrors: 0`**).
+
+- **Unity 3D Client & Server — Match Interaction Bugfixes, Dynamic Cost Display & Sequential Combat Impact Pacing (`v0.06` Released) (Completed):**
   1. **Combat Clicks & Field Shrine Hitbox ([RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs)):**
      - **Blocker Selection:** รองรับทั้งคลิก 1 ครั้งเพื่อบล็อกผู้บุกที่มีตัวเลือกเดียว (คลิกซ้ำเพื่อยกเลิก), รองรับการลาก-ปล่อยจากตัวป้องกันโดยไม่ถูก `overUi` บล็อก hover (`_isDraggingBlocker`), และแสดงคำแนะนำเมื่อคลิกที่ผู้บุกโดยตรงระหว่าง `DECLARE_BLOCKERS`
      - **MAIN_1 Attacker Click:** เมื่อคลิกมอนสเตอร์ฝั่งเราที่ไม่มีสกิลใน `MAIN_1` ให้สั่ง `ENTER_COMBAT` + `TOGGLE_ATTACKER` ทันที

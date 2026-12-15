@@ -107,6 +107,7 @@ namespace ArcaneTavern.Net
     {
         private const string GuestNamePrefKey = "arcane_guest_display_name";
         private const string RefreshTokenPrefKey = "arcane_fb_refresh_token";
+        private const string SavedEmailPrefKey = "arcane_saved_email";
         private const string ConfigFileName = "firebase_client_config.json";
         private const string FallbackRenderHttpUrl = "https://arcane-tavern-5vma.onrender.com";
 
@@ -139,6 +140,7 @@ namespace ArcaneTavern.Net
         public int ProfileMmr => _profileMmr;
         public string StatusMessage => _statusMessage;
         public string HttpBaseUrl => _httpBaseUrl;
+        public string SavedEmail => PlayerPrefs.GetString(SavedEmailPrefKey, "");
 
         public string EffectiveDisplayName =>
             IsSignedIn && !string.IsNullOrEmpty(_accountDisplayName)
@@ -251,6 +253,7 @@ namespace ArcaneTavern.Net
             yield return CoFirebasePasswordAuth(
                 $"https://identitytoolkit.googleapis.com/v1/accounts:{endpoint}?key={Uri.EscapeDataString(key)}",
                 body,
+                email,
                 overrideName,
                 onDone);
         }
@@ -285,7 +288,7 @@ namespace ArcaneTavern.Net
         {
             if (string.IsNullOrWhiteSpace(baseUrl)) yield break;
             using UnityWebRequest req = UnityWebRequest.Get($"{baseUrl.TrimEnd('/')}/api/auth/client-config");
-            req.timeout = 10;
+            req.timeout = 25;
             yield return req.SendWebRequest();
 
             if (req.result != UnityWebRequest.Result.Success)
@@ -297,12 +300,28 @@ namespace ArcaneTavern.Net
                 if (cfg != null && cfg.ok && cfg.firebaseConfigured && !string.IsNullOrWhiteSpace(cfg.apiKey))
                 {
                     _firebaseApiKey = cfg.apiKey.Trim();
+                    PersistLocalApiKey(_firebaseApiKey);
                     OnAuthStateChanged?.Invoke();
                 }
             }
             catch
             {
                 // Ignore invalid client-config payload
+            }
+        }
+
+        private static void PersistLocalApiKey(string apiKey)
+        {
+            if (string.IsNullOrWhiteSpace(apiKey)) return;
+            try
+            {
+                string cfgPath = Path.Combine(Application.persistentDataPath, ConfigFileName);
+                string json = JsonConvert.SerializeObject(new FirebaseLocalConfigDto { apiKey = apiKey });
+                File.WriteAllText(cfgPath, json, new UTF8Encoding(false));
+            }
+            catch
+            {
+                // Ignore non-fatal cache write failure
             }
         }
 
@@ -407,7 +426,7 @@ namespace ArcaneTavern.Net
             return null;
         }
 
-        private IEnumerator CoFirebasePasswordAuth(string url, string jsonBody, string overrideName, Action<bool, string> onDone)
+        private IEnumerator CoFirebasePasswordAuth(string url, string jsonBody, string email, string overrideName, Action<bool, string> onDone)
         {
             _isBusy = true;
             _statusMessage = "กำลังยืนยันตัวตน...";
@@ -454,11 +473,11 @@ namespace ArcaneTavern.Net
                 ? overrideName
                 : (!string.IsNullOrEmpty(res.displayName) ? res.displayName : _guestDisplayName);
 
+            if (!string.IsNullOrEmpty(email))
+                PlayerPrefs.SetString(SavedEmailPrefKey, email);
             if (!string.IsNullOrEmpty(_refreshToken))
-            {
                 PlayerPrefs.SetString(RefreshTokenPrefKey, _refreshToken);
-                PlayerPrefs.Save();
-            }
+            PlayerPrefs.Save();
 
             if (!string.IsNullOrEmpty(overrideName))
                 yield return CoPatchServerDisplayName(overrideName, null);
@@ -479,18 +498,42 @@ namespace ArcaneTavern.Net
                 yield break;
             }
 
+            _isBusy = true;
+            _statusMessage = "กำลังกู้คืนเซสชันบัญชี...";
+            OnAuthStateChanged?.Invoke();
+
             WWWForm form = new WWWForm();
             form.AddField("grant_type", "refresh_token");
             form.AddField("refresh_token", refreshToken);
 
             using UnityWebRequest req = UnityWebRequest.Post(
                 $"https://securetoken.googleapis.com/v1/token?key={Uri.EscapeDataString(key)}", form);
+            req.timeout = 20;
             yield return req.SendWebRequest();
+            _isBusy = false;
 
             if (req.result != UnityWebRequest.Result.Success)
             {
-                PlayerPrefs.DeleteKey(RefreshTokenPrefKey);
-                onDone?.Invoke(false, "Session expired");
+                long code = req.responseCode;
+                string rawErr = req.downloadHandler?.text ?? string.Empty;
+                bool tokenRejected = code == 400 && (
+                    rawErr.IndexOf("INVALID_REFRESH_TOKEN", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    rawErr.IndexOf("TOKEN_EXPIRED", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    rawErr.IndexOf("USER_DISABLED", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    rawErr.IndexOf("USER_NOT_FOUND", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (tokenRejected)
+                {
+                    _refreshToken = "";
+                    PlayerPrefs.DeleteKey(RefreshTokenPrefKey);
+                    PlayerPrefs.Save();
+                    _statusMessage = "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่";
+                }
+                else
+                {
+                    _statusMessage = "เชื่อมต่อเพื่อกู้คืนเซสชันไม่สำเร็จ (คงข้อมูลเดิมไว้)";
+                }
+                OnAuthStateChanged?.Invoke();
+                onDone?.Invoke(false, _statusMessage);
                 yield break;
             }
 

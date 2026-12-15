@@ -4,6 +4,15 @@ using Newtonsoft.Json;
 
 namespace ArcaneTavern.Net
 {
+    public class AssignBlockerActionDto
+    {
+        public string type = "ASSIGN_BLOCKER";
+        public string playerId = "player";
+        public string blockerInstanceId;
+        [JsonProperty(NullValueHandling = NullValueHandling.Include)]
+        public string attackerInstanceId;
+    }
+
     public class OnlineDeckSubmissionDto
     {
         public string deckId;

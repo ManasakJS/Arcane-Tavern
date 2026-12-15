@@ -856,6 +856,8 @@ namespace ArcaneTavern.Cards
             _queuedServerPackets.Clear();
             ClearAllSuppressedSleepVisuals();
             matchHUD?.ClearHeroVitalsOverrides();
+            _isDraggingHandCard = false;
+            _isDraggingBlocker = false;
             _hasPendingDayNightTransition = false;
             _isHoldingForDayNightTransition = false;
             _isReplayingQueuedPackets = false;
@@ -886,6 +888,7 @@ namespace ArcaneTavern.Cards
             _pendingPveGlobalStage = 0;
             _activeTutorialLessonId = null;
             _tutorialCompleted = false;
+            _isDraggingHandCard = false;
             ClearAllBoardCards();
             ClearTargetMode();
             handUI?.ClearHand();
@@ -947,6 +950,7 @@ namespace ArcaneTavern.Cards
             _recapIds.Clear();
             _pvpRewardBanner = null;
             ResetDayNightTransitionState();
+            _isDraggingHandCard = false;
             ClearAllBoardCards();
             ClearTargetMode();
             lobbyUI?.Hide();
@@ -2663,6 +2667,11 @@ namespace ArcaneTavern.Cards
             if (mouse == null) return;
             Vector2 mousePos = mouse.position.ReadValue();
 
+            if (_isDraggingHandCard && !mouse.leftButton.isPressed)
+                _isDraggingHandCard = false;
+            if (_isDraggingBlocker && !mouse.leftButton.isPressed && !mouse.leftButton.wasReleasedThisFrame)
+                _isDraggingBlocker = false;
+
             if (mouse.rightButton.wasPressedThisFrame && _targetMode != PendingTargetMode.None)
             {
                 ClearTargetMode();
@@ -2695,13 +2704,7 @@ namespace ArcaneTavern.Cards
                             dragAttackers != null &&
                             dragAttackers.Contains(_hoveredCard.InstanceId))
                         {
-                            wsClient?.SendAction(new
-                            {
-                                type = "ASSIGN_BLOCKER",
-                                playerId = "player",
-                                blockerInstanceId = _selectedBlockerId,
-                                attackerInstanceId = _hoveredCard.InstanceId
-                            });
+                            SendAssignBlocker(_selectedBlockerId, _hoveredCard.InstanceId);
                             ClearTargetMode();
                         }
                         else if (_state.combat?.attackers != null && _state.combat.attackers.Contains(_hoveredCard.InstanceId))
@@ -3292,6 +3295,9 @@ namespace ArcaneTavern.Cards
         {
             if (_state == null) return;
 
+            if (_hoveredCard == null && Mouse.current != null)
+                UpdateBoardHover(Mouse.current.position.ReadValue());
+
             // Check graveyard tray / field shrine hits first (only when not actively targeting)
             if (_targetMode == PendingTargetMode.None)
             {
@@ -3395,13 +3401,7 @@ namespace ArcaneTavern.Cards
                         attackers != null &&
                         attackers.Contains(_hoveredCard.InstanceId))
                     {
-                        wsClient?.SendAction(new
-                        {
-                            type = "ASSIGN_BLOCKER",
-                            playerId = "player",
-                            blockerInstanceId = _selectedBlockerId,
-                            attackerInstanceId = _hoveredCard.InstanceId
-                        });
+                        SendAssignBlocker(_selectedBlockerId, _hoveredCard.InstanceId);
                         ClearTargetMode();
                         return;
                     }
@@ -3414,13 +3414,7 @@ namespace ArcaneTavern.Cards
                 }
                 else if (_hoveredCard != null && _hoveredCard.InstanceId == _selectedBlockerId)
                 {
-                    wsClient?.SendAction(new
-                    {
-                        type = "ASSIGN_BLOCKER",
-                        playerId = "player",
-                        blockerInstanceId = _selectedBlockerId,
-                        attackerInstanceId = (string)null
-                    });
+                    SendAssignBlocker(_selectedBlockerId, null);
                     ClearTargetMode();
                     return;
                 }
@@ -3449,22 +3443,19 @@ namespace ArcaneTavern.Cards
                 }
                 if (_state.turnStep == "DECLARE_BLOCKERS" && _state.combat?.defendingPlayer == "player")
                 {
+                    if (TryGetAssignedAttackerForBlocker(_hoveredCard.InstanceId, out _))
+                    {
+                        SendAssignBlocker(_hoveredCard.InstanceId, null);
+                        ClearTargetMode();
+                        return;
+                    }
                     if (_playOptions?.blockOptions != null &&
                         _playOptions.blockOptions.TryGetValue(_hoveredCard.InstanceId, out var validAtk) &&
                         validAtk != null && validAtk.Count > 0)
                     {
                         if (validAtk.Count == 1)
                         {
-                            string soleAttacker = validAtk[0];
-                            bool alreadyBlockingSole = TryGetAssignedAttackerForBlocker(_hoveredCard.InstanceId, out var currentAtk) &&
-                                                        currentAtk == soleAttacker;
-                            wsClient?.SendAction(new
-                            {
-                                type = "ASSIGN_BLOCKER",
-                                playerId = "player",
-                                blockerInstanceId = _hoveredCard.InstanceId,
-                                attackerInstanceId = alreadyBlockingSole ? (string)null : soleAttacker
-                            });
+                            SendAssignBlocker(_hoveredCard.InstanceId, validAtk[0]);
                             ClearTargetMode();
                             return;
                         }
@@ -3524,29 +3515,30 @@ namespace ArcaneTavern.Cards
             matchHUD?.SetPrompt("คลิกหรือลากไปที่มอนสเตอร์ที่กำลังโจมตีเพื่อเข้าสกัดกั้น (คลิกตัวเดิม/คลิกขวาเพื่อยกเลิก)");
         }
 
+        private void SendAssignBlocker(string blockerId, string attackerId)
+        {
+            if (string.IsNullOrEmpty(blockerId)) return;
+            wsClient?.SendAction(new AssignBlockerActionDto
+            {
+                blockerInstanceId = blockerId,
+                attackerInstanceId = attackerId
+            });
+        }
+
         private void HandleBoardRightClick()
         {
+            if (_hoveredCard == null && Mouse.current != null)
+                UpdateBoardHover(Mouse.current.position.ReadValue());
             if (_hoveredCard == null || !_hoveredCard.IsPlayerOwner) return;
 
             if (_state != null &&
                 _state.turnStep == "DECLARE_BLOCKERS" &&
                 _state.combat?.defendingPlayer == "player" &&
-                _state.combat.blockers != null)
+                TryGetAssignedAttackerForBlocker(_hoveredCard.InstanceId, out _))
             {
-                foreach (var kv in _state.combat.blockers)
-                {
-                    if (kv.Value != null && kv.Value.Contains(_hoveredCard.InstanceId))
-                    {
-                        wsClient?.SendAction(new
-                        {
-                            type = "ASSIGN_BLOCKER",
-                            playerId = "player",
-                            blockerInstanceId = _hoveredCard.InstanceId,
-                            attackerInstanceId = (string)null
-                        });
-                        return;
-                    }
-                }
+                SendAssignBlocker(_hoveredCard.InstanceId, null);
+                ClearTargetMode();
+                return;
             }
 
             TryActivateValidAbilityForInstance(_hoveredCard.InstanceId);
@@ -3843,6 +3835,7 @@ namespace ArcaneTavern.Cards
             _pendingResourceColor = null;
             _pendingValidTargets = null;
             _selectedBlockerId = null;
+            _isDraggingHandCard = false;
             _isDraggingBlocker = false;
 
             targetingArc?.Hide();

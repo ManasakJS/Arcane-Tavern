@@ -748,7 +748,7 @@ export function handleAssignBlocker(
     throw new Error('Frozen creature cannot block');
   }
 
-  if (action.attackerInstanceId !== null) {
+  if (action.attackerInstanceId != null) {
     if (!state.combat.attackers.includes(action.attackerInstanceId)) {
       throw new Error(`Target "${action.attackerInstanceId}" is not an attacking creature`);
     }
@@ -769,7 +769,7 @@ export function handleAssignBlocker(
     );
   }
 
-  if (action.attackerInstanceId !== null) {
+  if (action.attackerInstanceId != null) {
     if (!combat.blockers[action.attackerInstanceId]) {
       combat.blockers[action.attackerInstanceId] = [];
     }
