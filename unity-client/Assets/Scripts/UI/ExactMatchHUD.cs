@@ -127,6 +127,11 @@ namespace ArcaneTavern.UI
         private Text _toastText;
         private float _toastHideTime = -1f;
 
+        private int? _overridePlyHp;
+        private int? _overridePlyArmor;
+        private int? _overrideOppHp;
+        private int? _overrideOppArmor;
+
         // PvE Objective & Guided Tutorial Banners
         private GameObject _pveObjectiveGo;
         private Text _pveObjectiveTitleText;
@@ -1167,12 +1172,13 @@ namespace ArcaneTavern.UI
                 int aiHandCount = ai.hand?.Count ?? 0;
                 string aiName = string.IsNullOrEmpty(opponentDisplayName) ? "คู่ต่อสู้" : opponentDisplayName;
                 if (_oppNameText != null) _oppNameText.text = aiName;
-                if (_oppHpText != null) _oppHpText.text = ai.hero != null ? Mathf.Max(0, ai.hero.hp).ToString() : "0";
+                int oppHp = _overrideOppHp ?? (ai.hero != null ? Mathf.Max(0, ai.hero.hp) : 0);
+                if (_oppHpText != null) _oppHpText.text = Mathf.Max(0, oppHp).ToString();
                 if (_oppArmorGo != null && _oppArmorText != null)
                 {
-                    int armor = ai.hero?.armor ?? 0;
+                    int armor = _overrideOppArmor ?? (ai.hero?.armor ?? 0);
                     _oppArmorGo.SetActive(armor > 0);
-                    _oppArmorText.text = armor.ToString();
+                    _oppArmorText.text = Mathf.Max(0, armor).ToString();
                 }
                 if (_oppStatusText != null) _oppStatusText.text = FormatHeroStatuses(ai.hero?.statuses);
 
@@ -1192,12 +1198,13 @@ namespace ArcaneTavern.UI
             if (state.players.TryGetValue("player", out ServerPlayerState ply))
             {
                 if (_plyNameText != null) _plyNameText.text = "ผู้ท้าชิง (คุณ)";
-                if (_plyHpText != null) _plyHpText.text = ply.hero != null ? Mathf.Max(0, ply.hero.hp).ToString() : "0";
+                int plyHp = _overridePlyHp ?? (ply.hero != null ? Mathf.Max(0, ply.hero.hp) : 0);
+                if (_plyHpText != null) _plyHpText.text = Mathf.Max(0, plyHp).ToString();
                 if (_plyArmorGo != null && _plyArmorText != null)
                 {
-                    int armor = ply.hero?.armor ?? 0;
+                    int armor = _overridePlyArmor ?? (ply.hero?.armor ?? 0);
                     _plyArmorGo.SetActive(armor > 0);
-                    _plyArmorText.text = armor.ToString();
+                    _plyArmorText.text = Mathf.Max(0, armor).ToString();
                 }
                 if (_plyStatusText != null) _plyStatusText.text = FormatHeroStatuses(ply.hero?.statuses);
 
@@ -1432,6 +1439,42 @@ namespace ArcaneTavern.UI
             if (_plyHeroGlow != null && !highlightPlayer) _plyHeroGlow.color = new Color(0.28f, 0.95f, 0.56f, 0f);
         }
 
+        public void SetHeroVitalsOverride(bool isPlayer, int hp, int armor)
+        {
+            int clampedHp = Mathf.Max(0, hp);
+            int clampedArmor = Mathf.Max(0, armor);
+            if (isPlayer)
+            {
+                _overridePlyHp = clampedHp;
+                _overridePlyArmor = clampedArmor;
+                if (_plyHpText != null) _plyHpText.text = clampedHp.ToString();
+                if (_plyArmorGo != null && _plyArmorText != null)
+                {
+                    _plyArmorGo.SetActive(clampedArmor > 0);
+                    _plyArmorText.text = clampedArmor.ToString();
+                }
+            }
+            else
+            {
+                _overrideOppHp = clampedHp;
+                _overrideOppArmor = clampedArmor;
+                if (_oppHpText != null) _oppHpText.text = clampedHp.ToString();
+                if (_oppArmorGo != null && _oppArmorText != null)
+                {
+                    _oppArmorGo.SetActive(clampedArmor > 0);
+                    _oppArmorText.text = clampedArmor.ToString();
+                }
+            }
+        }
+
+        public void ClearHeroVitalsOverrides()
+        {
+            _overridePlyHp = null;
+            _overridePlyArmor = null;
+            _overrideOppHp = null;
+            _overrideOppArmor = null;
+        }
+
         public void SetPrompt(string msg)
         {
             if (_promptBanner == null || _promptText == null) return;
@@ -1440,7 +1483,7 @@ namespace ArcaneTavern.UI
             if (show) _promptText.text = msg;
         }
 
-        public void ShowHoverPreview(string cardId, ServerMinionInstance minion = null, ProjectedEffectiveStatsDto effStats = null)
+        public void ShowHoverPreview(string cardId, ServerMinionInstance minion = null, ProjectedEffectiveStatsDto effStats = null, int? costOverride = null)
         {
             if (_previewRoot == null || string.IsNullOrEmpty(cardId) || cardId == "hidden_card") return;
             EngineCardDefinition def = StreamingCardCatalog.GetCard(cardId);
@@ -1449,7 +1492,7 @@ namespace ArcaneTavern.UI
             _previewRoot.SetActive(true);
             _previewFace.Bind(def, effStats?.attack ?? minion?.attack,
                 effStats?.health ?? minion?.health, effStats?.armor ?? minion?.armor,
-                effStats?.keywords ?? minion?.keywords);
+                effStats?.keywords ?? minion?.keywords, costOverride: costOverride);
         }
 
         public void HideHoverPreview()

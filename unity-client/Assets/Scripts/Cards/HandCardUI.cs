@@ -29,6 +29,8 @@ namespace ArcaneTavern.Cards
         private Image _playableGlow;
         private Image _borderImage;
         private Text _costText;
+        private int _baseCost;
+        private int? _effectiveCost;
         private Vector2 _targetPos;
         private float _targetRotZ;
         private float _targetScale = 1f;
@@ -171,6 +173,8 @@ namespace ArcaneTavern.Cards
             _borderImage = gameObject.AddComponent<Image>();
             _borderImage.color = Color.clear;
             _borderImage.raycastTarget = true;
+            _baseCost = def.cost;
+            _effectiveCost = null;
             var face = new PaintedCardFace(rect, font);
             face.Bind(def, atk, hp, artwork: art);
             _costText = face.Cost;
@@ -233,12 +237,34 @@ namespace ArcaneTavern.Cards
             return RectTransformUtility.WorldToScreenPoint(cam, worldTopCenter);
         }
 
+        public void SetEffectiveCost(int? effectiveCost)
+        {
+            _effectiveCost = effectiveCost;
+            if (_costText != null)
+            {
+                _costText.text = (effectiveCost ?? _baseCost).ToString();
+                RefreshCostTextColor();
+            }
+        }
+
         public void SetPlayableState(bool playable, bool selected)
         {
             _isPlayable = playable;
             _isSelected = selected;
-            if (_costText != null)
-                _costText.color = playable ? new Color(0.84f, 0.96f, 1.0f, 1f) : new Color(1.0f, 0.45f, 0.45f, 1f);
+            RefreshCostTextColor();
+        }
+
+        private void RefreshCostTextColor()
+        {
+            if (_costText == null) return;
+            if (!_isPlayable)
+                _costText.color = new Color(1.0f, 0.45f, 0.45f, 1f);
+            else if (_effectiveCost.HasValue && _effectiveCost.Value < _baseCost)
+                _costText.color = new Color(0.42f, 1.0f, 0.56f, 1f);
+            else if (_effectiveCost.HasValue && _effectiveCost.Value > _baseCost)
+                _costText.color = new Color(1.0f, 0.68f, 0.38f, 1f);
+            else
+                _costText.color = new Color(0.84f, 0.96f, 1.0f, 1f);
         }
 
         private void Update()

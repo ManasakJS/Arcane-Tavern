@@ -255,6 +255,7 @@ namespace ArcaneTavern.Net
         public string instanceId;
         public bool valid;
         public string reason;
+        public int? effectiveCost;
         public bool requiresTarget;
         public List<TargetRefDto> validTargets = new List<TargetRefDto>();
         public List<int> freeSlots = new List<int>();

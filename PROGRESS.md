@@ -6,6 +6,23 @@
 
 ## 1. Current Snapshot (2026-12-16)
 
+- **Unity 3D Client & Server — Match Interaction Bugfixes, Dynamic Cost Display & Sequential Combat Impact Pacing (Ready for `v0.06`) (Completed):**
+  1. **Combat Clicks & Field Shrine Hitbox ([RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs)):**
+     - **Blocker Selection:** รองรับทั้งคลิก 1 ครั้งเพื่อบล็อกผู้บุกที่มีตัวเลือกเดียว (คลิกซ้ำเพื่อยกเลิก), รองรับการลาก-ปล่อยจากตัวป้องกันโดยไม่ถูก `overUi` บล็อก hover (`_isDraggingBlocker`), และแสดงคำแนะนำเมื่อคลิกที่ผู้บุกโดยตรงระหว่าง `DECLARE_BLOCKERS`
+     - **MAIN_1 Attacker Click:** เมื่อคลิกมอนสเตอร์ฝั่งเราที่ไม่มีสกิลใน `MAIN_1` ให้สั่ง `ENTER_COMBAT` + `TOGGLE_ATTACKER` ทันที
+     - **Field Shrine Hitbox:** ขยาย `BoxCollider` ของ `PlayerFieldShrine` (`1.38 × 0.36 × 1.48`) ให้ครอบคลุมป้าย `⚡ ใช้ฟิลด์` ด้านบนและรองรับ fallback ผ่าน `_isHoveringPlayerField`
+  2. **Day/Night Sync Lock Fix ([RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs)):**
+     - บังคับ `ApplyImmediate` บน state แรกของแมตช์, นับ `MULLIGAN` อยู่ในโหมดซิงก์เวลาแมตช์, และตรวจจับ/แก้การค้างของ `dayNightController.IsNight != serverIsNight` เมื่อ `!timeChanged`
+  3. **Dynamic Reduced Card Cost Display ([server/protocol.ts](file:///d:/Arcane-Tavern/server/protocol.ts), [server/playOptions.ts](file:///d:/Arcane-Tavern/server/playOptions.ts), [ProtocolModels.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Net/ProtocolModels.cs), [PaintedCardFace.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/PaintedCardFace.cs), [HandCardUI.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/HandCardUI.cs), [HandControllerUI.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/HandControllerUI.cs), [ExactMatchHUD.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/ExactMatchHUD.cs), [RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs)):**
+     - ส่ง `effectiveCost` บน `ProjectedPlayableHandItem` สำหรับการ์ดทุกใบบนมือ (คำนวณผ่าน `withInstanceManaCost`), อัปเดตตัวเลขและสีค่าร่ายบนการ์ดในมือและ Hover Preview (`สีเขียว` เมื่อลดค่าร่าย)
+  4. **Housekeeper (`HOUSEKEEPER_BOTTOM`) Choice Soft-Lock Fix ([MatchChoiceModalsUI.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/MatchChoiceModalsUI.cs), [RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs)):**
+     - ส่งเฉพาะ `instanceId` (ไม่ส่ง `instanceIds`) สำหรับ `DRAW_HAND` แบบเลือก 1 ใบ (`!multiSelect`), บังคับ `SetAsLastSibling()` บน modal backdrop, และเพิ่ม toast แจ้งเตือน + re-check modal บน `HandleServerError`
+  5. **Sequential Multi-Attacker Pacing, Step-by-Step Hero Vitals & Impact-Synced Status/Heal VFX ([ExactMatchHUD.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/ExactMatchHUD.cs), [RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs)):**
+     - คิว `STATE_UPDATE` และ `PLAY_OPTIONS_RESULT` ระหว่างที่ `_combatPlaybackRoutine != null` เพื่อไม่ให้แพ็กเกตถัดไป (เช่น AI `MAIN_2`/`END_TURN`) ตัดจบคิวแอนิเมชันคอมแบตจนมอนสเตอร์รุมวาปตีพร้อมกัน
+     - เพิ่ม `SetHeroVitalsOverride` / `ClearHeroVitalsOverrides` บน `ExactMatchHUD` เพื่อ snapshot HP/เกราะฮีโร่ก่อนสู้และหักเลือด/เกราะทีละจังหวะตามการตีแต่ละตัว (`0.74s` ต่อการฟัน 1 ครั้ง)
+     - เลื่อนเอฟเฟค/ข้อความสถานะ (`STATUS_APPLIED`, `STATUS_EVOLVED`) และฮีล (`HEALING_DONE` / Lifelink) จาก `ReplayImmediateEventVfx` ไปยิงใน `OnImpact()` ของแต่ละ `COMBAT_STRIKE` ให้ตรงกับจังหวะอาวุธ/การ์ดกระทบเป้าหมายจริง
+  - **Verification:** `npx.cmd tsc --noEmit` (0 errors), `npx.cmd tsc -p tsconfig.server.json --noEmit` (0 errors), `npm.cmd test -- --run` (**232/232 Test Files, 2,833/2,833 Tests Passed, 0 Failed, 0 Skipped**, รวมเทสต์ `effectiveCost` ใน [playOptionsChoices.test.ts](file:///d:/Arcane-Tavern/server/__tests__/playOptionsChoices.test.ts)), `npm.cmd run build:all` (`dist/` + `dist-server/index.mjs` ผ่าน 0 errors), และ Unity `6000.7.0f1` `script recompile` + `console status` (**`compilationFailed: false`, `consoleErrors: 0`**).
+
 - **Unity 3D Client — 2-Way Cloud Deck Sync (`v0.04`) (Completed):**
   - เพิ่ม `CustomDeckStorage.ReplaceAll`, `FirebaseAuthService.CoSyncAndPullCloudDecks` (`POST /api/decks/sync` หรือ `GET /api/decks` พร้อม Render fallback), `SaveDeckToCloud` (`PUT /api/decks/:id`), `DeleteDeckFromCloud` (`DELETE /api/decks/:id`), และผูก `OnCloudDecksSynced` เข้ากับ `LobbyScreenUI.ReloadAllDecksAndRefresh` + `RemoteMatchController` ให้เด็คซิงก์อัตโนมัติทันทีตอน Login, Auto-Refresh, สร้าง/แก้ไข/นำเข้า และลบเด็ค
 

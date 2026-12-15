@@ -102,6 +102,10 @@ export function computeProjectedPlayOptions(
   for (const card of player.hand) {
     const def = getCardDef(card.cardId);
     const effCost = withInstanceManaCost(def, card, projected, 'player').manaCost;
+    const effectiveCost = MANA_COLOR_ORDER.reduce(
+      (sum, color) => sum + Math.max(0, effCost.colored[color] ?? 0),
+      Math.max(0, effCost.generic),
+    );
     const baseCheck = canPlayCard(projected, 'player', card.instanceId);
     const validTargets = baseCheck.valid ? getValidTargetsForCard(projected, 'player', card.instanceId) : [];
 
@@ -118,6 +122,7 @@ export function computeProjectedPlayOptions(
       instanceId: card.instanceId,
       valid: baseCheck.valid && actingSeat === 'player',
       ...(baseCheck.reason ? { reason: baseCheck.reason } : {}),
+      effectiveCost,
       requiresTarget: baseCheck.requiresTarget,
       validTargets,
       freeSlots,

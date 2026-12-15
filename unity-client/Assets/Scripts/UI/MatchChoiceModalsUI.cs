@@ -147,7 +147,11 @@ namespace ArcaneTavern.UI
         {
             ClearItems();
             _activeModalKind = kind;
-            if (_backdrop != null) _backdrop.SetActive(true);
+            if (_backdrop != null)
+            {
+                _backdrop.SetActive(true);
+                _backdrop.transform.SetAsLastSibling();
+            }
             if (_modalCard != null) _modalCard.sizeDelta = new Vector2(width, height);
             if (_titleText != null) _titleText.text = title;
             if (_subtitleText != null) _subtitleText.text = subtitle;
@@ -994,7 +998,7 @@ namespace ArcaneTavern.UI
             confirm.onClick.AddListener(() =>
             {
                 string primaryId = selected.Count > 0 ? selected[0] : string.Empty;
-                var list = new List<string>(selected);
+                var list = multiSelect ? new List<string>(selected) : null;
                 Hide();
                 OnDrawHandConfirmed?.Invoke(primaryId, list);
             });

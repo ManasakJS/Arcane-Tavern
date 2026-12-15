@@ -299,6 +299,11 @@ namespace ArcaneTavern.Cards
         private void BuildPlayerFieldReadyGlowRig(Transform shrine)
         {
             if (shrine == null) return;
+            BoxCollider shrineCol = shrine.GetComponent<BoxCollider>();
+            if (shrineCol == null) shrineCol = shrine.gameObject.AddComponent<BoxCollider>();
+            shrineCol.center = new Vector3(0f, 0.12f, 0.12f);
+            shrineCol.size = new Vector3(1.38f, 0.36f, 1.48f);
+
             _fieldPropBlock = new MaterialPropertyBlock();
             _fieldRimTex = CreateFieldRimGlowTexture();
 
@@ -585,7 +590,12 @@ namespace ArcaneTavern.Cards
                 choiceModals.OnBoardKeepConfirmed += (ids) =>
                     wsClient?.SendAction(new { type = "RESOLVE_BOARD_KEEP_CHOICE", playerId = "player", instanceIds = ids });
                 choiceModals.OnDrawHandConfirmed += (primaryId, ids) =>
-                    wsClient?.SendAction(new { type = "RESOLVE_DRAW_HAND_CHOICE", playerId = "player", instanceId = primaryId, instanceIds = ids });
+                {
+                    if (ids != null)
+                        wsClient?.SendAction(new { type = "RESOLVE_DRAW_HAND_CHOICE", playerId = "player", instanceId = primaryId, instanceIds = ids });
+                    else
+                        wsClient?.SendAction(new { type = "RESOLVE_DRAW_HAND_CHOICE", playerId = "player", instanceId = primaryId });
+                };
                 choiceModals.OnModalCardHovered += HandleModalCardHovered;
                 choiceModals.OnRematchClicked += () => wsClient?.SendRematchRequest();
                 choiceModals.OnLeaveMatchClicked += () => wsClient?.SendLeaveMatch();
@@ -807,7 +817,13 @@ namespace ArcaneTavern.Cards
                 PlayerPrefs.DeleteKey(PvpSessionTokenPrefKey);
             lobbyUI?.SetPvpStatus($"{code}: {message}");
             quickStartUI?.SetPvpStatus($"{code}: {message}");
+            matchHUD?.ShowToast($"⚠ {message}", new Color(1f, 0.42f, 0.36f, 1f), 3.6f);
             vfxManager?.SpawnFloatingText(new Vector3(0f, 0.8f, 0f), message, new Color(1f, 0.42f, 0.36f, 1f));
+            if (_state != null && (_state.pendingDrawHandChoice != null || _state.pendingBoardKeepChoice != null))
+            {
+                _lastChoicePromptSignature = null;
+                CheckMandatoryModalsAndAutoPick(_state, fromPlayOptions: true);
+            }
         }
 
         private void HandleAudioMuteClicked()
@@ -839,6 +855,7 @@ namespace ArcaneTavern.Cards
             }
             _queuedServerPackets.Clear();
             ClearAllSuppressedSleepVisuals();
+            matchHUD?.ClearHeroVitalsOverrides();
             _hasPendingDayNightTransition = false;
             _isHoldingForDayNightTransition = false;
             _isReplayingQueuedPackets = false;
@@ -943,14 +960,10 @@ namespace ArcaneTavern.Cards
         {
             if (env?.state == null) return;
 
-            bool combatWaitingForTimeFlip = _combatPlaybackRoutine != null &&
-                                            !string.IsNullOrEmpty(_appliedMatchTimeOfDay) &&
-                                            !string.Equals(_appliedMatchTimeOfDay, env.state.timeOfDay, StringComparison.OrdinalIgnoreCase);
-
             if (_isHoldingForDayNightTransition ||
                 _isReplayingQueuedPackets ||
                 _queuedServerPackets.Count > 0 ||
-                combatWaitingForTimeFlip)
+                _combatPlaybackRoutine != null)
             {
                 _queuedServerPackets.Enqueue(new QueuedServerPacket { IsStateUpdate = true, Envelope = env });
                 return;
@@ -968,7 +981,8 @@ namespace ArcaneTavern.Cards
         {
             if (_isHoldingForDayNightTransition ||
                 _isReplayingQueuedPackets ||
-                _queuedServerPackets.Count > 0)
+                _queuedServerPackets.Count > 0 ||
+                _combatPlaybackRoutine != null)
             {
                 _queuedServerPackets.Enqueue(new QueuedServerPacket { IsStateUpdate = false, Envelope = env });
                 return;
@@ -1182,25 +1196,35 @@ namespace ArcaneTavern.Cards
             }
             _showcaseCombatOverride = null;
 
+            bool hasPrevVitals = _state?.players != null &&
+                                 _state.players.TryGetValue("player", out var prevPlyState) &&
+                                 _state.players.TryGetValue("ai", out var prevAiState);
+            int prevPlyHp = hasPrevVitals && _state.players["player"]?.hero != null ? _state.players["player"].hero.hp : 0;
+            int prevPlyArmor = hasPrevVitals && _state.players["player"]?.hero != null ? _state.players["player"].hero.armor : 0;
+            int prevOppHp = hasPrevVitals && _state.players["ai"]?.hero != null ? _state.players["ai"].hero.hp : 0;
+            int prevOppArmor = hasPrevVitals && _state.players["ai"]?.hero != null ? _state.players["ai"].hero.armor : 0;
+
             ServerCombatState prevCombat = _state?.combat;
             _state = nextState;
 
             bool isFirstMatchState = string.IsNullOrEmpty(_appliedMatchTimeOfDay);
             bool timeChanged = !isFirstMatchState && !string.Equals(_appliedMatchTimeOfDay, nextState.timeOfDay, StringComparison.OrdinalIgnoreCase);
+            bool inMatchSession = nextState.phase == "PLAYING" || nextState.phase == "MULLIGAN";
+            bool serverIsNight = string.Equals(nextState.timeOfDay, "NIGHT", StringComparison.OrdinalIgnoreCase);
 
             if (isFirstMatchState)
             {
                 _appliedMatchTimeOfDay = nextState.timeOfDay;
                 if (dayNightController != null)
                 {
-                    dayNightController.SetNightMode(nextState.timeOfDay == "NIGHT", 0f);
+                    dayNightController.ApplyImmediate(serverIsNight ? 1f : 0f);
                     dayNightController.SetCycleProgress(nextState.dayNightTurnsElapsed / 10f, immediate: true);
                 }
 
-                dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, nextState.phase == "PLAYING");
+                dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, inMatchSession);
 
                 if (nextState.phase == "PLAYING")
-                    audioManager?.PlayBgm(nextState.timeOfDay == "NIGHT" ? "night" : "day");
+                    audioManager?.PlayBgm(serverIsNight ? "night" : "day");
             }
             else if (timeChanged)
             {
@@ -1221,10 +1245,12 @@ namespace ArcaneTavern.Cards
                 }
                 else
                 {
-                    bool isNight = string.Equals(nextState.timeOfDay, "NIGHT", StringComparison.OrdinalIgnoreCase);
                     if (dayNightController != null)
-                        dayNightController.SetNightMode(isNight, 0f);
-                    dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, false);
+                    {
+                        dayNightController.SetNightMode(serverIsNight, 0f);
+                        dayNightController.SetCycleProgress(nextState.dayNightTurnsElapsed / 10f, immediate: false);
+                    }
+                    dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, inMatchSession);
                 }
             }
             else
@@ -1236,10 +1262,15 @@ namespace ArcaneTavern.Cards
                 }
                 else
                 {
-                    dayNightController?.SetCycleProgress(nextState.dayNightTurnsElapsed / 10f, immediate: false);
-                    dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, nextState.phase == "PLAYING");
+                    if (dayNightController != null)
+                    {
+                        if (dayNightController.IsNight != serverIsNight)
+                            dayNightController.SetNightMode(serverIsNight, 0f);
+                        dayNightController.SetCycleProgress(nextState.dayNightTurnsElapsed / 10f, immediate: false);
+                    }
+                    dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, inMatchSession);
                     if (nextState.phase == "PLAYING")
-                        audioManager?.PlayBgm(nextState.timeOfDay == "NIGHT" ? "night" : "day");
+                        audioManager?.PlayBgm(serverIsNight ? "night" : "day");
                 }
             }
 
@@ -1364,13 +1395,20 @@ namespace ArcaneTavern.Cards
             {
                 CollectRecapEntries(nextState, events);
                 TriggerOpponentCardReveal(events);
-                ReplayImmediateEventVfx(events, deferredSummonIds, deferSleepVfx: deferSleepForPhase);
+                ReplayImmediateEventVfx(events, deferredSummonIds, deferSleepVfx: deferSleepForPhase, deferCombatReactionVfx: hasCombatSequence);
                 matchHUD?.AppendActionLogLines(events);
             }
 
             if (hasCombatSequence)
             {
-                _combatPlaybackRoutine = StartCoroutine(CoPlayCombatSequence(events, prevCombat, removedIds, finalTriggerEvents, deferredSummonEvents, deferredSummonIds));
+                if (hasPrevVitals)
+                {
+                    matchHUD?.SetHeroVitalsOverride(true, prevPlyHp, prevPlyArmor);
+                    matchHUD?.SetHeroVitalsOverride(false, prevOppHp, prevOppArmor);
+                }
+                _combatPlaybackRoutine = StartCoroutine(CoPlayCombatSequence(
+                    events, prevCombat, removedIds, finalTriggerEvents, deferredSummonEvents, deferredSummonIds,
+                    deferSleepForPhase, hasPrevVitals, prevPlyHp, prevPlyArmor, prevOppHp, prevOppArmor));
             }
             else
             {
@@ -1384,7 +1422,7 @@ namespace ArcaneTavern.Cards
                 RefreshLegalityOverlays();
             }
 
-            if (!IsGameplayPausedForDayNight)
+            if (!IsGameplayPausedForDayNight && _combatPlaybackRoutine == null)
                 CheckMandatoryModalsAndAutoPick(nextState);
         }
 
@@ -1407,12 +1445,17 @@ namespace ArcaneTavern.Cards
 
                 var playableIds = new HashSet<string>();
                 var arrowDragIds = new HashSet<string>();
-                if (!IsGameplayPausedForDayNight && _playOptions?.playableHand != null)
+                var effectiveCostById = new Dictionary<string, int>();
+                if (_playOptions?.playableHand != null)
                 {
                     for (int i = 0; i < _playOptions.playableHand.Count; i++)
                     {
                         var opt = _playOptions.playableHand[i];
-                        if (!opt.valid) continue;
+                        if (opt == null || string.IsNullOrEmpty(opt.instanceId)) continue;
+                        if (opt.effectiveCost.HasValue)
+                            effectiveCostById[opt.instanceId] = opt.effectiveCost.Value;
+
+                        if (IsGameplayPausedForDayNight || !opt.valid) continue;
                         playableIds.Add(opt.instanceId);
 
                         handCardIds.TryGetValue(opt.instanceId, out string cid);
@@ -1421,7 +1464,7 @@ namespace ArcaneTavern.Cards
                             arrowDragIds.Add(opt.instanceId);
                     }
                 }
-                handUI?.SyncServerHand(ply.hand, playableIds, _pendingCardInstanceId);
+                handUI?.SyncServerHand(ply.hand, playableIds, _pendingCardInstanceId, effectiveCostById);
                 handUI?.SetArrowDragIds(arrowDragIds);
             }
 
@@ -1739,6 +1782,7 @@ namespace ArcaneTavern.Cards
 
         private void FlushPendingDyingViews()
         {
+            matchHUD?.ClearHeroVitalsOverrides();
             RevealAllDeferredSummonViews();
             if (_state != null)
                 diegeticOverlay?.SyncState(_state);
@@ -1795,10 +1839,157 @@ namespace ArcaneTavern.Cards
             rend.gameObject.SetActive(true);
         }
 
+        private static bool IsCombatReactionEventType(string type) =>
+            type == "HEAL_APPLIED" ||
+            type == "HEALING_DONE" ||
+            type == "STATUS_APPLIED" ||
+            type == "STATUS_EVOLVED" ||
+            type == "MINION_BUFFED" ||
+            type == "ARMOR_GAINED" ||
+            type == "ARMOR_REMOVED" ||
+            type == "HERO_HP_RESET";
+
+        private void ApplyHeroVitalsDamage(
+            string heroPlayerId,
+            int hpDmg,
+            int armorAbsorbed,
+            int explicitRemainingHp,
+            bool trackHeroVitals,
+            ref int plyHp,
+            ref int plyArmor,
+            ref int oppHp,
+            ref int oppArmor)
+        {
+            if (!trackHeroVitals) return;
+            if (heroPlayerId == "player")
+            {
+                plyArmor = Mathf.Max(0, plyArmor - Mathf.Max(0, armorAbsorbed));
+                plyHp = explicitRemainingHp >= 0 ? explicitRemainingHp : Mathf.Max(0, plyHp - Mathf.Max(0, hpDmg));
+                matchHUD?.SetHeroVitalsOverride(true, plyHp, plyArmor);
+            }
+            else if (heroPlayerId == "ai")
+            {
+                oppArmor = Mathf.Max(0, oppArmor - Mathf.Max(0, armorAbsorbed));
+                oppHp = explicitRemainingHp >= 0 ? explicitRemainingHp : Mathf.Max(0, oppHp - Mathf.Max(0, hpDmg));
+                matchHUD?.SetHeroVitalsOverride(false, oppHp, oppArmor);
+            }
+        }
+
+        private void PlayCombatReactionEvent(
+            GameEventDto ev,
+            bool deferSleepVfx,
+            bool trackHeroVitals,
+            ref int plyHp,
+            ref int plyArmor,
+            ref int oppHp,
+            ref int oppArmor)
+        {
+            if (ev == null) return;
+            bool fxEnabled = vfxManager != null && (matchHUD == null || matchHUD.HighFx);
+
+            switch (ev.type)
+            {
+                case "HEAL_APPLIED":
+                case "HEALING_DONE":
+                {
+                    if (trackHeroVitals && ev.target?.kind == "HERO")
+                    {
+                        if (ev.target.playerId == "player")
+                        {
+                            plyHp = ev.newHp > 0 ? ev.newHp : plyHp + Mathf.Max(0, ev.amount);
+                            matchHUD?.SetHeroVitalsOverride(true, plyHp, plyArmor);
+                        }
+                        else if (ev.target.playerId == "ai")
+                        {
+                            oppHp = ev.newHp > 0 ? ev.newHp : oppHp + Mathf.Max(0, ev.amount);
+                            matchHUD?.SetHeroVitalsOverride(false, oppHp, oppArmor);
+                        }
+                    }
+                    if (fxEnabled)
+                    {
+                        Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.playerId);
+                        vfxManager.PlayHealBuffVFX(pos);
+                        vfxManager.SpawnFloatingText(pos + Vector3.up * 0.55f, $"+{ev.amount}", new Color(0.34f, 0.98f, 0.56f, 1f));
+                        audioManager?.PlaySfx("heal");
+                    }
+                    break;
+                }
+                case "HERO_HP_RESET":
+                {
+                    if (trackHeroVitals)
+                    {
+                        if (ev.playerId == "player")
+                        {
+                            plyHp = Mathf.Max(0, ev.newHp);
+                            matchHUD?.SetHeroVitalsOverride(true, plyHp, plyArmor);
+                        }
+                        else if (ev.playerId == "ai")
+                        {
+                            oppHp = Mathf.Max(0, ev.newHp);
+                            matchHUD?.SetHeroVitalsOverride(false, oppHp, oppArmor);
+                        }
+                    }
+                    break;
+                }
+                case "ARMOR_GAINED":
+                case "ARMOR_REMOVED":
+                {
+                    if (trackHeroVitals && ev.target?.kind == "HERO")
+                    {
+                        int delta = ev.type == "ARMOR_GAINED" ? Mathf.Max(0, ev.amount) : -Mathf.Max(0, ev.amount);
+                        if (ev.target.playerId == "player")
+                        {
+                            plyArmor = Mathf.Max(0, plyArmor + delta);
+                            matchHUD?.SetHeroVitalsOverride(true, plyHp, plyArmor);
+                        }
+                        else if (ev.target.playerId == "ai")
+                        {
+                            oppArmor = Mathf.Max(0, oppArmor + delta);
+                            matchHUD?.SetHeroVitalsOverride(false, oppHp, oppArmor);
+                        }
+                    }
+                    break;
+                }
+                case "STATUS_APPLIED":
+                {
+                    if (deferSleepVfx && string.Equals(ev.status, "sleep", StringComparison.OrdinalIgnoreCase))
+                        break;
+                    if (fxEnabled)
+                    {
+                        Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.sourcePlayerId ?? ev.playerId);
+                        GetStatusPopupStyle(ev.status, ev.amount, out string lbl, out Color col);
+                        vfxManager.SpawnFloatingText(pos + Vector3.up * 0.64f, lbl, col);
+                    }
+                    break;
+                }
+                case "STATUS_EVOLVED":
+                {
+                    if (fxEnabled)
+                    {
+                        Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.playerId);
+                        string lbl = ev.toStatus == "combustion" ? "▲ ระเบิดเพลิง!" : "✕ ฉีกขาด!";
+                        Color col = ev.toStatus == "combustion" ? new Color(1f, 0.55f, 0.16f, 1f) : new Color(1f, 0.28f, 0.42f, 1f);
+                        vfxManager.SpawnFloatingText(pos + Vector3.up * 0.72f, lbl, col);
+                    }
+                    break;
+                }
+                case "MINION_BUFFED":
+                {
+                    if (fxEnabled)
+                    {
+                        Vector3 pos = ResolveTargetPosition(ev.target, ev.targetInstanceId ?? ev.targetId, ev.playerId);
+                        vfxManager.PlayHealBuffVFX(pos);
+                    }
+                    break;
+                }
+            }
+        }
+
         private void ReplayImmediateEventVfx(
             List<GameEventDto> events,
             HashSet<string> deferredSummonIds = null,
-            bool deferSleepVfx = false)
+            bool deferSleepVfx = false,
+            bool deferCombatReactionVfx = false)
         {
             if (events == null || vfxManager == null || (matchHUD != null && !matchHUD.HighFx)) return;
 
@@ -1806,6 +1997,8 @@ namespace ArcaneTavern.Cards
             {
                 GameEventDto ev = events[i];
                 if (ev == null) continue;
+                if (deferCombatReactionVfx && IsCombatReactionEventType(ev.type))
+                    continue;
 
                 switch (ev.type)
                 {
@@ -1891,7 +2084,13 @@ namespace ArcaneTavern.Cards
             List<string> removedIds,
             List<GameEventDto> finalTriggerEvents = null,
             List<GameEventDto> deferredSummonEvents = null,
-            HashSet<string> deferredSummonIds = null)
+            HashSet<string> deferredSummonIds = null,
+            bool deferSleepForPhase = false,
+            bool trackHeroVitals = false,
+            int plyHp = 0,
+            int plyArmor = 0,
+            int oppHp = 0,
+            int oppArmor = 0)
         {
             _playbackCombatSnapshot = prevCombat;
 
@@ -1900,20 +2099,53 @@ namespace ArcaneTavern.Cards
             var statusTicks = new List<GameEventDto>();
             var matchedDamageIndices = new HashSet<int>();
             var deathEventsById = new Dictionary<string, GameEventDto>();
+            var preStrikeReactions = new List<GameEventDto>();
+            var strikeReactions = new List<List<GameEventDto>>();
+            var postStrikeReactions = new List<GameEventDto>();
 
             if (events != null)
             {
+                int currentStrikeBucket = -1;
+                bool seenDamageOrTick = false;
                 for (int i = 0; i < events.Count; i++)
                 {
                     GameEventDto ev = events[i];
                     if (ev == null) continue;
-                    if (ev.type == "COMBAT_STRIKE") strikes.Add(ev);
-                    else if (ev.type == "DAMAGE_DEALT") damages.Add(ev);
-                    else if (ev.type == "STATUS_TRIGGERED") statusTicks.Add(ev);
+                    if (ev.type == "COMBAT_STRIKE")
+                    {
+                        strikes.Add(ev);
+                        strikeReactions.Add(new List<GameEventDto>());
+                        currentStrikeBucket = strikes.Count - 1;
+                        seenDamageOrTick = true;
+                    }
+                    else if (ev.type == "DAMAGE_DEALT")
+                    {
+                        damages.Add(ev);
+                        seenDamageOrTick = true;
+                    }
+                    else if (ev.type == "STATUS_TRIGGERED")
+                    {
+                        statusTicks.Add(ev);
+                        seenDamageOrTick = true;
+                    }
                     else if ((ev.type == "MINION_DIED" || ev.type == "POISON_LETHAL") && !string.IsNullOrEmpty(ev.instanceId))
+                    {
                         deathEventsById[ev.instanceId] = ev;
+                    }
+                    else if (IsCombatReactionEventType(ev.type))
+                    {
+                        if (currentStrikeBucket >= 0)
+                            strikeReactions[currentStrikeBucket].Add(ev);
+                        else if (!seenDamageOrTick)
+                            preStrikeReactions.Add(ev);
+                        else
+                            postStrikeReactions.Add(ev);
+                    }
                 }
             }
+
+            for (int r = 0; r < preStrikeReactions.Count; r++)
+                PlayCombatReactionEvent(preStrikeReactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
 
             // 1. Sequential Combat Strikes so both players see who hits whom & damage numbers
             for (int s = 0; s < strikes.Count; s++)
@@ -1926,8 +2158,10 @@ namespace ArcaneTavern.Cards
                 TryGetAnyBoardView(targetMinionId, out BoardCard3DView targetView);
                 Vector3 targetPos = ResolveTargetPosition(strike.target, targetMinionId, strike.target?.playerId);
 
-                // Match corresponding DAMAGE_DEALT for exact remainingHp
+                // Match corresponding DAMAGE_DEALT for exact remainingHp & armor absorption
                 int dealtDmg = strike.amount;
+                int hpDmg = strike.amount;
+                int armorAbs = 0;
                 int remHp = -1;
                 for (int d = 0; d < damages.Count; d++)
                 {
@@ -1936,6 +2170,8 @@ namespace ArcaneTavern.Cards
                     if (dmgEv.sourceInstanceId == attackerId && IsSameTarget(dmgEv.target, strike.target))
                     {
                         matchedDamageIndices.Add(d);
+                        hpDmg = dmgEv.amount;
+                        armorAbs = dmgEv.armorAbsorbed;
                         dealtDmg = dmgEv.amount > 0 ? dmgEv.amount : dealtDmg;
                         remHp = dmgEv.remainingHp;
                         break;
@@ -1947,6 +2183,7 @@ namespace ArcaneTavern.Cards
                 if (strike.isTrampleOverflow)
                     vfxManager?.SpawnFloatingText(targetPos + Vector3.up * 0.82f, "» ทะลุ!", new Color(1f, 0.54f, 0.20f, 1f));
 
+                int strikeIdx = s;
                 bool impactDone = false;
                 void OnImpact()
                 {
@@ -1963,18 +2200,27 @@ namespace ArcaneTavern.Cards
                         targetView.PlayHitShake();
                         if (remHp >= 0) targetView.ApplyVisualDamagePreview(remHp);
                     }
+                    if (strike.target?.kind == "HERO")
+                        ApplyHeroVitalsDamage(strike.target.playerId, hpDmg, armorAbs, remHp, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
+
+                    if (strikeIdx < strikeReactions.Count)
+                    {
+                        var reactions = strikeReactions[strikeIdx];
+                        for (int r = 0; r < reactions.Count; r++)
+                            PlayCombatReactionEvent(reactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
+                    }
                     OnMatchVfxEvent?.Invoke(strike, targetPos);
                 }
 
                 if (attackerView != null && attackerView.gameObject.activeInHierarchy)
                 {
                     attackerView.PlayAttackLunge(targetPos, OnImpact);
-                    yield return new WaitForSeconds(0.52f);
+                    yield return new WaitForSeconds(0.74f);
                 }
                 else
                 {
                     OnImpact();
-                    yield return new WaitForSeconds(0.36f);
+                    yield return new WaitForSeconds(0.42f);
                 }
             }
 
@@ -1997,6 +2243,8 @@ namespace ArcaneTavern.Cards
                     victim.PlayHitShake();
                     victim.ApplyVisualDamagePreview(dmgEv.remainingHp);
                 }
+                if (dmgEv.target?.kind == "HERO")
+                    ApplyHeroVitalsDamage(dmgEv.target.playerId, dmgEv.amount, dmgEv.armorAbsorbed, dmgEv.remainingHp, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
                 playedExtraImpact = true;
             }
 
@@ -2013,10 +2261,15 @@ namespace ArcaneTavern.Cards
                     victim.PlayHitShake();
                     victim.ApplyVisualDamagePreview(stEv.remainingHp);
                 }
+                if (stEv.target?.kind == "HERO")
+                    ApplyHeroVitalsDamage(stEv.target.playerId, stEv.amount, 0, stEv.remainingHp, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
                 playedExtraImpact = true;
             }
 
-            if (playedExtraImpact)
+            for (int r = 0; r < postStrikeReactions.Count; r++)
+                PlayCombatReactionEvent(postStrikeReactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
+
+            if (playedExtraImpact || postStrikeReactions.Count > 0)
                 yield return new WaitForSeconds(0.42f);
 
             // Sync surviving board stats now that combat hits landed
@@ -2163,6 +2416,7 @@ namespace ArcaneTavern.Cards
                 yield return new WaitForSeconds(0.36f);
             }
 
+            matchHUD?.ClearHeroVitalsOverrides();
             _lastCombatEndRealtime = Time.realtimeSinceStartup;
             _combatPlaybackRoutine = null;
 
@@ -2173,7 +2427,14 @@ namespace ArcaneTavern.Cards
             else
             {
                 if (!IsGameplayPausedForDayNight)
+                {
                     RefreshLegalityOverlays();
+                    if (_queuedServerPackets.Count == 0)
+                    {
+                        TryAutoSkipEmptyCombat();
+                        if (_state != null) CheckMandatoryModalsAndAutoPick(_state);
+                    }
+                }
                 if (_queuedServerPackets.Count > 0 && !_isHoldingForDayNightTransition)
                     StartDrainQueuedPacketsIfNeeded();
             }
@@ -2554,7 +2815,7 @@ namespace ArcaneTavern.Cards
             bool nextHoverOppField = false;
 
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            if (!overUi || _isDraggingHandCard)
+            if (!overUi || _isDraggingHandCard || _isDraggingBlocker)
             {
                 Ray ray = mainCamera.ScreenPointToRay(mousePos);
                 int hitCount = Physics.RaycastNonAlloc(ray, _raycastHits, 120f);
@@ -2743,7 +3004,8 @@ namespace ArcaneTavern.Cards
             if (entered && card != null)
             {
                 _hoveredHandCard = card;
-                matchHUD?.ShowHoverPreview(card.cardId);
+                int? effCost = FindPlayOption(card.instanceId)?.effectiveCost;
+                matchHUD?.ShowHoverPreview(card.cardId, costOverride: effCost);
             }
             else if (!entered && _hoveredHandCard == card)
             {
@@ -3056,6 +3318,11 @@ namespace ArcaneTavern.Cards
                         return;
                     }
                 }
+                if (_hoveredCard == null && _isHoveringPlayerField)
+                {
+                    TryActivateFirstValidAbility("FIELD");
+                    return;
+                }
             }
 
             // Resolving target mode
@@ -3186,6 +3453,21 @@ namespace ArcaneTavern.Cards
                         _playOptions.blockOptions.TryGetValue(_hoveredCard.InstanceId, out var validAtk) &&
                         validAtk != null && validAtk.Count > 0)
                     {
+                        if (validAtk.Count == 1)
+                        {
+                            string soleAttacker = validAtk[0];
+                            bool alreadyBlockingSole = TryGetAssignedAttackerForBlocker(_hoveredCard.InstanceId, out var currentAtk) &&
+                                                        currentAtk == soleAttacker;
+                            wsClient?.SendAction(new
+                            {
+                                type = "ASSIGN_BLOCKER",
+                                playerId = "player",
+                                blockerInstanceId = _hoveredCard.InstanceId,
+                                attackerInstanceId = alreadyBlockingSole ? (string)null : soleAttacker
+                            });
+                            ClearTargetMode();
+                            return;
+                        }
                         BeginSelectBlockerTarget(_hoveredCard, validAtk);
                         _isDraggingBlocker = true;
                         _blockerPressScreenPos = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
@@ -3194,9 +3476,29 @@ namespace ArcaneTavern.Cards
                 }
                 if ((_state.turnStep == "MAIN_1" || _state.turnStep == "MAIN_2") && _state.activePlayer == "player")
                 {
-                    TryActivateValidAbilityForInstance(_hoveredCard.InstanceId);
-                    return;
+                    if (HasValidAbilityForInstance(_hoveredCard.InstanceId))
+                    {
+                        TryActivateValidAbilityForInstance(_hoveredCard.InstanceId);
+                        return;
+                    }
+                    if (_state.turnStep == "MAIN_1" &&
+                        _playOptions?.attackableMinionIds != null &&
+                        _playOptions.attackableMinionIds.Contains(_hoveredCard.InstanceId))
+                    {
+                        wsClient?.SendAction(new { type = "ENTER_COMBAT", playerId = "player" });
+                        wsClient?.SendAction(new { type = "TOGGLE_ATTACKER", playerId = "player", instanceId = _hoveredCard.InstanceId });
+                        return;
+                    }
                 }
+            }
+            else if (_hoveredCard != null && !_hoveredCard.IsPlayerOwner &&
+                     _targetMode == PendingTargetMode.None &&
+                     _state.turnStep == "DECLARE_BLOCKERS" &&
+                     _state.combat?.defendingPlayer == "player" &&
+                     _state.combat.attackers != null &&
+                     _state.combat.attackers.Contains(_hoveredCard.InstanceId))
+            {
+                matchHUD?.SetPrompt("คลิกเลือกมอนสเตอร์ฝั่งคุณ (กรอบฟ้า) ก่อน แล้วคลิก/ลากไปที่ตัวโจมตีศัตรู");
             }
         }
 
@@ -3248,6 +3550,33 @@ namespace ArcaneTavern.Cards
             }
 
             TryActivateValidAbilityForInstance(_hoveredCard.InstanceId);
+        }
+
+        private bool TryGetAssignedAttackerForBlocker(string blockerId, out string attackerId)
+        {
+            attackerId = null;
+            if (string.IsNullOrEmpty(blockerId) || _state?.combat?.blockers == null) return false;
+            foreach (var kv in _state.combat.blockers)
+            {
+                if (kv.Value != null && kv.Value.Contains(blockerId))
+                {
+                    attackerId = kv.Key;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private bool HasValidAbilityForInstance(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId) || _playOptions?.playableAbilities == null) return false;
+            for (int i = 0; i < _playOptions.playableAbilities.Count; i++)
+            {
+                var ab = _playOptions.playableAbilities[i];
+                if (ab != null && ab.instanceId == instanceId && ab.valid)
+                    return true;
+            }
+            return false;
         }
 
         private void TryActivateValidAbilityForInstance(string instanceId)

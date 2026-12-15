@@ -32,6 +32,7 @@ export interface ProjectedPlayableHandItem {
   instanceId: string;
   valid: boolean;
   reason?: string;
+  effectiveCost?: number;
   requiresTarget: boolean;
   validTargets: TargetRef[];
   freeSlots: number[];

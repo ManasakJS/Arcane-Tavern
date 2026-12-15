@@ -88,7 +88,8 @@ namespace ArcaneTavern.Cards
         public void SyncServerHand(
             IReadOnlyList<ServerCardInstance> serverHand,
             HashSet<string> playableIds,
-            string selectedInstanceId)
+            string selectedInstanceId,
+            Dictionary<string, int> effectiveCostById = null)
         {
             if (fanContainer == null) return;
             _selectedServerInstanceId = selectedInstanceId;
@@ -134,6 +135,10 @@ namespace ArcaneTavern.Cards
                 bool canPlay = playableIds != null && playableIds.Contains(c.instanceId);
                 bool isSel = !string.IsNullOrEmpty(selectedInstanceId) && selectedInstanceId == c.instanceId;
                 ui.SetPlayableState(canPlay, isSel);
+                if (effectiveCostById != null && effectiveCostById.TryGetValue(c.instanceId, out int effCost))
+                    ui.SetEffectiveCost(effCost);
+                else
+                    ui.SetEffectiveCost(null);
                 ui.AnchorCardDuringDrag = _arrowDragIds.Contains(c.instanceId);
             }
 

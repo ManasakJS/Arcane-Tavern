@@ -185,7 +185,7 @@ namespace ArcaneTavern.UI
         }
 
         internal void Bind(EngineCardDefinition def, int? atk = null, int? hp = null, int? armor = null,
-            List<string> keywords = null, Texture2D artwork = null)
+            List<string> keywords = null, Texture2D artwork = null, int? costOverride = null)
         {
             if (def == null) return;
             art.transform.parent.gameObject.SetActive(true);
@@ -202,7 +202,14 @@ namespace ArcaneTavern.UI
             ribbon.color = new Color(.48f,.48f,.48f,1);
             title.text = ArcaneLocale.GetCardName(def);
             manaGem.sprite = ManaGem(def);
-            Cost.text = def.cost.ToString();
+            int shownCost = costOverride ?? def.cost;
+            Cost.text = shownCost.ToString();
+            if (costOverride.HasValue && costOverride.Value < def.cost)
+                Cost.color = new Color(0.42f, 1.0f, 0.56f, 1f);
+            else if (costOverride.HasValue && costOverride.Value > def.cost)
+                Cost.color = new Color(1.0f, 0.48f, 0.42f, 1f);
+            else
+                Cost.color = Color.white;
             type.text = TypeLine(def);
             attack.text = def.IsCreature ? (atk ?? def.attack).ToString() : "";
             health.text = def.IsCreature ? (hp ?? def.health).ToString() : "";

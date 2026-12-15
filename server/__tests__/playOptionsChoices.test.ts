@@ -220,4 +220,30 @@ describe('computeProjectedPlayOptions choice specs', () => {
       await app.close();
     }
   });
+
+  it('projects reduced effectiveCost on playableHand items for dynamically discounted cards', () => {
+    const { state } = createMatch({
+      playerDeckId: 'white_deck',
+      aiDeckId: 'red_deck',
+      aiDifficulty: 'normal',
+      seed: 505,
+    });
+    state.phase = 'PLAYING';
+    state.turnStep = 'MAIN_1';
+    state.activePlayer = 'player';
+    state.players.player.deck = [];
+    state.players.player.hand = [
+      { instanceId: 'val-1', cardId: 'dec12-black-086' },
+      { instanceId: 'hk-h1', cardId: 'dec12-black-046' },
+    ];
+    state.players.player.graveyard = [
+      { instanceId: 'hk-g1', cardId: 'dec12-black-046' },
+      { instanceId: 'hk-g2', cardId: 'dec12-black-046' },
+    ];
+
+    const opts = computeProjectedPlayOptions(state, 'player');
+    const valOpt = opts.playableHand.find((item) => item.instanceId === 'val-1');
+    expect(valOpt).toBeDefined();
+    expect(valOpt!.effectiveCost).toBe(26);
+  });
 });
