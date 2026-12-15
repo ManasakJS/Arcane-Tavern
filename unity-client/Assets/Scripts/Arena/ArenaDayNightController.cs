@@ -112,6 +112,7 @@ namespace ArcaneTavern.Arena
 
         public float NightBlend => nightBlend;
         public bool IsNight => targetNight;
+        public bool SuppressEnvironmentApply { get; set; }
 
         public void ConfigureReferences(
             Light dirLight,
@@ -183,12 +184,14 @@ namespace ArcaneTavern.Arena
         {
             nightBlend = Mathf.Clamp01(blend);
             targetNight = nightBlend >= 0.5f;
-            ApplyEnvironmentState(nightBlend, Time.realtimeSinceStartup);
+            if (!SuppressEnvironmentApply)
+                ApplyEnvironmentState(nightBlend, Time.realtimeSinceStartup);
         }
 
         private void Start()
         {
-            ApplyImmediate(nightBlend);
+            if (!SuppressEnvironmentApply)
+                ApplyImmediate(nightBlend);
         }
 
         private void Update()
@@ -199,7 +202,8 @@ namespace ArcaneTavern.Arena
                 nightBlend = Mathf.MoveTowards(nightBlend, target, transitionSpeed * Time.deltaTime);
             }
 
-            ApplyEnvironmentState(nightBlend, Time.time);
+            if (!SuppressEnvironmentApply)
+                ApplyEnvironmentState(nightBlend, Time.time);
         }
 
         private void ApplyEnvironmentState(float t, float timeSeconds)

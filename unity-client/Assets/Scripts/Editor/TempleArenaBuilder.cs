@@ -289,6 +289,9 @@ namespace ArcaneTavern.Editor
                 arenaRoot.transform,
                 carvedStoneTrimMat,
                 stoneCourtyardBridgeMat,
+                bronzeMat,
+                runeSwirlMat,
+                wispParticleMat,
                 fallbackLitMat,
                 leafyBushMesh,
                 mossyVineMesh,
@@ -473,6 +476,9 @@ namespace ArcaneTavern.Editor
             Transform parent,
             Material stonePierMat,
             Material courtyardStepMat,
+            Material bronzeMat,
+            Material runeSwirlMat,
+            Material wispMat,
             Material fallbackMat,
             Mesh leafyBushMesh,
             Mesh mossyVineMesh,
@@ -561,6 +567,111 @@ namespace ArcaneTavern.Editor
 
             // Abandoned Temple Nature Overgrowth (Polytope Studio URP 17 curated perimeter & crack props)
             BuildPolytopeAbandonedNature(arch.transform, fallbackMat, foliageTintRenderers);
+
+            // Distant Upper-Right Ruined Observatory Astrolabe Shrine (relocated landmark in open far-right corner)
+            BuildUpperRightObservatoryShrine(arch.transform, courtyardStepMat, stonePierMat, bronzeMat, runeSwirlMat, wispMat, fallbackMat, stoneSurfaceRenderers);
+        }
+
+        private static void BuildUpperRightObservatoryShrine(
+            Transform parent,
+            Material courtyardMat,
+            Material trimMat,
+            Material bronzeMat,
+            Material runeSwirlMat,
+            Material wispMat,
+            Material fallbackMat,
+            List<Renderer> stoneSurfaceRenderers)
+        {
+            GameObject shrine = new GameObject("UpperRightObservatoryShrine");
+            shrine.transform.SetParent(parent, false);
+            Vector3 shrineCenter = new Vector3(7.85f, -0.20f, 6.15f);
+            shrine.transform.position = shrineCenter;
+
+            // Stepped stone terrace plinth (world-UV stone surfaces added for Day/Night tinting)
+            GameObject baseStep = CreatePrimitive(PrimitiveType.Cube, "ObservatoryShrine_Step1", shrine.transform, new Vector3(0f, 0.08f, 0f), new Vector3(2.85f, 0.16f, 2.75f), courtyardMat);
+            GameObject midStep = CreatePrimitive(PrimitiveType.Cube, "ObservatoryShrine_Step2", shrine.transform, new Vector3(0f, 0.22f, 0f), new Vector3(1.85f, 0.14f, 1.85f), trimMat);
+            midStep.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            stoneSurfaceRenderers.Add(baseStep.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(midStep.GetComponent<Renderer>());
+
+            // Sculpted altar pedestal base + broken temple pillar flanks
+            InstantiateFittedModel($"{ModelsDir}/field_shrine_pedestal.glb", "ObservatoryShrine_Pedestal", shrine.transform, shrineCenter + new Vector3(0f, 0.29f, 0f), new Vector3(1.15f, 0.24f, 1.15f), 25f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "ObservatoryShrine_PillarBack", shrine.transform, shrineCenter + new Vector3(0.95f, 0.16f, 0.95f), new Vector3(0.75f, 1.55f, 0.75f), -32f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/sun_obelisk_marker.glb", "ObservatoryShrine_Obelisk", shrine.transform, shrineCenter + new Vector3(-1.05f, 0.16f, 0.85f), new Vector3(0.55f, 1.75f, 0.55f), 22f, fallbackMat);
+
+            // Floating 3-axis Celestial Astrolabe Gimbal above the altar
+            Mesh gimbalMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Art/Meshes/LobbyAstrolabeGimbal.asset");
+            Material gimbalMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Lobby/M_LobbyAstrolabeRing.mat") ?? bronzeMat;
+            Material coreMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Lobby/M_LobbyAstrolabeCore.mat") ?? bronzeMat;
+
+            GameObject astroRoot = new GameObject("ObservatoryShrine_Astrolabe");
+            astroRoot.transform.SetParent(shrine.transform, false);
+            astroRoot.transform.localPosition = new Vector3(0f, 1.48f, 0f);
+            astroRoot.transform.localRotation = Quaternion.Euler(20f, -24f, 6f);
+
+            Transform outerT = null;
+            Transform midT = null;
+            Transform innerT = null;
+            List<Renderer> ringRends = new List<Renderer>();
+            if (gimbalMesh != null)
+            {
+                outerT = CreateShrineMeshObj("OuterRing", astroRoot.transform, gimbalMesh, bronzeMat, Vector3.one * 0.88f, new Vector3(90f, 0f, 0f)).transform;
+                midT = CreateShrineMeshObj("MidGimbal", astroRoot.transform, gimbalMesh, gimbalMat, Vector3.one * 0.67f, new Vector3(52f, 24f, 0f)).transform;
+                innerT = CreateShrineMeshObj("InnerGimbal", astroRoot.transform, gimbalMesh, gimbalMat, Vector3.one * 0.46f, new Vector3(-38f, 64f, 28f)).transform;
+                ringRends.Add(outerT.GetComponent<Renderer>());
+                ringRends.Add(midT.GetComponent<Renderer>());
+                ringRends.Add(innerT.GetComponent<Renderer>());
+            }
+
+            GameObject swirlObj = CreatePrimitive(PrimitiveType.Quad, "ObservatoryShrine_Swirl", astroRoot.transform, Vector3.zero, new Vector3(1.65f, 1.65f, 1f), runeSwirlMat, false);
+            ringRends.Add(swirlObj.GetComponent<Renderer>());
+
+            GameObject coreOrb = CreatePrimitive(PrimitiveType.Sphere, "ObservatoryShrine_CoreOrb", astroRoot.transform, Vector3.zero, new Vector3(0.30f, 0.30f, 0.30f), coreMat, false);
+
+            // Calm rising arcane starlight motes over the shrine
+            GameObject motesGo = new GameObject("ObservatoryShrine_Motes");
+            motesGo.transform.SetParent(shrine.transform, false);
+            motesGo.transform.localPosition = new Vector3(0f, 1.35f, 0f);
+            ParticleSystem ps = motesGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.duration = 5f;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.2f, 3.8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.10f, 0.28f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.09f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1.0f, 0.84f, 0.45f, 0.55f), new Color(0.75f, 0.88f, 1.0f, 0.45f));
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.playOnAwake = true;
+            var emission = ps.emission;
+            emission.rateOverTime = 8f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 1.25f;
+            var psRend = motesGo.GetComponent<ParticleSystemRenderer>();
+            psRend.sharedMaterial = wispMat;
+            psRend.renderMode = ParticleSystemRenderMode.Billboard;
+
+            ArenaObservatoryShrineAnimator anim = shrine.AddComponent<ArenaObservatoryShrineAnimator>();
+            anim.Configure(
+                astroRoot.transform,
+                outerT, midT, innerT, swirlObj.transform,
+                new[] { coreOrb.GetComponent<Renderer>() },
+                ringRends.ToArray());
+        }
+
+        private static GameObject CreateShrineMeshObj(string name, Transform parent, Mesh mesh, Material mat, Vector3 scale, Vector3 euler)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localScale = scale;
+            go.transform.localRotation = Quaternion.Euler(euler);
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = true;
+            return go;
         }
 
         private static void SpawnMossyRocks(Transform parent, Material fallbackMat)
@@ -677,10 +788,10 @@ namespace ArcaneTavern.Editor
             {
                 // 1. Outer perimeter trees & weathered standing Menhirs (frame background cleanly inside viewport without blocking HUD bars)
                 new PolytopePlacement(PtTreeFruitGreen, "PT_Tree_FruitGreen_BackLeft", new Vector3(-7.75f, -0.20f, 5.95f), new Vector3(3.15f, 3.85f, 3.15f), new Vector3(0f, 22f, 0f)),
-                new PolytopePlacement(PtTreePineDead, "PT_Tree_PineDead_BackRight", new Vector3(7.95f, -0.20f, 5.95f), new Vector3(2.45f, 3.75f, 2.45f), new Vector3(0f, -38f, 0f)),
+                new PolytopePlacement(PtTreePineDead, "PT_Tree_PineDead_BackRight", new Vector3(9.80f, -0.20f, 6.85f), new Vector3(2.45f, 3.75f, 2.45f), new Vector3(0f, -38f, 0f)),
                 new PolytopePlacement(PtTreeFruitDead, "PT_Tree_FruitDead_MidLeft", new Vector3(-9.15f, -0.20f, 4.35f), new Vector3(2.75f, 3.45f, 2.75f), new Vector3(0f, 64f, 0f)),
                 new PolytopePlacement(PtRockMenhir, "PT_Menhir_BackLeft", new Vector3(-6.45f, -0.24f, 6.85f), new Vector3(1.10f, 2.20f, 1.00f), new Vector3(0f, 28f, 5f)),
-                new PolytopePlacement(PtRockMenhir, "PT_Menhir_BackRight", new Vector3(6.65f, -0.24f, 5.20f), new Vector3(1.00f, 1.90f, 0.90f), new Vector3(0f, -32f, -6f)),
+                new PolytopePlacement(PtRockMenhir, "PT_Menhir_BackRight", new Vector3(6.20f, -0.24f, 4.75f), new Vector3(1.00f, 1.90f, 0.90f), new Vector3(0f, -32f, -6f)),
 
                 // 2. Weathered stumps & fallen logs on outer ruins
                 new PolytopePlacement(PtStumpFruit, "PT_Stump_BackCenterRight", new Vector3(1.55f, 0.18f, 6.95f), new Vector3(0.95f, 0.58f, 0.95f), new Vector3(0f, 15f, 0f)),
