@@ -400,6 +400,21 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
+      if (pathname === '/api/auth/client-config' && method === 'GET') {
+        const apiKey = (process.env.VITE_FIREBASE_API_KEY || process.env.ARCANE_FIREBASE_API_KEY || '').trim();
+        const authDomain = (process.env.VITE_FIREBASE_AUTH_DOMAIN || '').trim();
+        const projectId = (process.env.VITE_FIREBASE_PROJECT_ID || '').trim();
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        sendJson(res, 200, {
+          ok: true,
+          firebaseConfigured: Boolean(apiKey),
+          ...(apiKey ? { apiKey } : {}),
+          ...(authDomain ? { authDomain } : {}),
+          ...(projectId ? { projectId } : {}),
+        });
+        return;
+      }
+
       if (pathname === '/api/stats' && method === 'GET') {
         const stats = await roomManager.getMatchRepository().getStats();
         const lobby = roomManager.getLobbyStats();

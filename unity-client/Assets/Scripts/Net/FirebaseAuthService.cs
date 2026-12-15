@@ -9,6 +9,15 @@ using UnityEngine.Networking;
 
 namespace ArcaneTavern.Net
 {
+    internal class ServerFirebaseClientConfigDto
+    {
+        public bool ok;
+        public bool firebaseConfigured;
+        public string apiKey;
+        public string authDomain;
+        public string projectId;
+    }
+
     [Serializable]
     internal class FirebaseLocalConfigDto
     {
@@ -97,9 +106,11 @@ namespace ArcaneTavern.Net
         private const string GuestNamePrefKey = "arcane_guest_display_name";
         private const string RefreshTokenPrefKey = "arcane_fb_refresh_token";
         private const string ConfigFileName = "firebase_client_config.json";
+        private const string FallbackRenderHttpUrl = "https://arcane-tavern-5vma.onrender.com";
 
         private string _httpBaseUrl = "http://localhost:3001";
         private string _firebaseApiKey;
+        private bool _fetchingClientConfig;
         private string _guestDisplayName = "ผู้ท้าชิง";
         private string _uid;
         private string _accountDisplayName;
@@ -143,8 +154,16 @@ namespace ArcaneTavern.Net
 
         private void Start()
         {
+            StartCoroutine(CoStartupBootstrap());
+        }
+
+        private IEnumerator CoStartupBootstrap()
+        {
+            if (string.IsNullOrEmpty(ResolveApiKey()))
+                yield return CoFetchRemoteClientConfig();
+
             if (IsFirebaseConfigured && !string.IsNullOrEmpty(_refreshToken))
-                StartCoroutine(CoRefreshToken(_refreshToken, null));
+                yield return CoRefreshToken(_refreshToken, null);
         }
 
         public void ConfigureServerUrl(string httpBaseUrl)
@@ -169,15 +188,6 @@ namespace ArcaneTavern.Net
 
         public void SignInWithEmail(string email, string password, Action<bool, string> onDone = null)
         {
-            string key = ResolveApiKey();
-            if (string.IsNullOrEmpty(key))
-            {
-                string msg = "โหมด Guest (ยังไม่ตั้งค่า ARCANE_FIREBASE_API_KEY)";
-                _statusMessage = msg;
-                onDone?.Invoke(false, msg);
-                OnAuthStateChanged?.Invoke();
-                return;
-            }
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
             {
                 string msg = "กรุณากรอกอีเมลและรหัสผ่านให้ครบ";
@@ -186,24 +196,11 @@ namespace ArcaneTavern.Net
                 return;
             }
 
-            StartCoroutine(CoFirebasePasswordAuth(
-                $"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={Uri.EscapeDataString(key)}",
-                JsonConvert.SerializeObject(new FirebaseSignInRequestDto { email = email.Trim(), password = password }),
-                null,
-                onDone));
+            StartCoroutine(CoEnsureKeyThenPasswordAuth(false, email.Trim(), password, null, onDone));
         }
 
         public void SignUpWithEmail(string email, string password, string displayName, Action<bool, string> onDone = null)
         {
-            string key = ResolveApiKey();
-            if (string.IsNullOrEmpty(key))
-            {
-                string msg = "โหมด Guest (ยังไม่ตั้งค่า ARCANE_FIREBASE_API_KEY)";
-                _statusMessage = msg;
-                onDone?.Invoke(false, msg);
-                OnAuthStateChanged?.Invoke();
-                return;
-            }
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password) || password.Length < 6)
             {
                 string msg = "กรุณากรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัวอักษร";
@@ -212,11 +209,98 @@ namespace ArcaneTavern.Net
                 return;
             }
 
-            StartCoroutine(CoFirebasePasswordAuth(
-                $"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={Uri.EscapeDataString(key)}",
-                JsonConvert.SerializeObject(new FirebaseSignUpRequestDto { email = email.Trim(), password = password }),
-                string.IsNullOrWhiteSpace(displayName) ? _guestDisplayName : displayName.Trim(),
-                onDone));
+            string overrideName = string.IsNullOrWhiteSpace(displayName) ? _guestDisplayName : displayName.Trim();
+            StartCoroutine(CoEnsureKeyThenPasswordAuth(true, email.Trim(), password, overrideName, onDone));
+        }
+
+        private IEnumerator CoEnsureKeyThenPasswordAuth(
+            bool isSignUp,
+            string email,
+            string password,
+            string overrideName,
+            Action<bool, string> onDone)
+        {
+            string key = ResolveApiKey();
+            if (string.IsNullOrEmpty(key))
+            {
+                _isBusy = true;
+                _statusMessage = "กำลังเชื่อมต่อระบบบัญชี Firebase...";
+                OnAuthStateChanged?.Invoke();
+                yield return CoFetchRemoteClientConfig();
+                _isBusy = false;
+                key = ResolveApiKey();
+            }
+
+            if (string.IsNullOrEmpty(key))
+            {
+                string msg = "ยังไม่สามารถเชื่อมต่อระบบบัญชี Firebase ได้ กรุณาตรวจสอบอินเทอร์เน็ตหรือการตั้งค่าเซิร์ฟเวอร์";
+                _statusMessage = msg;
+                OnAuthStateChanged?.Invoke();
+                onDone?.Invoke(false, msg);
+                yield break;
+            }
+
+            string endpoint = isSignUp ? "signUp" : "signInWithPassword";
+            string body = isSignUp
+                ? JsonConvert.SerializeObject(new FirebaseSignUpRequestDto { email = email, password = password })
+                : JsonConvert.SerializeObject(new FirebaseSignInRequestDto { email = email, password = password });
+
+            yield return CoFirebasePasswordAuth(
+                $"https://identitytoolkit.googleapis.com/v1/accounts:{endpoint}?key={Uri.EscapeDataString(key)}",
+                body,
+                overrideName,
+                onDone);
+        }
+
+        private IEnumerator CoFetchRemoteClientConfig()
+        {
+            if (_fetchingClientConfig)
+            {
+                while (_fetchingClientConfig) yield return null;
+                yield break;
+            }
+
+            _fetchingClientConfig = true;
+            try
+            {
+                string primary = (_httpBaseUrl ?? FallbackRenderHttpUrl).TrimEnd('/');
+                yield return CoTryFetchClientConfigFromUrl(primary);
+
+                if (string.IsNullOrEmpty(_firebaseApiKey) &&
+                    !string.Equals(primary, FallbackRenderHttpUrl, StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return CoTryFetchClientConfigFromUrl(FallbackRenderHttpUrl);
+                }
+            }
+            finally
+            {
+                _fetchingClientConfig = false;
+            }
+        }
+
+        private IEnumerator CoTryFetchClientConfigFromUrl(string baseUrl)
+        {
+            if (string.IsNullOrWhiteSpace(baseUrl)) yield break;
+            using UnityWebRequest req = UnityWebRequest.Get($"{baseUrl.TrimEnd('/')}/api/auth/client-config");
+            req.timeout = 10;
+            yield return req.SendWebRequest();
+
+            if (req.result != UnityWebRequest.Result.Success)
+                yield break;
+
+            try
+            {
+                var cfg = JsonConvert.DeserializeObject<ServerFirebaseClientConfigDto>((req.downloadHandler?.text ?? string.Empty).TrimStart('\uFEFF').Trim());
+                if (cfg != null && cfg.ok && cfg.firebaseConfigured && !string.IsNullOrWhiteSpace(cfg.apiKey))
+                {
+                    _firebaseApiKey = cfg.apiKey.Trim();
+                    OnAuthStateChanged?.Invoke();
+                }
+            }
+            catch
+            {
+                // Ignore invalid client-config payload
+            }
         }
 
         public void SignOut()
@@ -488,7 +572,25 @@ namespace ArcaneTavern.Net
             try
             {
                 var err = JsonConvert.DeserializeObject<FirebaseErrorWrapperDto>(body);
-                return err?.error?.message;
+                string code = err?.error?.message?.Trim();
+                if (string.IsNullOrEmpty(code)) return null;
+                if (code.StartsWith("INVALID_LOGIN_CREDENTIALS", StringComparison.OrdinalIgnoreCase) ||
+                    code.StartsWith("EMAIL_NOT_FOUND", StringComparison.OrdinalIgnoreCase) ||
+                    code.StartsWith("INVALID_PASSWORD", StringComparison.OrdinalIgnoreCase))
+                    return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
+                if (code.StartsWith("EMAIL_EXISTS", StringComparison.OrdinalIgnoreCase))
+                    return "อีเมลนี้ถูกใช้งานแล้ว";
+                if (code.StartsWith("WEAK_PASSWORD", StringComparison.OrdinalIgnoreCase))
+                    return "รหัสผ่านสั้นเกินไป (ต้องมีอย่างน้อย 6 ตัวอักษร)";
+                if (code.StartsWith("INVALID_EMAIL", StringComparison.OrdinalIgnoreCase))
+                    return "รูปแบบอีเมลไม่ถูกต้อง";
+                if (code.StartsWith("USER_DISABLED", StringComparison.OrdinalIgnoreCase))
+                    return "บัญชีนี้ถูกระงับการใช้งาน";
+                if (code.StartsWith("TOO_MANY_ATTEMPTS_TRY_LATER", StringComparison.OrdinalIgnoreCase))
+                    return "ลองเข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่";
+                if (code.StartsWith("OPERATION_NOT_ALLOWED", StringComparison.OrdinalIgnoreCase))
+                    return "ยังไม่ได้เปิดใช้งานการเข้าสู่ระบบด้วยอีเมลบนโปรเจกต์ Firebase";
+                return code;
             }
             catch
             {

@@ -6,6 +6,14 @@
 
 ## 1. Current Snapshot (2026-12-16)
 
+- **Unity 3D Client & Server — Firebase Login Config Discovery + Changed-Only Granular Patcher (`v0.03`) (Completed):**
+  1. **Dynamic Firebase Client Config Discovery ([server/index.ts](file:///d:/Arcane-Tavern/server/index.ts#L403-L415), [FirebaseAuthService.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Net/FirebaseAuthService.cs)):**
+     - เพิ่ม `GET /api/auth/client-config` บน Server เพื่อคืน `apiKey` / `authDomain` / `projectId` สาธารณะจาก Environment Variables ของ Render โดยไม่ Hardcode ลงในโค้ด Client
+     - อัปเกรด `FirebaseAuthService.cs` ให้ดึง config จาก Server (`_httpBaseUrl` พร้อม fallback ไป `https://arcane-tavern-5vma.onrender.com`) อัตโนมัติทั้งตอนเริ่มเกมและก่อน Sign-In/Sign-Up พร้อมแปลข้อความ Error ของ Firebase เป็นภาษาไทย
+  2. **Changed-Only Granular Patcher ([build-patch-release.ps1](file:///d:/Arcane-Tavern/scripts/build-patch-release.ps1), [ArcaneTavernLauncher.cs](file:///d:/Arcane-Tavern/launcher/ArcaneTavernLauncher.cs), [AssetHotPatchManager.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Net/AssetHotPatchManager.cs)):**
+     - แยก `patch-core.zip` ออกเป็น `patch-managed.zip` (~2–3 MB), `patch-data-assets.zip`, `patch-engine.zip` โดยตัด `StreamingAssets/` ที่ซ้ำซ้อนออก (Layer 2 จัดการ `hotpatch-data.zip`, `hotpatch-art.zip`, `hotpatch-audio.zip` แยก)
+     - เพิ่ม `contentHash` (SHA-256 ของไฟล์ภายใน) และ `downloadUrl` ต่อ Bundle เพื่อข้ามการแพ็กและข้ามการอัปโหลด/ดาวน์โหลดไฟล์ที่ไม่ได้แก้ไขจาก Release ก่อนหน้า
+
 - **Unity 3D Client & Release Pipeline — Dual-Layer Auto-Patcher via GitHub Releases & PR #119 Cleanup (Completed):**
   1. **Layer 1: Windows Launcher & Delta Patcher ([ArcaneTavernLauncher.cs](file:///d:/Arcane-Tavern/launcher/ArcaneTavernLauncher.cs)):**
      - ตัวเปิดเกม `.NET 4.x` GUI ที่ตรวจสอบ `launcher-manifest.json` จาก GitHub Releases (`ManasakJS/Arcane-Tavern`), เทียบ SHA-256 ราย Bundle (`core` / `server` / `node-runtime` / `launcher`) เพื่อโหลดเฉพาะส่วนที่เปลี่ยน, รองรับ Self-Update ตัว Launcher, และบังคับอัปเดตสำเร็จก่อนเปิด `ArcaneTavern3D.exe` (ขึ้นปุ่ม `ลองใหม่` / `ออก` เมื่ออัปเดตล้มเหลว)

@@ -26,9 +26,11 @@ namespace ArcaneTavernLauncher
         public string id { get; set; }
         public string assetName { get; set; }
         public string sha256 { get; set; }
+        public string contentHash { get; set; }
         public long sizeBytes { get; set; }
         public string extractSubdir { get; set; }
         public string probeFile { get; set; }
+        public string downloadUrl { get; set; }
     }
 
     internal sealed class LauncherManifest
@@ -375,7 +377,9 @@ namespace ArcaneTavernLauncher
                         {
                             LauncherBundleEntry b = toUpdate[i];
                             string zipDest = Path.Combine(tempPatchDir, b.assetName);
-                            string assetUrl = _config.releaseBaseUrl + Uri.EscapeDataString(b.assetName);
+                            string assetUrl = !string.IsNullOrWhiteSpace(b.downloadUrl)
+                                ? b.downloadUrl.Trim()
+                                : (_config.releaseBaseUrl + Uri.EscapeDataString(b.assetName));
 
                             SetUiState(
                                 10 + (int)(65.0 * completedBytesAll / Math.Max(1, totalBytesAll)),

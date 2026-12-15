@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { createAppServer } from '../index';
 import { computeProjectedPlayOptions } from '../playOptions';
 import { EXCALIBUR_WAVE } from '../../src/engine/midasQueen';
 import { createMatch } from '../../src/engine/reducer';
@@ -164,5 +165,59 @@ describe('computeProjectedPlayOptions choice specs', () => {
     expect(opts.drawHandChoice!.max).toBe(2);
     expect(opts.drawHandChoice!.multiSelect).toBe(true);
     expect(opts.drawHandChoice!.cardCandidates.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('serves GET /api/auth/client-config from env without hardcoding secrets', async () => {
+    const prevVite = process.env.VITE_FIREBASE_API_KEY;
+    const prevArcane = process.env.ARCANE_FIREBASE_API_KEY;
+    const prevDomain = process.env.VITE_FIREBASE_AUTH_DOMAIN;
+    const prevProject = process.env.VITE_FIREBASE_PROJECT_ID;
+    const app = createAppServer({ authVerifier: { verifyIdToken: async () => null } });
+    try {
+      await new Promise<void>((resolve) => {
+        app.server.listen(0, '127.0.0.1', () => resolve());
+      });
+      const addr = app.server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+
+      delete process.env.VITE_FIREBASE_API_KEY;
+      delete process.env.ARCANE_FIREBASE_API_KEY;
+      delete process.env.VITE_FIREBASE_AUTH_DOMAIN;
+      delete process.env.VITE_FIREBASE_PROJECT_ID;
+      const r1 = await fetch(`http://127.0.0.1:${port}/api/auth/client-config`);
+      expect(r1.status).toBe(200);
+      const j1 = (await r1.json()) as { ok: boolean; firebaseConfigured: boolean; apiKey?: string };
+      expect(j1.ok).toBe(true);
+      expect(j1.firebaseConfigured).toBe(false);
+      expect(j1.apiKey).toBeUndefined();
+
+      process.env.VITE_FIREBASE_API_KEY = 'mock-public-web-api-key';
+      process.env.VITE_FIREBASE_AUTH_DOMAIN = 'mock-app.firebaseapp.com';
+      process.env.VITE_FIREBASE_PROJECT_ID = 'mock-proj';
+      const r2 = await fetch(`http://127.0.0.1:${port}/api/auth/client-config`);
+      expect(r2.status).toBe(200);
+      const j2 = (await r2.json()) as {
+        ok: boolean;
+        firebaseConfigured: boolean;
+        apiKey?: string;
+        authDomain?: string;
+        projectId?: string;
+      };
+      expect(j2.ok).toBe(true);
+      expect(j2.firebaseConfigured).toBe(true);
+      expect(j2.apiKey).toBe('mock-public-web-api-key');
+      expect(j2.authDomain).toBe('mock-app.firebaseapp.com');
+      expect(j2.projectId).toBe('mock-proj');
+    } finally {
+      if (prevVite === undefined) delete process.env.VITE_FIREBASE_API_KEY;
+      else process.env.VITE_FIREBASE_API_KEY = prevVite;
+      if (prevArcane === undefined) delete process.env.ARCANE_FIREBASE_API_KEY;
+      else process.env.ARCANE_FIREBASE_API_KEY = prevArcane;
+      if (prevDomain === undefined) delete process.env.VITE_FIREBASE_AUTH_DOMAIN;
+      else process.env.VITE_FIREBASE_AUTH_DOMAIN = prevDomain;
+      if (prevProject === undefined) delete process.env.VITE_FIREBASE_PROJECT_ID;
+      else process.env.VITE_FIREBASE_PROJECT_ID = prevProject;
+      await app.close();
+    }
   });
 });

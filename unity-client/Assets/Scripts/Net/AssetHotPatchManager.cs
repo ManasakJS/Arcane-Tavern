@@ -26,8 +26,10 @@ namespace ArcaneTavern.Net
         public string id;
         public string assetName;
         public string sha256;
+        public string contentHash;
         public long sizeBytes;
         public string targetSubdir;
+        public string downloadUrl;
     }
 
     internal class HotPatchManifestData
@@ -151,7 +153,9 @@ namespace ArcaneTavern.Net
                 for (int i = 0; i < toUpdate.Count; i++)
                 {
                     HotPatchBundleEntry b = toUpdate[i];
-                    string zipUrl = $"{baseUrl}{Uri.EscapeDataString(b.assetName)}";
+                    string zipUrl = !string.IsNullOrWhiteSpace(b.downloadUrl)
+                        ? b.downloadUrl.Trim()
+                        : $"{baseUrl}{Uri.EscapeDataString(b.assetName)}";
                     string tempZip = Path.Combine(Application.temporaryCachePath, $"hotpatch_{b.id}_{Guid.NewGuid():N}.zip");
 
                     SetOverlayState(
