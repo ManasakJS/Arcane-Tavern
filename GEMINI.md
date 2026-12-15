@@ -21,6 +21,10 @@
   - **ห้ามปรับสมดุลค่าพลัง/ค่าร่ายของการ์ดหรือเด็ค** เว้นแต่ผู้ใช้จะสั่งโดยตรง
 - **3D Arena & Client Resources (`src/components/arena3d/`):**
   - การเพิ่มหรือแก้ Three.js geometries, materials, shaders หรือ textures ต้องมี `.dispose()` ใน cleanup และจัดการ `webglcontextlost` อย่างครบถ้วน
+- **Unity 6 Client (`unity-client/`) & Skill Routing:**
+  - เวอร์ชันเป้าหมาย: Unity `6000.7.0f1` (URP `17.7.0`, Input System `activeInputHandler: 1`, uGUI `2.7.0`)
+  - **Skill Selection:** เมื่อพัฒนางานใน `unity-client/` ให้ยึด **9 Unity 6.3 LTS skills** ใน `.agents/skills/unity-*` (`unity-csharp-scripting`, `unity-input-system`, `unity-physics`, `unity-animation`, `unity-scriptableobjects`, `unity-build-pipeline`, `unity-build-size`, `unity-navmesh`, `unity-tilemap-2d`) ควบคู่กับ `using-unity` และสกิลกลางที่คัดไว้ (`audio-design`, `camera-systems`, `card-game`, `create-game-assets`, `game-feel`, `game-ui-ux`, `game-visuals`, `input-systems`, `performance-optimization`, `router`, `shader-programming`, `steam-publish`)
+  - **Unity C# & Scene Guardrails:** รักษา `.meta` และ GUID ให้ตรงเสมอ (ห้ามย้าย/เปลี่ยนชื่อไฟล์โดยไม่ย้าย `.meta`), หลีกเลี่ยง `GC.Alloc` ต่อเฟรมใน `Update`/`LateUpdate`, ใช้ `FindAnyObjectByType` แทน `FindObjectOfType` ที่เลิกใช้แล้ว, ปิด `raycastTarget = false` บน UI ที่ไม่รับคลิก, และตรวจรับทุกครั้งด้วย `check_unity_project.py` + `unity command --project-path d:\Arcane-Tavern\unity-client` (`script recompile`, `console status` = 0 errors, Play Mode verification)
 
 ---
 

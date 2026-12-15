@@ -112,6 +112,7 @@ namespace ArcaneTavern.UI
 
             Button btn = go.AddComponent<Button>();
             btn.targetGraphic = bgImg;
+            ApplyButtonTransition(btn);
 
             labelTxt = CreateText(rect, "Label", font, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,
                 textColor, label, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-2f, -2f));
@@ -148,12 +149,37 @@ namespace ArcaneTavern.UI
             rim.effectColor = new Color(1f, 0.88f, 0.45f, 0.95f);
             rim.effectDistance = new Vector2(1.4f, -1.4f);
 
+            AddDepthShadow(go);
+
             Button btn = go.AddComponent<Button>();
             btn.targetGraphic = bgImg;
+            ApplyButtonTransition(btn);
 
             labelTxt = CreateText(rect, "Label", font, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Color(0.08f, 0.05f, 0.02f, 1f), label, Vector2.zero, Vector2.one, new Vector2(8f, 3f), new Vector2(-8f, -3f));
             return btn;
+        }
+
+        public static void ApplyButtonTransition(Button btn)
+        {
+            if (btn == null) return;
+            ColorBlock cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.12f, 1.09f, 1.04f, 1f);
+            cb.pressedColor = new Color(0.80f, 0.78f, 0.76f, 1f);
+            cb.selectedColor = new Color(1.08f, 1.05f, 1.0f, 1f);
+            cb.disabledColor = new Color(0.55f, 0.55f, 0.58f, 0.72f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.09f;
+            btn.colors = cb;
+        }
+
+        public static void AddDepthShadow(GameObject target, float offset = 2.5f)
+        {
+            if (target == null) return;
+            Shadow sh = target.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            sh.effectDistance = new Vector2(0f, -offset);
         }
 
         public static Text CreateText(
@@ -242,6 +268,7 @@ namespace ArcaneTavern.UI
             bgImage = rect.GetComponent<Image>();
             Button btn = rect.gameObject.AddComponent<Button>();
             btn.targetGraphic = bgImage;
+            ApplyButtonTransition(btn);
 
             labelText = CreateText(
                 rect, "Label", font, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,

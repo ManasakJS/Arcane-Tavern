@@ -20,10 +20,10 @@ namespace ArcaneTavern.Arena
         [SerializeField] private Renderer plaqueRenderer;
 
         [Header("Day / Night Plaque Palette")]
-        [SerializeField] private Color dayPlaqueColor = new Color(0.32f, 0.25f, 0.16f, 0.88f);
-        [SerializeField] private Color nightPlaqueColor = new Color(0.55f, 0.86f, 1.0f, 0.96f);
-        [SerializeField] private Color dayCenterColor = new Color(0.85f, 0.56f, 0.14f, 0.96f);
-        [SerializeField] private Color nightCenterColor = new Color(0.72f, 0.78f, 1.0f, 1.0f);
+        [SerializeField] private Color dayPlaqueColor = new Color(0.92f, 0.76f, 0.42f, 0.86f);
+        [SerializeField] private Color nightPlaqueColor = new Color(0.56f, 0.78f, 0.98f, 0.88f);
+        [SerializeField] private Color dayCenterColor = new Color(0.42f, 0.84f, 0.94f, 0.92f);
+        [SerializeField] private Color nightCenterColor = new Color(0.54f, 0.90f, 1.0f, 0.96f);
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 

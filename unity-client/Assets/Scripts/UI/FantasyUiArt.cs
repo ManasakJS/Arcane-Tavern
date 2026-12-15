@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ArcaneTavern.UI
 {
     /// <summary>
-    /// Procedural anti-aliased 9-slice UI sprites & fantasy emblems matching Arcane Tavern's Obsidian-Gold LoR look.
+    /// Procedural anti-aliased 9-slice UI sprites & sculpted PC fantasy frames matching Arcane Tavern's Obsidian-Gold tabletop aesthetic.
     /// Cached cleanly across play sessions via [AutoStaticsCleanup].
     /// </summary>
     [AutoStaticsCleanup]
@@ -16,27 +16,44 @@ namespace ArcaneTavern.UI
         private static Sprite _circleSprite;
         private static Sprite _goldButtonSprite;
         private static Sprite _cardBackSprite;
+        private static Sprite _medallionFrameSprite;
 
-        public static Sprite PillSprite => _pillSprite ??= BuildRoundedBoxSprite("FantasyPill", 64, 22f, 2.2f,
-            new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0.92f), new Vector4(24f, 24f, 24f, 24f));
+        private static Sprite EnsureSprite(ref Sprite cache, System.Func<Sprite> builder)
+        {
+            if (cache == null || cache.texture == null)
+                cache = builder();
+            return cache;
+        }
 
-        public static Sprite PanelSprite => _panelSprite ??= BuildRoundedBoxSprite("FantasyPanel", 64, 12f, 1.8f,
-            new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0.94f), new Vector4(14f, 14f, 14f, 14f));
+        public static Sprite PillSprite => EnsureSprite(ref _pillSprite, () => BuildChamferedPlateSprite(
+            "FantasyPill", 128, 22f, 3.0f, 1.0f,
+            new Color(1f, 1f, 1f, 1f), new Color(0.88f, 0.90f, 0.94f, 0.96f),
+            new Vector4(28f, 28f, 28f, 28f)));
 
-        public static Sprite GoldButtonSprite => _goldButtonSprite ??= BuildRoundedBoxSprite("GoldActionPill", 64, 16f, 2.5f,
-            new Color(1f, 0.96f, 0.84f, 1f), new Color(1f, 0.88f, 0.56f, 1f), new Vector4(18f, 18f, 18f, 18f));
+        public static Sprite PanelSprite => EnsureSprite(ref _panelSprite, () => BuildChamferedPlateSprite(
+            "FantasyPanel", 128, 12f, 2.8f, 0.85f,
+            new Color(1f, 1f, 1f, 1f), new Color(0.84f, 0.87f, 0.92f, 0.97f),
+            new Vector4(22f, 22f, 22f, 22f)));
 
-        public static Sprite CircleSprite => _circleSprite ??= BuildCircleSprite("FantasyCircle", 64);
+        public static Sprite GoldButtonSprite => EnsureSprite(ref _goldButtonSprite, () => BuildChamferedPlateSprite(
+            "GoldActionPill", 128, 16f, 3.6f, 1.35f,
+            new Color(1f, 0.98f, 0.86f, 1f), new Color(0.92f, 0.74f, 0.36f, 1f),
+            new Vector4(24f, 24f, 24f, 24f)));
 
-        public static Sprite HexSprite => _hexSprite ??= BuildHexSprite("FantasyHex", 64);
+        public static Sprite CircleSprite => EnsureSprite(ref _circleSprite, () => BuildCircleSprite("FantasyCircle", 128));
 
-        public static Sprite CardBackSprite => _cardBackSprite ??= BuildCardBackSprite("OpponentCardBack", 96, 136);
+        public static Sprite HexSprite => EnsureSprite(ref _hexSprite, () => BuildHexSprite("FantasyHex", 128));
 
-        private static Sprite BuildRoundedBoxSprite(
+        public static Sprite CardBackSprite => EnsureSprite(ref _cardBackSprite, () => BuildCardBackSprite("OpponentCardBack", 128, 180));
+
+        public static Sprite MedallionFrameSprite => EnsureSprite(ref _medallionFrameSprite, () => BuildMedallionFrameSprite("HeroMedallionFrame", 160));
+
+        private static Sprite BuildChamferedPlateSprite(
             string name,
             int size,
-            float cornerRadius,
+            float chamferPx,
             float bevelRimPx,
+            float innerLineAlpha,
             Color topTint,
             Color bottomTint,
             Vector4 sliceBorder)
@@ -50,7 +67,8 @@ namespace ArcaneTavern.UI
 
             Color[] pixels = new Color[size * size];
             float half = (size - 1) * 0.5f;
-            float r = Mathf.Min(cornerRadius, half - 2f);
+            float boxHalf = half - 2.0f;
+            float ch = Mathf.Min(chamferPx, boxHalf * 0.45f);
 
             for (int y = 0; y < size; y++)
             {
@@ -59,9 +77,13 @@ namespace ArcaneTavern.UI
 
                 for (int x = 0; x < size; x++)
                 {
-                    float dx = Mathf.Max(Mathf.Abs(x - half) - (half - 1.5f - r), 0f);
-                    float dy = Mathf.Max(Mathf.Abs(y - half) - (half - 1.5f - r), 0f);
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy) - r;
+                    float ax = Mathf.Abs(x - half);
+                    float ay = Mathf.Abs(y - half);
+
+                    // Octagonal chamfered plate SDF (sharp 45-deg bevel corners)
+                    float rectDist = Mathf.Max(ax - boxHalf, ay - boxHalf);
+                    float diagDist = (ax + ay - (2f * boxHalf - ch)) * 0.70710678f;
+                    float dist = Mathf.Max(rectDist, diagDist);
 
                     float alpha = Mathf.Clamp01(0.5f - dist);
                     if (alpha <= 0.001f)
@@ -70,9 +92,12 @@ namespace ArcaneTavern.UI
                         continue;
                     }
 
-                    // Inner rim bevel near edge for crisp LoR obsidian-gold sheen
-                    float edgeFactor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dist + bevelRimPx) / bevelRimPx));
-                    float highlight = Mathf.Lerp(1.0f, 1.16f, edgeFactor * t);
+                    // Crisp outer bevel + inner engraved hairline
+                    float rim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dist + bevelRimPx) / bevelRimPx));
+                    float innerLine = Mathf.Exp(-Mathf.Pow((dist + 7.5f) * 0.9f, 2f)) * 0.18f * innerLineAlpha;
+                    float topSheen = Mathf.SmoothStep(0.55f, 1.0f, t) * 0.08f;
+                    float highlight = Mathf.Lerp(1.0f, 1.20f, rim * (0.55f + 0.45f * t)) + innerLine + topSheen;
+
                     pixels[y * size + x] = new Color(
                         Mathf.Min(1f, bodyTint.r * highlight),
                         Mathf.Min(1f, bodyTint.g * highlight),
@@ -83,6 +108,7 @@ namespace ArcaneTavern.UI
 
             tex.SetPixels(pixels);
             tex.Apply(false, true);
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, sliceBorder);
         }
 
@@ -97,7 +123,7 @@ namespace ArcaneTavern.UI
 
             Color[] pixels = new Color[size * size];
             float half = (size - 1) * 0.5f;
-            float radius = half - 1.5f;
+            float radius = half - 2.0f;
 
             for (int y = 0; y < size; y++)
             {
@@ -106,7 +132,8 @@ namespace ArcaneTavern.UI
                 {
                     float dx = x - half;
                     float dy = y - half;
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy) - radius;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float dist = r - radius;
                     float alpha = Mathf.Clamp01(0.5f - dist);
                     if (alpha <= 0.001f)
                     {
@@ -114,13 +141,18 @@ namespace ArcaneTavern.UI
                         continue;
                     }
 
-                    float rimBoost = dist > -3.2f ? 1.18f : Mathf.Lerp(0.88f, 1.08f, t);
-                    pixels[y * size + x] = new Color(Mathf.Min(1f, rimBoost), Mathf.Min(1f, rimBoost), Mathf.Min(1f, rimBoost), alpha);
+                    // Faceted crystal sheen + beveled edge rim
+                    float rimBoost = dist > -5.0f ? 1.22f : Mathf.Lerp(0.84f, 1.08f, t);
+                    float spec = Mathf.Exp(-Mathf.Pow((dx + radius * 0.28f) / (radius * 0.42f), 2f)
+                                           - Mathf.Pow((dy - radius * 0.34f) / (radius * 0.36f), 2f)) * 0.18f;
+                    float val = Mathf.Min(1f, rimBoost + spec);
+                    pixels[y * size + x] = new Color(val, val, val, alpha);
                 }
             }
 
             tex.SetPixels(pixels);
             tex.Apply(false, true);
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
@@ -135,14 +167,13 @@ namespace ArcaneTavern.UI
 
             Color[] pixels = new Color[size * size];
             float half = (size - 1) * 0.5f;
-            float radius = half - 2f;
+            float radius = half - 3f;
 
             for (int y = 0; y < size; y++)
             {
                 float t = (float)y / (size - 1);
                 for (int x = 0; x < size; x++)
                 {
-                    // Pointy-top hexagon signed distance
                     float px = Mathf.Abs(x - half) / radius;
                     float py = Mathf.Abs(y - half) / radius;
                     float hex = Mathf.Max(px * 0.8660254f + py * 0.5f, py);
@@ -155,14 +186,77 @@ namespace ArcaneTavern.UI
                         continue;
                     }
 
-                    bool isBorder = distPx > -3.0f;
-                    float v = isBorder ? 1.18f : Mathf.Lerp(0.84f, 1.05f, t);
+                    bool isBorder = distPx > -4.8f;
+                    float innerFacet = Mathf.Exp(-Mathf.Pow((distPx + 10f) * 0.55f, 2f)) * 0.14f;
+                    float v = (isBorder ? 1.22f : Mathf.Lerp(0.80f, 1.06f, t)) + innerFacet;
                     pixels[y * size + x] = new Color(Mathf.Min(1f, v), Mathf.Min(1f, v), Mathf.Min(1f, v), alpha);
                 }
             }
 
             tex.SetPixels(pixels);
             tex.Apply(false, true);
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite BuildMedallionFrameSprite(string name, int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            Color[] pixels = new Color[size * size];
+            float half = (size - 1) * 0.5f;
+            float outerR = half - 4f;
+            float innerR = outerR - 10f;
+
+            Color darkBronze = new Color(0.42f, 0.30f, 0.12f, 1f);
+            Color brightGold = new Color(1.0f, 0.86f, 0.44f, 1f);
+
+            for (int y = 0; y < size; y++)
+            {
+                float ty = (float)y / (size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - half;
+                    float dy = y - half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+
+                    // Beveled metallic ring
+                    float outerMask = Mathf.Clamp01(0.5f - (r - outerR));
+                    float innerMask = Mathf.Clamp01(0.5f + (r - innerR));
+                    float ringAlpha = outerMask * innerMask;
+
+                    // Four cardinal diamond clasps on the bezel
+                    float midR = (outerR + innerR) * 0.5f;
+                    float claspN = Mathf.Abs(dx) + Mathf.Abs(dy - midR);
+                    float claspS = Mathf.Abs(dx) + Mathf.Abs(dy + midR);
+                    float claspE = Mathf.Abs(dx - midR) + Mathf.Abs(dy);
+                    float claspW = Mathf.Abs(dx + midR) + Mathf.Abs(dy);
+                    float minClasp = Mathf.Min(Mathf.Min(claspN, claspS), Mathf.Min(claspE, claspW));
+                    float claspAlpha = Mathf.Clamp01((8.5f - minClasp) * 0.7f);
+
+                    float alpha = Mathf.Clamp01(Mathf.Max(ringAlpha, claspAlpha));
+                    if (alpha <= 0.001f)
+                    {
+                        pixels[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    float ringProfile = 1f - Mathf.Abs((r - midR) / ((outerR - innerR) * 0.5f));
+                    float sheen = Mathf.Lerp(0.35f, 1.0f, Mathf.Clamp01(ringProfile)) * Mathf.Lerp(0.78f, 1.12f, ty);
+                    Color c = Color.Lerp(darkBronze, brightGold, Mathf.Clamp01(sheen + claspAlpha * 0.5f));
+                    c.a = alpha;
+                    pixels[y * size + x] = c;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
@@ -176,10 +270,11 @@ namespace ArcaneTavern.UI
             };
 
             Color[] pixels = new Color[w * h];
-            Color outerGold = new Color(0.88f, 0.70f, 0.28f, 1f);
-            Color crimsonTop = new Color(0.44f, 0.12f, 0.18f, 1f);
-            Color crimsonBot = new Color(0.14f, 0.04f, 0.07f, 1f);
-            Color runeGold = new Color(0.96f, 0.80f, 0.38f, 0.96f);
+            Color outerGold = new Color(0.92f, 0.74f, 0.32f, 1f);
+            Color obsidianEdge = new Color(0.08f, 0.06f, 0.09f, 1f);
+            Color crimsonTop = new Color(0.46f, 0.11f, 0.17f, 1f);
+            Color crimsonBot = new Color(0.11f, 0.03f, 0.06f, 1f);
+            Color runeGold = new Color(0.98f, 0.84f, 0.42f, 0.98f);
 
             float cx = (w - 1) * 0.5f;
             float cy = (h - 1) * 0.5f;
@@ -190,22 +285,24 @@ namespace ArcaneTavern.UI
                 for (int x = 0; x < w; x++)
                 {
                     float edge = Mathf.Min(Mathf.Min(x, w - 1 - x), Mathf.Min(y, h - 1 - y));
-                    if (edge < 1.2f)
+                    if (edge < 1.4f)
                     {
                         pixels[y * w + x] = Color.clear;
                         continue;
                     }
 
                     Color col = Color.Lerp(crimsonBot, crimsonTop, ty);
-                    if (edge < 4.8f || (edge > 8.0f && edge < 9.8f))
+                    if (edge < 3.5f)
+                        col = obsidianEdge;
+                    else if (edge < 6.4f || (edge > 10.5f && edge < 12.8f))
                         col = outerGold;
 
                     float dx = x - cx;
                     float dy = y - cy;
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (Mathf.Abs(dist - 20f) < 1.8f || Mathf.Abs(dist - 10f) < 1.4f)
+                    if (Mathf.Abs(dist - 27f) < 2.1f || Mathf.Abs(dist - 14f) < 1.6f)
                         col = runeGold;
-                    if (dist < 22f && (Mathf.Abs(dx) < 1.4f || Mathf.Abs(dy) < 1.4f))
+                    if (dist < 30f && (Mathf.Abs(dx) < 1.6f || Mathf.Abs(dy) < 1.6f))
                         col = runeGold;
 
                     pixels[y * w + x] = col;
@@ -214,6 +311,7 @@ namespace ArcaneTavern.UI
 
             tex.SetPixels(pixels);
             tex.Apply(false, true);
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
         }
     }

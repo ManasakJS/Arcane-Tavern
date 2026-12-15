@@ -8,15 +8,17 @@ using UnityEngine.UI;
 namespace ArcaneTavern.Arena
 {
     /// <summary>
-    /// Hybrid Web SunMoonDial + 3D Day/Night capsule gauge widget on the right edge of the arena.
-    /// Features spinning Sun / crossfading Moon hero orb, 5 progressive phase beads (10-turn cycle),
-    /// vertical progress spine, 4-point star finial, live turn countdown badge, and Thai rule tooltip.
+    /// Unity port of SunMoonDial.tsx:
+    /// Frameless floating celestial gauge on the right edge with soft ambient halo,
+    /// 16-ray spinning Sun / luminous Crescent Moon + 3 twinkling stars,
+    /// 5 progressive lunar-phase / solar-ring beads, 4-point star finial,
+    /// compact turn countdown badge, and Thai rule tooltip.
     /// </summary>
     public class ArenaDayNightUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         private const int CycleTurns = 10;
         private const int PhaseBeadCount = 5;
-        private const float SpineHeight = 92f;
+        private const float SpineHeight = 125f;
 
         [SerializeField] private ArenaDayNightController dayNightController;
         [SerializeField] private Button toggleButton;
@@ -27,15 +29,20 @@ namespace ArcaneTavern.Arena
         [SerializeField] private Image capsuleBackground;
         [SerializeField] private Text modeLabel;
 
-        [Header("Indicator Positions (Local Y)")]
-        [SerializeField] private float dayOrbY = 92f;
-        [SerializeField] private float nightOrbY = 92f;
+        [Header("Celestial Port Sprites")]
+        [SerializeField] private Sprite[] lunarPhaseSprites;
+        [SerializeField] private Sprite sunBeadRingSprite;
+        [SerializeField] private Sprite finialStarSprite;
 
-        [Header("Colors")]
-        [SerializeField] private Color dayOrbGlowColor = new Color(1.0f, 0.80f, 0.28f, 0.65f);
-        [SerializeField] private Color nightOrbGlowColor = new Color(0.55f, 0.78f, 1.0f, 0.68f);
-        [SerializeField] private Color dayBgColor = new Color(0.95f, 0.90f, 0.82f, 0.94f);
-        [SerializeField] private Color nightBgColor = new Color(0.68f, 0.80f, 1.0f, 0.96f);
+        [Header("Indicator Positions (Local Y)")]
+        [SerializeField] private float dayOrbY = 106f;
+        [SerializeField] private float nightOrbY = 106f;
+
+        [Header("Frameless Halo Colors")]
+        [SerializeField] private Color dayOrbGlowColor = new Color(1.0f, 0.80f, 0.28f, 0.58f);
+        [SerializeField] private Color nightOrbGlowColor = new Color(0.52f, 0.78f, 1.0f, 0.62f);
+        [SerializeField] private Color dayBgColor = new Color(0.08f, 0.06f, 0.04f, 0.52f);
+        [SerializeField] private Color nightBgColor = new Color(0.03f, 0.06f, 0.16f, 0.64f);
 
         private bool _hybridBuilt;
         private bool _inLiveMatch;
@@ -50,8 +57,9 @@ namespace ArcaneTavern.Arena
         private readonly RectTransform[] _beadRects = new RectTransform[PhaseBeadCount];
         private readonly Image[] _beadBgImages = new Image[PhaseBeadCount];
         private readonly Outline[] _beadOutlines = new Outline[PhaseBeadCount];
+        private readonly Image[] _beadFaceImages = new Image[PhaseBeadCount];
         private readonly Image[] _beadCoreImages = new Image[PhaseBeadCount];
-        private Text _starFinialText;
+        private Image _finialStarImg;
         private Image _countdownBadgeBg;
         private Outline _countdownBadgeOutline;
         private Text _countdownText;
@@ -84,6 +92,13 @@ namespace ArcaneTavern.Arena
             moonIconImage = moonIcon;
             capsuleBackground = background;
             modeLabel = label;
+        }
+
+        public void ConfigureCelestialSprites(Sprite[] lunarPhases, Sprite sunBeadRing, Sprite finialStar)
+        {
+            lunarPhaseSprites = lunarPhases;
+            sunBeadRingSprite = sunBeadRing;
+            finialStarSprite = finialStar;
         }
 
         private void Awake()
@@ -174,7 +189,7 @@ namespace ArcaneTavern.Arena
         private void AnimateCelestialVisuals()
         {
             if (sunIconImage != null)
-                sunIconImage.rectTransform.Rotate(0f, 0f, -14f * Time.deltaTime);
+                sunIconImage.rectTransform.Rotate(0f, 0f, -10f * Time.deltaTime);
 
             int turnsLeft = CycleTurns - _dayNightTurnsElapsed;
             bool isUrgent = _inLiveMatch && turnsLeft <= 2;
@@ -182,7 +197,7 @@ namespace ArcaneTavern.Arena
             if (indicatorOrbImage != null)
             {
                 Color baseGlow = Color.Lerp(dayOrbGlowColor, nightOrbGlowColor, _lastBlend);
-                float glowPulse = 0.76f + 0.24f * Mathf.Sin(Time.time * 2.8f);
+                float glowPulse = 0.78f + 0.22f * Mathf.Sin(Time.time * 2.6f);
                 if (isUrgent)
                     baseGlow = Color.Lerp(baseGlow, new Color(1.0f, 0.42f, 0.56f, 0.85f), 0.35f + 0.25f * Mathf.Sin(Time.time * 6.5f));
                 baseGlow.a *= glowPulse;
@@ -193,8 +208,8 @@ namespace ArcaneTavern.Arena
             {
                 float urgentPulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 6.5f);
                 _countdownBadgeBg.color = Color.Lerp(
-                    new Color(0.36f, 0.06f, 0.14f, 0.94f),
-                    new Color(0.62f, 0.14f, 0.26f, 0.98f),
+                    new Color(0.36f, 0.06f, 0.14f, 0.90f),
+                    new Color(0.62f, 0.14f, 0.26f, 0.96f),
                     urgentPulse);
                 _countdownBadgeOutline.effectColor = Color.Lerp(
                     new Color(0.95f, 0.48f, 0.58f, 0.88f),
@@ -213,10 +228,11 @@ namespace ArcaneTavern.Arena
 
             if (transform is RectTransform capsuleRect)
             {
-                capsuleRect.sizeDelta = new Vector2(96f, 286f);
+                capsuleRect.anchoredPosition = new Vector2(-54f, 22f);
+                capsuleRect.sizeDelta = new Vector2(126f, 348f);
             }
 
-            // Hide legacy builder spine & dots cleanly so upgraded 5-bead progress spine owns the interior
+            // Hide legacy builder spine, dots & text label cleanly
             Transform legacySpine = transform.Find("SpineTrackLine");
             if (legacySpine != null) legacySpine.gameObject.SetActive(false);
             for (int i = 1; i <= 5; i++)
@@ -224,31 +240,38 @@ namespace ArcaneTavern.Arena
                 Transform legacyNode = transform.Find($"ConstellationNode_{i}");
                 if (legacyNode != null) legacyNode.gameObject.SetActive(false);
             }
+            if (modeLabel != null)
+                modeLabel.gameObject.SetActive(false);
 
-            // Anchor Sun/Moon Hero Orb at top of capsule
-            dayOrbY = 92f;
-            nightOrbY = 92f;
+            // Anchor Sun/Moon Hero Emblem at top of frameless dial
+            dayOrbY = 106f;
+            nightOrbY = 106f;
             if (indicatorOrb != null)
             {
-                indicatorOrb.anchoredPosition = new Vector2(0f, 92f);
-                indicatorOrb.sizeDelta = new Vector2(60f, 60f);
+                indicatorOrb.anchoredPosition = new Vector2(0f, 106f);
+                indicatorOrb.sizeDelta = new Vector2(86f, 86f);
             }
             if (sunIconImage != null)
-                sunIconImage.rectTransform.sizeDelta = new Vector2(46f, 46f);
+            {
+                sunIconImage.rectTransform.sizeDelta = new Vector2(77f, 77f);
+                sunIconImage.color = Color.white;
+            }
             if (moonIconImage != null)
-                moonIconImage.rectTransform.sizeDelta = new Vector2(42f, 42f);
+            {
+                moonIconImage.rectTransform.sizeDelta = new Vector2(74f, 74f);
+            }
 
-            // 1. Vertical Spine Track & Top-Down Progress Fill
+            // 1. Vertical Filigree Thread & Top-Down Progress Fill
             GameObject trackGo = new GameObject("HybridSpineTrack");
             trackGo.transform.SetParent(transform, false);
             RectTransform trackRect = trackGo.AddComponent<RectTransform>();
             trackRect.anchorMin = new Vector2(0.5f, 0.5f);
             trackRect.anchorMax = new Vector2(0.5f, 0.5f);
             trackRect.pivot = new Vector2(0.5f, 0.5f);
-            trackRect.anchoredPosition = new Vector2(0f, 6f);
-            trackRect.sizeDelta = new Vector2(3f, SpineHeight);
+            trackRect.anchoredPosition = new Vector2(0f, 2f);
+            trackRect.sizeDelta = new Vector2(2.2f, SpineHeight);
             _spineTrackImg = trackGo.AddComponent<Image>();
-            _spineTrackImg.color = new Color(0.84f, 0.72f, 0.42f, 0.35f);
+            _spineTrackImg.color = new Color(0.84f, 0.72f, 0.42f, 0.42f);
             _spineTrackImg.raycastTarget = false;
 
             GameObject fillGo = new GameObject("ProgressFill");
@@ -260,11 +283,11 @@ namespace ArcaneTavern.Arena
             _spineFillRect.anchoredPosition = Vector2.zero;
             _spineFillRect.sizeDelta = new Vector2(0f, 0f);
             _spineFillImg = fillGo.AddComponent<Image>();
-            _spineFillImg.color = new Color(1.0f, 0.82f, 0.30f, 0.95f);
+            _spineFillImg.color = new Color(1.0f, 0.82f, 0.30f, 0.96f);
             _spineFillImg.raycastTarget = false;
 
-            // 2. Five Progressive Phase Beads (2 turns per bead out of 10-turn cycle)
-            float[] beadYs = { 44f, 25f, 6f, -13f, -32f };
+            // 2. Five Progressive Phase Beads (Solar rings in Day, 5 Waxing Lunar Phases in Night)
+            float[] beadYs = { 55f, 29f, 2f, -24f, -50f };
             for (int i = 0; i < PhaseBeadCount; i++)
             {
                 GameObject beadGo = new GameObject($"PhaseBead_{i + 1}");
@@ -274,22 +297,34 @@ namespace ArcaneTavern.Arena
                 bRect.anchorMax = new Vector2(0.5f, 0.5f);
                 bRect.pivot = new Vector2(0.5f, 0.5f);
                 bRect.anchoredPosition = new Vector2(0f, beadYs[i]);
-                bRect.sizeDelta = new Vector2(12f, 12f);
+                bRect.sizeDelta = new Vector2(19f, 19f);
 
                 Image bBg = beadGo.AddComponent<Image>();
                 bBg.sprite = FantasyUiArt.CircleSprite;
                 bBg.raycastTarget = false;
 
                 Outline bOutline = beadGo.AddComponent<Outline>();
-                bOutline.effectDistance = new Vector2(1.3f, -1.3f);
+                bOutline.effectDistance = new Vector2(1.1f, -1.1f);
 
+                // Phase graphic (lunar crescent/gibbous/full OR solar ring)
+                GameObject faceGo = new GameObject("PhaseFace");
+                faceGo.transform.SetParent(bRect, false);
+                RectTransform faceRect = faceGo.AddComponent<RectTransform>();
+                faceRect.anchorMin = Vector2.zero;
+                faceRect.anchorMax = Vector2.one;
+                faceRect.offsetMin = new Vector2(1f, 1f);
+                faceRect.offsetMax = new Vector2(-1f, -1f);
+                Image faceImg = faceGo.AddComponent<Image>();
+                faceImg.raycastTarget = false;
+
+                // Inner center dot for active Day bead
                 GameObject coreGo = new GameObject("BeadCore");
                 coreGo.transform.SetParent(bRect, false);
                 RectTransform coreRect = coreGo.AddComponent<RectTransform>();
                 coreRect.anchorMin = new Vector2(0.5f, 0.5f);
                 coreRect.anchorMax = new Vector2(0.5f, 0.5f);
                 coreRect.pivot = new Vector2(0.5f, 0.5f);
-                coreRect.sizeDelta = new Vector2(6f, 6f);
+                coreRect.sizeDelta = new Vector2(8.5f, 8.5f);
                 Image coreImg = coreGo.AddComponent<Image>();
                 coreImg.sprite = FantasyUiArt.CircleSprite;
                 coreImg.raycastTarget = false;
@@ -298,41 +333,38 @@ namespace ArcaneTavern.Arena
                 _beadRects[i] = bRect;
                 _beadBgImages[i] = bBg;
                 _beadOutlines[i] = bOutline;
+                _beadFaceImages[i] = faceImg;
                 _beadCoreImages[i] = coreImg;
             }
 
-            // 3. Bottom 4-Point Celestial Star Finial
+            // 3. Bottom 4-Point Celestial Finial Star (crisp sprite matching SunMoonDial.tsx)
             GameObject starGo = new GameObject("StarFinial");
             starGo.transform.SetParent(transform, false);
             RectTransform starRect = starGo.AddComponent<RectTransform>();
             starRect.anchorMin = new Vector2(0.5f, 0.5f);
             starRect.anchorMax = new Vector2(0.5f, 0.5f);
             starRect.pivot = new Vector2(0.5f, 0.5f);
-            starRect.anchoredPosition = new Vector2(0f, -56f);
-            starRect.sizeDelta = new Vector2(28f, 22f);
-            _starFinialText = starGo.AddComponent<Text>();
-            _starFinialText.font = thaiFont;
-            _starFinialText.fontSize = 15;
-            _starFinialText.fontStyle = FontStyle.Bold;
-            _starFinialText.alignment = TextAnchor.MiddleCenter;
-            _starFinialText.text = "✦";
-            _starFinialText.raycastTarget = false;
+            starRect.anchoredPosition = new Vector2(0f, -79f);
+            starRect.sizeDelta = new Vector2(22f, 22f);
+            _finialStarImg = starGo.AddComponent<Image>();
+            _finialStarImg.sprite = finialStarSprite != null ? finialStarSprite : FantasyUiArt.CircleSprite;
+            _finialStarImg.raycastTarget = false;
 
-            // 4. Live Turn Countdown Pill Badge
+            // 4. Compact Turn Countdown Pill Badge
             GameObject badgeGo = new GameObject("TurnCountdownBadge");
             badgeGo.transform.SetParent(transform, false);
             RectTransform badgeRect = badgeGo.AddComponent<RectTransform>();
             badgeRect.anchorMin = new Vector2(0.5f, 0.5f);
             badgeRect.anchorMax = new Vector2(0.5f, 0.5f);
             badgeRect.pivot = new Vector2(0.5f, 0.5f);
-            badgeRect.anchoredPosition = new Vector2(0f, -82f);
-            badgeRect.sizeDelta = new Vector2(46f, 24f);
+            badgeRect.anchoredPosition = new Vector2(0f, -110f);
+            badgeRect.sizeDelta = new Vector2(48f, 26f);
             _countdownBadgeBg = badgeGo.AddComponent<Image>();
             _countdownBadgeBg.sprite = FantasyUiArt.PillSprite;
             _countdownBadgeBg.type = Image.Type.Sliced;
             _countdownBadgeBg.raycastTarget = false;
             _countdownBadgeOutline = badgeGo.AddComponent<Outline>();
-            _countdownBadgeOutline.effectDistance = new Vector2(1.2f, -1.2f);
+            _countdownBadgeOutline.effectDistance = new Vector2(1.1f, -1.1f);
 
             GameObject countTextGo = new GameObject("CountdownText");
             countTextGo.transform.SetParent(badgeRect, false);
@@ -343,32 +375,16 @@ namespace ArcaneTavern.Arena
             ctRect.offsetMax = Vector2.zero;
             _countdownText = countTextGo.AddComponent<Text>();
             _countdownText.font = thaiFont;
-            _countdownText.fontSize = 13;
+            _countdownText.fontSize = 14;
             _countdownText.fontStyle = FontStyle.Bold;
             _countdownText.alignment = TextAnchor.MiddleCenter;
             _countdownText.raycastTarget = false;
-
-            // 5. Thai Mode Label (กลางวัน / กลางคืน)
-            if (modeLabel != null)
-            {
-                modeLabel.font = thaiFont;
-                modeLabel.fontSize = 13;
-                modeLabel.fontStyle = FontStyle.Bold;
-                modeLabel.alignment = TextAnchor.MiddleCenter;
-                modeLabel.raycastTarget = false;
-                RectTransform lblRect = modeLabel.rectTransform;
-                lblRect.anchorMin = new Vector2(0f, 0f);
-                lblRect.anchorMax = new Vector2(1f, 0f);
-                lblRect.pivot = new Vector2(0.5f, 0f);
-                lblRect.anchoredPosition = new Vector2(0f, 16f);
-                lblRect.sizeDelta = new Vector2(0f, 22f);
-            }
 
             // Ensure top orb renders cleanly above spine
             if (indicatorOrb != null)
                 indicatorOrb.SetAsLastSibling();
 
-            // 6. Thai Tooltip Panel to the left of the capsule
+            // 5. Thai Tooltip Panel to the left of the dial
             BuildTooltipPanel(thaiFont);
         }
 
@@ -380,7 +396,7 @@ namespace ArcaneTavern.Arena
             tipRect.anchorMin = new Vector2(0f, 0.5f);
             tipRect.anchorMax = new Vector2(0f, 0.5f);
             tipRect.pivot = new Vector2(1f, 0.5f);
-            tipRect.anchoredPosition = new Vector2(-14f, 0f);
+            tipRect.anchoredPosition = new Vector2(-18f, 0f);
             tipRect.sizeDelta = new Vector2(304f, 186f);
 
             _tooltipBg = _tooltipPanel.AddComponent<Image>();
@@ -393,7 +409,6 @@ namespace ArcaneTavern.Arena
             _tooltipOutline.effectColor = new Color(0.94f, 0.72f, 0.28f, 0.78f);
             _tooltipOutline.effectDistance = new Vector2(1.4f, -1.4f);
 
-            // Header Phase Label
             GameObject headerGo = new GameObject("TooltipHeaderPhase");
             headerGo.transform.SetParent(tipRect, false);
             RectTransform hRect = headerGo.AddComponent<RectTransform>();
@@ -410,7 +425,6 @@ namespace ArcaneTavern.Arena
             _tooltipPhaseText.color = new Color(1.0f, 0.88f, 0.52f, 1f);
             _tooltipPhaseText.raycastTarget = false;
 
-            // Header Turns Pill ("• อีก X/10 เทิร์น")
             GameObject turnsPillGo = new GameObject("TooltipTurnsPill");
             turnsPillGo.transform.SetParent(tipRect, false);
             RectTransform tpRect = turnsPillGo.AddComponent<RectTransform>();
@@ -440,7 +454,6 @@ namespace ArcaneTavern.Arena
             _tooltipTurnsText.color = new Color(1.0f, 0.94f, 0.78f, 1f);
             _tooltipTurnsText.raycastTarget = false;
 
-            // Subtle Header Divider
             GameObject divGo = new GameObject("TooltipDivider");
             divGo.transform.SetParent(tipRect, false);
             RectTransform dRect = divGo.AddComponent<RectTransform>();
@@ -453,7 +466,6 @@ namespace ArcaneTavern.Arena
             divImg.color = new Color(1f, 1f, 1f, 0.14f);
             divImg.raycastTarget = false;
 
-            // Countdown Narrative
             GameObject countDescGo = new GameObject("TooltipCountdown");
             countDescGo.transform.SetParent(tipRect, false);
             RectTransform cdRect = countDescGo.AddComponent<RectTransform>();
@@ -470,7 +482,6 @@ namespace ArcaneTavern.Arena
             _tooltipCountdownText.color = new Color(0.92f, 0.87f, 0.78f, 1f);
             _tooltipCountdownText.raycastTarget = false;
 
-            // Rule Box
             GameObject ruleBoxGo = new GameObject("TooltipRuleBox");
             ruleBoxGo.transform.SetParent(tipRect, false);
             RectTransform rbRect = ruleBoxGo.AddComponent<RectTransform>();
@@ -534,70 +545,87 @@ namespace ArcaneTavern.Arena
             bool isUrgent = _inLiveMatch && turnsLeft <= 2;
             float progress = elapsed / (float)CycleTurns;
 
-            // Spine Track & Progress Fill
+            // Vertical Thread & Progress Fill
             if (_spineTrackImg != null)
             {
                 _spineTrackImg.color = isNight
-                    ? new Color(0.55f, 0.75f, 1.0f, 0.35f)
-                    : new Color(0.95f, 0.78f, 0.34f, 0.38f);
+                    ? new Color(0.73f, 0.90f, 0.99f, 0.45f)
+                    : new Color(0.99f, 0.83f, 0.30f, 0.48f);
             }
             if (_spineFillRect != null && _spineFillImg != null)
             {
                 _spineFillRect.sizeDelta = new Vector2(0f, SpineHeight * progress);
                 _spineFillImg.color = isNight
-                    ? new Color(0.68f, 0.88f, 1.0f, 0.95f)
-                    : new Color(1.0f, 0.82f, 0.28f, 0.95f);
+                    ? new Color(0.73f, 0.90f, 0.99f, 0.96f)
+                    : new Color(1.0f, 0.82f, 0.28f, 0.96f);
             }
 
-            // 5 Phase Beads (2 turns per bead)
+            // 5 Progressive Phase Beads (matching SunMoonDial.tsx)
             for (int i = 0; i < PhaseBeadCount; i++)
             {
                 if (_beadRects[i] == null) continue;
                 bool isElapsedBead = elapsed >= (i + 1) * 2;
                 bool isCurrentBead = _inLiveMatch && !isElapsedBead && (elapsed / 2) == i;
-                float size = isCurrentBead ? 16f : 12f;
+                float size = isCurrentBead ? 20f : 15f;
                 _beadRects[i].sizeDelta = new Vector2(size, size);
 
                 if (!isNight)
                 {
                     _beadBgImages[i].color = isCurrentBead
-                        ? new Color(0.99f, 0.94f, 0.54f, 0.98f)
+                        ? new Color(0.99f, 0.94f, 0.54f, 0.96f)
                         : (isElapsedBead
                             ? new Color(0.98f, 0.75f, 0.14f, 0.92f)
-                            : new Color(0.11f, 0.08f, 0.05f, 0.82f));
+                            : new Color(0.11f, 0.08f, 0.05f, 0.78f));
                     _beadOutlines[i].effectColor = isCurrentBead
                         ? (isUrgent ? new Color(0.99f, 0.64f, 0.69f, 1f) : new Color(1.0f, 0.98f, 0.92f, 1f))
-                        : (isElapsedBead ? new Color(0.99f, 0.90f, 0.54f, 1f) : new Color(0.83f, 0.66f, 0.31f, 0.85f));
+                        : (isElapsedBead ? new Color(0.99f, 0.90f, 0.54f, 1f) : new Color(0.83f, 0.66f, 0.31f, 0.90f));
+
+                    if (sunBeadRingSprite != null)
+                    {
+                        _beadFaceImages[i].enabled = !isElapsedBead && !isCurrentBead;
+                        _beadFaceImages[i].sprite = sunBeadRingSprite;
+                        _beadFaceImages[i].color = new Color(0.86f, 0.68f, 0.32f, 0.92f);
+                    }
+                    else
+                    {
+                        _beadFaceImages[i].enabled = false;
+                    }
+
                     _beadCoreImages[i].enabled = isCurrentBead;
                     if (isCurrentBead)
                         _beadCoreImages[i].color = isUrgent ? new Color(0.96f, 0.25f, 0.37f, 1f) : new Color(0.96f, 0.62f, 0.04f, 1f);
                 }
                 else
                 {
-                    _beadBgImages[i].color = isCurrentBead
-                        ? new Color(0.94f, 0.98f, 1.0f, 1f)
-                        : (isElapsedBead
-                            ? new Color(0.58f, 0.78f, 0.99f, 0.92f)
-                            : new Color(0.04f, 0.06f, 0.14f, 0.88f));
+                    // Night: dark backdrop circle + actual lunar phase disc (Waxing Crescent -> Full Moon)
+                    _beadBgImages[i].color = new Color(0.04f, 0.06f, 0.14f, 0.90f);
                     _beadOutlines[i].effectColor = isCurrentBead
                         ? (isUrgent ? new Color(0.99f, 0.64f, 0.69f, 1f) : new Color(0.73f, 0.90f, 0.99f, 1f))
-                        : (isElapsedBead ? new Color(0.73f, 0.90f, 0.99f, 0.95f) : new Color(0.39f, 0.45f, 0.55f, 0.85f));
-                    _beadCoreImages[i].enabled = isCurrentBead;
-                    if (isCurrentBead)
-                        _beadCoreImages[i].color = isUrgent ? new Color(0.96f, 0.25f, 0.37f, 1f) : new Color(0.22f, 0.74f, 0.97f, 1f);
+                        : (isElapsedBead ? new Color(0.58f, 0.77f, 0.99f, 0.92f) : new Color(0.39f, 0.45f, 0.55f, 0.85f));
+
+                    Sprite lunar = (lunarPhaseSprites != null && i < lunarPhaseSprites.Length) ? lunarPhaseSprites[i] : null;
+                    _beadFaceImages[i].enabled = lunar != null;
+                    if (lunar != null)
+                    {
+                        _beadFaceImages[i].sprite = lunar;
+                        _beadFaceImages[i].color = isCurrentBead
+                            ? Color.white
+                            : (isElapsedBead ? new Color(0.73f, 0.90f, 0.99f, 0.92f) : new Color(0.58f, 0.64f, 0.72f, 0.55f));
+                    }
+                    _beadCoreImages[i].enabled = false;
                 }
             }
 
-            // Star Finial
-            if (_starFinialText != null)
+            // 4-Point Celestial Finial Star
+            if (_finialStarImg != null)
             {
-                _starFinialText.text = "✦";
-                _starFinialText.color = isNight
-                    ? new Color(0.73f, 0.90f, 0.99f, 0.96f)
+                if (finialStarSprite != null) _finialStarImg.sprite = finialStarSprite;
+                _finialStarImg.color = isNight
+                    ? new Color(0.73f, 0.90f, 0.99f, 0.98f)
                     : new Color(0.99f, 0.83f, 0.30f, 0.98f);
             }
 
-            // Countdown Badge (when not urgent-pulsing in Update)
+            // Countdown Badge
             if (_countdownText != null)
                 _countdownText.text = turnsLeft.ToString();
 
@@ -605,25 +633,16 @@ namespace ArcaneTavern.Arena
             {
                 if (isNight)
                 {
-                    _countdownBadgeBg.color = new Color(0.05f, 0.09f, 0.20f, 0.85f);
-                    _countdownBadgeOutline.effectColor = new Color(0.49f, 0.82f, 0.99f, 0.75f);
+                    _countdownBadgeBg.color = new Color(0.02f, 0.04f, 0.12f, 0.78f);
+                    _countdownBadgeOutline.effectColor = new Color(0.49f, 0.82f, 0.99f, 0.68f);
                     _countdownText.color = new Color(0.73f, 0.90f, 0.99f, 1f);
                 }
                 else
                 {
-                    _countdownBadgeBg.color = new Color(0.08f, 0.06f, 0.04f, 0.82f);
-                    _countdownBadgeOutline.effectColor = new Color(0.96f, 0.75f, 0.28f, 0.75f);
+                    _countdownBadgeBg.color = new Color(0.04f, 0.03f, 0.02f, 0.72f);
+                    _countdownBadgeOutline.effectColor = new Color(0.96f, 0.75f, 0.28f, 0.68f);
                     _countdownText.color = new Color(0.99f, 0.90f, 0.54f, 1f);
                 }
-            }
-
-            // Thai Mode Text
-            if (modeLabel != null)
-            {
-                modeLabel.text = isNight ? "กลางคืน" : "กลางวัน";
-                modeLabel.color = isNight
-                    ? new Color(0.78f, 0.92f, 1.0f, 1f)
-                    : new Color(0.99f, 0.90f, 0.62f, 1f);
             }
 
             // Thai Tooltip Content

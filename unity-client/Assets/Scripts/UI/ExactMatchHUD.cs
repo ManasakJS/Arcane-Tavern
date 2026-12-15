@@ -4,14 +4,15 @@ using ArcaneTavern.Audio;
 using ArcaneTavern.Cards;
 using ArcaneTavern.Net;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace ArcaneTavern.UI
 {
     /// <summary>
-    /// 100% Web-Layout Floating Obsidian-Gold Pills HUD matching Arcane Tavern (GameBoard.tsx) at LoR-grade visual fidelity:
-    /// Independent floating pills, Opponent Card-Back Fan, floating Hexagonal Mana-Pick Bar,
-    /// 7-Color Mana & Graveyard Resource Trays, Gold Beveled LoR Action Button, Hover Preview, and Action Log.
+    /// Native PC Tabletop TCG HUD matching Arcane Tavern's Obsidian-Gold temple aesthetic:
+    /// Chamfered architectural plates, sculpted gold-beveled hero medallions, faceted mana crystals,
+    /// unified single-rail phase stepper, hotkeyed command dock, and a unified Esc PC Match Menu.
     /// </summary>
     public class ExactMatchHUD : MonoBehaviour
     {
@@ -23,21 +24,14 @@ namespace ArcaneTavern.UI
 
         private RectTransform _hudRoot;
 
-        // Top-Left Floating Pills (Row 1 + Row 2)
-        private Image _dayNightPillBg;
-        private Text _dayNightText;
+        // Top-Left Match Clock & Opponent Mana Plate
         private Text _roundTurnText;
         private Text _chessClockText;
-        private Text _aiDiffText;
-        private Button _autoPickTopBtn;
-        private Image _autoPickTopBg;
-        private Text _autoPickTopText;
-
-        // Top-Left Row 2: Opponent 7-Color Mana Strip
         private Text _oppManaTotalText;
+        private readonly Image[] _oppManaBgs = new Image[7];
         private readonly Text[] _oppManaCounts = new Text[7];
 
-        // Top-Center: Opponent Card-Back Fan + Medallion + Info Pill
+        // Top-Center Opponent Hero Medallion + Nameplate + Hand Fan
         private RectTransform _oppCardBackFanRoot;
         private readonly List<Image> _oppCardBacks = new List<Image>();
         private Button _oppHeroBtn;
@@ -45,21 +39,17 @@ namespace ArcaneTavern.UI
         private Text _oppHpText;
         private GameObject _oppArmorGo;
         private Text _oppArmorText;
-        private Text _oppNameCountsText;
+        private Text _oppNameText;
+        private Text _oppDiffTagText;
         private Text _oppStatusText;
-        private readonly Image[] _oppPhasePills = new Image[6];
-        private readonly Text[] _oppPhaseTexts = new Text[6];
 
-        // Top-Right Floating Pills: FX, Audio, Log, Concede
-        private Button _fxBtn;
-        private Text _fxText;
-        private Button _audioBtn;
-        private Image _audioBg;
-        private Text _audioText;
+        // Top-Right Minimal PC Controls
         private Button _logBtn;
-        private Button _concedeBtn;
+        private Text _logBtnText;
+        private Button _menuBtn;
+        private Text _menuBtnText;
 
-        // Bottom-Left Floating Pills: Graveyard Resource Bar + Player Hero Info Pill
+        // Bottom-Left Player Hero Medallion + Nameplate + Graveyard Shrine Bar
         private readonly Button[] _resBtns = new Button[7];
         private readonly Image[] _resBgs = new Image[7];
         private readonly Text[] _resTexts = new Text[7];
@@ -68,10 +58,8 @@ namespace ArcaneTavern.UI
         private Text _plyHpText;
         private GameObject _plyArmorGo;
         private Text _plyArmorText;
-        private Text _plyNameCountsText;
+        private Text _plyNameText;
         private Text _plyStatusText;
-        private readonly Image[] _plyPhasePills = new Image[6];
-        private readonly Text[] _plyPhaseTexts = new Text[6];
 
         // Center-Bottom Floating Hexagonal "เลือกสีมานา +1" Bar
         private GameObject _manaPickBarGo;
@@ -82,9 +70,10 @@ namespace ArcaneTavern.UI
         private Image _hexAutoPickBg;
         private Text _hexAutoPickText;
 
-        // Bottom-Right Floating Pills: Player Mana Tray + Action Buttons
+        // Bottom-Right Command Dock: Unified Phase Rail + Player Mana Crystals + Action Buttons
+        private readonly Image[] _phaseRailPills = new Image[6];
+        private readonly Text[] _phaseRailTexts = new Text[6];
         private Text _plyManaTotalText;
-        private Text _plyDeckCountText;
         private readonly Text[] _manaTexts = new Text[7];
         private readonly Image[] _manaBgs = new Image[7];
         private Button _attackAllBtn;
@@ -92,6 +81,7 @@ namespace ArcaneTavern.UI
         private Button _primaryBtn;
         private Image _primaryBg;
         private Text _primaryText;
+        private Text _primaryHotkeyText;
 
         // Prompt Banner + Hover Card Preview + Action Log Drawer
         private GameObject _promptBanner;
@@ -109,7 +99,7 @@ namespace ArcaneTavern.UI
         private Text _logContentText;
         private readonly List<string> _logLines = new List<string>();
 
-        // Wave A: Opponent Card Reveal + Emotes + Speech Bubbles + Toast Banner
+        // Opponent Card Reveal + Emotes + Speech Bubbles + Toast Banner
         private GameObject _oppRevealRoot;
         private Image _oppRevealFrameImg;
         private RawImage _oppRevealArtImg;
@@ -129,11 +119,11 @@ namespace ArcaneTavern.UI
         private float _plyEmoteHideTime = -1f;
 
         private GameObject _toastGo;
-        private Image _toastBg;
         private Outline _toastRim;
         private Text _toastText;
         private float _toastHideTime = -1f;
 
+        // PvE Objective & Guided Tutorial Banners
         private GameObject _pveObjectiveGo;
         private Text _pveObjectiveTitleText;
         private Text _pveObjectiveProgressText;
@@ -145,9 +135,8 @@ namespace ArcaneTavern.UI
         private Text _tutorialNextBtnText;
         private Button _tutorialExitBtn;
 
-        // Wave D Overlays: Build Version Pill & 3-Channel Audio Mixer Popover
+        // Unified PC Match Menu Overlay (Esc / Gear button — also drives 3-Channel Audio Mixer, FX, Auto-Pick, Concede)
         private ArenaAudioManager _audioManager;
-        private Text _buildVersionText;
         private GameObject _audioMixerPopoverGo;
         private Slider _mixMasterSlider;
         private Slider _mixBgmSlider;
@@ -161,11 +150,19 @@ namespace ArcaneTavern.UI
         private Image _mixMasterMuteBg;
         private Image _mixBgmMuteBg;
         private Image _mixSfxMuteBg;
-        private Text _logBtnText;
+        private Button _fxBtn;
+        private Image _fxBg;
+        private Text _fxText;
+        private Button _menuAutoPickBtn;
+        private Image _menuAutoPickBg;
+        private Text _menuAutoPickText;
+        private Button _concedeBtn;
         private Text _concedeBtnText;
+        private Text _buildVersionText;
 
         private ServerMatchClockState _lastClock;
         private float _lastSyncRealtime;
+        private long _lastClockKey = -1;
         private string _currentPhase = "MULLIGAN";
         private string _activePlayer = "player";
         private string _actingSeat = "player";
@@ -228,17 +225,18 @@ namespace ArcaneTavern.UI
         public void SetAudioMuted(bool muted)
         {
             _audioMuted = muted;
-            if (_audioText != null)
-                _audioText.text = muted ? ArcaneLocale.T("ปิดเสียง", "Muted") : ArcaneLocale.T("เสียง", "Audio");
-            if (_audioBg != null) _audioBg.color = muted ? new Color(0.24f, 0.14f, 0.16f, 0.94f) : new Color(0.11f, 0.15f, 0.24f, 0.92f);
             RefreshAudioMixerVisuals();
         }
 
         public void OpenAudioMixerPopoverForShowcase()
         {
             EnsureBuilt();
+            if (_hudRoot != null) _hudRoot.SetAsLastSibling();
             if (_audioMixerPopoverGo != null)
+            {
                 _audioMixerPopoverGo.SetActive(true);
+                _audioMixerPopoverGo.transform.SetAsLastSibling();
+            }
             RefreshAudioMixerVisuals();
         }
 
@@ -254,17 +252,19 @@ namespace ArcaneTavern.UI
             _hudRoot.offsetMin = Vector2.zero;
             _hudRoot.offsetMax = Vector2.zero;
 
-            BuildTopFloatingPills(font, orbSprite);
-            BuildBottomLeftFloatingPills(font, orbSprite);
+            BuildTopPlates(font, orbSprite);
+            BuildBottomLeftCommand(font, orbSprite);
             BuildFloatingHexManaPickBar(font);
-            BuildBottomRightFloatingPills(font);
+            BuildBottomRightCommandDock(font);
             BuildPromptBanner(font);
             BuildCardHoverPreview(font);
             BuildActionLogDrawer(font);
             BuildWaveAOverlays(font);
             BuildWaveCOverlays(font);
+            BuildPcMatchMenuOverlay(font);
 
             RefreshAutoPickVisuals();
+            SetHighFx(_highFx);
             SetVisible(false);
         }
 
@@ -274,204 +274,181 @@ namespace ArcaneTavern.UI
                 _hudRoot.gameObject.SetActive(visible);
         }
 
-        private void BuildTopFloatingPills(Font font, Sprite orbSprite)
+        private void BuildTopPlates(Font font, Sprite orbSprite)
         {
-            Color pillBg = new Color(0.06f, 0.08f, 0.13f, 0.88f);
-            Color goldRim = new Color(0.86f, 0.70f, 0.34f, 0.76f);
+            Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.90f);
+            Color goldRim = new Color(0.88f, 0.72f, 0.34f, 0.78f);
 
-            // Top-Left Row 1: Independent Floating Obsidian-Gold Pills
-            RectTransform dnPill = UiFactory.CreatePill(_hudRoot, "DayNightPill", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(22f, -12f), new Vector2(114f, 30f), new Color(0.20f, 0.16f, 0.08f, 0.90f), goldRim);
-            _dayNightPillBg = dnPill.GetComponent<Image>();
-            _dayNightText = UiFactory.CreateText(dnPill, "Text", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.93f, 0.70f, 1f), "☀ กลางวัน 0/10", Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f));
+            // Top-Left Unified Match Info & Opponent Mana Plate
+            RectTransform topLeftPlate = UiFactory.CreatePanel(_hudRoot, "MatchClockAndOppManaPlate",
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -18f), new Vector2(318f, 84f), plateBg, goldRim, false);
+            UiFactory.AddDepthShadow(topLeftPlate.gameObject);
 
-            RectTransform rtPill = UiFactory.CreatePill(_hudRoot, "RoundTurnPill", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(142f, -12f), new Vector2(96f, 30f), pillBg, new Color(0.55f, 0.65f, 0.82f, 0.55f));
-            _roundTurnText = UiFactory.CreateText(rtPill, "Text", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.92f, 0.95f, 1f, 1f), "รอบ 1 • T1", Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f));
+            _roundTurnText = UiFactory.CreateFixedText(topLeftPlate, "RoundTurn", font, 14, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.89f, 0.56f, 1f), "รอบ 1 • T1",
+                new Vector2(0f, 1f), new Vector2(14f, -18f), new Vector2(102f, 24f));
 
-            RectTransform clkPill = UiFactory.CreatePill(_hudRoot, "ChessClockPill", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(244f, -12f), new Vector2(256f, 30f), pillBg, new Color(0.42f, 0.60f, 0.80f, 0.62f));
-            _chessClockText = UiFactory.CreateText(clkPill, "Text", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.86f, 0.94f, 1f, 1f), "AI 15:00 | ตาเดิน 1:30 | คุณ 15:00", Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f));
+            _chessClockText = UiFactory.CreateFixedText(topLeftPlate, "ChessClock", font, 12, FontStyle.Bold, TextAnchor.MiddleRight,
+                new Color(0.84f, 0.93f, 1f, 1f), "ตา 1:30  |  AI 15:00 · คุณ 15:00",
+                new Vector2(1f, 1f), new Vector2(-12f, -18f), new Vector2(196f, 24f));
 
-            RectTransform diffPill = UiFactory.CreatePill(_hudRoot, "AiDiffPill", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(506f, -12f), new Vector2(82f, 30f), new Color(0.13f, 0.10f, 0.18f, 0.88f), new Color(0.68f, 0.45f, 0.88f, 0.55f));
-            _aiDiffText = UiFactory.CreateText(diffPill, "Text", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.90f, 0.80f, 1f, 1f), "AI: Hard", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            // Subtle divider line inside Top-Left plate
+            GameObject divGo = new GameObject("Divider");
+            divGo.transform.SetParent(topLeftPlate, false);
+            RectTransform divRect = divGo.AddComponent<RectTransform>();
+            divRect.anchorMin = new Vector2(0f, 1f);
+            divRect.anchorMax = new Vector2(1f, 1f);
+            divRect.pivot = new Vector2(0.5f, 1f);
+            divRect.anchoredPosition = new Vector2(0f, -38f);
+            divRect.sizeDelta = new Vector2(-24f, 1f);
+            Image divImg = divGo.AddComponent<Image>();
+            divImg.color = new Color(0.88f, 0.72f, 0.34f, 0.25f);
+            divImg.raycastTarget = false;
 
-            _autoPickTopBtn = CreateRoundedPillButton(_hudRoot, "AutoPickTopPill", font, "☑ Auto-Pick", 11,
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(594f, -12f), new Vector2(96f, 30f),
-                new Color(0.12f, 0.25f, 0.20f, 0.92f), new Color(0.76f, 0.98f, 0.86f, 1f), new Color(0.36f, 0.80f, 0.56f, 0.72f),
-                out _autoPickTopBg, out _autoPickTopText);
-            _autoPickTopBtn.onClick.AddListener(ToggleAutoPick);
-
-            // Top-Left Row 2: Opponent 7-Color Mana Floating Pill
-            RectTransform oppManaPill = UiFactory.CreatePill(_hudRoot, "OpponentManaPill", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(22f, -46f), new Vector2(330f, 28f), new Color(0.05f, 0.07f, 0.12f, 0.84f), goldRim);
-            _oppManaTotalText = UiFactory.CreateFixedText(oppManaPill, "Total", font, 11, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.76f, 0.88f, 1f, 1f), "✦ 0", new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(46f, 22f));
+            _oppManaTotalText = UiFactory.CreateFixedText(topLeftPlate, "OppManaTotal", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(0.76f, 0.89f, 1f, 1f), "✦ 0",
+                new Vector2(0f, 0f), new Vector2(14f, 22f), new Vector2(48f, 24f));
 
             for (int i = 0; i < 7; i++)
             {
                 Color c = StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]);
-                RectTransform gem = UiFactory.CreatePanel(oppManaPill, $"OppGem_{ColorShort[i]}",
-                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(58f + i * 38f, 0f), new Vector2(34f, 20f),
-                    new Color(c.r * 0.24f, c.g * 0.24f, c.b * 0.24f, 0.95f),
-                    new Color(c.r, c.g, c.b, 0.85f), false);
-                _oppManaCounts[i] = UiFactory.CreateText(gem, "Val", font, 10, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    Color.white, "0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                GameObject gemGo = new GameObject($"OppCrystal_{ColorShort[i]}");
+                gemGo.transform.SetParent(topLeftPlate, false);
+                RectTransform gemRect = gemGo.AddComponent<RectTransform>();
+                gemRect.anchorMin = new Vector2(0f, 0f);
+                gemRect.anchorMax = new Vector2(0f, 0f);
+                gemRect.pivot = new Vector2(0f, 0.5f);
+                gemRect.anchoredPosition = new Vector2(64f + i * 35f, 22f);
+                gemRect.sizeDelta = new Vector2(28f, 28f);
+
+                Image gemBg = gemGo.AddComponent<Image>();
+                gemBg.sprite = FantasyUiArt.CircleSprite;
+                gemBg.type = Image.Type.Simple;
+                gemBg.color = new Color(c.r * 0.28f + 0.06f, c.g * 0.28f + 0.06f, c.b * 0.28f + 0.06f, 0.45f);
+                gemBg.raycastTarget = false;
+                _oppManaBgs[i] = gemBg;
+
+                _oppManaCounts[i] = UiFactory.CreateText(gemRect, "Val", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    new Color(0.95f, 0.97f, 1f, 0.85f), "0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             }
 
-            // Top-Center: Web-accurate Crimson-Gold Opponent Hand Fan sitting clearly above Info Pill
+            // Top-Center Opponent Card-Back Fan (symmetrically tucked along top center-right)
             GameObject fanGo = new GameObject("OpponentCardBackFan");
             fanGo.transform.SetParent(_hudRoot, false);
             _oppCardBackFanRoot = fanGo.AddComponent<RectTransform>();
             _oppCardBackFanRoot.anchorMin = new Vector2(0.5f, 1f);
             _oppCardBackFanRoot.anchorMax = new Vector2(0.5f, 1f);
             _oppCardBackFanRoot.pivot = new Vector2(0.5f, 1f);
-            _oppCardBackFanRoot.anchoredPosition = new Vector2(180f, -6f);
-            _oppCardBackFanRoot.sizeDelta = new Vector2(360f, 62f);
+            _oppCardBackFanRoot.anchoredPosition = new Vector2(148f, 4f);
+            _oppCardBackFanRoot.sizeDelta = new Vector2(320f, 58f);
 
-            RectTransform oppInfoPill = UiFactory.CreatePill(_hudRoot, "OpponentInfoPill",
-                new Vector2(0.5f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(84f, -92f), new Vector2(300f, 50f), pillBg, goldRim);
+            // Top-Center-Left Opponent Nameplate + Overlapping Sculpted Hero Medallion
+            RectTransform oppInfoPlate = UiFactory.CreatePanel(_hudRoot, "OpponentNameplate",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f),
+                new Vector2(-248f, -48f), new Vector2(226f, 54f), plateBg, goldRim, false);
+            UiFactory.AddDepthShadow(oppInfoPlate.gameObject);
 
-            _oppNameCountsText = UiFactory.CreateFixedText(oppInfoPill, "NameCounts", font, 12, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.98f, 0.93f, 0.82f, 1f), "คู่ต่อสู้ (AI) • มือ 0 • เด็ค 0",
-                new Vector2(0f, 1f), new Vector2(16f, -14f), new Vector2(272f, 18f));
+            _oppNameText = UiFactory.CreateFixedText(oppInfoPlate, "OppName", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(0.98f, 0.93f, 0.82f, 1f), "คู่ต่อสู้",
+                new Vector2(0f, 1f), new Vector2(38f, -6f), new Vector2(116f, 20f));
 
-            for (int i = 0; i < 6; i++)
-            {
-                RectTransform pRect = UiFactory.CreatePanel(oppInfoPill, $"OppStep_{StepLabels[i]}",
-                    new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                    new Vector2(16f + i * 44f, 6f), new Vector2(41f, 18f),
-                    new Color(0.11f, 0.13f, 0.19f, 0.95f), new Color(0.45f, 0.52f, 0.65f, 0.5f), false);
-                _oppPhasePills[i] = pRect.GetComponent<Image>();
-                _oppPhaseTexts[i] = UiFactory.CreateText(pRect, "Label", font, 10, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    new Color(0.78f, 0.84f, 0.92f, 1f), StepLabels[i], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            }
+            _oppDiffTagText = UiFactory.CreateFixedText(oppInfoPlate, "OppTag", font, 11, FontStyle.Bold, TextAnchor.MiddleRight,
+                new Color(0.86f, 0.72f, 1f, 0.92f), "AI: Hard",
+                new Vector2(1f, 1f), new Vector2(-10f, -7f), new Vector2(64f, 18f));
 
-            _oppStatusText = UiFactory.CreateFixedText(_hudRoot, "OpponentStatus", font, 11, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.74f, 0.42f, 1f), "", new Vector2(0.5f, 1f), new Vector2(234f, -124f), new Vector2(260f, 18f));
+            _oppStatusText = UiFactory.CreateFixedText(oppInfoPlate, "OpponentStatus", font, 11, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.76f, 0.44f, 1f), "",
+                new Vector2(0f, 0f), new Vector2(38f, 6f), new Vector2(178f, 18f));
 
-            CreateHeroMedallion(_hudRoot, "OpponentHeroCrest", new Vector2(0.5f, 1f), new Vector2(54f, -92f), 58f,
-                new Color(0.64f, 0.14f, 0.16f, 0.98f), new Color(1f, 0.78f, 0.30f, 1f), orbSprite, font, "40",
+            CreateHeroMedallion(_hudRoot, "OpponentHeroCrest", new Vector2(0.5f, 1f), new Vector2(-264f, -48f), 64f,
+                new Color(0.58f, 0.12f, 0.15f, 0.98f), new Color(1f, 0.80f, 0.34f, 1f), orbSprite, font, "40",
                 out _oppHeroBtn, out _oppHeroGlow, out _oppHpText, out _oppArmorGo, out _oppArmorText);
             _oppHeroBtn.onClick.AddListener(() => OnOpponentHeroClicked?.Invoke());
 
-            // Top-Right Floating Pill Cluster
-            _fxBtn = CreateRoundedPillButton(_hudRoot, "FxTogglePill", font, "FX: สูง", 11,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-240f, -12f), new Vector2(72f, 30f),
-                pillBg, new Color(0.86f, 0.92f, 1f, 1f), goldRim, out _, out _fxText);
-            _fxBtn.onClick.AddListener(ToggleFxQuality);
-
-            _audioBtn = CreateRoundedPillButton(_hudRoot, "AudioTogglePill", font, ArcaneLocale.T("เสียง", "Audio"), 11,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-180f, -12f), new Vector2(54f, 30f),
-                new Color(0.11f, 0.15f, 0.24f, 0.92f), new Color(0.86f, 0.94f, 1f, 1f), goldRim, out _audioBg, out _audioText);
-            _audioBtn.onClick.AddListener(() =>
-            {
-                if (_audioMixerPopoverGo != null)
-                {
-                    bool open = !_audioMixerPopoverGo.activeSelf;
-                    _audioMixerPopoverGo.SetActive(open);
-                    if (open) RefreshAudioMixerVisuals();
-                }
-                else
-                {
-                    OnAudioMuteClicked?.Invoke();
-                }
-            });
-
-            _logBtn = CreateRoundedPillButton(_hudRoot, "LogTogglePill", font, ArcaneLocale.T("บันทึก", "Log"), 11,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-104f, -12f), new Vector2(70f, 30f),
-                pillBg, new Color(0.95f, 0.90f, 0.76f, 1f), goldRim, out _, out _logBtnText);
+            // Top-Right Minimal PC Corner Controls: [Log] & [Menu]
+            _logBtn = CreateChamferPillButton(_hudRoot, "LogToggleBtn", font, ArcaneLocale.T("บันทึก [L]", "Log [L]"), 12,
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-124f, -18f), new Vector2(88f, 34f),
+                plateBg, new Color(0.95f, 0.90f, 0.76f, 1f), goldRim, out _, out _logBtnText);
             _logBtn.onClick.AddListener(() => { if (_logDrawer != null) _logDrawer.SetActive(!_logDrawer.activeSelf); });
 
-            _concedeBtn = CreateRoundedPillButton(_hudRoot, "ConcedePill", font, ArcaneLocale.T("ยอมแพ้", "Concede"), 11,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -12f), new Vector2(78f, 30f),
-                new Color(0.42f, 0.11f, 0.13f, 0.94f), new Color(1f, 0.88f, 0.88f, 1f), new Color(0.95f, 0.42f, 0.38f, 0.85f),
-                out _, out _concedeBtnText);
-            _concedeBtn.onClick.AddListener(() => OnConcedeClicked?.Invoke());
+            _menuBtn = CreateChamferPillButton(_hudRoot, "MatchMenuBtn", font, ArcaneLocale.T("⚙ เมนู", "⚙ Menu"), 12,
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -18f), new Vector2(92f, 34f),
+                new Color(0.09f, 0.12f, 0.20f, 0.94f), new Color(1f, 0.90f, 0.56f, 1f), goldRim, out _, out _menuBtnText);
+            _menuBtn.onClick.AddListener(ToggleMatchMenu);
         }
 
-        private void BuildBottomLeftFloatingPills(Font font, Sprite orbSprite)
+        private void BuildBottomLeftCommand(Font font, Sprite orbSprite)
         {
-            Color pillBg = new Color(0.06f, 0.08f, 0.13f, 0.90f);
-            Color goldRim = new Color(0.86f, 0.70f, 0.34f, 0.78f);
+            Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.92f);
+            Color goldRim = new Color(0.88f, 0.72f, 0.34f, 0.80f);
 
-            // Floating Graveyard Resources Pill Bar
-            RectTransform resPill = UiFactory.CreatePill(_hudRoot, "GraveyardResourcePill",
-                new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(24f, 94f), new Vector2(398f, 64f), pillBg, goldRim, true);
-
-            UiFactory.CreateFixedText(resPill, "Title", font, 11, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.92f, 0.84f, 0.62f, 1f), "ทรัพยากรสุสาน",
-                new Vector2(0f, 1f), new Vector2(14f, -10f), new Vector2(140f, 16f));
+            // Docked Graveyard Resource Shrine Bar above Player Hero Nameplate
+            RectTransform resBar = UiFactory.CreatePanel(_hudRoot, "GraveyardResourceBar",
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(24f, 108f), new Vector2(382f, 52f), plateBg, goldRim, true);
+            UiFactory.AddDepthShadow(resBar.gameObject);
 
             string[] resShort = { "อะไหล่", "แสง", "น้ำ", "ศพ", "ไฟ", "ปุ๋ย", "เวลา" };
             for (int i = 0; i < 7; i++)
             {
                 string colorKey = ColorOrder[i];
                 Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
-                _resBtns[i] = UiFactory.CreateButton(resPill, $"Res_{colorKey}", font, $"{resShort[i]}\n0/1", 10,
-                    new Vector2(0f, 0f), new Vector2(11f + i * 54f, 7f), new Vector2(50f, 34f),
-                    new Color(0.11f, 0.13f, 0.19f, 0.95f), new Color(0.86f, 0.90f, 0.96f, 1f),
-                    new Color(c.r, c.g, c.b, 0.72f), out _resBgs[i], out _resTexts[i]);
+                _resBtns[i] = UiFactory.CreateButton(resBar, $"Res_{colorKey}", font, $"{resShort[i]}\n0/1", 11,
+                    new Vector2(0f, 0.5f), new Vector2(9f + i * 52.5f, 0f), new Vector2(49f, 38f),
+                    new Color(0.10f, 0.12f, 0.18f, 0.92f), new Color(0.82f, 0.87f, 0.94f, 0.92f),
+                    new Color(c.r, c.g, c.b, 0.65f), out _resBgs[i], out _resTexts[i]);
+                // Override anchor/pivot cleanly to left-middle inside bar
+                RectTransform rRect = _resBtns[i].GetComponent<RectTransform>();
+                rRect.anchorMin = new Vector2(0f, 0.5f);
+                rRect.anchorMax = new Vector2(0f, 0.5f);
+                rRect.pivot = new Vector2(0f, 0.5f);
+                rRect.anchoredPosition = new Vector2(9f + i * 52.5f, 0f);
+
                 string captured = colorKey;
                 _resBtns[i].onClick.AddListener(() => OnGraveyardResourceClicked?.Invoke(captured));
             }
 
-            // Floating Player Info Pill + Overlapping Hero Crest Medallion
-            RectTransform plyInfoPill = UiFactory.CreatePill(_hudRoot, "PlayerInfoPill",
-                new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(68f, 48f), new Vector2(354f, 58f), pillBg, goldRim, true);
+            // Player Nameplate + Sculpted Emerald-Gold Medallion + Compact Emote Trigger
+            RectTransform plyPlate = UiFactory.CreatePanel(_hudRoot, "PlayerNameplate",
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
+                new Vector2(70f, 56f), new Vector2(246f, 54f), plateBg, goldRim, false);
+            UiFactory.AddDepthShadow(plyPlate.gameObject);
 
-            _plyNameCountsText = UiFactory.CreateFixedText(plyInfoPill, "PlayerNameCounts", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.98f, 0.93f, 0.80f, 1f), "ผู้ท้าชิง (คุณ) • มือ 0 • เด็ค 0",
-                new Vector2(0f, 1f), new Vector2(30f, -14f), new Vector2(314f, 20f));
+            _plyNameText = UiFactory.CreateFixedText(plyPlate, "PlayerName", font, 14, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(0.99f, 0.94f, 0.80f, 1f), "ผู้ท้าชิง (คุณ)",
+                new Vector2(0f, 1f), new Vector2(40f, -6f), new Vector2(198f, 20f));
 
-            _plyStatusText = UiFactory.CreateFixedText(plyInfoPill, "PlayerStatus", font, 10, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.74f, 0.42f, 1f), "", new Vector2(0f, 0.5f), new Vector2(30f, -1f), new Vector2(310f, 14f));
+            _plyStatusText = UiFactory.CreateFixedText(plyPlate, "PlayerStatus", font, 11, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.76f, 0.44f, 1f), "",
+                new Vector2(0f, 0f), new Vector2(40f, 6f), new Vector2(198f, 18f));
 
-            for (int i = 0; i < 6; i++)
-            {
-                RectTransform pRect = UiFactory.CreatePanel(plyInfoPill, $"PlyStep_{StepLabels[i]}",
-                    new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                    new Vector2(30f + i * 52f, 7f), new Vector2(48f, 21f),
-                    new Color(0.11f, 0.13f, 0.19f, 0.95f), new Color(0.45f, 0.52f, 0.65f, 0.55f), false);
-                _plyPhasePills[i] = pRect.GetComponent<Image>();
-                _plyPhaseTexts[i] = UiFactory.CreateText(pRect, "Label", font, 10, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    new Color(0.80f, 0.86f, 0.94f, 1f), StepLabels[i], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            }
-
-            CreateHeroMedallion(_hudRoot, "PlayerHeroCrest", new Vector2(0f, 0f), new Vector2(54f, 48f), 64f,
-                new Color(0.12f, 0.50f, 0.32f, 0.98f), new Color(1f, 0.82f, 0.34f, 1f), orbSprite, font, "40",
+            CreateHeroMedallion(_hudRoot, "PlayerHeroCrest", new Vector2(0f, 0f), new Vector2(60f, 56f), 72f,
+                new Color(0.10f, 0.46f, 0.30f, 0.98f), new Color(1f, 0.84f, 0.36f, 1f), orbSprite, font, "40",
                 out _plyHeroBtn, out _plyHeroGlow, out _plyHpText, out _plyArmorGo, out _plyArmorText);
             _plyHeroBtn.onClick.AddListener(() => OnPlayerHeroClicked?.Invoke());
         }
 
         private void BuildFloatingHexManaPickBar(Font font)
         {
-            RectTransform bar = UiFactory.CreatePill(_hudRoot, "FloatingHexManaPickBar",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 266f), new Vector2(694f, 66f),
-                new Color(0.06f, 0.08f, 0.14f, 0.94f),
+            RectTransform bar = UiFactory.CreatePanel(_hudRoot, "FloatingHexManaPickBar",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 268f), new Vector2(692f, 68f),
+                new Color(0.05f, 0.07f, 0.13f, 0.95f),
                 new Color(0.96f, 0.78f, 0.32f, 0.92f), true);
+            UiFactory.AddDepthShadow(bar.gameObject);
             _manaPickBarGo = bar.gameObject;
 
             UiFactory.CreateFixedText(bar, "Label", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.88f, 0.44f, 1f), "✦ เลือกสีมานา +1",
+                new Color(1f, 0.89f, 0.48f, 1f), "✦ เลือกสีมานา +1",
                 new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(126f, 26f));
 
             for (int i = 0; i < 7; i++)
             {
                 string colorKey = ColorOrder[i];
                 Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
-                _hexManaBtns[i] = UiFactory.CreateHexButton(bar, $"HexMana_{colorKey}", font, ColorThai[i], 10,
-                    new Vector2(0f, 0.5f), new Vector2(150f + i * 56f, 0f), new Vector2(50f, 52f),
+                _hexManaBtns[i] = UiFactory.CreateHexButton(bar, $"HexMana_{colorKey}", font, ColorThai[i], 11,
+                    new Vector2(0f, 0.5f), new Vector2(148f + i * 56f, 0f), new Vector2(50f, 52f),
                     new Color(c.r * 0.42f + 0.10f, c.g * 0.42f + 0.10f, c.b * 0.42f + 0.10f, 0.98f),
                     Color.white, new Color(c.r, c.g, c.b, 0.95f),
                     out _hexManaBgs[i], out _);
@@ -481,76 +458,108 @@ namespace ArcaneTavern.UI
                 _hexManaBtns[i].onClick.AddListener(() => OnManaColorPicked?.Invoke(captured));
             }
 
-            _hexAutoPickBtn = CreateRoundedPillButton(bar, "HexAutoPickCheck", font, "☑ Auto-Pick สีหลัก", 11,
-                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(130f, 34f),
-                new Color(0.12f, 0.22f, 0.24f, 0.96f), new Color(0.84f, 0.96f, 0.90f, 1f),
+            _hexAutoPickBtn = CreateChamferPillButton(bar, "HexAutoPickCheck", font, "☑ Auto-Pick สีหลัก", 11,
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(134f, 36f),
+                new Color(0.12f, 0.24f, 0.24f, 0.96f), new Color(0.86f, 0.98f, 0.92f, 1f),
                 new Color(0.42f, 0.80f, 0.65f, 0.72f), out _hexAutoPickBg, out _hexAutoPickText);
             _hexAutoPickBtn.onClick.AddListener(ToggleAutoPick);
 
             _manaPickBarGo.SetActive(false);
         }
 
-        private void BuildBottomRightFloatingPills(Font font)
+        private void BuildBottomRightCommandDock(Font font)
         {
-            Color pillBg = new Color(0.06f, 0.08f, 0.13f, 0.90f);
-            Color goldRim = new Color(0.86f, 0.70f, 0.34f, 0.80f);
+            Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.92f);
+            Color goldRim = new Color(0.88f, 0.72f, 0.34f, 0.80f);
 
-            // Floating Mana Pool Pill
-            RectTransform manaPill = UiFactory.CreatePill(_hudRoot, "PlayerManaPill",
-                new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 82f), new Vector2(450f, 58f), pillBg, goldRim, true);
+            // 1. Unified Single Phase Stepper Rail (tracks active player turn cleanly)
+            RectTransform phaseRail = UiFactory.CreatePanel(_hudRoot, "UnifiedPhaseStepperRail",
+                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-24f, 152f), new Vector2(372f, 28f), plateBg, goldRim, false);
 
-            _plyManaTotalText = UiFactory.CreateFixedText(manaPill, "ManaTotal", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.46f, 0.88f, 1f, 1f), "✦ 0/0",
-                new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(68f, 24f));
+            for (int i = 0; i < 6; i++)
+            {
+                RectTransform seg = UiFactory.CreatePanel(phaseRail, $"PhaseSeg_{StepLabels[i]}",
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(8f + i * 60f, 0f), new Vector2(56f, 20f),
+                    new Color(0.10f, 0.12f, 0.18f, 0.94f), new Color(0.42f, 0.48f, 0.60f, 0.45f), false);
+                _phaseRailPills[i] = seg.GetComponent<Image>();
+                _phaseRailTexts[i] = UiFactory.CreateText(seg, "Label", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    new Color(0.76f, 0.82f, 0.90f, 1f), StepLabels[i], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            }
+
+            // 2. Player 7-Color Faceted Mana Crystal Dock
+            RectTransform manaDock = UiFactory.CreatePanel(_hudRoot, "PlayerManaCrystalDock",
+                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-24f, 88f), new Vector2(392f, 56f), plateBg, goldRim, false);
+            UiFactory.AddDepthShadow(manaDock.gameObject);
+
+            _plyManaTotalText = UiFactory.CreateFixedText(manaDock, "ManaTotal", font, 16, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(0.56f, 0.92f, 1f, 1f), "✦ 0/0",
+                new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(68f, 28f));
 
             for (int i = 0; i < 7; i++)
             {
                 string colorKey = ColorOrder[i];
                 Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
-                RectTransform gem = UiFactory.CreatePanel(manaPill, $"PlyMana_{colorKey}",
-                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(84f + i * 44f, 0f), new Vector2(40f, 38f),
-                    new Color(c.r * 0.24f, c.g * 0.24f, c.b * 0.24f, 0.95f),
-                    new Color(c.r, c.g, c.b, 0.82f), false);
-                _manaBgs[i] = gem.GetComponent<Image>();
-                _manaTexts[i] = UiFactory.CreateText(gem, "Val", font, 10, FontStyle.Bold, TextAnchor.MiddleCenter,
+                GameObject gemGo = new GameObject($"PlyCrystal_{colorKey}");
+                gemGo.transform.SetParent(manaDock, false);
+                RectTransform gemRect = gemGo.AddComponent<RectTransform>();
+                gemRect.anchorMin = new Vector2(0f, 0.5f);
+                gemRect.anchorMax = new Vector2(0f, 0.5f);
+                gemRect.pivot = new Vector2(0f, 0.5f);
+                gemRect.anchoredPosition = new Vector2(84f + i * 43f, 0f);
+                gemRect.sizeDelta = new Vector2(39f, 39f);
+
+                Image gemBg = gemGo.AddComponent<Image>();
+                gemBg.sprite = FantasyUiArt.CircleSprite;
+                gemBg.type = Image.Type.Simple;
+                gemBg.color = new Color(c.r * 0.24f, c.g * 0.24f, c.b * 0.24f, 0.55f);
+                gemBg.raycastTarget = false;
+                _manaBgs[i] = gemBg;
+
+                _manaTexts[i] = UiFactory.CreateText(gemRect, "Val", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
                     Color.white, $"{ColorShort[i]}\n0/0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                Outline txtOutline = _manaTexts[i].gameObject.AddComponent<Outline>();
+                txtOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                txtOutline.effectDistance = new Vector2(1f, -1f);
             }
 
-            _plyDeckCountText = UiFactory.CreateFixedText(manaPill, "DeckBadge", font, 12, FontStyle.Bold, TextAnchor.MiddleRight,
-                new Color(0.95f, 0.88f, 0.68f, 1f), "เด็ค 35",
-                new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(54f, 24f));
-
-            // Bottom-Right Action Row: Prominent Gold Beveled LoR Action Button + Secondary Pills
-            _attackAllBtn = CreateRoundedPillButton(_hudRoot, "AttackAllBtn", font, "⚔ โจมตีทั้งหมด", 13,
-                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-298f, 20f), new Vector2(128f, 44f),
-                new Color(0.58f, 0.16f, 0.14f, 0.96f), Color.white, new Color(1f, 0.54f, 0.38f, 0.9f), out _, out _);
-            _attackAllBtn.onClick.AddListener(() => OnAttackAllClicked?.Invoke());
+            // 3. Bottom-Right Action Row: Heroic Primary Command Plate + Combat/Turn Shortcuts
+            _attackAllBtn = CreateChamferPillButton(_hudRoot, "AttackAllBtn", font, "⚔ โจมตีทั้งหมด", 13,
+                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-346f, 24f), new Vector2(144f, 48f),
+                new Color(0.56f, 0.14f, 0.14f, 0.96f), Color.white, new Color(1f, 0.56f, 0.38f, 0.92f), out _, out _);
             _attackAllBtn.gameObject.SetActive(false);
+            _attackAllBtn.onClick.AddListener(() => OnAttackAllClicked?.Invoke());
 
-            _quickEndTurnBtn = CreateRoundedPillButton(_hudRoot, "QuickEndTurnBtn", font, "จบเทิร์น", 13,
-                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-202f, 20f), new Vector2(88f, 44f),
-                new Color(0.14f, 0.17f, 0.24f, 0.96f), new Color(0.92f, 0.94f, 0.98f, 1f), goldRim, out _, out _);
-            _quickEndTurnBtn.onClick.AddListener(() => OnQuickEndTurnClicked?.Invoke());
+            _quickEndTurnBtn = CreateChamferPillButton(_hudRoot, "QuickEndTurnBtn", font, "จบเทิร์น", 13,
+                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-242f, 24f), new Vector2(96f, 48f),
+                new Color(0.12f, 0.15f, 0.22f, 0.96f), new Color(0.94f, 0.95f, 0.98f, 1f), goldRim, out _, out _);
             _quickEndTurnBtn.gameObject.SetActive(false);
+            _quickEndTurnBtn.onClick.AddListener(() => OnQuickEndTurnClicked?.Invoke());
 
-            _primaryBtn = UiFactory.CreateGoldActionButton(_hudRoot, "PrimaryPhaseActionBtn", font, "เข้าสู่การต่อสู้", 16,
-                new Vector2(1f, 0f), new Vector2(-24f, 18f), new Vector2(170f, 52f),
+            _primaryBtn = UiFactory.CreateGoldActionButton(_hudRoot, "PrimaryPhaseActionBtn", font, "เข้าสู่การต่อสู้", 17,
+                new Vector2(1f, 0f), new Vector2(-24f, 20f), new Vector2(210f, 58f),
                 out _primaryBg, out _primaryText);
             _primaryBtn.onClick.AddListener(() => OnPrimaryActionClicked?.Invoke());
+
+            // Subtle PC hotkey hint on primary action plate
+            _primaryHotkeyText = UiFactory.CreateFixedText(_primaryBtn.transform, "HotkeyHint", font, 11, FontStyle.Bold, TextAnchor.LowerRight,
+                new Color(0.10f, 0.06f, 0.01f, 0.86f), "[Space]",
+                new Vector2(1f, 0f), new Vector2(-10f, 4f), new Vector2(58f, 15f));
         }
 
         private void BuildPromptBanner(Font font)
         {
-            RectTransform pRect = UiFactory.CreatePill(_hudRoot, "StatusPromptBanner",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 340f), new Vector2(520f, 36f),
-                new Color(0.05f, 0.07f, 0.12f, 0.90f),
+            RectTransform pRect = UiFactory.CreatePanel(_hudRoot, "StatusPromptBanner",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 344f), new Vector2(540f, 38f),
+                new Color(0.05f, 0.07f, 0.12f, 0.92f),
                 new Color(0.95f, 0.78f, 0.34f, 0.92f), false);
+            UiFactory.AddDepthShadow(pRect.gameObject);
             _promptBanner = pRect.gameObject;
             _promptText = UiFactory.CreateText(pRect, "Text", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.93f, 0.72f, 1f), "", Vector2.zero, Vector2.one, new Vector2(12f, 2f), new Vector2(-12f, -2f));
+                new Color(1f, 0.93f, 0.72f, 1f), "", Vector2.zero, Vector2.one, new Vector2(14f, 2f), new Vector2(-14f, -2f));
             _promptBanner.SetActive(false);
         }
 
@@ -559,11 +568,11 @@ namespace ArcaneTavern.UI
             RectTransform root = UiFactory.CreatePanel(
                 _hudRoot, "CardHoverPreviewPanel",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(24f, 30f), new Vector2(262f, 396f),
-                new Color(0.06f, 0.07f, 0.11f, 0.96f),
+                new Vector2(24f, 20f), new Vector2(268f, 404f),
+                new Color(0.05f, 0.07f, 0.12f, 0.97f),
                 new Color(0.95f, 0.78f, 0.32f, 0.95f), false);
+            UiFactory.AddDepthShadow(root.gameObject, 4f);
             _previewRoot = root.gameObject;
-
             _previewFrameImg = root.gameObject.GetComponent<Image>();
 
             GameObject artGo = new GameObject("PreviewArtwork");
@@ -579,18 +588,18 @@ namespace ArcaneTavern.UI
             UiFactory.CreatePanel(root, "TextBacking",
                 new Vector2(0.06f, 0.04f), new Vector2(0.94f, 0.48f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero,
-                new Color(0.05f, 0.06f, 0.11f, 0.90f), null, false);
+                new Color(0.05f, 0.06f, 0.11f, 0.92f), null, false);
 
             _previewCostText = UiFactory.CreateFixedText(root, "Cost", font, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Color(0.45f, 0.88f, 1f, 1f), "0", new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(36f, 36f));
             _previewTitleText = UiFactory.CreateFixedText(root, "Title", font, 16, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.94f, 0.80f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 168f), new Vector2(236f, 26f));
+                new Color(1f, 0.94f, 0.80f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 170f), new Vector2(240f, 26f));
             _previewTypeText = UiFactory.CreateFixedText(root, "Type", font, 12, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Color(0.75f, 0.84f, 0.96f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 146f), new Vector2(236f, 20f));
+                new Color(0.75f, 0.84f, 0.96f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 148f), new Vector2(240f, 20f));
             _previewStatsText = UiFactory.CreateFixedText(root, "Stats", font, 15, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.84f, 0.38f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 122f), new Vector2(236f, 24f));
+                new Color(1f, 0.84f, 0.38f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 124f), new Vector2(240f, 24f));
             _previewKeywordsText = UiFactory.CreateFixedText(root, "Keywords", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.56f, 0.94f, 0.72f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 98f), new Vector2(236f, 22f));
+                new Color(0.56f, 0.94f, 0.72f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 100f), new Vector2(240f, 22f));
 
             _previewDescText = UiFactory.CreateText(root, "Description", font, 13, FontStyle.Normal, TextAnchor.UpperCenter,
                 new Color(0.90f, 0.92f, 0.96f, 0.98f), "",
@@ -605,22 +614,23 @@ namespace ArcaneTavern.UI
         {
             RectTransform drawer = UiFactory.CreatePanel(
                 _hudRoot, "ActionLogDrawer",
-                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-24f, 20f), new Vector2(320f, 400f),
-                new Color(0.05f, 0.07f, 0.12f, 0.94f),
-                new Color(0.84f, 0.68f, 0.34f, 0.85f), true);
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-24f, -62f), new Vector2(332f, 410f),
+                new Color(0.05f, 0.07f, 0.12f, 0.96f),
+                new Color(0.84f, 0.68f, 0.34f, 0.88f), true);
+            UiFactory.AddDepthShadow(drawer.gameObject, 4f);
             _logDrawer = drawer.gameObject;
 
             UiFactory.CreateFixedText(drawer, "Header", font, 15, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.88f, 0.54f, 1f), "บันทึกการต่อสู้ (Action Log)", new Vector2(0f, 1f), new Vector2(12f, -18f), new Vector2(240f, 24f));
+                new Color(1f, 0.88f, 0.54f, 1f), "บันทึกการต่อสู้ (Action Log)", new Vector2(0f, 1f), new Vector2(14f, -18f), new Vector2(250f, 24f));
 
             Button closeBtn = UiFactory.CreateButton(drawer, "Close", font, "✕", 14, new Vector2(1f, 1f), new Vector2(-10f, -8f),
-                new Vector2(28f, 28f), new Color(0.35f, 0.12f, 0.14f, 0.9f), Color.white, null, out _, out _);
+                new Vector2(28f, 28f), new Color(0.35f, 0.12f, 0.14f, 0.92f), Color.white, null, out _, out _);
             closeBtn.onClick.AddListener(() => _logDrawer.SetActive(false));
 
             _logContentText = UiFactory.CreateText(drawer, "Lines", font, 12, FontStyle.Normal, TextAnchor.UpperLeft,
                 new Color(0.88f, 0.91f, 0.96f, 1f), "รอเริ่มแมตช์...",
-                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.90f), Vector2.zero, Vector2.zero);
+                new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.90f), Vector2.zero, Vector2.zero);
             _logContentText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _logContentText.verticalOverflow = VerticalWrapMode.Truncate;
 
@@ -629,16 +639,17 @@ namespace ArcaneTavern.UI
 
         private void BuildWaveAOverlays(Font font)
         {
-            Color pillBg = new Color(0.06f, 0.08f, 0.13f, 0.92f);
+            Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.94f);
             Color goldRim = new Color(0.88f, 0.72f, 0.34f, 0.88f);
 
             // 1. Opponent Card Reveal Popup (left of right-edge Day/Night dial)
             RectTransform revRoot = UiFactory.CreatePanel(
                 _hudRoot, "OpponentCardRevealPopup",
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-148f, 28f), new Vector2(212f, 296f),
-                new Color(0.07f, 0.08f, 0.13f, 0.96f),
+                new Vector2(-150f, 28f), new Vector2(214f, 300f),
+                new Color(0.06f, 0.08f, 0.13f, 0.97f),
                 new Color(1f, 0.56f, 0.32f, 0.95f), false);
+            UiFactory.AddDepthShadow(revRoot.gameObject, 4f);
             _oppRevealRoot = revRoot.gameObject;
             _oppRevealFrameImg = revRoot.GetComponent<Image>();
 
@@ -668,51 +679,16 @@ namespace ArcaneTavern.UI
                 new Color(0.92f, 0.84f, 0.56f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(188f, 26f));
             _oppRevealRoot.SetActive(false);
 
-            // Top Build Version Pill in empty sky gap between AutoPickTopPill and OpponentCardBackFan
-            RectTransform verPill = UiFactory.CreatePill(_hudRoot, "BuildVersionPill",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-132f, -14f), new Vector2(168f, 24f),
-                new Color(0.05f, 0.06f, 0.10f, 0.88f), new Color(0.84f, 0.68f, 0.34f, 0.55f), false);
-            _buildVersionText = UiFactory.CreateText(verPill, "Lbl", font, 10, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.96f, 0.84f, 0.54f, 0.95f), ArcaneLocale.BuildVersionLabel,
-                Vector2.zero, Vector2.one, new Vector2(6f, 1f), new Vector2(-6f, -1f));
-
-            // 3-Channel Audio Mixer Popover below AudioTogglePill
-            RectTransform mixer = UiFactory.CreatePanel(_hudRoot, "AudioMixerPopover",
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-20f, -48f), new Vector2(288f, 182f),
-                new Color(0.06f, 0.08f, 0.14f, 0.96f), goldRim, true);
-            _audioMixerPopoverGo = mixer.gameObject;
-
-            UiFactory.CreateFixedText(mixer, "Hdr", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.90f, 0.54f, 1f), "✦ มิกเซอร์เสียง (3-Channel)",
-                new Vector2(0f, 1f), new Vector2(12f, -16f), new Vector2(220f, 22f));
-            Button mixClose = UiFactory.CreateButton(mixer, "Close", font, "✕", 12,
-                new Vector2(1f, 1f), new Vector2(-8f, -8f), new Vector2(24f, 24f),
-                new Color(0.34f, 0.12f, 0.14f, 0.92f), Color.white, null, out _, out _);
-            mixClose.onClick.AddListener(() => _audioMixerPopoverGo.SetActive(false));
-
-            BuildMixerRow(mixer, font, "Master", -46f, out _mixMasterSlider, out _mixMasterValText, out _mixMasterMuteBg, out _mixMasterMuteText,
-                v => _audioManager?.SetMasterVolume(v),
-                () => OnAudioMuteClicked?.Invoke());
-            BuildMixerRow(mixer, font, "BGM", -92f, out _mixBgmSlider, out _mixBgmValText, out _mixBgmMuteBg, out _mixBgmMuteText,
-                v => _audioManager?.SetBgmVolume(v),
-                () => { if (_audioManager != null) _audioManager.SetBgmMuted(!_audioManager.IsBgmMuted); });
-            BuildMixerRow(mixer, font, "SFX", -138f, out _mixSfxSlider, out _mixSfxValText, out _mixSfxMuteBg, out _mixSfxMuteText,
-                v => _audioManager?.SetSfxVolume(v),
-                () => { if (_audioManager != null) _audioManager.SetSfxMuted(!_audioManager.IsSfxMuted); });
-
-            _audioMixerPopoverGo.SetActive(false);
-
-            // 2. Compact Emote Button + 4-Button Popup next to Player Info Pill
-            _emoteToggleBtn = CreateRoundedPillButton(_hudRoot, "EmoteTogglePill", font, "✦ ทักทาย", 11,
-                new Vector2(0f, 0f), new Vector2(0f, 0.5f), new Vector2(430f, 48f), new Vector2(82f, 32f),
-                pillBg, new Color(1f, 0.90f, 0.56f, 1f), goldRim, out _, out _);
+            // 2. Compact Emote Button tucked neatly beside Player Nameplate
+            _emoteToggleBtn = CreateChamferPillButton(_hudRoot, "EmoteToggleBtn", font, "✦", 14,
+                new Vector2(0f, 0f), new Vector2(0f, 0.5f), new Vector2(324f, 56f), new Vector2(40f, 40f),
+                plateBg, new Color(1f, 0.90f, 0.56f, 1f), goldRim, out _, out _);
 
             RectTransform emotePopup = UiFactory.CreatePanel(_hudRoot, "EmotePopup",
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(430f, 70f), new Vector2(158f, 148f),
-                new Color(0.06f, 0.08f, 0.14f, 0.96f), goldRim, true);
+                new Vector2(324f, 84f), new Vector2(162f, 152f),
+                new Color(0.06f, 0.08f, 0.14f, 0.97f), goldRim, true);
+            UiFactory.AddDepthShadow(emotePopup.gameObject, 4f);
             _emotePopupGo = emotePopup.gameObject;
 
             string[] emotes = { "สวัสดี!", "เล่นได้ดีมาก", "อื้อหือ!", "ขอบคุณครับ" };
@@ -720,8 +696,8 @@ namespace ArcaneTavern.UI
             {
                 string msg = emotes[i];
                 Button eb = UiFactory.CreateButton(emotePopup, $"Emote_{i}", font, msg, 12,
-                    new Vector2(0.5f, 1f), new Vector2(0f, -12f - i * 33f), new Vector2(140f, 28f),
-                    new Color(0.14f, 0.19f, 0.28f, 0.96f), new Color(0.95f, 0.94f, 0.88f, 1f),
+                    new Vector2(0.5f, 1f), new Vector2(0f, -12f - i * 34f), new Vector2(142f, 29f),
+                    new Color(0.13f, 0.17f, 0.26f, 0.96f), new Color(0.95f, 0.94f, 0.88f, 1f),
                     new Color(0.84f, 0.68f, 0.34f, 0.65f), out _, out _);
                 eb.onClick.AddListener(() =>
                 {
@@ -735,7 +711,7 @@ namespace ArcaneTavern.UI
             // 3. Floating Emote Speech Bubbles
             RectTransform oppBbl = UiFactory.CreatePill(_hudRoot, "OpponentEmoteBubble",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(210f, -142f), new Vector2(200f, 32f),
+                new Vector2(-130f, -96f), new Vector2(210f, 34f),
                 new Color(0.24f, 0.12f, 0.16f, 0.96f), new Color(1f, 0.68f, 0.42f, 0.95f), false);
             _oppEmoteBubbleGo = oppBbl.gameObject;
             _oppEmoteBubbleText = UiFactory.CreateText(oppBbl, "Text", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -744,24 +720,126 @@ namespace ArcaneTavern.UI
 
             RectTransform plyBbl = UiFactory.CreatePill(_hudRoot, "PlayerEmoteBubble",
                 new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(24f, 178f), new Vector2(210f, 32f),
+                new Vector2(24f, 184f), new Vector2(214f, 34f),
                 new Color(0.10f, 0.20f, 0.34f, 0.96f), new Color(0.96f, 0.80f, 0.36f, 0.95f), false);
             _plyEmoteBubbleGo = plyBbl.gameObject;
             _plyEmoteBubbleText = UiFactory.CreateText(plyBbl, "Text", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Color(1f, 0.95f, 0.78f, 1f), "", Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-10f, -2f));
             _plyEmoteBubbleGo.SetActive(false);
 
-            // 4. Match Status Toast Banner (PvP Rewards / Reconnect / Disconnect)
-            RectTransform toastRect = UiFactory.CreatePill(_hudRoot, "MatchToastBanner",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -182f), new Vector2(540f, 36f),
-                new Color(0.08f, 0.11f, 0.18f, 0.95f), new Color(1f, 0.84f, 0.34f, 0.95f), false);
+            // 4. Match Status Toast Banner
+            RectTransform toastRect = UiFactory.CreatePanel(_hudRoot, "MatchToastBanner",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -124f), new Vector2(540f, 38f),
+                new Color(0.06f, 0.09f, 0.16f, 0.96f), new Color(1f, 0.84f, 0.34f, 0.95f), false);
+            UiFactory.AddDepthShadow(toastRect.gameObject);
             _toastGo = toastRect.gameObject;
-            _toastBg = toastRect.GetComponent<Image>();
             _toastRim = toastRect.GetComponent<Outline>();
             _toastText = UiFactory.CreateText(toastRect, "Text", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Color(1f, 0.94f, 0.76f, 1f), "", Vector2.zero, Vector2.one, new Vector2(14f, 2f), new Vector2(-14f, -2f));
             _toastGo.SetActive(false);
+        }
+
+        private void BuildPcMatchMenuOverlay(Font font)
+        {
+            Color goldRim = new Color(0.90f, 0.74f, 0.36f, 0.92f);
+
+            // Full-screen dim backdrop for native PC Pause / Settings Menu
+            GameObject backdropGo = new GameObject("PcMatchMenuOverlay");
+            backdropGo.transform.SetParent(_hudRoot, false);
+            RectTransform backdropRect = backdropGo.AddComponent<RectTransform>();
+            backdropRect.anchorMin = Vector2.zero;
+            backdropRect.anchorMax = Vector2.one;
+            backdropRect.offsetMin = Vector2.zero;
+            backdropRect.offsetMax = Vector2.zero;
+            Image dimImg = backdropGo.AddComponent<Image>();
+            dimImg.color = new Color(0.02f, 0.03f, 0.06f, 0.62f);
+            dimImg.raycastTarget = true;
+            _audioMixerPopoverGo = backdropGo;
+
+            Button backdropCloseBtn = backdropGo.AddComponent<Button>();
+            backdropCloseBtn.transition = Selectable.Transition.None;
+            backdropCloseBtn.onClick.AddListener(() => _audioMixerPopoverGo.SetActive(false));
+
+            RectTransform modal = UiFactory.CreatePanel(backdropRect, "MatchMenuModal",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(436f, 412f),
+                new Color(0.05f, 0.07f, 0.13f, 0.98f), goldRim, true);
+            UiFactory.AddDepthShadow(modal.gameObject, 6f);
+
+            UiFactory.CreateFixedText(modal, "MenuTitle", font, 19, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.90f, 0.54f, 1f), ArcaneLocale.T("✦ เมนูเกม & ตั้งค่า (PC)", "✦ Match Menu & Settings"),
+                new Vector2(0f, 1f), new Vector2(20f, -24f), new Vector2(320f, 28f));
+
+            Button closeBtn = UiFactory.CreateButton(modal, "CloseMenu", font, "✕", 14,
+                new Vector2(1f, 1f), new Vector2(-16f, -14f), new Vector2(32f, 32f),
+                new Color(0.34f, 0.12f, 0.14f, 0.95f), Color.white, goldRim, out _, out _);
+            closeBtn.onClick.AddListener(() => _audioMixerPopoverGo.SetActive(false));
+
+            // Audio Section
+            UiFactory.CreateFixedText(modal, "AudioSec", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(0.76f, 0.88f, 1f, 0.92f), ArcaneLocale.T("ระบบเสียง (3-Channel Mixer)", "Audio (3-Channel Mixer)"),
+                new Vector2(0f, 1f), new Vector2(20f, -64f), new Vector2(300f, 20f));
+
+            BuildMixerRow(modal, font, "Master", -96f, out _mixMasterSlider, out _mixMasterValText, out _mixMasterMuteBg, out _mixMasterMuteText,
+                v => _audioManager?.SetMasterVolume(v),
+                () => OnAudioMuteClicked?.Invoke());
+            BuildMixerRow(modal, font, "BGM", -138f, out _mixBgmSlider, out _mixBgmValText, out _mixBgmMuteBg, out _mixBgmMuteText,
+                v => _audioManager?.SetBgmVolume(v),
+                () => { if (_audioManager != null) _audioManager.SetBgmMuted(!_audioManager.IsBgmMuted); });
+            BuildMixerRow(modal, font, "SFX", -180f, out _mixSfxSlider, out _mixSfxValText, out _mixSfxMuteBg, out _mixSfxMuteText,
+                v => _audioManager?.SetSfxVolume(v),
+                () => { if (_audioManager != null) _audioManager.SetSfxMuted(!_audioManager.IsSfxMuted); });
+
+            // Gameplay & Graphics Toggles Section
+            UiFactory.CreateFixedText(modal, "PrefSec", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(0.76f, 0.88f, 1f, 0.92f), ArcaneLocale.T("กราฟิกและการเล่น", "Graphics & Gameplay"),
+                new Vector2(0f, 1f), new Vector2(20f, -224f), new Vector2(300f, 20f));
+
+            _fxBtn = UiFactory.CreateButton(modal, "MenuFxBtn", font, "FX: สูง", 13,
+                new Vector2(0f, 1f), new Vector2(20f, -242f), new Vector2(190f, 38f),
+                new Color(0.11f, 0.16f, 0.26f, 0.96f), new Color(0.92f, 0.96f, 1f, 1f), goldRim, out _fxBg, out _fxText);
+            _fxBtn.onClick.AddListener(ToggleFxQuality);
+
+            _menuAutoPickBtn = UiFactory.CreateButton(modal, "MenuAutoPickBtn", font, "☑ Auto-Pick สีหลัก", 13,
+                new Vector2(1f, 1f), new Vector2(-20f, -242f), new Vector2(196f, 38f),
+                new Color(0.12f, 0.28f, 0.22f, 0.96f), new Color(0.84f, 0.98f, 0.90f, 1f), goldRim, out _menuAutoPickBg, out _menuAutoPickText);
+            _menuAutoPickBtn.onClick.AddListener(ToggleAutoPick);
+
+            // Resume & Concede Actions
+            Button resumeBtn = UiFactory.CreateGoldActionButton(modal, "ResumeBtn", font, ArcaneLocale.T("กลับสู่เกม [Esc]", "Resume [Esc]"), 14,
+                new Vector2(0f, 0f), new Vector2(20f, 44f), new Vector2(196f, 44f), out _, out _);
+            resumeBtn.onClick.AddListener(() => _audioMixerPopoverGo.SetActive(false));
+
+            _concedeBtn = UiFactory.CreateButton(modal, "ConcedeBtn", font, ArcaneLocale.T("ยอมแพ้ (Concede)", "Concede Match"), 13,
+                new Vector2(1f, 0f), new Vector2(-20f, 44f), new Vector2(190f, 44f),
+                new Color(0.46f, 0.12f, 0.14f, 0.96f), new Color(1f, 0.90f, 0.90f, 1f), new Color(0.96f, 0.44f, 0.40f, 0.90f),
+                out _, out _concedeBtnText);
+            _concedeBtn.onClick.AddListener(() =>
+            {
+                _audioMixerPopoverGo.SetActive(false);
+                OnConcedeClicked?.Invoke();
+            });
+
+            // Footer Version Label (moved cleanly out of sky)
+            _buildVersionText = UiFactory.CreateFixedText(modal, "BuildVersionFooter", font, 11, FontStyle.Normal, TextAnchor.MiddleCenter,
+                new Color(0.74f, 0.80f, 0.90f, 0.72f), ArcaneLocale.BuildVersionLabel,
+                new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(360f, 18f));
+
+            _audioMixerPopoverGo.SetActive(false);
+        }
+
+        private void ToggleMatchMenu()
+        {
+            if (_audioMixerPopoverGo == null) return;
+            if (_hudRoot != null) _hudRoot.SetAsLastSibling();
+            bool open = !_audioMixerPopoverGo.activeSelf;
+            _audioMixerPopoverGo.SetActive(open);
+            if (open)
+            {
+                _audioMixerPopoverGo.transform.SetAsLastSibling();
+                RefreshAudioMixerVisuals();
+            }
         }
 
         public void ShowOpponentCardReveal(string cardId, string actionLabel, float duration = 2.2f)
@@ -836,12 +914,13 @@ namespace ArcaneTavern.UI
             Color panelBg = new Color(0.05f, 0.08f, 0.13f, 0.94f);
             Color goldRim = new Color(0.90f, 0.74f, 0.34f, 0.90f);
 
-            // 1. PvE Stage Objective Banner (Top-Left below Opponent Mana Pill)
+            // 1. PvE Stage Objective Banner (Top-Left cleanly below MatchClockAndOppManaPlate)
             RectTransform objRoot = UiFactory.CreatePanel(
                 _hudRoot, "PveObjectiveBanner",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(22f, -82f), new Vector2(396f, 62f),
+                new Vector2(24f, -110f), new Vector2(360f, 60f),
                 panelBg, goldRim, false);
+            UiFactory.AddDepthShadow(objRoot.gameObject);
             _pveObjectiveGo = objRoot.gameObject;
 
             _pveObjectiveTitleText = UiFactory.CreateFixedText(objRoot, "Title", font, 12, FontStyle.Bold, TextAnchor.MiddleLeft,
@@ -849,17 +928,18 @@ namespace ArcaneTavern.UI
                 new Vector2(0f, 1f), new Vector2(12f, -15f), new Vector2(276f, 20f));
             _pveObjectiveProgressText = UiFactory.CreateFixedText(objRoot, "Progress", font, 11, FontStyle.Bold, TextAnchor.UpperLeft,
                 new Color(0.88f, 0.93f, 0.99f, 1f), "",
-                new Vector2(0f, 1f), new Vector2(12f, -42f), new Vector2(372f, 32f));
+                new Vector2(0f, 1f), new Vector2(12f, -40f), new Vector2(336f, 30f));
             _pveObjectiveProgressText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _pveObjectiveProgressText.verticalOverflow = VerticalWrapMode.Truncate;
             _pveObjectiveGo.SetActive(false);
 
-            // 2. Guided Tutorial Overlay Banner (Top-Center clearly below Opponent Info Pill)
+            // 2. Guided Tutorial Overlay Banner (Top-Center clearly below Opponent Nameplate & Fan)
             RectTransform tutRoot = UiFactory.CreatePanel(
                 _hudRoot, "TutorialBanner",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -152f), new Vector2(704f, 134f),
+                new Vector2(0f, -114f), new Vector2(704f, 134f),
                 new Color(0.06f, 0.08f, 0.15f, 0.96f), new Color(0.96f, 0.78f, 0.32f, 0.95f), true);
+            UiFactory.AddDepthShadow(tutRoot.gameObject, 4f);
             _tutorialBannerGo = tutRoot.gameObject;
 
             RectTransform badge = UiFactory.CreatePill(tutRoot, "StepBadge",
@@ -957,7 +1037,7 @@ namespace ArcaneTavern.UI
             }
         }
 
-        private static Button CreateRoundedPillButton(
+        private static Button CreateChamferPillButton(
             Transform parent,
             string name,
             Font font,
@@ -974,9 +1054,11 @@ namespace ArcaneTavern.UI
             out Text lbl)
         {
             RectTransform rect = UiFactory.CreatePill(parent, name, anchor, pivot, anchoredPos, size, bgCol, rimCol, true);
+            UiFactory.AddDepthShadow(rect.gameObject);
             bgImg = rect.GetComponent<Image>();
             Button btn = rect.gameObject.AddComponent<Button>();
             btn.targetGraphic = bgImg;
+            UiFactory.ApplyButtonTransition(btn);
             lbl = UiFactory.CreateText(rect, "Label", font, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,
                 textCol, label, Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f));
             return btn;
@@ -1000,30 +1082,47 @@ namespace ArcaneTavern.UI
             out Text armorTxt)
         {
             RectTransform root = UiFactory.CreatePanel(parent, name, anchor, anchor, new Vector2(0.5f, 0.5f),
-                anchoredPos, new Vector2(size, size), fillCol, rimCol, true);
+                anchoredPos, new Vector2(size, size), fillCol, null, true);
             Image bg = root.GetComponent<Image>();
-            bg.sprite = orbSprite != null ? orbSprite : FantasyUiArt.CircleSprite;
+            bg.sprite = FantasyUiArt.CircleSprite;
             bg.type = Image.Type.Simple;
+            UiFactory.AddDepthShadow(root.gameObject, 3f);
 
+            // Target highlight aura behind medallion
             RectTransform glowRect = UiFactory.CreatePanel(root, "TargetGlow", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(1f, 0.3f, 0.25f, 0f), null, false);
-            glowRect.offsetMin = new Vector2(-8f, -8f);
-            glowRect.offsetMax = new Vector2(8f, 8f);
+            glowRect.offsetMin = new Vector2(-9f, -9f);
+            glowRect.offsetMax = new Vector2(9f, 9f);
             glowImg = glowRect.GetComponent<Image>();
             glowImg.sprite = orbSprite != null ? orbSprite : FantasyUiArt.CircleSprite;
             glowImg.type = Image.Type.Simple;
 
+            // Ornate gilded bezel overlay
+            GameObject bezelGo = new GameObject("MedallionBezel");
+            bezelGo.transform.SetParent(root, false);
+            RectTransform bezelRect = bezelGo.AddComponent<RectTransform>();
+            bezelRect.anchorMin = Vector2.zero;
+            bezelRect.anchorMax = Vector2.one;
+            bezelRect.offsetMin = new Vector2(-3f, -3f);
+            bezelRect.offsetMax = new Vector2(3f, 3f);
+            Image bezelImg = bezelGo.AddComponent<Image>();
+            bezelImg.sprite = FantasyUiArt.MedallionFrameSprite;
+            bezelImg.type = Image.Type.Simple;
+            bezelImg.color = rimCol;
+            bezelImg.raycastTarget = false;
+
             btn = root.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
+            UiFactory.ApplyButtonTransition(btn);
 
-            hpTxt = UiFactory.CreateText(root, "HP", font, 21, FontStyle.Bold, TextAnchor.MiddleCenter,
+            hpTxt = UiFactory.CreateText(root, "HP", font, Mathf.RoundToInt(size * 0.36f), FontStyle.Bold, TextAnchor.MiddleCenter,
                 Color.white, initialHp, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             Outline o = hpTxt.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 0.92f);
-            o.effectDistance = new Vector2(1.4f, -1.4f);
+            o.effectColor = new Color(0f, 0f, 0f, 0.94f);
+            o.effectDistance = new Vector2(1.6f, -1.6f);
 
             RectTransform armorRect = UiFactory.CreatePanel(root, "ArmorBadge", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f),
-                new Vector2(-4f, 6f), new Vector2(26f, 24f), new Color(0.22f, 0.30f, 0.44f, 0.96f), new Color(0.8f, 0.9f, 1f, 1f), false);
+                new Vector2(-4f, 6f), new Vector2(28f, 26f), new Color(0.18f, 0.26f, 0.42f, 0.98f), new Color(0.84f, 0.92f, 1f, 1f), false);
             armorRect.GetComponent<Image>().sprite = FantasyUiArt.CircleSprite;
             armorRect.GetComponent<Image>().type = Image.Type.Simple;
             armorGo = armorRect.gameObject;
@@ -1043,25 +1142,19 @@ namespace ArcaneTavern.UI
             _actingSeat = opts?.actingSeat ?? state.activePlayer;
             _lastClock = state.clock;
             _lastSyncRealtime = Time.unscaledTime;
-
-            bool isNight = state.timeOfDay == "NIGHT";
-            if (_dayNightPillBg != null)
-                _dayNightPillBg.color = isNight ? new Color(0.14f, 0.18f, 0.38f, 0.92f) : new Color(0.22f, 0.17f, 0.08f, 0.92f);
-            if (_dayNightText != null)
-                _dayNightText.text = $"{(isNight ? "☾ กลางคืน" : "☀ กลางวัน")} {state.dayNightTurnsElapsed}/10";
+            _lastClockKey = -1;
 
             if (_roundTurnText != null)
                 _roundTurnText.text = $"รอบ {state.roundNumber} • T{state.turnNumber}";
 
-            if (_aiDiffText != null)
-                _aiDiffText.text = string.IsNullOrEmpty(state.aiDifficulty) ? "PvP" : $"AI: {(state.aiDifficulty == "normal" ? "Normal" : "Hard")}";
+            if (_oppDiffTagText != null)
+                _oppDiffTagText.text = string.IsNullOrEmpty(state.aiDifficulty) ? "PvP" : $"AI: {(state.aiDifficulty == "normal" ? "Normal" : "Hard")}";
 
             if (state.players.TryGetValue("ai", out ServerPlayerState ai))
             {
                 int aiHandCount = ai.hand?.Count ?? 0;
-                int aiDeckCount = ai.deck?.Count ?? 0;
                 string aiName = string.IsNullOrEmpty(opponentDisplayName) ? "คู่ต่อสู้" : opponentDisplayName;
-                if (_oppNameCountsText != null) _oppNameCountsText.text = $"{aiName} • มือ {aiHandCount} • เด็ค {aiDeckCount}";
+                if (_oppNameText != null) _oppNameText.text = aiName;
                 if (_oppHpText != null) _oppHpText.text = ai.hero != null ? Mathf.Max(0, ai.hero.hp).ToString() : "0";
                 if (_oppArmorGo != null && _oppArmorText != null)
                 {
@@ -1079,17 +1172,25 @@ namespace ArcaneTavern.UI
                     int avail = 0;
                     ai.manaPool?.TryGetValue(ColorOrder[i], out avail);
                     oppTotalMana += avail;
-                    if (_oppManaCounts[i] != null) _oppManaCounts[i].text = avail.ToString();
+                    if (_oppManaCounts[i] != null)
+                    {
+                        _oppManaCounts[i].text = avail.ToString();
+                        _oppManaCounts[i].color = avail > 0 ? Color.white : new Color(0.75f, 0.80f, 0.88f, 0.48f);
+                    }
+                    if (_oppManaBgs[i] != null)
+                    {
+                        Color col = StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]);
+                        _oppManaBgs[i].color = avail > 0
+                            ? new Color(col.r * 0.55f + 0.16f, col.g * 0.55f + 0.16f, col.b * 0.55f + 0.16f, 0.96f)
+                            : new Color(col.r * 0.22f + 0.05f, col.g * 0.22f + 0.05f, col.b * 0.22f + 0.05f, 0.42f);
+                    }
                 }
                 if (_oppManaTotalText != null) _oppManaTotalText.text = $"✦ {oppTotalMana}";
             }
 
             if (state.players.TryGetValue("player", out ServerPlayerState ply))
             {
-                int plyHandCount = ply.hand?.Count ?? 0;
-                int plyDeckCount = ply.deck?.Count ?? 0;
-                if (_plyNameCountsText != null) _plyNameCountsText.text = $"ผู้ท้าชิง (คุณ) • มือ {plyHandCount} • เด็ค {plyDeckCount}";
-                if (_plyDeckCountText != null) _plyDeckCountText.text = $"เด็ค {plyDeckCount}";
+                if (_plyNameText != null) _plyNameText.text = "ผู้ท้าชิง (คุณ)";
                 if (_plyHpText != null) _plyHpText.text = ply.hero != null ? Mathf.Max(0, ply.hero.hp).ToString() : "0";
                 if (_plyArmorGo != null && _plyArmorText != null)
                 {
@@ -1128,13 +1229,17 @@ namespace ArcaneTavern.UI
                     totalAvail += avail;
                     totalMax += max;
 
-                    if (_manaTexts[i] != null) _manaTexts[i].text = $"{ColorShort[i]}\n{avail}/{max}";
+                    if (_manaTexts[i] != null)
+                    {
+                        _manaTexts[i].text = $"{ColorShort[i]}\n{avail}/{max}";
+                        _manaTexts[i].color = avail > 0 ? Color.white : new Color(0.75f, 0.80f, 0.88f, 0.52f);
+                    }
                     if (_manaBgs[i] != null)
                     {
                         Color col = StreamingCardCatalog.GetManaUnityColor(cKey);
                         _manaBgs[i].color = avail > 0
-                            ? new Color(col.r * 0.42f + 0.12f, col.g * 0.42f + 0.12f, col.b * 0.42f + 0.12f, 0.96f)
-                            : new Color(col.r * 0.22f, col.g * 0.22f, col.b * 0.22f, 0.92f);
+                            ? new Color(col.r * 0.56f + 0.16f, col.g * 0.56f + 0.16f, col.b * 0.56f + 0.16f, 0.98f)
+                            : new Color(col.r * 0.20f + 0.05f, col.g * 0.20f + 0.05f, col.b * 0.20f + 0.05f, max > 0 ? 0.68f : 0.36f);
                     }
                 }
                 if (_plyManaTotalText != null) _plyManaTotalText.text = $"✦ {totalAvail}/{totalMax}";
@@ -1152,15 +1257,16 @@ namespace ArcaneTavern.UI
                     if (_resBgs[i] != null)
                     {
                         _resBgs[i].color = resMeta.valid
-                            ? new Color(0.18f, 0.36f, 0.28f, 0.98f)
-                            : new Color(0.10f, 0.12f, 0.18f, 0.90f);
+                            ? new Color(0.18f, 0.42f, 0.30f, 0.98f)
+                            : new Color(0.09f, 0.11f, 0.16f, 0.86f);
                     }
                 }
             }
 
-            UpdatePhaseBars(state.activePlayer, state.turnStep, _actingSeat);
+            UpdatePhaseRail(state.activePlayer, state.turnStep, _actingSeat);
             UpdatePrimaryButtons(state, opts);
             SyncPveObjective(state);
+            RefreshClockDisplayIfChanged();
         }
 
         private void SyncOpponentCardBacks(int count)
@@ -1173,7 +1279,7 @@ namespace ArcaneTavern.UI
                 GameObject go = new GameObject($"OppCardBack_{_oppCardBacks.Count}");
                 go.transform.SetParent(_oppCardBackFanRoot, false);
                 RectTransform r = go.AddComponent<RectTransform>();
-                r.sizeDelta = new Vector2(42f, 58f);
+                r.sizeDelta = new Vector2(40f, 56f);
                 Image img = go.AddComponent<Image>();
                 img.sprite = FantasyUiArt.CardBackSprite;
                 img.raycastTarget = false;
@@ -1188,8 +1294,8 @@ namespace ArcaneTavern.UI
 
                 float norm = clamped > 1 ? ((float)i / (clamped - 1)) * 2f - 1f : 0f;
                 RectTransform r = _oppCardBacks[i].rectTransform;
-                r.anchoredPosition = new Vector2(norm * Mathf.Min(130f, (clamped - 1) * 19f), -2f - Mathf.Abs(norm) * 3f);
-                r.localRotation = Quaternion.Euler(0f, 0f, -norm * 5.5f);
+                r.anchoredPosition = new Vector2(norm * Mathf.Min(118f, (clamped - 1) * 18f), -2f - Mathf.Abs(norm) * 3f);
+                r.localRotation = Quaternion.Euler(0f, 0f, -norm * 5.2f);
             }
         }
 
@@ -1208,28 +1314,32 @@ namespace ArcaneTavern.UI
             return new ProjectedUsableResourceSummary { valid = false, cost = color == "YELLOW" || color == "BLACK" || color == "WHITE" ? 2 : 1 };
         }
 
-        private void UpdatePhaseBars(string activePlayer, string turnStep, string actingSeat)
+        private void UpdatePhaseRail(string activePlayer, string turnStep, string actingSeat)
         {
             for (int i = 0; i < 6; i++)
             {
-                bool activePly = activePlayer == "player" && StepOrder[i] == turnStep;
-                bool activeOpp = activePlayer == "ai" && StepOrder[i] == turnStep;
+                bool isStep = StepOrder[i] == turnStep;
+                bool activePly = activePlayer == "player" && isStep;
+                bool activeOpp = activePlayer == "ai" && isStep;
+                bool responsePly = actingSeat == "player" && !activePly && isStep;
 
-                if (_plyPhasePills[i] != null)
-                    _plyPhasePills[i].color = activePly
-                        ? new Color(0.88f, 0.64f, 0.18f, 0.98f)
-                        : (actingSeat == "player" && StepOrder[i] == turnStep
-                            ? new Color(0.18f, 0.45f, 0.68f, 0.98f)
-                            : new Color(0.11f, 0.13f, 0.19f, 0.95f));
-                if (_plyPhaseTexts[i] != null)
-                    _plyPhaseTexts[i].color = activePly ? new Color(0.08f, 0.06f, 0.02f, 1f) : new Color(0.80f, 0.85f, 0.92f, 1f);
-
-                if (_oppPhasePills[i] != null)
-                    _oppPhasePills[i].color = activeOpp
-                        ? new Color(0.76f, 0.24f, 0.20f, 0.98f)
-                        : new Color(0.11f, 0.13f, 0.19f, 0.95f);
-                if (_oppPhaseTexts[i] != null)
-                    _oppPhaseTexts[i].color = activeOpp ? Color.white : new Color(0.76f, 0.80f, 0.88f, 1f);
+                if (_phaseRailPills[i] != null)
+                {
+                    if (activePly)
+                        _phaseRailPills[i].color = new Color(0.90f, 0.66f, 0.18f, 0.98f);
+                    else if (responsePly)
+                        _phaseRailPills[i].color = new Color(0.20f, 0.50f, 0.78f, 0.98f);
+                    else if (activeOpp)
+                        _phaseRailPills[i].color = new Color(0.76f, 0.24f, 0.20f, 0.98f);
+                    else
+                        _phaseRailPills[i].color = new Color(0.10f, 0.12f, 0.18f, 0.94f);
+                }
+                if (_phaseRailTexts[i] != null)
+                {
+                    _phaseRailTexts[i].color = activePly
+                        ? new Color(0.08f, 0.05f, 0.02f, 1f)
+                        : ((activeOpp || responsePly) ? Color.white : new Color(0.76f, 0.82f, 0.90f, 0.92f));
+                }
             }
         }
 
@@ -1239,7 +1349,7 @@ namespace ArcaneTavern.UI
                           state.pendingBoardKeepChoice == null && state.pendingDrawHandChoice == null;
 
             string primaryLbl = "รอคู่ต่อสู้...";
-            Color bgCol = new Color(0.24f, 0.26f, 0.34f, 0.92f);
+            Color bgCol = new Color(0.22f, 0.25f, 0.32f, 0.92f);
             Color txtCol = new Color(0.84f, 0.86f, 0.90f, 1f);
             bool primaryEnabled = canAct;
 
@@ -1259,7 +1369,7 @@ namespace ArcaneTavern.UI
                         if (hasAttackable)
                         {
                             primaryLbl = "⚔ เข้าสู่การต่อสู้";
-                            bgCol = new Color(0.88f, 0.56f, 0.14f, 0.98f);
+                            bgCol = new Color(0.90f, 0.58f, 0.14f, 0.98f);
                             txtCol = new Color(0.08f, 0.05f, 0.02f, 1f);
                         }
                         else
@@ -1296,6 +1406,13 @@ namespace ArcaneTavern.UI
             if (_primaryBtn != null) _primaryBtn.interactable = primaryEnabled;
             if (_primaryBg != null) _primaryBg.color = bgCol;
             if (_primaryText != null) { _primaryText.text = primaryLbl; _primaryText.color = txtCol; }
+            if (_primaryHotkeyText != null)
+            {
+                _primaryHotkeyText.gameObject.SetActive(primaryEnabled);
+                _primaryHotkeyText.color = txtCol == Color.white
+                    ? new Color(1f, 1f, 1f, 0.82f)
+                    : new Color(0.10f, 0.06f, 0.01f, 0.86f);
+            }
 
             bool showAtkAll = canAct && (state.turnStep == "MAIN_1" || state.turnStep == "DECLARE_ATTACKERS") && hasAttackable;
             if (_attackAllBtn != null) _attackAllBtn.gameObject.SetActive(showAtkAll);
@@ -1309,6 +1426,8 @@ namespace ArcaneTavern.UI
             if (clock == null) return;
             _lastClock = clock;
             _lastSyncRealtime = Time.unscaledTime;
+            _lastClockKey = -1;
+            RefreshClockDisplayIfChanged();
         }
 
         public void SetHeroTargetHighlights(bool highlightOpponent, bool highlightPlayer)
@@ -1436,19 +1555,8 @@ namespace ArcaneTavern.UI
                 _plyHeroGlow.color = new Color(0.28f, 0.98f, 0.58f, 0.88f * p);
             }
 
-            if (_lastClock != null && _chessClockText != null && _currentPhase == "PLAYING")
-            {
-                double elapsedMs = (Time.unscaledTime - _lastSyncRealtime) * 1000.0;
-                double plyMs = 900_000, aiMs = 900_000;
-                _lastClock.remainingMs?.TryGetValue("player", out plyMs);
-                _lastClock.remainingMs?.TryGetValue("ai", out aiMs);
-                double turnMs = Math.Max(0, _lastClock.turnRemainingMs - elapsedMs);
-
-                if (_lastClock.activeClockPlayer == "player") plyMs = Math.Max(0, plyMs - elapsedMs);
-                else if (_lastClock.activeClockPlayer == "ai") aiMs = Math.Max(0, aiMs - elapsedMs);
-
-                _chessClockText.text = $"AI {FmtMs(aiMs)} | ตาเดิน {FmtMs(turnMs)} | คุณ {FmtMs(plyMs)}";
-            }
+            RefreshClockDisplayIfChanged();
+            HandlePcHotkeys();
 
             float now = Time.unscaledTime;
             if (_oppRevealHideTime > 0f && now >= _oppRevealHideTime)
@@ -1473,10 +1581,64 @@ namespace ArcaneTavern.UI
             }
         }
 
-        private static string FmtMs(double ms)
+        private void RefreshClockDisplayIfChanged()
         {
-            int sec = Mathf.Max(0, Mathf.FloorToInt((float)(ms / 1000.0)));
-            return $"{sec / 60}:{sec % 60:00}";
+            if (_lastClock == null || _chessClockText == null || _currentPhase != "PLAYING") return;
+
+            double elapsedMs = (Time.unscaledTime - _lastSyncRealtime) * 1000.0;
+            double plyMs = 900_000, aiMs = 900_000;
+            _lastClock.remainingMs?.TryGetValue("player", out plyMs);
+            _lastClock.remainingMs?.TryGetValue("ai", out aiMs);
+            double turnMs = Math.Max(0, _lastClock.turnRemainingMs - elapsedMs);
+
+            if (_lastClock.activeClockPlayer == "player") plyMs = Math.Max(0, plyMs - elapsedMs);
+            else if (_lastClock.activeClockPlayer == "ai") aiMs = Math.Max(0, aiMs - elapsedMs);
+
+            int aiSec = Mathf.Max(0, Mathf.FloorToInt((float)(aiMs / 1000.0)));
+            int turnSec = Mathf.Max(0, Mathf.FloorToInt((float)(turnMs / 1000.0)));
+            int plySec = Mathf.Max(0, Mathf.FloorToInt((float)(plyMs / 1000.0)));
+
+            long key = ((long)aiSec << 32) | ((long)turnSec << 16) | (uint)plySec;
+            if (key == _lastClockKey) return;
+            _lastClockKey = key;
+
+            _chessClockText.text = $"ตา {turnSec / 60}:{turnSec % 60:00}  |  AI {aiSec / 60}:{aiSec % 60:00} · คุณ {plySec / 60}:{plySec % 60:00}";
+        }
+
+        private void HandlePcHotkeys()
+        {
+            if (_hudRoot == null || !_hudRoot.gameObject.activeInHierarchy) return;
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return;
+
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                if (_emotePopupGo != null && _emotePopupGo.activeSelf)
+                {
+                    _emotePopupGo.SetActive(false);
+                    return;
+                }
+                if (_logDrawer != null && _logDrawer.activeSelf)
+                {
+                    _logDrawer.SetActive(false);
+                    return;
+                }
+                ToggleMatchMenu();
+                return;
+            }
+
+            if (_audioMixerPopoverGo != null && _audioMixerPopoverGo.activeSelf) return;
+
+            if (kb.lKey.wasPressedThisFrame && _logDrawer != null)
+            {
+                _logDrawer.SetActive(!_logDrawer.activeSelf);
+                return;
+            }
+
+            if (kb.spaceKey.wasPressedThisFrame && _primaryBtn != null && _primaryBtn.gameObject.activeInHierarchy && _primaryBtn.interactable)
+            {
+                OnPrimaryActionClicked?.Invoke();
+            }
         }
 
         private static string FormatHeroStatuses(StatusEffectsDto s)
@@ -1499,18 +1661,21 @@ namespace ArcaneTavern.UI
 
         private void RefreshAutoPickVisuals()
         {
-            string lbl = _autoPickMana ? "☑ Auto-Pick" : "☐ Auto-Pick";
-            if (_autoPickTopText != null) _autoPickTopText.text = lbl;
-            if (_autoPickTopBg != null) _autoPickTopBg.color = _autoPickMana ? new Color(0.12f, 0.28f, 0.22f, 0.94f) : new Color(0.14f, 0.16f, 0.22f, 0.94f);
+            string fullLbl = _autoPickMana ? "☑ Auto-Pick สีหลัก" : "☐ Auto-Pick สีหลัก";
+            Color activeBg = _autoPickMana ? new Color(0.12f, 0.28f, 0.22f, 0.96f) : new Color(0.14f, 0.16f, 0.22f, 0.94f);
 
-            if (_hexAutoPickText != null) _hexAutoPickText.text = _autoPickMana ? "☑ Auto-Pick สีหลัก" : "☐ Auto-Pick สีหลัก";
-            if (_hexAutoPickBg != null) _hexAutoPickBg.color = _autoPickMana ? new Color(0.12f, 0.28f, 0.22f, 0.96f) : new Color(0.14f, 0.16f, 0.22f, 0.94f);
+            if (_hexAutoPickText != null) _hexAutoPickText.text = fullLbl;
+            if (_hexAutoPickBg != null) _hexAutoPickBg.color = activeBg;
+
+            if (_menuAutoPickText != null) _menuAutoPickText.text = fullLbl;
+            if (_menuAutoPickBg != null) _menuAutoPickBg.color = activeBg;
         }
 
         public void SetHighFx(bool enabled)
         {
             _highFx = enabled;
-            if (_fxText != null) _fxText.text = _highFx ? "FX: สูง" : "FX: ต่ำ";
+            if (_fxText != null) _fxText.text = _highFx ? "FX: สูง (High)" : "FX: ต่ำ (Low)";
+            if (_fxBg != null) _fxBg.color = _highFx ? new Color(0.11f, 0.20f, 0.34f, 0.96f) : new Color(0.16f, 0.16f, 0.22f, 0.94f);
         }
 
         private void ToggleFxQuality()
@@ -1532,55 +1697,58 @@ namespace ArcaneTavern.UI
         {
             UiFactory.CreateFixedText(parent, $"Lbl_{channelName}", font, 12, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(0.88f, 0.93f, 0.99f, 1f), channelName,
-                new Vector2(0f, 1f), new Vector2(12f, yPos - 11f), new Vector2(54f, 22f));
+                new Vector2(0f, 1f), new Vector2(20f, yPos - 11f), new Vector2(60f, 22f));
 
             slider = UiFactory.CreateSlider(parent, $"Slider_{channelName}",
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(70f, yPos - 4f), new Vector2(120f, 16f),
-                new Color(0.14f, 0.18f, 0.28f, 0.96f),
+                new Vector2(84f, yPos - 4f), new Vector2(216f, 16f),
+                new Color(0.12f, 0.16f, 0.25f, 0.96f),
                 new Color(0.88f, 0.68f, 0.24f, 0.98f),
                 new Color(1f, 0.94f, 0.72f, 1f));
             slider.onValueChanged.AddListener(v => onValue?.Invoke(v));
 
             valTxt = UiFactory.CreateFixedText(parent, $"Val_{channelName}", font, 11, FontStyle.Bold, TextAnchor.MiddleRight,
                 new Color(0.84f, 0.92f, 1f, 1f), "100%",
-                new Vector2(0f, 1f), new Vector2(194f, yPos - 11f), new Vector2(36f, 20f));
+                new Vector2(0f, 1f), new Vector2(304f, yPos - 11f), new Vector2(44f, 20f));
 
             Button muteBtn = UiFactory.CreateButton(parent, $"Mute_{channelName}", font, "เปิด", 11,
-                new Vector2(1f, 1f), new Vector2(-10f, yPos), new Vector2(44f, 24f),
+                new Vector2(1f, 1f), new Vector2(-20f, yPos), new Vector2(54f, 24f),
                 new Color(0.14f, 0.42f, 0.30f, 0.95f), Color.white, null, out muteBg, out muteTxt);
             muteBtn.onClick.AddListener(() => onMute?.Invoke());
         }
 
         private void RefreshAudioMixerVisuals()
         {
-            if (_audioManager == null) return;
-            if (_mixMasterSlider != null) _mixMasterSlider.SetValueWithoutNotify(_audioManager.MasterVolume);
-            if (_mixBgmSlider != null) _mixBgmSlider.SetValueWithoutNotify(_audioManager.BgmVolume);
-            if (_mixSfxSlider != null) _mixSfxSlider.SetValueWithoutNotify(_audioManager.SfxVolume);
-            if (_mixMasterValText != null) _mixMasterValText.text = $"{Mathf.RoundToInt(_audioManager.MasterVolume * 100f)}%";
-            if (_mixBgmValText != null) _mixBgmValText.text = $"{Mathf.RoundToInt(_audioManager.BgmVolume * 100f)}%";
-            if (_mixSfxValText != null) _mixSfxValText.text = $"{Mathf.RoundToInt(_audioManager.SfxVolume * 100f)}%";
+            if (_audioManager != null)
+            {
+                if (_mixMasterSlider != null) _mixMasterSlider.SetValueWithoutNotify(_audioManager.MasterVolume);
+                if (_mixBgmSlider != null) _mixBgmSlider.SetValueWithoutNotify(_audioManager.BgmVolume);
+                if (_mixSfxSlider != null) _mixSfxSlider.SetValueWithoutNotify(_audioManager.SfxVolume);
+                if (_mixMasterValText != null) _mixMasterValText.text = $"{Mathf.RoundToInt(_audioManager.MasterVolume * 100f)}%";
+                if (_mixBgmValText != null) _mixBgmValText.text = $"{Mathf.RoundToInt(_audioManager.BgmVolume * 100f)}%";
+                if (_mixSfxValText != null) _mixSfxValText.text = $"{Mathf.RoundToInt(_audioManager.SfxVolume * 100f)}%";
 
-            ApplyMuteTag(_mixMasterBgAndText: (_mixMasterMuteBg, _mixMasterMuteText), _audioManager.IsMuted);
-            ApplyMuteTag(_mixMasterBgAndText: (_mixBgmMuteBg, _mixBgmMuteText), _audioManager.IsBgmMuted);
-            ApplyMuteTag(_mixMasterBgAndText: (_mixSfxMuteBg, _mixSfxMuteText), _audioManager.IsSfxMuted);
+                ApplyMuteTag((_mixMasterMuteBg, _mixMasterMuteText), _audioManager.IsMuted);
+                ApplyMuteTag((_mixBgmMuteBg, _mixBgmMuteText), _audioManager.IsBgmMuted);
+                ApplyMuteTag((_mixSfxMuteBg, _mixSfxMuteText), _audioManager.IsSfxMuted);
+            }
+            else
+            {
+                ApplyMuteTag((_mixMasterMuteBg, _mixMasterMuteText), _audioMuted);
+            }
 
-            if (_audioText != null)
-                _audioText.text = _audioManager.IsMuted ? ArcaneLocale.T("ปิดเสียง", "Muted") : ArcaneLocale.T("เสียง", "Audio");
-            if (_audioBg != null)
-                _audioBg.color = _audioManager.IsMuted ? new Color(0.24f, 0.14f, 0.16f, 0.94f) : new Color(0.11f, 0.15f, 0.24f, 0.92f);
-            if (_logBtnText != null) _logBtnText.text = ArcaneLocale.T("บันทึก", "Log");
-            if (_concedeBtnText != null) _concedeBtnText.text = ArcaneLocale.T("ยอมแพ้", "Concede");
+            if (_logBtnText != null) _logBtnText.text = ArcaneLocale.T("บันทึก [L]", "Log [L]");
+            if (_menuBtnText != null) _menuBtnText.text = ArcaneLocale.T("⚙ เมนู", "⚙ Menu");
+            if (_concedeBtnText != null) _concedeBtnText.text = ArcaneLocale.T("ยอมแพ้ (Concede)", "Concede Match");
             if (_buildVersionText != null) _buildVersionText.text = ArcaneLocale.BuildVersionLabel;
         }
 
-        private static void ApplyMuteTag((Image bg, Text txt) _mixMasterBgAndText, bool muted)
+        private static void ApplyMuteTag((Image bg, Text txt) target, bool muted)
         {
-            if (_mixMasterBgAndText.bg != null)
-                _mixMasterBgAndText.bg.color = muted ? new Color(0.44f, 0.14f, 0.16f, 0.95f) : new Color(0.14f, 0.42f, 0.30f, 0.95f);
-            if (_mixMasterBgAndText.txt != null)
-                _mixMasterBgAndText.txt.text = muted ? "ปิด" : "เปิด";
+            if (target.bg != null)
+                target.bg.color = muted ? new Color(0.44f, 0.14f, 0.16f, 0.95f) : new Color(0.14f, 0.42f, 0.30f, 0.95f);
+            if (target.txt != null)
+                target.txt.text = muted ? "ปิด" : "เปิด";
         }
     }
 }

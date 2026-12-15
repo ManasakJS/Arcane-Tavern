@@ -21,23 +21,23 @@ namespace ArcaneTavern.Arena
 
         [Header("Day Lighting Settings")]
         [SerializeField] private Color daySunColor = new Color(1.0f, 0.906f, 0.761f); // #FFE7C2
-        [SerializeField] private float daySunIntensity = 2.35f;
+        [SerializeField] private float daySunIntensity = 1.75f;
         [SerializeField] private Vector3 daySunEuler = new Vector3(38f, 52f, 0f);
-        [SerializeField] private Color dayAmbientSky = new Color(0.68f, 0.78f, 0.90f);
-        [SerializeField] private Color dayAmbientEquator = new Color(0.84f, 0.78f, 0.68f);
-        [SerializeField] private Color dayAmbientGround = new Color(0.38f, 0.34f, 0.28f);
+        [SerializeField] private Color dayAmbientSky = new Color(0.58f, 0.68f, 0.82f);
+        [SerializeField] private Color dayAmbientEquator = new Color(0.62f, 0.56f, 0.48f);
+        [SerializeField] private Color dayAmbientGround = new Color(0.28f, 0.24f, 0.20f);
         [SerializeField] private Color dayFogColor = new Color(0.80f, 0.85f, 0.90f);
         [SerializeField] private float dayFogDensity = 0.008f;
 
         [Header("Night Lighting Settings")]
-        [SerializeField] private Color nightMoonColor = new Color(0.48f, 0.66f, 1.0f);
-        [SerializeField] private float nightMoonIntensity = 0.98f;
+        [SerializeField] private Color nightMoonColor = new Color(0.86f, 0.90f, 0.98f);
+        [SerializeField] private float nightMoonIntensity = 1.28f;
         [SerializeField] private Vector3 nightMoonEuler = new Vector3(44f, -35f, 0f);
-        [SerializeField] private Color nightAmbientSky = new Color(0.10f, 0.16f, 0.30f);
-        [SerializeField] private Color nightAmbientEquator = new Color(0.08f, 0.13f, 0.25f);
-        [SerializeField] private Color nightAmbientGround = new Color(0.05f, 0.07f, 0.13f);
-        [SerializeField] private Color nightFogColor = new Color(0.032f, 0.062f, 0.138f);
-        [SerializeField] private float nightFogDensity = 0.017f;
+        [SerializeField] private Color nightAmbientSky = new Color(0.24f, 0.27f, 0.34f);
+        [SerializeField] private Color nightAmbientEquator = new Color(0.18f, 0.21f, 0.27f);
+        [SerializeField] private Color nightAmbientGround = new Color(0.10f, 0.12f, 0.16f);
+        [SerializeField] private Color nightFogColor = new Color(0.06f, 0.08f, 0.12f);
+        [SerializeField] private float nightFogDensity = 0.012f;
 
         [Header("Sky Beams & Overhead Board Illumination")]
         [SerializeField] private Light boardKeySpotLight;
@@ -47,14 +47,14 @@ namespace ArcaneTavern.Arena
         [SerializeField] private Vector3 daySpotPosition = new Vector3(-4.2f, 11.2f, -3.2f);
         [SerializeField] private Vector3 daySpotTarget = new Vector3(0.4f, 0f, 0.2f);
         [SerializeField] private Color daySpotColor = new Color(1.0f, 0.902f, 0.710f); // #FFE6B5
-        [SerializeField] private float daySpotIntensity = 185f;
+        [SerializeField] private float daySpotIntensity = 105f;
         [SerializeField] private Vector3 nightSpotPosition = new Vector3(2.6f, 11.2f, 2.4f);
         [SerializeField] private Vector3 nightSpotTarget = new Vector3(0f, 0f, -0.15f);
-        [SerializeField] private Color nightSpotColor = new Color(0.62f, 0.80f, 1.0f);
-        [SerializeField] private float nightSpotIntensity = 360f;
+        [SerializeField] private Color nightSpotColor = new Color(0.90f, 0.94f, 1.0f);
+        [SerializeField] private float nightSpotIntensity = 420f;
         [SerializeField] private Color dayBeamColor = new Color(1.0f, 0.91f, 0.68f);
         [SerializeField] private float dayBeamStrength = 0.22f;
-        [SerializeField] private Color nightBeamColor = new Color(0.62f, 0.80f, 1.0f);
+        [SerializeField] private Color nightBeamColor = new Color(0.86f, 0.92f, 1.0f);
         [SerializeField] private float nightBeamStrength = 0.28f;
 
         [Header("Braziers & Fire")]
@@ -70,7 +70,7 @@ namespace ArcaneTavern.Arena
         [SerializeField] private ParticleSystem[] ringParticles;
         [SerializeField] private Color dayRingColor = new Color(1.0f, 0.70f, 0.22f); // warm gold
         [SerializeField] private float dayRingEmission = 0.70f;
-        [SerializeField] private Color nightRingColor = new Color(0.36f, 0.52f, 1.0f); // arcane sapphire-violet
+        [SerializeField] private Color nightRingColor = new Color(0.68f, 0.80f, 1.0f); // crisp silver-blue arcane
         [SerializeField] private float nightRingEmission = 1.05f;
 
         [Header("Canal Water")]
@@ -89,10 +89,10 @@ namespace ArcaneTavern.Arena
         [SerializeField] private ArenaDayNightUI dayNightUI;
         [SerializeField] private Renderer[] stoneSurfaceRenderers;
         [SerializeField] private Renderer[] foliageTintRenderers;
-        [SerializeField] private Color dayStoneTint = Color.white;
-        [SerializeField] private Color nightStoneTint = new Color(0.50f, 0.63f, 0.90f);
+        [SerializeField] private Color dayStoneTint = new Color(0.96f, 0.94f, 0.92f);
+        [SerializeField] private Color nightStoneTint = new Color(0.86f, 0.89f, 0.95f);
         [SerializeField] private Color dayFoliageTint = Color.white;
-        [SerializeField] private Color nightFoliageTint = new Color(0.50f, 0.56f, 0.84f);
+        [SerializeField] private Color nightFoliageTint = new Color(0.62f, 0.68f, 0.78f);
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -262,6 +262,7 @@ namespace ArcaneTavern.Arena
                     r.GetPropertyBlock(_propBlock);
                     _propBlock.SetColor(BaseColorId, stoneTint);
                     _propBlock.SetFloat(SmoothnessId, wetSmoothness);
+                    _propBlock.SetFloat(NightBlendId, t);
                     r.SetPropertyBlock(_propBlock);
                 }
             }
@@ -306,26 +307,26 @@ namespace ArcaneTavern.Arena
             if (_bloom != null)
             {
                 _bloom.intensity.overrideState = true;
-                _bloom.intensity.value = Mathf.Lerp(0.35f, 0.85f, t);
+                _bloom.intensity.value = Mathf.Lerp(0.26f, 0.78f, t);
                 _bloom.threshold.overrideState = true;
-                _bloom.threshold.value = Mathf.Lerp(0.90f, 0.72f, t);
+                _bloom.threshold.value = Mathf.Lerp(0.96f, 0.76f, t);
             }
 
             if (_colorAdjustments != null)
             {
                 _colorAdjustments.postExposure.overrideState = true;
-                _colorAdjustments.postExposure.value = Mathf.Lerp(0.08f, 0.02f, t);
+                _colorAdjustments.postExposure.value = Mathf.Lerp(-0.10f, 0.12f, t);
                 _colorAdjustments.colorFilter.overrideState = true;
                 _colorAdjustments.colorFilter.value = Color.Lerp(
-                    new Color(1.0f, 0.99f, 0.97f),
-                    new Color(0.84f, 0.90f, 1.0f),
+                    new Color(1.0f, 0.985f, 0.96f),
+                    new Color(0.95f, 0.97f, 1.0f),
                     t);
             }
 
             if (_vignette != null)
             {
                 _vignette.intensity.overrideState = true;
-                _vignette.intensity.value = Mathf.Lerp(0.18f, 0.32f, t);
+                _vignette.intensity.value = Mathf.Lerp(0.24f, 0.36f, t);
             }
         }
 

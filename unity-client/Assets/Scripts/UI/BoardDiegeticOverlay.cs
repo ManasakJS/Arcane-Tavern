@@ -17,7 +17,11 @@ namespace ArcaneTavern.UI
     public class BoardDiegeticOverlay : MonoBehaviour
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        private static readonly Color DimRuneColor = new Color(0.26f, 0.28f, 0.32f, 1f);
+        private static readonly Color ActiveRuneColor = new Color(0.62f, 0.78f, 1.0f, 1f);
+        private static readonly Color ActiveRuneEmission = new Color(0.55f, 0.75f, 1.25f, 1f);
 
         [SerializeField] private Camera mainCamera;
         [SerializeField] private Transform hudCanvasRoot;
@@ -46,12 +50,11 @@ namespace ArcaneTavern.UI
         private PhysicalDeckStack3D _oppDeckStack;
         private bool _firstDeckSync = true;
 
-        private Renderer _plyGyTopQuad;
-        private Renderer _oppGyTopQuad;
-        private Material _plyGyMat;
-        private Material _oppGyMat;
-        private string _lastPlyGyCardId;
-        private string _lastOppGyCardId;
+        private readonly List<Renderer> _plyGyRunes = new List<Renderer>(2);
+        private readonly List<Renderer> _oppGyRunes = new List<Renderer>(2);
+        private MaterialPropertyBlock _runePropBlock;
+        private int _lastPlyGyCount = -1;
+        private int _lastOppGyCount = -1;
 
         private readonly List<RectTransform> _slotTagRects = new List<RectTransform>();
         private readonly List<Text> _slotTagTexts = new List<Text>();
@@ -90,8 +93,8 @@ namespace ArcaneTavern.UI
 
         private void OnDestroy()
         {
-            if (_plyGyMat != null) Destroy(_plyGyMat);
-            if (_oppGyMat != null) Destroy(_oppGyMat);
+            _plyGyRunes.Clear();
+            _oppGyRunes.Clear();
         }
 
         public void EnsureBuilt()
@@ -104,6 +107,7 @@ namespace ArcaneTavern.UI
 
             GameObject go = new GameObject("DiegeticBoardOverlayRoot");
             go.transform.SetParent(hudCanvasRoot, false);
+            go.transform.SetAsFirstSibling();
             _root = go.AddComponent<RectTransform>();
             _root.anchorMin = Vector2.zero;
             _root.anchorMax = Vector2.one;
@@ -120,8 +124,11 @@ namespace ArcaneTavern.UI
             if (playerDeckAnchor != null) _plyDeckStack = playerDeckAnchor.GetComponent<PhysicalDeckStack3D>();
             if (opponentDeckAnchor != null) _oppDeckStack = opponentDeckAnchor.GetComponent<PhysicalDeckStack3D>();
 
-            _plyGyTopQuad = CreateGraveyardTopQuad(playerGraveyardAnchor, "PlayerGyTopCard", out _plyGyMat);
-            _oppGyTopQuad = CreateGraveyardTopQuad(opponentGraveyardAnchor, "OpponentGyTopCard", out _oppGyMat);
+            _runePropBlock = new MaterialPropertyBlock();
+            CollectGraveyardRuneRenderers(playerGraveyardAnchor, _plyGyRunes);
+            CollectGraveyardRuneRenderers(opponentGraveyardAnchor, _oppGyRunes);
+            UpdateGraveyardRuneGlow(_plyGyRunes, 0);
+            UpdateGraveyardRuneGlow(_oppGyRunes, 0);
 
             if (allSlots != null)
             {
@@ -168,7 +175,11 @@ namespace ArcaneTavern.UI
                 if (_plyDeckTxt != null) _plyDeckTxt.text = deckCount.ToString();
                 if (_plyGyTxt != null) _plyGyTxt.text = gyCount.ToString();
                 _plyDeckStack?.SetCount(deckCount, _firstDeckSync);
-                UpdateGraveyardTopCard(ply.graveyard, _plyGyTopQuad, _plyGyMat, ref _lastPlyGyCardId);
+                if (gyCount != _lastPlyGyCount)
+                {
+                    _lastPlyGyCount = gyCount;
+                    UpdateGraveyardRuneGlow(_plyGyRunes, gyCount);
+                }
 
                 if (ply.board != null)
                 {
@@ -188,7 +199,11 @@ namespace ArcaneTavern.UI
                 if (_oppDeckTxt != null) _oppDeckTxt.text = deckCount.ToString();
                 if (_oppGyTxt != null) _oppGyTxt.text = gyCount.ToString();
                 _oppDeckStack?.SetCount(deckCount, _firstDeckSync);
-                UpdateGraveyardTopCard(ai.graveyard, _oppGyTopQuad, _oppGyMat, ref _lastOppGyCardId);
+                if (gyCount != _lastOppGyCount)
+                {
+                    _lastOppGyCount = gyCount;
+                    UpdateGraveyardRuneGlow(_oppGyRunes, gyCount);
+                }
 
                 if (ai.board != null)
                 {
@@ -218,8 +233,8 @@ namespace ArcaneTavern.UI
 
             PositionBadge(playerDeckAnchor, new Vector3(0.40f, 0.22f, -0.46f), _plyDeckBadge);
             PositionBadge(opponentDeckAnchor, new Vector3(0.40f, 0.22f, -0.46f), _oppDeckBadge);
-            PositionBadge(playerGraveyardAnchor, new Vector3(0.40f, 0.14f, -0.50f), _plyGyBadge);
-            PositionBadge(opponentGraveyardAnchor, new Vector3(0.40f, 0.14f, -0.50f), _oppGyBadge);
+            PositionBadge(playerGraveyardAnchor, new Vector3(0.42f, 0.04f, -0.48f), _plyGyBadge);
+            PositionBadge(opponentGraveyardAnchor, new Vector3(0.42f, 0.04f, -0.48f), _oppGyBadge);
 
             for (int i = 0; i < _slotTagRects.Count; i++)
             {
@@ -286,48 +301,35 @@ namespace ArcaneTavern.UI
             deck.localScale = new Vector3(baseScale.x, baseScale.y * ratio, baseScale.z);
         }
 
-        private Renderer CreateGraveyardTopQuad(Transform trayAnchor, string name, out Material mat)
+        private static void CollectGraveyardRuneRenderers(Transform anchor, List<Renderer> target)
         {
-            mat = null;
-            if (trayAnchor == null || cardArtMat == null) return null;
-            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = name;
-            Destroy(quad.GetComponent<Collider>());
-            quad.transform.SetParent(trayAnchor, false);
-            quad.transform.position = new Vector3(trayAnchor.position.x, 0.105f, trayAnchor.position.z);
-            quad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            quad.transform.localScale = new Vector3(0.76f, 1.02f, 1f);
-            Renderer r = quad.GetComponent<Renderer>();
-            mat = new Material(cardArtMat);
-            r.sharedMaterial = mat;
-            quad.SetActive(false);
-            return r;
+            target.Clear();
+            if (anchor == null) return;
+            Renderer[] all = anchor.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].gameObject.name.StartsWith("GraveRuneSigil", StringComparison.Ordinal))
+                    target.Add(all[i]);
+            }
         }
 
-        private static void UpdateGraveyardTopCard(List<ServerCardInstance> graveyard, Renderer quad, Material mat, ref string lastCardId)
+        private void UpdateGraveyardRuneGlow(List<Renderer> runes, int gyCount)
         {
-            if (quad == null || mat == null) return;
-            if (graveyard == null || graveyard.Count == 0)
-            {
-                quad.gameObject.SetActive(false);
-                lastCardId = null;
-                return;
-            }
+            if (runes == null || runes.Count == 0 || _runePropBlock == null) return;
 
-            quad.gameObject.SetActive(true);
-            string topCardId = graveyard[graveyard.Count - 1].cardId;
-            if (topCardId == lastCardId) return;
-            lastCardId = topCardId;
+            bool hasCards = gyCount > 0;
+            float scale = hasCards ? Mathf.Lerp(1.0f, 1.45f, Mathf.Clamp01(gyCount / 8f)) : 0f;
+            Color baseCol = hasCards ? ActiveRuneColor : DimRuneColor;
+            Color emissiveCol = hasCards ? ActiveRuneEmission * scale : Color.black;
 
-            Texture2D tex = StreamingCardCatalog.GetCardArtTexture(topCardId);
-            if (tex != null)
+            for (int i = 0; i < runes.Count; i++)
             {
-                mat.SetTexture(BaseMapId, tex);
-                mat.SetColor(BaseColorId, new Color(0.88f, 0.86f, 0.90f, 1f));
-            }
-            else
-            {
-                mat.SetColor(BaseColorId, new Color(0.28f, 0.24f, 0.34f, 1f));
+                Renderer r = runes[i];
+                if (r == null) continue;
+                r.GetPropertyBlock(_runePropBlock);
+                _runePropBlock.SetColor(BaseColorId, baseCol);
+                _runePropBlock.SetColor(EmissionColorId, emissiveCol);
+                r.SetPropertyBlock(_runePropBlock);
             }
         }
     }

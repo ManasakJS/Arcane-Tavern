@@ -40,6 +40,26 @@ namespace ArcaneTavern.Editor
         private const string AssetStoreBushPrefab = "Assets/Stylized Trees Pack/Assets/Prefabs/Bushes/Bush 013.prefab";
         private const string AssetStoreMossRockPrefab = "Assets/Kyle's Rock Pack/Kyle Fuji/Prefabs/Mossy Rocks 2/rock_4_tl.prefab";
 
+        // Polytope Studio Free Lowpoly Environment assets (URP 17 upgraded)
+        private const string PolytopePrefabsDir = "Assets/Polytope Studio/Lowpoly_Environments/Prefabs";
+        private const string PolytopeTexturesDir = "Assets/Polytope Studio/Lowpoly_Environments/Sources/Textures";
+        private const string PolytopeFallbackMatDir = "Assets/Art/Materials/Polytope";
+        private const string PtTreeFruitGreen = PolytopePrefabsDir + "/Trees/PT_Fruit_Tree_01_green.prefab";
+        private const string PtTreeFruitDead = PolytopePrefabsDir + "/Trees/PT_Fruit_Tree_01_dead.prefab";
+        private const string PtTreePineDead = PolytopePrefabsDir + "/Trees/PT_Pine_Tree_03_dead.prefab";
+        private const string PtStumpFruit = PolytopePrefabsDir + "/Trees/PT_Fruit_Tree_01_stump.prefab";
+        private const string PtStumpPine = PolytopePrefabsDir + "/Trees/PT_Pine_Tree_03_stump.prefab";
+        private const string PtLogsPine = PolytopePrefabsDir + "/Trees/PT_Pine_Tree_03_logs.prefab";
+        private const string PtShrubGreen = PolytopePrefabsDir + "/Shrubs/PT_Generic_Shrub_01_green.prefab";
+        private const string PtShrubDead = PolytopePrefabsDir + "/Shrubs/PT_Generic_Shrub_01_dead.prefab";
+        private const string PtRockMenhir = PolytopePrefabsDir + "/Rocks/PT_Menhir_Rock_02.prefab";
+        private const string PtRockRiverPile = PolytopePrefabsDir + "/Rocks/PT_River_Rock_Pile_02.prefab";
+        private const string PtRockGeneric = PolytopePrefabsDir + "/Rocks/PT_Generic_Rock_01.prefab";
+        private const string PtRockOreSplit = PolytopePrefabsDir + "/Rocks/PT_Ore_Rock_01_split.prefab";
+        private const string PtGrassTuft = PolytopePrefabsDir + "/Plants/PT_Grass_02.prefab";
+        private const string PtFlowerPoppy = PolytopePrefabsDir + "/Flowers/PT_Poppy_02.prefab";
+        private const string PtMushroom = PolytopePrefabsDir + "/Mushrooms/PT_Caesars_Mushroom_01.prefab";
+
         [MenuItem("Arcane Tavern/Build Temple Arena Scene")]
         public static void BuildScene()
         {
@@ -50,14 +70,18 @@ namespace ArcaneTavern.Editor
             EnsureFolder("Assets/Settings");
             EnsureFolder("Assets/Scenes");
 
-            // 1. Load high-res painterly textures & generate derived normal maps / VFX / UI sprites
-            Texture2D paintedTabletop = LoadTexture($"{PainterlyDir}/sunlit-tabletop-day.jpg", TextureWrapMode.Clamp);
-            Texture2D paintedCourtyard = LoadTexture($"{PainterlyDir}/sunlit-courtyard-day.jpg", TextureWrapMode.Repeat);
+            // 1. Load high-res painterly textures (Day + Night) & generate derived normal maps / VFX / UI sprites
+            Texture2D paintedTabletopDay = LoadTexture($"{PainterlyDir}/stone-tabletop-day.jpg", TextureWrapMode.Clamp);
+            Texture2D paintedTabletopNight = LoadTexture($"{PainterlyDir}/stone-tabletop-night.jpg", TextureWrapMode.Clamp);
+            Texture2D paintedCourtyardDay = LoadTexture($"{PainterlyDir}/sunlit-courtyard-day.jpg", TextureWrapMode.Repeat);
+            Texture2D paintedCourtyardNight = LoadTexture($"{PainterlyDir}/sunlit-courtyard-night.jpg", TextureWrapMode.Repeat);
 
-            Texture2D tabletopNormal = CreateDerivedNormalMap($"{PainterlyDir}/sunlit-tabletop-day.jpg", $"{TextureDir}/Tabletop_DerivedNormal.png", 2.8f, TextureWrapMode.Clamp);
-            Texture2D courtyardNormal = CreateDerivedNormalMap($"{PainterlyDir}/sunlit-courtyard-day.jpg", $"{TextureDir}/Courtyard_DerivedNormal.png", 3.1f, TextureWrapMode.Repeat);
+            Texture2D tabletopNormal = CreateDerivedNormalMap($"{PainterlyDir}/stone-tabletop-day.jpg", $"{TextureDir}/Tabletop_DerivedNormal.png", 1.10f, TextureWrapMode.Clamp, 0.015f);
+            Texture2D courtyardNormal = CreateDerivedNormalMap($"{PainterlyDir}/sunlit-courtyard-day.jpg", $"{TextureDir}/Courtyard_DerivedNormal.png", 2.8f, TextureWrapMode.Repeat, 0.05f);
+            Texture2D microGrainNormal = CreateStoneMicroGrainNormal($"{TextureDir}/StoneMicroGrain_Normal.png");
             Texture2D stoneNormal = CreateStoneTileNormal($"{TextureDir}/StoneTile_Normal.png");
             Texture2D carvedSandstone = CreateCarvedSandstoneAlbedo($"{TextureDir}/CarvedSandstone_Albedo.png");
+            Texture2D carvedSandstoneNormal = CreateDerivedNormalMap($"{TextureDir}/CarvedSandstone_Albedo.png", $"{TextureDir}/CarvedSandstone_Normal.png", 2.2f, TextureWrapMode.Repeat, 0.05f);
             Texture2D waterNormal = CreateWaterRippleNormal($"{TextureDir}/WaterRipple_Normal.png");
             Texture2D swirlMask = CreateAstrolabeSwirlMask($"{TextureDir}/AstrolabeSwirl_Mask.png");
             Texture2D slotPlaqueTex = CreateCardSlotPlaqueTexture($"{TextureDir}/CardSlot_Plaque.png", false);
@@ -74,52 +98,87 @@ namespace ArcaneTavern.Editor
             Sprite moonIconSprite = CreateMoonIconSprite($"{TextureDir}/UiMoonIcon.png");
             Sprite nodeDotSprite = CreateDiamondNodeSprite($"{TextureDir}/UiNodeDot.png");
             Sprite orbGlowSprite = CreateCircleSprite($"{TextureDir}/UiCircleOrb.png");
+            Sprite sunBeadRingSprite = CreateSunBeadRingSprite($"{TextureDir}/UiSunBeadRing.png");
+            Sprite finialStarSprite = CreateFinialStarSprite($"{TextureDir}/UiFinialStar.png");
+            Sprite[] lunarPhaseSprites = new Sprite[5];
+            for (int lp = 0; lp < 5; lp++)
+                lunarPhaseSprites[lp] = CreateLunarPhaseSprite($"{TextureDir}/UiLunarPhase_{lp}.png", lp);
 
             Mesh leafyBushMesh = SaveMeshAsset(BuildFoliageClusterMesh("LeafyBush3D", 46, 0.72f, 0.95f, 0.68f, 101), $"{MeshDir}/LeafyBush3D.asset");
             Mesh mossyVineMesh = SaveMeshAsset(BuildFoliageClusterMesh("MossyVinePatch3D", 24, 0.85f, 0.36f, 0.56f, 202), $"{MeshDir}/MossyVinePatch3D.asset");
             Mesh minimalAstrolabeMesh = SaveMeshAsset(BuildMinimalAstrolabeMesh("MinimalAstrolabeRing"), $"{MeshDir}/MinimalAstrolabeRing.asset");
 
             // 2. Build URP materials
-            Material stoneCourtyardWingMat = CreateLitMaterial(
+            Material stoneCourtyardWingMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneCourtyard.mat",
-                Color.white,
-                paintedCourtyard,
+                new Color(0.92f, 0.89f, 0.84f, 1f),
+                paintedCourtyardDay,
+                paintedCourtyardNight,
                 courtyardNormal,
-                0.24f,
-                0.0f,
-                new Vector2(6.5f, 2.2f),
-                1.45f);
-            Material stoneCourtyardBridgeMat = CreateLitMaterial(
+                microGrainNormal,
+                useWorldUv: true,
+                worldTileScale: 0.165f,
+                bumpScale: 1.05f,
+                detailScale: 0.9f,
+                detailStrength: 0.24f,
+                smoothnessDay: 0.24f,
+                smoothnessNight: 0.50f,
+                macroStrength: 0.28f,
+                boardVignette: 0.0f,
+                wetBankStrength: 0.85f,
+                nightDesaturate: 0.65f,
+                nightBrightness: 1.32f);
+            Material stoneCourtyardBridgeMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneCourtyardBridge.mat",
-                Color.white,
-                paintedCourtyard,
+                new Color(0.92f, 0.89f, 0.84f, 1f),
+                paintedCourtyardDay,
+                paintedCourtyardNight,
                 courtyardNormal,
-                0.24f,
-                0.0f,
-                new Vector2(2.4f, 4.4f),
-                1.45f);
-            Material stoneBoardTopMat = CreateLitMaterial(
+                microGrainNormal,
+                useWorldUv: true,
+                worldTileScale: 0.165f,
+                bumpScale: 1.05f,
+                detailScale: 0.9f,
+                detailStrength: 0.24f,
+                smoothnessDay: 0.24f,
+                smoothnessNight: 0.50f,
+                macroStrength: 0.28f,
+                boardVignette: 0.0f,
+                wetBankStrength: 0.85f,
+                nightDesaturate: 0.65f,
+                nightBrightness: 1.32f);
+            Material stoneBoardTopMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneBoardTop.mat",
-                Color.white,
-                paintedTabletop,
+                new Color(0.96f, 0.95f, 0.94f, 1f),
+                paintedTabletopDay,
+                paintedTabletopNight,
                 tabletopNormal,
-                0.30f,
-                0.0f,
-                Vector2.one,
-                1.35f);
+                microGrainNormal,
+                useWorldUv: false,
+                worldTileScale: 1.0f,
+                bumpScale: 0.38f,
+                detailScale: 7.5f,
+                detailStrength: 0.08f,
+                smoothnessDay: 0.24f,
+                smoothnessNight: 0.36f,
+                macroStrength: 0.08f,
+                boardVignette: 0.26f,
+                wetBankStrength: 0.0f,
+                nightDesaturate: 0.58f,
+                nightBrightness: 1.48f);
             Material carvedStoneTrimMat = CreateLitMaterial(
                 $"{MaterialDir}/M_CarvedStoneTrim.mat",
-                new Color(0.90f, 0.85f, 0.75f),
+                new Color(0.88f, 0.83f, 0.73f),
                 carvedSandstone,
-                courtyardNormal,
-                0.22f,
+                carvedSandstoneNormal,
+                0.24f,
                 0.0f,
                 new Vector2(3.5f, 0.45f),
-                0.35f);
+                0.55f);
             Material darkStoneMat = CreateLitMaterial(
                 $"{MaterialDir}/M_DarkStone.mat",
-                new Color(0.26f, 0.25f, 0.24f),
-                paintedCourtyard,
+                new Color(0.24f, 0.23f, 0.22f),
+                paintedCourtyardDay,
                 stoneNormal,
                 0.22f,
                 0.05f,
@@ -133,8 +192,8 @@ namespace ArcaneTavern.Editor
             Material waterMat = CreateWaterMaterial($"{MaterialDir}/M_CanalWater.mat", waterNormal);
             Material foliageMat = CreateFoliageCutoutMaterial($"{MaterialDir}/M_LeafFoliage.mat", leafClusterTex);
             Material runeSwirlMat = CreateAstrolabeSwirlMaterial($"{MaterialDir}/M_ArcaneRuneDisc.mat", swirlMask, new Color(1f, 0.70f, 0.22f, 1f));
-            Material slotPlaqueMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueNormal.mat", slotPlaqueTex, new Color(0.95f, 0.87f, 0.70f, 0.72f));
-            Material slotCenterMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueCenter.mat", slotCenterTex, new Color(1.0f, 0.84f, 0.44f, 0.92f));
+            Material slotPlaqueMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueNormal.mat", slotPlaqueTex, new Color(0.92f, 0.76f, 0.42f, 0.86f));
+            Material slotCenterMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueCenter.mat", slotCenterTex, new Color(0.42f, 0.84f, 0.94f, 0.92f));
             Material emberCoreMat = CreateEmissiveLitMaterial($"{MaterialDir}/M_BrazierEmber.mat", new Color(1.0f, 0.48f, 0.10f) * 3.2f);
             Material flameParticleMat = CreateParticleMaterial($"{MaterialDir}/M_FlameParticle.mat", particleGlow, true);
             Material wispParticleMat = CreateParticleMaterial($"{MaterialDir}/M_ArcaneWispParticle.mat", particleGlow, true);
@@ -145,6 +204,14 @@ namespace ArcaneTavern.Editor
             Material boardCardFrameMat = CreateLitMaterial($"{MaterialDir}/M_BoardCardFrame.mat", Color.white, null, null, 0.68f, 0.82f, Vector2.one);
             Material boardCardArtMat = CreateLitMaterial($"{MaterialDir}/M_BoardCardArt.mat", Color.white, null, null, 0.35f, 0.05f, Vector2.one);
             Material boardCardAuraMat = CreateDoubleSidedAdditiveUnlitMaterial($"{MaterialDir}/M_BoardCardAura.mat", slotPlaqueTex, Color.white);
+            Material graveSoilMat = CreateLitMaterial($"{MaterialDir}/M_GraveSoil.mat", new Color(0.14f, 0.11f, 0.09f), paintedCourtyardDay, stoneNormal, 0.10f, 0.0f, new Vector2(2f, 2f), 0.35f);
+            Material graveHeadstoneMat = CreateLitMaterial($"{MaterialDir}/M_GraveHeadstone.mat", new Color(0.42f, 0.43f, 0.46f), null, carvedSandstoneNormal, 0.22f, 0.05f, Vector2.one, 0.45f);
+            Material shovelIronMat = CreateLitMaterial($"{MaterialDir}/M_ShovelIron.mat", new Color(0.26f, 0.28f, 0.31f), null, null, 0.48f, 0.78f, Vector2.one);
+            Material shovelWoodMat = CreateLitMaterial($"{MaterialDir}/M_ShovelWood.mat", new Color(0.36f, 0.23f, 0.13f), null, null, 0.24f, 0.0f, Vector2.one);
+            Material graveRuneMat = CreateLitMaterial($"{MaterialDir}/M_GraveRune.mat", new Color(0.26f, 0.28f, 0.32f), null, null, 0.36f, 0.12f, Vector2.one);
+            graveRuneMat.SetColor("_EmissionColor", Color.black);
+            graveRuneMat.EnableKeyword("_EMISSION");
+            EditorUtility.SetDirty(graveRuneMat);
 
             // 3. Create URP Volume Profile
             VolumeProfile volumeProfile = CreateOrUpdateVolumeProfile();
@@ -253,9 +320,10 @@ namespace ArcaneTavern.Editor
             List<ArenaSlotView> slotViews = new List<ArenaSlotView>();
             BuildCardSlots(arenaRoot.transform, slotPlaqueMat, slotCenterMat, slotViews);
 
-            // Sculpted GLB Pedestals, Crypt Trays, and 3D Stacked Decks
+            // Sculpted GLB Pedestals, Crypt Trays, 3D Graveyard Monuments, and 3D Stacked Decks
             BuildDeckAndGraveyardZones(
                 arenaRoot.transform, deckEdgeMat, cardBackMat, fallbackLitMat,
+                graveSoilMat, graveHeadstoneMat, darkStoneMat, shovelIronMat, shovelWoodMat, graveRuneMat,
                 out Transform plyFieldShrine, out Transform oppFieldShrine,
                 out Transform plyDeckAnchor, out Transform oppDeckAnchor,
                 out Transform plyGyAnchor, out Transform oppGyAnchor);
@@ -289,8 +357,8 @@ namespace ArcaneTavern.Editor
             dayNight.SetFoliageTintRenderers(foliageTintRenderers.ToArray());
             dayNight.ConfigureSkyBeams(boardSpotLight, lightShaftPivot, lightShaftRenderers.ToArray(), atmosphericMotes);
 
-            // Ornate Capsule HUD + EventSystem + Phase 3 1:1 HUD + Modals + WebSocket + RemoteMatchController
-            ArenaDayNightUI ui = BuildDayNightHUD(dayNight, capsuleFrameSprite, orbGlowSprite, sunIconSprite, moonIconSprite, nodeDotSprite, out Transform hudCanvasTransform);
+            // Frameless Celestial Dial HUD + EventSystem + Phase 3 1:1 HUD + Modals + WebSocket + RemoteMatchController
+            ArenaDayNightUI ui = BuildDayNightHUD(dayNight, capsuleFrameSprite, orbGlowSprite, sunIconSprite, moonIconSprite, nodeDotSprite, lunarPhaseSprites, sunBeadRingSprite, finialStarSprite, out Transform hudCanvasTransform);
             dayNight.SetDayNightUI(ui);
             dayNight.ApplyImmediate(0f);
 
@@ -490,6 +558,9 @@ namespace ArcaneTavern.Editor
             SpawnFoliageMesh("MossVine3D_LeftMidCol", arch.transform, new Vector3(-6.45f, -0.20f, 1.12f), new Vector3(1.18f, 1.0f, 1.18f), -65f, mossyVineMesh, foliageMat, 0.9f, 2.3f, foliageTintRenderers);
             SpawnFoliageMesh("MossVine3D_RightPillar", arch.transform, new Vector3(6.22f, -0.20f, -1.95f), new Vector3(1.18f, 1.0f, 1.18f), 110f, mossyVineMesh, foliageMat, 0.9f, 3.8f, foliageTintRenderers);
             SpawnFoliageMesh("MossVine3D_BackCenter", arch.transform, new Vector3(2.15f, -0.19f, 3.92f), new Vector3(0.95f, 0.85f, 0.95f), 40f, mossyVineMesh, foliageMat, 0.8f, 5.1f, foliageTintRenderers);
+
+            // Abandoned Temple Nature Overgrowth (Polytope Studio URP 17 curated perimeter & crack props)
+            BuildPolytopeAbandonedNature(arch.transform, fallbackMat, foliageTintRenderers);
         }
 
         private static void SpawnMossyRocks(Transform parent, Material fallbackMat)
@@ -572,6 +643,259 @@ namespace ArcaneTavern.Editor
             sway.Configure(swayAmp, 1.25f, phase);
 
             tintRenderers.Add(mr);
+        }
+
+        private readonly struct PolytopePlacement
+        {
+            public readonly string PrefabPath;
+            public readonly string Name;
+            public readonly Vector3 BasePos;
+            public readonly Vector3 TargetSize;
+            public readonly Vector3 Euler;
+            public readonly bool UniformScale;
+            public readonly float SwayAmp;
+
+            public PolytopePlacement(string prefabPath, string name, Vector3 basePos, Vector3 targetSize, Vector3 euler, bool uniformScale = true, float swayAmp = 0f)
+            {
+                PrefabPath = prefabPath;
+                Name = name;
+                BasePos = basePos;
+                TargetSize = targetSize;
+                Euler = euler;
+                UniformScale = uniformScale;
+                SwayAmp = swayAmp;
+            }
+        }
+
+        private static void BuildPolytopeAbandonedNature(Transform parent, Material fallbackMat, List<Renderer> foliageTintRenderers)
+        {
+            GameObject natureRoot = new GameObject("PolytopeAbandonedNature");
+            natureRoot.transform.SetParent(parent, false);
+            EnsureFolder(PolytopeFallbackMatDir);
+
+            PolytopePlacement[] placements =
+            {
+                // 1. Outer perimeter trees & weathered standing Menhirs (frame background cleanly inside viewport without blocking HUD bars)
+                new PolytopePlacement(PtTreeFruitGreen, "PT_Tree_FruitGreen_BackLeft", new Vector3(-7.75f, -0.20f, 5.95f), new Vector3(3.15f, 3.85f, 3.15f), new Vector3(0f, 22f, 0f)),
+                new PolytopePlacement(PtTreePineDead, "PT_Tree_PineDead_BackRight", new Vector3(7.95f, -0.20f, 5.95f), new Vector3(2.45f, 3.75f, 2.45f), new Vector3(0f, -38f, 0f)),
+                new PolytopePlacement(PtTreeFruitDead, "PT_Tree_FruitDead_MidLeft", new Vector3(-9.15f, -0.20f, 4.35f), new Vector3(2.75f, 3.45f, 2.75f), new Vector3(0f, 64f, 0f)),
+                new PolytopePlacement(PtRockMenhir, "PT_Menhir_BackLeft", new Vector3(-6.45f, -0.24f, 6.85f), new Vector3(1.10f, 2.20f, 1.00f), new Vector3(0f, 28f, 5f)),
+                new PolytopePlacement(PtRockMenhir, "PT_Menhir_BackRight", new Vector3(6.65f, -0.24f, 5.20f), new Vector3(1.00f, 1.90f, 0.90f), new Vector3(0f, -32f, -6f)),
+
+                // 2. Weathered stumps & fallen logs on outer ruins
+                new PolytopePlacement(PtStumpFruit, "PT_Stump_BackCenterRight", new Vector3(1.55f, 0.18f, 6.95f), new Vector3(0.95f, 0.58f, 0.95f), new Vector3(0f, 15f, 0f)),
+                new PolytopePlacement(PtLogsPine, "PT_FallenLogs_BackLeft", new Vector3(-4.45f, 0.00f, 5.55f), new Vector3(1.65f, 0.52f, 0.85f), new Vector3(0f, 24f, 0f), uniformScale: false),
+                new PolytopePlacement(PtStumpPine, "PT_Stump_RightOuter", new Vector3(8.45f, -0.20f, 4.35f), new Vector3(0.85f, 0.50f, 0.85f), new Vector3(0f, -44f, 0f)),
+
+                // 3. Balanced green + dead shrubs with gentle wind sway
+                new PolytopePlacement(PtShrubGreen, "PT_ShrubGreen_BackLeft", new Vector3(-5.75f, 0.00f, 5.25f), new Vector3(1.10f, 0.84f, 1.10f), new Vector3(0f, 18f, 0f), swayAmp: 1.05f),
+                new PolytopePlacement(PtShrubGreen, "PT_ShrubGreen_BackMid", new Vector3(0.85f, 0.18f, 6.45f), new Vector3(1.05f, 0.80f, 1.05f), new Vector3(0f, -42f, 0f), swayAmp: 0.95f),
+                new PolytopePlacement(PtShrubGreen, "PT_ShrubGreen_BackRight", new Vector3(7.95f, -0.20f, 3.85f), new Vector3(1.12f, 0.84f, 1.12f), new Vector3(0f, 75f, 0f), swayAmp: 1.05f),
+                new PolytopePlacement(PtShrubDead, "PT_ShrubDead_BackRight", new Vector3(6.05f, 0.18f, 6.25f), new Vector3(1.00f, 0.78f, 1.00f), new Vector3(0f, -24f, 0f), swayAmp: 0.85f),
+                new PolytopePlacement(PtShrubDead, "PT_ShrubDead_LeftWing", new Vector3(-7.85f, -0.20f, 4.35f), new Vector3(1.04f, 0.80f, 1.04f), new Vector3(0f, 52f, 0f), swayAmp: 0.85f),
+                new PolytopePlacement(PtShrubDead, "PT_ShrubDead_RightFront", new Vector3(8.10f, -0.20f, -2.55f), new Vector3(0.96f, 0.75f, 0.96f), new Vector3(0f, -68f, 0f), swayAmp: 0.80f),
+
+                // 4. River rock piles & weathered stone rubble (no glowing ore)
+                new PolytopePlacement(PtRockRiverPile, "PT_RiverRocks_LeftBank", new Vector3(-7.65f, -0.20f, 3.05f), new Vector3(1.15f, 0.45f, 0.98f), new Vector3(0f, 14f, 0f), uniformScale: false),
+                new PolytopePlacement(PtRockRiverPile, "PT_RiverRocks_RightBank", new Vector3(7.35f, -0.20f, 3.08f), new Vector3(1.15f, 0.45f, 0.98f), new Vector3(0f, -36f, 0f), uniformScale: false),
+                new PolytopePlacement(PtRockRiverPile, "PT_RiverRocks_LowerLeft", new Vector3(-8.45f, -0.20f, -2.25f), new Vector3(1.18f, 0.46f, 0.96f), new Vector3(0f, 62f, 0f), uniformScale: false),
+                new PolytopePlacement(PtRockRiverPile, "PT_RiverRocks_BackStep", new Vector3(3.55f, 0.00f, 4.78f), new Vector3(1.10f, 0.42f, 0.92f), new Vector3(0f, -18f, 0f), uniformScale: false),
+                new PolytopePlacement(PtRockGeneric, "PT_RockGeneric_LeftCorner", new Vector3(-5.95f, -0.20f, 4.45f), new Vector3(0.90f, 0.52f, 0.85f), new Vector3(0f, 41f, 0f)),
+                new PolytopePlacement(PtRockGeneric, "PT_RockGeneric_BackRight", new Vector3(5.95f, 0.00f, 5.10f), new Vector3(0.88f, 0.50f, 0.82f), new Vector3(0f, -55f, 0f)),
+
+                // 5. Crack-sprouting grass tufts along balustrade seams, steps, and solid canal curbs (none in water)
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_BackSeam_1", new Vector3(-4.85f, -0.20f, 4.18f), new Vector3(0.76f, 0.38f, 0.76f), new Vector3(0f, 12f, 0f), swayAmp: 1.35f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_BackSeam_2", new Vector3(-1.65f, -0.20f, 4.22f), new Vector3(0.68f, 0.34f, 0.68f), new Vector3(0f, 48f, 0f), swayAmp: 1.40f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_BackSeam_3", new Vector3(1.65f, -0.20f, 4.20f), new Vector3(0.72f, 0.36f, 0.72f), new Vector3(0f, -28f, 0f), swayAmp: 1.30f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_BackSeam_4", new Vector3(4.85f, -0.20f, 4.18f), new Vector3(0.74f, 0.37f, 0.74f), new Vector3(0f, 84f, 0f), swayAmp: 1.35f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_Step_Left", new Vector3(-3.25f, 0.00f, 5.75f), new Vector3(0.82f, 0.40f, 0.82f), new Vector3(0f, -15f, 0f), swayAmp: 1.25f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_Step_Right", new Vector3(2.35f, 0.00f, 5.45f), new Vector3(0.74f, 0.36f, 0.74f), new Vector3(0f, 36f, 0f), swayAmp: 1.35f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_Step_Top", new Vector3(0.20f, 0.18f, 6.75f), new Vector3(0.78f, 0.38f, 0.78f), new Vector3(0f, -62f, 0f), swayAmp: 1.25f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_LeftPier", new Vector3(-5.95f, -0.20f, -1.65f), new Vector3(0.66f, 0.33f, 0.66f), new Vector3(0f, 24f, 0f), swayAmp: 1.45f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_LeftBank", new Vector3(-7.95f, -0.20f, 3.25f), new Vector3(0.72f, 0.35f, 0.72f), new Vector3(0f, -45f, 0f), swayAmp: 1.35f),
+                new PolytopePlacement(PtGrassTuft, "PT_Grass_RightBank", new Vector3(7.45f, -0.20f, 3.35f), new Vector3(0.70f, 0.35f, 0.70f), new Vector3(0f, 68f, 0f), swayAmp: 1.35f),
+
+                // 6. Subtle poppy flower accents (sparse splashes of natural color)
+                new PolytopePlacement(PtFlowerPoppy, "PT_Poppy_BackLeft", new Vector3(-5.45f, 0.00f, 5.05f), new Vector3(0.54f, 0.44f, 0.54f), new Vector3(0f, 18f, 0f), swayAmp: 1.50f),
+                new PolytopePlacement(PtFlowerPoppy, "PT_Poppy_BackRight", new Vector3(2.75f, 0.00f, 5.35f), new Vector3(0.50f, 0.40f, 0.50f), new Vector3(0f, -34f, 0f), swayAmp: 1.45f),
+                new PolytopePlacement(PtFlowerPoppy, "PT_Poppy_LowerLeft", new Vector3(-7.55f, -0.20f, -2.65f), new Vector3(0.52f, 0.42f, 0.52f), new Vector3(0f, 52f, 0f), swayAmp: 1.40f),
+                new PolytopePlacement(PtFlowerPoppy, "PT_Poppy_CanalRight", new Vector3(7.65f, -0.20f, 3.55f), new Vector3(0.50f, 0.40f, 0.50f), new Vector3(0f, -72f, 0f), swayAmp: 1.40f),
+
+                // 7. Woodland mushrooms in damp stone corners
+                new PolytopePlacement(PtMushroom, "PT_Mushroom_BackLog", new Vector3(-4.15f, 0.00f, 5.25f), new Vector3(0.44f, 0.30f, 0.44f), new Vector3(0f, 25f, 0f)),
+                new PolytopePlacement(PtMushroom, "PT_Mushroom_LeftPier", new Vector3(-6.18f, -0.20f, -1.55f), new Vector3(0.40f, 0.27f, 0.40f), new Vector3(0f, -48f, 0f)),
+                new PolytopePlacement(PtMushroom, "PT_Mushroom_RuinsPlinth", new Vector3(4.85f, 0.495f, 6.15f), new Vector3(0.42f, 0.28f, 0.42f), new Vector3(0f, 64f, 0f)),
+                new PolytopePlacement(PtMushroom, "PT_Mushroom_RightFront", new Vector3(7.25f, -0.20f, -2.45f), new Vector3(0.42f, 0.28f, 0.42f), new Vector3(0f, -18f, 0f))
+            };
+
+            for (int i = 0; i < placements.Length; i++)
+                SpawnPolytopeProp(placements[i], natureRoot.transform, fallbackMat, i * 0.73f, foliageTintRenderers);
+        }
+
+        private static void SpawnPolytopeProp(
+            in PolytopePlacement placement,
+            Transform parent,
+            Material fallbackMat,
+            float swayPhase,
+            List<Renderer> foliageTintRenderers)
+        {
+            GameObject instance = InstantiateFittedModel(
+                placement.PrefabPath,
+                placement.Name,
+                parent,
+                placement.BasePos,
+                placement.TargetSize,
+                placement.Euler.y,
+                fallbackMat,
+                placement.UniformScale);
+            if (instance == null) return;
+
+            // Strip any imported mesh/box colliders so decorative nature never blocks card or board raycasts
+            Collider[] colliders = instance.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                if (colliders[i] != null)
+                    Object.DestroyImmediate(colliders[i]);
+            }
+
+            if (Mathf.Abs(placement.Euler.x) > 0.01f || Mathf.Abs(placement.Euler.z) > 0.01f)
+            {
+                instance.transform.rotation = Quaternion.Euler(placement.Euler.x, placement.Euler.y, placement.Euler.z);
+                Renderer[] tiltedRenderers = instance.GetComponentsInChildren<Renderer>(true);
+                if (tiltedRenderers.Length > 0)
+                {
+                    Bounds b = CalculateWorldBounds(tiltedRenderers);
+                    instance.transform.position += new Vector3(0f, placement.BasePos.y - b.min.y, 0f);
+                }
+            }
+
+            SanitizePolytopeMaterials(instance, foliageTintRenderers);
+
+            if (placement.SwayAmp > 0.01f)
+            {
+                ArenaFoliageSway sway = instance.AddComponent<ArenaFoliageSway>();
+                sway.Configure(placement.SwayAmp, 1.15f, swayPhase);
+            }
+        }
+
+        private static void SanitizePolytopeMaterials(GameObject instance, List<Renderer> foliageTintRenderers)
+        {
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            for (int rIdx = 0; rIdx < renderers.Length; rIdx++)
+            {
+                Renderer r = renderers[rIdx];
+                if (r == null) continue;
+
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                bool addedSimpleTintRenderer = false;
+
+                for (int mIdx = 0; mIdx < mats.Length; mIdx++)
+                {
+                    Material mat = mats[mIdx];
+                    bool needsFallback = mat == null || mat.shader == null || !mat.shader.isSupported || mat.shader.name == "Hidden/InternalErrorShader";
+                    if (!needsFallback && mat.shader.name.StartsWith("Polytope Studio/", System.StringComparison.Ordinal))
+                    {
+                        Shader sh = mat.shader;
+                        int sub = sh.subshaderCount;
+                        bool hasUrpTag = false;
+                        for (int s = 0; s < sub; s++)
+                        {
+                            string rp = sh.FindSubshaderTagValue(s, new ShaderTagId("RenderPipeline")).name;
+                            if (rp == "UniversalPipeline")
+                            {
+                                hasUrpTag = true;
+                                break;
+                            }
+                        }
+                        if (!hasUrpTag)
+                            needsFallback = true;
+                    }
+
+                    if (needsFallback)
+                    {
+                        mats[mIdx] = GetOrCreatePolytopeUrpFallbackMaterial(mat);
+                        changed = true;
+                        mat = mats[mIdx];
+                    }
+                    else if (mat != null && mat.HasProperty("_CUSTOMCOLORSTINTING") &&
+                             (mat.name.Contains("Grass") || mat.name.Contains("Generic_Leaf") || mat.name.Contains("Generic_Tree_Leaves")))
+                    {
+                        // Mute vivid cartoon green into weathered olive-moss temple foliage without altering source Polytope assets
+                        Material tuned = GetOrCreateTunedPolytopeVegetationMaterial(mat);
+                        if (tuned != null)
+                        {
+                            mats[mIdx] = tuned;
+                            changed = true;
+                            mat = tuned;
+                        }
+                    }
+
+                    // Only bind standard URP Lit fallbacks to foliageTintRenderers; Polytope custom shaders stay lit via scene lights cleanly
+                    if (!addedSimpleTintRenderer && mat != null && mat.shader != null && mat.shader.name == "Universal Render Pipeline/Lit")
+                    {
+                        foliageTintRenderers.Add(r);
+                        addedSimpleTintRenderer = true;
+                    }
+                }
+
+                if (changed)
+                    r.sharedMaterials = mats;
+            }
+        }
+
+        private static Material GetOrCreatePolytopeUrpFallbackMaterial(Material sourceMat)
+        {
+            string matName = sourceMat != null ? sourceMat.name : "PT_Default";
+            string fallbackPath = $"{PolytopeFallbackMatDir}/M_{matName}_URP.mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(fallbackPath);
+            if (existing != null)
+                return existing;
+
+            bool isFoliageCutout = matName.Contains("Grass") || matName.Contains("Leaf") || matName.Contains("Leaves") || matName.Contains("Foliage") || matName.Contains("Poppy");
+            Texture tex = sourceMat != null && sourceMat.HasProperty("_BaseTexture")
+                ? sourceMat.GetTexture("_BaseTexture")
+                : (sourceMat != null && sourceMat.HasProperty("_MainTex") ? sourceMat.GetTexture("_MainTex") : null);
+
+            if (tex == null && matName.Contains("Grass")) tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PolytopeTexturesDir}/PT_Grass_01.png");
+            if (tex == null && matName.Contains("Poppy")) tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PolytopeTexturesDir}/PT_Poppy_01.png");
+            if (tex == null && matName.Contains("Rock")) tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PolytopeTexturesDir}/PT_Rocks_01.png");
+            if (tex == null && matName.Contains("Mushroom")) tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PolytopeTexturesDir}/PT_Mushrooms_01.png");
+
+            Material fallback = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            fallback.SetTexture("_BaseMap", tex);
+            fallback.SetColor("_BaseColor", isFoliageCutout ? new Color(0.92f, 0.94f, 0.88f, 1f) : Color.white);
+            fallback.SetFloat("_Smoothness", isFoliageCutout ? 0.08f : 0.16f);
+            fallback.SetFloat("_Metallic", 0f);
+            if (isFoliageCutout)
+            {
+                fallback.SetFloat("_AlphaClip", 1f);
+                fallback.SetFloat("_Cutoff", 0.45f);
+                fallback.SetFloat("_Cull", 0f);
+                fallback.EnableKeyword("_ALPHATEST_ON");
+            }
+            AssetDatabase.CreateAsset(fallback, fallbackPath);
+            EditorUtility.SetDirty(fallback);
+            return fallback;
+        }
+
+        private static Material GetOrCreateTunedPolytopeVegetationMaterial(Material sourceMat)
+        {
+            if (sourceMat == null) return null;
+            string tunedPath = $"{PolytopeFallbackMatDir}/M_{sourceMat.name}_TempleMoss.mat";
+            Material tuned = AssetDatabase.LoadAssetAtPath<Material>(tunedPath);
+            if (tuned == null)
+            {
+                tuned = new Material(sourceMat);
+                AssetDatabase.CreateAsset(tuned, tunedPath);
+            }
+
+            tuned.SetFloat("_CUSTOMCOLORSTINTING", 1f);
+            tuned.SetColor("_TopColor", new Color(0.28f, 0.37f, 0.19f, 1f));
+            tuned.SetColor("_GroundColor", new Color(0.13f, 0.18f, 0.09f, 1f));
+            if (tuned.HasProperty("_Gradient")) tuned.SetFloat("_Gradient", 1.2f);
+            EditorUtility.SetDirty(tuned);
+            return tuned;
         }
 
         private static void BuildBraziers(
@@ -835,6 +1159,12 @@ namespace ArcaneTavern.Editor
             Material deckEdgeMat,
             Material cardBackMat,
             Material fallbackMat,
+            Material graveSoilMat,
+            Material graveHeadstoneMat,
+            Material darkStoneMat,
+            Material shovelIronMat,
+            Material shovelWoodMat,
+            Material graveRuneMat,
             out Transform playerFieldAnchor,
             out Transform opponentFieldAnchor,
             out Transform playerDeckAnchor,
@@ -851,7 +1181,8 @@ namespace ArcaneTavern.Editor
             InstantiateFittedModel($"{ModelsDir}/deck_pedestal_cradle.glb", "PlayerDeckCradle", root.transform, new Vector3(3.70f, -0.01f, -2.84f), new Vector3(1.02f, 0.14f, 1.28f), 0f, fallbackMat, false);
             playerDeckAnchor = CreateDynamicDeckAnchor("PlayerDeckCards", root.transform, new Vector3(3.70f, 0.065f, -2.84f), deckEdgeMat, cardBackMat, true);
             InstantiateFittedModel($"{ModelsDir}/graveyard_crypt_tray.glb", "PlayerGraveyardTrayModel", root.transform, new Vector3(4.88f, -0.01f, -2.84f), new Vector3(1.00f, 0.14f, 1.28f), 0f, fallbackMat, false);
-            playerGyAnchor = CreateZoneCollider(root.transform, "PlayerGraveyardTray", new Vector3(4.88f, 0.04f, -2.84f), new Vector3(1.04f, 0.24f, 1.30f));
+            playerGyAnchor = CreateZoneCollider(root.transform, "PlayerGraveyardTray", new Vector3(4.88f, 0.24f, -2.84f), new Vector3(1.06f, 0.56f, 1.32f));
+            BuildGraveyardMonument(playerGyAnchor, true, graveSoilMat, graveHeadstoneMat, darkStoneMat, shovelIronMat, shovelWoodMat, graveRuneMat);
 
             // Opponent side (top-right back row cleanly separated from Slot 5/6)
             InstantiateFittedModel($"{ModelsDir}/field_shrine_pedestal.glb", "OpponentFieldShrineModel", root.transform, new Vector3(2.45f, -0.01f, 2.84f), new Vector3(1.12f, 0.14f, 1.06f), 180f, fallbackMat, false);
@@ -859,7 +1190,85 @@ namespace ArcaneTavern.Editor
             InstantiateFittedModel($"{ModelsDir}/deck_pedestal_cradle.glb", "OpponentDeckCradle", root.transform, new Vector3(3.70f, -0.01f, 2.84f), new Vector3(1.02f, 0.14f, 1.28f), 180f, fallbackMat, false);
             opponentDeckAnchor = CreateDynamicDeckAnchor("OpponentDeckCards", root.transform, new Vector3(3.70f, 0.065f, 2.84f), deckEdgeMat, cardBackMat, false);
             InstantiateFittedModel($"{ModelsDir}/graveyard_crypt_tray.glb", "OpponentGraveyardTrayModel", root.transform, new Vector3(4.88f, -0.01f, 2.84f), new Vector3(1.00f, 0.14f, 1.28f), 180f, fallbackMat, false);
-            opponentGyAnchor = CreateZoneCollider(root.transform, "OpponentGraveyardTray", new Vector3(4.88f, 0.04f, 2.84f), new Vector3(1.04f, 0.24f, 1.30f));
+            opponentGyAnchor = CreateZoneCollider(root.transform, "OpponentGraveyardTray", new Vector3(4.88f, 0.24f, 2.84f), new Vector3(1.06f, 0.56f, 1.32f));
+            BuildGraveyardMonument(opponentGyAnchor, false, graveSoilMat, graveHeadstoneMat, darkStoneMat, shovelIronMat, shovelWoodMat, graveRuneMat);
+        }
+
+        private static GameObject CreateNoColliderPrimitive(PrimitiveType type, string name, Transform parent, Vector3 localPos, Vector3 localEuler, Vector3 localScale, Material mat, bool castShadows = true)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(localEuler);
+            go.transform.localScale = localScale;
+            Renderer r = go.GetComponent<Renderer>();
+            if (mat != null) r.sharedMaterial = mat;
+            r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            r.receiveShadows = true;
+            return go;
+        }
+
+        private static void BuildGraveyardMonument(
+            Transform anchor,
+            bool isPlayer,
+            Material soilMat,
+            Material headstoneMat,
+            Material darkStoneMat,
+            Material ironMat,
+            Material woodMat,
+            Material runeMat)
+        {
+            // 1. Soil mound nestled inside the stone crypt tray + soil clods
+            CreateNoColliderPrimitive(PrimitiveType.Sphere, "SoilMound", anchor,
+                new Vector3(0f, -0.17f, 0.02f), Vector3.zero, new Vector3(0.64f, 0.12f, 0.86f), soilMat);
+            CreateNoColliderPrimitive(PrimitiveType.Sphere, "SoilClodA", anchor,
+                new Vector3(-0.20f, -0.145f, -0.22f), new Vector3(6f, 25f, -8f), new Vector3(0.14f, 0.06f, 0.12f), soilMat);
+            CreateNoColliderPrimitive(PrimitiveType.Sphere, "SoilClodB", anchor,
+                new Vector3(0.14f, -0.145f, -0.18f), new Vector3(-4f, -18f, 9f), new Vector3(0.12f, 0.055f, 0.11f), soilMat);
+
+            // 2. Carved Stone Headstone facing toward the camera (-Z) on both sides
+            GameObject headstoneRoot = new GameObject("HeadstoneRoot");
+            headstoneRoot.transform.SetParent(anchor, false);
+            headstoneRoot.transform.localPosition = new Vector3(-0.04f, -0.15f, 0.14f);
+            headstoneRoot.transform.localRotation = Quaternion.Euler(-10f, isPlayer ? -8f : 8f, 0f);
+
+            // Stepped plinth base
+            CreateNoColliderPrimitive(PrimitiveType.Cube, "HeadstonePlinth", headstoneRoot.transform,
+                new Vector3(0f, 0.03f, 0f), Vector3.zero, new Vector3(0.46f, 0.06f, 0.20f), darkStoneMat);
+            // Main upright stone slab
+            CreateNoColliderPrimitive(PrimitiveType.Cube, "HeadstoneSlab", headstoneRoot.transform,
+                new Vector3(0f, 0.23f, 0f), Vector3.zero, new Vector3(0.38f, 0.36f, 0.095f), headstoneMat);
+            // Arched stone top cap (cylinder rotated 90 deg on X; radius 0.19, height/depth 0.095 -> half-scale Y = 0.0475)
+            CreateNoColliderPrimitive(PrimitiveType.Cylinder, "HeadstoneArch", headstoneRoot.transform,
+                new Vector3(0f, 0.41f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.38f, 0.0475f, 0.38f), headstoneMat);
+            // Recessed stone frame & carved rune sigil cross on front face (-Z)
+            CreateNoColliderPrimitive(PrimitiveType.Cube, "HeadstoneBevel", headstoneRoot.transform,
+                new Vector3(0f, 0.24f, -0.045f), Vector3.zero, new Vector3(0.30f, 0.28f, 0.018f), darkStoneMat);
+            CreateNoColliderPrimitive(PrimitiveType.Cube, "GraveRuneSigil_Vert", headstoneRoot.transform,
+                new Vector3(0f, 0.26f, -0.055f), Vector3.zero, new Vector3(0.036f, 0.17f, 0.016f), runeMat, false);
+            CreateNoColliderPrimitive(PrimitiveType.Cube, "GraveRuneSigil_Horiz", headstoneRoot.transform,
+                new Vector3(0f, 0.30f, -0.055f), Vector3.zero, new Vector3(0.11f, 0.034f, 0.016f), runeMat, false);
+
+            // 3. Planted Iron & Wood Shovel leaning beside the mound
+            GameObject shovelRoot = new GameObject("ShovelRoot");
+            shovelRoot.transform.SetParent(anchor, false);
+            shovelRoot.transform.localPosition = new Vector3(0.25f, -0.15f, -0.08f);
+            shovelRoot.transform.localRotation = Quaternion.Euler(14f, -20f, -24f);
+
+            // Spade iron blade + tapered buried tip + ferrule collar
+            CreateNoColliderPrimitive(PrimitiveType.Cube, "ShovelBladeBody", shovelRoot.transform,
+                new Vector3(0f, 0.08f, 0f), Vector3.zero, new Vector3(0.15f, 0.18f, 0.016f), ironMat);
+            CreateNoColliderPrimitive(PrimitiveType.Cube, "ShovelBladeTip", shovelRoot.transform,
+                new Vector3(0f, -0.01f, 0f), new Vector3(0f, 0f, 45f), new Vector3(0.095f, 0.095f, 0.015f), ironMat);
+            CreateNoColliderPrimitive(PrimitiveType.Cylinder, "ShovelFerrule", shovelRoot.transform,
+                new Vector3(0f, 0.19f, 0f), Vector3.zero, new Vector3(0.050f, 0.045f, 0.050f), ironMat);
+            // Wooden shaft + T-grip handle crossbar
+            CreateNoColliderPrimitive(PrimitiveType.Cylinder, "ShovelShaft", shovelRoot.transform,
+                new Vector3(0f, 0.44f, 0f), Vector3.zero, new Vector3(0.036f, 0.25f, 0.036f), woodMat);
+            CreateNoColliderPrimitive(PrimitiveType.Cylinder, "ShovelTGrip", shovelRoot.transform,
+                new Vector3(0f, 0.69f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.028f, 0.065f, 0.028f), woodMat);
         }
 
         private static Transform CreateZoneCollider(Transform parent, string name, Vector3 pos, Vector3 size)
@@ -989,7 +1398,7 @@ namespace ArcaneTavern.Editor
             boardSpotLight.range = 32f;
             boardSpotLight.spotAngle = 70f;
             boardSpotLight.innerSpotAngle = 40f;
-            boardSpotLight.intensity = 185f;
+            boardSpotLight.intensity = 105f;
             boardSpotLight.shadows = LightShadows.None;
 
             GameObject pivotGo = new GameObject("LightShaftPivot");
@@ -1060,6 +1469,9 @@ namespace ArcaneTavern.Editor
             Sprite sunIconSprite,
             Sprite moonIconSprite,
             Sprite nodeDotSprite,
+            Sprite[] lunarPhaseSprites,
+            Sprite sunBeadRingSprite,
+            Sprite finialStarSprite,
             out Transform hudCanvasTransform)
         {
             GameObject canvasGo = new GameObject("HUDCanvas");
@@ -1078,43 +1490,46 @@ namespace ArcaneTavern.Editor
             eventGo.AddComponent<EventSystem>();
             eventGo.AddComponent<InputSystemUIInputModule>();
 
-            // Ornate vertical gold-bordered capsule matching the concept art
+            // Frameless soft-halo floating SunMoonDial matching SunMoonDial.tsx
             GameObject pillGo = new GameObject("DayNightCapsuleButton");
             pillGo.transform.SetParent(canvasGo.transform, false);
             RectTransform pillRect = pillGo.AddComponent<RectTransform>();
             pillRect.anchorMin = new Vector2(1f, 0.5f);
             pillRect.anchorMax = new Vector2(1f, 0.5f);
             pillRect.pivot = new Vector2(1f, 0.5f);
-            pillRect.anchoredPosition = new Vector2(-42f, 36f);
-            pillRect.sizeDelta = new Vector2(88f, 256f);
+            pillRect.anchoredPosition = new Vector2(-54f, 22f);
+            pillRect.sizeDelta = new Vector2(126f, 348f);
 
             Image pillBg = pillGo.AddComponent<Image>();
             pillBg.sprite = capsuleFrameSprite;
-            pillBg.color = new Color(0.95f, 0.90f, 0.82f, 0.92f);
+            pillBg.color = new Color(0.08f, 0.06f, 0.04f, 0.52f);
 
             Button button = pillGo.AddComponent<Button>();
             button.targetGraphic = pillBg;
+            ColorBlock cb = button.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
+            cb.pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f);
+            button.colors = cb;
 
-            // Vertical spine line inside capsule
+            // Legacy spine/nodes kept hidden when runtime hybrid dial builds
             GameObject trackGo = new GameObject("SpineTrackLine");
             trackGo.transform.SetParent(pillGo.transform, false);
             RectTransform trackRect = trackGo.AddComponent<RectTransform>();
-            trackRect.anchoredPosition = new Vector2(0f, 6f);
-            trackRect.sizeDelta = new Vector2(2.5f, 140f);
+            trackRect.anchoredPosition = new Vector2(0f, 2f);
+            trackRect.sizeDelta = new Vector2(1.8f, 104f);
             Image trackImg = trackGo.AddComponent<Image>();
-            trackImg.color = new Color(0.84f, 0.72f, 0.42f, 0.55f);
+            trackImg.color = new Color(0.99f, 0.83f, 0.30f, 0.45f);
             trackImg.raycastTarget = false;
 
-            // 5 Constellation nodes along the spine
-            float[] nodeYs = { 66f, 36f, 6f, -24f, -54f };
+            float[] nodeYs = { 46f, 24f, 2f, -20f, -42f };
             for (int i = 0; i < nodeYs.Length; i++)
             {
                 GameObject nodeGo = new GameObject($"ConstellationNode_{i + 1}");
                 nodeGo.transform.SetParent(pillGo.transform, false);
                 RectTransform nodeRect = nodeGo.AddComponent<RectTransform>();
                 nodeRect.anchoredPosition = new Vector2(0f, nodeYs[i]);
-                float nodeSize = (i == 0 || i == nodeYs.Length - 1) ? 10f : 7f;
-                nodeRect.sizeDelta = new Vector2(nodeSize, nodeSize);
+                nodeRect.sizeDelta = new Vector2(12f, 12f);
                 Image nodeImg = nodeGo.AddComponent<Image>();
                 nodeImg.sprite = nodeDotSprite;
                 nodeImg.color = new Color(0.92f, 0.80f, 0.50f, 0.72f);
@@ -1125,56 +1540,58 @@ namespace ArcaneTavern.Editor
             GameObject orbGo = new GameObject("SunMoonOrb");
             orbGo.transform.SetParent(pillGo.transform, false);
             RectTransform orbRect = orbGo.AddComponent<RectTransform>();
-            orbRect.anchoredPosition = new Vector2(0f, 66f);
-            orbRect.sizeDelta = new Vector2(54f, 54f);
+            orbRect.anchoredPosition = new Vector2(0f, 106f);
+            orbRect.sizeDelta = new Vector2(86f, 86f);
             Image orbGlowImg = orbGo.AddComponent<Image>();
             orbGlowImg.sprite = orbGlowSprite;
-            orbGlowImg.color = new Color(1.0f, 0.80f, 0.28f, 0.55f);
+            orbGlowImg.color = new Color(1.0f, 0.80f, 0.28f, 0.58f);
             orbGlowImg.raycastTarget = false;
 
-            // Sunburst Icon
+            // Sunburst Icon (16-ray SunHeroSvg port)
             GameObject sunGo = new GameObject("SunIcon");
             sunGo.transform.SetParent(orbGo.transform, false);
             RectTransform sunRect = sunGo.AddComponent<RectTransform>();
             sunRect.anchoredPosition = Vector2.zero;
-            sunRect.sizeDelta = new Vector2(40f, 40f);
+            sunRect.sizeDelta = new Vector2(77f, 77f);
             Image sunIconImg = sunGo.AddComponent<Image>();
             sunIconImg.sprite = sunIconSprite;
-            sunIconImg.color = new Color(1.0f, 0.90f, 0.52f, 1f);
+            sunIconImg.color = Color.white;
             sunIconImg.raycastTarget = false;
 
-            // Crescent Moon Icon
+            // Crescent Moon + Twinkling Stars Icon (MoonHeroSvg port)
             GameObject moonGo = new GameObject("MoonIcon");
             moonGo.transform.SetParent(orbGo.transform, false);
             RectTransform moonRect = moonGo.AddComponent<RectTransform>();
             moonRect.anchoredPosition = Vector2.zero;
-            moonRect.sizeDelta = new Vector2(36f, 36f);
+            moonRect.sizeDelta = new Vector2(74f, 74f);
             Image moonIconImg = moonGo.AddComponent<Image>();
             moonIconImg.sprite = moonIconSprite;
-            moonIconImg.color = new Color(0.78f, 0.89f, 1.0f, 0f);
+            moonIconImg.color = new Color(1f, 1f, 1f, 0f);
             moonIconImg.raycastTarget = false;
 
-            // Mode label at bottom of capsule
+            // Legacy ModeLabel kept disabled for frameless clean look
             GameObject labelGo = new GameObject("ModeLabel");
             labelGo.transform.SetParent(pillGo.transform, false);
             RectTransform labelRect = labelGo.AddComponent<RectTransform>();
             labelRect.anchorMin = new Vector2(0f, 0f);
             labelRect.anchorMax = new Vector2(1f, 0f);
             labelRect.pivot = new Vector2(0.5f, 0f);
-            labelRect.anchoredPosition = new Vector2(0f, 14f);
-            labelRect.sizeDelta = new Vector2(0f, 24f);
+            labelRect.anchoredPosition = new Vector2(0f, 12f);
+            labelRect.sizeDelta = new Vector2(0f, 20f);
 
             Text labelText = labelGo.AddComponent<Text>();
             labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 13;
+            labelText.fontSize = 12;
             labelText.fontStyle = FontStyle.Bold;
             labelText.alignment = TextAnchor.MiddleCenter;
             labelText.color = new Color(0.95f, 0.90f, 0.78f, 1f);
             labelText.text = "DAY";
             labelText.raycastTarget = false;
+            labelGo.SetActive(false);
 
             ArenaDayNightUI ui = pillGo.AddComponent<ArenaDayNightUI>();
             ui.Configure(controller, button, orbRect, orbGlowImg, sunIconImg, moonIconImg, pillBg, labelText);
+            ui.ConfigureCelestialSprites(lunarPhaseSprites, sunBeadRingSprite, finialStarSprite);
             return ui;
         }
 
@@ -1366,27 +1783,27 @@ namespace ArcaneTavern.Editor
 
             Bloom bloom = AddVolumeComponent<Bloom>(profile);
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = 0.35f;
+            bloom.intensity.value = 0.26f;
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 0.90f;
+            bloom.threshold.value = 0.96f;
             bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.65f;
+            bloom.scatter.value = 0.62f;
 
             ColorAdjustments colorAdj = AddVolumeComponent<ColorAdjustments>(profile);
             colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = 0.08f;
+            colorAdj.postExposure.value = -0.10f;
             colorAdj.contrast.overrideState = true;
-            colorAdj.contrast.value = 12f;
+            colorAdj.contrast.value = 16f;
             colorAdj.saturation.overrideState = true;
-            colorAdj.saturation.value = 10f;
+            colorAdj.saturation.value = 9f;
             colorAdj.colorFilter.overrideState = true;
-            colorAdj.colorFilter.value = new Color(1.0f, 0.99f, 0.97f);
+            colorAdj.colorFilter.value = new Color(1.0f, 0.985f, 0.96f);
 
             Vignette vignette = AddVolumeComponent<Vignette>(profile);
             vignette.intensity.overrideState = true;
-            vignette.intensity.value = 0.18f;
+            vignette.intensity.value = 0.24f;
             vignette.smoothness.overrideState = true;
-            vignette.smoothness.value = 0.42f;
+            vignette.smoothness.value = 0.46f;
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
@@ -1466,6 +1883,50 @@ namespace ArcaneTavern.Editor
                 AssetDatabase.DeleteAsset(assetPath);
             AssetDatabase.CreateAsset(mesh, assetPath);
             return mesh;
+        }
+
+        private static Material CreateTempleStoneMaterial(
+            string path,
+            Color baseColor,
+            Texture2D dayMap,
+            Texture2D nightMap,
+            Texture2D normalMap,
+            Texture2D detailNormalMap,
+            bool useWorldUv,
+            float worldTileScale,
+            float bumpScale,
+            float detailScale,
+            float detailStrength,
+            float smoothnessDay,
+            float smoothnessNight,
+            float macroStrength,
+            float boardVignette,
+            float wetBankStrength,
+            float nightDesaturate,
+            float nightBrightness)
+        {
+            Material mat = GetOrCreateMaterial(path, "ArcaneTavern/TempleStonePBR");
+            mat.SetColor("_BaseColor", baseColor);
+            mat.SetTexture("_DayMap", dayMap);
+            mat.SetTexture("_NightMap", nightMap);
+            mat.SetTexture("_BumpMap", normalMap);
+            mat.SetTexture("_DetailBumpMap", detailNormalMap);
+            mat.SetFloat("_UseWorldUV", useWorldUv ? 1f : 0f);
+            mat.SetFloat("_WorldTileScale", worldTileScale);
+            mat.SetFloat("_BumpScale", bumpScale);
+            mat.SetFloat("_DetailScale", detailScale);
+            mat.SetFloat("_DetailStrength", detailStrength);
+            mat.SetFloat("_Smoothness", smoothnessDay);
+            mat.SetFloat("_NightSmoothness", smoothnessNight);
+            mat.SetFloat("_Metallic", 0f);
+            mat.SetFloat("_MacroStrength", macroStrength);
+            mat.SetFloat("_BoardVignette", boardVignette);
+            mat.SetFloat("_WetBankStrength", wetBankStrength);
+            mat.SetFloat("_NightDesaturate", nightDesaturate);
+            mat.SetFloat("_NightBrightness", nightBrightness);
+            mat.SetFloat("_NightBlend", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static Material CreateLitMaterial(string path, Color baseColor, Texture2D albedo, Texture2D normal, float smoothness, float metallic, Vector2 tiling, float bumpScale = 0.65f)
@@ -1672,13 +2133,13 @@ namespace ArcaneTavern.Editor
 
         private static Texture2D CreateCardSlotPlaqueTexture(string path, bool isCenter)
         {
-            const int w = 256;
-            const int h = 384;
+            const int w = 512;
+            const int h = 768;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
 
-            float halfW = w * 0.5f - 10f;
-            float halfH = h * 0.5f - 10f;
-            float cornerR = 18f;
+            float halfW = w * 0.5f - 18f;
+            float halfH = h * 0.5f - 18f;
+            float cornerR = 28f;
 
             for (int y = 0; y < h; y++)
             {
@@ -1687,36 +2148,43 @@ namespace ArcaneTavern.Editor
                     float px = Mathf.Abs(x - w * 0.5f);
                     float py = Mathf.Abs(y - h * 0.5f);
 
-                    // Signed distance to rounded rectangle
                     Vector2 q = new Vector2(px - (halfW - cornerR), py - (halfH - cornerR));
                     float sdf = Mathf.Sqrt(Mathf.Max(q.x, 0f) * Mathf.Max(q.x, 0f) + Mathf.Max(q.y, 0f) * Mathf.Max(q.y, 0f))
                               + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - cornerR;
 
-                    if (sdf > 2f)
+                    if (sdf > 4f)
                     {
                         tex.SetPixel(x, y, Color.clear);
                         continue;
                     }
 
-                    // Frosted interior fill
-                    float insideAlpha = Mathf.Clamp01((-sdf) * 0.6f) * (isCenter ? 0.34f : 0.24f);
-                    // Crisp rounded border
-                    float border = Mathf.Exp(-Mathf.Pow(sdf * 0.48f, 2f)) * (isCenter ? 0.98f : 0.90f);
-                    // Ornate corner brackets
-                    bool nearCorner = px > halfW - 36f && py > halfH - 36f;
-                    float cornerAccent = (nearCorner && sdf > -9f && sdf <= 1.0f) ? 0.95f : 0f;
+                    // Reference-matched translucent glass well:
+                    // Normal/FLANK = dark transparent smoky glass letting smooth dark flagstones show through
+                    // CENTER = frosted cyan-tinted glass well
+                    float wellMask = Mathf.Clamp01((-sdf) * 0.45f);
+                    float edgeShadow = Mathf.Exp(-Mathf.Pow(Mathf.Max(0f, -sdf) / 22f, 1.5f)) * 0.16f;
+                    float insideAlpha = wellMask * ((isCenter ? 0.36f : 0.24f) + edgeShadow);
 
-                    // Center emblem (diamond crest or ring crest for CENTER slot)
-                    Vector2 d = new Vector2((x - w * 0.5f) / 48f, (y - h * 0.5f) / 48f);
+                    // Crisp thin metallic filigree border + subtle corner brackets
+                    float outerBorder = Mathf.Exp(-Mathf.Pow(sdf * 0.44f, 2f)) * (isCenter ? 0.96f : 0.90f);
+                    float innerHairline = Mathf.Exp(-Mathf.Pow((sdf + 12f) * 0.52f, 2f)) * (isCenter ? 0.52f : 0.30f);
+
+                    bool nearCorner = px > halfW - 52f && py > halfH - 52f;
+                    float cornerAccent = (nearCorner && sdf > -12f && sdf <= 1.8f) ? 0.88f : 0f;
+
+                    // Minimalist emblem in center (subtle shield/diamond for normal, compass/4-star ring for CENTER)
+                    Vector2 d = new Vector2((x - w * 0.5f) / 86f, (y - h * 0.5f) / 86f);
                     float dr = d.magnitude;
                     float diamond = Mathf.Abs(d.x) + Mathf.Abs(d.y);
                     float emblem = isCenter
-                        ? Mathf.Exp(-Mathf.Pow((dr - 0.68f) * 11f, 2f)) * 0.85f + Mathf.Exp(-Mathf.Pow((diamond - 0.42f) * 13f, 2f)) * 0.78f
-                        : Mathf.Exp(-Mathf.Pow((diamond - 0.36f) * 12f, 2f)) * 0.68f;
+                        ? Mathf.Exp(-Mathf.Pow((dr - 0.56f) * 15f, 2f)) * 0.84f
+                          + Mathf.Exp(-Mathf.Pow((diamond - 0.30f) * 16f, 2f)) * 0.72f
+                        : Mathf.Exp(-Mathf.Pow((diamond - 0.28f) * 16f, 2f)) * 0.58f;
 
-                    float alpha = Mathf.Clamp01(insideAlpha + border + cornerAccent + emblem);
-                    float brightness = Mathf.Clamp01(0.74f + (border + cornerAccent + emblem) * 0.26f);
-                    tex.SetPixel(x, y, new Color(brightness, brightness, brightness, alpha));
+                    float trim = Mathf.Clamp01(outerBorder + innerHairline + cornerAccent + emblem);
+                    float alpha = Mathf.Clamp01(Mathf.Max(insideAlpha, trim));
+                    float shade = Mathf.Lerp(isCenter ? 0.58f : 0.14f, 1.0f, trim);
+                    tex.SetPixel(x, y, new Color(shade, shade, shade, alpha));
                 }
             }
 
@@ -1726,77 +2194,83 @@ namespace ArcaneTavern.Editor
 
         private static Sprite CreateCapsuleFrameSprite(string path)
         {
-            const int w = 128;
-            const int h = 384;
+            const int w = 192;
+            const int h = 576;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            float radius = w * 0.5f - 6f;
-            float halfBodyH = h * 0.5f - radius - 6f;
+            float cx = (w - 1) * 0.5f;
+            float cy = (h - 1) * 0.5f;
 
+            // Soft frameless feathered vertical ambient halo (no hard pill/box border)
             for (int y = 0; y < h; y++)
             {
+                float ny = (y - cy) / (h * 0.46f);
                 for (int x = 0; x < w; x++)
                 {
-                    float px = Mathf.Abs(x - w * 0.5f);
-                    float py = Mathf.Max(0f, Mathf.Abs(y - h * 0.5f) - halfBodyH);
-                    float sdf = Mathf.Sqrt(px * px + py * py) - radius;
-
-                    if (sdf > 2f)
-                    {
-                        tex.SetPixel(x, y, Color.clear);
-                        continue;
-                    }
-
-                    float aa = Mathf.Clamp01(1f - sdf * 0.6f);
-                    float outerGold = Mathf.Exp(-Mathf.Pow((sdf + 1.5f) * 0.75f, 2f));
-                    float innerGold = Mathf.Exp(-Mathf.Pow((sdf + 7.5f) * 1.1f, 2f)) * 0.45f;
-                    Color darkBg = new Color(0.06f, 0.09f, 0.15f, 0.88f);
-                    Color goldTrim = new Color(0.86f, 0.71f, 0.36f, 0.98f);
-
-                    Color c = Color.Lerp(darkBg, goldTrim, Mathf.Clamp01(outerGold + innerGold));
-                    c.a *= aa;
-                    tex.SetPixel(x, y, c);
+                    float nx = (x - cx) / (w * 0.40f);
+                    float d2 = nx * nx + Mathf.Pow(Mathf.Max(0f, Mathf.Abs(ny) - 0.55f) / 0.45f, 2f);
+                    float alpha = Mathf.Exp(-d2 * 2.2f) * 0.92f;
+                    if (Mathf.Abs(nx) > 1.05f || Mathf.Abs(ny) > 1.05f) alpha = 0f;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(alpha)));
                 }
             }
             return SaveSpriteAndImport(tex, path);
         }
 
+        private static float SmoothMask(float edge0, float edge1, float value)
+        {
+            float t = Mathf.InverseLerp(edge0, edge1, value);
+            return t * t * (3f - 2f * t);
+        }
+
         private static Sprite CreateSunIconSprite(string path)
         {
-            const int size = 128;
+            // Port of SunHeroSvg from SunMoonDial.tsx (256x256)
+            const int size = 256;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            float scale = size / 64f;
+
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    Vector2 d = (new Vector2(x, y) - c) / (size * 0.5f);
-                    float r = d.magnitude;
-                    float a = Mathf.Atan2(d.y, d.x);
+                    Vector2 p = (new Vector2(x, y) - c) / scale;
+                    float r = p.magnitude;
+                    float a = Mathf.Atan2(p.y, p.x);
 
-                    // Luminous core + dual filigree rings
-                    float core = Mathf.Clamp01((0.30f - r) * 18f);
-                    float halo = Mathf.Exp(-r * r * 5.5f) * 0.36f;
-                    float innerRing = Mathf.Exp(-Mathf.Pow((r - 0.37f) * 34f, 2f)) * 0.72f;
-                    float outerRing = Mathf.Exp(-Mathf.Pow((r - 0.46f) * 30f, 2f)) * 0.92f;
+                    // Luminous core disc (r <= 11.2) + golden concentric filigree rings (r = 13, 15.5, 20.5)
+                    float discMask = Mathf.Clamp01((11.4f - r) * 1.4f);
+                    float softHalo = Mathf.Exp(-(r * r) / (19f * 19f)) * 0.34f * SmoothMask(31.0f, 21.0f, r);
+                    float ring1 = Mathf.Exp(-Mathf.Pow((r - 13.0f) * 1.6f, 2f)) * 0.72f;
+                    float ring2 = Mathf.Exp(-Mathf.Pow((r - 15.5f) * 1.5f, 2f)) * 0.90f;
+                    float dashedPhase = Mathf.Sin(a * 24f) * 0.5f + 0.5f;
+                    float ringOuterDashed = Mathf.Exp(-Mathf.Pow((r - 20.5f) * 1.8f, 2f)) * SmoothMask(0.30f, 0.70f, dashedPhase) * 0.72f;
 
-                    // 16 alternating primary & secondary sharp sunburst rays
-                    float primaryRays = 0f;
-                    float secondaryRays = 0f;
-                    if (r > 0.44f && r < 0.96f)
-                    {
-                        float pTaper = Mathf.Clamp01(1f - (r - 0.44f) / 0.52f);
-                        float pLobe = Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 4f)), 10f);
-                        primaryRays = pLobe * pTaper * 0.98f;
-                    }
-                    if (r > 0.44f && r < 0.79f)
-                    {
-                        float sTaper = Mathf.Clamp01(1f - (r - 0.44f) / 0.35f);
-                        float sLobe = Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 4f)), 14f);
-                        secondaryRays = sLobe * sTaper * 0.80f;
-                    }
+                    // 8 long rays + 8 short intermediate rays
+                    float sectorLong = Mathf.Repeat(a + Mathf.PI / 8f, Mathf.PI / 4f) - Mathf.PI / 8f;
+                    float longWidth = Mathf.Lerp(2.4f, 0.0f, Mathf.Clamp01((r - 14.5f) / 15.5f));
+                    float longRay = (r >= 14.0f && r <= 30.0f)
+                        ? Mathf.Clamp01((longWidth - Mathf.Abs(Mathf.Sin(sectorLong) * r)) * 1.8f) * 0.98f
+                        : 0f;
 
-                    float alpha = Mathf.Clamp01(core + halo + innerRing + outerRing + Mathf.Max(primaryRays, secondaryRays));
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                    float sectorShort = Mathf.Repeat(a, Mathf.PI / 4f) - Mathf.PI / 8f;
+                    float shortWidth = Mathf.Lerp(1.5f, 0.0f, Mathf.Clamp01((r - 14.0f) / 9.5f));
+                    float shortRay = (r >= 14.0f && r <= 23.5f)
+                        ? Mathf.Clamp01((shortWidth - Mathf.Abs(Mathf.Sin(sectorShort) * r)) * 1.8f) * 0.88f
+                        : 0f;
+
+                    // 4 cardinal diamond ticks at r = 20.4
+                    float cardA = Mathf.Repeat(a + Mathf.PI / 4f, Mathf.PI / 2f) - Mathf.PI / 4f;
+                    float tickD = Mathf.Abs(r - 20.4f) * 0.7f + Mathf.Abs(Mathf.Sin(cardA) * r) * 1.1f;
+                    float ticks = Mathf.Clamp01((2.2f - tickD) * 1.6f) * 0.95f;
+
+                    float alpha = Mathf.Clamp01(Mathf.Max(discMask, Mathf.Max(longRay, shortRay)) + ring1 + ring2 + ringOuterDashed + ticks + softHalo)
+                        * SmoothMask(31.5f, 29.0f, r);
+                    Color coreCol = Color.Lerp(new Color(1.0f, 0.98f, 0.88f, 1f), new Color(0.98f, 0.68f, 0.12f, 1f), Mathf.Clamp01(r / 11.2f));
+                    Color rayCol = Color.Lerp(new Color(1.0f, 0.94f, 0.68f, 1f), new Color(0.90f, 0.52f, 0.06f, 1f), Mathf.Clamp01((r - 14f) / 16f));
+                    Color rgb = r < 11.8f ? coreCol : rayCol;
+                    rgb.a = alpha;
+                    tex.SetPixel(x, y, rgb);
                 }
             }
             return SaveSpriteAndImport(tex, path);
@@ -1804,48 +2278,130 @@ namespace ArcaneTavern.Editor
 
         private static Sprite CreateMoonIconSprite(string path)
         {
-            const int size = 128;
+            // Port of MoonHeroSvg from SunMoonDial.tsx (256x256)
+            const int size = 256;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            Vector2 c1 = new Vector2(size * 0.44f, size * 0.50f);
-            Vector2 c2 = new Vector2(size * 0.60f, size * 0.57f);
-            float r1 = size * 0.36f;
-            float r2 = size * 0.295f;
+            float scale = size / 64f;
+            Vector2 c1 = new Vector2(31f, 32f) * scale;
+            Vector2 c2 = new Vector2(39.5f, 35.5f) * scale;
+            float r1 = 17.5f * scale;
+            float r2 = 14.5f * scale;
 
             float EvaluateTwinkleStar(Vector2 p, Vector2 center, float radius)
             {
                 float u = Mathf.Abs(p.x - center.x) / radius;
                 float v = Mathf.Abs(p.y - center.y) / radius;
-                float sdf = Mathf.Pow(u, 0.55f) + Mathf.Pow(v, 0.55f);
-                float spikes = Mathf.Clamp01((1.0f - sdf) * 3.4f);
-                float coreGlow = Mathf.Exp(-(u * u + v * v) * 12f) * 0.65f;
+                float sdf = Mathf.Pow(u, 0.56f) + Mathf.Pow(v, 0.56f);
+                float spikes = Mathf.Clamp01((1.0f - sdf) * 3.8f);
+                float coreGlow = Mathf.Exp(-(u * u + v * v) * 14f) * 0.72f;
                 return Mathf.Clamp01(spikes + coreGlow);
             }
 
-            Vector2 star1 = new Vector2(size * 0.70f, size * 0.68f);
-            Vector2 star2 = new Vector2(size * 0.80f, size * 0.44f);
-            Vector2 star3 = new Vector2(size * 0.61f, size * 0.79f);
+            Vector2 star1 = new Vector2(46f, 40f) * scale;
+            Vector2 star2 = new Vector2(41f, 24f) * scale;
+            Vector2 star3 = new Vector2(49f, 30f) * scale;
 
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
                     Vector2 p = new Vector2(x, y);
+                    float dCenter = Vector2.Distance(p, new Vector2(32f, 32f) * scale) / scale;
+                    float ang = Mathf.Atan2(p.y - 32f * scale, p.x - 32f * scale);
+
                     float d1 = Vector2.Distance(p, c1);
                     float d2 = Vector2.Distance(p, c2);
-                    float outerMask = Mathf.Clamp01((r1 - d1) * 0.75f + 0.5f);
-                    float cutMask = Mathf.Clamp01((d2 - r2) * 0.75f + 0.5f);
+                    float outerMask = Mathf.Clamp01((r1 - d1) * 0.65f + 0.5f);
+                    float cutMask = Mathf.Clamp01((d2 - r2) * 0.65f + 0.5f);
                     float crescent = Mathf.Clamp01(outerMask * cutMask);
 
-                    // Subtle crescent outer glow + crisp inner rim
-                    float glow = Mathf.Exp(-Mathf.Pow(Mathf.Max(0f, d1 - r1) / (size * 0.08f), 2f)) * cutMask * 0.25f;
+                    // Soft celestial halo + dashed filigree starlight ring (r = 21)
+                    float halo = Mathf.Exp(-(dCenter * dCenter) / (21f * 21f)) * 0.22f * SmoothMask(31.0f, 21.0f, dCenter);
+                    float dashedPhase = Mathf.Sin(ang * 24f) * 0.5f + 0.5f;
+                    float starRing = Mathf.Exp(-Mathf.Pow((dCenter - 21f) * 2.0f, 2f)) * SmoothMask(0.35f, 0.65f, dashedPhase) * 0.45f;
 
                     float stars = Mathf.Max(
-                        EvaluateTwinkleStar(p, star1, size * 0.105f),
+                        EvaluateTwinkleStar(p, star1, 5.2f * scale),
                         Mathf.Max(
-                            EvaluateTwinkleStar(p, star2, size * 0.075f),
-                            EvaluateTwinkleStar(p, star3, size * 0.055f)));
+                            EvaluateTwinkleStar(p, star2, 3.2f * scale),
+                            EvaluateTwinkleStar(p, star3, 1.5f * scale)));
 
-                    float alpha = Mathf.Clamp01(crescent + glow + stars);
+                    float alpha = Mathf.Clamp01(crescent + stars + starRing + halo) * SmoothMask(31.5f, 29.0f, dCenter);
+                    Color col = Color.Lerp(new Color(0.65f, 0.86f, 1.0f, 1f), new Color(0.96f, 0.99f, 1.0f, 1f), Mathf.Clamp01(crescent + stars));
+                    col.a = alpha;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Sprite CreateLunarPhaseSprite(string path, int phaseIndex)
+        {
+            // Port of 5 progressive lunar phase beads from SunMoonDial.tsx (cutOffsets = [4.2, 6.2, 8.2, 10.8, 16])
+            const int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float scale = size / 20f;
+            float[] cutOffsets = { 4.2f, 6.2f, 8.2f, 10.8f, 16f };
+            float cutOffset = cutOffsets[Mathf.Clamp(phaseIndex, 0, cutOffsets.Length - 1)];
+
+            Vector2 center = new Vector2(10f, 10f) * scale;
+            Vector2 cutCenter = new Vector2(10f + cutOffset, 10f) * scale;
+            float moonR = 6.8f * scale;
+            float cutR = 6.0f * scale;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x, y);
+                    float dMoon = Vector2.Distance(p, center);
+                    float outerMask = Mathf.Clamp01((moonR - dMoon) * 0.85f + 0.5f);
+                    float cutMask = phaseIndex < 4
+                        ? Mathf.Clamp01((Vector2.Distance(p, cutCenter) - cutR) * 0.85f + 0.5f)
+                        : 1f;
+                    float alpha = Mathf.Clamp01(outerMask * cutMask);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Sprite CreateSunBeadRingSprite(string path)
+        {
+            const int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            float outerR = size * 0.44f;
+            float innerR = size * 0.30f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float r = Vector2.Distance(new Vector2(x, y), c);
+                    float outerMask = Mathf.Clamp01((outerR - r) * 0.85f + 0.5f);
+                    float innerMask = Mathf.Clamp01((r - innerR) * 0.85f + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(outerMask * innerMask)));
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Sprite CreateFinialStarSprite(string path)
+        {
+            const int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            float radius = size * 0.46f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = Mathf.Abs(x - c.x) / radius;
+                    float v = Mathf.Abs(y - c.y) / radius;
+                    float sdf = Mathf.Pow(u, 0.52f) + Mathf.Pow(v, 0.52f);
+                    float alpha = Mathf.Clamp01((1.0f - sdf) * 4.5f);
                     tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
                 }
             }
@@ -1881,15 +2437,22 @@ namespace ArcaneTavern.Editor
             if (importer != null)
             {
                 importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
                 importer.alphaIsTransparency = true;
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.filterMode = FilterMode.Bilinear;
+                TextureImporterSettings settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMode = (int)SpriteImportMode.Single;
+                settings.spriteAlignment = (int)SpriteAlignment.Center;
+                settings.spritePivot = new Vector2(0.5f, 0.5f);
+                importer.SetTextureSettings(settings);
                 importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        private static Texture2D CreateDerivedNormalMap(string sourceImagePath, string outputNormalPath, float strength, TextureWrapMode wrapMode)
+        private static Texture2D CreateDerivedNormalMap(string sourceImagePath, string outputNormalPath, float strength, TextureWrapMode wrapMode, float microGrainAmp = 0.05f)
         {
             byte[] bytes = File.ReadAllBytes(Path.GetFullPath(sourceImagePath));
             Texture2D src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -1907,7 +2470,7 @@ namespace ArcaneTavern.Editor
                 float baseLum = (p.r * 0.299f + p.g * 0.587f + p.b * 0.114f) / 255f;
                 int x = i % w;
                 int y = i / w;
-                float microGrain = (Mathf.PerlinNoise(x * 0.22f, y * 0.22f) - 0.5f) * 0.08f;
+                float microGrain = (Mathf.PerlinNoise(x * 0.22f, y * 0.22f) - 0.5f) * microGrainAmp;
                 lum[i] = baseLum + microGrain;
             }
 
@@ -2266,20 +2829,59 @@ namespace ArcaneTavern.Editor
             return SaveTextureAndImport(tex, path, true);
         }
 
+        private static Texture2D CreateStoneMicroGrainNormal(string path)
+        {
+            const int size = 512;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float[,] h = new float[size, size];
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (float)y / size;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (float)x / size;
+                    float v = PeriodicValueNoise(nx * 16f, ny * 16f, 16) * 0.42f
+                            + PeriodicValueNoise(nx * 32f, ny * 32f, 32) * 0.33f
+                            + PeriodicValueNoise(nx * 64f, ny * 64f, 64) * 0.25f;
+                    h[x, y] = v;
+                }
+            }
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = h[(x + 1) % size, y] - h[(x - 1 + size) % size, y];
+                    float dy = h[x, (y + 1) % size] - h[x, (y - 1 + size) % size];
+                    Vector3 n = new Vector3(-dx * 2.6f, -dy * 2.6f, 1f).normalized;
+                    tex.SetPixel(x, y, new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, true);
+        }
+
         private static Texture2D CreateCarvedSandstoneAlbedo(string path)
         {
             const int size = 512;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             for (int y = 0; y < size; y++)
             {
-                float seamY = (y < 3 || y >= size - 3) ? 0.78f : 1.0f;
+                float rowY = (y % 128) / 128f;
+                float bevelY = Mathf.Clamp01(Mathf.Min(rowY, 1f - rowY) * 14f);
+                float seamY = (y % 128 < 4 || y % 128 >= 124) ? 0.72f : Mathf.Lerp(0.84f, 1.0f, bevelY);
+                int rowIdx = y / 128;
+                int offset = (rowIdx % 2) * 64;
                 for (int x = 0; x < size; x++)
                 {
-                    bool blockJoint = (x % 128 < 3) && (y > 8 && y < size - 8);
-                    float jointShade = blockJoint ? 0.82f : 1.0f;
-                    float grain = Mathf.PerlinNoise(x * 0.035f, y * 0.035f) * 0.09f + Mathf.PerlinNoise(x * 0.12f, y * 0.12f) * 0.04f;
-                    float v = (0.86f + grain - 0.06f) * seamY * jointShade;
-                    tex.SetPixel(x, y, new Color(v, v * 0.94f, v * 0.83f, 1f));
+                    int sx = (x + offset) % size;
+                    int cellX = sx % 128;
+                    float bevelX = Mathf.Clamp01(Mathf.Min(cellX, 127 - cellX) / 9f);
+                    bool blockJoint = cellX < 3 || cellX >= 125;
+                    float jointShade = blockJoint ? 0.72f : Mathf.Lerp(0.86f, 1.0f, bevelX);
+                    float grain = PeriodicValueNoise((float)x / size * 16f, (float)y / size * 16f, 16) * 0.08f
+                                + PeriodicValueNoise((float)x / size * 48f, (float)y / size * 48f, 48) * 0.04f;
+                    float v = (0.83f + grain - 0.04f) * seamY * jointShade;
+                    tex.SetPixel(x, y, new Color(v, v * 0.93f, v * 0.81f, 1f));
                 }
             }
             tex.Apply();
@@ -2468,14 +3070,14 @@ namespace ArcaneTavern.Editor
             const int size = 128;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
-            float radius = size * 0.44f;
+            float radius = size * 0.48f;
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float dist = Vector2.Distance(new Vector2(x, y), c);
-                    float alpha = Mathf.Clamp01((radius - dist) * 0.65f + 0.5f);
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                    float dist = Vector2.Distance(new Vector2(x, y), c) / radius;
+                    float alpha = Mathf.Exp(-dist * dist * 3.4f) * Mathf.Clamp01((1.0f - dist) * 3.0f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(alpha)));
                 }
             }
             return SaveSpriteAndImport(tex, path);
@@ -2493,6 +3095,8 @@ namespace ArcaneTavern.Editor
             {
                 importer.textureType = isNormalMap ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 importer.wrapMode = wrapMode;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = 8;
                 importer.SaveAndReimport();
             }
 
