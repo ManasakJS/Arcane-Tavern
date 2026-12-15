@@ -1,0 +1,183 @@
+{
+  "order": [
+    "YELLOW",
+    "WHITE",
+    "BLUE",
+    "BLACK",
+    "RED",
+    "GREEN",
+    "GRAY"
+  ],
+  "manaColors": {
+    "YELLOW": {
+      "id": "YELLOW",
+      "name": "เหลือง",
+      "nameEn": "Yellow",
+      "aiTitle": "แม่ทัพปราการสุริยัน (AI)",
+      "subtitle": "นักรบมนุษย์ การสึกหรอ เกราะ และการต่อสู้ทางกายภาพ",
+      "themeColor": "#eab308",
+      "frameGradient": "linear-gradient(135deg, #422006 0%, #a16207 55%, #facc15 100%)",
+      "accentColor": "#fde047",
+      "starterDeckId": "yellow_deck",
+      "emblem": "shield"
+    },
+    "WHITE": {
+      "id": "WHITE",
+      "name": "ขาว",
+      "nameEn": "White",
+      "aiTitle": "อัครเทวทูตแห่งแสง (AI)",
+      "subtitle": "ทวยเทพ การฟื้นฟูชีวิต เพิ่ม Max HP และความสงบกลางวัน",
+      "themeColor": "#e2e8f0",
+      "frameGradient": "linear-gradient(135deg, #334155 0%, #94a3b8 55%, #f8fafc 100%)",
+      "accentColor": "#fef9c3",
+      "starterDeckId": "white_deck",
+      "emblem": "sun"
+    },
+    "BLUE": {
+      "id": "BLUE",
+      "name": "ฟ้า",
+      "nameEn": "Blue",
+      "aiTitle": "จอมเวทกระแสน้ำ (AI)",
+      "subtitle": "เปียกน้ำ แช่แข็ง เร่งมานา และสลับค่าสถานะ",
+      "themeColor": "#0284c7",
+      "frameGradient": "linear-gradient(135deg, #0c2638 0%, #1d4ed8 55%, #38bdf8 100%)",
+      "accentColor": "#38bdf8",
+      "starterDeckId": "blue_deck",
+      "emblem": "frost"
+    },
+    "BLACK": {
+      "id": "BLACK",
+      "name": "ดำ",
+      "nameEn": "Black",
+      "aiTitle": "จ้าวรัตติกาล (AI)",
+      "subtitle": "เสี่ยงแลกเลือด เสียงสุดท้าย และพลังแห่งรัตติกาล",
+      "themeColor": "#7e22ce",
+      "frameGradient": "linear-gradient(135deg, #181024 0%, #581c87 55%, #a855f7 100%)",
+      "accentColor": "#a855f7",
+      "starterDeckId": "black_deck",
+      "emblem": "shadow"
+    },
+    "RED": {
+      "id": "RED",
+      "name": "แดง",
+      "nameEn": "Red",
+      "aiTitle": "ขุนศึกเพลิงผลาญ (AI)",
+      "subtitle": "เผาไหม้ต่อเนื่อง ระเบิดเพลิง และจู่โจมฉับพลัน",
+      "themeColor": "#dc2626",
+      "frameGradient": "linear-gradient(135deg, #450a0a 0%, #991b1b 55%, #ef4444 100%)",
+      "accentColor": "#ef4444",
+      "starterDeckId": "red_deck",
+      "emblem": "fireball"
+    },
+    "GREEN": {
+      "id": "GREEN",
+      "name": "เขียว",
+      "nameEn": "Green",
+      "aiTitle": "ผู้พิทักษ์ป่าใหญ่ (AI)",
+      "subtitle": "อสูรยักษ์ จ้าวเวหา และพลังเหยียบย่ำ",
+      "themeColor": "#16a34a",
+      "frameGradient": "linear-gradient(135deg, #0b291e 0%, #15803d 55%, #22c55e 100%)",
+      "accentColor": "#22c55e",
+      "starterDeckId": "green_deck",
+      "emblem": "wolf_leader"
+    },
+    "GRAY": {
+      "id": "GRAY",
+      "name": "เทา",
+      "nameEn": "Gray",
+      "aiTitle": "ผู้เฝ้ามองกาลเวลา (AI)",
+      "subtitle": "ควบคุมเวลา เฟสหายตัว มังกร และจักรกลอนาคต",
+      "themeColor": "#64748b",
+      "frameGradient": "linear-gradient(135deg, #0f172a 0%, #475569 55%, #cbd5e1 100%)",
+      "accentColor": "#cbd5e1",
+      "starterDeckId": "gray_deck",
+      "emblem": "hourglass"
+    }
+  },
+  "resources": {
+    "YELLOW": {
+      "color": "YELLOW",
+      "id": "scrap",
+      "name": "อะไหล่",
+      "nameEn": "Scrap",
+      "cost": 2,
+      "maxUsesPerTurn": 1,
+      "targetRequirement": "NONE",
+      "description": "จ่ายอะไหล่ 2 หน่วย: เพิ่ม Armor ให้ฮีโร่ฝ่ายตัวเอง +2 (ใช้ได้ 1 ครั้ง/เทิร์น)",
+      "icon": "cog",
+      "accentColor": "#facc15"
+    },
+    "GREEN": {
+      "color": "GREEN",
+      "id": "fertilizer",
+      "name": "ปุ๋ย",
+      "nameEn": "Fertilizer",
+      "cost": 1,
+      "maxUsesPerTurn": 2,
+      "targetRequirement": "FRIENDLY_MINION",
+      "description": "จ่ายปุ๋ย 1 หน่วย: เพิ่ม ATK +1 ให้สิ่งมีชีวิตฝ่ายตัวเอง 1 ตัว (ใช้ได้ 2 ครั้ง/เทิร์น)",
+      "icon": "leaf",
+      "accentColor": "#4ade80"
+    },
+    "BLUE": {
+      "color": "BLUE",
+      "id": "water_drop",
+      "name": "หยดน้ำ",
+      "nameEn": "Water Drop",
+      "cost": 1,
+      "maxUsesPerTurn": 2,
+      "targetRequirement": "FRIENDLY_MINION",
+      "description": "จ่ายหยดน้ำ 1 หน่วย: เพิ่ม HP +1 และ Max HP +1 ให้สิ่งมีชีวิตฝ่ายตัวเอง 1 ตัว (ใช้ได้ 2 ครั้ง/เทิร์น)",
+      "icon": "droplet",
+      "accentColor": "#38bdf8"
+    },
+    "RED": {
+      "color": "RED",
+      "id": "flame",
+      "name": "เปลวไฟ",
+      "nameEn": "Flame",
+      "cost": 1,
+      "maxUsesPerTurn": 2,
+      "targetRequirement": "ANY_MINION",
+      "description": "จ่ายเปลวไฟ 1 หน่วย: สร้างความเสียหาย 1 หน่วยแก่ครีเชอร์เป้าหมายหรือฮีโร่ศัตรู (ใช้ได้ 2 ครั้ง/เทิร์น และเล็งฮีโร่ได้ 1 ครั้ง)",
+      "icon": "flame",
+      "accentColor": "#f87171"
+    },
+    "BLACK": {
+      "color": "BLACK",
+      "id": "corpse",
+      "name": "ซากศพ",
+      "nameEn": "Corpse",
+      "cost": 2,
+      "maxUsesPerTurn": 1,
+      "targetRequirement": "NONE",
+      "description": "จ่ายซากศพ 2 หน่วย: จั่วการ์ด 1 ใบ และรับความเสียหาย 2 หน่วยแก่ฮีโร่ตัวเอง (ใช้ได้ 1 ครั้ง/เทิร์น)",
+      "icon": "skull",
+      "accentColor": "#c084fc"
+    },
+    "WHITE": {
+      "color": "WHITE",
+      "id": "light",
+      "name": "แสง",
+      "nameEn": "Light",
+      "cost": 2,
+      "maxUsesPerTurn": 1,
+      "targetRequirement": "NONE",
+      "description": "จ่ายแสง 2 หน่วย: ฟื้นฟู HP ฮีโร่ฝ่ายตัวเอง +2 (ไม่เกิน Max HP, ใช้ได้ 1 ครั้ง/เทิร์น)",
+      "icon": "sparkles",
+      "accentColor": "#fef9c3"
+    },
+    "GRAY": {
+      "color": "GRAY",
+      "id": "time",
+      "name": "เวลา",
+      "nameEn": "Time",
+      "cost": 2,
+      "maxUsesPerTurn": 1,
+      "targetRequirement": "NONE",
+      "description": "จ่ายเวลา 2 หน่วย: เพิ่มเวลาการแข่งขันของตัวเอง +10 วินาที (ใช้ได้ 1 ครั้ง/เทิร์น)",
+      "icon": "hourglass",
+      "accentColor": "#cbd5e1"
+    }
+  }
+}

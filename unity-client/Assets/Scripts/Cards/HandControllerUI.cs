@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using ArcaneTavern.Net;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace ArcaneTavern.Cards
+{
+    /// <summary>
+    /// Manages the curved interactive TCG fan hand at the bottom center of the screen
+    /// for both offline showcase cards and live ServerCardInstance hand sync.
+    /// </summary>
+    public class HandControllerUI : MonoBehaviour
+    {
+        [SerializeField] private RectTransform fanContainer;
+
+        public event Action<CardInstance> CardClicked;
+        public event Action<CardInstance, Vector2> CardDragStarted;
+        public event Action<CardInstance, Vector2> CardDragged;
+        public event Action<CardInstance, Vector2> CardDragEnded;
+
+        public event Action<ServerCardInstance> ServerCardClicked;
+        public event Action<ServerCardInstance, bool> ServerCardHovered;
+        public event Action<ServerCardInstance, Vector2> ServerCardDragStarted;
+        public event Action<ServerCardInstance, Vector2> ServerCardDragged;
+        public event Action<ServerCardInstance, Vector2> ServerCardDragEnded;
+
+        public event Action SelectionCancelled;
+
+        private readonly List<HandCardUI> _cards = new List<HandCardUI>();
+        private readonly HashSet<string> _arrowDragIds = new HashSet<string>();
+        private CardInstance _selectedCard;
+        private string _selectedServerInstanceId;
+        private HandCardUI _hoveredCard;
+        private int _currentMana;
+        private bool _isPlayerTurn = true;
+
+        public int CardCount => _cards.Count;
+        public IReadOnlyList<HandCardUI> Cards => _cards;
+
+        public void Configure(RectTransform container)
+        {
+            fanContainer = container;
+        }
+
+        public void ClearHand()
+        {
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                if (_cards[i] != null)
+                    Destroy(_cards[i].gameObject);
+            }
+            _cards.Clear();
+            _arrowDragIds.Clear();
+            _hoveredCard = null;
+            _selectedCard = null;
+            _selectedServerInstanceId = null;
+        }
+
+        public HandCardUI AddCard(CardInstance instance, bool snapImmediately = false)
+        {
+            if (fanContainer == null || instance == null) return null;
+            HandCardUI ui = HandCardUI.Create(instance, fanContainer, this);
+            ui.AnchorCardDuringDrag = !string.IsNullOrEmpty(ui.InstanceId) && _arrowDragIds.Contains(ui.InstanceId);
+            _cards.Add(ui);
+            UpdateFanLayout(snapImmediately);
+            RefreshPlayableStates(_currentMana, _isPlayerTurn);
+            return ui;
+        }
+
+        public void RemoveCard(CardInstance instance)
+        {
+            if (instance == null) return;
+            for (int i = _cards.Count - 1; i >= 0; i--)
+            {
+                if (_cards[i] != null && _cards[i].Instance == instance)
+                {
+                    if (_hoveredCard == _cards[i]) _hoveredCard = null;
+                    Destroy(_cards[i].gameObject);
+                    _cards.RemoveAt(i);
+                }
+            }
+            if (_selectedCard == instance)
+                _selectedCard = null;
+            UpdateFanLayout(false);
+        }
+
+        public void SyncServerHand(
+            IReadOnlyList<ServerCardInstance> serverHand,
+            HashSet<string> playableIds,
+            string selectedInstanceId)
+        {
+            if (fanContainer == null) return;
+            _selectedServerInstanceId = selectedInstanceId;
+
+            if (serverHand == null)
+            {
+                ClearHand();
+                return;
+            }
+
+            // Rebuild incrementally keeping existing cards in matching order so fan springs feel smooth
+            var byId = new Dictionary<string, HandCardUI>();
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                HandCardUI ui = _cards[i];
+                if (ui != null && ui.ServerCard != null)
+                    byId[ui.ServerCard.instanceId] = ui;
+                else if (ui != null)
+                    Destroy(ui.gameObject);
+            }
+
+            var nextList = new List<HandCardUI>(serverHand.Count);
+            var kept = new HashSet<string>();
+
+            for (int i = 0; i < serverHand.Count; i++)
+            {
+                ServerCardInstance c = serverHand[i];
+                if (c == null) continue;
+                kept.Add(c.instanceId);
+
+                HandCardUI ui;
+                if (byId.TryGetValue(c.instanceId, out ui) && ui != null && ui.CardId == c.cardId)
+                {
+                    nextList.Add(ui);
+                }
+                else
+                {
+                    if (ui != null) Destroy(ui.gameObject);
+                    ui = HandCardUI.CreateFromServer(c, fanContainer, this);
+                    nextList.Add(ui);
+                }
+
+                bool canPlay = playableIds != null && playableIds.Contains(c.instanceId);
+                bool isSel = !string.IsNullOrEmpty(selectedInstanceId) && selectedInstanceId == c.instanceId;
+                ui.SetPlayableState(canPlay, isSel);
+                ui.AnchorCardDuringDrag = _arrowDragIds.Contains(c.instanceId);
+            }
+
+            foreach (var kv in byId)
+            {
+                if (!kept.Contains(kv.Key) && kv.Value != null)
+                {
+                    if (_hoveredCard == kv.Value) _hoveredCard = null;
+                    Destroy(kv.Value.gameObject);
+                }
+            }
+
+            _cards.Clear();
+            _cards.AddRange(nextList);
+            UpdateFanLayout(false);
+        }
+
+        public void RefreshServerPlayableStates(HashSet<string> playableIds, string selectedInstanceId)
+        {
+            _selectedServerInstanceId = selectedInstanceId;
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                HandCardUI ui = _cards[i];
+                if (ui == null || ui.ServerCard == null) continue;
+                bool canPlay = playableIds != null && playableIds.Contains(ui.ServerCard.instanceId);
+                bool isSel = !string.IsNullOrEmpty(selectedInstanceId) && selectedInstanceId == ui.ServerCard.instanceId;
+                ui.SetPlayableState(canPlay, isSel);
+            }
+        }
+
+        public void RefreshPlayableStates(int currentMana, bool isPlayerTurn)
+        {
+            _currentMana = currentMana;
+            _isPlayerTurn = isPlayerTurn;
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                HandCardUI ui = _cards[i];
+                if (ui == null || ui.Instance == null) continue;
+                bool canPay = isPlayerTurn && currentMana >= ui.Instance.def.cost;
+                bool isSel = _selectedCard == ui.Instance;
+                ui.SetPlayableState(canPay, isSel);
+            }
+        }
+
+        public void SetSelectedCard(CardInstance selected)
+        {
+            _selectedCard = selected;
+            RefreshPlayableStates(_currentMana, _isPlayerTurn);
+        }
+
+        public void SetArrowDragIds(HashSet<string> arrowDragInstanceIds)
+        {
+            _arrowDragIds.Clear();
+            if (arrowDragInstanceIds != null)
+            {
+                foreach (string id in arrowDragInstanceIds)
+                {
+                    if (!string.IsNullOrEmpty(id))
+                        _arrowDragIds.Add(id);
+                }
+            }
+
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                HandCardUI ui = _cards[i];
+                if (ui == null) continue;
+                string id = ui.InstanceId;
+                ui.AnchorCardDuringDrag = !string.IsNullOrEmpty(id) && _arrowDragIds.Contains(id);
+            }
+        }
+
+        public bool TryGetCardTopScreenPosition(string instanceId, out Vector2 screenPos)
+        {
+            if (!string.IsNullOrEmpty(instanceId))
+            {
+                for (int i = 0; i < _cards.Count; i++)
+                {
+                    HandCardUI ui = _cards[i];
+                    if (ui != null && ui.InstanceId == instanceId)
+                    {
+                        screenPos = ui.GetTopCenterScreenPosition();
+                        return true;
+                    }
+                }
+            }
+
+            screenPos = Vector2.zero;
+            return false;
+        }
+
+        public void UpdateFanLayout(bool snapImmediately)
+        {
+            int count = _cards.Count;
+            if (count == 0) return;
+
+            float spacing = Mathf.Min(138f, 860f / Mathf.Max(1, count));
+            float totalWidth = (count - 1) * spacing;
+            float maxTilt = Mathf.Min(10f, count * 1.9f);
+
+            for (int i = 0; i < count; i++)
+            {
+                HandCardUI ui = _cards[i];
+                if (ui == null) continue;
+
+                float norm = count > 1 ? ((float)i / (count - 1)) * 2f - 1f : 0f;
+                float x = norm * (totalWidth * 0.5f);
+                float y = 142f - norm * norm * 12f;
+                float rotZ = -norm * maxTilt;
+                float scale = count > 5 ? 0.88f : 0.94f;
+
+                ui.SetLayoutTarget(new Vector2(x, y), rotZ, scale);
+                ui.transform.SetSiblingIndex(i);
+                if (snapImmediately)
+                    ui.SnapToLayoutTarget();
+            }
+
+            if (_hoveredCard != null)
+                _hoveredCard.transform.SetAsLastSibling();
+        }
+
+        public void OnCardHovered(HandCardUI card, bool entered)
+        {
+            if (entered)
+            {
+                _hoveredCard = card;
+                card.transform.SetAsLastSibling();
+                if (card.ServerCard != null)
+                    ServerCardHovered?.Invoke(card.ServerCard, true);
+            }
+            else
+            {
+                if (_hoveredCard == card)
+                {
+                    _hoveredCard = null;
+                    UpdateFanLayout(false);
+                }
+                if (card != null && card.ServerCard != null)
+                    ServerCardHovered?.Invoke(card.ServerCard, false);
+            }
+        }
+
+        public void OnCardClicked(HandCardUI card, PointerEventData.InputButton button)
+        {
+            if (button == PointerEventData.InputButton.Right)
+            {
+                SelectionCancelled?.Invoke();
+                return;
+            }
+            if (button == PointerEventData.InputButton.Left && card != null)
+            {
+                if (card.ServerCard != null) ServerCardClicked?.Invoke(card.ServerCard);
+                else CardClicked?.Invoke(card.Instance);
+            }
+        }
+
+        public void OnCardBeginDrag(HandCardUI card, Vector2 screenPos)
+        {
+            if (card == null) return;
+            if (card.ServerCard != null) ServerCardDragStarted?.Invoke(card.ServerCard, screenPos);
+            else CardDragStarted?.Invoke(card.Instance, screenPos);
+        }
+
+        public void OnCardDrag(HandCardUI card, Vector2 screenPos)
+        {
+            if (card == null) return;
+            if (card.ServerCard != null) ServerCardDragged?.Invoke(card.ServerCard, screenPos);
+            else CardDragged?.Invoke(card.Instance, screenPos);
+        }
+
+        public void OnCardEndDrag(HandCardUI card, Vector2 screenPos)
+        {
+            if (card != null)
+            {
+                if (card.ServerCard != null) ServerCardDragEnded?.Invoke(card.ServerCard, screenPos);
+                else CardDragEnded?.Invoke(card.Instance, screenPos);
+            }
+            UpdateFanLayout(false);
+        }
+    }
+}

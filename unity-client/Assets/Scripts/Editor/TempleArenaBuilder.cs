@@ -1,0 +1,2528 @@
+using System.Collections.Generic;
+using System.IO;
+using ArcaneTavern.Arena;
+using ArcaneTavern.Audio;
+using ArcaneTavern.Cards;
+using ArcaneTavern.Net;
+using ArcaneTavern.UI;
+using ArcaneTavern.VFX;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace ArcaneTavern.Editor
+{
+    /// <summary>
+    /// Builds the AAA concept-matched Temple Arena 3D scene using hybrid Asset Store props, sculpted GLB assets,
+    /// custom URP shaders (water, astrolabe swirl), etched glass card slots, and ornate Day/Night HUD.
+    /// </summary>
+    public static class TempleArenaBuilder
+    {
+        private const string ScenePath = "Assets/Scenes/TempleArena.unity";
+        private const string TextureDir = "Assets/Art/Textures";
+        private const string PainterlyDir = "Assets/Art/Textures/Painterly";
+        private const string ModelsDir = "Assets/Art/Models/Arena";
+        private const string MaterialDir = "Assets/Art/Materials";
+        private const string MeshDir = "Assets/Art/Meshes";
+        private const string VolumeProfilePath = "Assets/Settings/TempleArenaVolumeProfile.asset";
+
+        // Free URP Asset Store entry points
+        private const string AssetStoreBrazierPrefab = "Assets/Namhansanseong/Prefabs/Props/SM_Brazier.prefab";
+        private const string AssetStoreBrazierBc = "Assets/Namhansanseong/Textures/Props/T_Brazier_BC.png";
+        private const string AssetStoreBrazierNm = "Assets/Namhansanseong/Textures/Props/T_Brazier_NM.png";
+        private const string AssetStoreBrazierMt = "Assets/Namhansanseong/Textures/Props/T_Brazier_MT.png";
+        private const string AssetStoreBushPrefab = "Assets/Stylized Trees Pack/Assets/Prefabs/Bushes/Bush 013.prefab";
+        private const string AssetStoreMossRockPrefab = "Assets/Kyle's Rock Pack/Kyle Fuji/Prefabs/Mossy Rocks 2/rock_4_tl.prefab";
+
+        [MenuItem("Arcane Tavern/Build Temple Arena Scene")]
+        public static void BuildScene()
+        {
+            EnsureFolder("Assets/Art");
+            EnsureFolder(TextureDir);
+            EnsureFolder(MaterialDir);
+            EnsureFolder(MeshDir);
+            EnsureFolder("Assets/Settings");
+            EnsureFolder("Assets/Scenes");
+
+            // 1. Load high-res painterly textures & generate derived normal maps / VFX / UI sprites
+            Texture2D paintedTabletop = LoadTexture($"{PainterlyDir}/sunlit-tabletop-day.jpg", TextureWrapMode.Clamp);
+            Texture2D paintedCourtyard = LoadTexture($"{PainterlyDir}/sunlit-courtyard-day.jpg", TextureWrapMode.Repeat);
+
+            Texture2D tabletopNormal = CreateDerivedNormalMap($"{PainterlyDir}/sunlit-tabletop-day.jpg", $"{TextureDir}/Tabletop_DerivedNormal.png", 2.8f, TextureWrapMode.Clamp);
+            Texture2D courtyardNormal = CreateDerivedNormalMap($"{PainterlyDir}/sunlit-courtyard-day.jpg", $"{TextureDir}/Courtyard_DerivedNormal.png", 3.1f, TextureWrapMode.Repeat);
+            Texture2D stoneNormal = CreateStoneTileNormal($"{TextureDir}/StoneTile_Normal.png");
+            Texture2D carvedSandstone = CreateCarvedSandstoneAlbedo($"{TextureDir}/CarvedSandstone_Albedo.png");
+            Texture2D waterNormal = CreateWaterRippleNormal($"{TextureDir}/WaterRipple_Normal.png");
+            Texture2D swirlMask = CreateAstrolabeSwirlMask($"{TextureDir}/AstrolabeSwirl_Mask.png");
+            Texture2D slotPlaqueTex = CreateCardSlotPlaqueTexture($"{TextureDir}/CardSlot_Plaque.png", false);
+            Texture2D slotCenterTex = CreateCardSlotPlaqueTexture($"{TextureDir}/CardSlot_CenterPlaque.png", true);
+            Texture2D cardBack = CreateCardBackCompass($"{TextureDir}/CardBack_Compass.png");
+            Texture2D particleGlow = CreateSoftParticleTexture($"{TextureDir}/ParticleGlow.png");
+            Texture2D shockwaveRingTex = CreateShockwaveRingTexture($"{TextureDir}/VFX_ShockwaveRing.png");
+            Texture2D combatSlashTex = CreateCombatSlashTexture($"{TextureDir}/VFX_CombatSlash.png");
+            Texture2D leafClusterTex = CreateLeafClusterTexture($"{TextureDir}/LeafCluster_Albedo.png");
+            Texture2D lightShaftTex = CreateLightShaftTexture($"{TextureDir}/LightShaft_Gradient.png");
+
+            Sprite capsuleFrameSprite = CreateCapsuleFrameSprite($"{TextureDir}/UiCapsule_Frame.png");
+            Sprite sunIconSprite = CreateSunIconSprite($"{TextureDir}/UiSunIcon.png");
+            Sprite moonIconSprite = CreateMoonIconSprite($"{TextureDir}/UiMoonIcon.png");
+            Sprite nodeDotSprite = CreateDiamondNodeSprite($"{TextureDir}/UiNodeDot.png");
+            Sprite orbGlowSprite = CreateCircleSprite($"{TextureDir}/UiCircleOrb.png");
+
+            Mesh leafyBushMesh = SaveMeshAsset(BuildFoliageClusterMesh("LeafyBush3D", 46, 0.72f, 0.95f, 0.68f, 101), $"{MeshDir}/LeafyBush3D.asset");
+            Mesh mossyVineMesh = SaveMeshAsset(BuildFoliageClusterMesh("MossyVinePatch3D", 24, 0.85f, 0.36f, 0.56f, 202), $"{MeshDir}/MossyVinePatch3D.asset");
+            Mesh minimalAstrolabeMesh = SaveMeshAsset(BuildMinimalAstrolabeMesh("MinimalAstrolabeRing"), $"{MeshDir}/MinimalAstrolabeRing.asset");
+
+            // 2. Build URP materials
+            Material stoneCourtyardWingMat = CreateLitMaterial(
+                $"{MaterialDir}/M_StoneCourtyard.mat",
+                Color.white,
+                paintedCourtyard,
+                courtyardNormal,
+                0.24f,
+                0.0f,
+                new Vector2(6.5f, 2.2f),
+                1.45f);
+            Material stoneCourtyardBridgeMat = CreateLitMaterial(
+                $"{MaterialDir}/M_StoneCourtyardBridge.mat",
+                Color.white,
+                paintedCourtyard,
+                courtyardNormal,
+                0.24f,
+                0.0f,
+                new Vector2(2.4f, 4.4f),
+                1.45f);
+            Material stoneBoardTopMat = CreateLitMaterial(
+                $"{MaterialDir}/M_StoneBoardTop.mat",
+                Color.white,
+                paintedTabletop,
+                tabletopNormal,
+                0.30f,
+                0.0f,
+                Vector2.one,
+                1.35f);
+            Material carvedStoneTrimMat = CreateLitMaterial(
+                $"{MaterialDir}/M_CarvedStoneTrim.mat",
+                new Color(0.90f, 0.85f, 0.75f),
+                carvedSandstone,
+                courtyardNormal,
+                0.22f,
+                0.0f,
+                new Vector2(3.5f, 0.45f),
+                0.35f);
+            Material darkStoneMat = CreateLitMaterial(
+                $"{MaterialDir}/M_DarkStone.mat",
+                new Color(0.26f, 0.25f, 0.24f),
+                paintedCourtyard,
+                stoneNormal,
+                0.22f,
+                0.05f,
+                new Vector2(1.5f, 1.5f));
+            Material bronzeMat = CreateLitMaterial($"{MaterialDir}/M_CarvedBronze.mat", new Color(0.72f, 0.53f, 0.25f), null, null, 0.74f, 0.85f, Vector2.one);
+            Material goldMat = CreateLitMaterial($"{MaterialDir}/M_GildedGold.mat", new Color(0.92f, 0.73f, 0.32f), null, null, 0.82f, 0.90f, Vector2.one);
+            Material deckEdgeMat = CreateLitMaterial($"{MaterialDir}/M_DeckEdge.mat", new Color(0.76f, 0.66f, 0.48f), null, null, 0.25f, 0.15f, Vector2.one);
+            Material cardBackMat = CreateLitMaterial($"{MaterialDir}/M_CardBackCompass.mat", Color.white, cardBack, null, 0.42f, 0.12f, Vector2.one);
+
+            Material brazierPbrMat = CreateBrazierPbrMaterial($"{MaterialDir}/M_BrazierPBR.mat", bronzeMat);
+            Material waterMat = CreateWaterMaterial($"{MaterialDir}/M_CanalWater.mat", waterNormal);
+            Material foliageMat = CreateFoliageCutoutMaterial($"{MaterialDir}/M_LeafFoliage.mat", leafClusterTex);
+            Material runeSwirlMat = CreateAstrolabeSwirlMaterial($"{MaterialDir}/M_ArcaneRuneDisc.mat", swirlMask, new Color(1f, 0.70f, 0.22f, 1f));
+            Material slotPlaqueMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueNormal.mat", slotPlaqueTex, new Color(0.95f, 0.87f, 0.70f, 0.72f));
+            Material slotCenterMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueCenter.mat", slotCenterTex, new Color(1.0f, 0.84f, 0.44f, 0.92f));
+            Material emberCoreMat = CreateEmissiveLitMaterial($"{MaterialDir}/M_BrazierEmber.mat", new Color(1.0f, 0.48f, 0.10f) * 3.2f);
+            Material flameParticleMat = CreateParticleMaterial($"{MaterialDir}/M_FlameParticle.mat", particleGlow, true);
+            Material wispParticleMat = CreateParticleMaterial($"{MaterialDir}/M_ArcaneWispParticle.mat", particleGlow, true);
+            Material lightShaftMat = CreateDoubleSidedAdditiveUnlitMaterial($"{MaterialDir}/M_LightShaft.mat", lightShaftTex, new Color(1f, 0.9f, 0.65f, 0.22f));
+            Material fallbackLitMat = CreateLitMaterial($"{MaterialDir}/M_GlbFallback.mat", new Color(0.75f, 0.70f, 0.62f), null, null, 0.35f, 0.05f, Vector2.one);
+            Material vfxShockwaveMat = CreateDoubleSidedAdditiveUnlitMaterial($"{MaterialDir}/M_VfxShockwave.mat", shockwaveRingTex, Color.white);
+            Material vfxSlashMat = CreateDoubleSidedAdditiveUnlitMaterial($"{MaterialDir}/M_VfxSlash.mat", combatSlashTex, Color.white);
+            Material boardCardFrameMat = CreateLitMaterial($"{MaterialDir}/M_BoardCardFrame.mat", Color.white, null, null, 0.68f, 0.82f, Vector2.one);
+            Material boardCardArtMat = CreateLitMaterial($"{MaterialDir}/M_BoardCardArt.mat", Color.white, null, null, 0.35f, 0.05f, Vector2.one);
+            Material boardCardAuraMat = CreateDoubleSidedAdditiveUnlitMaterial($"{MaterialDir}/M_BoardCardAura.mat", slotPlaqueTex, Color.white);
+
+            // 3. Create URP Volume Profile
+            VolumeProfile volumeProfile = CreateOrUpdateVolumeProfile();
+
+            // 4. Create new clean Scene
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Heroic 42-deg Tabletop Camera matching the concept art perspective
+            GameObject camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.position = new Vector3(0f, 10.2f, -11.4f);
+            camGo.transform.rotation = Quaternion.Euler(42.0f, 0f, 0f);
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 36f;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 140f;
+            cam.allowHDR = true;
+            camGo.AddComponent<AudioListener>();
+            var urpCamData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            urpCamData.renderPostProcessing = true;
+            urpCamData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            ArenaCameraShake camShake = camGo.AddComponent<ArenaCameraShake>();
+
+            // Directional Light
+            GameObject lightGo = new GameObject("Directional Light");
+            Light dirLight = lightGo.AddComponent<Light>();
+            dirLight.type = LightType.Directional;
+            dirLight.shadows = LightShadows.Soft;
+            dirLight.shadowStrength = 0.80f;
+
+            // Global Volume
+            GameObject volumeGo = new GameObject("Global Volume");
+            Volume volume = volumeGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = volumeProfile;
+
+            // Reflection Probe
+            GameObject probeGo = new GameObject("ArenaReflectionProbe");
+            probeGo.transform.position = new Vector3(0f, 3.8f, 0f);
+            ReflectionProbe probe = probeGo.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.resolution = 256;
+            probe.size = new Vector3(30f, 14f, 22f);
+
+            // Arena Root
+            GameObject arenaRoot = new GameObject("ArenaRoot");
+            List<Renderer> stoneSurfaceRenderers = new List<Renderer>();
+            List<Renderer> waterRenderers = new List<Renderer>();
+            List<Renderer> foliageTintRenderers = new List<Renderer>();
+
+            // Courtyard + Natural Stepped Water Canals
+            BuildCourtyardAndCanals(
+                arenaRoot.transform,
+                stoneCourtyardWingMat,
+                stoneCourtyardBridgeMat,
+                darkStoneMat,
+                carvedStoneTrimMat,
+                waterMat,
+                stoneSurfaceRenderers,
+                waterRenderers);
+
+            // Raised Playable Board with Painted Surface
+            BuildPlayableBoard(
+                arenaRoot.transform,
+                stoneBoardTopMat,
+                carvedStoneTrimMat,
+                bronzeMat,
+                goldMat,
+                stoneSurfaceRenderers);
+
+            // Sculpted GLB + Asset Store Architecture, Back Temple Ruins & 3D Foliage
+            BuildDioramaProps(
+                arenaRoot.transform,
+                carvedStoneTrimMat,
+                stoneCourtyardBridgeMat,
+                fallbackLitMat,
+                leafyBushMesh,
+                mossyVineMesh,
+                foliageMat,
+                stoneSurfaceRenderers,
+                foliageTintRenderers);
+
+            // 3 Hybrid Asset Store Braziers (SM_Brazier + URP PBR + Lights + Flames)
+            List<Light> brazierLights = new List<Light>();
+            List<ParticleSystem> brazierFlames = new List<ParticleSystem>();
+            List<Renderer> brazierEmbers = new List<Renderer>();
+            BuildBraziers(
+                arenaRoot.transform,
+                carvedStoneTrimMat,
+                bronzeMat,
+                brazierPbrMat,
+                emberCoreMat,
+                flameParticleMat,
+                brazierLights,
+                brazierFlames,
+                brazierEmbers);
+
+            // Central Inlaid Minimalist Bronze Astrolabe Ring + Subtle Rim Track VFX
+            List<Renderer> ringRenderers = new List<Renderer>();
+            List<ParticleSystem> ringParticles = new List<ParticleSystem>();
+            BuildCentralAstrolabe(arenaRoot.transform, runeSwirlMat, wispParticleMat, bronzeMat, minimalAstrolabeMesh, ringRenderers, ringParticles);
+
+            // 14 Etched Stone-Glass Card Slots (7 Player + 7 Opponent, center index = 3)
+            List<ArenaSlotView> slotViews = new List<ArenaSlotView>();
+            BuildCardSlots(arenaRoot.transform, slotPlaqueMat, slotCenterMat, slotViews);
+
+            // Sculpted GLB Pedestals, Crypt Trays, and 3D Stacked Decks
+            BuildDeckAndGraveyardZones(
+                arenaRoot.transform, deckEdgeMat, cardBackMat, fallbackLitMat,
+                out Transform plyFieldShrine, out Transform oppFieldShrine,
+                out Transform plyDeckAnchor, out Transform oppDeckAnchor,
+                out Transform plyGyAnchor, out Transform oppGyAnchor);
+
+            // Sky Light Beams (Board Spot Light + Volumetric Light Shafts + Atmospheric Motes)
+            List<Renderer> lightShaftRenderers = new List<Renderer>();
+            BuildSkyLightBeams(
+                arenaRoot.transform,
+                lightShaftMat,
+                wispParticleMat,
+                out Light boardSpotLight,
+                out Transform lightShaftPivot,
+                lightShaftRenderers,
+                out ParticleSystem atmosphericMotes);
+
+            // Controllers
+            GameObject controllersGo = new GameObject("ArenaControllers");
+            ArenaDayNightController dayNight = controllersGo.AddComponent<ArenaDayNightController>();
+            dayNight.ConfigureReferences(
+                dirLight,
+                cam,
+                volume,
+                brazierLights.ToArray(),
+                brazierFlames.ToArray(),
+                ringRenderers.ToArray(),
+                ringParticles.ToArray(),
+                waterRenderers.ToArray(),
+                slotViews.ToArray());
+            dayNight.SetBrazierEmberRenderers(brazierEmbers.ToArray());
+            dayNight.SetStoneSurfaceRenderers(stoneSurfaceRenderers.ToArray());
+            dayNight.SetFoliageTintRenderers(foliageTintRenderers.ToArray());
+            dayNight.ConfigureSkyBeams(boardSpotLight, lightShaftPivot, lightShaftRenderers.ToArray(), atmosphericMotes);
+
+            // Ornate Capsule HUD + EventSystem + Phase 3 1:1 HUD + Modals + WebSocket + RemoteMatchController
+            ArenaDayNightUI ui = BuildDayNightHUD(dayNight, capsuleFrameSprite, orbGlowSprite, sunIconSprite, moonIconSprite, nodeDotSprite, out Transform hudCanvasTransform);
+            dayNight.SetDayNightUI(ui);
+            dayNight.ApplyImmediate(0f);
+
+            BuildPhase3OnlineMatchSystems(
+                hudCanvasTransform,
+                controllersGo,
+                dayNight,
+                ui,
+                cam,
+                camShake,
+                slotViews.ToArray(),
+                wispParticleMat,
+                vfxShockwaveMat,
+                vfxSlashMat,
+                boardCardFrameMat,
+                boardCardArtMat,
+                boardCardAuraMat,
+                orbGlowSprite,
+                plyFieldShrine,
+                oppFieldShrine,
+                plyDeckAnchor,
+                oppDeckAnchor,
+                plyGyAnchor,
+                oppGyAnchor);
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            SetBuildScene(ScenePath);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[TempleArenaBuilder] Built AAA Concept Fidelity TempleArena scene successfully.");
+        }
+
+        private static void BuildCourtyardAndCanals(
+            Transform parent,
+            Material courtyardWingMat,
+            Material courtyardBridgeMat,
+            Material darkStoneMat,
+            Material curbStoneMat,
+            Material waterMat,
+            List<Renderer> stoneSurfaceRenderers,
+            List<Renderer> waterRenderers)
+        {
+            GameObject env = new GameObject("CourtyardAndCanals");
+            env.transform.SetParent(parent, false);
+
+            GameObject centerSlab = CreatePrimitive(PrimitiveType.Cube, "CenterCourtyardSlab", env.transform, new Vector3(0f, -0.45f, 0f), new Vector3(13.2f, 0.5f, 24f), courtyardBridgeMat);
+            GameObject frontWing = CreatePrimitive(PrimitiveType.Cube, "FrontCourtyardWing", env.transform, new Vector3(0f, -0.45f, -7.8f), new Vector3(36f, 0.5f, 11.4f), courtyardWingMat);
+            GameObject backWing = CreatePrimitive(PrimitiveType.Cube, "BackCourtyardWing", env.transform, new Vector3(0f, -0.45f, 8.2f), new Vector3(36f, 0.5f, 10.6f), courtyardWingMat);
+            stoneSurfaceRenderers.Add(centerSlab.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(frontWing.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(backWing.GetComponent<Renderer>());
+
+            // Canal recessed beds
+            CreatePrimitive(PrimitiveType.Cube, "LeftCanalBed", env.transform, new Vector3(-11.8f, -0.95f, 0.4f), new Vector3(10.8f, 0.3f, 6.2f), darkStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "RightCanalBed", env.transform, new Vector3(11.8f, -0.95f, 0.4f), new Vector3(10.8f, 0.3f, 6.2f), darkStoneMat);
+
+            // Stepped 2-tier natural canal stone curbs
+            CreatePrimitive(PrimitiveType.Cube, "LeftCanalCurbFront", env.transform, new Vector3(-11.4f, -0.22f, -2.15f), new Vector3(10.2f, 0.28f, 0.50f), curbStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "LeftCanalCurbFrontLower", env.transform, new Vector3(-11.4f, -0.42f, -1.92f), new Vector3(10.2f, 0.22f, 0.32f), darkStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "LeftCanalCurbBack", env.transform, new Vector3(-11.4f, -0.22f, 2.95f), new Vector3(10.2f, 0.28f, 0.50f), curbStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "LeftCanalCurbBackLower", env.transform, new Vector3(-11.4f, -0.42f, 2.72f), new Vector3(10.2f, 0.22f, 0.32f), darkStoneMat);
+
+            CreatePrimitive(PrimitiveType.Cube, "RightCanalCurbFront", env.transform, new Vector3(11.4f, -0.22f, -2.15f), new Vector3(10.2f, 0.28f, 0.50f), curbStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "RightCanalCurbFrontLower", env.transform, new Vector3(11.4f, -0.42f, -1.92f), new Vector3(10.2f, 0.22f, 0.32f), darkStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "RightCanalCurbBack", env.transform, new Vector3(11.4f, -0.22f, 2.95f), new Vector3(10.2f, 0.28f, 0.50f), curbStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "RightCanalCurbBackLower", env.transform, new Vector3(11.4f, -0.42f, 2.72f), new Vector3(10.2f, 0.22f, 0.32f), darkStoneMat);
+
+            // Animated river water surfaces
+            GameObject leftWater = CreatePrimitive(PrimitiveType.Plane, "LeftCanalWater", env.transform, new Vector3(-11.4f, -0.34f, 0.4f), new Vector3(1.02f, 1f, 0.52f), waterMat, false);
+            GameObject rightWater = CreatePrimitive(PrimitiveType.Plane, "RightCanalWater", env.transform, new Vector3(11.4f, -0.34f, 0.4f), new Vector3(1.02f, 1f, 0.52f), waterMat, false);
+            waterRenderers.Add(leftWater.GetComponent<Renderer>());
+            waterRenderers.Add(rightWater.GetComponent<Renderer>());
+        }
+
+        private static void BuildPlayableBoard(
+            Transform parent,
+            Material boardTopMat,
+            Material trimStoneMat,
+            Material bronzeMat,
+            Material goldMat,
+            List<Renderer> stoneSurfaceRenderers)
+        {
+            GameObject board = new GameObject("PlayableBoard");
+            board.transform.SetParent(parent, false);
+
+            GameObject slab = CreatePrimitive(PrimitiveType.Cube, "BoardSlab", board.transform, new Vector3(0f, -0.15f, 0f), new Vector3(11.4f, 0.28f, 7.0f), trimStoneMat);
+            GameObject plinth = CreatePrimitive(PrimitiveType.Cube, "BoardPlinth", board.transform, new Vector3(0f, -0.24f, 0f), new Vector3(12.0f, 0.16f, 7.6f), trimStoneMat);
+            stoneSurfaceRenderers.Add(slab.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(plinth.GetComponent<Renderer>());
+
+            GameObject topQuad = CreatePrimitive(PrimitiveType.Quad, "BoardTopSurface", board.transform, new Vector3(0f, -0.004f, 0f), new Vector3(11.4f, 7.0f, 1f), boardTopMat, false);
+            topQuad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            stoneSurfaceRenderers.Add(topQuad.GetComponent<Renderer>());
+
+            // Inner bronze trim rails
+            CreatePrimitive(PrimitiveType.Cube, "TrimNorth", board.transform, new Vector3(0f, 0.01f, 3.46f), new Vector3(11.4f, 0.04f, 0.08f), bronzeMat);
+            CreatePrimitive(PrimitiveType.Cube, "TrimSouth", board.transform, new Vector3(0f, 0.01f, -3.46f), new Vector3(11.4f, 0.04f, 0.08f), bronzeMat);
+            CreatePrimitive(PrimitiveType.Cube, "TrimWest", board.transform, new Vector3(-5.66f, 0.01f, 0f), new Vector3(0.08f, 0.04f, 7.0f), bronzeMat);
+            CreatePrimitive(PrimitiveType.Cube, "TrimEast", board.transform, new Vector3(5.66f, 0.01f, 0f), new Vector3(0.08f, 0.04f, 7.0f), bronzeMat);
+
+            // Center divider line stopping cleanly around the central astrolabe ring
+            CreatePrimitive(PrimitiveType.Cube, "CenterLineLeft", board.transform, new Vector3(-3.735f, 0.012f, 0f), new Vector3(3.33f, 0.018f, 0.045f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "CenterLineRight", board.transform, new Vector3(3.735f, 0.012f, 0f), new Vector3(3.33f, 0.018f, 0.045f), goldMat);
+
+            GameObject leftDiamond = CreatePrimitive(PrimitiveType.Cube, "CenterDiamondLeft", board.transform, new Vector3(-5.42f, 0.016f, 0f), new Vector3(0.16f, 0.024f, 0.16f), goldMat);
+            leftDiamond.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+            GameObject rightDiamond = CreatePrimitive(PrimitiveType.Cube, "CenterDiamondRight", board.transform, new Vector3(5.42f, 0.016f, 0f), new Vector3(0.16f, 0.024f, 0.16f), goldMat);
+            rightDiamond.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+        }
+
+        private static void BuildDioramaProps(
+            Transform parent,
+            Material stonePierMat,
+            Material courtyardStepMat,
+            Material fallbackMat,
+            Mesh leafyBushMesh,
+            Mesh mossyVineMesh,
+            Material foliageMat,
+            List<Renderer> stoneSurfaceRenderers,
+            List<Renderer> foliageTintRenderers)
+        {
+            GameObject arch = new GameObject("SculptedTempleDiorama");
+            arch.transform.SetParent(parent, false);
+
+            // 4 Board Corner Ornaments
+            float cx = 5.75f;
+            float cz = 3.55f;
+            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_NW", arch.transform, new Vector3(-cx, -0.02f, cz), new Vector3(0.75f, 0.28f, 0.75f), 0f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_NE", arch.transform, new Vector3(cx, -0.02f, cz), new Vector3(0.75f, 0.28f, 0.75f), 90f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_SE", arch.transform, new Vector3(cx, -0.02f, -cz), new Vector3(0.75f, 0.28f, 0.75f), 180f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_SW", arch.transform, new Vector3(-cx, -0.02f, -cz), new Vector3(0.75f, 0.28f, 0.75f), -90f, fallbackMat);
+
+            // 2 Tall Left Colonnade Columns seated on stepped stone piers
+            GameObject pier1 = CreatePrimitive(PrimitiveType.Cube, "ColumnPier_LeftFront", arch.transform, new Vector3(-6.95f, -0.35f, -1.95f), new Vector3(1.85f, 0.35f, 1.85f), stonePierMat);
+            GameObject pier2 = CreatePrimitive(PrimitiveType.Cube, "ColumnPier_LeftMid", arch.transform, new Vector3(-7.35f, -0.35f, 1.05f), new Vector3(1.90f, 0.35f, 1.90f), stonePierMat);
+            stoneSurfaceRenderers.Add(pier1.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(pier2.GetComponent<Renderer>());
+
+            InstantiateFittedModel($"{ModelsDir}/temple_column_tall.glb", "Column_Tall_LeftFront", arch.transform, new Vector3(-6.95f, -0.18f, -1.95f), new Vector3(1.38f, 4.65f, 1.38f), -12f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_column_tall.glb", "Column_Tall_LeftMid", arch.transform, new Vector3(-7.35f, -0.18f, 1.05f), new Vector3(1.42f, 4.95f, 1.42f), 24f, fallbackMat);
+
+            // Broken Fluted Pillars (bottom-right, back-left, back-right)
+            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_FrontRight", arch.transform, new Vector3(6.75f, -0.20f, -2.55f), new Vector3(1.35f, 1.55f, 1.35f), 14f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_BackLeft", arch.transform, new Vector3(-6.35f, -0.20f, 3.85f), new Vector3(1.25f, 1.75f, 1.25f), 20f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_BackRight", arch.transform, new Vector3(6.35f, -0.20f, 3.85f), new Vector3(1.25f, 1.55f, 1.25f), -25f, fallbackMat);
+
+            // Balustrade Railings along back & side edges
+            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackLeft", arch.transform, new Vector3(-3.35f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackCenter", arch.transform, new Vector3(0f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackRight", arch.transform, new Vector3(3.35f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_RightBack", arch.transform, new Vector3(6.22f, -0.18f, 1.95f), new Vector3(2.90f, 1.05f, 0.45f), 90f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_RightFront", arch.transform, new Vector3(6.22f, -0.18f, -0.85f), new Vector3(2.70f, 1.05f, 0.45f), 90f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_LeftSide", arch.transform, new Vector3(-6.22f, -0.18f, 0.75f), new Vector3(3.10f, 1.05f, 0.45f), 90f, fallbackMat);
+
+            // Heraldic Compass Banner (back-left) & Sun Obelisk Marker
+            InstantiateFittedModel($"{ModelsDir}/heraldic_compass_banner.glb", "HeraldicBanner_Left", arch.transform, new Vector3(-5.85f, -0.18f, 2.75f), new Vector3(1.15f, 3.35f, 0.85f), 16f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/sun_obelisk_marker.glb", "SunObeliskMarker", arch.transform, new Vector3(-7.4f, -0.20f, 4.95f), new Vector3(0.75f, 2.35f, 0.75f), 18f, fallbackMat);
+
+            // Back Temple Ruins & Stepped Backdrop (giving rich architectural depth behind the back balustrades)
+            GameObject backRuins = new GameObject("BackTempleRuins");
+            backRuins.transform.SetParent(arch.transform, false);
+            GameObject step1 = CreatePrimitive(PrimitiveType.Cube, "BackTempleStep_1", backRuins.transform, new Vector3(0f, -0.12f, 5.45f), new Vector3(14.6f, 0.24f, 1.85f), courtyardStepMat);
+            GameObject step2 = CreatePrimitive(PrimitiveType.Cube, "BackTempleStep_2", backRuins.transform, new Vector3(0.6f, 0.04f, 6.75f), new Vector3(12.2f, 0.28f, 1.65f), courtyardStepMat);
+            GameObject backPedestal = CreatePrimitive(PrimitiveType.Cube, "BackRuinsPlinth_Right", backRuins.transform, new Vector3(4.35f, 0.22f, 5.85f), new Vector3(3.1f, 0.55f, 2.1f), courtyardStepMat);
+            stoneSurfaceRenderers.Add(step1.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(step2.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(backPedestal.GetComponent<Renderer>());
+
+            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "BackRuinsPillar_1", backRuins.transform, new Vector3(4.15f, 0.48f, 5.75f), new Vector3(1.15f, 1.65f, 1.15f), -35f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "BackRuinsPillar_2", backRuins.transform, new Vector3(5.35f, 0.48f, 6.05f), new Vector3(1.05f, 1.25f, 1.05f), 42f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "BackRuinsBalustrade", backRuins.transform, new Vector3(-2.3f, 0.16f, 6.15f), new Vector3(3.2f, 1.0f, 0.45f), 6f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "BackRuinsPillar_FarLeft", backRuins.transform, new Vector3(-5.15f, -0.02f, 6.15f), new Vector3(1.20f, 1.85f, 1.20f), 18f, fallbackMat);
+
+            // Asset Store Mossy Rocks (Kyle's Rock Pack) along canal banks, piers, and back ruins
+            SpawnMossyRocks(arch.transform, fallbackMat);
+
+            // GLB Rock/Wildflower Base Clusters
+            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LowerLeft", arch.transform, new Vector3(-7.45f, -0.20f, -3.55f), new Vector3(2.15f, 1.05f, 1.85f), 25f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LowerRight", arch.transform, new Vector3(7.45f, -0.20f, -3.55f), new Vector3(2.15f, 1.05f, 1.85f), -35f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LeftCol", arch.transform, new Vector3(-6.15f, -0.18f, -1.85f), new Vector3(1.65f, 0.85f, 1.45f), 60f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LeftMid", arch.transform, new Vector3(-6.45f, -0.18f, 1.15f), new Vector3(1.65f, 0.85f, 1.45f), -45f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_RightPillar", arch.transform, new Vector3(6.25f, -0.18f, -1.95f), new Vector3(1.75f, 0.90f, 1.45f), 120f, fallbackMat);
+            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_BackRight", arch.transform, new Vector3(7.15f, -0.18f, 3.45f), new Vector3(2.10f, 1.05f, 1.75f), -75f, fallbackMat);
+
+            // Hybrid Lush Foliage: Procedural 3D Leafy Bushes + Asset Store Bush 013 + Creeping Mossy Vines
+            SpawnFoliageMesh("Bush3D_LowerLeft", arch.transform, new Vector3(-7.32f, -0.22f, -3.25f), new Vector3(1.45f, 1.42f, 1.36f), 15f, leafyBushMesh, foliageMat, 1.4f, 0.0f, foliageTintRenderers);
+            SpawnFoliageMesh("Bush3D_LowerRight", arch.transform, new Vector3(7.32f, -0.22f, -3.25f), new Vector3(1.45f, 1.42f, 1.36f), -42f, leafyBushMesh, foliageMat, 1.4f, 1.7f, foliageTintRenderers);
+            SpawnFoliageMesh("Bush3D_BackRight", arch.transform, new Vector3(7.25f, -0.20f, 3.45f), new Vector3(1.18f, 1.08f, 1.18f), 78f, leafyBushMesh, foliageMat, 1.2f, 3.1f, foliageTintRenderers);
+            SpawnFoliageMesh("Bush3D_BackRuinsRight", arch.transform, new Vector3(3.15f, 0.16f, 5.75f), new Vector3(1.25f, 1.05f, 1.15f), -25f, leafyBushMesh, foliageMat, 1.1f, 4.2f, foliageTintRenderers);
+
+            // Asset Store Stylized Bush 013 accents blended at corners and back ruins
+            SpawnAssetStoreBush("AssetBush_LowerLeft", arch.transform, new Vector3(-8.15f, -0.20f, -2.95f), new Vector3(1.35f, 1.25f, 1.35f), 32f, fallbackMat, foliageTintRenderers);
+            SpawnAssetStoreBush("AssetBush_LowerRight", arch.transform, new Vector3(8.15f, -0.20f, -2.95f), new Vector3(1.35f, 1.25f, 1.35f), -48f, fallbackMat, foliageTintRenderers);
+            SpawnAssetStoreBush("AssetBush_BackRuinsCenter", arch.transform, new Vector3(-0.65f, 0.12f, 5.95f), new Vector3(1.15f, 1.05f, 1.15f), 18f, fallbackMat, foliageTintRenderers);
+
+            SpawnFoliageMesh("MossVine3D_LeftFrontCol", arch.transform, new Vector3(-6.12f, -0.20f, -1.85f), new Vector3(1.12f, 1.0f, 1.12f), 18f, mossyVineMesh, foliageMat, 0.9f, 0.5f, foliageTintRenderers);
+            SpawnFoliageMesh("MossVine3D_LeftMidCol", arch.transform, new Vector3(-6.45f, -0.20f, 1.12f), new Vector3(1.18f, 1.0f, 1.18f), -65f, mossyVineMesh, foliageMat, 0.9f, 2.3f, foliageTintRenderers);
+            SpawnFoliageMesh("MossVine3D_RightPillar", arch.transform, new Vector3(6.22f, -0.20f, -1.95f), new Vector3(1.18f, 1.0f, 1.18f), 110f, mossyVineMesh, foliageMat, 0.9f, 3.8f, foliageTintRenderers);
+            SpawnFoliageMesh("MossVine3D_BackCenter", arch.transform, new Vector3(2.15f, -0.19f, 3.92f), new Vector3(0.95f, 0.85f, 0.95f), 40f, mossyVineMesh, foliageMat, 0.8f, 5.1f, foliageTintRenderers);
+        }
+
+        private static void SpawnMossyRocks(Transform parent, Material fallbackMat)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(AssetStoreMossRockPrefab) == null)
+                return;
+
+            Vector3[] positions =
+            {
+                new Vector3(-7.95f, -0.35f, -1.55f),
+                new Vector3(-8.25f, -0.35f, 2.55f),
+                new Vector3(7.45f, -0.35f, 2.55f),
+                new Vector3(8.35f, -0.35f, -1.85f),
+                new Vector3(3.15f, -0.02f, 5.05f),
+                new Vector3(-3.85f, -0.02f, 5.15f)
+            };
+            Vector3[] sizes =
+            {
+                new Vector3(0.95f, 0.48f, 0.85f),
+                new Vector3(1.10f, 0.52f, 0.92f),
+                new Vector3(1.05f, 0.46f, 0.88f),
+                new Vector3(1.15f, 0.55f, 0.95f),
+                new Vector3(1.25f, 0.62f, 1.05f),
+                new Vector3(1.15f, 0.54f, 0.95f)
+            };
+            float[] rots = { 18f, -45f, 72f, -110f, 32f, -64f };
+
+            for (int i = 0; i < positions.Length; i++)
+            {
+                InstantiateFittedModel(AssetStoreMossRockPrefab, $"MossyRock_{i + 1}", parent, positions[i], sizes[i], rots[i], fallbackMat, false);
+            }
+        }
+
+        private static void SpawnAssetStoreBush(
+            string name,
+            Transform parent,
+            Vector3 basePos,
+            Vector3 targetSize,
+            float yRotDeg,
+            Material fallbackMat,
+            List<Renderer> tintRenderers)
+        {
+            GameObject bush = InstantiateFittedModel(AssetStoreBushPrefab, name, parent, basePos, targetSize, yRotDeg, fallbackMat, true);
+            if (bush == null) return;
+
+            ArenaFoliageSway sway = bush.AddComponent<ArenaFoliageSway>();
+            sway.Configure(1.1f, 1.15f, yRotDeg * 0.05f);
+
+            Renderer[] renderers = bush.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+                tintRenderers.Add(renderers[i]);
+        }
+
+        private static void SpawnFoliageMesh(
+            string name,
+            Transform parent,
+            Vector3 pos,
+            Vector3 scale,
+            float yRotDeg,
+            Mesh mesh,
+            Material mat,
+            float swayAmp,
+            float phase,
+            List<Renderer> tintRenderers)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, yRotDeg, 0f);
+            go.transform.localScale = scale;
+
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.receiveShadows = true;
+
+            ArenaFoliageSway sway = go.AddComponent<ArenaFoliageSway>();
+            sway.Configure(swayAmp, 1.25f, phase);
+
+            tintRenderers.Add(mr);
+        }
+
+        private static void BuildBraziers(
+            Transform parent,
+            Material stoneMat,
+            Material bronzeMat,
+            Material brazierPbrMat,
+            Material emberMat,
+            Material flameMat,
+            List<Light> outLights,
+            List<ParticleSystem> outFlames,
+            List<Renderer> outEmbers)
+        {
+            GameObject root = new GameObject("Braziers");
+            root.transform.SetParent(parent, false);
+
+            GameObject brazierPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetStoreBrazierPrefab);
+
+            Vector3[] positions =
+            {
+                new Vector3(-6.25f, 0.35f, 1.50f),
+                new Vector3(-5.65f, 0.25f, 3.65f),
+                new Vector3(8.55f, -0.20f, 2.75f)
+            };
+
+            for (int i = 0; i < positions.Length; i++)
+            {
+                GameObject brazier = new GameObject($"Brazier_{i + 1}");
+                brazier.transform.SetParent(root.transform, false);
+                brazier.transform.position = positions[i];
+
+                float emberLocalY = 0.72f;
+                if (brazierPrefab != null)
+                {
+                    // Seat sculpted SM_Brazier onto a solid carved stone temple pedestal
+                    CreatePrimitive(PrimitiveType.Cube, "AltarStonePedestal", brazier.transform, new Vector3(0f, 0.16f, 0f), new Vector3(0.68f, 0.32f, 0.68f), stoneMat);
+                    Vector3 modelBasePos = positions[i] + new Vector3(0f, 0.32f, 0f);
+                    GameObject model = InstantiateFittedModel(
+                        AssetStoreBrazierPrefab,
+                        "SculptedBrazierModel",
+                        brazier.transform,
+                        modelBasePos,
+                        new Vector3(0.88f, 0.85f, 0.88f),
+                        i * 42f,
+                        brazierPbrMat,
+                        true);
+
+                    if (model != null)
+                    {
+                        Renderer[] rs = model.GetComponentsInChildren<Renderer>(true);
+                        for (int r = 0; r < rs.Length; r++)
+                        {
+                            Material[] mats = new Material[rs[r].sharedMaterials.Length];
+                            for (int m = 0; m < mats.Length; m++)
+                                mats[m] = brazierPbrMat;
+                            rs[r].sharedMaterials = mats;
+                        }
+                        Bounds b = CalculateWorldBounds(rs);
+                        emberLocalY = Mathf.Max(0.45f, (b.max.y - positions[i].y) * 0.86f);
+                    }
+                }
+                else
+                {
+                    CreatePrimitive(PrimitiveType.Cube, "BasePlinth", brazier.transform, new Vector3(0f, 0.08f, 0f), new Vector3(0.56f, 0.16f, 0.56f), stoneMat);
+                    CreatePrimitive(PrimitiveType.Cylinder, "ColumnStem", brazier.transform, new Vector3(0f, 0.30f, 0f), new Vector3(0.32f, 0.20f, 0.32f), stoneMat);
+                    CreatePrimitive(PrimitiveType.Cylinder, "FireBowl", brazier.transform, new Vector3(0f, 0.58f, 0f), new Vector3(0.74f, 0.10f, 0.74f), bronzeMat);
+                    emberLocalY = 0.65f;
+                }
+
+                GameObject ember = CreatePrimitive(PrimitiveType.Sphere, "EmberCore", brazier.transform, new Vector3(0f, emberLocalY, 0f), new Vector3(0.42f, 0.14f, 0.42f), emberMat, false);
+                outEmbers.Add(ember.GetComponent<Renderer>());
+
+                GameObject lightObj = new GameObject("FireLight");
+                lightObj.transform.SetParent(brazier.transform, false);
+                lightObj.transform.localPosition = new Vector3(0f, emberLocalY + 0.42f, 0f);
+                Light fireLight = lightObj.AddComponent<Light>();
+                fireLight.type = LightType.Point;
+                fireLight.color = new Color(1.0f, 0.56f, 0.20f);
+                fireLight.range = 12.0f;
+                fireLight.intensity = 0f;
+                fireLight.shadows = LightShadows.None;
+                outLights.Add(fireLight);
+
+                GameObject fxObj = new GameObject("FlameParticles");
+                fxObj.transform.SetParent(brazier.transform, false);
+                fxObj.transform.localPosition = new Vector3(0f, emberLocalY + 0.08f, 0f);
+                ParticleSystem ps = ConfigureFlameParticleSystem(fxObj, flameMat);
+                outFlames.Add(ps);
+            }
+        }
+
+        private static ParticleSystem ConfigureFlameParticleSystem(GameObject target, Material mat)
+        {
+            ParticleSystem ps = target.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.duration = 2.0f;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 0.95f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.95f, 1.85f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.38f, 0.68f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1.0f, 0.75f, 0.25f, 0.9f), new Color(1.0f, 0.35f, 0.08f, 0.85f));
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 24f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 14f;
+            shape.radius = 0.16f;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            AnimationCurve sizeCurve = new AnimationCurve(
+                new Keyframe(0f, 0.7f),
+                new Keyframe(0.35f, 1.0f),
+                new Keyframe(1f, 0.0f));
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+
+            var colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            Gradient grad = new Gradient();
+            grad.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1.0f, 0.85f, 0.35f), 0f),
+                    new GradientColorKey(new Color(1.0f, 0.42f, 0.10f), 0.55f),
+                    new GradientColorKey(new Color(0.55f, 0.12f, 0.05f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0.95f, 0f),
+                    new GradientAlphaKey(0.75f, 0.5f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(grad);
+
+            var renderer = target.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = mat;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+
+            return ps;
+        }
+
+        private static void BuildCentralAstrolabe(
+            Transform parent,
+            Material runeSwirlMat,
+            Material wispMat,
+            Material bronzeMat,
+            Mesh astrolabeMesh,
+            List<Renderer> ringRenderers,
+            List<ParticleSystem> ringParticles)
+        {
+            GameObject root = new GameObject("CentralAstrolabeRing");
+            root.transform.SetParent(parent, false);
+            root.transform.position = new Vector3(0f, 0.001f, 0f);
+
+            // Sleek inlaid beveled bronze astrolabe ring flush with the stone board
+            GameObject inlayRing = new GameObject("AstrolabeInlayRing");
+            inlayRing.transform.SetParent(root.transform, false);
+            inlayRing.transform.localPosition = Vector3.zero;
+            MeshFilter ringMf = inlayRing.AddComponent<MeshFilter>();
+            ringMf.sharedMesh = astrolabeMesh;
+            MeshRenderer ringMr = inlayRing.AddComponent<MeshRenderer>();
+            ringMr.sharedMaterial = bronzeMat;
+            ringMr.shadowCastingMode = ShadowCastingMode.Off;
+            ringMr.receiveShadows = true;
+
+            // Level pivot so ArcaneRuneDisc rotates flat in world XZ plane around world Y, below card slots
+            GameObject runeDiscPivot = new GameObject("RuneDiscPivot");
+            runeDiscPivot.transform.SetParent(root.transform, false);
+            runeDiscPivot.transform.localPosition = new Vector3(0f, 0.020f, 0f);
+            runeDiscPivot.transform.localRotation = Quaternion.identity;
+
+            // Subtle rim glow track gliding calmly along the inlaid bronze ring
+            GameObject runeDisc = CreatePrimitive(PrimitiveType.Quad, "ArcaneRuneDisc", runeDiscPivot.transform, Vector3.zero, new Vector3(4.32f, 4.32f, 1f), runeSwirlMat, false);
+            runeDisc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            ringRenderers.Add(runeDisc.GetComponent<Renderer>());
+
+            ArenaRingAnimator ringAnim = root.AddComponent<ArenaRingAnimator>();
+            ringAnim.Configure(null, runeDiscPivot.transform);
+
+            // Sparse calm arcane wisp motes along the ring perimeter
+            GameObject wispGo = new GameObject("ArcaneRingWisps");
+            wispGo.transform.SetParent(root.transform, false);
+            wispGo.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+            ParticleSystem ps = wispGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.duration = 4f;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.20f, 0.42f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.10f);
+            main.startColor = new Color(1.0f, 0.78f, 0.30f, 0.40f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.playOnAwake = true;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 4f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 1.92f;
+            shape.radiusThickness = 0.10f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+
+            var psRenderer = wispGo.GetComponent<ParticleSystemRenderer>();
+            psRenderer.sharedMaterial = wispMat;
+            ringParticles.Add(ps);
+        }
+
+        private static void BuildCardSlots(
+            Transform parent,
+            Material normalPlaqueMat,
+            Material centerPlaqueMat,
+            List<ArenaSlotView> outSlots)
+        {
+            GameObject root = new GameObject("CardSlots");
+            root.transform.SetParent(parent, false);
+
+            // 7 columns per row matching Arcane Tavern rules & arenaSlotCoords.ts (index 3 is CENTER)
+            float[] xCoords = { -3.9f, -2.6f, -1.3f, 0f, 1.3f, 2.6f, 3.9f };
+            float[] zRows = { -1.04f, 1.04f };
+
+            for (int row = 0; row < 2; row++)
+            {
+                bool isPlayer = row == 0;
+                string sideLabel = isPlayer ? "Player" : "Opponent";
+
+                for (int col = 0; col < xCoords.Length; col++)
+                {
+                    bool isCenter = col == 3;
+                    GameObject slotGo = new GameObject($"Slot_{sideLabel}_{col}");
+                    slotGo.transform.SetParent(root.transform, false);
+                    slotGo.transform.position = new Vector3(xCoords[col], 0.028f, zRows[row]);
+
+                    BoxCollider slotCol = slotGo.AddComponent<BoxCollider>();
+                    slotCol.center = new Vector3(0f, 0.01f, 0f);
+                    slotCol.size = new Vector3(1.06f, 0.08f, 1.36f);
+
+                    GameObject plaque = CreatePrimitive(
+                        PrimitiveType.Quad,
+                        "EtchedPlaque",
+                        slotGo.transform,
+                        Vector3.zero,
+                        new Vector3(1.06f, 1.36f, 1f),
+                        isCenter ? centerPlaqueMat : normalPlaqueMat,
+                        false);
+                    plaque.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+                    ArenaSlotView view = slotGo.AddComponent<ArenaSlotView>();
+                    view.Configure(col, isPlayer, isCenter, plaque.GetComponent<Renderer>());
+                    outSlots.Add(view);
+                }
+            }
+        }
+
+        private static void BuildDeckAndGraveyardZones(
+            Transform parent,
+            Material deckEdgeMat,
+            Material cardBackMat,
+            Material fallbackMat,
+            out Transform playerFieldAnchor,
+            out Transform opponentFieldAnchor,
+            out Transform playerDeckAnchor,
+            out Transform opponentDeckAnchor,
+            out Transform playerGyAnchor,
+            out Transform opponentGyAnchor)
+        {
+            GameObject root = new GameObject("DeckAndGraveyardZones");
+            root.transform.SetParent(parent, false);
+
+            // Player side (bottom-right back row cleanly separated from Slot 5/6)
+            InstantiateFittedModel($"{ModelsDir}/field_shrine_pedestal.glb", "PlayerFieldShrineModel", root.transform, new Vector3(2.45f, -0.01f, -2.84f), new Vector3(1.12f, 0.14f, 1.06f), 0f, fallbackMat, false);
+            playerFieldAnchor = CreateZoneCollider(root.transform, "PlayerFieldShrine", new Vector3(2.45f, 0.04f, -2.84f), new Vector3(1.12f, 0.24f, 1.06f));
+            InstantiateFittedModel($"{ModelsDir}/deck_pedestal_cradle.glb", "PlayerDeckCradle", root.transform, new Vector3(3.70f, -0.01f, -2.84f), new Vector3(1.02f, 0.14f, 1.28f), 0f, fallbackMat, false);
+            playerDeckAnchor = CreateDynamicDeckAnchor("PlayerDeckCards", root.transform, new Vector3(3.70f, 0.065f, -2.84f), deckEdgeMat, cardBackMat, true);
+            InstantiateFittedModel($"{ModelsDir}/graveyard_crypt_tray.glb", "PlayerGraveyardTrayModel", root.transform, new Vector3(4.88f, -0.01f, -2.84f), new Vector3(1.00f, 0.14f, 1.28f), 0f, fallbackMat, false);
+            playerGyAnchor = CreateZoneCollider(root.transform, "PlayerGraveyardTray", new Vector3(4.88f, 0.04f, -2.84f), new Vector3(1.04f, 0.24f, 1.30f));
+
+            // Opponent side (top-right back row cleanly separated from Slot 5/6)
+            InstantiateFittedModel($"{ModelsDir}/field_shrine_pedestal.glb", "OpponentFieldShrineModel", root.transform, new Vector3(2.45f, -0.01f, 2.84f), new Vector3(1.12f, 0.14f, 1.06f), 180f, fallbackMat, false);
+            opponentFieldAnchor = CreateZoneCollider(root.transform, "OpponentFieldShrine", new Vector3(2.45f, 0.04f, 2.84f), new Vector3(1.12f, 0.24f, 1.06f));
+            InstantiateFittedModel($"{ModelsDir}/deck_pedestal_cradle.glb", "OpponentDeckCradle", root.transform, new Vector3(3.70f, -0.01f, 2.84f), new Vector3(1.02f, 0.14f, 1.28f), 180f, fallbackMat, false);
+            opponentDeckAnchor = CreateDynamicDeckAnchor("OpponentDeckCards", root.transform, new Vector3(3.70f, 0.065f, 2.84f), deckEdgeMat, cardBackMat, false);
+            InstantiateFittedModel($"{ModelsDir}/graveyard_crypt_tray.glb", "OpponentGraveyardTrayModel", root.transform, new Vector3(4.88f, -0.01f, 2.84f), new Vector3(1.00f, 0.14f, 1.28f), 180f, fallbackMat, false);
+            opponentGyAnchor = CreateZoneCollider(root.transform, "OpponentGraveyardTray", new Vector3(4.88f, 0.04f, 2.84f), new Vector3(1.04f, 0.24f, 1.30f));
+        }
+
+        private static Transform CreateZoneCollider(Transform parent, string name, Vector3 pos, Vector3 size)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            BoxCollider col = go.AddComponent<BoxCollider>();
+            col.size = size;
+            return go.transform;
+        }
+
+        private static Transform CreateDynamicDeckAnchor(string name, Transform parent, Vector3 pos, Material edgeMat, Material topMat, bool isPlayer)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            PhysicalDeckStack3D stack = go.AddComponent<PhysicalDeckStack3D>();
+            stack.Configure(edgeMat, topMat, isPlayer);
+            return go.transform;
+        }
+
+        private static GameObject InstantiateFittedModel(
+            string assetPath,
+            string name,
+            Transform parent,
+            Vector3 basePos,
+            Vector3 targetSize,
+            float yRotDeg,
+            Material fallbackMat,
+            bool uniformScale = true)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[TempleArenaBuilder] Missing model prefab at {assetPath}");
+                return null;
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            instance.name = name;
+            instance.transform.position = Vector3.zero;
+            instance.transform.rotation = Quaternion.Euler(0f, yRotDeg, 0f);
+            instance.transform.localScale = Vector3.one;
+
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                instance.transform.position = basePos;
+                return instance;
+            }
+
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                r.shadowCastingMode = ShadowCastingMode.On;
+                r.receiveShadows = true;
+
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    if (mats[m] == null || mats[m].shader == null || mats[m].shader.name == "Hidden/InternalErrorShader")
+                    {
+                        mats[m] = fallbackMat;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                    r.sharedMaterials = mats;
+            }
+
+            Bounds bounds = CalculateWorldBounds(renderers);
+            Vector3 size = bounds.size;
+            float sx = size.x > 0.0001f ? targetSize.x / size.x : 1f;
+            float sy = size.y > 0.0001f ? targetSize.y / size.y : 1f;
+            float sz = size.z > 0.0001f ? targetSize.z / size.z : 1f;
+
+            if (uniformScale)
+            {
+                float u = Mathf.Min(sx, Mathf.Min(sy, sz));
+                if (sy > 0.0001f && Mathf.Abs(targetSize.y - size.y * u) > targetSize.y * 0.25f)
+                    u = sy;
+                instance.transform.localScale = Vector3.one * u;
+            }
+            else
+            {
+                instance.transform.localScale = new Vector3(sx, Mathf.Min(sy, Mathf.Max(sx, sz) * 1.4f), sz);
+            }
+
+            bounds = CalculateWorldBounds(renderers);
+            Vector3 offset = new Vector3(
+                basePos.x - bounds.center.x,
+                basePos.y - bounds.min.y,
+                basePos.z - bounds.center.z);
+            instance.transform.position += offset;
+
+            return instance;
+        }
+
+        private static Bounds CalculateWorldBounds(Renderer[] renderers)
+        {
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
+        }
+
+        private static void BuildSkyLightBeams(
+            Transform parent,
+            Material lightShaftMat,
+            Material motesMat,
+            out Light boardSpotLight,
+            out Transform lightShaftPivot,
+            List<Renderer> shaftRenderers,
+            out ParticleSystem motesPs)
+        {
+            GameObject root = new GameObject("SkyLightBeams");
+            root.transform.SetParent(parent, false);
+
+            GameObject spotGo = new GameObject("BoardKeySpotLight");
+            spotGo.transform.SetParent(root.transform, false);
+            spotGo.transform.position = new Vector3(-4.2f, 11.2f, -3.2f);
+            spotGo.transform.LookAt(new Vector3(0.4f, 0f, 0.2f));
+            boardSpotLight = spotGo.AddComponent<Light>();
+            boardSpotLight.type = LightType.Spot;
+            boardSpotLight.range = 32f;
+            boardSpotLight.spotAngle = 70f;
+            boardSpotLight.innerSpotAngle = 40f;
+            boardSpotLight.intensity = 185f;
+            boardSpotLight.shadows = LightShadows.None;
+
+            GameObject pivotGo = new GameObject("LightShaftPivot");
+            pivotGo.transform.SetParent(root.transform, false);
+            pivotGo.transform.position = new Vector3(0f, 4.6f, 0.2f);
+            lightShaftPivot = pivotGo.transform;
+
+            Vector3[] shaftPositions =
+            {
+                new Vector3(-2.8f, 0.3f, -0.4f),
+                new Vector3(0.0f, 0.5f, 0.1f),
+                new Vector3(2.8f, 0.2f, 0.4f)
+            };
+            Vector3[] shaftScales =
+            {
+                new Vector3(2.9f, 13.5f, 1f),
+                new Vector3(3.6f, 14.0f, 1f),
+                new Vector3(2.8f, 13.5f, 1f)
+            };
+            float[] yRotations = { -12f, 0f, 12f };
+
+            for (int i = 0; i < shaftPositions.Length; i++)
+            {
+                GameObject shaft = CreatePrimitive(
+                    PrimitiveType.Quad,
+                    $"LightShaft_{i + 1}",
+                    lightShaftPivot,
+                    shaftPositions[i],
+                    shaftScales[i],
+                    lightShaftMat,
+                    false);
+                shaft.transform.localRotation = Quaternion.Euler(0f, yRotations[i], 0f);
+                Renderer r = shaft.GetComponent<Renderer>();
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                shaftRenderers.Add(r);
+            }
+
+            GameObject motesGo = new GameObject("AtmosphericMotes");
+            motesGo.transform.SetParent(root.transform, false);
+            motesGo.transform.position = new Vector3(0f, 2.6f, 0f);
+            motesPs = motesGo.AddComponent<ParticleSystem>();
+            var main = motesPs.main;
+            main.duration = 6f;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 5.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.08f, 0.22f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.11f);
+            main.startColor = new Color(1.0f, 0.89f, 0.62f, 0.52f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.playOnAwake = true;
+
+            var emission = motesPs.emission;
+            emission.rateOverTime = 12f;
+
+            var shape = motesPs.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(12f, 4.2f, 7f);
+
+            var psRenderer = motesGo.GetComponent<ParticleSystemRenderer>();
+            psRenderer.sharedMaterial = motesMat;
+        }
+
+        private static ArenaDayNightUI BuildDayNightHUD(
+            ArenaDayNightController controller,
+            Sprite capsuleFrameSprite,
+            Sprite orbGlowSprite,
+            Sprite sunIconSprite,
+            Sprite moonIconSprite,
+            Sprite nodeDotSprite,
+            out Transform hudCanvasTransform)
+        {
+            GameObject canvasGo = new GameObject("HUDCanvas");
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            hudCanvasTransform = canvasGo.transform;
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            GameObject eventGo = new GameObject("EventSystem");
+            eventGo.AddComponent<EventSystem>();
+            eventGo.AddComponent<InputSystemUIInputModule>();
+
+            // Ornate vertical gold-bordered capsule matching the concept art
+            GameObject pillGo = new GameObject("DayNightCapsuleButton");
+            pillGo.transform.SetParent(canvasGo.transform, false);
+            RectTransform pillRect = pillGo.AddComponent<RectTransform>();
+            pillRect.anchorMin = new Vector2(1f, 0.5f);
+            pillRect.anchorMax = new Vector2(1f, 0.5f);
+            pillRect.pivot = new Vector2(1f, 0.5f);
+            pillRect.anchoredPosition = new Vector2(-42f, 36f);
+            pillRect.sizeDelta = new Vector2(88f, 256f);
+
+            Image pillBg = pillGo.AddComponent<Image>();
+            pillBg.sprite = capsuleFrameSprite;
+            pillBg.color = new Color(0.95f, 0.90f, 0.82f, 0.92f);
+
+            Button button = pillGo.AddComponent<Button>();
+            button.targetGraphic = pillBg;
+
+            // Vertical spine line inside capsule
+            GameObject trackGo = new GameObject("SpineTrackLine");
+            trackGo.transform.SetParent(pillGo.transform, false);
+            RectTransform trackRect = trackGo.AddComponent<RectTransform>();
+            trackRect.anchoredPosition = new Vector2(0f, 6f);
+            trackRect.sizeDelta = new Vector2(2.5f, 140f);
+            Image trackImg = trackGo.AddComponent<Image>();
+            trackImg.color = new Color(0.84f, 0.72f, 0.42f, 0.55f);
+            trackImg.raycastTarget = false;
+
+            // 5 Constellation nodes along the spine
+            float[] nodeYs = { 66f, 36f, 6f, -24f, -54f };
+            for (int i = 0; i < nodeYs.Length; i++)
+            {
+                GameObject nodeGo = new GameObject($"ConstellationNode_{i + 1}");
+                nodeGo.transform.SetParent(pillGo.transform, false);
+                RectTransform nodeRect = nodeGo.AddComponent<RectTransform>();
+                nodeRect.anchoredPosition = new Vector2(0f, nodeYs[i]);
+                float nodeSize = (i == 0 || i == nodeYs.Length - 1) ? 10f : 7f;
+                nodeRect.sizeDelta = new Vector2(nodeSize, nodeSize);
+                Image nodeImg = nodeGo.AddComponent<Image>();
+                nodeImg.sprite = nodeDotSprite;
+                nodeImg.color = new Color(0.92f, 0.80f, 0.50f, 0.72f);
+                nodeImg.raycastTarget = false;
+            }
+
+            // Sliding glowing orb container
+            GameObject orbGo = new GameObject("SunMoonOrb");
+            orbGo.transform.SetParent(pillGo.transform, false);
+            RectTransform orbRect = orbGo.AddComponent<RectTransform>();
+            orbRect.anchoredPosition = new Vector2(0f, 66f);
+            orbRect.sizeDelta = new Vector2(54f, 54f);
+            Image orbGlowImg = orbGo.AddComponent<Image>();
+            orbGlowImg.sprite = orbGlowSprite;
+            orbGlowImg.color = new Color(1.0f, 0.80f, 0.28f, 0.55f);
+            orbGlowImg.raycastTarget = false;
+
+            // Sunburst Icon
+            GameObject sunGo = new GameObject("SunIcon");
+            sunGo.transform.SetParent(orbGo.transform, false);
+            RectTransform sunRect = sunGo.AddComponent<RectTransform>();
+            sunRect.anchoredPosition = Vector2.zero;
+            sunRect.sizeDelta = new Vector2(40f, 40f);
+            Image sunIconImg = sunGo.AddComponent<Image>();
+            sunIconImg.sprite = sunIconSprite;
+            sunIconImg.color = new Color(1.0f, 0.90f, 0.52f, 1f);
+            sunIconImg.raycastTarget = false;
+
+            // Crescent Moon Icon
+            GameObject moonGo = new GameObject("MoonIcon");
+            moonGo.transform.SetParent(orbGo.transform, false);
+            RectTransform moonRect = moonGo.AddComponent<RectTransform>();
+            moonRect.anchoredPosition = Vector2.zero;
+            moonRect.sizeDelta = new Vector2(36f, 36f);
+            Image moonIconImg = moonGo.AddComponent<Image>();
+            moonIconImg.sprite = moonIconSprite;
+            moonIconImg.color = new Color(0.78f, 0.89f, 1.0f, 0f);
+            moonIconImg.raycastTarget = false;
+
+            // Mode label at bottom of capsule
+            GameObject labelGo = new GameObject("ModeLabel");
+            labelGo.transform.SetParent(pillGo.transform, false);
+            RectTransform labelRect = labelGo.AddComponent<RectTransform>();
+            labelRect.anchorMin = new Vector2(0f, 0f);
+            labelRect.anchorMax = new Vector2(1f, 0f);
+            labelRect.pivot = new Vector2(0.5f, 0f);
+            labelRect.anchoredPosition = new Vector2(0f, 14f);
+            labelRect.sizeDelta = new Vector2(0f, 24f);
+
+            Text labelText = labelGo.AddComponent<Text>();
+            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.fontSize = 13;
+            labelText.fontStyle = FontStyle.Bold;
+            labelText.alignment = TextAnchor.MiddleCenter;
+            labelText.color = new Color(0.95f, 0.90f, 0.78f, 1f);
+            labelText.text = "DAY";
+            labelText.raycastTarget = false;
+
+            ArenaDayNightUI ui = pillGo.AddComponent<ArenaDayNightUI>();
+            ui.Configure(controller, button, orbRect, orbGlowImg, sunIconImg, moonIconImg, pillBg, labelText);
+            return ui;
+        }
+
+        private static void BuildPhase3OnlineMatchSystems(
+            Transform hudCanvas,
+            GameObject controllersGo,
+            ArenaDayNightController dayNight,
+            ArenaDayNightUI dayNightUI,
+            Camera cam,
+            ArenaCameraShake camShake,
+            ArenaSlotView[] slotViews,
+            Material additiveParticleMat,
+            Material shockwaveMat,
+            Material slashMat,
+            Material cardFrameMat,
+            Material cardArtMat,
+            Material cardAuraMat,
+            Sprite orbGlowSprite,
+            Transform plyFieldShrine,
+            Transform oppFieldShrine,
+            Transform plyDeckAnchor,
+            Transform oppDeckAnchor,
+            Transform plyGyAnchor,
+            Transform oppGyAnchor)
+        {
+            // 1. Floating Combat Text Root (above board, non-blocking)
+            GameObject floatRootGo = new GameObject("FloatingCombatTextRoot");
+            floatRootGo.transform.SetParent(hudCanvas, false);
+            RectTransform floatRootRect = floatRootGo.AddComponent<RectTransform>();
+            floatRootRect.anchorMin = Vector2.zero;
+            floatRootRect.anchorMax = Vector2.one;
+            floatRootRect.offsetMin = Vector2.zero;
+            floatRootRect.offsetMax = Vector2.zero;
+
+            // 2. Curved Fan Hand Container (centered cleanly between BottomLeft & BottomRight HUD)
+            GameObject handGo = new GameObject("HandFanContainer");
+            handGo.transform.SetParent(hudCanvas, false);
+            RectTransform handRect = handGo.AddComponent<RectTransform>();
+            handRect.anchorMin = new Vector2(0.5f, 0f);
+            handRect.anchorMax = new Vector2(0.5f, 0f);
+            handRect.pivot = new Vector2(0.5f, 0f);
+            handRect.anchoredPosition = Vector2.zero;
+            handRect.sizeDelta = new Vector2(840f, 250f);
+            HandControllerUI handUI = handGo.AddComponent<HandControllerUI>();
+            handUI.Configure(handRect);
+
+            // 3. Diegetic 3D Deck/Graveyard Overlay + Floating Pills HUD + Modals + Lobby + Auto-Local Server
+            BoardDiegeticOverlay diegeticOverlay = hudCanvas.gameObject.AddComponent<BoardDiegeticOverlay>();
+            diegeticOverlay.Configure(cam, hudCanvas, plyDeckAnchor, oppDeckAnchor, plyGyAnchor, oppGyAnchor, slotViews, cardArtMat);
+
+            ExactMatchHUD exactHud = hudCanvas.gameObject.AddComponent<ExactMatchHUD>();
+            exactHud.Configure(hudCanvas, orbGlowSprite);
+
+            MatchChoiceModalsUI modals = hudCanvas.gameObject.AddComponent<MatchChoiceModalsUI>();
+            modals.Configure(hudCanvas);
+
+            ArcaneWsClient wsClient = controllersGo.AddComponent<ArcaneWsClient>();
+            LocalServerBootstrap serverBootstrap = controllersGo.AddComponent<LocalServerBootstrap>();
+            serverBootstrap.Configure(wsClient, true, 3001);
+
+            LobbyCameraController lobbyCam = cam.gameObject.AddComponent<LobbyCameraController>();
+            lobbyCam.Configure(cam, cam.transform.position, cam.transform.rotation);
+
+            // 4. Audio Manager, Lobby UI, VFX Manager, Targeting Arc & 3D Combat Links
+            ArenaAudioManager audioMgr = controllersGo.AddComponent<ArenaAudioManager>();
+
+            LobbyScreenUI lobbyUI = hudCanvas.gameObject.AddComponent<LobbyScreenUI>();
+            lobbyUI.Configure(hudCanvas, wsClient.ServerUrl, audioMgr, dayNight, lobbyCam);
+
+            ArenaVFXManager vfxMgr = controllersGo.AddComponent<ArenaVFXManager>();
+            vfxMgr.Configure(additiveParticleMat, shockwaveMat, slashMat, floatRootRect, cam, camShake);
+
+            GameObject arcGo = new GameObject("TargetingArcView");
+            arcGo.transform.SetParent(controllersGo.transform, false);
+            TargetingArcView arcView = arcGo.AddComponent<TargetingArcView>();
+            arcView.Configure(additiveParticleMat, shockwaveMat);
+
+            GameObject linksGo = new GameObject("CombatLinksOverlay3D");
+            linksGo.transform.SetParent(controllersGo.transform, false);
+            CombatLinksOverlay3D combatLinks = linksGo.AddComponent<CombatLinksOverlay3D>();
+            combatLinks.Configure(additiveParticleMat);
+
+            // 5. Remote Match Controller (Server-Authoritative Sync)
+            RemoteMatchController remoteCtrl = controllersGo.AddComponent<RemoteMatchController>();
+            remoteCtrl.Configure(
+                wsClient, cam, slotViews, dayNight, vfxMgr, arcView, combatLinks,
+                audioMgr, diegeticOverlay,
+                handUI, exactHud, null, modals,
+                cardFrameMat, cardArtMat, cardAuraMat,
+                plyFieldShrine, oppFieldShrine,
+                dnUi: dayNightUI, lobby: lobbyUI, lobbyCam: lobbyCam);
+        }
+
+        private static Text CreateHudText(
+            RectTransform parent,
+            string name,
+            Font font,
+            int fontSize,
+            FontStyle style,
+            TextAnchor align,
+            Color color,
+            string initialText,
+            Vector2 anchoredPos,
+            Vector2 size,
+            Vector2 anchor)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = anchor;
+            rect.anchoredPosition = anchoredPos;
+            rect.sizeDelta = size;
+            Text txt = go.AddComponent<Text>();
+            txt.font = font;
+            txt.fontSize = fontSize;
+            txt.fontStyle = style;
+            txt.alignment = align;
+            txt.color = color;
+            txt.text = initialText;
+            txt.raycastTarget = false;
+            return txt;
+        }
+
+        private static void CreateHeroMedallion(
+            RectTransform parent,
+            string name,
+            Vector2 anchoredPos,
+            Vector2 anchor,
+            Color fillCol,
+            Color rimCol,
+            Sprite orbSprite,
+            Font font,
+            string initialHp,
+            out Button button,
+            out Image glowImg,
+            out Text hpText)
+        {
+            GameObject rootGo = new GameObject(name);
+            rootGo.transform.SetParent(parent, false);
+            RectTransform rootRect = rootGo.AddComponent<RectTransform>();
+            rootRect.anchorMin = anchor;
+            rootRect.anchorMax = anchor;
+            rootRect.pivot = new Vector2(0.5f, 0.5f);
+            rootRect.anchoredPosition = anchoredPos;
+            rootRect.sizeDelta = new Vector2(64f, 64f);
+
+            GameObject glowGo = new GameObject("TargetGlow");
+            glowGo.transform.SetParent(rootRect, false);
+            RectTransform glowRect = glowGo.AddComponent<RectTransform>();
+            glowRect.anchorMin = Vector2.zero;
+            glowRect.anchorMax = Vector2.one;
+            glowRect.offsetMin = new Vector2(-10f, -10f);
+            glowRect.offsetMax = new Vector2(10f, 10f);
+            glowImg = glowGo.AddComponent<Image>();
+            glowImg.sprite = orbSprite;
+            glowImg.color = new Color(1f, 0.3f, 0.25f, 0f);
+            glowImg.raycastTarget = false;
+
+            Image bg = rootGo.AddComponent<Image>();
+            bg.sprite = orbSprite;
+            bg.color = fillCol;
+            Outline rim = rootGo.AddComponent<Outline>();
+            rim.effectColor = rimCol;
+            rim.effectDistance = new Vector2(2f, -2f);
+
+            button = rootGo.AddComponent<Button>();
+            button.targetGraphic = bg;
+
+            hpText = CreateHudText(rootRect, "HPValue", font, 24, FontStyle.Bold, TextAnchor.MiddleCenter,
+                Color.white, initialHp, Vector2.zero, new Vector2(60f, 40f), new Vector2(0.5f, 0.5f));
+            Outline hpOutline = hpText.gameObject.AddComponent<Outline>();
+            hpOutline.effectColor = new Color(0f, 0f, 0f, 0.92f);
+            hpOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+
+        private static VolumeProfile CreateOrUpdateVolumeProfile()
+        {
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath) != null)
+                AssetDatabase.DeleteAsset(VolumeProfilePath);
+
+            VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, VolumeProfilePath);
+
+            Tonemapping tonemapping = AddVolumeComponent<Tonemapping>(profile);
+            tonemapping.mode.overrideState = true;
+            tonemapping.mode.value = TonemappingMode.ACES;
+
+            Bloom bloom = AddVolumeComponent<Bloom>(profile);
+            bloom.intensity.overrideState = true;
+            bloom.intensity.value = 0.35f;
+            bloom.threshold.overrideState = true;
+            bloom.threshold.value = 0.90f;
+            bloom.scatter.overrideState = true;
+            bloom.scatter.value = 0.65f;
+
+            ColorAdjustments colorAdj = AddVolumeComponent<ColorAdjustments>(profile);
+            colorAdj.postExposure.overrideState = true;
+            colorAdj.postExposure.value = 0.08f;
+            colorAdj.contrast.overrideState = true;
+            colorAdj.contrast.value = 12f;
+            colorAdj.saturation.overrideState = true;
+            colorAdj.saturation.value = 10f;
+            colorAdj.colorFilter.overrideState = true;
+            colorAdj.colorFilter.value = new Color(1.0f, 0.99f, 0.97f);
+
+            Vignette vignette = AddVolumeComponent<Vignette>(profile);
+            vignette.intensity.overrideState = true;
+            vignette.intensity.value = 0.18f;
+            vignette.smoothness.overrideState = true;
+            vignette.smoothness.value = 0.42f;
+
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            return profile;
+        }
+
+        private static T AddVolumeComponent<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            T comp = profile.Add<T>(true);
+            comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+            AssetDatabase.AddObjectToAsset(comp, profile);
+            EditorUtility.SetDirty(comp);
+            return comp;
+        }
+
+        private static Texture2D LoadTexture(string path, TextureWrapMode wrapMode)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                bool needsReimport = importer.wrapMode != wrapMode ||
+                                     importer.maxTextureSize < 2048 ||
+                                     importer.filterMode != FilterMode.Trilinear ||
+                                     importer.anisoLevel < 8;
+                if (needsReimport)
+                {
+                    importer.wrapMode = wrapMode;
+                    importer.maxTextureSize = 2048;
+                    importer.filterMode = FilterMode.Trilinear;
+                    importer.anisoLevel = 8;
+                    importer.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static Texture2D LoadNormalTexture(string path)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.NormalMap)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static GameObject CreatePrimitive(
+            PrimitiveType type,
+            string name,
+            Transform parent,
+            Vector3 localPos,
+            Vector3 localScale,
+            Material mat,
+            bool withCollider = true)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            if (!withCollider)
+            {
+                Collider col = go.GetComponent<Collider>();
+                if (col != null) Object.DestroyImmediate(col);
+            }
+            Renderer r = go.GetComponent<Renderer>();
+            if (r != null && mat != null)
+                r.sharedMaterial = mat;
+            return go;
+        }
+
+        private static Mesh SaveMeshAsset(Mesh mesh, string assetPath)
+        {
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (existing != null)
+                AssetDatabase.DeleteAsset(assetPath);
+            AssetDatabase.CreateAsset(mesh, assetPath);
+            return mesh;
+        }
+
+        private static Material CreateLitMaterial(string path, Color baseColor, Texture2D albedo, Texture2D normal, float smoothness, float metallic, Vector2 tiling, float bumpScale = 0.65f)
+        {
+            Material mat = GetOrCreateMaterial(path, "Universal Render Pipeline/Lit");
+            mat.SetColor("_BaseColor", baseColor);
+            mat.SetTexture("_BaseMap", albedo);
+            mat.SetTextureScale("_BaseMap", tiling);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.SetFloat("_Metallic", metallic);
+            if (normal != null)
+            {
+                mat.SetTexture("_BumpMap", normal);
+                mat.SetTextureScale("_BumpMap", tiling);
+                mat.SetFloat("_BumpScale", bumpScale);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateBrazierPbrMaterial(string path, Material fallbackBronze)
+        {
+            Texture2D bc = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetStoreBrazierBc);
+            Texture2D nm = LoadNormalTexture(AssetStoreBrazierNm);
+            Texture2D mt = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetStoreBrazierMt);
+            if (bc == null) return fallbackBronze;
+
+            Material mat = GetOrCreateMaterial(path, "Universal Render Pipeline/Lit");
+            mat.SetColor("_BaseColor", new Color(0.90f, 0.84f, 0.76f, 1f));
+            mat.SetTexture("_BaseMap", bc);
+            mat.SetFloat("_Smoothness", 0.42f);
+            mat.SetFloat("_Metallic", mt != null ? 0.65f : 0.4f);
+            if (mt != null)
+            {
+                mat.SetTexture("_MetallicGlossMap", mt);
+                mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
+            if (nm != null)
+            {
+                mat.SetTexture("_BumpMap", nm);
+                mat.SetFloat("_BumpScale", 1.1f);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateEmissiveLitMaterial(string path, Color emissionColor)
+        {
+            Material mat = GetOrCreateMaterial(path, "Universal Render Pipeline/Lit");
+            mat.SetColor("_BaseColor", new Color(emissionColor.r, emissionColor.g, emissionColor.b, 1f));
+            mat.SetColor("_EmissionColor", emissionColor);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetFloat("_Smoothness", 0.5f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateWaterMaterial(string path, Texture2D normalMap)
+        {
+            Material mat = GetOrCreateMaterial(path, "ArcaneTavern/TempleCanalWater");
+            mat.SetColor("_ShallowColor", new Color(0.208f, 0.584f, 0.643f, 1f));
+            mat.SetColor("_DeepColor", new Color(0.086f, 0.322f, 0.400f, 1f));
+            mat.SetColor("_FoamColor", new Color(0.784f, 0.902f, 0.925f, 1f));
+            mat.SetColor("_SkyReflectColor", new Color(0.651f, 0.831f, 0.890f, 1f));
+            mat.SetTexture("_RippleNormalMap", normalMap);
+            mat.SetFloat("_WaveScale", 0.22f);
+            mat.SetFloat("_WaveSpeed", 0.032f);
+            mat.SetFloat("_NormalStrength", 0.48f);
+            mat.SetFloat("_SparkleIntensity", 0.95f);
+            mat.SetFloat("_SparklePower", 180.0f);
+            mat.SetFloat("_CausticStrength", 0.045f);
+            mat.SetFloat("_FoamWidth", 0.06f);
+            mat.SetFloat("_NightBlend", 0.0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateFoliageCutoutMaterial(string path, Texture2D leafTex)
+        {
+            Material mat = GetOrCreateMaterial(path, "Universal Render Pipeline/Lit");
+            mat.SetTexture("_BaseMap", leafTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Smoothness", 0.24f);
+            mat.SetFloat("_Metallic", 0.0f);
+            mat.SetFloat("_AlphaClip", 1.0f);
+            mat.SetFloat("_Cutoff", 0.40f);
+            mat.SetFloat("_Cull", 0.0f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.SetOverrideTag("RenderType", "TransparentCutout");
+            mat.renderQueue = (int)RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateTransparentTexturedUnlitMaterial(string path, Texture2D tex, Color color)
+        {
+            Material mat = GetOrCreateMaterial(path, "Universal Render Pipeline/Unlit");
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", color);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateAstrolabeSwirlMaterial(string path, Texture2D swirlMask, Color tint)
+        {
+            Material mat = GetOrCreateMaterial(path, "ArcaneTavern/AstrolabeSwirlVFX");
+            mat.SetTexture("_BaseMap", swirlMask);
+            mat.SetColor("_BaseColor", tint * 1.15f);
+            mat.SetFloat("_SwirlSpeed", 0.08f);
+            mat.SetFloat("_RingRadiusMin", 0.78f);
+            mat.SetFloat("_RingRadiusMax", 0.97f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateDoubleSidedAdditiveUnlitMaterial(string path, Texture2D maskTex, Color tint)
+        {
+            Material mat = GetOrCreateMaterial(path, "Universal Render Pipeline/Unlit");
+            mat.SetTexture("_BaseMap", maskTex);
+            mat.SetColor("_BaseColor", tint);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 2f);
+            mat.SetFloat("_Cull", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.One);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material CreateParticleMaterial(string path, Texture2D glowTex, bool additive)
+        {
+            Material mat = GetOrCreateMaterial(path, "Universal Render Pipeline/Particles/Unlit");
+            mat.SetTexture("_BaseMap", glowTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", additive ? 2f : 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", additive ? (int)BlendMode.One : (int)BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material GetOrCreateMaterial(string path, string shaderName)
+        {
+            Shader shader = Shader.Find(shaderName);
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader && shader != null)
+            {
+                mat.shader = shader;
+            }
+            return mat;
+        }
+
+        private static Texture2D CreateAstrolabeSwirlMask(string path)
+        {
+            const int size = 512;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 d = (new Vector2(x, y) - center) / (size * 0.5f);
+                    float r = d.magnitude;
+                    float a = Mathf.Atan2(d.y, d.x);
+
+                    // Clean minimalist ring track leaving the central play area completely unobstructed
+                    float trackHairline = Mathf.Exp(-Mathf.Pow((r - 0.88f) * 95f, 2f)) * 0.65f;
+                    float softBand = Mathf.Exp(-Mathf.Pow((r - 0.88f) * 18f, 2f)) * 0.22f;
+
+                    float alpha = Mathf.Clamp01(trackHairline + softBand);
+                    if (r > 0.98f || r < 0.76f) alpha = 0f;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false, TextureWrapMode.Clamp);
+        }
+
+        private static Texture2D CreateCardSlotPlaqueTexture(string path, bool isCenter)
+        {
+            const int w = 256;
+            const int h = 384;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+
+            float halfW = w * 0.5f - 10f;
+            float halfH = h * 0.5f - 10f;
+            float cornerR = 18f;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float px = Mathf.Abs(x - w * 0.5f);
+                    float py = Mathf.Abs(y - h * 0.5f);
+
+                    // Signed distance to rounded rectangle
+                    Vector2 q = new Vector2(px - (halfW - cornerR), py - (halfH - cornerR));
+                    float sdf = Mathf.Sqrt(Mathf.Max(q.x, 0f) * Mathf.Max(q.x, 0f) + Mathf.Max(q.y, 0f) * Mathf.Max(q.y, 0f))
+                              + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - cornerR;
+
+                    if (sdf > 2f)
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+
+                    // Frosted interior fill
+                    float insideAlpha = Mathf.Clamp01((-sdf) * 0.6f) * (isCenter ? 0.34f : 0.24f);
+                    // Crisp rounded border
+                    float border = Mathf.Exp(-Mathf.Pow(sdf * 0.48f, 2f)) * (isCenter ? 0.98f : 0.90f);
+                    // Ornate corner brackets
+                    bool nearCorner = px > halfW - 36f && py > halfH - 36f;
+                    float cornerAccent = (nearCorner && sdf > -9f && sdf <= 1.0f) ? 0.95f : 0f;
+
+                    // Center emblem (diamond crest or ring crest for CENTER slot)
+                    Vector2 d = new Vector2((x - w * 0.5f) / 48f, (y - h * 0.5f) / 48f);
+                    float dr = d.magnitude;
+                    float diamond = Mathf.Abs(d.x) + Mathf.Abs(d.y);
+                    float emblem = isCenter
+                        ? Mathf.Exp(-Mathf.Pow((dr - 0.68f) * 11f, 2f)) * 0.85f + Mathf.Exp(-Mathf.Pow((diamond - 0.42f) * 13f, 2f)) * 0.78f
+                        : Mathf.Exp(-Mathf.Pow((diamond - 0.36f) * 12f, 2f)) * 0.68f;
+
+                    float alpha = Mathf.Clamp01(insideAlpha + border + cornerAccent + emblem);
+                    float brightness = Mathf.Clamp01(0.74f + (border + cornerAccent + emblem) * 0.26f);
+                    tex.SetPixel(x, y, new Color(brightness, brightness, brightness, alpha));
+                }
+            }
+
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false, TextureWrapMode.Clamp);
+        }
+
+        private static Sprite CreateCapsuleFrameSprite(string path)
+        {
+            const int w = 128;
+            const int h = 384;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            float radius = w * 0.5f - 6f;
+            float halfBodyH = h * 0.5f - radius - 6f;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float px = Mathf.Abs(x - w * 0.5f);
+                    float py = Mathf.Max(0f, Mathf.Abs(y - h * 0.5f) - halfBodyH);
+                    float sdf = Mathf.Sqrt(px * px + py * py) - radius;
+
+                    if (sdf > 2f)
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+
+                    float aa = Mathf.Clamp01(1f - sdf * 0.6f);
+                    float outerGold = Mathf.Exp(-Mathf.Pow((sdf + 1.5f) * 0.75f, 2f));
+                    float innerGold = Mathf.Exp(-Mathf.Pow((sdf + 7.5f) * 1.1f, 2f)) * 0.45f;
+                    Color darkBg = new Color(0.06f, 0.09f, 0.15f, 0.88f);
+                    Color goldTrim = new Color(0.86f, 0.71f, 0.36f, 0.98f);
+
+                    Color c = Color.Lerp(darkBg, goldTrim, Mathf.Clamp01(outerGold + innerGold));
+                    c.a *= aa;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Sprite CreateSunIconSprite(string path)
+        {
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 d = (new Vector2(x, y) - c) / (size * 0.5f);
+                    float r = d.magnitude;
+                    float a = Mathf.Atan2(d.y, d.x);
+
+                    // Luminous core + dual filigree rings
+                    float core = Mathf.Clamp01((0.30f - r) * 18f);
+                    float halo = Mathf.Exp(-r * r * 5.5f) * 0.36f;
+                    float innerRing = Mathf.Exp(-Mathf.Pow((r - 0.37f) * 34f, 2f)) * 0.72f;
+                    float outerRing = Mathf.Exp(-Mathf.Pow((r - 0.46f) * 30f, 2f)) * 0.92f;
+
+                    // 16 alternating primary & secondary sharp sunburst rays
+                    float primaryRays = 0f;
+                    float secondaryRays = 0f;
+                    if (r > 0.44f && r < 0.96f)
+                    {
+                        float pTaper = Mathf.Clamp01(1f - (r - 0.44f) / 0.52f);
+                        float pLobe = Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 4f)), 10f);
+                        primaryRays = pLobe * pTaper * 0.98f;
+                    }
+                    if (r > 0.44f && r < 0.79f)
+                    {
+                        float sTaper = Mathf.Clamp01(1f - (r - 0.44f) / 0.35f);
+                        float sLobe = Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 4f)), 14f);
+                        secondaryRays = sLobe * sTaper * 0.80f;
+                    }
+
+                    float alpha = Mathf.Clamp01(core + halo + innerRing + outerRing + Mathf.Max(primaryRays, secondaryRays));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Sprite CreateMoonIconSprite(string path)
+        {
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c1 = new Vector2(size * 0.44f, size * 0.50f);
+            Vector2 c2 = new Vector2(size * 0.60f, size * 0.57f);
+            float r1 = size * 0.36f;
+            float r2 = size * 0.295f;
+
+            float EvaluateTwinkleStar(Vector2 p, Vector2 center, float radius)
+            {
+                float u = Mathf.Abs(p.x - center.x) / radius;
+                float v = Mathf.Abs(p.y - center.y) / radius;
+                float sdf = Mathf.Pow(u, 0.55f) + Mathf.Pow(v, 0.55f);
+                float spikes = Mathf.Clamp01((1.0f - sdf) * 3.4f);
+                float coreGlow = Mathf.Exp(-(u * u + v * v) * 12f) * 0.65f;
+                return Mathf.Clamp01(spikes + coreGlow);
+            }
+
+            Vector2 star1 = new Vector2(size * 0.70f, size * 0.68f);
+            Vector2 star2 = new Vector2(size * 0.80f, size * 0.44f);
+            Vector2 star3 = new Vector2(size * 0.61f, size * 0.79f);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x, y);
+                    float d1 = Vector2.Distance(p, c1);
+                    float d2 = Vector2.Distance(p, c2);
+                    float outerMask = Mathf.Clamp01((r1 - d1) * 0.75f + 0.5f);
+                    float cutMask = Mathf.Clamp01((d2 - r2) * 0.75f + 0.5f);
+                    float crescent = Mathf.Clamp01(outerMask * cutMask);
+
+                    // Subtle crescent outer glow + crisp inner rim
+                    float glow = Mathf.Exp(-Mathf.Pow(Mathf.Max(0f, d1 - r1) / (size * 0.08f), 2f)) * cutMask * 0.25f;
+
+                    float stars = Mathf.Max(
+                        EvaluateTwinkleStar(p, star1, size * 0.105f),
+                        Mathf.Max(
+                            EvaluateTwinkleStar(p, star2, size * 0.075f),
+                            EvaluateTwinkleStar(p, star3, size * 0.055f)));
+
+                    float alpha = Mathf.Clamp01(crescent + glow + stars);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Sprite CreateDiamondNodeSprite(string path)
+        {
+            const int size = 32;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Abs(x - size * 0.5f) / (size * 0.44f);
+                    float dy = Mathf.Abs(y - size * 0.5f) / (size * 0.44f);
+                    float alpha = Mathf.Clamp01((1f - (dx + dy)) * 6f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Sprite SaveSpriteAndImport(Texture2D tex, string path)
+        {
+            tex.Apply();
+            string fullPath = Path.GetFullPath(path);
+            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static Texture2D CreateDerivedNormalMap(string sourceImagePath, string outputNormalPath, float strength, TextureWrapMode wrapMode)
+        {
+            byte[] bytes = File.ReadAllBytes(Path.GetFullPath(sourceImagePath));
+            Texture2D src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            ImageConversion.LoadImage(src, bytes, false);
+
+            int w = src.width;
+            int h = src.height;
+            Color32[] pixels = src.GetPixels32();
+            Object.DestroyImmediate(src);
+
+            float[] lum = new float[w * h];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color32 p = pixels[i];
+                float baseLum = (p.r * 0.299f + p.g * 0.587f + p.b * 0.114f) / 255f;
+                int x = i % w;
+                int y = i / w;
+                float microGrain = (Mathf.PerlinNoise(x * 0.22f, y * 0.22f) - 0.5f) * 0.08f;
+                lum[i] = baseLum + microGrain;
+            }
+
+            Texture2D normalTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            Color32[] outPixels = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                int ym = (y - 1 + h) % h;
+                int yp = (y + 1) % h;
+                for (int x = 0; x < w; x++)
+                {
+                    int xm = (x - 1 + w) % w;
+                    int xp = (x + 1) % w;
+
+                    float tl = lum[ym * w + xm];
+                    float t  = lum[ym * w + x];
+                    float tr = lum[ym * w + xp];
+                    float l  = lum[y * w + xm];
+                    float r  = lum[y * w + xp];
+                    float bl = lum[yp * w + xm];
+                    float b  = lum[yp * w + x];
+                    float br = lum[yp * w + xp];
+
+                    float dx = (tr + 2f * r + br) - (tl + 2f * l + bl);
+                    float dy = (bl + 2f * b + br) - (tl + 2f * t + tr);
+                    Vector3 n = new Vector3(-dx * strength, -dy * strength, 1f).normalized;
+                    outPixels[y * w + x] = new Color32(
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((n.x * 0.5f + 0.5f) * 255f), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((n.y * 0.5f + 0.5f) * 255f), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((n.z * 0.5f + 0.5f) * 255f), 0, 255),
+                        255);
+                }
+            }
+
+            normalTex.SetPixels32(outPixels);
+            normalTex.Apply();
+
+            string fullPath = Path.GetFullPath(outputNormalPath);
+            File.WriteAllBytes(fullPath, normalTex.EncodeToPNG());
+            Object.DestroyImmediate(normalTex);
+
+            AssetDatabase.ImportAsset(outputNormalPath, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(outputNormalPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.wrapMode = wrapMode;
+                importer.maxTextureSize = 2048;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = 8;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(outputNormalPath);
+        }
+
+        private static Texture2D CreateLeafClusterTexture(string path)
+        {
+            const int size = 256;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color32[] clear = new Color32[size * size];
+            tex.SetPixels32(clear);
+
+            System.Random rng = new System.Random(42);
+            for (int i = 0; i < 18; i++)
+            {
+                float angle = Mathf.Lerp(-2.4f, 2.4f, i / 17f) + ((float)rng.NextDouble() - 0.5f) * 0.35f;
+                float dist = Mathf.Lerp(26f, 88f, (i % 3) / 2f) + (float)rng.NextDouble() * 14f;
+                Vector2 leafPos = new Vector2(size * 0.5f + Mathf.Sin(angle) * dist, size * 0.36f + Mathf.Cos(angle * 0.65f) * dist * 0.85f);
+                float leafLen = Mathf.Lerp(40f, 64f, (float)rng.NextDouble());
+                float leafWid = leafLen * 0.44f;
+                float shade = Mathf.Lerp(0.55f, 1.05f, (float)rng.NextDouble());
+                Color darkGreen = new Color(0.11f * shade, 0.25f * shade, 0.09f * shade, 1f);
+                Color brightGreen = new Color(0.26f * shade, 0.48f * shade, 0.16f * shade, 1f);
+                PaintLeaf(tex, size, leafPos, angle, leafLen, leafWid, darkGreen, brightGreen);
+            }
+
+            Vector2[] flowers = { new Vector2(96, 152), new Vector2(162, 146), new Vector2(128, 192) };
+            for (int f = 0; f < flowers.Length; f++)
+            {
+                PaintBlossom(tex, size, flowers[f], 7f, new Color(0.88f, 0.90f, 0.96f, 1f));
+            }
+
+            tex.Apply();
+            string fullPath = Path.GetFullPath(path);
+            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static void PaintLeaf(Texture2D tex, int size, Vector2 center, float angleRad, float length, float width, Color baseCol, Color tipCol)
+        {
+            float cos = Mathf.Cos(angleRad);
+            float sin = Mathf.Sin(angleRad);
+            int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - length));
+            int maxX = Mathf.Min(size - 1, Mathf.CeilToInt(center.x + length));
+            int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - length));
+            int maxY = Mathf.Min(size - 1, Mathf.CeilToInt(center.y + length));
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    float dx = x - center.x;
+                    float dy = y - center.y;
+                    float lx = dx * cos - dy * sin;
+                    float ly = dx * sin + dy * cos;
+                    float u = ly / (length * 0.5f);
+                    if (u < -1f || u > 1f) continue;
+
+                    float halfW = (width * 0.5f) * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u)) * (1f - u * 0.25f);
+                    if (Mathf.Abs(lx) <= halfW)
+                    {
+                        float vein = Mathf.Exp(-Mathf.Abs(lx) * 0.45f) * 0.14f;
+                        Color c = Color.Lerp(baseCol, tipCol, u * 0.5f + 0.5f);
+                        c.r = Mathf.Clamp01(c.r + vein * 0.6f);
+                        c.g = Mathf.Clamp01(c.g + vein);
+                        c.b = Mathf.Clamp01(c.b + vein * 0.4f);
+                        tex.SetPixel(x, y, c);
+                    }
+                }
+            }
+        }
+
+        private static void PaintBlossom(Texture2D tex, int size, Vector2 center, float radius, Color color)
+        {
+            int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - radius));
+            int maxX = Mathf.Min(size - 1, Mathf.CeilToInt(center.x + radius));
+            int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - radius));
+            int maxY = Mathf.Min(size - 1, Mathf.CeilToInt(center.y + radius));
+            for (int y = minY; y <= maxY; y++)
+            {
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (Vector2.Distance(new Vector2(x, y), center) <= radius)
+                        tex.SetPixel(x, y, color);
+                }
+            }
+        }
+
+        private static Mesh BuildFoliageClusterMesh(string name, int cardCount, float radiusXZ, float heightY, float cardScale, int seed)
+        {
+            Mesh mesh = new Mesh { name = name };
+            List<Vector3> verts = new List<Vector3>();
+            List<Vector3> norms = new List<Vector3>();
+            List<Vector2> uvs = new List<Vector2>();
+            List<int> tris = new List<int>();
+
+            System.Random rng = new System.Random(seed);
+            Vector3 canopyCenter = new Vector3(0f, heightY * 0.28f, 0f);
+
+            for (int i = 0; i < cardCount; i++)
+            {
+                float t = (float)i / Mathf.Max(1, cardCount - 1);
+                float azimuth = i * 2.3999632f + ((float)rng.NextDouble() - 0.5f) * 0.4f;
+                float rFrac = Mathf.Sqrt(t);
+                float r = rFrac * radiusXZ * Mathf.Lerp(0.55f, 1.0f, (float)rng.NextDouble());
+                float y = (1f - rFrac * 0.72f) * heightY * Mathf.Lerp(0.45f, 1.0f, (float)rng.NextDouble());
+
+                Vector3 pos = new Vector3(Mathf.Cos(azimuth) * r, y, Mathf.Sin(azimuth) * r);
+                Quaternion rot = Quaternion.Euler(
+                    Mathf.Lerp(-38f, 38f, (float)rng.NextDouble()),
+                    azimuth * Mathf.Rad2Deg + Mathf.Lerp(-35f, 35f, (float)rng.NextDouble()),
+                    Mathf.Lerp(-30f, 30f, (float)rng.NextDouble()));
+
+                float s = cardScale * Mathf.Lerp(0.75f, 1.25f, (float)rng.NextDouble());
+                Vector3[] corners =
+                {
+                    new Vector3(-0.5f * s, 0f, 0f),
+                    new Vector3( 0.5f * s, 0f, 0f),
+                    new Vector3( 0.5f * s, 1.0f * s, 0f),
+                    new Vector3(-0.5f * s, 1.0f * s, 0f)
+                };
+                Vector2[] quadUvs =
+                {
+                    new Vector2(0f, 0f),
+                    new Vector2(1f, 0f),
+                    new Vector2(1f, 1f),
+                    new Vector2(0f, 1f)
+                };
+
+                int baseIdx = verts.Count;
+                for (int c = 0; c < 4; c++)
+                {
+                    Vector3 wp = pos + rot * corners[c];
+                    verts.Add(wp);
+                    Vector3 radialNorm = (wp - canopyCenter).normalized;
+                    if (radialNorm.sqrMagnitude < 0.001f) radialNorm = Vector3.up;
+                    norms.Add(Vector3.Slerp(radialNorm, Vector3.up, 0.35f).normalized);
+                    uvs.Add(quadUvs[c]);
+                }
+
+                tris.Add(baseIdx); tris.Add(baseIdx + 2); tris.Add(baseIdx + 1);
+                tris.Add(baseIdx); tris.Add(baseIdx + 3); tris.Add(baseIdx + 2);
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildMinimalAstrolabeMesh(string meshName)
+        {
+            Mesh mesh = new Mesh { name = meshName };
+            List<Vector3> verts = new List<Vector3>();
+            List<Vector2> uvs = new List<Vector2>();
+            List<int> tris = new List<int>();
+
+            const int segments = 72;
+            AddBeveledRingBand(verts, uvs, tris, 1.97f, 2.07f, 0.020f, 0.018f, segments);
+            AddBeveledRingBand(verts, uvs, tris, 1.71f, 1.76f, 0.012f, 0.013f, segments);
+
+            // 4 subtle cardinal compass diamonds spanning the inlaid track
+            for (int c = 0; c < 4; c++)
+            {
+                float ang = c * (Mathf.PI * 0.5f);
+                Vector3 radDir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
+                Vector3 tanDir = new Vector3(-Mathf.Sin(ang), 0f, Mathf.Cos(ang));
+
+                Vector3 peak = radDir * 1.89f + new Vector3(0f, 0.020f, 0f);
+                Vector3 pInner = radDir * 1.69f;
+                Vector3 pOuter = radDir * 2.09f;
+                Vector3 pLeft = radDir * 1.89f - tanDir * 0.11f;
+                Vector3 pRight = radDir * 1.89f + tanDir * 0.11f;
+
+                AddFacetedTriangle(verts, uvs, tris, peak, pInner, pRight);
+                AddFacetedTriangle(verts, uvs, tris, peak, pRight, pOuter);
+                AddFacetedTriangle(verts, uvs, tris, peak, pOuter, pLeft);
+                AddFacetedTriangle(verts, uvs, tris, peak, pLeft, pInner);
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void AddBeveledRingBand(
+            List<Vector3> verts,
+            List<Vector2> uvs,
+            List<int> tris,
+            float innerR,
+            float outerR,
+            float bevelInset,
+            float heightY,
+            int segments)
+        {
+            int baseIdx = verts.Count;
+            float[] radii = { innerR, innerR + bevelInset, outerR - bevelInset, outerR };
+            float[] heights = { 0f, heightY, heightY, 0f };
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float u = (float)i / segments;
+                float theta = u * Mathf.PI * 2f;
+                float cos = Mathf.Cos(theta);
+                float sin = Mathf.Sin(theta);
+
+                for (int p = 0; p < 4; p++)
+                {
+                    verts.Add(new Vector3(radii[p] * cos, heights[p], radii[p] * sin));
+                    uvs.Add(new Vector2(u * 8f, p / 3f));
+                }
+            }
+
+            for (int i = 0; i < segments; i++)
+            {
+                int row0 = baseIdx + i * 4;
+                int row1 = baseIdx + (i + 1) * 4;
+                for (int p = 0; p < 3; p++)
+                {
+                    int v00 = row0 + p;
+                    int v01 = row0 + p + 1;
+                    int v10 = row1 + p;
+                    int v11 = row1 + p + 1;
+
+                    tris.Add(v00); tris.Add(v10); tris.Add(v11);
+                    tris.Add(v00); tris.Add(v11); tris.Add(v01);
+                }
+            }
+        }
+
+        private static void AddFacetedTriangle(
+            List<Vector3> verts,
+            List<Vector2> uvs,
+            List<int> tris,
+            Vector3 a,
+            Vector3 b,
+            Vector3 c)
+        {
+            int idx = verts.Count;
+            verts.Add(a);
+            verts.Add(b);
+            verts.Add(c);
+            uvs.Add(new Vector2(0.5f, 1f));
+            uvs.Add(new Vector2(0f, 0f));
+            uvs.Add(new Vector2(1f, 0f));
+            tris.Add(idx);
+            tris.Add(idx + 1);
+            tris.Add(idx + 2);
+        }
+
+        private static Texture2D CreateStoneTileNormal(string path)
+        {
+            const int size = 512;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            int cols = 4;
+            int rows = 4;
+            int cellW = size / cols;
+            int cellH = size / rows;
+
+            float[,] h = new float[size, size];
+            for (int y = 0; y < size; y++)
+            {
+                int row = y / cellH;
+                int localY = y % cellH;
+                int xOffset = (row % 2 == 1) ? cellW / 2 : 0;
+                for (int x = 0; x < size; x++)
+                {
+                    int sx = (x + xOffset) % size;
+                    int localX = sx % cellW;
+                    int edgeDist = Mathf.Min(Mathf.Min(localX, cellW - 1 - localX), Mathf.Min(localY, cellH - 1 - localY));
+                    float bevel = Mathf.Clamp01(edgeDist / 7f);
+                    float bump = Mathf.PerlinNoise(x * 0.08f, y * 0.08f) * 0.15f;
+                    h[x, y] = bevel * 0.85f + bump;
+                }
+            }
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = h[(x + 1) % size, y] - h[(x - 1 + size) % size, y];
+                    float dy = h[x, (y + 1) % size] - h[x, (y - 1 + size) % size];
+                    Vector3 n = new Vector3(-dx * 2.2f, -dy * 2.2f, 1f).normalized;
+                    tex.SetPixel(x, y, new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f));
+                }
+            }
+
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, true);
+        }
+
+        private static Texture2D CreateCarvedSandstoneAlbedo(string path)
+        {
+            const int size = 512;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            {
+                float seamY = (y < 3 || y >= size - 3) ? 0.78f : 1.0f;
+                for (int x = 0; x < size; x++)
+                {
+                    bool blockJoint = (x % 128 < 3) && (y > 8 && y < size - 8);
+                    float jointShade = blockJoint ? 0.82f : 1.0f;
+                    float grain = Mathf.PerlinNoise(x * 0.035f, y * 0.035f) * 0.09f + Mathf.PerlinNoise(x * 0.12f, y * 0.12f) * 0.04f;
+                    float v = (0.86f + grain - 0.06f) * seamY * jointShade;
+                    tex.SetPixel(x, y, new Color(v, v * 0.94f, v * 0.83f, 1f));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false);
+        }
+
+        private static Texture2D CreateWaterRippleNormal(string path)
+        {
+            const int size = 512;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float[,] h = new float[size, size];
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (float)y / size;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (float)x / size;
+                    float v = PeriodicValueNoise(nx * 6f, ny * 6f, 6) * 0.50f
+                            + PeriodicValueNoise(nx * 12f, ny * 12f, 12) * 0.28f
+                            + PeriodicValueNoise(nx * 24f, ny * 24f, 24) * 0.14f
+                            + PeriodicValueNoise(nx * 48f, ny * 48f, 48) * 0.08f;
+                    h[x, y] = v;
+                }
+            }
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = h[(x + 1) % size, y] - h[(x - 1 + size) % size, y];
+                    float dy = h[x, (y + 1) % size] - h[x, (y - 1 + size) % size];
+                    Vector3 n = new Vector3(-dx * 2.1f, -dy * 2.1f, 1f).normalized;
+                    tex.SetPixel(x, y, new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, true);
+        }
+
+        private static float PeriodicValueNoise(float x, float y, int period)
+        {
+            int x0 = Mathf.FloorToInt(x);
+            int y0 = Mathf.FloorToInt(y);
+            float fx = x - x0;
+            float fy = y - y0;
+            float sx = fx * fx * (3f - 2f * fx);
+            float sy = fy * fy * (3f - 2f * fy);
+
+            int ix0 = ((x0 % period) + period) % period;
+            int iy0 = ((y0 % period) + period) % period;
+            int ix1 = (ix0 + 1) % period;
+            int iy1 = (iy0 + 1) % period;
+
+            float v00 = Hash2D(ix0, iy0, period);
+            float v10 = Hash2D(ix1, iy0, period);
+            float v01 = Hash2D(ix0, iy1, period);
+            float v11 = Hash2D(ix1, iy1, period);
+
+            return Mathf.Lerp(Mathf.Lerp(v00, v10, sx), Mathf.Lerp(v01, v11, sx), sy);
+        }
+
+        private static float Hash2D(int x, int y, int salt)
+        {
+            float n = Mathf.Sin(x * 127.1f + y * 311.7f + salt * 74.7f) * 43758.5453123f;
+            return n - Mathf.Floor(n);
+        }
+
+        private static Texture2D CreateCardBackCompass(string path)
+        {
+            const int w = 256;
+            const int h = 384;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool border = x < 14 || x >= w - 14 || y < 14 || y >= h - 14;
+                    bool innerLine = (x >= 22 && x <= 26 || x >= w - 27 && x <= w - 23 || y >= 22 && y <= 26 || y >= h - 27 && y <= h - 23) && !border;
+
+                    Vector2 d = new Vector2((x - w * 0.5f) / 86f, (y - h * 0.5f) / 86f);
+                    float r = d.magnitude;
+                    float ang = Mathf.Atan2(d.y, d.x);
+                    float circle = Mathf.Exp(-Mathf.Pow((r - 0.75f) * 18f, 2f));
+                    float star = (r < 0.95f) ? Mathf.Pow(Mathf.Abs(Mathf.Cos(ang * 2f)), 14f) * (1f - r * 0.4f) : 0f;
+
+                    Color navy = new Color(0.08f, 0.13f, 0.24f, 1f);
+                    Color gold = new Color(0.86f, 0.70f, 0.32f, 1f);
+                    Color c = border ? new Color(0.18f, 0.16f, 0.14f, 1f) : Color.Lerp(navy, gold, Mathf.Clamp01((innerLine ? 1f : 0f) + circle + star));
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false);
+        }
+
+        private static Texture2D CreateLightShaftTexture(string path)
+        {
+            const int size = 256;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            {
+                float v = (float)y / (size - 1);
+                float verticalFade = Mathf.Sin(v * Mathf.PI);
+                verticalFade = Mathf.Pow(Mathf.Clamp01(verticalFade), 1.35f) * Mathf.Lerp(0.45f, 1.0f, v);
+
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (float)x / (size - 1);
+                    float centerDist = (u - 0.5f) * 2.0f;
+                    float horizFade = Mathf.Exp(-centerDist * centerDist * 3.8f);
+                    float edgeClamp = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Abs(centerDist)) * 4f));
+                    float rays = 0.72f + 0.28f * Mathf.Sin(u * Mathf.PI * 5f + 0.4f) * Mathf.Cos(u * Mathf.PI * 3f);
+
+                    float alpha = Mathf.Clamp01(verticalFade * horizFade * edgeClamp * rays);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false, TextureWrapMode.Clamp);
+        }
+
+        private static Texture2D CreateShockwaveRingTexture(string path)
+        {
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float r = Vector2.Distance(new Vector2(x, y), c) / (size * 0.5f);
+                    float mainRing = Mathf.Exp(-Mathf.Pow((r - 0.78f) * 16f, 2f));
+                    float innerSoft = Mathf.Exp(-Mathf.Pow((r - 0.58f) * 8f, 2f)) * 0.35f;
+                    float alpha = Mathf.Clamp01(mainRing + innerSoft);
+                    if (r > 0.98f) alpha = 0f;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false, TextureWrapMode.Clamp);
+        }
+
+        private static Texture2D CreateCombatSlashTexture(string path)
+        {
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 d = (new Vector2(x, y) - c) / (size * 0.5f);
+                    float r = d.magnitude;
+                    float a = Mathf.Atan2(d.y, d.x);
+                    float angularMask = Mathf.Clamp01(1f - Mathf.Abs(a) / 1.45f);
+                    float thickness = Mathf.Lerp(14f, 42f, 1f - angularMask);
+                    float arcBand = Mathf.Exp(-Mathf.Pow((r - 0.66f) * thickness, 2f));
+                    float alpha = Mathf.Clamp01(arcBand * Mathf.Pow(angularMask, 0.65f));
+                    if (r > 0.98f) alpha = 0f;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false, TextureWrapMode.Clamp);
+        }
+
+        private static Texture2D CreateSoftParticleTexture(string path)
+        {
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dist = Vector2.Distance(new Vector2(x, y), c) / (size * 0.5f);
+                    float alpha = Mathf.Pow(Mathf.Clamp01(1f - dist), 2.2f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return SaveTextureAndImport(tex, path, false);
+        }
+
+        private static Sprite CreateCircleSprite(string path)
+        {
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+            float radius = size * 0.44f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dist = Vector2.Distance(new Vector2(x, y), c);
+                    float alpha = Mathf.Clamp01((radius - dist) * 0.65f + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            return SaveSpriteAndImport(tex, path);
+        }
+
+        private static Texture2D SaveTextureAndImport(Texture2D tex, string assetPath, bool isNormalMap, TextureWrapMode wrapMode = TextureWrapMode.Repeat)
+        {
+            string fullPath = Path.GetFullPath(assetPath);
+            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = isNormalMap ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                importer.wrapMode = wrapMode;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        private static void SetBuildScene(string scenePath)
+        {
+            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            bool found = false;
+            for (int i = 0; i < scenes.Count; i++)
+            {
+                if (scenes[i].path == scenePath)
+                {
+                    scenes[i].enabled = true;
+                    found = true;
+                }
+            }
+            if (!found)
+                scenes.Insert(0, new EditorBuildSettingsScene(scenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void EnsureFolder(string folderPath)
+        {
+            if (AssetDatabase.IsValidFolder(folderPath)) return;
+            string parent = Path.GetDirectoryName(folderPath)?.Replace("\\", "/");
+            string name = Path.GetFileName(folderPath);
+            if (!string.IsNullOrEmpty(parent))
+                AssetDatabase.CreateFolder(parent, name);
+        }
+    }
+}
