@@ -87,26 +87,15 @@ namespace ArcaneTavern.UI
         private GameObject _promptBanner;
         private Text _promptText;
         private GameObject _previewRoot;
-        private Image _previewFrameImg;
-        private RawImage _previewArtImg;
-        private Text _previewCostText;
-        private Text _previewTitleText;
-        private Text _previewTypeText;
-        private Text _previewStatsText;
-        private Text _previewKeywordsText;
-        private Text _previewDescText;
+        private PaintedCardFace _previewFace;
         private GameObject _logDrawer;
         private Text _logContentText;
         private readonly List<string> _logLines = new List<string>();
 
         // Opponent Card Reveal + Emotes + Speech Bubbles + Toast Banner
         private GameObject _oppRevealRoot;
-        private Image _oppRevealFrameImg;
-        private RawImage _oppRevealArtImg;
+        private PaintedCardFace _revealFace;
         private Text _oppRevealActionText;
-        private Text _oppRevealTitleText;
-        private Text _oppRevealCostText;
-        private Text _oppRevealStatsText;
         private float _oppRevealHideTime = -1f;
 
         private Button _emoteToggleBtn;
@@ -573,40 +562,7 @@ namespace ArcaneTavern.UI
                 new Color(0.95f, 0.78f, 0.32f, 0.95f), false);
             UiFactory.AddDepthShadow(root.gameObject, 4f);
             _previewRoot = root.gameObject;
-            _previewFrameImg = root.gameObject.GetComponent<Image>();
-
-            GameObject artGo = new GameObject("PreviewArtwork");
-            artGo.transform.SetParent(root, false);
-            RectTransform artRect = artGo.AddComponent<RectTransform>();
-            artRect.anchorMin = new Vector2(0.07f, 0.50f);
-            artRect.anchorMax = new Vector2(0.93f, 0.94f);
-            artRect.offsetMin = Vector2.zero;
-            artRect.offsetMax = Vector2.zero;
-            _previewArtImg = artGo.AddComponent<RawImage>();
-            _previewArtImg.raycastTarget = false;
-
-            UiFactory.CreatePanel(root, "TextBacking",
-                new Vector2(0.06f, 0.04f), new Vector2(0.94f, 0.48f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero,
-                new Color(0.05f, 0.06f, 0.11f, 0.92f), null, false);
-
-            _previewCostText = UiFactory.CreateFixedText(root, "Cost", font, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.45f, 0.88f, 1f, 1f), "0", new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(36f, 36f));
-            _previewTitleText = UiFactory.CreateFixedText(root, "Title", font, 16, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.94f, 0.80f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 170f), new Vector2(240f, 26f));
-            _previewTypeText = UiFactory.CreateFixedText(root, "Type", font, 12, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Color(0.75f, 0.84f, 0.96f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 148f), new Vector2(240f, 20f));
-            _previewStatsText = UiFactory.CreateFixedText(root, "Stats", font, 15, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.84f, 0.38f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 124f), new Vector2(240f, 24f));
-            _previewKeywordsText = UiFactory.CreateFixedText(root, "Keywords", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.56f, 0.94f, 0.72f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 100f), new Vector2(240f, 22f));
-
-            _previewDescText = UiFactory.CreateText(root, "Description", font, 13, FontStyle.Normal, TextAnchor.UpperCenter,
-                new Color(0.90f, 0.92f, 0.96f, 0.98f), "",
-                new Vector2(0.08f, 0.05f), new Vector2(0.92f, 0.25f), Vector2.zero, Vector2.zero);
-            _previewDescText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _previewDescText.verticalOverflow = VerticalWrapMode.Truncate;
-
+            _previewFace = new PaintedCardFace(root, font);
             _previewRoot.SetActive(false);
         }
 
@@ -651,7 +607,7 @@ namespace ArcaneTavern.UI
                 new Color(1f, 0.56f, 0.32f, 0.95f), false);
             UiFactory.AddDepthShadow(revRoot.gameObject, 4f);
             _oppRevealRoot = revRoot.gameObject;
-            _oppRevealFrameImg = revRoot.GetComponent<Image>();
+            _revealFace = new PaintedCardFace(revRoot, font);
 
             RectTransform hdrPill = UiFactory.CreatePill(revRoot, "RevealTag",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
@@ -660,23 +616,6 @@ namespace ArcaneTavern.UI
             _oppRevealActionText = UiFactory.CreateText(hdrPill, "Lbl", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
                 Color.white, "คู่ต่อสู้เล่นการ์ด", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            GameObject revArtGo = new GameObject("RevealArt");
-            revArtGo.transform.SetParent(revRoot, false);
-            RectTransform revArtRect = revArtGo.AddComponent<RectTransform>();
-            revArtRect.anchorMin = new Vector2(0.08f, 0.36f);
-            revArtRect.anchorMax = new Vector2(0.92f, 0.90f);
-            revArtRect.offsetMin = Vector2.zero;
-            revArtRect.offsetMax = Vector2.zero;
-            _oppRevealArtImg = revArtGo.AddComponent<RawImage>();
-            _oppRevealArtImg.raycastTarget = false;
-
-            _oppRevealCostText = UiFactory.CreateFixedText(revRoot, "Cost", font, 18, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.45f, 0.88f, 1f, 1f), "0", new Vector2(1f, 1f), new Vector2(-22f, -24f), new Vector2(32f, 32f));
-            _oppRevealTitleText = UiFactory.CreateFixedText(revRoot, "Title", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.94f, 0.80f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(188f, 34f));
-            _oppRevealTitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _oppRevealStatsText = UiFactory.CreateFixedText(revRoot, "Stats", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.92f, 0.84f, 0.56f, 1f), "", new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(188f, 26f));
             _oppRevealRoot.SetActive(false);
 
             // 2. Compact Emote Button tucked neatly beside Player Nameplate
@@ -852,26 +791,7 @@ namespace ArcaneTavern.UI
             _oppRevealRoot.SetActive(true);
             _oppRevealHideTime = Time.unscaledTime + duration;
             if (_oppRevealActionText != null) _oppRevealActionText.text = string.IsNullOrEmpty(actionLabel) ? "คู่ต่อสู้เล่นการ์ด" : actionLabel;
-            if (_oppRevealCostText != null) _oppRevealCostText.text = def.cost.ToString();
-            if (_oppRevealTitleText != null) _oppRevealTitleText.text = ArcaneLocale.GetCardName(def);
-            if (_oppRevealStatsText != null)
-            {
-                _oppRevealStatsText.text = def.IsCreature
-                    ? $"⚔ {def.attack}   ♥ {def.health}"
-                    : (def.IsField ? $"สนาม: {def.fieldBiome}" : "เวทมนตร์");
-            }
-            if (_oppRevealFrameImg != null)
-            {
-                Sprite f = StreamingCardCatalog.GetPaintedFrameSprite(def.rarity, def.IsCreature);
-                if (f != null) { _oppRevealFrameImg.sprite = f; _oppRevealFrameImg.type = Image.Type.Simple; _oppRevealFrameImg.color = Color.white; }
-                else { _oppRevealFrameImg.sprite = FantasyUiArt.PanelSprite; _oppRevealFrameImg.type = Image.Type.Sliced; _oppRevealFrameImg.color = new Color(0.08f, 0.09f, 0.14f, 0.96f); }
-            }
-            if (_oppRevealArtImg != null)
-            {
-                Texture2D tex = StreamingCardCatalog.GetCardArtTexture(cardId);
-                _oppRevealArtImg.texture = tex;
-                _oppRevealArtImg.color = tex != null ? Color.white : def.GetAccentColor();
-            }
+            _revealFace.Bind(def);
         }
 
         public void ShowEmoteBubble(bool isOpponent, string text, float duration = 2.6f)
@@ -1453,38 +1373,9 @@ namespace ArcaneTavern.UI
             if (def == null) return;
 
             _previewRoot.SetActive(true);
-            if (_previewFrameImg != null)
-            {
-                Sprite f = StreamingCardCatalog.GetPaintedFrameSprite(def.rarity, def.IsCreature);
-                if (f != null) { _previewFrameImg.sprite = f; _previewFrameImg.type = Image.Type.Simple; _previewFrameImg.color = Color.white; }
-                else { _previewFrameImg.sprite = FantasyUiArt.PanelSprite; _previewFrameImg.type = Image.Type.Sliced; _previewFrameImg.color = new Color(0.08f, 0.09f, 0.14f, 0.96f); }
-            }
-            if (_previewArtImg != null)
-            {
-                Texture2D tex = StreamingCardCatalog.GetCardArtTexture(cardId);
-                _previewArtImg.texture = tex;
-                _previewArtImg.color = tex != null ? Color.white : def.GetAccentColor();
-            }
-
-            _previewCostText.text = def.cost.ToString();
-            _previewTitleText.text = ArcaneLocale.GetCardName(def);
-            _previewTypeText.text = $"{def.type} • {def.rarity} • {def.color}";
-
-            if (def.IsCreature)
-            {
-                int atk = effStats != null ? effStats.attack : (minion != null ? minion.attack : def.attack);
-                int hp = effStats != null ? effStats.health : (minion != null ? minion.health : def.health);
-                int armor = effStats != null ? effStats.armor : (minion != null ? minion.armor : def.baseArmor);
-                _previewStatsText.text = armor > 0 ? $"⚔ {atk}   ❤ {hp}   🛡 {armor}" : $"⚔ {atk}   ❤ {hp}";
-            }
-            else
-            {
-                _previewStatsText.text = def.IsField ? $"{ArcaneLocale.T("สนาม:", "Field:")} {def.fieldBiome}" : ArcaneLocale.T("เวทมนตร์", "Spell");
-            }
-
-            List<string> kws = effStats?.keywords ?? minion?.keywords ?? def.keywords;
-            _previewKeywordsText.text = kws != null && kws.Count > 0 ? string.Join(" • ", kws) : "";
-            _previewDescText.text = ArcaneLocale.GetCardDescription(def);
+            _previewFace.Bind(def, effStats?.attack ?? minion?.attack,
+                effStats?.health ?? minion?.health, effStats?.armor ?? minion?.armor,
+                effStats?.keywords ?? minion?.keywords);
         }
 
         public void HideHoverPreview()

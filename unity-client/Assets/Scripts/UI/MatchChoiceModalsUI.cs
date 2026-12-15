@@ -1020,29 +1020,11 @@ namespace ArcaneTavern.UI
             hlRect.offsetMax = new Vector2(4f, 4f);
             highlightRim = hlRect.GetComponent<Image>();
 
-            GameObject artGo = new GameObject("Art");
-            artGo.transform.SetParent(root, false);
-            RectTransform artRect = artGo.AddComponent<RectTransform>();
-            artRect.anchorMin = new Vector2(0.06f, 0.28f);
-            artRect.anchorMax = new Vector2(0.94f, 0.94f);
-            artRect.offsetMin = Vector2.zero;
-            artRect.offsetMax = Vector2.zero;
-            RawImage raw = artGo.AddComponent<RawImage>();
-            Texture2D tex = StreamingCardCatalog.GetCardArtTexture(cardId);
-            raw.texture = tex;
-            raw.color = tex != null ? Color.white : (def != null ? def.GetAccentColor() : Color.gray);
-            raw.raycastTarget = false;
-
-            string title = def != null ? (string.IsNullOrEmpty(def.name) ? def.nameEn : def.name) : cardId;
-            Text lbl = UiFactory.CreateText(root, "Name", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                Color.white, title, new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.26f), Vector2.zero, Vector2.zero);
-            lbl.resizeTextForBestFit = true;
-            lbl.resizeTextMinSize = 8;
-            lbl.resizeTextMaxSize = 12;
-
-            UiFactory.CreateFixedText(root, "Cost", font, 16, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.45f, 0.88f, 1f, 1f), def != null ? def.cost.ToString() : "0",
-                new Vector2(0f, 1f), new Vector2(18f, -18f), new Vector2(28f, 28f));
+            if (def != null)
+                new PaintedCardFace(root, font).Bind(def);
+            else
+                UiFactory.CreateText(root, "Unknown", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    Color.white, cardId, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             tagText = UiFactory.CreateFixedText(root, "Tag", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Color(1f, 0.92f, 0.42f, 1f), "", new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(w - 10f, 28f));

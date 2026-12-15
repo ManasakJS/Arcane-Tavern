@@ -63,6 +63,7 @@ namespace ArcaneTavern.UI
         public event Action OnStartTutorial;
 
         private GameObject _root;
+        private LobbyHudSkin _skin;
         private Font _font;
 
         // Catalog & selection state
@@ -159,7 +160,7 @@ namespace ArcaneTavern.UI
         private Text _manaCurvePipsText;
         private RectTransform _deckCardsContent;
         private readonly List<GameObject> _deckCardRowItems = new List<GameObject>();
-        private CardPreviewWidget _deckCardPreview;
+        private PaintedCardFace _deckCardPreview;
 
         // Builder page state & widgets
         private EngineDeckPreset _builderDraft;
@@ -201,12 +202,9 @@ namespace ArcaneTavern.UI
             public Button Btn;
             public Image BgImg;
             public Outline Rim;
-            public RawImage ArtImg;
-            public Text CostText;
+            public PaintedCardFace Face;
             public Text CopyCountText;
             public Image CopyCountBg;
-            public Text NameText;
-            public Text SubText;
             public string CardId;
         }
 
@@ -220,7 +218,7 @@ namespace ArcaneTavern.UI
         private readonly Dictionary<string, Image> _colTypeBtnBgs = new Dictionary<string, Image>();
         private readonly Dictionary<string, Image> _colRarityBtnBgs = new Dictionary<string, Image>();
         private readonly CollectionSlotItem[] _colSlots = new CollectionSlotItem[CollectionPageSize];
-        private CardPreviewWidget _colCardPreview;
+        private PaintedCardFace _colCardPreview;
         private Button _colPracticeBtn;
         private Image _colPracticeBg;
         private Text _colPracticeText;
@@ -306,30 +304,13 @@ namespace ArcaneTavern.UI
         private Button _authSignOutBtn;
         private Button _authSyncDecksBtn;
 
-        private sealed class CardPreviewWidget
-        {
-            public Image FrameImg;
-            public RawImage ArtImg;
-            public Text CostText;
-            public Text TitleText;
-            public Text SubTitleText;
-            public Text TypeText;
-            public Text StatsText;
-            public Text KeywordsText;
-            public Text DescText;
-        }
-
         private sealed class CollectionSlotItem
         {
             public GameObject Root;
             public Button Btn;
             public Image BgImg;
             public Outline Rim;
-            public RawImage ArtImg;
-            public Image ColorDot;
-            public Text CostText;
-            public Text NameText;
-            public Text SubText;
+            public PaintedCardFace Face;
             public string CardId;
         }
 
@@ -437,6 +418,7 @@ namespace ArcaneTavern.UI
 
         public void Hide()
         {
+            CloseExitDialog();
             if (_pvpModalRoot != null) _pvpModalRoot.SetActive(false);
             if (_deckCodeModalRoot != null) _deckCodeModalRoot.SetActive(false);
             if (_packRevealModalRoot != null) _packRevealModalRoot.SetActive(false);
@@ -447,7 +429,9 @@ namespace ArcaneTavern.UI
         public void SetActiveTab(string tab)
         {
             EnsureBuilt();
+            CloseExitDialog();
             string normalized = NormalizeTab(tab);
+            bool changed = _activeTab != normalized;
             _activeTab = normalized;
 
             foreach (var kv in _pageRoots)
@@ -456,16 +440,16 @@ namespace ArcaneTavern.UI
                     kv.Value.SetActive(string.Equals(kv.Key, normalized, StringComparison.OrdinalIgnoreCase));
             }
 
+            if (changed && _pageRoots.TryGetValue(normalized, out var page) && page)
+                _skin.Reveal(page);
+
             string highlightTab = normalized == "builder" ? "decks" : normalized;
             foreach (var kv in _navBgs)
             {
                 bool active = string.Equals(kv.Key, highlightTab, StringComparison.OrdinalIgnoreCase);
-                if (kv.Value != null)
-                    kv.Value.color = active
-                        ? new Color(0.86f, 0.64f, 0.18f, 0.96f)
-                        : new Color(0.10f, 0.13f, 0.20f, 0.88f);
+                if (kv.Value != null) _skin.Select(kv.Value, active);
                 if (_navTexts.TryGetValue(kv.Key, out Text txt) && txt != null)
-                    txt.color = active ? new Color(0.08f, 0.05f, 0.02f, 1f) : new Color(0.90f, 0.93f, 0.98f, 1f);
+                    txt.color = active ? new Color(.72f, 1f, 1f) : new Color(1f, .90f, .70f);
             }
 
             if (normalized != "home" && _pvpModalRoot != null)
@@ -533,16 +517,16 @@ namespace ArcaneTavern.UI
             rootRect.offsetMax = Vector2.zero;
             _root = rootGo;
 
-            BuildTopHeader(rootRect);
+            Button[] tabOrder = BuildTopHeader(rootRect);
 
             // Main content region leaves right margin (164px) unobstructed for ArenaDayNightUI capsule
             GameObject contentGo = new GameObject("LobbyContentRegion");
             contentGo.transform.SetParent(rootRect, false);
             RectTransform contentRect = contentGo.AddComponent<RectTransform>();
-            contentRect.anchorMin = Vector2.zero;
-            contentRect.anchorMax = Vector2.one;
-            contentRect.offsetMin = new Vector2(40f, 24f);
-            contentRect.offsetMax = new Vector2(-164f, -98f);
+            contentRect.anchorMin = new Vector2(.5f, 0f);
+            contentRect.anchorMax = new Vector2(.5f, 1f);
+            contentRect.offsetMin = new Vector2(-858f, 24f);
+            contentRect.offsetMax = new Vector2(858f, -98f);
 
             BuildHomePage(contentRect);
             BuildPvePage(contentRect);
@@ -556,6 +540,9 @@ namespace ArcaneTavern.UI
             BuildDeckCodeModal(rootRect);
             BuildPackRevealModal(rootRect);
             BuildAuthModal(rootRect);
+            BuildExitDialog(rootRect, contentRect);
+            _skin = rootGo.AddComponent<LobbyHudSkin>();
+            _skin.Install(tabOrder);
 
             ArcaneLocale.OnLocaleChanged -= HandleLocaleChanged;
             ArcaneLocale.OnLocaleChanged += HandleLocaleChanged;
@@ -574,7 +561,7 @@ namespace ArcaneTavern.UI
             SetActiveTab(_activeTab);
         }
 
-        private void BuildTopHeader(RectTransform parent)
+        private Button[] BuildTopHeader(RectTransform parent)
         {
             // Build Version Pill centered cleanly above LobbyTopHeader
             RectTransform verPill = UiFactory.CreatePill(
@@ -590,15 +577,15 @@ namespace ArcaneTavern.UI
 
             RectTransform header = UiFactory.CreatePanel(
                 parent, "LobbyTopHeader",
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -20f), new Vector2(-72f, 66f),
+                new Vector2(.5f, 1f), new Vector2(.5f, 1f), new Vector2(.5f, 1f),
+                new Vector2(0f, -20f), new Vector2(1848f, 66f),
                 new Color(0.05f, 0.07f, 0.12f, 0.88f),
                 new Color(0.88f, 0.72f, 0.34f, 0.82f), true);
 
             // Brand crest button
             Button brandBtn = UiFactory.CreateButton(
-                header, "BrandCrestBtn", _font, "✦ PROJECT ARCANE TCG", 16,
-                new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(260f, 42f),
+                header, "BrandCrestBtn", _font, "PROJECT ARCANE TCG", 16,
+                new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(250f, 50f),
                 new Color(0.11f, 0.09f, 0.06f, 0.92f), new Color(1f, 0.90f, 0.52f, 1f),
                 new Color(0.92f, 0.74f, 0.30f, 0.85f), out _, out _);
             brandBtn.onClick.AddListener(() => { PlayClick(); SetActiveTab("home"); });
@@ -606,15 +593,17 @@ namespace ArcaneTavern.UI
             // 7 Navigation tabs
             string[] tabKeys = { "home", "pve", "shop", "decks", "collection", "settings", "howto" };
             string[] tabLabels = { "เล่น", "เนื้อเรื่อง", "ร้านค้า", "คลังเด็ค", "คลังการ์ด", "ตั้งค่า", "วิธีเล่น" };
+            var tabOrder = new Button[tabKeys.Length];
             for (int i = 0; i < tabKeys.Length; i++)
             {
                 string key = tabKeys[i];
                 Button tabBtn = UiFactory.CreateButton(
-                    header, $"NavTab_{key}", _font, tabLabels[i], 13,
-                    new Vector2(0f, 0.5f), new Vector2(286f + i * 94f, 0f), new Vector2(88f, 40f),
+                    header, $"NavTab_{key}", _font, tabLabels[i], 16,
+                    new Vector2(0f, 0.5f), new Vector2(280f + i * 122f, 0f), new Vector2(108f, 50f),
                     new Color(0.10f, 0.13f, 0.20f, 0.88f), new Color(0.90f, 0.93f, 0.98f, 1f),
                     new Color(0.68f, 0.56f, 0.30f, 0.65f), out Image bg, out Text lbl);
                 tabBtn.onClick.AddListener(() => { PlayClick(); SetActiveTab(key); });
+                tabOrder[i] = tabBtn;
                 _navButtons[key] = tabBtn;
                 _navBgs[key] = bg;
                 _navTexts[key] = lbl;
@@ -623,7 +612,7 @@ namespace ArcaneTavern.UI
             // Locale Toggle Pill (TH / EN)
             _localeToggleBtn = UiFactory.CreateButton(
                 header, "LocaleToggleBtn", _font, ArcaneLocale.IsEnglish ? "EN" : "ไทย", 12,
-                new Vector2(1f, 0.5f), new Vector2(-510f, 0f), new Vector2(78f, 38f),
+                new Vector2(1f, 0.5f), new Vector2(-524f, 0f), new Vector2(68f, 38f),
                 new Color(0.14f, 0.18f, 0.28f, 0.94f), new Color(1f, 0.92f, 0.64f, 1f),
                 new Color(0.88f, 0.72f, 0.34f, 0.72f), out _, out _localeToggleText);
             _localeToggleBtn.onClick.AddListener(() =>
@@ -635,7 +624,7 @@ namespace ArcaneTavern.UI
             // Account Profile / Auth Modal Pill
             _accountBtn = UiFactory.CreateButton(
                 header, "AccountBtn", _font, "บัญชี: Guest", 12,
-                new Vector2(1f, 0.5f), new Vector2(-348f, 0f), new Vector2(154f, 38f),
+                new Vector2(1f, 0.5f), new Vector2(-356f, 0f), new Vector2(154f, 38f),
                 new Color(0.11f, 0.16f, 0.24f, 0.94f), new Color(0.88f, 0.96f, 1f, 1f),
                 new Color(0.45f, 0.74f, 0.96f, 0.78f), out _accountBg, out _accountBtnText);
             _accountBtn.onClick.AddListener(() => { PlayClick(); OpenAuthModal(); });
@@ -644,7 +633,7 @@ namespace ArcaneTavern.UI
             RectTransform connPill = UiFactory.CreatePill(
                 header, "ConnectionStatusPill",
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-116f, 0f), new Vector2(224f, 38f),
+                new Vector2(-126f, 0f), new Vector2(196f, 38f),
                 new Color(0.08f, 0.11f, 0.17f, 0.92f),
                 new Color(0.45f, 0.58f, 0.74f, 0.7f), false);
             _headerConnBg = connPill.GetComponent<Image>();
@@ -653,38 +642,42 @@ namespace ArcaneTavern.UI
                 new Color(1f, 0.80f, 0.38f, 1f), "○ กำลังเชื่อมต่อ...",
                 Vector2.zero, Vector2.one, new Vector2(8f, 2f), new Vector2(-8f, -2f));
 
+            _headerConnText.resizeTextForBestFit = true;
+            _headerConnText.resizeTextMinSize = 9;
+            _headerConnText.resizeTextMaxSize = 12;
             _headerReconnectBtn = UiFactory.CreateButton(
                 header, "ReconnectBtn", _font, "เชื่อมต่อใหม่", 12,
-                new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(96f, 38f),
+                new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(96f, 38f),
                 new Color(0.16f, 0.24f, 0.38f, 0.95f), Color.white,
                 new Color(0.45f, 0.72f, 0.96f, 0.80f), out _, out _);
             _headerReconnectBtn.onClick.AddListener(() => { PlayClick(); OnReconnectClicked?.Invoke(); });
+            return tabOrder;
         }
 
         private void BuildHomePage(RectTransform contentRoot)
         {
             RectTransform page = CreatePageRoot(contentRoot, "home");
 
-            // Left-anchored 540px obsidian-gold panel so the 3D Temple Bridge & Canals shine on the right
+            // Leave the valley and the mage visible to the right of the play panel.
             RectTransform panel = UiFactory.CreatePanel(
                 page, "HomeLeftPanel",
-                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(0f, 0f), new Vector2(540f, 820f),
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(-48f, -18f), new Vector2(540f, 820f),
                 new Color(0.05f, 0.07f, 0.12f, 0.84f),
                 new Color(0.88f, 0.72f, 0.34f, 0.85f), true);
 
             UiFactory.CreateFixedText(panel, "Eyebrow", _font, 12, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.95f, 0.78f, 0.36f, 1f), "✦ THE SEVEN CRESTS",
-                new Vector2(0f, 1f), new Vector2(28f, -30f), new Vector2(360f, 22f));
+                new Color(0.95f, 0.78f, 0.36f, 1f), "THE SEVEN CRESTS",
+                new Vector2(0f, 1f), new Vector2(28f, -17f), new Vector2(360f, 22f));
 
-            UiFactory.CreateFixedText(panel, "HeroTitle", _font, 32, FontStyle.Bold, TextAnchor.MiddleLeft,
+            UiFactory.CreateFixedText(panel, "HeroTitle", _font, 30, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(1f, 0.93f, 0.72f, 1f), "PROJECT ARCANE TCG",
-                new Vector2(0f, 1f), new Vector2(28f, -64f), new Vector2(484f, 42f));
+                new Vector2(0f, 1f), new Vector2(28f, -40f), new Vector2(398f, 42f));
 
             UiFactory.CreateFixedText(panel, "HeroSub", _font, 13, FontStyle.Normal, TextAnchor.MiddleLeft,
                 new Color(0.76f, 0.84f, 0.94f, 0.92f),
                 $"{StreamingCardCatalog.GetAllCards().Count} การ์ด • {_presetDecks.Count} เด็คพรีเซ็ต • สนามวิหาร 3 มิติ",
-                new Vector2(0f, 1f), new Vector2(28f, -96f), new Vector2(484f, 22f));
+                new Vector2(0f, 1f), new Vector2(28f, -84f), new Vector2(397f, 24f));
 
             // Mode Card 1: Online PvP
             RectTransform pvpCard = UiFactory.CreatePanel(
@@ -695,15 +688,15 @@ namespace ArcaneTavern.UI
                 new Color(0.42f, 0.74f, 0.98f, 0.82f), true);
 
             UiFactory.CreateFixedText(pvpCard, "Title", _font, 20, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.86f, 0.95f, 1f, 1f), "⚔ แบทเทิลออนไลน์ (Online PvP)",
-                new Vector2(0f, 1f), new Vector2(20f, -28f), new Vector2(340f, 28f));
+                new Color(0.86f, 0.95f, 1f, 1f), "แบทเทิลออนไลน์ (Online PvP)",
+                new Vector2(0f, 1f), new Vector2(20f, -21f), new Vector2(322f, 32f));
 
             _homeOnlineSubText = UiFactory.CreateFixedText(pvpCard, "Sub", _font, 13, FontStyle.Normal, TextAnchor.MiddleLeft,
                 new Color(0.68f, 0.85f, 0.98f, 0.95f), "จับคู่ด่วนหรือสร้างห้อง 6 หลักกับเพื่อน",
                 new Vector2(0f, 0f), new Vector2(20f, 28f), new Vector2(320f, 24f));
 
             Button openPvpBtn = UiFactory.CreateButton(
-                pvpCard, "OpenPvpModalBtn", _font, "เปิดห้อง ▶", 14,
+                pvpCard, "OpenPvpModalBtn", _font, "เปิดห้อง", 14,
                 new Vector2(1f, 0.5f), new Vector2(-18f, 0f), new Vector2(114f, 44f),
                 new Color(0.18f, 0.48f, 0.78f, 0.96f), Color.white,
                 new Color(0.55f, 0.88f, 1f, 0.85f), out _, out _);
@@ -711,14 +704,14 @@ namespace ArcaneTavern.UI
 
             // Mode Quick Buttons Row: PvE Story Campaign + Guided Tutorial (Wave C)
             _homePveBtn = UiFactory.CreateButton(
-                panel, "HomePveBtn", _font, "★ เนื้อเรื่อง PvE (7 บท)", 14,
+                panel, "HomePveBtn", _font, "เนื้อเรื่อง PvE (7 บท)", 14,
                 new Vector2(0f, 1f), new Vector2(28f, -240f), new Vector2(236f, 48f),
                 new Color(0.22f, 0.16f, 0.08f, 0.95f), new Color(1f, 0.92f, 0.62f, 1f),
                 new Color(0.92f, 0.76f, 0.34f, 0.85f), out _, out _);
             _homePveBtn.onClick.AddListener(() => { PlayClick(); SetActiveTab("pve"); });
 
             _homeTutorialBtn = UiFactory.CreateButton(
-                panel, "HomeTutorialBtn", _font, "✦ บทฝึกเริ่มต้น (Tutorial)", 14,
+                panel, "HomeTutorialBtn", _font, "บทฝึกเริ่มต้น (Tutorial)", 14,
                 new Vector2(1f, 1f), new Vector2(-28f, -240f), new Vector2(236f, 48f),
                 new Color(0.10f, 0.20f, 0.28f, 0.95f), new Color(0.84f, 0.96f, 1f, 1f),
                 new Color(0.42f, 0.82f, 0.96f, 0.82f), out _, out _);
@@ -733,12 +726,12 @@ namespace ArcaneTavern.UI
                 new Color(0.86f, 0.68f, 0.30f, 0.75f), true);
 
             UiFactory.CreateFixedText(botCard, "Title", _font, 20, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.90f, 0.58f, 1f), "★ เล่นกับบอท (Vs AI)",
-                new Vector2(0f, 1f), new Vector2(20f, -30f), new Vector2(420f, 30f));
+                new Color(1f, 0.90f, 0.58f, 1f), "เล่นกับบอท (Vs AI)",
+                new Vector2(0f, 1f), new Vector2(20f, -15f), new Vector2(420f, 32f));
 
             UiFactory.CreateFixedText(botCard, "Sub", _font, 13, FontStyle.Normal, TextAnchor.MiddleLeft,
                 new Color(0.78f, 0.84f, 0.92f, 0.90f), "ฝึกมือและทดสอบเด็คกับ AI บน Engine แท้",
-                new Vector2(0f, 1f), new Vector2(20f, -56f), new Vector2(420f, 22f));
+                new Vector2(0f, 1f), new Vector2(20f, -49f), new Vector2(420f, 25f));
 
             UiFactory.CreateFixedText(botCard, "DiffLabel", _font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(0.90f, 0.88f, 0.82f, 1f), "ระดับ AI:",
@@ -770,13 +763,13 @@ namespace ArcaneTavern.UI
                 new Color(0.48f, 0.56f, 0.72f, 0.6f), true);
 
             Button prevAiBtn = UiFactory.CreateButton(
-                aiDeckBox, "PrevAiBtn", _font, "◀", 14,
+                aiDeckBox, "PrevAiBtn", _font, "<", 14,
                 new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(36f, 36f),
                 new Color(0.16f, 0.20f, 0.30f, 0.96f), Color.white, null, out _, out _);
             prevAiBtn.onClick.AddListener(() => { PlayClick(); CycleAiDeck(-1); });
 
             Button nextAiBtn = UiFactory.CreateButton(
-                aiDeckBox, "NextAiBtn", _font, "▶", 14,
+                aiDeckBox, "NextAiBtn", _font, ">", 14,
                 new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(36f, 36f),
                 new Color(0.16f, 0.20f, 0.30f, 0.96f), Color.white, null, out _, out _);
             nextAiBtn.onClick.AddListener(() => { PlayClick(); CycleAiDeck(1); });
@@ -787,7 +780,7 @@ namespace ArcaneTavern.UI
                 Vector2.zero, Vector2.one, new Vector2(48f, 4f), new Vector2(-48f, -4f));
 
             _startBotBtn = UiFactory.CreateGoldActionButton(
-                botCard, "StartBotMatchBtn", _font, "⚔ เริ่มการประลอง", 20,
+                botCard, "StartBotMatchBtn", _font, "เริ่มการประลอง", 20,
                 new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(444f, 58f),
                 out _, out _);
             _startBotBtn.onClick.AddListener(() =>
@@ -830,11 +823,73 @@ namespace ArcaneTavern.UI
                 new Vector2(0f, 0f), new Vector2(64f, 24f), new Vector2(276f, 22f));
 
             Button changeDeckBtn = UiFactory.CreateButton(
-                activeBanner, "ChangeDeckBtn", _font, "เปลี่ยนเด็ค ▶", 14,
+                activeBanner, "ChangeDeckBtn", _font, "เปลี่ยนเด็ค", 14,
                 new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(126f, 46f),
                 new Color(0.18f, 0.22f, 0.34f, 0.96f), new Color(1f, 0.92f, 0.62f, 1f),
                 new Color(0.88f, 0.72f, 0.34f, 0.85f), out _, out _);
             changeDeckBtn.onClick.AddListener(() => { PlayClick(); SetActiveTab("decks"); });
+        }
+
+        private GameObject _exitDialog;
+        private Button _exitButton;
+        private Text _exitLabel, _exitQuestion, _cancelLabel, _confirmLabel;
+        private CanvasGroup _headerGroup, _contentGroup;
+
+        private void BuildExitDialog(RectTransform root, RectTransform content)
+        {
+            var header = root.Find("LobbyTopHeader");
+            _headerGroup = header.gameObject.AddComponent<CanvasGroup>();
+            _contentGroup = content.gameObject.AddComponent<CanvasGroup>();
+            var red = new Color(.46f, .12f, .16f);
+            var center = new Vector2(.5f, .5f);
+            _exitButton = UiFactory.CreateButton(header, "ExitGameBtn", _font, "", 15,
+                new Vector2(1, .5f), new Vector2(-606, 0), new Vector2(108, 42),
+                red, Color.white, null, out _, out _exitLabel);
+            var shade = UiFactory.CreatePanel(root, "ExitBackdrop", Vector2.zero, Vector2.one,
+                center, Vector2.zero, Vector2.zero, new Color(.01f, .02f, .06f, .78f));
+            shade.GetComponent<Image>().sprite = null;
+            _exitDialog = shade.gameObject;
+            var card = UiFactory.CreatePanel(shade, "ExitCard", center, center, center,
+                Vector2.zero, new Vector2(512, 218), new Color(.06f,.09f,.17f));
+            _exitQuestion = UiFactory.CreateFixedText(card, "Question", _font, 24, FontStyle.Bold,
+                TextAnchor.MiddleCenter, new Color(1f,.90f,.65f), "", center,
+                new Vector2(0, 40), new Vector2(460, 58));
+            var cancel = UiFactory.CreateButton(card, "CancelExit", _font, "", 18,
+                center, new Vector2(-110, -44), new Vector2(198, 54),
+                new Color(.1f,.29f,.39f), Color.white, null, out _, out _cancelLabel);
+            var confirm = UiFactory.CreateButton(card, "ConfirmExit", _font, "", 18,
+                center, new Vector2(110, -44), new Vector2(198, 54),
+                red, Color.white, null, out _, out _confirmLabel);
+            _exitButton.onClick.AddListener(() =>
+            {
+                PlayClick();
+                _headerGroup.interactable = _contentGroup.interactable = false;
+                _exitDialog.SetActive(true);
+                cancel.Select();
+            });
+            cancel.onClick.AddListener(() =>
+            {
+                PlayClick();
+                CloseExitDialog();
+                _exitButton.Select();
+            });
+            confirm.onClick.AddListener(() =>
+            {
+                CloseExitDialog();
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            });
+            _exitDialog.SetActive(false);
+        }
+
+        private void CloseExitDialog()
+        {
+            if (!_exitDialog || !_exitDialog.activeSelf) return;
+            _exitDialog.SetActive(false);
+            _headerGroup.interactable = _contentGroup.interactable = true;
         }
 
         private void BuildPvpSubModal(RectTransform root)
@@ -1615,130 +1670,17 @@ namespace ArcaneTavern.UI
             return contentRect;
         }
 
-        private CardPreviewWidget BuildCardPreviewWidget(Transform parent, string name, Vector2 centerOffset, Vector2 size)
+        private PaintedCardFace BuildCardPreviewWidget(Transform parent, string name, Vector2 centerOffset, Vector2 size)
         {
-            RectTransform root = UiFactory.CreatePanel(
-                parent, name,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                centerOffset, size,
-                new Color(0.06f, 0.07f, 0.11f, 0.96f),
-                new Color(0.95f, 0.78f, 0.32f, 0.95f), false);
-
-            var w = new CardPreviewWidget { FrameImg = root.GetComponent<Image>() };
-
-            GameObject artGo = new GameObject("Art");
-            artGo.transform.SetParent(root, false);
-            RectTransform artRect = artGo.AddComponent<RectTransform>();
-            artRect.anchorMin = new Vector2(0.07f, 0.49f);
-            artRect.anchorMax = new Vector2(0.93f, 0.94f);
-            artRect.offsetMin = Vector2.zero;
-            artRect.offsetMax = Vector2.zero;
-            w.ArtImg = artGo.AddComponent<RawImage>();
-            w.ArtImg.raycastTarget = false;
-
-            UiFactory.CreatePanel(
-                root, "TextBacking",
-                new Vector2(0.06f, 0.04f), new Vector2(0.94f, 0.47f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero,
-                new Color(0.05f, 0.06f, 0.11f, 0.92f), null, false);
-
-            RectTransform costBadge = UiFactory.CreatePanel(
-                root, "CostOrb", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(-34f, -34f), new Vector2(46f, 46f),
-                new Color(0.08f, 0.16f, 0.30f, 0.96f), new Color(0.45f, 0.88f, 1f, 0.95f), false);
-            costBadge.GetComponent<Image>().sprite = FantasyUiArt.CircleSprite;
-            costBadge.GetComponent<Image>().type = Image.Type.Simple;
-
-            w.CostText = UiFactory.CreateText(costBadge, "Val", _font, 22, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.52f, 0.92f, 1f, 1f), "0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            w.TitleText = UiFactory.CreateText(root, "Title", _font, 19, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.94f, 0.78f, 1f), "",
-                new Vector2(0.08f, 0.40f), new Vector2(0.92f, 0.46f), Vector2.zero, Vector2.zero);
-            w.TitleText.resizeTextForBestFit = true;
-            w.TitleText.resizeTextMinSize = 12;
-            w.TitleText.resizeTextMaxSize = 19;
-
-            w.SubTitleText = UiFactory.CreateText(root, "SubTitle", _font, 12, FontStyle.Italic, TextAnchor.MiddleCenter,
-                new Color(0.70f, 0.78f, 0.90f, 0.88f), "",
-                new Vector2(0.08f, 0.36f), new Vector2(0.92f, 0.40f), Vector2.zero, Vector2.zero);
-
-            w.TypeText = UiFactory.CreateText(root, "Type", _font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.75f, 0.84f, 0.96f, 1f), "",
-                new Vector2(0.08f, 0.31f), new Vector2(0.92f, 0.36f), Vector2.zero, Vector2.zero);
-
-            w.StatsText = UiFactory.CreateText(root, "Stats", _font, 17, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.84f, 0.38f, 1f), "",
-                new Vector2(0.08f, 0.25f), new Vector2(0.92f, 0.31f), Vector2.zero, Vector2.zero);
-
-            w.KeywordsText = UiFactory.CreateText(root, "Keywords", _font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.56f, 0.94f, 0.72f, 1f), "",
-                new Vector2(0.08f, 0.21f), new Vector2(0.92f, 0.25f), Vector2.zero, Vector2.zero);
-
-            w.DescText = UiFactory.CreateText(root, "Description", _font, 14, FontStyle.Normal, TextAnchor.UpperCenter,
-                new Color(0.92f, 0.94f, 0.98f, 0.98f), "",
-                new Vector2(0.08f, 0.05f), new Vector2(0.92f, 0.21f), Vector2.zero, Vector2.zero);
-            w.DescText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            w.DescText.verticalOverflow = VerticalWrapMode.Truncate;
-
-            return w;
+            var center = new Vector2(.5f,.5f);
+            var root = UiFactory.CreatePanel(parent, name, center, center, center, centerOffset,
+                size, Color.clear, null, false);
+            return new PaintedCardFace(root, _font);
         }
 
-        private static void PopulateCardPreview(CardPreviewWidget w, string cardId)
+        private static void PopulateCardPreview(PaintedCardFace face, string cardId)
         {
-            if (w == null || string.IsNullOrEmpty(cardId)) return;
-            EngineCardDefinition def = StreamingCardCatalog.GetCard(cardId);
-            if (def == null) return;
-
-            if (w.FrameImg != null)
-            {
-                Sprite f = StreamingCardCatalog.GetPaintedFrameSprite(def.rarity, def.IsCreature);
-                if (f != null)
-                {
-                    w.FrameImg.sprite = f;
-                    w.FrameImg.type = Image.Type.Simple;
-                    w.FrameImg.color = Color.white;
-                }
-                else
-                {
-                    w.FrameImg.sprite = FantasyUiArt.PanelSprite;
-                    w.FrameImg.type = Image.Type.Sliced;
-                    w.FrameImg.color = new Color(0.08f, 0.09f, 0.14f, 0.96f);
-                }
-            }
-
-            if (w.ArtImg != null)
-            {
-                Texture2D tex = StreamingCardCatalog.GetCardArtTexture(def.id);
-                w.ArtImg.texture = tex;
-                w.ArtImg.color = tex != null ? Color.white : def.GetAccentColor();
-            }
-
-            w.CostText.text = def.cost.ToString();
-            w.TitleText.text = ArcaneLocale.GetCardName(def);
-            w.SubTitleText.text = ArcaneLocale.IsEnglish ? (def.name ?? "") : (!string.IsNullOrEmpty(def.nameEn) ? def.nameEn : string.Empty);
-            string colTag = def.colors != null && def.colors.Count > 1 ? string.Join("/", def.colors) : def.color;
-            w.TypeText.text = $"{def.type} • {def.rarity} • {colTag}";
-
-            if (def.IsCreature)
-            {
-                w.StatsText.text = def.baseArmor > 0
-                    ? $"⚔ {def.attack}   ♥ {def.health}   ♦ {ArcaneLocale.T("เกราะ", "Armor")} {def.baseArmor}"
-                    : $"⚔ {def.attack}   ♥ {def.health}";
-            }
-            else
-            {
-                w.StatsText.text = def.IsField
-                    ? $"{ArcaneLocale.T("สนาม:", "Field:")} {def.fieldBiome}"
-                    : $"{ArcaneLocale.T("เวทมนตร์", "Spell")} ({def.type})";
-            }
-
-            w.KeywordsText.text = def.keywords != null && def.keywords.Count > 0 ? string.Join(" • ", def.keywords) : string.Empty;
-
-            string desc = ArcaneLocale.GetCardDescription(def);
-            if (def.activatedAbility != null && !string.IsNullOrEmpty(def.activatedAbility.description))
-                desc = string.IsNullOrEmpty(desc) ? def.activatedAbility.description : $"{desc}\n[{ArcaneLocale.T("สกิล", "Ability")}] {def.activatedAbility.description}";
-            w.DescText.text = desc ?? string.Empty;
+            face?.Bind(StreamingCardCatalog.GetCard(cardId));
         }
 
         private CollectionSlotItem CreateCollectionSlot(Transform parent, int index, Vector2 anchoredPos, Vector2 size)
@@ -1750,41 +1692,7 @@ namespace ArcaneTavern.UI
                 new Color(0.08f, 0.10f, 0.15f, 0.96f),
                 new Color(0.55f, 0.62f, 0.76f, 0.75f), true);
 
-            GameObject artGo = new GameObject("Art");
-            artGo.transform.SetParent(card, false);
-            RectTransform artRect = artGo.AddComponent<RectTransform>();
-            artRect.anchorMin = new Vector2(0.06f, 0.30f);
-            artRect.anchorMax = new Vector2(0.94f, 0.94f);
-            artRect.offsetMin = Vector2.zero;
-            artRect.offsetMax = Vector2.zero;
-            RawImage artImg = artGo.AddComponent<RawImage>();
-            artImg.raycastTarget = false;
-
-            RectTransform costPill = UiFactory.CreatePanel(
-                card, "CostOrb", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(8f, -8f), new Vector2(28f, 28f),
-                new Color(0.07f, 0.14f, 0.28f, 0.96f), new Color(0.45f, 0.88f, 1f, 0.95f), false);
-            costPill.GetComponent<Image>().sprite = FantasyUiArt.CircleSprite;
-            costPill.GetComponent<Image>().type = Image.Type.Simple;
-            Text costTxt = UiFactory.CreateText(costPill, "Val", _font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.55f, 0.92f, 1f, 1f), "0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            RectTransform dotRect = UiFactory.CreatePanel(
-                card, "ColorDot", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-8f, -8f), new Vector2(18f, 18f),
-                Color.white, new Color(0f, 0f, 0f, 0.8f), false);
-            dotRect.GetComponent<Image>().sprite = FantasyUiArt.CircleSprite;
-            dotRect.GetComponent<Image>().type = Image.Type.Simple;
-
-            Text nameTxt = UiFactory.CreateText(card, "Name", _font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                Color.white, "", new Vector2(0.05f, 0.13f), new Vector2(0.95f, 0.29f), Vector2.zero, Vector2.zero);
-            nameTxt.resizeTextForBestFit = true;
-            nameTxt.resizeTextMinSize = 9;
-            nameTxt.resizeTextMaxSize = 12;
-
-            Text subTxt = UiFactory.CreateText(card, "Sub", _font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.86f, 0.45f, 1f), "", new Vector2(0.05f, 0.02f), new Vector2(0.95f, 0.13f), Vector2.zero, Vector2.zero);
-
+            var face = new PaintedCardFace(card, _font);
             Button btn = card.gameObject.AddComponent<Button>();
             btn.targetGraphic = card.GetComponent<Image>();
 
@@ -1794,11 +1702,7 @@ namespace ArcaneTavern.UI
                 Btn = btn,
                 BgImg = card.GetComponent<Image>(),
                 Rim = card.GetComponent<Outline>(),
-                ArtImg = artImg,
-                ColorDot = dotRect.GetComponent<Image>(),
-                CostText = costTxt,
-                NameText = nameTxt,
-                SubText = subTxt
+                Face = face,
             };
 
             btn.onClick.AddListener(() =>
@@ -2099,7 +2003,7 @@ namespace ArcaneTavern.UI
                 if (dataIdx >= _filteredCards.Count)
                 {
                     slot.CardId = null;
-                    if (slot.ArtImg != null) slot.ArtImg.texture = null;
+                    slot.Face.ClearArt();
                     slot.Root.SetActive(false);
                     continue;
                 }
@@ -2108,26 +2012,7 @@ namespace ArcaneTavern.UI
                 slot.Root.SetActive(true);
                 slot.CardId = def.id;
 
-                if (slot.ArtImg != null)
-                {
-                    Texture2D tex = StreamingCardCatalog.GetCardArtTexture(def.id);
-                    slot.ArtImg.texture = tex;
-                    slot.ArtImg.color = tex != null ? Color.white : def.GetAccentColor();
-                }
-
-                if (slot.ColorDot != null) slot.ColorDot.color = def.GetAccentColor();
-                if (slot.CostText != null) slot.CostText.text = def.cost.ToString();
-                if (slot.NameText != null)
-                {
-                    string prefix = def.IsLegendary ? "★ " : string.Empty;
-                    slot.NameText.text = prefix + (!string.IsNullOrEmpty(def.name) ? def.name : def.nameEn);
-                }
-                if (slot.SubText != null)
-                {
-                    slot.SubText.text = def.IsCreature
-                        ? $"⚔ {def.attack} / ♥ {def.health}"
-                        : def.type;
-                }
+                slot.Face.Bind(def);
             }
 
             if (string.IsNullOrEmpty(_selectedColCardId) && _filteredCards.Count > 0)
@@ -2673,40 +2558,13 @@ namespace ArcaneTavern.UI
                 new Color(0.08f, 0.10f, 0.15f, 0.96f),
                 new Color(0.55f, 0.62f, 0.76f, 0.75f), true);
 
-            GameObject artGo = new GameObject("Art");
-            artGo.transform.SetParent(card, false);
-            RectTransform artRect = artGo.AddComponent<RectTransform>();
-            artRect.anchorMin = new Vector2(0.06f, 0.34f);
-            artRect.anchorMax = new Vector2(0.94f, 0.94f);
-            artRect.offsetMin = Vector2.zero;
-            artRect.offsetMax = Vector2.zero;
-            RawImage artImg = artGo.AddComponent<RawImage>();
-            artImg.raycastTarget = false;
-
-            RectTransform costPill = UiFactory.CreatePanel(
-                card, "CostOrb", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(8f, -8f), new Vector2(30f, 30f),
-                new Color(0.07f, 0.14f, 0.28f, 0.96f), new Color(0.45f, 0.88f, 1f, 0.95f), false);
-            costPill.GetComponent<Image>().sprite = FantasyUiArt.CircleSprite;
-            costPill.GetComponent<Image>().type = Image.Type.Simple;
-            Text costTxt = UiFactory.CreateText(costPill, "Val", _font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(0.55f, 0.92f, 1f, 1f), "0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
+            var face = new PaintedCardFace(card, _font);
             RectTransform copyPill = UiFactory.CreatePill(
                 card, "CopyBadge", new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-8f, -8f), new Vector2(58f, 26f),
+                new Vector2(-15f, -42f), new Vector2(48f, 21f),
                 new Color(0.08f, 0.12f, 0.20f, 0.95f), new Color(0.90f, 0.74f, 0.34f, 0.85f), false);
             Text copyTxt = UiFactory.CreateText(copyPill, "Val", _font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
                 Color.white, "0/4", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            Text nameTxt = UiFactory.CreateText(card, "Name", _font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
-                Color.white, "", new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.32f), Vector2.zero, Vector2.zero);
-            nameTxt.resizeTextForBestFit = true;
-            nameTxt.resizeTextMinSize = 9;
-            nameTxt.resizeTextMaxSize = 13;
-
-            Text subTxt = UiFactory.CreateText(card, "Sub", _font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Color(1f, 0.86f, 0.45f, 1f), "", new Vector2(0.05f, 0.03f), new Vector2(0.95f, 0.16f), Vector2.zero, Vector2.zero);
 
             Button btn = card.gameObject.AddComponent<Button>();
             btn.targetGraphic = card.GetComponent<Image>();
@@ -2717,12 +2575,9 @@ namespace ArcaneTavern.UI
                 Btn = btn,
                 BgImg = card.GetComponent<Image>(),
                 Rim = card.GetComponent<Outline>(),
-                ArtImg = artImg,
-                CostText = costTxt,
+                Face = face,
                 CopyCountText = copyTxt,
                 CopyCountBg = copyPill.GetComponent<Image>(),
-                NameText = nameTxt,
-                SubText = subTxt
             };
 
             btn.onClick.AddListener(() =>
@@ -2924,7 +2779,7 @@ namespace ArcaneTavern.UI
                 if (dataIdx >= _builderFilteredCards.Count)
                 {
                     slot.CardId = null;
-                    if (slot.ArtImg != null) slot.ArtImg.texture = null;
+                    slot.Face.ClearArt();
                     slot.Root.SetActive(false);
                     continue;
                 }
@@ -2933,18 +2788,12 @@ namespace ArcaneTavern.UI
                 slot.Root.SetActive(true);
                 slot.CardId = def.id;
 
-                if (slot.ArtImg != null)
-                {
-                    Texture2D tex = StreamingCardCatalog.GetCardArtTexture(def.id);
-                    slot.ArtImg.texture = tex;
-                    slot.ArtImg.color = tex != null ? Color.white : def.GetAccentColor();
-                }
+                slot.Face.Bind(def);
 
                 counts.TryGetValue(def.id, out int qty);
                 int cap = DeckCodeCodec.MaxCopiesForRarity(def.rarity);
                 bool canAdd = qty < cap && totalInDraft < DeckCodeCodec.RequiredDeckSize;
 
-                if (slot.CostText != null) slot.CostText.text = def.cost.ToString();
                 if (slot.CopyCountText != null) slot.CopyCountText.text = $"{qty}/{cap}";
                 if (slot.CopyCountBg != null)
                 {
@@ -2959,15 +2808,7 @@ namespace ArcaneTavern.UI
                 if (slot.Btn != null)
                     slot.Btn.interactable = canAdd;
 
-                if (slot.NameText != null)
-                {
-                    string prefix = def.IsLegendary ? "★ " : string.Empty;
-                    slot.NameText.text = prefix + (!string.IsNullOrEmpty(def.name) ? def.name : def.nameEn);
-                }
-                if (slot.SubText != null)
-                {
-                    slot.SubText.text = def.IsCreature ? $"⚔ {def.attack} / ♥ {def.health}" : def.type;
-                }
+
             }
         }
 
@@ -3327,6 +3168,9 @@ namespace ArcaneTavern.UI
 
         private void ApplyLocaleTexts()
         {
+            _exitLabel.text = _confirmLabel.text = ArcaneLocale.T("ออกจากเกม", "Exit Game");
+            _cancelLabel.text = ArcaneLocale.T("ยกเลิก", "Cancel");
+            _exitQuestion.text = ArcaneLocale.T("ต้องการออกจากเกมหรือไม่?", "Exit the game?");
             if (_buildVersionText != null) _buildVersionText.text = ArcaneLocale.BuildVersionLabel;
             if (_localeToggleText != null) _localeToggleText.text = ArcaneLocale.IsEnglish ? "EN" : "ไทย";
 
@@ -3448,7 +3292,7 @@ namespace ArcaneTavern.UI
                 // Accent Banner
                 UiFactory.CreatePanel(card, "Banner",
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                    Vector2.zero, new Vector2(0f, 10f), item.AccentColor, null, false);
+                    Vector2.zero, new Vector2(-52f, 7f), item.AccentColor, null, false);
 
                 Text titleTxt = UiFactory.CreateFixedText(card, "Name", _font, 18, FontStyle.Bold, TextAnchor.MiddleLeft,
                     Color.white, ArcaneLocale.IsEnglish ? item.NameEn : item.NameTh,
@@ -3619,32 +3463,13 @@ namespace ArcaneTavern.UI
                     def != null ? def.GetRarityColor() : Color.white, false);
                 _packRevealItems.Add(slot.gameObject);
 
-                GameObject artGo = new GameObject("Art");
-                artGo.transform.SetParent(slot, false);
-                RectTransform artRect = artGo.AddComponent<RectTransform>();
-                artRect.anchorMin = new Vector2(0.08f, 0.34f);
-                artRect.anchorMax = new Vector2(0.92f, 0.92f);
-                artRect.offsetMin = Vector2.zero;
-                artRect.offsetMax = Vector2.zero;
-                RawImage art = artGo.AddComponent<RawImage>();
-                Texture2D tex = StreamingCardCatalog.GetCardArtTexture(d.card);
-                art.texture = tex;
-                art.color = tex != null ? Color.white : (def != null ? def.GetAccentColor() : Color.gray);
-
-                UiFactory.CreateText(slot, "Name", _font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    Color.white, ArcaneLocale.GetCardName(def),
-                    new Vector2(0.05f, 0.18f), new Vector2(0.95f, 0.33f), Vector2.zero, Vector2.zero);
-
-                UiFactory.CreateText(slot, "Rarity", _font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    def != null ? def.GetRarityColor() : Color.white,
-                    def != null ? $"{def.rarity} • {def.color}" : d.card,
-                    new Vector2(0.05f, 0.10f), new Vector2(0.95f, 0.18f), Vector2.zero, Vector2.zero);
-
+                var face = new PaintedCardFace(slot, _font);
+                face.Bind(def);
                 string badgeTxt = d.isNew ? "★ NEW!" : $"+{d.gold} ทอง (ซ้ำ)";
                 Color badgeCol = d.isNew ? new Color(0.44f, 0.98f, 0.62f, 1f) : new Color(1f, 0.84f, 0.34f, 1f);
                 UiFactory.CreateText(slot, "Badge", _font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
                     badgeCol, badgeTxt,
-                    new Vector2(0.05f, 0.02f), new Vector2(0.95f, 0.10f), Vector2.zero, Vector2.zero);
+                    new Vector2(.26f, .039f), new Vector2(.74f, .124f), Vector2.zero, Vector2.zero);
             }
 
             int totalRows = Mathf.CeilToInt(drops.Count / (float)cols);
