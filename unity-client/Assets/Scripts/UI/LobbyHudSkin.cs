@@ -78,7 +78,26 @@ namespace ArcaneTavern.UI
                 bool inset = id == "OnlinePvpCard" || id == "VsAiCard" || id == "ActiveDeckBanner";
                 img.fillCenter = !inset;
                 bool glass = id == "HomeLeftPanel" || id == "LobbyTopHeader";
-                img.color = new Color(1f, 1f, 1f, glass ? .80f : .97f);
+                img.color = new Color(1f, 1f, 1f, glass ? 1f : .97f);
+                if (id == "HomeLeftPanel")
+                {
+                    img.fillCenter = false;
+                    // Background and copy can fade without fading gold borders or controls.
+                    var pane = Ornament(img.transform, null, Vector2.zero, 0, 0, 0, 0);
+                    pane.name = "LeftGlass";
+                    pane.anchorMax = Vector2.one;
+                    pane.offsetMin = new Vector2(12, 12);
+                    pane.offsetMax = new Vector2(-12, -12);
+                    pane.SetAsFirstSibling();
+                    pane.GetComponent<Image>().color = new Color(.027f, .046f, .095f, .80f);
+                    foreach (var label in img.GetComponentsInChildren<Text>(true))
+                    {
+                        if (label.GetComponentInParent<Button>()) continue;
+                        var color = label.color;
+                        color.a *= .80f;
+                        label.color = color;
+                    }
+                }
                 if (img.TryGetComponent<Outline>(out var rim)) rim.enabled = false;
                 if (id == "HomeLeftPanel")
                 {
