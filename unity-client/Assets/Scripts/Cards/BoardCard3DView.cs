@@ -289,6 +289,25 @@ namespace ArcaneTavern.Cards
 
             Font font = ArenaFontProvider.GetFont();
 
+            var card = StreamingCardCatalog.GetCard(CardId);
+            if (card != null)
+            {
+                var panel = new GameObject("ManaPaper", typeof(RectTransform), typeof(RawImage));
+                var bg = panel.GetComponent<RawImage>();
+                bg.raycastTarget = false;
+                bg.rectTransform.SetParent(rootRect, false);
+                bg.rectTransform.anchoredPosition = new Vector2(0, -60);
+                bg.rectTransform.sizeDelta = new Vector2(171, 64);
+                bg.texture = PaintedCardFace.Wash(card);
+                var line = UiFactory.CreateFixedText(rootRect, "TypeAndTribe", font, 10, FontStyle.Bold,
+                    TextAnchor.MiddleCenter, Color.white, PaintedCardFace.TypeLine(card),
+                    new Vector2(.5f,.5f), new Vector2(0,-15), new Vector2(140,17));
+                line.resizeTextForBestFit = true;
+                line.resizeTextMinSize = 7;
+                line.resizeTextMaxSize = 10;
+                line.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            }
+
             // Status tint veil (Freeze frost / Sleep purple / Burn ember / Bleed crimson / Poison venom / Wet aqua)
             GameObject veilGo = new GameObject("StatusVeilOverlay");
             veilGo.transform.SetParent(rootRect, false);
@@ -420,7 +439,7 @@ namespace ArcaneTavern.Cards
             for (int s = 0; s < 4; s++)
             {
                 float px = (s % 2 == 0) ? -48f : 48f;
-                float py = (s < 2) ? -44f : -16f;
+                float py = (s < 2) ? -44f : 11f;
                 _statusPills.Add(CreatePillChip(rootRect, $"StatusPill_{s}", new Vector2(px, py), new Vector2(93f, 25f), font, 13));
             }
 

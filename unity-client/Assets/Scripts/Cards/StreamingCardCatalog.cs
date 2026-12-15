@@ -41,6 +41,7 @@ namespace ArcaneTavern.Cards
     {
         public string id;
         public string artId;
+        public string tribe; // Display taxonomy, independent of rarity and deck rules.
         public string name;
         public string nameEn;
         public int cost;
@@ -360,6 +361,11 @@ namespace ArcaneTavern.Cards
             string cardsPath = Path.Combine(dataDir, "cards-all.json");
             if (File.Exists(cardsPath))
             {
+                // The web export replaces cards-all.json. Keep Unity's taxonomy independent.
+                string tribePath = Path.Combine(dataDir, "creature-tribes.json");
+                var tribes = File.Exists(tribePath)
+                    ? JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(tribePath))
+                    : null;
                 var wrapper = JsonConvert.DeserializeObject<EngineCardsWrapper>(File.ReadAllText(cardsPath));
                 if (wrapper?.cards != null)
                 {
@@ -368,6 +374,8 @@ namespace ArcaneTavern.Cards
                     {
                         if (c != null && !string.IsNullOrEmpty(c.id))
                         {
+                            if (c.IsCreature && tribes != null && tribes.TryGetValue(c.id, out string tribe))
+                                c.tribe = tribe;
                             _cardsById[c.id] = c;
                             _allCards.Add(c);
                         }
