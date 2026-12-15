@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using ArcaneTavern.Net;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -185,12 +186,18 @@ namespace ArcaneTavern.Audio
             PlayMp3Relative($"arcane-attacks/{key}.mp3", sv);
         }
 
+        public void ClearClipCache()
+        {
+            _clipCache.Clear();
+            _loadingPaths.Clear();
+        }
+
         public void PlayCardVoiceIfAvailable(string kind, string cardId)
         {
             float sv = EffectiveSfxVolume;
             if (sv <= 0.001f || string.IsNullOrEmpty(cardId)) return;
             string rel = $"{kind}-{cardId}.mp3";
-            string fullPath = Path.Combine(Application.streamingAssetsPath, "Audio", rel);
+            string fullPath = PatchableAssetPaths.ResolveAudioFile(rel);
             if (!File.Exists(fullPath)) return;
             PlayMp3Relative(rel, sv);
         }
@@ -214,7 +221,7 @@ namespace ArcaneTavern.Audio
                 yield break;
             }
 
-            string fullPath = Path.Combine(Application.streamingAssetsPath, "Audio", relPath.Replace('/', Path.DirectorySeparatorChar));
+            string fullPath = PatchableAssetPaths.ResolveAudioFile(relPath);
             if (!File.Exists(fullPath)) yield break;
 
             if (_loadingPaths.Contains(relPath)) yield break;

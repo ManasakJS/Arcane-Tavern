@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using ArcaneTavern.Cards;
+using ArcaneTavern.Net;
 
 namespace ArcaneTavern.UI
 {
@@ -70,6 +71,13 @@ namespace ArcaneTavern.UI
             }
         }
 
+        public static void Reload()
+        {
+            _loaded = false;
+            EnsureLoaded();
+            OnLocaleChanged?.Invoke();
+        }
+
         public static void EnsureLoaded()
         {
             if (_loaded) return;
@@ -78,9 +86,7 @@ namespace ArcaneTavern.UI
             string saved = PlayerPrefs.GetString(PrefKey, "th");
             _locale = string.Equals(saved, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "th";
 
-            string dataDir = Path.Combine(Application.streamingAssetsPath, "Data");
-
-            string buildPath = Path.Combine(dataDir, "build-info.json");
+            string buildPath = PatchableAssetPaths.ResolveDataFile("build-info.json");
             if (File.Exists(buildPath))
             {
                 try
@@ -100,7 +106,7 @@ namespace ArcaneTavern.UI
                 }
             }
 
-            string i18nPath = Path.Combine(dataDir, "i18n-en.json");
+            string i18nPath = PatchableAssetPaths.ResolveDataFile("i18n-en.json");
             _labels.Clear();
             _descriptions.Clear();
             if (File.Exists(i18nPath))

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ArcaneTavern.Cards;
 using ArcaneTavern.Net;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ArcaneTavern.UI
@@ -68,6 +69,7 @@ namespace ArcaneTavern.UI
         public event Action<List<string>> OnMulliganConfirmed;
         public event Action<List<string>> OnBoardKeepConfirmed;
         public event Action<string, List<string>> OnDrawHandConfirmed;
+        public event Action<string, bool> OnModalCardHovered;
         public event Action OnRematchClicked;
         public event Action OnLeaveMatchClicked;
 
@@ -129,6 +131,7 @@ namespace ArcaneTavern.UI
             ClearItems();
             _activeModalKind = string.Empty;
             if (_backdrop != null) _backdrop.SetActive(false);
+            OnModalCardHovered?.Invoke(string.Empty, false);
         }
 
         private void ClearItems()
@@ -692,40 +695,202 @@ namespace ArcaneTavern.UI
             cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
         }
 
-        public void ShowBoardKeepChoice(PendingBoardKeepChoiceDto choice, ServerGameState state)
+        public void ShowBoardKeepChoice(
+            PendingBoardKeepChoiceDto choice,
+            ServerGameState state,
+            BoardKeepChoiceSpecDto spec = null)
         {
-            OpenModal("BOARD_KEEP", "เลือกเป้าหมายบนสนาม", $"เลือกจำนวน {(choice.exact ? "พอดี" : "สูงสุด")} {choice.limit} รายการ ({choice.outcome})", 880f, 460f);
+            bool en = ArcaneLocale.IsEnglish;
+            string title = spec != null
+                ? (en && !string.IsNullOrEmpty(spec.titleEn) ? spec.titleEn : spec.titleTh)
+                : ArcaneLocale.T("เลือกเป้าหมายบนสนาม", "Choose board targets");
+            string baseDesc = spec != null
+                ? (en && !string.IsNullOrEmpty(spec.descriptionEn) ? spec.descriptionEn : spec.descriptionTh)
+                : $"เลือกจำนวน {(choice.exact ? "พอดี" : "สูงสุด")} {choice.limit} รายการ ({choice.outcome})";
+            int minCount = spec != null ? spec.min : (choice.exact ? choice.limit : 0);
+            int maxCount = spec != null ? spec.max : choice.limit;
+            bool singleSelect = spec != null && spec.singleSelect;
+            bool ordered = spec != null && spec.orderedSelection;
+
+            float modalHeight = (spec != null && ((spec.modeOptions != null && spec.modeOptions.Count > 0) || (spec.slotOptions != null && spec.slotOptions.Count > 0)) &&
+                                 spec.cardCandidates != null && spec.cardCandidates.Count > 0)
+                ? 600f
+                : 530f;
+
+            OpenModal("BOARD_KEEP", title, $"{baseDesc} (0/{maxCount})", 960f, modalHeight);
             Font font = ArenaFontProvider.GetFont();
             var selected = new List<string>();
 
-            Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmKeep", font, "ยืนยันการเลือก", 17,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220f, 46f),
+            Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmKeep", font, ArcaneLocale.T("ยืนยันการเลือก", "Confirm Choice"), 17,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230f, 46f),
                 new Color(0.84f, 0.62f, 0.16f, 0.98f), new Color(0.1f, 0.07f, 0.02f, 1f), null, out _, out _);
             _spawnedItems.Add(confirm.gameObject);
 
+            var modeVisuals = new List<(string id, Image bg, Outline rim)>();
+            var slotVisuals = new List<(string id, Image bg, Outline rim)>();
+            var cardVisuals = new List<(string id, string baseTag, Image rim, Text tag)>();
+
             void Refresh()
             {
-                bool valid = choice.exact ? selected.Count == choice.limit : selected.Count <= choice.limit;
+                bool valid = selected.Count >= minCount && selected.Count <= maxCount;
                 confirm.interactable = valid;
+                if (_subtitleText != null)
+                    _subtitleText.text = $"{baseDesc} ({selected.Count}/{maxCount})";
+
+                for (int i = 0; i < modeVisuals.Count; i++)
+                {
+                    bool isSel = selected.Contains(modeVisuals[i].id);
+                    modeVisuals[i].bg.color = isSel ? new Color(0.54f, 0.36f, 0.08f, 0.98f) : new Color(0.16f, 0.18f, 0.26f, 0.96f);
+                    modeVisuals[i].rim.effectColor = isSel ? new Color(1f, 0.86f, 0.30f, 1f) : new Color(0.65f, 0.54f, 0.28f, 0.72f);
+                }
+
+                for (int i = 0; i < slotVisuals.Count; i++)
+                {
+                    bool isSel = selected.Contains(slotVisuals[i].id);
+                    slotVisuals[i].bg.color = isSel ? new Color(0.14f, 0.44f, 0.56f, 0.98f) : new Color(0.14f, 0.17f, 0.25f, 0.94f);
+                    slotVisuals[i].rim.effectColor = isSel ? Color.cyan : new Color(0.62f, 0.52f, 0.28f, 0.70f);
+                }
+
+                for (int i = 0; i < cardVisuals.Count; i++)
+                {
+                    int idx = selected.IndexOf(cardVisuals[i].id);
+                    bool isSel = idx >= 0;
+                    cardVisuals[i].rim.enabled = isSel;
+                    cardVisuals[i].rim.color = Color.cyan;
+                    if (ordered && isSel)
+                        cardVisuals[i].tag.text = $"({idx + 1}) {cardVisuals[i].baseTag}".Trim();
+                    else
+                        cardVisuals[i].tag.text = cardVisuals[i].baseTag;
+                }
             }
 
-            int count = choice.eligibleInstanceIds != null ? choice.eligibleInstanceIds.Count : 0;
-            for (int i = 0; i < count; i++)
-            {
-                string id = choice.eligibleInstanceIds[i];
-                string cardId = FindBoardCardId(state, id);
-                float x = (i - (count - 1) * 0.5f) * 124f;
-                Button btn = CreateVisualCardPickItem(_contentArea, string.IsNullOrEmpty(cardId) ? "excalibur_token" : cardId,
-                    new Vector2(x, 0f), 112f, 158f, out Image rim, out Text tag);
-                if (string.IsNullOrEmpty(cardId)) tag.text = id;
-                rim.enabled = false;
+            float usedTop = 8f;
 
-                btn.onClick.AddListener(() =>
+            // 1. Mode Options (e.g., EXCALIBUR_WAVE, GRAY_MODE_CHOICE)
+            if (spec?.modeOptions != null && spec.modeOptions.Count > 0)
+            {
+                for (int i = 0; i < spec.modeOptions.Count; i++)
                 {
-                    if (selected.Contains(id)) { selected.Remove(id); rim.enabled = false; }
-                    else if (selected.Count < choice.limit) { selected.Add(id); rim.enabled = true; rim.color = Color.cyan; }
-                    Refresh();
-                });
+                    ChoiceModeOptionDto m = spec.modeOptions[i];
+                    string lbl = en && !string.IsNullOrEmpty(m.labelEn) ? m.labelEn : m.labelTh;
+                    Button mb = UiFactory.CreateButton(_contentArea, $"Mode_{i}", font, lbl, 15,
+                        new Vector2(0.5f, 1f), new Vector2(0f, -usedTop - 22f), new Vector2(680f, 42f),
+                        new Color(0.16f, 0.18f, 0.26f, 0.96f), Color.white, null, out Image mBg, out _);
+                    Outline mRim = mb.GetComponent<Outline>() ?? mb.gameObject.AddComponent<Outline>();
+                    mRim.effectDistance = new Vector2(1.4f, -1.4f);
+                    _spawnedItems.Add(mb.gameObject);
+                    modeVisuals.Add((m.id, mBg, mRim));
+
+                    string modeId = m.id;
+                    mb.onClick.AddListener(() =>
+                    {
+                        if (selected.Count == 1 && selected[0] == modeId)
+                            selected.Clear();
+                        else
+                        {
+                            selected.Clear();
+                            selected.Add(modeId);
+                        }
+                        Refresh();
+                    });
+                    usedTop += 50f;
+                }
+            }
+
+            // 2. 7-Slot Picker (WHITE_BOUNDARY_SLOT, GRAY_PHASE_SLOT, MIDAS_REDEPLOY_SLOT)
+            if (spec?.slotOptions != null && spec.slotOptions.Count > 0)
+            {
+                int slotCount = spec.slotOptions.Count;
+                for (int i = 0; i < slotCount; i++)
+                {
+                    ChoiceSlotOptionDto s = spec.slotOptions[i];
+                    float sx = (i - (slotCount - 1) * 0.5f) * 124f;
+                    string zoneTag = s.slotIndex == 3 ? " [CENTER]" : (s.slotIndex == 0 || s.slotIndex == 6 ? " [FLANK]" : "");
+                    string occ = string.IsNullOrEmpty(s.occupantName) ? ArcaneLocale.T("ว่าง", "Empty") : s.occupantName;
+                    string label = $"{s.slotIndex + 1}{zoneTag}\n{occ}";
+
+                    Button sb = UiFactory.CreateButton(_contentArea, $"SlotOpt_{s.slotIndex}", font, label, 12,
+                        new Vector2(0.5f, 1f), new Vector2(sx, -usedTop - 42f), new Vector2(114f, 76f),
+                        new Color(0.14f, 0.17f, 0.25f, 0.94f), s.selectable ? Color.white : new Color(0.5f, 0.54f, 0.62f, 0.65f),
+                        null, out Image sBg, out _);
+                    Outline sRim = sb.GetComponent<Outline>() ?? sb.gameObject.AddComponent<Outline>();
+                    sRim.effectDistance = new Vector2(1.4f, -1.4f);
+                    sb.interactable = s.selectable;
+                    _spawnedItems.Add(sb.gameObject);
+                    slotVisuals.Add((s.id, sBg, sRim));
+
+                    string sid = s.id;
+                    sb.onClick.AddListener(() =>
+                    {
+                        if (selected.Count == 1 && selected[0] == sid)
+                            selected.Clear();
+                        else
+                        {
+                            selected.Clear();
+                            selected.Add(sid);
+                        }
+                        Refresh();
+                    });
+                }
+                usedTop += 92f;
+            }
+
+            // 3. Visual Card Candidates (multi-row / scrollable grid with Hover Preview)
+            var candidates = new List<ChoiceCardItemDto>();
+            if (spec != null && spec.cardCandidates != null && spec.cardCandidates.Count > 0)
+            {
+                candidates.AddRange(spec.cardCandidates);
+            }
+            else if (spec == null && choice.eligibleInstanceIds != null)
+            {
+                for (int i = 0; i < choice.eligibleInstanceIds.Count; i++)
+                {
+                    string eid = choice.eligibleInstanceIds[i];
+                    candidates.Add(new ChoiceCardItemDto
+                    {
+                        instanceId = eid,
+                        cardId = FindBoardCardId(state, eid) ?? "excalibur_token",
+                        tag = ""
+                    });
+                }
+            }
+
+            if (candidates.Count > 0)
+            {
+                RectTransform gridHost = CreateGridHost(_contentArea, "BoardKeepGridHost", usedTop);
+                LayoutCardGrid(gridHost, candidates.Count, 108f, 152f, 14f, 14f, out Vector2[] positions, out RectTransform container);
+
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    ChoiceCardItemDto item = candidates[i];
+                    string id = item.instanceId;
+                    string cardId = string.IsNullOrEmpty(item.cardId) ? (FindBoardCardId(state, id) ?? "excalibur_token") : item.cardId;
+                    string baseTag = item.tag ?? "";
+
+                    Button btn = CreateVisualCardPickItem(container, cardId, positions[i], 108f, 152f,
+                        out Image rim, out Text tag, item.attack, item.health, item.armor);
+                    rim.enabled = false;
+                    tag.text = baseTag;
+                    cardVisuals.Add((id, baseTag, rim, tag));
+
+                    btn.onClick.AddListener(() =>
+                    {
+                        if (selected.Contains(id))
+                        {
+                            selected.Remove(id);
+                        }
+                        else if (singleSelect)
+                        {
+                            selected.Clear();
+                            selected.Add(id);
+                        }
+                        else if (selected.Count < maxCount)
+                        {
+                            selected.Add(id);
+                        }
+                        Refresh();
+                    });
+                }
             }
 
             Refresh();
@@ -737,48 +902,134 @@ namespace ArcaneTavern.UI
             });
         }
 
-        public void ShowDrawHandChoice(PendingDrawHandChoiceDto choice, List<ServerCardInstance> handCards)
+        public void ShowDrawHandChoice(
+            PendingDrawHandChoiceDto choice,
+            List<ServerCardInstance> handCards,
+            DrawHandChoiceSpecDto spec = null)
         {
-            string title = choice.destination == "END_TURN_DISCARD" ? "เลือกการ์ดทิ้ง (จำกัดมือ 10 ใบ)" : $"เลือกการ์ดในมือ ({choice.destination})";
-            OpenModal("DRAW_HAND", title, "คลิกเลือกการ์ด 1 ใบ แล้วกดยืนยัน", 920f, 460f);
-            Font font = ArenaFontProvider.GetFont();
-            string pickedId = null;
+            bool en = ArcaneLocale.IsEnglish;
+            string title = spec != null
+                ? (en && !string.IsNullOrEmpty(spec.titleEn) ? spec.titleEn : spec.titleTh)
+                : (choice.destination == "END_TURN_DISCARD" ? "เลือกการ์ดทิ้ง (จำกัดมือ 10 ใบ)" : $"เลือกการ์ดในมือ ({choice.destination})");
+            string baseDesc = spec != null
+                ? (en && !string.IsNullOrEmpty(spec.descriptionEn) ? spec.descriptionEn : spec.descriptionTh)
+                : "คลิกเลือกการ์ด 1 ใบ แล้วกดยืนยัน";
+            int minCount = spec != null ? spec.min : 1;
+            int maxCount = spec != null ? spec.max : 1;
+            bool multiSelect = spec != null && spec.multiSelect;
 
-            Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmHandChoice", font, "ยืนยันการ์ดที่เลือก", 17,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220f, 46f),
+            OpenModal("DRAW_HAND", title, $"{baseDesc} (0/{maxCount})", 960f, 540f);
+            Font font = ArenaFontProvider.GetFont();
+            var selected = new List<string>();
+
+            Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmHandChoice", font, ArcaneLocale.T("ยืนยันการ์ดที่เลือก", "Confirm Selection"), 17,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230f, 46f),
                 new Color(0.84f, 0.62f, 0.16f, 0.98f), new Color(0.1f, 0.07f, 0.02f, 1f), null, out _, out _);
             _spawnedItems.Add(confirm.gameObject);
-            confirm.interactable = false;
 
-            var rims = new List<(string id, Image rim)>();
-            int count = handCards != null ? Math.Min(7, handCards.Count) : 0;
-            for (int i = 0; i < count; i++)
+            var cardVisuals = new List<(string id, Image rim)>();
+
+            void Refresh()
             {
-                ServerCardInstance c = handCards[i];
-                float x = (i - (count - 1) * 0.5f) * 124f;
-                Button btn = CreateVisualCardPickItem(_contentArea, c.cardId, new Vector2(x, 0f), 112f, 158f, out Image rim, out _);
-                rim.enabled = false;
-                rims.Add((c.instanceId, rim));
-
-                string cid = c.instanceId;
-                btn.onClick.AddListener(() =>
+                confirm.interactable = selected.Count >= minCount && selected.Count <= maxCount;
+                if (_subtitleText != null)
+                    _subtitleText.text = $"{baseDesc} ({selected.Count}/{maxCount})";
+                for (int k = 0; k < cardVisuals.Count; k++)
                 {
-                    pickedId = cid;
-                    confirm.interactable = true;
-                    for (int k = 0; k < rims.Count; k++)
-                    {
-                        rims[k].rim.enabled = rims[k].id == cid;
-                        rims[k].rim.color = new Color(1f, 0.84f, 0.24f, 1f);
-                    }
-                });
+                    cardVisuals[k].rim.enabled = selected.Contains(cardVisuals[k].id);
+                    cardVisuals[k].rim.color = new Color(1f, 0.84f, 0.24f, 1f);
+                }
             }
 
+            var candidates = new List<ChoiceCardItemDto>();
+            if (spec != null && spec.cardCandidates != null && spec.cardCandidates.Count > 0)
+            {
+                candidates.AddRange(spec.cardCandidates);
+            }
+            else if (handCards != null)
+            {
+                for (int i = 0; i < handCards.Count; i++)
+                {
+                    if (handCards[i] != null)
+                        candidates.Add(new ChoiceCardItemDto { instanceId = handCards[i].instanceId, cardId = handCards[i].cardId });
+                }
+            }
+
+            if (candidates.Count > 0)
+            {
+                RectTransform gridHost = CreateGridHost(_contentArea, "DrawHandGridHost", 4f);
+                LayoutCardGrid(gridHost, candidates.Count, 108f, 152f, 14f, 14f, out Vector2[] positions, out RectTransform container);
+
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    ChoiceCardItemDto c = candidates[i];
+                    Button btn = CreateVisualCardPickItem(container, c.cardId, positions[i], 108f, 152f,
+                        out Image rim, out Text tag, c.attack, c.health, c.armor);
+                    rim.enabled = false;
+                    if (!string.IsNullOrEmpty(c.tag)) tag.text = c.tag;
+                    cardVisuals.Add((c.instanceId, rim));
+
+                    string cid = c.instanceId;
+                    btn.onClick.AddListener(() =>
+                    {
+                        if (!multiSelect)
+                        {
+                            selected.Clear();
+                            selected.Add(cid);
+                        }
+                        else if (selected.Contains(cid))
+                        {
+                            selected.Remove(cid);
+                        }
+                        else if (selected.Count < maxCount)
+                        {
+                            selected.Add(cid);
+                        }
+                        Refresh();
+                    });
+                }
+            }
+
+            Refresh();
             confirm.onClick.AddListener(() =>
             {
-                string id = pickedId ?? string.Empty;
+                string primaryId = selected.Count > 0 ? selected[0] : string.Empty;
+                var list = new List<string>(selected);
                 Hide();
-                OnDrawHandConfirmed?.Invoke(id, string.IsNullOrEmpty(id) ? new List<string>() : new List<string> { id });
+                OnDrawHandConfirmed?.Invoke(primaryId, list);
             });
+        }
+
+        public void ShowAbilityPicker(
+            string sourceTitle,
+            List<PlayableAbilityOptionDto> abilities,
+            Action<PlayableAbilityOptionDto> onPick,
+            Action onCancel)
+        {
+            if (abilities == null || abilities.Count == 0) return;
+            OpenModal("ABILITY_PICKER",
+                string.IsNullOrEmpty(sourceTitle) ? ArcaneLocale.T("เลือกสกิลที่จะใช้งาน", "Choose an Ability") : sourceTitle,
+                ArcaneLocale.T("การ์ดนี้มีความสามารถที่ใช้ได้หลายอย่าง เลือก 1 รายการ", "Choose which activated ability to trigger"),
+                660f, Mathf.Clamp(220f + abilities.Count * 72f, 320f, 560f));
+            Font font = ArenaFontProvider.GetFont();
+
+            for (int i = 0; i < abilities.Count; i++)
+            {
+                PlayableAbilityOptionDto ab = abilities[i];
+                string label = string.IsNullOrEmpty(ab.description) ? ab.name : $"{ab.name}\n{ab.description}";
+                Button btn = UiFactory.CreateButton(_contentArea, $"Ability_{i}", font, label, 13,
+                    new Vector2(0.5f, 1f), new Vector2(0f, -38f - i * 68f), new Vector2(560f, 58f),
+                    new Color(0.20f, 0.14f, 0.34f, 0.98f), Color.white, null, out _, out _);
+                _spawnedItems.Add(btn.gameObject);
+                PlayableAbilityOptionDto captured = ab;
+                btn.onClick.AddListener(() => { Hide(); onPick?.Invoke(captured); });
+            }
+
+            Button cancel = UiFactory.CreateButton(_footerArea, "CancelAbilityPick", font, ArcaneLocale.T("ยกเลิก", "Cancel"), 15,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 42f),
+                new Color(0.24f, 0.26f, 0.34f, 0.98f), Color.white, null, out _, out _);
+            _spawnedItems.Add(cancel.gameObject);
+            cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
         }
 
         public void ShowGameOver(ServerGameState state, MatchRecapSummary recap = null, string pvpRewardBanner = null)
@@ -996,6 +1247,97 @@ namespace ArcaneTavern.UI
             return summary;
         }
 
+        private RectTransform CreateGridHost(RectTransform parent, string name, float topInset)
+        {
+            GameObject hostGo = new GameObject(name);
+            hostGo.transform.SetParent(parent, false);
+            RectTransform hostRect = hostGo.AddComponent<RectTransform>();
+            hostRect.anchorMin = Vector2.zero;
+            hostRect.anchorMax = Vector2.one;
+            hostRect.offsetMin = Vector2.zero;
+            hostRect.offsetMax = new Vector2(0f, -topInset);
+            _spawnedItems.Add(hostGo);
+            return hostRect;
+        }
+
+        private void LayoutCardGrid(
+            RectTransform host,
+            int count,
+            float cardW,
+            float cardH,
+            float gapX,
+            float gapY,
+            out Vector2[] positions,
+            out RectTransform container)
+        {
+            positions = new Vector2[count];
+            if (count <= 0)
+            {
+                container = host;
+                return;
+            }
+
+            float hostW = host.rect.width > 50f ? host.rect.width : 860f;
+            float hostH = host.rect.height > 50f ? host.rect.height : 320f;
+            int maxCols = Mathf.Max(1, Mathf.FloorToInt((hostW + gapX) / (cardW + gapX)));
+            int cols = Mathf.Min(maxCols, Mathf.Min(7, count));
+            int rows = Mathf.CeilToInt(count / (float)cols);
+            float stepX = cardW + gapX;
+            float stepY = cardH + gapY;
+            float totalH = rows * cardH + Mathf.Max(0, rows - 1) * gapY + 16f;
+            bool needsScroll = totalH > hostH + 4f;
+
+            if (needsScroll)
+            {
+                GameObject vpGo = new GameObject("ScrollViewport");
+                vpGo.transform.SetParent(host, false);
+                RectTransform vpRect = vpGo.AddComponent<RectTransform>();
+                vpRect.anchorMin = Vector2.zero;
+                vpRect.anchorMax = Vector2.one;
+                vpRect.offsetMin = Vector2.zero;
+                vpRect.offsetMax = Vector2.zero;
+                vpGo.AddComponent<RectMask2D>();
+                Image vpBg = vpGo.AddComponent<Image>();
+                vpBg.color = new Color(0f, 0f, 0f, 0.01f);
+
+                GameObject contentGo = new GameObject("ScrollContent");
+                contentGo.transform.SetParent(vpRect, false);
+                RectTransform contentRect = contentGo.AddComponent<RectTransform>();
+                contentRect.anchorMin = new Vector2(0f, 1f);
+                contentRect.anchorMax = new Vector2(1f, 1f);
+                contentRect.pivot = new Vector2(0.5f, 1f);
+                contentRect.anchoredPosition = Vector2.zero;
+                contentRect.sizeDelta = new Vector2(0f, totalH);
+
+                ScrollRect scroll = host.gameObject.AddComponent<ScrollRect>();
+                scroll.viewport = vpRect;
+                scroll.content = contentRect;
+                scroll.horizontal = false;
+                scroll.vertical = true;
+                scroll.movementType = ScrollRect.MovementType.Clamped;
+                scroll.scrollSensitivity = 28f;
+
+                _spawnedItems.Add(vpGo);
+                container = contentRect;
+            }
+            else
+            {
+                container = host;
+            }
+
+            float areaH = needsScroll ? totalH : (rows * cardH + Mathf.Max(0, rows - 1) * gapY);
+            for (int i = 0; i < count; i++)
+            {
+                int row = i / cols;
+                int col = i % cols;
+                int itemsInRow = (row == rows - 1) ? (count - row * cols) : cols;
+                float x = (col - (itemsInRow - 1) * 0.5f) * stepX;
+                float padTop = needsScroll ? 8f : 0f;
+                float y = areaH * 0.5f - padTop - cardH * 0.5f - row * stepY;
+                positions[i] = new Vector2(x, y);
+            }
+        }
+
         private Button CreateVisualCardPickItem(
             RectTransform parent,
             string cardId,
@@ -1003,7 +1345,10 @@ namespace ArcaneTavern.UI
             float w,
             float h,
             out Image highlightRim,
-            out Text tagText)
+            out Text tagText,
+            int? attackOverride = null,
+            int? healthOverride = null,
+            int? armorOverride = null)
         {
             Font font = ArenaFontProvider.GetFont();
             EngineCardDefinition def = StreamingCardCatalog.GetCard(cardId);
@@ -1021,16 +1366,30 @@ namespace ArcaneTavern.UI
             highlightRim = hlRect.GetComponent<Image>();
 
             if (def != null)
-                new PaintedCardFace(root, font).Bind(def);
+                new PaintedCardFace(root, font).Bind(def, attackOverride, healthOverride, armorOverride);
             else
                 UiFactory.CreateText(root, "Unknown", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
                     Color.white, cardId, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            tagText = UiFactory.CreateFixedText(root, "Tag", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
+            tagText = UiFactory.CreateFixedText(root, "Tag", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Color(1f, 0.92f, 0.42f, 1f), "", new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(w - 10f, 28f));
 
             Button btn = root.gameObject.AddComponent<Button>();
             btn.targetGraphic = root.GetComponent<Image>();
+
+            if (def != null)
+            {
+                EventTrigger trig = root.gameObject.AddComponent<EventTrigger>();
+                string hoverCardId = def.id;
+                var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enterEntry.callback.AddListener(_ => OnModalCardHovered?.Invoke(hoverCardId, true));
+                trig.triggers.Add(enterEntry);
+
+                var exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exitEntry.callback.AddListener(_ => OnModalCardHovered?.Invoke(hoverCardId, false));
+                trig.triggers.Add(exitEntry);
+            }
+
             return btn;
         }
 

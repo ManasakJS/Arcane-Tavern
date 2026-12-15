@@ -1221,7 +1221,7 @@ namespace ArcaneTavern.Cards
         private IEnumerator CoSummonDrop()
         {
             _isBusyAnimating = true;
-            float duration = 0.28f;
+            float duration = 0.42f;
             float elapsed = 0f;
 
             while (elapsed < duration && _visualRoot != null)
@@ -1258,7 +1258,7 @@ namespace ArcaneTavern.Cards
             Vector3 normDir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector3.forward;
 
             Vector3 pullBackPos = startPos - normDir * 0.28f + Vector3.up * 0.22f;
-            float t1 = 0.09f;
+            float t1 = 0.15f;
             for (float e = 0f; e < t1; e += Time.deltaTime)
             {
                 transform.position = Vector3.Lerp(startPos, pullBackPos, e / t1);
@@ -1266,7 +1266,7 @@ namespace ArcaneTavern.Cards
             }
 
             Vector3 impactPos = targetWorldPos - normDir * 0.42f + Vector3.up * 0.28f;
-            float t2 = 0.14f;
+            float t2 = 0.18f;
             for (float e = 0f; e < t2; e += Time.deltaTime)
             {
                 float k = e / t2;
@@ -1276,7 +1276,10 @@ namespace ArcaneTavern.Cards
 
             onImpact?.Invoke();
 
-            float t3 = 0.20f;
+            for (float stop = 0f; stop < 0.06f; stop += Time.deltaTime)
+                yield return null;
+
+            float t3 = 0.28f;
             for (float e = 0f; e < t3; e += Time.deltaTime)
             {
                 float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(e / t3), 2f);
@@ -1296,7 +1299,7 @@ namespace ArcaneTavern.Cards
 
         private IEnumerator CoHitShake()
         {
-            float duration = 0.24f;
+            float duration = 0.34f;
             float elapsed = 0f;
             Color flashCol = new Color(1.0f, 0.22f, 0.18f, 1f);
             Color baseCol = new Color(0.11f, 0.12f, 0.16f, 1f);
@@ -1364,8 +1367,8 @@ namespace ArcaneTavern.Cards
             Color flashCol = new Color(1.0f, 0.14f, 0.14f, 1f);
             Color baseCol = new Color(0.11f, 0.12f, 0.16f, 1f);
 
-            // Phase 1 (0.28s): Hit-stop & violent shake at 0 HP so players register who died
-            float holdDuration = 0.28f;
+            // Phase 1 (0.40s): Hit-stop & violent shake at 0 HP so players register who died
+            float holdDuration = 0.40f;
             float elapsed = 0f;
             while (elapsed < holdDuration)
             {
@@ -1383,8 +1386,8 @@ namespace ArcaneTavern.Cards
 
             onShatterImpact?.Invoke();
 
-            // Phase 2 (0.48s): Visible shatter-rise, tilt back, and shrink away
-            float dissolveDuration = 0.48f;
+            // Phase 2 (0.62s): Visible shatter-rise, tilt back, and shrink away
+            float dissolveDuration = 0.62f;
             elapsed = 0f;
             Vector3 startPos = _visualRoot != null ? _visualRoot.localPosition : Vector3.zero;
             while (elapsed < dissolveDuration && _visualRoot != null)

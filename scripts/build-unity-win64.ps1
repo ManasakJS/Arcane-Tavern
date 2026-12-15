@@ -152,6 +152,32 @@ try {
     if ($testProc) { $testProc.Dispose() }
 }
 
+# 3b. Compile native Windows Launcher & Auto-Patcher + patch-config.json
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path $csc)) { throw "csc.exe (.NET 4.x) not found at $csc" }
+
+$launcherCs = Join-Path $repoRoot "launcher\ArcaneTavernLauncher.cs"
+$launcherExe = Join-Path $win64Dir "ArcaneTavernLauncher.exe"
+if (Test-Path $launcherCs) {
+    Write-Host "[3b/5] Compiling ArcaneTavernLauncher.exe -> $launcherExe" -ForegroundColor Yellow
+    & $csc /nologo /target:winexe /optimize+ `
+        /reference:System.Windows.Forms.dll `
+        /reference:System.Drawing.dll `
+        /reference:System.IO.Compression.dll `
+        /reference:System.IO.Compression.FileSystem.dll `
+        /reference:System.Web.Extensions.dll `
+        /reference:System.Net.Http.dll `
+        "/out:$launcherExe" `
+        $launcherCs
+    if ($LASTEXITCODE -ne 0) { throw "csc compilation of ArcaneTavernLauncher.cs failed" }
+
+    $patchCfgPath = Join-Path $win64Dir "patch-config.json"
+    [ordered]@{
+        releaseBaseUrl = "https://github.com/ManasakJS/Arcane-Tavern/releases/latest/download/"
+        gameExecutable = "ArcaneTavern3D.exe"
+    } | ConvertTo-Json -Depth 4 | Set-Content -Path $patchCfgPath -Encoding UTF8
+}
+
 # 4. Compress builds\ArcaneTavern3D-Win64 into temporary ZIP
 Write-Host "[4/5] Compressing Win64 build archive..." -ForegroundColor Yellow
 $tmpZip = Join-Path $buildsRoot "ArcaneTavern3D-Win64.tmp.zip"
@@ -162,8 +188,6 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # 5. Compile native .NET 4.x GUI Setup Installer Stub & append payload ZIP + 16-byte footer
 Write-Host "[5/5] Building single-file Windows GUI Installer -> $setupExePath" -ForegroundColor Yellow
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if (-not (Test-Path $csc)) { throw "csc.exe (.NET 4.x) not found at $csc" }
 
 $stubCs = Join-Path $buildsRoot "ArcaneTavernInstallerStub.cs"
 $stubExe = Join-Path $buildsRoot "ArcaneTavernInstallerStub.tmp.exe"
@@ -308,17 +332,20 @@ namespace ArcaneTavernSetup
 
                 if (onProgress != null) onProgress(97, "กำลังสร้างทางลัดและตัวถอนการติดตั้ง...");
                 string gameExe = Path.Combine(targetDir, "ArcaneTavern3D.exe");
+                string launcherExe = Path.Combine(targetDir, "ArcaneTavernLauncher.exe");
+                string launchTarget = File.Exists(launcherExe) ? launcherExe : gameExe;
+                string iconSource = File.Exists(gameExe) ? gameExe : launchTarget;
 
                 if (createDesktopShortcut)
                 {
                     string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Arcane Tavern 3D.lnk");
-                    CreateShortcut(lnk, gameExe, targetDir, "Arcane Tavern 3D");
+                    CreateShortcut(lnk, launchTarget, targetDir, "Arcane Tavern 3D", iconSource);
                 }
                 if (createStartMenuShortcut)
                 {
                     string smDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Arcane Tavern 3D");
                     Directory.CreateDirectory(smDir);
-                    CreateShortcut(Path.Combine(smDir, "Arcane Tavern 3D.lnk"), gameExe, targetDir, "Arcane Tavern 3D");
+                    CreateShortcut(Path.Combine(smDir, "Arcane Tavern 3D.lnk"), launchTarget, targetDir, "Arcane Tavern 3D", iconSource);
                 }
 
                 string uninstPath = Path.Combine(targetDir, "Uninstall-ArcaneTavern3D.cmd");
@@ -339,7 +366,7 @@ namespace ArcaneTavernSetup
             }
         }
 
-        private static void CreateShortcut(string shortcutPath, string targetExe, string workDir, string desc)
+        private static void CreateShortcut(string shortcutPath, string targetExe, string workDir, string desc, string iconExe)
         {
             Type shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType == null) return;
@@ -348,7 +375,7 @@ namespace ArcaneTavernSetup
             link.TargetPath = targetExe;
             link.WorkingDirectory = workDir;
             link.Description = desc;
-            link.IconLocation = targetExe + ",0";
+            link.IconLocation = (string.IsNullOrEmpty(iconExe) ? targetExe : iconExe) + ",0";
             link.Save();
         }
     }
@@ -494,7 +521,8 @@ namespace ArcaneTavernSetup
 
                 if (launch)
                 {
-                    string exe = Path.Combine(targetDir, "ArcaneTavern3D.exe");
+                    string launcher = Path.Combine(targetDir, "ArcaneTavernLauncher.exe");
+                    string exe = File.Exists(launcher) ? launcher : Path.Combine(targetDir, "ArcaneTavern3D.exe");
                     if (File.Exists(exe))
                         Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = targetDir });
                 }

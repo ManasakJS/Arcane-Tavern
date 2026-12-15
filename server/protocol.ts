@@ -77,6 +77,61 @@ export interface ProjectedUsableResource {
   usesLeft: number;
 }
 
+export interface ProjectedChoiceModeOption {
+  id: string;
+  labelTh: string;
+  labelEn: string;
+}
+
+export interface ProjectedChoiceSlotOption {
+  id: string;
+  slotIndex: number;
+  selectable: boolean;
+  occupantCardId?: string;
+  occupantName?: string;
+}
+
+export interface ProjectedChoiceCardItem {
+  instanceId: string;
+  cardId: string;
+  slotIndex?: number;
+  attack?: number;
+  health?: number;
+  maxHealth?: number;
+  armor?: number;
+  tag?: string;
+}
+
+export interface ProjectedBoardKeepChoiceSpec {
+  sourceInstanceId: string;
+  outcome: string;
+  titleTh: string;
+  titleEn: string;
+  descriptionTh: string;
+  descriptionEn: string;
+  min: number;
+  max: number;
+  singleSelect: boolean;
+  orderedSelection: boolean;
+  midasSecondMove?: boolean;
+  modeOptions: ProjectedChoiceModeOption[];
+  slotOptions: ProjectedChoiceSlotOption[];
+  cardCandidates: ProjectedChoiceCardItem[];
+}
+
+export interface ProjectedDrawHandChoiceSpec {
+  sourceInstanceId: string;
+  destination: string;
+  titleTh: string;
+  titleEn: string;
+  descriptionTh: string;
+  descriptionEn: string;
+  min: number;
+  max: number;
+  multiSelect: boolean;
+  cardCandidates: ProjectedChoiceCardItem[];
+}
+
 export interface ProjectedPlayOptions {
   actingSeat: PlayerId;
   playableHand: ProjectedPlayableHandItem[];
@@ -87,6 +142,8 @@ export interface ProjectedPlayOptions {
   manaPickColors: ManaColor[];
   hasPlayableInstant: boolean;
   effectiveBoardStats: Record<string, ProjectedEffectiveStats>;
+  boardKeepChoice?: ProjectedBoardKeepChoiceSpec;
+  drawHandChoice?: ProjectedDrawHandChoiceSpec;
 }
 
 export type ClientMessage =

@@ -1,7 +1,21 @@
 import { getResourceMeta } from '../src/data/colors';
 import { findCardDef, getCardDef } from '../src/engine/cardRegistry';
+import { endTurnDiscardCandidates, endTurnDiscardCount, getEndTurnHandLimit } from '../src/engine/endTurnHandLimit';
+import { GRAY_SLOT_PREFIX, grayFreeReturnSlots } from '../src/engine/grayCore';
+import { grayDragonEyeCandidates, grayDragonEyesBounds } from '../src/engine/grayDragonEyes';
+import { grayModeOptions } from '../src/engine/grayModeChoice';
 import { timeId } from '../src/engine/grayTimeWave';
+import { canChooseForgeDrill, getHandBurnSeconds } from '../src/engine/handBurn';
+import { isMidasHandChoice, midasHandCandidates } from '../src/engine/midas';
+import { EXCALIBUR_WAVE } from '../src/engine/midasQueen';
+import { MIDAS_REDEPLOY_SLOT, midasRedeployDestinations } from '../src/engine/midasSupport';
 import { EMBER_EMPEROR, EMBER_SPIRIT, getEmberSpiritFuel } from '../src/engine/redEmber';
+import {
+  getBoardKeepChoiceBounds,
+  getBoardKeepChoiceCandidates,
+  getHydraGraveChoiceCandidates,
+} from '../src/engine/reducer';
+import { edenHandBounds, edenHandCandidates, isEdenHandChoice } from '../src/engine/whiteEden';
 import {
   getMaxAffordableX,
   getMinimumX,
@@ -34,6 +48,11 @@ import {
 } from '../src/engine/validation';
 import { projectStateForSeat } from './projection';
 import type {
+  ProjectedBoardKeepChoiceSpec,
+  ProjectedChoiceCardItem,
+  ProjectedChoiceModeOption,
+  ProjectedChoiceSlotOption,
+  ProjectedDrawHandChoiceSpec,
   ProjectedEffectiveStats,
   ProjectedPlayableAbility,
   ProjectedPlayableHandItem,
@@ -294,6 +313,9 @@ export function computeProjectedPlayOptions(
       ? [...MANA_COLOR_ORDER]
       : [];
 
+  const boardKeepChoice = buildBoardKeepChoiceSpec(projected);
+  const drawHandChoice = buildDrawHandChoiceSpec(projected, authoritativeState, seat);
+
   return {
     actingSeat,
     playableHand,
@@ -304,5 +326,282 @@ export function computeProjectedPlayOptions(
     manaPickColors,
     hasPlayableInstant: projected.phase === 'PLAYING' && hasPlayableInstant(projected, 'player'),
     effectiveBoardStats,
+    ...(boardKeepChoice ? { boardKeepChoice } : {}),
+    ...(drawHandChoice ? { drawHandChoice } : {}),
+  };
+}
+
+function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoiceSpec | undefined {
+  const pending = projected.pendingBoardKeepChoice;
+  if (!pending || pending.playerId !== 'player') return undefined;
+
+  const { min, max } = getBoardKeepChoiceBounds(projected, 'player');
+  const outcome = pending.outcome;
+  const hydra = outcome === 'HYDRA_GRAVE';
+  const gray = outcome === 'GRAY_PHASE_SLOT';
+  const midasSlot = outcome === 'MIDAS_REDEPLOY_SLOT';
+  const midasPair = outcome === 'MIDAS_REDEPLOY_PAIR';
+  const village = outcome === 'MIDAS_VILLAGE_EXILE';
+  const slots = outcome === 'WHITE_BOUNDARY_SLOT' || gray || midasSlot;
+  const eresa = outcome === 'ERESA_HP_BUFF';
+  const modeChoice = outcome === 'GRAY_MODE_CHOICE';
+  const excalibur = outcome === 'EXCALIBUR_CHOICE';
+  const ignissaUpkeep = modeChoice && pending.casterCardId === 'dec13-ember-012';
+
+  const titleTh = hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
+    : outcome === 'MIDAS_COMMAND' ? 'เลือกครีเชอร์สึกหรอ 0–5 ตัว'
+    : excalibur ? 'เลือกผลของ Excalibur'
+    : midasPair ? 'เลือกครีเชอร์ฝ่ายเรา 2 ตัว'
+    : midasSlot ? 'เลือกช่องว่างที่จะย้ายไป'
+    : village ? 'เลือกครีเชอร์ค่าร่าย 0 ฝั่งเราสองตัว'
+    : ignissaUpkeep ? 'เพลิงนิรันดร์: เลือกค่าเลี้ยงดู'
+    : modeChoice ? 'เลือกผลของการ์ด'
+    : gray ? 'เลือกช่องให้ครีเชอร์กลับลงสนาม'
+    : eresa ? 'เลือกครีเชอร์ฝ่ายเราให้ได้รับ +0/+4'
+    : slots ? 'เลือกช่องเขตแดนฝั่งเรา'
+    : outcome === 'WHITE_REDUCE_UNSELECTED' ? 'เลือกครีเชอร์ที่ไม่ถูกลด ATK'
+    : outcome === 'BOTTOM_ORDER' ? 'เรียงการ์ดใต้เด็ค'
+    : outcome === 'BOTTOM_SELECTED' ? 'เลือกครีเชอร์ส่งใต้เด็ค'
+    : (outcome === 'BOUNCE_HIGHEST' || outcome === 'BOUNCE_NONLEGENDARY') ? 'เลือกครีเชอร์กลับขึ้นมือ'
+    : outcome === 'EXILE_SELECTED_DRAW' ? 'เลือกครีเชอร์ที่จะนำออกจากเกม'
+    : outcome === 'DAMAGE_UNSELECTED' ? 'เลือกครีเชอร์ที่จะกันดาเมจ'
+    : 'เลือกครีเชอร์ที่จะเก็บไว้';
+
+  const titleEn = hydra ? 'Choose Hydra cards from your graveyard'
+    : outcome === 'MIDAS_COMMAND' ? 'Choose 0–5 creatures with Wear'
+    : excalibur ? 'Choose the effect of Excalibur'
+    : midasPair ? 'Choose two friendly creatures'
+    : midasSlot ? 'Choose an empty destination'
+    : village ? 'Choose two friendly zero-cost creatures'
+    : ignissaUpkeep ? 'Eternal Flame: choose upkeep'
+    : modeChoice ? 'Choose an effect'
+    : gray ? 'Choose where your phased creature returns'
+    : eresa ? 'Choose a friendly creature to receive +0/+4'
+    : slots ? 'Choose your sanctuary slot'
+    : outcome === 'WHITE_REDUCE_UNSELECTED' ? 'Choose a creature to keep its ATK'
+    : outcome === 'BOTTOM_ORDER' ? 'Order cards at the bottom of your deck'
+    : outcome === 'BOTTOM_SELECTED' ? 'Choose a creature to put under your deck'
+    : (outcome === 'BOUNCE_HIGHEST' || outcome === 'BOUNCE_NONLEGENDARY') ? 'Choose a creature to return to your hand'
+    : outcome === 'EXILE_SELECTED_DRAW' ? 'Choose creatures to exile'
+    : outcome === 'DAMAGE_UNSELECTED' ? 'Choose a creature to protect'
+    : 'Choose creatures to keep';
+
+  const descriptionTh = hydra ? 'นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่'
+    : outcome === 'MIDAS_COMMAND' ? 'เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง'
+    : excalibur ? 'กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว'
+    : midasPair ? 'เลือกตามลำดับที่จะย้าย'
+    : midasSlot ? `ครีเชอร์ตัวที่ ${pending.midasSecondMove ? 2 : 1}`
+    : village ? 'ครีเชอร์ที่เลือกจะถูกนำออกจากเกม ไม่ลงสุสาน'
+    : ignissaUpkeep ? 'จ่าย Flame 2 หรือให้ฮีโร่เราติด Burn 1 สแต็ก'
+    : modeChoice ? 'เลือกหนึ่งผลตามข้อความการ์ด'
+    : eresa ? 'เอเรซามอบ +0/+4 ให้ครีเชอร์ที่เลือก 1 ตัว'
+    : slots ? 'เลือกช่องบนสนามฝ่ายเรา'
+    : outcome === 'WHITE_REDUCE_UNSELECTED' ? 'ครีเชอร์ที่ไม่ถูกเลือกจะเสีย ATK 4 จนจบเทิร์น'
+    : outcome === 'BOTTOM_ORDER' ? 'คลิกตามลำดับที่ต้องการจั่วเจอ (ใบแรกอยู่ด้านบนของกลุ่มที่ส่งใต้เด็ค)'
+    : outcome === 'BOTTOM_SELECTED' ? 'เลือกครีเชอร์ ATK ตั้งแต่ 4 ขึ้นไป'
+    : outcome === 'BOUNCE_NONLEGENDARY' ? 'เลือกครีเชอร์ของคุณที่ไม่ใช่โทเคนหรือระดับตำนาน'
+    : outcome === 'BOUNCE_HIGHEST' ? 'เลือกจากครีเชอร์ที่ไม่ใช่โทเคนและมี ATK สูงที่สุด'
+    : outcome === 'EXILE_SELECTED_DRAW' ? 'เลือกครีเชอร์ฝ่ายเรา 1–4 ตัวเพื่อนำออกจากเกม รับ Flame 6 หน่วย กระตุ้น Final Trigger แล้วจั่ว 3 ใบ'
+    : outcome === 'DAMAGE_UNSELECTED' ? `หลังทั้งสองฝั่งเลือกแล้ว ครีเชอร์ตัวอื่นจะรับดาเมจ ${pending.damage ?? 0} หน่วย`
+    : outcome === 'DESTROY' ? 'เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะถูกทำลายพร้อมกัน'
+    : outcome === 'PHASE' ? 'ครีเชอร์ที่ไม่ได้เลือกจะออกจากสนามชั่วคราว แล้วคืนเมื่อเริ่มเทิร์นถัดไปของเจ้าของ'
+    : 'เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะกลับมือเจ้าของพร้อมกัน';
+
+  const descriptionEn = hydra ? 'Only the chosen cards are exiled. Hero targets are not affected.'
+    : outcome === 'MIDAS_COMMAND' ? 'Choose zero for a Letter, or trade chosen creatures for Miners.'
+    : excalibur ? 'Destroy all non-Legendary enemies or choose one enemy Legendary.'
+    : midasPair ? 'Choose in the order they should move.'
+    : midasSlot ? `Creature ${pending.midasSecondMove ? 2 : 1}`
+    : village ? 'Exile both creatures without sending them to a graveyard.'
+    : ignissaUpkeep ? 'Pay 2 Flame or apply one Burn stack to your hero.'
+    : modeChoice ? 'Choose one of the listed outcomes.'
+    : eresa ? 'Eresa gives +0/+4 to the single selected creature.'
+    : slots ? 'Choose a board slot on your side.'
+    : outcome === 'WHITE_REDUCE_UNSELECTED' ? 'Unselected creatures lose 4 ATK this turn.'
+    : outcome === 'BOTTOM_ORDER' ? 'Select in the order you want to draw them (first comes first).'
+    : outcome === 'BOTTOM_SELECTED' ? 'Choose a creature with at least 4 ATK.'
+    : outcome === 'BOUNCE_NONLEGENDARY' ? 'Choose one of your non-token, non-Legendary creatures.'
+    : outcome === 'BOUNCE_HIGHEST' ? 'Choose among your highest-ATK non-token creatures.'
+    : outcome === 'EXILE_SELECTED_DRAW' ? 'Exile 1–4 friendly creatures, gain 6 Flame, trigger Final Triggers, then draw 3.'
+    : outcome === 'DAMAGE_UNSELECTED' ? `After both sides choose, all other creatures take ${pending.damage ?? 0} damage.`
+    : outcome === 'DESTROY' ? 'After both sides choose, all unselected creatures are destroyed together.'
+    : outcome === 'PHASE' ? 'Unselected creatures phase out together and return at the start of their owners’ next turns.'
+    : 'After both sides choose, all unselected creatures return to their owners’ hands together.';
+
+  const modeOptions: ProjectedChoiceModeOption[] = [];
+  if (excalibur) {
+    modeOptions.push({
+      id: EXCALIBUR_WAVE,
+      labelTh: 'ทำลายศัตรูที่ไม่ใช่ Legendary ทั้งหมด',
+      labelEn: 'Destroy all non-Legendary enemies',
+    });
+  }
+  if (modeChoice) {
+    for (const opt of grayModeOptions(pending.casterCardId)) {
+      modeOptions.push({ id: opt.id, labelTh: opt.th, labelEn: opt.en });
+    }
+  }
+
+  const slotOptions: ProjectedChoiceSlotOption[] = [];
+  if (slots) {
+    const selectable = gray
+      ? grayFreeReturnSlots(projected, 'player')
+      : midasSlot
+        ? midasRedeployDestinations(projected, 'player')
+        : projected.players.player.board.map((_, i) => i);
+    const slotPrefix = gray ? GRAY_SLOT_PREFIX : midasSlot ? MIDAS_REDEPLOY_SLOT : 'white-slot-';
+    projected.players.player.board.forEach((m, i) => {
+      const def = m ? findCardDef(m.cardId) : undefined;
+      slotOptions.push({
+        id: `${slotPrefix}${i}`,
+        slotIndex: i,
+        selectable: selectable.includes(i),
+        ...(m ? { occupantCardId: m.cardId, occupantName: def?.name ?? def?.nameEn ?? m.cardId } : {}),
+      });
+    });
+  }
+
+  const cardCandidates: ProjectedChoiceCardItem[] = [];
+  if (hydra) {
+    const hydraCards = getHydraGraveChoiceCandidates(projected, 'player');
+    hydraCards.forEach((c, idx) => {
+      cardCandidates.push({
+        instanceId: c.instanceId,
+        cardId: c.cardId,
+        tag: `#${idx + 1}`,
+      });
+    });
+  } else if (!slots && !modeChoice) {
+    const candidates = getBoardKeepChoiceCandidates(projected, 'player');
+    for (const m of candidates) {
+      const stats = getEffectiveCreatureStats(projected, m);
+      cardCandidates.push({
+        instanceId: m.instanceId,
+        cardId: m.cardId,
+        slotIndex: m.slotIndex,
+        attack: stats.attack,
+        health: stats.health,
+        maxHealth: stats.maxHealth,
+        armor: stats.armor,
+        tag: `#${m.slotIndex + 1}`,
+      });
+    }
+  }
+
+  return {
+    sourceInstanceId: pending.sourceInstanceId,
+    outcome,
+    titleTh,
+    titleEn,
+    descriptionTh,
+    descriptionEn,
+    min,
+    max,
+    singleSelect: excalibur || modeChoice || slots,
+    orderedSelection: outcome === 'BOTTOM_ORDER' || midasPair,
+    ...(pending.midasSecondMove ? { midasSecondMove: true } : {}),
+    modeOptions,
+    slotOptions,
+    cardCandidates,
+  };
+}
+
+function buildDrawHandChoiceSpec(
+  projected: GameState,
+  authoritativeState: GameState,
+  seat: PlayerId,
+): ProjectedDrawHandChoiceSpec | undefined {
+  const pending = projected.pendingDrawHandChoice;
+  if (!pending || pending.playerId !== 'player') return undefined;
+
+  const destination = pending.destination;
+  const dragon = destination === 'GRAY_DRAGON_EYES';
+  const endDiscard = destination === 'END_TURN_DISCARD';
+  const midas = isMidasHandChoice(destination);
+  const castle = destination === 'MIDAS_CASTLE';
+  const midasCards = midas ? midasHandCandidates(projected, 'player') : [];
+  const eden = isEdenHandChoice(destination) ? destination : undefined;
+  const bounds = eden ? edenHandBounds(projected, 'player', eden) : undefined;
+  const multiSelect = dragon || endDiscard || midas || !!eden;
+  const authPlayer = authoritativeState.players[seat];
+  const wanted = bounds ? bounds.max
+    : dragon ? grayDragonEyesBounds(authPlayer)
+    : endDiscard ? endTurnDiscardCount(projected, 'player')
+    : midas ? (castle ? midasCards.length : Math.min(2, midasCards.length))
+    : 1;
+  const min = bounds ? bounds.min : castle ? Math.min(1, wanted) : wanted;
+  const max = wanted;
+
+  const discard = destination === 'DISCARD';
+  const housekeeper = destination === 'HOUSEKEEPER_BOTTOM';
+  const train = destination === 'FORGE_DRILL';
+
+  const titleTh = dragon ? 'ดวงตามังกรเวลา'
+    : endDiscard ? 'ทิ้งการ์ดก่อนจบเทิร์น'
+    : midas ? (castle ? 'เลือกก้อนทอง' : 'เลือกครีเชอร์ที่จะทิ้ง')
+    : eden === 'EDEN_POT' ? 'เลือกเต้าหู้ใส่หม้อ'
+    : eden === 'EDEN_DOUBLE' ? 'เลือกเมนูเต้าหู้ที่จะทำงานสองครั้ง'
+    : eden === 'EDEN_DISCARD' ? 'เลือกการ์ดที่จะทิ้ง'
+    : housekeeper ? 'แม่บ้านจัดการ์ดบนเด็ค'
+    : train ? 'เลือกครีเชอร์บนมือเพื่อฝึกศึก'
+    : discard ? 'เลือกการ์ดที่จะทิ้ง'
+    : 'เลือกการ์ดที่จะวางใต้เด็ค';
+
+  const titleEn = dragon ? 'Eyes of the Time Dragon'
+    : endDiscard ? 'End of turn: discard cards'
+    : midas ? (castle ? 'Choose gold nuggets' : 'Choose Creatures to discard')
+    : eden === 'EDEN_POT' ? 'Choose tofu for the pot'
+    : eden === 'EDEN_DOUBLE' ? 'Choose a tofu dish to double'
+    : eden === 'EDEN_DISCARD' ? 'Choose cards to discard'
+    : housekeeper ? 'Housekeeper: Arrange the deck'
+    : train ? 'Choose a Creature in hand to train'
+    : discard ? 'Choose a card to discard'
+    : 'Choose a card to put on the bottom of your deck';
+
+  const descriptionTh = dragon ? `เลือก ${wanted} ใบขึ้นมือ ใบที่เหลือจะอยู่ตามลำดับเดิม`
+    : endDiscard ? `เลือกทิ้ง ${wanted} ใบ ให้เหลือ ${getEndTurnHandLimit(projected, 'player')} ใบในมือ`
+    : midas ? (castle ? 'เลือกก้อนเล็ก 10% หรือก้อนใหญ่ 50% ต่อใบ' : 'เลือกครีเชอร์ค่าร่ายไม่เกิน 3 ให้ครบสองใบ')
+    : bounds ? `เลือก ${bounds.min === bounds.max ? bounds.max : `${bounds.min}–${bounds.max}`} ใบ`
+    : housekeeper ? 'เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด'
+    : train ? 'ครีเชอร์ที่เลือกได้ +2 ATK และเสีย 1 HP ตอนลงสนาม ต้องเล่นภายใน 90 วินาทีของเทิร์นคุณ'
+    : discard ? 'เลือกการ์ด 1 ใบจากมือทั้งหมด การ์ดสะสมที่ทิ้งจะลงสุสาน'
+    : 'เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน';
+
+  const descriptionEn = dragon ? `Choose ${wanted} to keep. The others stay in order.`
+    : endDiscard ? `Discard ${wanted} cards to keep ${getEndTurnHandLimit(projected, 'player')} in hand.`
+    : midas ? (castle ? 'Small nuggets add 10%; large ones add 50% each.' : 'Choose two creatures costing 3 or less.')
+    : bounds ? `Choose ${bounds.min === bounds.max ? bounds.max : `${bounds.min}–${bounds.max}`} cards`
+    : housekeeper ? 'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.'
+    : train ? 'The chosen Creature enters with +2 ATK and −1 HP. Play it within 90 seconds of your own turns.'
+    : discard ? 'Choose a card from your entire hand. A discarded collectible card goes to the graveyard.'
+    : 'Choose one card from your entire hand to place at the bottom of your deck.';
+
+  const sourceCards = dragon ? grayDragonEyeCandidates(authoritativeState, seat)
+    : midas ? midasCards
+    : eden ? edenHandCandidates(projected, 'player', eden)
+    : endDiscard ? endTurnDiscardCandidates(projected, 'player')
+    : housekeeper ? authPlayer.deck.slice(0, 3)
+    : projected.players.player.hand.filter((card) => !train || canChooseForgeDrill(card));
+
+  const cardCandidates: ProjectedChoiceCardItem[] = sourceCards.map((entry) => {
+    const burnSeconds = getHandBurnSeconds(projected, 'player', entry);
+    return {
+      instanceId: entry.instanceId,
+      cardId: entry.cardId,
+      ...(burnSeconds !== undefined ? { tag: `🔥 ${burnSeconds}วิ` } : {}),
+    };
+  });
+
+  return {
+    sourceInstanceId: pending.sourceInstanceId,
+    destination,
+    titleTh,
+    titleEn,
+    descriptionTh,
+    descriptionEn,
+    min,
+    max,
+    multiSelect,
+    cardCandidates,
   };
 }

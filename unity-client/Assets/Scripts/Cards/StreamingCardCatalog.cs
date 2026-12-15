@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ArcaneTavern.Net;
 using Newtonsoft.Json;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -164,6 +165,30 @@ namespace ArcaneTavern.Cards
         private static readonly Dictionary<string, Sprite> _frameSpriteCache = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, Texture2D> _frameTexCache = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
 
+        public static void Reload()
+        {
+            _loaded = false;
+            _cardsById.Clear();
+            _allCards.Clear();
+            _decks.Clear();
+            _colorsMeta = null;
+
+            foreach (var kv in _spriteCache)
+            {
+                if (kv.Value != null)
+                    UnityEngine.Object.Destroy(kv.Value);
+            }
+            _spriteCache.Clear();
+
+            foreach (var kv in _artCache)
+            {
+                if (kv.Value != null)
+                    UnityEngine.Object.Destroy(kv.Value);
+            }
+            _artCache.Clear();
+            _artLru.Clear();
+        }
+
         /// <summary>
         /// Returns all exported cards cached and sorted by color -> cost -> name for instant Collection filtering/pagination.
         /// </summary>
@@ -274,7 +299,7 @@ namespace ArcaneTavern.Cards
                 return existing;
             }
 
-            string path = Path.Combine(Application.streamingAssetsPath, "CardArt", $"{artKey}.png");
+            string path = PatchableAssetPaths.ResolveCardArtFile(artKey);
             if (!File.Exists(path))
             {
                 // Fallback to legacy Phase 2 Resources folder if any
@@ -356,13 +381,11 @@ namespace ArcaneTavern.Cards
             if (_loaded) return;
             _loaded = true;
 
-            string dataDir = Path.Combine(Application.streamingAssetsPath, "Data");
-
-            string cardsPath = Path.Combine(dataDir, "cards-all.json");
+            string cardsPath = PatchableAssetPaths.ResolveDataFile("cards-all.json");
             if (File.Exists(cardsPath))
             {
                 // The web export replaces cards-all.json. Keep Unity's taxonomy independent.
-                string tribePath = Path.Combine(dataDir, "creature-tribes.json");
+                string tribePath = PatchableAssetPaths.ResolveDataFile("creature-tribes.json");
                 var tribes = File.Exists(tribePath)
                     ? JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(tribePath))
                     : null;
@@ -384,7 +407,7 @@ namespace ArcaneTavern.Cards
                 }
             }
 
-            string decksPath = Path.Combine(dataDir, "decks-presets.json");
+            string decksPath = PatchableAssetPaths.ResolveDataFile("decks-presets.json");
             if (File.Exists(decksPath))
             {
                 var wrapper = JsonConvert.DeserializeObject<EngineDecksWrapper>(File.ReadAllText(decksPath));
@@ -392,7 +415,7 @@ namespace ArcaneTavern.Cards
                     _decks.AddRange(wrapper.decks);
             }
 
-            string colorsPath = Path.Combine(dataDir, "colors-meta.json");
+            string colorsPath = PatchableAssetPaths.ResolveDataFile("colors-meta.json");
             if (File.Exists(colorsPath))
                 _colorsMeta = JsonConvert.DeserializeObject<EngineColorsMeta>(File.ReadAllText(colorsPath));
         }

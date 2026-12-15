@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ArcaneTavern.Net;
 using Newtonsoft.Json;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -81,6 +82,13 @@ namespace ArcaneTavern.Cards
 
         public static string ProgressFilePath => Path.Combine(Application.persistentDataPath, ProgressFileName);
 
+        public static void Reload()
+        {
+            _loaded = false;
+            _campaign = null;
+            _stagesById.Clear();
+        }
+
         public static void EnsureLoaded()
         {
             if (_loaded) return;
@@ -88,7 +96,7 @@ namespace ArcaneTavern.Cards
             _campaign = new PveCampaignData();
             _stagesById.Clear();
 
-            string path = Path.Combine(Application.streamingAssetsPath, "Data", DataFileName);
+            string path = PatchableAssetPaths.ResolveDataFile(DataFileName);
             if (!File.Exists(path))
             {
                 Debug.LogWarning($"[PveCampaignCatalog] Missing PvE data file at {path}");

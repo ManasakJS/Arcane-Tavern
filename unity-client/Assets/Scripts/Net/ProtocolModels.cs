@@ -157,6 +157,7 @@ namespace ArcaneTavern.Net
         public string outcome;
         public int limit;
         public bool exact;
+        public bool midasSecondMove;
         public string casterCardId;
         public List<string> eligibleInstanceIds = new List<string>();
     }
@@ -301,6 +302,66 @@ namespace ArcaneTavern.Net
         public int usesLeft;
     }
 
+    public class ChoiceModeOptionDto
+    {
+        public string id;
+        public string labelTh;
+        public string labelEn;
+    }
+
+    public class ChoiceSlotOptionDto
+    {
+        public string id;
+        public int slotIndex;
+        public bool selectable;
+        public string occupantCardId;
+        public string occupantName;
+    }
+
+    public class ChoiceCardItemDto
+    {
+        public string instanceId;
+        public string cardId;
+        public int? slotIndex;
+        public int? attack;
+        public int? health;
+        public int? maxHealth;
+        public int? armor;
+        public string tag;
+    }
+
+    public class BoardKeepChoiceSpecDto
+    {
+        public string sourceInstanceId;
+        public string outcome;
+        public string titleTh;
+        public string titleEn;
+        public string descriptionTh;
+        public string descriptionEn;
+        public int min;
+        public int max;
+        public bool singleSelect;
+        public bool orderedSelection;
+        public bool midasSecondMove;
+        public List<ChoiceModeOptionDto> modeOptions = new List<ChoiceModeOptionDto>();
+        public List<ChoiceSlotOptionDto> slotOptions = new List<ChoiceSlotOptionDto>();
+        public List<ChoiceCardItemDto> cardCandidates = new List<ChoiceCardItemDto>();
+    }
+
+    public class DrawHandChoiceSpecDto
+    {
+        public string sourceInstanceId;
+        public string destination;
+        public string titleTh;
+        public string titleEn;
+        public string descriptionTh;
+        public string descriptionEn;
+        public int min;
+        public int max;
+        public bool multiSelect;
+        public List<ChoiceCardItemDto> cardCandidates = new List<ChoiceCardItemDto>();
+    }
+
     public class ProjectedPlayOptionsDto
     {
         public string actingSeat;
@@ -312,6 +373,8 @@ namespace ArcaneTavern.Net
         public List<string> manaPickColors = new List<string>();
         public bool hasPlayableInstant;
         public Dictionary<string, ProjectedEffectiveStatsDto> effectiveBoardStats = new Dictionary<string, ProjectedEffectiveStatsDto>();
+        public BoardKeepChoiceSpecDto boardKeepChoice;
+        public DrawHandChoiceSpecDto drawHandChoice;
     }
 
     public class GameEventDto

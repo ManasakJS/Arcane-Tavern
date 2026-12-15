@@ -102,11 +102,11 @@ namespace ArcaneTavern.Cards
         }
 
         private const string PvpSessionTokenPrefKey = "arcane_pvp_session_token";
-        private const float DayNightPostCombatPauseSeconds = 0.65f;
-        private const float DayNightIdlePauseSeconds = 0.40f;
-        private const float DayNightPostSettleSeconds = 0.25f;
-        private const float DayNightMaxWaitSeconds = 4.5f;
-        private const float QueuedStateReplayGapSeconds = 0.36f;
+        private const float DayNightPostCombatPauseSeconds = 0.90f;
+        private const float DayNightIdlePauseSeconds = 0.55f;
+        private const float DayNightPostSettleSeconds = 0.40f;
+        private const float DayNightMaxWaitSeconds = 6.0f;
+        private const float QueuedStateReplayGapSeconds = 0.58f;
         private const float RecentCombatWindowSeconds = 1.4f;
 
         private readonly Queue<QueuedServerPacket> _queuedServerPackets = new Queue<QueuedServerPacket>();
@@ -225,6 +225,8 @@ namespace ArcaneTavern.Cards
             BuildFieldOverlays();
 
             // Deterministic runtime UI initialization & Z-order: Diegetic -> HUD -> Hand -> ChoiceModals -> QuickStart/Lobby
+            if (gameObject.GetComponent<AssetHotPatchManager>() == null)
+                gameObject.AddComponent<AssetHotPatchManager>();
             if (_serverBootstrap == null)
                 _serverBootstrap = FindAnyObjectByType<LocalServerBootstrap>(FindObjectsInactive.Include);
             if (authService == null)
@@ -581,6 +583,7 @@ namespace ArcaneTavern.Cards
                     wsClient?.SendAction(new { type = "RESOLVE_BOARD_KEEP_CHOICE", playerId = "player", instanceIds = ids });
                 choiceModals.OnDrawHandConfirmed += (primaryId, ids) =>
                     wsClient?.SendAction(new { type = "RESOLVE_DRAW_HAND_CHOICE", playerId = "player", instanceId = primaryId, instanceIds = ids });
+                choiceModals.OnModalCardHovered += HandleModalCardHovered;
                 choiceModals.OnRematchClicked += () => wsClient?.SendRematchRequest();
                 choiceModals.OnLeaveMatchClicked += () => wsClient?.SendLeaveMatch();
             }
@@ -650,6 +653,22 @@ namespace ArcaneTavern.Cards
                 handUI.ServerCardDragged -= HandleHandCardDragged;
                 handUI.ServerCardDragEnded -= HandleHandCardEndDrag;
                 handUI.SelectionCancelled -= ClearTargetMode;
+            }
+            if (choiceModals != null)
+            {
+                choiceModals.OnModalCardHovered -= HandleModalCardHovered;
+            }
+        }
+
+        private void HandleModalCardHovered(string cardId, bool entered)
+        {
+            if (entered && !string.IsNullOrEmpty(cardId))
+            {
+                matchHUD?.ShowHoverPreview(cardId);
+            }
+            else if (!entered && _hoveredCard == null && _hoveredHandCard == null && !_isHoveringPlayerField && !_isHoveringOpponentField)
+            {
+                matchHUD?.HideHoverPreview();
             }
         }
 
@@ -949,6 +968,7 @@ namespace ArcaneTavern.Cards
             {
                 RefreshLegalityOverlays();
                 TryAutoSkipEmptyCombat();
+                CheckMandatoryModalsAndAutoPick(_state, fromPlayOptions: true);
             }
         }
 
@@ -1161,7 +1181,10 @@ namespace ArcaneTavern.Cards
             {
                 _appliedMatchTimeOfDay = nextState.timeOfDay;
                 if (dayNightController != null)
+                {
                     dayNightController.SetNightMode(nextState.timeOfDay == "NIGHT", 0f);
+                    dayNightController.SetCycleProgress(nextState.dayNightTurnsElapsed / 10f, immediate: true);
+                }
 
                 dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, nextState.phase == "PLAYING");
 
@@ -1202,6 +1225,7 @@ namespace ArcaneTavern.Cards
                 }
                 else
                 {
+                    dayNightController?.SetCycleProgress(nextState.dayNightTurnsElapsed / 10f, immediate: false);
                     dayNightUI?.SyncMatchTime(nextState.timeOfDay, nextState.dayNightTurnsElapsed, nextState.phase == "PLAYING");
                     if (nextState.phase == "PLAYING")
                         audioManager?.PlayBgm(nextState.timeOfDay == "NIGHT" ? "night" : "day");
@@ -1484,7 +1508,7 @@ namespace ArcaneTavern.Cards
             matchHUD?.SyncState(_state, _playOptions, _opponentName);
         }
 
-        private void CheckMandatoryModalsAndAutoPick(ServerGameState s)
+        private void CheckMandatoryModalsAndAutoPick(ServerGameState s, bool fromPlayOptions = false)
         {
             if (s.phase == "GAME_OVER" && _lastGameOverMatchId != s.matchId)
             {
@@ -1512,28 +1536,57 @@ namespace ArcaneTavern.Cards
 
             if (s.pendingBoardKeepChoice != null && s.pendingBoardKeepChoice.playerId == "player")
             {
-                string sig = $"BK_{s.matchId}_{s.turnNumber}_{s.pendingBoardKeepChoice.sourceInstanceId}_{s.pendingBoardKeepChoice.outcome}";
+                var bkSpec = _playOptions?.boardKeepChoice;
+                bool specMatches = bkSpec != null &&
+                    bkSpec.sourceInstanceId == s.pendingBoardKeepChoice.sourceInstanceId &&
+                    bkSpec.outcome == s.pendingBoardKeepChoice.outcome &&
+                    bkSpec.midasSecondMove == s.pendingBoardKeepChoice.midasSecondMove;
+                if (!specMatches)
+                {
+                    if (!fromPlayOptions || bkSpec != null)
+                        return;
+                    bkSpec = null;
+                }
+                int candCount = bkSpec != null
+                    ? (bkSpec.modeOptions?.Count ?? 0) + (bkSpec.slotOptions?.Count ?? 0) + (bkSpec.cardCandidates?.Count ?? 0)
+                    : 0;
+                string prefix = bkSpec != null ? "BK" : "BK_LEGACY";
+                string sig = $"{prefix}_{s.matchId}_{s.turnNumber}_{s.pendingBoardKeepChoice.sourceInstanceId}_{s.pendingBoardKeepChoice.outcome}_{s.pendingBoardKeepChoice.midasSecondMove}_{candCount}";
                 if (_lastChoicePromptSignature != sig)
                 {
                     _lastChoicePromptSignature = sig;
-                    choiceModals?.ShowBoardKeepChoice(s.pendingBoardKeepChoice, s);
+                    choiceModals?.ShowBoardKeepChoice(s.pendingBoardKeepChoice, s, bkSpec);
                 }
                 return;
             }
 
             if (s.pendingDrawHandChoice != null && s.pendingDrawHandChoice.playerId == "player")
             {
-                string sig = $"DH_{s.matchId}_{s.turnNumber}_{s.pendingDrawHandChoice.sourceInstanceId}_{s.pendingDrawHandChoice.destination}";
+                var dhSpec = _playOptions?.drawHandChoice;
+                bool specMatches = dhSpec != null &&
+                    dhSpec.sourceInstanceId == s.pendingDrawHandChoice.sourceInstanceId &&
+                    dhSpec.destination == s.pendingDrawHandChoice.destination;
+                if (!specMatches)
+                {
+                    if (!fromPlayOptions || dhSpec != null)
+                        return;
+                    dhSpec = null;
+                }
+                string prefix = dhSpec != null ? "DH" : "DH_LEGACY";
+                string sig = $"{prefix}_{s.matchId}_{s.turnNumber}_{s.pendingDrawHandChoice.sourceInstanceId}_{s.pendingDrawHandChoice.destination}_{dhSpec?.cardCandidates?.Count ?? 0}";
                 if (_lastChoicePromptSignature != sig && s.players.TryGetValue("player", out ServerPlayerState ply))
                 {
                     _lastChoicePromptSignature = sig;
-                    choiceModals?.ShowDrawHandChoice(s.pendingDrawHandChoice, ply.hand);
+                    choiceModals?.ShowDrawHandChoice(s.pendingDrawHandChoice, ply.hand, dhSpec);
                 }
                 return;
             }
 
             if (choiceModals != null && (choiceModals.ActiveModalKind == "BOARD_KEEP" || choiceModals.ActiveModalKind == "DRAW_HAND"))
+            {
+                _lastChoicePromptSignature = null;
                 choiceModals.Hide();
+            }
 
             if (matchHUD != null && matchHUD.AutoPickMana && s.phase == "PLAYING" &&
                 s.turnStep == "MANA_PICK" && s.activePlayer == "player" &&
@@ -1905,12 +1958,12 @@ namespace ArcaneTavern.Cards
                 if (attackerView != null && attackerView.gameObject.activeInHierarchy)
                 {
                     attackerView.PlayAttackLunge(targetPos, OnImpact);
-                    yield return new WaitForSeconds(0.32f);
+                    yield return new WaitForSeconds(0.52f);
                 }
                 else
                 {
                     OnImpact();
-                    yield return new WaitForSeconds(0.22f);
+                    yield return new WaitForSeconds(0.36f);
                 }
             }
 
@@ -1953,7 +2006,7 @@ namespace ArcaneTavern.Cards
             }
 
             if (playedExtraImpact)
-                yield return new WaitForSeconds(0.24f);
+                yield return new WaitForSeconds(0.42f);
 
             // Sync surviving board stats now that combat hits landed
             SyncAllLiveServerMinionRefs();
@@ -1964,7 +2017,7 @@ namespace ArcaneTavern.Cards
             if (anyDeaths)
             {
                 if (strikes.Count > 0 || playedExtraImpact)
-                    yield return new WaitForSeconds(0.20f);
+                    yield return new WaitForSeconds(0.34f);
 
                 _playbackCombatSnapshot = null;
 
@@ -2005,7 +2058,7 @@ namespace ArcaneTavern.Cards
                 }
 
                 float deathWait = 0f;
-                while (remainingDeaths > 0 && deathWait < 1.25f)
+                while (remainingDeaths > 0 && deathWait < 1.65f)
                 {
                     deathWait += Time.deltaTime;
                     yield return null;
@@ -2024,7 +2077,7 @@ namespace ArcaneTavern.Cards
             bool hasDeferredSummons = deferredSummonIds != null && deferredSummonIds.Count > 0;
             if (hasFinalTriggers || hasDeferredSummons)
             {
-                yield return new WaitForSeconds(0.15f);
+                yield return new WaitForSeconds(0.28f);
 
                 if (hasFinalTriggers)
                 {
@@ -2044,7 +2097,7 @@ namespace ArcaneTavern.Cards
                         vfxManager?.PlayFinalTriggerVFX(ftPos, ftCol);
                         audioManager?.PlayColorCast("BLACK");
                     }
-                    yield return new WaitForSeconds(0.38f);
+                    yield return new WaitForSeconds(0.55f);
                 }
 
                 var revealedIds = new HashSet<string>();
@@ -2074,7 +2127,7 @@ namespace ArcaneTavern.Cards
                         audioManager?.PlayCardVoiceIfAvailable("summon", sEv.cardId);
                         OnMatchVfxEvent?.Invoke(sEv, pos);
 
-                        yield return new WaitForSeconds(0.14f);
+                        yield return new WaitForSeconds(0.24f);
                     }
                 }
 
@@ -2091,12 +2144,12 @@ namespace ArcaneTavern.Cards
                             if (vfxManager != null && (matchHUD == null || matchHUD.HighFx))
                                 vfxManager.PlaySummonVFX(tokenView.RestPosition, Color.cyan, false);
                             audioManager?.PlaySfx("play");
-                            yield return new WaitForSeconds(0.14f);
+                            yield return new WaitForSeconds(0.24f);
                         }
                     }
                 }
 
-                yield return new WaitForSeconds(0.22f);
+                yield return new WaitForSeconds(0.36f);
             }
 
             _lastCombatEndRealtime = Time.realtimeSinceStartup;
@@ -2124,7 +2177,10 @@ namespace ArcaneTavern.Cards
             matchHUD?.SetPrompt(isNight ? "☾ กำลังเข้าสู่ช่วงเวลากลางคืน..." : "☀ กำลังเข้าสู่ช่วงเวลากลางวัน...");
 
             if (dayNightController != null)
+            {
                 dayNightController.SetNightMode(isNight, 0f);
+                dayNightController.SetCycleProgress(_pendingDayNightTurnsElapsed / 10f, immediate: false);
+            }
 
             dayNightUI?.SyncMatchTime(_pendingTimeOfDay, _pendingDayNightTurnsElapsed, _pendingInLiveMatch);
 
@@ -2148,7 +2204,7 @@ namespace ArcaneTavern.Cards
                 matchHUD?.SetPrompt(isNight ? "☾ มนตร์นิทราแห่งรัตติกาล..." : "☀ มนตร์นิทราแห่งอรุณรุ่ง...");
                 vfxManager?.PlayPhaseSleepWaveVFX(Vector3.zero, isNight);
                 audioManager?.PlayColorCast(isNight ? "BLACK" : "GRAY");
-                yield return new WaitForSeconds(0.26f);
+                yield return new WaitForSeconds(0.38f);
 
                 for (int i = 0; i < _pendingPhaseSleepTargetIds.Count; i++)
                 {
@@ -2157,11 +2213,11 @@ namespace ArcaneTavern.Cards
                     {
                         view.SetSuppressSleepVisual(false);
                         vfxManager?.PlayCreatureSleepVFX(view.RestPosition, isNight);
-                        yield return new WaitForSeconds(0.10f);
+                        yield return new WaitForSeconds(0.16f);
                     }
                 }
                 _pendingPhaseSleepTargetIds.Clear();
-                yield return new WaitForSeconds(0.45f);
+                yield return new WaitForSeconds(0.60f);
             }
 
             ClearAllSuppressedSleepVisuals();
@@ -2208,6 +2264,7 @@ namespace ArcaneTavern.Cards
                     {
                         RefreshLegalityOverlays();
                         TryAutoSkipEmptyCombat();
+                        CheckMandatoryModalsAndAutoPick(_state, fromPlayOptions: true);
                     }
                     continue;
                 }
@@ -3185,28 +3242,53 @@ namespace ArcaneTavern.Cards
         private void TryActivateValidAbilityForInstance(string instanceId)
         {
             if (string.IsNullOrEmpty(instanceId) || _playOptions?.playableAbilities == null) return;
+            var validList = new List<PlayableAbilityOptionDto>();
             for (int i = 0; i < _playOptions.playableAbilities.Count; i++)
             {
                 var ab = _playOptions.playableAbilities[i];
-                if (ab.instanceId == instanceId && ab.valid)
+                if (ab != null && ab.instanceId == instanceId && ab.valid)
+                    validList.Add(ab);
+            }
+            if (validList.Count == 1)
+            {
+                TriggerAbilityOption(validList[0]);
+            }
+            else if (validList.Count > 1)
+            {
+                string sourceTitle = null;
+                if (_boardById.TryGetValue(instanceId, out var view) && view != null)
                 {
-                    TriggerAbilityOption(ab);
-                    return;
+                    EngineCardDefinition def = StreamingCardCatalog.GetCard(view.CardId);
+                    if (def != null) sourceTitle = ArcaneLocale.GetCardName(def);
                 }
+                choiceModals?.ShowAbilityPicker(sourceTitle, validList, TriggerAbilityOption, ClearTargetMode);
             }
         }
 
         private void TryActivateFirstValidAbility(string sourceKind)
         {
             if (_playOptions?.playableAbilities == null) return;
+            var validList = new List<PlayableAbilityOptionDto>();
             for (int i = 0; i < _playOptions.playableAbilities.Count; i++)
             {
                 var ab = _playOptions.playableAbilities[i];
-                if (ab.sourceKind == sourceKind && ab.valid)
+                if (ab != null && ab.sourceKind == sourceKind && ab.valid)
+                    validList.Add(ab);
+            }
+            if (validList.Count == 1)
+            {
+                TriggerAbilityOption(validList[0]);
+            }
+            else if (validList.Count > 1)
+            {
+                string sourceTitle = null;
+                if (sourceKind == "FIELD" && _state?.players != null &&
+                    _state.players.TryGetValue("player", out var ply) && ply.field != null)
                 {
-                    TriggerAbilityOption(ab);
-                    return;
+                    EngineCardDefinition def = StreamingCardCatalog.GetCard(ply.field.cardId);
+                    if (def != null) sourceTitle = ArcaneLocale.GetCardName(def);
                 }
+                choiceModals?.ShowAbilityPicker(sourceTitle, validList, TriggerAbilityOption, ClearTargetMode);
             }
         }
 

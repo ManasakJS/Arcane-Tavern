@@ -13,13 +13,19 @@ namespace ArcaneTavern.Arena
         [SerializeField, Range(0f, 1f)] private float nightBlend;
         [SerializeField] private bool targetNight;
         [SerializeField] private float transitionSpeed = 1.6f;
-        [SerializeField, Range(0.4f, 6f)] private float transitionDuration = 2.8f;
+        [SerializeField, Range(0.4f, 8f)] private float transitionDuration = 3.6f;
 
         [Header("Twilight / Dusk Mid-Phase")]
-        [SerializeField] private Color twilightSunColor = new Color(1.0f, 0.58f, 0.30f);
+        [SerializeField] private Color twilightSunColor = new Color(1.0f, 0.48f, 0.24f);
         [SerializeField] private Color twilightAmbientSky = new Color(0.42f, 0.30f, 0.44f);
-        [SerializeField] private Color twilightAmbientEquator = new Color(0.68f, 0.38f, 0.28f);
+        [SerializeField] private Color twilightAmbientEquator = new Color(0.78f, 0.36f, 0.24f);
         [SerializeField] private Color twilightFogColor = new Color(0.32f, 0.22f, 0.30f);
+
+        [Header("Dawn / Sunrise Mid-Phase")]
+        [SerializeField] private Color dawnSunColor = new Color(1.0f, 0.72f, 0.48f);
+        [SerializeField] private Color dawnAmbientSky = new Color(0.46f, 0.44f, 0.62f);
+        [SerializeField] private Color dawnAmbientEquator = new Color(0.84f, 0.56f, 0.42f);
+        [SerializeField] private Color dawnFogColor = new Color(0.56f, 0.46f, 0.50f);
 
         [Header("Core Lighting & Sky")]
         [SerializeField] private Light directionalLight;
@@ -119,6 +125,9 @@ namespace ArcaneTavern.Arena
         private float _rawProgress;
         private float _pendingDelay;
         private bool _progressInitialized;
+        private float _cycleProgress;
+        private float _targetCycleProgress;
+        private bool _lastTransitionToNight = true;
 
         public float NightBlend => nightBlend;
         public bool IsNight => targetNight;
@@ -167,8 +176,16 @@ namespace ArcaneTavern.Arena
             if (targetNight != isNight)
             {
                 targetNight = isNight;
+                _lastTransitionToNight = isNight;
                 _pendingDelay = Mathf.Max(0f, delaySeconds);
             }
+        }
+
+        public void SetCycleProgress(float normalizedProgress, bool immediate = false)
+        {
+            _targetCycleProgress = Mathf.Clamp01(normalizedProgress);
+            if (immediate)
+                _cycleProgress = _targetCycleProgress;
         }
 
         public void SetBrazierEmberRenderers(Renderer[] renderers)
@@ -243,6 +260,9 @@ namespace ArcaneTavern.Arena
                 _rawProgress = Mathf.MoveTowards(_rawProgress, target, rate * Time.deltaTime);
             }
 
+            if (!Mathf.Approximately(_cycleProgress, _targetCycleProgress))
+                _cycleProgress = Mathf.MoveTowards(_cycleProgress, _targetCycleProgress, (1f / 1.4f) * Time.deltaTime);
+
             nightBlend = SmootherStep(_rawProgress);
 
             if (!SuppressEnvironmentApply)
@@ -273,23 +293,56 @@ namespace ArcaneTavern.Arena
             float surfaceT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.10f, 0.90f, t));
             float ringT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.24f, 0.92f, t));
 
-            // 1. Sun / Moon Directional Light (passes through warm dusk/dawn twilight)
+            float dayWeight = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.45f, t));
+            float nightWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.95f, t));
+            float sunsetApproach = dayWeight * Mathf.SmoothStep(0.35f, 1f, _cycleProgress);
+            float dawnApproach = nightWeight * Mathf.SmoothStep(0.40f, 1f, _cycleProgress);
+
+            Color midSun = _lastTransitionToNight ? twilightSunColor : dawnSunColor;
+            Color midSky = _lastTransitionToNight ? twilightAmbientSky : dawnAmbientSky;
+            Color midEq = _lastTransitionToNight ? twilightAmbientEquator : dawnAmbientEquator;
+            Color midFog = _lastTransitionToNight ? twilightFogColor : dawnFogColor;
+
+            // 1. Sun / Moon Directional Light (living horizon sunset/sunrise arcs + dusk/dawn warmth)
             if (directionalLight != null)
             {
-                directionalLight.color = EvalThreePhaseColor(daySunColor, twilightSunColor, nightMoonColor, t);
-                directionalLight.intensity = Mathf.Lerp(daySunIntensity, nightMoonIntensity, t) * (1f - 0.16f * twilightGlow);
-                Quaternion dayRot = Quaternion.Euler(daySunEuler);
-                Quaternion nightRot = Quaternion.Euler(nightMoonEuler);
-                directionalLight.transform.rotation = Quaternion.Slerp(dayRot, nightRot, t);
+                Color baseSunCol = EvalThreePhaseColor(daySunColor, midSun, nightMoonColor, t);
+                baseSunCol = Color.Lerp(baseSunCol, twilightSunColor, 0.42f * sunsetApproach);
+                baseSunCol = Color.Lerp(baseSunCol, dawnSunColor, 0.28f * dawnApproach);
+                directionalLight.color = baseSunCol;
+
+                float breath = 1f + 0.025f * Mathf.Sin(timeSeconds * 0.45f);
+                float approachDim = 1f - 0.14f * sunsetApproach + 0.06f * dawnApproach;
+                directionalLight.intensity = Mathf.Lerp(daySunIntensity, nightMoonIntensity, t) * (1f - 0.34f * twilightGlow) * approachDim * breath;
+
+                float dayPitch = Mathf.Lerp(daySunEuler.x + 4f, 19f, sunsetApproach);
+                float dayYaw = Mathf.Lerp(daySunEuler.y + 10f, daySunEuler.y - 34f, _cycleProgress * dayWeight);
+                float nightPitch = Mathf.Lerp(nightMoonEuler.x, 24f, dawnApproach);
+                float nightYaw = Mathf.Lerp(nightMoonEuler.y, nightMoonEuler.y + 22f, _cycleProgress * nightWeight);
+
+                float smoothPitch = Mathf.Lerp(dayPitch, nightPitch, t);
+                smoothPitch = Mathf.Lerp(smoothPitch, 9f, twilightGlow * 0.85f);
+                float sweepYaw = Mathf.LerpAngle(dayYaw, nightYaw, t);
+                float smoothZ = Mathf.LerpAngle(daySunEuler.z, nightMoonEuler.z, t);
+                directionalLight.transform.rotation = Quaternion.Euler(smoothPitch, sweepYaw, smoothZ);
             }
 
             // 2. Ambient, Fog & Camera Sky Fallback
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = EvalThreePhaseColor(dayAmbientSky, twilightAmbientSky, nightAmbientSky, t);
-            RenderSettings.ambientEquatorColor = EvalThreePhaseColor(dayAmbientEquator, twilightAmbientEquator, nightAmbientEquator, t);
+            Color skyCol = EvalThreePhaseColor(dayAmbientSky, midSky, nightAmbientSky, t);
+            skyCol = Color.Lerp(skyCol, twilightAmbientSky, 0.36f * sunsetApproach);
+            skyCol = Color.Lerp(skyCol, dawnAmbientSky, 0.32f * dawnApproach);
+            RenderSettings.ambientSkyColor = skyCol;
+
+            Color eqCol = EvalThreePhaseColor(dayAmbientEquator, midEq, nightAmbientEquator, t);
+            eqCol = Color.Lerp(eqCol, twilightAmbientEquator, 0.44f * sunsetApproach);
+            eqCol = Color.Lerp(eqCol, dawnAmbientEquator, 0.38f * dawnApproach);
+            RenderSettings.ambientEquatorColor = eqCol;
             RenderSettings.ambientGroundColor = Color.Lerp(dayAmbientGround, nightAmbientGround, t);
 
-            Color fogCol = EvalThreePhaseColor(dayFogColor, twilightFogColor, nightFogColor, t);
+            Color fogCol = EvalThreePhaseColor(dayFogColor, midFog, nightFogColor, t);
+            fogCol = Color.Lerp(fogCol, twilightFogColor, 0.34f * sunsetApproach);
+            fogCol = Color.Lerp(fogCol, dawnFogColor, 0.30f * dawnApproach);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = fogCol;
@@ -302,10 +355,10 @@ namespace ArcaneTavern.Arena
             }
 
             // 3. URP Post-Processing Volume
-            ApplyVolumeOverrides(t);
+            ApplyVolumeOverrides(t, twilightGlow, sunsetApproach, dawnApproach);
 
             // 4. Braziers & Flame Particles (staged ember glow then full ignition)
-            ApplyBraziers(t, timeSeconds);
+            ApplyBraziers(t, timeSeconds, sunsetApproach);
 
             // 5. Arcane Center Ring & Particles (staged shift)
             ApplyRingState(ringT, timeSeconds);
@@ -314,7 +367,7 @@ namespace ArcaneTavern.Arena
             ApplyWaterState(surfaceT);
 
             // 6b. Sky Beams & Overhead Board Illumination
-            ApplySkyBeams(t, timeSeconds);
+            ApplySkyBeams(t, timeSeconds, midSun, twilightGlow, sunsetApproach, dawnApproach);
 
             // 7. Card Slots, Stone Surfaces, Foliage & HUD
             if (stoneSurfaceRenderers != null)
@@ -360,7 +413,7 @@ namespace ArcaneTavern.Arena
                 dayNightUI.RefreshVisual(t);
         }
 
-        private void ApplyVolumeOverrides(float t)
+        private void ApplyVolumeOverrides(float t, float twilightGlow, float sunsetApproach, float dawnApproach)
         {
             if (postProcessVolume == null) return;
             VolumeProfile profile = Application.isPlaying ? postProcessVolume.profile : postProcessVolume.sharedProfile;
@@ -383,10 +436,15 @@ namespace ArcaneTavern.Arena
                 _colorAdjustments.postExposure.overrideState = true;
                 _colorAdjustments.postExposure.value = Mathf.Lerp(-0.10f, 0.12f, t);
                 _colorAdjustments.colorFilter.overrideState = true;
-                _colorAdjustments.colorFilter.value = Color.Lerp(
+                Color baseFilter = Color.Lerp(
                     new Color(1.0f, 0.985f, 0.96f),
                     new Color(0.95f, 0.97f, 1.0f),
                     t);
+                float goldenWeight = Mathf.Clamp01(0.22f * twilightGlow + 0.18f * sunsetApproach + 0.14f * dawnApproach);
+                Color goldenFilter = _lastTransitionToNight
+                    ? new Color(1.0f, 0.88f, 0.76f)
+                    : new Color(1.0f, 0.92f, 0.84f);
+                _colorAdjustments.colorFilter.value = Color.Lerp(baseFilter, goldenFilter, goldenWeight);
             }
 
             if (_vignette != null)
@@ -396,9 +454,9 @@ namespace ArcaneTavern.Arena
             }
         }
 
-        private void ApplyBraziers(float t, float timeSeconds)
+        private void ApplyBraziers(float t, float timeSeconds, float sunsetApproach)
         {
-            float emberT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.28f, 0.85f, t));
+            float emberT = Mathf.Clamp01(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.28f, 0.85f, t)) + 0.25f * sunsetApproach);
             float brazierT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.38f, 0.96f, t));
 
             if (brazierLights != null)
@@ -506,7 +564,7 @@ namespace ArcaneTavern.Arena
             }
         }
 
-        private void ApplySkyBeams(float t, float timeSeconds)
+        private void ApplySkyBeams(float t, float timeSeconds, Color midSun, float twilightGlow, float sunsetApproach, float dawnApproach)
         {
             if (boardKeySpotLight != null)
             {
@@ -514,25 +572,28 @@ namespace ArcaneTavern.Arena
                 Vector3 target = Vector3.Lerp(daySpotTarget, nightSpotTarget, t);
                 boardKeySpotLight.transform.position = pos;
                 boardKeySpotLight.transform.LookAt(target);
-                boardKeySpotLight.color = Color.Lerp(daySpotColor, nightSpotColor, t);
-                boardKeySpotLight.intensity = Mathf.Lerp(daySpotIntensity, nightSpotIntensity, t);
+                Color spotCol = EvalThreePhaseColor(daySpotColor, midSun, nightSpotColor, t);
+                spotCol = Color.Lerp(spotCol, twilightSunColor, 0.35f * sunsetApproach);
+                spotCol = Color.Lerp(spotCol, dawnSunColor, 0.28f * dawnApproach);
+                boardKeySpotLight.color = spotCol;
+                boardKeySpotLight.intensity = Mathf.Lerp(daySpotIntensity, nightSpotIntensity, t) * (1f - 0.18f * twilightGlow);
                 boardKeySpotLight.spotAngle = Mathf.Lerp(70f, 60f, t);
                 boardKeySpotLight.innerSpotAngle = Mathf.Lerp(40f, 32f, t);
             }
 
             if (lightShaftPivot != null)
             {
-                // Tilt shafts from upper-left sun angle in Day toward upper-right moon angle in Night
-                float zAngle = Mathf.Lerp(-28f, 26f, t);
+                // Tilt shafts from upper-left sun angle in Day toward upper-right moon angle in Night, drifting gently with turn progress
+                float zAngle = Mathf.Lerp(-28f, 26f, t) + Mathf.Lerp(0f, -8f, sunsetApproach) + Mathf.Lerp(0f, 6f, dawnApproach);
                 float xAngle = Mathf.Lerp(-26f, -24f, t);
                 lightShaftPivot.localRotation = Quaternion.Euler(xAngle, 0f, zAngle);
             }
 
             if (lightShaftRenderers != null)
             {
-                float twilight = Mathf.Sin(t * Mathf.PI);
-                float twilightGlow = twilight * twilight;
-                Color beamCol = EvalThreePhaseColor(dayBeamColor, twilightSunColor, nightBeamColor, t);
+                Color beamCol = EvalThreePhaseColor(dayBeamColor, midSun, nightBeamColor, t);
+                beamCol = Color.Lerp(beamCol, twilightSunColor, 0.38f * sunsetApproach);
+                beamCol = Color.Lerp(beamCol, dawnSunColor, 0.32f * dawnApproach);
                 float baseStrength = Mathf.Lerp(dayBeamStrength, nightBeamStrength, t) * (1f - 0.35f * twilightGlow);
                 for (int i = 0; i < lightShaftRenderers.Length; i++)
                 {
