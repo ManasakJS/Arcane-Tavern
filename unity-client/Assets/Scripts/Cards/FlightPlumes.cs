@@ -34,7 +34,7 @@ namespace ArcaneTavern.Cards
             go.transform.SetParent(root, false);
             var wing = go.AddComponent<FlightPlumes>();
             wing.dark = Devil(def, id);
-            uint seed = unchecked((uint)go.GetInstanceID() * 2654435761u);
+            uint seed = unchecked((uint)go.GetEntityId().GetHashCode() * 2654435761u);
             wing.interval = 5.4f + (seed % 241u) * .01f;
             wing.start = Time.time + .35f + ((seed >> 10) % 270u) * .01f;
             var shader = Resources.Load<Shader>("FlightPlumes");
