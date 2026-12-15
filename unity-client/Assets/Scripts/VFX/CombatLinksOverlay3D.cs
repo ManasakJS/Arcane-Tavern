@@ -29,6 +29,7 @@ namespace ArcaneTavern.VFX
         {
             public GameObject Root;
             public LineRenderer OutlineLine;
+            public RuneTrail Trail;
             public LineRenderer CoreLine;
             public Material CoreMatInstance;
             public GameObject ClashDiamond;
@@ -185,6 +186,13 @@ namespace ArcaneTavern.VFX
         {
             LinkVisual link = GetOrCreateLink(poolIndex);
             link.Root.SetActive(true);
+            if (link.Trail && link.Trail.IsReady)
+            {
+                link.Trail.Set(p0, p2, isBlockedPair ? RuneTrail.Kind.Block : RuneTrail.Kind.Attack,
+                    arcHeight, true, alphaScale, widthScale);
+                return;
+            }
+
 
             Vector3 p1 = (p0 + p2) * 0.5f + Vector3.up * arcHeight;
             for (int i = 0; i < CurvePoints; i++)
@@ -294,6 +302,7 @@ namespace ArcaneTavern.VFX
                 };
 
                 Material beadMaterial = beadMat != null ? beadMat : _solidMarkerMat;
+                lv.Trail = RuneTrail.Create(root.transform, false);
                 for (int b = 0; b < BeadsPerLink; b++)
                 {
                     GameObject bead = CreateMarkerPrimitive(PrimitiveType.Sphere, $"PulseBead_{b}", root.transform, beadMaterial);
@@ -302,6 +311,15 @@ namespace ArcaneTavern.VFX
                 }
 
                 root.SetActive(false);
+                if (lv.Trail.IsReady)
+                {
+                    outline.enabled = core.enabled = false;
+                    diamond.SetActive(false);
+                    startM.SetActive(false);
+                    endM.SetActive(false);
+                    foreach (var bead in lv.Beads) bead.SetActive(false);
+                }
+
                 _pool.Add(lv);
             }
             return _pool[idx];

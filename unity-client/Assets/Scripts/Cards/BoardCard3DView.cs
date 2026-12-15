@@ -153,6 +153,8 @@ namespace ArcaneTavern.Cards
         {
             Instance = instance;
             CardId = instance.def.id;
+            _isFlying = StreamingCardCatalog.GetCard(CardId)?.keywords?.Exists(
+                key => string.Equals(key, "FLYING", StringComparison.OrdinalIgnoreCase)) ?? false;
             BuildVisualHierarchy(
                 restPos,
                 instance.def.rarity,
@@ -400,10 +402,10 @@ namespace ArcaneTavern.Cards
                 new Color(0.11f, 0.28f, 0.64f, 0.98f), new Color(0.92f, 0.76f, 0.34f, 1f), font, 21);
 
             _attackText = CreateCornerBadge(rootRect, "AttackBadge", new Vector2(-72f, -112f), new Vector2(46f, 46f),
-                new Color(0.76f, 0.44f, 0.08f, 0.98f), new Color(1.0f, 0.86f, 0.38f, 1f), font, 24);
+                new Color(0.76f, 0.44f, 0.08f, 0.98f), new Color(1.0f, 0.86f, 0.38f, 1f), font, 18);
 
             _healthText = CreateCornerBadge(rootRect, "HealthBadge", new Vector2(72f, -112f), new Vector2(46f, 46f),
-                new Color(0.66f, 0.12f, 0.16f, 0.98f), new Color(1.0f, 0.84f, 0.40f, 1f), font, 24);
+                new Color(0.66f, 0.12f, 0.16f, 0.98f), new Color(1.0f, 0.84f, 0.40f, 1f), font, 18);
 
             _armorText = CreateCornerBadge(rootRect, "ArmorBadge", new Vector2(78f, -64f), new Vector2(34f, 34f),
                 new Color(0.24f, 0.30f, 0.42f, 0.98f), new Color(0.78f, 0.88f, 1.0f, 1f), font, 16);
@@ -563,6 +565,15 @@ namespace ArcaneTavern.Cards
             return new BadgePill { Go = go, Bg = bg, Rim = rim, Label = label };
         }
 
+        private void ApplyManaBadge(EngineCardDefinition def)
+        {
+            if (!_costText || def == null) return;
+            var badge = _costText.transform.parent.GetComponent<Image>();
+            badge.sprite = PaintedCardFace.ManaGem(def);
+            badge.color = Color.white;
+            if (badge.TryGetComponent<Outline>(out var border)) border.enabled = false;
+        }
+
         private static Text CreateCornerBadge(
             RectTransform parent,
             string name,
@@ -624,6 +635,7 @@ namespace ArcaneTavern.Cards
 
             if (_costText != null)
                 _costText.text = def != null ? def.cost.ToString() : "0";
+            ApplyManaBadge(def);
 
             if (_nameText != null)
                 _nameText.text = def != null ? (string.IsNullOrEmpty(def.name) ? def.nameEn : def.name) : minion.cardId;
@@ -1013,6 +1025,35 @@ namespace ArcaneTavern.Cards
                 transform.position = _restPosition;
         }
 
+        static readonly List<BoardCard3DView> visibleCards = new List<BoardCard3DView>();
+        FlightPlumes wings;
+        void OnEnable() => visibleCards.Add(this);
+        void OnDisable()
+        {
+            visibleCards.Remove(this);
+            if (wings) wings.gameObject.SetActive(false);
+        }
+
+        void LateUpdate()
+        {
+            if (!_isFlying || _isFrozen || _isAsleep || _isDying || !_visualRoot)
+            {
+                if (wings && wings.gameObject.activeSelf) wings.gameObject.SetActive(false);
+                return;
+            }
+            if (!wings) wings = FlightPlumes.Attach(_visualRoot, StreamingCardCatalog.GetCard(CardId), CardId);
+            bool left = true, right = true;
+            foreach (var other in visibleCards)
+            {
+                if (!other || other == this || other.transform.parent != transform.parent) continue;
+                var delta = other.RestPosition - RestPosition;
+                if (Mathf.Abs(delta.z) > .55f || Mathf.Abs(delta.x) > 1.55f) continue;
+                if (delta.x < 0) left = false;
+                else right = false;
+            }
+            wings.Pose(left, right, _isTapped);
+        }
+
         private void Update()
         {
             if (_visualRoot != null && !_isBusyAnimating && !_isDying)
@@ -1178,6 +1219,7 @@ namespace ArcaneTavern.Cards
 
             if (_costText != null)
                 _costText.text = Instance.def.cost.ToString();
+            ApplyManaBadge(StreamingCardCatalog.GetCard(CardId));
 
             if (_nameText != null)
                 _nameText.text = string.IsNullOrEmpty(Instance.def.name) ? Instance.def.nameEn : Instance.def.name;

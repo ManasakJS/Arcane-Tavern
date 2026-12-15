@@ -11,6 +11,7 @@ namespace ArcaneTavern.UI
     {
         private readonly RawImage art, paper, ribbon;
         private readonly Image frame;
+        private readonly Image manaGem;
         private readonly Text title, type, rules, attack, health, detail;
         internal readonly Text Cost;
         private readonly float artAspect;
@@ -66,6 +67,47 @@ namespace ArcaneTavern.UI
             return tex;
         }
 
+        private static readonly Dictionary<string, Sprite> Gems = new Dictionary<string, Sprite>();
+
+        internal static Sprite ManaGem(EngineCardDefinition def)
+        {
+            var colors = def?.colors;
+            string left = colors != null && colors.Count > 0 ? colors[0] : def?.color ?? "BLUE";
+            string right = colors != null && colors.Count > 1 ? colors[1] : left;
+            string key = left + "/" + right;
+            if (Gems.TryGetValue(key, out var gem) && gem) return gem;
+
+            const int n = 96;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true)
+            {
+                name = "Mana gem " + key, wrapMode = TextureWrapMode.Clamp
+            };
+            Color a = Ink(left), b = Ink(right);
+            var pixels = new Color32[n*n];
+            for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x)
+            {
+                float u = (2*x+1f)/n-1, v = (2*y+1f)/n-1;
+                float radius = Mathf.Sqrt(u*u+v*v);
+                float facet = Mathf.Cos(8*Mathf.Atan2(v,u));
+                float edge = radius*(1.04f-.04f*facet);
+                Color hue = Color.Lerp(a,b,Mathf.SmoothStep(0,1,(u+.12f)/.24f));
+                Color c = hue * (.38f+.36f*radius);
+                if (edge > .61f) c = hue * (1.25f+.48f*facet+.28f*v);
+                if (edge > .77f) c = new Color(.17f,.08f,.04f);
+                if (edge > .81f) c = Color.Lerp(new Color(.54f,.28f,.08f),
+                    new Color(1,.94f,.65f), Mathf.Clamp01(.47f+.34f*v-.2f*u+.3f*facet));
+                if (edge > .94f) c = new Color(.18f,.09f,.04f);
+                c.a = Mathf.Clamp01((1-edge)*45);
+                pixels[y*n+x] = c;
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(true,true);
+            gem = Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            Gems[key] = gem;
+            return gem;
+        }
+
         internal static string TypeLine(EngineCardDefinition def)
         {
             if (!def.IsCreature) return def.type;
@@ -118,14 +160,16 @@ namespace ArcaneTavern.UI
             ribbon = Layer<RawImage>("ManaRibbon", .17f,.419f,.66f,.048f);
             Color ivory = new Color(1,.95f,.81f);
             title = Label("Title", .222f,.866f,.585f,.083f,Size(.055f,12,22),ivory);
-            Cost = Label("Mana", .807f,.866f,.143f,.083f,Size(.061f,13,26),new Color(.55f,.93f,1));
+            manaGem = Layer<Image>("ManaGem", .817f,.859f,.132f,.089f);
+            manaGem.preserveAspect = true;
+            Cost = Label("Mana", .831f,.872f,.104f,.061f,Size(.05f,11,23),Color.white);
             type = Label("TypeAndTribe", .156f,.413f,.688f,.061f,Size(.036f,10,17),ivory);
             rules = Label("Rules", .093f,.15f,.814f,.213f,Size(.043f,10,17),Color.white);
             rules.fontStyle = FontStyle.Normal;
             rules.horizontalOverflow = HorizontalWrapMode.Wrap;
             detail = Label("Detail",.105f,.328f,.79f,.061f,Size(.035f,9,15),ivory);
-            attack = Label("Attack",.118f,.049f,.115f,.087f,Size(.066f,15,28),Color.white);
-            health = Label("Health",.774f,.049f,.115f,.087f,Size(.066f,15,28),Color.white);
+            attack = Label("Attack",.128f,.049f,.102f,.087f,Size(.050f,11,21),Color.white);
+            health = Label("Health",.774f,.049f,.102f,.087f,Size(.050f,11,21),Color.white);
             foreach (var t in new[] {attack, health, Cost, type})
             {
                 var rim = t.gameObject.AddComponent<Outline>();
@@ -152,9 +196,12 @@ namespace ArcaneTavern.UI
             float ratio = art.texture ? (float)art.texture.width / art.texture.height : 1;
             float w = Mathf.Min(1, artAspect / ratio), h = Mathf.Min(1, ratio / artAspect);
             art.uvRect = new Rect((1-w)/2, (1-h)/2, w, h);
-            paper.texture = ribbon.texture = Wash(def);
+            ribbon.texture = Wash(def);
+            paper.texture = null;
+            paper.color = Color.clear;
             ribbon.color = new Color(.48f,.48f,.48f,1);
             title.text = ArcaneLocale.GetCardName(def);
+            manaGem.sprite = ManaGem(def);
             Cost.text = def.cost.ToString();
             type.text = TypeLine(def);
             attack.text = def.IsCreature ? (atk ?? def.attack).ToString() : "";
@@ -170,8 +217,8 @@ namespace ArcaneTavern.UI
                 text += "\n" + ArcaneLocale.T("สกิล ", "Ability ") + def.activatedAbility.description;
             rules.text = text;
             rules.rectTransform.anchorMax = new Vector2(.907f, detail.text.Length == 0 ? .386f : .326f);
-            rules.color = def.color == "WHITE" ? new Color(.13f,.10f,.07f) : Color.white;
-            detail.color = def.color == "WHITE" ? new Color(.31f,.16f,.04f) : new Color(1,.92f,.68f);
+            rules.color = frame.enabled || def.color == "WHITE" ? new Color(.15f,.095f,.07f) : Color.white;
+            detail.color = frame.enabled || def.color == "WHITE" ? new Color(.32f,.18f,.075f) : new Color(1,.92f,.68f);
         }
     }
 }
