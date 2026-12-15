@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using ArcaneTavern.Cards;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -88,12 +89,13 @@ namespace ArcaneTavern.Net
         public ServerPlayerProfileDto profile;
     }
 
-    [Serializable]
-    internal class ServerDeckSyncEnvelopeDto
+    internal class ServerDecksEnvelopeDto
     {
         public bool ok;
         public string error;
-        public int syncedCount;
+        public List<EngineDeckPreset> decks;
+        public int importedCount;
+        public int skippedLimitCount;
     }
 
     /// <summary>
@@ -124,6 +126,7 @@ namespace ArcaneTavern.Net
         private string _statusMessage = "";
 
         public event Action OnAuthStateChanged;
+        public event Action OnCloudDecksSynced;
 
         public bool IsFirebaseConfigured => !string.IsNullOrEmpty(ResolveApiKey());
         public bool IsSignedIn => !string.IsNullOrEmpty(_idToken) && !string.IsNullOrEmpty(_uid);
@@ -341,6 +344,36 @@ namespace ArcaneTavern.Net
             StartCoroutine(CoPostSyncDecks(decksPayload, onDone));
         }
 
+        public void PullCloudDecks(Action<bool, string> onDone = null)
+        {
+            if (!IsSignedIn)
+            {
+                onDone?.Invoke(false, "Not signed in");
+                return;
+            }
+            StartCoroutine(CoSyncAndPullCloudDecks(onDone));
+        }
+
+        public void SaveDeckToCloud(EngineDeckPreset deck, Action<bool, string> onDone = null)
+        {
+            if (!IsSignedIn || deck == null || string.IsNullOrWhiteSpace(deck.id))
+            {
+                onDone?.Invoke(false, "Not signed in");
+                return;
+            }
+            StartCoroutine(CoSaveDeckToCloud(deck, onDone));
+        }
+
+        public void DeleteDeckFromCloud(string deckId, Action<bool, string> onDone = null)
+        {
+            if (!IsSignedIn || string.IsNullOrWhiteSpace(deckId))
+            {
+                onDone?.Invoke(false, "Not signed in");
+                return;
+            }
+            StartCoroutine(CoDeleteDeckFromCloud(deckId, onDone));
+        }
+
         private string ResolveApiKey()
         {
             if (!string.IsNullOrEmpty(_firebaseApiKey)) return _firebaseApiKey;
@@ -431,6 +464,7 @@ namespace ArcaneTavern.Net
                 yield return CoPatchServerDisplayName(overrideName, null);
 
             yield return CoFetchProfile(null);
+            yield return CoSyncAndPullCloudDecks(null);
             _statusMessage = $"เข้าสู่ระบบแล้ว: {EffectiveDisplayName}";
             OnAuthStateChanged?.Invoke();
             onDone?.Invoke(true, _statusMessage);
@@ -481,6 +515,7 @@ namespace ArcaneTavern.Net
                     PlayerPrefs.Save();
                 }
                 yield return CoFetchProfile(null);
+                yield return CoSyncAndPullCloudDecks(null);
                 _statusMessage = $"เข้าสู่ระบบแล้ว: {EffectiveDisplayName}";
                 OnAuthStateChanged?.Invoke();
                 onDone?.Invoke(true, _statusMessage);
@@ -540,19 +575,55 @@ namespace ArcaneTavern.Net
             onDone?.Invoke(ok, ok ? "OK" : req.error);
         }
 
+        private IEnumerator CoSyncAndPullCloudDecks(Action<bool, string> onDone)
+        {
+            if (!IsSignedIn)
+            {
+                onDone?.Invoke(false, "Not signed in");
+                yield break;
+            }
+
+            List<EngineDeckPreset> localDecks = CustomDeckStorage.LoadAll();
+            bool hasLocal = localDecks != null && localDecks.Count > 0;
+            string method = hasLocal ? UnityWebRequest.kHttpVerbPOST : UnityWebRequest.kHttpVerbGET;
+            string path = hasLocal ? "/api/decks/sync" : "/api/decks";
+            string body = hasLocal ? JsonConvert.SerializeObject(new { decks = BuildSyncPayloadList(localDecks) }) : null;
+
+            bool ok = false;
+            long code = 0;
+            string raw = null;
+            yield return CoSendAuthedJsonRequest(method, path, body, (s, c, r) => { ok = s; code = c; raw = r; });
+
+            if (ok && ApplyCloudDecksResponse(raw, out int count))
+            {
+                string msg = $"ซิงก์เด็คกับคลาวด์แล้ว ({count} เด็ค)";
+                _statusMessage = msg;
+                OnAuthStateChanged?.Invoke();
+                onDone?.Invoke(true, msg);
+                yield break;
+            }
+
+            onDone?.Invoke(false, $"โหลดเด็คจากคลาวด์ไม่สำเร็จ ({code})");
+        }
+
         private IEnumerator CoPostSyncDecks(object decksPayload, Action<bool, string> onDone)
         {
             _isBusy = true;
             string json = JsonConvert.SerializeObject(new { decks = decksPayload });
-            using UnityWebRequest req = new UnityWebRequest($"{_httpBaseUrl}/api/decks/sync", UnityWebRequest.kHttpVerbPOST);
-            req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
-            req.downloadHandler = new DownloadHandlerBuffer();
-            req.SetRequestHeader("Content-Type", "application/json");
-            req.SetRequestHeader("Authorization", $"Bearer {_idToken}");
-            yield return req.SendWebRequest();
+            bool ok = false;
+            long code = 0;
+            string raw = null;
+            yield return CoSendAuthedJsonRequest(UnityWebRequest.kHttpVerbPOST, "/api/decks/sync", json,
+                (s, c, r) => { ok = s; code = c; raw = r; });
 
             _isBusy = false;
-            if (req.result == UnityWebRequest.Result.Success)
+            if (ok && ApplyCloudDecksResponse(raw, out int count))
+            {
+                _statusMessage = $"ซิงก์เด็คขึ้นคลาวด์สำเร็จแล้ว ({count} เด็ค)";
+                OnAuthStateChanged?.Invoke();
+                onDone?.Invoke(true, _statusMessage);
+            }
+            else if (ok)
             {
                 _statusMessage = "ซิงก์เด็คขึ้นคลาวด์สำเร็จแล้ว";
                 OnAuthStateChanged?.Invoke();
@@ -560,10 +631,116 @@ namespace ArcaneTavern.Net
             }
             else
             {
-                _statusMessage = $"ซิงก์เด็คไม่สำเร็จ ({req.responseCode})";
+                _statusMessage = $"ซิงก์เด็คไม่สำเร็จ ({code})";
                 OnAuthStateChanged?.Invoke();
                 onDone?.Invoke(false, _statusMessage);
             }
+        }
+
+        private IEnumerator CoSaveDeckToCloud(EngineDeckPreset deck, Action<bool, string> onDone)
+        {
+            string json = JsonConvert.SerializeObject(ToCloudDeckObject(deck));
+            string path = $"/api/decks/{Uri.EscapeDataString(deck.id)}";
+            bool ok = false;
+            long code = 0;
+            yield return CoSendAuthedJsonRequest(UnityWebRequest.kHttpVerbPUT, path, json,
+                (s, c, _) => { ok = s; code = c; });
+            onDone?.Invoke(ok, ok ? "OK" : $"Save deck failed ({code})");
+        }
+
+        private IEnumerator CoDeleteDeckFromCloud(string deckId, Action<bool, string> onDone)
+        {
+            string path = $"/api/decks/{Uri.EscapeDataString(deckId)}";
+            bool ok = false;
+            long code = 0;
+            yield return CoSendAuthedJsonRequest(UnityWebRequest.kHttpVerbDELETE, path, null,
+                (s, c, _) => { ok = s; code = c; });
+            onDone?.Invoke(ok, ok ? "OK" : $"Delete deck failed ({code})");
+        }
+
+        private IEnumerator CoSendAuthedJsonRequest(
+            string method,
+            string path,
+            string jsonBody,
+            Action<bool, long, string> onDone)
+        {
+            string primary = (_httpBaseUrl ?? FallbackRenderHttpUrl).TrimEnd('/');
+            bool ok = false;
+            long code = 0;
+            string raw = null;
+
+            yield return CoSingleAuthedRequest(primary, method, path, jsonBody, (s, c, r) => { ok = s; code = c; raw = r; });
+
+            if (!ok && !string.Equals(primary, FallbackRenderHttpUrl, StringComparison.OrdinalIgnoreCase))
+                yield return CoSingleAuthedRequest(FallbackRenderHttpUrl, method, path, jsonBody, (s, c, r) => { ok = s; code = c; raw = r; });
+
+            onDone?.Invoke(ok, code, raw);
+        }
+
+        private IEnumerator CoSingleAuthedRequest(
+            string baseUrl,
+            string method,
+            string path,
+            string jsonBody,
+            Action<bool, long, string> onDone)
+        {
+            using UnityWebRequest req = new UnityWebRequest($"{baseUrl}{path}", method);
+            if (!string.IsNullOrEmpty(jsonBody))
+                req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(jsonBody));
+            req.downloadHandler = new DownloadHandlerBuffer();
+            req.timeout = 12;
+            if (!string.IsNullOrEmpty(jsonBody))
+                req.SetRequestHeader("Content-Type", "application/json");
+            req.SetRequestHeader("Authorization", $"Bearer {_idToken}");
+            yield return req.SendWebRequest();
+
+            bool ok = req.result == UnityWebRequest.Result.Success && req.responseCode >= 200 && req.responseCode < 300;
+            onDone?.Invoke(ok, req.responseCode, req.downloadHandler?.text);
+        }
+
+        private bool ApplyCloudDecksResponse(string rawJson, out int deckCount)
+        {
+            deckCount = 0;
+            if (string.IsNullOrWhiteSpace(rawJson)) return false;
+            try
+            {
+                var env = JsonConvert.DeserializeObject<ServerDecksEnvelopeDto>(rawJson.TrimStart('\uFEFF').Trim());
+                if (env == null || !env.ok || env.decks == null) return false;
+                List<EngineDeckPreset> saved = CustomDeckStorage.ReplaceAll(env.decks);
+                deckCount = saved.Count;
+                OnCloudDecksSynced?.Invoke();
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static List<object> BuildSyncPayloadList(List<EngineDeckPreset> decks)
+        {
+            var list = new List<object>(decks.Count);
+            for (int i = 0; i < decks.Count; i++)
+            {
+                if (decks[i] != null)
+                    list.Add(ToCloudDeckObject(decks[i]));
+            }
+            return list;
+        }
+
+        private static object ToCloudDeckObject(EngineDeckPreset d)
+        {
+            return new
+            {
+                id = d.id,
+                name = d.name,
+                nameEn = d.nameEn,
+                description = d.description,
+                descriptionEn = d.descriptionEn,
+                cardIds = d.cardIds,
+                colors = d.colors,
+                updatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+            };
         }
 
         private static string ExtractFirebaseError(string body)

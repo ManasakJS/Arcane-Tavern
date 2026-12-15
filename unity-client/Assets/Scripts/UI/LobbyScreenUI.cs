@@ -402,7 +402,7 @@ namespace ArcaneTavern.UI
             }
 
             RefreshHomeDeckLabels();
-            if (_activeTab == "decks") RefreshDecksPage();
+            RefreshDecksPage();
         }
 
         public void Show()
@@ -2981,6 +2981,7 @@ namespace ArcaneTavern.UI
             if (!val.Valid) return;
 
             EngineDeckPreset saved = CustomDeckStorage.SaveDeck(_builderDraft);
+            FindAnyObjectByType<FirebaseAuthService>(FindObjectsInactive.Include)?.SaveDeckToCloud(saved);
             ReloadAllDecksAndRefresh(saved.id);
             _deckGroup = "CUSTOM";
             SetActiveTab("decks");
@@ -3005,6 +3006,7 @@ namespace ArcaneTavern.UI
             EngineDeckPreset cur = _allDecks[Mathf.Clamp(_selectedPlayerDeckIndex, 0, _allDecks.Count - 1)];
             if (!cur.isCustom) return;
             CustomDeckStorage.DeleteDeck(cur.id);
+            FindAnyObjectByType<FirebaseAuthService>(FindObjectsInactive.Include)?.DeleteDeckFromCloud(cur.id);
             ReloadAllDecksAndRefresh("white_deck");
         }
 
@@ -3048,6 +3050,7 @@ namespace ArcaneTavern.UI
                 cardIds = new List<string>(res.CardIds)
             };
             EngineDeckPreset saved = CustomDeckStorage.SaveDeck(imported);
+            FindAnyObjectByType<FirebaseAuthService>(FindObjectsInactive.Include)?.SaveDeckToCloud(saved);
             ReloadAllDecksAndRefresh(saved.id);
             _deckGroup = "CUSTOM";
             RefreshDecksPage();

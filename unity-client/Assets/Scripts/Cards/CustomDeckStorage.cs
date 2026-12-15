@@ -68,6 +68,21 @@ namespace ArcaneTavern.Cards
             return normalized;
         }
 
+        public static List<EngineDeckPreset> ReplaceAll(IEnumerable<EngineDeckPreset> decks)
+        {
+            var list = new List<EngineDeckPreset>();
+            if (decks != null)
+            {
+                foreach (EngineDeckPreset d in decks)
+                {
+                    EngineDeckPreset norm = NormalizeDeck(d);
+                    if (norm != null) list.Add(norm);
+                }
+            }
+            WriteAll(list);
+            return list;
+        }
+
         public static bool DeleteDeck(string deckId)
         {
             if (string.IsNullOrEmpty(deckId)) return false;

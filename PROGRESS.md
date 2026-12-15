@@ -6,6 +6,9 @@
 
 ## 1. Current Snapshot (2026-12-16)
 
+- **Unity 3D Client — 2-Way Cloud Deck Sync (`v0.04`) (Completed):**
+  - เพิ่ม `CustomDeckStorage.ReplaceAll`, `FirebaseAuthService.CoSyncAndPullCloudDecks` (`POST /api/decks/sync` หรือ `GET /api/decks` พร้อม Render fallback), `SaveDeckToCloud` (`PUT /api/decks/:id`), `DeleteDeckFromCloud` (`DELETE /api/decks/:id`), และผูก `OnCloudDecksSynced` เข้ากับ `LobbyScreenUI.ReloadAllDecksAndRefresh` + `RemoteMatchController` ให้เด็คซิงก์อัตโนมัติทันทีตอน Login, Auto-Refresh, สร้าง/แก้ไข/นำเข้า และลบเด็ค
+
 - **Unity 3D Client & Server — Firebase Login Config Discovery + Changed-Only Granular Patcher (`v0.03`) (Completed):**
   1. **Dynamic Firebase Client Config Discovery ([server/index.ts](file:///d:/Arcane-Tavern/server/index.ts#L403-L415), [FirebaseAuthService.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Net/FirebaseAuthService.cs)):**
      - เพิ่ม `GET /api/auth/client-config` บน Server เพื่อคืน `apiKey` / `authDomain` / `projectId` สาธารณะจาก Environment Variables ของ Render โดยไม่ Hardcode ลงในโค้ด Client

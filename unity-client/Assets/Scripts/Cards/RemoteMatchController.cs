@@ -535,7 +535,10 @@ namespace ArcaneTavern.Cards
                 lobbyUI.OnServerModeChanged += HandleLobbyServerModeChanged;
             }
             if (authService != null)
+            {
                 authService.OnAuthStateChanged += HandleAuthStateChanged;
+                authService.OnCloudDecksSynced += HandleCloudDecksSynced;
+            }
 
             if (quickStartUI != null)
             {
@@ -634,7 +637,10 @@ namespace ArcaneTavern.Cards
                 lobbyUI.OnServerModeChanged -= HandleLobbyServerModeChanged;
             }
             if (authService != null)
+            {
                 authService.OnAuthStateChanged -= HandleAuthStateChanged;
+                authService.OnCloudDecksSynced -= HandleCloudDecksSynced;
+            }
             if (quickStartUI != null)
             {
                 quickStartUI.OnStartBotMatch -= StartBotMatch;
@@ -738,6 +744,11 @@ namespace ArcaneTavern.Cards
             if (authService != null && wsClient != null)
                 wsClient.SetAuthSession(authService.EffectiveDisplayName, authService.EffectivePlayerId, authService.IdToken);
             lobbyUI?.RefreshAccountVisuals();
+        }
+
+        private void HandleCloudDecksSynced()
+        {
+            lobbyUI?.ReloadAllDecksAndRefresh();
         }
 
         private void HandleWsConnected()
