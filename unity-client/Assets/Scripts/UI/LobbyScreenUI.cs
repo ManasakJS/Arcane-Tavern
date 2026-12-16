@@ -6,6 +6,7 @@ using ArcaneTavern.Cards;
 using ArcaneTavern.Net;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace ArcaneTavern.UI
 {
@@ -418,6 +419,7 @@ namespace ArcaneTavern.UI
 
         public void Hide()
         {
+            ClearBuilderOverlay();
             CloseExitDialog();
             if (_pvpModalRoot != null) _pvpModalRoot.SetActive(false);
             if (_deckCodeModalRoot != null) _deckCodeModalRoot.SetActive(false);
@@ -430,6 +432,7 @@ namespace ArcaneTavern.UI
         {
             EnsureBuilt();
             CloseExitDialog();
+            ClearBuilderOverlay();
             string normalized = NormalizeTab(tab);
             bool changed = _activeTab != normalized;
             _activeTab = normalized;
@@ -759,7 +762,7 @@ namespace ArcaneTavern.UI
                 botCard, "AiDeckSelector",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -172f), new Vector2(444f, 48f),
-                new Color(0.06f, 0.08f, 0.13f, 0.95f),
+                Color.clear,
                 new Color(0.48f, 0.56f, 0.72f, 0.6f), true);
 
             Button prevAiBtn = UiFactory.CreateButton(
@@ -2097,12 +2100,12 @@ namespace ArcaneTavern.UI
             _aiDifficulty = string.Equals(diff, "normal", StringComparison.OrdinalIgnoreCase) ? "normal" : "hard";
             if (_diffNormalBg != null)
                 _diffNormalBg.color = _aiDifficulty == "normal"
-                    ? new Color(0.20f, 0.56f, 0.42f, 0.96f)
-                    : new Color(0.12f, 0.15f, 0.22f, 0.94f);
+                    ? new Color(0.20f, 0.56f, 0.42f, 1f)
+                    : new Color(0.12f, 0.15f, 0.22f, 1f);
             if (_diffHardBg != null)
                 _diffHardBg.color = _aiDifficulty == "hard"
-                    ? new Color(0.74f, 0.24f, 0.20f, 0.96f)
-                    : new Color(0.12f, 0.15f, 0.22f, 0.94f);
+                    ? new Color(0.74f, 0.24f, 0.20f, 1f)
+                    : new Color(0.12f, 0.15f, 0.22f, 1f);
         }
 
         private void SetHighFx(bool high)
@@ -2380,7 +2383,7 @@ namespace ArcaneTavern.UI
             leftPanel.offsetMax = new Vector2(1134f, -78f);
 
             UiFactory.CreateFixedText(leftPanel, "Title", _font, 17, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.90f, 0.54f, 1f), "คลิกการ์ดเพื่อเพิ่มเข้าเด็ค",
+                new Color(1f, 0.90f, 0.54f, 1f), "คลิกดูการ์ด • ลากลงเด็ค",
                 new Vector2(0f, 1f), new Vector2(18f, -24f), new Vector2(236f, 26f));
 
             RectTransform bSearchRect = UiFactory.CreatePanel(
@@ -2510,7 +2513,7 @@ namespace ArcaneTavern.UI
             rightPanel.offsetMax = new Vector2(0f, -78f);
 
             UiFactory.CreateFixedText(rightPanel, "DraftTitle", _font, 16, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.90f, 0.54f, 1f), "รายการการ์ดในเด็ค (คลิก +/-)",
+                new Color(1f, 0.90f, 0.54f, 1f), "ลากการ์ดมาวางที่นี่  •  ปรับจำนวน +/−",
                 new Vector2(0f, 1f), new Vector2(18f, -22f), new Vector2(360f, 24f));
 
             float mcLeft = 18f;
@@ -2544,6 +2547,7 @@ namespace ArcaneTavern.UI
                     new Vector2(0f, 1f), new Vector2(cx - 16f, -132f), new Vector2(32f, 18f));
             }
 
+            _draftDrop = rightPanel;
             _builderListContent = CreateScrollableContent(
                 rightPanel, "BuilderCardsScroll",
                 new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.80f));
@@ -2584,9 +2588,10 @@ namespace ArcaneTavern.UI
             {
                 if (string.IsNullOrEmpty(slot.CardId)) return;
                 PlayClick();
-                TryAddCardToBuilder(slot.CardId);
+                InspectBuilderCard(slot.CardId);
             });
 
+            WireBuilderDrag(slot);
             return slot;
         }
 
@@ -2733,7 +2738,6 @@ namespace ArcaneTavern.UI
             foreach (var kv in _builderRarityBtnBgs) ApplyFilterColor(kv.Value, kv.Key == _builderRarityFilter);
 
             var counts = CountDraftCards();
-            int totalInDraft = _builderDraft?.cardIds?.Count ?? 0;
 
             IReadOnlyList<EngineCardDefinition> all = StreamingCardCatalog.GetAllCards();
             _builderFilteredCards.Clear();
@@ -2792,7 +2796,6 @@ namespace ArcaneTavern.UI
 
                 counts.TryGetValue(def.id, out int qty);
                 int cap = DeckCodeCodec.MaxCopiesForRarity(def.rarity);
-                bool canAdd = qty < cap && totalInDraft < DeckCodeCodec.RequiredDeckSize;
 
                 if (slot.CopyCountText != null) slot.CopyCountText.text = $"{qty}/{cap}";
                 if (slot.CopyCountBg != null)
@@ -2806,7 +2809,7 @@ namespace ArcaneTavern.UI
                 if (slot.Rim != null)
                     slot.Rim.effectColor = def.GetRarityColor();
                 if (slot.Btn != null)
-                    slot.Btn.interactable = canAdd;
+                    slot.Btn.interactable = true;
 
 
             }
@@ -2943,16 +2946,129 @@ namespace ArcaneTavern.UI
             return counts;
         }
 
+        private RectTransform _draftDrop, _dragFace, _inspect;
+        private string _dragId;
+        private Color _draftBase;
+        private bool _draggingDeck;
+
+        private void ClearBuilderOverlay()
+        {
+            if (_inspect) { _inspect.gameObject.SetActive(false); Destroy(_inspect.gameObject); }
+            _inspect = null;
+            if (_dragFace) Destroy(_dragFace.gameObject);
+            _dragFace = null;
+            _dragId = null;
+            if (_draftDrop && _draggingDeck) _draftDrop.GetComponent<Image>().color = _draftBase;
+            _draggingDeck = false;
+        }
+
+        private string BuilderLimit(EngineCardDefinition def, out int copies, out int cap)
+        {
+            copies = 0;
+            cap = DeckCodeCodec.MaxCopiesForRarity(def.rarity);
+            if (_builderDraft == null || !def.collectible || def.retired) return "เพิ่มไม่ได้";
+            CountDraftCards().TryGetValue(def.id, out copies);
+            if (_builderDraft.cardIds.Count >= DeckCodeCodec.RequiredDeckSize) return "เด็คเต็มแล้ว";
+            return copies >= cap ? "ครบจำนวนแล้ว" : null;
+        }
+
+        private void InspectBuilderCard(string id)
+        {
+            var def = StreamingCardCatalog.GetCard(id);
+            if (def == null || _builderDraft == null) return;
+            ClearBuilderOverlay();
+            var c = new Vector2(.5f, .5f);
+            var gold = new Color(1f,.83f,.45f);
+            var ink = new Color(.045f,.065f,.12f);
+            _inspect = UiFactory.CreatePanel(_root.transform, "InspectBackdrop", Vector2.zero,
+                Vector2.one,c,Vector2.zero,Vector2.zero,new Color(.01f,.02f,.05f,.8f),null,true);
+            _inspect.gameObject.AddComponent<Button>().onClick.AddListener(ClearBuilderOverlay);
+            var body = UiFactory.CreatePanel(_inspect,"InspectCard",c,c,c,Vector2.zero,
+                new Vector2(920,666),ink,gold,true);
+            // Keep clicks inside the panel from reaching the backdrop.
+            body.gameObject.AddComponent<EventTrigger>();
+            BuildCardPreviewWidget(body,"LargeCard",new Vector2(-219,0),new Vector2(412,608)).Bind(def);
+            var title = UiFactory.CreateFixedText(body,"Name",_font,26,FontStyle.Bold,
+                TextAnchor.MiddleCenter,gold,ArcaneLocale.GetCardName(def),c,new Vector2(218,254),new Vector2(408,86));
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 15;
+            title.resizeTextMaxSize = 26;
+            string limit = BuilderLimit(def,out int qty,out int cap);
+            UiFactory.CreateFixedText(body,"Copies",_font,17,FontStyle.Bold,TextAnchor.MiddleCenter,
+                Color.white,$"มานา {def.cost}     •     ในเด็ค {qty}/{cap} ใบ",c,new Vector2(218,180),new Vector2(402,42));
+            var details = CreateScrollableContent(body,"Rules",new Vector2(.53f,.29f),new Vector2(.95f,.71f));
+            var rules = UiFactory.CreateText(details,"Description",_font,20,FontStyle.Normal,
+                TextAnchor.UpperLeft,Color.white,ArcaneLocale.GetCardDescription(def) ?? "",
+                Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            rules.horizontalOverflow = HorizontalWrapMode.Wrap;
+            rules.verticalOverflow = VerticalWrapMode.Overflow;
+            rules.resizeTextForBestFit = false;
+            Canvas.ForceUpdateCanvases();
+            details.sizeDelta = new Vector2(0,Mathf.Ceil(rules.preferredHeight)+8);
+            var add = UiFactory.CreateButton(body,"AddCard",_font,limit ?? "เพิ่มลงเด็ค",20,c,
+                new Vector2(218,-190),new Vector2(374,62),gold,ink,gold,out _,out _);
+            add.interactable = limit == null;
+            add.onClick.AddListener(() => { PlayClick(); ClearBuilderOverlay(); TryAddCardToBuilder(id); });
+            var close = UiFactory.CreateButton(body,"Close",_font,"กลับไปจัดเด็ค",16,c,
+                new Vector2(218,-265),new Vector2(374,48),ink,Color.white,gold,out _,out _);
+            close.onClick.AddListener(ClearBuilderOverlay);
+        }
+
+        private bool OverDraft(PointerEventData e)
+        {
+            var hit = e.pointerCurrentRaycast.gameObject;
+            return hit && hit.transform.IsChildOf(_draftDrop);
+        }
+
+        private void WireBuilderDrag(BuilderPickerSlotItem slot)
+        {
+            var events = slot.Root.AddComponent<EventTrigger>();
+            void Listen(EventTriggerType kind, Action<PointerEventData> action)
+            {
+                var entry = new EventTrigger.Entry { eventID = kind };
+                entry.callback.AddListener(data => action((PointerEventData)data));
+                events.triggers.Add(entry);
+            }
+            Listen(EventTriggerType.BeginDrag, e =>
+            {
+                e.eligibleForClick = false;
+                if (e.button != PointerEventData.InputButton.Left || _dragFace || _inspect) return;
+                var def = StreamingCardCatalog.GetCard(slot.CardId);
+                if (def == null || BuilderLimit(def,out _,out _) != null) return;
+                _dragId = slot.CardId;
+                _draftBase = _draftDrop.GetComponent<Image>().color;
+                _draggingDeck = true;
+                var c = new Vector2(.5f,.5f);
+                _dragFace = UiFactory.CreatePanel(_root.transform,"DraggingCard",c,c,c,
+                    Vector2.zero,new Vector2(156,230),Color.clear,null,false);
+                _dragFace.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+                new PaintedCardFace(_dragFace,_font).Bind(def);
+            });
+            Listen(EventTriggerType.Drag, e =>
+            {
+                if (!_dragFace || e.button != PointerEventData.InputButton.Left) return;
+                e.eligibleForClick = false;
+                if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
+                    (RectTransform)_root.transform,e.position,e.pressEventCamera,out var world))
+                    _dragFace.position = world;
+                _draftDrop.GetComponent<Image>().color = OverDraft(e)
+                    ? new Color(.15f,.39f,.32f) : _draftBase;
+            });
+            Listen(EventTriggerType.EndDrag, e =>
+            {
+                if (!_dragFace || e.button != PointerEventData.InputButton.Left) return;
+                string id = _dragId;
+                bool accepted = OverDraft(e);
+                ClearBuilderOverlay();
+                if (accepted) { PlayClick(); TryAddCardToBuilder(id); }
+            });
+        }
+
         private void TryAddCardToBuilder(string cardId)
         {
-            if (_builderDraft == null || string.IsNullOrEmpty(cardId)) return;
-            if (_builderDraft.cardIds.Count >= DeckCodeCodec.RequiredDeckSize) return;
-            EngineCardDefinition def = StreamingCardCatalog.GetCard(cardId);
-            if (def == null || !def.collectible || def.retired) return;
-
-            var counts = CountDraftCards();
-            counts.TryGetValue(cardId, out int qty);
-            if (qty >= DeckCodeCodec.MaxCopiesForRarity(def.rarity)) return;
+            if (string.IsNullOrEmpty(cardId)) return;
+            var def = StreamingCardCatalog.GetCard(cardId);
+            if (def == null || BuilderLimit(def,out _,out _) != null) return;
 
             _builderDraft.cardIds.Add(cardId);
             RefreshBuilderDraftSummaryAndList();

@@ -8,7 +8,7 @@ namespace ArcaneTavern.UI
     public sealed class LobbyHudSkin : MonoBehaviour
     {
         private readonly List<Sprite> owned = new List<Sprite>();
-        private RectTransform root, canvasRect, compass;
+        private RectTransform root, canvasRect, compass, homePanel;
         private Vector2 lastSize;
         private Sprite resting, selected;
         private readonly Dictionary<Image, Image> runes = new Dictionary<Image, Image>();
@@ -54,6 +54,7 @@ namespace ArcaneTavern.UI
         {
             root = (RectTransform)transform;
             canvasRect = root.parent as RectTransform;
+            homePanel = root.Find("LobbyContentRegion/LobbyPage_home/HomeLeftPanel") as RectTransform;
             Fit();
             Texture2D atlas = Resources.Load<Texture2D>("ObservatoryHud");
             if (!atlas) return;
@@ -78,7 +79,7 @@ namespace ArcaneTavern.UI
                 bool inset = id == "OnlinePvpCard" || id == "VsAiCard" || id == "ActiveDeckBanner";
                 img.fillCenter = !inset;
                 bool glass = id == "HomeLeftPanel" || id == "LobbyTopHeader";
-                img.color = new Color(1f, 1f, 1f, glass ? 1f : .97f);
+                img.color = new Color(1f, 1f, 1f, glass || inset ? 1f : .97f);
                 if (id == "HomeLeftPanel")
                 {
                     img.fillCenter = false;
@@ -94,7 +95,7 @@ namespace ArcaneTavern.UI
                     {
                         if (label.GetComponentInParent<Button>()) continue;
                         var color = label.color;
-                        color.a *= .80f;
+                        color.a = .80f;
                         label.color = color;
                     }
                 }
@@ -143,6 +144,19 @@ namespace ArcaneTavern.UI
                     image.color = new Color(1, 1, 1, .60f);
                 }
             }
+            if (homePanel)
+            {
+                foreach (var b in homePanel.GetComponentsInChildren<Button>(true))
+                {
+                    foreach (var graphic in b.GetComponentsInChildren<Graphic>(true))
+                    {
+                        var tint = graphic.color;
+                        if (tint.a <= 0f) continue;
+                        tint.a = 1f;
+                        graphic.color = tint;
+                    }
+                }
+            }
             for (int i = 0; i < tabs.Length; i++)
             {
                 var tab = tabs[i].transform;
@@ -173,6 +187,7 @@ namespace ArcaneTavern.UI
         internal void Reveal(GameObject page)
         {
             if (entering) entering.alpha = 1f;
+            if (page.name == "LobbyPage_home") { entering = null; return; }
             if (!page.TryGetComponent<CanvasGroup>(out entering))
                 entering = page.AddComponent<CanvasGroup>();
             elapsed = 0;
@@ -189,6 +204,9 @@ namespace ArcaneTavern.UI
             float scale = Mathf.Min(size.x / 1920f, size.y / 1080f);
             root.localScale = new Vector3(scale, scale, 1);
             root.sizeDelta = size / scale - size;
+            // The content grid stays centred. Only the home menu follows the left screen edge.
+            if (homePanel)
+                homePanel.anchoredPosition = new Vector2(54f - (size.x / scale - 1716f) * .5f, -18f);
         }
 
         private void Update()
