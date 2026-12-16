@@ -26,6 +26,7 @@ namespace ArcaneTavern.Editor
         public const string AttackCrystalMatPath = OutResDir + "/M_HovlCrystal_Attack.mat";
         public const string HealthCrystalMatPath = OutResDir + "/M_HovlCrystal_Health.mat";
         public const string ArmorCrystalMatPath = OutResDir + "/M_HovlCrystal_Armor.mat";
+        public const string FrostFlakeMatPath = OutResDir + "/M_HovlFrostFlake.mat";
 
         public const string PlayerGemSpritePath = OutResDir + "/HeroGem_Player.png";
         public const string OpponentGemSpritePath = OutResDir + "/HeroGem_Opponent.png";
@@ -45,6 +46,7 @@ namespace ArcaneTavern.Editor
             int convertedMats = ConvertHovlMaterialsToUrp();
             BuildNormalizedCrystalMesh();
             BuildThreeCrystalMaterials();
+            BuildFrostFlakeMaterial();
             BuildUprightGemSprites();
             int copiedPrefabs = StageCuratedVfxPrefabs();
 
@@ -439,8 +441,46 @@ namespace ArcaneTavern.Editor
             }
         }
 
+        private static void BuildFrostFlakeMaterial()
+        {
+            Shader urpParticleUnlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (urpParticleUnlit == null) return;
+
+            Texture2D flakeTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{HovlTexDir}/Snowflake.png");
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(FrostFlakeMatPath);
+            if (mat == null)
+            {
+                mat = new Material(urpParticleUnlit);
+                AssetDatabase.CreateAsset(mat, FrostFlakeMatPath);
+            }
+            else
+            {
+                mat.shader = urpParticleUnlit;
+            }
+
+            if (flakeTex != null && mat.HasProperty("_BaseMap"))
+                mat.SetTexture("_BaseMap", flakeTex);
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", new Color(0.72f, 0.94f, 1.0f, 0.92f));
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 2f);
+            if (mat.HasProperty("_SrcBlend")) mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend")) mat.SetInt("_DstBlend", (int)BlendMode.One);
+            if (mat.HasProperty("_ZWrite")) mat.SetInt("_ZWrite", 0);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.EnableKeyword("_BLENDMODE_ADD");
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.renderQueue = (int)RenderQueue.Transparent + 12;
+            EditorUtility.SetDirty(mat);
+        }
+
         private static int StageCuratedVfxPrefabs()
         {
+            string obsoleteWave = $"{OutPrefabsDir}/Vfx_Freeze_AoEWave.prefab";
+            if (File.Exists(obsoleteWave))
+                AssetDatabase.DeleteAsset(obsoleteWave);
+
             var mapping = new (string src, string dst)[]
             {
                 ($"{HovlPrefabsDir}/Hits and explosions/Holy hit.prefab", $"{OutPrefabsDir}/Vfx_Hit_Holy.prefab"),
@@ -449,6 +489,8 @@ namespace ArcaneTavern.Editor
                 ($"{HovlPrefabsDir}/Magic circles/Healing circle.prefab", $"{OutPrefabsDir}/Vfx_Heal_Circle.prefab"),
                 ($"{HovlPrefabsDir}/Magic circles/Magic circle.prefab", $"{OutPrefabsDir}/Vfx_Summon_Circle.prefab"),
                 ($"{HovlPrefabsDir}/Magic circles/Freeze circle.prefab", $"{OutPrefabsDir}/Vfx_Sleep_FreezeCircle.prefab"),
+                ($"{HovlPrefabsDir}/AoE effects/Snow AOE.prefab", $"{OutPrefabsDir}/Vfx_Freeze_SnowAoE.prefab"),
+                ($"{HovlPrefabsDir}/AoE effects/Crystals crossfade.prefab", $"{OutPrefabsDir}/Vfx_Freeze_SingleBurst.prefab"),
             };
 
             int copied = 0;

@@ -67,9 +67,13 @@ namespace ArcaneTavern.Cards
         private static Mesh _cachedCrystalGemMesh;
         private static Material _cachedAttackCrystalMat;
         private static Material _cachedHealthCrystalMat;
+        private static Material _cachedFrostCrystalMat;
+        private static Material _cachedFrostFlakeMat;
         private static Sprite _cachedArmorGemSprite;
         private BoardCardFitter _cardFitter;
         private bool _has3DCrystalStats;
+        private GameObject _frozenFrostRig;
+        private ParticleSystem _frozenSnowflakesPs;
 
         private static Sprite GetSculptedShieldSprite()
         {
@@ -1320,6 +1324,151 @@ namespace ArcaneTavern.Cards
                 _statusPills[i].Go.SetActive(false);
 
             UpdateStatusVeil();
+            SetFrozenFrostRigActive(_isFrozen && !_isDying);
+        }
+
+        private void SetFrozenFrostRigActive(bool active)
+        {
+            if (!active)
+            {
+                if (_frozenFrostRig != null && _frozenFrostRig.activeSelf)
+                {
+                    if (_frozenSnowflakesPs != null)
+                        _frozenSnowflakesPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    _frozenFrostRig.SetActive(false);
+                }
+                return;
+            }
+
+            if (_frozenFrostRig == null)
+                BuildFrozenFrostRig();
+
+            if (_frozenFrostRig != null && !_frozenFrostRig.activeSelf)
+            {
+                _frozenFrostRig.SetActive(true);
+                if (_frozenSnowflakesPs != null)
+                {
+                    _frozenSnowflakesPs.Clear(true);
+                    _frozenSnowflakesPs.Play(true);
+                }
+            }
+        }
+
+        private void BuildFrozenFrostRig()
+        {
+            if (_visualRoot == null) return;
+
+            if (_cachedCrystalGemMesh == null) _cachedCrystalGemMesh = Resources.Load<Mesh>("HovlVfx/CrystalGemMesh");
+            if (_cachedFrostCrystalMat == null) _cachedFrostCrystalMat = Resources.Load<Material>("HovlVfx/M_HovlCrystal_Armor");
+            if (_cachedFrostFlakeMat == null) _cachedFrostFlakeMat = Resources.Load<Material>("HovlVfx/M_HovlFrostFlake");
+
+            _frozenFrostRig = new GameObject("FrozenFrostRig");
+            _frozenFrostRig.transform.SetParent(_visualRoot, false);
+            _frozenFrostRig.transform.localPosition = Vector3.zero;
+            _frozenFrostRig.transform.localRotation = Quaternion.identity;
+            _frozenFrostRig.transform.localScale = Vector3.one;
+
+            // 1. Small 3D ice crystal shards clinging to the outer metallic frame (leaving art & ATK/HP clear)
+            if (_cachedCrystalGemMesh != null && _cachedFrostCrystalMat != null)
+            {
+                var shards = new (Vector3 pos, Vector3 euler, Vector3 scale)[]
+                {
+                    // Top-left frost cluster
+                    (new Vector3(-0.48f, 0.055f, 0.56f), new Vector3(48f, -35f, 28f), new Vector3(0.14f, 0.22f, 0.14f)),
+                    (new Vector3(-0.42f, 0.050f, 0.59f), new Vector3(62f, -18f, 12f), new Vector3(0.10f, 0.16f, 0.10f)),
+                    // Left edge frost rime
+                    (new Vector3(-0.50f, 0.050f, 0.14f), new Vector3(58f, -72f, 20f), new Vector3(0.11f, 0.17f, 0.11f)),
+                    (new Vector3(-0.50f, 0.048f, -0.18f), new Vector3(64f, -108f, -16f), new Vector3(0.10f, 0.15f, 0.10f)),
+                    // Top-right & right-edge subtle crystal shards (below mana badge)
+                    (new Vector3(0.49f, 0.052f, 0.30f), new Vector3(55f, 68f, -22f), new Vector3(0.11f, 0.17f, 0.11f)),
+                    (new Vector3(0.16f, 0.048f, 0.60f), new Vector3(66f, 12f, -10f), new Vector3(0.10f, 0.15f, 0.10f)),
+                };
+
+                for (int i = 0; i < shards.Length; i++)
+                {
+                    GameObject shardGo = new GameObject($"FrostShard_{i}");
+                    shardGo.transform.SetParent(_frozenFrostRig.transform, false);
+                    shardGo.transform.localPosition = shards[i].pos;
+                    shardGo.transform.localRotation = Quaternion.Euler(shards[i].euler);
+                    shardGo.transform.localScale = shards[i].scale;
+
+                    MeshFilter mf = shardGo.AddComponent<MeshFilter>();
+                    mf.sharedMesh = _cachedCrystalGemMesh;
+
+                    MeshRenderer mr = shardGo.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = _cachedFrostCrystalMat;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+            }
+
+            // 2. Gentle clinging snowflakes drifting softly along the card perimeter
+            GameObject psGo = new GameObject("FrozenSnowflakes");
+            psGo.transform.SetParent(_frozenFrostRig.transform, false);
+            psGo.transform.localPosition = new Vector3(0f, 0.09f, 0f);
+            psGo.transform.localRotation = Quaternion.identity;
+
+            ParticleSystem ps = psGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.95f, 1.55f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.03f, 0.09f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.065f, 0.115f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(0.68f, 0.94f, 1.0f, 0.80f),
+                new Color(0.92f, 0.99f, 1.0f, 0.92f));
+            main.maxParticles = 20;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 7.5f;
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.BoxShell;
+            shape.scale = new Vector3(1.06f, 0.06f, 1.26f);
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.Local;
+            vel.y = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
+
+            var rot = ps.rotationOverLifetime;
+            rot.enabled = true;
+            rot.z = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
+
+            var colOverLife = ps.colorOverLifetime;
+            colOverLife.enabled = true;
+            Gradient grad = new Gradient();
+            grad.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(0.75f, 0.96f, 1.0f), 0f),
+                    new GradientColorKey(Color.white, 0.5f),
+                    new GradientColorKey(new Color(0.45f, 0.88f, 1.0f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0f, 0f),
+                    new GradientAlphaKey(0.78f, 0.22f),
+                    new GradientAlphaKey(0.62f, 0.72f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            colOverLife.color = new ParticleSystem.MinMaxGradient(grad);
+
+            ParticleSystemRenderer psr = psGo.GetComponent<ParticleSystemRenderer>();
+            psr.renderMode = ParticleSystemRenderMode.Billboard;
+            psr.shadowCastingMode = ShadowCastingMode.Off;
+            psr.receiveShadows = false;
+            if (_cachedFrostFlakeMat != null)
+                psr.sharedMaterial = _cachedFrostFlakeMat;
+
+            _frozenSnowflakesPs = ps;
+            _frozenFrostRig.SetActive(false);
         }
 
         private void UpdateStatusVeil()
@@ -1330,6 +1479,7 @@ namespace ArcaneTavern.Cards
             if (_isDying)
             {
                 _statusVeilOverlay.color = new Color(0.90f, 0.10f, 0.12f, 0.34f);
+                SetFrozenFrostRigActive(false);
                 return;
             }
             if (_isFrozen)

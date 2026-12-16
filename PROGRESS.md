@@ -6,6 +6,19 @@
 
 ## 1. Current Snapshot (2026-12-16)
 
+- **Unity 3D Client — Blue/Frost Deck Hovl Studio Snow AoE Blizzard, Single Freeze Burst & Clinging Creature Frost Rig — `v0.10` Released on GitHub (Completed):**
+  1. **Staged URP Ice Prefabs & Snowflake Material ([HovlVfxUrpSetup.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Editor/HovlVfxUrpSetup.cs#L26-L31,L44-L53,L440-L496)):**
+     - คัดลอก `Snow AOE.prefab` → `Assets/Resources/HovlVfx/Prefabs/Vfx_Freeze_SnowAoE.prefab` (พายุหิมะ AoE) และ `Crystals crossfade.prefab` → `Assets/Resources/HovlVfx/Prefabs/Vfx_Freeze_SingleBurst.prefab` (ฟรีซ 1 ตัว) พร้อมสร้าง `Assets/Resources/HovlVfx/M_HovlFrostFlake.mat` (URP Particles/Unlit Additive + `Snowflake.png`)
+  2. **Snow AoE Blizzard & Single Freeze Burst VFX ([ArenaVFXManager.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/VFX/ArenaVFXManager.cs#L23-L27,L290-L404)):**
+     - `PlayFreezeSingleVFX`: ระเบิดหนามน้ำแข็งรอบการ์ด 1 ใบ (`0.46x`) + แสงฟ้าชั่วคราว + สั่นกล้องเบาๆ
+     - `PlayFreezeAoEWaveVFX`: พายุหิมะ `Vfx_Freeze_SnowAoE` (`simSpeed = 1.85f`) วางกลางแถวศัตรู (`z=+1.25`, `0.72x`), กลางแถวเรา (`z=-1.25`, `0.72x`) หรือ 1 วงใหญ่กลางสนาม (`z=0`, `1.05x`) เมื่อโดนทั้ง 2 ฝั่ง
+     - `PlayFrostImpactHitVFX`: สะเก็ดน้ำแข็งสีฟ้าแทน Slash สีส้มแดงบนดาเมจน้ำแข็ง
+  3. **Clinging 3D Frost Crystals & Snowflakes on Frozen Creatures ([BoardCard3DView.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/BoardCard3DView.cs#L67-L76,L1322-L1475)):**
+     - เพิ่ม `FrozenFrostRig` แบบ Lazy-build บนการ์ด 3D บนสนามเมื่อติด Freeze: ผลึกน้ำแข็ง 3 มิติขนาดเล็ก 6 ชิ้นเกาะตามขอบ/มุมกรอบโลหะ (เว้นรูปกลางการ์ดและป้าย ATK/HP) + Particle เกล็ดหิมะ `FrozenSnowflakes` (`BoxShell`, 7.5/s) ลอยวนเบาๆ รอบขอบการ์ด และปิด/ล้างทันทีเมื่อหลุดแช่แข็งหรือตาย
+  4. **Automatic Freeze & Blue AoE Event Routing ([RemoteMatchController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Cards/RemoteMatchController.cs#L2040-L2345,L2670-L2865)):**
+     - ตรวจจับอัตโนมัติทั้งฝั่งเราและคู่ต่อสู้ (Freeze 1 ตัว → `PlayFreezeSingleVFX`, Freeze ≥ 2 ตัว หรือเวท/สกิลสีฟ้าทำดาเมจหมู่ ≥ 2 ตัว → `PlayFreezeAoEWaveVFX`) พร้อมแทนที่ Slash สีส้มแดงและเสียง `"RED"` ด้วยเอฟเฟคน้ำแข็งและเสียง `"BLUE"`
+  - **Verification & Release (`v0.10`):** TypeScript (`tsc --noEmit` + `tsconfig.server.json`) **0 errors**, Unity `6000.7.0f1` Live Editor `script recompile` + `console status` **0 compile errors**, `build-unity-win64.ps1 -SkipSync` (`StandaloneWindows64` `Succeeded`, `0 errors`, `Server /api/health OK 200`, `ArcaneTavern3D-Setup.exe` `834.48 MB`), `build-patch-release.ps1 -Version "0.10" -SkipSync` และ Publish GitHub Release **`v0.10`** (`--latest`, `6 assets`).
+
 - **Full Card Audit + Freeze/Reconnect Recovery UX — `v0.09` Released on GitHub (Completed):**
   1. **Card Data & Full 1,115-Card Engine Audit:**
      - Fixed missing keywords in [dec13-frost-cards.json](file:///d:/Arcane-Tavern/src/data/dec13-frost-cards.json#L679-L681,L813-L815): added `"ETB"` to `dec13-frost-020` (`ปรมาจารย์มีดน้ำเหมันต์`) so ETB triggers on `PLAY_CARD`, and `"FINAL_TRIGGER"` to `dec13-frost-017` (`ร่างจำแลงน้ำ`).

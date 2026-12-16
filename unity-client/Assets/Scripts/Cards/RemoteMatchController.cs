@@ -2036,6 +2036,61 @@ namespace ArcaneTavern.Cards
             }
         }
 
+        private void ClassifyTargetRow(TargetRefDto target, string targetId, string fallbackPlayerId, out bool isOpp, out bool isPly)
+        {
+            isOpp = false;
+            isPly = false;
+            if (target != null && !string.IsNullOrEmpty(target.playerId))
+            {
+                if (target.playerId == "ai") { isOpp = true; return; }
+                if (target.playerId == "player") { isPly = true; return; }
+            }
+            string id = target?.kind == "MINION" ? target.instanceId : targetId;
+            if (!string.IsNullOrEmpty(id) && TryGetAnyBoardView(id, out BoardCard3DView view) && view != null)
+            {
+                if (view.RestPosition.z >= 0f) isOpp = true;
+                else isPly = true;
+                return;
+            }
+            Vector3 pos = ResolveTargetPosition(target, id, fallbackPlayerId);
+            if (pos.z >= 0f) isOpp = true;
+            else isPly = true;
+        }
+
+        private static string GetEventTargetKey(GameEventDto ev)
+        {
+            if (ev == null) return string.Empty;
+            if (ev.target != null)
+            {
+                if (ev.target.kind == "MINION" && !string.IsNullOrEmpty(ev.target.instanceId))
+                    return "M:" + ev.target.instanceId;
+                if (ev.target.kind == "HERO" && !string.IsNullOrEmpty(ev.target.playerId))
+                    return "H:" + ev.target.playerId;
+            }
+            string id = ev.targetInstanceId ?? ev.targetId;
+            return string.IsNullOrEmpty(id) ? string.Empty : "M:" + id;
+        }
+
+        private static bool IsBlueFrostEventBatch(List<GameEventDto> events)
+        {
+            if (events == null) return false;
+            for (int i = 0; i < events.Count; i++)
+            {
+                GameEventDto ev = events[i];
+                if (ev == null || string.IsNullOrEmpty(ev.cardId)) continue;
+                if (ev.type == "SPELL_CAST" || ev.type == "CARD_PLAYED" || ev.type == "ABILITY_ACTIVATED" || ev.type == "MINION_SUMMONED")
+                {
+                    EngineCardDefinition def = StreamingCardCatalog.GetCard(ev.cardId);
+                    if (def != null && string.Equals(def.color, "BLUE", StringComparison.OrdinalIgnoreCase))
+                        return true;
+                    if (ev.cardId.IndexOf("frost", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        ev.cardId.IndexOf("ice", StringComparison.OrdinalIgnoreCase) >= 0)
+                        return true;
+                }
+            }
+            return false;
+        }
+
         private void PlayCombatReactionEvent(
             GameEventDto ev,
             bool deferSleepVfx,
@@ -2043,7 +2098,9 @@ namespace ArcaneTavern.Cards
             ref int plyHp,
             ref int plyArmor,
             ref int oppHp,
-            ref int oppArmor)
+            ref int oppArmor,
+            bool suppressSingleFreezeVfx = false,
+            HashSet<string> damagedTargetKeys = null)
         {
             if (ev == null) return;
             bool fxEnabled = vfxManager != null && (matchHUD == null || matchHUD.HighFx);
@@ -2120,6 +2177,13 @@ namespace ArcaneTavern.Cards
                         Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.sourcePlayerId ?? ev.playerId);
                         GetStatusPopupStyle(ev.status, ev.amount, out string lbl, out Color col);
                         vfxManager.SpawnFloatingText(pos + Vector3.up * 0.64f, lbl, col);
+                        if (!suppressSingleFreezeVfx && string.Equals(ev.status, "freeze", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string tKey = GetEventTargetKey(ev);
+                            bool alsoDamaged = damagedTargetKeys != null && !string.IsNullOrEmpty(tKey) && damagedTargetKeys.Contains(tKey);
+                            vfxManager.PlayFreezeSingleVFX(pos, dealsDamage: alsoDamaged);
+                            audioManager?.PlayColorStrike("BLUE");
+                        }
                     }
                     break;
                 }
@@ -2153,6 +2217,33 @@ namespace ArcaneTavern.Cards
             bool deferCombatReactionVfx = false)
         {
             if (events == null || vfxManager == null || (matchHUD != null && !matchHUD.HighFx)) return;
+
+            bool immediateFreezeAoE = false;
+            if (!deferCombatReactionVfx)
+            {
+                var freezeKeys = new HashSet<string>();
+                bool freezeOpp = false;
+                bool freezePly = false;
+                for (int i = 0; i < events.Count; i++)
+                {
+                    GameEventDto fe = events[i];
+                    if (fe != null && fe.type == "STATUS_APPLIED" &&
+                        string.Equals(fe.status, "freeze", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string fk = GetEventTargetKey(fe);
+                        freezeKeys.Add(string.IsNullOrEmpty(fk) ? ("idx:" + i) : fk);
+                        ClassifyTargetRow(fe.target, fe.targetId, fe.sourcePlayerId ?? fe.playerId, out bool isOpp, out bool isPly);
+                        if (isOpp) freezeOpp = true;
+                        if (isPly) freezePly = true;
+                    }
+                }
+                if (freezeKeys.Count >= 2)
+                {
+                    immediateFreezeAoE = true;
+                    vfxManager.PlayFreezeAoEWaveVFX(freezeOpp, freezePly, dealsDamage: false);
+                    audioManager?.PlayColorStrike("BLUE");
+                }
+            }
 
             for (int i = 0; i < events.Count; i++)
             {
@@ -2217,6 +2308,11 @@ namespace ArcaneTavern.Cards
                         Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.sourcePlayerId ?? ev.playerId);
                         GetStatusPopupStyle(ev.status, ev.amount, out string lbl, out Color col);
                         vfxManager.SpawnFloatingText(pos + Vector3.up * 0.64f, lbl, col);
+                        if (!immediateFreezeAoE && string.Equals(ev.status, "freeze", StringComparison.OrdinalIgnoreCase))
+                        {
+                            vfxManager.PlayFreezeSingleVFX(pos, dealsDamage: false);
+                            audioManager?.PlayColorStrike("BLUE");
+                        }
                         break;
                     }
                     case "STATUS_EVOLVED":
@@ -2613,8 +2709,46 @@ namespace ArcaneTavern.Cards
                 }
             }
 
+            bool fxEnabledInPlayback = vfxManager != null && (matchHUD == null || matchHUD.HighFx);
+            bool isBlueBatch = IsBlueFrostEventBatch(events);
+            var batchFreezeKeys = new HashSet<string>();
+            bool freezeHitsOpp = false;
+            bool freezeHitsPly = false;
+            if (events != null)
+            {
+                for (int i = 0; i < events.Count; i++)
+                {
+                    GameEventDto fe = events[i];
+                    if (fe != null && fe.type == "STATUS_APPLIED" &&
+                        string.Equals(fe.status, "freeze", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string fk = GetEventTargetKey(fe);
+                        batchFreezeKeys.Add(string.IsNullOrEmpty(fk) ? ("f:" + i) : fk);
+                        ClassifyTargetRow(fe.target, fe.targetId, fe.sourcePlayerId ?? fe.playerId, out bool isOpp, out bool isPly);
+                        if (isOpp) freezeHitsOpp = true;
+                        if (isPly) freezeHitsPly = true;
+                    }
+                }
+            }
+
+            bool suppressSingleFreezeInBatch = batchFreezeKeys.Count >= 2;
+            var allBatchDamageKeys = new HashSet<string>();
+            for (int d = 0; d < damages.Count; d++)
+            {
+                string dk = GetEventTargetKey(damages[d]);
+                if (!string.IsNullOrEmpty(dk)) allBatchDamageKeys.Add(dk);
+            }
+
+            bool playedBatchFrostAoE = false;
+            if (suppressSingleFreezeInBatch && strikes.Count == 0 && damages.Count == 0 && fxEnabledInPlayback)
+            {
+                vfxManager.PlayFreezeAoEWaveVFX(freezeHitsOpp, freezeHitsPly, dealsDamage: false);
+                audioManager?.PlayColorStrike("BLUE");
+                playedBatchFrostAoE = true;
+            }
+
             for (int r = 0; r < preStrikeReactions.Count; r++)
-                PlayCombatReactionEvent(preStrikeReactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
+                PlayCombatReactionEvent(preStrikeReactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor, suppressSingleFreezeInBatch, allBatchDamageKeys);
 
             // 1. Sequential Combat Strikes so both players see who hits whom & damage numbers
             for (int s = 0; s < strikes.Count; s++)
@@ -2676,7 +2810,7 @@ namespace ArcaneTavern.Cards
                     {
                         var reactions = strikeReactions[strikeIdx];
                         for (int r = 0; r < reactions.Count; r++)
-                            PlayCombatReactionEvent(reactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
+                            PlayCombatReactionEvent(reactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor, suppressSingleFreezeInBatch, allBatchDamageKeys);
                     }
                     OnMatchVfxEvent?.Invoke(strike, targetPos);
                 }
@@ -2694,6 +2828,31 @@ namespace ArcaneTavern.Cards
             }
 
             // 2. Any non-strike damage events (spells, thorns, etc.) & Status damage ticks (Burn/Bleed)
+            var unmatchedDamageKeys = new HashSet<string>();
+            bool dmgHitsOpp = false;
+            bool dmgHitsPly = false;
+            for (int d = 0; d < damages.Count; d++)
+            {
+                if (matchedDamageIndices.Contains(d)) continue;
+                GameEventDto dmgEv = damages[d];
+                string dk = GetEventTargetKey(dmgEv);
+                unmatchedDamageKeys.Add(string.IsNullOrEmpty(dk) ? ("d:" + d) : dk);
+                ClassifyTargetRow(dmgEv.target, dmgEv.targetInstanceId ?? dmgEv.targetId, dmgEv.playerId, out bool isOpp, out bool isPly);
+                if (isOpp) dmgHitsOpp = true;
+                if (isPly) dmgHitsPly = true;
+            }
+
+            bool isFrostAoEDamageBatch = batchFreezeKeys.Count >= 2 || (isBlueBatch && unmatchedDamageKeys.Count >= 2);
+            if (isFrostAoEDamageBatch)
+                suppressSingleFreezeInBatch = true;
+
+            if (!playedBatchFrostAoE && isFrostAoEDamageBatch && fxEnabledInPlayback)
+            {
+                vfxManager.PlayFreezeAoEWaveVFX(freezeHitsOpp || dmgHitsOpp, freezeHitsPly || dmgHitsPly, dealsDamage: unmatchedDamageKeys.Count > 0);
+                audioManager?.PlayColorStrike("BLUE");
+                playedBatchFrostAoE = true;
+            }
+
             bool playedExtraImpact = false;
             for (int d = 0; d < damages.Count; d++)
             {
@@ -2704,9 +2863,25 @@ namespace ArcaneTavern.Cards
                 TryGetAnyBoardView(tMinionId, out BoardCard3DView victim);
                 Vector3 pos = ResolveTargetPosition(dmgEv.target, tMinionId, dmgEv.playerId);
 
-                vfxManager?.PlayCombatImpactVFX(pos, new Color(1f, 0.38f, 0.24f, 1f), dmgVal, isHeroHit: dmgEv.target?.kind == "HERO");
-                vfxManager?.SpawnFloatingText(pos + Vector3.up * 0.58f, $"-{dmgVal}", new Color(1f, 0.32f, 0.26f, 1f));
-                audioManager?.PlayColorStrike("RED");
+                string dk = GetEventTargetKey(dmgEv);
+                bool isFrostHit = isFrostAoEDamageBatch ||
+                                  (!string.IsNullOrEmpty(dk) && batchFreezeKeys.Contains(dk)) ||
+                                  (isBlueBatch && batchFreezeKeys.Count > 0);
+
+                if (isFrostHit)
+                {
+                    if (fxEnabledInPlayback)
+                        vfxManager.PlayFrostImpactHitVFX(pos, dmgVal, isHeroHit: dmgEv.target?.kind == "HERO");
+                    vfxManager?.SpawnFloatingText(pos + Vector3.up * 0.58f, $"-{dmgVal}", new Color(0.45f, 0.92f, 1.0f, 1f));
+                    if (!playedBatchFrostAoE)
+                        audioManager?.PlayColorStrike("BLUE");
+                }
+                else
+                {
+                    vfxManager?.PlayCombatImpactVFX(pos, new Color(1f, 0.38f, 0.24f, 1f), dmgVal, isHeroHit: dmgEv.target?.kind == "HERO");
+                    vfxManager?.SpawnFloatingText(pos + Vector3.up * 0.58f, $"-{dmgVal}", new Color(1f, 0.32f, 0.26f, 1f));
+                    audioManager?.PlayColorStrike("RED");
+                }
                 if (victim != null)
                 {
                     victim.PlayHitShake();
@@ -2736,7 +2911,7 @@ namespace ArcaneTavern.Cards
             }
 
             for (int r = 0; r < postStrikeReactions.Count; r++)
-                PlayCombatReactionEvent(postStrikeReactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor);
+                PlayCombatReactionEvent(postStrikeReactions[r], deferSleepForPhase, trackHeroVitals, ref plyHp, ref plyArmor, ref oppHp, ref oppArmor, suppressSingleFreezeInBatch, allBatchDamageKeys);
 
             if (playedExtraImpact || postStrikeReactions.Count > 0)
                 yield return new WaitForSeconds(0.42f);

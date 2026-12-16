@@ -21,6 +21,9 @@ namespace ArcaneTavern.VFX
         [SerializeField] private ArenaCameraShake cameraShake;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static GameObject _cachedFreezeSinglePrefab;
+        private static GameObject _cachedFreezeAoEWavePrefab;
+        private static bool _freezePrefabsLookedUp;
 
         public void Configure(
             Material particleMat,
@@ -283,6 +286,125 @@ namespace ArcaneTavern.VFX
             SpawnSparkBurst(pos + Vector3.up * 0.26f, dreamCol, 18, 1.4f, 0.95f);
             StartCoroutine(CoTransientLight(pos + Vector3.up * 0.65f, dreamCol, 7.5f, 4.2f, 0.48f));
             SpawnFloatingText(pos + Vector3.up * 0.76f, "Zzz หลับไหล!", new Color(0.78f, 0.64f, 1.0f, 1f));
+        }
+
+        private static void EnsureFreezePrefabsLoaded()
+        {
+            if (_freezePrefabsLookedUp) return;
+            _freezePrefabsLookedUp = true;
+            _cachedFreezeSinglePrefab = Resources.Load<GameObject>("HovlVfx/Prefabs/Vfx_Freeze_SingleBurst");
+            _cachedFreezeAoEWavePrefab = Resources.Load<GameObject>("HovlVfx/Prefabs/Vfx_Freeze_SnowAoE");
+        }
+
+        private void SpawnOneShotHovlVfx(
+            GameObject prefab,
+            Vector3 worldPos,
+            Quaternion worldRot,
+            Vector3 scale,
+            float lifetimeSeconds,
+            float simSpeed = 1.15f)
+        {
+            if (prefab == null) return;
+            GameObject go = Instantiate(prefab, worldPos, worldRot);
+            go.transform.localScale = scale;
+            go.transform.SetParent(transform, true);
+
+            ParticleSystem[] systems = go.GetComponentsInChildren<ParticleSystem>(true);
+            for (int i = 0; i < systems.Length; i++)
+            {
+                ParticleSystem ps = systems[i];
+                var main = ps.main;
+                main.loop = false;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                main.simulationSpeed = Mathf.Max(main.simulationSpeed, simSpeed);
+                ps.Clear(true);
+                ps.Play(true);
+            }
+
+            Destroy(go, Mathf.Max(0.8f, lifetimeSeconds));
+        }
+
+        /// <summary>
+        /// Single-target Freeze VFX using Hovl Studio's radial ice crystal burst (Crystals crossfade).
+        /// </summary>
+        public void PlayFreezeSingleVFX(Vector3 pos, bool dealsDamage = false)
+        {
+            EnsureFreezePrefabsLoaded();
+            Color iceCyan = new Color(0.28f, 0.86f, 1.0f, 1f);
+
+            if (_cachedFreezeSinglePrefab != null)
+            {
+                Quaternion rot = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
+                SpawnOneShotHovlVfx(
+                    _cachedFreezeSinglePrefab,
+                    pos + Vector3.up * 0.06f,
+                    rot,
+                    Vector3.one * 0.46f,
+                    lifetimeSeconds: 2.2f,
+                    simSpeed: 1.2f);
+            }
+            else
+            {
+                StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.08f, iceCyan, 0.30f, 2.0f, 0.42f));
+                SpawnSparkBurst(pos + Vector3.up * 0.24f, iceCyan, 24, 2.6f, 0.65f);
+            }
+
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.60f, iceCyan, dealsDamage ? 11.5f : 8.5f, 5.4f, 0.48f));
+            if (cameraShake != null)
+                cameraShake.AddTrauma(dealsDamage ? 0.22f : 0.14f);
+        }
+
+        /// <summary>
+        /// AoE Freeze / Blue AoE Frost Damage VFX using Hovl Studio's Snow AOE blizzard.
+        /// Single affected row spawns centered over that row; both rows spawn one unified blizzard at board center.
+        /// </summary>
+        public void PlayFreezeAoEWaveVFX(bool hitsOpponentRow, bool hitsPlayerRow, bool dealsDamage = false)
+        {
+            EnsureFreezePrefabsLoaded();
+            Color iceCyan = new Color(0.26f, 0.85f, 1.0f, 1f);
+
+            if (!hitsOpponentRow && !hitsPlayerRow)
+                hitsOpponentRow = true;
+
+            bool hitsBoth = hitsOpponentRow && hitsPlayerRow;
+            Vector3 centerPos = hitsBoth
+                ? new Vector3(0f, 0.08f, 0f)
+                : (hitsOpponentRow ? new Vector3(0f, 0.08f, 1.25f) : new Vector3(0f, 0.08f, -1.25f));
+            Vector3 blizzardScale = Vector3.one * (hitsBoth ? 1.05f : 0.72f);
+
+            if (_cachedFreezeAoEWavePrefab != null)
+            {
+                SpawnOneShotHovlVfx(
+                    _cachedFreezeAoEWavePrefab,
+                    centerPos,
+                    Quaternion.identity,
+                    blizzardScale,
+                    lifetimeSeconds: 3.1f,
+                    simSpeed: 1.85f);
+            }
+            else
+            {
+                StartCoroutine(CoShockwaveRing(centerPos + Vector3.up * 0.04f, iceCyan, 0.6f, hitsBoth ? 9.5f : 6.8f, 0.65f));
+                SpawnSparkBurst(centerPos + Vector3.up * 0.18f, iceCyan, 36, 4.2f, 0.85f);
+            }
+
+            Vector3 lightPos = centerPos + Vector3.up * (hitsBoth ? 1.4f : 1.15f);
+            StartCoroutine(CoTransientLight(lightPos, iceCyan, dealsDamage ? 15f : 12f, hitsBoth ? 11.5f : 8.5f, 0.70f));
+
+            if (cameraShake != null)
+                cameraShake.AddTrauma(dealsDamage ? 0.36f : 0.26f);
+        }
+
+        /// <summary>
+        /// Lightweight cyan frost impact sparkle used on targets hit by frost/freeze damage instead of orange/red slash.
+        /// </summary>
+        public void PlayFrostImpactHitVFX(Vector3 pos, int damageAmount = 0, bool isHeroHit = false)
+        {
+            Color iceCyan = new Color(0.36f, 0.88f, 1.0f, 1f);
+            SpawnSparkBurst(pos + Vector3.up * 0.26f, iceCyan, damageAmount >= 4 || isHeroHit ? 22 : 14, 2.8f, 0.48f);
+            StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.08f, iceCyan, 0.22f, isHeroHit ? 2.1f : 1.55f, 0.32f));
+            if (isHeroHit && cameraShake != null)
+                cameraShake.AddTrauma(Mathf.Lerp(0.24f, 0.40f, Mathf.Clamp01(damageAmount / 10f)));
         }
 
         public void SpawnFloatingText(Vector3 worldPos, string text, Color color)
