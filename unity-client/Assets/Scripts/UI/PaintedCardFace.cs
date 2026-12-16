@@ -570,6 +570,25 @@ namespace ArcaneTavern.UI
             }
         }
 
+        internal void EmphasizeOpeningCost()
+        {
+            // Keep the gem above the painted layers, away from the centre swap label.
+            foreach (var badge in new[] { manaGem.rectTransform, Cost.rectTransform })
+            {
+                badge.SetParent(badge.parent.parent, false);
+                badge.anchorMin = badge.anchorMax = Vector2.one;
+                badge.pivot = new Vector2(.5f, .5f);
+                badge.anchoredPosition = new Vector2(-17, -17);
+                badge.sizeDelta = badge == Cost.rectTransform ? new Vector2(30, 28) : new Vector2(36, 36);
+                badge.GetComponent<Graphic>().raycastTarget = false;
+            }
+            Cost.resizeTextForBestFit = true;
+            Cost.resizeTextMinSize = 10;
+            Cost.resizeTextMaxSize = Cost.fontSize = 18;
+            Cost.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Cost.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
         /// <summary>Future upgrade hook for Foil / Holo / Alternate Tier overlays.</summary>
         internal void SetFoilOverlay(Sprite overlaySprite, Color tint)
         {

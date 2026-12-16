@@ -215,6 +215,7 @@ namespace ArcaneTavern.Cards
             diegeticOverlay = diegetic;
             handUI = hand;
             matchHUD = hud;
+            matchHUD?.BindBattleHand(handUI);
             quickStartUI = quickStart;
             choiceModals = modals;
             cardFrameMat = frameMat;

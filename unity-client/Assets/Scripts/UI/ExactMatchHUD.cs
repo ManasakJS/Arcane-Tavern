@@ -337,7 +337,16 @@ namespace ArcaneTavern.UI
             if (_hudRoot != null)
                 _hudRoot.gameObject.SetActive(visible);
             if (!visible)
+            {
                 HideHudTooltip();
+                if (_manaSheet && (_kind != 0 || _rank != 0 || _shade >= 0 || _manaSheet.gameObject.activeSelf))
+                {
+                    _kind = _rank = 0;
+                    _shade = -1;
+                    FilterHand();
+                    OpenBalance(false);
+                }
+            }
         }
 
         private static Sprite BattleSprite(int index, Sprite fallback)
@@ -927,6 +936,93 @@ namespace ArcaneTavern.UI
             _manaPickBarGo.SetActive(false);
         }
 
+        private HandControllerUI _filterHand;
+        private RectTransform _manaSheet;
+        private readonly Text[] _balance = new Text[7];
+        private readonly Image[] _filterFaces = new Image[10];
+        private readonly Text[] _filterLabels = new Text[10];
+        private Text _fold;
+        private int _kind, _rank, _shade = -1;
+
+        internal void BindBattleHand(HandControllerUI hand) => _filterHand = hand;
+
+        private void FilterHand()
+        {
+            for (int i = 0; i < _filterFaces.Length; i++)
+            {
+                bool on = i < 4 ? i == _kind : i == 9 ? false : i - 4 == _rank;
+                _filterFaces[i].color = on ? new Color(1,.71f,.26f) : new Color(.12f,.10f,.14f,.98f);
+                _filterLabels[i].color = on ? new Color(.13f,.065f,.02f) : InkWhite;
+            }
+            for (int i = 0; i < 7; i++)
+                _balance[i].color = i == _shade ? new Color(1,.77f,.31f) : InkWhite;
+            _filterLabels[9].text = _shade < 0 ? "ล้าง" : ColorThai[_shade]+" ×";
+            _filterHand?.FocusCards(_kind, _rank, _shade < 0 ? null : ColorOrder[_shade]);
+        }
+
+        private void OpenBalance(bool show)
+        {
+            _manaSheet.gameObject.SetActive(show);
+            _fold.text = show ? "ปิด  −" : "มานา  +";
+            HideHudTooltip();
+        }
+
+        private void BuildHandTools(RectTransform dock, Font font)
+        {
+            var gold = new Color(.88f,.65f,.30f,.91f);
+            var dark = new Color(.085f,.064f,.095f,.98f);
+            var br = new Vector2(1,0);
+            var bar = UiFactory.CreatePanel(_hudRoot, "HandFilters", br,br,br,
+                new Vector2(-24,166), new Vector2(462,76), dark,gold,false);
+            DressPlate(bar);
+            string[] titles = {"ทั้งหมด","สิ่งมีชีวิต","เวทมนตร์","สนาม","ทุกระดับ","ทั่วไป","แรร์","อีพิก","ตำนาน","ล้าง"};
+            for (int i = 0; i < titles.Length; i++)
+            {
+                int ix = i;
+                float w = i < 4 ? 113 : 75;
+                var btn = CreateChamferPillButton(bar,"Filter"+i,font,titles[i],i<4?14:12,
+                    Vector2.zero,Vector2.zero,new Vector2(5+(i<4?i:i-4)*w,i<4?39:5),
+                    new Vector2(w-3,31),dark,InkWhite,gold,out _filterFaces[i],out _filterLabels[i]);
+                btn.onClick.AddListener(() =>
+                {
+                    if (ix == 9) { _kind = _rank = 0; _shade = -1; }
+                    else if (ix < 4) _kind = ix;
+                    else _rank = ix-4;
+                    FilterHand();
+                    OpenBalance(false);
+                });
+            }
+            var toggle = CreateChamferPillButton(dock,"ExpandMana",font,"มานา  +",11,
+                Vector2.zero,Vector2.zero,new Vector2(13,5),new Vector2(86,22),dark,InkWhite,gold,out _,out _fold);
+            toggle.onClick.AddListener(() => OpenBalance(!_manaSheet.gameObject.activeSelf));
+            _manaSheet = UiFactory.CreatePanel(_hudRoot,"ManaBreakdown",br,br,br,
+                new Vector2(-24,286),new Vector2(254,281),dark,gold,true);
+            DressPlate(_manaSheet);
+            UiFactory.AddDepthShadow(_manaSheet.gameObject);
+            UiFactory.CreateFixedText(_manaSheet,"Heading",font,14,FontStyle.Bold,TextAnchor.MiddleLeft,
+                gold,"เลือกสีเพื่อเน้นไพ่",Vector2.zero,new Vector2(16,246),new Vector2(184,28));
+            var close = CreateChamferPillButton(_manaSheet,"Dismiss",font,"×",17,br,br,
+                new Vector2(-8,246),new Vector2(32,28),dark,InkWhite,gold,out _,out _);
+            close.onClick.AddListener(()=>OpenBalance(false));
+            for (int i = 0; i < 7; i++)
+            {
+                int ix = i;
+                var row = CreateChamferPillButton(_manaSheet,"Mana"+i,font,"",13,
+                    Vector2.zero,Vector2.zero,new Vector2(10,10+33*(6-i)),new Vector2(234,31),
+                    dark,InkWhite,gold,out _,out _balance[i]);
+                AddManaCrystalIcon((RectTransform)row.transform,"Gem",i,23,new Vector2(-91,0),
+                    StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]));
+                row.onClick.AddListener(() => {
+                    _shade = _shade == ix ? -1 : ix;
+                    FilterHand();
+                    OpenBalance(false);
+                });
+            }
+            FilterHand();
+            OpenBalance(false);
+        }
+
+
         private void BuildBottomRightCommandDock(Font font)
         {
             Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.92f);
@@ -935,7 +1031,7 @@ namespace ArcaneTavern.UI
             // 1. Unified Single Phase Stepper Rail (tracks active player turn cleanly, 1.20x scale)
             RectTransform phaseRail = UiFactory.CreatePanel(_hudRoot, "UnifiedPhaseStepperRail",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 168f), new Vector2(386f, 28f), plateBg, goldRim, false);
+                new Vector2(-24f, 248f), new Vector2(386f, 28f), plateBg, goldRim, false);
             phaseRail.localScale = Vector3.one * 1.20f;
 
             for (int i = 0; i < 6; i++)
@@ -949,7 +1045,7 @@ namespace ArcaneTavern.UI
                     new Color(0.76f, 0.82f, 0.90f, 1f), StepLabels[i], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             }
 
-            // 2. Player 7-Color Compact Mana Crystal Dock (Concept Style 2 + Hover Tooltip, 1.20x scale)
+            // 2. Seven-color mana summary with expandable balances
             RectTransform manaDock = UiFactory.CreatePanel(_hudRoot, "PlayerManaCrystalDock",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-24f, 84f), new Vector2(386f, 64f), plateBg, goldRim, false);
@@ -959,7 +1055,7 @@ namespace ArcaneTavern.UI
 
             RectTransform totalCrystalRect = UiFactory.CreatePanel(manaDock, "TotalManaCrystal",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(24f, 0f), new Vector2(22f, 22f), Color.white, null, false);
+                new Vector2(19f, 13f), new Vector2(24f, 24f), Color.white, null, false);
             Image totalCrystalImg = totalCrystalRect.GetComponent<Image>();
             Sprite blueCrystalSp = BattleSprite(2, null);
             totalCrystalImg.sprite = blueCrystalSp != null ? blueCrystalSp : FantasyUiArt.CircleSprite;
@@ -968,7 +1064,7 @@ namespace ArcaneTavern.UI
 
             _plyManaTotalText = UiFactory.CreateFixedText(manaDock, "ManaTotal", font, 15, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(0.95f, 0.98f, 1f, 1f), "0 / 0",
-                new Vector2(0f, 0.5f), new Vector2(40f, 0f), new Vector2(64f, 30f));
+                new Vector2(0f, 0.5f), new Vector2(34f, 13f), new Vector2(72f, 30f));
             _plyManaTotalText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _plyManaTotalText.resizeTextForBestFit = true;
             _plyManaTotalText.resizeTextMinSize = 10;
@@ -1001,6 +1097,8 @@ namespace ArcaneTavern.UI
                         sigilOverlay: GetElementalSigilSprite(idx));
                 });
             }
+
+            BuildHandTools(manaDock,font);
 
             // 3. Bottom-Right Action Row: Heroic Primary Command Plate + Combat/Turn Shortcuts
             _attackAllBtn = CreateChamferPillButton(_hudRoot, "AttackAllBtn", font, "⚔ โจมตีทั้งหมด", 13,
@@ -2081,6 +2179,7 @@ namespace ArcaneTavern.UI
                     totalAvail += avail;
                     totalMax += max;
 
+                    if (_balance[i]) _balance[i].text = $"มานาสี{ColorThai[i]}    {avail} / {max}";
                     PaintMana(_manaIcons[i], _manaTexts[i], avail, max, false);
                 }
                 if (_plyManaTotalText != null) _plyManaTotalText.text = $"{totalAvail} / {totalMax}";
@@ -2127,7 +2226,7 @@ namespace ArcaneTavern.UI
                 GameObject go = new GameObject($"OppCardBack_{_oppCardBacks.Count}");
                 go.transform.SetParent(_oppCardBackFanRoot, false);
                 RectTransform r = go.AddComponent<RectTransform>();
-                r.sizeDelta = new Vector2(40f, 56f);
+                r.sizeDelta = new Vector2(44f, 66f);
                 Image img = go.AddComponent<Image>();
                 img.sprite = FantasyUiArt.CardBackSprite;
                 img.raycastTarget = false;
@@ -2576,6 +2675,9 @@ namespace ArcaneTavern.UI
 
         private void Update()
         {
+            if (_manaSheet && _manaSheet.gameObject.activeInHierarchy &&
+                Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                OpenBalance(false);
             if (_oppHeroGlow != null && _oppTargetGlow)
             {
                 float p = 0.55f + 0.45f * Mathf.Sin(Time.time * 6.5f);

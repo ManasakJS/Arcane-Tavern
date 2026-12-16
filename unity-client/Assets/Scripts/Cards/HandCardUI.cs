@@ -135,7 +135,9 @@ namespace ArcaneTavern.Cards
         private void OnDisable()
         {
             _isDragging = false;
+            SetDim(_filtered);
             _isHovered = false;
+            SetDim(_filtered);
             if (_canvasGroup != null)
                 _canvasGroup.blocksRaycasts = true;
         }
@@ -312,10 +314,32 @@ namespace ArcaneTavern.Cards
             }
         }
 
+        private GameObject _dim;
+        private bool _filtered;
+
+        internal void SetDim(bool dim)
+        {
+            _filtered = dim;
+            if (!_dim && dim)
+            {
+                _dim = new GameObject("HandFilterShade", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                var r = (RectTransform)_dim.transform;
+                r.SetParent(transform,false);
+                r.anchorMin = Vector2.zero;
+                r.anchorMax = Vector2.one;
+                r.offsetMin = r.offsetMax = Vector2.zero;
+                var img = _dim.GetComponent<UnityEngine.UI.Image>();
+                img.raycastTarget = false;
+                img.color = new Color(.025f,.02f,.06f,.62f);
+            }
+            if (_dim) _dim.SetActive(dim && !_isHovered && !_isDragging && !_isSelected);
+        }
+
         public void SetPlayableState(bool playable, bool selected)
         {
             _isPlayable = playable;
             _isSelected = selected;
+            SetDim(_filtered);
             RefreshCostTextColor();
         }
 
@@ -380,7 +404,9 @@ namespace ArcaneTavern.Cards
             if (_isDiscarding) return;
             _isDiscarding = true;
             _isHovered = false;
+            SetDim(_filtered);
             _isDragging = false;
+            SetDim(_filtered);
             _isSelected = false;
             if (_canvasGroup != null)
                 _canvasGroup.blocksRaycasts = false;
@@ -490,12 +516,14 @@ namespace ArcaneTavern.Cards
         public void OnPointerEnter(PointerEventData eventData)
         {
             _isHovered = true;
+            SetDim(_filtered);
             _owner?.OnCardHovered(this, true);
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
             _isHovered = false;
+            SetDim(_filtered);
             _owner?.OnCardHovered(this, false);
         }
 
@@ -509,6 +537,7 @@ namespace ArcaneTavern.Cards
         {
             if (eventData.button != PointerEventData.InputButton.Left || !_isPlayable) return;
             _isDragging = true;
+            SetDim(_filtered);
             EnsureCanvasGroup().blocksRaycasts = false;
             transform.SetAsLastSibling();
             _owner?.OnCardBeginDrag(this, eventData.position);
@@ -525,6 +554,7 @@ namespace ArcaneTavern.Cards
         {
             if (!_isDragging) return;
             _isDragging = false;
+            SetDim(_filtered);
             EnsureCanvasGroup().blocksRaycasts = true;
             _owner?.OnCardEndDrag(this, eventData.position);
         }

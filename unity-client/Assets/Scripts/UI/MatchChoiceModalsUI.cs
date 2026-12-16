@@ -141,6 +141,11 @@ namespace ArcaneTavern.UI
                 if (_spawnedItems[i] != null) Destroy(_spawnedItems[i]);
             }
             _spawnedItems.Clear();
+            if (_activeModalKind == "GAME_OVER")
+            {
+                _subtitleText.rectTransform.anchoredPosition = new Vector2(0,-58);
+                _contentArea.anchorMax = new Vector2(.96f,.82f);
+            }
         }
 
         private void OpenModal(string kind, string title, string subtitle, float width = 880f, float height = 520f)
@@ -153,7 +158,11 @@ namespace ArcaneTavern.UI
                 _backdrop.transform.SetAsLastSibling();
             }
             if (_modalCard != null) _modalCard.sizeDelta = new Vector2(width, height);
-            if (_titleText != null) _titleText.text = title;
+            if (_titleText != null)
+            {
+                _titleText.gameObject.SetActive(kind != "GAME_OVER");
+                _titleText.text = title;
+            }
             if (_subtitleText != null) _subtitleText.text = subtitle;
         }
 
@@ -1320,14 +1329,41 @@ namespace ArcaneTavern.UI
             cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
         }
 
+        private static readonly Sprite[] ResultSeals = new Sprite[3];
+
         public void ShowGameOver(ServerGameState state, MatchRecapSummary recap = null, string pvpRewardBanner = null)
         {
-            string header = state.winner == "PLAYER_WIN" ? "★ ชัยชนะ!" : (state.winner == "AI_WIN" ? "☠ พ่ายแพ้..." : "★ เสมอ");
+            int outcome = state.winner == "PLAYER_WIN" ? 0 : state.winner == "AI_WIN" ? 1 : 2;
+            string header = outcome == 0 ? "ชัยชนะ" : outcome == 1 ? "พ่ายแพ้" : "เสมอ";
+            Color accent = outcome == 0 ? new Color(1f,.86f,.45f) :
+                outcome == 1 ? new Color(1f,.60f,.52f) : new Color(.76f,.92f,1f);
             string sub = $"เหตุผล: {state.endReason}  •  จำนวนเทิร์น: {state.stats?.turnsPlayed ?? state.turnNumber}";
             bool hasRichSummary = recap != null && ((recap.highlights != null && recap.highlights.Count > 0) || (recap.leaders != null && recap.leaders.Count > 0));
             bool hasBanner = !string.IsNullOrEmpty(pvpRewardBanner);
-            OpenModal("GAME_OVER", header, sub, hasRichSummary ? 760f : 580f, hasRichSummary ? 520f : (hasBanner ? 410f : 360f));
+            OpenModal("GAME_OVER", header, sub, 760f, hasRichSummary ? 560f : 480f);
             Font font = ArenaFontProvider.GetFont();
+            var top = new Vector2(.5f,1f);
+            var seal = UiFactory.CreatePanel(_modalCard, "OutcomeSeal", top, top, top,
+                new Vector2(0,-1), new Vector2(704,88), Color.clear, null, false);
+            _spawnedItems.Add(seal.gameObject);
+            if (!ResultSeals[outcome])
+            {
+                var atlas = Resources.Load<Texture2D>("MatchSeals");
+                if (atlas) ResultSeals[outcome] = Sprite.Create(atlas,
+                    new Rect(0,(2-outcome)*128,1024,128), new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            }
+            var plate = seal.GetComponent<Image>();
+            if (plate && ResultSeals[outcome])
+            {
+                plate.sprite = ResultSeals[outcome];
+                plate.type = Image.Type.Simple;
+                plate.color = Color.white;
+            }
+            UiFactory.CreateText(seal, "Verdict", font, 30, FontStyle.Bold, TextAnchor.MiddleCenter,
+                accent, header, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _subtitleText.transform.SetAsLastSibling();
+            _subtitleText.rectTransform.anchoredPosition = new Vector2(0,-84);
+            _contentArea.anchorMax = new Vector2(.96f,1f-116f/_modalCard.sizeDelta.y);
 
             int pCards = 0, pDmg = 0, pKills = 0;
             state.stats?.cardsPlayed?.TryGetValue("player", out pCards);
@@ -1381,7 +1417,7 @@ namespace ArcaneTavern.UI
                 RectTransform leftPanel = UiFactory.CreatePanel(_contentArea, "TurningPointsCol",
                     new Vector2(0f, 0f), new Vector2(0.49f, colsTopAnchor), new Vector2(0.5f, 0.5f),
                     Vector2.zero, Vector2.zero,
-                    new Color(0.05f, 0.07f, 0.11f, 0.88f), new Color(0.52f, 0.62f, 0.80f, 0.45f), false);
+                    new Color(0.05f, 0.07f, 0.11f, 0.88f), new Color(accent.r, accent.g, accent.b, .55f), false);
                 _spawnedItems.Add(leftPanel.gameObject);
                 Text leftTxt = UiFactory.CreateText(leftPanel, "Txt", font, 12, FontStyle.Normal, TextAnchor.UpperLeft,
                     new Color(0.90f, 0.94f, 0.98f, 1f), leftSb.ToString(),
@@ -1431,12 +1467,14 @@ namespace ArcaneTavern.UI
             Button rematch = UiFactory.CreateButton(_footerArea, "RematchBtn", font, "เล่นอีกครั้ง", 16,
                 new Vector2(0.5f, 0.5f), new Vector2(-115f, 0f), new Vector2(190f, 44f),
                 new Color(0.84f, 0.62f, 0.16f, 0.98f), new Color(0.10f, 0.07f, 0.02f, 1f), null, out _, out _);
+            rematch.image.sprite = FantasyUiArt.GoldButtonSprite;
             _spawnedItems.Add(rematch.gameObject);
             rematch.onClick.AddListener(() => { Hide(); OnRematchClicked?.Invoke(); });
 
             Button leave = UiFactory.CreateButton(_footerArea, "LeaveBtn", font, "กลับหน้าเลือกเด็ค", 15,
                 new Vector2(0.5f, 0.5f), new Vector2(115f, 0f), new Vector2(190f, 44f),
                 new Color(0.24f, 0.26f, 0.34f, 0.98f), Color.white, null, out _, out _);
+            leave.image.sprite = FantasyUiArt.PillSprite;
             _spawnedItems.Add(leave.gameObject);
             leave.onClick.AddListener(() => { Hide(); OnLeaveMatchClicked?.Invoke(); });
         }
@@ -1654,7 +1692,11 @@ namespace ArcaneTavern.UI
             highlightRim = hlRect.GetComponent<Image>();
 
             if (def != null)
-                new PaintedCardFace(root, font).Bind(def, attackOverride, healthOverride, armorOverride);
+            {
+                var face = new PaintedCardFace(root, font);
+                face.Bind(def, attackOverride, healthOverride, armorOverride);
+                if (_activeModalKind == "MULLIGAN") face.EmphasizeOpeningCost();
+            }
             else
                 UiFactory.CreateText(root, "Unknown", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
                     Color.white, cardId, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
