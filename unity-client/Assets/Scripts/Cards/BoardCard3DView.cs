@@ -1323,6 +1323,7 @@ namespace ArcaneTavern.Cards
             for (int i = visibleIcons; i < _statusPills.Count; i++)
                 _statusPills[i].Go.SetActive(false);
 
+            SyncEdges(st);
             UpdateStatusVeil();
             SetFrozenFrostRigActive(_isFrozen && !_isDying);
         }
@@ -1425,7 +1426,7 @@ namespace ArcaneTavern.Cards
 
             var emission = ps.emission;
             emission.enabled = true;
-            emission.rateOverTime = 7.5f;
+            emission.rateOverTime = 2.5f;
 
             var shape = ps.shape;
             shape.enabled = true;
@@ -1471,6 +1472,56 @@ namespace ArcaneTavern.Cards
             _frozenFrostRig.SetActive(false);
         }
 
+        private readonly Image[] _edgeMarks = new Image[3];
+        private static readonly Sprite[] EdgeArt = new Sprite[8];
+        private int _edgeCount;
+
+        private void EdgeMark(int index)
+        {
+            if (_edgeCount >= _edgeMarks.Length || _isDying) return;
+            if (!EdgeArt[index])
+            {
+                var tex = Resources.Load<Texture2D>("BattleConditions");
+                if (!tex) return;
+                EdgeArt[index] = Sprite.Create(tex,new Rect(128*index,0,128,192),
+                    new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            }
+            var mark = _edgeMarks[_edgeCount];
+            if (!mark)
+            {
+                var go = new GameObject("ConditionEdge",typeof(RectTransform),typeof(Image));
+                mark = _edgeMarks[_edgeCount] = go.GetComponent<Image>();
+                mark.raycastTarget = false;
+                var rt = mark.rectTransform;
+                rt.SetParent(_statusVeilOverlay.transform.parent,false);
+                rt.SetSiblingIndex(_statusVeilOverlay.transform.GetSiblingIndex()+1);
+                rt.sizeDelta = new Vector2(35,52);
+                rt.anchoredPosition = new Vector2(-92,48-48*_edgeCount);
+            }
+            mark.sprite = EdgeArt[index];
+            mark.gameObject.SetActive(true);
+            _edgeCount++;
+        }
+
+        private void SyncEdges(StatusEffectsDto st)
+        {
+            _edgeCount = 0;
+            if (_statusVeilOverlay && st != null && !_isDying)
+            {
+                if (_hasBurn) EdgeMark(0);
+                if (_isFrozen) EdgeMark(1);
+                if (_hasPoison) EdgeMark(2);
+                if (_hasBleed) EdgeMark(3);
+                if (_hasWet) EdgeMark(4);
+                if (_isAsleep) EdgeMark(5);
+                if (st.vulnerable > 0 || st.innateVulnerable) EdgeMark(6);
+                if (st.weakened > 0) EdgeMark(7);
+            }
+            for (int i = _edgeCount; i < _edgeMarks.Length; i++)
+                if (_edgeMarks[i]) _edgeMarks[i].gameObject.SetActive(false);
+        }
+
+
         private void UpdateStatusVeil()
         {
             if (_statusVeilOverlay == null) return;
@@ -1483,17 +1534,17 @@ namespace ArcaneTavern.Cards
                 return;
             }
             if (_isFrozen)
-                _statusVeilOverlay.color = new Color(0.36f, 0.86f, 1.0f, 0.18f);
+                _statusVeilOverlay.color = new Color(0.36f, 0.86f, 1.0f, 0.065f);
             else if (_isAsleep)
-                _statusVeilOverlay.color = new Color(0.28f, 0.14f, 0.62f, 0.22f);
+                _statusVeilOverlay.color = new Color(0.28f, 0.14f, 0.62f, 0.065f);
             else if (_hasBurn)
-                _statusVeilOverlay.color = new Color(1.0f, 0.36f, 0.06f, 0.14f);
+                _statusVeilOverlay.color = new Color(1.0f, 0.36f, 0.06f, 0.065f);
             else if (_hasBleed)
-                _statusVeilOverlay.color = new Color(0.84f, 0.06f, 0.12f, 0.14f);
+                _statusVeilOverlay.color = new Color(0.84f, 0.06f, 0.12f, 0.065f);
             else if (_hasPoison)
-                _statusVeilOverlay.color = new Color(0.16f, 0.80f, 0.24f, 0.13f);
+                _statusVeilOverlay.color = new Color(0.16f, 0.80f, 0.24f, 0.065f);
             else if (_hasWet)
-                _statusVeilOverlay.color = new Color(0.12f, 0.60f, 0.98f, 0.12f);
+                _statusVeilOverlay.color = new Color(0.12f, 0.60f, 0.98f, 0.065f);
             else
                 _statusVeilOverlay.color = Color.clear;
         }
@@ -1662,6 +1713,12 @@ namespace ArcaneTavern.Cards
 
         void LateUpdate()
         {
+            if (_edgeCount > 0 && _hasBurn && !_isDying)
+            {
+                float heat = Time.time * 5f + _bobPhase;
+                _edgeMarks[0].rectTransform.localScale = new Vector3(1,1+.06f*Mathf.Sin(heat)+.025f*Mathf.Sin(heat*2.3f),1);
+            }
+            else if (_edgeMarks[0]) _edgeMarks[0].rectTransform.localScale = Vector3.one;
             if (!_isFlying || _isFrozen || _isAsleep || _isDying || !_visualRoot)
             {
                 if (wings && wings.gameObject.activeSelf) wings.gameObject.SetActive(false);
@@ -2026,6 +2083,7 @@ namespace ArcaneTavern.Cards
             float readyHaloAlpha = 0f;
             if (_isDying) return;
             _isDying = true;
+            SyncEdges(null);
             Collider col = GetComponent<Collider>();
             if (col != null) col.enabled = false;
 

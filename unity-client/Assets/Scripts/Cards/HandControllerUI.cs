@@ -244,6 +244,29 @@ namespace ArcaneTavern.Cards
             return false;
         }
 
+        private int _kind, _rank;
+        private string _shade;
+        private static readonly string[] Grades = { "", "COMMON", "RARE", "EPIC", "LEGENDARY" };
+
+        public void FocusCards(int kind, int rank, string shade)
+        {
+            _kind = kind;
+            _rank = rank;
+            _shade = shade;
+            foreach (var ui in _cards) if (ui) ApplyFocus(ui);
+        }
+
+        private void ApplyFocus(HandCardUI ui)
+        {
+            if (_kind == 0 && _rank == 0 && _shade == null) { ui.SetDim(false); return; }
+            var d = StreamingCardCatalog.GetCard(ui.CardId);
+            bool match = d == null || ((_kind == 0 || (_kind == 1 && d.IsCreature) ||
+                (_kind == 2 && d.IsSpell && !d.IsField) || (_kind == 3 && d.IsField)) &&
+                (_rank == 0 || d.rarity == Grades[_rank]) &&
+                (_shade == null || d.color == _shade || (d.colors != null && d.colors.Contains(_shade))));
+            ui.SetDim(!match);
+        }
+
         public void UpdateFanLayout(bool snapImmediately)
         {
             int count = _cards.Count;
@@ -264,6 +287,7 @@ namespace ArcaneTavern.Cards
                 float rotZ = -norm * maxTilt;
                 float scale = count > 5 ? 0.88f : 0.94f;
 
+                ApplyFocus(ui);
                 ui.SetLayoutTarget(new Vector2(x, y), rotZ, scale);
                 ui.transform.SetSiblingIndex(i);
                 if (snapImmediately)

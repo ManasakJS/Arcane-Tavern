@@ -30,7 +30,20 @@ namespace ArcaneTavern.Cards
         {
             cardEdgeMat = edgeMat;
             cardBackMat = backMat;
+            if (_topCardQuad) DressBack(_topCardQuad.GetComponent<Renderer>());
             isPlayerSide = playerSide;
+        }
+
+        private void DressBack(Renderer target)
+        {
+            if (cardBackMat) target.sharedMaterial = cardBackMat;
+            var tex = Resources.Load<Texture2D>("SevenCrestsBack");
+            if (!tex || !target.sharedMaterial) return;
+            var props = new MaterialPropertyBlock();
+            target.GetPropertyBlock(props);
+            props.SetTexture("_BaseMap",tex);
+            props.SetTexture("_MainTex",tex);
+            target.SetPropertyBlock(props);
         }
 
         private void Awake()
@@ -80,7 +93,7 @@ namespace ArcaneTavern.Cards
             topGo.transform.localRotation = Quaternion.Euler(90f, isPlayerSide ? 0f : 180f, 0f);
             topGo.transform.localScale = new Vector3(CardWidth * 0.99f, CardDepth * 0.99f, 1f);
             Renderer topRend = topGo.GetComponent<Renderer>();
-            if (cardBackMat != null) topRend.sharedMaterial = cardBackMat;
+            DressBack(topRend);
             topRend.shadowCastingMode = ShadowCastingMode.Off;
             _topCardQuad = topGo.transform;
 
@@ -140,7 +153,7 @@ namespace ArcaneTavern.Cards
             top.transform.localPosition = new Vector3(0f, 0.007f, 0f);
             top.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             top.transform.localScale = new Vector3(CardWidth * 0.98f, CardDepth * 0.98f, 1f);
-            if (cardBackMat != null) top.GetComponent<Renderer>().sharedMaterial = cardBackMat;
+            DressBack(top.GetComponent<Renderer>());
 
             Vector3 startLocal = new Vector3(0f, startY + 0.02f, 0f);
             Vector3 endLocal = isPlayerSide ? new Vector3(-2.4f, 1.35f, -1.6f) : new Vector3(-2.4f, 1.35f, 1.8f);
