@@ -44,7 +44,12 @@ namespace ArcaneTavern.UI
 
         public static Sprite HexSprite => EnsureSprite(ref _hexSprite, () => BuildHexSprite("FantasyHex", 128));
 
-        public static Sprite CardBackSprite => EnsureSprite(ref _cardBackSprite, () => BuildCardBackSprite("OpponentCardBack", 128, 180));
+        public static Sprite CardBackSprite => EnsureSprite(ref _cardBackSprite, () =>
+        {
+            var tex = Resources.Load<Texture2D>("SevenCrestsBack");
+            return tex ? Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f),
+                100f,0,SpriteMeshType.FullRect) : BuildCardBackSprite("OpponentCardBack",128,180);
+        });
 
         public static Sprite MedallionFrameSprite => EnsureSprite(ref _medallionFrameSprite, () => BuildMedallionFrameSprite("HeroMedallionFrame", 160));
 
