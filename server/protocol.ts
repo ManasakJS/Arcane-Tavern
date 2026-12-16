@@ -51,6 +51,36 @@ export interface ProjectedPlayableHandItem {
   timeCastMode?: 'WATCHER' | 'COIN' | 'TRAVEL' | 'PLEDGE';
   timeCastMin?: number;
   timeCastMax?: number;
+  frostAvatarOptions?: number[];
+  moveTargetSlots?: Record<string, number[]>;
+  isFrostSwap?: boolean;
+  xMustUseAll?: boolean;
+  multiTargetAllowEmpty?: boolean;
+  multiTargetOrdered?: boolean;
+  multiTargetGroupsTruncated?: boolean;
+  emberGraveFuelMinRequired?: number;
+}
+
+export interface ProjectedAbilityPaymentOption {
+  mode: string;
+  labelTh: string;
+  labelEn: string;
+  valid: boolean;
+}
+
+export interface ProjectedLeviathanOption {
+  bit: number;
+  cardId: string;
+  nameTh: string;
+  nameEn: string;
+}
+
+export interface ProjectedAureliaCrestOption {
+  bit: number;
+  isRestore: boolean;
+  labelTh: string;
+  labelEn: string;
+  valid: boolean;
 }
 
 export interface ProjectedPlayableAbility {
@@ -63,10 +93,14 @@ export interface ProjectedPlayableAbility {
   requiresTarget: boolean;
   validTargets: TargetRef[];
   paymentModes?: string[];
+  paymentOptions?: ProjectedAbilityPaymentOption[];
   hasX?: boolean;
   minX?: number;
   maxX?: number;
   emberCommandOptions?: Array<{ value: number; label: string; valid: boolean }>;
+  leviathanOptions?: ProjectedLeviathanOption[];
+  aureliaOptions?: ProjectedAureliaCrestOption[];
+  aureliaValidMasks?: number[];
 }
 
 export interface ProjectedUsableResource {

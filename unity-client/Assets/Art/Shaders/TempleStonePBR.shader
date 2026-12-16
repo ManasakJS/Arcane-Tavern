@@ -22,6 +22,9 @@ Shader "ArcaneTavern/TempleStonePBR"
         _MacroStrength ("Macro Weathering Strength", Range(0.0, 1.0)) = 0.25
         _BoardVignette ("Board Rim AO Vignette", Range(0.0, 1.0)) = 0.0
         _WetBankStrength ("Canal Bank Wetness", Range(0.0, 1.0)) = 0.0
+        _DayDesaturate ("Day Desaturate", Range(0.0, 1.0)) = 0.0
+        _DayBrightness ("Day Brightness", Range(0.5, 2.2)) = 1.0
+        _DayTint ("Day Color Tint", Color) = (1.0, 1.0, 1.0, 1.0)
         _NightBlend ("Night Blend", Range(0.0, 1.0)) = 0.0
         _NightDesaturate ("Night Desaturate", Range(0.0, 1.0)) = 0.42
         _NightBrightness ("Night Brightness", Range(0.5, 2.0)) = 1.28
@@ -71,6 +74,9 @@ Shader "ArcaneTavern/TempleStonePBR"
             float _MacroStrength;
             float _BoardVignette;
             float _WetBankStrength;
+            float _DayDesaturate;
+            float _DayBrightness;
+            half4 _DayTint;
             float _NightBlend;
             float _NightDesaturate;
             float _NightBrightness;
@@ -205,7 +211,9 @@ Shader "ArcaneTavern/TempleStonePBR"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 stoneUV = ComputeStoneUV(input.uv, input.positionWS, input.normalWS);
-                half3 dayTex = SAMPLE_TEXTURE2D(_DayMap, sampler_DayMap, stoneUV).rgb;
+                half3 rawDayTex = SAMPLE_TEXTURE2D(_DayMap, sampler_DayMap, stoneUV).rgb;
+                half dayLum = dot(rawDayTex, half3(0.299h, 0.587h, 0.114h));
+                half3 dayTex = lerp(rawDayTex, dayLum.xxx, (half)_DayDesaturate) * (half)_DayBrightness * _DayTint.rgb;
                 half3 rawNightTex = SAMPLE_TEXTURE2D(_NightMap, sampler_NightMap, stoneUV).rgb;
                 half nightLum = dot(rawNightTex, half3(0.299h, 0.587h, 0.114h));
                 half3 nightTex = lerp(rawNightTex, nightLum.xxx, (half)_NightDesaturate) * (half)_NightBrightness;

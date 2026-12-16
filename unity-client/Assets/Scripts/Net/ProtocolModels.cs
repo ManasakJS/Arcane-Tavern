@@ -283,6 +283,39 @@ namespace ArcaneTavern.Net
         public string timeCastMode;
         public int timeCastMin;
         public int timeCastMax;
+        public List<int> frostAvatarOptions;
+        public Dictionary<string, List<int>> moveTargetSlots;
+        public bool isFrostSwap;
+        public bool xMustUseAll;
+        public bool multiTargetAllowEmpty;
+        public bool multiTargetOrdered;
+        public bool multiTargetGroupsTruncated;
+        public int emberGraveFuelMinRequired;
+    }
+
+    public class AbilityPaymentOptionDto
+    {
+        public string mode;
+        public string labelTh;
+        public string labelEn;
+        public bool valid;
+    }
+
+    public class LeviathanOptionDto
+    {
+        public int bit;
+        public string cardId;
+        public string nameTh;
+        public string nameEn;
+    }
+
+    public class AureliaCrestOptionDto
+    {
+        public int bit;
+        public bool isRestore;
+        public string labelTh;
+        public string labelEn;
+        public bool valid;
     }
 
     public class PlayableAbilityOptionDto
@@ -296,10 +329,14 @@ namespace ArcaneTavern.Net
         public bool requiresTarget;
         public List<TargetRefDto> validTargets = new List<TargetRefDto>();
         public List<string> paymentModes;
+        public List<AbilityPaymentOptionDto> paymentOptions;
         public bool hasX;
         public int minX;
         public int maxX;
         public List<EmberCommandOptionDto> emberCommandOptions;
+        public List<LeviathanOptionDto> leviathanOptions;
+        public List<AureliaCrestOptionDto> aureliaOptions;
+        public List<int> aureliaValidMasks;
     }
 
     public class UsableResourceOptionDto
@@ -402,6 +439,7 @@ namespace ArcaneTavern.Net
         public string attackerId;
         public string attackerInstanceId;
         public string blockerId;
+        public string defendingPlayer;
         public string instanceId;
         public string cardId;
         public string color;

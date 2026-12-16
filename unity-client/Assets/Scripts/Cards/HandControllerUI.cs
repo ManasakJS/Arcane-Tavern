@@ -34,9 +34,15 @@ namespace ArcaneTavern.Cards
         private HandCardUI _hoveredCard;
         private int _currentMana;
         private bool _isPlayerTurn = true;
+        private bool _hasSyncedServerHandOnce;
+        private Vector2 _deckSpawnLocalPos = new Vector2(480f, 36f);
 
         public int CardCount => _cards.Count;
         public IReadOnlyList<HandCardUI> Cards => _cards;
+        public RectTransform FanContainer => fanContainer;
+        public bool InteractionLocked { get; set; }
+
+        public void SetDeckSpawnLocalPosition(Vector2 localPos) => _deckSpawnLocalPos = localPos;
 
         public void Configure(RectTransform container)
         {
@@ -55,6 +61,7 @@ namespace ArcaneTavern.Cards
             _hoveredCard = null;
             _selectedCard = null;
             _selectedServerInstanceId = null;
+            _hasSyncedServerHandOnce = false;
         }
 
         public HandCardUI AddCard(CardInstance instance, bool snapImmediately = false)
@@ -112,6 +119,7 @@ namespace ArcaneTavern.Cards
             }
 
             var nextList = new List<HandCardUI>(serverHand.Count);
+            var newlyDrawn = new List<HandCardUI>();
             var kept = new HashSet<string>();
 
             for (int i = 0; i < serverHand.Count; i++)
@@ -130,6 +138,8 @@ namespace ArcaneTavern.Cards
                     if (ui != null) Destroy(ui.gameObject);
                     ui = HandCardUI.CreateFromServer(c, fanContainer, this);
                     nextList.Add(ui);
+                    if (_hasSyncedServerHandOnce)
+                        newlyDrawn.Add(ui);
                 }
 
                 bool canPlay = playableIds != null && playableIds.Contains(c.instanceId);
@@ -154,6 +164,11 @@ namespace ArcaneTavern.Cards
             _cards.Clear();
             _cards.AddRange(nextList);
             UpdateFanLayout(false);
+
+            for (int i = 0; i < newlyDrawn.Count; i++)
+                newlyDrawn[i].PlayDrawFlightFrom(_deckSpawnLocalPos, i * 0.08f, 0.30f);
+
+            _hasSyncedServerHandOnce = true;
         }
 
         public void RefreshServerPlayableStates(HashSet<string> playableIds, string selectedInstanceId)
@@ -280,8 +295,39 @@ namespace ArcaneTavern.Cards
             }
         }
 
+        public HandCardUI AddTemporaryPreviewCard(ServerCardInstance card, Vector2? spawnAnchoredPos = null)
+        {
+            if (fanContainer == null || card == null) return null;
+            HandCardUI ui = HandCardUI.CreateFromServer(card, fanContainer, this);
+            ui.SetPlayableState(false, false);
+            _cards.Add(ui);
+            UpdateFanLayout(false);
+            ui.PlayDrawFlightFrom(spawnAnchoredPos ?? _deckSpawnLocalPos, 0f, 0.24f);
+            return ui;
+        }
+
+        public bool AnimateDiscardTemporaryCard(string instanceId, float duration = 0.24f)
+        {
+            if (string.IsNullOrEmpty(instanceId)) return false;
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                HandCardUI ui = _cards[i];
+                if (ui != null && ui.InstanceId == instanceId)
+                {
+                    if (_hoveredCard == ui) _hoveredCard = null;
+                    _cards.RemoveAt(i);
+                    ui.transform.SetAsLastSibling();
+                    ui.PlayDiscardAnimation(new Vector2(640f, 190f), duration);
+                    UpdateFanLayout(false);
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public void OnCardClicked(HandCardUI card, PointerEventData.InputButton button)
         {
+            if (InteractionLocked) return;
             if (button == PointerEventData.InputButton.Right)
             {
                 SelectionCancelled?.Invoke();
@@ -296,6 +342,7 @@ namespace ArcaneTavern.Cards
 
         public void OnCardBeginDrag(HandCardUI card, Vector2 screenPos)
         {
+            if (InteractionLocked) return;
             if (card == null) return;
             if (card.ServerCard != null) ServerCardDragStarted?.Invoke(card.ServerCard, screenPos);
             else CardDragStarted?.Invoke(card.Instance, screenPos);

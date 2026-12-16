@@ -676,7 +676,9 @@
     "rarity": "COMMON",
     "type": "CREATURE",
     "collectible": false,
-    "keywords": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
     "description": "Final Trigger : รับ Max Mana ฟ้า คืนตามผลของการ์ดที่เรียกมันมา",
     "targetRequirement": "NONE",
     "effects": [],
@@ -808,7 +810,9 @@
     "rarity": "EPIC",
     "type": "CREATURE",
     "collectible": true,
-    "keywords": [],
+    "keywords": [
+      "ETB"
+    ],
     "description": "ETB: เพิ่มมีดน้ำแข็งบิน 8 ใบในสุสานฝ่ายเรา แล้วทำดาเมจ 2 และมอบ Freeze 1 ให้ครีเชอร์ศัตรูทุกตัว",
     "targetRequirement": "NONE",
     "effects": [

@@ -116,6 +116,34 @@ namespace ArcaneTavern.Net
             }
         }
 
+        public void EnsureLocalServerForReconnect()
+        {
+            if (_isOnlineMode)
+            {
+                if (wsClient != null && !wsClient.IsConnected && !wsClient.IsConnecting)
+                    wsClient.Connect();
+                return;
+            }
+
+            if (_spawnedProcess != null && !_spawnedProcess.HasExited)
+            {
+                if (wsClient != null && !wsClient.IsConnected && !wsClient.IsConnecting)
+                    wsClient.Connect();
+                return;
+            }
+
+            if (_cts != null)
+            {
+                _cts.Cancel();
+                _cts.Dispose();
+                _cts = null;
+            }
+            _readyToConnect = false;
+            _connectDispatched = false;
+            _cts = new CancellationTokenSource();
+            _ = EnsureServerAndConnectAsync(_cts.Token);
+        }
+
         private void OnDestroy() => ShutdownSpawnedProcess();
         private void OnApplicationQuit() => ShutdownSpawnedProcess();
 
@@ -194,7 +222,17 @@ namespace ArcaneTavern.Net
                 if (proc == null) return false;
 
                 proc.OutputDataReceived += (_, _) => { };
-                proc.ErrorDataReceived += (_, _) => { };
+                proc.ErrorDataReceived += (_, args) =>
+                {
+                    if (!string.IsNullOrEmpty(args.Data))
+                        Debug.LogWarning($"[LocalServerBootstrap] stderr: {args.Data}");
+                };
+                proc.EnableRaisingEvents = true;
+                proc.Exited += (_, _) =>
+                {
+                    if (_spawnedProcess == proc)
+                        Debug.LogWarning($"[LocalServerBootstrap] Local server exited unexpectedly (code={proc.ExitCode}).");
+                };
                 proc.BeginOutputReadLine();
                 proc.BeginErrorReadLine();
                 _spawnedProcess = proc;

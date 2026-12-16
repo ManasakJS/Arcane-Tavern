@@ -167,15 +167,25 @@ namespace ArcaneTavern.Cards
     public static partial class ArenaFontProvider
     {
         private static Font _cachedFont;
+        private static Font _cachedTitleFont;
 
         public static Font GetFont()
         {
             if (_cachedFont != null) return _cachedFont;
 
+            Font bundled = Resources.Load<Font>("Fonts/IBMPlexSansThai-Medium");
+            if (bundled == null)
+                bundled = Resources.Load<Font>("Fonts/Kanit-SemiBold");
+            if (bundled != null)
+            {
+                _cachedFont = bundled;
+                return _cachedFont;
+            }
+
             try
             {
                 Font osFont = Font.CreateDynamicFontFromOSFont(
-                    new[] { "Leelawadee UI", "Tahoma", "Noto Sans Thai", "Segoe UI", "Arial" },
+                    new[] { "IBM Plex Sans Thai", "Noto Sans Thai", "Kanit", "Leelawadee UI", "Tahoma", "Segoe UI", "Arial" },
                     24);
                 if (osFont != null)
                 {
@@ -190,6 +200,21 @@ namespace ArcaneTavern.Cards
 
             _cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             return _cachedFont;
+        }
+
+        public static Font GetTitleFont()
+        {
+            if (_cachedTitleFont != null) return _cachedTitleFont;
+
+            Font bundled = Resources.Load<Font>("Fonts/Kanit-SemiBold");
+            if (bundled != null)
+            {
+                _cachedTitleFont = bundled;
+                return _cachedTitleFont;
+            }
+
+            _cachedTitleFont = GetFont();
+            return _cachedTitleFont;
         }
     }
 }

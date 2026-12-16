@@ -1,6 +1,8 @@
 import { getResourceMeta } from '../src/data/colors';
 import { findCardDef, getCardDef } from '../src/engine/cardRegistry';
 import { endTurnDiscardCandidates, endTurnDiscardCount, getEndTurnHandLimit } from '../src/engine/endTurnHandLimit';
+import { FROST_AVATAR_RITUAL, FROST_ICE_KNIFE, getFrostAvatarOptions } from '../src/engine/frostWave';
+import { LEVIATHAN_ID, LEVIATHAN_PIECES } from '../src/engine/glojoConfirmed';
 import { GRAY_SLOT_PREFIX, grayFreeReturnSlots } from '../src/engine/grayCore';
 import { grayDragonEyeCandidates, grayDragonEyesBounds } from '../src/engine/grayDragonEyes';
 import { grayModeOptions } from '../src/engine/grayModeChoice';
@@ -38,6 +40,7 @@ import {
   canAttackCreature,
   canPlayCard,
   canUseGraveyardResource,
+  getAdjacentMoveSlots,
   getBoardSlotPairOptions,
   getMultiCreatureSelections,
   getValidAbilityTargets,
@@ -48,6 +51,8 @@ import {
 } from '../src/engine/validation';
 import { projectStateForSeat } from './projection';
 import type {
+  ProjectedAbilityPaymentOption,
+  ProjectedAureliaCrestOption,
   ProjectedBoardKeepChoiceSpec,
   ProjectedChoiceCardItem,
   ProjectedChoiceModeOption,
@@ -132,25 +137,61 @@ export function computeProjectedPlayOptions(
       item.castModes = def.cleanseModes.map((m) => ({ status: m.status, amount: m.amount }));
     }
 
-    if (effCost.hasX) {
+    if (card.cardId === FROST_AVATAR_RITUAL) {
+      const avatarOpts = baseCheck.valid ? getFrostAvatarOptions(projected, 'player') : [];
+      item.frostAvatarOptions = avatarOpts;
+      item.hasX = true;
+      item.minX = avatarOpts[0] ?? 1;
+      item.maxX = avatarOpts[avatarOpts.length - 1] ?? 1;
+    } else if (effCost.hasX) {
       const minX = getMinimumX(effCost);
       let maxX = getMaxAffordableX(player.manaPool, effCost);
-      if (def.maxManaX) {
-        maxX = Math.min(def.maxManaX.cap, player.maxManaPool[def.maxManaX.color]);
-      } else if (def.graveyardCardX) {
-        maxX = player.graveyard.filter((c) => c.cardId === def.graveyardCardX).length;
+      if (def.xMustUseAllOf) {
+        const allX = Math.min(40, player.manaPool[def.xMustUseAllOf] ?? 0);
+        item.hasX = true;
+        item.xMustUseAll = true;
+        item.minX = allX;
+        item.maxX = allX;
+      } else {
+        if (def.maxManaX) {
+          maxX = Math.min(def.maxManaX.cap, player.maxManaPool[def.maxManaX.color]);
+        } else if (def.graveyardCardX) {
+          maxX = player.graveyard.filter((c) => c.cardId === def.graveyardCardX).length;
+        } else if (projected.timeOfDay === 'NIGHT' && def.nightBonus?.xDiscount) {
+          maxX += Math.max(0, def.nightBonus.xDiscount);
+        }
+        item.hasX = true;
+        item.minX = minX;
+        item.maxX = Math.max(minX, maxX);
       }
-      item.hasX = true;
-      item.minX = minX;
-      item.maxX = Math.max(minX, maxX);
+    }
+
+    if (baseCheck.valid && def.effects.some((e) => e.type === 'MOVE_CREATURE_ADJACENT')) {
+      const moveTargetSlots: Record<string, number[]> = {};
+      for (const vt of validTargets) {
+        if (vt.kind === 'MINION') {
+          const slots = getAdjacentMoveSlots(projected, vt, def);
+          if (slots.length > 0) moveTargetSlots[vt.instanceId] = slots;
+        }
+      }
+      if (Object.keys(moveTargetSlots).length > 0) {
+        item.moveTargetSlots = moveTargetSlots;
+        if (def.effects.some((e) => e.type === 'MOVE_CREATURE_ADJACENT' && e.frostSwap)) {
+          item.isFrostSwap = true;
+        }
+      }
     }
 
     if (def.multiCreatureTargets) {
       item.multiTargetMin = def.multiCreatureTargets.min;
       item.multiTargetMax = def.multiCreatureTargets.max;
-      item.multiTargetGroups = baseCheck.valid
-        ? getMultiCreatureSelections(projected, 'player', card.instanceId).slice(0, 64)
-        : [];
+      item.multiTargetAllowEmpty = def.multiCreatureTargets.min === 0;
+      item.multiTargetOrdered = Boolean(def.multiCreatureTargets.orderedRoles);
+      const allGroups = baseCheck.valid ? getMultiCreatureSelections(projected, 'player', card.instanceId) : [];
+      if (allGroups.length > 256) {
+        item.multiTargetGroupsTruncated = true;
+      }
+      item.multiTargetGroups = allGroups.slice(0, 256);
     }
 
     if (def.boardSlotPair) {
@@ -158,15 +199,30 @@ export function computeProjectedPlayOptions(
     }
 
     if (def.emberOverheat && def.emberOverheat > 0) {
-      item.emberOverheatCost = def.emberOverheat;
-      item.emberOverheatCanPayHp = player.hero.hp > def.emberOverheat;
-      item.emberOverheatCanPayFlame = (player.resources.RED ?? 0) >= def.emberOverheat;
+      const canPayHp = player.hero.hp > def.emberOverheat;
+      const canPayFlame = (player.resources.RED ?? 0) >= def.emberOverheat;
+      if (canPayHp || canPayFlame) {
+        item.emberOverheatCost = def.emberOverheat;
+        item.emberOverheatCanPayHp = canPayHp;
+        item.emberOverheatCanPayFlame = canPayFlame;
+      }
     }
 
     if (card.cardId === EMBER_SPIRIT) {
       const fuel = getEmberSpiritFuel(projected, 'player');
       if (fuel.length > 0) {
         item.emberGraveFuel = fuel.map((c) => ({ instanceId: c.instanceId, cardId: c.cardId }));
+        let minRequired = 0;
+        const limit = Math.min(5, fuel.length);
+        for (let k = 0; k <= limit; k += 1) {
+          const pick = fuel.slice(0, k).map((c) => c.instanceId);
+          if (canPlayCard(projected, 'player', card.instanceId, undefined, undefined, pick).valid) {
+            minRequired = k;
+            break;
+          }
+          if (k === limit) minRequired = limit;
+        }
+        item.emberGraveFuelMinRequired = minRequired;
       }
     }
 
@@ -231,6 +287,112 @@ export function computeProjectedPlayOptions(
       return;
     }
 
+    if (ability.paymentOptions && ability.paymentOptions.length > 0) {
+      const paymentOptions: ProjectedAbilityPaymentOption[] = ability.paymentOptions.map((opt) => {
+        const optValid = canActivateAbility(
+          projected,
+          'player',
+          sourceKind,
+          instanceId,
+          ability.id,
+          0,
+          opt.mode,
+        ).valid;
+        const gen = opt.effects.find((e) => e.type === 'ADD_GENERATED_CARD_TO_HAND');
+        const cnt = gen && 'count' in gen ? gen.count : 0;
+        const bladeTh = gen && 'cardId' in gen && gen.cardId === FROST_ICE_KNIFE
+          ? `รับมีดน้ำแข็งบิน ${cnt} ใบ`
+          : `รับมีดน้ำบิน ${cnt} ใบ`;
+        const bladeEn = gen && 'cardId' in gen && gen.cardId === FROST_ICE_KNIFE
+          ? `Create ${cnt} Flying Frost Knives`
+          : `Create ${cnt} Water Blades`;
+        const labelTh = opt.mode === 'MAX_MANA'
+          ? `ลดมานาฟ้าสูงสุด ${opt.amount} หน่วย • ${bladeTh}`
+          : `จ่ายมานาฟ้า ${opt.amount} หน่วย • ${bladeTh}`;
+        const labelEn = opt.mode === 'MAX_MANA'
+          ? `Lose ${opt.amount} maximum blue mana • ${bladeEn}`
+          : `Spend ${opt.amount} blue mana • ${bladeEn}`;
+        return { mode: opt.mode, labelTh, labelEn, valid: optValid };
+      });
+
+      const anyValid = paymentOptions.some((o) => o.valid);
+      const validTargets = anyValid ? getValidAbilityTargets(projected, 'player', ability) : [];
+      playableAbilities.push({
+        sourceKind,
+        instanceId,
+        abilityId: ability.id,
+        name: ability.name,
+        description: ability.description,
+        valid: anyValid && actingSeat === 'player',
+        requiresTarget: ability.targetRequirement !== 'NONE',
+        validTargets,
+        ...(paymentModes ? { paymentModes } : {}),
+        paymentOptions,
+      });
+      return;
+    }
+
+    if (cardId === LEVIATHAN_ID) {
+      const baseRes = canActivateAbility(projected, 'player', sourceKind, instanceId, ability.id, 0);
+      const leviathanOptions = LEVIATHAN_PIECES.map((pieceId, idx) => {
+        const pieceDef = getCardDef(pieceId);
+        return {
+          bit: 1 << idx,
+          cardId: pieceId,
+          nameTh: pieceDef.name,
+          nameEn: pieceDef.nameEn ?? pieceDef.name,
+        };
+      });
+      playableAbilities.push({
+        sourceKind,
+        instanceId,
+        abilityId: ability.id,
+        name: ability.name,
+        description: ability.description,
+        valid: baseRes.valid && actingSeat === 'player',
+        requiresTarget: false,
+        validTargets: [],
+        leviathanOptions,
+      });
+      return;
+    }
+
+    if (def.whiteAurelia) {
+      const minion = getBoardMinions(player).find((m) => m.instanceId === instanceId);
+      const mask = minion?.whiteAureliaMask ?? 0;
+      const aureliaValidMasks = [1, 2, 3, 4, 5, 6, 7].filter(
+        (m) => canActivateAbility(projected, 'player', sourceKind, instanceId, ability.id, m).valid,
+      );
+      const crestSpecs: ReadonlyArray<{ bit: number; crest: string; bonus: string }> = [
+        { bit: 1, crest: 'Flying', bonus: '+6/+6' },
+        { bit: 2, crest: 'Vigilance', bonus: 'Reach · Armor Pierce · First Strike' },
+        { bit: 4, crest: 'Lifelink', bonus: 'Trample · Untiring' },
+      ];
+      const aureliaOptions: ProjectedAureliaCrestOption[] = crestSpecs.map((spec) => {
+        const isRestore = Boolean(mask & spec.bit);
+        return {
+          bit: spec.bit,
+          isRestore,
+          labelTh: `${isRestore ? 'คืน (Tap)' : 'แลก'} ${spec.crest} · ${spec.bonus}`,
+          labelEn: `${isRestore ? 'Restore (Tap)' : 'Swap'} ${spec.crest} · ${spec.bonus}`,
+          valid: aureliaValidMasks.some((m) => (m & spec.bit) !== 0),
+        };
+      });
+      playableAbilities.push({
+        sourceKind,
+        instanceId,
+        abilityId: ability.id,
+        name: ability.name,
+        description: ability.description,
+        valid: actingSeat === 'player' && aureliaValidMasks.length > 0,
+        requiresTarget: false,
+        validTargets: [],
+        aureliaOptions,
+        aureliaValidMasks,
+      });
+      return;
+    }
+
     const res = canActivateAbility(
       projected,
       'player',
@@ -255,7 +417,10 @@ export function computeProjectedPlayOptions(
 
     if (ability.cost.hasX) {
       const minX = getMinimumX(ability.cost);
-      const maxX = getMaxAffordableX(player.manaPool, ability.cost);
+      let maxX = getMaxAffordableX(player.manaPool, ability.cost);
+      if (projected.timeOfDay === 'NIGHT' && def.nightBonus?.xDiscount) {
+        maxX += Math.max(0, def.nightBonus.xDiscount);
+      }
       abilityItem.hasX = true;
       abilityItem.minX = minX;
       abilityItem.maxX = Math.max(minX, maxX);

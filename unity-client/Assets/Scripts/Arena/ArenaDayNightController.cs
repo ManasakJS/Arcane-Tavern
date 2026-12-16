@@ -33,12 +33,12 @@ namespace ArcaneTavern.Arena
         [SerializeField] private Volume postProcessVolume;
 
         [Header("Day Lighting Settings")]
-        [SerializeField] private Color daySunColor = new Color(1.0f, 0.906f, 0.761f); // #FFE7C2
-        [SerializeField] private float daySunIntensity = 1.75f;
-        [SerializeField] private Vector3 daySunEuler = new Vector3(38f, 52f, 0f);
-        [SerializeField] private Color dayAmbientSky = new Color(0.58f, 0.68f, 0.82f);
-        [SerializeField] private Color dayAmbientEquator = new Color(0.62f, 0.56f, 0.48f);
-        [SerializeField] private Color dayAmbientGround = new Color(0.28f, 0.24f, 0.20f);
+        [SerializeField] private Color daySunColor = new Color(1.00f, 0.955f, 0.895f); // Crisp sunlit ivory
+        [SerializeField] private float daySunIntensity = 1.88f;
+        [SerializeField] private Vector3 daySunEuler = new Vector3(50f, 44f, 0f);
+        [SerializeField] private Color dayAmbientSky = new Color(0.68f, 0.78f, 0.92f);
+        [SerializeField] private Color dayAmbientEquator = new Color(0.74f, 0.72f, 0.68f);
+        [SerializeField] private Color dayAmbientGround = new Color(0.38f, 0.36f, 0.34f);
         [SerializeField] private Color dayFogColor = new Color(0.80f, 0.85f, 0.90f);
         [SerializeField] private float dayFogDensity = 0.008f;
 

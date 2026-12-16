@@ -3,6 +3,7 @@ using System.Collections;
 using ArcaneTavern.Arena;
 using ArcaneTavern.Cards;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace ArcaneTavern.VFX
@@ -47,26 +48,190 @@ namespace ArcaneTavern.VFX
             if (isLegendary)
             {
                 StartCoroutine(CoCelestialPillar(pos, themeColor, 0.65f));
+                StartCoroutine(CoDelayedGoldWave(pos + Vector3.up * 0.08f, 0.10f));
                 if (cameraShake != null)
-                    cameraShake.AddTrauma(0.24f);
-                SpawnFloatingText(pos + Vector3.up * 0.65f, "LEGENDARY!", new Color(1.0f, 0.86f, 0.30f, 1f));
+                    cameraShake.AddTrauma(0.34f);
+                SpawnFloatingText(pos + Vector3.up * 0.65f, "★ LEGENDARY!", new Color(1.0f, 0.86f, 0.30f, 1f));
             }
         }
 
-        public void PlayCombatImpactVFX(Vector3 pos, Color slashColor)
+        private IEnumerator CoDelayedGoldWave(Vector3 pos, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            yield return CoShockwaveRing(pos, new Color(1.0f, 0.86f, 0.30f, 1f), 0.5f, 4.0f, 0.52f);
+        }
+
+        public void PlayCombatImpactVFX(Vector3 pos, Color slashColor, int damageAmount = 0, bool isHeroHit = false)
         {
             StartCoroutine(CoSlashArc(pos + Vector3.up * 0.35f, slashColor, 0.24f));
-            SpawnSparkBurst(pos + Vector3.up * 0.28f, slashColor, 28, 3.6f, 0.55f);
-            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.55f, slashColor, 14f, 7.0f, 0.28f));
+            SpawnSparkBurst(pos + Vector3.up * 0.28f, slashColor, damageAmount >= 5 || isHeroHit ? 34 : 24, 3.6f, 0.55f);
+            StartCoroutine(CoTransientLight(pos + Vector3.up * 0.55f, slashColor, isHeroHit ? 16f : 14f, 7.0f, 0.28f));
 
             if (cameraShake != null)
-                cameraShake.AddTrauma(0.28f);
+            {
+                float trauma = isHeroHit
+                    ? Mathf.Lerp(0.32f, 0.50f, Mathf.Clamp01(damageAmount / 10f))
+                    : (damageAmount >= 5 ? 0.36f : 0.18f);
+                cameraShake.AddTrauma(trauma);
+            }
         }
 
         public void PlaySpellProjectileVFX(Vector3 from, Vector3 to, Color coreColor, Action onImpact)
         {
             ArcaneSigil.Emit(transform, from, coreColor, ArcaneSigil.Phase.Cast);
             StartCoroutine(CoSpellProjectile(from, to, coreColor, onImpact));
+        }
+
+        public void PlayEnemySpellTargetLineVFX(Vector3 fromWorldPos, Vector3 targetWorldPos, Color spellColor, float duration = 1.35f)
+        {
+            StartCoroutine(CoEnemySpellTargetLine(fromWorldPos, targetWorldPos, spellColor, Mathf.Max(0.45f, duration)));
+        }
+
+        private IEnumerator CoEnemySpellTargetLine(Vector3 fromWorldPos, Vector3 targetWorldPos, Color spellColor, float duration)
+        {
+            Color brightCol = Color.Lerp(spellColor, Color.white, 0.35f);
+            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+
+            Material lineMat = new Material(unlitShader);
+            lineMat.SetColor(BaseColorId, brightCol);
+            if (lineMat.HasProperty("_Surface")) lineMat.SetFloat("_Surface", 1f);
+            lineMat.SetOverrideTag("RenderType", "Transparent");
+            if (lineMat.HasProperty("_SrcBlend")) lineMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            if (lineMat.HasProperty("_DstBlend")) lineMat.SetInt("_DstBlend", (int)BlendMode.One);
+            if (lineMat.HasProperty("_ZWrite")) lineMat.SetInt("_ZWrite", 0);
+            lineMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            lineMat.renderQueue = (int)RenderQueue.Transparent + 18;
+
+            GameObject lineGo = new GameObject("VFX_EnemySpellTargetLine");
+            LineRenderer lr = lineGo.AddComponent<LineRenderer>();
+            const int pointCount = 24;
+            lr.positionCount = pointCount;
+            lr.startWidth = 0.095f;
+            lr.endWidth = 0.055f;
+            lr.numCapVertices = 4;
+            lr.useWorldSpace = true;
+            lr.shadowCastingMode = ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            lr.sharedMaterial = lineMat;
+
+            Vector3 midPos = (fromWorldPos + targetWorldPos) * 0.5f + Vector3.up * 1.65f;
+            for (int i = 0; i < pointCount; i++)
+            {
+                float u = i / (float)(pointCount - 1);
+                float inv = 1f - u;
+                Vector3 pt = inv * inv * fromWorldPos + 2f * inv * u * midPos + u * u * targetWorldPos;
+                lr.SetPosition(i, pt);
+            }
+
+            // Target reticle ring pulsing on the targeted creature/hero
+            GameObject reticleGo = null;
+            Renderer reticleRend = null;
+            Material reticleMat = null;
+            Texture2D ringTex = null;
+            if (shockwaveRingMat != null)
+            {
+                reticleGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                reticleGo.name = "VFX_EnemySpellReticle";
+                Destroy(reticleGo.GetComponent<Collider>());
+                reticleGo.transform.position = targetWorldPos + Vector3.up * 0.07f;
+                reticleGo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                reticleGo.transform.localScale = Vector3.one * 1.35f;
+                reticleRend = reticleGo.GetComponent<Renderer>();
+                reticleRend.shadowCastingMode = ShadowCastingMode.Off;
+                reticleRend.receiveShadows = false;
+                reticleMat = new Material(shockwaveRingMat);
+                reticleMat.SetColor(BaseColorId, brightCol);
+                reticleRend.sharedMaterial = reticleMat;
+            }
+            else
+            {
+                const int n = 64;
+                ringTex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                var px = new Color32[n * n];
+                float half = n * 0.5f;
+                for (int y = 0; y < n; y++)
+                {
+                    float ny = ((y + 0.5f) - half) / half;
+                    for (int x = 0; x < n; x++)
+                    {
+                        float nx = ((x + 0.5f) - half) / half;
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+                        float ring = Mathf.Exp(-Mathf.Pow((r - 0.78f) / 0.08f, 2f)) * Mathf.Clamp01((1f - r) * 8f);
+                        px[y * n + x] = new Color(1f, 1f, 1f, ring);
+                    }
+                }
+                ringTex.SetPixels32(px);
+                ringTex.Apply(false, true);
+
+                reticleGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                reticleGo.name = "VFX_EnemySpellReticle";
+                Destroy(reticleGo.GetComponent<Collider>());
+                reticleGo.transform.position = targetWorldPos + Vector3.up * 0.07f;
+                reticleGo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                reticleGo.transform.localScale = Vector3.one * 1.35f;
+                reticleRend = reticleGo.GetComponent<Renderer>();
+                reticleRend.shadowCastingMode = ShadowCastingMode.Off;
+                reticleRend.receiveShadows = false;
+                reticleMat = new Material(lineMat);
+                reticleMat.SetTexture(Shader.PropertyToID("_BaseMap"), ringTex);
+                reticleMat.SetColor(BaseColorId, brightCol);
+                reticleRend.sharedMaterial = reticleMat;
+            }
+
+            // Bright traveling orb gliding along the curve from enemy cast origin to target
+            GameObject orbGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            orbGo.name = "VFX_EnemySpellOrb";
+            Destroy(orbGo.GetComponent<Collider>());
+            orbGo.transform.localScale = Vector3.one * 0.22f;
+            Renderer orbRend = orbGo.GetComponent<Renderer>();
+            orbRend.shadowCastingMode = ShadowCastingMode.Off;
+            orbRend.receiveShadows = false;
+            Material orbMat = new Material(lineMat);
+            orbMat.SetColor(BaseColorId, Color.Lerp(brightCol, Color.white, 0.5f));
+            orbRend.sharedMaterial = orbMat;
+
+            float elapsed = 0f;
+            float fadeWindow = Mathf.Min(0.30f, duration * 0.3f);
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float fadeOut = elapsed > (duration - fadeWindow)
+                    ? Mathf.Clamp01((duration - elapsed) / fadeWindow)
+                    : 1f;
+                float pulse = 0.78f + 0.22f * Mathf.Sin(elapsed * 10f);
+
+                Color cLine = new Color(brightCol.r, brightCol.g, brightCol.b, 0.92f * fadeOut * pulse);
+                lineMat.SetColor(BaseColorId, cLine);
+
+                if (reticleGo != null && reticleMat != null)
+                {
+                    float rScale = 1.25f + 0.16f * Mathf.Sin(elapsed * 7f);
+                    reticleGo.transform.localScale = new Vector3(rScale, rScale, 1f);
+                    reticleGo.transform.rotation = Quaternion.Euler(90f, elapsed * 65f, 0f);
+                    reticleMat.SetColor(BaseColorId, new Color(brightCol.r, brightCol.g, brightCol.b, 0.95f * fadeOut * pulse));
+                }
+
+                if (orbGo != null)
+                {
+                    float orbU = Mathf.Clamp01(t / 0.62f);
+                    float inv = 1f - orbU;
+                    orbGo.transform.position = inv * inv * fromWorldPos + 2f * inv * orbU * midPos + orbU * orbU * targetWorldPos;
+                    float orbS = orbU < 1f ? Mathf.Lerp(0.24f, 0.16f, orbU) : 0.22f * fadeOut;
+                    orbGo.transform.localScale = Vector3.one * orbS;
+                    orbMat.SetColor(BaseColorId, new Color(1f, 1f, 1f, fadeOut));
+                }
+
+                yield return null;
+            }
+
+            if (lineGo != null) Destroy(lineGo);
+            if (reticleGo != null) Destroy(reticleGo);
+            if (orbGo != null) Destroy(orbGo);
+            if (lineMat != null) Destroy(lineMat);
+            if (reticleMat != null) Destroy(reticleMat);
+            if (orbMat != null) Destroy(orbMat);
+            if (ringTex != null) Destroy(ringTex);
         }
 
         public void PlayHealBuffVFX(Vector3 pos)

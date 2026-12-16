@@ -36,13 +36,17 @@ namespace ArcaneTavern.Net
         private CancellationTokenSource _cts;
         private readonly ConcurrentQueue<string> _incomingQueue = new ConcurrentQueue<string>();
         private readonly ConcurrentQueue<string> _statusQueue = new ConcurrentQueue<string>();
+        private readonly ConcurrentQueue<byte[]> _outgoingQueue = new ConcurrentQueue<byte[]>();
+        private SemaphoreSlim _sendSignal;
         private float _nextPingTime;
         private bool _isConnected;
+        private volatile bool _isConnecting;
         private string _authDisplayName = "Player";
         private string _authPlayerId;
         private string _authIdToken;
 
         public bool IsConnected => _isConnected && _ws != null && _ws.State == WebSocketState.Open;
+        public bool IsConnecting => _isConnecting;
         public string ServerUrl => serverUrl;
 
         public string HttpBaseUrl
@@ -122,17 +126,22 @@ namespace ArcaneTavern.Net
                 serverUrl = urlOverride.Trim();
 
             CloseSocketSync();
+            while (_outgoingQueue.TryDequeue(out _)) { }
+            _isConnecting = true;
             _cts = new CancellationTokenSource();
+            _sendSignal = new SemaphoreSlim(0);
             _ws = new ClientWebSocket();
-            _ = ConnectAndReceiveLoopAsync(serverUrl, _ws, _cts.Token);
+            _ = ConnectAndReceiveLoopAsync(serverUrl, _ws, _sendSignal, _cts.Token);
         }
 
-        private async Task ConnectAndReceiveLoopAsync(string url, ClientWebSocket socket, CancellationToken token)
+        private async Task ConnectAndReceiveLoopAsync(string url, ClientWebSocket socket, SemaphoreSlim sendSignal, CancellationToken token)
         {
             try
             {
                 await socket.ConnectAsync(new Uri(url), token);
+                _isConnecting = false;
                 _statusQueue.Enqueue("CONNECTED");
+                _ = SendLoopAsync(socket, sendSignal, token);
 
                 byte[] buffer = new byte[16384];
                 using MemoryStream ms = new MemoryStream();
@@ -161,11 +170,36 @@ namespace ArcaneTavern.Net
             }
             catch (OperationCanceledException)
             {
+                _isConnecting = false;
+            }
+            catch (Exception ex)
+            {
+                _isConnecting = false;
+                _statusQueue.Enqueue($"DISCONNECTED:{ex.Message}");
+            }
+        }
+
+        private async Task SendLoopAsync(ClientWebSocket socket, SemaphoreSlim sendSignal, CancellationToken token)
+        {
+            try
+            {
+                while (!token.IsCancellationRequested && socket != null && socket.State == WebSocketState.Open)
+                {
+                    await sendSignal.WaitAsync(token);
+                    while (!token.IsCancellationRequested && socket.State == WebSocketState.Open && _outgoingQueue.TryDequeue(out byte[] bytes))
+                    {
+                        await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, token);
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
                 // Expected on shutdown
             }
             catch (Exception ex)
             {
-                _statusQueue.Enqueue($"DISCONNECTED:{ex.Message}");
+                if (!token.IsCancellationRequested)
+                    _statusQueue.Enqueue($"DISCONNECTED:Send error: {ex.Message}");
             }
         }
 
@@ -311,34 +345,26 @@ namespace ArcaneTavern.Net
 
         private void SendRaw(object payload)
         {
-            if (!IsConnected || _cts == null) return;
+            if (!IsConnected || _cts == null || _sendSignal == null) return;
             string json = JsonConvert.SerializeObject(payload, _jsonSettings);
             byte[] bytes = Encoding.UTF8.GetBytes(json);
-            _ = SendBytesAsync(_ws, bytes, _cts.Token);
-        }
-
-        private static async Task SendBytesAsync(ClientWebSocket socket, byte[] bytes, CancellationToken token)
-        {
-            if (socket == null || socket.State != WebSocketState.Open) return;
-            try
-            {
-                await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, token);
-            }
-            catch (Exception)
-            {
-                // Ignore closed/aborted socket send errors
-            }
+            _outgoingQueue.Enqueue(bytes);
+            try { _sendSignal.Release(); } catch { }
         }
 
         private void CloseSocketSync()
         {
             _isConnected = false;
+            _isConnecting = false;
+            while (_outgoingQueue.TryDequeue(out _)) { }
             try { _cts?.Cancel(); } catch { }
             try { _ws?.Abort(); } catch { }
             try { _ws?.Dispose(); } catch { }
             try { _cts?.Dispose(); } catch { }
+            try { _sendSignal?.Dispose(); } catch { }
             _ws = null;
             _cts = null;
+            _sendSignal = null;
         }
 
         private void OnDestroy() => CloseSocketSync();

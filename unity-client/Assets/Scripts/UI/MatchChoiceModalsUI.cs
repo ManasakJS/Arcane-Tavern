@@ -209,19 +209,22 @@ namespace ArcaneTavern.UI
 
         public void ShowGraveyard(string title, List<ServerCardInstance> cards)
         {
-            OpenModal("GRAVEYARD", title, $"จำนวนทั้งหมด {cards?.Count ?? 0} ใบ", 900f, 540f);
+            OpenModal("GRAVEYARD", title, $"จำนวนทั้งหมด {cards?.Count ?? 0} ใบ", 940f, 560f);
             Font font = ArenaFontProvider.GetFont();
 
-            int count = cards != null ? Math.Min(12, cards.Count) : 0;
-            int cols = 6;
-            float cellW = 128f, cellH = 166f, gap = 10f;
-            for (int i = 0; i < count; i++)
+            int count = cards != null ? cards.Count : 0;
+            if (count > 0)
             {
-                int row = i / cols;
-                int col = i % cols;
-                float x = (col - (cols - 1) * 0.5f) * (cellW + gap);
-                float y = 84f - row * (cellH + gap);
-                CreateVisualCardPickItem(_contentArea, cards[cards.Count - 1 - i].cardId, new Vector2(x, y), cellW, cellH, out _, out _);
+                RectTransform gridHost = CreateGridHost(_contentArea, "GraveyardGridHost", 4f);
+                LayoutCardGrid(gridHost, count, 108f, 152f, 12f, 12f, out Vector2[] positions, out RectTransform container);
+                for (int i = 0; i < count; i++)
+                {
+                    ServerCardInstance item = cards[count - 1 - i];
+                    if (item == null) continue;
+                    CreateVisualCardPickItem(container, item.cardId, positions[i], 108f, 152f, out Image rim, out Text tag);
+                    rim.enabled = false;
+                    tag.text = "";
+                }
             }
 
             Button closeBtn = UiFactory.CreateButton(_footerArea, "CloseGraveBtn", font, "ปิดหน้าต่าง", 16,
@@ -255,36 +258,272 @@ namespace ArcaneTavern.UI
             cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
         }
 
-        public void ShowPaymentModes(string title, List<string> paymentModes, Action<string> onSelected, Action onCancel)
+        public void ShowPaymentModes(string title, List<AbilityPaymentOptionDto> options, Action<string> onSelected, Action onCancel)
         {
-            OpenModal("PAYMENT_MODE", title, "เลือกรูปแบบการจ่ายค่าใช้งานสกิล", 520f, 340f);
+            OpenModal("PAYMENT_MODE", title, ArcaneLocale.T("เลือกรูปแบบการจ่ายค่าใช้งานสกิล", "Choose an ability payment option"), 560f, 340f);
             Font font = ArenaFontProvider.GetFont();
 
-            int count = paymentModes != null ? paymentModes.Count : 0;
+            int count = options != null ? options.Count : 0;
+            bool en = ArcaneLocale.IsEnglish;
             for (int i = 0; i < count; i++)
             {
-                string mode = paymentModes[i];
-                string label = FormatPaymentModeLabel(mode);
-                Color bgCol = mode == "MAX_MANA"
-                    ? new Color(0.56f, 0.20f, 0.44f, 0.98f)
-                    : new Color(0.18f, 0.46f, 0.72f, 0.98f);
-                Color rimCol = mode == "MAX_MANA"
-                    ? new Color(1f, 0.62f, 0.86f, 0.95f)
-                    : new Color(0.56f, 0.88f, 1f, 0.95f);
+                AbilityPaymentOptionDto opt = options[i];
+                if (opt == null) continue;
+                string label = en && !string.IsNullOrEmpty(opt.labelEn)
+                    ? opt.labelEn
+                    : (!string.IsNullOrEmpty(opt.labelTh) ? opt.labelTh : FormatPaymentModeLabel(opt.mode));
+                Color bgCol = !opt.valid
+                    ? new Color(0.20f, 0.20f, 0.24f, 0.85f)
+                    : (opt.mode == "MAX_MANA" ? new Color(0.56f, 0.20f, 0.44f, 0.98f) : new Color(0.18f, 0.46f, 0.72f, 0.98f));
+                Color rimCol = !opt.valid
+                    ? new Color(0.45f, 0.48f, 0.54f, 0.55f)
+                    : (opt.mode == "MAX_MANA" ? new Color(1f, 0.62f, 0.86f, 0.95f) : new Color(0.56f, 0.88f, 1f, 0.95f));
 
-                Button b = UiFactory.CreateButton(_contentArea, $"PayMode_{i}", font, label, 15,
-                    new Vector2(0.5f, 1f), new Vector2(0f, -24f - i * 54f), new Vector2(400f, 44f),
-                    bgCol, Color.white, rimCol, out _, out _);
+                Button b = UiFactory.CreateButton(_contentArea, $"PayMode_{i}", font, label, 14,
+                    new Vector2(0.5f, 1f), new Vector2(0f, -24f - i * 58f), new Vector2(460f, 46f),
+                    bgCol, opt.valid ? Color.white : new Color(0.65f, 0.68f, 0.74f, 0.8f), rimCol, out _, out _);
+                b.interactable = opt.valid;
                 _spawnedItems.Add(b.gameObject);
-                string captured = mode;
+                string captured = opt.mode;
                 b.onClick.AddListener(() => { Hide(); onSelected?.Invoke(captured); });
             }
 
-            Button cancel = UiFactory.CreateButton(_footerArea, "CancelPayModeBtn", font, "ยกเลิก", 15,
+            Button cancel = UiFactory.CreateButton(_footerArea, "CancelPayModeBtn", font, ArcaneLocale.T("ยกเลิก", "Cancel"), 15,
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 40f),
                 new Color(0.24f, 0.26f, 0.34f, 0.98f), Color.white, null, out _, out _);
             _spawnedItems.Add(cancel.gameObject);
             cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
+        }
+
+        public void ShowPaymentModes(string title, List<string> paymentModes, Action<string> onSelected, Action onCancel)
+        {
+            var list = new List<AbilityPaymentOptionDto>();
+            if (paymentModes != null)
+            {
+                for (int i = 0; i < paymentModes.Count; i++)
+                    list.Add(new AbilityPaymentOptionDto { mode = paymentModes[i], labelTh = FormatPaymentModeLabel(paymentModes[i]), labelEn = FormatPaymentModeLabel(paymentModes[i]), valid = true });
+            }
+            ShowPaymentModes(title, list, onSelected, onCancel);
+        }
+
+        public void ShowFrostAvatarPicker(string cardTitle, List<int> validOptions, Action<int> onConfirm, Action onCancel)
+        {
+            OpenModal("FROST_AVATAR", cardTitle, ArcaneLocale.T("เลือกร่างจำแลงน้ำและหยดน้ำที่ใช้", "Choose Water Avatars and Drops"), 580f, 410f);
+            Font font = ArenaFontProvider.GetFont();
+
+            var optionSet = new HashSet<int>(validOptions ?? new List<int>());
+            var counts = new List<int>();
+            foreach (int x in optionSet)
+            {
+                int cnt = Mathf.CeilToInt(x / 6f);
+                if (!counts.Contains(cnt)) counts.Add(cnt);
+            }
+            counts.Sort();
+
+            int chosenCount = counts.Count > 0 ? counts[0] : 1;
+            int chosenDrops = 1;
+
+            UiFactory.CreateFixedText(_contentArea, "CountLbl", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Color(0.84f, 0.94f, 1f, 1f), ArcaneLocale.T("จำนวนร่าง · มานาฟ้าสูงสุดที่เสีย:", "Avatars · Max Blue Mana lost:"),
+                new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(480f, 24f));
+
+            UiFactory.CreateFixedText(_contentArea, "DropsLbl", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Color(0.84f, 0.94f, 1f, 1f), ArcaneLocale.T("หยดน้ำที่ใช้ · HP ของแต่ละร่าง (ATK 4):", "Drops spent · HP per Avatar (ATK 4):"),
+                new Vector2(0.5f, 1f), new Vector2(0f, -124f), new Vector2(480f, 24f));
+
+            var countVisuals = new List<(int cnt, Button btn, Image bg)>();
+            var dropVisuals = new List<(int drops, Button btn, Image bg)>();
+
+            Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmAvatar", font, ArcaneLocale.T("ยืนยันอัญเชิญ", "Confirm Summon"), 16,
+                new Vector2(0.5f, 0.5f), new Vector2(-92f, 0f), new Vector2(180f, 42f),
+                new Color(0.18f, 0.62f, 0.88f, 0.98f), Color.white, new Color(0.62f, 0.92f, 1f, 1f), out _, out _);
+            _spawnedItems.Add(confirm.gameObject);
+
+            Button cancel = UiFactory.CreateButton(_footerArea, "CancelAvatar", font, ArcaneLocale.T("ยกเลิก", "Cancel"), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(96f, 0f), new Vector2(140f, 42f),
+                new Color(0.24f, 0.26f, 0.34f, 0.98f), Color.white, null, out _, out _);
+            _spawnedItems.Add(cancel.gameObject);
+            cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
+
+            void Refresh()
+            {
+                int firstValidDrop = -1;
+                for (int d = 1; d <= 6; d++)
+                {
+                    if (optionSet.Contains((chosenCount - 1) * 6 + d)) { firstValidDrop = d; break; }
+                }
+                if (!optionSet.Contains((chosenCount - 1) * 6 + chosenDrops) && firstValidDrop > 0)
+                    chosenDrops = firstValidDrop;
+
+                for (int i = 0; i < countVisuals.Count; i++)
+                {
+                    bool sel = countVisuals[i].cnt == chosenCount;
+                    countVisuals[i].bg.color = sel ? new Color(0.16f, 0.52f, 0.78f, 0.98f) : new Color(0.14f, 0.18f, 0.28f, 0.94f);
+                }
+                for (int i = 0; i < dropVisuals.Count; i++)
+                {
+                    int d = dropVisuals[i].drops;
+                    bool legal = optionSet.Contains((chosenCount - 1) * 6 + d);
+                    dropVisuals[i].btn.interactable = legal;
+                    bool sel = legal && d == chosenDrops;
+                    dropVisuals[i].bg.color = !legal
+                        ? new Color(0.14f, 0.14f, 0.18f, 0.55f)
+                        : (sel ? new Color(0.16f, 0.58f, 0.84f, 0.98f) : new Color(0.14f, 0.18f, 0.28f, 0.94f));
+                }
+                int encoded = (chosenCount - 1) * 6 + chosenDrops;
+                confirm.interactable = optionSet.Contains(encoded);
+            }
+
+            for (int c = 1; c <= 3; c++)
+            {
+                float x = (c - 2) * 164f;
+                bool hasAny = counts.Contains(c);
+                Button cb = UiFactory.CreateButton(_contentArea, $"AvCnt_{c}", font,
+                    ArcaneLocale.T($"{c} ร่าง (-{4 * c} Max ฟ้า)", $"{c} Avatars (-{4 * c} Max)"), 13,
+                    new Vector2(0.5f, 1f), new Vector2(x, -68f), new Vector2(150f, 44f),
+                    new Color(0.14f, 0.18f, 0.28f, 0.94f), hasAny ? Color.white : new Color(0.5f, 0.55f, 0.6f, 0.6f),
+                    new Color(0.45f, 0.82f, 1f, 0.85f), out Image cBg, out _);
+                cb.interactable = hasAny;
+                _spawnedItems.Add(cb.gameObject);
+                countVisuals.Add((c, cb, cBg));
+                int capC = c;
+                cb.onClick.AddListener(() => { chosenCount = capC; Refresh(); });
+            }
+
+            for (int d = 1; d <= 6; d++)
+            {
+                float x = (d - 3.5f) * 78f;
+                Button db = UiFactory.CreateButton(_contentArea, $"AvDrop_{d}", font, $"{d} HP", 14,
+                    new Vector2(0.5f, 1f), new Vector2(x, -172f), new Vector2(68f, 46f),
+                    new Color(0.14f, 0.18f, 0.28f, 0.94f), Color.white, new Color(0.45f, 0.82f, 1f, 0.85f), out Image dBg, out _);
+                _spawnedItems.Add(db.gameObject);
+                dropVisuals.Add((d, db, dBg));
+                int capD = d;
+                db.onClick.AddListener(() => { chosenDrops = capD; Refresh(); });
+            }
+
+            Refresh();
+            confirm.onClick.AddListener(() =>
+            {
+                int encoded = (chosenCount - 1) * 6 + chosenDrops;
+                Hide();
+                onConfirm?.Invoke(encoded);
+            });
+        }
+
+        public void ShowLeviathanPicker(string cardTitle, List<LeviathanOptionDto> options, Action<int> onConfirm, Action onCancel)
+        {
+            OpenModal("LEVIATHAN", cardTitle, ArcaneLocale.T("เลือกเวทเลวีอาธาน 2 จาก 4 รายการ", "Choose two different Leviathan spells"), 820f, 470f);
+            Font font = ArenaFontProvider.GetFont();
+            int mask = 0;
+            var cardVisuals = new List<(int bit, Image rim, Text tag)>();
+
+            Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmLev", font, ArcaneLocale.T("ยืนยันคอมโบ (0/2)", "Confirm (0/2)"), 16,
+                new Vector2(0.5f, 0.5f), new Vector2(-94f, 0f), new Vector2(190f, 44f),
+                new Color(0.18f, 0.62f, 0.88f, 0.98f), Color.white, new Color(0.62f, 0.92f, 1f, 1f), out _, out Text confirmLbl);
+            _spawnedItems.Add(confirm.gameObject);
+
+            Button cancel = UiFactory.CreateButton(_footerArea, "CancelLev", font, ArcaneLocale.T("ยกเลิก", "Cancel"), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(96f, 0f), new Vector2(140f, 44f),
+                new Color(0.24f, 0.26f, 0.34f, 0.98f), Color.white, null, out _, out _);
+            _spawnedItems.Add(cancel.gameObject);
+            cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
+
+            int BitCount(int v)
+            {
+                int c = 0;
+                for (int b = 0; b < 4; b++) if ((v & (1 << b)) != 0) c++;
+                return c;
+            }
+
+            void Refresh()
+            {
+                int cnt = BitCount(mask);
+                confirm.interactable = cnt == 2;
+                if (confirmLbl != null) confirmLbl.text = ArcaneLocale.T($"ยืนยันคอมโบ ({cnt}/2)", $"Confirm ({cnt}/2)");
+                for (int i = 0; i < cardVisuals.Count; i++)
+                {
+                    bool sel = (mask & cardVisuals[i].bit) != 0;
+                    cardVisuals[i].rim.enabled = sel;
+                    cardVisuals[i].rim.color = Color.cyan;
+                    cardVisuals[i].tag.text = sel ? "✓ เลือก" : "";
+                }
+            }
+
+            int count = options != null ? options.Count : 0;
+            for (int i = 0; i < count; i++)
+            {
+                LeviathanOptionDto opt = options[i];
+                float x = (i - (count - 1) * 0.5f) * 182f;
+                Button btn = CreateVisualCardPickItem(_contentArea, opt.cardId, new Vector2(x, 0f), 160f, 230f, out Image rim, out Text tag);
+                rim.enabled = false;
+                tag.text = "";
+                cardVisuals.Add((opt.bit, rim, tag));
+                int bit = opt.bit;
+                btn.onClick.AddListener(() =>
+                {
+                    if ((mask & bit) != 0) mask &= ~bit;
+                    else if (BitCount(mask) < 2) mask |= bit;
+                    Refresh();
+                });
+            }
+
+            Refresh();
+            confirm.onClick.AddListener(() => { int picked = mask; Hide(); onConfirm?.Invoke(picked); });
+        }
+
+        public void ShowAureliaPicker(string cardTitle, List<AureliaCrestOptionDto> options, List<int> validMasks, Action<int> onConfirm, Action onCancel)
+        {
+            OpenModal("AURELIA", cardTitle, ArcaneLocale.T("เลือกพรที่จะแลกหรือคืน (เลือกได้หลายข้อ)", "Choose crests to swap or restore"), 620f, 380f);
+            Font font = ArenaFontProvider.GetFont();
+            int mask = 0;
+            var validSet = new HashSet<int>(validMasks ?? new List<int>());
+            var rowVisuals = new List<(int bit, Image bg, Outline rim, Text txt, string baseLbl)>();
+            bool en = ArcaneLocale.IsEnglish;
+
+            Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmAur", font, ArcaneLocale.T("ยืนยันการเลือก", "Confirm"), 16,
+                new Vector2(0.5f, 0.5f), new Vector2(-92f, 0f), new Vector2(180f, 42f),
+                new Color(0.84f, 0.62f, 0.16f, 0.98f), new Color(0.1f, 0.07f, 0.02f, 1f), null, out _, out _);
+            _spawnedItems.Add(confirm.gameObject);
+
+            Button cancel = UiFactory.CreateButton(_footerArea, "CancelAur", font, ArcaneLocale.T("ยกเลิก", "Cancel"), 15,
+                new Vector2(0.5f, 0.5f), new Vector2(92f, 0f), new Vector2(140f, 42f),
+                new Color(0.24f, 0.26f, 0.34f, 0.98f), Color.white, null, out _, out _);
+            _spawnedItems.Add(cancel.gameObject);
+            cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
+
+            void Refresh()
+            {
+                confirm.interactable = mask > 0 && validSet.Contains(mask);
+                for (int i = 0; i < rowVisuals.Count; i++)
+                {
+                    bool sel = (mask & rowVisuals[i].bit) != 0;
+                    rowVisuals[i].bg.color = sel ? new Color(0.56f, 0.38f, 0.08f, 0.98f) : new Color(0.16f, 0.18f, 0.26f, 0.96f);
+                    rowVisuals[i].rim.effectColor = sel ? new Color(1f, 0.88f, 0.36f, 1f) : new Color(0.65f, 0.54f, 0.28f, 0.65f);
+                    rowVisuals[i].txt.text = (sel ? "☑ " : "☐ ") + rowVisuals[i].baseLbl;
+                }
+            }
+
+            int count = options != null ? options.Count : 0;
+            for (int i = 0; i < count; i++)
+            {
+                AureliaCrestOptionDto opt = options[i];
+                string lbl = en && !string.IsNullOrEmpty(opt.labelEn) ? opt.labelEn : opt.labelTh;
+                Button b = UiFactory.CreateButton(_contentArea, $"Aur_{i}", font, "☐ " + lbl, 14,
+                    new Vector2(0.5f, 1f), new Vector2(0f, -24f - i * 60f), new Vector2(520f, 48f),
+                    new Color(0.16f, 0.18f, 0.26f, 0.96f), opt.valid ? Color.white : new Color(0.5f, 0.54f, 0.6f, 0.7f),
+                    null, out Image bg, out Text txt);
+                b.interactable = opt.valid;
+                Outline rim = b.GetComponent<Outline>() ?? b.gameObject.AddComponent<Outline>();
+                rim.effectDistance = new Vector2(1.4f, -1.4f);
+                _spawnedItems.Add(b.gameObject);
+                rowVisuals.Add((opt.bit, bg, rim, txt, lbl));
+                int bit = opt.bit;
+                b.onClick.AddListener(() => { mask ^= bit; Refresh(); });
+            }
+
+            Refresh();
+            confirm.onClick.AddListener(() => { int picked = mask; Hide(); onConfirm?.Invoke(picked); });
         }
 
         private static string FormatPaymentModeLabel(string mode)
@@ -342,16 +581,19 @@ namespace ArcaneTavern.UI
         public void ShowEmberGraveExile(
             string cardTitle,
             List<EmberFuelCardDto> fuelCards,
+            int minRequired,
             Action<List<string>> onConfirm,
             Action onCancel)
         {
-            OpenModal("EMBER_FUEL", cardTitle, "เลือกครีเชอร์แดงในสุสานเพื่อเนรเทศลดค่าร่าย (-1 แดง/ใบ): เลือกแล้ว 0/5 ใบ", 900f, 540f);
+            string minHint = minRequired > 0 ? $" (ต้องเลือกอย่างน้อย {minRequired} ใบ)" : "";
+            OpenModal("EMBER_FUEL", cardTitle, $"เลือกครีเชอร์แดงในสุสานเพื่อเนรเทศลดค่าร่าย (-1 แดง/ใบ){minHint}: เลือกแล้ว 0/5 ใบ", 940f, 560f);
             Font font = ArenaFontProvider.GetFont();
             var selected = new HashSet<string>();
 
             Button confirm = UiFactory.CreateButton(_footerArea, "ConfirmEmberFuel", font, "ยืนยัน (0 ใบ)", 16,
                 new Vector2(0.5f, 0.5f), new Vector2(-94f, 0f), new Vector2(190f, 44f),
                 new Color(0.84f, 0.52f, 0.14f, 0.98f), Color.white, new Color(1f, 0.84f, 0.36f, 1f), out _, out Text confirmLbl);
+            confirm.interactable = minRequired <= 0;
             _spawnedItems.Add(confirm.gameObject);
 
             Button cancel = UiFactory.CreateButton(_footerArea, "CancelEmberFuel", font, "ยกเลิก", 15,
@@ -360,41 +602,40 @@ namespace ArcaneTavern.UI
             _spawnedItems.Add(cancel.gameObject);
             cancel.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
 
-            int count = fuelCards != null ? Math.Min(10, fuelCards.Count) : 0;
-            int cols = 5;
-            float cellW = 142f, cellH = 162f, gap = 12f;
-            for (int i = 0; i < count; i++)
+            int count = fuelCards != null ? fuelCards.Count : 0;
+            if (count > 0)
             {
-                EmberFuelCardDto fc = fuelCards[i];
-                int row = i / cols;
-                int col = i % cols;
-                float x = (col - (cols - 1) * 0.5f) * (cellW + gap);
-                float y = 84f - row * (cellH + gap);
-
-                Button btn = CreateVisualCardPickItem(_contentArea, fc.cardId, new Vector2(x, y), cellW, cellH, out Image rim, out Text tag);
-                rim.enabled = false;
-                tag.text = "";
-                string fid = fc.instanceId;
-                btn.onClick.AddListener(() =>
+                RectTransform gridHost = CreateGridHost(_contentArea, "EmberFuelGridHost", 4f);
+                LayoutCardGrid(gridHost, count, 108f, 152f, 12f, 12f, out Vector2[] positions, out RectTransform container);
+                for (int i = 0; i < count; i++)
                 {
-                    if (selected.Contains(fid))
+                    EmberFuelCardDto fc = fuelCards[i];
+                    Button btn = CreateVisualCardPickItem(container, fc.cardId, positions[i], 108f, 152f, out Image rim, out Text tag);
+                    rim.enabled = false;
+                    tag.text = "";
+                    string fid = fc.instanceId;
+                    btn.onClick.AddListener(() =>
                     {
-                        selected.Remove(fid);
-                        rim.enabled = false;
-                        tag.text = "";
-                    }
-                    else if (selected.Count < 5)
-                    {
-                        selected.Add(fid);
-                        rim.enabled = true;
-                        rim.color = new Color(1f, 0.52f, 0.18f, 1f);
-                        tag.text = "เนรเทศ";
-                    }
-                    if (_subtitleText != null)
-                        _subtitleText.text = $"เลือกครีเชอร์แดงในสุสานเพื่อเนรเทศลดค่าร่าย (-1 แดง/ใบ): เลือกแล้ว {selected.Count}/5 ใบ";
-                    if (confirmLbl != null)
-                        confirmLbl.text = $"ยืนยัน ({selected.Count} ใบ)";
-                });
+                        if (selected.Contains(fid))
+                        {
+                            selected.Remove(fid);
+                            rim.enabled = false;
+                            tag.text = "";
+                        }
+                        else if (selected.Count < 5)
+                        {
+                            selected.Add(fid);
+                            rim.enabled = true;
+                            rim.color = new Color(1f, 0.52f, 0.18f, 1f);
+                            tag.text = "เนรเทศ";
+                        }
+                        if (_subtitleText != null)
+                            _subtitleText.text = $"เลือกครีเชอร์แดงในสุสานเพื่อเนรเทศลดค่าร่าย (-1 แดง/ใบ){minHint}: เลือกแล้ว {selected.Count}/5 ใบ";
+                        if (confirmLbl != null)
+                            confirmLbl.text = $"ยืนยัน ({selected.Count} ใบ)";
+                        confirm.interactable = selected.Count >= minRequired;
+                    });
+                }
             }
 
             confirm.onClick.AddListener(() =>
@@ -624,9 +865,47 @@ namespace ArcaneTavern.UI
             _spawnedItems.Add(cancelBtn.gameObject);
             cancelBtn.onClick.AddListener(() => { Hide(); onCancel?.Invoke(); });
 
+            var selectableIds = new HashSet<string>();
+            if (opt.validTargets != null)
+            {
+                for (int i = 0; i < opt.validTargets.Count; i++)
+                {
+                    if (opt.validTargets[i] != null && !string.IsNullOrEmpty(opt.validTargets[i].instanceId))
+                        selectableIds.Add(opt.validTargets[i].instanceId);
+                }
+            }
+            if (opt.multiTargetGroups != null)
+            {
+                for (int g = 0; g < opt.multiTargetGroups.Count; g++)
+                {
+                    var grp = opt.multiTargetGroups[g];
+                    if (grp == null) continue;
+                    for (int k = 0; k < grp.Count; k++)
+                    {
+                        if (grp[k] != null && !string.IsNullOrEmpty(grp[k].instanceId))
+                            selectableIds.Add(grp[k].instanceId);
+                    }
+                }
+            }
+
             void RefreshValidGroup()
             {
-                bool ok = IsMatchingGroup(opt.multiTargetGroups, chosenIds);
+                bool ok;
+                if (opt.multiTargetGroupsTruncated)
+                {
+                    ok = chosenIds.Count >= opt.multiTargetMin && chosenIds.Count <= opt.multiTargetMax;
+                    if (ok && selectableIds.Count > 0)
+                    {
+                        for (int i = 0; i < chosenIds.Count; i++)
+                        {
+                            if (!selectableIds.Contains(chosenIds[i])) { ok = false; break; }
+                        }
+                    }
+                }
+                else
+                {
+                    ok = IsMatchingGroup(opt.multiTargetGroups, chosenIds, opt.multiTargetOrdered);
+                }
                 confirmBtn.interactable = ok;
                 foreach (var kv in itemsById)
                 {
@@ -643,11 +922,16 @@ namespace ArcaneTavern.UI
                 Button btn = CreateVisualCardPickItem(_contentArea, m.cardId, new Vector2(x, rowY), 106f, 146f, out Image rim, out Text tag);
                 rim.color = new Color(0.28f, 0.92f, 1f, 1f);
                 rim.enabled = false;
+                bool canSelect = selectableIds.Count == 0 || selectableIds.Contains(m.instanceId);
+                btn.interactable = canSelect;
+                if (!canSelect && btn.targetGraphic != null)
+                    btn.targetGraphic.color = new Color(0.18f, 0.18f, 0.22f, 0.55f);
                 itemsById[m.instanceId] = (rim, tag);
 
                 string mid = m.instanceId;
                 btn.onClick.AddListener(() =>
                 {
+                    if (!canSelect) return;
                     if (chosenIds.Contains(mid)) chosenIds.Remove(mid);
                     else if (chosenIds.Count < opt.multiTargetMax) chosenIds.Add(mid);
                     RefreshValidGroup();
@@ -1397,24 +1681,36 @@ namespace ArcaneTavern.UI
             return btn;
         }
 
-        private static bool IsMatchingGroup(List<List<TargetRefDto>> groups, List<string> chosen)
+        private static bool IsMatchingGroup(List<List<TargetRefDto>> groups, List<string> chosen, bool ordered = false)
         {
             if (groups == null || groups.Count == 0) return chosen.Count > 0;
             for (int g = 0; g < groups.Count; g++)
             {
                 var grp = groups[g];
                 if (grp == null || grp.Count != chosen.Count) continue;
-                bool allMatch = true;
-                for (int i = 0; i < chosen.Count; i++)
+                if (ordered)
                 {
-                    bool found = false;
-                    for (int k = 0; k < grp.Count; k++)
+                    bool exactMatch = true;
+                    for (int i = 0; i < chosen.Count; i++)
                     {
-                        if (grp[k].instanceId == chosen[i]) { found = true; break; }
+                        if (grp[i] == null || grp[i].instanceId != chosen[i]) { exactMatch = false; break; }
                     }
-                    if (!found) { allMatch = false; break; }
+                    if (exactMatch) return true;
                 }
-                if (allMatch) return true;
+                else
+                {
+                    bool allMatch = true;
+                    for (int i = 0; i < chosen.Count; i++)
+                    {
+                        bool found = false;
+                        for (int k = 0; k < grp.Count; k++)
+                        {
+                            if (grp[k] != null && grp[k].instanceId == chosen[i]) { found = true; break; }
+                        }
+                        if (!found) { allMatch = false; break; }
+                    }
+                    if (allMatch) return true;
+                }
             }
             return false;
         }

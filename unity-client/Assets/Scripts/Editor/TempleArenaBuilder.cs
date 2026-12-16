@@ -109,9 +109,10 @@ namespace ArcaneTavern.Editor
             Mesh minimalAstrolabeMesh = SaveMeshAsset(BuildMinimalAstrolabeMesh("MinimalAstrolabeRing"), $"{MeshDir}/MinimalAstrolabeRing.asset");
 
             // 2. Build URP materials
+            Color ivoryDayTint = new Color(1.0f, 0.985f, 0.945f, 1f);
             Material stoneCourtyardWingMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneCourtyard.mat",
-                new Color(0.92f, 0.89f, 0.84f, 1f),
+                new Color(0.96f, 0.95f, 0.92f, 1f),
                 paintedCourtyardDay,
                 paintedCourtyardNight,
                 courtyardNormal,
@@ -121,16 +122,19 @@ namespace ArcaneTavern.Editor
                 bumpScale: 1.05f,
                 detailScale: 0.9f,
                 detailStrength: 0.24f,
-                smoothnessDay: 0.24f,
+                smoothnessDay: 0.36f,
                 smoothnessNight: 0.50f,
-                macroStrength: 0.28f,
+                macroStrength: 0.22f,
                 boardVignette: 0.0f,
                 wetBankStrength: 0.85f,
                 nightDesaturate: 0.65f,
-                nightBrightness: 1.32f);
+                nightBrightness: 1.32f,
+                dayDesaturate: 0.72f,
+                dayBrightness: 1.44f,
+                dayTint: ivoryDayTint);
             Material stoneCourtyardBridgeMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneCourtyardBridge.mat",
-                new Color(0.92f, 0.89f, 0.84f, 1f),
+                new Color(0.96f, 0.95f, 0.92f, 1f),
                 paintedCourtyardDay,
                 paintedCourtyardNight,
                 courtyardNormal,
@@ -140,13 +144,16 @@ namespace ArcaneTavern.Editor
                 bumpScale: 1.05f,
                 detailScale: 0.9f,
                 detailStrength: 0.24f,
-                smoothnessDay: 0.24f,
+                smoothnessDay: 0.36f,
                 smoothnessNight: 0.50f,
-                macroStrength: 0.28f,
+                macroStrength: 0.22f,
                 boardVignette: 0.0f,
                 wetBankStrength: 0.85f,
                 nightDesaturate: 0.65f,
-                nightBrightness: 1.32f);
+                nightBrightness: 1.32f,
+                dayDesaturate: 0.72f,
+                dayBrightness: 1.44f,
+                dayTint: ivoryDayTint);
             Material stoneBoardTopMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneBoardTop.mat",
                 new Color(0.96f, 0.95f, 0.94f, 1f),
@@ -159,19 +166,22 @@ namespace ArcaneTavern.Editor
                 bumpScale: 0.38f,
                 detailScale: 7.5f,
                 detailStrength: 0.08f,
-                smoothnessDay: 0.24f,
+                smoothnessDay: 0.42f,
                 smoothnessNight: 0.36f,
                 macroStrength: 0.08f,
-                boardVignette: 0.26f,
+                boardVignette: 0.10f,
                 wetBankStrength: 0.0f,
                 nightDesaturate: 0.58f,
-                nightBrightness: 1.48f);
+                nightBrightness: 1.48f,
+                dayDesaturate: 0.78f,
+                dayBrightness: 1.62f,
+                dayTint: new Color(1.00f, 0.985f, 0.955f, 1f));
             Material carvedStoneTrimMat = CreateLitMaterial(
                 $"{MaterialDir}/M_CarvedStoneTrim.mat",
-                new Color(0.88f, 0.83f, 0.73f),
+                new Color(0.96f, 0.945f, 0.905f),
                 carvedSandstone,
                 carvedSandstoneNormal,
-                0.24f,
+                0.34f,
                 0.0f,
                 new Vector2(3.5f, 0.45f),
                 0.55f);
@@ -183,8 +193,8 @@ namespace ArcaneTavern.Editor
                 0.22f,
                 0.05f,
                 new Vector2(1.5f, 1.5f));
-            Material bronzeMat = CreateLitMaterial($"{MaterialDir}/M_CarvedBronze.mat", new Color(0.72f, 0.53f, 0.25f), null, null, 0.74f, 0.85f, Vector2.one);
-            Material goldMat = CreateLitMaterial($"{MaterialDir}/M_GildedGold.mat", new Color(0.92f, 0.73f, 0.32f), null, null, 0.82f, 0.90f, Vector2.one);
+            Material bronzeMat = CreateLitMaterial($"{MaterialDir}/M_CarvedBronze.mat", new Color(0.78f, 0.59f, 0.28f), null, null, 0.76f, 0.86f, Vector2.one);
+            Material goldMat = CreateLitMaterial($"{MaterialDir}/M_GildedGold.mat", new Color(0.98f, 0.80f, 0.36f), null, null, 0.86f, 0.92f, Vector2.one);
             Material deckEdgeMat = CreateLitMaterial($"{MaterialDir}/M_DeckEdge.mat", new Color(0.76f, 0.66f, 0.48f), null, null, 0.25f, 0.15f, Vector2.one);
             Material cardBackMat = CreateLitMaterial($"{MaterialDir}/M_CardBackCompass.mat", Color.white, cardBack, null, 0.42f, 0.12f, Vector2.one);
 
@@ -192,8 +202,8 @@ namespace ArcaneTavern.Editor
             Material waterMat = CreateWaterMaterial($"{MaterialDir}/M_CanalWater.mat", waterNormal);
             Material foliageMat = CreateFoliageCutoutMaterial($"{MaterialDir}/M_LeafFoliage.mat", leafClusterTex);
             Material runeSwirlMat = CreateAstrolabeSwirlMaterial($"{MaterialDir}/M_ArcaneRuneDisc.mat", swirlMask, new Color(1f, 0.70f, 0.22f, 1f));
-            Material slotPlaqueMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueNormal.mat", slotPlaqueTex, new Color(0.92f, 0.76f, 0.42f, 0.86f));
-            Material slotCenterMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueCenter.mat", slotCenterTex, new Color(0.42f, 0.84f, 0.94f, 0.92f));
+            Material slotPlaqueMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueNormal.mat", slotPlaqueTex, new Color(0.68f, 0.50f, 0.20f, 0.94f));
+            Material slotCenterMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueCenter.mat", slotCenterTex, new Color(0.16f, 0.62f, 0.78f, 0.94f));
             Material emberCoreMat = CreateEmissiveLitMaterial($"{MaterialDir}/M_BrazierEmber.mat", new Color(1.0f, 0.48f, 0.10f) * 3.2f);
             Material flameParticleMat = CreateParticleMaterial($"{MaterialDir}/M_FlameParticle.mat", particleGlow, true);
             Material wispParticleMat = CreateParticleMaterial($"{MaterialDir}/M_ArcaneWispParticle.mat", particleGlow, true);
@@ -271,6 +281,7 @@ namespace ArcaneTavern.Editor
                 stoneCourtyardBridgeMat,
                 darkStoneMat,
                 carvedStoneTrimMat,
+                goldMat,
                 waterMat,
                 stoneSurfaceRenderers,
                 waterRenderers);
@@ -400,6 +411,7 @@ namespace ArcaneTavern.Editor
             Material courtyardBridgeMat,
             Material darkStoneMat,
             Material curbStoneMat,
+            Material goldMat,
             Material waterMat,
             List<Renderer> stoneSurfaceRenderers,
             List<Renderer> waterRenderers)
@@ -429,6 +441,12 @@ namespace ArcaneTavern.Editor
             CreatePrimitive(PrimitiveType.Cube, "RightCanalCurbBack", env.transform, new Vector3(11.4f, -0.22f, 2.95f), new Vector3(10.2f, 0.28f, 0.50f), curbStoneMat);
             CreatePrimitive(PrimitiveType.Cube, "RightCanalCurbBackLower", env.transform, new Vector3(11.4f, -0.42f, 2.72f), new Vector3(10.2f, 0.22f, 0.32f), darkStoneMat);
 
+            // Gilded gold inlay trim along the ivory canal curbs
+            CreatePrimitive(PrimitiveType.Cube, "LeftCanalGoldFront", env.transform, new Vector3(-11.4f, -0.072f, -2.15f), new Vector3(10.15f, 0.022f, 0.075f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "LeftCanalGoldBack", env.transform, new Vector3(-11.4f, -0.072f, 2.95f), new Vector3(10.15f, 0.022f, 0.075f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "RightCanalGoldFront", env.transform, new Vector3(11.4f, -0.072f, -2.15f), new Vector3(10.15f, 0.022f, 0.075f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "RightCanalGoldBack", env.transform, new Vector3(11.4f, -0.072f, 2.95f), new Vector3(10.15f, 0.022f, 0.075f), goldMat);
+
             // Animated river water surfaces
             GameObject leftWater = CreatePrimitive(PrimitiveType.Plane, "LeftCanalWater", env.transform, new Vector3(-11.4f, -0.34f, 0.4f), new Vector3(1.02f, 1f, 0.52f), waterMat, false);
             GameObject rightWater = CreatePrimitive(PrimitiveType.Plane, "RightCanalWater", env.transform, new Vector3(11.4f, -0.34f, 0.4f), new Vector3(1.02f, 1f, 0.52f), waterMat, false);
@@ -456,11 +474,17 @@ namespace ArcaneTavern.Editor
             topQuad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             stoneSurfaceRenderers.Add(topQuad.GetComponent<Renderer>());
 
-            // Inner bronze trim rails
-            CreatePrimitive(PrimitiveType.Cube, "TrimNorth", board.transform, new Vector3(0f, 0.01f, 3.46f), new Vector3(11.4f, 0.04f, 0.08f), bronzeMat);
-            CreatePrimitive(PrimitiveType.Cube, "TrimSouth", board.transform, new Vector3(0f, 0.01f, -3.46f), new Vector3(11.4f, 0.04f, 0.08f), bronzeMat);
-            CreatePrimitive(PrimitiveType.Cube, "TrimWest", board.transform, new Vector3(-5.66f, 0.01f, 0f), new Vector3(0.08f, 0.04f, 7.0f), bronzeMat);
-            CreatePrimitive(PrimitiveType.Cube, "TrimEast", board.transform, new Vector3(5.66f, 0.01f, 0f), new Vector3(0.08f, 0.04f, 7.0f), bronzeMat);
+            // Inner gilded gold trim rails framing the dark-slate tabletop
+            CreatePrimitive(PrimitiveType.Cube, "TrimNorth", board.transform, new Vector3(0f, 0.01f, 3.46f), new Vector3(11.4f, 0.042f, 0.09f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "TrimSouth", board.transform, new Vector3(0f, 0.01f, -3.46f), new Vector3(11.4f, 0.042f, 0.09f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "TrimWest", board.transform, new Vector3(-5.66f, 0.01f, 0f), new Vector3(0.09f, 0.042f, 7.0f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "TrimEast", board.transform, new Vector3(5.66f, 0.01f, 0f), new Vector3(0.09f, 0.042f, 7.0f), goldMat);
+
+            // Outer gilded gold border along the ivory board plinth
+            CreatePrimitive(PrimitiveType.Cube, "PlinthGoldNorth", board.transform, new Vector3(0f, -0.152f, 3.77f), new Vector3(12.02f, 0.026f, 0.06f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "PlinthGoldSouth", board.transform, new Vector3(0f, -0.152f, -3.77f), new Vector3(12.02f, 0.026f, 0.06f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "PlinthGoldWest", board.transform, new Vector3(-5.97f, -0.152f, 0f), new Vector3(0.06f, 0.026f, 7.60f), goldMat);
+            CreatePrimitive(PrimitiveType.Cube, "PlinthGoldEast", board.transform, new Vector3(5.97f, -0.152f, 0f), new Vector3(0.06f, 0.026f, 7.60f), goldMat);
 
             // Center divider line stopping cleanly around the central astrolabe ring
             CreatePrimitive(PrimitiveType.Cube, "CenterLineLeft", board.transform, new Vector3(-3.735f, 0.012f, 0f), new Vector3(3.33f, 0.018f, 0.045f), goldMat);
@@ -1647,12 +1671,12 @@ namespace ArcaneTavern.Editor
                 nodeImg.raycastTarget = false;
             }
 
-            // Sliding glowing orb container
+            // Sliding glowing orb container (+15% Sun size)
             GameObject orbGo = new GameObject("SunMoonOrb");
             orbGo.transform.SetParent(pillGo.transform, false);
             RectTransform orbRect = orbGo.AddComponent<RectTransform>();
-            orbRect.anchoredPosition = new Vector2(0f, 106f);
-            orbRect.sizeDelta = new Vector2(86f, 86f);
+            orbRect.anchoredPosition = new Vector2(0f, 110f);
+            orbRect.sizeDelta = new Vector2(99f, 99f);
             Image orbGlowImg = orbGo.AddComponent<Image>();
             orbGlowImg.sprite = orbGlowSprite;
             orbGlowImg.color = new Color(1.0f, 0.80f, 0.28f, 0.58f);
@@ -1663,18 +1687,18 @@ namespace ArcaneTavern.Editor
             sunGo.transform.SetParent(orbGo.transform, false);
             RectTransform sunRect = sunGo.AddComponent<RectTransform>();
             sunRect.anchoredPosition = Vector2.zero;
-            sunRect.sizeDelta = new Vector2(77f, 77f);
+            sunRect.sizeDelta = new Vector2(89f, 89f);
             Image sunIconImg = sunGo.AddComponent<Image>();
             sunIconImg.sprite = sunIconSprite;
             sunIconImg.color = Color.white;
             sunIconImg.raycastTarget = false;
 
-            // Crescent Moon + Twinkling Stars Icon (MoonHeroSvg port)
+            // Crescent Moon + Twinkling Stars Icon (MoonHeroSvg port, +15% Moon size)
             GameObject moonGo = new GameObject("MoonIcon");
             moonGo.transform.SetParent(orbGo.transform, false);
             RectTransform moonRect = moonGo.AddComponent<RectTransform>();
             moonRect.anchoredPosition = Vector2.zero;
-            moonRect.sizeDelta = new Vector2(74f, 74f);
+            moonRect.sizeDelta = new Vector2(85f, 85f);
             Image moonIconImg = moonGo.AddComponent<Image>();
             moonIconImg.sprite = moonIconSprite;
             moonIconImg.color = new Color(1f, 1f, 1f, 0f);
@@ -2014,7 +2038,10 @@ namespace ArcaneTavern.Editor
             float boardVignette,
             float wetBankStrength,
             float nightDesaturate,
-            float nightBrightness)
+            float nightBrightness,
+            float dayDesaturate = 0f,
+            float dayBrightness = 1f,
+            Color? dayTint = null)
         {
             Material mat = GetOrCreateMaterial(path, "ArcaneTavern/TempleStonePBR");
             mat.SetColor("_BaseColor", baseColor);
@@ -2033,6 +2060,9 @@ namespace ArcaneTavern.Editor
             mat.SetFloat("_MacroStrength", macroStrength);
             mat.SetFloat("_BoardVignette", boardVignette);
             mat.SetFloat("_WetBankStrength", wetBankStrength);
+            mat.SetFloat("_DayDesaturate", dayDesaturate);
+            mat.SetFloat("_DayBrightness", dayBrightness);
+            mat.SetColor("_DayTint", dayTint ?? Color.white);
             mat.SetFloat("_NightDesaturate", nightDesaturate);
             mat.SetFloat("_NightBrightness", nightBrightness);
             mat.SetFloat("_NightBlend", 0f);
@@ -2991,8 +3021,8 @@ namespace ArcaneTavern.Editor
                     float jointShade = blockJoint ? 0.72f : Mathf.Lerp(0.86f, 1.0f, bevelX);
                     float grain = PeriodicValueNoise((float)x / size * 16f, (float)y / size * 16f, 16) * 0.08f
                                 + PeriodicValueNoise((float)x / size * 48f, (float)y / size * 48f, 48) * 0.04f;
-                    float v = (0.83f + grain - 0.04f) * seamY * jointShade;
-                    tex.SetPixel(x, y, new Color(v, v * 0.93f, v * 0.81f, 1f));
+                    float v = (0.90f + grain - 0.03f) * seamY * jointShade;
+                    tex.SetPixel(x, y, new Color(v * 0.995f, v * 0.978f, v * 0.935f, 1f));
                 }
             }
             tex.Apply();

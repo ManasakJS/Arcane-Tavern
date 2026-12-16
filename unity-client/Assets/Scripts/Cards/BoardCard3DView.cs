@@ -17,6 +17,9 @@ namespace ArcaneTavern.Cards
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        private static readonly int SheenColorId = Shader.PropertyToID("_SheenColor");
+        private static readonly int SheenStrengthId = Shader.PropertyToID("_SheenStrength");
+        private static readonly int PrismaticStrengthId = Shader.PropertyToID("_PrismaticStrength");
 
         public CardInstance Instance { get; private set; }
         public ServerMinionInstance ServerMinion { get; private set; }
@@ -30,9 +33,12 @@ namespace ArcaneTavern.Cards
         private BoxCollider _boxCollider;
         private Renderer _chassisRenderer;
         private Renderer _trimRenderer;
+        private Renderer _cornerCapsRenderer;
         private Renderer _frameOverlayRenderer;
         private Renderer _artRenderer;
         private Renderer _auraRenderer;
+        private Renderer _readyHaloRenderer;
+        private Material _readyHaloMat;
         private Material _artInstanceMat;
         private Material _frameOverlayMat;
         private MaterialPropertyBlock _propBlock;
@@ -50,7 +56,132 @@ namespace ArcaneTavern.Cards
             public GameObject Go;
             public Image Bg;
             public Outline Rim;
+            public Image Icon;
             public Text Label;
+        }
+
+        private static readonly Dictionary<string, Sprite> _statusIconCache = new Dictionary<string, Sprite>();
+        private static Material _bezelMetalMat;
+        private static GameObject _cachedLoRFramePrefab;
+        private static Sprite _sculptedShieldSprite;
+        private static Mesh _cachedCrystalGemMesh;
+        private static Material _cachedAttackCrystalMat;
+        private static Material _cachedHealthCrystalMat;
+        private static Sprite _cachedArmorGemSprite;
+        private BoardCardFitter _cardFitter;
+        private bool _has3DCrystalStats;
+
+        private static Sprite GetSculptedShieldSprite()
+        {
+            if (_sculptedShieldSprite != null) return _sculptedShieldSprite;
+
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
+            {
+                name = "BoardCard_SculptedLoRShield",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontUnloadUnusedAsset
+            };
+            var px = new Color32[n * n];
+            float half = n * 0.5f;
+            for (int y = 0; y < n; y++)
+            {
+                float ny = ((y + 0.5f) - half) / (half - 3f); // -1 bottom .. +1 top
+                float vNorm = (y + 0.5f) / n;
+                for (int x = 0; x < n; x++)
+                {
+                    float nx = Mathf.Abs(((x + 0.5f) - half) / (half - 3f));
+                    // Sculpted chamfered crest shield (wide top, tapered heraldic bottom point)
+                    float topCut = ny - 0.88f;
+                    float sideCut = nx - Mathf.Lerp(0.42f, 0.88f, Mathf.Clamp01((ny + 0.85f) / 1.45f));
+                    float diagBot = (nx * 0.86f - ny * 0.72f) - 0.68f;
+                    float cornerTop = (nx + ny) - 1.56f;
+                    float sdf = Mathf.Max(Mathf.Max(topCut, sideCut), Mathf.Max(diagBot, cornerTop));
+                    float alpha = Mathf.Clamp01(0.5f - sdf * 14f);
+                    if (alpha <= 0.002f)
+                    {
+                        px[y * n + x] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+                    float inner = -sdf;
+                    float bevel = Mathf.Lerp(0.70f, 1.12f, Mathf.Clamp01(vNorm));
+                    float gloss = Mathf.Clamp01((vNorm - 0.52f) / 0.36f) * 0.24f;
+                    float rimHi = (inner < 0.14f) ? 0.38f : 0f;
+                    float lum = Mathf.Clamp01(bevel + gloss + rimHi);
+                    px[y * n + x] = new Color(lum, lum, lum, alpha);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            _sculptedShieldSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            _sculptedShieldSprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return _sculptedShieldSprite;
+        }
+
+        private static GameObject GetCachedLoRFramePrefab()
+        {
+            if (_cachedLoRFramePrefab == null)
+                _cachedLoRFramePrefab = Resources.Load<GameObject>("Prefabs/LoRStyleCardFrame");
+            return _cachedLoRFramePrefab;
+        }
+
+        private static Material GetBezelMetalMaterial()
+        {
+            if (_bezelMetalMat != null) return _bezelMetalMat;
+            Shader shader = Shader.Find("ArcaneTavern/CardFrameMetalSheen")
+                            ?? Shader.Find("Universal Render Pipeline/Lit")
+                            ?? Shader.Find("Standard");
+            _bezelMetalMat = new Material(shader)
+            {
+                name = "BoardCard_ForgedSilverMetal",
+                hideFlags = HideFlags.DontUnloadUnusedAsset
+            };
+            _bezelMetalMat.SetColor(BaseColorId, Color.white);
+            if (_bezelMetalMat.HasProperty("_Metallic")) _bezelMetalMat.SetFloat("_Metallic", 0.90f);
+            if (_bezelMetalMat.HasProperty("_Smoothness")) _bezelMetalMat.SetFloat("_Smoothness", 0.80f);
+            return _bezelMetalMat;
+        }
+
+        private static void GetRarityMetalProfile(
+            string rarity,
+            out Color metalTint,
+            out Color capTint,
+            out Color sheenColor,
+            out float sheenStrength,
+            out float prismaticStrength)
+        {
+            switch ((rarity ?? "").ToUpperInvariant())
+            {
+                case "LEGENDARY":
+                    metalTint = new Color(1.00f, 0.84f, 0.40f, 1f);
+                    capTint = new Color(1.00f, 0.93f, 0.64f, 1f);
+                    sheenColor = new Color(1.00f, 0.92f, 0.56f, 1f);
+                    sheenStrength = 1.08f;
+                    prismaticStrength = 0.55f;
+                    break;
+                case "EPIC":
+                    metalTint = new Color(0.84f, 0.72f, 0.98f, 1f);
+                    capTint = new Color(0.94f, 0.85f, 1.00f, 1f);
+                    sheenColor = new Color(0.94f, 0.80f, 1.00f, 1f);
+                    sheenStrength = 0.84f;
+                    prismaticStrength = 0.35f;
+                    break;
+                case "RARE":
+                    metalTint = new Color(0.68f, 0.84f, 1.00f, 1f);
+                    capTint = new Color(0.82f, 0.92f, 1.00f, 1f);
+                    sheenColor = new Color(0.74f, 0.92f, 1.00f, 1f);
+                    sheenStrength = 0.68f;
+                    prismaticStrength = 0.08f;
+                    break;
+                default:
+                    metalTint = new Color(0.86f, 0.89f, 0.94f, 1f);
+                    capTint = new Color(0.95f, 0.97f, 1.00f, 1f);
+                    sheenColor = new Color(1.00f, 0.99f, 0.96f, 1f);
+                    sheenStrength = 0.52f;
+                    prismaticStrength = 0.0f;
+                    break;
+            }
         }
 
         private readonly List<BadgePill> _statusPills = new List<BadgePill>(4);
@@ -68,6 +199,8 @@ namespace ArcaneTavern.Cards
         private Image _inactiveDimOverlay;
         private GameObject _zzzBadgeGo;
         private GameObject _abilityPillGo;
+        private GameObject _lethalSkullGo;
+        private bool _isLethalPreview;
 
         private bool _isHovered;
         private bool _isSelected;
@@ -215,58 +348,137 @@ namespace ArcaneTavern.Cards
             visualGo.transform.SetParent(transform, false);
             _visualRoot = visualGo.transform;
 
-            // 1. Dark metallic slab (matches arenaSlotCoords.ts 1.0 x 1.3 proportions)
-            GameObject chassis = CreateChildPrimitive(PrimitiveType.Cube, "Chassis", _visualRoot, Vector3.zero, new Vector3(1.00f, 0.042f, 1.30f), frameBaseMat);
-            _chassisRenderer = chassis.GetComponent<Renderer>();
-            _propBlock.SetColor(BaseColorId, new Color(0.11f, 0.12f, 0.16f, 1f));
-            _chassisRenderer.SetPropertyBlock(_propBlock);
+            // 1-5. Stacked 6-Layer 3D Physical Card Frame (BasePlate -> ArtWindow -> InnerLiner -> OuterMetalFrame -> CornerCaps -> StatsAnchors)
+            GetRarityMetalProfile(
+                rarity,
+                out Color metalTint,
+                out Color capTint,
+                out Color sheenColor,
+                out float sheenStrength,
+                out float prismaticStrength);
 
-            // 2. Rarity metallic trim rim
-            GameObject trim = CreateChildPrimitive(PrimitiveType.Cube, "GoldTrimFrame", _visualRoot, new Vector3(0f, -0.005f, 0f), new Vector3(1.04f, 0.028f, 1.34f), frameBaseMat);
-            _trimRenderer = trim.GetComponent<Renderer>();
-            _propBlock.SetColor(BaseColorId, rarityCol);
-            _trimRenderer.SetPropertyBlock(_propBlock);
+            GameObject framePrefab = GetCachedLoRFramePrefab();
+            float canvasY = 0.072f;
+            _cardFitter = GetComponent<BoardCardFitter>();
+            if (_cardFitter == null) _cardFitter = gameObject.AddComponent<BoardCardFitter>();
 
-            // 3. LoR Sculpted Token Artwork Quad (larger full-bleed art focus)
-            GameObject artGo = CreateChildPrimitive(PrimitiveType.Quad, "ArtworkQuad", _visualRoot, new Vector3(0f, 0.023f, 0.12f), new Vector3(0.90f, 0.98f, 1f), artBaseMat);
-            artGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            _artRenderer = artGo.GetComponent<Renderer>();
-            _artRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            if (artBaseMat != null)
+            if (framePrefab != null)
             {
-                _artInstanceMat = new Material(artBaseMat);
-                if (artTex != null)
+                GameObject cardFrameGo = Instantiate(framePrefab, _visualRoot);
+                cardFrameGo.name = "LoRCard_LayeredFrame";
+                cardFrameGo.transform.localPosition = new Vector3(0f, -0.022f, 0f);
+                cardFrameGo.transform.localRotation = Quaternion.identity;
+                // Morph 1.0 x 1.4 base prefab proportions into compact LoR 1.02 x 1.24 board tile
+                cardFrameGo.transform.localScale = new Vector3(1.02f, 1.0f, 1.24f / 1.40f);
+
+                BoardCardFitter childFitter = cardFrameGo.GetComponent<BoardCardFitter>();
+                if (childFitter != null)
+                    Destroy(childFitter);
+
+                Transform baseTf = cardFrameGo.transform.Find("01_BasePlate_Obsidian") ?? cardFrameGo.transform.Find("Back_Mesh");
+                Transform artTf = cardFrameGo.transform.Find("02_ArtWindow") ?? cardFrameGo.transform.Find("Art_Quad");
+                Transform linerTf = cardFrameGo.transform.Find("03_InnerBevelLiner");
+                Transform outerTf = cardFrameGo.transform.Find("04_OuterMetalFrame") ?? cardFrameGo.transform.Find("Frame_Mesh");
+                Transform capsTf = cardFrameGo.transform.Find("05_CornerCaps");
+                Transform anchorsTf = cardFrameGo.transform.Find("06_StatsAnchors") ?? cardFrameGo.transform.Find("Stats_Anchors");
+
+                _chassisRenderer = baseTf != null ? baseTf.GetComponent<Renderer>() : null;
+                _trimRenderer = outerTf != null ? outerTf.GetComponent<Renderer>() : null;
+                _cornerCapsRenderer = capsTf != null ? capsTf.GetComponent<Renderer>() : null;
+                _artRenderer = artTf != null ? artTf.GetComponent<Renderer>() : null;
+
+                // Apply brushed metallic finish + diagonal metallic sheen strictly to the outer metallic frame & corner caps
+                if (_trimRenderer != null)
                 {
-                    _artInstanceMat.SetTexture(BaseMapId, artTex);
-                    _artInstanceMat.SetColor(BaseColorId, Color.white);
+                    _propBlock.Clear();
+                    _propBlock.SetColor(BaseColorId, metalTint);
+                    _propBlock.SetColor(SheenColorId, sheenColor);
+                    _propBlock.SetFloat(SheenStrengthId, sheenStrength);
+                    _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
+                    _trimRenderer.SetPropertyBlock(_propBlock);
                 }
-                else
+
+                if (_cornerCapsRenderer != null)
                 {
-                    _artInstanceMat.SetColor(BaseColorId, accentCol);
+                    _propBlock.Clear();
+                    _propBlock.SetColor(BaseColorId, capTint);
+                    _propBlock.SetColor(SheenColorId, sheenColor);
+                    _propBlock.SetFloat(SheenStrengthId, sheenStrength * 1.18f);
+                    _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
+                    _cornerCapsRenderer.SetPropertyBlock(_propBlock);
                 }
-                _artRenderer.sharedMaterial = _artInstanceMat;
+
+                // Bind crisp, unobstructed artwork cleanly onto 02_ArtWindow (NO foil glare over the portrait)
+                if (_artRenderer != null)
+                {
+                    _artRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                    _artRenderer.receiveShadows = true;
+                    if (artBaseMat != null)
+                    {
+                        _artInstanceMat = new Material(artBaseMat);
+                        ApplyArtTextureToMaterial(_artInstanceMat, artTex, accentCol, quadAspect: 0.791f);
+                        _artRenderer.sharedMaterial = _artInstanceMat;
+                    }
+                }
+
+                _cardFitter.Configure(
+                    frameMesh: outerTf,
+                    artQuad: artTf,
+                    backMesh: baseTf,
+                    statsAnchors: anchorsTf,
+                    innerLiner: linerTf,
+                    cornerCaps: capsTf,
+                    preserveMountedScale: true);
             }
-
-            // 4. Painted Frame Overlay (from web painted-frame-*.png)
-            Texture2D frameTex = StreamingCardCatalog.GetPaintedFrameTexture(rarity, isCreature);
-            if (frameTex != null && artBaseMat != null)
+            else
             {
-                GameObject frameGo = CreateChildPrimitive(PrimitiveType.Quad, "PaintedFrameTop", _visualRoot, new Vector3(0f, 0.024f, 0f), new Vector3(0.99f, 1.29f, 1f), artBaseMat);
-                frameGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                _frameOverlayRenderer = frameGo.GetComponent<Renderer>();
-                _frameOverlayRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                Material metalMat = GetBezelMetalMaterial();
+                GameObject chassis = CreateChildPrimitive(PrimitiveType.Cube, "Chassis", _visualRoot, Vector3.zero, new Vector3(1.00f, 0.056f, 1.22f), frameBaseMat);
+                _chassisRenderer = chassis.GetComponent<Renderer>();
+                _propBlock.Clear();
+                _propBlock.SetColor(BaseColorId, new Color(0.09f, 0.10f, 0.14f, 1f));
+                _chassisRenderer.SetPropertyBlock(_propBlock);
 
-                _frameOverlayMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                _frameOverlayMat.SetTexture(BaseMapId, frameTex);
-                _frameOverlayMat.SetColor(BaseColorId, Color.white);
-                _frameOverlayMat.SetFloat("_Surface", 1f);
-                _frameOverlayMat.SetOverrideTag("RenderType", "Transparent");
-                _frameOverlayMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-                _frameOverlayMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-                _frameOverlayMat.SetInt("_ZWrite", 0);
-                _frameOverlayMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                _frameOverlayMat.renderQueue = (int)RenderQueue.Transparent - 1;
-                _frameOverlayRenderer.sharedMaterial = _frameOverlayMat;
+                GameObject trim = CreateChildPrimitive(PrimitiveType.Cube, "GoldTrimFrame", _visualRoot, new Vector3(0f, -0.008f, 0f), new Vector3(1.05f, 0.036f, 1.27f), metalMat);
+                _trimRenderer = trim.GetComponent<Renderer>();
+                _propBlock.Clear();
+                _propBlock.SetColor(BaseColorId, metalTint * 0.88f);
+                _propBlock.SetColor(SheenColorId, sheenColor);
+                _propBlock.SetFloat(SheenStrengthId, sheenStrength);
+                _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
+                _trimRenderer.SetPropertyBlock(_propBlock);
+
+                float bezelY = 0.035f;
+                float bezelH = 0.026f;
+                GameObject[] bezelParts =
+                {
+                    CreateChildPrimitive(PrimitiveType.Cube, "BezelNorth", _visualRoot, new Vector3(0f, bezelY, 0.595f), new Vector3(1.02f, bezelH, 0.052f), metalMat),
+                    CreateChildPrimitive(PrimitiveType.Cube, "BezelSouth", _visualRoot, new Vector3(0f, bezelY, -0.595f), new Vector3(1.02f, bezelH, 0.052f), metalMat),
+                    CreateChildPrimitive(PrimitiveType.Cube, "BezelWest", _visualRoot, new Vector3(-0.485f, bezelY, 0f), new Vector3(0.052f, bezelH, 1.22f), metalMat),
+                    CreateChildPrimitive(PrimitiveType.Cube, "BezelEast", _visualRoot, new Vector3(0.485f, bezelY, 0f), new Vector3(0.052f, bezelH, 1.22f), metalMat),
+                };
+                _propBlock.Clear();
+                _propBlock.SetColor(BaseColorId, metalTint);
+                _propBlock.SetColor(SheenColorId, sheenColor);
+                _propBlock.SetFloat(SheenStrengthId, sheenStrength);
+                _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
+                for (int i = 0; i < bezelParts.Length; i++)
+                    bezelParts[i].GetComponent<Renderer>().SetPropertyBlock(_propBlock);
+
+                GameObject artGo = CreateChildPrimitive(PrimitiveType.Quad, "ArtworkQuad", _visualRoot, new Vector3(0f, 0.030f, 0f), new Vector3(0.90f, 1.12f, 1f), artBaseMat);
+                artGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                _artRenderer = artGo.GetComponent<Renderer>();
+                _artRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                _artRenderer.receiveShadows = true;
+                if (artBaseMat != null)
+                {
+                    _artInstanceMat = new Material(artBaseMat);
+                    ApplyArtTextureToMaterial(_artInstanceMat, artTex, accentCol, quadAspect: 0.90f / 1.12f);
+                    _artRenderer.sharedMaterial = _artInstanceMat;
+                }
+
+                canvasY = 0.064f;
+                _cardFitter.Configure(chassis.transform, artGo.transform, preserveMountedScale: true);
             }
 
             // 5. Flat additive status aura under the card
@@ -276,14 +488,51 @@ namespace ArcaneTavern.Cards
             _auraRenderer.shadowCastingMode = ShadowCastingMode.Off;
             _auraRenderer.receiveShadows = false;
 
-            BuildWorldStatCanvas();
+            // 5b. Soft rounded pearl-white "ready to attack" halo under the 3D frame (matching HandCardUI playable glow)
+            Sprite haloSprite = HandCardUI.GetRoundedGlowSprite();
+            if (haloSprite != null && haloSprite.texture != null)
+            {
+                GameObject haloGo = CreateChildPrimitive(PrimitiveType.Quad, "ReadyWhiteHalo", _visualRoot, new Vector3(0f, -0.020f, 0f), new Vector3(1.24f, 1.46f, 1f), null);
+                haloGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                _readyHaloRenderer = haloGo.GetComponent<Renderer>();
+                _readyHaloRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                _readyHaloRenderer.receiveShadows = false;
+                Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+                _readyHaloMat = new Material(sh);
+                _readyHaloMat.SetTexture(BaseMapId, haloSprite.texture);
+                _readyHaloMat.SetColor(BaseColorId, new Color(1f, 0.99f, 0.95f, 0f));
+                if (_readyHaloMat.HasProperty("_Surface")) _readyHaloMat.SetFloat("_Surface", 1f);
+                _readyHaloMat.SetOverrideTag("RenderType", "Transparent");
+                if (_readyHaloMat.HasProperty("_SrcBlend")) _readyHaloMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                if (_readyHaloMat.HasProperty("_DstBlend")) _readyHaloMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                if (_readyHaloMat.HasProperty("_ZWrite")) _readyHaloMat.SetInt("_ZWrite", 0);
+                _readyHaloMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                _readyHaloMat.renderQueue = (int)RenderQueue.Transparent - 2;
+                _readyHaloRenderer.sharedMaterial = _readyHaloMat;
+                _readyHaloRenderer.enabled = false;
+            }
+
+            // 5c. 3D Faceted Hovl Crystal Gems for Attack (Amber-Gold) & Health (Ruby-Crimson) at bottom corners
+            if (_cachedCrystalGemMesh == null) _cachedCrystalGemMesh = Resources.Load<Mesh>("HovlVfx/CrystalGemMesh");
+            if (_cachedAttackCrystalMat == null) _cachedAttackCrystalMat = Resources.Load<Material>("HovlVfx/M_HovlCrystal_Attack");
+            if (_cachedHealthCrystalMat == null) _cachedHealthCrystalMat = Resources.Load<Material>("HovlVfx/M_HovlCrystal_Health");
+
+            _has3DCrystalStats = _cachedCrystalGemMesh != null && _cachedAttackCrystalMat != null && _cachedHealthCrystalMat != null;
+            if (_has3DCrystalStats)
+            {
+                SpawnCornerCrystal3D("AttackCrystal3D", new Vector3(-0.37f, 0.044f, -0.52f), Quaternion.Euler(74f, 0f, 8f), _cachedAttackCrystalMat);
+                SpawnCornerCrystal3D("HealthCrystal3D", new Vector3(0.37f, 0.044f, -0.52f), Quaternion.Euler(74f, 0f, -8f), _cachedHealthCrystalMat);
+                canvasY = Mathf.Max(canvasY, 0.084f);
+            }
+
+            BuildWorldStatCanvas(canvasY);
         }
 
-        private void BuildWorldStatCanvas()
+        private void BuildWorldStatCanvas(float canvasLocalY = 0.064f)
         {
             GameObject canvasGo = new GameObject("WorldStatCanvas");
             canvasGo.transform.SetParent(_visualRoot, false);
-            canvasGo.transform.localPosition = new Vector3(0f, 0.029f, 0f);
+            canvasGo.transform.localPosition = new Vector3(0f, canvasLocalY, 0f);
             canvasGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             canvasGo.transform.localScale = Vector3.one * 0.005f;
 
@@ -292,28 +541,10 @@ namespace ArcaneTavern.Cards
             canvas.sortingOrder = 2;
 
             RectTransform rootRect = canvasGo.GetComponent<RectTransform>();
-            rootRect.sizeDelta = new Vector2(200f, 260f);
+            rootRect.sizeDelta = new Vector2(204f, 248f);
 
             Font font = ArenaFontProvider.GetFont();
-
-            var card = StreamingCardCatalog.GetCard(CardId);
-            if (card != null)
-            {
-                var panel = new GameObject("ManaPaper", typeof(RectTransform), typeof(RawImage));
-                var bg = panel.GetComponent<RawImage>();
-                bg.raycastTarget = false;
-                bg.rectTransform.SetParent(rootRect, false);
-                bg.rectTransform.anchoredPosition = new Vector2(0, -60);
-                bg.rectTransform.sizeDelta = new Vector2(171, 64);
-                bg.texture = PaintedCardFace.Wash(card);
-                var line = UiFactory.CreateFixedText(rootRect, "TypeAndTribe", font, 10, FontStyle.Bold,
-                    TextAnchor.MiddleCenter, Color.white, PaintedCardFace.TypeLine(card),
-                    new Vector2(.5f,.5f), new Vector2(0,-15), new Vector2(140,17));
-                line.resizeTextForBestFit = true;
-                line.resizeTextMinSize = 7;
-                line.resizeTextMaxSize = 10;
-                line.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            }
+            Font titleFont = ArenaFontProvider.GetTitleFont();
 
             // Status tint veil (Freeze frost / Sleep purple / Burn ember / Bleed crimson / Poison venom / Wet aqua)
             GameObject veilGo = new GameObject("StatusVeilOverlay");
@@ -368,47 +599,20 @@ namespace ArcaneTavern.Cards
                 _combatBorderBars[b].raycastTarget = false;
             }
 
-            // Nameplate (sculpted obsidian pill)
-            GameObject plateGo = new GameObject("Nameplate");
-            plateGo.transform.SetParent(rootRect, false);
-            RectTransform plateRect = plateGo.AddComponent<RectTransform>();
-            plateRect.anchoredPosition = new Vector2(0f, -80f);
-            plateRect.sizeDelta = new Vector2(182f, 34f);
-            Image plateImg = plateGo.AddComponent<Image>();
-            plateImg.sprite = FantasyUiArt.PillSprite;
-            plateImg.type = Image.Type.Sliced;
-            plateImg.color = new Color(0.06f, 0.07f, 0.11f, 0.92f);
-            plateImg.raycastTarget = false;
+            // LoR Full-Art Tile: no nameplate covering the artwork (hover reveals full card details)
+            _nameText = null;
 
-            GameObject nameGo = new GameObject("CardName");
-            nameGo.transform.SetParent(plateRect, false);
-            RectTransform nameRect = nameGo.AddComponent<RectTransform>();
-            nameRect.anchorMin = Vector2.zero;
-            nameRect.anchorMax = Vector2.one;
-            nameRect.offsetMin = new Vector2(8f, 2f);
-            nameRect.offsetMax = new Vector2(-8f, -2f);
-            _nameText = nameGo.AddComponent<Text>();
-            _nameText.font = font;
-            _nameText.fontSize = 15;
-            _nameText.fontStyle = FontStyle.Bold;
-            _nameText.alignment = TextAnchor.MiddleCenter;
-            _nameText.color = new Color(0.98f, 0.94f, 0.84f, 1f);
-            _nameText.resizeTextForBestFit = true;
-            _nameText.resizeTextMinSize = 9;
-            _nameText.resizeTextMaxSize = 15;
-            _nameText.raycastTarget = false;
+            _costText = CreateCornerBadge(rootRect, "ManaBadge", new Vector2(78f, 108f), new Vector2(36f, 36f),
+                new Color(0.11f, 0.28f, 0.64f, 0.98f), new Color(0.92f, 0.76f, 0.34f, 1f), titleFont, 20);
 
-            _costText = CreateCornerBadge(rootRect, "ManaBadge", new Vector2(74f, 114f), new Vector2(38f, 38f),
-                new Color(0.11f, 0.28f, 0.64f, 0.98f), new Color(0.92f, 0.76f, 0.34f, 1f), font, 21);
+            _attackText = CreateCornerBadge(rootRect, "AttackBadge", new Vector2(-74f, -104f), new Vector2(52f, 52f),
+                new Color(0.82f, 0.44f, 0.06f, 0.99f), new Color(1.0f, 0.88f, 0.38f, 1f), titleFont, 23);
 
-            _attackText = CreateCornerBadge(rootRect, "AttackBadge", new Vector2(-72f, -112f), new Vector2(46f, 46f),
-                new Color(0.76f, 0.44f, 0.08f, 0.98f), new Color(1.0f, 0.86f, 0.38f, 1f), font, 18);
+            _healthText = CreateCornerBadge(rootRect, "HealthBadge", new Vector2(74f, -104f), new Vector2(52f, 52f),
+                new Color(0.72f, 0.11f, 0.16f, 0.99f), new Color(1.0f, 0.86f, 0.42f, 1f), titleFont, 23);
 
-            _healthText = CreateCornerBadge(rootRect, "HealthBadge", new Vector2(72f, -112f), new Vector2(46f, 46f),
-                new Color(0.66f, 0.12f, 0.16f, 0.98f), new Color(1.0f, 0.84f, 0.40f, 1f), font, 18);
-
-            _armorText = CreateCornerBadge(rootRect, "ArmorBadge", new Vector2(78f, -64f), new Vector2(34f, 34f),
-                new Color(0.24f, 0.30f, 0.42f, 0.98f), new Color(0.78f, 0.88f, 1.0f, 1f), font, 16);
+            _armorText = CreateCornerBadge(rootRect, "ArmorBadge", new Vector2(82f, -54f), new Vector2(36f, 36f),
+                new Color(0.20f, 0.30f, 0.46f, 0.98f), new Color(0.78f, 0.90f, 1.0f, 1f), titleFont, 16);
             _armorBadge = _armorText.transform.parent.gameObject;
             _armorBadge.SetActive(false);
 
@@ -442,22 +646,62 @@ namespace ArcaneTavern.Cards
             cLbl.raycastTarget = false;
             _centerTag = centerGo;
 
-            // Status Pills Strip (up to 4 pooled color-coded pills above Nameplate: Freeze/Sleep/Bleed/Burn/Wet/Poison/etc.)
+            // Status Icon+Stack Badges Strip (up to 3 large frameless HD icons + 1 overflow "+N" badge along right card edge)
+            Font statusNumFont = ArenaFontProvider.GetTitleFont();
             for (int s = 0; s < 4; s++)
             {
-                float px = (s % 2 == 0) ? -48f : 48f;
-                float py = (s < 2) ? -44f : 11f;
-                _statusPills.Add(CreatePillChip(rootRect, $"StatusPill_{s}", new Vector2(px, py), new Vector2(93f, 25f), font, 13));
+                float py = 46f - s * 40f;
+                _statusPills.Add(CreateStatusIconBadge(rootRect, $"StatusBadge_{s}", new Vector2(82f, py), new Vector2(38f, 38f), statusNumFont));
             }
 
-            // Keyword Pills Strip (up to 3 pooled color-coded pills near top of card art: FLYING/REACH/FIRST_STRIKE/TRAMPLE/etc.)
+            // Keyword Pills Strip (up to 3 pooled glossy cut-gem English pills cleanly along top-center bezel)
+            Sprite cutGemSprite = PaintedCardFace.GetCutGemPillSprite();
             for (int k = 0; k < 3; k++)
             {
-                float kx = (k - 1) * 65f;
-                _keywordPills.Add(CreatePillChip(rootRect, $"KeywordPill_{k}", new Vector2(kx, 68f), new Vector2(63f, 22f), font, 12));
+                float kx = (k - 1) * 68f;
+                BadgePill kp = CreatePillChip(rootRect, $"KeywordPill_{k}", new Vector2(kx, 92f), new Vector2(70f, 22f), titleFont, 11);
+                if (kp.Bg != null && cutGemSprite != null)
+                {
+                    kp.Bg.sprite = cutGemSprite;
+                    kp.Bg.type = Image.Type.Sliced;
+                }
+                if (kp.Rim != null) kp.Rim.enabled = false;
+                _keywordPills.Add(kp);
             }
 
-            // Floating Top Combat Status Pill (⚔ พร้อมตี / ⚔ โจมตี! #1 / 🛡 บล็อก #1)
+            // Combat Lethal Preview Skull Badge (top-left, shown during attacker/blocker planning when unit will die)
+            GameObject skullGo = new GameObject("LethalSkullBadge");
+            skullGo.transform.SetParent(rootRect, false);
+            RectTransform skullRect = skullGo.AddComponent<RectTransform>();
+            skullRect.anchoredPosition = new Vector2(-78f, 108f);
+            skullRect.sizeDelta = new Vector2(40f, 40f);
+            Image skullBg = skullGo.AddComponent<Image>();
+            skullBg.sprite = FantasyUiArt.CircleSprite;
+            skullBg.color = new Color(0.46f, 0.05f, 0.08f, 0.96f);
+            skullBg.raycastTarget = false;
+            Outline skullRim = skullGo.AddComponent<Outline>();
+            skullRim.effectColor = new Color(1.0f, 0.34f, 0.30f, 1f);
+            skullRim.effectDistance = new Vector2(1.8f, -1.8f);
+
+            GameObject skullLblGo = new GameObject("SkullText");
+            skullLblGo.transform.SetParent(skullRect, false);
+            RectTransform skullLblRect = skullLblGo.AddComponent<RectTransform>();
+            skullLblRect.anchorMin = Vector2.zero;
+            skullLblRect.anchorMax = Vector2.one;
+            skullLblRect.offsetMin = Vector2.zero;
+            skullLblRect.offsetMax = Vector2.zero;
+            Text skullLbl = skullLblGo.AddComponent<Text>();
+            skullLbl.font = titleFont;
+            skullLbl.fontSize = 22;
+            skullLbl.fontStyle = FontStyle.Bold;
+            skullLbl.alignment = TextAnchor.MiddleCenter;
+            skullLbl.color = Color.white;
+            skullLbl.text = "☠";
+            skullLbl.raycastTarget = false;
+            skullGo.SetActive(false);
+            _lethalSkullGo = skullGo;
+
+            // Floating Top Combat Status Pill (⚔ โจมตี! #1 / 🛡 บล็อก #1)
             GameObject pillGo = new GameObject("CombatStatusPill");
             pillGo.transform.SetParent(rootRect, false);
             RectTransform pillRect = pillGo.AddComponent<RectTransform>();
@@ -512,6 +756,258 @@ namespace ArcaneTavern.Cards
                 new Color(1.0f, 0.84f, 0.28f, 1f), new Color(1.0f, 0.94f, 0.64f, 1f));
             _abilityPillGo = abilityPill.Go;
             _abilityPillGo.SetActive(false);
+        }
+
+        private static BadgePill CreateStatusIconBadge(
+            RectTransform parent,
+            string name,
+            Vector2 anchoredPos,
+            Vector2 size,
+            Font font)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.AddComponent<RectTransform>();
+            rect.anchoredPosition = anchoredPos;
+            rect.sizeDelta = size;
+
+            // Background kept disabled for normal HD icons (enabled only for "+N" overflow chip)
+            Image bg = go.AddComponent<Image>();
+            bg.sprite = FantasyUiArt.CircleSprite;
+            bg.type = Image.Type.Simple;
+            bg.color = new Color(0.10f, 0.09f, 0.14f, 0.94f);
+            bg.raycastTarget = false;
+            bg.enabled = false;
+
+            Outline rim = go.AddComponent<Outline>();
+            rim.effectColor = new Color(0.95f, 0.78f, 0.36f, 0.96f);
+            rim.effectDistance = new Vector2(1.4f, -1.4f);
+            rim.enabled = false;
+
+            GameObject iconGo = new GameObject("Icon");
+            iconGo.transform.SetParent(rect, false);
+            RectTransform iconRect = iconGo.AddComponent<RectTransform>();
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = Vector2.zero;
+            iconRect.offsetMax = Vector2.zero;
+            Image iconImg = iconGo.AddComponent<Image>();
+            iconImg.raycastTarget = false;
+            iconImg.preserveAspect = true;
+            Shadow iconShadow = iconGo.AddComponent<Shadow>();
+            iconShadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            iconShadow.effectDistance = new Vector2(1.5f, -1.5f);
+
+            GameObject lblGo = new GameObject("Stack");
+            lblGo.transform.SetParent(rect, false);
+            RectTransform lblRect = lblGo.AddComponent<RectTransform>();
+            lblRect.anchorMin = Vector2.zero;
+            lblRect.anchorMax = Vector2.one;
+            lblRect.offsetMin = new Vector2(6f, -3f);
+            lblRect.offsetMax = new Vector2(4f, -12f);
+
+            Text label = lblGo.AddComponent<Text>();
+            label.font = font;
+            label.fontSize = 18;
+            label.fontStyle = FontStyle.Bold;
+            label.alignment = TextAnchor.LowerRight;
+            label.color = Color.white;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.raycastTarget = false;
+
+            Outline numOutline = lblGo.AddComponent<Outline>();
+            numOutline.effectColor = new Color(0f, 0f, 0f, 0.96f);
+            numOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            Shadow shadow = lblGo.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.90f);
+            shadow.effectDistance = new Vector2(1.2f, -1.2f);
+
+            go.SetActive(false);
+            return new BadgePill { Go = go, Bg = bg, Rim = rim, Icon = iconImg, Label = label };
+        }
+
+        private static Sprite GetStatusIconSprite(string kind, out bool isFullColorArt)
+        {
+            isFullColorArt = false;
+            if (_statusIconCache.TryGetValue(kind, out Sprite cached) && cached != null)
+            {
+                isFullColorArt = cached.texture != null && cached.texture.width >= 64;
+                return cached;
+            }
+
+            // Prefer curated HD Magic Spells icons bundled in Resources/StatusIcons/
+            Texture2D hdTex = Resources.Load<Texture2D>("StatusIcons/" + kind);
+            if (hdTex != null)
+            {
+                Sprite hdSprite = Sprite.Create(hdTex, new Rect(0, 0, hdTex.width, hdTex.height), new Vector2(0.5f, 0.5f), 100f);
+                hdSprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                _statusIconCache[kind] = hdSprite;
+                isFullColorArt = true;
+                return hdSprite;
+            }
+
+            const int n = 32;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
+            {
+                name = "StatusIcon_" + kind,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontUnloadUnusedAsset
+            };
+            var px = new Color32[n * n];
+
+            for (int y = 0; y < n; y++)
+            {
+                float ny = ((y + 0.5f) / n) * 2f - 1f;
+                for (int x = 0; x < n; x++)
+                {
+                    float nx = ((x + 0.5f) / n) * 2f - 1f;
+                    float a = 0f;
+                    switch (kind)
+                    {
+                        case "burn":
+                        {
+                            float widthAtY = Mathf.Lerp(0.68f, 0.04f, Mathf.Clamp01((ny + 0.65f) / 1.55f));
+                            float sway = Mathf.Sin((ny + 0.5f) * 2.2f) * 0.10f * Mathf.Clamp01(ny + 0.4f);
+                            float dx = (nx - sway) / Mathf.Max(0.06f, widthAtY);
+                            float baseCircle = Mathf.Sqrt(nx * nx + (ny + 0.35f) * (ny + 0.35f)) - 0.58f;
+                            float upperFlame = Mathf.Max(Mathf.Abs(dx) - 1f, ny - 0.88f);
+                            float outer = ny < -0.30f ? baseCircle : Mathf.Min(baseCircle, upperFlame * 0.48f);
+                            float innerCut = Mathf.Sqrt((nx - 0.03f) * (nx - 0.03f) + (ny + 0.48f) * (ny + 0.48f)) - 0.24f;
+                            a = Mathf.Clamp01(0.5f - outer * 7f) * (1f - Mathf.Clamp01(0.5f - innerCut * 7f) * 0.55f);
+                            break;
+                        }
+                        case "freeze":
+                        {
+                            float r = Mathf.Sqrt(nx * nx + ny * ny);
+                            float ang = Mathf.Atan2(ny, nx);
+                            float sector = Mathf.Abs(Mathf.Repeat(ang + Mathf.PI / 6f, Mathf.PI / 3f) - Mathf.PI / 6f);
+                            float spoke = Mathf.Sin(sector) * r;
+                            float arm = Mathf.Clamp01((0.11f - spoke) * 14f) * Mathf.Clamp01((0.86f - r) * 10f);
+                            float core = Mathf.Clamp01((0.26f - r) * 10f);
+                            a = Mathf.Clamp01(Mathf.Max(arm, core));
+                            break;
+                        }
+                        case "bleed":
+                        case "wet":
+                        {
+                            float wY = Mathf.Lerp(0.56f, 0.02f, Mathf.Clamp01((ny + 0.45f) / 1.32f));
+                            float bot = Mathf.Sqrt(nx * nx + (ny + 0.30f) * (ny + 0.30f)) - 0.54f;
+                            float tip = Mathf.Max(Mathf.Abs(nx) / Mathf.Max(0.04f, wY) - 1f, ny - 0.86f);
+                            float d = ny < -0.26f ? bot : Mathf.Min(bot, tip * 0.42f);
+                            a = Mathf.Clamp01(0.5f - d * 8f);
+                            break;
+                        }
+                        case "poison":
+                        {
+                            float head = Mathf.Sqrt(nx * nx + (ny - 0.16f) * (ny - 0.16f)) - 0.62f;
+                            float jaw = Mathf.Max(Mathf.Abs(nx) - 0.34f, Mathf.Abs(ny + 0.46f) - 0.26f);
+                            float shape = Mathf.Min(head, jaw);
+                            float eL = Mathf.Sqrt((nx + 0.24f) * (nx + 0.24f) + (ny - 0.14f) * (ny - 0.14f)) - 0.15f;
+                            float eR = Mathf.Sqrt((nx - 0.24f) * (nx - 0.24f) + (ny - 0.14f) * (ny - 0.14f)) - 0.15f;
+                            float body = Mathf.Clamp01(0.5f - shape * 8f);
+                            float eyes = Mathf.Max(Mathf.Clamp01(0.5f - eL * 10f), Mathf.Clamp01(0.5f - eR * 10f));
+                            a = Mathf.Clamp01(body * (1f - eyes));
+                            break;
+                        }
+                        case "sleep":
+                        {
+                            float c1 = Mathf.Sqrt(nx * nx + ny * ny) - 0.72f;
+                            float c2 = Mathf.Sqrt((nx - 0.32f) * (nx - 0.32f) + (ny - 0.18f) * (ny - 0.18f)) - 0.62f;
+                            float moon = Mathf.Max(c1, -c2);
+                            a = Mathf.Clamp01(0.5f - moon * 8f);
+                            break;
+                        }
+                        case "vulnerable":
+                        {
+                            float d = (Mathf.Abs(nx) + Mathf.Abs(ny)) - 0.78f;
+                            float body = Mathf.Clamp01(0.5f - d * 8f);
+                            bool bar = Mathf.Abs(nx) < 0.11f && ny > -0.10f && ny < 0.46f;
+                            bool dot = Mathf.Sqrt(nx * nx + (ny + 0.34f) * (ny + 0.34f)) < 0.12f;
+                            a = (bar || dot) ? body * 0.20f : body;
+                            break;
+                        }
+                        case "weakened":
+                        {
+                            float chev = Mathf.Abs((ny + 0.18f) + Mathf.Abs(nx) * 0.85f) - 0.20f;
+                            float mask = Mathf.Max(Mathf.Abs(nx) - 0.72f, Mathf.Abs(ny) - 0.72f);
+                            a = Mathf.Clamp01(0.5f - Mathf.Max(chev, mask) * 8f);
+                            break;
+                        }
+                        case "dome":
+                        {
+                            float top = Mathf.Max(Mathf.Abs(nx) - 0.62f, ny - 0.74f);
+                            float taper = Mathf.Abs(nx) * 1.15f - (ny + 0.82f) * 0.85f;
+                            float d = Mathf.Max(top, Mathf.Max(taper, -ny - 0.78f));
+                            a = Mathf.Clamp01(0.5f - d * 8f);
+                            break;
+                        }
+                        default:
+                        {
+                            float star = (Mathf.Pow(Mathf.Abs(nx), 0.65f) + Mathf.Pow(Mathf.Abs(ny), 0.65f)) - 0.76f;
+                            a = Mathf.Clamp01(0.5f - star * 8f);
+                            break;
+                        }
+                    }
+                    px[y * n + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            _statusIconCache[kind] = sp;
+            return sp;
+        }
+
+        private static void ApplyStatusIconBadge(BadgePill pill, string iconKey, string stackText, Color bg, Color rim, Color iconColor)
+        {
+            pill.Go.SetActive(true);
+            bool hasIcon = !string.IsNullOrEmpty(iconKey);
+
+            // Frameless HD icon mode vs circular "+N" overflow chip
+            if (pill.Bg != null)
+            {
+                pill.Bg.enabled = !hasIcon;
+                if (!hasIcon) pill.Bg.color = bg;
+            }
+            if (pill.Rim != null)
+            {
+                pill.Rim.enabled = !hasIcon;
+                if (!hasIcon) pill.Rim.effectColor = rim;
+            }
+            if (pill.Icon != null)
+            {
+                pill.Icon.gameObject.SetActive(hasIcon);
+                if (hasIcon)
+                {
+                    pill.Icon.sprite = GetStatusIconSprite(iconKey, out bool isFullColor);
+                    pill.Icon.color = isFullColor ? Color.white : iconColor;
+                }
+            }
+            if (pill.Label != null)
+            {
+                RectTransform lRect = pill.Label.rectTransform;
+                if (hasIcon)
+                {
+                    lRect.offsetMin = new Vector2(6f, -3f);
+                    lRect.offsetMax = new Vector2(4f, -12f);
+                    pill.Label.alignment = TextAnchor.LowerRight;
+                    pill.Label.fontSize = 18;
+                }
+                else
+                {
+                    lRect.offsetMin = Vector2.zero;
+                    lRect.offsetMax = Vector2.zero;
+                    pill.Label.alignment = TextAnchor.MiddleCenter;
+                    pill.Label.fontSize = 15;
+                }
+                pill.Label.text = stackText;
+                pill.Label.color = Color.white;
+            }
         }
 
         private static BadgePill CreatePillChip(
@@ -574,7 +1070,7 @@ namespace ArcaneTavern.Cards
             if (badge.TryGetComponent<Outline>(out var border)) border.enabled = false;
         }
 
-        private static Text CreateCornerBadge(
+        private Text CreateCornerBadge(
             RectTransform parent,
             string name,
             Vector2 anchoredPos,
@@ -591,14 +1087,34 @@ namespace ArcaneTavern.Cards
             rect.sizeDelta = size;
 
             Image bg = go.AddComponent<Image>();
-            bg.sprite = FantasyUiArt.CircleSprite;
+            bool isStatCrystal = name == "AttackBadge" || name == "HealthBadge";
+            if (name == "ArmorBadge")
+            {
+                if (_cachedArmorGemSprite == null) _cachedArmorGemSprite = Resources.Load<Sprite>("HovlVfx/HeroGem_Armor");
+                bg.sprite = _cachedArmorGemSprite != null ? _cachedArmorGemSprite : GetSculptedShieldSprite();
+                bg.color = _cachedArmorGemSprite != null ? Color.white : bgCol;
+                bg.preserveAspect = _cachedArmorGemSprite != null;
+            }
+            else if (isStatCrystal && _has3DCrystalStats)
+            {
+                // Soft dark translucent radial contrast behind digits so the 3D amber/ruby crystal facets shine underneath
+                bg.sprite = FantasyUiArt.CircleSprite;
+                bg.color = new Color(0.04f, 0.03f, 0.05f, 0.42f);
+            }
+            else
+            {
+                bg.sprite = name.Contains("Mana") ? FantasyUiArt.CircleSprite : GetSculptedShieldSprite();
+                bg.color = bgCol;
+            }
             bg.type = Image.Type.Simple;
-            bg.color = bgCol;
             bg.raycastTarget = false;
 
-            Outline rim = go.AddComponent<Outline>();
-            rim.effectColor = borderCol;
-            rim.effectDistance = new Vector2(2f, -2f);
+            if (!(isStatCrystal && _has3DCrystalStats) && !(name == "ArmorBadge" && _cachedArmorGemSprite != null))
+            {
+                Outline rim = go.AddComponent<Outline>();
+                rim.effectColor = borderCol;
+                rim.effectDistance = new Vector2(2f, -2f);
+            }
 
             GameObject txtGo = new GameObject("Value");
             txtGo.transform.SetParent(rect, false);
@@ -700,7 +1216,9 @@ namespace ArcaneTavern.Cards
             string[] priorityOrder =
             {
                 "FLYING", "REACH", "FIRST_STRIKE", "TRAMPLE", "DEATHTOUCH",
-                "LIFELINK", "VIGILANCE", "ARMOR_PIERCE", "HASTE", "WALL", "UNTIRING", "HEALING"
+                "LIFELINK", "VIGILANCE", "ARMOR_PIERCE", "HASTE", "CHARGE",
+                "WALL", "UNTIRING", "UNTAPPABLE", "HEALING",
+                "FINAL_TRIGGER", "INFLICT_BLEED", "INFLICT_POISON", "ETB"
             };
 
             int idx = 0;
@@ -717,19 +1235,19 @@ namespace ArcaneTavern.Cards
             for (int i = idx; i < _keywordPills.Count; i++)
                 _keywordPills[i].Go.SetActive(false);
 
-            // Re-center active keyword pills cleanly along y=68
+            // Re-center active keyword pills cleanly along top-center bezel (y=92)
             if (idx == 1)
-                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 68f);
+                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 92f);
             else if (idx == 2)
             {
-                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-33f, 68f);
-                _keywordPills[1].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(33f, 68f);
+                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-36f, 92f);
+                _keywordPills[1].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(36f, 92f);
             }
             else if (idx >= 3)
             {
-                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-63f, 68f);
-                _keywordPills[1].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 68f);
-                _keywordPills[2].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(63f, 68f);
+                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-66f, 92f);
+                _keywordPills[1].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 92f);
+                _keywordPills[2].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(66f, 92f);
             }
         }
 
@@ -744,82 +1262,62 @@ namespace ArcaneTavern.Cards
             _hasPoison = st != null && st.poison > 0;
             _hasWet = st != null && st.wet > 0;
 
-            int idx = 0;
+            // Collect all active statuses so we can display top 3 as Icon+Stack badges and "+N" overflow if >3
+            var activeStatuses = new List<(string icon, string count, Color bg, Color rim, Color iconCol)>(6);
             if (st != null)
             {
-                if (_isFrozen && idx < _statusPills.Count)
-                {
-                    string lbl = st.innateFreeze && st.freeze == 0 ? "❄ แช่แข็งถาวร" : (st.freeze > 1 ? $"❄ แช่แข็ง x{st.freeze}" : "❄ แช่แข็ง");
-                    ApplyPill(_statusPills[idx++], lbl, new Color(0.06f, 0.36f, 0.62f, 0.96f), new Color(0.54f, 0.94f, 1.0f, 1f), Color.white);
-                }
-                if (showSleep && idx < _statusPills.Count)
-                {
-                    string lbl = st.sleep > 1 ? $"Zzz หลับ x{st.sleep}" : "Zzz หลับ";
-                    ApplyPill(_statusPills[idx++], lbl, new Color(0.26f, 0.12f, 0.52f, 0.96f), new Color(0.76f, 0.60f, 1.0f, 1f), Color.white);
-                }
-                if (st.bleeding > 0 && idx < _statusPills.Count)
-                {
-                    ApplyPill(_statusPills[idx++], $"♦ เลือดไหล {st.bleeding}", new Color(0.56f, 0.06f, 0.10f, 0.96f), new Color(1.0f, 0.42f, 0.42f, 1f), Color.white);
-                }
-                if (st.laceration > 0 && idx < _statusPills.Count)
-                {
-                    ApplyPill(_statusPills[idx++], $"✕ ฉีกขาด {st.laceration}", new Color(0.48f, 0.04f, 0.18f, 0.96f), new Color(1.0f, 0.34f, 0.56f, 1f), Color.white);
-                }
-                if (st.burn > 0 && idx < _statusPills.Count)
-                {
-                    ApplyPill(_statusPills[idx++], $"▲ เผา {st.burn}", new Color(0.66f, 0.22f, 0.04f, 0.96f), new Color(1.0f, 0.72f, 0.22f, 1f), Color.white);
-                }
-                if (st.poison > 0 && idx < _statusPills.Count)
-                {
-                    ApplyPill(_statusPills[idx++], $"☠ พิษ {st.poison}", new Color(0.08f, 0.38f, 0.14f, 0.96f), new Color(0.44f, 1.0f, 0.50f, 1f), Color.white);
-                }
-                if (st.wet > 0 && idx < _statusPills.Count)
-                {
-                    ApplyPill(_statusPills[idx++], $"~ เปียก {st.wet}", new Color(0.06f, 0.30f, 0.58f, 0.96f), new Color(0.42f, 0.84f, 1.0f, 1f), Color.white);
-                }
-                if ((st.vulnerable > 0 || st.innateVulnerable) && idx < _statusPills.Count)
-                {
-                    string lbl = st.vulnerable > 1 ? $"! เปราะบาง {st.vulnerable}" : "! เปราะบาง";
-                    ApplyPill(_statusPills[idx++], lbl, new Color(0.54f, 0.34f, 0.04f, 0.96f), new Color(1.0f, 0.86f, 0.32f, 1f), Color.white);
-                }
-                if (st.weakened > 0 && idx < _statusPills.Count)
-                {
-                    ApplyPill(_statusPills[idx++], $"▼ อ่อนแรง {st.weakened}", new Color(0.24f, 0.28f, 0.34f, 0.96f), new Color(0.76f, 0.82f, 0.90f, 1f), Color.white);
-                }
+                if (st.burn > 0)
+                    activeStatuses.Add(("burn", st.burn.ToString(), new Color(0.28f, 0.11f, 0.04f, 0.95f), new Color(1.0f, 0.68f, 0.20f, 1f), new Color(1.0f, 0.62f, 0.18f, 1f)));
+                if (_isFrozen)
+                    activeStatuses.Add(("freeze", st.innateFreeze && st.freeze == 0 ? "∞" : st.freeze.ToString(), new Color(0.06f, 0.22f, 0.36f, 0.95f), new Color(0.48f, 0.92f, 1.0f, 1f), new Color(0.62f, 0.95f, 1.0f, 1f)));
+                if (st.bleeding > 0)
+                    activeStatuses.Add(("bleed", st.bleeding.ToString(), new Color(0.32f, 0.05f, 0.08f, 0.95f), new Color(1.0f, 0.38f, 0.42f, 1f), new Color(1.0f, 0.30f, 0.36f, 1f)));
+                if (st.laceration > 0)
+                    activeStatuses.Add(("bleed", st.laceration.ToString(), new Color(0.30f, 0.04f, 0.16f, 0.95f), new Color(1.0f, 0.34f, 0.62f, 1f), new Color(1.0f, 0.38f, 0.66f, 1f)));
+                if (st.poison > 0)
+                    activeStatuses.Add(("poison", st.poison.ToString(), new Color(0.06f, 0.24f, 0.10f, 0.95f), new Color(0.40f, 0.98f, 0.50f, 1f), new Color(0.46f, 1.0f, 0.54f, 1f)));
+                if (st.wet > 0)
+                    activeStatuses.Add(("wet", st.wet.ToString(), new Color(0.05f, 0.18f, 0.36f, 0.95f), new Color(0.38f, 0.82f, 1.0f, 1f), new Color(0.44f, 0.86f, 1.0f, 1f)));
+                if (showSleep)
+                    activeStatuses.Add(("sleep", st.sleep.ToString(), new Color(0.18f, 0.09f, 0.34f, 0.95f), new Color(0.76f, 0.58f, 1.0f, 1f), new Color(0.84f, 0.70f, 1.0f, 1f)));
+                if (st.vulnerable > 0 || st.innateVulnerable)
+                    activeStatuses.Add(("vulnerable", st.vulnerable > 0 ? st.vulnerable.ToString() : "x2", new Color(0.32f, 0.20f, 0.04f, 0.95f), new Color(1.0f, 0.84f, 0.28f, 1f), new Color(1.0f, 0.84f, 0.28f, 1f)));
+                if (st.weakened > 0)
+                    activeStatuses.Add(("weakened", st.weakened.ToString(), new Color(0.16f, 0.19f, 0.26f, 0.95f), new Color(0.74f, 0.82f, 0.92f, 1f), new Color(0.78f, 0.86f, 0.96f, 1f)));
             }
 
             if (minion != null)
             {
-                if ((minion.souls ?? 0) > 0 && idx < _statusPills.Count)
-                    ApplyPill(_statusPills[idx++], $"★{minion.souls} วิญญาณ", new Color(0.30f, 0.14f, 0.48f, 0.96f), new Color(0.86f, 0.68f, 1f, 1f), Color.white);
-                if (minion.edenStatsLocked && idx < _statusPills.Count)
-                    ApplyPill(_statusPills[idx++], "● ล็อกพลัง", new Color(0.32f, 0.26f, 0.10f, 0.96f), new Color(1f, 0.88f, 0.44f, 1f), Color.white);
-                if ((minion.whiteDomeCharges ?? 0) > 0 && idx < _statusPills.Count)
-                    ApplyPill(_statusPills[idx++], $"🛡 โดม {minion.whiteDomeCharges}", new Color(0.18f, 0.34f, 0.54f, 0.96f), new Color(0.72f, 0.92f, 1f, 1f), Color.white);
-                if (minion.timeDragonAwake && idx < _statusPills.Count)
-                    ApplyPill(_statusPills[idx++], "★ ตื่นแล้ว", new Color(0.24f, 0.30f, 0.46f, 0.96f), new Color(0.84f, 0.92f, 1f, 1f), Color.white);
-                if ((minion.emberPactThroughTurn ?? 0) > 0 && idx < _statusPills.Count)
-                    ApplyPill(_statusPills[idx++], "▲ พันธะไฟ", new Color(0.60f, 0.18f, 0.06f, 0.96f), new Color(1f, 0.62f, 0.24f, 1f), Color.white);
+                if ((minion.souls ?? 0) > 0)
+                    activeStatuses.Add(("star", minion.souls.ToString(), new Color(0.22f, 0.10f, 0.34f, 0.95f), new Color(0.86f, 0.64f, 1f, 1f), new Color(0.90f, 0.72f, 1f, 1f)));
+                if ((minion.whiteDomeCharges ?? 0) > 0)
+                    activeStatuses.Add(("dome", minion.whiteDomeCharges.ToString(), new Color(0.12f, 0.22f, 0.36f, 0.95f), new Color(0.72f, 0.92f, 1f, 1f), new Color(0.78f, 0.96f, 1f, 1f)));
+                if (minion.edenStatsLocked)
+                    activeStatuses.Add(("dome", "L", new Color(0.24f, 0.19f, 0.08f, 0.95f), new Color(1f, 0.86f, 0.42f, 1f), new Color(1f, 0.88f, 0.46f, 1f)));
+                if (minion.timeDragonAwake)
+                    activeStatuses.Add(("star", "★", new Color(0.16f, 0.22f, 0.36f, 0.95f), new Color(0.84f, 0.92f, 1f, 1f), new Color(0.90f, 0.96f, 1f, 1f)));
+                if ((minion.emberPactThroughTurn ?? 0) > 0)
+                    activeStatuses.Add(("burn", "★", new Color(0.34f, 0.12f, 0.04f, 0.95f), new Color(1f, 0.62f, 0.24f, 1f), new Color(1f, 0.66f, 0.26f, 1f)));
             }
 
-            for (int i = idx; i < _statusPills.Count; i++)
+            int total = activeStatuses.Count;
+            int visibleIcons = total > 4 ? 3 : Mathf.Min(total, _statusPills.Count);
+            for (int i = 0; i < visibleIcons; i++)
+            {
+                var item = activeStatuses[i];
+                ApplyStatusIconBadge(_statusPills[i], item.icon, item.count, item.bg, item.rim, item.iconCol);
+            }
+            if (total > 4 && _statusPills.Count >= 4)
+            {
+                int overflowCount = total - 3;
+                ApplyStatusIconBadge(_statusPills[3], null, $"+{overflowCount}",
+                    new Color(0.14f, 0.12f, 0.16f, 0.96f),
+                    new Color(0.92f, 0.78f, 0.42f, 1f),
+                    Color.white);
+                visibleIcons = 4;
+            }
+            for (int i = visibleIcons; i < _statusPills.Count; i++)
                 _statusPills[i].Go.SetActive(false);
-
-            // Center single pill in row 1 nicely
-            if (idx == 1)
-                _statusPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -44f);
-            else if (idx >= 2)
-            {
-                _statusPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-48f, -44f);
-                _statusPills[1].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(48f, -44f);
-            }
-            if (idx == 3)
-                _statusPills[2].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -16f);
-            else if (idx >= 4)
-            {
-                _statusPills[2].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-48f, -16f);
-                _statusPills[3].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(48f, -16f);
-            }
 
             UpdateStatusVeil();
         }
@@ -827,6 +1325,8 @@ namespace ArcaneTavern.Cards
         private void UpdateStatusVeil()
         {
             if (_statusVeilOverlay == null) return;
+            bool showReadyWhiteHalo = false;
+            float readyHaloAlpha = 0f;
             if (_isDying)
             {
                 _statusVeilOverlay.color = new Color(0.90f, 0.10f, 0.12f, 0.34f);
@@ -860,39 +1360,13 @@ namespace ArcaneTavern.Cards
 
         private static bool TryGetKeywordBadgeStyle(string kw, out string label, out Color bg, out Color rim)
         {
-            switch (kw)
-            {
-                case "FLYING":
-                    label = "✦ บิน"; bg = new Color(0.06f, 0.36f, 0.56f, 0.96f); rim = new Color(0.48f, 0.92f, 1.0f, 1f); return true;
-                case "REACH":
-                    label = "▲ กันบิน"; bg = new Color(0.24f, 0.38f, 0.08f, 0.96f); rim = new Color(0.72f, 0.96f, 0.34f, 1f); return true;
-                case "FIRST_STRIKE":
-                    label = "⚡ ตีก่อน"; bg = new Color(0.56f, 0.38f, 0.04f, 0.96f); rim = new Color(1.0f, 0.88f, 0.28f, 1f); return true;
-                case "TRAMPLE":
-                    label = "» ทะลุ"; bg = new Color(0.56f, 0.22f, 0.06f, 0.96f); rim = new Color(1.0f, 0.62f, 0.24f, 1f); return true;
-                case "DEATHTOUCH":
-                    label = "☠ มรณะ"; bg = new Color(0.10f, 0.34f, 0.16f, 0.96f); rim = new Color(0.42f, 0.96f, 0.52f, 1f); return true;
-                case "LIFELINK":
-                    label = "♥ ดูดเลือด"; bg = new Color(0.52f, 0.10f, 0.28f, 0.96f); rim = new Color(1.0f, 0.52f, 0.72f, 1f); return true;
-                case "VIGILANCE":
-                    label = "★ ไม่หัน"; bg = new Color(0.42f, 0.36f, 0.12f, 0.96f); rim = new Color(1.0f, 0.90f, 0.54f, 1f); return true;
-                case "ARMOR_PIERCE":
-                    label = "⚔ เจาะเกราะ"; bg = new Color(0.46f, 0.14f, 0.18f, 0.96f); rim = new Color(1.0f, 0.56f, 0.52f, 1f); return true;
-                case "HASTE":
-                    label = "» เร่ง"; bg = new Color(0.06f, 0.42f, 0.28f, 0.96f); rim = new Color(0.38f, 1.0f, 0.72f, 1f); return true;
-                case "WALL":
-                    label = "■ กำแพง"; bg = new Color(0.24f, 0.28f, 0.36f, 0.96f); rim = new Color(0.74f, 0.80f, 0.92f, 1f); return true;
-                case "UNTIRING":
-                    label = "★ ไม่เหนื่อย"; bg = new Color(0.46f, 0.32f, 0.06f, 0.96f); rim = new Color(1.0f, 0.82f, 0.34f, 1f); return true;
-                case "HEALING":
-                    label = "✚ ฮีล"; bg = new Color(0.08f, 0.42f, 0.26f, 0.96f); rim = new Color(0.44f, 1.0f, 0.68f, 1f); return true;
-                default:
-                    label = null; bg = Color.clear; rim = Color.clear; return false;
-            }
+            return ArcaneTavern.UI.PaintedCardFace.TryGetKeywordBadgeStyle(kw, out label, out bg, out rim);
         }
 
         public void SetHasValidAbility(bool hasValidAbility)
         {
+            bool showReadyWhiteHalo = false;
+            float readyHaloAlpha = 0f;
             if (_isDying) return;
             _hasValidAbility = hasValidAbility;
             if (_abilityPillGo != null)
@@ -905,6 +1379,14 @@ namespace ArcaneTavern.Cards
             _suppressSleepVisual = suppress;
             if (ServerMinion != null)
                 RefreshStatusesDisplay(ServerMinion);
+        }
+
+        public void SetLethalPreview(bool isLethal)
+        {
+            if (_isDying) isLethal = false;
+            _isLethalPreview = isLethal;
+            if (_lethalSkullGo != null && _lethalSkullGo.activeSelf != isLethal)
+                _lethalSkullGo.SetActive(isLethal);
         }
 
         public void SetCombatFlags(
@@ -947,6 +1429,8 @@ namespace ArcaneTavern.Cards
 
         public void SetCombatPairBadge(int pairNumber, Color pairColor, bool isAttacker)
         {
+            bool showReadyWhiteHalo = false;
+            float readyHaloAlpha = 0f;
             if (_isDying) return;
             _combatPairNumber = pairNumber;
             _combatPairColor = pairColor;
@@ -995,14 +1479,6 @@ namespace ArcaneTavern.Cards
                     _combatPillRim.effectColor = _combatPairNumber > 0 ? _combatPairColor : new Color(0.62f, 0.92f, 1f, 0.95f);
                 _combatPillText.text = _combatPairNumber > 0 ? $"🛡 บล็อก #{_combatPairNumber}" : "🛡 บล็อก";
                 _combatPillText.color = Color.white;
-            }
-            else if (_isAttackable)
-            {
-                _combatPillGo.SetActive(true);
-                _combatPillBg.color = new Color(0.06f, 0.62f, 0.40f, 0.98f);
-                if (_combatPillRim != null) _combatPillRim.effectColor = new Color(0.70f, 1f, 0.84f, 0.92f);
-                _combatPillText.text = "⚔ พร้อมตี";
-                _combatPillText.color = new Color(0.96f, 1f, 0.94f, 1f);
             }
             else if (_isBlockable)
             {
@@ -1081,6 +1557,12 @@ namespace ArcaneTavern.Cards
                 }
             }
 
+            if (_isLethalPreview && _lethalSkullGo != null && _lethalSkullGo.activeSelf)
+            {
+                float skullScale = 1.0f + 0.08f * Mathf.Sin(Time.time * 6.5f);
+                _lethalSkullGo.transform.localScale = new Vector3(skullScale, skullScale, 1f);
+            }
+
             UpdateAuraColor();
         }
 
@@ -1089,6 +1571,8 @@ namespace ArcaneTavern.Cards
             Color auraCol;
             Color rimCol = Color.clear;
 
+            bool showReadyWhiteHalo = false;
+            float readyHaloAlpha = 0f;
             if (_isDying)
             {
                 float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * 18f);
@@ -1134,9 +1618,12 @@ namespace ArcaneTavern.Cards
             }
             else if (_isAttackable || (Instance != null && Instance.isPlayerOwner && Instance.canAttack && !Instance.hasAttackedThisTurn))
             {
-                float pulse = 0.76f + 0.24f * Mathf.Sin(Time.time * 4.5f);
-                auraCol = new Color(0.10f, 0.96f * pulse, 0.62f * pulse, 0.92f);
-                rimCol = new Color(0.10f, 0.98f, 0.62f, 0.96f * pulse);
+                float pulse = 0.76f + 0.24f * Mathf.Sin(Time.time * 3.0f);
+                // Soft rounded pearl-white glow matching HandCardUI (no harsh green box rim or text pill)
+                auraCol = new Color(0.98f, 0.96f, 0.90f, 0.34f * pulse);
+                rimCol = Color.clear;
+                showReadyWhiteHalo = true;
+                readyHaloAlpha = 0.94f * pulse;
             }
             else if (_isFrozen)
             {
@@ -1183,6 +1670,13 @@ namespace ArcaneTavern.Cards
             else
             {
                 auraCol = _dimInactive ? new Color(0.08f, 0.10f, 0.15f, 0.18f) : new Color(0.15f, 0.18f, 0.25f, 0.22f);
+            }
+
+            if (_readyHaloRenderer != null && _readyHaloMat != null)
+            {
+                _readyHaloRenderer.enabled = showReadyWhiteHalo;
+                if (showReadyWhiteHalo)
+                    _readyHaloMat.SetColor(BaseColorId, new Color(1.0f, 0.99f, 0.95f, readyHaloAlpha));
             }
 
             if (_auraRenderer != null)
@@ -1257,6 +1751,11 @@ namespace ArcaneTavern.Cards
 
         public void PlaySummonDrop()
         {
+            if (_cardFitter != null && gameObject.activeInHierarchy)
+            {
+                _cardFitter.PlayLoRSummonSlam(_restPosition);
+                return;
+            }
             StartCoroutine(CoSummonDrop());
         }
 
@@ -1300,7 +1799,7 @@ namespace ArcaneTavern.Cards
             Vector3 normDir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector3.forward;
 
             Vector3 pullBackPos = startPos - normDir * 0.28f + Vector3.up * 0.22f;
-            float t1 = 0.15f;
+            float t1 = 0.10f;
             for (float e = 0f; e < t1; e += Time.deltaTime)
             {
                 transform.position = Vector3.Lerp(startPos, pullBackPos, e / t1);
@@ -1308,7 +1807,7 @@ namespace ArcaneTavern.Cards
             }
 
             Vector3 impactPos = targetWorldPos - normDir * 0.42f + Vector3.up * 0.28f;
-            float t2 = 0.18f;
+            float t2 = 0.13f;
             for (float e = 0f; e < t2; e += Time.deltaTime)
             {
                 float k = e / t2;
@@ -1318,10 +1817,10 @@ namespace ArcaneTavern.Cards
 
             onImpact?.Invoke();
 
-            for (float stop = 0f; stop < 0.06f; stop += Time.deltaTime)
+            for (float stop = 0f; stop < 0.05f; stop += Time.deltaTime)
                 yield return null;
 
-            float t3 = 0.28f;
+            float t3 = 0.19f;
             for (float e = 0f; e < t3; e += Time.deltaTime)
             {
                 float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(e / t3), 2f);
@@ -1355,6 +1854,7 @@ namespace ArcaneTavern.Cards
 
                 if (_chassisRenderer != null)
                 {
+                    _propBlock.Clear();
                     _propBlock.SetColor(BaseColorId, Color.Lerp(baseCol, flashCol, damp));
                     _chassisRenderer.SetPropertyBlock(_propBlock);
                 }
@@ -1364,6 +1864,7 @@ namespace ArcaneTavern.Cards
             transform.position = _restPosition;
             if (_chassisRenderer != null)
             {
+                _propBlock.Clear();
                 _propBlock.SetColor(BaseColorId, baseCol);
                 _chassisRenderer.SetPropertyBlock(_propBlock);
             }
@@ -1371,6 +1872,8 @@ namespace ArcaneTavern.Cards
 
         public void PlayLethalDeathSequence(Action onShatterImpact, Action onComplete)
         {
+            bool showReadyWhiteHalo = false;
+            float readyHaloAlpha = 0f;
             if (_isDying) return;
             _isDying = true;
             Collider col = GetComponent<Collider>();
@@ -1420,6 +1923,7 @@ namespace ArcaneTavern.Cards
                 transform.position = _restPosition + new Vector3(shakeX, 0.08f, 0f);
                 if (_chassisRenderer != null)
                 {
+                    _propBlock.Clear();
                     _propBlock.SetColor(BaseColorId, Color.Lerp(baseCol, flashCol, 0.55f + 0.45f * damp));
                     _chassisRenderer.SetPropertyBlock(_propBlock);
                 }
@@ -1453,6 +1957,41 @@ namespace ArcaneTavern.Cards
             PlayLethalDeathSequence(null, onDone);
         }
 
+        private void SpawnCornerCrystal3D(string crystalName, Vector3 localPos, Quaternion localRot, Material mat)
+        {
+            GameObject go = new GameObject(crystalName);
+            go.transform.SetParent(_visualRoot, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = new Vector3(0.20f, 0.27f, 0.07f);
+
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = _cachedCrystalGemMesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.receiveShadows = false;
+        }
+
+        private static void ApplyArtTextureToMaterial(Material mat, Texture2D artTex, Color accentCol, float quadAspect)
+        {
+            if (mat == null) return;
+            if (artTex != null)
+            {
+                mat.SetTexture(BaseMapId, artTex);
+                mat.SetColor(BaseColorId, Color.white);
+                float texAspect = (float)artTex.width / Mathf.Max(1, artTex.height);
+                float scaleX = texAspect > quadAspect ? (quadAspect / texAspect) : 1f;
+                float scaleY = texAspect < quadAspect ? (texAspect / quadAspect) : 1f;
+                mat.SetTextureScale(BaseMapId, new Vector2(scaleX, scaleY));
+                mat.SetTextureOffset(BaseMapId, new Vector2((1f - scaleX) * 0.5f, (1f - scaleY) * 0.5f));
+            }
+            else
+            {
+                mat.SetColor(BaseColorId, accentCol);
+            }
+        }
+
         private static GameObject CreateChildPrimitive(
             PrimitiveType type,
             string name,
@@ -1478,6 +2017,7 @@ namespace ArcaneTavern.Cards
         {
             if (_artInstanceMat != null) Destroy(_artInstanceMat);
             if (_frameOverlayMat != null) Destroy(_frameOverlayMat);
+            if (_readyHaloMat != null) Destroy(_readyHaloMat);
         }
     }
 }

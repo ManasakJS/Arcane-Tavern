@@ -1,9 +1,12 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using ArcaneTavern.Audio;
 using ArcaneTavern.Cards;
 using ArcaneTavern.Net;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -44,6 +47,7 @@ namespace ArcaneTavern.UI
         private Text _oppManaTotalText;
         private readonly Image[] _oppManaIcons = new Image[7];
         private readonly Text[] _oppManaCounts = new Text[7];
+        private readonly int[] _oppManaAvail = new int[7];
 
         // Top-Center Opponent Hero Medallion + Nameplate + Hand Fan
         private RectTransform _oppCardBackFanRoot;
@@ -68,6 +72,9 @@ namespace ArcaneTavern.UI
         private readonly Image[] _resIcons = new Image[7];
         private readonly Image[] _resBgs = new Image[7];
         private readonly Text[] _resTexts = new Text[7];
+        private readonly int[] _resCount = new int[7];
+        private readonly int[] _resCost = new int[7];
+        private readonly bool[] _resValid = new bool[7];
         private Button _plyHeroBtn;
         private Image _plyHeroGlow;
         private Text _plyHpText;
@@ -91,6 +98,11 @@ namespace ArcaneTavern.UI
         private Text _plyManaTotalText;
         private readonly Text[] _manaTexts = new Text[7];
         private readonly Image[] _manaIcons = new Image[7];
+        private readonly Image[] _manaCellBgs = new Image[7];
+        private readonly int[] _plyManaAvail = new int[7];
+        private readonly int[] _plyManaMax = new int[7];
+        private readonly int[] _manaPreviewState = new int[7]; // 0=none, 1=affordable spend, 2=insufficient
+        private bool _hasManaPreviewActive;
         private Button _attackAllBtn;
         private Button _quickEndTurnBtn;
         private Button _primaryBtn;
@@ -98,14 +110,30 @@ namespace ArcaneTavern.UI
         private Text _primaryText;
         private Text _primaryHotkeyText;
 
+        // Ornate Hover Tooltip for Mana Crystals & Graveyard Resources
+        private GameObject _hudTooltipGo;
+        private RectTransform _hudTooltipRect;
+        private Image _hudTooltipIcon;
+        private Image _hudTooltipSigil;
+        private Text _hudTooltipTitle;
+        private Text _hudTooltipDetail;
+        private static Sprite _circularBadgeSprite;
+        private static readonly Sprite[] _elementalSigilSprites = new Sprite[7];
+
         // Prompt Banner + Hover Card Preview + Action Log Drawer
         private GameObject _promptBanner;
         private Text _promptText;
         private GameObject _previewRoot;
         private PaintedCardFace _previewFace;
+        private GameObject _previewOverflowPanel;
+        private Text _previewOverflowText;
         private GameObject _logDrawer;
-        private Text _logContentText;
-        private readonly List<string> _logLines = new List<string>();
+        private ScrollRect _logScrollRect;
+        private RectTransform _logListContent;
+        private Text _logCountText;
+        private GameObject _logEmptyHintGo;
+        private readonly List<GameObject> _logRowObjects = new List<GameObject>();
+        private int _lastTurnNumber = 1;
 
         // Opponent Card Reveal + Emotes + Speech Bubbles + Toast Banner
         private GameObject _oppRevealRoot;
@@ -131,6 +159,19 @@ namespace ArcaneTavern.UI
         private int? _overridePlyArmor;
         private int? _overrideOppHp;
         private int? _overrideOppArmor;
+
+        // Game Feel: Hero Hit Red Vignette, Legendary Entrance Banner & Predicted Combat Hero Damage Pills
+        private Image _heroHitVignetteImage;
+        private Texture2D _heroHitVignetteTex;
+        private Coroutine _heroHitFlashRoutine;
+        private GameObject _legendaryBannerGo;
+        private CanvasGroup _legendaryBannerCg;
+        private Text _legendaryBannerText;
+        private Coroutine _legendaryBannerRoutine;
+        private GameObject _plyPredictedDmgGo;
+        private Text _plyPredictedDmgText;
+        private GameObject _oppPredictedDmgGo;
+        private Text _oppPredictedDmgText;
 
         // PvE Objective & Guided Tutorial Banners
         private GameObject _pveObjectiveGo;
@@ -165,9 +206,17 @@ namespace ArcaneTavern.UI
         private Button _menuAutoPickBtn;
         private Image _menuAutoPickBg;
         private Text _menuAutoPickText;
+        private Button _resyncBtn;
+        private Text _resyncBtnText;
         private Button _concedeBtn;
         private Text _concedeBtnText;
         private Text _buildVersionText;
+
+        private GameObject _connBannerGo;
+        private Text _connBannerText;
+        private GameObject _connBannerActionsGo;
+        private bool _interactionBlocked;
+        private string _interactionBlockedLabel;
 
         private ServerMatchClockState _lastClock;
         private float _lastSyncRealtime;
@@ -192,6 +241,9 @@ namespace ArcaneTavern.UI
         public event Action OnOpponentHeroClicked;
         public event Action OnPlayerHeroClicked;
         public event Action OnConcedeClicked;
+        public event Action OnResyncClicked;
+        public event Action OnReconnectNowClicked;
+        public event Action OnReturnToLobbyClicked;
         public event Action OnAudioMuteClicked;
         public event Action<string> OnEmoteSelected;
         public event Action OnTutorialNextClicked;
@@ -271,6 +323,9 @@ namespace ArcaneTavern.UI
             BuildWaveAOverlays(font);
             BuildWaveCOverlays(font);
             BuildPcMatchMenuOverlay(font);
+            BuildConnectionBanner(font);
+            BuildGameFeelAndCombatPreviewOverlays(font);
+            BuildHudHoverTooltip(font);
 
             RefreshAutoPickVisuals();
             SetHighFx(_highFx);
@@ -281,6 +336,8 @@ namespace ArcaneTavern.UI
         {
             if (_hudRoot != null)
                 _hudRoot.gameObject.SetActive(visible);
+            if (!visible)
+                HideHudTooltip();
         }
 
         private static Sprite BattleSprite(int index, Sprite fallback)
@@ -316,6 +373,138 @@ namespace ArcaneTavern.UI
             return true;
         }
 
+        private static Sprite GetElementalSigilSprite(int colorIndex)
+        {
+            if (colorIndex < 0 || colorIndex >= 7) return null;
+            if (_elementalSigilSprites[colorIndex] != null) return _elementalSigilSprites[colorIndex];
+
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = $"ExactHud_ElementalSigil_{ColorOrder[colorIndex]}",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontUnloadUnusedAsset
+            };
+            var px = new Color32[size * size];
+            float half = size * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = ((y + 0.5f) - half) / (half - 4f); // -1 bottom .. +1 top
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = ((x + 0.5f) - half) / (half - 4f); // -1 left .. +1 right
+                    float sdf = EvaluateElementalSigilSdf(colorIndex, nx, ny);
+
+                    float fillA = Mathf.Clamp01(0.5f - sdf * 22f);
+                    float haloA = Mathf.Clamp01(0.5f - (sdf - 0.11f) * 16f);
+                    if (haloA <= 0.01f)
+                    {
+                        px[y * size + x] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+
+                    // Crisp dark obsidian rim + luminous ivory-white elemental glyph
+                    Color32 haloCol = new Color32(8, 11, 20, 225);
+                    Color32 coreCol = new Color32(255, 252, 240, 255);
+                    Color32 finalCol = Color32.Lerp(haloCol, coreCol, fillA);
+                    finalCol.a = (byte)Mathf.RoundToInt(Mathf.Max(haloA * 0.88f, fillA) * 255f);
+                    px[y * size + x] = finalCol;
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            _elementalSigilSprites[colorIndex] = sp;
+            return sp;
+        }
+
+        private static float EvaluateElementalSigilSdf(int colorIndex, float nx, float ny)
+        {
+            float ax = Mathf.Abs(nx);
+            float r = Mathf.Sqrt(nx * nx + ny * ny);
+            switch (colorIndex)
+            {
+                case 0: // YELLOW: 6-tooth Gear / Cog
+                {
+                    float ang = Mathf.Atan2(ny, nx);
+                    float tooth = Mathf.Max(0f, Mathf.Cos(ang * 6f)) * 0.16f;
+                    float outer = r - (0.50f + tooth);
+                    float bore = 0.21f - r;
+                    return Mathf.Max(outer, bore);
+                }
+                case 1: // WHITE: 4-Point Radiant Sun Starburst
+                {
+                    float star = Mathf.Pow(ax, 0.56f) + Mathf.Pow(Mathf.Abs(ny), 0.56f) - 0.86f;
+                    return star * 0.85f;
+                }
+                case 2: // BLUE: Water Droplet
+                {
+                    float t = Mathf.Clamp01((0.68f - ny) / 1.34f);
+                    float halfW = 0.54f * Mathf.Pow(t, 0.68f) * Mathf.Sqrt(Mathf.Clamp01(1.18f - t * 0.35f));
+                    float dx = ax - halfW;
+                    float dy = Mathf.Max(-0.66f - ny, ny - 0.68f);
+                    return Mathf.Max(dx, dy);
+                }
+                case 3: // BLACK: Skull
+                {
+                    float cranium = Mathf.Sqrt(nx * nx + (ny - 0.16f) * (ny - 0.16f)) - 0.52f;
+                    float jaw = Mathf.Max(ax - 0.30f, Mathf.Max(-0.62f - ny, ny + 0.04f));
+                    float baseSkull = Mathf.Min(cranium, jaw);
+                    float eyeL = 0.135f - Mathf.Sqrt((nx + 0.21f) * (nx + 0.21f) + (ny - 0.08f) * (ny - 0.08f));
+                    float eyeR = 0.135f - Mathf.Sqrt((nx - 0.21f) * (nx - 0.21f) + (ny - 0.08f) * (ny - 0.08f));
+                    float nose = 0.085f - Mathf.Sqrt(nx * nx + (ny + 0.17f) * (ny + 0.17f));
+                    return Mathf.Max(baseSkull, Mathf.Max(Mathf.Max(eyeL, eyeR), nose));
+                }
+                case 4: // RED: Flame
+                {
+                    float curveX = nx - Mathf.Sin((ny + 0.4f) * 3.0f) * 0.08f;
+                    float t = Mathf.Clamp01((0.72f - ny) / 1.40f);
+                    float halfW = 0.56f * Mathf.Pow(t, 0.58f) * (1.0f - 0.24f * Mathf.Max(0f, t - 0.55f));
+                    float outerFlame = Mathf.Max(Mathf.Abs(curveX) - halfW, Mathf.Max(-0.68f - ny, ny - 0.72f));
+                    float innerHollow = 0.15f - Mathf.Sqrt(nx * nx + (ny + 0.30f) * (ny + 0.30f) * 0.75f);
+                    return Mathf.Max(outerFlame, innerHollow);
+                }
+                case 5: // GREEN: Botanical Leaf
+                {
+                    float cos45 = 0.7071f;
+                    float u = (nx + ny) * cos45;
+                    float v = (-nx + ny) * cos45;
+                    float leaf = Mathf.Max(Mathf.Abs(v) - (0.44f * Mathf.Max(0f, 1.0f - (u * u) / 0.56f)), Mathf.Abs(u) - 0.74f);
+                    float stemCut = (u < 0.45f && u > -0.58f) ? (0.045f - Mathf.Abs(v)) : -1f;
+                    return Mathf.Max(leaf, stemCut);
+                }
+                default: // GRAY: Hourglass
+                {
+                    float topBar = Mathf.Max(ax - 0.46f, Mathf.Abs(ny - 0.56f) - 0.085f);
+                    float botBar = Mathf.Max(ax - 0.46f, Mathf.Abs(ny + 0.56f) - 0.085f);
+                    float waistW = 0.08f + 0.34f * Mathf.Clamp01(Mathf.Abs(ny) / 0.50f);
+                    float chamber = Mathf.Max(ax - waistW, Mathf.Abs(ny) - 0.52f);
+                    return Mathf.Min(Mathf.Min(topBar, botBar), chamber);
+                }
+            }
+        }
+
+        private static Image AddManaCrystalIcon(RectTransform parent, string name, int colorIndex, float size, Vector2 pos, Color fallbackColor)
+        {
+            Image crystal = AddBattleIcon(parent, name, colorIndex, size, pos, fallbackColor);
+            Sprite sigil = GetElementalSigilSprite(colorIndex);
+            if (crystal != null && sigil != null)
+            {
+                RectTransform sigilRect = UiFactory.CreatePanel(crystal.rectTransform, "ElementalSigil",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(size * 0.58f, size * 0.58f), Color.white, null, false);
+                Image sigilImg = sigilRect.GetComponent<Image>();
+                sigilImg.sprite = sigil;
+                sigilImg.type = Image.Type.Simple;
+                sigilImg.raycastTarget = false;
+            }
+            return crystal;
+        }
+
         private static Image AddBattleIcon(RectTransform parent, string name, int spriteIndex, float size, Vector2 pos, Color fallbackColor)
         {
             Sprite icon = BattleSprite(spriteIndex, null);
@@ -336,10 +525,184 @@ namespace ArcaneTavern.UI
             }
             if (icon != null)
             {
+                float alpha = value > 0 ? 1f : max > 0 ? 0.70f : 0.42f;
                 Color color = icon.color;
-                color.a = value > 0 ? 1f : max > 0 ? 0.70f : 0.42f;
+                color.a = alpha;
                 icon.color = color;
+
+                Transform sigilTf = icon.transform.Find("ElementalSigil");
+                if (sigilTf != null && sigilTf.TryGetComponent<Image>(out var sigilImg))
+                {
+                    Color sc = sigilImg.color;
+                    sc.a = value > 0 ? 1f : max > 0 ? 0.80f : 0.52f;
+                    sigilImg.color = sc;
+                }
             }
+        }
+
+        private static Sprite GetCircularBadgeSprite()
+        {
+            if (_circularBadgeSprite != null) return _circularBadgeSprite;
+            const int w = 48;
+            const int h = 32;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = "ExactHud_CircularGoldBadge",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontUnloadUnusedAsset
+            };
+            var px = new Color32[w * h];
+            float rx = w * 0.5f - 1.5f;
+            float ry = h * 0.5f - 1.5f;
+            float r = ry;
+            float straightHalf = rx - r;
+            Color32 fill = new Color32(10, 14, 24, 244);
+            Color32 rimDark = new Color32(138, 102, 38, 255);
+            Color32 rimBright = new Color32(236, 196, 102, 255);
+
+            for (int y = 0; y < h; y++)
+            {
+                float dy = (y + 0.5f) - h * 0.5f;
+                float v = (y + 0.5f) / h;
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs((x + 0.5f) - w * 0.5f);
+                    float cx = Mathf.Max(0f, dx - straightHalf);
+                    float dist = Mathf.Sqrt(cx * cx + dy * dy) - r;
+                    if (dist > 1.0f)
+                    {
+                        px[y * w + x] = new Color32(0, 0, 0, 0);
+                    }
+                    else if (dist > -1.8f)
+                    {
+                        float a = Mathf.Clamp01(0.8f - dist);
+                        Color32 rim = Color32.Lerp(rimDark, rimBright, Mathf.Clamp01(v * 0.85f + 0.15f));
+                        rim.a = (byte)Mathf.RoundToInt(a * 255f);
+                        px[y * w + x] = rim;
+                    }
+                    else
+                    {
+                        px[y * w + x] = fill;
+                    }
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            _circularBadgeSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(15f, 10f, 15f, 10f));
+            _circularBadgeSprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return _circularBadgeSprite;
+        }
+
+        private static Text CreateBadgeNumberPill(RectTransform parent, Font font, Vector2 pos, Vector2 size, int fontSize, int minFontSize, Color initialColor, string initialText)
+        {
+            RectTransform pill = UiFactory.CreatePanel(parent, "CountBadge",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                pos, size, Color.white, null, false);
+            Image bg = pill.GetComponent<Image>();
+            bg.sprite = GetCircularBadgeSprite();
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = false;
+
+            Text txt = UiFactory.CreateText(pill, "Val", font, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,
+                initialColor, initialText, Vector2.zero, Vector2.one, new Vector2(2f, 0f), new Vector2(-2f, 0f));
+            txt.resizeTextForBestFit = true;
+            txt.resizeTextMinSize = minFontSize;
+            txt.resizeTextMaxSize = fontSize;
+            return txt;
+        }
+
+        private void BindHoverTooltip(GameObject targetGo, Action onEnter)
+        {
+            if (targetGo == null || onEnter == null) return;
+            EventTrigger trigger = targetGo.GetComponent<EventTrigger>() ?? targetGo.AddComponent<EventTrigger>();
+            var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enterEntry.callback.AddListener(_ => onEnter());
+            trigger.triggers.Add(enterEntry);
+
+            var exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exitEntry.callback.AddListener(_ => HideHudTooltip());
+            trigger.triggers.Add(exitEntry);
+        }
+
+        private void BuildHudHoverTooltip(Font font)
+        {
+            RectTransform tip = UiFactory.CreatePanel(_hudRoot, "HudIconHoverTooltip",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(218f, 64f),
+                new Color(0.05f, 0.07f, 0.12f, 0.96f),
+                new Color(0.88f, 0.72f, 0.34f, 0.92f), false);
+            UiFactory.AddDepthShadow(tip.gameObject, 3f);
+
+            RectTransform iconRect = UiFactory.CreatePanel(tip, "TooltipIcon",
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(12f, 0f), new Vector2(30f, 30f), Color.white, null, false);
+            _hudTooltipIcon = iconRect.GetComponent<Image>();
+            _hudTooltipIcon.type = Image.Type.Simple;
+            _hudTooltipIcon.raycastTarget = false;
+
+            RectTransform sigilRect = UiFactory.CreatePanel(iconRect, "TooltipSigil",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(17f, 17f), Color.white, null, false);
+            _hudTooltipSigil = sigilRect.GetComponent<Image>();
+            _hudTooltipSigil.type = Image.Type.Simple;
+            _hudTooltipSigil.raycastTarget = false;
+            _hudTooltipSigil.enabled = false;
+
+            _hudTooltipTitle = UiFactory.CreateFixedText(tip, "TooltipTitle", font, 12, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.91f, 0.62f, 1f), "",
+                new Vector2(0f, 1f), new Vector2(50f, -10f), new Vector2(158f, 22f));
+            _hudTooltipTitle.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            _hudTooltipDetail = UiFactory.CreateFixedText(tip, "TooltipDetail", font, 11, FontStyle.Normal, TextAnchor.MiddleLeft,
+                new Color(0.86f, 0.91f, 0.98f, 1f), "",
+                new Vector2(0f, 0f), new Vector2(50f, 10f), new Vector2(158f, 20f));
+            _hudTooltipDetail.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            _hudTooltipRect = tip;
+            _hudTooltipGo = tip.gameObject;
+            _hudTooltipGo.SetActive(false);
+        }
+
+        private void ShowHudTooltip(RectTransform anchorTarget, Sprite icon, Color iconTint, string title, string detail, bool placeBelow, Sprite sigilOverlay = null)
+        {
+            if (_hudTooltipGo == null || _hudTooltipRect == null || _hudRoot == null || anchorTarget == null) return;
+
+            if (_hudTooltipIcon != null)
+            {
+                _hudTooltipIcon.sprite = icon != null ? icon : FantasyUiArt.CircleSprite;
+                _hudTooltipIcon.color = icon != null ? new Color(iconTint.r, iconTint.g, iconTint.b, 1f) : iconTint;
+            }
+            if (_hudTooltipSigil != null)
+            {
+                _hudTooltipSigil.sprite = sigilOverlay;
+                _hudTooltipSigil.enabled = sigilOverlay != null;
+            }
+            if (_hudTooltipTitle != null) _hudTooltipTitle.text = title ?? "";
+            if (_hudTooltipDetail != null) _hudTooltipDetail.text = detail ?? "";
+
+            Vector3 localPos = _hudRoot.InverseTransformPoint(anchorTarget.position);
+            Vector3 topEdgeInHud = _hudRoot.InverseTransformPoint(
+                anchorTarget.TransformPoint(new Vector3(0f, anchorTarget.rect.height * 0.5f, 0f)));
+            float halfTargetH = Mathf.Abs(topEdgeInHud.y - localPos.y);
+            float halfTipH = _hudTooltipRect.sizeDelta.y * 0.5f;
+            float halfTipW = _hudTooltipRect.sizeDelta.x * 0.5f;
+            float halfRootW = _hudRoot.rect.width * 0.5f;
+
+            float x = Mathf.Clamp(localPos.x, -halfRootW + halfTipW + 12f, halfRootW - halfTipW - 12f);
+            float y = placeBelow
+                ? (localPos.y - halfTargetH - halfTipH - 10f)
+                : (localPos.y + halfTargetH + halfTipH + 10f);
+
+            _hudTooltipRect.anchoredPosition = new Vector2(x, y);
+            _hudTooltipGo.transform.SetAsLastSibling();
+            _hudTooltipGo.SetActive(true);
+        }
+
+        private void HideHudTooltip()
+        {
+            if (_hudTooltipGo != null && _hudTooltipGo.activeSelf)
+                _hudTooltipGo.SetActive(false);
         }
 
         private void BuildTopPlates(Font font, Sprite orbSprite)
@@ -347,20 +710,21 @@ namespace ArcaneTavern.UI
             Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.90f);
             Color goldRim = new Color(0.88f, 0.72f, 0.34f, 0.78f);
 
-            // Top-Left Unified Match Info & Opponent Mana Plate
+            // Top-Left Unified Match Info & Opponent Mana Plate (1.20x scale)
             RectTransform topLeftPlate = UiFactory.CreatePanel(_hudRoot, "MatchClockAndOppManaPlate",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(24f, -18f), new Vector2(318f, 84f), plateBg, goldRim, false);
+                new Vector2(24f, -18f), new Vector2(344f, 98f), plateBg, goldRim, false);
+            topLeftPlate.localScale = Vector3.one * 1.20f;
             DressPlate(topLeftPlate);
             UiFactory.AddDepthShadow(topLeftPlate.gameObject);
 
             _roundTurnText = UiFactory.CreateFixedText(topLeftPlate, "RoundTurn", font, 14, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(1f, 0.89f, 0.56f, 1f), "รอบ 1 • T1",
-                new Vector2(0f, 1f), new Vector2(14f, -18f), new Vector2(102f, 24f));
+                new Vector2(0f, 1f), new Vector2(18f, -19f), new Vector2(106f, 24f));
 
             _chessClockText = UiFactory.CreateFixedText(topLeftPlate, "ChessClock", font, 12, FontStyle.Bold, TextAnchor.MiddleRight,
                 new Color(0.84f, 0.93f, 1f, 1f), "ตา 1:30  |  AI 15:00 · คุณ 15:00",
-                new Vector2(1f, 1f), new Vector2(-12f, -18f), new Vector2(196f, 24f));
+                new Vector2(1f, 1f), new Vector2(-16f, -19f), new Vector2(208f, 24f));
 
             // Subtle divider line inside Top-Left plate
             GameObject divGo = new GameObject("Divider");
@@ -369,25 +733,34 @@ namespace ArcaneTavern.UI
             divRect.anchorMin = new Vector2(0f, 1f);
             divRect.anchorMax = new Vector2(1f, 1f);
             divRect.pivot = new Vector2(0.5f, 1f);
-            divRect.anchoredPosition = new Vector2(0f, -38f);
-            divRect.sizeDelta = new Vector2(-24f, 1f);
+            divRect.anchoredPosition = new Vector2(0f, -40f);
+            divRect.sizeDelta = new Vector2(-28f, 1f);
             Image divImg = divGo.AddComponent<Image>();
             divImg.color = new Color(0.88f, 0.72f, 0.34f, 0.25f);
             divImg.raycastTarget = false;
 
             _oppManaTotalText = UiFactory.CreateFixedText(topLeftPlate, "OppManaTotal", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(0.76f, 0.89f, 1f, 1f), "✦ 0",
-                new Vector2(0f, 0f), new Vector2(14f, 22f), new Vector2(48f, 24f));
+                new Vector2(0f, 0f), new Vector2(18f, 29f), new Vector2(54f, 24f));
 
             for (int i = 0; i < 7; i++)
             {
+                int idx = i;
+                Color manaCol = StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]);
                 RectTransform cell = UiFactory.CreatePanel(topLeftPlate, $"OppCrystal_{ColorShort[i]}",
                     Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f),
-                    new Vector2(64f + i * 35f, 22f), new Vector2(28f, 36f), Color.clear, null, false);
-                _oppManaIcons[i] = AddBattleIcon(cell, "Crystal", i, 22f, new Vector2(0f, 7f),
-                    StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]));
-                _oppManaCounts[i] = UiFactory.CreateText(cell, "Val", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    DimValue, "0", Vector2.zero, new Vector2(1f, 0.43f), Vector2.zero, Vector2.zero);
+                    new Vector2(76f + i * 36.5f, 29f), new Vector2(33f, 44f), Color.clear, null, true);
+                _oppManaIcons[i] = AddManaCrystalIcon(cell, "Crystal", i, 22f, new Vector2(0f, 7f), manaCol);
+                _oppManaCounts[i] = CreateBadgeNumberPill(cell, font, new Vector2(0f, -12f), new Vector2(23f, 16f), 10, 8, DimValue, "0");
+                BindHoverTooltip(cell.gameObject, () =>
+                {
+                    Sprite sp = _oppManaIcons[idx] != null ? _oppManaIcons[idx].sprite : null;
+                    ShowHudTooltip(cell, sp, Color.white,
+                        $"มานาคู่ต่อสู้ (สี{ColorThai[idx]})",
+                        $"คงเหลือ: {_oppManaAvail[idx]}",
+                        placeBelow: true,
+                        sigilOverlay: GetElementalSigilSprite(idx));
+                });
             }
 
             // Top-Center Opponent Card-Back Fan (symmetrically tucked along top center-right)
@@ -441,38 +814,45 @@ namespace ArcaneTavern.UI
             Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.92f);
             Color goldRim = new Color(0.88f, 0.72f, 0.34f, 0.80f);
 
-            // Docked Graveyard Resource Shrine Bar above Player Hero Nameplate
+            // Docked Graveyard Resource Shrine Bar above Player Hero Nameplate (Style 2 Compact + Hover Tooltip, 1.20x scale)
             RectTransform resBar = UiFactory.CreatePanel(_hudRoot, "GraveyardResourceBar",
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(24f, 108f), new Vector2(382f, 52f), plateBg, goldRim, true);
+                new Vector2(24f, 102f), new Vector2(374f, 64f), plateBg, goldRim, true);
+            resBar.localScale = Vector3.one * 1.20f;
             DressPlate(resBar);
             UiFactory.AddDepthShadow(resBar.gameObject);
             for (int i = 0; i < 7; i++)
             {
+                int idx = i;
                 string colorKey = ColorOrder[i];
                 Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
-                _resBtns[i] = UiFactory.CreateButton(resBar, $"Res_{colorKey}", font, "0/1", 11,
-                    new Vector2(0f, 0.5f), new Vector2(9f + i * 52.5f, 0f), new Vector2(49f, 43f),
-                    new Color(0.10f, 0.12f, 0.18f), InkWhite, null, out _resBgs[i], out _resTexts[i]);
-                // Override anchor/pivot cleanly to left-middle inside bar
+                _resBtns[i] = UiFactory.CreateButton(resBar, $"Res_{colorKey}", font, "", 10,
+                    new Vector2(0f, 0.5f), new Vector2(16f + i * 49.5f, 0f), new Vector2(46f, 48f),
+                    new Color(0.10f, 0.12f, 0.18f), InkWhite, null, out _resBgs[i], out Text dummyResTxt);
+                Destroy(dummyResTxt.gameObject);
                 RectTransform rRect = _resBtns[i].GetComponent<RectTransform>();
                 rRect.anchorMin = new Vector2(0f, 0.5f);
                 rRect.anchorMax = new Vector2(0f, 0.5f);
                 rRect.pivot = new Vector2(0f, 0.5f);
-                rRect.anchoredPosition = new Vector2(9f + i * 52.5f, 0f);
+                rRect.anchoredPosition = new Vector2(16f + i * 49.5f, 0f);
                 DressPlate(rRect, TileSprite);
-                _resIcons[i] = AddBattleIcon(rRect, "ResourceSeal", ResourceSpriteStart + i, 17f, new Vector2(0f, 11f), c);
-                UiFactory.CreateText(rRect, "ResourceName", font, 10, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    Bronze, ResourceShort[i], new Vector2(0f, 0.24f), new Vector2(1f, 0.55f), Vector2.zero, Vector2.zero);
-                var resourceValue = _resTexts[i].rectTransform;
-                resourceValue.anchorMin = Vector2.zero;
-                resourceValue.anchorMax = new Vector2(1f, 0.30f);
-                resourceValue.offsetMin = Vector2.zero;
-                resourceValue.offsetMax = Vector2.zero;
-                _resTexts[i].transform.SetAsLastSibling();
+                _resIcons[i] = AddBattleIcon(rRect, "ResourceSeal", ResourceSpriteStart + i, 24f, new Vector2(0f, 7f), c);
+                _resTexts[i] = CreateBadgeNumberPill(rRect, font, new Vector2(0f, -13f), new Vector2(38f, 17f), 10, 8, DimValue, "0/1");
 
                 string captured = colorKey;
                 _resBtns[i].onClick.AddListener(() => OnGraveyardResourceClicked?.Invoke(captured));
+                BindHoverTooltip(rRect.gameObject, () =>
+                {
+                    Sprite sp = _resIcons[idx] != null ? _resIcons[idx].sprite : null;
+                    int cost = _resCost[idx] > 0 ? _resCost[idx] : 1;
+                    string detail = _resValid[idx]
+                        ? $"มีอยู่: {_resCount[idx]} / ใช้ {cost}  • กดเพื่อใช้งาน"
+                        : $"มีอยู่: {_resCount[idx]} / ใช้ {cost}";
+                    ShowHudTooltip(rRect, sp, Color.white,
+                        $"{ResourceShort[idx]} (สี{ColorThai[idx]})",
+                        detail,
+                        placeBelow: false);
+                });
             }
 
             // Player Nameplate + Sculpted Emerald-Gold Medallion + Compact Emote Trigger
@@ -528,7 +908,7 @@ namespace ArcaneTavern.UI
                     _hexManaBgs[i].type = Image.Type.Sliced;
                     _hexManaBgs[i].color = Color.white;
                 }
-                AddBattleIcon(pickRect, "ChoiceCrystal", i, 29f, new Vector2(0f, 8f), c);
+                AddManaCrystalIcon(pickRect, "ChoiceCrystal", i, 29f, new Vector2(0f, 8f), c);
                 manaLabel.rectTransform.anchorMax = new Vector2(1f, 0.34f);
                 manaLabel.rectTransform.offsetMin = Vector2.zero;
                 manaLabel.rectTransform.offsetMax = Vector2.zero;
@@ -552,46 +932,74 @@ namespace ArcaneTavern.UI
             Color plateBg = new Color(0.05f, 0.07f, 0.12f, 0.92f);
             Color goldRim = new Color(0.88f, 0.72f, 0.34f, 0.80f);
 
-            // 1. Unified Single Phase Stepper Rail (tracks active player turn cleanly)
+            // 1. Unified Single Phase Stepper Rail (tracks active player turn cleanly, 1.20x scale)
             RectTransform phaseRail = UiFactory.CreatePanel(_hudRoot, "UnifiedPhaseStepperRail",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 152f), new Vector2(372f, 28f), plateBg, goldRim, false);
+                new Vector2(-24f, 168f), new Vector2(386f, 28f), plateBg, goldRim, false);
+            phaseRail.localScale = Vector3.one * 1.20f;
 
             for (int i = 0; i < 6; i++)
             {
                 RectTransform seg = UiFactory.CreatePanel(phaseRail, $"PhaseSeg_{StepLabels[i]}",
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(8f + i * 60f, 0f), new Vector2(56f, 20f),
+                    new Vector2(7f + i * 62.5f, 0f), new Vector2(59f, 20f),
                     new Color(0.10f, 0.12f, 0.18f, 0.94f), new Color(0.42f, 0.48f, 0.60f, 0.45f), false);
                 _phaseRailPills[i] = seg.GetComponent<Image>();
                 _phaseRailTexts[i] = UiFactory.CreateText(seg, "Label", font, 11, FontStyle.Bold, TextAnchor.MiddleCenter,
                     new Color(0.76f, 0.82f, 0.90f, 1f), StepLabels[i], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             }
 
-            // 2. Player 7-Color Faceted Mana Crystal Dock
+            // 2. Player 7-Color Compact Mana Crystal Dock (Concept Style 2 + Hover Tooltip, 1.20x scale)
             RectTransform manaDock = UiFactory.CreatePanel(_hudRoot, "PlayerManaCrystalDock",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 88f), new Vector2(392f, 56f), plateBg, goldRim, false);
+                new Vector2(-24f, 84f), new Vector2(386f, 64f), plateBg, goldRim, false);
+            manaDock.localScale = Vector3.one * 1.20f;
             DressPlate(manaDock);
             UiFactory.AddDepthShadow(manaDock.gameObject);
 
-            _plyManaTotalText = UiFactory.CreateFixedText(manaDock, "ManaTotal", font, 16, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(0.56f, 0.92f, 1f, 1f), "✦ 0/0",
-                new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(68f, 28f));
+            RectTransform totalCrystalRect = UiFactory.CreatePanel(manaDock, "TotalManaCrystal",
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(24f, 0f), new Vector2(22f, 22f), Color.white, null, false);
+            Image totalCrystalImg = totalCrystalRect.GetComponent<Image>();
+            Sprite blueCrystalSp = BattleSprite(2, null);
+            totalCrystalImg.sprite = blueCrystalSp != null ? blueCrystalSp : FantasyUiArt.CircleSprite;
+            totalCrystalImg.color = blueCrystalSp != null ? Color.white : new Color(0.46f, 0.86f, 1f, 1f);
+            totalCrystalImg.raycastTarget = false;
+
+            _plyManaTotalText = UiFactory.CreateFixedText(manaDock, "ManaTotal", font, 15, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(0.95f, 0.98f, 1f, 1f), "0 / 0",
+                new Vector2(0f, 0.5f), new Vector2(40f, 0f), new Vector2(64f, 30f));
+            _plyManaTotalText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _plyManaTotalText.resizeTextForBestFit = true;
+            _plyManaTotalText.resizeTextMinSize = 10;
+            _plyManaTotalText.resizeTextMaxSize = 15;
+
+            RectTransform manaDiv = UiFactory.CreatePanel(manaDock, "HeaderDivider",
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(108f, 0f), new Vector2(1f, 34f), new Color(0.88f, 0.72f, 0.34f, 0.38f), null, false);
+            manaDiv.GetComponent<Image>().raycastTarget = false;
 
             for (int i = 0; i < 7; i++)
             {
+                int idx = i;
                 string colorKey = ColorOrder[i];
+                Color manaCol = StreamingCardCatalog.GetManaUnityColor(colorKey);
                 RectTransform cell = UiFactory.CreatePanel(manaDock, $"PlyCrystal_{colorKey}",
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(84f + i * 43f, 0f), new Vector2(39f, 47f), Color.clear, null, false);
-                _manaIcons[i] = AddBattleIcon(cell, "Crystal", i, 28f, new Vector2(0f, 7f),
-                    StreamingCardCatalog.GetManaUnityColor(colorKey));
-                _manaTexts[i] = UiFactory.CreateText(cell, "Val", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
-                    DimValue, "0/0", Vector2.zero, new Vector2(1f, 0.33f), Vector2.zero, Vector2.zero);
-                _manaTexts[i].resizeTextForBestFit = true;
-                _manaTexts[i].resizeTextMinSize = 9;
-                _manaTexts[i].resizeTextMaxSize = 12;
+                    new Vector2(117f + i * 36.5f, 0f), new Vector2(34f, 48f), Color.clear, null, true);
+                _manaCellBgs[i] = cell.GetComponent<Image>();
+                _manaIcons[i] = AddManaCrystalIcon(cell, "Crystal", i, 28f, new Vector2(0f, 6f), manaCol);
+                _manaTexts[i] = CreateBadgeNumberPill(cell, font, new Vector2(0f, -14f), new Vector2(24f, 17f), 11, 8, DimValue, "0");
+
+                BindHoverTooltip(cell.gameObject, () =>
+                {
+                    Sprite sp = _manaIcons[idx] != null ? _manaIcons[idx].sprite : null;
+                    ShowHudTooltip(cell, sp, Color.white,
+                        $"มานาสี{ColorThai[idx]}",
+                        $"มีอยู่: {_plyManaAvail[idx]} / {_plyManaMax[idx]}",
+                        placeBelow: false,
+                        sigilOverlay: GetElementalSigilSprite(idx));
+                });
             }
 
             // 3. Bottom-Right Action Row: Heroic Primary Command Plate + Combat/Turn Shortcuts
@@ -611,6 +1019,14 @@ namespace ArcaneTavern.UI
                 new Vector2(1f, 0f), new Vector2(-24f, 20f), new Vector2(210f, 58f),
                 out _primaryBg, out _primaryText);
             _primaryBtn.onClick.AddListener(() => OnPrimaryActionClicked?.Invoke());
+
+            // Ornate inner filigree frame accent matching Concept Image 2
+            RectTransform innerTrim = UiFactory.CreatePanel(_primaryBtn.transform, "InnerGoldFiligree",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, Color.clear, new Color(1f, 0.91f, 0.58f, 0.48f), false);
+            innerTrim.offsetMin = new Vector2(5f, 5f);
+            innerTrim.offsetMax = new Vector2(-5f, -5f);
+            if (_primaryText != null) _primaryText.transform.SetAsLastSibling();
 
             // Subtle PC hotkey hint on primary action plate
             _primaryHotkeyText = UiFactory.CreateFixedText(_primaryBtn.transform, "HotkeyHint", font, 11, FontStyle.Bold, TextAnchor.LowerRight,
@@ -637,12 +1053,43 @@ namespace ArcaneTavern.UI
             RectTransform root = UiFactory.CreatePanel(
                 _hudRoot, "CardHoverPreviewPanel",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(24f, 20f), new Vector2(268f, 404f),
+                new Vector2(24f, 44f), new Vector2(268f, 404f),
                 new Color(0.05f, 0.07f, 0.12f, 0.97f),
                 new Color(0.95f, 0.78f, 0.32f, 0.95f), false);
             UiFactory.AddDepthShadow(root.gameObject, 4f);
             _previewRoot = root.gameObject;
             _previewFace = new PaintedCardFace(root, font);
+
+            // Expanded long-effect overlay panel anchored below the hover preview card
+            RectTransform ovRect = UiFactory.CreatePanel(
+                root, "LongEffectOverlay",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -8f), new Vector2(296f, 118f),
+                new Color(0.05f, 0.06f, 0.11f, 0.97f),
+                new Color(0.92f, 0.76f, 0.36f, 0.92f), false);
+            UiFactory.AddDepthShadow(ovRect.gameObject, 3f);
+            var ovLayout = ovRect.gameObject.AddComponent<VerticalLayoutGroup>();
+            ovLayout.padding = new RectOffset(12, 12, 8, 9);
+            ovLayout.childControlWidth = true;
+            ovLayout.childControlHeight = true;
+            ovLayout.childForceExpandWidth = true;
+            ovLayout.childForceExpandHeight = false;
+            var ovFitter = ovRect.gameObject.AddComponent<ContentSizeFitter>();
+            ovFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            ovFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            Text ovText = UiFactory.CreateText(
+                ovRect, "OverflowRulesText", font, 13, FontStyle.Normal, TextAnchor.UpperLeft,
+                new Color(0.96f, 0.93f, 0.86f, 1f), "",
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            ovText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            ovText.verticalOverflow = VerticalWrapMode.Overflow;
+            ovText.lineSpacing = 1.08f;
+            ovText.supportRichText = true;
+            _previewOverflowText = ovText;
+            _previewOverflowPanel = ovRect.gameObject;
+            _previewOverflowPanel.SetActive(false);
+
             _previewRoot.SetActive(false);
         }
 
@@ -651,24 +1098,75 @@ namespace ArcaneTavern.UI
             RectTransform drawer = UiFactory.CreatePanel(
                 _hudRoot, "ActionLogDrawer",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -62f), new Vector2(332f, 410f),
-                new Color(0.05f, 0.07f, 0.12f, 0.96f),
+                new Vector2(-24f, -62f), new Vector2(348f, 446f),
+                new Color(0.05f, 0.06f, 0.11f, 0.96f),
                 new Color(0.84f, 0.68f, 0.34f, 0.88f), true);
             UiFactory.AddDepthShadow(drawer.gameObject, 4f);
             _logDrawer = drawer.gameObject;
 
-            UiFactory.CreateFixedText(drawer, "Header", font, 15, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.88f, 0.54f, 1f), "บันทึกการต่อสู้ (Action Log)", new Vector2(0f, 1f), new Vector2(14f, -18f), new Vector2(250f, 24f));
+            UiFactory.CreateFixedText(drawer, "Header", font, 14, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.88f, 0.54f, 1f), "บันทึกการต่อสู้ / Action Log", new Vector2(0f, 1f), new Vector2(14f, -14f), new Vector2(236f, 24f));
+
+            _logCountText = UiFactory.CreateFixedText(drawer, "LogCount", font, 13, FontStyle.Bold, TextAnchor.MiddleRight,
+                new Color(0.74f, 0.78f, 0.86f, 0.92f), "0", new Vector2(1f, 1f), new Vector2(-46f, -14f), new Vector2(44f, 24f));
 
             Button closeBtn = UiFactory.CreateButton(drawer, "Close", font, "✕", 14, new Vector2(1f, 1f), new Vector2(-10f, -8f),
                 new Vector2(28f, 28f), new Color(0.35f, 0.12f, 0.14f, 0.92f), Color.white, null, out _, out _);
-            closeBtn.onClick.AddListener(() => _logDrawer.SetActive(false));
+            closeBtn.onClick.AddListener(() =>
+            {
+                HideHoverPreview();
+                _logDrawer.SetActive(false);
+            });
 
-            _logContentText = UiFactory.CreateText(drawer, "Lines", font, 12, FontStyle.Normal, TextAnchor.UpperLeft,
-                new Color(0.88f, 0.91f, 0.96f, 1f), "รอเริ่มแมตช์...",
-                new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.90f), Vector2.zero, Vector2.zero);
-            _logContentText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _logContentText.verticalOverflow = VerticalWrapMode.Truncate;
+            // Scrollable viewport for interactive Action Log card rows
+            GameObject scrollGo = new GameObject("LogScrollView", typeof(RectTransform));
+            scrollGo.transform.SetParent(drawer, false);
+            RectTransform scrollRectTf = (RectTransform)scrollGo.transform;
+            scrollRectTf.anchorMin = new Vector2(0f, 0f);
+            scrollRectTf.anchorMax = new Vector2(1f, 1f);
+            scrollRectTf.offsetMin = new Vector2(10f, 10f);
+            scrollRectTf.offsetMax = new Vector2(-10f, -44f);
+            Image scrollBg = scrollGo.AddComponent<Image>();
+            scrollBg.color = new Color(0f, 0f, 0f, 0.01f);
+            scrollBg.raycastTarget = true;
+            scrollGo.AddComponent<RectMask2D>();
+
+            ScrollRect sr = scrollGo.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.scrollSensitivity = 28f;
+            sr.viewport = scrollRectTf;
+            _logScrollRect = sr;
+
+            GameObject contentGo = new GameObject("Content", typeof(RectTransform));
+            contentGo.transform.SetParent(scrollRectTf, false);
+            RectTransform contentTf = (RectTransform)contentGo.transform;
+            contentTf.anchorMin = new Vector2(0f, 1f);
+            contentTf.anchorMax = new Vector2(1f, 1f);
+            contentTf.pivot = new Vector2(0.5f, 1f);
+            contentTf.anchoredPosition = Vector2.zero;
+            contentTf.sizeDelta = Vector2.zero;
+
+            VerticalLayoutGroup vlg = contentGo.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 6f;
+            vlg.padding = new RectOffset(2, 2, 2, 4);
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            ContentSizeFitter csf = contentGo.AddComponent<ContentSizeFitter>();
+            csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            sr.content = contentTf;
+            _logListContent = contentTf;
+
+            Text emptyHint = UiFactory.CreateFixedText(scrollRectTf, "EmptyHint", font, 12, FontStyle.Normal, TextAnchor.UpperLeft,
+                new Color(0.68f, 0.72f, 0.80f, 0.85f), "รอเริ่มแมตช์... (ชี้ที่แถวการ์ดเพื่อดูรายละเอียด)",
+                new Vector2(0f, 1f), new Vector2(6f, -6f), new Vector2(310f, 24f));
+            _logEmptyHintGo = emptyHint.gameObject;
 
             _logDrawer.SetActive(false);
         }
@@ -782,7 +1280,7 @@ namespace ArcaneTavern.UI
 
             RectTransform modal = UiFactory.CreatePanel(backdropRect, "MatchMenuModal",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(436f, 412f),
+                Vector2.zero, new Vector2(436f, 468f),
                 new Color(0.05f, 0.07f, 0.13f, 0.98f), goldRim, true);
             UiFactory.AddDepthShadow(modal.gameObject, 6f);
 
@@ -825,6 +1323,16 @@ namespace ArcaneTavern.UI
                 new Color(0.12f, 0.28f, 0.22f, 0.96f), new Color(0.84f, 0.98f, 0.90f, 1f), goldRim, out _menuAutoPickBg, out _menuAutoPickText);
             _menuAutoPickBtn.onClick.AddListener(ToggleAutoPick);
 
+            _resyncBtn = UiFactory.CreateButton(modal, "MenuResyncBtn", font, ArcaneLocale.T("🔄 รีซิงก์สถานะ (Resync)", "🔄 Resync Match State"), 13,
+                new Vector2(0.5f, 1f), new Vector2(0f, -294f), new Vector2(396f, 38f),
+                new Color(0.14f, 0.26f, 0.42f, 0.98f), new Color(0.86f, 0.95f, 1f, 1f), new Color(0.42f, 0.78f, 1f, 0.88f),
+                out _, out _resyncBtnText);
+            _resyncBtn.onClick.AddListener(() =>
+            {
+                _audioMixerPopoverGo.SetActive(false);
+                OnResyncClicked?.Invoke();
+            });
+
             // Resume & Concede Actions
             Button resumeBtn = UiFactory.CreateGoldActionButton(modal, "ResumeBtn", font, ArcaneLocale.T("กลับสู่เกม [Esc]", "Resume [Esc]"), 14,
                 new Vector2(0f, 0f), new Vector2(20f, 44f), new Vector2(196f, 44f), out _, out _);
@@ -859,6 +1367,315 @@ namespace ArcaneTavern.UI
                 _audioMixerPopoverGo.transform.SetAsLastSibling();
                 RefreshAudioMixerVisuals();
             }
+        }
+
+        private void BuildConnectionBanner(Font font)
+        {
+            RectTransform bar = UiFactory.CreatePanel(_hudRoot, "ConnectionBanner",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -64f), new Vector2(560f, 46f),
+                new Color(0.16f, 0.06f, 0.06f, 0.96f), new Color(0.96f, 0.48f, 0.30f, 0.96f), true);
+            UiFactory.AddDepthShadow(bar.gameObject, 4f);
+            _connBannerGo = bar.gameObject;
+
+            _connBannerText = UiFactory.CreateFixedText(bar, "ConnMsg", font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, 0.90f, 0.74f, 1f), "⚠ ขาดการเชื่อมต่อ...",
+                new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(320f, 28f));
+
+            GameObject actionsGo = new GameObject("ConnActions");
+            actionsGo.transform.SetParent(bar, false);
+            RectTransform actRect = actionsGo.AddComponent<RectTransform>();
+            actRect.anchorMin = Vector2.zero;
+            actRect.anchorMax = Vector2.one;
+            actRect.offsetMin = Vector2.zero;
+            actRect.offsetMax = Vector2.zero;
+            _connBannerActionsGo = actionsGo;
+
+            Button retryBtn = UiFactory.CreateButton(actRect, "ReconnectNowBtn", font, ArcaneLocale.T("เชื่อมต่อใหม่", "Reconnect"), 12,
+                new Vector2(1f, 0.5f), new Vector2(-118f, 0f), new Vector2(98f, 30f),
+                new Color(0.18f, 0.48f, 0.78f, 0.98f), Color.white, new Color(0.56f, 0.88f, 1f, 0.9f), out _, out _);
+            retryBtn.onClick.AddListener(() => OnReconnectNowClicked?.Invoke());
+
+            Button lobbyBtn = UiFactory.CreateButton(actRect, "ReturnLobbyBtn", font, ArcaneLocale.T("กลับล็อบบี้", "Lobby"), 12,
+                new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(96f, 30f),
+                new Color(0.42f, 0.14f, 0.14f, 0.98f), Color.white, new Color(0.96f, 0.50f, 0.42f, 0.9f), out _, out _);
+            lobbyBtn.onClick.AddListener(() => OnReturnToLobbyClicked?.Invoke());
+
+            _connBannerActionsGo.SetActive(false);
+            _connBannerGo.SetActive(false);
+        }
+
+        public void SetConnectionBanner(bool visible, string message, bool showActions)
+        {
+            if (_connBannerGo == null) return;
+            _connBannerGo.SetActive(visible);
+            if (!visible) return;
+            if (_connBannerText != null && !string.IsNullOrEmpty(message))
+                _connBannerText.text = message;
+            if (_connBannerActionsGo != null)
+                _connBannerActionsGo.SetActive(showActions);
+            _connBannerGo.transform.SetAsLastSibling();
+        }
+
+        private void BuildGameFeelAndCombatPreviewOverlays(Font font)
+        {
+            // 1. Full-screen non-raycastable Red Vignette for Hero Hit Flash
+            const int vSize = 128;
+            _heroHitVignetteTex = new Texture2D(vSize, vSize, TextureFormat.RGBA32, false)
+            {
+                name = "HUD_HeroHitVignette",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var vPixels = new Color32[vSize * vSize];
+            float vHalf = vSize * 0.5f;
+            for (int y = 0; y < vSize; y++)
+            {
+                float ny = ((y + 0.5f) - vHalf) / vHalf;
+                for (int x = 0; x < vSize; x++)
+                {
+                    float nx = ((x + 0.5f) - vHalf) / vHalf;
+                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                    float edge = Mathf.Clamp01((dist - 0.52f) / 0.72f);
+                    float a = edge * edge;
+                    vPixels[y * vSize + x] = new Color(0.92f, 0.06f, 0.08f, a);
+                }
+            }
+            _heroHitVignetteTex.SetPixels32(vPixels);
+            _heroHitVignetteTex.Apply(false, true);
+
+            GameObject vigGo = new GameObject("HeroHitVignette", typeof(RectTransform));
+            vigGo.transform.SetParent(_hudRoot, false);
+            RectTransform vigRect = (RectTransform)vigGo.transform;
+            vigRect.anchorMin = Vector2.zero;
+            vigRect.anchorMax = Vector2.one;
+            vigRect.offsetMin = Vector2.zero;
+            vigRect.offsetMax = Vector2.zero;
+            _heroHitVignetteImage = vigGo.AddComponent<Image>();
+            _heroHitVignetteImage.sprite = Sprite.Create(_heroHitVignetteTex, new Rect(0, 0, vSize, vSize), new Vector2(0.5f, 0.5f), 100f);
+            _heroHitVignetteImage.color = new Color(1f, 1f, 1f, 0f);
+            _heroHitVignetteImage.raycastTarget = false;
+            vigGo.SetActive(false);
+
+            // 2. Legendary Entrance Banner (Top-Center golden banner)
+            RectTransform legRect = UiFactory.CreatePanel(_hudRoot, "LegendaryEntranceBanner",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -112f), new Vector2(460f, 52f),
+                new Color(0.08f, 0.06f, 0.04f, 0.94f), new Color(1.0f, 0.84f, 0.26f, 0.98f), false);
+            DressPlate(legRect);
+            UiFactory.AddDepthShadow(legRect.gameObject, 4f);
+            _legendaryBannerCg = legRect.gameObject.AddComponent<CanvasGroup>();
+            _legendaryBannerCg.blocksRaycasts = false;
+            _legendaryBannerText = UiFactory.CreateText(legRect, "Text", font, 17, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Color(1.0f, 0.90f, 0.42f, 1f), "", Vector2.zero, Vector2.one, new Vector2(16f, 4f), new Vector2(-16f, -4f));
+            _legendaryBannerGo = legRect.gameObject;
+            _legendaryBannerGo.SetActive(false);
+
+            // 3. Combat Predicted Hero Damage Pills near Opponent & Player Hero Medallions
+            RectTransform oppDmg = UiFactory.CreatePill(_hudRoot, "OppPredictedDmgPill",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(-282f, -104f), new Vector2(118f, 28f),
+                new Color(0.44f, 0.06f, 0.09f, 0.96f), new Color(1.0f, 0.44f, 0.34f, 0.96f), false);
+            _oppPredictedDmgText = UiFactory.CreateText(oppDmg, "Val", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
+                Color.white, "⚔ -0", Vector2.zero, Vector2.one, new Vector2(6f, 1f), new Vector2(-6f, -1f));
+            _oppPredictedDmgGo = oppDmg.gameObject;
+            _oppPredictedDmgGo.SetActive(false);
+
+            RectTransform plyDmg = UiFactory.CreatePill(_hudRoot, "PlyPredictedDmgPill",
+                new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(220f, 94f), new Vector2(118f, 28f),
+                new Color(0.48f, 0.05f, 0.08f, 0.96f), new Color(1.0f, 0.38f, 0.32f, 0.96f), false);
+            _plyPredictedDmgText = UiFactory.CreateText(plyDmg, "Val", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
+                Color.white, "⚔ -0", Vector2.zero, Vector2.one, new Vector2(6f, 1f), new Vector2(-6f, -1f));
+            _plyPredictedDmgGo = plyDmg.gameObject;
+            _plyPredictedDmgGo.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_heroHitVignetteTex != null) Destroy(_heroHitVignetteTex);
+        }
+
+        public void TriggerHeroHitFlash(int damageAmount)
+        {
+            if (_heroHitVignetteImage == null || damageAmount <= 0) return;
+            EnsureBuilt();
+            if (_heroHitFlashRoutine != null) StopCoroutine(_heroHitFlashRoutine);
+            _heroHitFlashRoutine = StartCoroutine(CoHeroHitFlash(damageAmount));
+        }
+
+        private IEnumerator CoHeroHitFlash(int damageAmount)
+        {
+            float peakAlpha = Mathf.Lerp(0.36f, 0.72f, Mathf.Clamp01(damageAmount / 10f));
+            _heroHitVignetteImage.gameObject.SetActive(true);
+            _heroHitVignetteImage.transform.SetAsLastSibling();
+            _heroHitVignetteImage.color = new Color(1f, 1f, 1f, peakAlpha);
+
+            float duration = 0.40f;
+            float elapsed = 0f;
+            while (elapsed < duration && _heroHitVignetteImage != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                _heroHitVignetteImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(peakAlpha, 0f, t * t));
+                yield return null;
+            }
+
+            if (_heroHitVignetteImage != null)
+            {
+                _heroHitVignetteImage.color = new Color(1f, 1f, 1f, 0f);
+                _heroHitVignetteImage.gameObject.SetActive(false);
+            }
+            _heroHitFlashRoutine = null;
+        }
+
+        public void ShowLegendaryEntranceBanner(string cardName)
+        {
+            if (_legendaryBannerGo == null || _legendaryBannerText == null || string.IsNullOrEmpty(cardName)) return;
+            EnsureBuilt();
+            if (_legendaryBannerRoutine != null) StopCoroutine(_legendaryBannerRoutine);
+            _legendaryBannerRoutine = StartCoroutine(CoLegendaryBanner(cardName));
+        }
+
+        private IEnumerator CoLegendaryBanner(string cardName)
+        {
+            _legendaryBannerGo.SetActive(true);
+            _legendaryBannerGo.transform.SetAsLastSibling();
+            _legendaryBannerText.text = $"★  LEGENDARY  •  {cardName}  ★";
+
+            for (float e = 0f; e < 0.15f; e += Time.deltaTime)
+            {
+                if (_legendaryBannerCg != null) _legendaryBannerCg.alpha = Mathf.Clamp01(e / 0.15f);
+                yield return null;
+            }
+            if (_legendaryBannerCg != null) _legendaryBannerCg.alpha = 1f;
+
+            yield return new WaitForSeconds(1.15f);
+
+            for (float e = 0f; e < 0.30f; e += Time.deltaTime)
+            {
+                if (_legendaryBannerCg != null) _legendaryBannerCg.alpha = 1f - Mathf.Clamp01(e / 0.30f);
+                yield return null;
+            }
+            _legendaryBannerGo.SetActive(false);
+            _legendaryBannerRoutine = null;
+        }
+
+        public void SetCombatHeroDamagePreview(int playerHeroDmg, int opponentHeroDmg, int currentPlayerHp, int currentOppHp)
+        {
+            if (_plyPredictedDmgGo != null && _plyPredictedDmgText != null)
+            {
+                bool showPly = playerHeroDmg > 0;
+                _plyPredictedDmgGo.SetActive(showPly);
+                if (showPly)
+                {
+                    bool lethal = currentPlayerHp > 0 && playerHeroDmg >= currentPlayerHp;
+                    _plyPredictedDmgText.text = lethal ? $"☠ -{playerHeroDmg}!" : $"⚔ -{playerHeroDmg}";
+                }
+            }
+            if (_oppPredictedDmgGo != null && _oppPredictedDmgText != null)
+            {
+                bool showOpp = opponentHeroDmg > 0;
+                _oppPredictedDmgGo.SetActive(showOpp);
+                if (showOpp)
+                {
+                    bool lethal = currentOppHp > 0 && opponentHeroDmg >= currentOppHp;
+                    _oppPredictedDmgText.text = lethal ? $"☠ -{opponentHeroDmg}!" : $"⚔ -{opponentHeroDmg}";
+                }
+            }
+        }
+
+        public void SetManaSpendPreview(EngineCardDefinition def, int? effectiveCost, ServerPlayerState ply)
+        {
+            ClearManaSpendPreview();
+            if (def == null || ply?.manaPool == null) return;
+
+            int totalAvail = 0;
+            for (int i = 0; i < 7; i++)
+            {
+                if (ply.manaPool.TryGetValue(ColorOrder[i], out int av))
+                    totalAvail += Mathf.Max(0, av);
+            }
+
+            int totalCost = effectiveCost ?? def.cost;
+            int coloredAssigned = 0;
+            if (def.manaCost?.colored != null)
+            {
+                for (int i = 0; i < 7; i++)
+                {
+                    string cKey = ColorOrder[i];
+                    if (def.manaCost.colored.TryGetValue(cKey, out int need) && need > 0)
+                    {
+                        coloredAssigned += need;
+                        int avail = 0;
+                        ply.manaPool.TryGetValue(cKey, out avail);
+                        _manaPreviewState[i] = avail >= need ? 1 : 2;
+                        _hasManaPreviewActive = true;
+                    }
+                }
+            }
+
+            // Highlight generic / primary card color or shortfall if total cost exceeds available pool
+            int genericLeft = Mathf.Max(0, totalCost - coloredAssigned);
+            if (genericLeft > 0)
+            {
+                bool totalAffordable = totalAvail >= totalCost;
+                bool markedAny = false;
+                if (!string.IsNullOrEmpty(def.color))
+                {
+                    for (int i = 0; i < 7; i++)
+                    {
+                        if (ColorOrder[i] == def.color && _manaPreviewState[i] == 0)
+                        {
+                            ply.manaPool.TryGetValue(ColorOrder[i], out int av);
+                            if (av > 0 || !totalAffordable)
+                            {
+                                _manaPreviewState[i] = totalAffordable ? 1 : 2;
+                                _hasManaPreviewActive = true;
+                                markedAny = true;
+                            }
+                        }
+                    }
+                }
+                if (!markedAny)
+                {
+                    for (int i = 0; i < 7; i++)
+                    {
+                        if (_manaPreviewState[i] != 0) continue;
+                        ply.manaPool.TryGetValue(ColorOrder[i], out int av);
+                        if (av > 0)
+                        {
+                            _manaPreviewState[i] = totalAffordable ? 1 : 2;
+                            _hasManaPreviewActive = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        public void ClearManaSpendPreview()
+        {
+            _hasManaPreviewActive = false;
+            for (int i = 0; i < 7; i++)
+            {
+                _manaPreviewState[i] = 0;
+                if (_manaCellBgs[i] != null) _manaCellBgs[i].color = Color.clear;
+            }
+        }
+
+        private static string FormatUnplayableReason(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return string.Empty;
+            string low = raw.ToLowerInvariant();
+            if (low.Contains("mana") || low.Contains("cost")) return ArcaneLocale.T("มานาไม่เพียงพอ", "Not enough mana");
+            if (low.Contains("board") && low.Contains("full")) return ArcaneLocale.T("สนามเต็มแล้ว (7/7)", "Board is full (7/7)");
+            if (low.Contains("target")) return ArcaneLocale.T("ยังไม่มีเป้าหมายที่ถูกต้อง", "No valid target available");
+            if (low.Contains("phase") || low.Contains("step") || low.Contains("main")) return ArcaneLocale.T("ใช้ไม่ได้ในเฟสปัจจุบัน", "Cannot play in current phase");
+            if (low.Contains("turn") || low.Contains("priority")) return ArcaneLocale.T("ยังไม่ถึงจังหวะของคุณ", "Not your priority");
+            if (low.Contains("combat")) return ArcaneLocale.T("ใช้ได้เฉพาะช่วงการต่อสู้", "Combat only");
+            if (low.Contains("graveyard")) return ArcaneLocale.T("เงื่อนไขในสุสานยังไม่ครบ", "Graveyard requirement not met");
+            return raw;
         }
 
         public void ShowOpponentCardReveal(string cardId, string actionLabel, float duration = 2.2f)
@@ -918,7 +1735,7 @@ namespace ArcaneTavern.UI
             RectTransform objRoot = UiFactory.CreatePanel(
                 _hudRoot, "PveObjectiveBanner",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(24f, -110f), new Vector2(360f, 60f),
+                new Vector2(24f, -146f), new Vector2(360f, 60f),
                 panelBg, goldRim, false);
             UiFactory.AddDepthShadow(objRoot.gameObject);
             _pveObjectiveGo = objRoot.gameObject;
@@ -1085,7 +1902,10 @@ namespace ArcaneTavern.UI
             RectTransform root = UiFactory.CreatePanel(parent, name, anchor, anchor, new Vector2(0.5f, 0.5f),
                 anchoredPos, new Vector2(size, size), fillCol, null, true);
             Image bg = root.GetComponent<Image>();
-            Sprite crest = BattleSprite(crestIndex, null);
+            bool isPlayer = name.Contains("Player");
+            Sprite hovlHeroGem = Resources.Load<Sprite>(isPlayer ? "HovlVfx/HeroGem_Player" : "HovlVfx/HeroGem_Opponent");
+            Sprite hovlArmorGem = Resources.Load<Sprite>("HovlVfx/HeroGem_Armor");
+            Sprite crest = hovlHeroGem != null ? hovlHeroGem : BattleSprite(crestIndex, null);
             bg.sprite = crest != null ? crest : FantasyUiArt.CircleSprite;
             if (crest != null) bg.color = Color.white;
             bg.type = Image.Type.Simple;
@@ -1105,7 +1925,20 @@ namespace ArcaneTavern.UI
             {
                 // Keep the existing target glow behind the crest artwork.
                 glowRect.SetAsFirstSibling();
-                crestImage = AddBattleIcon(root, "EngravedCrest", crestIndex, size, Vector2.zero, fillCol);
+                if (hovlHeroGem != null)
+                {
+                    RectTransform gemRect = UiFactory.CreatePanel(root, "EngravedCrest",
+                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        Vector2.zero, new Vector2(size * 0.96f, size * 1.18f), Color.white, null, false);
+                    crestImage = gemRect.GetComponent<Image>();
+                    crestImage.sprite = hovlHeroGem;
+                    crestImage.preserveAspect = true;
+                    crestImage.raycastTarget = false;
+                }
+                else
+                {
+                    crestImage = AddBattleIcon(root, "EngravedCrest", crestIndex, size, Vector2.zero, fillCol);
+                }
                 // The visible crest stays a child so the targeting halo is not painted over it.
                 bg.color = Color.clear;
             }
@@ -1131,26 +1964,34 @@ namespace ArcaneTavern.UI
             UiFactory.ApplyButtonTransition(btn);
 
             hpTxt = UiFactory.CreateText(root, "HP", font, Mathf.RoundToInt(size * 0.36f), FontStyle.Bold, TextAnchor.MiddleCenter,
-                InkWhite, initialHp, Vector2.zero, new Vector2(1f, crest == null ? 1f : 0.70f), Vector2.zero, Vector2.zero);
+                InkWhite, initialHp, Vector2.zero, new Vector2(1f, (crest == null || hovlHeroGem != null) ? 1f : 0.70f), Vector2.zero, Vector2.zero);
             Outline o = hpTxt.gameObject.AddComponent<Outline>();
             o.effectColor = new Color(0f, 0f, 0f, 0.94f);
             o.effectDistance = new Vector2(1.6f, -1.6f);
 
             RectTransform armorRect = UiFactory.CreatePanel(root, "ArmorBadge", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f),
-                new Vector2(-4f, 6f), new Vector2(28f, 30f), new Color(0.18f, 0.26f, 0.42f, 0.98f), null, false);
-            Sprite shield = BattleSprite(ShieldSprite, null);
-            armorRect.GetComponent<Image>().sprite = shield != null ? shield : FantasyUiArt.CircleSprite;
-            if (shield != null) armorRect.GetComponent<Image>().color = Color.white;
-            armorRect.GetComponent<Image>().type = Image.Type.Simple;
+                new Vector2(-4f, 6f), new Vector2(28f, 32f), new Color(0.18f, 0.26f, 0.42f, 0.98f), null, false);
+            Sprite shield = hovlArmorGem != null ? hovlArmorGem : BattleSprite(ShieldSprite, null);
+            Image armorImg = armorRect.GetComponent<Image>();
+            armorImg.sprite = shield != null ? shield : FantasyUiArt.CircleSprite;
+            if (shield != null) armorImg.color = Color.white;
+            armorImg.type = Image.Type.Simple;
+            armorImg.preserveAspect = hovlArmorGem != null;
             armorGo = armorRect.gameObject;
             armorTxt = UiFactory.CreateText(armorRect, "Val", font, 12, FontStyle.Bold, TextAnchor.MiddleCenter,
                 Color.white, "0", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Outline armorOut = armorTxt.gameObject.AddComponent<Outline>();
+            armorOut.effectColor = new Color(0f, 0f, 0f, 0.94f);
+            armorOut.effectDistance = new Vector2(1.4f, -1.4f);
             armorGo.SetActive(false);
         }
 
-        public void SyncState(ServerGameState state, ProjectedPlayOptionsDto opts, string opponentDisplayName)
+        public void SyncState(ServerGameState state, ProjectedPlayOptionsDto opts, string opponentDisplayName, bool interactionBlocked = false, string blockedLabel = null)
         {
             if (state == null || state.players == null) return;
+            if (state.turnNumber > 0) _lastTurnNumber = state.turnNumber;
+            _interactionBlocked = interactionBlocked;
+            _interactionBlockedLabel = blockedLabel;
             EnsureBuilt();
             SetVisible(true);
 
@@ -1189,6 +2030,7 @@ namespace ArcaneTavern.UI
                 {
                     int avail = 0;
                     ai.manaPool?.TryGetValue(ColorOrder[i], out avail);
+                    _oppManaAvail[i] = avail;
                     oppTotalMana += avail;
                     PaintMana(_oppManaIcons[i], _oppManaCounts[i], avail, 0, false);
                 }
@@ -1234,12 +2076,14 @@ namespace ArcaneTavern.UI
                     int avail = 0, max = 0;
                     ply.manaPool?.TryGetValue(cKey, out avail);
                     ply.maxManaPool?.TryGetValue(cKey, out max);
+                    _plyManaAvail[i] = avail;
+                    _plyManaMax[i] = max;
                     totalAvail += avail;
                     totalMax += max;
 
-                    PaintMana(_manaIcons[i], _manaTexts[i], avail, max, true);
+                    PaintMana(_manaIcons[i], _manaTexts[i], avail, max, false);
                 }
-                if (_plyManaTotalText != null) _plyManaTotalText.text = $"✦ {totalAvail}/{totalMax}";
+                if (_plyManaTotalText != null) _plyManaTotalText.text = $"{totalAvail} / {totalMax}";
 
                 for (int i = 0; i < 7; i++)
                 {
@@ -1247,9 +2091,12 @@ namespace ArcaneTavern.UI
                     int count = 0;
                     ply.resources?.TryGetValue(cKey, out count);
                     ProjectedUsableResourceSummary resMeta = GetUsableSummary(opts, cKey);
+                    _resCount[i] = count;
+                    _resCost[i] = resMeta.cost > 0 ? resMeta.cost : 1;
+                    _resValid[i] = resMeta.valid;
                     if (_resTexts[i] != null)
                     {
-                        _resTexts[i].text = $"{count}/{(resMeta.cost > 0 ? resMeta.cost : 1)}";
+                        _resTexts[i].text = $"{count}/{_resCost[i]}";
                         _resTexts[i].color = resMeta.valid ? InkWhite : DimValue;
                     }
                     if (_resBtns[i] != null) _resBtns[i].interactable = resMeta.valid;
@@ -1346,11 +2193,15 @@ namespace ArcaneTavern.UI
 
         private void UpdatePrimaryButtons(ServerGameState state, ProjectedPlayOptionsDto opts)
         {
-            bool canAct = state.phase == "PLAYING" && _actingSeat == "player" &&
+            bool canAct = !_interactionBlocked && state.phase == "PLAYING" && _actingSeat == "player" &&
                           state.pendingBoardKeepChoice == null && state.pendingDrawHandChoice == null;
 
-            string primaryLbl = "รอคู่ต่อสู้...";
-            Color bgCol = new Color(0.22f, 0.25f, 0.32f, 0.92f);
+            string primaryLbl = _interactionBlocked
+                ? (string.IsNullOrEmpty(_interactionBlockedLabel) ? "กำลังดำเนินการ..." : _interactionBlockedLabel)
+                : "รอคู่ต่อสู้...";
+            Color bgCol = _interactionBlocked
+                ? new Color(0.28f, 0.22f, 0.22f, 0.92f)
+                : new Color(0.22f, 0.25f, 0.32f, 0.92f);
             Color txtCol = new Color(0.84f, 0.86f, 0.90f, 1f);
             bool primaryEnabled = canAct;
 
@@ -1375,7 +2226,7 @@ namespace ArcaneTavern.UI
                         }
                         else
                         {
-                            primaryLbl = "จบเทิร์น";
+                            primaryLbl = "⚔ จบเทิร์น";
                             bgCol = new Color(0.92f, 0.72f, 0.18f, 0.98f);
                             txtCol = new Color(0.08f, 0.05f, 0.02f, 1f);
                         }
@@ -1397,7 +2248,7 @@ namespace ArcaneTavern.UI
                         txtCol = Color.white;
                         break;
                     case "MAIN_2":
-                        primaryLbl = "จบเทิร์น";
+                        primaryLbl = "⚔ จบเทิร์น";
                         bgCol = new Color(0.88f, 0.64f, 0.16f, 0.98f);
                         txtCol = new Color(0.08f, 0.05f, 0.02f, 1f);
                         break;
@@ -1483,64 +2334,237 @@ namespace ArcaneTavern.UI
             if (show) _promptText.text = msg;
         }
 
-        public void ShowHoverPreview(string cardId, ServerMinionInstance minion = null, ProjectedEffectiveStatsDto effStats = null, int? costOverride = null)
+        public void ShowHoverPreview(string cardId, ServerMinionInstance minion = null, ProjectedEffectiveStatsDto effStats = null, int? costOverride = null, string unplayableReason = null)
         {
             if (_previewRoot == null || string.IsNullOrEmpty(cardId) || cardId == "hidden_card") return;
             EngineCardDefinition def = StreamingCardCatalog.GetCard(cardId);
             if (def == null) return;
 
+            var activeKeywords = effStats?.keywords ?? minion?.keywords ?? def.keywords;
             _previewRoot.SetActive(true);
             _previewFace.Bind(def, effStats?.attack ?? minion?.attack,
                 effStats?.health ?? minion?.health, effStats?.armor ?? minion?.armor,
-                effStats?.keywords ?? minion?.keywords, costOverride: costOverride);
+                activeKeywords, costOverride: costOverride);
+            if (_previewOverflowPanel != null && _previewOverflowText != null)
+            {
+                string glossary = PaintedCardFace.GetKeywordGlossarySummary(activeKeywords);
+                bool hasReason = !string.IsNullOrEmpty(unplayableReason);
+                bool hasLong = _previewFace.HasLongRules && !string.IsNullOrEmpty(_previewFace.FullRulesText);
+                bool hasGlossary = !string.IsNullOrEmpty(glossary);
+                bool showOverlay = hasReason || hasLong || hasGlossary;
+
+                _previewOverflowPanel.SetActive(showOverlay);
+                if (showOverlay)
+                {
+                    var sb = new StringBuilder(192);
+                    if (hasReason)
+                        sb.Append($"<color=#FF7878><b>✕ {FormatUnplayableReason(unplayableReason)}</b></color>");
+                    if (hasLong)
+                    {
+                        if (sb.Length > 0) sb.Append('\n');
+                        sb.Append($"<color=#F2C96B><b>{ArcaneLocale.GetCardName(def)}</b></color>\n{_previewFace.FullRulesText}");
+                    }
+                    if (hasGlossary)
+                    {
+                        if (sb.Length > 0) sb.Append('\n');
+                        sb.Append(glossary);
+                    }
+                    _previewOverflowText.text = sb.ToString();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(_previewOverflowPanel.GetComponent<RectTransform>());
+                }
+            }
         }
 
         public void HideHoverPreview()
         {
+            if (_previewOverflowPanel != null && _previewOverflowPanel.activeSelf)
+                _previewOverflowPanel.SetActive(false);
             if (_previewRoot != null && _previewRoot.activeSelf)
                 _previewRoot.SetActive(false);
         }
 
+        private struct ParsedLogEntry
+        {
+            public string ActorLabel;
+            public string Side; // "player", "ai", "system"
+            public string Message;
+            public string CardId;
+            public int Turn;
+        }
+
         public void AppendActionLogLines(IReadOnlyList<GameEventDto> events)
         {
-            if (events == null || events.Count == 0 || _logContentText == null) return;
+            if (events == null || events.Count == 0 || _logListContent == null) return;
+
+            var playedCardsInBatch = new HashSet<string>();
             for (int i = 0; i < events.Count; i++)
             {
-                string line = TranslateEvent(events[i]);
-                if (string.IsNullOrEmpty(line)) continue;
-                _logLines.Add(line);
-                if (_logLines.Count > 18) _logLines.RemoveAt(0);
+                GameEventDto ev = events[i];
+                if (ev == null) continue;
+                if (ev.turnNumber > 0) _lastTurnNumber = ev.turnNumber;
+
+                // Deduplicate CARD_PLAYED + immediate MINION_SUMMONED/SPELL_CAST/FIELD_PLAYED for the same card
+                if (ev.type == "CARD_PLAYED" && !string.IsNullOrEmpty(ev.cardId))
+                    playedCardsInBatch.Add((ev.playerId ?? "") + ":" + ev.cardId);
+                else if ((ev.type == "MINION_SUMMONED" || ev.type == "SPELL_CAST" || ev.type == "FIELD_PLAYED") &&
+                         !string.IsNullOrEmpty(ev.cardId) &&
+                         playedCardsInBatch.Contains((ev.playerId ?? ev.ownerId ?? "") + ":" + ev.cardId))
+                    continue;
+
+                if (!TryParseLogEntry(ev, _lastTurnNumber, out ParsedLogEntry entry)) continue;
+                AddActionLogRow(entry);
             }
-            _logContentText.text = string.Join("\n", _logLines);
+
+            if (_logCountText != null) _logCountText.text = _logRowObjects.Count.ToString();
+            if (_logEmptyHintGo != null) _logEmptyHintGo.SetActive(_logRowObjects.Count == 0);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_logListContent);
+            if (_logScrollRect != null) _logScrollRect.verticalNormalizedPosition = 0f;
+        }
+
+        private void AddActionLogRow(ParsedLogEntry entry)
+        {
+            const int maxRows = 40;
+            while (_logRowObjects.Count >= maxRows)
+            {
+                if (_logRowObjects[0] != null) Destroy(_logRowObjects[0]);
+                _logRowObjects.RemoveAt(0);
+            }
+
+            bool isPlayer = entry.Side == "player";
+            bool isAi = entry.Side == "ai";
+            Color bgCol = isPlayer
+                ? new Color(0.06f, 0.14f, 0.15f, 0.94f)
+                : (isAi ? new Color(0.18f, 0.06f, 0.10f, 0.94f) : new Color(0.12f, 0.11f, 0.08f, 0.94f));
+            Color rimCol = isPlayer
+                ? new Color(0.22f, 0.62f, 0.56f, 0.85f)
+                : (isAi ? new Color(0.68f, 0.22f, 0.34f, 0.85f) : new Color(0.76f, 0.62f, 0.30f, 0.85f));
+            Color actorCol = isPlayer
+                ? new Color(0.56f, 0.92f, 0.84f, 1f)
+                : (isAi ? new Color(1.0f, 0.62f, 0.70f, 1f) : new Color(1.0f, 0.88f, 0.52f, 1f));
+
+            Font font = ArenaFontProvider.GetFont();
+            GameObject rowGo = new GameObject("LogRow", typeof(RectTransform));
+            rowGo.transform.SetParent(_logListContent, false);
+            Image bg = rowGo.AddComponent<Image>();
+            bg.color = bgCol;
+            bg.raycastTarget = true;
+
+            Outline rim = rowGo.AddComponent<Outline>();
+            rim.effectColor = rimCol;
+            rim.effectDistance = new Vector2(1.2f, -1.2f);
+
+            LayoutElement le = rowGo.AddComponent<LayoutElement>();
+            le.minHeight = 52f;
+            le.preferredHeight = 54f;
+
+            // Top meta line: Actor (left) + Turn N (right)
+            UiFactory.CreateFixedText(rowGo.transform, "Actor", font, 11, FontStyle.Bold, TextAnchor.MiddleLeft,
+                actorCol, entry.ActorLabel, new Vector2(0f, 1f), new Vector2(10f, -5f), new Vector2(180f, 16f));
+
+            UiFactory.CreateFixedText(rowGo.transform, "Turn", font, 11, FontStyle.Normal, TextAnchor.MiddleRight,
+                new Color(0.76f, 0.74f, 0.66f, 0.86f), $"Turn {Mathf.Max(1, entry.Turn)}",
+                new Vector2(1f, 1f), new Vector2(-10f, -5f), new Vector2(80f, 16f));
+
+            // Main message line
+            bool hasCard = !string.IsNullOrEmpty(entry.CardId) && entry.CardId != "hidden_card" && StreamingCardCatalog.GetCard(entry.CardId) != null;
+            Text msgTxt = UiFactory.CreateText(rowGo.transform, "Msg", font, 13, FontStyle.Normal, TextAnchor.MiddleLeft,
+                new Color(0.96f, 0.95f, 0.92f, 1f), entry.Message,
+                new Vector2(0f, 0f), new Vector2(1f, 1f),
+                new Vector2(10f, 5f), new Vector2(hasCard ? -32f : -10f, -21f));
+            msgTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            msgTxt.verticalOverflow = VerticalWrapMode.Overflow;
+
+            if (hasCard)
+            {
+                UiFactory.CreateFixedText(rowGo.transform, "CardHint", font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
+                    new Color(0.98f, 0.84f, 0.44f, 0.92f), "❖",
+                    new Vector2(1f, 0f), new Vector2(-6f, 6f), new Vector2(24f, 24f));
+
+                string hoverCardId = entry.CardId;
+                Color normalRim = rimCol;
+                Color normalBg = bgCol;
+                EventTrigger trigger = rowGo.AddComponent<EventTrigger>();
+
+                var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enterEntry.callback.AddListener(_ =>
+                {
+                    rim.effectColor = new Color(1f, 0.86f, 0.36f, 1f);
+                    bg.color = Color.Lerp(normalBg, new Color(0.24f, 0.22f, 0.16f, 0.98f), 0.45f);
+                    ShowHoverPreview(hoverCardId);
+                });
+                trigger.triggers.Add(enterEntry);
+
+                var exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exitEntry.callback.AddListener(_ =>
+                {
+                    rim.effectColor = normalRim;
+                    bg.color = normalBg;
+                    HideHoverPreview();
+                });
+                trigger.triggers.Add(exitEntry);
+            }
+
+            _logRowObjects.Add(rowGo);
         }
 
         public void ClearLog()
         {
-            _logLines.Clear();
-            if (_logContentText != null) _logContentText.text = "เริ่มแมตช์...";
+            for (int i = 0; i < _logRowObjects.Count; i++)
+                if (_logRowObjects[i] != null) Destroy(_logRowObjects[i]);
+            _logRowObjects.Clear();
+            _lastTurnNumber = 1;
+            if (_logCountText != null) _logCountText.text = "0";
+            if (_logEmptyHintGo != null) _logEmptyHintGo.SetActive(true);
         }
 
-        private static string TranslateEvent(GameEventDto ev)
+        private static bool TryParseLogEntry(GameEventDto ev, int turnNumber, out ParsedLogEntry entry)
         {
-            if (ev == null) return null;
-            string who = ev.playerId == "ai" ? "[AI]" : "[คุณ]";
+            entry = default;
+            if (ev == null) return false;
+            string actorId = !string.IsNullOrEmpty(ev.playerId) ? ev.playerId : (!string.IsNullOrEmpty(ev.ownerId) ? ev.ownerId : ev.sourcePlayerId);
+            string side = actorId == "ai" ? "ai" : (actorId == "player" ? "player" : "system");
+            string who = side == "ai" ? "AI" : (side == "player" ? "คุณ" : "ระบบ");
+            string cid = !string.IsNullOrEmpty(ev.cardId) ? ev.cardId : ev.sourceCardId;
+            EngineCardDefinition def = !string.IsNullOrEmpty(cid) ? StreamingCardCatalog.GetCard(cid) : null;
+            string cname = def != null ? ArcaneLocale.GetCardName(def) : cid;
+
             switch (ev.type)
             {
-                case "TURN_MANA_PICKED": return $"{who} เลือกมานาสี {ev.color}";
+                case "TURN_MANA_PICKED":
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"{who} เลือกมานาสี {ev.color}", Turn = turnNumber };
+                    return true;
                 case "CARD_PLAYED":
-                case "MINION_SUMMONED":
                 case "SPELL_CAST":
                 case "FIELD_PLAYED":
-                    var def = StreamingCardCatalog.GetCard(ev.cardId);
-                    string cname = def != null ? def.name : ev.cardId;
-                    return $"{who} เล่นการ์ด {cname}";
-                case "ATTACK_DECLARED": return $"{who} ประกาศโจมตี";
-                case "DAMAGE_DEALT": return $"⚔ ดาเมจ {ev.damage}";
-                case "HEAL_APPLIED": return $"♥ ฟื้นฟู {ev.amount}";
-                case "TIME_OF_DAY_CHANGED": return ev.to == "NIGHT" ? "☾ เข้าสู่เวลากลางคืน" : "☀ เข้าสู่เวลากลางวัน";
-                case "RESOURCE_USED": return $"{who} ใช้ทรัพยากร {ev.color}";
-                case "GAME_OVER": return $"★ จบเกม ({ev.winner})";
-                default: return null;
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"{who} เล่น {cname}", CardId = cid, Turn = turnNumber };
+                    return true;
+                case "MINION_SUMMONED":
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"{who} อัญเชิญ {cname}", CardId = cid, Turn = turnNumber };
+                    return true;
+                case "MINION_DIED":
+                case "POISON_LETHAL":
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"{cname} ({who}) ถูกทำลาย", CardId = cid, Turn = turnNumber };
+                    return true;
+                case "FINAL_TRIGGER_FIRED":
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"✦ Final Trigger: {cname}", CardId = cid, Turn = turnNumber };
+                    return true;
+                case "ABILITY_ACTIVATED":
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"⚡ {who} ใช้สกิล {cname}", CardId = cid, Turn = turnNumber };
+                    return true;
+                case "ATTACK_DECLARED":
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"⚔ {who} ประกาศโจมตี", Turn = turnNumber };
+                    return true;
+                case "TIME_OF_DAY_CHANGED":
+                    entry = new ParsedLogEntry { ActorLabel = "เวลาสนาม", Side = "system", Message = ev.to == "NIGHT" ? "☾ เข้าสู่ช่วงเวลากลางคืน" : "☀ เข้าสู่ช่วงเวลากลางวัน", Turn = turnNumber };
+                    return true;
+                case "RESOURCE_USED":
+                    entry = new ParsedLogEntry { ActorLabel = who, Side = side, Message = $"{who} ใช้ทรัพยากร {ev.color}", Turn = turnNumber };
+                    return true;
+                case "GAME_OVER":
+                    entry = new ParsedLogEntry { ActorLabel = "จบเกม", Side = "system", Message = $"★ จบเกม ({ev.winner})", Turn = turnNumber };
+                    return true;
+                default:
+                    return false;
             }
         }
 
@@ -1561,6 +2585,19 @@ namespace ArcaneTavern.UI
             {
                 float p = 0.55f + 0.45f * Mathf.Sin(Time.time * 5.5f);
                 _plyHeroGlow.color = new Color(0.28f, 0.98f, 0.58f, 0.88f * p);
+            }
+
+            if (_hasManaPreviewActive)
+            {
+                float mp = 0.55f + 0.45f * Mathf.Sin(Time.time * 7.0f);
+                for (int i = 0; i < 7; i++)
+                {
+                    if (_manaCellBgs[i] == null) continue;
+                    if (_manaPreviewState[i] == 1)
+                        _manaCellBgs[i].color = new Color(1.0f, 0.82f, 0.24f, 0.36f * mp);
+                    else if (_manaPreviewState[i] == 2)
+                        _manaCellBgs[i].color = new Color(1.0f, 0.22f, 0.22f, 0.42f * mp);
+                }
             }
 
             RefreshClockDisplayIfChanged();
@@ -1747,6 +2784,7 @@ namespace ArcaneTavern.UI
 
             if (_logBtnText != null) _logBtnText.text = ArcaneLocale.T("บันทึก [L]", "Log [L]");
             if (_menuBtnText != null) _menuBtnText.text = ArcaneLocale.T("⚙ เมนู", "⚙ Menu");
+            if (_resyncBtnText != null) _resyncBtnText.text = ArcaneLocale.T("🔄 รีซิงก์สถานะ (Resync)", "🔄 Resync Match State");
             if (_concedeBtnText != null) _concedeBtnText.text = ArcaneLocale.T("ยอมแพ้ (Concede)", "Concede Match");
             if (_buildVersionText != null) _buildVersionText.text = ArcaneLocale.BuildVersionLabel;
         }

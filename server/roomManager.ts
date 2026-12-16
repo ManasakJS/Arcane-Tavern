@@ -291,13 +291,17 @@ export class RoomManager {
     if (client.matchId && client.seat) {
       const match = this.matches.get(client.matchId);
       if (match) {
-        if (match.isBotMatch) {
+        if (match.isBotMatch && match.state.phase === 'GAME_OVER') {
           this.cleanupMatch(match);
         } else {
           const seatInfo = match.seats[client.seat];
           if (seatInfo.clientId === clientId) {
             seatInfo.clientId = null;
             seatInfo.connected = false;
+            if (match.isBotMatch && match.botTimer) {
+              clearTimeout(match.botTimer);
+              match.botTimer = null;
+            }
 
             if (match.state.phase !== 'GAME_OVER') {
               this.startDisconnectGrace(match, seatInfo);
@@ -774,6 +778,7 @@ export class RoomManager {
       }
     }
 
+    const wasDisconnected = !seatInfo.connected;
     seatInfo.clientId = client.clientId;
     seatInfo.connected = true;
 
@@ -796,13 +801,21 @@ export class RoomManager {
       turnSecondsLeft: this.getTurnSecondsLeft(match),
       turnDurationSeconds: match.turnDurationSeconds,
     });
+    this.sendToClient(client.clientId, {
+      type: 'PLAY_OPTIONS_RESULT',
+      requestId: 'reconnect',
+      options: computeProjectedPlayOptions(match.state, seat),
+    });
 
     if (match.state.phase !== 'GAME_OVER') {
-      if (opponentInfo.connected && opponentInfo.clientId) {
+      if (wasDisconnected && opponentInfo.connected && opponentInfo.clientId) {
         this.sendToClient(opponentInfo.clientId, {
           type: 'OPPONENT_RECONNECTED',
           opponentName: seatInfo.displayName,
         });
+      }
+      if (match.isBotMatch) {
+        this.scheduleBotStepIfNeeded(match);
       }
     } else if (seatInfo.rematchRequested || opponentInfo.rematchRequested) {
       this.sendToClient(client.clientId, {
@@ -1826,8 +1839,8 @@ export class RoomManager {
     events: GameEvent[],
   ): void {
     const prevState = match.state;
-    const prevPriority = prevState.pendingBoardKeepChoice?.playerId ?? prevState.combat?.priorityPlayer ?? null;
-    const nextPriority = nextState.pendingBoardKeepChoice?.playerId ?? nextState.combat?.priorityPlayer ?? null;
+    const prevPriority = prevState.pendingBoardKeepChoice?.playerId ?? prevState.pendingDrawHandChoice?.playerId ?? prevState.combat?.priorityPlayer ?? null;
+    const nextPriority = nextState.pendingBoardKeepChoice?.playerId ?? nextState.pendingDrawHandChoice?.playerId ?? nextState.combat?.priorityPlayer ?? null;
 
     match.state = nextState;
     match.lastClockTickMs = Date.now();
@@ -2119,6 +2132,12 @@ export class RoomManager {
     seatInfo.graceTimer = null;
 
     if (seatInfo.connected || match.state.phase === 'GAME_OVER') {
+      return;
+    }
+
+    if (match.isBotMatch) {
+      this.cleanupMatch(match);
+      this.broadcastLobbyStats();
       return;
     }
 

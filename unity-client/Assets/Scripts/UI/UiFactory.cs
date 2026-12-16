@@ -211,6 +211,8 @@ namespace ArcaneTavern.UI
             txt.alignment = align;
             txt.color = color;
             txt.text = initialText;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.lineSpacing = 0.92f;
             txt.raycastTarget = false;
             return txt;
         }
@@ -244,6 +246,8 @@ namespace ArcaneTavern.UI
             txt.alignment = align;
             txt.color = color;
             txt.text = initialText;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.lineSpacing = 0.92f;
             txt.raycastTarget = false;
             return txt;
         }

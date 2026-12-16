@@ -35,8 +35,8 @@ namespace ArcaneTavern.Arena
         [SerializeField] private Sprite finialStarSprite;
 
         [Header("Indicator Positions (Local Y)")]
-        [SerializeField] private float dayOrbY = 106f;
-        [SerializeField] private float nightOrbY = 106f;
+        [SerializeField] private float dayOrbY = 110f;
+        [SerializeField] private float nightOrbY = 110f;
 
         [Header("Frameless Halo Colors")]
         [SerializeField] private Color dayOrbGlowColor = new Color(1.0f, 0.80f, 0.28f, 0.58f);
@@ -253,22 +253,22 @@ namespace ArcaneTavern.Arena
             if (modeLabel != null)
                 modeLabel.gameObject.SetActive(false);
 
-            // Anchor Sun/Moon Hero Emblem at top of frameless dial
-            dayOrbY = 106f;
-            nightOrbY = 106f;
+            // Anchor Sun/Moon Hero Emblem at top of frameless dial (+15% Sun & Moon size)
+            dayOrbY = 110f;
+            nightOrbY = 110f;
             if (indicatorOrb != null)
             {
-                indicatorOrb.anchoredPosition = new Vector2(0f, 106f);
-                indicatorOrb.sizeDelta = new Vector2(86f, 86f);
+                indicatorOrb.anchoredPosition = new Vector2(0f, 110f);
+                indicatorOrb.sizeDelta = new Vector2(99f, 99f);
             }
             if (sunIconImage != null)
             {
-                sunIconImage.rectTransform.sizeDelta = new Vector2(77f, 77f);
+                sunIconImage.rectTransform.sizeDelta = new Vector2(89f, 89f);
                 sunIconImage.color = Color.white;
             }
             if (moonIconImage != null)
             {
-                moonIconImage.rectTransform.sizeDelta = new Vector2(74f, 74f);
+                moonIconImage.rectTransform.sizeDelta = new Vector2(85f, 85f);
             }
 
             // 1. Vertical Filigree Thread & Top-Down Progress Fill
@@ -561,16 +561,16 @@ namespace ArcaneTavern.Arena
             if (_spineTrackImg != null)
             {
                 _spineTrackImg.color = Color.Lerp(
-                    new Color(0.99f, 0.83f, 0.30f, 0.48f),
-                    new Color(0.73f, 0.90f, 0.99f, 0.45f),
+                    new Color(0.99f, 0.83f, 0.30f, 0.28f),
+                    new Color(0.73f, 0.90f, 0.99f, 0.28f),
                     b);
             }
             if (_spineFillRect != null && _spineFillImg != null)
             {
                 _spineFillRect.sizeDelta = new Vector2(0f, SpineHeight * progress);
                 _spineFillImg.color = Color.Lerp(
-                    new Color(1.0f, 0.82f, 0.28f, 0.96f),
-                    new Color(0.73f, 0.90f, 0.99f, 0.96f),
+                    new Color(1.0f, 0.82f, 0.28f, 0.62f),
+                    new Color(0.73f, 0.90f, 0.99f, 0.62f),
                     b);
             }
 
@@ -586,19 +586,19 @@ namespace ArcaneTavern.Arena
                 if (!visualIsNight)
                 {
                     _beadBgImages[i].color = isCurrentBead
-                        ? new Color(0.99f, 0.94f, 0.54f, 0.96f)
+                        ? new Color(0.99f, 0.94f, 0.54f, 0.68f)
                         : (isElapsedBead
-                            ? new Color(0.98f, 0.75f, 0.14f, 0.92f)
-                            : new Color(0.11f, 0.08f, 0.05f, 0.78f));
+                            ? new Color(0.98f, 0.75f, 0.14f, 0.58f)
+                            : new Color(0.11f, 0.08f, 0.05f, 0.45f));
                     _beadOutlines[i].effectColor = isCurrentBead
-                        ? (isUrgent ? new Color(0.99f, 0.64f, 0.69f, 1f) : new Color(1.0f, 0.98f, 0.92f, 1f))
-                        : (isElapsedBead ? new Color(0.99f, 0.90f, 0.54f, 1f) : new Color(0.83f, 0.66f, 0.31f, 0.90f));
+                        ? (isUrgent ? new Color(0.99f, 0.64f, 0.69f, 0.85f) : new Color(1.0f, 0.98f, 0.92f, 0.72f))
+                        : (isElapsedBead ? new Color(0.99f, 0.90f, 0.54f, 0.62f) : new Color(0.83f, 0.66f, 0.31f, 0.50f));
 
                     if (sunBeadRingSprite != null)
                     {
                         _beadFaceImages[i].enabled = !isElapsedBead && !isCurrentBead;
                         _beadFaceImages[i].sprite = sunBeadRingSprite;
-                        _beadFaceImages[i].color = new Color(0.86f, 0.68f, 0.32f, 0.92f);
+                        _beadFaceImages[i].color = new Color(0.86f, 0.68f, 0.32f, 0.52f);
                     }
                     else
                     {
@@ -607,15 +607,15 @@ namespace ArcaneTavern.Arena
 
                     _beadCoreImages[i].enabled = isCurrentBead;
                     if (isCurrentBead)
-                        _beadCoreImages[i].color = isUrgent ? new Color(0.96f, 0.25f, 0.37f, 1f) : new Color(0.96f, 0.62f, 0.04f, 1f);
+                        _beadCoreImages[i].color = isUrgent ? new Color(0.96f, 0.25f, 0.37f, 0.85f) : new Color(0.96f, 0.62f, 0.04f, 0.72f);
                 }
                 else
                 {
                     // Night: dark backdrop circle + actual lunar phase disc (Waxing Crescent -> Full Moon)
-                    _beadBgImages[i].color = new Color(0.04f, 0.06f, 0.14f, 0.90f);
+                    _beadBgImages[i].color = new Color(0.04f, 0.06f, 0.14f, 0.55f);
                     _beadOutlines[i].effectColor = isCurrentBead
-                        ? (isUrgent ? new Color(0.99f, 0.64f, 0.69f, 1f) : new Color(0.73f, 0.90f, 0.99f, 1f))
-                        : (isElapsedBead ? new Color(0.58f, 0.77f, 0.99f, 0.92f) : new Color(0.39f, 0.45f, 0.55f, 0.85f));
+                        ? (isUrgent ? new Color(0.99f, 0.64f, 0.69f, 0.85f) : new Color(0.73f, 0.90f, 0.99f, 0.72f))
+                        : (isElapsedBead ? new Color(0.58f, 0.77f, 0.99f, 0.60f) : new Color(0.39f, 0.45f, 0.55f, 0.48f));
 
                     Sprite lunar = (lunarPhaseSprites != null && i < lunarPhaseSprites.Length) ? lunarPhaseSprites[i] : null;
                     _beadFaceImages[i].enabled = lunar != null;
@@ -623,8 +623,8 @@ namespace ArcaneTavern.Arena
                     {
                         _beadFaceImages[i].sprite = lunar;
                         _beadFaceImages[i].color = isCurrentBead
-                            ? Color.white
-                            : (isElapsedBead ? new Color(0.73f, 0.90f, 0.99f, 0.92f) : new Color(0.58f, 0.64f, 0.72f, 0.55f));
+                            ? new Color(1f, 1f, 1f, 0.76f)
+                            : (isElapsedBead ? new Color(0.73f, 0.90f, 0.99f, 0.60f) : new Color(0.58f, 0.64f, 0.72f, 0.38f));
                     }
                     _beadCoreImages[i].enabled = false;
                 }

@@ -39,6 +39,8 @@ namespace ArcaneTavern.Cards
         private bool _isSelected;
         private bool _isHovered;
         private bool _isDragging;
+        private bool _isDiscarding;
+        private bool _isDrawingFlight;
 
         public static HandCardUI Create(CardInstance instance, RectTransform parent, HandControllerUI owner)
         {
@@ -149,6 +151,64 @@ namespace ArcaneTavern.Cards
             return _canvasGroup;
         }
 
+        private static Sprite _cachedGlowSprite;
+
+        private static float SmoothRange(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        internal static Sprite GetRoundedGlowSprite()
+        {
+            if (_cachedGlowSprite != null) return _cachedGlowSprite;
+
+            const int size = 128;
+            const float half = size * 0.5f;
+            const float radius = 26f;
+            const float pad = 2.0f;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "HandCard_RoundedContourGlow",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontUnloadUnusedAsset
+            };
+
+            var pixels = new Color32[size * size];
+            float boxHalf = half - pad - radius;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float px = Mathf.Abs((x + 0.5f) - half) - boxHalf;
+                    float py = Mathf.Abs((y + 0.5f) - half) - boxHalf;
+                    float ox = Mathf.Max(px, 0f);
+                    float oy = Mathf.Max(py, 0f);
+                    float sdf = Mathf.Sqrt(ox * ox + oy * oy) + Mathf.Min(Mathf.Max(px, py), 0f) - radius;
+                    // Smooth soft-rounded outer aura: feathers gently over 16px from outside inward with generous rounded corners
+                    float innerDist = -sdf;
+                    float outerFeather = SmoothRange(0.0f, 16.0f, innerDist);
+                    float coreBoost = SmoothRange(8.0f, 20.0f, innerDist);
+                    float alpha = Mathf.Clamp01(outerFeather * 0.58f + coreBoost * 0.42f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            _cachedGlowSprite = Sprite.Create(
+                tex,
+                new Rect(0, 0, size, size),
+                new Vector2(0.5f, 0.5f),
+                100f,
+                0,
+                SpriteMeshType.FullRect,
+                new Vector4(34f, 34f, 34f, 34f));
+            _cachedGlowSprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return _cachedGlowSprite;
+        }
+
         private void BuildCommonVisuals(
             RectTransform rect,
             HandControllerUI owner,
@@ -159,16 +219,20 @@ namespace ArcaneTavern.Cards
             EnsureCanvasGroup().blocksRaycasts = true;
             Font font = ArenaFontProvider.GetFont();
 
-            // 1. Playable / Selection halo
+            // 1. Playable / Selection visible soft-white contour halo hugging PaintedCardFace (482:764 aspect inside 162x232)
+            float paintedW = rect.sizeDelta.y * (482f / 764f);
+            float insetX = Mathf.Max(0f, (rect.sizeDelta.x - paintedW) * 0.5f);
             GameObject glowGo = new GameObject("PlayableGlow");
             glowGo.transform.SetParent(rect, false);
             RectTransform glowRect = glowGo.AddComponent<RectTransform>();
             glowRect.anchorMin = Vector2.zero;
             glowRect.anchorMax = Vector2.one;
-            glowRect.offsetMin = new Vector2(-6f, -6f);
-            glowRect.offsetMax = new Vector2(6f, 6f);
+            glowRect.offsetMin = new Vector2(insetX - 8.5f, -8.5f);
+            glowRect.offsetMax = new Vector2(-insetX + 8.5f, 8.5f);
             _playableGlow = glowGo.AddComponent<Image>();
-            _playableGlow.color = new Color(0.26f, 0.90f, 1.0f, 0.85f);
+            _playableGlow.sprite = GetRoundedGlowSprite();
+            _playableGlow.type = Image.Type.Sliced;
+            _playableGlow.color = new Color(0.99f, 0.98f, 0.95f, 0.92f);
             _playableGlow.raycastTarget = false;
 
             _borderImage = gameObject.AddComponent<Image>();
@@ -268,9 +332,94 @@ namespace ArcaneTavern.Cards
                 _costText.color = new Color(0.84f, 0.96f, 1.0f, 1f);
         }
 
+        public void PlayDrawFlightFrom(Vector2 deckLocalPos, float delaySeconds = 0f, float duration = 0.30f)
+        {
+            if (_isDiscarding || Rect == null) return;
+            _isDrawingFlight = true;
+            Rect.anchoredPosition = deckLocalPos;
+            Rect.localRotation = Quaternion.Euler(0f, 0f, -18f);
+            Rect.localScale = Vector3.one * 0.26f;
+            if (_canvasGroup != null) _canvasGroup.alpha = delaySeconds > 0.001f ? 0f : 0.85f;
+            StartCoroutine(CoDrawFlight(deckLocalPos, Mathf.Max(0f, delaySeconds), Mathf.Max(0.12f, duration)));
+        }
+
+        private System.Collections.IEnumerator CoDrawFlight(Vector2 startPos, float delay, float duration)
+        {
+            if (delay > 0f)
+                yield return new WaitForSeconds(delay);
+
+            if (_isDiscarding || Rect == null)
+            {
+                _isDrawingFlight = false;
+                yield break;
+            }
+
+            if (_canvasGroup != null) _canvasGroup.alpha = 1f;
+            Quaternion startRot = Quaternion.Euler(0f, 0f, -18f);
+            Vector3 startScale = Vector3.one * 0.26f;
+            float elapsed = 0f;
+
+            while (elapsed < duration && !_isDiscarding && Rect != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = 1f - Mathf.Pow(1f - t, 3f);
+                Vector2 pos = Vector2.Lerp(startPos, _targetPos, ease);
+                pos.y += Mathf.Sin(t * Mathf.PI) * 68f;
+                Rect.anchoredPosition = pos;
+                Rect.localRotation = Quaternion.Slerp(startRot, Quaternion.Euler(0f, 0f, _targetRotZ), ease);
+                Rect.localScale = Vector3.Lerp(startScale, Vector3.one * _targetScale, ease);
+                yield return null;
+            }
+
+            _isDrawingFlight = false;
+        }
+
+        public void PlayDiscardAnimation(Vector2 targetAnchoredPos, float duration = 0.24f)
+        {
+            if (_isDiscarding) return;
+            _isDiscarding = true;
+            _isHovered = false;
+            _isDragging = false;
+            _isSelected = false;
+            if (_canvasGroup != null)
+                _canvasGroup.blocksRaycasts = false;
+            StartCoroutine(CoDiscardToGraveyard(targetAnchoredPos, Mathf.Max(0.08f, duration)));
+        }
+
+        private System.Collections.IEnumerator CoDiscardToGraveyard(Vector2 targetPos, float duration)
+        {
+            Vector2 startPos = Rect != null ? Rect.anchoredPosition : Vector2.zero;
+            Quaternion startRot = Rect != null ? Rect.localRotation : Quaternion.identity;
+            Vector3 startScale = Rect != null ? Rect.localScale : Vector3.one;
+            Quaternion endRot = Quaternion.Euler(0f, 0f, -26f);
+            Vector3 endScale = Vector3.one * 0.34f;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = t * t * (3f - 2f * t);
+                if (Rect != null)
+                {
+                    Vector2 pos = Vector2.Lerp(startPos, targetPos, ease);
+                    pos.y += Mathf.Sin(t * Mathf.PI) * 54f;
+                    Rect.anchoredPosition = pos;
+                    Rect.localRotation = Quaternion.Slerp(startRot, endRot, ease);
+                    Rect.localScale = Vector3.Lerp(startScale, endScale, ease);
+                }
+                if (_canvasGroup != null)
+                    _canvasGroup.alpha = Mathf.Lerp(1f, 0f, Mathf.Clamp01((t - 0.15f) / 0.85f));
+                yield return null;
+            }
+
+            Destroy(gameObject);
+        }
+
         private void Update()
         {
-            if (Rect == null) return;
+            if (Rect == null || _isDiscarding || _isDrawingFlight) return;
 
             float k = 1f - Mathf.Exp(-14f * Time.deltaTime);
             Vector2 destPos = _targetPos;
@@ -314,22 +463,22 @@ namespace ArcaneTavern.Cards
                 if (_isDragging && AnchorCardDuringDrag)
                 {
                     _playableGlow.enabled = true;
-                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f);
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 6.5f);
                     _playableGlow.color = Color.Lerp(
-                        new Color(1f, 0.85f, 0.24f, 0.72f),
-                        new Color(1f, 0.85f, 0.24f, 0.96f),
+                        new Color(1.0f, 0.87f, 0.36f, 0.68f),
+                        new Color(1.0f, 0.91f, 0.48f, 0.94f),
                         pulse);
                 }
                 else if (_isSelected || _isDragging)
                 {
                     _playableGlow.enabled = true;
-                    _playableGlow.color = new Color(1.0f, 0.84f, 0.24f, 0.95f);
+                    _playableGlow.color = new Color(1.0f, 0.87f, 0.36f, 0.90f);
                 }
                 else if (_isPlayable)
                 {
                     _playableGlow.enabled = true;
-                    float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * 4f);
-                    _playableGlow.color = new Color(0.22f, 0.88f, 1.0f, 0.62f * pulse);
+                    float pulse = 0.78f + 0.22f * Mathf.Sin(Time.time * 3.0f);
+                    _playableGlow.color = new Color(1.0f, 0.99f, 0.96f, 0.96f * pulse);
                 }
                 else
                 {

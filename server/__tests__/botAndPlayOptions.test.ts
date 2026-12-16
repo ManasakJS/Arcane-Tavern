@@ -363,4 +363,48 @@ describe('server bot match & projected play options', () => {
     expect(internalMatch?.botTurnTimerDisabled).toBe(true);
     expect(internalMatch?.turnTimer).toBeNull();
   });
+
+  it('preserves active bot match across transient disconnect, restores via RECONNECT with PLAY_OPTIONS_RESULT, and cleans up after grace expiry', () => {
+    vi.useFakeTimers();
+    try {
+      const rm = new RoomManager({ seedFn: () => 777, reconnectGraceMs: 5_000 });
+      managers.push(rm);
+
+      const sock1 = new TestSocket();
+      const cid1 = rm.registerConnection(sock1);
+      rm.handleMessage(cid1, { type: 'HELLO', displayName: 'ReconnectUser' });
+      rm.handleMessage(cid1, {
+        type: 'BOT_MATCH_START',
+        displayName: 'ReconnectUser',
+        deck: { deckId: 'white_deck' },
+        aiDeckId: 'red_deck',
+        aiDifficulty: 'normal',
+      });
+
+      const startMsg = sock1.lastOfType('MATCH_START')!;
+      expect(startMsg.sessionToken).toBeTruthy();
+
+      // Transient disconnect
+      rm.unregisterConnection(cid1);
+      expect(rm.getLobbyStats().activeMatches).toBe(1);
+
+      // Reconnect before grace expires
+      const sock2 = new TestSocket();
+      const cid2 = rm.registerConnection(sock2);
+      rm.handleMessage(cid2, { type: 'HELLO', displayName: 'ReconnectUser' });
+      rm.handleMessage(cid2, { type: 'RECONNECT', sessionToken: startMsg.sessionToken });
+
+      const reStart = sock2.lastOfType('MATCH_START');
+      const reOpts = sock2.lastOfType('PLAY_OPTIONS_RESULT');
+      expect(reStart?.matchId).toBe(startMsg.matchId);
+      expect(reOpts?.requestId).toBe('reconnect');
+
+      // Disconnect again and let grace expire -> cleans up bot match without PvP stats
+      rm.unregisterConnection(cid2);
+      vi.advanceTimersByTime(5_500);
+      expect(rm.getLobbyStats().activeMatches).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
