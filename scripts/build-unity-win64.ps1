@@ -1,7 +1,9 @@
 ﻿param(
     [switch]$SkipSync,
     [switch]$SkipUnityBuild,
-    [switch]$PackageOnly
+    [switch]$PackageOnly,
+    [string]$UnityProjectPath,
+    [string]$UnityEditorPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User") + ";" + $env:Path
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$unityDir = Join-Path $repoRoot "unity-client"
+$unityDir = if ($UnityProjectPath) { (Resolve-Path -LiteralPath $UnityProjectPath).Path } else { Join-Path $repoRoot "unity-client" }
 $buildsRoot = Join-Path $repoRoot "builds"
 $win64Dir = Join-Path $buildsRoot "ArcaneTavern3D-Win64"
 $exePath = Join-Path $win64Dir "ArcaneTavern3D.exe"
@@ -37,40 +39,59 @@ if (-not $SkipUnityBuild) {
     Write-Host "[2/5] Building Unity StandaloneWindows64 Player -> $exePath" -ForegroundColor Yellow
     New-Item -ItemType Directory -Path $win64Dir -Force | Out-Null
 
-    Push-Location $unityDir
-    try {
-        $edStatus = & unity command editor status 2>&1 | Out-String
-        if ($edStatus -match "playMode:\s*playing") {
-            Write-Host "Stopping Play Mode before building..."
-            & unity command editor.playmode stop | Out-Null
-            Start-Sleep -Seconds 2
+    $cli = Get-Command unity -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($UnityEditorPath -or !$cli -or $cli.Source -like '*\Editor\Unity.exe') {
+        if (!$UnityEditorPath) {
+            $versionLine = Get-Content (Join-Path $unityDir 'ProjectSettings\ProjectVersion.txt') -First 1
+            if ($versionLine -notmatch '^m_EditorVersion:\s*(\S+)') { throw "Missing Unity project version" }
+            $UnityEditorPath = Join-Path $env:ProgramFiles "Unity\Hub\Editor\$($Matches[1])\Editor\Unity.exe"
         }
+        if (!(Test-Path -LiteralPath $UnityEditorPath -PathType Leaf)) { throw "Set -UnityEditorPath to Unity.exe for this project." }
+        if (Test-Path (Join-Path $unityDir 'Temp\UnityLockfile')) { throw "Close the project in Unity before running a batch build." }
+        $log = Join-Path $buildsRoot 'unity-win64.log'
+        $argsList = @('-batchmode', '-quit', '-projectPath', ('"{0}"' -f $unityDir),
+            '-buildTarget', 'Win64', '-executeMethod', 'ArcaneTavern.Editor.TempleArenaBuilder.BuildWindows64',
+            '-arcaneOutput', ('"{0}"' -f $exePath), '-logFile', ('"{0}"' -f $log))
+        $editor = Start-Process -FilePath $UnityEditorPath -ArgumentList $argsList -WindowStyle Hidden -Wait -PassThru
+        if ($editor.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -SimpleMatch 'Arcane Win64 build succeeded' -Quiet)) {
+            throw "Unity batch build failed (exit $($editor.ExitCode)). See $log"
+        }
+    } else {
+        Push-Location $unityDir
+        try {
+            $edStatus = & unity command editor status 2>&1 | Out-String
+            if ($edStatus -match "playMode:\s*playing") {
+                Write-Host "Stopping Play Mode before building..."
+                & unity command editor.playmode stop | Out-Null
+                Start-Sleep -Seconds 2
+            }
 
-        & unity command editor invoke_menu --path "Arcane Tavern/Build Temple Arena Scene" | Out-Null
-        & unity command editor save_all | Out-Null
+            & unity command editor invoke_menu --path "Arcane Tavern/Build Temple Arena Scene" | Out-Null
+            & unity command editor save_all | Out-Null
 
-        $queueOut = & unity command build run --target StandaloneWindows64 --output-path $exePath --confirm 2>&1 | Out-String
-        Write-Host $queueOut
+            $queueOut = & unity command build run --target StandaloneWindows64 --output-path $exePath --confirm 2>&1 | Out-String
+            Write-Host $queueOut
 
-        $done = $false
-        for ($i = 0; $i -lt 180; $i++) {
-            Start-Sleep -Seconds 3
-            $bStatus = & unity command build status 2>&1 | Out-String
-            if ($bStatus -match "status:\s*completed") {
-                Write-Host $bStatus
-                if ($bStatus -match "failed:\s*true") {
-                    throw "Unity Player build failed! Inspect build status output above."
+            $done = $false
+            for ($i = 0; $i -lt 180; $i++) {
+                Start-Sleep -Seconds 3
+                $bStatus = & unity command build status 2>&1 | Out-String
+                if ($bStatus -match "status:\s*completed") {
+                    Write-Host $bStatus
+                    if ($bStatus -match "failed:\s*true") {
+                        throw "Unity Player build failed! Inspect build status output above."
+                    }
+                    $done = $true
+                    break
                 }
-                $done = $true
-                break
+                if ($bStatus -match "status:\s*refused") {
+                    throw "Unity Player build was refused: $bStatus"
+                }
             }
-            if ($bStatus -match "status:\s*refused") {
-                throw "Unity Player build was refused: $bStatus"
-            }
+            if (-not $done) { throw "Timed out waiting for Unity build run to finish." }
+        } finally {
+            Pop-Location
         }
-        if (-not $done) { throw "Timed out waiting for Unity build run to finish." }
-    } finally {
-        Pop-Location
     }
 
     if (-not (Test-Path $exePath)) {

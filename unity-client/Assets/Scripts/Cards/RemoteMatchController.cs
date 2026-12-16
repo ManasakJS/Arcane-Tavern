@@ -248,6 +248,8 @@ namespace ArcaneTavern.Cards
                 authService.ConfigureServerUrl(wsClient.HttpBaseUrl);
 
             diegeticOverlay?.EnsureBuilt();
+            // The HUD's hand reference is transient and must be restored on scene load.
+            matchHUD?.BindBattleHand(handUI);
             matchHUD?.EnsureBuilt();
             matchHUD?.ConfigureAudio(audioManager);
             if (handUI != null) handUI.transform.SetAsLastSibling();

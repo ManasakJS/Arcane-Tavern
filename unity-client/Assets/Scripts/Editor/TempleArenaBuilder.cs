@@ -60,6 +60,28 @@ namespace ArcaneTavern.Editor
         private const string PtFlowerPoppy = PolytopePrefabsDir + "/Flowers/PT_Poppy_02.prefab";
         private const string PtMushroom = PolytopePrefabsDir + "/Mushrooms/PT_Caesars_Mushroom_01.prefab";
 
+        // Entry point for build-unity-win64.ps1 when the live Editor CLI is unavailable.
+        public static void BuildWindows64()
+        {
+            string[] args = System.Environment.GetCommandLineArgs();
+            int index = System.Array.IndexOf(args, "-arcaneOutput");
+            if (index < 0 || index + 1 >= args.Length)
+                throw new System.ArgumentException("Missing -arcaneOutput path");
+
+            BuildScene();
+            AssetDatabase.SaveAssets();
+            var scenes = new List<string>();
+            foreach (var scene in EditorBuildSettings.scenes)
+                if (scene.enabled) scenes.Add(scene.path);
+
+            var report = BuildPipeline.BuildPlayer(scenes.ToArray(), args[index + 1],
+                BuildTarget.StandaloneWindows64, BuildOptions.None);
+            var summary = report.summary;
+            if (summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded || summary.totalErrors != 0)
+                throw new System.InvalidOperationException($"Win64 build {summary.result}, {summary.totalErrors} errors");
+            Debug.Log($"Arcane Win64 build succeeded, {summary.totalErrors} errors, {summary.totalWarnings} warnings");
+        }
+
         [MenuItem("Arcane Tavern/Build Temple Arena Scene")]
         public static void BuildScene()
         {
