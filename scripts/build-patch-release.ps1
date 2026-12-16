@@ -5,6 +5,7 @@
     [string]$OutputDir = "",
     [switch]$SkipSync,
     [switch]$PublishGitHub,
+    [switch]$FileLevel,
     [bool]$ReusePreviousRelease = $true
 )
 
@@ -175,6 +176,18 @@ function Resolve-ReusableBundle(
         sizeBytes = [int64]$match.sizeBytes
         downloadUrl = $dlUrl
     }
+}
+
+if ($FileLevel) {
+    # Use the completed player's StreamingAssets, never re-sync or recompile the launcher.
+    if (!$ReusePreviousRelease -or $ReleaseBaseUrl -ne 'https://github.com/ManasakJS/Arcane-Tavern/releases/latest/download/') {
+        throw 'File-level patches require the previous Arcane Tavern GitHub release.'
+    }
+    $packArgs = @((Join-Path $PSScriptRoot 'file_release.py'), $Version, '--build', $Win64Dir, '--output', $OutputDir)
+    if ($PublishGitHub) { $packArgs += '--publish' }
+    & python.exe @packArgs
+    if ($LASTEXITCODE -ne 0) { throw 'File-level packaging failed' }
+    return
 }
 
 Write-Host "=== Arcane Tavern 3D — Granular Changed-Only Patch Packager ($Version) ===" -ForegroundColor Cyan

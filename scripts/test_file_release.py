@@ -91,6 +91,16 @@ class ReleaseTest(unittest.TestCase):
         (self.stream/'Data/fresh.json').write_text('new')
         self.assertEqual(self.release('0.09'),['fresh.json'])
 
+    def test_windows_runtime_only(self):
+        backup = self.game/d.UNITY_BACKUP
+        backup.mkdir()
+        (backup/'lib_burst_generated.txt').write_text('diagnostics')
+        (self.game/'DirectML.dll').write_bytes(b'new')
+        self.assertEqual(self.release('0.09'),['DirectML.dll'])
+        (self.game/'unexpected.dll').write_bytes(b'unknown')
+        with self.assertRaisesRegex(ValueError,'unexpected file'):
+            d.scan(self.game,False)
+
 if __name__=='__main__':
     unittest.main()
 

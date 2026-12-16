@@ -21,6 +21,11 @@ PC = {'engine':'', 'managed':'', 'data-assets':'', 'server':'Server',
       'node-runtime':'Server', 'launcher':''}
 EXCLUDE = {'patch-config.json', 'launcher-state.json', LAUNCHER+'.new',
            'Uninstall-ArcaneTavern3D.cmd'}
+UNITY_BACKUP = 'ArcaneTavern3D_BackUpThisFolder_ButDontShipItWithYourGame'
+WIN64_RUNTIME = {'concrt140.dll','DirectML.dll','dstorage.dll','dstoragecore.dll',
+                 'msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','msvcp140_atomic_wait.dll',
+                 'msvcp140_codecvt_ids.dll','vcruntime140.dll','vcruntime140_1.dll',
+                 'vcruntime140_threads.dll'}
 
 def require(ok, msg):
     if not ok:
@@ -89,10 +94,10 @@ def scan(root, hot):
             group, name = ('node-runtime' if rest=='node.exe' else 'server'), rest
         elif top == LAUNCHER:
             group = 'launcher'
-        elif name in EXCLUDE:
+        elif name in EXCLUDE or top == UNITY_BACKUP:
             continue
         else:
-            require(top in (GAME,'UnityPlayer.dll','UnityCrashHandler64.exe','GameAssembly.dll',
+            require(name in WIN64_RUNTIME or top in (GAME,'UnityPlayer.dll','UnityCrashHandler64.exe','GameAssembly.dll',
                             'MonoBleedingEdge','D3D12','UnityCrashHandler32.exe','baselib.dll',
                             'WinPixEventRuntime.dll','UnityPlayer.pdb','dbghelp.dll'),
                     'Review unexpected file in clean Windows build: '+name)
@@ -155,6 +160,8 @@ def plan(old, version, groups, out, hot=False, fetcher=None):
         def target(name):
             return '/'.join(filter(None,[base,checked(name)]))
         for name in prior.keys()-data.keys():
+            if group == 'engine' and name.startswith(UNITY_BACKUP+'/'):
+                continue  # Never install or delete Unity's diagnostic backup files.
             deleted.add(target(name))
         for name,source in sorted(data.items()):
             key = target(name)
@@ -214,11 +221,12 @@ def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('version')
     cli.add_argument('--build',type=Path,default=Path('builds/ArcaneTavern3D-Win64'))
+    cli.add_argument('--output',type=Path)
     cli.add_argument('--publish',action='store_true')
     args = cli.parse_args()
     version = args.version.removeprefix('v')
     label = tag(version)
-    out = Path('builds','delta-'+label).resolve()
+    out = (args.output or Path('builds','delta-'+label)).resolve()
     generate(args.build.resolve(),out,version)
     files = sorted(out.iterdir())
     print(out,len(files)-2,'ZIPs',sum(f.stat().st_size for f in files),'bytes')
