@@ -30,6 +30,7 @@ namespace ArcaneTavern.Arena
         private MaterialPropertyBlock _propBlock;
         private float _currentNightBlend;
         private bool _isHovered;
+        private bool _titanLocked;
         private SlotHighlightMode _highlightMode = SlotHighlightMode.None;
 
         public int SlotIndex => slotIndex;
@@ -42,6 +43,13 @@ namespace ArcaneTavern.Arena
             isPlayerSide = playerSide;
             isCenterSlot = center;
             plaqueRenderer = plaque;
+            SetNightBlend(_currentNightBlend);
+        }
+
+        public void SetTitanLocked(bool locked)
+        {
+            if (_titanLocked == locked) return;
+            _titanLocked = locked;
             SetNightBlend(_currentNightBlend);
         }
 
@@ -76,6 +84,8 @@ namespace ArcaneTavern.Arena
             Color col = isCenterSlot
                 ? Color.Lerp(dayCenterColor, nightCenterColor, _currentNightBlend)
                 : Color.Lerp(dayPlaqueColor, nightPlaqueColor, _currentNightBlend);
+
+            if (_titanLocked) col = new Color(.20f, .39f, .54f, .96f);
 
             if (_highlightMode == SlotHighlightMode.ValidSummon)
             {

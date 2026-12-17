@@ -35,6 +35,7 @@ import {
 import {
   getBoardMinions,
   getEffectiveCreatureStats,
+  chooseTitanLockSlot,
   getFreeBoardSlots,
   getOctopusGrappleTarget,
   isBoardSlotAvailable,
@@ -1339,6 +1340,7 @@ export function placeMinionInSlot(
     minion.souls=opts?.souls??0;
     minion.royalReturns=player.kingReturns?.[instanceId]??0;
   }
+  if (minion.keywords.includes('TITAN')) minion.titanLockedSlot = chooseTitanLockSlot(player, slotIndex);
   player.board[slotIndex] = minion;
   minion.summoningSickness = cardDef.id==='dec13-ember-007'||!hasKeyword(minion, 'HASTE', draft);
 
@@ -4506,6 +4508,7 @@ export function putPhasedCreatureBack(
   returning.enteredBoardAtTurn=draft.turnNumber;
   if(entry.grantOnReturn&&!returning.keywords.includes(entry.grantOnReturn))returning.keywords.push(entry.grantOnReturn);
   returning.activatedUsedThisTurn = false;
+  if (returning.keywords.includes('TITAN')) returning.titanLockedSlot = chooseTitanLockSlot(updatedPlayer, slot);
   updatedPlayer.board[slot] = returning;
 
   events.push({

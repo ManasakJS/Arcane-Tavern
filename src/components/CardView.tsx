@@ -113,6 +113,12 @@ const KEYWORD_META: Record<
     badgeClass: 'bg-sky-900/95 text-sky-100 border-sky-400/80',
     icon: <Wind className="w-2.5 h-2.5" />,
   },
+  TITAN: {
+    th: 'ไททัน',
+    en: 'Titan',
+    badgeClass: 'bg-sky-950 text-sky-100 border-cyan-300/90',
+    icon: <Crosshair className="w-2.5 h-2.5" />,
+  },
   REACH: {
     th: 'สอยอากาศ',
     en: 'Reach',

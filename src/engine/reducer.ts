@@ -71,7 +71,7 @@ import {
 } from './effects';
 import type { GameEvent } from './events';
 import { advanceHandBurnClock, applyHandBurnMark, canChooseForgeDrill } from './handBurn';
-import { getBoardMinions, getEffectiveCreatureStats, isCenterSlot } from './positioning';
+import { chooseTitanLockSlot, getBoardMinions, getEffectiveCreatureStats, isBoardSlotOpen, isCenterSlot } from './positioning';
 import { cloneManaPool, createEmptyManaPool, getMinimumX, getTurnManaGain, withInstanceManaCost } from './mana';
 import { nextInt, shuffleWithRng } from './rng';
 import {
@@ -817,7 +817,17 @@ function handlePlayCard(
   let destroyMarked: Set<string> | undefined;
 
   if (cardDef.type === 'CREATURE') {
-    const slotIndex = chooseFreeBoardSlot(player, requestedSlot)!;
+    const titan = cardDef.keywords.includes('TITAN');
+    const slotIndex = titan ? (requestedSlot ?? chooseFreeBoardSlot(player) ??
+      player.board.findIndex((_, i) => isBoardSlotOpen(player, i) && chooseTitanLockSlot(player, i) !== undefined)) :
+      chooseFreeBoardSlot(player, requestedSlot)!;
+    const overwritten = titan && !edenBlocksCard(draft,action.playerId,cardDef.id) ? player.board[slotIndex] : undefined;
+    if (overwritten) {
+      const death = new Set([overwritten.instanceId]);
+      player.titanReservedSlot = slotIndex;
+      resolveDeaths(draft,events,death,undefined,death);
+      delete player.titanReservedSlot;
+    }
     const minion = placeMinionInSlot(
       draft,
       action.playerId,

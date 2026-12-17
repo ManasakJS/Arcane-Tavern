@@ -12,7 +12,7 @@ describe('Giant Ice Mountain', () => {
     state.players.player.hand=[{instanceId:'giant',cardId:ID,handAttackBonus:5}];
     const result = dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:'giant',slotIndex:3});
     expect(result.state.players.player.manaPool.BLUE).toBe(0);
-    expect(result.state.players.player.board[3]).toMatchObject({attack:5,health:60,maxHealth:60,keywords:['WALL','REACH']});
+    expect(result.state.players.player.board[3]).toMatchObject({attack:5,health:60,maxHealth:60,keywords:['WALL','REACH','TITAN']});
   });
 
   it('gains permanent, temporary and aura stats, and can be healed', () => {

@@ -41,9 +41,26 @@ export function getFreeBoardSlots(player: PlayerState): number[] {
   return free;
 }
 
-export function isBoardSlotAvailable(player: PlayerState, slotIndex: number): boolean {
+export function isTitanSlotLocked(player: PlayerState, slotIndex: number): boolean {
+  return player.board.some(m => m?.titanLockedSlot === slotIndex);
+}
+
+export function isBoardSlotOpen(player: PlayerState, slotIndex: number): boolean {
   return Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < MAX_CREATURE_SLOTS &&
-    player.board[slotIndex] == null && !(isCenterSlot(slotIndex) && player.centerLockedThroughTurn !== undefined);
+    player.titanReservedSlot !== slotIndex && !isTitanSlotLocked(player, slotIndex) &&
+    !(isCenterSlot(slotIndex) && player.centerLockedThroughTurn !== undefined);
+}
+
+export function isBoardSlotAvailable(player: PlayerState, slotIndex: number): boolean {
+  return isBoardSlotOpen(player, slotIndex) && player.board[slotIndex] == null;
+}
+
+/** For a full board, reserve a slot without killing a second occupant. */
+export function chooseTitanLockSlot(player: PlayerState, playedSlot: number): number | undefined {
+  return Array.from({length: MAX_CREATURE_SLOTS}, (_, i) => i)
+    .filter(i => i !== playedSlot && isBoardSlotOpen(player, i))
+    .sort((a,b) => Number(!!player.board[a]) - Number(!!player.board[b]) ||
+      Math.abs(a-playedSlot) - Math.abs(b-playedSlot) || b-a)[0];
 }
 
 export function getOctopusGrappleTarget(state: GameState, source: MinionInstance): MinionInstance | undefined {

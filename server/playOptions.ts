@@ -27,7 +27,6 @@ import {
 import {
   getBoardMinions,
   getEffectiveCreatureStats,
-  isBoardSlotAvailable,
 } from '../src/engine/positioning';
 import {
   MAX_CREATURE_SLOTS,
@@ -117,7 +116,7 @@ export function computeProjectedPlayOptions(
     const freeSlots: number[] = [];
     if (baseCheck.valid && def.type === 'CREATURE') {
       for (let slot = 0; slot < MAX_CREATURE_SLOTS; slot += 1) {
-        if (isBoardSlotAvailable(player, slot) && canPlayCard(projected, 'player', card.instanceId, undefined, slot).valid) {
+        if (canPlayCard(projected, 'player', card.instanceId, undefined, slot).valid) {
           freeSlots.push(slot);
         }
       }

@@ -359,7 +359,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
       }
 
       if (isBlockingStep) {
-        if (isBlockerAssigned(gameState.combat, minion.instanceId)) {
+        if (!minion.keywords.includes('TITAN') && isBlockerAssigned(gameState.combat, minion.instanceId)) {
           assignBlocker(minion.instanceId, null);
           return;
         }
@@ -454,7 +454,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           const minion = board[idx] ?? null;
           const isFlank = isFlankSlot(idx);
           const isCenter = isCenterSlot(idx);
-          const isCenterLocked = isCenter && gameState.players[ownerId].centerLockedThroughTurn !== undefined;
+          const isTitanLocked = board.some(creature => creature?.titanLockedSlot === idx);
+          const isCenterLocked = isTitanLocked || (isCenter && gameState.players[ownerId].centerLockedThroughTurn !== undefined);
           const isDragHoveredEmpty =
             !isCenterLocked &&
             isPlayerRow &&
@@ -868,7 +869,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               {/* Subtle Flank / Center Rune Badge */}
               {isCenterLocked ? (
                 <span role="status" className="rounded border border-cyan-300/70 bg-sky-950/90 px-1 text-center text-[9px] font-bold text-cyan-100">
-                  {t('ช่องกลางปิดชั่วคราว', 'CENTER LOCKED')}
+                  {isTitanLocked ? t('ไททันล็อกช่องนี้', 'TITAN LOCKED') : t('ช่องกลางปิดชั่วคราว', 'CENTER LOCKED')}
                 </span>
               ) : isDragHoveredEmpty ? (
                 <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">

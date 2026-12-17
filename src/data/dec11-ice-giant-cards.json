@@ -21,12 +21,13 @@
     "baseArmor": 0,
     "keywords": [
       "WALL",
-      "REACH"
+      "REACH",
+      "TITAN"
     ],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Wall • Reach",
-    "descriptionEn": "Wall • Reach",
+    "description": "Wall • Reach • Titan: ลงทับครีเชอร์ฝ่ายเราได้ ตัวที่โดนทับตายโดยไม่เปิด Final Trigger ล็อกช่องฝ่ายเรา 1 ช่องจนกว่าจะออกจากสนาม และบล็อกได้สูงสุด 2 ตัว",
+    "descriptionEn": "Wall • Reach • Titan: May replace an allied creature, killing it without its Final Trigger. Locks one allied slot while on the field. Can block up to two attackers.",
     "collectible": true,
     "art": {
       "theme": "frost",

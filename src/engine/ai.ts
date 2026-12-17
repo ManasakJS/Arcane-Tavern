@@ -39,7 +39,9 @@ import {
   getActiveField,
   getBoardMinions,
   getEffectiveCreatureStats,
+  chooseTitanLockSlot,
   getFreeBoardSlots,
+  isBoardSlotOpen,
   isCenterSlot,
   isFlankSlot,
 } from './positioning';
@@ -375,7 +377,12 @@ function pickTurnManaColor(state: GameState): ManaColor {
 
 function chooseCreatureSlotIndex(state: GameState, def: CardDefinition): number {
   const ai = state.players.ai;
-  const freeSlots = getFreeBoardSlots(ai);
+  const titan = def.keywords.includes('TITAN');
+  const freeSlots = getFreeBoardSlots(ai).filter(i => !titan || chooseTitanLockSlot(ai, i)!==undefined);
+  if (!freeSlots.length && titan) return ai.board.reduce<number[]>((slots,m,i) => {
+    if (m && isBoardSlotOpen(ai,i) && chooseTitanLockSlot(ai,i)!==undefined) slots.push(i);
+    return slots;
+  },[]).sort((a,b)=>getCreatureValueScore(state,ai.board[a]!)-getCreatureValueScore(state,ai.board[b]!))[0] ?? 0;
   if (freeSlots.length === 0) return 0;
 
   const hasFlankInHand = ai.hand.some(
@@ -1239,7 +1246,9 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
     return assignments;
   }
 
-  const usedBlockers = new Set<string>();
+  const usedBlockers = new Map<string,number>();
+  const exhausted = (m:MinionInstance) => (usedBlockers.get(m.instanceId) ?? 0) >= (hasKeyword(m,'TITAN',state)?2:1);
+  const markBlocker = (m:MinionInstance) => usedBlockers.set(m.instanceId,(usedBlockers.get(m.instanceId) ?? 0)+1);
   const blockedAttackers = new Set<string>();
 
   const sortedAttackers = [...attackers].sort((a, b) => {
@@ -1274,7 +1283,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
     let bestScore = 0;
 
     for (const blk of availableBlockers) {
-      if (usedBlockers.has(blk.instanceId)) continue;
+      if (exhausted(blk)) continue;
       if (!canBlockAttacker(blk, att, state)) continue;
       if (diesToBleedOnCombat(state, blk)) continue;
 
@@ -1319,7 +1328,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
 
     if (bestBlk) {
       assignments[att.instanceId].push(bestBlk.instanceId);
-      usedBlockers.add(bestBlk.instanceId);
+      markBlocker(bestBlk);
       blockedAttackers.add(att.instanceId);
     }
   }
@@ -1334,7 +1343,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
       const candidates = availableBlockers
         .filter(
           (b) =>
-            !usedBlockers.has(b.instanceId) &&
+            !exhausted(b) &&
             canBlockAttacker(b, att, state) &&
             !diesToBleedOnCombat(state, b),
         )
@@ -1400,8 +1409,8 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
             const sacVal = getCreatureValueScore(state, b1);
             if (attVal >= sacVal) {
               assignments[att.instanceId].push(b1.instanceId, b2.instanceId);
-              usedBlockers.add(b1.instanceId);
-              usedBlockers.add(b2.instanceId);
+              markBlocker(b1);
+              markBlocker(b2);
               blockedAttackers.add(att.instanceId);
               foundPair = true;
               break;
@@ -1459,7 +1468,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
       const isTrample = hasKeyword(att, 'TRAMPLE', state);
       const chump = availableBlockers
         .filter((b) => {
-          if (usedBlockers.has(b.instanceId) || !canBlockAttacker(b, att, state)) return false;
+          if (exhausted(b) || !canBlockAttacker(b, att, state)) return false;
           if (isTrample && diesToBleedOnCombat(state, b)) return false;
           return true;
         })
@@ -1467,7 +1476,7 @@ function selectBlockers(state: GameState, difficulty: AiDifficulty, side: Player
 
       if (chump) {
         assignments[att.instanceId].push(chump.instanceId);
-        usedBlockers.add(chump.instanceId);
+        markBlocker(chump);
         blockedAttackers.add(att.instanceId);
         assignedAny = true;
         break;

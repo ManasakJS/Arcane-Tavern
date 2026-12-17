@@ -148,6 +148,7 @@ const VALID_KEYWORDS = new Set<string>([
   'WALL',
   'HEALING',
   'FINAL_TRIGGER',
+  'TITAN',
   'UNTIRING',
   'UNTAPPABLE',
   'ARMOR_PIERCE',

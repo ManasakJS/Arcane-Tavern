@@ -86,6 +86,8 @@ namespace ArcaneTavern.UI
             {
                 case "FLYING":
                     label = "✦ Flying"; bg = new Color(0.05f, 0.42f, 0.68f, 0.98f); rim = new Color(0.48f, 0.90f, 1.0f, 1f); return true;
+                case "TITAN":
+                    label = "Titan"; bg = new Color(.15f, .29f, .50f, .98f); rim = new Color(.64f, .87f, 1f, 1f); return true;
                 case "REACH":
                     label = "▲ Reach"; bg = new Color(0.18f, 0.46f, 0.14f, 0.98f); rim = new Color(0.68f, 0.96f, 0.36f, 1f); return true;
                 case "FIRST_STRIKE":

@@ -70,6 +70,7 @@ namespace ArcaneTavern.Net
 
     public class ServerMinionInstance
     {
+        public int? titanLockedSlot;
         public string instanceId;
         public string cardId;
         public string ownerId;

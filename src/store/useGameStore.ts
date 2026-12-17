@@ -4970,7 +4970,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      const validSlots = getFreeBoardSlots(gameState.players.player);
+      const validSlots = Array.from({length:gameState.players.player.board.length}, (_, i) => i)
+        .filter(i => canPlayCard(gameState,'player',instanceId,undefined,i).valid);
       if (validSlots.length === 0) return;
 
       sfx.play('click');

@@ -763,6 +763,19 @@ export function handleAssignBlocker(
   const draft = cloneGameState(state);
   const combat = draft.combat!;
 
+  const attackerId = action.attackerInstanceId;
+  if (attackerId != null && hasKeyword(blocker,'TITAN',state)) {
+    const assigned = (combat.blockers[attackerId] ?? []).includes(blocker.instanceId);
+    if (assigned) {
+      combat.blockers[attackerId] = combat.blockers[attackerId].filter(id => id !== blocker.instanceId);
+    } else {
+      if (Object.values(combat.blockers).filter(ids => ids.includes(blocker.instanceId)).length >= 2)
+        throw new Error('Titan can block up to two attackers');
+      (combat.blockers[attackerId] ??= []).push(blocker.instanceId);
+    }
+    return {state:draft,events:[]};
+  }
+
   for (const attId of Object.keys(combat.blockers)) {
     combat.blockers[attId] = combat.blockers[attId].filter(
       (id) => id !== action.blockerInstanceId,
@@ -797,7 +810,7 @@ export function handleConfirmBlockers(
   const attackingPlayer = combat.attackingPlayer;
 
   if (action.assignments) {
-    const seenBlockers = new Set<string>();
+    const seenBlockers = new Map<string,number>();
     const defBoard = getBoardMinions(draft.players[defendingPlayer]);
     const attBoard = getBoardMinions(draft.players[attackingPlayer]);
 
@@ -816,9 +829,6 @@ export function handleConfirmBlockers(
       }
 
       for (const blkId of blockerIds) {
-        if (seenBlockers.has(blkId)) {
-          throw new Error(`Blocker "${blkId}" assigned to multiple attackers`);
-        }
         const blocker = defBoard.find((m) => m.instanceId === blkId);
         if (!blocker) {
           throw new Error(`Blocker "${blkId}" not found on defending board`);
@@ -826,7 +836,11 @@ export function handleConfirmBlockers(
         if (!canBlockAttacker(blocker, attacker, draft)) {
           throw new Error(`Blocker "${blkId}" cannot legally block "${attId}"`);
         }
-        seenBlockers.add(blkId);
+        const limit = hasKeyword(blocker,'TITAN',draft) ? 2 : 1;
+        const prior = seenBlockers.get(blkId) ?? 0;
+        if (prior >= limit || normalized[attId].includes(blkId))
+          throw new Error(limit === 2 ? 'Titan can block up to two distinct attackers' : `Blocker "${blkId}" assigned to multiple attackers`);
+        seenBlockers.set(blkId,prior+1);
         normalized[attId].push(blkId);
       }
     }

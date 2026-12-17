@@ -1324,6 +1324,7 @@ namespace ArcaneTavern.Cards
             }
             ServerCombatState prevCombat = _state?.combat;
             _state = nextState;
+            RefreshTitanSlotLocks(nextState);
 
             bool isFirstMatchState = string.IsNullOrEmpty(_appliedMatchTimeOfDay);
             bool timeChanged = !isFirstMatchState && !string.Equals(_appliedMatchTimeOfDay, nextState.timeOfDay, StringComparison.OrdinalIgnoreCase);
@@ -4674,7 +4675,7 @@ namespace ArcaneTavern.Cards
                 }
                 if (_state.turnStep == "DECLARE_BLOCKERS" && _state.combat?.defendingPlayer == "player")
                 {
-                    if (TryGetAssignedAttackerForBlocker(_hoveredCard.InstanceId, out _))
+                    if (_hoveredCard.ServerMinion?.keywords?.Contains("TITAN") != true && TryGetAssignedAttackerForBlocker(_hoveredCard.InstanceId, out _))
                     {
                         SendAssignBlocker(_hoveredCard.InstanceId, null);
                         ClearTargetMode();
@@ -4735,6 +4736,22 @@ namespace ArcaneTavern.Cards
             }
 
             matchHUD?.SetPrompt("คลิกหรือลากไปที่มอนสเตอร์ที่กำลังโจมตีเพื่อเข้าสกัดกั้น (คลิกตัวเดิม/คลิกขวาเพื่อยกเลิก)");
+        }
+
+        private void RefreshTitanSlotLocks(ServerGameState state)
+        {
+            void Apply(string side, ArenaSlotView[] slots)
+            {
+                if (slots == null) return;
+                var locked = new HashSet<int>();
+                if (state?.players != null && state.players.TryGetValue(side, out var owner) && owner?.board != null)
+                    foreach (var minion in owner.board)
+                        if (minion?.titanLockedSlot is int slot) locked.Add(slot);
+                foreach (var view in slots)
+                    if (view != null) view.SetTitanLocked(locked.Contains(view.SlotIndex));
+            }
+            Apply("player", _playerSlots);
+            Apply("ai", _opponentSlots);
         }
 
         private void SendAssignBlocker(string blockerId, string attackerId)

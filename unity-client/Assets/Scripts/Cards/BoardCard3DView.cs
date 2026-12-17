@@ -1194,7 +1194,7 @@ namespace ArcaneTavern.Cards
             // Order most tactical keywords first so up to 3 always fit legibly
             string[] priorityOrder =
             {
-                "FLYING", "REACH", "FIRST_STRIKE", "TRAMPLE", "DEATHTOUCH",
+                "TITAN", "FLYING", "REACH", "FIRST_STRIKE", "TRAMPLE", "DEATHTOUCH",
                 "LIFELINK", "VIGILANCE", "ARMOR_PIERCE", "HASTE", "CHARGE",
                 "WALL", "UNTIRING", "UNTAPPABLE", "HEALING",
                 "FINAL_TRIGGER", "INFLICT_BLEED", "INFLICT_POISON", "ETB"

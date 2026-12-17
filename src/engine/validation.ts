@@ -20,6 +20,8 @@ import {
   getEffectiveCreatureStats,
   getFreeBoardSlots,
   isBoardSlotAvailable,
+  isBoardSlotOpen,
+  chooseTitanLockSlot,
   getOctopusGrappleTarget,
   isFlankSlot,
   isCenterSlot,
@@ -187,7 +189,7 @@ export function getAdjacentMoveSlots(state: GameState, target: TargetRef, cardDe
   const eligibleForSwap=cardDef?.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT'&&e.frostSwap) &&
     board.filter(c=>c && c.statuses.wet>=2).length>=2;
   return destinations.filter(i => isBoardSlotAvailable(state.players[owner], i) ||
-    (eligibleForSwap && i!==from && (board[i]?.statuses.wet??0)>=2));
+    (eligibleForSwap && i!==from && isBoardSlotOpen(state.players[owner], i) && (board[i]?.statuses.wet??0)>=2));
 }
 
 function checkCreatureTargetFilter(
@@ -722,8 +724,11 @@ export function canPlayCard(
   }
 
   if (cardDef.type === 'CREATURE') {
-    const freeSlots = getFreeBoardSlots(player);
-    if (freeSlots.length === 0) {
+    const titan = cardDef.keywords.includes('TITAN');
+    const legalSlot = (slot: number) => titan
+      ? isBoardSlotOpen(player, slot) && chooseTitanLockSlot(player, slot) !== undefined
+      : isBoardSlotAvailable(player, slot);
+    if (!Array.from({length: MAX_CREATURE_SLOTS}, (_, i) => i).some(legalSlot)) {
       return { valid: false, reason: 'Board is full', requiresTarget };
     }
     if (slotIndex !== undefined) {
@@ -734,7 +739,7 @@ export function canPlayCard(
       ) {
         return { valid: false, reason: 'Invalid creature slot index', requiresTarget };
       }
-      if (!isBoardSlotAvailable(player, slotIndex)) {
+      if (!legalSlot(slotIndex)) {
         return { valid: false, reason: 'Creature slot is occupied or locked', requiresTarget };
       }
     }
@@ -1240,7 +1245,11 @@ export function getValidBlockTargets(
   }
 
   const targets: TargetRef[] = [];
-  for (const attackerId of state.combat.attackers) {
+  const combat = state.combat;
+  const titanAtLimit = hasKeyword(blocker,'TITAN',state) &&
+    Object.values(combat.blockers).filter(ids => ids.includes(blocker.instanceId)).length >= 2;
+  for (const attackerId of combat.attackers) {
+    if (titanAtLimit && !combat.blockers[attackerId]?.includes(blocker.instanceId)) continue;
     const attacker = getBoardMinions(attackerPlayer).find(
       (m) => m.instanceId === attackerId,
     );

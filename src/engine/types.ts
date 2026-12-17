@@ -110,6 +110,7 @@ export type Keyword =
   | 'ETB'
   | 'CHARGE'
   | 'WALL'
+  | 'TITAN'
   | 'HEALING'
   | 'FINAL_TRIGGER'
   | 'UNTIRING'
@@ -791,6 +792,8 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  /** An additional slot that this Titan reserves while on the board. */
+  titanLockedSlot?: number;
   souls?:number;
   royalExile?:boolean;
   royalReturns?:number;
@@ -986,6 +989,8 @@ export interface PlayerState {
   frostStoneReward?: { turn: number; spentBefore: number; temporary: number; rewards: number };
   flaskBlueThisTurn?: number;
   centerLockedThroughTurn?: number;
+  /** Set only while resolving a Titan's overwritten creature's death. */
+  titanReservedSlot?: number;
   evangelineCostTurns?: number[];
   evangelineMaidDiscount?: number;
   valerianMaidRetired?: true;
