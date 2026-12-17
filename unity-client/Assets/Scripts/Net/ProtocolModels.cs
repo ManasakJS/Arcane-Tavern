@@ -461,6 +461,8 @@ namespace ArcaneTavern.Net
         public int slotIndex;
         public int turnNumber;
         public TargetRefDto target;
+        public List<TargetRefDto> targets;
+        public string destination;
         public Dictionary<string, List<string>> blockers;
         public List<string> attackerInstanceIds;
         public List<string> grantedKeywords;

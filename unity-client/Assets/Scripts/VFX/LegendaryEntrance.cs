@@ -11,7 +11,8 @@ namespace ArcaneTavern.VFX
         [Serializable] class Clip
         {
             public string id, atlas;
-            public Vector4[] frames;
+            public Vector4[] frames, anchors;
+            public int motionRow, motionRows;
             public string motion;
         }
 
@@ -19,11 +20,13 @@ namespace ArcaneTavern.VFX
 
         const string Folder = "LegendaryEntrances/";
         static Catalog catalog;
-        static readonly int[] Keys = { 12, 20, 30, 36, 41, 49 };
         Material material;
+        LegendaryEntranceMotion.Track track;
         Clip clip;
         float started;
-        int lastFrame = -1;
+        Texture2D motionSheet;
+        Color theme;
+        bool playing;
 
         public static bool Play(RectTransform root, Camera camera, Vector3 position, string id, Color color)
         {
@@ -35,7 +38,7 @@ namespace ArcaneTavern.VFX
                 catalog = JsonUtility.FromJson<Catalog>(index.text);
             }
             var entry = Array.Find(catalog.entries, c => c.id == id);
-            if (entry == null) return false;
+            if (entry == null || entry.frames == null || entry.frames.Length != 6) return false;
             var shader = Resources.Load<Shader>("LegendaryEntrance");
             if (!shader || !shader.isSupported) return false;
 
@@ -61,10 +64,8 @@ namespace ArcaneTavern.VFX
             var effect = go.AddComponent<LegendaryEntrance>();
             effect.clip = entry;
             effect.material = new Material(shader);
-            effect.material.SetColor("_Theme", color);
-            effect.material.SetVector("_Style", new Vector4(
-                entry.motion == "strike" ? 1 : 0, entry.motion == "stomp" ? 1 : 0,
-                entry.motion == "dive" ? 1 : 0, entry.motion == "cast" ? 1 : 0));
+            effect.track = new LegendaryEntranceMotion.Track(entry.anchors);
+            effect.theme = color;
             effect.StartCoroutine(effect.LoadSheet(image));
             return true;
         }
@@ -72,48 +73,30 @@ namespace ArcaneTavern.VFX
         IEnumerator LoadSheet(RawImage image)
         {
             var request = Resources.LoadAsync<Texture2D>(Folder + clip.atlas);
+            var motionReq = clip.motionRows > 0 && clip.atlas != "Qingling" ? Resources.LoadAsync<Texture2D>(Folder + "Motion" + clip.atlas) : null;
             yield return request;
             if (!(request.asset is Texture2D sheet)) { Destroy(gameObject); yield break; }
+            if (motionReq != null) { yield return motionReq; motionSheet = motionReq.asset as Texture2D; }
+
+            LegendaryEntranceMotion.Configure(material, theme, clip.motion, motionSheet);
             image.texture = sheet;
             image.material = material;
             started = Time.unscaledTime;
+            playing = true;
             Draw(0);
             image.enabled = true;
         }
 
         void Update()
         {
-            if (lastFrame < 0) return;
-            int frame = Mathf.FloorToInt((Time.unscaledTime - started) * 24);
-            if (frame >= 96) Destroy(gameObject);
-            else if (frame != lastFrame) Draw(frame);
+            if (!playing) return;
+            float elapsed = Time.unscaledTime - started;
+            if (elapsed >= LegendaryEntranceMotion.Duration) Destroy(gameObject);
+            else Draw(elapsed);
         }
 
-        void Draw(int frame)
-        {
-            lastFrame = frame;
-            int i = 0;
-            while (i < 5 && frame >= Keys[i + 1]) ++i;
-            int next = Mathf.Min(i + 1, 5);
-            // Keep the silhouette readable between short pose transitions.
-            float mix = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Keys[next] - 4, Keys[next], frame));
-            material.SetVector("_PoseA", clip.frames[i]);
-            material.SetVector("_PoseB", clip.frames[next]);
-            float t = frame / 24f;
-            float windup = Mathf.SmoothStep(0, 1, (t - .65f) / .58f);
-            float hit = Mathf.SmoothStep(0, 1, (t - 1.23f) / .27f);
-            float settle = Mathf.Exp(-4f * Mathf.Max(0, t - 1.5f));
-            float lift = .008f * Mathf.Sin(4 * t);
-            float shift = 0;
-            switch (clip.motion)
-            {
-                case "dive": lift += .08f * (windup - hit) - .025f * hit * settle; break;
-                case "strike": shift = -.04f * (windup - hit) + .06f * hit * settle; break;
-                case "stomp": lift += .045f * (windup - hit) - .05f * hit * settle; break;
-                case "cast": lift += .04f * windup * settle; break;
-            }
-            material.SetVector("_Beat", new Vector4(t, mix, shift, lift));
-        }
+        void Draw(float t) => LegendaryEntranceMotion.Apply(material, t, clip.frames, clip.motion,
+            motionSheet, clip.motionRow, clip.motionRows, track);
 
         void OnDisable() { Destroy(gameObject); }
         void OnDestroy() { if (material) Destroy(material); }

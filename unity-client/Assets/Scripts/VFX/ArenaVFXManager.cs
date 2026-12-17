@@ -43,6 +43,8 @@ namespace ArcaneTavern.VFX
 
         public void ClearEntrances()
         {
+            foreach (var spell in GetComponentsInChildren<SpellCastVFX>(true))
+                Destroy(spell.gameObject);
             if (!floatingTextRoot) return;
             foreach (var effect in floatingTextRoot.GetComponentsInChildren<LegendaryEntrance>(true))
                 Destroy(effect.gameObject);

@@ -3,6 +3,7 @@ Shader "Arcane/LegendaryEntrance"
     Properties
     {
         [PerRendererData] _MainTex ("Poses", 2D) = "white" {}
+        _MotionTex ("Motion fields", 2D) = "gray" {}
         _Theme ("Magic", Color) = (0.2,0.8,1,1)
     }
     SubShader
@@ -17,7 +18,9 @@ Shader "Arcane/LegendaryEntrance"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
-            sampler2D _MainTex;
+            sampler2D _MainTex, _MotionTex;
+            float4 _FlowRect;
+            float _HasMotion;
             float4 _Theme, _PoseA, _PoseB, _Beat, _Style, _MainTex_TexelSize;
 
             struct varyingData { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
@@ -64,6 +67,45 @@ Shader "Arcane/LegendaryEntrance"
                 return saturate(1 - abs(r-d)*330);
             }
 
+            float2 readFlow(float2 uv, bool backward)
+            {
+                float4 values = tex2D(_MotionTex, _FlowRect.xy + saturate(uv) * _FlowRect.zw);
+                return ((backward ? values.ba : values.rg) * 2 - 1) * .24;
+            }
+
+            float4 _Bones[20];
+            float _HasAnchors;
+
+            float4 motionPose(float2 uv, float mix)
+            {
+                if (mix <= .0001) return pose(uv, _PoseA);
+                if (mix >= .9999) return pose(uv, _PoseB);
+                // Track the large shapes first. The small motion texture then refines local details.
+                float2 motion = 0;
+                if (_HasAnchors > .5)
+                {
+                    float weights = 0;
+                    [unroll] for (int k = 0; k < 20; k++)
+                    {
+                        float4 joint = _Bones[k];
+                        float2 d = uv - lerp(joint.xy, joint.zw, mix);
+                        float w = rcp(dot(d, d) + .00177);
+                        motion += (joint.zw - joint.xy) * (w*w);
+                        weights += w*w;
+                    }
+                    motion /= weights;
+                }
+                if (_HasMotion > .5)
+                {
+                    float2 forward = readFlow(uv - mix*motion, false);
+                    float2 backward = readFlow(uv + (1-mix)*motion, true);
+                    float trust = 1 - smoothstep(.018, .09, length(forward + backward));
+                    motion = lerp(motion, (forward-backward)*.5, .68*trust);
+                }
+                float4 a = pose(uv - mix*motion, _PoseA);
+                float4 b = pose(uv + (1-mix)*motion, _PoseB);
+                return lerp(a, b, smoothstep(.08, .92, mix));
+            }
             float4 frag(varyingData i):SV_Target
             {
                 float t = _Beat.x;
@@ -74,7 +116,7 @@ Shader "Arcane/LegendaryEntrance"
                 float fade = smoothstep(2.78,3.78,t);
                 float magic = smoothstep(0,.4,t)*(1-smoothstep(2.7,3.88,t));
                 float impact = max(0,t-1.5);
-                float flash = smoothstep(1.35,1.5,t)*exp(-impact*6);
+                float flash = smoothstep(1.25,1.50,t) * (1-smoothstep(0,.40,impact));
                 float3 gold = float3(1,.63,.21);
                 float3 tint = _Theme.rgb + float3(.09,.14,.2);
                 tint /= max(.35,max(tint.x,max(tint.y,tint.z)));
@@ -88,7 +130,7 @@ Shader "Arcane/LegendaryEntrance"
                     + spoke * saturate(1-abs(r-radius)*33);
                 float foot = length((p+float2(0,.267))*float2(1,4));
                 float floorGlow = ring(foot,.28) + .6*ring(foot,.243) + .32*exp(-foot*5);
-                float3 glow = gold * seal * .77 + tint * (floorGlow + exp(-r*r*19)*(.8+flash));
+                float3 glow = gold * seal * .72 + tint * (floorGlow + exp(-r*r*19)*(.54+.56*flash));
                 glow += tint * exp(-abs(r-radius)*47)*.32;
                 glow += (gold+tint)*ring(r,.17+.66*impact)*flash;
                 // Impact follows the action of the painted poses.
@@ -103,12 +145,12 @@ Shader "Arcane/LegendaryEntrance"
                     * saturate(1-abs(r-.26-.29*impact)*7);
                 glow += (gold+tint)*flash*dot(_Style.yzw,float3(shock,plume,ray));
 
-                float scale = .34 + .28*rise + .055*flash + .035*sin(rise*3.14159);
+                float scale = .34 + .28*rise + .038*flash + .035*sin(rise*3.14159);
                 float2 uv = (p - _Beat.zw + float2(0,.16*(1-rise)-.05*fade))/scale+.5;
-                float4 c = lerp(pose(uv,_PoseA),pose(uv,_PoseB),_Beat.y);
-                float burn = uv.y + .28*hash(floor(uv*114)) - 1.34*fade;
+                float4 c = motionPose(uv,_Beat.y);
+                float burn = p.y/.62 + .5 + .28*hash(floor(p*145)) - 1.34*fade;
                 float edge = (1-smoothstep(0,.09,abs(burn))) * fade;
-                c.rgb += c.a * (edge * (tint+gold) + .21*flash);
+                c.rgb += c.a * (edge * (tint+gold) + .095*flash);
                 c *= rise * (1-fade) * smoothstep(-.05,.04,burn);
                 c.rgb += glow * magic * (1-c.a);
                 c.rgb += _Style.x * slash * sin(3.14159*sweep) * (gold+tint);

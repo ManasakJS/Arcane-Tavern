@@ -2226,6 +2226,83 @@ namespace ArcaneTavern.Cards
             }
         }
 
+        private void PlaySpellEffects(List<GameEventDto> events, int index)
+        {
+            var cast = events[index];
+            if (string.IsNullOrEmpty(cast.cardId)) return;
+            if (SpellCastVFX.StyleFor(cast.cardId) == "void")
+            {
+                var hole = SpellCastVFX.Play(vfxManager.transform, cast.cardId, Vector3.up * .24f, 0, 1, false);
+                if (!hole) return;
+                // Only contiguous exile events belong to this cast. Survivors stay interactive.
+                for (int i = index + 1; i < events.Count; i++)
+                {
+                    var left = events[i];
+                    if (left?.type != "CREATURE_LEFT_BOARD" || left.destination != "EXILE") break;
+                    if (string.IsNullOrEmpty(left.instanceId) ||
+                        !_dyingViews.TryGetValue(left.instanceId, out var view) || !view || view.IsDying) continue;
+                    _dyingViews.Remove(left.instanceId);
+                    view.StopAllCoroutines();
+                    view.enabled = false;
+                    hole.Absorb(view.transform);
+                }
+                return;
+            }
+
+            var points = new List<Vector3>();
+            var motions = new Dictionary<Vector3, SpellCastVFX.Motion>();
+            var primary = SpellCastVFX.MotionFor(cast.cardId);
+            bool enemy = cast.playerId == "ai";
+            int drawn = 0;
+            void AddTarget(TargetRefDto target, string id, SpellCastVFX.Motion? action = null)
+            {
+                if (target?.kind != "HERO" && !TryGetAnyBoardView(target?.instanceId ?? id, out _)) return;
+                var point = ResolveTargetPosition(target, id, cast.playerId);
+                if (!points.Contains(point)) points.Add(point);
+                if (action.HasValue) motions[point] = action.Value;
+            }
+            AddTarget(cast.target, cast.targetId);
+            if (cast.targets != null)
+                foreach (var target in cast.targets) AddTarget(target, null);
+            for (int i = index + 1; i < events.Count; i++)
+            {
+                var hit = events[i];
+                if (hit == null) continue;
+                if (hit.type == "SPELL_CAST" || hit.type == "FIELD_PLAYED" ||
+                    hit.type == "METEOR_IMPACT" || hit.type == "SCHEDULED_SPELL_IMPACT") break;
+                if (hit.type == "TURN_ENDED" || hit.type == "TURN_STARTED" || hit.type == "ABILITY_ACTIVATED") break;
+                if (hit.type == "CARD_DRAWN" && hit.playerId == cast.playerId) drawn++;
+                if (hit.type == "MINION_SUMMONED" && primary == SpellCastVFX.Motion.Summon)
+                    AddTarget(null, hit.instanceId, SpellCastVFX.Motion.Summon);
+                if (hit.type == "CREATURE_BOUNCED" || hit.type == "CREATURE_PHASED_OUT")
+                    AddTarget(null, hit.instanceId, SpellCastVFX.Motion.Rift);
+                if (hit.type == "MINION_BUFFED" && primary == SpellCastVFX.Motion.Growth)
+                    AddTarget(null, hit.targetInstanceId, SpellCastVFX.Motion.Growth);
+                if (hit.sourceCardId != cast.cardId) continue;
+                var targetId = hit.targetInstanceId ?? hit.targetId;
+                if (hit.type == "DAMAGE_DEALT")
+                    AddTarget(hit.target, targetId, primary == SpellCastVFX.Motion.Drain ? primary : SpellCastVFX.Motion.Strike);
+                else if (hit.type == "HEALING_DONE" || hit.type == "HEAL_APPLIED")
+                    AddTarget(hit.target, targetId, SpellCastVFX.Motion.Heal);
+                else if (hit.type == "STATUS_APPLIED" && string.Equals(hit.status, "freeze", StringComparison.OrdinalIgnoreCase))
+                    AddTarget(hit.target, targetId, SpellCastVFX.Motion.Freeze);
+                else if (IsCombatReactionEventType(hit.type))
+                    AddTarget(hit.target, targetId);
+            }
+            if (drawn > 0 && primary != SpellCastVFX.Motion.Cards)
+                SpellCastVFX.Play(vfxManager.transform, cast.cardId, Vector3.forward * (enemy ? 1.9f : -1.9f),
+                    0, 1, false, enemy, SpellCastVFX.Motion.Cards, drawn);
+            if (points.Count == 0)
+            {
+                var shrine = enemy ? opponentFieldShrine : playerFieldShrine;
+                points.Add(cast.type == "FIELD_PLAYED" && shrine ? shrine.position :
+                    Vector3.forward * (enemy ? .48f : -.48f));
+            }
+            for (int i = 0; i < points.Count; i++)
+                SpellCastVFX.Play(vfxManager.transform, cast.cardId, points[i], i, points.Count, cast.type == "METEOR_IMPACT",
+                    enemy, motions.TryGetValue(points[i], out var action) ? action : primary, drawn);
+        }
+
         private void ReplayImmediateEventVfx(
             List<GameEventDto> events,
             HashSet<string> deferredSummonIds = null,
@@ -2289,8 +2366,14 @@ namespace ArcaneTavern.Cards
                         OnMatchVfxEvent?.Invoke(ev, pos);
                         break;
                     }
+                    case "FIELD_PLAYED":
+                    case "METEOR_IMPACT":
+                    case "SCHEDULED_SPELL_IMPACT":
+                        PlaySpellEffects(events, i);
+                        break;
                     case "SPELL_CAST":
                     {
+                        PlaySpellEffects(events, i);
                         Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.playerId);
                         EngineCardDefinition def = StreamingCardCatalog.GetCard(ev.cardId);
                         audioManager?.PlayColorCast(def != null ? def.color : "COLORLESS");

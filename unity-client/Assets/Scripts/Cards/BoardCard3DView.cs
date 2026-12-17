@@ -606,17 +606,17 @@ namespace ArcaneTavern.Cards
             // LoR Full-Art Tile: no nameplate covering the artwork (hover reveals full card details)
             _nameText = null;
 
-            _costText = CreateCornerBadge(rootRect, "ManaBadge", new Vector2(78f, 108f), new Vector2(36f, 36f),
-                new Color(0.11f, 0.28f, 0.64f, 0.98f), new Color(0.92f, 0.76f, 0.34f, 1f), titleFont, 20);
+            _costText = CreateCornerBadge(rootRect, "ManaBadge", new Vector2(82f, 111f), new Vector2(46f, 44f),
+                new Color(0.11f, 0.28f, 0.64f, 0.98f), new Color(0.92f, 0.76f, 0.34f, 1f), titleFont, 27);
 
-            _attackText = CreateCornerBadge(rootRect, "AttackBadge", new Vector2(-74f, -104f), new Vector2(52f, 52f),
-                new Color(0.82f, 0.44f, 0.06f, 0.99f), new Color(1.0f, 0.88f, 0.38f, 1f), titleFont, 23);
+            _attackText = CreateCornerBadge(rootRect, "AttackBadge", new Vector2(-77f, -112f), new Vector2(80f, 65f),
+                new Color(0.82f, 0.44f, 0.06f, 0.99f), new Color(1.0f, 0.88f, 0.38f, 1f), titleFont, 54);
 
-            _healthText = CreateCornerBadge(rootRect, "HealthBadge", new Vector2(74f, -104f), new Vector2(52f, 52f),
-                new Color(0.72f, 0.11f, 0.16f, 0.99f), new Color(1.0f, 0.86f, 0.42f, 1f), titleFont, 23);
+            _healthText = CreateCornerBadge(rootRect, "HealthBadge", new Vector2(77f, -112f), new Vector2(80f, 65f),
+                new Color(0.72f, 0.11f, 0.16f, 0.99f), new Color(1.0f, 0.86f, 0.42f, 1f), titleFont, 54);
 
-            _armorText = CreateCornerBadge(rootRect, "ArmorBadge", new Vector2(82f, -54f), new Vector2(36f, 36f),
-                new Color(0.20f, 0.30f, 0.46f, 0.98f), new Color(0.78f, 0.90f, 1.0f, 1f), titleFont, 16);
+            _armorText = CreateCornerBadge(rootRect, "ArmorBadge", new Vector2(0f, -112f), new Vector2(68f, 65f),
+                new Color(0.20f, 0.30f, 0.46f, 0.98f), new Color(0.78f, 0.90f, 1.0f, 1f), titleFont, 44);
             _armorBadge = _armorText.transform.parent.gameObject;
             _armorBadge.SetActive(false);
 
@@ -624,8 +624,8 @@ namespace ArcaneTavern.Cards
             GameObject centerGo = new GameObject("CenterSlotTag");
             centerGo.transform.SetParent(rootRect, false);
             RectTransform centerRect = centerGo.AddComponent<RectTransform>();
-            centerRect.anchoredPosition = new Vector2(0f, 124f);
-            centerRect.sizeDelta = new Vector2(86f, 22f);
+            centerRect.anchoredPosition = new Vector2(0f, 114f);
+            centerRect.sizeDelta = new Vector2(74f, 30f);
             Image centerBg = centerGo.AddComponent<Image>();
             centerBg.color = new Color(0.10f, 0.08f, 0.04f, 0.90f);
             centerBg.raycastTarget = false;
@@ -642,20 +642,22 @@ namespace ArcaneTavern.Cards
             cLblRect.offsetMax = Vector2.zero;
             Text cLbl = centerLblGo.AddComponent<Text>();
             cLbl.font = font;
-            cLbl.fontSize = 13;
+            cLbl.fontSize = 19;
+            cLbl.verticalOverflow = VerticalWrapMode.Overflow;
+            cLbl.horizontalOverflow = HorizontalWrapMode.Overflow;
             cLbl.fontStyle = FontStyle.Bold;
             cLbl.alignment = TextAnchor.MiddleCenter;
             cLbl.color = new Color(1.0f, 0.86f, 0.42f, 1f);
-            cLbl.text = "CENTER";
+            cLbl.text = "กลาง";
             cLbl.raycastTarget = false;
             _centerTag = centerGo;
 
-            // Status Icon+Stack Badges Strip (up to 3 large frameless HD icons + 1 overflow "+N" badge along right card edge)
+            // One lane for status artwork and stack counts. Keep the stat row clear.
             Font statusNumFont = ArenaFontProvider.GetTitleFont();
             for (int s = 0; s < 4; s++)
             {
-                float py = 46f - s * 40f;
-                _statusPills.Add(CreateStatusIconBadge(rootRect, $"StatusBadge_{s}", new Vector2(82f, py), new Vector2(38f, 38f), statusNumFont));
+                float py = 43f - s * 34f;
+                _statusPills.Add(CreateStatusIconBadge(rootRect, $"StatusBadge_{s}", new Vector2(77f, py), new Vector2(64f, 31f), statusNumFont));
             }
 
             // Keyword Pills Strip (up to 3 pooled glossy cut-gem English pills cleanly along top-center bezel)
@@ -663,7 +665,7 @@ namespace ArcaneTavern.Cards
             for (int k = 0; k < 3; k++)
             {
                 float kx = (k - 1) * 68f;
-                BadgePill kp = CreatePillChip(rootRect, $"KeywordPill_{k}", new Vector2(kx, 92f), new Vector2(70f, 22f), titleFont, 11);
+                BadgePill kp = CreatePillChip(rootRect, $"KeywordPill_{k}", new Vector2(kx, 76f), new Vector2(66f, 25f), titleFont, 16);
                 if (kp.Bg != null && cutGemSprite != null)
                 {
                     kp.Bg.sprite = cutGemSprite;
@@ -677,7 +679,7 @@ namespace ArcaneTavern.Cards
             GameObject skullGo = new GameObject("LethalSkullBadge");
             skullGo.transform.SetParent(rootRect, false);
             RectTransform skullRect = skullGo.AddComponent<RectTransform>();
-            skullRect.anchoredPosition = new Vector2(-78f, 108f);
+            skullRect.anchoredPosition = new Vector2(-86f, 36f);
             skullRect.sizeDelta = new Vector2(40f, 40f);
             Image skullBg = skullGo.AddComponent<Image>();
             skullBg.sprite = FantasyUiArt.CircleSprite;
@@ -755,8 +757,8 @@ namespace ArcaneTavern.Cards
             _zzzBadgeGo.SetActive(false);
 
             // Activated Ability Ready badge (bottom-center between ATK & HP, never overlaps Status/Combat pills)
-            BadgePill abilityPill = CreatePillChip(rootRect, "AbilityReadyPill", new Vector2(0f, -114f), new Vector2(86f, 25f), font, 13);
-            ApplyPill(abilityPill, "⚡ สกิล", new Color(0.32f, 0.14f, 0.56f, 0.96f),
+            BadgePill abilityPill = CreatePillChip(rootRect, "AbilityReadyPill", new Vector2(-7f, -59f), new Vector2(86f, 31f), font, 18);
+            ApplyPill(abilityPill, "ใช้สกิล", new Color(0.32f, 0.14f, 0.56f, 0.96f),
                 new Color(1.0f, 0.84f, 0.28f, 1f), new Color(1.0f, 0.94f, 0.64f, 1f));
             _abilityPillGo = abilityPill.Go;
             _abilityPillGo.SetActive(false);
@@ -775,26 +777,21 @@ namespace ArcaneTavern.Cards
             rect.anchoredPosition = anchoredPos;
             rect.sizeDelta = size;
 
-            // Background kept disabled for normal HD icons (enabled only for "+N" overflow chip)
             Image bg = go.AddComponent<Image>();
-            bg.sprite = FantasyUiArt.CircleSprite;
-            bg.type = Image.Type.Simple;
-            bg.color = new Color(0.10f, 0.09f, 0.14f, 0.94f);
+            bg.sprite = FantasyUiArt.PillSprite;
+            bg.type = Image.Type.Sliced;
             bg.raycastTarget = false;
-            bg.enabled = false;
-
             Outline rim = go.AddComponent<Outline>();
-            rim.effectColor = new Color(0.95f, 0.78f, 0.36f, 0.96f);
             rim.effectDistance = new Vector2(1.4f, -1.4f);
-            rim.enabled = false;
 
             GameObject iconGo = new GameObject("Icon");
             iconGo.transform.SetParent(rect, false);
             RectTransform iconRect = iconGo.AddComponent<RectTransform>();
             iconRect.anchorMin = Vector2.zero;
             iconRect.anchorMax = Vector2.one;
-            iconRect.offsetMin = Vector2.zero;
-            iconRect.offsetMax = Vector2.zero;
+            iconRect.anchorMax = Vector2.up;
+            iconRect.offsetMin = new Vector2(1f, -2f);
+            iconRect.offsetMax = new Vector2(34f, 2f);
             Image iconImg = iconGo.AddComponent<Image>();
             iconImg.raycastTarget = false;
             iconImg.preserveAspect = true;
@@ -839,6 +836,20 @@ namespace ArcaneTavern.Cards
             {
                 isFullColorArt = cached.texture != null && cached.texture.width >= 64;
                 return cached;
+            }
+
+            // Reuse the existing animated edge artwork inside the badge, once per condition.
+            int index = kind switch
+            {
+                "burn" => 0, "freeze" => 1, "poison" => 2, "bleed" => 3,
+                "wet" => 4, "sleep" => 5, "vulnerable" => 6, "weakened" => 7, _ => -1
+            };
+            var sheet = index >= 0 ? Resources.Load<Texture2D>("BattleConditions") : null;
+            if (sheet)
+            {
+                isFullColorArt = true;
+                return _statusIconCache[kind] = Sprite.Create(sheet, new Rect(128 * index, 0, 128, 192),
+                    new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
             }
 
             // Prefer curated HD Magic Spells icons bundled in Resources/StatusIcons/
@@ -972,22 +983,14 @@ namespace ArcaneTavern.Cards
             pill.Go.SetActive(true);
             bool hasIcon = !string.IsNullOrEmpty(iconKey);
 
-            // Frameless HD icon mode vs circular "+N" overflow chip
-            if (pill.Bg != null)
-            {
-                pill.Bg.enabled = !hasIcon;
-                if (!hasIcon) pill.Bg.color = bg;
-            }
-            if (pill.Rim != null)
-            {
-                pill.Rim.enabled = !hasIcon;
-                if (!hasIcon) pill.Rim.effectColor = rim;
-            }
+            pill.Bg.color = Color.Lerp(bg, new Color(.025f, .035f, .06f, 1f), .55f);
+            pill.Rim.effectColor = rim;
             if (pill.Icon != null)
             {
                 pill.Icon.gameObject.SetActive(hasIcon);
                 if (hasIcon)
                 {
+                    pill.Icon.rectTransform.localScale = Vector3.one;
                     pill.Icon.sprite = GetStatusIconSprite(iconKey, out bool isFullColor);
                     pill.Icon.color = isFullColor ? Color.white : iconColor;
                 }
@@ -995,20 +998,10 @@ namespace ArcaneTavern.Cards
             if (pill.Label != null)
             {
                 RectTransform lRect = pill.Label.rectTransform;
-                if (hasIcon)
-                {
-                    lRect.offsetMin = new Vector2(6f, -3f);
-                    lRect.offsetMax = new Vector2(4f, -12f);
-                    pill.Label.alignment = TextAnchor.LowerRight;
-                    pill.Label.fontSize = 18;
-                }
-                else
-                {
-                    lRect.offsetMin = Vector2.zero;
-                    lRect.offsetMax = Vector2.zero;
-                    pill.Label.alignment = TextAnchor.MiddleCenter;
-                    pill.Label.fontSize = 15;
-                }
+                lRect.offsetMin = new Vector2(hasIcon ? 29f : 0f, 0f);
+                lRect.offsetMax = new Vector2(hasIcon ? -2f : 0f, 0f);
+                pill.Label.alignment = TextAnchor.MiddleCenter;
+                pill.Label.fontSize = hasIcon && stackText.Length > 1 ? (stackText.Length > 2 ? 16 : 22) : 28;
                 pill.Label.text = stackText;
                 pill.Label.color = Color.white;
             }
@@ -1096,14 +1089,16 @@ namespace ArcaneTavern.Cards
             {
                 if (_cachedArmorGemSprite == null) _cachedArmorGemSprite = Resources.Load<Sprite>("HovlVfx/HeroGem_Armor");
                 bg.sprite = _cachedArmorGemSprite != null ? _cachedArmorGemSprite : GetSculptedShieldSprite();
-                bg.color = _cachedArmorGemSprite != null ? Color.white : bgCol;
+                bg.color = _cachedArmorGemSprite != null ? new Color(.42f, .65f, .93f) : bgCol;
                 bg.preserveAspect = _cachedArmorGemSprite != null;
             }
-            else if (isStatCrystal && _has3DCrystalStats)
+            else if (isStatCrystal)
             {
-                // Soft dark translucent radial contrast behind digits so the 3D amber/ruby crystal facets shine underneath
-                bg.sprite = FantasyUiArt.CircleSprite;
-                bg.color = new Color(0.04f, 0.03f, 0.05f, 0.42f);
+                bg.sprite = FantasyUiArt.PillSprite;
+                bg.type = Image.Type.Sliced;
+                bool attack = name == "AttackBadge";
+                bg.color = attack ? new Color(.27f, .13f, .025f) : new Color(.29f, .035f, .065f);
+                borderCol = attack ? new Color(1f, .72f, .20f) : new Color(1f, .33f, .38f);
             }
             else
             {
@@ -1113,7 +1108,7 @@ namespace ArcaneTavern.Cards
             bg.type = Image.Type.Simple;
             bg.raycastTarget = false;
 
-            if (!(isStatCrystal && _has3DCrystalStats) && !(name == "ArmorBadge" && _cachedArmorGemSprite != null))
+            if (!(name == "ArmorBadge" && _cachedArmorGemSprite != null))
             {
                 Outline rim = go.AddComponent<Outline>();
                 rim.effectColor = borderCol;
@@ -1132,6 +1127,17 @@ namespace ArcaneTavern.Cards
             txt.font = font;
             txt.fontSize = fontSize;
             txt.fontStyle = FontStyle.Bold;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            if (isStatCrystal || name == "ArmorBadge")
+            {
+                txtRect.sizeDelta = new Vector2(-6f, 25f);
+                txt.resizeTextForBestFit = true;
+                txt.resizeTextMinSize = 15;
+                txt.resizeTextMaxSize = fontSize;
+                txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                txt.verticalOverflow = VerticalWrapMode.Truncate;
+            }
             txt.alignment = TextAnchor.MiddleCenter;
             txt.color = Color.white;
             txt.raycastTarget = false;
@@ -1172,7 +1178,7 @@ namespace ArcaneTavern.Cards
             {
                 _healthText.text = hp.ToString();
                 if (hp < minion.maxHealth)
-                    _healthText.color = new Color(1.0f, 0.46f, 0.46f, 1f);
+                    _healthText.color = new Color(1.0f, 0.69f, 0.64f, 1f);
                 else if (hp > minion.baseHealth)
                     _healthText.color = new Color(0.45f, 1.0f, 0.56f, 1f);
                 else
@@ -1239,19 +1245,12 @@ namespace ArcaneTavern.Cards
             for (int i = idx; i < _keywordPills.Count; i++)
                 _keywordPills[i].Go.SetActive(false);
 
-            // Re-center active keyword pills cleanly along top-center bezel (y=92)
-            if (idx == 1)
-                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 92f);
-            else if (idx == 2)
+            float width = idx == 3 ? 66f : 96f;
+            for (int i = 0; i < idx; i++)
             {
-                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-36f, 92f);
-                _keywordPills[1].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(36f, 92f);
-            }
-            else if (idx >= 3)
-            {
-                _keywordPills[0].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(-66f, 92f);
-                _keywordPills[1].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 92f);
-                _keywordPills[2].Go.GetComponent<RectTransform>().anchoredPosition = new Vector2(66f, 92f);
+                var rect = (RectTransform)_keywordPills[i].Go.transform;
+                rect.sizeDelta = new Vector2(width, 26f);
+                rect.anchoredPosition = new Vector2((i - (idx - 1) * .5f) * (width + 3f), 76f);
             }
         }
 
@@ -1323,7 +1322,6 @@ namespace ArcaneTavern.Cards
             for (int i = visibleIcons; i < _statusPills.Count; i++)
                 _statusPills[i].Go.SetActive(false);
 
-            SyncEdges(st);
             UpdateStatusVeil();
             SetFrozenFrostRigActive(_isFrozen && !_isDying);
         }
@@ -1471,56 +1469,6 @@ namespace ArcaneTavern.Cards
             _frozenSnowflakesPs = ps;
             _frozenFrostRig.SetActive(false);
         }
-
-        private readonly Image[] _edgeMarks = new Image[3];
-        private static readonly Sprite[] EdgeArt = new Sprite[8];
-        private int _edgeCount;
-
-        private void EdgeMark(int index)
-        {
-            if (_edgeCount >= _edgeMarks.Length || _isDying) return;
-            if (!EdgeArt[index])
-            {
-                var tex = Resources.Load<Texture2D>("BattleConditions");
-                if (!tex) return;
-                EdgeArt[index] = Sprite.Create(tex,new Rect(128*index,0,128,192),
-                    new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
-            }
-            var mark = _edgeMarks[_edgeCount];
-            if (!mark)
-            {
-                var go = new GameObject("ConditionEdge",typeof(RectTransform),typeof(Image));
-                mark = _edgeMarks[_edgeCount] = go.GetComponent<Image>();
-                mark.raycastTarget = false;
-                var rt = mark.rectTransform;
-                rt.SetParent(_statusVeilOverlay.transform.parent,false);
-                rt.SetSiblingIndex(_statusVeilOverlay.transform.GetSiblingIndex()+1);
-                rt.sizeDelta = new Vector2(35,52);
-                rt.anchoredPosition = new Vector2(-92,48-48*_edgeCount);
-            }
-            mark.sprite = EdgeArt[index];
-            mark.gameObject.SetActive(true);
-            _edgeCount++;
-        }
-
-        private void SyncEdges(StatusEffectsDto st)
-        {
-            _edgeCount = 0;
-            if (_statusVeilOverlay && st != null && !_isDying)
-            {
-                if (_hasBurn) EdgeMark(0);
-                if (_isFrozen) EdgeMark(1);
-                if (_hasPoison) EdgeMark(2);
-                if (_hasBleed) EdgeMark(3);
-                if (_hasWet) EdgeMark(4);
-                if (_isAsleep) EdgeMark(5);
-                if (st.vulnerable > 0 || st.innateVulnerable) EdgeMark(6);
-                if (st.weakened > 0) EdgeMark(7);
-            }
-            for (int i = _edgeCount; i < _edgeMarks.Length; i++)
-                if (_edgeMarks[i]) _edgeMarks[i].gameObject.SetActive(false);
-        }
-
 
         private void UpdateStatusVeil()
         {
@@ -1713,12 +1661,11 @@ namespace ArcaneTavern.Cards
 
         void LateUpdate()
         {
-            if (_edgeCount > 0 && _hasBurn && !_isDying)
+            if (_hasBurn && !_isDying && _statusPills.Count > 0)
             {
                 float heat = Time.time * 5f + _bobPhase;
-                _edgeMarks[0].rectTransform.localScale = new Vector3(1,1+.06f*Mathf.Sin(heat)+.025f*Mathf.Sin(heat*2.3f),1);
+                _statusPills[0].Icon.rectTransform.localScale = new Vector3(1, 1 + .07f * Mathf.Sin(heat), 1);
             }
-            else if (_edgeMarks[0]) _edgeMarks[0].rectTransform.localScale = Vector3.one;
             if (!_isFlying || _isFrozen || _isAsleep || _isDying || !_visualRoot)
             {
                 if (flightEffect && flightEffect.gameObject.activeSelf) flightEffect.gameObject.SetActive(false);
@@ -2083,7 +2030,7 @@ namespace ArcaneTavern.Cards
             float readyHaloAlpha = 0f;
             if (_isDying) return;
             _isDying = true;
-            SyncEdges(null);
+            foreach (var status in _statusPills) status.Go.SetActive(false);
             Collider col = GetComponent<Collider>();
             if (col != null) col.enabled = false;
 
