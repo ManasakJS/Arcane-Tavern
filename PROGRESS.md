@@ -4,7 +4,11 @@
 
 ---
 
-## 1. Current Snapshot (2026-12-17)
+## 1. Current Snapshot (2026-12-18)
+
+- **Git Merge Sync (`v0.14–v0.16`) & Arena Overhaul Release Prep (`v0.17`):**
+  - ผสานการอัปเดตจากฝั่งทีม (`surasitpinyo`: `d4b9fe5`, `5925c5d`, `6088b03`) ที่เพิ่ม `BoardCardPortraitReadability.shader`, ขยาย HUD มานา/ทรัพยากรใน [ExactMatchHUD.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/UI/ExactMatchHUD.cs), และ VFX สกิล/ตำนาน (`SpellCastVFX`, `LegendaryEntranceMotion`, signature spells) เข้ากับงานฉาก Temple Arena โดยคงไฟล์ฝั่งทีมครบ 156/156 ไฟล์ และรวมจุดซ้อนเพียงไฟล์เดียวใน [ArenaDayNightController.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Arena/ArenaDayNightController.cs#L126,L300) (`_ArcaneBoardPortraitNightBlend` + shader tinting/vista)
+  - Unity `6000.7.0f1` `asset refresh`, `script recompile` (`up_to_date`), `Stage Pro Nature Biome Assets (URP)`, และ `Build Temple Arena Scene` ผ่านสมบูรณ์ **`compilationFailed: false`, `consoleErrors: 0`, `consoleWarnings: 0`**
 
 - **Unity 3D Client — `Pro Nature Biome: Starter Pack` 3-Tier Pine & Broadleaf Temple Forest Redesign (Completed):**
   1. **Selective URP Asset Extraction & Legacy Cleanup ([ProNatureBiomeUrpSetup.cs](file:///d:/Arcane-Tavern/unity-client/Assets/Scripts/Editor/ProNatureBiomeUrpSetup.cs)):**
