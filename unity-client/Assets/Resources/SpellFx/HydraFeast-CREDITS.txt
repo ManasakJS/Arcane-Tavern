@@ -1,0 +1,1 @@
+Hydra Carrion Feast (dec11-grn-hydra-carrion-feast): original articulated three-headed Unity hydra and battlefield treatment. Effekseer residue atlas layers originate from grain-ash and grain-thorn listed in public/fx/effekseer/CREDITS.txt. No new paid asset or runtime dependency.

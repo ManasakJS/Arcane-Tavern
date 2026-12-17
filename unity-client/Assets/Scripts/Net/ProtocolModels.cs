@@ -424,6 +424,13 @@ namespace ArcaneTavern.Net
         public DrawHandChoiceSpecDto drawHandChoice;
     }
 
+    public sealed class TemporalChaosTargetDto
+    {
+        public string ownerId;
+        public string zone;
+        public string instanceId;
+    }
+
     public class GameEventDto
     {
         public string id;
@@ -455,6 +462,7 @@ namespace ArcaneTavern.Net
         public int amount;
         public int damage;
         public int armorAbsorbed;
+        public int manaSpent;
         public int remainingHp;
         public int newHp;
         public int totalStacks;
@@ -466,6 +474,12 @@ namespace ArcaneTavern.Net
         public Dictionary<string, List<string>> blockers;
         public List<string> attackerInstanceIds;
         public List<string> grantedKeywords;
+        public List<string> removedCardIds;
+        public List<List<TemporalChaosTargetDto>> waves;
+        public int? hp;
+        public Dictionary<string, int> returned;
+        public int turns;
+        public string sourceSpellId;
     }
 
     public class ServerEnvelopeBase

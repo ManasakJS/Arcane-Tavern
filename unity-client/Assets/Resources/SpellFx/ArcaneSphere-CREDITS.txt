@@ -1,0 +1,6 @@
+Arcane Sphere signature only (dec11-blue-037).
+Impact atlas sphere-impact-crystal.png is the existing grain-crystal Effekseer bake,
+and sphere-impact-armor.png is the existing grain-gold Effekseer bake. Both originals
+are credited in public/fx/effekseer/CREDITS.txt. No paid plugin assets or runtime
+dependencies were added. The orb, etched rings, travelling arcs, and contact
+timing are authored in ArcaneSphereSignature for Unity.

@@ -94,7 +94,7 @@ namespace ArcaneTavern.Cards
 
         public void SyncServerHand(
             IReadOnlyList<ServerCardInstance> serverHand,
-            HashSet<string> playableIds,
+            IReadOnlyDictionary<string, HandCardAvailability> availabilityById,
             string selectedInstanceId,
             Dictionary<string, int> effectiveCostById = null)
         {
@@ -142,9 +142,11 @@ namespace ArcaneTavern.Cards
                         newlyDrawn.Add(ui);
                 }
 
-                bool canPlay = playableIds != null && playableIds.Contains(c.instanceId);
+                var availability = HandCardAvailability.Pending;
+                if (availabilityById != null && availabilityById.TryGetValue(c.instanceId, out var known))
+                    availability = known;
                 bool isSel = !string.IsNullOrEmpty(selectedInstanceId) && selectedInstanceId == c.instanceId;
-                ui.SetPlayableState(canPlay, isSel);
+                ui.SetAvailability(availability, isSel);
                 if (effectiveCostById != null && effectiveCostById.TryGetValue(c.instanceId, out int effCost))
                     ui.SetEffectiveCost(effCost);
                 else
@@ -171,16 +173,15 @@ namespace ArcaneTavern.Cards
             _hasSyncedServerHandOnce = true;
         }
 
-        public void RefreshServerPlayableStates(HashSet<string> playableIds, string selectedInstanceId)
+        public void UpdateServerSelection(string selectedInstanceId)
         {
             _selectedServerInstanceId = selectedInstanceId;
             for (int i = 0; i < _cards.Count; i++)
             {
                 HandCardUI ui = _cards[i];
                 if (ui == null || ui.ServerCard == null) continue;
-                bool canPlay = playableIds != null && playableIds.Contains(ui.ServerCard.instanceId);
                 bool isSel = !string.IsNullOrEmpty(selectedInstanceId) && selectedInstanceId == ui.ServerCard.instanceId;
-                ui.SetPlayableState(canPlay, isSel);
+                ui.SetSelection(isSel);
             }
         }
 
@@ -323,7 +324,7 @@ namespace ArcaneTavern.Cards
         {
             if (fanContainer == null || card == null) return null;
             HandCardUI ui = HandCardUI.CreateFromServer(card, fanContainer, this);
-            ui.SetPlayableState(false, false);
+            ui.SetAvailability(HandCardAvailability.Pending, false);
             _cards.Add(ui);
             UpdateFanLayout(false);
             ui.PlayDrawFlightFrom(spawnAnchoredPos ?? _deckSpawnLocalPos, 0f, 0.24f);

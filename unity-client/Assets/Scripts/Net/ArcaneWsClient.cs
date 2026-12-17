@@ -108,10 +108,26 @@ namespace ArcaneTavern.Net
                 }
             }
 
+            // The server sends state then play options. Join adjacent automatic messages already available
+            // this frame; never wait or predict legality, and preserve unrelated packet order.
+            ServerEnvelopeBase pendingState = null;
             while (_incomingQueue.TryDequeue(out string json))
             {
-                DispatchEnvelope(json);
+                var env = ReadEnvelope(json);
+                if (env == null) continue;
+                if (pendingState != null)
+                {
+                    bool paired = TryJoinPlayOptions(pendingState, env);
+                    DispatchEnvelope(pendingState);
+                    pendingState = null;
+                    if (paired) continue;
+                }
+                if (IsBoardStateEnvelope(env) && env.options == null)
+                    pendingState = env;
+                else
+                    DispatchEnvelope(env);
             }
+            if (pendingState != null) DispatchEnvelope(pendingState);
 
             if (IsConnected && Time.unscaledTime >= _nextPingTime)
             {
@@ -218,7 +234,26 @@ namespace ArcaneTavern.Net
             }
         }
 
-        private void DispatchEnvelope(string json)
+        private static bool IsBoardStateEnvelope(ServerEnvelopeBase env) =>
+            env?.state != null && (env.type == "STATE_UPDATE" || env.type == "MATCH_START");
+
+        public static bool TryJoinPlayOptions(ServerEnvelopeBase boardState, ServerEnvelopeBase options)
+        {
+            if (!IsBoardStateEnvelope(boardState) || boardState.options != null || options?.options == null ||
+                options.type != "PLAY_OPTIONS_RESULT" ||
+                (!string.IsNullOrEmpty(options.matchId) && options.matchId != boardState.matchId))
+                return false;
+
+            string request = options.requestId;
+            if (request != "auto" && !(boardState.type == "MATCH_START" && request == "reconnect") &&
+                !(boardState.type == "STATE_UPDATE" && request == "tutorial"))
+                return false;
+
+            boardState.options = options.options;
+            return true;
+        }
+
+        private static ServerEnvelopeBase ReadEnvelope(string json)
         {
             ServerEnvelopeBase env;
             try
@@ -228,11 +263,14 @@ namespace ArcaneTavern.Net
             catch (Exception ex)
             {
                 Debug.LogWarning($"[ArcaneWsClient] JSON parse error: {ex.Message}");
-                return;
+                return null;
             }
 
-            if (env == null || string.IsNullOrEmpty(env.type)) return;
+            return env == null || string.IsNullOrEmpty(env.type) ? null : env;
+        }
 
+        private void DispatchEnvelope(ServerEnvelopeBase env)
+        {
             switch (env.type)
             {
                 case "WELCOME": OnWelcome?.Invoke(env); break;

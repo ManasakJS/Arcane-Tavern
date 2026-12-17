@@ -1042,7 +1042,7 @@ namespace ArcaneTavern.Cards
             lobbyUI?.Hide();
             quickStartUI?.Hide();
             lobbyCamera?.SetLobbyMode(false);
-            ApplyServerState(env.state, env.events);
+            ApplyServerState(env.state, env.events, env.options);
             if (isResync)
                 matchHUD?.ShowToast("★ รีซิงก์สถานะสำเร็จแล้ว", new Color(0.42f, 0.96f, 0.62f, 1f), 2.5f);
         }
@@ -1061,7 +1061,7 @@ namespace ArcaneTavern.Cards
                 return;
             }
 
-            ApplyServerState(env.state, env.events);
+            ApplyServerState(env.state, env.events, env.options);
         }
 
         private void HandleTimerSync(ServerEnvelopeBase env)
@@ -1216,7 +1216,9 @@ namespace ArcaneTavern.Cards
             switch (_state.turnStep)
             {
                 case "MAIN_1":
-                    if (_playOptions?.attackableMinionIds == null || _playOptions.attackableMinionIds.Count == 0)
+                    if (_state.activePlayer != "player" || _playOptions?.actingSeat != "player" ||
+                        _state.pendingBoardKeepChoice != null || _state.pendingDrawHandChoice != null) break;
+                    if (_playOptions.attackableMinionIds == null || _playOptions.attackableMinionIds.Count == 0)
                         wsClient?.SendAction(new { type = "END_TURN", playerId = "player" });
                     else
                         wsClient?.SendAction(new { type = "ENTER_COMBAT", playerId = "player" });
@@ -1275,9 +1277,10 @@ namespace ArcaneTavern.Cards
             });
         }
 
-        private void ApplyServerState(ServerGameState nextState, List<GameEventDto> events)
+        private void ApplyServerState(ServerGameState nextState, List<GameEventDto> events, ProjectedPlayOptionsDto options = null)
         {
             if (nextState == null) return;
+            _playOptions = options; // A previous state never decides which cards this state can play.
 
             if (_combatPlaybackRoutine != null)
             {
@@ -1297,6 +1300,16 @@ namespace ArcaneTavern.Cards
             int prevOppHp = hasPrevVitals && _state.players["ai"]?.hero != null ? _state.players["ai"].hero.hp : 0;
             int prevOppArmor = hasPrevVitals && _state.players["ai"]?.hero != null ? _state.players["ai"].hero.armor : 0;
 
+            // This spell adds cards directly rather than creating CARD_DRAWN events.
+            // Only diff the visible local hand, never inspect the other player's hand.
+            bool[] codexVolumes = null;
+            if (events != null && events.Exists(e => e?.type == "SPELL_CAST" &&
+                e.cardId == ArcaneCodexSignature.CardId && e.playerId == "player") &&
+                _state?.players != null && _state.players.TryGetValue("player", out var priorCodexPlayer) &&
+                nextState.players != null && nextState.players.TryGetValue("player", out var updatedCodexPlayer))
+            {
+                codexVolumes = ArcaneCodexSignature.NewLocalVolumes(priorCodexPlayer?.hand, updatedCodexPlayer?.hand);
+            }
             ServerCombatState prevCombat = _state?.combat;
             _state = nextState;
 
@@ -1488,7 +1501,7 @@ namespace ArcaneTavern.Cards
             {
                 CollectRecapEntries(nextState, events);
                 TriggerOpponentCardReveal(events);
-                ReplayImmediateEventVfx(events, deferredSummonIds, deferSleepVfx: deferSleepForPhase, deferCombatReactionVfx: hasCombatSequence);
+                ReplayImmediateEventVfx(events, deferredSummonIds, deferSleepVfx: deferSleepForPhase, deferCombatReactionVfx: hasCombatSequence, codexVolumes: codexVolumes);
                 matchHUD?.AppendActionLogLines(events);
             }
 
@@ -1554,7 +1567,10 @@ namespace ArcaneTavern.Cards
             }
 
             if (!IsGameplayPausedForDayNight && _combatPlaybackRoutine == null && _clumsyDiscardRoutine == null)
-                CheckMandatoryModalsAndAutoPick(nextState);
+            {
+                if (options != null) TryAutoSkipEmptyCombat();
+                CheckMandatoryModalsAndAutoPick(nextState, fromPlayOptions: options != null);
+            }
         }
 
         private void RefreshLegalityOverlays()
@@ -1574,7 +1590,7 @@ namespace ArcaneTavern.Cards
                     }
                 }
 
-                var playableIds = new HashSet<string>();
+                var handAvailability = new Dictionary<string, HandCardAvailability>();
                 var arrowDragIds = new HashSet<string>();
                 var effectiveCostById = new Dictionary<string, int>();
                 if (_playOptions?.playableHand != null)
@@ -1586,8 +1602,9 @@ namespace ArcaneTavern.Cards
                         if (opt.effectiveCost.HasValue)
                             effectiveCostById[opt.instanceId] = opt.effectiveCost.Value;
 
-                        if (IsGameplayPausedForDayNight || !opt.valid) continue;
-                        playableIds.Add(opt.instanceId);
+                        var availability = HandCardUI.ClassifyServerAvailability(opt, IsGameplayPausedForDayNight);
+                        handAvailability[opt.instanceId] = availability;
+                        if (availability != HandCardAvailability.Ready) continue;
 
                         handCardIds.TryGetValue(opt.instanceId, out string cid);
                         EngineCardDefinition def = StreamingCardCatalog.GetCard(cid);
@@ -1600,7 +1617,7 @@ namespace ArcaneTavern.Cards
                 {
                     handUI.SetDeckSpawnLocalPosition(deckLocalPos);
                 }
-                handUI?.SyncServerHand(ply.hand, playableIds, _pendingCardInstanceId, effectiveCostById);
+                handUI?.SyncServerHand(ply.hand, handAvailability, _pendingCardInstanceId, effectiveCostById);
                 handUI?.SetArrowDragIds(arrowDragIds);
             }
 
@@ -2230,6 +2247,113 @@ namespace ArcaneTavern.Cards
         {
             var cast = events[index];
             if (string.IsNullOrEmpty(cast.cardId)) return;
+            if (cast.type == "SPELL_CAST" && (cast.cardId == HydraFeastSignature.CardId ||
+                cast.cardId == HydraFeastSignature.OnslaughtCardId))
+            {
+                bool onslaught = cast.cardId == HydraFeastSignature.OnslaughtCardId;
+                bool opponent = cast.playerId == "ai";
+                var hits = new List<HydraFeastSignature.Hit>();
+                Vector3? EnemyView(string id) =>
+                    TryGetAnyBoardView(id, out var v) && v.IsPlayerOwner == opponent ? (Vector3?)v.RestPosition : null;
+                int consumed = onslaught ? HydraFeastSignature.CollectOnslaught(events, index, EnemyView, hits) :
+                    HydraFeastSignature.Collect(events, index, EnemyView, hits);
+                var slot = GetSlotPosition(opponent ? "player" : "ai", 3);
+                var gyObject = GameObject.Find(opponent ? "OpponentGraveyardTray" : "PlayerGraveyardTray");
+                Vector3 grave = gyObject ? gyObject.transform.position :
+                    (!opponent && diegeticOverlay != null ? diegeticOverlay.PlayerGraveyardWorldPosition : new Vector3(4.88f, 0.24f, opponent ? 2.84f : -2.84f));
+                Vector3 den = Vector3.Lerp(Vector3.zero, slot, .44f);
+                if (onslaught
+                    ? HydraFeastSignature.PlayOnslaught(vfxManager.transform, grave, -den * .40f, opponent, consumed, hits)
+                    : HydraFeastSignature.Play(vfxManager.transform, grave, den, opponent, consumed, hits)) return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == SinJudgeSignature.CardId)
+            {
+                var verdict = SinJudgeSignature.Collect(events, index, (owner,id) =>
+                    _dyingViews.TryGetValue(id, out var v) && v && v.IsPlayerOwner == (owner == "player") &&
+                    StreamingCardCatalog.GetCard(v.CardId)?.IsLegendary == false ? (Vector3?)v.RestPosition : null);
+                if (SinJudgeSignature.Play(vfxManager.transform, Vector3.zero,
+                    ResolveTargetPosition(null, null, cast.playerId), verdict)) return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == TemporalDragonBreathSignature.CardId)
+            {
+                Vector3? Pending(string owner,string id) =>
+                    _dyingViews.TryGetValue(id,out var v) && v && !v.IsDying && v.IsPlayerOwner == (owner == "player")
+                        ? (Vector3?)v.RestPosition : null;
+                var targets = TemporalDragonBreathSignature.Collect(events,index,Pending);
+                var dragon = TemporalDragonBreathSignature.Play(vfxManager.transform,cast.playerId == "ai",targets);
+                if (dragon)
+                {
+                    foreach (var mark in targets)
+                    {
+                        if (!_dyingViews.TryGetValue(mark.Id,out var view) || !view || view.IsDying) continue;
+                        if (!dragon.HoldPhasingCard(mark.Id,view.transform)) continue;
+                        _dyingViews.Remove(mark.Id);
+                        view.StopAllCoroutines();
+                        view.enabled = false;
+                    }
+                    return;
+                }
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == BattleBeyondTimeSignature.CardId)
+            {
+                var result = BattleBeyondTimeSignature.Read(events, index);
+                Vector3 DeckSpot(string side)
+                {
+                    var o = GameObject.Find(side == "ai" ? "OpponentDeckCards" : "PlayerDeckCards");
+                    return o ? o.transform.position : new Vector3(3.7f,.065f,side == "ai" ? 2.84f : -2.84f);
+                }
+                var heroSpots = new [] { ResolveTargetPosition(null,null,"player"), ResolveTargetPosition(null,null,"ai") };
+                var deckSpots = new [] { DeckSpot("player"), DeckSpot("ai") };
+                if (BattleBeyondTimeSignature.Play(vfxManager.transform, Vector3.zero, result, heroSpots, deckSpots)) return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == GreatTimeChaosSignature.CardId)
+            {
+                var marks = new List<GreatTimeChaosSignature.Mark>();
+                Vector3? OnBoard(string owner, string id) =>
+                    _dyingViews.TryGetValue(id, out var v) && v && !v.IsDying && v.IsPlayerOwner == (owner == "player") &&
+                    StreamingCardCatalog.GetCard(v.CardId)?.IsLegendary == false ? (Vector3?)v.RestPosition : null;
+                Vector3 Grave(string owner)
+                {
+                    bool other = owner == "ai";
+                    var tray = GameObject.Find(other ? "OpponentGraveyardTray" : "PlayerGraveyardTray");
+                    return tray ? tray.transform.position : (!other && diegeticOverlay != null
+                        ? diegeticOverlay.PlayerGraveyardWorldPosition : new Vector3(4.88f,.24f,other ? 2.84f : -2.84f));
+                }
+                int waves = GreatTimeChaosSignature.Collect(events, index, OnBoard, Grave, marks);
+                var chaos = GreatTimeChaosSignature.Play(vfxManager.transform, Vector3.zero, waves, marks);
+                if (chaos)
+                {
+                    foreach (var mark in marks)
+                    {
+                        if (mark.Grave || !_dyingViews.TryGetValue(mark.Id, out var view) || !view || view.IsDying) continue;
+                        if (!chaos.AssignConfirmedExile(mark.Id, view.transform)) continue;
+                        _dyingViews.Remove(mark.Id);
+                        view.StopAllCoroutines();
+                        view.enabled = false;
+                    }
+                    return;
+                }
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == PrimordialReturnSignature.CardId)
+            {
+                var targets = PrimordialReturnSignature.Collect(events, index, id =>
+                    TryGetAnyBoardView(id, out var v) ? (Vector3?)v.RestPosition : null);
+                if (targets.Count == 0 || PrimordialReturnSignature.Play(vfxManager.transform, targets)) return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == ForestReclaimSignature.CardId)
+            {
+                bool localCaster = cast.playerId == "player";
+                var plants = ForestReclaimSignature.Gather(events, index, id =>
+                    TryGetAnyBoardView(id, out var v) && v.IsPlayerOwner != localCaster ? (Vector3?)v.RestPosition : null);
+                if (ForestReclaimSignature.Play(vfxManager.transform, plants)) return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == ArcaneSphereSignature.CardId)
+            {
+                var hits = new List<ArcaneSphereSignature.Hit>();
+                int paid = ArcaneSphereSignature.Collect(events, index,
+                    id => TryGetAnyBoardView(id, out var view) ? (Vector3?)view.transform.position : null, hits);
+                if (ArcaneSphereSignature.Play(vfxManager.transform, Vector3.zero, paid, hits)) return;
+            }
             if (SpellCastVFX.StyleFor(cast.cardId) == "void")
             {
                 var hole = SpellCastVFX.Play(vfxManager.transform, cast.cardId, Vector3.up * .24f, 0, 1, false);
@@ -2307,7 +2431,8 @@ namespace ArcaneTavern.Cards
             List<GameEventDto> events,
             HashSet<string> deferredSummonIds = null,
             bool deferSleepVfx = false,
-            bool deferCombatReactionVfx = false)
+            bool deferCombatReactionVfx = false,
+            bool[] codexVolumes = null)
         {
             if (events == null || vfxManager == null || (matchHUD != null && !matchHUD.HighFx)) return;
 
@@ -2373,7 +2498,9 @@ namespace ArcaneTavern.Cards
                         break;
                     case "SPELL_CAST":
                     {
-                        PlaySpellEffects(events, i);
+                        if (ev.cardId != ArcaneCodexSignature.CardId ||
+                            !ArcaneCodexSignature.Play(vfxManager.transform, ev.playerId != "player", codexVolumes))
+                            PlaySpellEffects(events, i);
                         Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.playerId);
                         EngineCardDefinition def = StreamingCardCatalog.GetCard(ev.cardId);
                         audioManager?.PlayColorCast(def != null ? def.color : "COLORLESS");
@@ -2381,6 +2508,14 @@ namespace ArcaneTavern.Cards
                         OnMatchVfxEvent?.Invoke(ev, pos);
                         break;
                     }
+                    case "RESOURCE_GAINED":
+                        if (ev.sourceCardId == ForestReclaimSignature.CardId && ev.color == "GREEN" &&
+                            ev.amount > 0 && (ev.playerId == "player" || ev.playerId == "ai"))
+                        {
+                            var target = new TargetRefDto { kind = "HERO", playerId = ev.playerId };
+                            ForestReclaimSignature.Reward(vfxManager.transform, ResolveTargetPosition(target, null, ev.playerId));
+                        }
+                        break;
                     case "TURN_MANA_PICKED":
                         audioManager?.PlaySfx("mana");
                         break;
@@ -2559,6 +2694,7 @@ namespace ArcaneTavern.Cards
                 {
                     latestState = pkt.Envelope.state;
                     latestEvents = pkt.Envelope.events;
+                    latestOpts = pkt.Envelope.options;
                 }
                 else if (!pkt.IsStateUpdate && pkt.Envelope?.options != null)
                 {
@@ -2566,10 +2702,10 @@ namespace ArcaneTavern.Cards
                 }
             }
 
-            if (latestOpts != null) _playOptions = latestOpts;
-            if (latestState != null) ApplyServerState(latestState, latestEvents);
+            if (latestState != null) ApplyServerState(latestState, latestEvents, latestOpts);
             else if (_state != null)
             {
+                if (latestOpts != null) _playOptions = latestOpts;
                 RefreshLegalityOverlays();
                 TryAutoSkipEmptyCombat();
                 CheckMandatoryModalsAndAutoPick(_state, fromPlayOptions: true);
@@ -3309,7 +3445,7 @@ namespace ArcaneTavern.Cards
                 }
 
                 if (pkt.Envelope?.state == null) continue;
-                SafeInvoke(() => ApplyServerState(pkt.Envelope.state, pkt.Envelope.events), "DrainStateUpdate");
+                SafeInvoke(() => ApplyServerState(pkt.Envelope.state, pkt.Envelope.events, pkt.Envelope.options), "DrainStateUpdate");
 
                 while (_combatPlaybackRoutine != null || _clumsyDiscardRoutine != null)
                     yield return null;
@@ -4129,7 +4265,7 @@ namespace ArcaneTavern.Cards
                         int slot = opt.freeSlots[i];
                         if (_playerSlots[slot] != null) _playerSlots[slot].SetTargetHighlight(SlotHighlightMode.ValidSummon);
                     }
-                    handUI?.RefreshServerPlayableStates(GetPlayableIdSet(), _pendingCardInstanceId);
+                    handUI?.UpdateServerSelection(_pendingCardInstanceId);
                     matchHUD?.SetPrompt($"เลือกช่องฝ่ายคุณเพื่ออัญเชิญ {title}");
                 }
                 return;
@@ -4140,7 +4276,7 @@ namespace ArcaneTavern.Cards
                 _targetMode = PendingTargetMode.SpellOrCardTarget;
                 _pendingValidTargets = opt.validTargets;
                 HighlightTargets(opt.validTargets);
-                handUI?.RefreshServerPlayableStates(GetPlayableIdSet(), _pendingCardInstanceId);
+                handUI?.UpdateServerSelection(_pendingCardInstanceId);
                 matchHUD?.SetPrompt($"เลือกเป้าหมายสำหรับ {title} (คลิกขวาเพื่อยกเลิก)");
                 return;
             }
@@ -4158,7 +4294,7 @@ namespace ArcaneTavern.Cards
             _targetMode = PendingTargetMode.SpellOrCardTarget;
             _pendingValidTargets = validTargets;
             HighlightTargets(validTargets);
-            handUI?.RefreshServerPlayableStates(GetPlayableIdSet(), _pendingCardInstanceId);
+            handUI?.UpdateServerSelection(_pendingCardInstanceId);
             matchHUD?.SetPrompt($"เลือกเป้าหมาย ETB สำหรับ {title} (คลิกขวาเพื่อยกเลิก)");
         }
 
@@ -4197,7 +4333,7 @@ namespace ArcaneTavern.Cards
                         kv.Value.SetTargetHighlight(!srcIsPlayer, srcIsPlayer);
                 }
             }
-            handUI?.RefreshServerPlayableStates(GetPlayableIdSet(), _pendingCardInstanceId);
+            handUI?.UpdateServerSelection(_pendingCardInstanceId);
             matchHUD?.SetPrompt($"เลือกช่องปลายทาง{(isFrostSwap ? " (หรือสลับตำแหน่ง)" : "")} สำหรับ {title} (คลิกขวาเพื่อยกเลิก)");
         }
 
@@ -4209,7 +4345,7 @@ namespace ArcaneTavern.Cards
                 int slot = freeSlots[i];
                 if (_playerSlots[slot] != null) _playerSlots[slot].SetTargetHighlight(SlotHighlightMode.ValidSummon);
             }
-            handUI?.RefreshServerPlayableStates(GetPlayableIdSet(), _pendingCardInstanceId);
+            handUI?.UpdateServerSelection(_pendingCardInstanceId);
             matchHUD?.SetPrompt($"เลือกช่องฝ่ายคุณเพื่ออัญเชิญ {title}");
         }
 
@@ -4223,6 +4359,7 @@ namespace ArcaneTavern.Cards
             // Check graveyard tray / field shrine hits first (only when not actively targeting)
             if (_targetMode == PendingTargetMode.None)
             {
+                if (mainCamera == null || Mouse.current == null) return;
                 Ray ray = mainCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
                 int hitCount = Physics.RaycastNonAlloc(ray, _raycastHits, 120f);
                 for (int i = 0; i < hitCount; i++)
@@ -4429,19 +4566,10 @@ namespace ArcaneTavern.Cards
                 }
                 if ((_state.turnStep == "MAIN_1" || _state.turnStep == "MAIN_2") && _state.activePlayer == "player")
                 {
+                    // A normal board click may activate an available ability; combat requires the explicit HUD command.
                     if (HasValidAbilityForInstance(_hoveredCard.InstanceId))
-                    {
                         TryActivateValidAbilityForInstance(_hoveredCard.InstanceId);
-                        return;
-                    }
-                    if (_state.turnStep == "MAIN_1" &&
-                        _playOptions?.attackableMinionIds != null &&
-                        _playOptions.attackableMinionIds.Contains(_hoveredCard.InstanceId))
-                    {
-                        wsClient?.SendAction(new { type = "ENTER_COMBAT", playerId = "player" });
-                        wsClient?.SendAction(new { type = "TOGGLE_ATTACKER", playerId = "player", instanceId = _hoveredCard.InstanceId });
-                        return;
-                    }
+                    return;
                 }
             }
             else if (_hoveredCard != null && !_hoveredCard.IsPlayerOwner &&
@@ -4863,7 +4991,7 @@ namespace ArcaneTavern.Cards
             }
 
             if (_state != null && _state.phase != "MULLIGAN")
-                handUI?.RefreshServerPlayableStates(GetPlayableIdSet(), null);
+                handUI?.UpdateServerSelection(null);
         }
 
         private PlayableHandOptionDto FindPlayOption(string instanceId)
@@ -4874,19 +5002,6 @@ namespace ArcaneTavern.Cards
                 if (_playOptions.playableHand[i].instanceId == instanceId) return _playOptions.playableHand[i];
             }
             return null;
-        }
-
-        private HashSet<string> GetPlayableIdSet()
-        {
-            var set = new HashSet<string>();
-            if (_playOptions?.playableHand != null)
-            {
-                for (int i = 0; i < _playOptions.playableHand.Count; i++)
-                {
-                    if (_playOptions.playableHand[i].valid) set.Add(_playOptions.playableHand[i].instanceId);
-                }
-            }
-            return set;
         }
 
         private string FindHandCardId(string instanceId)

@@ -14,7 +14,9 @@ namespace ArcaneTavern.VFX
         public enum Motion { Ritual, Shield, Strike, Freeze, Heal, Cards, Clock, Growth, Bind, Mana,
                              Rift, Summon, Field, Drain, Forge, Wave, Void }
         Motion motion;
-        bool eruption;
+        bool eruption, cinematic;
+        Transform seal, stream;
+        Material sealMaterial, streamMaterial;
         Vector3 caster;
         static Dictionary<string, Group> styles;
         static readonly int Fx = Shader.PropertyToID("_Fx");
@@ -70,7 +72,11 @@ namespace ArcaneTavern.VFX
             size = count > 1 ? .76f : 1.06f;
             seed = 1 + index * 4.62f;
             delay = index * (meteor ? .055f : .023f);
-            eruption = style == "fire" && motion == Motion.Strike;
+            bool preserve = meteor || id == "meteor_cataclysm" || id == "red-rework-meteor" ||
+                id == "dec13-ember-019" || id == "volcanic_burst" ||
+                id == "volcanic_caldera_field" || id == "glo-ctl-red-13";
+            eruption = preserve && style == "fire" && motion == Motion.Strike;
+            cinematic = !preserve && style != "void";
             if (eruption)
             {
                 delay += meteor ? .54f : .23f;
@@ -92,11 +98,49 @@ namespace ArcaneTavern.VFX
                 if (motion == Motion.Heal) tint = new Color(.21f, 1, .62f);
                 if (motion == Motion.Freeze) tint = new Color(.3f, .84f, 1);
                 materials[0].SetColor("_Tint", tint);
+                if (cinematic)
+                {
+                    materials[0].SetFloat("_Cinematic", 1);
+                    if (style == "fire") materials[0].SetFloat("_Cinder", 1);
+                    // Optional authored hero layer, baked with Effekseer. The base sheet remains
+                    // the secondary atmosphere, and the spell silhouette stays readable up close.
+                    string layer = motion switch
+                    {
+                        Motion.Freeze => "named-frost-cage",
+                        Motion.Shield => "named-shield",
+                        Motion.Clock => "named-watch",
+                        Motion.Growth when style == "growth" => "named-roots",
+                        _ => null
+                    };
+                    if (layer != null)
+                    {
+                        var signature = Resources.Load<Texture2D>("SpellFx/" + layer);
+                        if (signature)
+                        {
+                            materials[0].SetTexture("_Signature", signature);
+                            materials[0].SetFloat("_HasSignature", 1);
+                        }
+                    }
+                }
                 if (style == "lightning")
                 {
                     bolt = Quad(shader, 5, facing);
                     bolt.position = origin + facing * Up * 2.5f;
                     bolt.localScale = new Vector3(2, 5, 1);
+                }
+                if (cinematic)
+                {
+                    seal = Quad(shader, 6, Quaternion.Euler(90, 0, 0));
+                    sealMaterial = materials[materials.Count - 1];
+                    sealMaterial.renderQueue = 3019;
+                    sealMaterial.SetFloat("_Motion", (int)motion);
+                    sealMaterial.SetColor("_Tint", tint);
+                    if (motion == Motion.Drain)
+                    {
+                        stream = Quad(shader, 7, facing);
+                        streamMaterial = materials[materials.Count - 1];
+                        streamMaterial.SetColor("_Tint", tint);
+                    }
                 }
             }
             Sample(0);
@@ -127,7 +171,7 @@ namespace ArcaneTavern.VFX
         void Update()
         {
             float seconds = Time.unscaledTime - start;
-            if (seconds > delay + 2) Destroy(gameObject);
+            if (seconds > delay + (cinematic ? 2.31f : 2f)) Destroy(gameObject);
             else Sample(seconds);
         }
 
@@ -162,13 +206,14 @@ namespace ArcaneTavern.VFX
 
             if (!eruption)
             {
-                float u = Clamp01(t / (style == "lightning" ? .84f : 1.36f));
+                float u = cinematic ? InverseLerp(.24f, 2.05f, t) :
+                    Clamp01(t / (style == "lightning" ? .84f : 1.36f));
                 float lift = motion == Motion.Growth || motion == Motion.Heal ? .55f * u : .06f;
                 sigil.position = origin + facing * Up * lift;
                 float scale = size * (2.3f + .55f * SmoothStep(0, 1, u));
                 if (motion == Motion.Drain || motion == Motion.Cards)
                 {
-                    float travel = SmoothStep(0, 1, InverseLerp(.26f, .94f, u));
+                    float travel = SmoothStep(0, 1, InverseLerp(cinematic ? .31f : .26f, .94f, u));
                     sigil.position = Vector3.Lerp(origin, caster, travel) +
                         (Vector3.right * .8f + Up * .54f) * Sin(PI * travel);
                     scale *= 1 - .55f * travel;
@@ -180,10 +225,28 @@ namespace ArcaneTavern.VFX
                 }
                 sigil.localScale = new Vector3(scale, scale, 1);
                 materials[0].SetVector(Fx, new Vector4(u, seconds, seed, 1));
-                if (bolt) materials[1].SetVector(Fx, new Vector4(t, seconds, seed, 1));
+                if (bolt) materials[1].SetVector(Fx, new Vector4(cinematic ? t - .33f : t, seconds, seed, 1));
+                if (stream)
+                {
+                    var spanVector = sigil.position - origin;
+                    var cameraAxis = facing * Vector3.forward;
+                    var projected = Vector3.ProjectOnPlane(spanVector, cameraAxis);
+                    stream.position = (origin + sigil.position) * .5f + Up * .035f;
+                    if (projected.sqrMagnitude > .0001f)
+                        stream.rotation = Quaternion.LookRotation(cameraAxis, projected);
+                    stream.localScale = new Vector3(.36f + .16f * (1-u), Max(.002f, projected.magnitude), 1);
+                    streamMaterial.SetVector(Fx, new Vector4(u, seconds, seed, 1));
+                }
+                if (seal)
+                {
+                    float rite = InverseLerp(0, 2.28f, t);
+                    seal.position = origin - Up * .04f;
+                    float span = size * (2.03f + (motion == Motion.Field || motion == Motion.Wave ? 2.7f : .56f) * SmoothStep(0, 1, rite));
+                    seal.localScale = new Vector3(span, span, 1);
+                    sealMaterial.SetVector(Fx, new Vector4(rite, seconds, seed, 1));
+                }
                 return;
             }
-
             sigil.position = origin;
             sigil.localScale = new Vector3(2.62f, 2.62f, 1) * size;
             float h = size * (.65f + 1.92f * SmoothStep(0, 1, InverseLerp(-.03f, .16f, t)) - .45f * Clamp01(t));

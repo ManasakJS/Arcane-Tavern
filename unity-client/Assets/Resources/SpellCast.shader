@@ -1,6 +1,6 @@
 Shader "ArcaneTavern/SpellCast"
 {
- Properties { _Atlas("Effekseer",2D)="black" {}  _Kind("Layer",Float)=0 }
+ Properties { _Atlas("Effekseer",2D)="black" {} _Signature("Effekseer Signature",2D)="black" {} _Kind("Layer",Float)=0 }
  SubShader {
  Tags {"Queue"="Transparent+25" "RenderType"="Transparent"}
  Cull Off ZWrite Off ZTest Always Blend One OneMinusSrcAlpha
@@ -11,7 +11,7 @@ Shader "ArcaneTavern/SpellCast"
  #pragma target 3.0
  #include "UnityCG.cginc"
  float _Kind;
- sampler2D _Atlas;
+ sampler2D _Atlas, _Signature;
  float4 _Tint;
  float3 sprite(float2 uv,float frame){
   float2 cell=float2(fmod(frame,6),3-floor(frame/6));
@@ -41,7 +41,7 @@ Shader "ArcaneTavern/SpellCast"
        +float3(1.5,2.4,1.3)*smoothstep(.78,1.14,v);
  }
  float stroke(float x,float w){return 1-smoothstep(w,w+.008,abs(x));}
- float _Motion, _Cards;
+ float _Motion, _Cards, _Cinematic, _Cinder, _HasSignature;
  float2 rotate2(float2 p,float a){
   float c=cos(a),s=sin(a);
   return float2(c*p.x-s*p.y,s*p.x+c*p.y);
@@ -151,11 +151,100 @@ Shader "ArcaneTavern/SpellCast"
   float envelope=smoothstep(0,.16,t)*fade*(1-smoothstep(.76,.98,r));
   return envelope*((hue+.21)*outlineGlow*1.26+hue*bodyGlow);
  }
+
+ // Fine, board-anchored linework. The Effekseer flipbook supplies soft volume,
+ // while these marks remain readable through bloom and under the card's artwork.
+ float3 aftermath(float2 p,float u,float seed,int motion,float3 tint){
+  float r=length(p), a=atan2(p.y,p.x);
+  float scatterLife=smoothstep(.29,.47,u)*(1-smoothstep(.65,.97,u));
+  float time=saturate((u-.29)/.65);
+  float dir=(motion==6||motion==10||motion==13)?-1:1;
+  float orbit=r-.31-dir*.35*time;
+  float arcs=stroke(orbit,.0015)*smoothstep(.2,.93,cos(5*a+dir*time*11+r*7));
+  float fragments=0;
+  [unroll] for(int j=0;j<9;j++){
+   float k=j+seed*.51;
+   float theta=k*2.399963+dir*time*(.45+.3*cos(k));
+   float d=.28+time*(.29+.24*hash(float2(k,29)));
+   if(dir<0)d=.74-d*.74;
+   float2 q=rotate2(p,theta)-float2(d,.025*sin(k));
+   if(motion==3){
+    // Ice throws diamond splinters away from the frozen target.
+    float sd=abs(q.x)*.52+abs(q.y)*1.9-.018*(1-.6*time);
+    fragments+=stroke(sd,.001)*.56+step(sd,0)*.25;
+   }else if(motion==7||motion==4){
+    // Flecks rise as leaves/petals, rather than exploding on a buff.
+    float sd=length(float2(q.x*.8,(q.y+.13*time)*2.2))-.018;
+    fragments+=stroke(sd,.002)*.52;
+   }else{
+    fragments+=exp(-abs(q.x)*79-abs(q.y)*170)*(.4+.6*hash(float2(k,13)));
+   }
+  }
+  float edge=1-smoothstep(.73,.98,r);
+  return (tint*.74+.2)*(arcs*.35+fragments*.96)*scatterLife*edge;
+ }
+ float4 castingSeal(float2 p,float t,float seed) {
+  int m=(int)_Motion;
+  float r=length(p), a=atan2(p.y,p.x);
+  float appear=smoothstep(0,.33,t), vanish=1-smoothstep(.53,.98,t);
+  float radial=.57+.065*appear;
+  float draw=step(frac((a+3.141593)/6.283185+seed*.127),saturate(t*3.8));
+  float sides=(m==3||m==7)?6:((m==6||m==12)?12:((m==1||m==5)?4:8));
+  float node=pow(saturate(cos(sides*a+.09*seed)),19);
+  float gap=1-smoothstep(.68,.96,cos(sides*a+.09*seed));
+  float bands=(stroke(r-radial,.003)*draw+.43*stroke(r-radial+.036,.0018))*gap;
+  float ticks=pow(saturate(cos(sides*4*a)),9)*stroke(r-radial-.025,.016);
+  float rune=stroke(r-.46-.036*cos(sides*a),.002)*node;
+  float motif=0;
+  if(m==6){
+   // Clockwork detents and an opposing set of hands shorten toward the strike.
+   float2 q=rotate2(p,16*t);
+   motif=stroke(segment(q,0,float2(.29,0)),.004)+.7*stroke(segment(rotate2(p,6*t),0,float2(0,.23)),.003);
+  }else if(m==1){
+   float d=max(max(abs(p.x)-.30,.55*abs(p.x)-p.y-.29),p.y+.32*abs(p.x)-.28);
+   motif=stroke(d,.003)+.46*stroke(d+.036,.002);
+  }else if(m==3||m==7){
+   // Rime branches or root tendrils grow away from the tile center.
+   float trail=pow(saturate(cos(6*a+(m==7?7*r:0))),16);
+   motif=trail*smoothstep(.05,.15,r)*(1-smoothstep(.35,.46,r));
+  }else if(m==15){
+   motif=stroke(p.y+.12*sin(p.x*9-t*7),.003)*(1-smoothstep(.29,.42,abs(p.x)));
+  }else if(m==8){
+   motif=stroke(abs(p.x)+.7*abs(p.y)-.28,.003);
+  }else{
+   motif=stroke(abs(p.x)+abs(p.y)-.26,.003)+.7*stroke(r-.11,.002);
+  }
+  float pulse=smoothstep(.32,.42,t)*(1-smoothstep(.49,.69,t));
+  float recoil=stroke(r-.4-saturate((t-.44)*2.8)*.65,.004)*pulse;
+  float3 color=_Tint.rgb;
+  float reveal=appear*vanish*(1-smoothstep(.85,1,r));
+  return float4((color+.15)*(bands*.47+ticks*.41+rune*.49+motif*.73+recoil*.44)*reveal,0);
+ }
+ float3 namedSprite(float2 uv,float frame){
+  float2 cell=float2(fmod(frame,6),3-floor(frame/6));
+  float4 s=tex2D(_Signature,(cell+clamp(uv,.005,.995))/float2(6,4));
+  return s.rgb*s.a;
+ }
+ float4 soulStream(float2 uv,float t,float seconds,float seed) {
+  float y=uv.y;
+  float x=uv.x*2-1;
+  float show=smoothstep(.32,.51,t)*(1-smoothstep(.74,.985,t));
+  float caps=smoothstep(0,.13,y)*(1-smoothstep(.84,1,y));
+  float bend=.23*sin(8*y-11*seconds+seed)*sin(y*3.14159);
+  float full=exp(-abs(x-bend)*6)*.58;
+  float strands=exp(-abs(x-bend)*35)*.65;
+  strands+=exp(-abs(x-bend-.30*sin(16*y-10*seconds))*38)*.53;
+  strands+=exp(-abs(x-bend+.23*sin(11*y-8*seconds))*42)*.38;
+  float sparks=pow(saturate(cos(75*y-18*seconds+seed)),18)*exp(-abs(x-bend)*11);
+  return float4((_Tint.rgb+.18)*(full+strands+sparks*.87)*caps*show,0);
+ }
  float4 frag(V i):SV_Target{
   float2 p=i.uv*2-1;
   float r=length(p), a=atan2(p.y,p.x);
   float t=_Fx.x,sec=_Fx.y,seed=_Fx.z;
   float3 gold=float3(2.5,.84,.09),red=float3(1.45,.095,.012);
+  if(_Kind>6.5) return soulStream(i.uv,t,sec,seed);
+  if(_Kind>5.5) return castingSeal(p,t,seed);
   if(_Kind>4.5){
    float h=i.uv.y;
    float flicker=floor(t*17);
@@ -224,6 +313,67 @@ Shader "ArcaneTavern/SpellCast"
    float3 shape=gesture(p,t,_Tint.rgb);
    float opacity=smoothstep(0,.06,t)*(1-smoothstep(.82,1,t));
    float shade=.48*pulse*(1-smoothstep(.28,.65,r));
+   if(_Cinematic>.5){
+    // Eyes go to the silhouette first: a soft flipbook behind the sharp crest,
+    // then fragments inherit the direction of the actual spell.
+    float beat=exp(-abs(t-.34)*23);
+    float broken=stroke(r-.25-.61*saturate((t-.29)*1.48),.0015);
+    float sectors=smoothstep(-.13,.74,cos(7*a+11*t+seed));
+    float cap=(1-smoothstep(.83,1,r))*smoothstep(.28,.37,t)*(1-smoothstep(.54,.7,t));
+    float3 shock=(_Tint.rgb+.21)*broken*sectors*cap*(.5+.4*beat);
+    float3 contour=shape*(.86+.17*beat);
+    // Hard-lit front facets sit over the Effekseer atmosphere rather than a neon outline.
+    if((int)_Motion==3 || (int)_Motion==1){
+     float u=smoothstep(.06,.37,t);
+     float faceLife=smoothstep(.09,.28,t)*(1-smoothstep(.53,.83,t));
+     float3 faceted=0;
+     if((int)_Motion==3){
+      [unroll]for(int k=0;k<5;k++){
+       float v=k-2;
+       float2 q=rotate2(p-float2(.140*v,-.39+.019*abs(v)),.133*v);
+       float h=(.69+.24*cos(k*2.72))*u;
+       float w=.072+.017*cos(k*6);
+       float cap=(h-q.y)*.48;
+       float sd=max(max(abs(q.x)-min(w,cap),-q.y),q.y-h);
+       float mask=(1-smoothstep(-.003,.004,sd))*step(.09,h);
+       float ridge=1-smoothstep(.003,.017,abs(q.x+.013*q.y));
+       float facet=.08+.20*step(0,q.x)+.06*step(q.y,.53*h)+.40*ridge;
+       float seam=stroke(q.y-(.31*h-q.x*2.1),.002)*.22;
+       float glint=exp(-abs(q.y-1.30*t+.30)*35)*.50;
+       faceted+=mask*(_Tint.rgb*facet+(faceted*.10+_Tint.rgb*.7)*(seam+glint));
+      }
+     }else{
+      float2 q=p/float2(.81,1.0);
+      float seam=abs(q.x)-.21*(1-u);
+      float D=max(max(seam-.38,.58*abs(seam)-q.y-.44),q.y+.34*abs(seam)-.44);
+      float mask=1-smoothstep(-.005,.007,D);
+      float rim=stroke(D+.022,.002)*.57;
+      float spine=exp(-13*abs(q.x))* .30;
+      float weld=exp(-abs(t-.34)*28)*exp(-abs(seam)*69);
+      float bevel=step(0,q.x)*(.10+.07*saturate(q.y+.45));
+      faceted=mask*(_Tint.rgb*(.16+bevel+spine)+(_Tint.rgb+.35)*(rim+weld));
+     }
+     contour+=faceted*faceLife;
+    }
+    // Non-volcanic fire cuts travel across the target instead of reusing the crater.
+    if(_Cinder>.5 && (int)_Motion==2){
+     float2 q=rotate2(p,-.75);
+     float x=lerp(-.86,.80,smoothstep(.12,.55,t));
+     float scar=segment(q,float2(x-.9,.01),float2(x,0));
+     float shimmer=cloud(float2(q.x*7-t*8,q.y*24)+seed);
+     float trail=exp(-scar*16)*smoothstep(.0,.19,t)*(1-smoothstep(.39,.76,t));
+     contour+=heat(trail*(.57+.48*shimmer))*(1-smoothstep(.77,.99,r))*.54;
+    }
+    float3 volume=textureGlow*(.42+.19*smoothstep(.32,.74,t));
+    if(_HasSignature>.5){
+     float st=saturate((t-.05)/.9)*23;
+     float3 detailed=lerp(namedSprite(i.uv,floor(st)),namedSprite(i.uv,min(23,floor(st)+1)),frac(st));
+     float ramp=smoothstep(.11,.32,t)*(1-smoothstep(.68,.98,t))*(1-smoothstep(.78,.98,r));
+     volume+=detailed/(1+.48*detailed)*ramp*1.08;
+     contour*=.72;
+    }
+    return float4((volume+contour)*opacity+shock*.36+aftermath(p,t,seed,(int)_Motion,_Tint.rgb),shade*opacity*.65);
+   }
    return float4((textureGlow+glow*pulse*.48+shape)*opacity,shade*opacity);
   }
   if(_Kind<.5){

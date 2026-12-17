@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 namespace ArcaneTavern.Cards
 {
+    public enum HandCardAvailability { Pending, Ready, Unavailable, NotEnoughMana }
     /// <summary>
     /// Interactive UI card in the curved bottom hand fan with painted rarity frames, hover lift, playable glow, and drag support.
     /// </summary>
@@ -35,7 +36,9 @@ namespace ArcaneTavern.Cards
         private Vector2 _targetPos;
         private float _targetRotZ;
         private float _targetScale = 1f;
-        private bool _isPlayable;
+        private HandCardAvailability _availability;
+        private bool _isPlayable => _availability == HandCardAvailability.Ready;
+        public HandCardAvailability Availability => _availability;
         private bool _isSelected;
         private bool _isHovered;
         private bool _isDragging;
@@ -161,13 +164,15 @@ namespace ArcaneTavern.Cards
             return t * t * (3f - 2f * t);
         }
 
-        internal static Sprite GetRoundedGlowSprite()
+        private static Sprite _handGlow;
+        internal static Sprite GetRoundedGlowSprite(bool hand = false)
         {
-            if (_cachedGlowSprite != null) return _cachedGlowSprite;
+            if (hand && _handGlow != null) return _handGlow;
+            if (!hand && _cachedGlowSprite != null) return _cachedGlowSprite;
 
             const int size = 128;
             const float half = size * 0.5f;
-            const float radius = 26f;
+            float radius = hand ? 21f : 26f;
             const float pad = 2.0f;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
@@ -188,18 +193,17 @@ namespace ArcaneTavern.Cards
                     float ox = Mathf.Max(px, 0f);
                     float oy = Mathf.Max(py, 0f);
                     float sdf = Mathf.Sqrt(ox * ox + oy * oy) + Mathf.Min(Mathf.Max(px, py), 0f) - radius;
-                    // Smooth soft-rounded outer aura: feathers gently over 16px from outside inward with generous rounded corners
-                    float innerDist = -sdf;
-                    float outerFeather = SmoothRange(0.0f, 16.0f, innerDist);
-                    float coreBoost = SmoothRange(8.0f, 20.0f, innerDist);
-                    float alpha = Mathf.Clamp01(outerFeather * 0.58f + coreBoost * 0.42f);
+                    // The face hides the centre. Put the bright band outside its silhouette.
+                    float alpha = hand
+                        ? SmoothRange(0f, 8f, -sdf) * (1f - SmoothRange(12f, 17f, -sdf))
+                        : SmoothRange(0f, 16f, -sdf) * .58f + SmoothRange(8f, 20f, -sdf) * .42f;
                     pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
                 }
             }
 
             tex.SetPixels32(pixels);
             tex.Apply(false, true);
-            _cachedGlowSprite = Sprite.Create(
+            var sprite = Sprite.Create(
                 tex,
                 new Rect(0, 0, size, size),
                 new Vector2(0.5f, 0.5f),
@@ -207,8 +211,10 @@ namespace ArcaneTavern.Cards
                 0,
                 SpriteMeshType.FullRect,
                 new Vector4(34f, 34f, 34f, 34f));
-            _cachedGlowSprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            return _cachedGlowSprite;
+            sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            if (hand) _handGlow = sprite;
+            else _cachedGlowSprite = sprite;
+            return sprite;
         }
 
         private void BuildCommonVisuals(
@@ -229,12 +235,12 @@ namespace ArcaneTavern.Cards
             RectTransform glowRect = glowGo.AddComponent<RectTransform>();
             glowRect.anchorMin = Vector2.zero;
             glowRect.anchorMax = Vector2.one;
-            glowRect.offsetMin = new Vector2(insetX - 8.5f, -8.5f);
-            glowRect.offsetMax = new Vector2(-insetX + 8.5f, 8.5f);
+            glowRect.offsetMin = new Vector2(insetX - 14f, -14f);
+            glowRect.offsetMax = new Vector2(-insetX + 14f, 14f);
             _playableGlow = glowGo.AddComponent<Image>();
-            _playableGlow.sprite = GetRoundedGlowSprite();
+            _playableGlow.sprite = GetRoundedGlowSprite(hand: true);
             _playableGlow.type = Image.Type.Sliced;
-            _playableGlow.color = new Color(0.99f, 0.98f, 0.95f, 0.92f);
+            _playableGlow.enabled = false;
             _playableGlow.raycastTarget = false;
 
             _borderImage = gameObject.AddComponent<Image>();
@@ -244,6 +250,7 @@ namespace ArcaneTavern.Cards
             _effectiveCost = null;
             var face = new PaintedCardFace(rect, font);
             face.Bind(def, atk, hp, artwork: art);
+            face.EmphasizeOpeningCost();
             _costText = face.Cost;
         }
 
@@ -335,19 +342,50 @@ namespace ArcaneTavern.Cards
             if (_dim) _dim.SetActive(dim && !_isHovered && !_isDragging && !_isSelected);
         }
 
-        public void SetPlayableState(bool playable, bool selected)
+        public static HandCardAvailability ClassifyServerAvailability(PlayableHandOptionDto option, bool paused=false)
         {
-            _isPlayable = playable;
+            if (paused || option == null) return HandCardAvailability.Pending;
+            if (option.valid) return HandCardAvailability.Ready;
+            return string.Equals(option.reason, "Not enough mana", System.StringComparison.OrdinalIgnoreCase)
+                ? HandCardAvailability.NotEnoughMana : HandCardAvailability.Unavailable;
+        }
+
+        public void SetPlayableState(bool playable, bool selected) =>
+            SetAvailability(playable ? HandCardAvailability.Ready : HandCardAvailability.Unavailable, selected);
+
+        public void SetAvailability(HandCardAvailability availability, bool selected)
+        {
+            _availability = availability;
+            SetSelection(selected);
+            RefreshCostTextColor();
+        }
+
+        public void SetSelection(bool selected)
+        {
             _isSelected = selected;
             SetDim(_filtered);
-            RefreshCostTextColor();
+            UpdatePlayableGlow();
+        }
+
+        private void UpdatePlayableGlow()
+        {
+            if (_playableGlow == null) return;
+            _playableGlow.enabled = _isPlayable || _isSelected || _isDragging;
+            if (_isSelected || _isDragging)
+                _playableGlow.color = new Color(1f,.86f,.38f,.84f);
+            else if (_isPlayable)
+                _playableGlow.color = new Color(.18f,1f,.54f,.88f);
         }
 
         private void RefreshCostTextColor()
         {
             if (_costText == null) return;
-            if (!_isPlayable)
-                _costText.color = new Color(1.0f, 0.45f, 0.45f, 1f);
+            if (_availability == HandCardAvailability.NotEnoughMana)
+                _costText.color = new Color(.99f,.54f,.50f,1f);
+            else if (_availability == HandCardAvailability.Unavailable)
+                _costText.color = new Color(.77f,.82f,.88f,1f);
+            else if (_availability == HandCardAvailability.Pending)
+                _costText.color = new Color(.87f,.92f,.98f,1f);
             else if (_effectiveCost.HasValue && _effectiveCost.Value < _baseCost)
                 _costText.color = new Color(0.42f, 1.0f, 0.56f, 1f);
             else if (_effectiveCost.HasValue && _effectiveCost.Value > _baseCost)
@@ -484,33 +522,7 @@ namespace ArcaneTavern.Cards
             Rect.localRotation = Quaternion.Slerp(Rect.localRotation, Quaternion.Euler(0f, 0f, destRot), k);
             Rect.localScale = Vector3.Lerp(Rect.localScale, Vector3.one * destScale, k);
 
-            if (_playableGlow != null)
-            {
-                if (_isDragging && AnchorCardDuringDrag)
-                {
-                    _playableGlow.enabled = true;
-                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 6.5f);
-                    _playableGlow.color = Color.Lerp(
-                        new Color(1.0f, 0.87f, 0.36f, 0.68f),
-                        new Color(1.0f, 0.91f, 0.48f, 0.94f),
-                        pulse);
-                }
-                else if (_isSelected || _isDragging)
-                {
-                    _playableGlow.enabled = true;
-                    _playableGlow.color = new Color(1.0f, 0.87f, 0.36f, 0.90f);
-                }
-                else if (_isPlayable)
-                {
-                    _playableGlow.enabled = true;
-                    float pulse = 0.78f + 0.22f * Mathf.Sin(Time.time * 3.0f);
-                    _playableGlow.color = new Color(1.0f, 0.99f, 0.96f, 0.96f * pulse);
-                }
-                else
-                {
-                    _playableGlow.enabled = false;
-                }
-            }
+            UpdatePlayableGlow();
         }
 
         public void OnPointerEnter(PointerEventData eventData)

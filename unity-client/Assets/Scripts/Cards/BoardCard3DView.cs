@@ -147,6 +147,21 @@ namespace ArcaneTavern.Cards
             return _bezelMetalMat;
         }
 
+        private void ApplyBoardBezel(Renderer target, Color tint, Color sheen, float strength, float prism)
+        {
+            if (target == null) return;
+            // Keep the brushed texture and bevel, but use a dark, satin finish on board cards.
+            _propBlock.Clear();
+            _propBlock.SetColor(BaseColorId, tint);
+            _propBlock.SetColor(SheenColorId, sheen);
+            _propBlock.SetFloat(SheenStrengthId, strength);
+            _propBlock.SetFloat(PrismaticStrengthId, prism);
+            _propBlock.SetFloat("_Metallic", 0.50f);
+            _propBlock.SetFloat("_Smoothness", 0.38f);
+            _propBlock.SetFloat("_RimGloss", 0.13f);
+            target.SetPropertyBlock(_propBlock);
+        }
+
         private static void GetRarityMetalProfile(
             string rarity,
             out Color metalTint,
@@ -158,31 +173,31 @@ namespace ArcaneTavern.Cards
             switch ((rarity ?? "").ToUpperInvariant())
             {
                 case "LEGENDARY":
-                    metalTint = new Color(1.00f, 0.84f, 0.40f, 1f);
-                    capTint = new Color(1.00f, 0.93f, 0.64f, 1f);
+                    metalTint = new Color(0.52f, 0.40f, 0.21f, 1f);
+                    capTint = new Color(0.66f, 0.52f, 0.30f, 1f);
                     sheenColor = new Color(1.00f, 0.92f, 0.56f, 1f);
-                    sheenStrength = 1.08f;
-                    prismaticStrength = 0.55f;
+                    sheenStrength = 0.28f;
+                    prismaticStrength = 0.12f;
                     break;
                 case "EPIC":
-                    metalTint = new Color(0.84f, 0.72f, 0.98f, 1f);
-                    capTint = new Color(0.94f, 0.85f, 1.00f, 1f);
+                    metalTint = new Color(0.38f, 0.34f, 0.52f, 1f);
+                    capTint = new Color(0.51f, 0.46f, 0.63f, 1f);
                     sheenColor = new Color(0.94f, 0.80f, 1.00f, 1f);
-                    sheenStrength = 0.84f;
-                    prismaticStrength = 0.35f;
+                    sheenStrength = 0.21f;
+                    prismaticStrength = 0.07f;
                     break;
                 case "RARE":
-                    metalTint = new Color(0.68f, 0.84f, 1.00f, 1f);
-                    capTint = new Color(0.82f, 0.92f, 1.00f, 1f);
+                    metalTint = new Color(0.30f, 0.39f, 0.52f, 1f);
+                    capTint = new Color(0.43f, 0.53f, 0.65f, 1f);
                     sheenColor = new Color(0.74f, 0.92f, 1.00f, 1f);
-                    sheenStrength = 0.68f;
-                    prismaticStrength = 0.08f;
+                    sheenStrength = 0.17f;
+                    prismaticStrength = 0.0f;
                     break;
                 default:
-                    metalTint = new Color(0.86f, 0.89f, 0.94f, 1f);
-                    capTint = new Color(0.95f, 0.97f, 1.00f, 1f);
+                    metalTint = new Color(0.32f, 0.37f, 0.46f, 1f);
+                    capTint = new Color(0.44f, 0.48f, 0.55f, 1f);
                     sheenColor = new Color(1.00f, 0.99f, 0.96f, 1f);
-                    sheenStrength = 0.52f;
+                    sheenStrength = 0.14f;
                     prismaticStrength = 0.0f;
                     break;
             }
@@ -391,39 +406,10 @@ namespace ArcaneTavern.Cards
                 _cornerCapsRenderer = capsTf != null ? capsTf.GetComponent<Renderer>() : null;
                 _artRenderer = artTf != null ? artTf.GetComponent<Renderer>() : null;
 
-                // Apply brushed metallic finish + diagonal metallic sheen strictly to the outer metallic frame & corner caps
-                if (_trimRenderer != null)
-                {
-                    _propBlock.Clear();
-                    _propBlock.SetColor(BaseColorId, metalTint);
-                    _propBlock.SetColor(SheenColorId, sheenColor);
-                    _propBlock.SetFloat(SheenStrengthId, sheenStrength);
-                    _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
-                    _trimRenderer.SetPropertyBlock(_propBlock);
-                }
+                ApplyBoardBezel(_trimRenderer, metalTint, sheenColor, sheenStrength, prismaticStrength);
+                ApplyBoardBezel(_cornerCapsRenderer, capTint, sheenColor, sheenStrength, prismaticStrength);
 
-                if (_cornerCapsRenderer != null)
-                {
-                    _propBlock.Clear();
-                    _propBlock.SetColor(BaseColorId, capTint);
-                    _propBlock.SetColor(SheenColorId, sheenColor);
-                    _propBlock.SetFloat(SheenStrengthId, sheenStrength * 1.18f);
-                    _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
-                    _cornerCapsRenderer.SetPropertyBlock(_propBlock);
-                }
-
-                // Bind crisp, unobstructed artwork cleanly onto 02_ArtWindow (NO foil glare over the portrait)
-                if (_artRenderer != null)
-                {
-                    _artRenderer.shadowCastingMode = ShadowCastingMode.Off;
-                    _artRenderer.receiveShadows = true;
-                    if (artBaseMat != null)
-                    {
-                        _artInstanceMat = new Material(artBaseMat);
-                        ApplyArtTextureToMaterial(_artInstanceMat, artTex, accentCol, quadAspect: 0.791f);
-                        _artRenderer.sharedMaterial = _artInstanceMat;
-                    }
-                }
+                BindBoardPortrait(artBaseMat, artTex, accentCol, quadAspect: 0.791f);
 
                 _cardFitter.Configure(
                     frameMesh: outerTf,
@@ -445,12 +431,7 @@ namespace ArcaneTavern.Cards
 
                 GameObject trim = CreateChildPrimitive(PrimitiveType.Cube, "GoldTrimFrame", _visualRoot, new Vector3(0f, -0.008f, 0f), new Vector3(1.05f, 0.036f, 1.27f), metalMat);
                 _trimRenderer = trim.GetComponent<Renderer>();
-                _propBlock.Clear();
-                _propBlock.SetColor(BaseColorId, metalTint * 0.88f);
-                _propBlock.SetColor(SheenColorId, sheenColor);
-                _propBlock.SetFloat(SheenStrengthId, sheenStrength);
-                _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
-                _trimRenderer.SetPropertyBlock(_propBlock);
+                ApplyBoardBezel(_trimRenderer, metalTint * 0.88f, sheenColor, sheenStrength, prismaticStrength);
 
                 float bezelY = 0.035f;
                 float bezelH = 0.026f;
@@ -461,25 +442,13 @@ namespace ArcaneTavern.Cards
                     CreateChildPrimitive(PrimitiveType.Cube, "BezelWest", _visualRoot, new Vector3(-0.485f, bezelY, 0f), new Vector3(0.052f, bezelH, 1.22f), metalMat),
                     CreateChildPrimitive(PrimitiveType.Cube, "BezelEast", _visualRoot, new Vector3(0.485f, bezelY, 0f), new Vector3(0.052f, bezelH, 1.22f), metalMat),
                 };
-                _propBlock.Clear();
-                _propBlock.SetColor(BaseColorId, metalTint);
-                _propBlock.SetColor(SheenColorId, sheenColor);
-                _propBlock.SetFloat(SheenStrengthId, sheenStrength);
-                _propBlock.SetFloat(PrismaticStrengthId, prismaticStrength);
-                for (int i = 0; i < bezelParts.Length; i++)
-                    bezelParts[i].GetComponent<Renderer>().SetPropertyBlock(_propBlock);
+                foreach (GameObject part in bezelParts)
+                    ApplyBoardBezel(part.GetComponent<Renderer>(), metalTint, sheenColor, sheenStrength, prismaticStrength);
 
                 GameObject artGo = CreateChildPrimitive(PrimitiveType.Quad, "ArtworkQuad", _visualRoot, new Vector3(0f, 0.030f, 0f), new Vector3(0.90f, 1.12f, 1f), artBaseMat);
                 artGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 _artRenderer = artGo.GetComponent<Renderer>();
-                _artRenderer.shadowCastingMode = ShadowCastingMode.Off;
-                _artRenderer.receiveShadows = true;
-                if (artBaseMat != null)
-                {
-                    _artInstanceMat = new Material(artBaseMat);
-                    ApplyArtTextureToMaterial(_artInstanceMat, artTex, accentCol, quadAspect: 0.90f / 1.12f);
-                    _artRenderer.sharedMaterial = _artInstanceMat;
-                }
+                BindBoardPortrait(artBaseMat, artTex, accentCol, quadAspect: 0.90f / 1.12f);
 
                 canvasY = 0.064f;
                 _cardFitter.Configure(chassis.transform, artGo.transform, preserveMountedScale: true);
@@ -2126,6 +2095,32 @@ namespace ArcaneTavern.Cards
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = ShadowCastingMode.On;
             mr.receiveShadows = false;
+        }
+
+        private static Shader _boardPortraitShader;
+
+        private void BindBoardPortrait(Material baseMaterial, Texture2D artTex, Color accent, float quadAspect)
+        {
+            if (_artRenderer == null) return;
+            _artRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            _artRenderer.receiveShadows = false;
+
+            if (_boardPortraitShader == null)
+                _boardPortraitShader = Resources.Load<Shader>("BoardCardPortraitReadability");
+
+            if (_boardPortraitShader != null && _boardPortraitShader.isSupported)
+                _artInstanceMat = new Material(_boardPortraitShader) { name = "BoardCard_ReadablePortrait" };
+            else if (baseMaterial != null)
+            {
+                _artInstanceMat = new Material(baseMaterial);
+                _artInstanceMat.EnableKeyword("_RECEIVE_SHADOWS_OFF");
+                _artInstanceMat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                _artInstanceMat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            }
+
+            if (_artInstanceMat == null) return;
+            ApplyArtTextureToMaterial(_artInstanceMat, artTex, accent, quadAspect);
+            _artRenderer.sharedMaterial = _artInstanceMat;
         }
 
         private static void ApplyArtTextureToMaterial(Material mat, Texture2D artTex, Color accentCol, float quadAspect)

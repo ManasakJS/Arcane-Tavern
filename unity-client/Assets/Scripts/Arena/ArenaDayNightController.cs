@@ -117,6 +117,7 @@ namespace ArcaneTavern.Arena
         private static readonly int FoamColorId = Shader.PropertyToID("_FoamColor");
         private static readonly int SparkleIntensityId = Shader.PropertyToID("_SparkleIntensity");
         private static readonly int NightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int BoardPortraitNightBlendId = Shader.PropertyToID("_ArcaneBoardPortraitNightBlend");
 
         private MaterialPropertyBlock _propBlock;
         private Bloom _bloom;
@@ -285,6 +286,7 @@ namespace ArcaneTavern.Arena
 
         private void ApplyEnvironmentState(float t, float timeSeconds)
         {
+            Shader.SetGlobalFloat(BoardPortraitNightBlendId, t);
             if (_propBlock == null)
                 _propBlock = new MaterialPropertyBlock();
 
