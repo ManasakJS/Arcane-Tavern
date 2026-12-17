@@ -33,8 +33,19 @@ describe('Titan',()=>{
     expect(events.some(e=>e.type==='FINAL_TRIGGER_FIRED')).toBe(false);
     expect(state.players.player.manaPool.BLUE).toBe(0);
   });
+  it('reserves from opposite edges for successive Titans and releases only their own slots',()=>{
+    const {state}=summon(ready());
+    const second=placeMinionInSlot(state,'player',getCardDef(ID),'titan2',4);
+    expect(second.titanLockedSlot).toBe(6);
+    resolveDeaths(state,[],new Set(['titan']));
+    expect(getFreeBoardSlots(state.players.player)).toContain(0);
+    expect(getFreeBoardSlots(state.players.player)).not.toContain(6);
+    const third=placeMinionInSlot(state,'player',getCardDef(ID),'titan3',2);
+    expect(third.titanLockedSlot).toBe(0);
+  });
   it('reserves exactly one extra allied slot and releases it when the Titan leaves',()=>{
     const {state}=summon(ready());
+    expect(state.players.player.board[3]?.titanLockedSlot).toBe(0);
     expect(getFreeBoardSlots(state.players.player)).toHaveLength(5);
     expect(getFreeBoardSlots(state.players.ai)).toHaveLength(7);
     resolveDeaths(state,[],new Set(['titan']));

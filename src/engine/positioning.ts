@@ -57,10 +57,9 @@ export function isBoardSlotAvailable(player: PlayerState, slotIndex: number): bo
 
 /** For a full board, reserve a slot without killing a second occupant. */
 export function chooseTitanLockSlot(player: PlayerState, playedSlot: number): number | undefined {
-  return Array.from({length: MAX_CREATURE_SLOTS}, (_, i) => i)
-    .filter(i => i !== playedSlot && isBoardSlotOpen(player, i))
-    .sort((a,b) => Number(!!player.board[a]) - Number(!!player.board[b]) ||
-      Math.abs(a-playedSlot) - Math.abs(b-playedSlot) || b-a)[0];
+  const edgeFirst = [0, 6, 1, 5, 2, 4, 3];
+  const available = edgeFirst.filter(i => i !== playedSlot && isBoardSlotOpen(player, i));
+  return available.find(i => player.board[i] === null) ?? available[0];
 }
 
 export function getOctopusGrappleTarget(state: GameState, source: MinionInstance): MinionInstance | undefined {
