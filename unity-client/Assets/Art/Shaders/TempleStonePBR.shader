@@ -25,6 +25,10 @@ Shader "ArcaneTavern/TempleStonePBR"
         _DayDesaturate ("Day Desaturate", Range(0.0, 1.0)) = 0.0
         _DayBrightness ("Day Brightness", Range(0.5, 2.2)) = 1.0
         _DayTint ("Day Color Tint", Color) = (1.0, 1.0, 1.0, 1.0)
+        _DayMarbleLift ("Day White Marble Lift", Range(0.0, 1.0)) = 0.0
+        _DayMarbleVeinStrength ("Day Marble Vein Strength", Range(0.0, 1.0)) = 0.0
+        _DayMarbleVeinScale ("Day Marble Vein Scale", Float) = 0.42
+        _DayPreserveGold ("Preserve Gilded Gold Accents", Range(0.0, 1.0)) = 0.0
         _NightBlend ("Night Blend", Range(0.0, 1.0)) = 0.0
         _NightDesaturate ("Night Desaturate", Range(0.0, 1.0)) = 0.42
         _NightBrightness ("Night Brightness", Range(0.5, 2.0)) = 1.28
@@ -77,6 +81,10 @@ Shader "ArcaneTavern/TempleStonePBR"
             float _DayDesaturate;
             float _DayBrightness;
             half4 _DayTint;
+            float _DayMarbleLift;
+            float _DayMarbleVeinStrength;
+            float _DayMarbleVeinScale;
+            float _DayPreserveGold;
             float _NightBlend;
             float _NightDesaturate;
             float _NightBrightness;
@@ -214,6 +222,56 @@ Shader "ArcaneTavern/TempleStonePBR"
                 half3 rawDayTex = SAMPLE_TEXTURE2D(_DayMap, sampler_DayMap, stoneUV).rgb;
                 half dayLum = dot(rawDayTex, half3(0.299h, 0.587h, 0.114h));
                 half3 dayTex = lerp(rawDayTex, dayLum.xxx, (half)_DayDesaturate) * (half)_DayBrightness * _DayTint.rgb;
+
+                // Daytime Calacatta Ivory-Gold white marble lift & procedural veining (isolated to dayTex; nightTex untouched)
+                half goldAccentMask = 0.0h;
+                if (_DayMarbleLift > 0.001)
+                {
+                    if (_DayPreserveGold > 0.001)
+                    {
+                        half maxC = max(rawDayTex.r, max(rawDayTex.g, rawDayTex.b));
+                        half minC = min(rawDayTex.r, min(rawDayTex.g, rawDayTex.b));
+                        half sat = (maxC - minC) / max(maxC, 0.001h);
+                        half goldHue = smoothstep(0.14h, 0.30h, rawDayTex.r - rawDayTex.b) *
+                                       smoothstep(0.05h, 0.18h, rawDayTex.g - rawDayTex.b);
+                        goldAccentMask = smoothstep(0.28h, 0.48h, sat) * goldHue * saturate((half)_DayPreserveGold);
+                    }
+
+                    // Preserve original stone slab relief & cracks while keeping creamy white marble tone
+                    half marbleRelief = smoothstep(0.06h, 0.88h, dayLum);
+                    half3 ivoryShadow = half3(0.69h, 0.675h, 0.65h) * _DayTint.rgb;
+                    half3 ivoryLight = half3(0.915h, 0.905h, 0.885h) * _DayTint.rgb;
+                    half3 marbleBase = lerp(ivoryShadow, ivoryLight, marbleRelief);
+
+                    if (_DayMarbleVeinStrength > 0.001)
+                    {
+                        float2 wp = input.positionWS.xz * max(_DayMarbleVeinScale, 0.05);
+                        float warpA = ValueNoise2D(wp * 0.90 + float2(3.1, 7.4));
+                        float warpB = ValueNoise2D(wp * 2.10 + float2(11.7, 2.3));
+                        float warp = (warpA * 0.65 + warpB * 0.35) * 3.1;
+
+                        // Subtle mineral clouding so surface stays clean creamy-white with depth
+                        float cloud = smoothstep(0.28, 0.78, warpA * 0.6 + warpB * 0.4);
+                        marbleBase *= (half)(1.0 - cloud * 0.09 * _DayMarbleVeinStrength);
+
+                        // Primary Calacatta grey-taupe veins & secondary warm gold-ochre veins
+                        float bandA = abs(sin(wp.x * 1.40 + wp.y * 0.90 + warp));
+                        float primaryVein = pow(saturate(1.0 - bandA), 4.8);
+                        float bandB = abs(sin(wp.x * 0.82 - wp.y * 1.60 + warp * 1.35 + 1.9));
+                        float goldVein = pow(saturate(1.0 - bandB), 7.8);
+
+                        half3 coolGreyVein = half3(0.50h, 0.49h, 0.48h);
+                        half3 warmGoldVein = half3(0.72h, 0.62h, 0.44h);
+                        marbleBase = lerp(marbleBase, marbleBase * coolGreyVein, (half)(primaryVein * 0.72 * _DayMarbleVeinStrength));
+                        marbleBase = lerp(marbleBase, marbleBase * warmGoldVein, (half)(goldVein * 0.56 * _DayMarbleVeinStrength));
+                    }
+
+                    half effectiveLift = (half)_DayMarbleLift * (1.0h - goldAccentMask);
+                    half3 gildedAccent = rawDayTex * half3(1.12h, 1.02h, 0.84h);
+                    dayTex = lerp(dayTex, marbleBase, effectiveLift);
+                    dayTex = lerp(dayTex, gildedAccent, goldAccentMask);
+                }
+
                 half3 rawNightTex = SAMPLE_TEXTURE2D(_NightMap, sampler_NightMap, stoneUV).rgb;
                 half nightLum = dot(rawNightTex, half3(0.299h, 0.587h, 0.114h));
                 half3 nightTex = lerp(rawNightTex, nightLum.xxx, (half)_NightDesaturate) * (half)_NightBrightness;
@@ -246,7 +304,8 @@ Shader "ArcaneTavern/TempleStonePBR"
                     float inCanalZ = (1.0 - smoothstep(2.4, 3.6, abs(input.positionWS.z - 0.4)));
                     float nearBankZ = smoothstep(1.9, 3.1, abs(input.positionWS.z - 0.4));
                     wetness = saturate(nearCanalX * inCanalZ * (0.45 + 0.55 * nearBankZ) * _WetBankStrength);
-                    albedo *= (half)(1.0 - wetness * 0.30);
+                    half wetDarken = lerp(0.16h, 0.30h, nightBlend);
+                    albedo *= (half)(1.0h - (half)wetness * wetDarken);
                 }
 
                 half3 normalTS = SampleCombinedNormalTS(stoneUV, input.positionWS, input.normalWS);
@@ -256,10 +315,13 @@ Shader "ArcaneTavern/TempleStonePBR"
 
                 half baseSmooth = lerp((half)_Smoothness, (half)_NightSmoothness, nightBlend);
                 half finalSmooth = saturate(baseSmooth + (half)(macro * 0.08 * _MacroStrength) + (half)(wetness * 0.34));
+                half dayGoldWeight = goldAccentMask * (1.0h - nightBlend);
+                half finalMetallic = lerp((half)_Metallic, 0.62h, dayGoldWeight);
+                finalSmooth = lerp(finalSmooth, 0.76h, dayGoldWeight);
 
                 SurfaceData surfaceData = (SurfaceData)0;
                 surfaceData.albedo = albedo;
-                surfaceData.metallic = (half)_Metallic;
+                surfaceData.metallic = finalMetallic;
                 surfaceData.specular = half3(0.0, 0.0, 0.0);
                 surfaceData.smoothness = finalSmooth;
                 surfaceData.normalTS = normalTS;

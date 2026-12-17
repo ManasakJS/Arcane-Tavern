@@ -38,7 +38,6 @@ namespace ArcaneTavern.Editor
         private const string AssetStoreBrazierNm = "Assets/Namhansanseong/Textures/Props/T_Brazier_NM.png";
         private const string AssetStoreBrazierMt = "Assets/Namhansanseong/Textures/Props/T_Brazier_MT.png";
         private const string AssetStoreBushPrefab = "Assets/Stylized Trees Pack/Assets/Prefabs/Bushes/Bush 013.prefab";
-        private const string AssetStoreMossRockPrefab = "Assets/Kyle's Rock Pack/Kyle Fuji/Prefabs/Mossy Rocks 2/rock_4_tl.prefab";
 
         // Polytope Studio Free Lowpoly Environment assets (URP 17 upgraded)
         private const string PolytopePrefabsDir = "Assets/Polytope Studio/Lowpoly_Environments/Prefabs";
@@ -130,83 +129,92 @@ namespace ArcaneTavern.Editor
             Mesh mossyVineMesh = SaveMeshAsset(BuildFoliageClusterMesh("MossyVinePatch3D", 24, 0.85f, 0.36f, 0.56f, 202), $"{MeshDir}/MossyVinePatch3D.asset");
             Mesh minimalAstrolabeMesh = SaveMeshAsset(BuildMinimalAstrolabeMesh("MinimalAstrolabeRing"), $"{MeshDir}/MinimalAstrolabeRing.asset");
 
-            // 2. Build URP materials
-            Color ivoryDayTint = new Color(1.0f, 0.985f, 0.945f, 1f);
+            // 2. Build URP materials (Calacatta Ivory-Gold white marble daytime; night preserved 100%)
+            Color courtyardMarbleTint = new Color(0.955f, 0.945f, 0.922f, 1f);
             Material stoneCourtyardWingMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneCourtyard.mat",
-                new Color(0.96f, 0.95f, 0.92f, 1f),
+                new Color(0.97f, 0.965f, 0.955f, 1f),
                 paintedCourtyardDay,
                 paintedCourtyardNight,
                 courtyardNormal,
                 microGrainNormal,
                 useWorldUv: true,
                 worldTileScale: 0.165f,
-                bumpScale: 1.05f,
+                bumpScale: 1.00f,
                 detailScale: 0.9f,
                 detailStrength: 0.24f,
-                smoothnessDay: 0.36f,
+                smoothnessDay: 0.46f,
                 smoothnessNight: 0.50f,
-                macroStrength: 0.22f,
+                macroStrength: 0.18f,
                 boardVignette: 0.0f,
                 wetBankStrength: 0.85f,
                 nightDesaturate: 0.65f,
                 nightBrightness: 1.32f,
-                dayDesaturate: 0.72f,
-                dayBrightness: 1.44f,
-                dayTint: ivoryDayTint);
+                dayDesaturate: 0.80f,
+                dayBrightness: 1.34f,
+                dayTint: courtyardMarbleTint,
+                dayMarbleLift: 0.72f,
+                dayMarbleVeinStrength: 0.82f,
+                dayMarbleVeinScale: 0.38f);
             Material stoneCourtyardBridgeMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneCourtyardBridge.mat",
-                new Color(0.96f, 0.95f, 0.92f, 1f),
+                new Color(0.97f, 0.965f, 0.955f, 1f),
                 paintedCourtyardDay,
                 paintedCourtyardNight,
                 courtyardNormal,
                 microGrainNormal,
                 useWorldUv: true,
                 worldTileScale: 0.165f,
-                bumpScale: 1.05f,
+                bumpScale: 1.00f,
                 detailScale: 0.9f,
                 detailStrength: 0.24f,
-                smoothnessDay: 0.36f,
+                smoothnessDay: 0.46f,
                 smoothnessNight: 0.50f,
-                macroStrength: 0.22f,
+                macroStrength: 0.18f,
                 boardVignette: 0.0f,
                 wetBankStrength: 0.85f,
                 nightDesaturate: 0.65f,
                 nightBrightness: 1.32f,
-                dayDesaturate: 0.72f,
-                dayBrightness: 1.44f,
-                dayTint: ivoryDayTint);
+                dayDesaturate: 0.80f,
+                dayBrightness: 1.34f,
+                dayTint: courtyardMarbleTint,
+                dayMarbleLift: 0.72f,
+                dayMarbleVeinStrength: 0.82f,
+                dayMarbleVeinScale: 0.38f);
             Material stoneBoardTopMat = CreateTempleStoneMaterial(
                 $"{MaterialDir}/M_StoneBoardTop.mat",
-                new Color(0.96f, 0.95f, 0.94f, 1f),
+                new Color(0.99f, 0.988f, 0.98f, 1f),
                 paintedTabletopDay,
                 paintedTabletopNight,
                 tabletopNormal,
                 microGrainNormal,
                 useWorldUv: false,
                 worldTileScale: 1.0f,
-                bumpScale: 0.38f,
+                bumpScale: 0.48f,
                 detailScale: 7.5f,
-                detailStrength: 0.08f,
-                smoothnessDay: 0.42f,
+                detailStrength: 0.10f,
+                smoothnessDay: 0.54f,
                 smoothnessNight: 0.36f,
-                macroStrength: 0.08f,
-                boardVignette: 0.10f,
+                macroStrength: 0.10f,
+                boardVignette: 0.09f,
                 wetBankStrength: 0.0f,
                 nightDesaturate: 0.58f,
                 nightBrightness: 1.48f,
-                dayDesaturate: 0.78f,
-                dayBrightness: 1.62f,
-                dayTint: new Color(1.00f, 0.985f, 0.955f, 1f));
+                dayDesaturate: 0.85f,
+                dayBrightness: 1.42f,
+                dayTint: new Color(0.995f, 0.99f, 0.975f, 1f),
+                dayMarbleLift: 0.82f,
+                dayMarbleVeinStrength: 0.92f,
+                dayMarbleVeinScale: 0.52f);
             Material carvedStoneTrimMat = CreateLitMaterial(
                 $"{MaterialDir}/M_CarvedStoneTrim.mat",
-                new Color(0.96f, 0.945f, 0.905f),
+                new Color(0.94f, 0.925f, 0.895f),
                 carvedSandstone,
                 carvedSandstoneNormal,
-                0.34f,
+                0.45f,
                 0.0f,
                 new Vector2(3.5f, 0.45f),
-                0.55f);
+                0.48f);
             Material darkStoneMat = CreateLitMaterial(
                 $"{MaterialDir}/M_DarkStone.mat",
                 new Color(0.24f, 0.23f, 0.22f),
@@ -222,10 +230,29 @@ namespace ArcaneTavern.Editor
 
             Material brazierPbrMat = CreateBrazierPbrMaterial($"{MaterialDir}/M_BrazierPBR.mat", bronzeMat);
             Material waterMat = CreateWaterMaterial($"{MaterialDir}/M_CanalWater.mat", waterNormal);
+            Texture2D vistaDayTex = LoadCrispVistaTexture("Assets/Art/Textures/ArenaVista/ArenaVista_Day.jpg");
+            Texture2D vistaNightTex = LoadCrispVistaTexture("Assets/Art/Textures/ArenaVista/ArenaVista_Night.jpg");
+            Material vistaMat = GetOrCreateMaterial($"{MaterialDir}/M_ArenaSkyVista.mat", "ArcaneTavern/ArenaSkyVista");
+            if (vistaDayTex != null) vistaMat.SetTexture("_DayMap", vistaDayTex);
+            if (vistaNightTex != null) vistaMat.SetTexture("_NightMap", vistaNightTex);
+            vistaMat.SetFloat("_UseProceduralNight", vistaNightTex != null ? 0f : 1f);
+            vistaMat.SetFloat("_NightBlend", 0f);
+            vistaMat.SetFloat("_CloudSpeed", 0.30f);
+            vistaMat.SetFloat("_MistStrength", 0.10f);
+            vistaMat.SetFloat("_ShimmerStrength", 0.36f);
+            vistaMat.SetFloat("_Sharpness", 0.34f);
+            vistaMat.SetFloat("_AerialHaze", 0.12f);
+            vistaMat.SetColor("_DayHazeColor", new Color(0.88f, 0.90f, 0.92f, 1f));
+            vistaMat.SetColor("_NightHazeColor", new Color(0.08f, 0.12f, 0.20f, 1f));
+            vistaMat.SetFloat("_DayBrightness", 1.02f);
+            vistaMat.SetFloat("_DaySaturation", 1.24f);
+            vistaMat.SetFloat("_DayContrast", 1.07f);
+            vistaMat.SetFloat("_NightBrightness", 0.95f);
+            EditorUtility.SetDirty(vistaMat);
             Material foliageMat = CreateFoliageCutoutMaterial($"{MaterialDir}/M_LeafFoliage.mat", leafClusterTex);
             Material runeSwirlMat = CreateAstrolabeSwirlMaterial($"{MaterialDir}/M_ArcaneRuneDisc.mat", swirlMask, new Color(1f, 0.70f, 0.22f, 1f));
-            Material slotPlaqueMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueNormal.mat", slotPlaqueTex, new Color(0.68f, 0.50f, 0.20f, 0.94f));
-            Material slotCenterMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueCenter.mat", slotCenterTex, new Color(0.16f, 0.62f, 0.78f, 0.94f));
+            Material slotPlaqueMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueNormal.mat", slotPlaqueTex, new Color(0.56f, 0.38f, 0.12f, 0.96f));
+            Material slotCenterMat = CreateTransparentTexturedUnlitMaterial($"{MaterialDir}/M_SlotPlaqueCenter.mat", slotCenterTex, new Color(0.08f, 0.46f, 0.66f, 0.96f));
             Material emberCoreMat = CreateEmissiveLitMaterial($"{MaterialDir}/M_BrazierEmber.mat", new Color(1.0f, 0.48f, 0.10f) * 3.2f);
             Material flameParticleMat = CreateParticleMaterial($"{MaterialDir}/M_FlameParticle.mat", particleGlow, true);
             Material wispParticleMat = CreateParticleMaterial($"{MaterialDir}/M_ArcaneWispParticle.mat", particleGlow, true);
@@ -295,8 +322,9 @@ namespace ArcaneTavern.Editor
             List<Renderer> stoneSurfaceRenderers = new List<Renderer>();
             List<Renderer> waterRenderers = new List<Renderer>();
             List<Renderer> foliageTintRenderers = new List<Renderer>();
+            List<Renderer> vistaRenderers = new List<Renderer>();
 
-            // Courtyard + Natural Stepped Water Canals
+            // Courtyard + Natural Stepped Water Canals + Cliffside Living 2D Panorama Vista
             BuildCourtyardAndCanals(
                 arenaRoot.transform,
                 stoneCourtyardWingMat,
@@ -305,8 +333,10 @@ namespace ArcaneTavern.Editor
                 carvedStoneTrimMat,
                 goldMat,
                 waterMat,
+                vistaMat,
                 stoneSurfaceRenderers,
-                waterRenderers);
+                waterRenderers,
+                vistaRenderers);
 
             // Raised Playable Board with Painted Surface
             BuildPlayableBoard(
@@ -391,6 +421,7 @@ namespace ArcaneTavern.Editor
             dayNight.SetBrazierEmberRenderers(brazierEmbers.ToArray());
             dayNight.SetStoneSurfaceRenderers(stoneSurfaceRenderers.ToArray());
             dayNight.SetFoliageTintRenderers(foliageTintRenderers.ToArray());
+            dayNight.SetVistaRenderers(vistaRenderers.ToArray());
             dayNight.ConfigureSkyBeams(boardSpotLight, lightShaftPivot, lightShaftRenderers.ToArray(), atmosphericMotes);
 
             // Frameless Celestial Dial HUD + EventSystem + Phase 3 1:1 HUD + Modals + WebSocket + RemoteMatchController
@@ -435,18 +466,42 @@ namespace ArcaneTavern.Editor
             Material curbStoneMat,
             Material goldMat,
             Material waterMat,
+            Material vistaMat,
             List<Renderer> stoneSurfaceRenderers,
-            List<Renderer> waterRenderers)
+            List<Renderer> waterRenderers,
+            List<Renderer> vistaRenderers)
         {
             GameObject env = new GameObject("CourtyardAndCanals");
             env.transform.SetParent(parent, false);
 
-            GameObject centerSlab = CreatePrimitive(PrimitiveType.Cube, "CenterCourtyardSlab", env.transform, new Vector3(0f, -0.45f, 0f), new Vector3(13.2f, 0.5f, 24f), courtyardBridgeMat);
+            // Cut rear courtyard cleanly at z = +4.42 behind the back balustrades to open a cliffside vista
+            GameObject centerSlab = CreatePrimitive(PrimitiveType.Cube, "CenterCourtyardSlab", env.transform, new Vector3(0f, -0.45f, -3.79f), new Vector3(13.2f, 0.5f, 16.42f), courtyardBridgeMat);
             GameObject frontWing = CreatePrimitive(PrimitiveType.Cube, "FrontCourtyardWing", env.transform, new Vector3(0f, -0.45f, -7.8f), new Vector3(36f, 0.5f, 11.4f), courtyardWingMat);
-            GameObject backWing = CreatePrimitive(PrimitiveType.Cube, "BackCourtyardWing", env.transform, new Vector3(0f, -0.45f, 8.2f), new Vector3(36f, 0.5f, 10.6f), courtyardWingMat);
+            GameObject backWing = CreatePrimitive(PrimitiveType.Cube, "BackCourtyardWing", env.transform, new Vector3(0f, -0.45f, 3.66f), new Vector3(36f, 0.5f, 1.52f), courtyardWingMat);
+            GameObject rearCliffRim = CreatePrimitive(PrimitiveType.Cube, "RearCliffTerraceRim", env.transform, new Vector3(0f, -0.22f, 4.46f), new Vector3(36f, 0.36f, 0.28f), curbStoneMat);
+            CreatePrimitive(PrimitiveType.Cube, "RearCliffGoldTrim", env.transform, new Vector3(0f, -0.035f, 4.46f), new Vector3(36f, 0.03f, 0.09f), goldMat);
             stoneSurfaceRenderers.Add(centerSlab.GetComponent<Renderer>());
             stoneSurfaceRenderers.Add(frontWing.GetComponent<Renderer>());
             stoneSurfaceRenderers.Add(backWing.GetComponent<Renderer>());
+            stoneSurfaceRenderers.Add(rearCliffRim.GetComponent<Renderer>());
+
+            // Living 2D Panoramic Sky & Citadel Vista angled perpendicular to the 42-deg Main Camera
+            GameObject vistaQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            vistaQuad.name = "ArenaSkyVistaBackdrop";
+            vistaQuad.transform.SetParent(env.transform, false);
+            vistaQuad.transform.position = new Vector3(0f, -4.70f, 12.86f);
+            vistaQuad.transform.rotation = Quaternion.Euler(42f, 0f, 0f);
+            vistaQuad.transform.localScale = new Vector3(34.5f, 10.8f, 1f);
+            Collider vistaCol = vistaQuad.GetComponent<Collider>();
+            if (vistaCol != null) Object.DestroyImmediate(vistaCol);
+            Renderer vistaRenderer = vistaQuad.GetComponent<Renderer>();
+            if (vistaRenderer != null)
+            {
+                vistaRenderer.sharedMaterial = vistaMat;
+                vistaRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                vistaRenderer.receiveShadows = false;
+                vistaRenderers.Add(vistaRenderer);
+            }
 
             // Canal recessed beds
             CreatePrimitive(PrimitiveType.Cube, "LeftCanalBed", env.transform, new Vector3(-11.8f, -0.95f, 0.4f), new Vector3(10.8f, 0.3f, 6.2f), darkStoneMat);
@@ -538,10 +593,10 @@ namespace ArcaneTavern.Editor
             // 4 Board Corner Ornaments
             float cx = 5.75f;
             float cz = 3.55f;
-            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_NW", arch.transform, new Vector3(-cx, -0.02f, cz), new Vector3(0.75f, 0.28f, 0.75f), 0f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_NE", arch.transform, new Vector3(cx, -0.02f, cz), new Vector3(0.75f, 0.28f, 0.75f), 90f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_SE", arch.transform, new Vector3(cx, -0.02f, -cz), new Vector3(0.75f, 0.28f, 0.75f), 180f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_SW", arch.transform, new Vector3(-cx, -0.02f, -cz), new Vector3(0.75f, 0.28f, 0.75f), -90f, fallbackMat);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_NW", arch.transform, new Vector3(-cx, -0.02f, cz), new Vector3(0.75f, 0.28f, 0.75f), 0f, fallbackMat), "CornerOrnament", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_NE", arch.transform, new Vector3(cx, -0.02f, cz), new Vector3(0.75f, 0.28f, 0.75f), 90f, fallbackMat), "CornerOrnament", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_SE", arch.transform, new Vector3(cx, -0.02f, -cz), new Vector3(0.75f, 0.28f, 0.75f), 180f, fallbackMat), "CornerOrnament", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/board_corner_ornament.glb", "CornerOrnament_SW", arch.transform, new Vector3(-cx, -0.02f, -cz), new Vector3(0.75f, 0.28f, 0.75f), -90f, fallbackMat), "CornerOrnament", stoneSurfaceRenderers);
 
             // 2 Tall Left Colonnade Columns seated on stepped stone piers
             GameObject pier1 = CreatePrimitive(PrimitiveType.Cube, "ColumnPier_LeftFront", arch.transform, new Vector3(-6.95f, -0.35f, -1.95f), new Vector3(1.85f, 0.35f, 1.85f), stonePierMat);
@@ -549,73 +604,364 @@ namespace ArcaneTavern.Editor
             stoneSurfaceRenderers.Add(pier1.GetComponent<Renderer>());
             stoneSurfaceRenderers.Add(pier2.GetComponent<Renderer>());
 
-            InstantiateFittedModel($"{ModelsDir}/temple_column_tall.glb", "Column_Tall_LeftFront", arch.transform, new Vector3(-6.95f, -0.18f, -1.95f), new Vector3(1.38f, 4.65f, 1.38f), -12f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_column_tall.glb", "Column_Tall_LeftMid", arch.transform, new Vector3(-7.35f, -0.18f, 1.05f), new Vector3(1.42f, 4.95f, 1.42f), 24f, fallbackMat);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_column_tall.glb", "Column_Tall_LeftFront", arch.transform, new Vector3(-6.95f, -0.18f, -1.95f), new Vector3(1.38f, 4.65f, 1.38f), -12f, fallbackMat), "ColumnTall", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_column_tall.glb", "Column_Tall_LeftMid", arch.transform, new Vector3(-7.35f, -0.18f, 1.05f), new Vector3(1.42f, 4.95f, 1.42f), 24f, fallbackMat), "ColumnTall", stoneSurfaceRenderers);
 
-            // Broken Fluted Pillars (bottom-right, back-left, back-right)
-            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_FrontRight", arch.transform, new Vector3(6.75f, -0.20f, -2.55f), new Vector3(1.35f, 1.55f, 1.35f), 14f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_BackLeft", arch.transform, new Vector3(-6.35f, -0.20f, 3.85f), new Vector3(1.25f, 1.75f, 1.25f), 20f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_BackRight", arch.transform, new Vector3(6.35f, -0.20f, 3.85f), new Vector3(1.25f, 1.55f, 1.25f), -25f, fallbackMat);
+            // Broken Fluted Pillars (bottom-right, back-left) + Tall Marble Column (back-right, balancing left colonnade)
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_FrontRight", arch.transform, new Vector3(6.75f, -0.20f, -2.55f), new Vector3(1.35f, 1.55f, 1.35f), 14f, fallbackMat), "PillarBroken", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "Pillar_Broken_BackLeft", arch.transform, new Vector3(-6.35f, -0.20f, 3.85f), new Vector3(1.25f, 1.75f, 1.25f), 20f, fallbackMat), "PillarBroken", stoneSurfaceRenderers);
+            GameObject pierBackRight = CreatePrimitive(PrimitiveType.Cube, "ColumnPier_BackRight", arch.transform, new Vector3(6.55f, -0.35f, 3.75f), new Vector3(1.75f, 0.35f, 1.75f), stonePierMat);
+            stoneSurfaceRenderers.Add(pierBackRight.GetComponent<Renderer>());
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_column_tall.glb", "Column_Tall_BackRight", arch.transform, new Vector3(6.55f, -0.18f, 3.75f), new Vector3(1.38f, 4.75f, 1.38f), -22f, fallbackMat), "ColumnTall", stoneSurfaceRenderers);
 
             // Balustrade Railings along back & side edges
-            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackLeft", arch.transform, new Vector3(-3.35f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackCenter", arch.transform, new Vector3(0f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackRight", arch.transform, new Vector3(3.35f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_RightBack", arch.transform, new Vector3(6.22f, -0.18f, 1.95f), new Vector3(2.90f, 1.05f, 0.45f), 90f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_RightFront", arch.transform, new Vector3(6.22f, -0.18f, -0.85f), new Vector3(2.70f, 1.05f, 0.45f), 90f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_LeftSide", arch.transform, new Vector3(-6.22f, -0.18f, 0.75f), new Vector3(3.10f, 1.05f, 0.45f), 90f, fallbackMat);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackLeft", arch.transform, new Vector3(-3.35f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat), "Balustrade", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackCenter", arch.transform, new Vector3(0f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat), "Balustrade", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_BackRight", arch.transform, new Vector3(3.35f, -0.18f, 3.92f), new Vector3(3.15f, 1.05f, 0.45f), 0f, fallbackMat), "Balustrade", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_RightBack", arch.transform, new Vector3(6.22f, -0.18f, 1.95f), new Vector3(2.90f, 1.05f, 0.45f), 90f, fallbackMat), "Balustrade", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_RightFront", arch.transform, new Vector3(6.22f, -0.18f, -0.85f), new Vector3(2.70f, 1.05f, 0.45f), 90f, fallbackMat), "Balustrade", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "Balustrade_LeftSide", arch.transform, new Vector3(-6.22f, -0.18f, 0.75f), new Vector3(3.10f, 1.05f, 0.45f), 90f, fallbackMat), "Balustrade", stoneSurfaceRenderers);
 
-            // Heraldic Compass Banner (back-left) & Sun Obelisk Marker
+            // Heraldic Compass Banner (back-left) framing the open cliffside vista
             InstantiateFittedModel($"{ModelsDir}/heraldic_compass_banner.glb", "HeraldicBanner_Left", arch.transform, new Vector3(-5.85f, -0.18f, 2.75f), new Vector3(1.15f, 3.35f, 0.85f), 16f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/sun_obelisk_marker.glb", "SunObeliskMarker", arch.transform, new Vector3(-7.4f, -0.20f, 4.95f), new Vector3(0.75f, 2.35f, 0.75f), 18f, fallbackMat);
 
-            // Back Temple Ruins & Stepped Backdrop (giving rich architectural depth behind the back balustrades)
-            GameObject backRuins = new GameObject("BackTempleRuins");
-            backRuins.transform.SetParent(arch.transform, false);
-            GameObject step1 = CreatePrimitive(PrimitiveType.Cube, "BackTempleStep_1", backRuins.transform, new Vector3(0f, -0.12f, 5.45f), new Vector3(14.6f, 0.24f, 1.85f), courtyardStepMat);
-            GameObject step2 = CreatePrimitive(PrimitiveType.Cube, "BackTempleStep_2", backRuins.transform, new Vector3(0.6f, 0.04f, 6.75f), new Vector3(12.2f, 0.28f, 1.65f), courtyardStepMat);
-            GameObject backPedestal = CreatePrimitive(PrimitiveType.Cube, "BackRuinsPlinth_Right", backRuins.transform, new Vector3(4.35f, 0.22f, 5.85f), new Vector3(3.1f, 0.55f, 2.1f), courtyardStepMat);
-            stoneSurfaceRenderers.Add(step1.GetComponent<Renderer>());
-            stoneSurfaceRenderers.Add(step2.GetComponent<Renderer>());
-            stoneSurfaceRenderers.Add(backPedestal.GetComponent<Renderer>());
+            // Pro Nature Biome 3-Tier Pine & Broadleaf Forest Canopy + Layered 3D Overgrowth
+            BuildProNatureForestAndOvergrowth(arch.transform, fallbackMat, foliageTintRenderers);
+        }
 
-            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "BackRuinsPillar_1", backRuins.transform, new Vector3(4.15f, 0.48f, 5.75f), new Vector3(1.15f, 1.65f, 1.15f), -35f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "BackRuinsPillar_2", backRuins.transform, new Vector3(5.35f, 0.48f, 6.05f), new Vector3(1.05f, 1.25f, 1.05f), 42f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_balustrade.glb", "BackRuinsBalustrade", backRuins.transform, new Vector3(-2.3f, 0.16f, 6.15f), new Vector3(3.2f, 1.0f, 0.45f), 6f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "BackRuinsPillar_FarLeft", backRuins.transform, new Vector3(-5.15f, -0.02f, 6.15f), new Vector3(1.20f, 1.85f, 1.20f), 18f, fallbackMat);
+        private static void BuildProNatureForestAndOvergrowth(
+            Transform parent,
+            Material fallbackMat,
+            List<Renderer> foliageTintRenderers)
+        {
+            ProNatureBiomeUrpSetup.StageAssets();
 
-            // Asset Store Mossy Rocks (Kyle's Rock Pack) along canal banks, piers, and back ruins
-            SpawnMossyRocks(arch.transform, fallbackMat);
+            GameObject vegRoot = new GameObject("ProNatureForestOvergrowth");
+            vegRoot.transform.SetParent(parent, false);
 
-            // GLB Rock/Wildflower Base Clusters
-            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LowerLeft", arch.transform, new Vector3(-7.45f, -0.20f, -3.55f), new Vector3(2.15f, 1.05f, 1.85f), 25f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LowerRight", arch.transform, new Vector3(7.45f, -0.20f, -3.55f), new Vector3(2.15f, 1.05f, 1.85f), -35f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LeftCol", arch.transform, new Vector3(-6.15f, -0.18f, -1.85f), new Vector3(1.65f, 0.85f, 1.45f), 60f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_LeftMid", arch.transform, new Vector3(-6.45f, -0.18f, 1.15f), new Vector3(1.65f, 0.85f, 1.45f), -45f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_RightPillar", arch.transform, new Vector3(6.25f, -0.18f, -1.95f), new Vector3(1.75f, 0.90f, 1.45f), 120f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/wildflower_vine_cluster.glb", "VineCluster_BackRight", arch.transform, new Vector3(7.15f, -0.18f, 3.45f), new Vector3(2.10f, 1.05f, 1.75f), -75f, fallbackMat);
+            string prefabsDir = ProNatureBiomeUrpSetup.PrefabsDir;
+            string treeGreenPrefab = $"{prefabsDir}/Trees/Trees/ST_Tree_01_LOD0.prefab";
+            string treePinePrefab = $"{prefabsDir}/Trees/Pines/ST_Pine_01_LOD0.prefab";
+            string bushPrefab = $"{prefabsDir}/Bushes/ST_Bush_01_LOD0.prefab";
+            string grassPrefab = $"{prefabsDir}/Grass/Grass_03.prefab";
+            string flowerPrefab = $"{ProNatureBiomeUrpSetup.WildflowerRoot}/Prefabs/UNS_Flower.prefab";
+            string[] rockPrefabs =
+            {
+                $"{prefabsDir}/Rocks/ST_Rock_02_LOD0.prefab",
+                $"{prefabsDir}/Rocks/ST_Rock_03_LOD0.prefab",
+                $"{prefabsDir}/Rocks/ST_Rock_04_LOD0.prefab",
+                $"{prefabsDir}/Rocks/ST_Rock_05_LOD0.prefab",
+                $"{prefabsDir}/Rocks/ST_Rock_06_LOD0.prefab",
+            };
 
-            // Hybrid Lush Foliage: Procedural 3D Leafy Bushes + Asset Store Bush 013 + Creeping Mossy Vines
-            SpawnFoliageMesh("Bush3D_LowerLeft", arch.transform, new Vector3(-7.32f, -0.22f, -3.25f), new Vector3(1.45f, 1.42f, 1.36f), 15f, leafyBushMesh, foliageMat, 1.4f, 0.0f, foliageTintRenderers);
-            SpawnFoliageMesh("Bush3D_LowerRight", arch.transform, new Vector3(7.32f, -0.22f, -3.25f), new Vector3(1.45f, 1.42f, 1.36f), -42f, leafyBushMesh, foliageMat, 1.4f, 1.7f, foliageTintRenderers);
-            SpawnFoliageMesh("Bush3D_BackRight", arch.transform, new Vector3(7.25f, -0.20f, 3.45f), new Vector3(1.18f, 1.08f, 1.18f), 78f, leafyBushMesh, foliageMat, 1.2f, 3.1f, foliageTintRenderers);
-            SpawnFoliageMesh("Bush3D_BackRuinsRight", arch.transform, new Vector3(3.15f, 0.16f, 5.75f), new Vector3(1.25f, 1.05f, 1.15f), -25f, leafyBushMesh, foliageMat, 1.1f, 4.2f, foliageTintRenderers);
+            Material treeEmeraldMat = AssetDatabase.LoadAssetAtPath<Material>($"{ProNatureBiomeUrpSetup.CuratedMatDir}/M_PNB_Tree_LushEmerald.mat");
+            Material bushDeepMat = AssetDatabase.LoadAssetAtPath<Material>($"{ProNatureBiomeUrpSetup.CuratedMatDir}/M_PNB_Bush_DeepEmerald.mat");
+            Material grassDeepMat = AssetDatabase.LoadAssetAtPath<Material>($"{ProNatureBiomeUrpSetup.CuratedMatDir}/M_PNB_Grass_DeepMoss.mat");
+            Material[] flowerMats =
+            {
+                AssetDatabase.LoadAssetAtPath<Material>($"{ProNatureBiomeUrpSetup.WildflowerRoot}/Materials/UNS_Flower.mat"),
+                AssetDatabase.LoadAssetAtPath<Material>($"{ProNatureBiomeUrpSetup.CuratedMatDir}/M_PNB_Flower_CoralRed.mat"),
+                AssetDatabase.LoadAssetAtPath<Material>($"{ProNatureBiomeUrpSetup.CuratedMatDir}/M_PNB_Flower_SunGold.mat"),
+            };
 
-            // Asset Store Stylized Bush 013 accents blended at corners and back ruins
-            SpawnAssetStoreBush("AssetBush_LowerLeft", arch.transform, new Vector3(-8.15f, -0.20f, -2.95f), new Vector3(1.35f, 1.25f, 1.35f), 32f, fallbackMat, foliageTintRenderers);
-            SpawnAssetStoreBush("AssetBush_LowerRight", arch.transform, new Vector3(8.15f, -0.20f, -2.95f), new Vector3(1.35f, 1.25f, 1.35f), -48f, fallbackMat, foliageTintRenderers);
-            SpawnAssetStoreBush("AssetBush_BackRuinsCenter", arch.transform, new Vector3(-0.65f, 0.12f, 5.95f), new Vector3(1.15f, 1.05f, 1.15f), 18f, fallbackMat, foliageTintRenderers);
+            // 1. Tier 1 — Optical-Illusion Camera Canopy (inner/middle trees removed; near-camera side trees pulled outward so trunks barely peek)
+            SpawnCameraCanopyTree(treeGreenPrefab, "Canopy_TopLeft_Upper", vegRoot.transform, -1.04f, 0.85f, 10.2f, new Vector3(4.6f, 5.2f, 4.6f), new Vector3(8f, 24f, -18f), fallbackMat, foliageTintRenderers, treeEmeraldMat);
+            SpawnCameraCanopyTree(treeGreenPrefab, "Canopy_TopLeft_Edge", vegRoot.transform, -1.16f, 0.36f, 10.8f, new Vector3(4.4f, 5.0f, 4.4f), new Vector3(5f, -48f, -16f), fallbackMat, foliageTintRenderers, treeEmeraldMat);
 
-            SpawnFoliageMesh("MossVine3D_LeftFrontCol", arch.transform, new Vector3(-6.12f, -0.20f, -1.85f), new Vector3(1.12f, 1.0f, 1.12f), 18f, mossyVineMesh, foliageMat, 0.9f, 0.5f, foliageTintRenderers);
-            SpawnFoliageMesh("MossVine3D_LeftMidCol", arch.transform, new Vector3(-6.45f, -0.20f, 1.12f), new Vector3(1.18f, 1.0f, 1.18f), -65f, mossyVineMesh, foliageMat, 0.9f, 2.3f, foliageTintRenderers);
-            SpawnFoliageMesh("MossVine3D_RightPillar", arch.transform, new Vector3(6.22f, -0.20f, -1.95f), new Vector3(1.18f, 1.0f, 1.18f), 110f, mossyVineMesh, foliageMat, 0.9f, 3.8f, foliageTintRenderers);
-            SpawnFoliageMesh("MossVine3D_BackCenter", arch.transform, new Vector3(2.15f, -0.19f, 3.92f), new Vector3(0.95f, 0.85f, 0.95f), 40f, mossyVineMesh, foliageMat, 0.8f, 5.1f, foliageTintRenderers);
+            SpawnCameraCanopyTree(treeGreenPrefab, "Canopy_TopRight_Upper", vegRoot.transform, +1.03f, 0.85f, 10.2f, new Vector3(4.7f, 5.3f, 4.7f), new Vector3(8f, -28f, +18f), fallbackMat, foliageTintRenderers, treeEmeraldMat);
+            SpawnCameraCanopyTree(treeGreenPrefab, "Canopy_TopRight_Edge", vegRoot.transform, +1.15f, 0.36f, 10.8f, new Vector3(4.5f, 5.1f, 4.5f), new Vector3(5f, 58f, +16f), fallbackMat, foliageTintRenderers, treeEmeraldMat);
 
-            // Abandoned Temple Nature Overgrowth (Polytope Studio URP 17 curated perimeter & crack props)
-            BuildPolytopeAbandonedNature(arch.transform, fallbackMat, foliageTintRenderers);
+            // 2. Tier 2 — Grounded Perimeter Temple Grove (all lush emerald green, outside left/right canals so Column_Tall_BackRight & Graveyard stay 100% open)
+            var groveTrees = new (string prefab, string name, Vector3 pos, Vector3 size, float rotY)[]
+            {
+                (treeGreenPrefab, "Grove_Left_Broadleaf",  new Vector3(-9.60f, -0.24f,  3.35f), new Vector3(4.2f, 4.8f, 4.2f),  28f),
+                (treePinePrefab,  "Grove_Left_Pine",       new Vector3(-9.85f, -0.30f, -2.55f), new Vector3(3.6f, 6.2f, 3.6f),  15f),
+                (treeGreenPrefab, "Grove_Right_Broadleaf", new Vector3( 9.55f, -0.24f,  3.35f), new Vector3(4.3f, 4.9f, 4.3f), -35f),
+                (treePinePrefab,  "Grove_Right_Pine",      new Vector3( 9.80f, -0.30f, -2.55f), new Vector3(3.6f, 6.2f, 3.6f), -22f),
+            };
+            for (int i = 0; i < groveTrees.Length; i++)
+            {
+                var gt = groveTrees[i];
+                GameObject tree = InstantiateFittedModel(gt.prefab, gt.name, vegRoot.transform, gt.pos, gt.size, gt.rotY, fallbackMat, true);
+                if (tree != null)
+                    PrepareProNatureInstance(tree, foliageTintRenderers, treeEmeraldMat);
+            }
 
-            // Distant Upper-Right Ruined Observatory Astrolabe Shrine (relocated landmark in open far-right corner)
-            BuildUpperRightObservatoryShrine(arch.transform, courtyardStepMat, stonePierMat, bronzeMat, runeSwirlMat, wispMat, fallbackMat, stoneSurfaceRenderers);
+            // 3. Tier 3 — Natural Layered 3D Overgrowth Clusters
+            // 3a. Sculpted Rocks anchored at column piers, canal curbs & balustrade joints
+            var rocks = new (int idx, Vector3 pos, Vector3 size, float rotY)[]
+            {
+                (0, new Vector3(-7.65f, -0.26f, -1.65f), new Vector3(0.95f, 0.58f, 0.85f),  18f),
+                (1, new Vector3(-8.05f, -0.26f,  1.45f), new Vector3(1.05f, 0.62f, 0.92f), -42f),
+                (2, new Vector3(-6.75f, -0.22f,  3.55f), new Vector3(0.82f, 0.55f, 0.78f),  72f),
+                (3, new Vector3(-7.90f, -0.22f,  3.10f), new Vector3(0.95f, 0.60f, 0.88f), -18f),
+                (4, new Vector3(-8.20f, -0.22f, -2.25f), new Vector3(1.00f, 0.62f, 0.90f), 110f),
+                (0, new Vector3( 7.50f, -0.22f,  3.10f), new Vector3(0.98f, 0.60f, 0.88f), -65f),
+                (1, new Vector3( 6.85f, -0.22f,  3.60f), new Vector3(0.80f, 0.55f, 0.76f),  35f),
+                (2, new Vector3( 8.20f, -0.22f, -2.25f), new Vector3(1.02f, 0.64f, 0.92f), -95f),
+                (3, new Vector3( 7.20f, -0.24f, -2.75f), new Vector3(0.85f, 0.56f, 0.80f),  48f),
+                (4, new Vector3( 6.35f, -0.22f,  0.55f), new Vector3(0.68f, 0.55f, 0.68f), 130f),
+                (1, new Vector3(-6.35f, -0.22f, -0.45f), new Vector3(0.65f, 0.55f, 0.65f), -30f),
+                (4, new Vector3( 7.65f, -0.24f, -3.45f), new Vector3(0.90f, 0.58f, 0.84f),  12f),
+            };
+            for (int i = 0; i < rocks.Length; i++)
+            {
+                var rk = rocks[i];
+                GameObject rock = InstantiateFittedModel(rockPrefabs[rk.idx % rockPrefabs.Length], $"PNB_Rock_{i + 1}", vegRoot.transform, rk.pos, rk.size, rk.rotY, fallbackMat, false);
+                if (rock != null)
+                    PrepareProNatureInstance(rock, null);
+            }
+
+            // 3b. Fluffy 3D Bushes (alternating sunlit green & deep emerald)
+            var bushes = new (Vector3 pos, float scale, float rotY, bool deep)[]
+            {
+                (new Vector3( 7.35f, -0.20f,  3.50f), 1.38f,  15f, false),
+                (new Vector3( 8.35f, -0.20f,  3.10f), 1.15f, -52f, true),
+                (new Vector3( 6.95f, -0.20f,  2.75f), 0.92f, 118f, false),
+                (new Vector3(-6.85f, -0.20f,  3.65f), 1.24f,  44f, true),
+                (new Vector3(-7.75f, -0.20f,  3.25f), 1.12f, -24f, false),
+                (new Vector3(-6.25f, -0.20f, -2.10f), 1.08f,  68f, true),
+                (new Vector3(-7.45f, -0.20f, -3.15f), 1.42f,  25f, false),
+                (new Vector3(-8.25f, -0.20f, -2.85f), 1.05f, -78f, true),
+                (new Vector3(-6.45f, -0.20f,  1.25f), 1.10f, -40f, false),
+                (new Vector3(-7.35f, -0.20f,  0.85f), 0.88f,  95f, true),
+                (new Vector3( 7.45f, -0.20f, -3.15f), 1.38f, -30f, false),
+                (new Vector3( 8.20f, -0.20f, -2.85f), 1.05f,  58f, true),
+                (new Vector3( 6.30f, -0.20f, -1.95f), 1.12f, 110f, true),
+                (new Vector3( 6.45f, -0.20f,  1.45f), 0.82f, -64f, false),
+                (new Vector3(-4.85f, -0.20f,  3.92f), 0.68f,  82f, true),
+                (new Vector3(-1.75f, -0.20f,  3.94f), 0.65f, -18f, false),
+                (new Vector3( 1.85f, -0.20f,  3.92f), 0.68f,  34f, true),
+                (new Vector3( 4.95f, -0.20f,  3.92f), 0.70f, -52f, false),
+            };
+            for (int i = 0; i < bushes.Length; i++)
+            {
+                var bs = bushes[i];
+                Vector3 sz = new Vector3(bs.scale, bs.scale * 0.92f, bs.scale);
+                GameObject bush = InstantiateFittedModel(bushPrefab, $"PNB_Bush_{i + 1}", vegRoot.transform, bs.pos, sz, bs.rotY, fallbackMat, true);
+                if (bush != null)
+                    PrepareProNatureInstance(bush, foliageTintRenderers, bs.deep ? bushDeepMat : null);
+            }
+
+            // 3c. Dense 3D Grass Clump Ribbons (~48 clumps in organic clusters outside playable board)
+            var grasses = new (Vector3 pos, float scale, float rotY, bool deep)[]
+            {
+                // Back balustrade base & stone seams (z = 3.82..4.18, flanking vista)
+                (new Vector3(-5.15f, -0.20f, 3.88f), 0.85f,  12f, false),
+                (new Vector3(-4.60f, -0.20f, 4.10f), 0.98f,  58f, true),
+                (new Vector3(-3.95f, -0.20f, 3.96f), 0.78f, -34f, false),
+                (new Vector3(-3.30f, -0.20f, 4.14f), 0.90f,  88f, true),
+                (new Vector3(-2.55f, -0.20f, 4.02f), 0.74f, -62f, false),
+                (new Vector3(-1.90f, -0.20f, 4.12f), 0.86f,  25f, true),
+                (new Vector3(-1.45f, -0.20f, 3.86f), 0.70f, -15f, false),
+                (new Vector3( 1.45f, -0.20f, 3.88f), 0.72f,  42f, true),
+                (new Vector3( 2.05f, -0.20f, 4.12f), 0.88f, -72f, false),
+                (new Vector3( 2.75f, -0.20f, 3.98f), 0.78f,  18f, true),
+                (new Vector3( 3.45f, -0.20f, 4.14f), 0.92f, -45f, false),
+                (new Vector3( 4.15f, -0.20f, 3.96f), 0.84f,  66f, true),
+                (new Vector3( 4.75f, -0.20f, 4.10f), 0.96f, -22f, false),
+                (new Vector3( 5.25f, -0.20f, 3.88f), 0.88f,  95f, true),
+                // Left balustrade base & column piers
+                (new Vector3(-6.12f, -0.20f,  3.25f), 0.92f,  18f, false),
+                (new Vector3(-6.15f, -0.20f,  2.35f), 0.98f, -55f, true),
+                (new Vector3(-6.18f, -0.20f,  1.55f), 0.86f,  74f, false),
+                (new Vector3(-6.15f, -0.20f,  0.45f), 0.80f, -14f, true),
+                (new Vector3(-6.16f, -0.20f, -0.55f), 0.90f,  38f, false),
+                (new Vector3(-6.12f, -0.20f, -1.45f), 0.84f, -66f, true),
+                (new Vector3(-6.75f, -0.20f, -2.75f), 1.08f,  22f, false),
+                (new Vector3(-6.95f, -0.20f, -3.20f), 0.95f, -84f, true),
+                // Right balustrade base & column piers
+                (new Vector3( 6.14f, -0.20f,  3.20f), 0.94f, -28f, true),
+                (new Vector3( 6.16f, -0.20f,  2.40f), 1.00f,  64f, false),
+                (new Vector3( 6.15f, -0.20f,  1.45f), 0.84f, -42f, true),
+                (new Vector3( 6.18f, -0.20f,  0.40f), 0.78f,  16f, false),
+                (new Vector3( 6.16f, -0.20f, -0.65f), 0.92f, -84f, true),
+                (new Vector3( 6.14f, -0.20f, -1.55f), 0.88f,  52f, false),
+                (new Vector3( 6.80f, -0.20f, -2.85f), 1.06f, -18f, true),
+                (new Vector3( 7.05f, -0.20f, -3.35f), 0.94f,  77f, false),
+                // Left & right canal stone curbs (|x| in [6.8, 9.4], z near -2.10 & +2.92)
+                (new Vector3(-7.25f, -0.20f,  2.95f), 1.04f,  14f, false),
+                (new Vector3(-8.15f, -0.20f,  2.90f), 1.12f, -48f, true),
+                (new Vector3(-8.95f, -0.20f,  2.98f), 0.98f,  86f, false),
+                (new Vector3(-7.50f, -0.20f, -2.12f), 1.05f, -32f, true),
+                (new Vector3(-8.45f, -0.20f, -2.08f), 1.15f,  44f, false),
+                (new Vector3(-9.25f, -0.20f, -2.15f), 0.96f, -75f, true),
+                (new Vector3( 7.20f, -0.20f,  2.92f), 1.08f, -25f, false),
+                (new Vector3( 8.10f, -0.20f,  2.96f), 1.15f,  58f, true),
+                (new Vector3( 9.00f, -0.20f,  2.88f), 1.00f, -64f, false),
+                (new Vector3( 7.55f, -0.20f, -2.10f), 1.04f,  35f, true),
+                (new Vector3( 8.45f, -0.20f, -2.14f), 1.12f, -52f, false),
+                (new Vector3( 9.25f, -0.20f, -2.06f), 0.95f,  92f, true),
+                // Outer front courtyard stone cracks (cleanly outside BoardPlinth)
+                (new Vector3(-5.10f, -0.20f, -3.98f), 0.62f,  15f, false),
+                (new Vector3(-4.65f, -0.20f, -4.06f), 0.56f, -48f, true),
+                (new Vector3( 5.10f, -0.20f, -3.98f), 0.62f,  68f, true),
+                (new Vector3( 4.65f, -0.20f, -4.06f), 0.56f, -22f, false),
+                (new Vector3(-7.60f, -0.20f, -3.70f), 0.92f,  88f, true),
+                (new Vector3( 7.60f, -0.20f, -3.70f), 0.92f, -38f, false),
+            };
+            for (int i = 0; i < grasses.Length; i++)
+            {
+                var gr = grasses[i];
+                float jx = gr.scale * (0.92f + ((i * 19) % 5) * 0.04f);
+                float jy = gr.scale * (0.85f + ((i * 13) % 4) * 0.06f);
+                float jz = gr.scale * (0.92f + ((i * 23) % 5) * 0.04f);
+                GameObject grass = InstantiateFittedModel(grassPrefab, $"PNB_Grass_{i + 1}", vegRoot.transform, gr.pos, new Vector3(jx, jy, jz), gr.rotY, fallbackMat, false);
+                if (grass != null)
+                    PrepareProNatureInstance(grass, foliageTintRenderers, gr.deep ? grassDeepMat : null);
+            }
+
+            // 3d. 3D Wildflower Accents (cycling Lavender, Coral-Red, and Sun-Gold)
+            var flowers = new (Vector3 pos, float scale, float rotY)[]
+            {
+                (new Vector3(-6.05f, -0.20f, -2.35f), 0.52f,  20f),
+                (new Vector3(-6.95f, -0.20f, -3.45f), 0.62f, -45f),
+                (new Vector3(-7.85f, -0.20f, -2.75f), 0.56f,  72f),
+                (new Vector3(-6.05f, -0.20f,  1.65f), 0.48f,  65f),
+                (new Vector3(-7.55f, -0.20f,  3.15f), 0.58f, -70f),
+                (new Vector3(-6.55f, -0.20f,  3.78f), 0.54f,  33f),
+                (new Vector3(-4.85f, -0.20f,  3.82f), 0.46f, -15f),
+                (new Vector3(-3.15f, -0.20f,  3.96f), 0.44f,  84f),
+                (new Vector3(-1.55f, -0.20f,  3.88f), 0.46f,  40f),
+                (new Vector3( 1.95f, -0.20f,  3.86f), 0.48f, -60f),
+                (new Vector3( 3.65f, -0.20f,  3.96f), 0.45f,  14f),
+                (new Vector3( 5.05f, -0.20f,  3.82f), 0.50f,  28f),
+                (new Vector3( 7.15f, -0.20f,  3.35f), 0.64f, -32f),
+                (new Vector3( 8.05f, -0.20f,  2.85f), 0.58f,  92f),
+                (new Vector3( 6.08f, -0.20f,  0.95f), 0.46f,  75f),
+                (new Vector3( 6.08f, -0.20f, -1.65f), 0.52f, -25f),
+                (new Vector3( 7.15f, -0.20f, -3.40f), 0.60f,  52f),
+                (new Vector3( 7.95f, -0.20f, -2.75f), 0.55f, -88f),
+                (new Vector3(-5.05f, -0.20f, -3.96f), 0.42f,  18f),
+                (new Vector3( 5.05f, -0.20f, -3.96f), 0.42f, -44f),
+            };
+            for (int i = 0; i < flowers.Length; i++)
+            {
+                var fl = flowers[i];
+                GameObject flower = InstantiateFittedModel(flowerPrefab, $"PNB_Flower_{i + 1}", vegRoot.transform, fl.pos, Vector3.one * fl.scale, fl.rotY, fallbackMat, true);
+                if (flower != null)
+                    PrepareProNatureInstance(flower, foliageTintRenderers, flowerMats[i % flowerMats.Length], addRigidSway: true, swayAmp: 1.25f, swayPhase: i * 0.77f);
+            }
+        }
+
+        private static void SpawnCameraCanopyTree(
+            string prefabPath,
+            string name,
+            Transform parent,
+            float ndcX,
+            float ndcY,
+            float depth,
+            Vector3 targetSize,
+            Vector3 eulerDeg,
+            Material fallbackMat,
+            List<Renderer> foliageTintRenderers,
+            Material foliageOverrideMat = null)
+        {
+            Vector3 camPos = new Vector3(0f, 10.2f, -11.4f);
+            Quaternion camRot = Quaternion.Euler(42f, 0f, 0f);
+            float tanHalfV = Mathf.Tan(18f * Mathf.Deg2Rad);
+            float tanHalfH = tanHalfV * (16f / 9f);
+            Vector3 targetCrownWorld = camPos + camRot * new Vector3(ndcX * depth * tanHalfH, ndcY * depth * tanHalfV, depth);
+
+            GameObject tree = InstantiateFittedModel(prefabPath, name, parent, Vector3.zero, targetSize, 0f, fallbackMat, true);
+            if (tree == null) return;
+
+            // Spin around vertical trunk first, then lean crown in world space so trunks always stay off-screen
+            tree.transform.rotation = Quaternion.Euler(eulerDeg.x, 0f, eulerDeg.z) * Quaternion.Euler(0f, eulerDeg.y, 0f);
+            Renderer[] rs = tree.GetComponentsInChildren<Renderer>(true);
+            if (rs.Length > 0)
+            {
+                Bounds b = CalculateWorldBounds(rs);
+                Vector3 crownCenter = Vector3.Lerp(b.center, new Vector3(b.center.x, b.max.y, b.center.z), 0.42f);
+                tree.transform.position += (targetCrownWorld - crownCenter);
+            }
+
+            PrepareProNatureInstance(tree, foliageTintRenderers, foliageOverrideMat);
+        }
+
+        private static void PrepareProNatureInstance(
+            GameObject go,
+            List<Renderer> foliageTintRenderers,
+            Material foliageOverrideMat = null,
+            bool addRigidSway = false,
+            float swayAmp = 1.0f,
+            float swayPhase = 0f)
+        {
+            if (go == null) return;
+
+            Collider[] cols = go.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < cols.Length; i++)
+                Object.DestroyImmediate(cols[i]);
+
+            Transform[] allTransforms = go.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < allTransforms.Length; i++)
+            {
+                GameObjectEntityClearStatic(allTransforms[i].gameObject);
+            }
+
+            LODGroup lodGroup = go.GetComponentInChildren<LODGroup>(true);
+            if (lodGroup != null)
+            {
+                LOD[] lods = lodGroup.GetLODs();
+                if (lods.Length > 0)
+                {
+                    lods[lods.Length - 1].screenRelativeTransitionHeight = 0.001f;
+                    lodGroup.SetLODs(lods);
+                }
+            }
+
+            Renderer[] rs = go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rs.Length; i++)
+            {
+                Renderer r = rs[i];
+                r.shadowCastingMode = ShadowCastingMode.On;
+                r.receiveShadows = true;
+
+                if (foliageOverrideMat != null)
+                {
+                    Material[] mats = r.sharedMaterials;
+                    if (mats.Length == 1)
+                    {
+                        mats[0] = foliageOverrideMat;
+                        r.sharedMaterials = mats;
+                    }
+                    else
+                    {
+                        bool replaced = false;
+                        for (int m = 0; m < mats.Length; m++)
+                        {
+                            Material sm = mats[m];
+                            if (sm == null) continue;
+                            bool isPetalSlot = sm.name.IndexOf("Flower", System.StringComparison.OrdinalIgnoreCase) >= 0 &&
+                                               sm.name.IndexOf("Leaf", System.StringComparison.OrdinalIgnoreCase) < 0;
+                            bool isTreeLeafSlot = sm.name.IndexOf("Foliage", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                  sm.name.IndexOf("Autumn", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                            if (isPetalSlot || isTreeLeafSlot)
+                            {
+                                mats[m] = foliageOverrideMat;
+                                replaced = true;
+                            }
+                        }
+                        if (replaced)
+                            r.sharedMaterials = mats;
+                    }
+                }
+
+                if (foliageTintRenderers != null)
+                    foliageTintRenderers.Add(r);
+            }
+
+            if (addRigidSway)
+            {
+                ArenaFoliageSway sway = go.AddComponent<ArenaFoliageSway>();
+                sway.Configure(swayAmp, 1.15f, swayPhase);
+            }
+        }
+
+        private static void GameObjectEntityClearStatic(GameObject go)
+        {
+            go.isStatic = false;
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
         }
 
         private static void BuildUpperRightObservatoryShrine(
@@ -642,8 +988,8 @@ namespace ArcaneTavern.Editor
 
             // Sculpted altar pedestal base + broken temple pillar flanks
             InstantiateFittedModel($"{ModelsDir}/field_shrine_pedestal.glb", "ObservatoryShrine_Pedestal", shrine.transform, shrineCenter + new Vector3(0f, 0.29f, 0f), new Vector3(1.15f, 0.24f, 1.15f), 25f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "ObservatoryShrine_PillarBack", shrine.transform, shrineCenter + new Vector3(0.95f, 0.16f, 0.95f), new Vector3(0.75f, 1.55f, 0.75f), -32f, fallbackMat);
-            InstantiateFittedModel($"{ModelsDir}/sun_obelisk_marker.glb", "ObservatoryShrine_Obelisk", shrine.transform, shrineCenter + new Vector3(-1.05f, 0.16f, 0.85f), new Vector3(0.55f, 1.75f, 0.55f), 22f, fallbackMat);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/temple_pillar_broken.glb", "ObservatoryShrine_PillarBack", shrine.transform, shrineCenter + new Vector3(0.95f, 0.16f, 0.95f), new Vector3(0.75f, 1.55f, 0.75f), -32f, fallbackMat), "PillarBroken", stoneSurfaceRenderers);
+            ApplyWhiteMarblePropOverride(InstantiateFittedModel($"{ModelsDir}/sun_obelisk_marker.glb", "ObservatoryShrine_Obelisk", shrine.transform, shrineCenter + new Vector3(-1.05f, 0.16f, 0.85f), new Vector3(0.55f, 1.75f, 0.55f), 22f, fallbackMat), "SunObelisk", stoneSurfaceRenderers);
 
             // Floating 3-axis Celestial Astrolabe Gimbal above the altar
             Mesh gimbalMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Art/Meshes/LobbyAstrolabeGimbal.asset");
@@ -718,37 +1064,6 @@ namespace ArcaneTavern.Editor
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = true;
             return go;
-        }
-
-        private static void SpawnMossyRocks(Transform parent, Material fallbackMat)
-        {
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(AssetStoreMossRockPrefab) == null)
-                return;
-
-            Vector3[] positions =
-            {
-                new Vector3(-7.95f, -0.35f, -1.55f),
-                new Vector3(-8.25f, -0.35f, 2.55f),
-                new Vector3(7.45f, -0.35f, 2.55f),
-                new Vector3(8.35f, -0.35f, -1.85f),
-                new Vector3(3.15f, -0.02f, 5.05f),
-                new Vector3(-3.85f, -0.02f, 5.15f)
-            };
-            Vector3[] sizes =
-            {
-                new Vector3(0.95f, 0.48f, 0.85f),
-                new Vector3(1.10f, 0.52f, 0.92f),
-                new Vector3(1.05f, 0.46f, 0.88f),
-                new Vector3(1.15f, 0.55f, 0.95f),
-                new Vector3(1.25f, 0.62f, 1.05f),
-                new Vector3(1.15f, 0.54f, 0.95f)
-            };
-            float[] rots = { 18f, -45f, 72f, -110f, 32f, -64f };
-
-            for (int i = 0; i < positions.Length; i++)
-            {
-                InstantiateFittedModel(AssetStoreMossRockPrefab, $"MossyRock_{i + 1}", parent, positions[i], sizes[i], rots[i], fallbackMat, false);
-            }
         }
 
         private static void SpawnAssetStoreBush(
@@ -886,7 +1201,10 @@ namespace ArcaneTavern.Editor
             };
 
             for (int i = 0; i < placements.Length; i++)
+            {
+                if (placements[i].BasePos.z > 4.32f) continue;
                 SpawnPolytopeProp(placements[i], natureRoot.transform, fallbackMat, i * 0.73f, foliageTintRenderers);
+            }
         }
 
         private static void SpawnPolytopeProp(
@@ -1075,7 +1393,7 @@ namespace ArcaneTavern.Editor
             {
                 new Vector3(-6.25f, 0.35f, 1.50f),
                 new Vector3(-5.65f, 0.25f, 3.65f),
-                new Vector3(8.55f, -0.20f, 2.75f)
+                new Vector3(8.25f, -0.18f, 3.35f)
             };
 
             for (int i = 0; i < positions.Length; i++)
@@ -1526,6 +1844,76 @@ namespace ArcaneTavern.Editor
             return instance;
         }
 
+        private static void ApplyWhiteMarblePropOverride(GameObject go, string propKey, List<Renderer> stoneSurfaceRenderers)
+        {
+            if (go == null) return;
+            Texture2D microGrainNormal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureDir}/StoneMicroGrain_Normal.png");
+            Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null) continue;
+                Material[] mats = r.sharedMaterials;
+                bool anyReplaced = false;
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    Material src = mats[m];
+                    if (src == null) continue;
+
+                    // Preserve metallic gilded gold/bronze accents on sculpted GLB props
+                    if (src.HasProperty("_Metallic") && src.GetFloat("_Metallic") >= 0.45f)
+                        continue;
+
+                    Texture2D baseTex = null;
+                    if (src.HasProperty("_BaseMap")) baseTex = src.GetTexture("_BaseMap") as Texture2D;
+                    if (baseTex == null && src.HasProperty("_MainTex")) baseTex = src.GetTexture("_MainTex") as Texture2D;
+                    if (baseTex == null && src.HasProperty("baseColorTexture")) baseTex = src.GetTexture("baseColorTexture") as Texture2D;
+
+                    Texture2D bumpTex = null;
+                    if (src.HasProperty("_BumpMap")) bumpTex = src.GetTexture("_BumpMap") as Texture2D;
+                    if (bumpTex == null && src.HasProperty("normalTexture")) bumpTex = src.GetTexture("normalTexture") as Texture2D;
+
+                    string matPath = $"{MaterialDir}/M_MarbleProp_{propKey}_{m}.mat";
+                    Material marbleMat = CreateTempleStoneMaterial(
+                        matPath,
+                        new Color(0.97f, 0.965f, 0.955f, 1f),
+                        baseTex,
+                        baseTex,
+                        bumpTex,
+                        microGrainNormal,
+                        useWorldUv: false,
+                        worldTileScale: 1.0f,
+                        bumpScale: bumpTex != null ? 0.95f : 0.0f,
+                        detailScale: 5.0f,
+                        detailStrength: 0.14f,
+                        smoothnessDay: 0.46f,
+                        smoothnessNight: 0.44f,
+                        macroStrength: 0.12f,
+                        boardVignette: 0.0f,
+                        wetBankStrength: 0.0f,
+                        nightDesaturate: 0.58f,
+                        nightBrightness: 1.22f,
+                        dayDesaturate: 0.92f,
+                        dayBrightness: 1.40f,
+                        dayTint: new Color(0.985f, 0.980f, 0.968f, 1f),
+                        dayMarbleLift: 0.86f,
+                        dayMarbleVeinStrength: 0.45f,
+                        dayMarbleVeinScale: 0.45f,
+                        dayPreserveGold: 0.0f);
+
+                    mats[m] = marbleMat;
+                    anyReplaced = true;
+                }
+
+                if (anyReplaced)
+                {
+                    r.sharedMaterials = mats;
+                    if (stoneSurfaceRenderers != null && !stoneSurfaceRenderers.Contains(r))
+                        stoneSurfaceRenderers.Add(r);
+                }
+            }
+        }
+
         private static Bounds CalculateWorldBounds(Renderer[] renderers)
         {
             Bounds bounds = renderers[0].bounds;
@@ -1940,25 +2328,25 @@ namespace ArcaneTavern.Editor
 
             Bloom bloom = AddVolumeComponent<Bloom>(profile);
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = 0.26f;
+            bloom.intensity.value = 0.24f;
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 0.96f;
+            bloom.threshold.value = 1.02f;
             bloom.scatter.overrideState = true;
             bloom.scatter.value = 0.62f;
 
             ColorAdjustments colorAdj = AddVolumeComponent<ColorAdjustments>(profile);
             colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = -0.10f;
+            colorAdj.postExposure.value = 0.06f;
             colorAdj.contrast.overrideState = true;
-            colorAdj.contrast.value = 16f;
+            colorAdj.contrast.value = 13f;
             colorAdj.saturation.overrideState = true;
-            colorAdj.saturation.value = 9f;
+            colorAdj.saturation.value = 8f;
             colorAdj.colorFilter.overrideState = true;
-            colorAdj.colorFilter.value = new Color(1.0f, 0.985f, 0.96f);
+            colorAdj.colorFilter.value = new Color(1.0f, 0.99f, 0.974f);
 
             Vignette vignette = AddVolumeComponent<Vignette>(profile);
             vignette.intensity.overrideState = true;
-            vignette.intensity.value = 0.24f;
+            vignette.intensity.value = 0.13f;
             vignette.smoothness.overrideState = true;
             vignette.smoothness.value = 0.46f;
 
@@ -1991,6 +2379,31 @@ namespace ArcaneTavern.Editor
                     importer.maxTextureSize = 2048;
                     importer.filterMode = FilterMode.Trilinear;
                     importer.anisoLevel = 8;
+                    importer.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static Texture2D LoadCrispVistaTexture(string path)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                bool needsReimport = importer.wrapMode != TextureWrapMode.Clamp ||
+                                     importer.maxTextureSize < 4096 ||
+                                     importer.mipmapEnabled ||
+                                     importer.npotScale != TextureImporterNPOTScale.None ||
+                                     importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                                     importer.filterMode != FilterMode.Bilinear;
+                if (needsReimport)
+                {
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                    importer.maxTextureSize = 4096;
+                    importer.mipmapEnabled = false;
+                    importer.npotScale = TextureImporterNPOTScale.None;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    importer.filterMode = FilterMode.Bilinear;
                     importer.SaveAndReimport();
                 }
             }
@@ -2063,7 +2476,11 @@ namespace ArcaneTavern.Editor
             float nightBrightness,
             float dayDesaturate = 0f,
             float dayBrightness = 1f,
-            Color? dayTint = null)
+            Color? dayTint = null,
+            float dayMarbleLift = 0f,
+            float dayMarbleVeinStrength = 0f,
+            float dayMarbleVeinScale = 0.42f,
+            float dayPreserveGold = 0f)
         {
             Material mat = GetOrCreateMaterial(path, "ArcaneTavern/TempleStonePBR");
             mat.SetColor("_BaseColor", baseColor);
@@ -2085,6 +2502,10 @@ namespace ArcaneTavern.Editor
             mat.SetFloat("_DayDesaturate", dayDesaturate);
             mat.SetFloat("_DayBrightness", dayBrightness);
             mat.SetColor("_DayTint", dayTint ?? Color.white);
+            mat.SetFloat("_DayMarbleLift", dayMarbleLift);
+            mat.SetFloat("_DayMarbleVeinStrength", dayMarbleVeinStrength);
+            mat.SetFloat("_DayMarbleVeinScale", dayMarbleVeinScale);
+            mat.SetFloat("_DayPreserveGold", dayPreserveGold);
             mat.SetFloat("_NightDesaturate", nightDesaturate);
             mat.SetFloat("_NightBrightness", nightBrightness);
             mat.SetFloat("_NightBlend", 0f);
