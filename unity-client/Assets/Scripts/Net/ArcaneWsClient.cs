@@ -120,13 +120,19 @@ namespace ArcaneTavern.Net
             }
         }
 
+        public void Disconnect()
+        {
+            CloseSocketSync();
+            while (_statusQueue.TryDequeue(out _)) { }
+            while (_incomingQueue.TryDequeue(out _)) { }
+        }
+
         public void Connect(string urlOverride = null)
         {
             if (!string.IsNullOrWhiteSpace(urlOverride))
                 serverUrl = urlOverride.Trim();
 
-            CloseSocketSync();
-            while (_outgoingQueue.TryDequeue(out _)) { }
+            Disconnect();
             _isConnecting = true;
             _cts = new CancellationTokenSource();
             _sendSignal = new SemaphoreSlim(0);
@@ -138,7 +144,12 @@ namespace ArcaneTavern.Net
         {
             try
             {
-                await socket.ConnectAsync(new Uri(url), token);
+                using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+                {
+                    timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                    await socket.ConnectAsync(new Uri(url), timeout.Token);
+                }
+                if (token.IsCancellationRequested) return;
                 _isConnecting = false;
                 _statusQueue.Enqueue("CONNECTED");
                 _ = SendLoopAsync(socket, sendSignal, token);
@@ -153,6 +164,7 @@ namespace ArcaneTavern.Net
                     do
                     {
                         result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
+                        if (token.IsCancellationRequested) return;
                         if (result.MessageType == WebSocketMessageType.Close)
                         {
                             _statusQueue.Enqueue("DISCONNECTED:Server closed connection");
@@ -170,10 +182,13 @@ namespace ArcaneTavern.Net
             }
             catch (OperationCanceledException)
             {
+                if (token.IsCancellationRequested) return;
                 _isConnecting = false;
+                _statusQueue.Enqueue("DISCONNECTED:หมดเวลาเชื่อมต่อ");
             }
             catch (Exception ex)
             {
+                if (token.IsCancellationRequested) return;
                 _isConnecting = false;
                 _statusQueue.Enqueue($"DISCONNECTED:{ex.Message}");
             }

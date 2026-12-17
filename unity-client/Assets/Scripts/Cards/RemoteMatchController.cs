@@ -752,7 +752,11 @@ namespace ArcaneTavern.Cards
         private void HandleLobbyJoinQueueDeck(OnlineDeckSubmissionDto deck) => wsClient?.SendQueueJoin(CurrentPlayerName, deck);
         private void HandleLobbyCreateRoomDeck(OnlineDeckSubmissionDto deck) => wsClient?.SendRoomCreate(CurrentPlayerName, deck);
         private void HandleLobbyJoinRoomDeck(string code, OnlineDeckSubmissionDto deck) => wsClient?.SendRoomJoin(code, CurrentPlayerName, deck);
-        private void HandleReconnectClicked() => wsClient?.Connect();
+        private void HandleReconnectClicked()
+        {
+            if (_serverBootstrap != null) _serverBootstrap.EnsureLocalServerForReconnect();
+            else wsClient?.Connect();
+        }
         private void HandleLobbyAutoPickChanged(bool enabled) => matchHUD?.SetAutoPickMana(enabled);
         private void HandleLobbyHighFxChanged(bool enabled) => matchHUD?.SetHighFx(enabled);
         private void HandleLobbyBotTurnTimerChanged(bool enabled) => _botTurnTimerEnabled = enabled;
@@ -761,12 +765,14 @@ namespace ArcaneTavern.Cards
         {
             if (_serverBootstrap == null)
                 _serverBootstrap = FindAnyObjectByType<LocalServerBootstrap>(FindObjectsInactive.Include);
-            _serverBootstrap?.SwitchServerMode(useOnline);
+            if (_serverBootstrap == null || (_state != null && _state.phase != "GAME_OVER")) return;
+            if (_serverBootstrap.IsOnlineMode == useOnline && wsClient != null && wsClient.IsConnected) return;
+            _serverBootstrap.SwitchServerMode(useOnline);
             if (wsClient != null)
             {
                 authService?.ConfigureServerUrl(wsClient.HttpBaseUrl);
                 lobbyUI?.SetServerModeVisuals(useOnline, wsClient.ServerUrl);
-                lobbyUI?.SetConnectionStatus(false, useOnline ? "กำลังเชื่อมต่อ Render..." : "กำลังเริ่ม Server ในเครื่อง...", 0);
+                lobbyUI?.SetConnectionStatus(false, useOnline ? "กำลังเชื่อมต่อออนไลน์..." : "กำลังเริ่มเกมออฟไลน์...", 0);
             }
         }
 
@@ -790,6 +796,12 @@ namespace ArcaneTavern.Cards
 
         private void HandleWsDisconnected(string msg)
         {
+            if (_serverBootstrap != null && _serverBootstrap.IsOnlineMode && _state == null)
+            {
+                HandleLobbyServerModeChanged(false);
+                lobbyUI?.SetConnectionStatus(false, "ออนไลน์ยังไม่พร้อม กำลังเข้าโหมดออฟไลน์", 0);
+                return;
+            }
             lobbyUI?.SetConnectionStatus(false, $"หลุดการเชื่อมต่อ: {msg}", 0);
             quickStartUI?.SetConnectionStatus(false, $"หลุดการเชื่อมต่อ: {msg}");
 

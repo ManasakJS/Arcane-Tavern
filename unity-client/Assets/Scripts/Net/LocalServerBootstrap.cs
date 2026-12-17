@@ -14,10 +14,13 @@ namespace ArcaneTavern.Net
     /// is running locally on localhost:3001 when entering Play Mode or Standalone PC builds,
     /// and shuts down its spawned child process cleanly on exit.
     /// </summary>
+    [DefaultExecutionOrder(-150)]
     public class LocalServerBootstrap : MonoBehaviour
     {
         public const string OnlineRenderWsUrl = "wss://arcane-tavern-5vma.onrender.com/ws";
-        public const string LocalWsUrl = "ws://localhost:3001/ws";
+        public const string LocalWsUrl = "ws://127.0.0.1:3001/ws";
+        public static bool OfflineLaunch => Array.Exists(Environment.GetCommandLineArgs(),
+            arg => string.Equals(arg, "--offline", StringComparison.OrdinalIgnoreCase));
         private const string ServerModePrefKey = "arcane_server_mode";
 
         [SerializeField] private ArcaneWsClient wsClient;
@@ -44,19 +47,13 @@ namespace ArcaneTavern.Net
             if (wsClient == null)
                 wsClient = GetComponent<ArcaneWsClient>();
 
-#if UNITY_EDITOR
-            const string defaultMode = "local";
-#else
-            const string defaultMode = "online";
-#endif
-            string savedMode = PlayerPrefs.GetString(ServerModePrefKey, defaultMode);
-            _isOnlineMode = string.Equals(savedMode, "online", StringComparison.OrdinalIgnoreCase);
+            _isOnlineMode = !OfflineLaunch && PlayerPrefs.GetString(ServerModePrefKey, "local") == "online";
 
             if (wsClient != null)
             {
                 wsClient.SetServerUrl(_isOnlineMode ? OnlineRenderWsUrl : LocalWsUrl);
-                if (autoStartLocalServer && IsLocalServerUrl(wsClient.ServerUrl))
-                    wsClient.SetAutoConnect(false);
+                // This bootstrap owns both connections. Do not also connect from ArcaneWsClient.Start.
+                wsClient.SetAutoConnect(false);
             }
         }
 
@@ -74,6 +71,7 @@ namespace ArcaneTavern.Net
             }
 
             if (wsClient == null) return;
+            wsClient.Disconnect();
             string targetUrl = useOnline ? OnlineRenderWsUrl : LocalWsUrl;
             wsClient.SetServerUrl(targetUrl);
 
@@ -151,7 +149,9 @@ namespace ArcaneTavern.Net
         {
             try
             {
-                if (await IsPortOpenAsync(localPort, 250))
+                bool ready = await IsPortOpenAsync(localPort, 250);
+                token.ThrowIfCancellationRequested();
+                if (ready)
                 {
                     _readyToConnect = true;
                     return;
@@ -168,6 +168,7 @@ namespace ArcaneTavern.Net
                     await Task.Delay(150, token);
                     if (await IsPortOpenAsync(localPort, 200))
                     {
+                        token.ThrowIfCancellationRequested();
                         _readyToConnect = true;
                         return;
                     }
@@ -182,7 +183,7 @@ namespace ArcaneTavern.Net
                 Debug.LogWarning($"[LocalServerBootstrap] Wait loop failed: {ex.Message}");
             }
 
-            _readyToConnect = true;
+            if (!token.IsCancellationRequested) _readyToConnect = true;
         }
 
         private bool TryStartNodeProcess()
@@ -217,6 +218,7 @@ namespace ArcaneTavern.Net
                     RedirectStandardError = true
                 };
                 psi.EnvironmentVariables["PORT"] = localPort.ToString();
+                psi.EnvironmentVariables["HOST"] = "127.0.0.1";
 
                 Process proc = Process.Start(psi);
                 if (proc == null) return false;
@@ -277,8 +279,10 @@ namespace ArcaneTavern.Net
         {
             string[] candidates =
             {
-                Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "dist-server", "index.mjs")),
                 Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Server", "index.mjs")),
+#if UNITY_EDITOR
+                Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "dist-server", "index.mjs")),
+#endif
                 Path.GetFullPath(Path.Combine(Application.streamingAssetsPath, "Server", "index.mjs"))
             };
 
@@ -290,12 +294,8 @@ namespace ArcaneTavern.Net
             return null;
         }
 
-        private static bool IsLocalServerUrl(string url)
-        {
-            if (string.IsNullOrEmpty(url)) return false;
-            return url.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   url.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
+        private static bool IsLocalServerUrl(string url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var endpoint) && endpoint.IsLoopback;
 
         private static async Task<bool> IsPortOpenAsync(int port, int timeoutMs)
         {

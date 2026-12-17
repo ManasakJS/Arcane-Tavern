@@ -130,10 +130,12 @@ namespace ArcaneTavern.Net
         public event Action OnCloudDecksSynced;
 
         public bool IsFirebaseConfigured => !string.IsNullOrEmpty(ResolveApiKey());
-        public bool IsSignedIn => !string.IsNullOrEmpty(_idToken) && !string.IsNullOrEmpty(_uid);
+        private bool _online;
+        private bool _started;
+        public bool IsSignedIn => _online && !string.IsNullOrEmpty(_idToken) && !string.IsNullOrEmpty(_uid);
         public bool IsBusy => _isBusy;
         public string Uid => _uid;
-        public string IdToken => _idToken;
+        public string IdToken => IsSignedIn ? _idToken : null;
         public int ProfileGold => _profileGold;
         public int ProfileWins => _profileWins;
         public int ProfileLosses => _profileLosses;
@@ -159,7 +161,8 @@ namespace ArcaneTavern.Net
 
         private void Start()
         {
-            StartCoroutine(CoStartupBootstrap());
+            _started = true;
+            if (_online) StartCoroutine(CoStartupBootstrap());
         }
 
         private IEnumerator CoStartupBootstrap()
@@ -175,6 +178,14 @@ namespace ArcaneTavern.Net
         {
             if (!string.IsNullOrEmpty(httpBaseUrl))
                 _httpBaseUrl = httpBaseUrl.TrimEnd('/');
+            bool online = Uri.TryCreate(_httpBaseUrl, UriKind.Absolute, out var endpoint) && !endpoint.IsLoopback;
+            if (online == _online) return;
+            _online = online;
+            StopAllCoroutines();
+            _fetchingClientConfig = _isBusy = false;
+            _statusMessage = "";
+            if (_started && online) StartCoroutine(CoStartupBootstrap());
+            OnAuthStateChanged?.Invoke();
         }
 
         public void SetGuestDisplayName(string name)
@@ -225,6 +236,13 @@ namespace ArcaneTavern.Net
             string overrideName,
             Action<bool, string> onDone)
         {
+            if (!_online)
+            {
+                _statusMessage = "กรุณาเปลี่ยนเป็นโหมดออนไลน์ก่อนเข้าสู่ระบบ";
+                OnAuthStateChanged?.Invoke();
+                onDone?.Invoke(false, _statusMessage);
+                yield break;
+            }
             string key = ResolveApiKey();
             if (string.IsNullOrEmpty(key))
             {

@@ -73,6 +73,14 @@ namespace ArcaneTavern.Net
 
         private void Start()
         {
+            // The launcher requests a data refresh only after a successful update check.
+            if (LocalServerBootstrap.OfflineLaunch ||
+                (!Application.isEditor && !Array.Exists(Environment.GetCommandLineArgs(), a => a == "--check-updates")))
+            {
+                IsReady = true;
+                OnHotPatchCompleted?.Invoke();
+                return;
+            }
 #if UNITY_EDITOR
             if (!enforceInEditor)
             {

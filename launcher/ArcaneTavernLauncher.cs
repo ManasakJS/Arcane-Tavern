@@ -60,22 +60,25 @@ namespace ArcaneTavernLauncher
                 SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
 
             bool devSkipUpdate = false;
+            bool offline = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (string.Equals(args[i], "--dev-skip-update", StringComparison.OrdinalIgnoreCase))
                     devSkipUpdate = true;
+                if (string.Equals(args[i], "--offline", StringComparison.OrdinalIgnoreCase))
+                    offline = true;
             }
 
             string appDir = Path.GetDirectoryName(Application.ExecutablePath) ?? Directory.GetCurrentDirectory();
             PatchConfig cfg = LoadConfig(appDir);
             string gameExeName = string.IsNullOrWhiteSpace(cfg.gameExecutable) ? DefaultGameExe : cfg.gameExecutable.Trim();
 
-            if (devSkipUpdate)
+            if (devSkipUpdate || (offline && !File.Exists(Path.Combine(appDir, ".patch-in-progress"))))
             {
                 string gameExePath = Path.Combine(appDir, gameExeName);
                 if (File.Exists(gameExePath))
                 {
-                    Process.Start(new ProcessStartInfo(gameExePath) { WorkingDirectory = appDir });
+                    Process.Start(new ProcessStartInfo(gameExePath, offline ? "--offline" : "") { WorkingDirectory = appDir });
                     return 0;
                 }
             }
@@ -134,6 +137,7 @@ namespace ArcaneTavernLauncher
         private readonly Label _detailLabel;
         private readonly ProgressBar _progressBar;
         private readonly Button _retryButton;
+        private readonly Button _offlineButton;
         private readonly Button _exitButton;
 
         private CancellationTokenSource _cts;
@@ -202,6 +206,27 @@ namespace ArcaneTavernLauncher
                 Size = new Size(532, 46)
             };
             Controls.Add(_detailLabel);
+
+            _offlineButton = new Button
+            {
+                Text = "เล่นออฟไลน์",
+                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+                Location = new Point(24, 214),
+                Size = new Size(164, 36),
+                BackColor = Color.FromArgb(32, 98, 125),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Enabled = File.Exists(Path.Combine(_appDir, _config.gameExecutable)) &&
+                          !File.Exists(Path.Combine(_appDir, ".patch-in-progress"))
+            };
+            _offlineButton.Click += (_, __) =>
+            {
+                if (_cts != null) _cts.Cancel();
+                Process.Start(new ProcessStartInfo(Path.Combine(_appDir, _config.gameExecutable), "--offline")
+                    { WorkingDirectory = _appDir });
+                Close();
+            };
+            Controls.Add(_offlineButton);
 
             _retryButton = new Button
             {
@@ -338,6 +363,7 @@ namespace ArcaneTavernLauncher
                         manifestRaw = await resp.Content.ReadAsStringAsync();
                     }
 
+                    ct.ThrowIfCancellationRequested();
                     LauncherManifest manifest = _json.Deserialize<LauncherManifest>((manifestRaw ?? string.Empty).TrimStart('\uFEFF').Trim());
                     if (manifest == null || manifest.bundles == null)
                         throw new Exception("รูปแบบไฟล์ launcher-manifest.json ไม่ถูกต้อง");
@@ -405,6 +431,12 @@ namespace ArcaneTavernLauncher
                             if (!string.Equals(actualHash, b.sha256.Trim(), StringComparison.OrdinalIgnoreCase))
                                 throw new Exception("ไฟล์แพตช์ " + b.assetName + " เสียหายหรือ SHA-256 ไม่ตรงกัน");
 
+                            ct.ThrowIfCancellationRequested();
+                            if (i == 0)
+                            {
+                                _offlineButton.Enabled = false;
+                                File.WriteAllText(Path.Combine(_appDir, ".patch-in-progress"), remoteVer);
+                            }
                             if (string.Equals(b.id, "launcher", StringComparison.OrdinalIgnoreCase))
                             {
                                 SetUiState(84, "กำลังอัปเดตตัวเปิดเกม (Launcher)...", "เตรียมไฟล์ ArcaneTavernLauncher.exe.new", false, false);
@@ -445,6 +477,7 @@ namespace ArcaneTavernLauncher
 
                         localState.version = remoteVer;
                         SaveLocalState(localState);
+                        File.Delete(Path.Combine(_appDir, ".patch-in-progress"));
 
                         if (selfUpdatePending && !string.IsNullOrEmpty(pendingLauncherNewPath))
                         {
@@ -473,7 +506,8 @@ namespace ArcaneTavernLauncher
                     throw new Exception("ไม่พบไฟล์ตัวเกมหลักที่ " + gameExePath);
 
                 SetUiState(100, "พร้อมเข้าสู่เกม (" + localState.version + ")", "กำลังเปิด " + gameExeName + "...", false, false);
-                Process.Start(new ProcessStartInfo(gameExePath) { WorkingDirectory = _appDir });
+                ct.ThrowIfCancellationRequested();
+                Process.Start(new ProcessStartInfo(gameExePath, "--check-updates") { WorkingDirectory = _appDir });
                 Close();
             }
             catch (OperationCanceledException)
@@ -485,7 +519,7 @@ namespace ArcaneTavernLauncher
                 string msg = ex.Message;
                 if (ex.InnerException != null && !string.IsNullOrWhiteSpace(ex.InnerException.Message))
                     msg += "\n(" + ex.InnerException.Message + ")";
-                SetUiState(0, "อัปเดตไม่สำเร็จ — ไม่สามารถเปิดเกมได้", msg, true, true);
+                SetUiState(0, _offlineButton.Enabled ? "ตรวจสอบแพตช์ไม่ได้ เลือกเล่นออฟไลน์ได้" : "ติดตั้งแพตช์ไม่ครบ กรุณาลองใหม่", msg, true, true);
             }
             finally
             {

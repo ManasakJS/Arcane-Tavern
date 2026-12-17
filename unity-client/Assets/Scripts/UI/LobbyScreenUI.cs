@@ -279,6 +279,9 @@ namespace ArcaneTavern.UI
         private Text _setBuildVersionText;
         private Image _setModeOnlineBg;
         private Image _setModeLocalBg;
+        private Image _windowBg, _fullscreenBg;
+        private Text _roomButtonLabel;
+        private const string FullscreenKey = "arcane_fullscreen";
         private bool _isOnlineServerMode;
 
         // Wave D: Pack Shop widgets
@@ -331,7 +334,40 @@ namespace ArcaneTavern.UI
 
         private void Awake()
         {
+            if (!Application.isEditor && PlayerPrefs.HasKey(FullscreenKey))
+                SetDisplayMode(PlayerPrefs.GetInt(FullscreenKey) != 0);
             EnsureBuilt();
+        }
+
+        private void Update()
+        {
+#if ENABLE_INPUT_SYSTEM && UNITY_STANDALONE_WIN
+            if (UnityEngine.InputSystem.Keyboard.current?.f11Key.wasPressedThisFrame == true)
+                SetDisplayMode(!Screen.fullScreen);
+#endif
+        }
+
+        private void SetDisplayMode(bool fullscreen)
+        {
+            PlayerPrefs.SetInt(FullscreenKey, fullscreen ? 1 : 0);
+            PlayerPrefs.Save();
+            if (!Application.isEditor)
+            {
+                var desktop = Screen.currentResolution;
+                float scale = Mathf.Min(1f, desktop.width * .9f / 1280f, desktop.height * .85f / 720f);
+                Screen.SetResolution(fullscreen ? desktop.width : Mathf.RoundToInt(1280 * scale),
+                    fullscreen ? desktop.height : Mathf.RoundToInt(720 * scale),
+                    fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+            }
+            RefreshDisplayButtons(fullscreen);
+        }
+
+        private void RefreshDisplayButtons(bool fullscreen)
+        {
+            Color active = new Color(.18f, .44f, .72f, .96f);
+            Color idle = new Color(.13f, .16f, .24f, .94f);
+            if (_windowBg) _windowBg.color = fullscreen ? idle : active;
+            if (_fullscreenBg) _fullscreenBg.color = fullscreen ? active : idle;
         }
 
         private void OnDestroy()
@@ -703,7 +739,13 @@ namespace ArcaneTavern.UI
                 new Vector2(1f, 0.5f), new Vector2(-18f, 0f), new Vector2(114f, 44f),
                 new Color(0.18f, 0.48f, 0.78f, 0.96f), Color.white,
                 new Color(0.55f, 0.88f, 1f, 0.85f), out _, out _);
-            openPvpBtn.onClick.AddListener(() => { PlayClick(); TogglePvpModal(true); });
+            _roomButtonLabel = openPvpBtn.GetComponentInChildren<Text>();
+            openPvpBtn.onClick.AddListener(() =>
+            {
+                PlayClick();
+                if (!_isOnlineServerMode) OnServerModeChanged?.Invoke(true);
+                else if (_isConnected) TogglePvpModal(true);
+            });
 
             // Mode Quick Buttons Row: PvE Story Campaign + Guided Tutorial (Wave C)
             _homePveBtn = UiFactory.CreateButton(
@@ -1517,17 +1559,17 @@ namespace ArcaneTavern.UI
             langEnBtn.onClick.AddListener(() => { PlayClick(); ArcaneLocale.SetLocale("en"); });
 
             UiFactory.CreateFixedText(rightCard, "ServerTitle", _font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Color(1f, 0.88f, 0.52f, 1f), "เซิร์ฟเวอร์เล่นเกม (Server Mode):",
+                new Color(1f, 0.88f, 0.52f, 1f), "โหมดการเล่น",
                 new Vector2(0f, 1f), new Vector2(20f, -242f), new Vector2(246f, 24f));
 
             Button modeOnlineBtn = UiFactory.CreateButton(
-                rightCard, "ServerModeOnlineBtn", _font, "★ ออนไลน์ (Render)", 12,
+                rightCard, "ServerModeOnlineBtn", _font, "ออนไลน์", 13,
                 new Vector2(1f, 1f), new Vector2(-148f, -226f), new Vector2(122f, 32f),
                 new Color(0.14f, 0.44f, 0.30f, 0.96f), Color.white, null, out _setModeOnlineBg, out _);
             modeOnlineBtn.onClick.AddListener(() => { PlayClick(); OnServerModeChanged?.Invoke(true); });
 
             Button modeLocalBtn = UiFactory.CreateButton(
-                rightCard, "ServerModeLocalBtn", _font, "● ออฟไลน์ (Local)", 12,
+                rightCard, "ServerModeLocalBtn", _font, "ออฟไลน์", 13,
                 new Vector2(1f, 1f), new Vector2(-20f, -226f), new Vector2(122f, 32f),
                 new Color(0.14f, 0.17f, 0.26f, 0.96f), Color.white, null, out _setModeLocalBg, out _);
             modeLocalBtn.onClick.AddListener(() => { PlayClick(); OnServerModeChanged?.Invoke(false); });
@@ -1543,6 +1585,19 @@ namespace ArcaneTavern.UI
             _setBuildVersionText = UiFactory.CreateFixedText(rightCard, "BuildVer", _font, 12, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(0.95f, 0.84f, 0.54f, 0.95f), $"Build: {ArcaneLocale.BuildVersionLabel}",
                 new Vector2(0f, 1f), new Vector2(20f, -334f), new Vector2(490f, 22f));
+
+            UiFactory.CreateFixedText(rightCard, "DisplayTitle", _font, 13, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Color(1f, .88f, .52f, 1f), "รูปแบบหน้าจอ (F11)",
+                new Vector2(0, 1), new Vector2(20, -366), new Vector2(210, 32));
+            Button window = UiFactory.CreateButton(rightCard, "WindowMode", _font, "หน้าต่าง", 13,
+                new Vector2(1, 1), new Vector2(-148, -366), new Vector2(122, 32),
+                Color.white, Color.white, null, out _windowBg, out _);
+            Button full = UiFactory.CreateButton(rightCard, "FullscreenMode", _font, "เต็มจอ", 13,
+                new Vector2(1, 1), new Vector2(-20, -366), new Vector2(122, 32),
+                Color.white, Color.white, null, out _fullscreenBg, out _);
+            window.onClick.AddListener(() => { PlayClick(); SetDisplayMode(false); });
+            full.onClick.AddListener(() => { PlayClick(); SetDisplayMode(true); });
+            RefreshDisplayButtons(Screen.fullScreen);
 
             Button setReconnectBtn = UiFactory.CreateButton(
                 rightCard, "SettingsReconnectBtn", _font, "เชื่อมต่อเซิร์ฟเวอร์ใหม่", 14,
@@ -2231,7 +2286,8 @@ namespace ArcaneTavern.UI
             if (!string.IsNullOrEmpty(activeEndpoint))
                 defaultServerUrl = activeEndpoint;
             if (_setServerUrlText != null)
-                _setServerUrlText.text = $"Endpoint: {defaultServerUrl}";
+                _setServerUrlText.text = isOnline ? "ออนไลน์ • เล่นกับเพื่อนและใช้บัญชีคลาวด์" : "ออฟไลน์ • เล่นกับบอต เนื้อเรื่อง และบทฝึกสอน";
+            ApplyConnectionVisuals();
             RefreshSettingsControls();
         }
 
@@ -2240,7 +2296,7 @@ namespace ArcaneTavern.UI
             if (_headerConnText != null)
             {
                 _headerConnText.text = _isConnected
-                    ? $"● เชื่อมต่อแล้ว • {_lastOnlineCount} ออนไลน์"
+                    ? (_isOnlineServerMode ? $"● เชื่อมต่อแล้ว • {_lastOnlineCount} ออนไลน์" : "● ออฟไลน์ • พร้อมเล่น")
                     : $"○ {(string.IsNullOrEmpty(_lastConnMessage) ? "กำลังเชื่อมต่อ..." : _lastConnMessage)}";
                 _headerConnText.color = _isConnected
                     ? new Color(0.42f, 0.96f, 0.58f, 1f)
@@ -2254,9 +2310,10 @@ namespace ArcaneTavern.UI
                     : new Color(0.14f, 0.11f, 0.08f, 0.80f);
             }
 
+            if (_roomButtonLabel) _roomButtonLabel.text = _isOnlineServerMode ? "เปิดห้อง" : "เข้าออนไลน์";
             if (_homeOnlineSubText != null)
             {
-                _homeOnlineSubText.text = _isConnected
+                _homeOnlineSubText.text = !_isOnlineServerMode ? "เชื่อมต่อออนไลน์เพื่อเล่นกับเพื่อน" : _isConnected
                     ? $"ออนไลน์ตอนนี้ {_lastOnlineCount} คน • จับคู่หรือสร้างห้อง 6 หลัก"
                     : "จับคู่ด่วนหรือสร้างห้อง 6 หลักกับเพื่อน";
             }
@@ -2264,7 +2321,7 @@ namespace ArcaneTavern.UI
             if (_setServerConnText != null)
             {
                 _setServerConnText.text = _isConnected
-                    ? $"สถานะ: ● เชื่อมต่อแล้ว ({_lastOnlineCount} ออนไลน์)"
+                    ? (_isOnlineServerMode ? $"● เชื่อมต่อแล้ว ({_lastOnlineCount} ออนไลน์)" : "● พร้อมเล่นในเครื่อง")
                     : $"สถานะ: ○ {_lastConnMessage}";
                 _setServerConnText.color = _isConnected
                     ? new Color(0.42f, 0.96f, 0.58f, 1f)
@@ -2273,9 +2330,9 @@ namespace ArcaneTavern.UI
 
             if (_startBotBtn != null) _startBotBtn.interactable = _isConnected;
             if (_homeTutorialBtn != null) _homeTutorialBtn.interactable = _isConnected;
-            if (_pvpQueueBtn != null) _pvpQueueBtn.interactable = _isConnected;
-            if (_pvpCreateBtn != null) _pvpCreateBtn.interactable = _isConnected;
-            if (_pvpJoinBtn != null) _pvpJoinBtn.interactable = _isConnected;
+            if (_pvpQueueBtn != null) _pvpQueueBtn.interactable = _isConnected && _isOnlineServerMode;
+            if (_pvpCreateBtn != null) _pvpCreateBtn.interactable = _isConnected && _isOnlineServerMode;
+            if (_pvpJoinBtn != null) _pvpJoinBtn.interactable = _isConnected && _isOnlineServerMode;
             RefreshCollectionPracticeButton();
             RefreshPveStartButton();
         }
