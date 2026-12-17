@@ -2250,8 +2250,8 @@ namespace ArcaneTavern.UI
             if (_headerConnBg != null)
             {
                 _headerConnBg.color = _isConnected
-                    ? new Color(0.06f, 0.16f, 0.12f, 0.92f)
-                    : new Color(0.14f, 0.11f, 0.08f, 0.92f);
+                    ? new Color(0.06f, 0.16f, 0.12f, 0.80f)
+                    : new Color(0.14f, 0.11f, 0.08f, 0.80f);
             }
 
             if (_homeOnlineSubText != null)
@@ -3250,8 +3250,8 @@ namespace ArcaneTavern.UI
             if (_accountBg != null)
             {
                 _accountBg.color = signedIn
-                    ? new Color(0.14f, 0.28f, 0.20f, 0.95f)
-                    : new Color(0.11f, 0.16f, 0.24f, 0.94f);
+                    ? new Color(0.14f, 0.28f, 0.20f, 1f)
+                    : new Color(0.11f, 0.16f, 0.24f, 1f);
             }
             if (_authSignOutBtn != null) _authSignOutBtn.interactable = signedIn;
             if (_authSyncDecksBtn != null) _authSyncDecksBtn.interactable = signedIn;

@@ -1703,12 +1703,12 @@ namespace ArcaneTavern.Cards
         }
 
         static readonly List<BoardCard3DView> visibleCards = new List<BoardCard3DView>();
-        FlightPlumes wings;
+        FlightPlumes flightEffect;
         void OnEnable() => visibleCards.Add(this);
         void OnDisable()
         {
             visibleCards.Remove(this);
-            if (wings) wings.gameObject.SetActive(false);
+            if (flightEffect) flightEffect.gameObject.SetActive(false);
         }
 
         void LateUpdate()
@@ -1721,10 +1721,10 @@ namespace ArcaneTavern.Cards
             else if (_edgeMarks[0]) _edgeMarks[0].rectTransform.localScale = Vector3.one;
             if (!_isFlying || _isFrozen || _isAsleep || _isDying || !_visualRoot)
             {
-                if (wings && wings.gameObject.activeSelf) wings.gameObject.SetActive(false);
+                if (flightEffect && flightEffect.gameObject.activeSelf) flightEffect.gameObject.SetActive(false);
                 return;
             }
-            if (!wings) wings = FlightPlumes.Attach(_visualRoot, StreamingCardCatalog.GetCard(CardId), CardId);
+            if (!flightEffect) flightEffect = FlightPlumes.Attach(_visualRoot, StreamingCardCatalog.GetCard(CardId), CardId);
             bool left = true, right = true;
             foreach (var other in visibleCards)
             {
@@ -1734,7 +1734,7 @@ namespace ArcaneTavern.Cards
                 if (delta.x < 0) left = false;
                 else right = false;
             }
-            wings.Pose(left, right, _isTapped);
+            flightEffect.Pose(left, right, _isTapped);
         }
 
         private void Update()

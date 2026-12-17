@@ -948,6 +948,7 @@ namespace ArcaneTavern.Cards
             choiceModals?.Hide();
             matchHUD?.HideTutorialOverlay();
             matchHUD?.SetVisible(false);
+            vfxManager?.ClearEntrances();
             diegeticOverlay?.SetVisible(false);
             dayNightUI?.SyncMatchTime("DAY", 0, false);
             lobbyCamera?.SetLobbyMode(true);
@@ -2269,7 +2270,7 @@ namespace ArcaneTavern.Cards
                         EngineCardDefinition def = StreamingCardCatalog.GetCard(ev.cardId);
                         Color col = def != null ? def.GetAccentColor() : Color.cyan;
                         bool isLeg = def != null && def.IsLegendary;
-                        vfxManager.PlaySummonVFX(pos, col, isLeg);
+                        vfxManager.PlaySummonVFX(pos, col, isLeg, def?.id);
                         if (isLeg) matchHUD?.ShowLegendaryEntranceBanner(ArcaneLocale.GetCardName(def));
                         audioManager?.PlaySfx("play");
                         audioManager?.PlayCardVoiceIfAvailable("summon", ev.cardId);
@@ -3033,7 +3034,7 @@ namespace ArcaneTavern.Cards
                         Color col = def != null ? def.GetAccentColor() : Color.cyan;
                         bool isLeg = def != null && def.IsLegendary;
                         if (vfxManager != null && (matchHUD == null || matchHUD.HighFx))
-                            vfxManager.PlaySummonVFX(pos, col, isLeg);
+                            vfxManager.PlaySummonVFX(pos, col, isLeg, def?.id);
                         if (isLeg && def != null) matchHUD?.ShowLegendaryEntranceBanner(ArcaneLocale.GetCardName(def));
                         audioManager?.PlaySfx("play");
                         audioManager?.PlayCardVoiceIfAvailable("summon", sEv.cardId);
@@ -3054,7 +3055,10 @@ namespace ArcaneTavern.Cards
                             tokenView.gameObject.SetActive(true);
                             tokenView.PlaySummonDrop();
                             if (vfxManager != null && (matchHUD == null || matchHUD.HighFx))
-                                vfxManager.PlaySummonVFX(tokenView.RestPosition, Color.cyan, false);
+                            {
+                                var token = StreamingCardCatalog.GetCard(tokenView.CardId);
+                                vfxManager.PlaySummonVFX(tokenView.RestPosition, Color.cyan, token?.IsLegendary == true, tokenView.CardId);
+                            }
                             audioManager?.PlaySfx("play");
                             yield return new WaitForSeconds(0.24f);
                         }

@@ -73,29 +73,29 @@ namespace ArcaneTavern.UI
                 bool pack = id.StartsWith("PackCard_", System.StringComparison.Ordinal);
                 bool guide = id.StartsWith("HowToCard_", System.StringComparison.Ordinal);
                 if (!Frames.Contains(id) && !pack && !guide) continue;
-                img.sprite = frame;
-                img.type = Image.Type.Sliced;
                 // One translucent base. Avoid compounding opacity under the three inset cards.
                 bool inset = id == "OnlinePvpCard" || id == "VsAiCard" || id == "ActiveDeckBanner";
-                img.fillCenter = !inset;
                 bool glass = id == "HomeLeftPanel" || id == "LobbyTopHeader";
+                img.sprite = inset ? trim : frame;
+                img.type = Image.Type.Sliced;
+                img.fillCenter = !glass && !inset;
                 img.color = new Color(1f, 1f, 1f, glass || inset ? 1f : .97f);
-                if (id == "HomeLeftPanel")
+                if (glass)
                 {
-                    img.fillCenter = false;
-                    // Background and copy can fade without fading gold borders or controls.
+                    // Keep the ornate outer rim, but narrow the solid navy band around the glass.
+                    img.pixelsPerUnitMultiplier = 2f;
+                    float border = frame.border.x / (img.pixelsPerUnit * img.pixelsPerUnitMultiplier);
                     var pane = Ornament(img.transform, null, Vector2.zero, 0, 0, 0, 0);
-                    pane.name = "LeftGlass";
+                    pane.name = id == "HomeLeftPanel" ? "LeftGlass" : "HeaderGlass";
                     pane.anchorMax = Vector2.one;
-                    pane.offsetMin = new Vector2(12, 12);
-                    pane.offsetMax = new Vector2(-12, -12);
+                    pane.offsetMin = Vector2.one * border;
+                    pane.offsetMax = -pane.offsetMin;
                     pane.SetAsFirstSibling();
-                    pane.GetComponent<Image>().color = new Color(.027f, .046f, .095f, .80f);
+                    pane.GetComponent<Image>().color = new Color(.035f, .065f, .135f, .80f);
                     foreach (var label in img.GetComponentsInChildren<Text>(true))
                     {
-                        if (label.GetComponentInParent<Button>()) continue;
                         var color = label.color;
-                        color.a = .80f;
+                        color.a = 1f;
                         label.color = color;
                     }
                 }
@@ -144,10 +144,15 @@ namespace ArcaneTavern.UI
                     image.color = new Color(1, 1, 1, .60f);
                 }
             }
-            if (homePanel)
+            foreach (var section in new[] { homePanel, root.Find("LobbyTopHeader") })
             {
-                foreach (var b in homePanel.GetComponentsInChildren<Button>(true))
+                if (!section) continue;
+                foreach (var b in section.GetComponentsInChildren<Button>(true))
                 {
+                    // Keep disabled controls visibly muted without exposing the scene behind them.
+                    var colors = b.colors;
+                    colors.disabledColor = new Color(.62f, .62f, .62f, 1f);
+                    b.colors = colors;
                     foreach (var graphic in b.GetComponentsInChildren<Graphic>(true))
                     {
                         var tint = graphic.color;
@@ -179,7 +184,7 @@ namespace ArcaneTavern.UI
                 return;
             }
             tab.sprite = active ? selected : resting;
-            tab.color = active ? Color.white : new Color(1, 1, 1, .64f);
+            tab.color = active ? Color.white : new Color(.83f, .88f, .96f);
             if (runes.TryGetValue(tab, out var rune))
                 rune.color = active ? new Color(.55f, 1f, 1f) : Color.white;
         }

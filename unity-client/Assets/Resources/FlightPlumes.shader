@@ -24,10 +24,19 @@ Shader "Arcane/FlightPlumes"
    }
    half4 frag(Output i):SV_Target
    {
+       if (i.uv.y < 0)
+       {
+           float d = abs(i.uv.y + 1.5) * 2;
+           float core = exp(-d*d*64);
+           float glow = (1-d)*(1-d);
+           half a = i.col.a * (.68 * core + .32 * glow);
+           return half4((i.col.rgb + .55 * core) * a, a * .65);
+       }
        half4 tex=tex2D(_MainTex,i.uv);
-       float light=pow(saturate(.5+.5*cos(i.uv.x*5-_Time.y*2.8)),6);
+       float light=pow(saturate(.5+.5*cos(i.uv.x*5-_Time.y*3.141593)),6);
        half opacity=tex.a*i.col.a;
-       return half4((tex.rgb*i.col.rgb*(1.15+light*.55)+.09)*opacity,opacity*.91);
+       half3 plume = lerp(tex.rgb, tex.bbb, .43) * i.col.rgb;
+       return half4((plume * (.94 + light*.24) + .04)*opacity,opacity*.91);
    }
    ENDCG
   }

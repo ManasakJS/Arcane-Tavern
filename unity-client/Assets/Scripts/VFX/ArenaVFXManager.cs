@@ -41,7 +41,14 @@ namespace ArcaneTavern.VFX
             cameraShake = shake;
         }
 
-        public void PlaySummonVFX(Vector3 pos, Color themeColor, bool isLegendary)
+        public void ClearEntrances()
+        {
+            if (!floatingTextRoot) return;
+            foreach (var effect in floatingTextRoot.GetComponentsInChildren<LegendaryEntrance>(true))
+                Destroy(effect.gameObject);
+        }
+
+        public void PlaySummonVFX(Vector3 pos, Color themeColor, bool isLegendary, string cardId = null)
         {
             ArcaneSigil.Emit(transform, pos, themeColor, ArcaneSigil.Phase.Summon, isLegendary);
             StartCoroutine(CoShockwaveRing(pos + Vector3.up * 0.05f, themeColor, 0.4f, isLegendary ? 3.2f : 2.2f, 0.38f));
@@ -54,7 +61,8 @@ namespace ArcaneTavern.VFX
                 StartCoroutine(CoDelayedGoldWave(pos + Vector3.up * 0.08f, 0.10f));
                 if (cameraShake != null)
                     cameraShake.AddTrauma(0.34f);
-                SpawnFloatingText(pos + Vector3.up * 0.65f, "★ LEGENDARY!", new Color(1.0f, 0.86f, 0.30f, 1f));
+                if (!LegendaryEntrance.Play(floatingTextRoot as RectTransform, mainCamera, pos, cardId, themeColor))
+                    SpawnFloatingText(pos + Vector3.up * 0.65f, "★ ระดับตำนาน", new Color(1.0f, 0.86f, 0.30f, 1f));
             }
         }
 

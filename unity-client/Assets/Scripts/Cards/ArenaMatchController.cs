@@ -288,7 +288,7 @@ namespace ArcaneTavern.Cards
             {
                 cardView.PlaySummonDrop();
                 if (vfxManager != null)
-                    vfxManager.PlaySummonVFX(slot.transform.position, instance.def.GetAccentColor(), instance.def.IsLegendary);
+                    vfxManager.PlaySummonVFX(slot.transform.position, instance.def.GetAccentColor(), instance.def.IsLegendary, instance.def.id);
             }
             return cardView;
         }
