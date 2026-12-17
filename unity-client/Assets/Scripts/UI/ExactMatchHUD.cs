@@ -343,22 +343,26 @@ namespace ArcaneTavern.UI
             float width = _lastBattleSize.x;
             if (width <= 0f) return;
             float inset = Mathf.Max(0f, (width - 1720f) * .5f);
-            float scale = Mathf.Clamp((width - 850f) / 960f, .75f, 1f);
+            float lowerInset = Mathf.Max(0f, (width - 1780f) * .5f);
+            float scale = Mathf.Clamp((width - 796f) / 984f, .75f, 1f);
             foreach (RectTransform rect in _hudRoot)
             {
                 switch (rect.name)
                 {
                     case "MatchClockAndOppManaPlate": case "PveObjectiveBanner":
+                        rect.anchorMin = rect.anchorMax = new Vector2(inset / width, rect.anchorMin.y);
+                        break;
                     case "PlayerHeroCrest": case "PlayerNameplate": case "GraveyardResourceBar":
                     case "EmoteToggleBtn": case "EmotePopup": case "PlayerEmoteBubble":
                     case "PlyPredictedDmgPill":
-                        rect.anchorMin = rect.anchorMax = new Vector2(inset / width, rect.anchorMin.y);
+                        if (rect.name == "GraveyardResourceBar") rect.localScale = Vector3.one * (1.2f * scale);
+                        rect.anchorMin = rect.anchorMax = new Vector2(lowerInset / width, rect.anchorMin.y);
                         break;
                     case "LogToggleBtn": case "MatchMenuBtn":
                         rect.anchorMin = rect.anchorMax = new Vector2(1f - inset / width, 1f);
                         break;
                     case "BattleCommands":
-                        rect.anchoredPosition = new Vector2(-24f - inset, 32f);
+                        rect.anchoredPosition = new Vector2(-24f - lowerInset, 32f);
                         rect.localScale = Vector3.one * scale;
                         break;
                 }
@@ -759,7 +763,7 @@ namespace ArcaneTavern.UI
             // Top-Left Unified Match Info & Opponent Mana Plate (1.20x scale)
             RectTransform topLeftPlate = UiFactory.CreatePanel(_hudRoot, "MatchClockAndOppManaPlate",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(24f, -18f), new Vector2(344f, 104f), plateBg, goldRim, false);
+                new Vector2(24f, -18f), new Vector2(374f, 124f), plateBg, goldRim, false);
             topLeftPlate.localScale = Vector3.one * 1.20f;
             DressPlate(topLeftPlate);
             UiFactory.AddDepthShadow(topLeftPlate.gameObject);
@@ -787,7 +791,7 @@ namespace ArcaneTavern.UI
 
             _oppManaTotalText = UiFactory.CreateFixedText(topLeftPlate, "OppManaTotal", font, 21, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Color(0.76f, 0.89f, 1f, 1f), "✦ 0",
-                new Vector2(0f, 0f), new Vector2(14f, 16f), new Vector2(60f, 34f));
+                new Vector2(0f, 0f), new Vector2(14f, 25f), new Vector2(60f, 34f));
 
             for (int i = 0; i < 7; i++)
             {
@@ -795,9 +799,9 @@ namespace ArcaneTavern.UI
                 Color manaCol = StreamingCardCatalog.GetManaUnityColor(ColorOrder[i]);
                 RectTransform cell = UiFactory.CreatePanel(topLeftPlate, $"OppCrystal_{ColorShort[i]}",
                     Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f),
-                    new Vector2(76f + i * 36.5f, 32f), new Vector2(33f, 54f), Color.clear, null, true);
-                _oppManaIcons[i] = AddManaCrystalIcon(cell, "Crystal", i, 24f, new Vector2(0f, 12f), manaCol);
-                _oppManaCounts[i] = CreateBadgeNumberPill(cell, font, new Vector2(0f, -12f), new Vector2(34f, 25f), 19, 12, DimValue, "0");
+                    new Vector2(76f + i * 41f, 42f), new Vector2(39f, 68f), Color.clear, null, true);
+                _oppManaIcons[i] = AddManaCrystalIcon(cell, "Crystal", i, 30f, new Vector2(0f, 17f), manaCol);
+                _oppManaCounts[i] = CreateBadgeNumberPill(cell, font, new Vector2(0f, -17f), new Vector2(39f, 30f), 19, 12, DimValue, "0");
                 BindHoverTooltip(cell.gameObject, () =>
                 {
                     Sprite sp = _oppManaIcons[idx] != null ? _oppManaIcons[idx].sprite : null;
@@ -863,7 +867,7 @@ namespace ArcaneTavern.UI
             // Docked Graveyard Resource Shrine Bar above Player Hero Nameplate (Style 2 Compact + Hover Tooltip, 1.20x scale)
             RectTransform resBar = UiFactory.CreatePanel(_hudRoot, "GraveyardResourceBar",
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(24f, 102f), new Vector2(374f, 64f), plateBg, goldRim, true);
+                new Vector2(24f, 102f), new Vector2(410f, 84f), plateBg, goldRim, true);
             resBar.localScale = Vector3.one * 1.20f;
             DressPlate(resBar);
             UiFactory.AddDepthShadow(resBar.gameObject);
@@ -873,17 +877,17 @@ namespace ArcaneTavern.UI
                 string colorKey = ColorOrder[i];
                 Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
                 _resBtns[i] = UiFactory.CreateButton(resBar, $"Res_{colorKey}", font, "", 10,
-                    new Vector2(0f, 0.5f), new Vector2(16f + i * 49.5f, 0f), new Vector2(46f, 48f),
+                    new Vector2(0f, 0.5f), new Vector2(11f + i * 56f, 0f), new Vector2(52f, 68f),
                     new Color(0.10f, 0.12f, 0.18f), InkWhite, null, out _resBgs[i], out Text dummyResTxt);
                 dummyResTxt.gameObject.SetActive(false);
                 RectTransform rRect = _resBtns[i].GetComponent<RectTransform>();
                 rRect.anchorMin = new Vector2(0f, 0.5f);
                 rRect.anchorMax = new Vector2(0f, 0.5f);
                 rRect.pivot = new Vector2(0f, 0.5f);
-                rRect.anchoredPosition = new Vector2(16f + i * 49.5f, 0f);
+                rRect.anchoredPosition = new Vector2(11f + i * 56f, 0f);
                 DressPlate(rRect, TileSprite);
-                _resIcons[i] = AddBattleIcon(rRect, "ResourceSeal", ResourceSpriteStart + i, 24f, new Vector2(0f, 12f), c);
-                _resTexts[i] = CreateBadgeNumberPill(rRect, font, new Vector2(0f, -12f), new Vector2(49f, 26f), 18, 12, DimValue, "0/1");
+                _resIcons[i] = AddBattleIcon(rRect, "ResourceSeal", ResourceSpriteStart + i, 30f, new Vector2(0f, 17f), c);
+                _resTexts[i] = CreateBadgeNumberPill(rRect, font, new Vector2(0f, -17f), new Vector2(52f, 30f), 18, 12, DimValue, "0/1");
 
                 string captured = colorKey;
                 _resBtns[i].onClick.AddListener(() => OnGraveyardResourceClicked?.Invoke(captured));
@@ -1014,9 +1018,9 @@ namespace ArcaneTavern.UI
             var dark = new Color(.085f,.064f,.095f,.98f);
             var br = new Vector2(1,0);
             var bar = _filters = UiFactory.CreatePanel(_commands, "HandFilters", br,br,br,
-                new Vector2(0,182), new Vector2(462,76), dark,gold,true);
+                new Vector2(0,212), new Vector2(492,76), dark,gold,true);
             var filterButton = CreateChamferPillButton(_commands, "ToggleFilters", font, "ตัวกรอง", 14,
-                br,br,new Vector2(0,140),new Vector2(92,34),dark,InkWhite,gold,out _,out _filterToggle);
+                br,br,new Vector2(0,170),new Vector2(92,34),dark,InkWhite,gold,out _,out _filterToggle);
             filterButton.onClick.AddListener(() =>
             {
                 OpenBalance(false);
@@ -1043,10 +1047,10 @@ namespace ArcaneTavern.UI
                 });
             }
             var toggle = CreateChamferPillButton(dock,"ExpandMana",font,"มานา  +",11,
-                Vector2.zero,Vector2.zero,new Vector2(13,5),new Vector2(86,22),dark,InkWhite,gold,out _,out _fold);
+                Vector2.zero,Vector2.zero,new Vector2(11,10),new Vector2(94,28),dark,InkWhite,gold,out _,out _fold);
             toggle.onClick.AddListener(() => OpenBalance(!_manaSheet.gameObject.activeSelf));
             _manaSheet = UiFactory.CreatePanel(_commands,"ManaBreakdown",br,br,br,
-                new Vector2(0,182),new Vector2(254,281),dark,gold,true);
+                new Vector2(0,212),new Vector2(254,281),dark,gold,true);
             DressPlate(_manaSheet);
             UiFactory.AddDepthShadow(_manaSheet.gameObject);
             UiFactory.CreateFixedText(_manaSheet,"Heading",font,14,FontStyle.Bold,TextAnchor.MiddleLeft,
@@ -1081,16 +1085,16 @@ namespace ArcaneTavern.UI
             _commands = new GameObject("BattleCommands", typeof(RectTransform)).GetComponent<RectTransform>();
             _commands.SetParent(_hudRoot, false);
             _commands.anchorMin = _commands.anchorMax = _commands.pivot = Vector2.right;
-            _commands.sizeDelta = new Vector2(462, 174);
+            _commands.sizeDelta = new Vector2(492, 204);
             RectTransform phaseRail = UiFactory.CreatePanel(_commands, "UnifiedPhaseStepperRail",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-100f, 140f), new Vector2(362f, 34f), plateBg, goldRim, false);
+                new Vector2(-100f, 170f), new Vector2(392f, 34f), plateBg, goldRim, false);
 
             for (int i = 0; i < 6; i++)
             {
                 RectTransform seg = UiFactory.CreatePanel(phaseRail, $"PhaseSeg_{StepLabels[i]}",
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(5f + i * 59f, 0f), new Vector2(56f, 25f),
+                    new Vector2(5f + i * 64f, 0f), new Vector2(61f, 25f),
                     new Color(0.10f, 0.12f, 0.18f, 0.94f), new Color(0.42f, 0.48f, 0.60f, 0.45f), false);
                 _phaseRailPills[i] = seg.GetComponent<Image>();
                 _phaseRailTexts[i] = UiFactory.CreateText(seg, "Label", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -1100,14 +1104,14 @@ namespace ArcaneTavern.UI
             // 2. Seven-color mana summary with expandable balances
             RectTransform manaDock = UiFactory.CreatePanel(_commands, "PlayerManaCrystalDock",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(0f, 62f), new Vector2(386f, 60f), plateBg, goldRim, false);
-            manaDock.localScale = Vector3.one * (462f / 386f);
+                new Vector2(0f, 62f), new Vector2(410f, 84f), plateBg, goldRim, false);
+            manaDock.localScale = Vector3.one * 1.2f;
             DressPlate(manaDock);
             UiFactory.AddDepthShadow(manaDock.gameObject);
 
             RectTransform totalCrystalRect = UiFactory.CreatePanel(manaDock, "TotalManaCrystal",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(19f, 13f), new Vector2(24f, 24f), Color.white, null, false);
+                new Vector2(22f, 17f), new Vector2(30f, 30f), Color.white, null, false);
             Image totalCrystalImg = totalCrystalRect.GetComponent<Image>();
             Sprite blueCrystalSp = BattleSprite(2, null);
             totalCrystalImg.sprite = blueCrystalSp != null ? blueCrystalSp : FantasyUiArt.CircleSprite;
@@ -1116,7 +1120,7 @@ namespace ArcaneTavern.UI
 
             _plyManaTotalText = UiFactory.CreateFixedText(manaDock, "ManaTotal", font, 22, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Color(0.95f, 0.98f, 1f, 1f), "0 / 0",
-                new Vector2(0f, 0.5f), new Vector2(32f, 13f), new Vector2(74f, 34f));
+                new Vector2(0f, 0.5f), new Vector2(37f, 17f), new Vector2(72f, 34f));
             _plyManaTotalText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _plyManaTotalText.verticalOverflow = VerticalWrapMode.Truncate;
             _plyManaTotalText.resizeTextForBestFit = true;
@@ -1125,7 +1129,7 @@ namespace ArcaneTavern.UI
 
             RectTransform manaDiv = UiFactory.CreatePanel(manaDock, "HeaderDivider",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(108f, 0f), new Vector2(1f, 34f), new Color(0.88f, 0.72f, 0.34f, 0.38f), null, false);
+                new Vector2(112f, 0f), new Vector2(1f, 60f), new Color(0.88f, 0.72f, 0.34f, 0.38f), null, false);
             manaDiv.GetComponent<Image>().raycastTarget = false;
 
             for (int i = 0; i < 7; i++)
@@ -1135,10 +1139,10 @@ namespace ArcaneTavern.UI
                 Color manaCol = StreamingCardCatalog.GetManaUnityColor(colorKey);
                 RectTransform cell = UiFactory.CreatePanel(manaDock, $"PlyCrystal_{colorKey}",
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(117f + i * 36.5f, 0f), new Vector2(34f, 48f), Color.clear, null, true);
+                    new Vector2(118f + i * 41f, 0f), new Vector2(39f, 68f), Color.clear, null, true);
                 _manaCellBgs[i] = cell.GetComponent<Image>();
-                _manaIcons[i] = AddManaCrystalIcon(cell, "Crystal", i, 26f, new Vector2(0f, 12f), manaCol);
-                _manaTexts[i] = CreateBadgeNumberPill(cell, font, new Vector2(0f, -12f), new Vector2(35f, 25f), 19, 12, DimValue, "0");
+                _manaIcons[i] = AddManaCrystalIcon(cell, "Crystal", i, 30f, new Vector2(0f, 17f), manaCol);
+                _manaTexts[i] = CreateBadgeNumberPill(cell, font, new Vector2(0f, -17f), new Vector2(39f, 30f), 19, 12, DimValue, "0");
 
                 BindHoverTooltip(cell.gameObject, () =>
                 {
@@ -1155,19 +1159,19 @@ namespace ArcaneTavern.UI
 
             // 3. Bottom-Right Action Row: Heroic Primary Command Plate + Combat/Turn Shortcuts
             _attackAllBtn = CreateChamferPillButton(_commands, "AttackAllBtn", font, "โจมตีทั้งหมด", 14,
-                Vector2.right, Vector2.right, new Vector2(-322, 0), new Vector2(140, 52),
+                Vector2.right, Vector2.right, new Vector2(-352, 0), new Vector2(140, 52),
                 new Color(0.56f, 0.14f, 0.14f, 0.96f), Color.white, new Color(1f, 0.56f, 0.38f, 0.92f), out _, out _);
             _attackAllBtn.gameObject.SetActive(false);
             _attackAllBtn.onClick.AddListener(() => OnAttackAllClicked?.Invoke());
 
             _quickEndTurnBtn = CreateChamferPillButton(_commands, "QuickEndTurnBtn", font, "จบเทิร์น", 14,
-                Vector2.right, Vector2.right, new Vector2(-218, 0), new Vector2(96, 52),
+                Vector2.right, Vector2.right, new Vector2(-248, 0), new Vector2(96, 52),
                 new Color(0.12f, 0.15f, 0.22f, 0.96f), new Color(0.94f, 0.95f, 0.98f, 1f), goldRim, out _, out _);
             _quickEndTurnBtn.gameObject.SetActive(false);
             _quickEndTurnBtn.onClick.AddListener(() => OnQuickEndTurnClicked?.Invoke());
 
             _primaryBtn = UiFactory.CreateGoldActionButton(_commands, "PrimaryPhaseActionBtn", font, "เข้าสู่การต่อสู้", 17,
-                Vector2.right, Vector2.zero, new Vector2(210f, 52f),
+                Vector2.right, Vector2.zero, new Vector2(240f, 52f),
                 out _primaryBg, out _primaryText);
             _primaryBtn.onClick.AddListener(() => OnPrimaryActionClicked?.Invoke());
 
@@ -1388,7 +1392,7 @@ namespace ArcaneTavern.UI
 
             RectTransform plyBbl = UiFactory.CreatePill(_hudRoot, "PlayerEmoteBubble",
                 new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(24f, 184f), new Vector2(214f, 34f),
+                new Vector2(24f, 228f), new Vector2(214f, 34f),
                 new Color(0.10f, 0.20f, 0.34f, 0.96f), new Color(0.96f, 0.80f, 0.36f, 0.95f), false);
             _plyEmoteBubbleGo = plyBbl.gameObject;
             _plyEmoteBubbleText = UiFactory.CreateText(plyBbl, "Text", font, 13, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -1886,7 +1890,7 @@ namespace ArcaneTavern.UI
             RectTransform objRoot = UiFactory.CreatePanel(
                 _hudRoot, "PveObjectiveBanner",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(24f, -146f), new Vector2(360f, 60f),
+                new Vector2(24f, -174f), new Vector2(360f, 60f),
                 panelBg, goldRim, false);
             UiFactory.AddDepthShadow(objRoot.gameObject);
             _pveObjectiveGo = objRoot.gameObject;
@@ -2424,7 +2428,7 @@ namespace ArcaneTavern.UI
             bool showQuickEnd = canAct && state.turnStep == "MAIN_1" && hasAttackable;
             if (_quickEndTurnBtn != null) _quickEndTurnBtn.gameObject.SetActive(showQuickEnd);
             if (_primaryBtn != null)
-                ((RectTransform)_primaryBtn.transform).sizeDelta = new Vector2(showQuickEnd ? 210f : showAtkAll ? 314f : 462f, 52f);
+                ((RectTransform)_primaryBtn.transform).sizeDelta = new Vector2(showQuickEnd ? 240f : showAtkAll ? 344f : 492f, 52f);
         }
 
         public void SyncTimerOnly(ServerMatchClockState clock)
