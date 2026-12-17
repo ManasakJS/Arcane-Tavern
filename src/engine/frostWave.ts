@@ -233,7 +233,16 @@ export function resolveFrostEffect(
               }
             }
           }
-        }else status(t,mode==='FREEZE'||roll(2)===0?'freeze':'wet',1);
+        }else {
+          const at=events.length;
+          status(t,mode==='FREEZE'||roll(2)===0?'freeze':'wet',1);
+          // Attribute only confirmed Winter Speed and Harmony impacts to their respective cast.
+          const applied=events[at];
+          if(applied?.type==='STATUS_APPLIED'&&(card.id==='dec13-frost-023'||(card.id==='dec13-frost-022'&&applied.status==='freeze'))){
+            applied.sourceCardId=card.id;
+            applied.sourceInstanceId=source;
+          }
+        }
       }return;
     }
     case 'QINGLING': {

@@ -268,14 +268,30 @@ namespace ArcaneTavern.Cards
             ui.SetDim(!match);
         }
 
+        private float _battleFanWidth;
+
+        internal void SetBattleFanWidth(float width)
+        {
+            if (Mathf.Abs(width - _battleFanWidth) < .5f) return;
+            _battleFanWidth = width;
+            UpdateFanLayout(false);
+        }
+
         public void UpdateFanLayout(bool snapImmediately)
         {
             int count = _cards.Count;
             if (count == 0) return;
 
-            float spacing = Mathf.Min(138f, 860f / Mathf.Max(1, count));
+            bool battle = _battleFanWidth > 0f;
+            int focus = battle && _hoveredCard != null ? _cards.IndexOf(_hoveredCard) : -1;
+            float restingScale = count > 5 ? .88f : .94f;
+            if (battle) restingScale *= Mathf.Clamp(_battleFanWidth / 640f, .57f, 1f);
+            // Reserve the lifted-card width, with room for the neighbor gap on either edge.
+            float space = battle ? Mathf.Max(0f, _battleFanWidth - 234f) : 860f;
+            float spacing = Mathf.Min(138f, space / Mathf.Max(1, battle ? count - 1 : count));
             float totalWidth = (count - 1) * spacing;
             float maxTilt = Mathf.Min(10f, count * 1.9f);
+            if (battle) maxTilt = Mathf.Lerp(maxTilt, 2f, Mathf.InverseLerp(11f, 28f, count));
 
             for (int i = 0; i < count; i++)
             {
@@ -284,9 +300,17 @@ namespace ArcaneTavern.Cards
 
                 float norm = count > 1 ? ((float)i / (count - 1)) * 2f - 1f : 0f;
                 float x = norm * (totalWidth * 0.5f);
-                float y = 142f - norm * norm * 12f;
+                // Keep the selected pointer target fixed; spread only adjacent cards.
+                if (focus >= 0 && i != focus && count > 10)
+                {
+                    int distance = i - focus;
+                    float separation = Mathf.Min(17f, spacing * .57f);
+                    x += Mathf.Sign(distance) * separation * Mathf.Exp(-.35f * (Mathf.Abs(distance) - 1));
+                    x = Mathf.Clamp(x, -totalWidth * .5f - 11f, totalWidth * .5f + 11f);
+                }
+                float y = (battle ? 127f : 142f) - norm * norm * (battle && count > 10 ? 7f : 12f);
                 float rotZ = -norm * maxTilt;
-                float scale = count > 5 ? 0.88f : 0.94f;
+                float scale = restingScale;
 
                 ApplyFocus(ui);
                 ui.SetLayoutTarget(new Vector2(x, y), rotZ, scale);
@@ -304,6 +328,7 @@ namespace ArcaneTavern.Cards
             if (entered)
             {
                 _hoveredCard = card;
+                if (_battleFanWidth > 0f && _cards.Count > 10) UpdateFanLayout(false);
                 card.transform.SetAsLastSibling();
                 if (card.ServerCard != null)
                     ServerCardHovered?.Invoke(card.ServerCard, true);

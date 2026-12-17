@@ -480,6 +480,7 @@ namespace ArcaneTavern.Net
         public Dictionary<string, int> returned;
         public int turns;
         public string sourceSpellId;
+        public string abilityId;
     }
 
     public class ServerEnvelopeBase

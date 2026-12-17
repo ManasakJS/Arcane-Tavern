@@ -72,6 +72,23 @@ function wet(s:GameState,m:MinionInstance,n=2){applyStatus(s,'player',{kind:'MIN
 function mana(s:GameState,max:number,current=max){s.players.player.maxManaPool.BLUE=max;s.players.player.manaPool.BLUE=current;s.players.player.tappedLands.BLUE=Math.max(0,max-current);}
 
 describe('water and frost card mechanics',()=>{
+  it('Winter Speed attributes its own freeze then deals damage to the same frozen creature on the next hit',()=>{
+    const s=fixture(22);
+    s.players.player.board.fill(null);s.players.ai.board.fill(null);
+    const foe=placeMinionInSlot(s,'ai',getCardDef('dawn_squire'),'winter-foe',0,{bonusHealth:12});
+    const hero=s.players.ai.hero.hp;
+    s.players.player.graveyard=[instance(W,'water'),instance(F,'ice')];
+    s.players.ai.graveyard=[instance(F,'opposing-blade')];
+    const events:GameEvent[]=[];
+    execute(22,s,events);
+    const own=events.filter(e=>(e.type==='STATUS_APPLIED'||e.type==='DAMAGE_DEALT')&&e.sourceCardId===id(22));
+    expect(own).toEqual([
+      expect.objectContaining({type:'STATUS_APPLIED',status:'freeze',amount:1,sourceInstanceId:'frost-source',target:{kind:'MINION',instanceId:foe.instanceId}}),
+      expect.objectContaining({type:'DAMAGE_DEALT',amount:1,sourceInstanceId:'frost-source',target:{kind:'MINION',instanceId:foe.instanceId}}),
+    ]);
+    expect(s.players.ai.graveyard).toContainEqual(instance(F,'opposing-blade'));
+    expect(s.players.ai.hero.hp).toBe(hero);
+  });
   it.each([[id(4),id(5),id(6)],[id(10),'dec12-blue-018',id(11)],[id(18),'dec12-blue-019',id(19)],[id(22),'dec12-blue-023',id(23)]])('combines %s and %s into %s, one copy per pair, without discarding', (a,b,c)=>{
     const s=fixture();const p=s.players.player;
     p.graveyard=[];p.hand=[instance(a,'a'),instance('dawn_squire','keep'),instance(b,'b'),instance(a,'leftover')];
@@ -142,6 +159,20 @@ describe('water and frost card mechanics',()=>{
     const card=getCardDef(id(cardNumber));
     expect(card.color).toBe('BLUE');
     expect(card.manaCost.colored).toEqual({BLUE:cost});
+  });
+  it('Harmony attributes a creature-only first status without dealing damage or tagging the hero',()=>{
+    const s=fixture(23);
+    s.players.player.board.fill(null);s.players.ai.board.fill(null);
+    const foe=board(s,'ai',0);
+    s.players.player.graveyard=[instance(F,'blade')];
+    const hp=s.players.ai.hero.hp;
+    const events:GameEvent[]=[];execute(23,s,events);
+    const statuses=events.filter(e=>e.type==='STATUS_APPLIED');
+    expect(statuses).toEqual([expect.objectContaining({sourceInstanceId:'frost-source',sourceCardId:id(23),
+      target:{kind:'MINION',instanceId:foe.instanceId},amount:1})]);
+    expect(foe.statuses.wet+foe.statuses.freeze).toBe(1);
+    expect(events.some(e=>e.type==='DAMAGE_DEALT')).toBe(false);
+    expect(s.players.ai.hero.hp).toBe(hp);
   });
   it('Harmony starts at 2, grows by 1 per enemy kill, and hits the enemy hero separately with capped statuses',()=>{
     const s=fixture(23);const events:GameEvent[]=[];

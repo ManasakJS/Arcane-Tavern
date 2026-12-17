@@ -1310,6 +1310,18 @@ namespace ArcaneTavern.Cards
             {
                 codexVolumes = ArcaneCodexSignature.NewLocalVolumes(priorCodexPlayer?.hand, updatedCodexPlayer?.hand);
             }
+            Dictionary<string, int> priorDomeCharges = null;
+            if (vfxManager != null && (matchHUD == null || matchHUD.HighFx) &&
+                _state?.matchId == nextState.matchId && events != null &&
+                events.Exists(e => e != null && e.amount > 0 && (e.type is "HEALING_DONE" or "HEAL_APPLIED")))
+            {
+                foreach (var view in _boardById.Values)
+                {
+                    if (!view || view.CardId != CathedralGlassSignature.CardId || view.ServerMinion == null) continue;
+                    priorDomeCharges ??= new Dictionary<string, int>();
+                    priorDomeCharges[view.ServerMinion.instanceId] = view.ServerMinion.whiteDomeCharges ?? 0;
+                }
+            }
             ServerCombatState prevCombat = _state?.combat;
             _state = nextState;
 
@@ -1499,6 +1511,14 @@ namespace ArcaneTavern.Cards
 
             if (events != null && events.Count > 0)
             {
+                if (priorDomeCharges != null)
+                    foreach (var saved in priorDomeCharges)
+                    {
+                        if (!_boardById.TryGetValue(saved.Key, out var view) || !view || view.ServerMinion == null ||
+                            view.CardId != CathedralGlassSignature.CardId) continue;
+                        CathedralGlassSignature.Charge(vfxManager.transform, view.RestPosition,
+                            (view.ServerMinion.whiteDomeCharges ?? 0) - saved.Value);
+                    }
                 CollectRecapEntries(nextState, events);
                 TriggerOpponentCardReveal(events);
                 ReplayImmediateEventVfx(events, deferredSummonIds, deferSleepVfx: deferSleepForPhase, deferCombatReactionVfx: hasCombatSequence, codexVolumes: codexVolumes);
@@ -2247,6 +2267,64 @@ namespace ArcaneTavern.Cards
         {
             var cast = events[index];
             if (string.IsNullOrEmpty(cast.cardId)) return;
+            if (cast.type == "SPELL_CAST" && cast.cardId == TemporalRailwaySignature.CardId)
+            {
+                bool opposing = cast.playerId == "ai";
+                var arrivals = TemporalRailwaySignature.Read(events, index, (id, slot) =>
+                    _boardById.TryGetValue(id, out var carView) && carView &&
+                    carView.IsPlayerOwner != opposing && carView.ServerMinion?.slotIndex == slot
+                        ? (Vector3?)carView.RestPosition : null);
+                TemporalRailwaySignature.Play(vfxManager.transform,
+                    GetSlotPosition(cast.playerId, 0), GetSlotPosition(cast.playerId, 6), opposing, arrivals);
+                return;
+            }
+            if (cast.type == "FIELD_PLAYED" && cast.cardId == VampireEstateSignature.CardId)
+            {
+                bool opposing = cast.playerId == "ai";
+                var shrine = opposing ? opponentFieldShrine : playerFieldShrine;
+                if (VampireEstateSignature.Play(vfxManager.transform,
+                    shrine ? shrine.position : Vector3.forward * (opposing ? 1.9f : -1.9f), opposing)) return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == FrostWaterHarmonySignature.CardId)
+            {
+                bool opposing = cast.playerId == "ai";
+                var moves = FrostWaterHarmonySignature.Collect(events, index, id =>
+                    TryGetAnyBoardView(id, out var view) && view.IsPlayerOwner == opposing
+                        ? (Vector3?)view.RestPosition : null,
+                    owner => ResolveTargetPosition(new TargetRefDto { kind = "HERO", playerId = owner }, null, cast.playerId));
+                var tray = GameObject.Find(opposing ? "OpponentGraveyardTray" : "PlayerGraveyardTray");
+                var grave = tray ? tray.transform.position :
+                    (!opposing && diegeticOverlay != null ? diegeticOverlay.PlayerGraveyardWorldPosition
+                        : new Vector3(4.88f, 0.24f, opposing ? 2.84f : -2.84f));
+                FrostWaterHarmonySignature.Play(vfxManager.transform, grave, opposing, moves);
+                return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == WinterSpeedSignature.CardId)
+            {
+                bool opposing = cast.playerId == "ai";
+                var volley = WinterSpeedSignature.Collect(events, index, id =>
+                    TryGetAnyBoardView(id, out var view) && view.IsPlayerOwner == opposing
+                        ? (Vector3?)view.RestPosition : null);
+                var tray = GameObject.Find(opposing ? "OpponentGraveyardTray" : "PlayerGraveyardTray");
+                var grave = tray ? tray.transform.position :
+                    (!opposing && diegeticOverlay != null ? diegeticOverlay.PlayerGraveyardWorldPosition
+                        : new Vector3(4.88f, 0.24f, opposing ? 2.84f : -2.84f));
+                WinterSpeedSignature.Play(vfxManager.transform, grave, opposing, volley);
+                return;
+            }
+            if (cast.type == "SPELL_CAST" && cast.cardId == SwiftWaterSignature.CardId)
+            {
+                bool opposing = cast.playerId == "ai";
+                var volley = SwiftWaterSignature.Collect(events, index, id =>
+                    TryGetAnyBoardView(id, out var view) && view.IsPlayerOwner == opposing
+                        ? (Vector3?)view.RestPosition : null);
+                var tray = GameObject.Find(opposing ? "OpponentGraveyardTray" : "PlayerGraveyardTray");
+                var grave = tray ? tray.transform.position :
+                    (!opposing && diegeticOverlay != null ? diegeticOverlay.PlayerGraveyardWorldPosition
+                        : new Vector3(4.88f, 0.24f, opposing ? 2.84f : -2.84f));
+                SwiftWaterSignature.Play(vfxManager.transform, grave, opposing, volley);
+                return;
+            }
             if (cast.type == "SPELL_CAST" && (cast.cardId == HydraFeastSignature.CardId ||
                 cast.cardId == HydraFeastSignature.OnslaughtCardId))
             {
@@ -2266,6 +2344,7 @@ namespace ArcaneTavern.Cards
                     ? HydraFeastSignature.PlayOnslaught(vfxManager.transform, grave, -den * .40f, opponent, consumed, hits)
                     : HydraFeastSignature.Play(vfxManager.transform, grave, den, opponent, consumed, hits)) return;
             }
+            if (cast.type == "SPELL_CAST" && cast.cardId == OutsideTimeFieldSignature.CardId) return;
             if (cast.type == "SPELL_CAST" && cast.cardId == SinJudgeSignature.CardId)
             {
                 var verdict = SinJudgeSignature.Collect(events, index, (owner,id) =>
@@ -2436,6 +2515,42 @@ namespace ArcaneTavern.Cards
         {
             if (events == null || vfxManager == null || (matchHUD != null && !matchHUD.HighFx)) return;
 
+            // A creature's normal combat damage must not trigger its cathedral release.
+            foreach (var release in CathedralGlassSignature.Collect(events,
+                e => TryGetAnyBoardView(e.sourceInstanceId, out var dome) &&
+                     dome.CardId == CathedralGlassSignature.CardId && dome.IsPlayerOwner == (e.playerId == "player")
+                         ? (Vector3?)dome.RestPosition : null,
+                e =>
+                {
+                    if (e.target.kind == "HERO") return ResolveTargetPosition(e.target, null, e.sourcePlayerId);
+                    return TryGetAnyBoardView(e.target.instanceId, out var victim) &&
+                           victim.IsPlayerOwner != (e.sourcePlayerId == "player")
+                        ? (Vector3?)victim.RestPosition : null;
+                }))
+                CathedralGlassSignature.Play(vfxManager.transform, release);
+            // This spell resolves in the second survivor-choice packet, not in SPELL_CAST.
+            var fieldMarks = OutsideTimeFieldSignature.Gather(events,(owner,id) =>
+                _dyingViews.TryGetValue(id,out var v) && v && !v.IsDying && v.IsPlayerOwner == (owner == "player")
+                    ? (Vector3?)v.RestPosition : null);
+            if (fieldMarks.Count > 0)
+            {
+                var field = OutsideTimeFieldSignature.Play(vfxManager.transform,Vector3.zero,fieldMarks);
+                if (field)
+                {
+                    foreach (var mark in fieldMarks)
+                    {
+                        if (!_dyingViews.TryGetValue(mark.Id,out var view) || !view || view.IsDying) continue;
+                        if (!field.HoldOnlyPhased(mark.Id,view.transform)) continue;
+                        field.SetPublicCardArt(mark.Id,view.CardId);
+                        _dyingViews.Remove(mark.Id);
+                        view.StopAllCoroutines();
+                        view.enabled = false;
+                    }
+                }
+            }
+
+            bool winterGraphics = events.Exists(WinterSpeedSignature.IsOwnedFrostEvent) && WinterSpeedSignature.HasVisuals();
+            bool harmonyGraphics = events.Exists(FrostWaterHarmonySignature.IsStatus) && FrostWaterHarmonySignature.Supported();
             bool immediateFreezeAoE = false;
             if (!deferCombatReactionVfx)
             {
@@ -2446,6 +2561,8 @@ namespace ArcaneTavern.Cards
                 {
                     GameEventDto fe = events[i];
                     if (fe != null && fe.type == "STATUS_APPLIED" &&
+                        !(winterGraphics && WinterSpeedSignature.IsOwnedFrostEvent(fe)) &&
+                        !(harmonyGraphics && FrostWaterHarmonySignature.IsStatus(fe)) &&
                         string.Equals(fe.status, "freeze", StringComparison.OrdinalIgnoreCase))
                     {
                         string fk = GetEventTargetKey(fe);
@@ -2489,6 +2606,19 @@ namespace ArcaneTavern.Cards
                         audioManager?.PlaySfx("play");
                         audioManager?.PlayCardVoiceIfAvailable("summon", ev.cardId);
                         OnMatchVfxEvent?.Invoke(ev, pos);
+                        break;
+                    }
+                    case "ABILITY_ACTIVATED":
+                    {
+                        if (ev.cardId != VampireEstateSignature.CardId || ev.abilityId != VampireEstateSignature.AbilityId) break;
+                        var rite = VampireEstateSignature.Read(events, i,
+                            owner => ResolveTargetPosition(new TargetRefDto { kind = "HERO", playerId = owner }, null, owner),
+                            (owner, slot) => GetSlotPosition(owner, slot));
+                        if (!rite.Active) break;
+                        bool opposing = ev.playerId == "ai";
+                        var shrine = opposing ? opponentFieldShrine : playerFieldShrine;
+                        VampireEstateSignature.Play(vfxManager.transform,
+                            shrine ? shrine.position : Vector3.forward * (opposing ? 1.9f : -1.9f), opposing, rite);
                         break;
                     }
                     case "FIELD_PLAYED":
@@ -2542,7 +2672,9 @@ namespace ArcaneTavern.Cards
                         Vector3 pos = ResolveTargetPosition(ev.target, ev.targetId, ev.sourcePlayerId ?? ev.playerId);
                         GetStatusPopupStyle(ev.status, ev.amount, out string lbl, out Color col);
                         vfxManager.SpawnFloatingText(pos + Vector3.up * 0.64f, lbl, col);
-                        if (!immediateFreezeAoE && string.Equals(ev.status, "freeze", StringComparison.OrdinalIgnoreCase))
+                        if (!immediateFreezeAoE && !(winterGraphics && WinterSpeedSignature.IsOwnedFrostEvent(ev)) &&
+                            !(harmonyGraphics && FrostWaterHarmonySignature.IsStatus(ev)) &&
+                            string.Equals(ev.status, "freeze", StringComparison.OrdinalIgnoreCase))
                         {
                             vfxManager.PlayFreezeSingleVFX(pos, dealsDamage: false);
                             audioManager?.PlayColorStrike("BLUE");
