@@ -74,6 +74,7 @@ namespace ArcaneTavern.UI
         private readonly List<EngineDeckPreset> _filteredDecks = new List<EngineDeckPreset>();
         private readonly List<EngineCardDefinition> _filteredCards = new List<EngineCardDefinition>();
 
+        private const string LastDeckKey = "arcane_last_player_deck_id";
         private int _selectedPlayerDeckIndex;
         private int _aiDeckIndex = -1; // -1 = Random
         private string _aiDifficulty = "hard";
@@ -408,9 +409,26 @@ namespace ArcaneTavern.UI
             return new OnlineDeckSubmissionDto { deckId = d.id };
         }
 
+        private void RestoreDeckSelection(string preferredId = null)
+        {
+            string id = preferredId ?? PlayerPrefs.GetString(LastDeckKey, "white_deck");
+            int index = _allDecks.FindIndex(d => string.Equals(d.id, id, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) index = _allDecks.FindIndex(d => d.id == "white_deck");
+            _selectedPlayerDeckIndex = Mathf.Max(0, index);
+            if (_aiDeckIndex >= _presetDecks.Count) _aiDeckIndex = -1;
+        }
+
+        private void RememberSelectedDeck()
+        {
+            if (_allDecks.Count == 0) return;
+            string id = GetSelectedPlayerDeckId();
+            if (string.IsNullOrEmpty(id) || PlayerPrefs.GetString(LastDeckKey) == id) return;
+            PlayerPrefs.SetString(LastDeckKey, id);
+            PlayerPrefs.Save();
+        }
+
         public void ReloadAllDecksAndRefresh(string preferSelectedDeckId = null)
         {
-            string prevId = preferSelectedDeckId ?? (_allDecks.Count > 0 ? GetSelectedPlayerDeckId() : "white_deck");
             _presetDecks.Clear();
             _presetDecks.AddRange(StreamingCardCatalog.GetDecks());
             _customDecks.Clear();
@@ -420,15 +438,8 @@ namespace ArcaneTavern.UI
             _allDecks.AddRange(_customDecks);
             _allDecks.AddRange(_presetDecks);
 
-            int idx = _allDecks.FindIndex(d => string.Equals(d.id, prevId, StringComparison.OrdinalIgnoreCase));
-            if (idx < 0) idx = _allDecks.FindIndex(d => d.id == "white_deck");
-            _selectedPlayerDeckIndex = idx >= 0 ? idx : 0;
-
-            if (_aiDeckIndex < 0 || _aiDeckIndex >= _presetDecks.Count)
-            {
-                int redIdx = _presetDecks.FindIndex(d => d.id == "red_deck");
-                _aiDeckIndex = redIdx >= 0 ? redIdx : -1;
-            }
+            RestoreDeckSelection(preferSelectedDeckId);
+            if (preferSelectedDeckId != null) RememberSelectedDeck();
 
             if (_decksPageTitleText != null)
                 _decksPageTitleText.text = $"คลังเด็ค ({_allDecks.Count} เด็ค)";
@@ -542,10 +553,8 @@ namespace ArcaneTavern.UI
             _allDecks.AddRange(_customDecks);
             _allDecks.AddRange(_presetDecks);
 
-            int whiteIdx = _allDecks.FindIndex(d => d.id == "white_deck");
-            _selectedPlayerDeckIndex = whiteIdx >= 0 ? whiteIdx : 0;
-            int redIdx = _presetDecks.FindIndex(d => d.id == "red_deck");
-            _aiDeckIndex = redIdx >= 0 ? redIdx : -1;
+            RestoreDeckSelection();
+            _aiDeckIndex = -1;
 
             GameObject rootGo = new GameObject("LobbyScreenRoot");
             rootGo.transform.SetParent(canvasRoot, false);
@@ -821,7 +830,7 @@ namespace ArcaneTavern.UI
 
             _aiDeckLabel = UiFactory.CreateText(
                 aiDeckBox, "AiDeckName", _font, 14, FontStyle.Bold, TextAnchor.MiddleCenter,
-                Color.white, "สุ่มจากทุกเด็ค (Random)",
+                Color.white, "สุ่มเด็คทุกเกม",
                 Vector2.zero, Vector2.one, new Vector2(48f, 4f), new Vector2(-48f, -4f));
 
             _startBotBtn = UiFactory.CreateGoldActionButton(
@@ -2184,6 +2193,7 @@ namespace ArcaneTavern.UI
             if (idx >= 0)
             {
                 _selectedPlayerDeckIndex = idx;
+                RememberSelectedDeck();
                 _selectedDeckPreviewCardId = null;
                 RefreshHomeDeckLabels();
             }
@@ -2233,7 +2243,7 @@ namespace ArcaneTavern.UI
             if (_allDecks.Count == 0)
             {
                 if (_activeDeckNameText != null) _activeDeckNameText.text = "White Deck (Fallback)";
-                if (_aiDeckLabel != null) _aiDeckLabel.text = "สุ่มจากทุกเด็ค (Random)";
+                if (_aiDeckLabel != null) _aiDeckLabel.text = "สุ่มเด็คทุกเกม";
                 return;
             }
 
@@ -2264,7 +2274,7 @@ namespace ArcaneTavern.UI
             {
                 if (_aiDeckIndex < 0 || _aiDeckIndex >= _presetDecks.Count)
                 {
-                    _aiDeckLabel.text = "สุ่มจากทุกเด็ค (Random)";
+                    _aiDeckLabel.text = "สุ่มเด็คทุกเกม";
                 }
                 else
                 {
