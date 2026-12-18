@@ -1628,8 +1628,18 @@ namespace ArcaneTavern.Cards
             if (flightEffect) flightEffect.gameObject.SetActive(false);
         }
 
+        private int _statHeight, _statRevision;
+
         void LateUpdate()
         {
+            if (_attackText && _healthText && (_statHeight != Screen.height || _statRevision != ReadingOptions.Revision))
+            {
+                _statHeight = Screen.height;
+                _statRevision = ReadingOptions.Revision;
+                float smallWindow = Mathf.InverseLerp(1080f, 700f, _statHeight);
+                float scale = Mathf.Clamp(1f + .18f * smallWindow + .06f * (ReadingOptions.Size - 1), .94f, 1.22f);
+                _attackText.transform.parent.localScale = _healthText.transform.parent.localScale = Vector3.one * scale;
+            }
             if (_hasBurn && !_isDying && _statusPills.Count > 0)
             {
                 float heat = Time.time * 5f + _bobPhase;

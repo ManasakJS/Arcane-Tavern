@@ -334,6 +334,9 @@ namespace ArcaneTavern.UI
         }
 
         private Vector2 _lastBattleSize;
+        private float _lastDensity;
+        private int _readingRevision;
+        private Canvas _battleCanvas;
         private bool _battleLayoutDirty = true;
 
         // Three non-overlapping zones. Widescreen keeps the edge controls within the board.
@@ -341,14 +344,20 @@ namespace ArcaneTavern.UI
         {
             if (!_hudRoot) return;
             Vector2 size = _hudRoot.rect.size;
-            if ((!_battleLayoutDirty && size == _lastBattleSize) || size.x <= 1f) return;
+            if (!_battleCanvas) _battleCanvas = _hudRoot.GetComponentInParent<Canvas>();
+            float density = _battleCanvas ? _battleCanvas.scaleFactor : 1f;
+            if (size.x <= 1f || (!_battleLayoutDirty && size == _lastBattleSize &&
+                density == _lastDensity && _readingRevision == ReadingOptions.Revision)) return;
+            _lastDensity = density;
+            _readingRevision = ReadingOptions.Revision;
             _lastBattleSize = size;
             _battleLayoutDirty = false;
             float frame = Mathf.Min(size.x, 1800f);
             float edge = (size.x - frame) * .5f;
             float topEdge = Mathf.Max(0f, (size.x - 1720f) * .5f);
-            float wing = Mathf.Min(362f, frame * .215f);
-            float dockScale = Mathf.Clamp((wing - 24f) / 356f, .42f, .94f);
+            float zoom = ReadingOptions.Magnification(density);
+            float wing = Mathf.Min(24f + 356f * zoom, frame * .31f);
+            float dockScale = Mathf.Max(.42f, (wing - 24f) / 356f);
             float handWidth = Mathf.Max(160f, frame - 2f * wing - 32f);
             foreach (RectTransform rect in _hudRoot)
             {
@@ -356,6 +365,10 @@ namespace ArcaneTavern.UI
                 {
                     case "MatchClockAndOppManaPlate": case "PveObjectiveBanner":
                         rect.anchorMin = rect.anchorMax = new Vector2(topEdge / size.x, rect.anchorMin.y);
+                        float topScale = Mathf.Min(zoom, 1.4f, size.x / 1160f);
+                        if (rect.name == "MatchClockAndOppManaPlate")
+                            rect.localScale = Vector3.one * topScale;
+                        else rect.anchoredPosition = new Vector2(24f, -26f - 124f * topScale);
                         break;
                     case "PlayerHeroCrest": case "PlayerNameplate": case "GraveyardResourceBar":
                     case "EmoteToggleBtn": case "EmotePopup": case "PlayerEmoteBubble":
@@ -363,6 +376,18 @@ namespace ArcaneTavern.UI
                         rect.anchorMin = rect.anchorMax = new Vector2(edge / size.x, rect.anchorMin.y);
                         if (rect.name == "GraveyardResourceBar" || rect.name == "PlayerNameplate" || rect.name == "PlayerHeroCrest")
                             rect.localScale = Vector3.one * dockScale;
+                        if (rect.name == "GraveyardResourceBar")
+                            rect.anchoredPosition = new Vector2(24f, 20f + 76f * dockScale);
+                        if (rect.name == "PlayerNameplate" || rect.name == "PlayerHeroCrest")
+                            rect.anchoredPosition = new Vector2(rect.name == "PlayerNameplate" ? 70f : 57f, 14f + 36f * dockScale);
+                        if (rect.name == "EmoteToggleBtn")
+                            rect.anchoredPosition = new Vector2(77f + 219f * dockScale, 14f + 36f * dockScale);
+                        if (rect.name == "EmotePopup")
+                            rect.anchoredPosition = new Vector2(24f, 28f + 141f * dockScale);
+                        if (rect.name == "PlyPredictedDmgPill")
+                            rect.anchoredPosition = new Vector2(50f + 122f * dockScale, 27f + 141f * dockScale);
+                        if (rect.name == "PlayerEmoteBubble")
+                            rect.anchoredPosition = new Vector2(24f, 46f + 141f * dockScale);
                         break;
                     case "LogToggleBtn": case "MatchMenuBtn":
                         rect.anchorMin = rect.anchorMax = new Vector2(1f - topEdge / size.x, 1f);
@@ -660,7 +685,7 @@ namespace ArcaneTavern.UI
 
             // Allow room for the font's line height while keeping the visible digits inside the rim.
             Text txt = UiFactory.CreateText(pill, "Val", font, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,
-                initialColor, initialText, Vector2.zero, Vector2.one, new Vector2(2f, -4f), new Vector2(-2f, 4f));
+                initialColor, initialText, Vector2.zero, Vector2.one, new Vector2(2f, -1f), new Vector2(-2f, 1f));
             txt.horizontalOverflow = HorizontalWrapMode.Wrap;
             txt.verticalOverflow = VerticalWrapMode.Truncate;
             txt.resizeTextForBestFit = true;
@@ -874,7 +899,7 @@ namespace ArcaneTavern.UI
             // Docked Graveyard Resource Shrine Bar above Player Hero Nameplate (Style 2 Compact + Hover Tooltip, 1.20x scale)
             RectTransform resBar = UiFactory.CreatePanel(_hudRoot, "GraveyardResourceBar",
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(24f, 90f), new Vector2(322f, 65f), plateBg, goldRim, true);
+                new Vector2(24f, 90f), new Vector2(356f, 68f), plateBg, goldRim, true);
             resBar.localScale = Vector3.one;
             DressPlate(resBar);
             UiFactory.AddDepthShadow(resBar.gameObject);
@@ -884,17 +909,17 @@ namespace ArcaneTavern.UI
                 string colorKey = ColorOrder[i];
                 Color c = StreamingCardCatalog.GetManaUnityColor(colorKey);
                 _resBtns[i] = UiFactory.CreateButton(resBar, $"Res_{colorKey}", font, "", 10,
-                    new Vector2(0f, 0.5f), new Vector2(9f + i * 44f, 0f), new Vector2(40f, 54f),
+                    new Vector2(0f, 0.5f), new Vector2(8f + i * 49f, 0f), new Vector2(46f, 54f),
                     new Color(0.10f, 0.12f, 0.18f), InkWhite, null, out _resBgs[i], out Text dummyResTxt);
                 dummyResTxt.gameObject.SetActive(false);
                 RectTransform rRect = _resBtns[i].GetComponent<RectTransform>();
                 rRect.anchorMin = new Vector2(0f, 0.5f);
                 rRect.anchorMax = new Vector2(0f, 0.5f);
                 rRect.pivot = new Vector2(0f, 0.5f);
-                rRect.anchoredPosition = new Vector2(9f + i * 44f, 0f);
+                rRect.anchoredPosition = new Vector2(8f + i * 49f, 0f);
                 DressPlate(rRect, TileSprite);
                 _resIcons[i] = AddBattleIcon(rRect, "ResourceSeal", ResourceSpriteStart + i, 25f, new Vector2(0f, 13f), c);
-                _resTexts[i] = CreateBadgeNumberPill(rRect, font, new Vector2(0f, -13f), new Vector2(39f, 25f), 17, 12, DimValue, "0/1");
+                _resTexts[i] = CreateBadgeNumberPill(rRect, font, new Vector2(0f, -13f), new Vector2(46f, 26f), 17, 12, DimValue, "0/1");
 
                 string captured = colorKey;
                 _resBtns[i].onClick.AddListener(() => OnGraveyardResourceClicked?.Invoke(captured));
@@ -1193,12 +1218,14 @@ namespace ArcaneTavern.UI
                 Vector2.zero, Vector2.zero, Color.clear, new Color(1f, 0.91f, 0.58f, 0.48f), false);
             innerTrim.offsetMin = new Vector2(5f, 5f);
             innerTrim.offsetMax = new Vector2(-5f, -5f);
-            if (_primaryText != null) _primaryText.transform.SetAsLastSibling();
+            _primaryText.transform.SetAsLastSibling();
+            _primaryText.rectTransform.offsetMin = new Vector2(10f, 11f);
+            _primaryText.rectTransform.offsetMax = new Vector2(-10f, 0f);
 
             // Subtle PC hotkey hint on primary action plate
             _primaryHotkeyText = UiFactory.CreateFixedText(_primaryBtn.transform, "HotkeyHint", font, 11, FontStyle.Bold, TextAnchor.LowerRight,
                 new Color(0.10f, 0.06f, 0.01f, 0.86f), "[Space]",
-                new Vector2(1f, 0f), new Vector2(-10f, 4f), new Vector2(58f, 15f));
+                new Vector2(1f, 0f), new Vector2(-15f, 3f), new Vector2(58f, 12f));
         }
 
         private void BuildPromptBanner(Font font)

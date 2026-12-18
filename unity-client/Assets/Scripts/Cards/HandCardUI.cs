@@ -250,7 +250,7 @@ namespace ArcaneTavern.Cards
             _effectiveCost = null;
             var face = new PaintedCardFace(rect, font);
             face.Bind(def, atk, hp, artwork: art);
-            face.EmphasizeOpeningCost();
+            face.EmphasizeOpeningCost(inHand: true);
             _costText = face.Cost;
         }
 
@@ -272,7 +272,7 @@ namespace ArcaneTavern.Cards
             rect.offsetMin = new Vector2(4f, 2f);
             rect.offsetMax = new Vector2(-4f, -2f);
 
-            Text t = go.AddComponent<Text>();
+            Text t = go.AddComponent<ReadableText>();
             t.font = font;
             t.fontSize = fontSize;
             t.fontStyle = style;

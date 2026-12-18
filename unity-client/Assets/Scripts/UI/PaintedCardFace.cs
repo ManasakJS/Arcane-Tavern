@@ -572,21 +572,23 @@ namespace ArcaneTavern.UI
             }
         }
 
-        internal void EmphasizeOpeningCost()
+        internal void EmphasizeOpeningCost(bool inHand = false)
         {
-            // Keep the gem above the painted layers, away from the centre swap label.
+            // The next card covers the right edge of a tight fan. Mulligan cards
+            // are separate and keep their original top-right gem.
             foreach (var badge in new[] { manaGem.rectTransform, Cost.rectTransform })
             {
                 badge.SetParent(badge.parent.parent, false);
-                badge.anchorMin = badge.anchorMax = Vector2.one;
+                badge.anchorMin = badge.anchorMax = inHand ? Vector2.up : Vector2.one;
                 badge.pivot = new Vector2(.5f, .5f);
-                badge.anchoredPosition = new Vector2(-17, -17);
-                badge.sizeDelta = badge == Cost.rectTransform ? new Vector2(30, 28) : new Vector2(36, 36);
+                badge.anchoredPosition = inHand ? new Vector2(17, -17) : new Vector2(-17, -17);
+                badge.sizeDelta = (badge == Cost.rectTransform ? new Vector2(30, 28) : new Vector2(36, 36))
+                    * (inHand ? 1.2f : 1f);
                 badge.GetComponent<Graphic>().raycastTarget = false;
             }
             Cost.resizeTextForBestFit = true;
             Cost.resizeTextMinSize = 10;
-            Cost.resizeTextMaxSize = Cost.fontSize = 18;
+            Cost.resizeTextMaxSize = Cost.fontSize = inHand ? 23 : 18;
             Cost.horizontalOverflow = HorizontalWrapMode.Wrap;
             Cost.verticalOverflow = VerticalWrapMode.Overflow;
         }

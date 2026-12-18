@@ -204,7 +204,7 @@ namespace ArcaneTavern.UI
             rect.offsetMin = offsetMin;
             rect.offsetMax = offsetMax;
 
-            Text txt = go.AddComponent<Text>();
+            Text txt = go.AddComponent<ReadableText>();
             txt.font = font;
             txt.fontSize = fontSize;
             txt.fontStyle = style;
@@ -239,7 +239,7 @@ namespace ArcaneTavern.UI
             rect.anchoredPosition = anchoredPos;
             rect.sizeDelta = size;
 
-            Text txt = go.AddComponent<Text>();
+            Text txt = go.AddComponent<ReadableText>();
             txt.font = font;
             txt.fontSize = fontSize;
             txt.fontStyle = style;

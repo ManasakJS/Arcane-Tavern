@@ -1605,6 +1605,54 @@ namespace ArcaneTavern.UI
                 new Color(0.16f, 0.28f, 0.46f, 0.96f), Color.white,
                 new Color(0.45f, 0.76f, 0.98f, 0.85f), out _, out _);
             setReconnectBtn.onClick.AddListener(() => { PlayClick(); OnReconnectClicked?.Invoke(); });
+            BuildReadingControls(wrap, rightCard);
+        }
+
+        private void BuildReadingControls(RectTransform wrap, RectTransform rightCard)
+        {
+            Color gold = new Color(1f, .81f, .43f);
+            Color blue = new Color(.1f, .2f, .31f);
+            var open = UiFactory.CreateButton(rightCard, "Reading", _font, "แผงเกมและตัวอักษร", 16,
+                Vector2.zero, new Vector2(265, 28), new Vector2(245, 44), blue, gold, gold, out _, out _);
+            var center = new Vector2(.5f, .5f);
+            var popup = UiFactory.CreatePanel(wrap, "ReadingOptions", center, center, center,
+                Vector2.zero, new Vector2(720, 450), new Color(.035f, .055f, .095f, 1f), gold, true);
+            UiFactory.AddDepthShadow(popup.gameObject);
+            UiFactory.CreateFixedText(popup, "Heading", _font, 26, FontStyle.Bold, TextAnchor.MiddleCenter,
+                gold, "การอ่านและขนาดแผงเกม", center, new Vector2(0, 173), new Vector2(650, 54));
+            Button Choice(string id, string label, int y, out Text value)
+            {
+                UiFactory.CreateFixedText(popup, id + "Title", _font, 21, FontStyle.Bold, TextAnchor.MiddleLeft,
+                    Color.white, label, center, new Vector2(-148, y), new Vector2(330, 50));
+                return UiFactory.CreateButton(popup, id, _font, "", 21, center, new Vector2(175, y),
+                    new Vector2(265, 52), blue, Color.white, gold, out _, out value);
+            }
+            var scale = Choice("PanelScale", "ขนาดแผงต่อสู้", 95, out var scaleValue);
+            var size = Choice("TextSize", "ขนาดตัวอักษร", 25, out var sizeValue);
+            var contrast = Choice("TextContrast", "เพิ่มเงาตัวอักษร", -45, out var contrastValue);
+            string[] sizes = { "เล็ก", "ปกติ", "ใหญ่", "ใหญ่มาก" };
+            void Refresh()
+            {
+                scaleValue.text = ReadingOptions.Scale == 0 ? "อัตโนมัติ" : (70 + 10 * ReadingOptions.Scale) + "%";
+                sizeValue.text = sizes[ReadingOptions.Size];
+                contrastValue.text = ReadingOptions.Contrast ? "เปิด" : "ปิด";
+            }
+            void Apply(int zoom, int fontSize, bool shadow)
+            {
+                ReadingOptions.Set(zoom, fontSize, shadow);
+                Refresh();
+            }
+            scale.onClick.AddListener(() => Apply((ReadingOptions.Scale + 1) % 9, ReadingOptions.Size, ReadingOptions.Contrast));
+            size.onClick.AddListener(() => Apply(ReadingOptions.Scale, (ReadingOptions.Size + 1) % 4, ReadingOptions.Contrast));
+            contrast.onClick.AddListener(() => Apply(ReadingOptions.Scale, ReadingOptions.Size, !ReadingOptions.Contrast));
+            var reset = UiFactory.CreateButton(popup, "Defaults", _font, "คืนค่าเริ่มต้น", 19, center,
+                new Vector2(-143, -155), new Vector2(252, 54), blue, Color.white, gold, out _, out _);
+            var close = UiFactory.CreateButton(popup, "Done", _font, "เสร็จสิ้น", 19, center,
+                new Vector2(143, -155), new Vector2(252, 54), gold, Color.black, gold, out _, out _);
+            reset.onClick.AddListener(() => Apply(0, 1, true));
+            close.onClick.AddListener(() => popup.gameObject.SetActive(false));
+            open.onClick.AddListener(() => { Refresh(); popup.gameObject.SetActive(true); });
+            popup.gameObject.SetActive(false);
         }
 
         private void BuildHowToPage(RectTransform contentRoot)
