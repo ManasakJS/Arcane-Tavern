@@ -380,6 +380,7 @@ export type CardEffect =
   | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
+  | { type: 'PANSA_GROVE' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
   | { type: 'BONE_DIGESTION'; cardId: string }
@@ -798,6 +799,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  pansaGrowth?: number;
   monumentYellowDiscount?: number;
   fruitTurnsInStage?: number;
   diveBonusUsed?:true;
@@ -838,6 +840,7 @@ export interface CardInstance {
 export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
+  pansaMask?: number;
   casterId: PlayerId;
   playerId: PlayerId;
   sourceInstanceId: string;

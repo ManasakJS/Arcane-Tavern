@@ -65,6 +65,15 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   }
   if(cardId==='ccr-black-074') player.graveyard.push(...Array.from({length:3},()=>practiceCard('dec12-black-002')));
   if(cardId==='ccr-black-086') player.hand.push(practiceCard('core-refresh-blk-077'),practiceCard('dawn_squire'));
+  if(cardId==='ccr-green-103'){
+    player.graveyard.push({...practiceCard(cardId),pansaGrowth:7});
+    player.hand=[practiceCard('emerald_canopy_field'),practiceCard('glo-ctl-grn-12')];
+  }
+  if(cardId==='ccr-green-104')player.graveyard.push(practiceCard(cardId));
+  if(cardId==='ccr-green-148'){
+    player.resources.GREEN=36;
+    player.graveyard.push(...Array.from({length:24},()=>practiceCard('ccr-green-023')));
+  }
   if(cardId==='ccr-green-149')player.graveyard.push(...Array.from({length:24},()=>practiceCard('ccr-green-023')));
   if(cardId==='ccr-blue-088') player.hand.push(practiceCard('ccr-blue-112'),practiceCard('dawn_squire'));
   if(card.graveyardCardX)player.graveyard.push(...Array.from({length:6},()=>practiceCard(card.graveyardCardX!)));

@@ -1,3 +1,4 @@
+import {advancePansaSeeds} from './pansaGrove';
 import {emberPactPrevents,emberPactPrice} from './redEmber';
 import {bankEdenHealing} from './whiteEden';
 import {nextInt as midasRoll} from './rng';
@@ -286,6 +287,7 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
     id: nextEventId(draft), type: 'RESOURCE_GAINED', playerId: source,
     color: 'GREEN', amount: 2, newTotal: player.resources.GREEN, sourceCardId,
   });
+  advancePansaSeeds(draft,source,2,events);
   const field = player.field ? findCardDef(player.field.cardId)?.fieldAura : undefined;
   const amount=whiteRemielMultiplier(draft,source,'HEAL')+(field?.kind==='HEALING_BONUS'?field.amount:0);
   const result = applyHealingWithLaceration(player.hero,heroHealingForTurn(draft,source,amount));

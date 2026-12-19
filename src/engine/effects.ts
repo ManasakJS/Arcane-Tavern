@@ -1,3 +1,4 @@
+import {advancePansaSeeds,offerPansaPayment,summonPansa} from './pansaGrove';
 import {HEROIC_MONUMENT,chooseAnimalGraveCount,isMonoYellow,weightedYellow} from './batchTwenty';
 import {SPIRIT_POT,isUndeadOrDarkness} from './batchNineteen';
 import {advanceCanopyInfection,ageSeasonalFruit,canopyEnemies,FRUIT_IDS} from './batchEighteen';
@@ -553,6 +554,7 @@ export function gainResource(draft: GameState, playerId: PlayerId, color: ManaCo
   resources[color] = (resources[color] ?? 0) + amount;
   events.push({ id: allocEventId(draft), type: 'RESOURCE_GAINED', playerId, color, amount,
     newTotal: resources[color], sourceCardId });
+  if(color==='GREEN')advancePansaSeeds(draft,playerId,amount,events);
 }
 
 /**
@@ -578,7 +580,6 @@ export function addCardToGraveyard(
   graveyardOwnerId = ownerId,
 ): void {
   const graveyard = draft.players[graveyardOwnerId].graveyard;
-  const player = draft.players[ownerId];
   graveyard.push({
     instanceId: card.instanceId,
     cardId: card.cardId,
@@ -600,16 +601,7 @@ export function addCardToGraveyard(
   if (!grantResource) return;
   const resourceColor = resolveResourceColorForCard(draft, ownerId, card.cardId);
   const amount = getGraveResourceAmount(findCardDef(card.cardId)?.cost ?? 0);
-  player.resources[resourceColor] = (player.resources[resourceColor] ?? 0) + amount;
-  events.push({
-    id: allocEventId(draft),
-    type: 'RESOURCE_GAINED',
-    playerId: ownerId,
-    color: resourceColor,
-    amount,
-    newTotal: player.resources[resourceColor],
-    sourceCardId: card.cardId,
-  });
+  gainResource(draft,ownerId,resourceColor,amount,card.cardId,events);
 }
 
 /**
@@ -4093,12 +4085,7 @@ export function resolveEffects(
 
       case 'GAIN_GRAVEYARD_RESOURCE': {
         if (effect.amount <= 0) break;
-        player.resources[effect.color] += effect.amount;
-        events.push({
-          id: allocEventId(draft), type: 'RESOURCE_GAINED', playerId: sourcePlayerId,
-          color: effect.color, amount: effect.amount, newTotal: player.resources[effect.color],
-          sourceCardId: cardDef.id,
-        });
+        gainResource(draft,sourcePlayerId,effect.color,effect.amount,cardDef.id,events);
         break;
       }
 
@@ -4554,6 +4541,10 @@ export function resolveEffects(
         break;
       case 'GRAY_TRAIN_SUMMON':
         summonGrayTrain(draft,sourcePlayerId,events);
+        break;
+      case 'PANSA_GROVE':
+        summonPansa(draft,sourcePlayerId,events);
+        offerPansaPayment(draft,sourcePlayerId,sourceInstanceId,0);
         break;
       case 'ROUND_TWENTY': {
         if(effect.mode==='MOBILIZE'){

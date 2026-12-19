@@ -1519,7 +1519,7 @@ export const GameBoard: React.FC = () => {
 
       {gameState?.phase === 'PLAYING' && gameState.pendingBoardKeepChoice &&
         (!isAnimating || displayState?.pendingBoardKeepChoice?.sourceInstanceId === gameState.pendingBoardKeepChoice.sourceInstanceId) && (
-        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}`} state={gameState} />
+        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}:${gameState.pendingBoardKeepChoice.pansaMask??0}`} state={gameState} />
       )}
       {gameState?.phase === 'PLAYING' && gameState.pendingDrawHandChoice &&
         (!isAnimating || displayState?.pendingDrawHandChoice?.sourceInstanceId === gameState.pendingDrawHandChoice.sourceInstanceId) && (

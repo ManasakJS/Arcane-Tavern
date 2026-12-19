@@ -1,3 +1,4 @@
+import {pansaModeLabels} from '../src/engine/pansaGrove';
 import {isFifteenRend} from '../src/engine/batchFifteen';
 import {deckOrderCards,isDeckOrder,scoutModes} from '../src/engine/refreshChoices';
 import {CITADEL_SLOT_PREFIX,citadelSealSlots} from '../src/engine/citadelOrders';
@@ -518,7 +519,8 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   const seal=outcome==='CITADEL_LOCK';
   const slots = outcome === 'WHITE_BOUNDARY_SLOT' || gray || midasSlot || seal;
   const eresa = outcome === 'ERESA_HP_BUFF';
-  const modeChoice = outcome === 'GRAY_MODE_CHOICE';
+  const pansaMode=outcome==='PANSA_MODE';
+  const modeChoice = outcome === 'GRAY_MODE_CHOICE'||pansaMode;
   const excalibur = outcome === 'EXCALIBUR_CHOICE';
   const ignissaUpkeep = modeChoice && pending.casterCardId === 'dec13-ember-012';
 
@@ -612,7 +614,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     });
   }
   if (modeChoice) {
-    for (const opt of grayModeOptions(pending.casterCardId)) {
+    for (const opt of pansaMode?pansaModeLabels(pending.pansaMask??0,pending.eligibleInstanceIds??[]):grayModeOptions(pending.casterCardId).filter(o=>pending.eligibleInstanceIds?.includes(o.id)??true)) {
       modeOptions.push({ id: opt.id, labelTh: opt.th, labelEn: opt.en });
     }
   }

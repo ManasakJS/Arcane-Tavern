@@ -195,7 +195,7 @@ function validateDraw(cues: ReturnType<typeof planSpellShowcase>) {
   expect(drawingCalls).toBeGreaterThan(0);
 }
 
-const reviewed = getAllCards().filter(c => !c.retired && (c.type==='INSTANT' || c.type==='SORCERY'));
+const reviewed = getAllCards().filter(c => !c.retired && !c.graveyardOnly && (c.type==='INSTANT' || c.type==='SORCERY'));
 
 describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s', (_id, card) => {
   it('legally casts and renders from its actual event, for both PvP views and both FX settings', () => {

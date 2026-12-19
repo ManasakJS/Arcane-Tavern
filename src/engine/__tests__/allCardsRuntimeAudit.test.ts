@@ -307,7 +307,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           errors.push(`${c.id} (${c.name}): CREATURE has finalTrigger without FINAL_TRIGGER keyword`);
         }
       } else if (c.type === 'SORCERY' || c.type === 'INSTANT') {
-        if (c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes) {
+        if (!c.graveyardOnly && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes) {
           errors.push(`${c.id} (${c.name}): spell has no effects/multiCreatureTargets/boardSlotPair/cleanseModes`);
         }
       }
@@ -333,7 +333,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
     const failures: string[] = [];
 
     for (const card of allCards) {
-      if (TRANSFORM_ONLY_CARDS.has(card.id)) continue;
+      if (card.graveyardOnly || TRANSFORM_ONLY_CARDS.has(card.id)) continue;
       const s = buildRichAuditState(card);
       if (card.boardSlotPair?.scope==='TAPPED_FIELD') s.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
       const handCard = s.players.player.hand.find(c => c.cardId === card.id)!;

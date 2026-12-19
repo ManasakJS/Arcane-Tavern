@@ -2739,6 +2739,13 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(p.outcome==='PANSA_MODE'){
+      const ids=p.eligibleInstanceIds??[];
+      const chosen=['pansa-resource','pansa-exile'].find(id=>ids.includes(id))??'pansa-stop';
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[chosen]};
+    }
+    if(p.outcome==='PANSA_EXILE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',
+      instanceIds:state.players.ai.graveyard.slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='ANIMAL_GRAVE'||p.outcome==='CARRION_RAT')
       return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='GRAVE_OFFERING'||p.outcome==='HEROIC_DISCOUNT')

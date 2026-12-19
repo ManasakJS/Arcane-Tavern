@@ -1,3 +1,4 @@
+import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
 import {ANIMAL_GRAVE,HEROIC_MONUMENT,allowedMonumentOptions} from './batchTwenty';
 import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness} from './batchNineteen';
 import {BLOODY_GRIN_ID,CANOPY_ID,canopyEnemies,canopyFieldLimit} from './batchEighteen';
@@ -551,6 +552,8 @@ export function canCastSoulHarvest(state: GameState, playerId: PlayerId, instanc
   const card = player.graveyard.find(entry => entry.instanceId === instanceId);
   if (!card || card.soulHarvestSpent || (card.soulHarvestRecasts??0)>=harvestCastLimit(card.cardId) || (card.graveyardOriginalOwnerId ?? playerId) !== playerId) return false;
   const def = findCardDef(card.cardId);
+  if(def?.id===GIANT_PANSA)return canPlayCard({...state,players:{...state.players,[playerId]:
+    {...player,hand:[...player.hand,card]}}},playerId,card.instanceId,undefined,slotIndex).valid;
   if(def?.corpsecraftRecast){
     if(slotIndex!==undefined||!getFreeBoardSlots(player).length||fifteenGraveCandidates(state,playerId,'CORPSE_RECAST',card.instanceId)
       .reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<def.corpsecraftRecast)return false;
@@ -614,6 +617,8 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id===PANSA_SEED)return {valid:false,reason:'Giant Tree Seed grows in your graveyard',requiresTarget:false};
+  if(cardDef.id===PANSA_GROVE&&!canSummonPansa(state,playerId))return {valid:false,reason:'An open slot for Giant Pansa is required',requiresTarget:false};
   if(cardDef.id===ANIMAL_GRAVE&&greenGraveCreatures(state,playerId).length<8)return {valid:false,reason:'At least 8 mono-Green creatures are required in your graveyard',requiresTarget:false};
   if(cardDef.id===CARRION_RAT&&!batchNineGraveCards(state,playerId,'CARRION_RAT').length)return {valid:false,reason:'No eligible creature in your graveyard',requiresTarget:false};
   if(cardDef.id===BLOODY_GRIN_ID&&player.hero.hp<=6)return {valid:false,reason:'ต้องมี HP มากกว่า 6 เพื่อจ่าย',requiresTarget:false};

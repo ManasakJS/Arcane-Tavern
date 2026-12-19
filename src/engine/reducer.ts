@@ -5,6 +5,7 @@ import {manaCapFor} from './mana';
 import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
+import {GIANT_PANSA,resolvePansaPayment} from './pansaGrove';
 import {FOREST_WRATH,WILD_WRATH,monumentDiscountCards} from './batchTwenty';
 import {CARRION_RAT,GRAVE_SKELETON,PUPPETEER,SPIRIT_POT,harvestCastLimit} from './batchNineteen';
 import {CANOPY_ID,canopyFieldLimit} from './batchEighteen';
@@ -1009,6 +1010,14 @@ function handleCastSoulHarvest(
     return {state:draft,events:[]};
   }
   player.graveyard.splice(index, 1);
+  if(def.id===GIANT_PANSA){
+    player.hand.push({cardId:card.cardId,instanceId:card.instanceId,createdToken:true,
+      ...(card.coloredManaDiscount&&{coloredManaDiscount:card.coloredManaDiscount})});
+    const removed:GameEvent={id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,
+      count:player.graveyard.length,removedCardIds:[card.cardId]};
+    const out=handlePlayCard(draft,{type:'PLAY_CARD',playerId:action.playerId,instanceId:card.instanceId,slotIndex:slot});
+    return {state:out.state,events:[removed,...out.events]};
+  }
   const recasts=(card.soulHarvestRecasts??0)+1;
   const cleanCard: CardInstance = { instanceId:card.instanceId, cardId:card.cardId,
     ...(recasts>=harvestCastLimit(card.cardId) ? {soulHarvestSpent:true} : {soulHarvestRecasts:recasts}),
@@ -1577,6 +1586,7 @@ export function getHydraGraveChoiceCandidates(state: GameState, playerId: Player
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
   const mode=state.pendingBoardKeepChoice;
   if(mode?.playerId===playerId) {
+    if(mode.outcome==='PANSA_MODE')return [...(mode.eligibleInstanceIds??[])];
     if(mode.outcome==='SCOUT_MODE')return [...scoutModes];
     if(mode.outcome==='SCOUT_RESULT')return [];
     if(isDeckOrder(mode.outcome))return deckOrderCards(mode.privateCards??[],mode.outcome).map(c=>c.instanceId);
@@ -1630,6 +1640,11 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(pending.outcome==='PANSA_MODE'||pending.outcome==='PANSA_EXILE'){
+    resolvePansaPayment(draft,action.playerId,choices,events);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if(pending.outcome==='SCOUT_MODE'||pending.outcome==='SCOUT_RESULT'){
     delete draft.pendingBoardKeepChoice;
     if(pending.outcome==='SCOUT_MODE')draft.pendingBoardKeepChoice={...pending,outcome:'SCOUT_RESULT',limit:0,

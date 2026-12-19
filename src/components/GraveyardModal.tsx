@@ -1,3 +1,4 @@
+import {GIANT_PANSA,PANSA_SEED,PANSA_GROWTH} from '@/engine/pansaGrove';
 import {harvestCastLimit} from '@/engine/batchNineteen';
 import { canCastSoulHarvest } from '@/engine/validation';
 import { getSoulHarvestProgress, soulHarvestThreshold } from '@/engine/soulHarvest';
@@ -96,17 +97,19 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
                     ? getSoulHarvestProgress(cardInst, soulHarvestThreshold(findCardDef)) : undefined;
                   const castsLeft=harvestCastLimit(cardInst.cardId)-(cardInst.soulHarvestRecasts??0);
                   const corpsecraft=playerId==='player'?(findCardDef(cardInst.cardId)?.corpsecraftRecast??0):0;
-                  const castable = !!onSoulHarvest && (!!progress?.ready||corpsecraft>0) &&
+                  const isPansa=playerId==='player'&&cardInst.cardId===GIANT_PANSA;
+                  const castable = !!onSoulHarvest && (!!progress?.ready||corpsecraft>0||isPansa) &&
                     canCastSoulHarvest(gameState,'player',cardInst.instanceId);
                   return (
                   <div key={cardInst.instanceId} className="relative flex flex-col items-center gap-1">
-                    <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold||corpsecraft>0} />
+                    <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold||corpsecraft>0||cardInst.cardId===PANSA_SEED||cardInst.cardId===GIANT_PANSA} />
                     <span className="text-[10px] font-bold text-purple-200/80">
                       #{ordered.length - idx}
                     </span>
-                    {(progress||corpsecraft>0) && <>
+                    {cardInst.cardId===PANSA_SEED && <span className="text-xs text-lime-100">{t('เติบโต','Growth')} {cardInst.pansaGrowth??0}/{PANSA_GROWTH}</span>}
+                    {(progress||corpsecraft>0||isPansa) && <>
                       <span aria-live="polite" className="text-xs font-semibold text-purple-100">
-                        {progress?`Soul Harvest ${progress.souls}/${progress.required}`:`Corpsecraft (${corpsecraft})`}
+                        {progress?`Soul Harvest ${progress.souls}/${progress.required}`:isPansa?t('มานาเขียว 12','12 Green mana'):`Corpsecraft (${corpsecraft})`}
                         {progress && harvestCastLimit(cardInst.cardId)>1 && ` • ${t(`เหลือ ${castsLeft} ครั้ง`,`${castsLeft} casts left`)}`}
                       </span>
                       <button type="button" disabled={!castable}

@@ -1,0 +1,140 @@
+[
+  {
+    "id": "ccr-green-100",
+    "name": "เอลฟ์ผู้ปลูกผ่า",
+    "nameEn": "Giantseed Planter",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "ccr-green-103",
+        "count": 3
+      }
+    ],
+    "description": "ETB: เพิ่มเมล็ดต้นไม้ยักษ์ 3 ใบในสุสานเรา",
+    "descriptionEn": "ETB: Add 3 Giant Tree Seeds to your graveyard.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "attack": 6,
+    "health": 6
+  },
+  {
+    "id": "ccr-green-103",
+    "name": "เมล็ดต้นไม้ยักษ์",
+    "nameEn": "Giant Tree Seed",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "โทเคนสุสาน • เมื่อได้รับปุ๋ยสะสมครบ 8 ขณะอยู่ในสุสาน จะกลายเป็นพรรษายักษ์",
+    "descriptionEn": "Graveyard token. After you gain 8 Fertilizer while it is in your graveyard, it becomes Giant Pansa.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "graveyardOnly": true
+  },
+  {
+    "id": "ccr-green-104",
+    "name": "พรรษายักษ์",
+    "nameEn": "Giant Pansa",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Wall / Reach • สามารถจ่ายมานาเขียว 12 เพื่อร่ายจากสุสาน",
+    "descriptionEn": "Wall / Reach • You may pay 12 Green mana to cast this from your graveyard.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "attack": 6,
+    "health": 12
+  },
+  {
+    "id": "ccr-green-148",
+    "name": "เขตป่าไม้โบราณ",
+    "nameEn": "Sanctuary of the Ancient Grove",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PANSA_GROVE"
+      }
+    ],
+    "description": "เรียกพรรษายักษ์ 1 ตัว เลือกจ่ายเพิ่มได้ 3 แบบไม่ซ้ำ: ปุ๋ย / HP / นำการ์ดในสุสานออกจากเกม เริ่ม 12 หน่วย ราคาถัดไป ×2 ทุกครั้ง",
+    "descriptionEn": "Summon 1 Giant Pansa. You may pay additional Fertilizer, hero HP, or cards exiled from your graveyard once each for one more Pansa per payment. Prices start at 12 and double after each payment.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    }
+  }
+]
