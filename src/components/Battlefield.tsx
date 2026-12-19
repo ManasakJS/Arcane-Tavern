@@ -455,7 +455,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           const isFlank = isFlankSlot(idx);
           const isCenter = isCenterSlot(idx);
           const isTitanLocked = board.some(creature => creature?.titanLockedSlot === idx);
-          const isCenterLocked = isTitanLocked || (isCenter && gameState.players[ownerId].centerLockedThroughTurn !== undefined);
+          const isCitadelLocked=gameState.players[ownerId].slotLockedThroughTurn?.[idx]!==undefined;
+          const isCenterLocked = isTitanLocked || isCitadelLocked || (isCenter && gameState.players[ownerId].centerLockedThroughTurn !== undefined);
           const isDragHoveredEmpty =
             !isCenterLocked &&
             isPlayerRow &&
@@ -869,7 +870,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               {/* Subtle Flank / Center Rune Badge */}
               {isCenterLocked ? (
                 <span role="status" className="rounded border border-cyan-300/70 bg-sky-950/90 px-1 text-center text-[9px] font-bold text-cyan-100">
-                  {isTitanLocked ? t('ไททันล็อกช่องนี้', 'TITAN LOCKED') : t('ช่องกลางปิดชั่วคราว', 'CENTER LOCKED')}
+                  {isTitanLocked ? t('ไททันล็อกช่องนี้', 'TITAN LOCKED') : isCitadelLocked?t('ช่องถูกล็อกชั่วคราว','SLOT SEALED'):t('ช่องกลางปิดชั่วคราว', 'CENTER LOCKED')}
                 </span>
               ) : isDragHoveredEmpty ? (
                 <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">

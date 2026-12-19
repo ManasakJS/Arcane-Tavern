@@ -1,3 +1,4 @@
+import {citadelReserves} from './citadelOrders';
 import {greenGraveCreatures} from './sporeCycle';
 import { chooseFreeBoardSlot } from './effects';
 import { batchNineGraveCards, batchNineHandCards, printedCost } from './batchNineChoices';
@@ -586,6 +587,11 @@ export function canPlayCard(
   if(getCardDef(card.cardId).effects.some(e=>e.type==='INFECTION_EXILE') &&
     (greenGraveCreatures(state,playerId).length<8 || !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.infectionThreshold)))
     return {valid:false,reason:'ต้องมีครีเชอร์เขียวล้วน 8 ใบในสุสาน และการ์ด Infection ในมือ',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='YELLOW_CHOICE'&&e.mode==='RESERVE')&&citadelReserves(state,playerId).length<2)
+    return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเราที่ Tap อย่างน้อย 2 ตัว',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='MIDAS_REDEPLOY') &&
+    (getBoardMinions(player).length<2 || getFreeBoardSlots(player).length<1))
+    return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเรา 2 ตัวและช่องว่างอย่างน้อย 1 ช่อง',requiresTarget:false};
   const mode=getCardDef(card.cardId).effects.find(e=>e.type==='BATCH_NINE_HAND');
   if(mode?.type==='BATCH_NINE_HAND' && !batchNineHandCards(state,playerId,mode.mode,instanceId).length)
     return {valid:false,reason:'ไม่มีการ์ดในมือที่ตรงเงื่อนไข',requiresTarget:false};

@@ -1,3 +1,4 @@
+import {CITADEL_SLOT_PREFIX,citadelSealSlots} from './citadelOrders';
 import {batchNineGraveCards,batchNineHandCards,isBatchNineHand,printedCost} from './batchNineChoices';
 import {chooseNightmare} from './nightmare';
 import {timeId} from './grayTimeWave';
@@ -2734,6 +2735,8 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(p.outcome==='CITADEL_LOCK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:citadelSealSlots(state,'ai').slice(0,2).map(s=>CITADEL_SLOT_PREFIX+s)};
+    if(p.outcome==='CITADEL_TRIBUTE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(b)-printedCost(a)).slice(0,2).map(c=>c.instanceId)};
     if(p.outcome==='INFECTION_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,8).map(c=>c.instanceId)};
     if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'){
       const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));

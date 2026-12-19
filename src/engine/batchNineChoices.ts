@@ -1,12 +1,14 @@
+import {citadelFallen} from './citadelOrders';
 import {greenGraveCreatures} from './sporeCycle';
 import { findCardDef } from './cardRegistry';
 import { getBoardMinions } from './positioning';
 import type { CardInstance, GameState, PlayerId } from './types';
 
-export const isBatchNineGrave = (mode: string) => mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE';
+export const isBatchNineGrave = (mode: string) => mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE' || mode==='CITADEL_TRIBUTE';
 export const isBatchNineHand = (mode: string) => mode === 'BURY_SOUL' || mode === 'BLUE_REPRICE';
 export const printedCost = (card: CardInstance) => findCardDef(card.cardId)?.cost ?? 0;
 export function batchNineGraveCards(state: GameState, side: PlayerId, mode: string) {
+  if(mode==='CITADEL_TRIBUTE')return citadelFallen(state,side);
   if(mode==='INFECTION_GRAVE')return greenGraveCreatures(state,side);
   return state.players[side].graveyard.filter(c => {
     const def = findCardDef(c.cardId);

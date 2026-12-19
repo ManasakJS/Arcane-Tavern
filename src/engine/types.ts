@@ -280,6 +280,8 @@ export type CardEffect =
   | { type: 'BUFF_SOURCE'; attack: number; health: number }
   | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS'; repeatOnOwnerTurns?: true; replaceSameCard?: true }
   | { type: 'SCHOOL_BLADE'; mode:'WATER'|'ICE'|'DUAL' }
+  | { type: 'YELLOW_REINFORCEMENT'; mode:'WAR'|'FORT' }
+  | { type: 'YELLOW_CHOICE'; mode:'TRIBUTE'|'RESERVE'|'LOCK' }
   | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
   | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
   | { type: 'INFECTION_EXILE' | 'OCEAN_DIVE_CHOICE' | 'SEABED_MILL' | 'RAINSTORM_TICK' }
@@ -587,7 +589,7 @@ export interface CreatureDeathReaction {
 export type SelectedCreatureRef = Extract<TargetRef, { kind: 'MINION' }>;
 export type PerCreatureEffect =
   | Extract<CardEffect, { type: 'DAMAGE' | 'HEAL_TARGET' | 'APPLY_STATUS' |
-        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
+        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'COMBAT_HEALTH_BUFF' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
   | (Extract<CardEffect, { type: 'REDUCE_ATTACK' }> & { target?: never })
   | (Extract<CardEffect, { type: 'GAIN_ARMOR' }> & { target: 'TARGET' });
 
@@ -820,7 +822,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'SWAP_TWO_HEALTH';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH';
   graveCost?: number;
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
@@ -1059,6 +1061,7 @@ export interface PlayerState {
   frostStoneReward?: { turn: number; spentBefore: number; temporary: number; rewards: number };
   flaskBlueThisTurn?: number;
   centerLockedThroughTurn?: number;
+  slotLockedThroughTurn?: Partial<Record<number,number>>;
   /** Set only while resolving a Titan's overwritten creature's death. */
   titanReservedSlot?: number;
   evangelineCostTurns?: number[];

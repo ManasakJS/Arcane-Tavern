@@ -1,3 +1,4 @@
+import {CITADEL_SOLDIER,citadelFallen,citadelReserves,citadelSealSlots} from './citadelOrders';
 import {triggerPredators} from './predator';
 import {addInfection,greenGraveCreatures,pickSeabedMill,SPORE_HEART_ID,SPORE_BLOOM_ID,BLOOD_SAPLING_ID} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates } from './batchNineChoices';
@@ -1585,6 +1586,31 @@ export function resolveEffects(
       case 'MIDAS_RAID':
         armMidasRaid(draft,sourcePlayerId,effect.turns,effect.count);
         break;
+      case 'YELLOW_REINFORCEMENT': {
+        const initial=new Set(getBoardMinions(player).map(m=>m.instanceId));
+        resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,
+          [{type:'SUMMON_TOKEN',tokenCardId:CITADEL_SOLDIER,count:4}]);
+        const newcomers=getBoardMinions(player).filter(m=>m.cardId===CITADEL_SOLDIER&&!initial.has(m.instanceId));
+        if(effect.mode==='WAR'){
+          if(newcomers.length<4)gainResource(draft,sourcePlayerId,'YELLOW',2*(4-newcomers.length),cardDef.id,events);
+        } else {
+          const limit=Math.min(newcomers.length,Math.floor(player.resources.YELLOW/2));
+          if(limit>0)draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
+            casterCardId:cardDef.id,outcome:'CITADEL_FORT',limit,eligibleInstanceIds:newcomers.map(c=>c.instanceId)};
+          syncActiveClockPlayer(draft);
+        }
+        break;
+      }
+      case 'YELLOW_CHOICE': {
+        const option=effect.mode==='TRIBUTE'?citadelFallen(draft,sourcePlayerId):
+          effect.mode==='RESERVE'?citadelReserves(draft,sourcePlayerId):citadelSealSlots(draft,sourcePlayerId);
+        if(!option.length)break;
+        const outcome=effect.mode==='TRIBUTE'?'CITADEL_TRIBUTE':effect.mode==='RESERVE'?'CITADEL_RESERVE':'CITADEL_LOCK';
+        draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,limit:2,
+          casterCardId:cardDef.id,outcome,...(effect.mode!=='TRIBUTE'&&{casterMustMaximize:true as const})};
+        syncActiveClockPlayer(draft);
+        break;
+      }
       case 'MIDAS_REDEPLOY': {
         if (!hasMidasRedeploySpace(draft,sourcePlayerId)) break;
         draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
@@ -5209,6 +5235,11 @@ export function startTurn(
     else delete draft.searingCenterAuras;
   }
   for (const side of Object.values(draft.players)) {
+    if(side.slotLockedThroughTurn){
+      const surviving=Object.entries(side.slotLockedThroughTurn).filter(([,through])=>through!==undefined&&through>=draft.turnNumber);
+      if(surviving.length)side.slotLockedThroughTurn=Object.fromEntries(surviving);
+      else delete side.slotLockedThroughTurn;
+    }
     if (side.centerLockedThroughTurn !== undefined && side.centerLockedThroughTurn < draft.turnNumber) {
       delete side.centerLockedThroughTurn;
     }

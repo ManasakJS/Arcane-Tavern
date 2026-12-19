@@ -1,3 +1,4 @@
+import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
 import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
 import { canCastSoulHarvest } from './validation';
@@ -1511,6 +1512,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
   if (pending.outcome === 'SWAP_TWO_HEALTH') return healthSwapCandidates(state);
+  if (pending.outcome==='CITADEL_RESERVE')return citadelReserves(state,playerId);
   if (pending.outcome === 'EXCALIBUR_CHOICE') {
     return getBoardMinions(state.players[getOpponentId(pending.casterId)])
       .filter(minion => findCardDef(minion.cardId)?.rarity === 'LEGENDARY');
@@ -1537,6 +1539,7 @@ export function getHydraGraveChoiceCandidates(state: GameState, playerId: Player
 
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
   const mode=state.pendingBoardKeepChoice;
+  if(mode?.outcome==='CITADEL_LOCK'&&mode.playerId===playerId)return citadelSealSlots(state,playerId).map(s=>CITADEL_SLOT_PREFIX+s);
   if(mode && isBatchNineGrave(mode.outcome) && mode.playerId===playerId)
     return batchNineGraveCards(state,playerId,mode.outcome).map(c=>c.instanceId);
   if(state.pendingBoardKeepChoice?.outcome==='HYDRA_GRAVE')
@@ -1609,8 +1612,43 @@ function handleResolveBoardKeepChoice(
         const def=getCardDef(id);
         resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
       }else if(pending.outcome==='INFECTION_GRAVE')addInfection(p.hand,8);
+      else if(pending.outcome==='CITADEL_TRIBUTE'){
+        const armor=removed.reduce((sum,c)=>sum+printedCost(c),0);
+        if(armor>0)gainArmor(draft,action.playerId,{kind:'HERO',playerId:action.playerId},armor,events);
+      }
       else gainResource(draft,action.playerId,'BLACK',removed.length+(removed.length===3?1:0),id,events);
     }
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='CITADEL_FORT'||pending.outcome==='CITADEL_RESERVE'||pending.outcome==='CITADEL_LOCK'){
+    const side=action.playerId,owner=draft.players[side];
+    delete draft.pendingBoardKeepChoice;
+    if(pending.outcome==='CITADEL_LOCK'){
+      const enemy=draft.players[getOpponentId(side)];
+      const expires=draft.turnNumber+(draft.activePlayer===side?1:0);
+      const locks={...enemy.slotLockedThroughTurn};
+      for(const id of choices)locks[Number(id.slice(CITADEL_SLOT_PREFIX.length))]=expires;
+      if(choices.length)enemy.slotLockedThroughTurn=locks;
+    }else if(pending.outcome==='CITADEL_FORT'){
+      const cost=choices.length*2;
+      if(cost>owner.resources.YELLOW)throw new Error('Not enough Scrap for the chosen reinforcements');
+      if(cost)spendSupplementalResource(draft,side,'YELLOW',cost,events);
+      for(const id of choices){
+        const m=owner.board.find(c=>c?.instanceId===id);
+        if(m)buffCreature(draft,m,1,1,false,undefined,events);
+      }
+    }else{
+      if(choices.length!==2)throw new Error('Choose two tapped friendly creatures');
+      for(const id of choices)bounceCreature(draft,id,events);
+      const def=getCardDef(pending.casterCardId!);
+      resolveEffects(draft,side,def,pending.sourceInstanceId,undefined,events,0,
+        [{type:'SUMMON_TOKEN',tokenCardId:HEAVY_SHIELD,count:2}]);
+    }
+    resolveDeaths(draft,events);
+    checkHeroDeath(draft,events);
+    if(draft.phase==='PLAYING'&&!draft.pendingBoardKeepChoice&&!draft.pendingDrawHandChoice&&draft.turnStep==='COMBAT_TRICKS')
+      advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);
     return {state:draft,events};
   }
@@ -1849,7 +1887,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT'
+    const ids = pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});

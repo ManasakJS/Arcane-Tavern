@@ -1,0 +1,181 @@
+[
+  {
+    "id": "ccr-yellow-010",
+    "name": "พลโล่หนัก",
+    "nameEn": "Heavy Shieldbearer",
+    "cost": 2,
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Wall • สึกหรอ (0/−2)",
+    "descriptionEn": "Wall • Wear (0/−2).",
+    "effects": [],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [
+      "WALL"
+    ],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    },
+    "attack": 1,
+    "health": 6,
+    "baseArmor": 0,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -2
+    }
+  },
+  {
+    "id": "ccr-yellow-104",
+    "name": "สดุดีวีรชนผู้ล่วงลับ",
+    "nameEn": "Tribute to the Fallen",
+    "cost": 8,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ในสุสานเราสูงสุด 2 ใบนำออกจากเกม รับเกราะให้ฮีโร่เท่าค่าร่ายรวม",
+    "descriptionEn": "Exile up to two creatures from your graveyard. Your hero gains armor equal to their total printed cost.",
+    "effects": [
+      {
+        "type": "YELLOW_CHOICE",
+        "mode": "TRIBUTE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
+  },
+  {
+    "id": "ccr-yellow-108",
+    "name": "กองหนุนจากป้อมปราการ",
+    "nameEn": "Fortress Reinforcements",
+    "cost": 8,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เรียกทหาร 2/2 สูงสุด 4 ตัว แล้วเลือกจ่ายทรัพยากรเหลือง 2 ต่อตัวที่เลือก เพื่อให้ทหารที่เพิ่งเรียกได้ +1/+1 ถาวร",
+    "descriptionEn": "Summon up to four 2/2 Soldiers. Optionally pay two Scrap per newly summoned Soldier to give it +1/+1 permanently.",
+    "effects": [
+      {
+        "type": "YELLOW_REINFORCEMENT",
+        "mode": "FORT"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
+  },
+  {
+    "id": "ccr-yellow-109",
+    "name": "ระดมพลแนวหลัง",
+    "nameEn": "Rear Guard Muster",
+    "cost": 7,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำครีเชอร์ฝ่ายเราที่ Tap กลับขึ้นมือ 2 ตัว แล้วเรียกพลโล่หนัก 2 ตัวในสภาพ Untap",
+    "descriptionEn": "Return two tapped friendly creatures to hand, then summon two untapped Heavy Shieldbearers.",
+    "effects": [
+      {
+        "type": "YELLOW_CHOICE",
+        "mode": "RESERVE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 7
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
+  },
+  {
+    "id": "ccr-yellow-110",
+    "name": "คำสั่งปิดช่องโหว่",
+    "nameEn": "Seal the Breach",
+    "cost": 4,
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "เลือกช่องว่างฝั่งตรงข้ามสูงสุด 2 ช่อง ล็อกจนถึงเริ่มเทิร์นถัดไปของเรา ถ้าไม่มีช่องว่าง เวทไม่เกิดผล",
+    "descriptionEn": "Lock up to two empty enemy slots until your next turn begins. If there are no empty slots, the spell has no effect.",
+    "effects": [
+      {
+        "type": "YELLOW_CHOICE",
+        "mode": "LOCK"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
+  }
+]

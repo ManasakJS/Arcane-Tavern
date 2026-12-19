@@ -78,38 +78,36 @@
   {
     "id": "glo-ctl-yel-03",
     "name": "สลับเวรยาม",
-    "nameEn": "สลับเวรยาม",
-    "cost": 1,
-    "manaCost": {
-      "colored": {
-        "YELLOW": 1
-      },
-      "generic": 0
-    },
+    "nameEn": "Rotate the Watch",
+    "cost": 2,
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 2 ตัว แล้วย้ายทีละตัวไปช่องว่างฝั่งเรา ไม่เปิด ETB ซ้ำและคงสถานะเดิม",
+    "descriptionEn": "Choose two friendly creatures and move each to an empty friendly slot. Preserve statuses; no ETB.",
+    "effects": [
+      {
+        "type": "MIDAS_REDEPLOY"
+      }
+    ],
+    "targetRequirement": "NONE",
     "color": "YELLOW",
     "colors": [
       "YELLOW"
     ],
-    "rarity": "COMMON",
-    "description": "ย้ายครีเชอร์ฝ่ายเรา 1 ตัวไปช่องว่างใดก็ได้ในฝั่งเรา ไม่เปิด ETB และไม่ล้างสถานะ",
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
     "collectible": true,
+    "keywords": [],
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
-      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
-    },
-    "type": "SORCERY",
-    "targetRequirement": "FRIENDLY_MINION",
-    "effects": [
-      {
-        "type": "MOVE_CREATURE_ADJACENT",
-        "armor": 0,
-        "anyEmptySlot": true
-      }
-    ],
-    "keywords": [],
-    "descriptionEn": "Move an allied creature to any empty slot on your side without triggering ETB or clearing statuses."
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
   },
   {
     "id": "glo-ctl-yel-04",
@@ -154,74 +152,74 @@
   {
     "id": "glo-ctl-yel-05",
     "name": "แถวโล่ประสาน",
-    "nameEn": "แถวโล่ประสาน",
+    "nameEn": "Interlocking Shields",
     "cost": 3,
+    "rarity": "RARE",
+    "type": "INSTANT",
+    "description": "Wall ฝ่ายเราทุกตัวได้ +0/+2 ถาวร ถ้ายืนติด Wall ฝ่ายเราอีกตัว ได้ +0/+3 แทน (ไม่ซ้อนตามจำนวนเพื่อนบ้าน)",
+    "descriptionEn": "Your Walls permanently gain +0/+2. Walls adjacent to another friendly Wall gain +0/+3 instead, once per Wall.",
+    "effects": [
+      {
+        "type": "BUFF_WALL_FORMATION",
+        "normal": 2,
+        "adjacent": 3
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
     "manaCost": {
       "colored": {
         "YELLOW": 3
       },
       "generic": 0
     },
-    "color": "YELLOW",
-    "colors": [
-      "YELLOW"
-    ],
-    "rarity": "RARE",
-    "description": "Wall ฝ่ายเราทุกตัวได้ +0/+3 ถาวร หากยืนติด Wall ฝ่ายเราอีกตัว ได้ +0/+4 แทน",
     "collectible": true,
+    "keywords": [],
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
-      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
-    },
-    "type": "INSTANT",
-    "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "BUFF_WALL_FORMATION",
-        "normal": 3,
-        "adjacent": 4
-      }
-    ],
-    "keywords": [],
-    "descriptionEn": "Your Walls permanently get +0/+3. A Wall adjacent to another allied Wall gets +0/+4 instead."
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
   },
   {
     "id": "glo-ctl-yel-06",
     "name": "ยุทธวิธีช่องกลาง",
-    "nameEn": "ยุทธวิธีช่องกลาง",
+    "nameEn": "Centerline Tactics",
     "cost": 2,
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ +0/+4 ถาวร ถ้าอยู่ช่อง Center ให้ +0/+7 แทน",
+    "descriptionEn": "Give one friendly creature +0/+4 permanently, or +0/+7 if it occupies Center.",
+    "effects": [
+      {
+        "type": "BUFF_CENTER_HP",
+        "normal": 4,
+        "center": 7
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
     "manaCost": {
       "colored": {
         "YELLOW": 2
       },
       "generic": 0
     },
-    "color": "YELLOW",
-    "colors": [
-      "YELLOW"
-    ],
-    "rarity": "COMMON",
-    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ +0/+3 ถาวร ถ้าอยู่ช่อง Center ให้ +0/+6 แทน",
     "collectible": true,
+    "keywords": [],
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
-      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
-    },
-    "type": "SORCERY",
-    "targetRequirement": "FRIENDLY_MINION",
-    "effects": [
-      {
-        "type": "BUFF_CENTER_HP",
-        "normal": 3,
-        "center": 6
-      }
-    ],
-    "keywords": [],
-    "descriptionEn": "One friendly creature permanently gets +0/+3, or +0/+6 if in the Center."
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
   },
   {
     "id": "glo-ctl-yel-07",
@@ -391,40 +389,46 @@
   {
     "id": "glo-ctl-yel-11",
     "name": "ยื้อแนวกำแพง",
-    "nameEn": "ยื้อแนวกำแพง",
-    "cost": 1,
-    "manaCost": {
-      "colored": {
-        "YELLOW": 1
-      },
-      "generic": 0
-    },
+    "nameEn": "Hold the Rampart",
+    "cost": 4,
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "Combat Tricks: เลือกตัวบล็อกฝ่ายเรา 1–2 ตัว ให้ +0/+5 จนจบการต่อสู้",
+    "descriptionEn": "Combat Tricks: Give one or two of your declared blockers +0/+5 until combat ends.",
+    "effects": [],
+    "targetRequirement": "FRIENDLY_MINION",
     "color": "YELLOW",
     "colors": [
       "YELLOW"
     ],
-    "rarity": "EPIC",
-    "description": "Combat Tricks: ตัวบล็อกฝ่ายเรา 1 ตัวได้ +0/+3 จนจบการต่อสู้ การ์ดนี้ไม่เพิ่ม ATK",
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
     "collectible": true,
+    "keywords": [],
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
-      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
     },
-    "type": "INSTANT",
-    "targetRequirement": "FRIENDLY_MINION",
-    "effects": [
-      {
-        "type": "COMBAT_HEALTH_BUFF",
-        "amount": 3
-      }
-    ],
-    "keywords": [],
+    "castWindow": "COMBAT_TRICKS",
     "creatureTargetFilter": {
       "declaredBlocker": true
     },
-    "castWindow": "COMBAT_TRICKS"
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 2,
+      "effects": [
+        {
+          "type": "COMBAT_HEALTH_BUFF",
+          "amount": 5
+        }
+      ]
+    }
   },
   {
     "id": "glo-ctl-yel-12",
@@ -5399,38 +5403,37 @@
   {
     "id": "glo-yel-030",
     "name": "สงครามเต็มรูปแบบ",
-    "nameEn": "สงครามเต็มรูปแบบ",
+    "nameEn": "Full Mobilization",
     "cost": 8,
-    "manaCost": {
-      "colored": {
-        "YELLOW": 1
-      },
-      "generic": 7
-    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เรียกทหาร 2/2 จำนวน 4 ตัว ตัวที่ลงไม่พอให้ทรัพยากรเหลือง 2 ต่อหนึ่งตัว",
+    "descriptionEn": "Summon four 2/2 Soldiers. Gain two Scrap for every Soldier that couldn't be summoned.",
+    "effects": [
+      {
+        "type": "YELLOW_REINFORCEMENT",
+        "mode": "WAR"
+      }
+    ],
+    "targetRequirement": "NONE",
     "color": "YELLOW",
     "colors": [
       "YELLOW"
     ],
-    "rarity": "EPIC",
-    "description": "เรียกโทเคนทหาร 2/2 ตามจำนวนครีเชอร์ฝ่ายเราในสนาม สูงสุด 4 ตัว",
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
     "collectible": true,
+    "keywords": [],
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
-      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
-    },
-    "type": "SORCERY",
-    "targetRequirement": "NONE",
-    "keywords": [],
-    "effects": [
-      {
-        "type": "SUMMON_TOKEN",
-        "tokenCardId": "glo-tok-yel-soldier",
-        "count": 4,
-        "scaleByFriendlyBoard": true
-      }
-    ]
+      "bgGradient": "linear-gradient(145deg,#513119,#201521)"
+    }
   },
   {
     "id": "glo-grn-001",

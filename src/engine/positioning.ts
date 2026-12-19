@@ -47,7 +47,7 @@ export function isTitanSlotLocked(player: PlayerState, slotIndex: number): boole
 
 export function isBoardSlotOpen(player: PlayerState, slotIndex: number): boolean {
   return Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < MAX_CREATURE_SLOTS &&
-    player.titanReservedSlot !== slotIndex && !isTitanSlotLocked(player, slotIndex) &&
+    player.titanReservedSlot !== slotIndex && !isTitanSlotLocked(player, slotIndex) && player.slotLockedThroughTurn?.[slotIndex]===undefined &&
     !(isCenterSlot(slotIndex) && player.centerLockedThroughTurn !== undefined);
 }
 

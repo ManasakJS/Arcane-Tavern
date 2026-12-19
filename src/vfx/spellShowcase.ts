@@ -202,6 +202,24 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0,scale:.55,seed:spellSeed(cast.id)});
     return cues;
   }
+  if(['ccr-yellow-104','ccr-yellow-108','ccr-yellow-109','ccr-yellow-110','glo-yel-030','glo-ctl-yel-03','glo-ctl-yel-05','glo-ctl-yel-06','glo-ctl-yel-11'].includes(card.id)){
+    const enemy=card.id==='ccr-yellow-110',tribute=card.id==='ccr-yellow-104';
+    const at=(cast.target&&anchors.target(cast.target))??(tribute?anchors.hero(cast.playerId):anchors.board(enemy?otherSide(cast.playerId):cast.playerId))??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const style:SpellCue={kind:(enemy||card.id==='glo-ctl-yel-05')?'wave':(tribute||card.id==='glo-ctl-yel-11')?'shield':'ritual',cardId:card.id,at,
+      width:'width' in at?Number(at.width):180,motif:tribute?'light':'steel',
+      glow:enemy?'#a66b30':'#ecae48',accent:'#ffdd83',core:'#fff4cb',signature:enemy?'bind':(tribute||card.id==='glo-ctl-yel-11')?'ward':'invoke',
+      delay:0,scale:1.06,seed:spellSeed(cast.id)};
+    const subjects=batch.flatMap(e=>{
+      if(e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId&&['ccr-yellow-108','glo-yel-030'].includes(card.id))
+        return [{at:anchors.slot?.(e.playerId,e.slotIndex),id:e.id}];
+      if(e.type==='MINION_BUFFED'&&e.playerId===cast.playerId&&card.id==='glo-ctl-yel-11'&&e.healthDelta===5)
+        return [{at:anchors.target({kind:'MINION',instanceId:e.targetInstanceId}),id:e.id}];
+      return [];
+    }).slice(0,4);
+    return [style,...subjects.flatMap((x,i)=>x.at?[{...style,at:x.at,kind:'shield' as const,signature:'ward' as const,
+      delay:120+i*80,scale:.78,seed:spellSeed(x.id)}]:[])];
+  }
   if(['ccr-blue-033','ccr-blue-034','ccr-blue-059'].includes(card.id)){
     const at=(cast.target&&anchors.target(cast.target))??anchors.hero(cast.playerId);
     if(!at)return [];

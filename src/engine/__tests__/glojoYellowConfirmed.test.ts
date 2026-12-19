@@ -29,12 +29,12 @@ describe('GLOJO Yellow confirmations',()=>{
   const a=creature(s,'player','a',3,'ex-neutral-025'),b=creature(s,'player','b',2,'ex-neutral-025');
   const c=creature(s,'player','c',5,'ex-neutral-025');creature(s,'player','not-wall',6);
   const buffed=play(s,{target:ref('a')});
-  expect(buffed.players.player.board[3]?.maxHealth).toBe(a.maxHealth+6);
+  expect(buffed.players.player.board[3]?.maxHealth).toBe(a.maxHealth+7);
   buffed.players.player.hand=[{cardId:'glo-ctl-yel-05',instanceId:'spell'}];
   const formation=play(buffed); cleanupEndOfTurn(formation,[],'player');
   expect(formation.players.player.board[3]?.maxHealth).toBe(a.maxHealth+10);
-  expect(formation.players.player.board[2]?.maxHealth).toBe(b.maxHealth+4);
-  expect(formation.players.player.board[5]?.maxHealth).toBe(c.maxHealth+3);
+  expect(formation.players.player.board[2]?.maxHealth).toBe(b.maxHealth+3);
+  expect(formation.players.player.board[5]?.maxHealth).toBe(c.maxHealth+2);
  });
  it('uses one shield mode selected by target',()=>{
   const s=setup('glo-ctl-yel-01'),wall=creature(s,'player','wall',3,'ex-neutral-025');

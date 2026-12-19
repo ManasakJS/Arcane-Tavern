@@ -44,6 +44,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     player.hand.push(practiceCard('dec13-frost-004'));
     player.deck.unshift(practiceCard('dec13-frost-005'),practiceCard('dec13-frost-010'));
   }
+  if(cardId==='ccr-yellow-104')player.graveyard.push(practiceCard('glo-yel-007'),practiceCard('glo-yel-010'),practiceCard('ccr-yellow-010'));
   if(cardId==='ccr-blue-058'){player.hand[0].reservedWaterHeal=7;player.hero.hp=22;}
   if(cardId==='glo-grn-028'||cardId==='ccr-green-110')player.deck.unshift(practiceCard('ccr-green-099'));
   if(cardId==='ccr-green-118'){
@@ -207,6 +208,20 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   }
   if(cardId==='ccr-black-019')state.timeOfDay='NIGHT';
   if(cardId==='ccr-black-061')player.hero.hp=17;
+  if(cardId==='ccr-yellow-109') for(const m of player.board)if(m)m.tapped=true;
+  if(cardId==='glo-ctl-yel-05'){
+    player.board.fill(null);
+    for(const index of [1,2,6]) placeMinionInSlot(state,'player',getCardDef('ccr-yellow-010'),`c${state.nextInstanceNum++}`,index);
+  }
+  if(cardId==='glo-ctl-yel-11'){
+    const defenders=player.board.filter(m=>m!==null);
+    const attackers=state.players.ai.board.filter(m=>m!==null);
+    state.activePlayer='ai';
+    state.turnStep='COMBAT_TRICKS';
+    state.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:attackers.map(m=>m.instanceId),
+      blockers:Object.fromEntries(attackers.map((m,i)=>[m.instanceId,[defenders[i].instanceId]])),
+      blockedSnapshot:Object.fromEntries(attackers.map(m=>[m.instanceId,true])),priorityPlayer:'player',tricksPassedBy:[]};
+  }
   if (cardId==='ccr-yellow-057') player.board.filter(m=>m!==null).forEach(m=>{m.tapped=true;});
   if (cardId==='ccr-black-041') player.hand.push({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`});
   if (cardId==='ccr-green-078') player.deck.unshift({cardId:'ccr-green-147',instanceId:`c${state.nextInstanceNum++}`});
