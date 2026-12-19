@@ -49,7 +49,8 @@ export type StatusKind =
   | 'freeze'
   | 'sleep'
   | 'vulnerable'
-  | 'weakened';
+  | 'weakened'
+  | 'bloodMark';
 
 export interface StatusEffects {
   poison: number;
@@ -66,6 +67,7 @@ export interface StatusEffects {
   vulnerable: number;
   innateVulnerable?: true;
   weakened: number;
+  bloodMark: number;
   bleedingDamage?: number[];
   /** Parallel to bleedingDamage; only the forest spell marks its own stacks. */
   bleedingForestReclaim?: boolean[];
@@ -368,6 +370,9 @@ export type CardEffect =
   | { type: 'SUMMON_WITH_OVERFLOW_ATTACK'; cardId: string; count: number }
   | { type: 'DEBUFF_BLOCKED_ATTACKER'; attack: number }
   | { type: 'RANDOM_BLOOD_VIAL'; maxAmount: number; alwaysSelf?: true }
+  | { type: 'MARK_OPPONENT_HERO'; amount:number }
+  | { type: 'HEAL_COMBAT_SURVIVOR' }
+  | { type: 'GREAT_BLADE_FUEL'; mode:import('./greatBlades').GreatBladeMode }
   | { type: 'UNTAP_MINION' }
   | { type: 'COUNTERSTROKE_BLOCKERS' }
   | { type: 'SCENT_COST_TO_THIRD' }
@@ -614,6 +619,7 @@ export interface MultiCreatureTargets {
   /** For ordered choices wire targets are [required primary, optional secondary], with no holes. */
   sacrificeFirstForHalfBaseStats?: true;
   sacrificeAllSelected?: true;
+  adjacentBonusArmor?: number;
   coordinatedClash?: true;
   orderedRoles?: { primary: CreatureSelectionRole; optional: CreatureSelectionRole };
   /** Ordinary card.effects are executed once; only effects here repeat for each chosen creature. */
@@ -698,6 +704,9 @@ export interface CardDefinition {
   onDamageStatuses?: Partial<Record<StatusKind, number>>;
   positionRule?: PositionRule;
   grantFlankVeteran?: true;
+  sleepsDuringDay?: true;
+  bloodDrainAtNight?: true;
+  endTurnBloodMark?: true;
   harvestGreenDeaths?: true;
   dayBonus?: DayBonus;
   nightBonus?: NightBonus;
@@ -884,6 +893,7 @@ export interface MinionInstance {
   keywords: Keyword[];
   combatHealthBonus?: number;
   counterstrokeAttack?: number;
+  survivedCombatHpDamage?: true;
   cannotFightThroughTurn?: number;
   weakenedThisTurn?: number;
   heldTime?: {timeOfDay:TimeOfDay; throughTurn:number};

@@ -376,7 +376,7 @@ export const CardView: React.FC<CardViewProps> = ({
   const resolvedDescText = resolvedCard ? cardText(locale, resolvedCard).description.trim() : '';
   const resolvedKeywordsCount = (effectiveKeywordsOverride ?? resolvedCard?.keywords ?? []).length;
   const statusSignature = statusesOverride
-    ? `${statusesOverride.poison}:${statusesOverride.bleeding}:${statusesOverride.laceration}:${statusesOverride.burn}:${statusesOverride.wet}:${statusesOverride.freeze}:${statusesOverride.sleep}`
+    ? `${statusesOverride.poison}:${statusesOverride.bleeding}:${statusesOverride.laceration}:${statusesOverride.burn}:${statusesOverride.wet}:${statusesOverride.freeze}:${statusesOverride.sleep}:${statusesOverride.bloodMark??0}`
     : '';
 
   useLayoutEffect(() => {
@@ -443,6 +443,7 @@ export const CardView: React.FC<CardViewProps> = ({
     (statusesOverride.poison > 0 ||
       statusesOverride.bleeding > 0 ||
       statusesOverride.laceration > 0 ||
+      (statusesOverride.bloodMark??0)>0 ||
       statusesOverride.burn > 0 ||
       statusesOverride.wet > 0 ||
       statusesOverride.freeze > 0 ||
@@ -638,6 +639,7 @@ export const CardView: React.FC<CardViewProps> = ({
                   Bleed {statusesOverride.bleeding}
                 </span>
               )}
+              {(statusesOverride.bloodMark??0)>0&&<span className="rounded bg-fuchsia-950 px-1 text-fuchsia-100" title={t('ตราโลหิต','Blood Mark')}>🩸{statusesOverride.bloodMark}</span>}
               {statusesOverride.laceration > 0 && (
                 <span className="px-1.5 py-0.5 rounded bg-amber-800 text-amber-100 text-[9px] font-bold">
                   Lacerate {statusesOverride.laceration}
@@ -866,14 +868,17 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       ? Math.max(0, Math.min(100, Math.round((minion.statuses.burnRemainingMs / BURN_DURATION_MS) * 100)))
       : 0;
   const domeCharges = card.whiteGlassDome ? minion.whiteDomeCharges ?? 0 : undefined;
+  const bloodMarks=minion.statuses.bloodMark??0;
+  const sleepStacks=Math.max(creatureSleepStacks(minion),card.sleepsDuringDay&&gameState?.timeOfDay==='DAY'?1:0);
   const hasAnyStatus =
+    bloodMarks>0||
     minion.statuses.poison > 0 ||
     minion.statuses.bleeding > 0 ||
     minion.statuses.laceration > 0 ||
     minion.statuses.burn > 0 ||
     minion.statuses.wet > 0 ||
     isFrozen(minion.statuses) ||
-    creatureSleepStacks(minion) > 0 ||
+    sleepStacks > 0 ||
     (minion.statuses.vulnerable > 0 || minion.statuses.innateVulnerable) || minion.statuses.weakened > 0 ||
     hasCombatWear;
 
@@ -1044,7 +1049,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                       className="pointer-events-none absolute inset-0 z-10 bg-cyan-400/20 border-2 border-cyan-200/70"
                     />
                   )}
-                  {creatureSleepStacks(minion) > 0 && !isFrozen(minion.statuses) && (
+                  {sleepStacks > 0 && !isFrozen(minion.statuses) && (
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 z-10 bg-indigo-950/35"
@@ -1124,6 +1129,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.bleeding}
                 </span>
               )}
+              {bloodMarks>0&&<span title={t(`ตราโลหิต ${bloodMarks}`,`Blood Mark: ${bloodMarks}`)}
+                 className="px-1 rounded-full bg-fuchsia-950 border border-fuchsia-500 text-fuchsia-200 text-[8px] font-bold">🩸{bloodMarks}</span>}
               {minion.statuses.laceration > 0 && (
                 <span
                   title={t(`Laceration ${minion.statuses.laceration} (ทะลุเกราะต้นเทิร์น)`, `Laceration ${minion.statuses.laceration} (bypasses Armor at turn start)`)}
@@ -1168,13 +1175,13 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze}
                 </span>
               )}
-              {creatureSleepStacks(minion) > 0 && (
+              {sleepStacks > 0 && (
                 <span
-                  title={t(`Sleep ${creatureSleepStacks(minion)} (หลับจากการสลับวัน/คืน — ห้ามโจมตี)`, `Sleep ${creatureSleepStacks(minion)} (Day/Night change; cannot attack)`)}
+                  title={t(`Sleep ${sleepStacks} (หลับจากการสลับวัน/คืน — ห้ามโจมตี)`, `Sleep ${sleepStacks} (Day/Night change; cannot attack)`)}
                   className="px-1 py-0 rounded-full bg-indigo-900/95 border border-indigo-300 text-[8px] font-display font-extrabold text-indigo-100 flex items-center gap-0.5 shadow"
                 >
                   <Clock className="w-2.5 h-2.5 text-indigo-200" />
-                  {creatureSleepStacks(minion)}
+                  {sleepStacks}
                 </span>
               )}
               {(minion.statuses.vulnerable > 0 || minion.statuses.innateVulnerable) && <span title={t("เปราะบาง: รับดาเมจสองเท่า", "Vulnerable: takes double damage")} className="px-1 rounded-full bg-rose-950 text-rose-200 text-[8px]">×2</span>}

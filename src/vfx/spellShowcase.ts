@@ -202,6 +202,22 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0,scale:.55,seed:spellSeed(cast.id)});
     return cues;
   }
+  if (['ccr-blue-096','ccr-blue-097','ccr-blue-103'].includes(card.id)) {
+    const at=anchors.board(otherSide(cast.playerId)) ?? anchors.hero(cast.playerId);
+    if(!at)return [];
+    const styles = [
+      {motif:'water' as const,glow:'#14a0a8',accent:'#79ffe1',core:'#e1fffc'},
+      {motif:'frost' as const,glow:'#686fe4',accent:'#c5e9ff',core:'#f0f7ff'},
+    ];
+    return (card.id==='ccr-blue-103'?styles:[styles[card.id==='ccr-blue-097'?1:0]]).map((style,i)=>({
+      kind:'wave',cardId:card.id,at,width:'width' in at?Number(at.width):280,
+      signature:'surge',impact:'sweep',delay:i*125,scale:1.18,seed:spellSeed(cast.id+i),...style}));
+  }
+  if(card.id==='ccr-black-034'){
+    const at=anchors.hero(otherSide(cast.playerId));
+    if(at)return [{kind:'growth',cardId:card.id,at,glow:'#a81a62',accent:'#ff75ab',core:'#ffdfed',
+      motif:'shadow',signature:'bind',scale:.84,delay:0,seed:spellSeed(cast.id)}];
+  }
   if (card.id==='ccr-blue-035'||card.id==='ccr-blue-098') {
     const at=(cast.target && anchors.target(cast.target)) ?? anchors.board(otherSide(cast.playerId));
     if(at)return [{kind:'growth',cardId:card.id,at,glow:'#589dc8',accent:'#b4e7ff',core:'#effcff',

@@ -15,6 +15,7 @@ export const FROST_BLADE_IDS=[FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWOR
 const ALL_BLADES=new Set<string>(FROST_BLADE_IDS);
 const COMBOS: readonly [string,string,string][]=[
   ['ccr-blue-049','ccr-blue-050','ccr-blue-056'],
+  ['ccr-blue-096','ccr-blue-097','ccr-blue-103'],
   [F(4),F(5),F(6)],['dec12-blue-018',F(10),F(11)],['dec12-blue-019',F(18),F(19)],['dec12-blue-023',F(22),F(23)],
 ];
 export const FROST_COMBO_PARTS=new Set(COMBOS.flatMap(([a,b])=>[a,b]));

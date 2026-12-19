@@ -185,6 +185,12 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     for (const creature of examples) if(creature){creature.statuses.wet=2;creature.statuses.wetTurns=[2,2];}
   }
   if(cardId==='dec13-frost-003')for(const m of player.board)if(m){m.tapped=false;m.summoningSickness=false;}
+  if(['ccr-blue-096','ccr-blue-097','ccr-blue-103'].includes(cardId)){
+    if(cardId!=='ccr-blue-097')for(let n=0;n<6;n++)player.hand.push(practiceCard(FROST_WATER_KNIFE));
+    if(cardId!=='ccr-blue-096')for(let n=0;n<6;n++)player.hand.push(practiceCard(FROST_ICE_KNIFE));
+  }
+  if(cardId==='ccr-black-019')state.timeOfDay='NIGHT';
+  if(cardId==='ccr-black-061')player.hero.hp=17;
   if (cardId==='ccr-yellow-057') player.board.filter(m=>m!==null).forEach(m=>{m.tapped=true;});
   if (cardId==='ccr-black-041') player.hand.push({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`});
   if (cardId==='ccr-green-078') player.deck.unshift({cardId:'ccr-green-147',instanceId:`c${state.nextInstanceNum++}`});

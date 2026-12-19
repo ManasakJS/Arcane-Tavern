@@ -66,6 +66,7 @@ export function createEmptyStatuses(): StatusEffects {
     sleep: 0,
     vulnerable: 0,
     weakened: 0,
+    bloodMark: 0,
   };
 }
 

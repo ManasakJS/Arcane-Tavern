@@ -1,3 +1,4 @@
+import {greatBladePayment} from './greatBlades';
 import { getSoulHarvestProgress, soulHarvestThreshold } from './soulHarvest';
 import {TIME_DRAGON,timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,emberAbilityFlame,emberId,getEmberSpiritFuel} from './redEmber';
@@ -456,7 +457,7 @@ export function isValidMultiCreatureSelection(
       (['player', 'ai'] as const).some(side => chosen.filter(minion => minion.ownerId === side).length > rule.maxPerSide!)) return false;
   if (rule.coordinatedClash && (chosen.filter(minion => minion.ownerId !== playerId).length !== 1 ||
       chosen.some(minion => minion.ownerId === playerId && (minion.tapped || minion.summoningSickness
-        || creatureSleepStacks(minion) > 0 || isFrozen(minion.statuses) || hasKeyword(minion,'WALL',state))))) return false;
+        || creatureSleepStacks(minion) > 0 || (state.timeOfDay==='DAY'&&findCardDef(minion.cardId)?.sleepsDuringDay) || isFrozen(minion.statuses) || hasKeyword(minion,'WALL',state))))) return false;
   if (rule.opposingPair &&
       (chosen.length !== 2 || chosen.filter((minion) => minion.ownerId === playerId).length !== 1)) return false;
   if ((rule.adjacent || rule.sameRow) && chosen.some((minion) => minion.ownerId !== chosen[0].ownerId)) return false;
@@ -601,6 +602,9 @@ export function canPlayCard(
   if(cardDef.id.startsWith('dec12-gray-') && (cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
     return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
 
+  const greatBlade=cardDef.effects.find(e=>e.type==='GREAT_BLADE_FUEL');
+  if (greatBlade && !greatBladePayment(player.hand,greatBlade.mode))
+    return {valid:false,reason:'มีดบนมือไม่ครบตามเงื่อนไข',requiresTarget:false};
   if (cardDef.effects.some(e=>e.type==='BURY_HAND_CREATURE') && !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.type==='CREATURE'))
     return {valid:false,reason:'ต้องมีครีเชอร์บนมือเพื่อส่งลงสุสาน',requiresTarget:false};
   if (cardDef.boardSlotPair?.scope === 'TAPPED_FIELD' && !getBoardSlotPairOptions(playerId,cardDef.boardSlotPair,state).length)
@@ -1216,7 +1220,7 @@ export function canAttackCreature(
       reason: 'ยูนิตถูกแช่แข็ง (Freeze) ไม่สามารถโจมตีได้',
     };
   }
-  if (creatureSleepStacks(minion) > 0) {
+  if (creatureSleepStacks(minion) > 0 || state.timeOfDay==='DAY' && findCardDef(minion.cardId)?.sleepsDuringDay) {
     return {
       valid: false,
       reason: 'ยูนิตกำลังหลับ (Sleep) จากการเปลี่ยนกลางวัน/กลางคืน ไม่สามารถโจมตีได้',

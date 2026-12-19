@@ -1,3 +1,4 @@
+import {greatBladePayment} from './greatBlades';
 import { awardSoulsForCreatureDeaths, soulHarvestThreshold } from './soulHarvest';
 import {SKELETON_KING_ID,royalTargets} from './skeletonKing';
 import {TIME_DRAGON,timeAct,timeAfterPug,timeBeforeStart,timeManaSpent,timeTurnStart} from './grayTimeWave';
@@ -79,6 +80,7 @@ import {
   type PlayerId,
   type PlayerState,
   type StatusKind,
+  type StatusEffects,
   MAX_CREATURE_SLOTS,
   type TargetRef,
 } from './types';
@@ -778,6 +780,18 @@ function healBloodQueenDamage(
     healTarget(draft,owner,sourceCardId,{kind:'HERO',playerId:owner},Math.floor(damage/2),events);
 }
 
+function drainBloodMarks(
+  draft:GameState,owner:PlayerId,sourceId:string|undefined,target:TargetRef,statuses:StatusEffects,hpDamage:number,events:GameEvent[],
+):void {
+  const marks=statuses.bloodMark??0;
+  if(hpDamage<=0||marks<=0||draft.timeOfDay!=='NIGHT'||draft.combat?.attackingPlayer!==owner||!draft.combat.attackers.includes(sourceId??''))return;
+  const source=sourceId&&findMinionOnBoard(draft,sourceId);
+  if(!source||!findCardDef(source.minion.cardId)?.bloodDrainAtNight)return;
+  statuses.bloodMark=0;
+  events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:owner,target,status:'bloodMark',amount:marks,totalStacks:0});
+  healTarget(draft,owner,source.minion.cardId,{kind:'HERO',playerId:owner},marks,events);
+}
+
 export function applyDamage(
   draft: GameState,
   sourcePlayerId: PlayerId,
@@ -822,6 +836,7 @@ export function applyDamage(
         buffCreature(draft,doctor,2,2,false,undefined,events);
       }
     }
+    if(opts?.combatAttack&&target.playerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,hero.statuses,res.hpDamage,events);
     emberAfterDamage(draft,sourceInstanceId,undefined,target,res.hpDamage,opts?.combatAttack,events);
     healBloodQueenDamage(draft,sourcePlayerId,target.playerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
     return res.hpDamage;
@@ -871,6 +886,10 @@ export function applyDamage(
     }
   }
   if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
+  if(opts?.combatAttack&&res.hpDamage>0){
+    if(found.minion.health>0)found.minion.survivedCombatHpDamage=true;
+    if(found.ownerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,found.minion.statuses,res.hpDamage,events);
+  }
   emberAfterDamage(draft,sourceInstanceId,found.minion,target,res.hpDamage,opts?.combatAttack,events);
   healBloodQueenDamage(draft,sourcePlayerId,found.ownerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
   return res.hpDamage;
@@ -2823,6 +2842,34 @@ export function resolveEffects(
           [{type:'TAKE_NAMED_CARDS',cardId:card.cardId,count:1,fromDeck:true}]);
         break;
       }
+      case 'MARK_OPPONENT_HERO': {
+        applyStatus(draft,sourcePlayerId,{kind:'HERO',playerId:opponentId},'bloodMark',effect.amount,events);
+        break;
+      }
+      case 'HEAL_COMBAT_SURVIVOR': {
+        const pool=getBoardMinions(player).filter(m=>m.survivedCombatHpDamage&&m.health>0&&m.health<m.maxHealth);
+        if(pool.length){
+          const roll=nextInt(draft.rngState,pool.length);draft.rngState=roll.nextState;
+          healTarget(draft,sourcePlayerId,cardDef.id,{kind:'MINION',instanceId:pool[roll.value].instanceId},1,events);
+        }
+        break;
+      }
+      case 'GREAT_BLADE_FUEL': {
+        const paid=greatBladePayment(player.hand,effect.mode);
+        if(!paid) break;
+        const ids=new Set(paid.map(c=>c.instanceId));
+        player.hand=player.hand.filter(c=>!ids.has(c.instanceId));
+        for(const card of paid)addCardToGraveyard(draft,sourcePlayerId,card,events,false);
+        player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        for(const m of getBoardMinions(enemy)){
+          const ref:TargetRef={kind:'MINION',instanceId:m.instanceId};
+          const frozen=Boolean(m.statuses.freeze||m.statuses.innateFreeze);
+          if(effect.mode!=='FROST')applyStatus(draft,sourcePlayerId,ref,'wet',2,events);
+          if(effect.mode==='BOTH'&&frozen)applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,ref,2,events);
+          else if(effect.mode!=='WATER')applyStatus(draft,sourcePlayerId,ref,'freeze',1,events);
+        }
+        break;
+      }
       case 'COUNTERSTROKE_BLOCKERS': {
         if (draft.combat?.defendingPlayer!==sourcePlayerId) break;
         const ids=new Set(Object.values(draft.combat.blockers).flat());
@@ -4617,6 +4664,17 @@ export function checkHeroDeath(draft: GameState, events: GameEvent[]): void {
 /**
  * Triggers END_OF_TURN_ARMOR and END_OF_TURN_DAMAGE for the active Field belonging to `playerId`.
  */
+export function tagEndTurnBloodMarks(draft:GameState,owner:PlayerId,events:GameEvent[]):void {
+  const enemy=draft.players[getOpponentId(owner)];
+  for(const leech of getBoardMinions(draft.players[owner])){
+    if(!findCardDef(leech.cardId)?.endTurnBloodMark||getEffectiveCreatureStats(draft,leech).health<=0)continue;
+    const choices=getBoardMinions(enemy).filter(m=>getEffectiveCreatureStats(draft,m).health>0);
+    if(!choices.length)continue;
+    const roll=nextInt(draft.rngState,choices.length);draft.rngState=roll.nextState;
+    applyStatus(draft,owner,{kind:'MINION',instanceId:choices[roll.value].instanceId},'bloodMark',1,events);
+  }
+}
+
 export function triggerEndOfTurnFields(
   draft: GameState,
   playerId: PlayerId,

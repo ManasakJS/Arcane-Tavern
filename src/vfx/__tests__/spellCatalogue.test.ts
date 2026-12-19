@@ -74,6 +74,11 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   if(card.id==='dec13-frost-016')state.players.player.resources.BLUE=6;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  if(['ccr-blue-096','ccr-blue-097','ccr-blue-103'].includes(card.id)){
+    const fuel=card.id==='ccr-blue-096'?['dec11-blue-046']:card.id==='ccr-blue-097'?['dec13-frost-021']:['dec11-blue-046','dec13-frost-021'];
+    for(const cardId of fuel)for(let i=0;i<6;i++)state.players.player.hand.push({cardId,instanceId:`audit-${cardId}-${i}`});
+  }
+
   if(card.id==='ccr-black-041')state.players.player.hand.push({cardId:'dawn_squire',instanceId:'bury-fixture'});
   if(card.id==='dec13-eden-005')state.players.player.hand.push(...Array.from({length:4},(_,i)=>({instanceId:'eden-pot-tofu-'+i,cardId:'dec11-white-057'})));
   if(card.id==='dec13-midas-012')state.players.player.field={

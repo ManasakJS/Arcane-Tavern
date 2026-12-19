@@ -250,6 +250,7 @@ export const MobileCardSheet: React.FC = () => {
       (effective?.armor ||
         boardMinion.statuses.poison > 0 ||
         boardMinion.statuses.bleeding > 0 ||
+        (boardMinion.statuses.bloodMark??0)>0 ||
         boardMinion.statuses.laceration > 0 ||
         boardMinion.statuses.burn > 0 ||
         boardMinion.statuses.wet > 0 ||
@@ -391,6 +392,11 @@ export const MobileCardSheet: React.FC = () => {
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-950 border border-rose-400/70 text-rose-200 font-bold">
                       <Droplet className="w-3.5 h-3.5" />
                       Bleeding {boardMinion.statuses.bleeding}
+                    </span>
+                  )}
+                  {(boardMinion.statuses.bloodMark??0)>0&&(
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fuchsia-950 border border-fuchsia-500/70 text-fuchsia-100 font-bold">
+                      {t('ตราโลหิต','Blood Mark')} {boardMinion.statuses.bloodMark}
                     </span>
                   )}
                   {boardMinion.statuses.laceration > 0 && (

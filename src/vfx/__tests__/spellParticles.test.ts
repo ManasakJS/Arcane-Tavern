@@ -1,3 +1,4 @@
+import coreColorBatchEight from '@/data/core-color-batch-eight-cards.json';
 import coreColorBatchSeven from '@/data/core-color-batch-seven-cards.json';
 import coreColorBatchSix from '@/data/core-color-batch-six-cards.json';
 import coreColorBatchFive from '@/data/core-color-batch-five-cards.json';
@@ -45,7 +46,7 @@ const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef713
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
  const removed = [...glojoRetired,...grayRetired,...greenRetired].map(getCardDef).filter(c=>['INSTANT','SORCERY'].includes(c.type)).length;
- expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenWave,...frostWave,...whiteEdenCards,...emberCards,...timeCards,...soulHarvestCards,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven].filter(c=>!('retired' in c && c.retired)&&['INSTANT','SORCERY'].includes(c.type)).length);
+ expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenWave,...frostWave,...whiteEdenCards,...emberCards,...timeCards,...soulHarvestCards,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight].filter(c=>!('retired' in c && c.retired)&&['INSTANT','SORCERY'].includes(c.type)).length);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

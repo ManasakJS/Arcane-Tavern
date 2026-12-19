@@ -1,0 +1,389 @@
+[
+  {
+    "id": "ccr-black-019",
+    "name": "ค้างคาว",
+    "nameEn": "Nightwing Bat",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "กลางวัน: Sleep • กลางคืน: Flying และ Blood Drain (โจมตีโดน HP ใช้ Blood Mark ทั้งหมดเพื่อฟื้น HP ฮีโร่เราตามจำนวน)",
+    "descriptionEn": "Day: Sleep. Night: Flying and Blood Drain (on attacking HP damage, consume the target’s Blood Marks to heal your hero by that many).",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    },
+    "sleepsDuringDay": true,
+    "bloodDrainAtNight": true,
+    "nightBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ],
+      "description": "Flying"
+    },
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-black-022",
+    "name": "คนรับใช้แวมไพร์",
+    "nameEn": "Vampire Attendant",
+    "cost": 2,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "bloodMark",
+        "amount": 1
+      }
+    ],
+    "description": "ETB: มอบ Blood Mark 1 ให้ครีเชอร์ฝ่ายตรงข้าม 1 ตัว",
+    "descriptionEn": "ETB: Give one enemy creature 1 Blood Mark.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    },
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-black-034",
+    "name": "ปาขวดเลือดใส่",
+    "nameEn": "Crimson Vial Toss",
+    "cost": 2,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MARK_OPPONENT_HERO",
+        "amount": 4
+      }
+    ],
+    "description": "มอบ Blood Mark 4 ให้ฮีโร่ฝ่ายตรงข้าม",
+    "descriptionEn": "Give the opposing hero 4 Blood Marks.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    }
+  },
+  {
+    "id": "ccr-black-062",
+    "name": "ปลิงแวมไพร์",
+    "nameEn": "Vampire Leech",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อจบเทิร์นของเรา สุ่มมอบ Blood Mark 1 ให้ครีเชอร์ฝ่ายตรงข้าม 1 ตัว",
+    "descriptionEn": "At the end of your turn, give one random enemy creature 1 Blood Mark.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    },
+    "endTurnBloodMark": true,
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-black-061",
+    "name": "สาวนักเชือดขายอวัยวะเถื่อน",
+    "nameEn": "Back-Alley Sanguinist",
+    "cost": 6,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 4
+      }
+    ],
+    "description": "ETB: สละ HP ฮีโร่เรา 4 หน่วย • เมื่อฮีโร่เราเหลือ HP ต่ำกว่า 15 ได้ +2/+2 และ Untiring",
+    "descriptionEn": "ETB: Pay 4 hero HP. While your hero has less than 15 HP, this has +2/+2 and Untiring.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    },
+    "lowHpBonus": {
+      "threshold": 14,
+      "attackBonus": 2,
+      "healthBonus": 2,
+      "grantKeywords": [
+        "UNTIRING"
+      ],
+      "description": "Hero HP <15"
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-096",
+    "name": "ดาบวารียักษ์",
+    "nameEn": "Great Water Blade",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREAT_BLADE_FUEL",
+        "mode": "WATER"
+      }
+    ],
+    "description": "ส่งมีดน้ำบิน 6 ใบจากมือเราลงสุสาน มอบ Wet 2 แก่ครีเชอร์ศัตรูทุกตัว • Combo: รวมกับดาบเหมันต์ยักษ์",
+    "descriptionEn": "Send 6 Water Blades from your hand to the graveyard. Give all enemy creatures Wet 2. Combo: merges with Great Frost Blade.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-097",
+    "name": "ดาบเหมันต์ยักษ์",
+    "nameEn": "Great Frost Blade",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREAT_BLADE_FUEL",
+        "mode": "FROST"
+      }
+    ],
+    "description": "ส่งมีดน้ำแข็งบิน 6 ใบจากมือเราลงสุสาน มอบ Freeze 1 แก่ครีเชอร์ศัตรูทุกตัว • Combo: รวมกับดาบวารียักษ์",
+    "descriptionEn": "Send 6 Flying Frost Knives from your hand to the graveyard. Give all enemy creatures Freeze 1. Combo: merges with Great Water Blade.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-103",
+    "name": "ดาบยักษ์วารีและเหมันต์คู่จากฟากฟ้า",
+    "nameEn": "Twin Skyfall Greatblades",
+    "cost": 8,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREAT_BLADE_FUEL",
+        "mode": "BOTH"
+      }
+    ],
+    "description": "ส่งมีดน้ำบินและมีดน้ำแข็งบินจากมืออย่างละ 6 ใบลงสุสาน มอบ Wet 2 และ Freeze 1 แก่ครีเชอร์ศัตรูทั้งหมด ตัวที่ติด Freeze อยู่แล้วรับความเสียหาย 2 แทน Freeze",
+    "descriptionEn": "Send 6 of each blade from your hand to the graveyard. Give all enemy creatures Wet 2 and Freeze 1; already-frozen targets take 2 damage instead of gaining Freeze.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-green-041",
+    "name": "น้ำค้างแห่งชีวิต",
+    "nameEn": "Dew of Life",
+    "cost": 1,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 3,
+        "effects": [
+          {
+            "type": "HEAL_COMBAT_SURVIVOR"
+          }
+        ]
+      }
+    ],
+    "description": "เมื่อเริ่มแต่ละเทิร์นใน 3 เทิร์นถัดไป สุ่มฟื้น 1 HP ให้ครีเชอร์ฝ่ายเราที่เคยรอดจากความเสียหายต่อสู้และยังบาดเจ็บ",
+    "descriptionEn": "At the start of each of the next 3 turns, heal a random injured friendly creature that survived combat damage for 1.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-yellow-105",
+    "name": "คำสั่งประสานแนวรบ",
+    "nameEn": "Hold the Joined Line",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "description": "เลือกครีเชอร์ฝ่ายเราสูงสุด 3 ตัว ได้ +1/+2 จนจบเทิร์นนี้ ถ้าเลือกอย่างน้อย 2 ตัวและทุกตัวอยู่ติดกัน มอบเกราะ 2 ให้แต่ละตัว",
+    "descriptionEn": "Choose up to 3 friendly creatures. They gain +1/+2 this turn. If two or more were chosen and every chosen slot is consecutive, each also gains 2 Armor.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edbd66",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 3,
+      "effects": [
+        {
+          "type": "TEMP_BUFF_MINION",
+          "attack": 1,
+          "health": 2
+        }
+      ],
+      "adjacentBonusArmor": 2
+    }
+  }
+]

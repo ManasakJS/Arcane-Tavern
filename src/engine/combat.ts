@@ -356,6 +356,7 @@ function resolveStrikeStep(
 
     recordHealing(blk,dealt);
     if (dealt > 0) {
+      if(att.health>0)att.survivedCombatHpDamage=true;
       if (hasKeyword(blk, 'DEATHTOUCH', draft)) {
         markMidasRaidKill(draft,defendingPlayer,blk.cardId,att);
         deathtouchMarked.add(att.instanceId);

@@ -70,6 +70,7 @@ import {
   startTurn,
   syncActiveClockPlayer,
   triggerEndOfTurnFields,
+  tagEndTurnBloodMarks,
 } from './effects';
 import type { GameEvent } from './events';
 import { advanceHandBurnClock, applyHandBurnMark, canChooseForgeDrill } from './handBurn';
@@ -752,6 +753,14 @@ function handlePlayCard(
       );
       selectedDeaths.forEach((id) => destroyed.add(id));
     }
+    if(multi?.adjacentBonusArmor && (effectiveTargets?.length??0)>=2){
+      const group=effectiveTargets!.flatMap(ref=>{
+        const found=findMinionOnBoard(draft,ref.instanceId);
+        return found?.ownerId===action.playerId?[found.minion]:[];
+      }).sort((a,b)=>a.slotIndex-b.slotIndex);
+      if(group.length===effectiveTargets!.length&&group.every((m,i)=>!i||m.slotIndex===group[i-1].slotIndex+1))
+        for(const m of group)gainArmor(draft,action.playerId,{kind:'MINION',instanceId:m.instanceId},multi.adjacentBonusArmor,events);
+    }
     const followup=multi?.afterResolution;
     if (followup && effectiveTargets) {
       const picked = new Set(effectiveTargets.map(ref=>ref.instanceId));
@@ -1421,6 +1430,7 @@ function handleEndTurn(
   const poisonLethalIds = resolveEndOfTurnPoison(draft, action.playerId, events);
   resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
+  tagEndTurnBloodMarks(draft,action.playerId,events);
   triggerMidasTurnEnd(draft,action.playerId,events);
   settleFrostStoneTurn(draft,action.playerId,events);
   resolveDeaths(draft, events, poisonLethalIds);

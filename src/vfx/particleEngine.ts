@@ -1064,6 +1064,7 @@ export class ParticleEngine {
       freeze: { mid: '#bae6fd', glow: '#0ea5e9', core: '#ffffff' },
       sleep: { mid: '#a78bfa', glow: '#6366f1', core: '#f5f3ff' },
       vulnerable: { mid: '#fda4af', glow: '#be123c', core: '#fff1f2' },
+      bloodMark: { mid:'#fb7185', glow:'#a40e58',core:'#ffe2ef' },
       weakened: { mid: '#c4b5fd', glow: '#7c3aed', core: '#f5f3ff' },
     };
     const palette = colorMap[status];

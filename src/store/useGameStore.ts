@@ -640,6 +640,7 @@ function safeCardName(cardId: string): { name: string; nameEn: string } {
 }
 
 function formatStatusLabel(status: StatusKind, en = false): string {
+  if(status==='bloodMark')return en?'Blood Mark':'ตราโลหิต (Blood Mark)';
   if (en) return status[0].toUpperCase() + status.slice(1);
   switch (status) {
     case 'poison':
