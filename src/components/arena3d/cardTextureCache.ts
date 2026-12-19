@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CardDefinition, CardRarity, ManaColor } from '@/engine/types';
 import { CARD_BACK_URL } from '@/assets/mtga';
 import { getCardIllustrationUrl } from '../cardArtRegistry';
+import { getCardIllustrationFocusY } from '../cardIllustrationFocus';
 
 export interface RarityTrimPalette {
   light: string;
@@ -117,6 +118,7 @@ function drawCoverImage(
   dy: number,
   dw: number,
   dh: number,
+  focusY = 0.5,
 ): void {
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
@@ -125,7 +127,7 @@ function drawCoverImage(
   const sw = dw / scale;
   const sh = dh / scale;
   const sx = (iw - sw) / 2;
-  const sy = (ih - sh) / 2;
+  const sy = Math.max(0, ih - sh) * focusY;
   ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
 }
 
@@ -222,7 +224,7 @@ function drawCardFrameAndOverlay(
   ctx.clip();
 
   if (artImage && artImage.complete && artImage.naturalWidth > 0) {
-    drawCoverImage(ctx, artImage, innerX, innerY, innerW, innerH);
+    drawCoverImage(ctx, artImage, innerX, innerY, innerW, innerH, getCardIllustrationFocusY(card.id));
   } else {
     drawProceduralEmblem(ctx, card, innerX, innerY, innerW, innerH);
   }

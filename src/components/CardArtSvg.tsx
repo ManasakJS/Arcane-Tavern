@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ArtMeta } from '@/engine/types';
 import { getCardIllustrationUrl } from './cardArtRegistry';
+import { getCardIllustrationFocusY } from './cardIllustrationFocus';
 
 interface CardArtSvgProps {
   art: ArtMeta;
@@ -441,6 +442,8 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
   const [panoramicSrc, setPanoramicSrc] = React.useState<string>();
   const [squareSrc, setSquareSrc] = React.useState<string>();
   const fullBleed = framed && /^(?:(?:glo-echo-)?dec12-gray-|pve-unit-|ccr-(?:yellow|green|blue|black)-|glo-grn-028$|emerald_canopy_field$|glo-ctl-grn-08$|dec12-black-038$|dec12-black-020$|dec12-black-011$|dec13-green-006$|dec13-purple-032$|glo-ctl-yel-(?:03|05|06|11)$|glo-yel-030$|dec11-blue-038$|dec13-frost-020$|dec12-black-006$|dec11-blue-054$|dec12-black-012$|core-refresh-blk-(?:020|077)$|dec13-purple-00[12]$)/.test(cardId ?? '');
+  const focusY = getCardIllustrationFocusY(cardId);
+  const objectPosition = focusY === undefined ? (cardId === 'core-refresh-blk-020' ? '50% 9%' : undefined) : `50% ${Math.round(focusY*100)}%`;
   if (src) {
     return (
       <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} data-art-fill={fullBleed ? 'cover-full' : framed && squareSrc === src ? 'cover-square' : undefined} style={{ background: art.bgGradient }}>
@@ -458,7 +461,7 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
           src={src}
           alt=""
           className={framed ? "art-foreground" : "block w-full h-full object-cover pointer-events-none"}
-          style={cardId === 'core-refresh-blk-020' ? {objectPosition:'50% 9%'} : undefined}
+          style={objectPosition ? {objectPosition} : undefined}
           loading="lazy"
           decoding="async"
           draggable={false}
