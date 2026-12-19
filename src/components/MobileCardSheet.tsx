@@ -250,7 +250,7 @@ export const MobileCardSheet: React.FC = () => {
       (effective?.armor ||
         boardMinion.statuses.poison > 0 ||
         boardMinion.statuses.bleeding > 0 ||
-        (boardMinion.statuses.bloodMark??0)>0 ||
+        (boardMinion.statuses.bloodMark??0)>0 || (boardMinion.statuses.spore??0)>0 ||
         boardMinion.statuses.laceration > 0 ||
         boardMinion.statuses.burn > 0 ||
         boardMinion.statuses.wet > 0 ||
@@ -338,6 +338,7 @@ export const MobileCardSheet: React.FC = () => {
             <div className="phone-card-sheet__image flex-shrink-0 flex justify-center">
               <CardView
                 card={cardDef}
+                infectionProgress={handInstance?handInstance.infection??0:undefined}
                 paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
                 attackOverride={effective?.attack ?? (queenBonus || handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + (handInstance?.handAttackBonus ?? 0) + queenBonus : undefined)}
@@ -394,6 +395,7 @@ export const MobileCardSheet: React.FC = () => {
                       Bleeding {boardMinion.statuses.bleeding}
                     </span>
                   )}
+                  {(boardMinion.statuses.spore??0)>0&&(<span className="rounded bg-emerald-950 px-1.5 py-0.5 text-lime-100">{t('สปอร์','Spore')}</span>)}
                   {(boardMinion.statuses.bloodMark??0)>0&&(
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fuchsia-950 border border-fuchsia-500/70 text-fuchsia-100 font-bold">
                       {t('ตราโลหิต','Blood Mark')} {boardMinion.statuses.bloodMark}

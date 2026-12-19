@@ -1,3 +1,4 @@
+import {greenGraveCreatures} from './sporeCycle';
 import { chooseFreeBoardSlot } from './effects';
 import { batchNineGraveCards, batchNineHandCards, printedCost } from './batchNineChoices';
 import {greatBladePayment} from './greatBlades';
@@ -582,6 +583,9 @@ export function canPlayCard(
   if(emberGraveIds!==undefined&&(!Array.isArray(emberGraveIds)||emberGraveIds.length>5||
       new Set(emberGraveIds).size!==emberGraveIds.length||emberGraveIds.some(id=>!fuel.some(c=>c.instanceId===id))))
     return {valid:false,reason:'เลือกครีเชอร์สีแดงในสุสานตนเองสูงสุด 5 ใบ',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='INFECTION_EXILE') &&
+    (greenGraveCreatures(state,playerId).length<8 || !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.infectionThreshold)))
+    return {valid:false,reason:'ต้องมีครีเชอร์เขียวล้วน 8 ใบในสุสาน และการ์ด Infection ในมือ',requiresTarget:false};
   const mode=getCardDef(card.cardId).effects.find(e=>e.type==='BATCH_NINE_HAND');
   if(mode?.type==='BATCH_NINE_HAND' && !batchNineHandCards(state,playerId,mode.mode,instanceId).length)
     return {valid:false,reason:'ไม่มีการ์ดในมือที่ตรงเงื่อนไข',requiresTarget:false};

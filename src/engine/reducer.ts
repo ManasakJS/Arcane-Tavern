@@ -1,3 +1,4 @@
+import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
 import { canCastSoulHarvest } from './validation';
 import {timeAct,timeCastModeOkay,timeId,timeNoteAction,timeTick,timeTurnEnd} from './grayTimeWave';
@@ -522,7 +523,10 @@ function handlePlayCard(
     throw new Error(overheat==='FLAME'?'Cannot pay Overheat Flame':'Cannot pay Overheat HP');
   const pricedDef = withInstanceManaCost(baseCardDef, cardInHand, state, action.playerId,action.emberGraveIds?.length??0);
   const harvestEffects = cardInHand.soulHarvestSpent ? baseCardDef.soulHarvestEffects : undefined;
-  const cardDef = harvestEffects ? {...pricedDef, effects:harvestEffects} : pricedDef;
+  const infectionEffects=baseCardDef.infectionThreshold&&(cardInHand.infection??0)>=baseCardDef.infectionThreshold
+    ? baseCardDef.infectionEffects : undefined;
+  const alternateEffects=harvestEffects??infectionEffects;
+  const cardDef = alternateEffects ? {...pricedDef, effects:alternateEffects} : pricedDef;
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
   if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
@@ -1604,7 +1608,8 @@ function handleResolveBoardKeepChoice(
       if(pending.outcome==='CORPSECRAFT'){
         const def=getCardDef(id);
         resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
-      }else gainResource(draft,action.playerId,'BLACK',removed.length+(removed.length===3?1:0),id,events);
+      }else if(pending.outcome==='INFECTION_GRAVE')addInfection(p.hand,8);
+      else gainResource(draft,action.playerId,'BLACK',removed.length+(removed.length===3?1:0),id,events);
     }
     syncActiveClockPlayer(draft);
     return {state:draft,events};

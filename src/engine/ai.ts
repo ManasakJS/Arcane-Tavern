@@ -2734,6 +2734,7 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(p.outcome==='INFECTION_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,8).map(c=>c.instanceId)};
     if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'){
       const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));
       const picks:string[]=[];

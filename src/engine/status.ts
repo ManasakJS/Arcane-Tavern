@@ -67,6 +67,7 @@ export function createEmptyStatuses(): StatusEffects {
     vulnerable: 0,
     weakened: 0,
     bloodMark: 0,
+    spore: 0,
   };
 }
 

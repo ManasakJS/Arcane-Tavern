@@ -560,6 +560,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                 >
                   <CardView
                     card={cardDef}
+                    infectionProgress={cardInst.infection??0}
                     attackOverride={queenBonus || cardInst.handAttackBonus !== undefined ? (cardDef?.attack ?? 0) + (cardInst.handAttackBonus ?? 0) + queenBonus : undefined}
                     healthOverride={queenBonus || cardInst.handHealthBonus !== undefined || cardInst.handHealthPenalty !== undefined ? Math.max(0,(cardDef?.health ?? 0) + (cardInst.handHealthBonus ?? 0) + queenBonus - (cardInst.handHealthPenalty ?? 0)) : undefined}
                     cardId={cardDef ? undefined : cardInst.cardId}

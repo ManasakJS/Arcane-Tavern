@@ -281,6 +281,7 @@ export interface CardViewProps {
   armorOverride?: number;
   statusesOverride?: StatusEffects;
   effectiveKeywordsOverride?: Keyword[];
+  infectionProgress?: number;
   playable?: boolean;
   selected?: boolean;
   dimmed?: boolean;
@@ -361,6 +362,7 @@ export const CardView: React.FC<CardViewProps> = ({
   armorOverride,
   statusesOverride,
   effectiveKeywordsOverride,
+  infectionProgress,
   playable = false,
   selected = false,
   dimmed = false,
@@ -376,7 +378,7 @@ export const CardView: React.FC<CardViewProps> = ({
   const resolvedDescText = resolvedCard ? cardText(locale, resolvedCard).description.trim() : '';
   const resolvedKeywordsCount = (effectiveKeywordsOverride ?? resolvedCard?.keywords ?? []).length;
   const statusSignature = statusesOverride
-    ? `${statusesOverride.poison}:${statusesOverride.bleeding}:${statusesOverride.laceration}:${statusesOverride.burn}:${statusesOverride.wet}:${statusesOverride.freeze}:${statusesOverride.sleep}:${statusesOverride.bloodMark??0}`
+    ? `${statusesOverride.poison}:${statusesOverride.bleeding}:${statusesOverride.laceration}:${statusesOverride.burn}:${statusesOverride.wet}:${statusesOverride.freeze}:${statusesOverride.sleep}:${statusesOverride.bloodMark??0}:${statusesOverride.spore??0}`
     : '';
 
   useLayoutEffect(() => {
@@ -443,7 +445,7 @@ export const CardView: React.FC<CardViewProps> = ({
     (statusesOverride.poison > 0 ||
       statusesOverride.bleeding > 0 ||
       statusesOverride.laceration > 0 ||
-      (statusesOverride.bloodMark??0)>0 ||
+      (statusesOverride.bloodMark??0)>0 || (statusesOverride.spore??0)>0 ||
       statusesOverride.burn > 0 ||
       statusesOverride.wet > 0 ||
       statusesOverride.freeze > 0 ||
@@ -499,6 +501,9 @@ export const CardView: React.FC<CardViewProps> = ({
           >
             <CardArtSvg framed={paintedFrame} art={card.art} cardId={card.id} className="w-full h-full" />
 
+            {infectionProgress!==undefined && !!card.infectionThreshold && <span data-infection-progress={infectionProgress}
+              className={`absolute top-1 left-1 z-20 rounded border px-1 py-0.5 text-[8px] font-bold ${infectionProgress>=card.infectionThreshold?'bg-lime-200 text-emerald-950 border-lime-400':'bg-emerald-950 text-lime-100 border-emerald-400'}`}
+              title={t('การ์ดรับแต้มเมื่อครีเชอร์ฝ่ายเราที่ติด Spore ตายลงสุสาน','Gains a stack when your Spored creature dies into a graveyard')}>Infection {infectionProgress}/{card.infectionThreshold}</span>}
             {/* Bottom-left Daybreak / Nightfall / Position tags */}
             <div className="rarity-art-context absolute bottom-1 left-1 z-20 flex flex-col gap-0.5">
               {card.dayBonus && (
@@ -639,6 +644,7 @@ export const CardView: React.FC<CardViewProps> = ({
                   Bleed {statusesOverride.bleeding}
                 </span>
               )}
+              {(statusesOverride.spore??0)>0&&<span className="rounded bg-emerald-950 px-1 text-lime-100" title={t('สปอร์','Spore')}>Spore</span>}
               {(statusesOverride.bloodMark??0)>0&&<span className="rounded bg-fuchsia-950 px-1 text-fuchsia-100" title={t('ตราโลหิต','Blood Mark')}>🩸{statusesOverride.bloodMark}</span>}
               {statusesOverride.laceration > 0 && (
                 <span className="px-1.5 py-0.5 rounded bg-amber-800 text-amber-100 text-[9px] font-bold">
@@ -871,7 +877,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   const bloodMarks=minion.statuses.bloodMark??0;
   const sleepStacks=Math.max(creatureSleepStacks(minion),card.sleepsDuringDay&&gameState?.timeOfDay==='DAY'?1:0);
   const hasAnyStatus =
-    bloodMarks>0||
+    bloodMarks>0||(minion.statuses.spore??0)>0||
     minion.statuses.poison > 0 ||
     minion.statuses.bleeding > 0 ||
     minion.statuses.laceration > 0 ||
@@ -1129,6 +1135,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.bleeding}
                 </span>
               )}
+              {(minion.statuses.spore??0)>0&&<span title={t('สปอร์','Spore')} className="px-1 rounded-full bg-emerald-950 border border-lime-500 text-lime-100 text-[8px] font-bold">Spore</span>}
               {bloodMarks>0&&<span title={t(`ตราโลหิต ${bloodMarks}`,`Blood Mark: ${bloodMarks}`)}
                  className="px-1 rounded-full bg-fuchsia-950 border border-fuchsia-500 text-fuchsia-200 text-[8px] font-bold">🩸{bloodMarks}</span>}
               {minion.statuses.laceration > 0 && (

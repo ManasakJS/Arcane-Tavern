@@ -518,7 +518,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   const excalibur = outcome === 'EXCALIBUR_CHOICE';
   const ignissaUpkeep = modeChoice && pending.casterCardId === 'dec13-ember-012';
 
-  const titleTh = outcome==='CORPSECRAFT'?'เลือกการ์ดจ่าย Corpsecraft':outcome==='BONE_BANK'?'ธนาคารกระดูก: เลือก 1–3 ใบ':outcome==='SWAP_TWO_HEALTH'?'เลือกครีเชอร์สองตัวเพื่อสลับ HP':hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
+  const titleTh = outcome==='INFECTION_GRAVE'?'เลือกครีเชอร์เขียวล้วน 8 ใบจากสุสาน':outcome==='CORPSECRAFT'?'เลือกการ์ดจ่าย Corpsecraft':outcome==='BONE_BANK'?'ธนาคารกระดูก: เลือก 1–3 ใบ':outcome==='SWAP_TWO_HEALTH'?'เลือกครีเชอร์สองตัวเพื่อสลับ HP':hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
     : outcome === 'MIDAS_COMMAND' ? 'เลือกครีเชอร์สึกหรอ 0–5 ตัว'
     : excalibur ? 'เลือกผลของ Excalibur'
     : midasPair ? 'เลือกครีเชอร์ฝ่ายเรา 2 ตัว'
@@ -537,7 +537,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'DAMAGE_UNSELECTED' ? 'เลือกครีเชอร์ที่จะกันดาเมจ'
     : 'เลือกครีเชอร์ที่จะเก็บไว้';
 
-  const titleEn = outcome==='CORPSECRAFT'?'Choose Corpsecraft payment':outcome==='BONE_BANK'?'Bank of Bones: choose one to three':outcome==='SWAP_TWO_HEALTH'?'Choose two creatures to swap HP':hydra ? 'Choose Hydra cards from your graveyard'
+  const titleEn = outcome==='INFECTION_GRAVE'?'Choose eight mono-Green creatures from the graveyard':outcome==='CORPSECRAFT'?'Choose Corpsecraft payment':outcome==='BONE_BANK'?'Bank of Bones: choose one to three':outcome==='SWAP_TWO_HEALTH'?'Choose two creatures to swap HP':hydra ? 'Choose Hydra cards from your graveyard'
     : outcome === 'MIDAS_COMMAND' ? 'Choose 0–5 creatures with Wear'
     : excalibur ? 'Choose the effect of Excalibur'
     : midasPair ? 'Choose two friendly creatures'
@@ -556,7 +556,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'DAMAGE_UNSELECTED' ? 'Choose a creature to protect'
     : 'Choose creatures to keep';
 
-  const descriptionTh = outcome==='CORPSECRAFT'?`เลือกค่าร่ายรวมอย่างน้อย ${pending.graveCost} หรือล้างตัวเลือกเพื่อยกเลิก`:outcome==='BONE_BANK'?'เลือกครบ 3 ใบ รับทรัพยากรม่วง 4':outcome==='SWAP_TWO_HEALTH'?'เลือกได้ทั้งสองฝั่ง ยกเว้น Legendary':hydra ? 'นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่'
+  const descriptionTh = outcome==='INFECTION_GRAVE'?'นำออกจากเกม เพื่อเพิ่ม Infection 8 ให้ทุกใบในมือ':outcome==='CORPSECRAFT'?`เลือกค่าร่ายรวมอย่างน้อย ${pending.graveCost} หรือล้างตัวเลือกเพื่อยกเลิก`:outcome==='BONE_BANK'?'เลือกครบ 3 ใบ รับทรัพยากรม่วง 4':outcome==='SWAP_TWO_HEALTH'?'เลือกได้ทั้งสองฝั่ง ยกเว้น Legendary':hydra ? 'นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่'
     : outcome === 'MIDAS_COMMAND' ? 'เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง'
     : excalibur ? 'กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว'
     : midasPair ? 'เลือกตามลำดับที่จะย้าย'
@@ -577,7 +577,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'PHASE' ? 'ครีเชอร์ที่ไม่ได้เลือกจะออกจากสนามชั่วคราว แล้วคืนเมื่อเริ่มเทิร์นถัดไปของเจ้าของ'
     : 'เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะกลับมือเจ้าของพร้อมกัน';
 
-  const descriptionEn = outcome==='CORPSECRAFT'?`Choose a printed cost total of at least ${pending.graveCost}, or leave empty to cancel`:outcome==='BONE_BANK'?'Choose three for four Corpses':outcome==='SWAP_TWO_HEALTH'?'Choose from either side, excluding Legendary':hydra ? 'Only the chosen cards are exiled. Hero targets are not affected.'
+  const descriptionEn = outcome==='INFECTION_GRAVE'?'Exile the chosen cards to add eight Infection to each card in hand with Infection':outcome==='CORPSECRAFT'?`Choose a printed cost total of at least ${pending.graveCost}, or leave empty to cancel`:outcome==='BONE_BANK'?'Choose three for four Corpses':outcome==='SWAP_TWO_HEALTH'?'Choose from either side, excluding Legendary':hydra ? 'Only the chosen cards are exiled. Hero targets are not affected.'
     : outcome === 'MIDAS_COMMAND' ? 'Choose zero for a Letter, or trade chosen creatures for Miners.'
     : excalibur ? 'Destroy all non-Legendary enemies or choose one enemy Legendary.'
     : midasPair ? 'Choose in the order they should move.'

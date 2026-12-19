@@ -1,3 +1,4 @@
+import {settleOceanDive} from './sporeCycle';
 import {resolveMidasGreed, settleMidasCargo} from './midas';
 import {allocInstanceId,allocEventId,emitClockUpdated,emitManaUpdated,healTarget, syncActiveClockPlayer} from './effects';
 import {spendGrayCardTime} from './grayCore';
@@ -12,6 +13,10 @@ import {emberQueenPay} from './redEmber';
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'ccr-blue-038':[
+    {id:'ocean-sure',th:'แน่นอน: เพิ่ม Max Mana ฟ้า 1',en:'Guaranteed: gain 1 maximum Blue mana'},
+    {id:'ocean-risk',th:'เสี่ยง 5%: Max Mana ฟ้า 1 และ Common 2 ใบ',en:'5% chance: 1 maximum Blue mana and two Commons'},
+  ],
   'dec13-ember-012':[
     {id:'ember-queen-pay',th:'จ่ายเปลวเพลิง 2 หน่วย',en:'Pay 2 Flame'},
     {id:'ember-queen-burn',th:'ให้ฮีโร่เราติด Burn 1',en:'Give your hero 1 Burn'},
@@ -76,6 +81,7 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(id==='ccr-blue-038'){settleOceanDive(draft,caster,mode,events);return;}
   const self=draft.players[caster],opponent=getOpponentId(caster);
   if(id==='dec13-ember-012'){emberQueenPay(draft,caster,mode==='ember-queen-pay',events);return;}
   if(id===EDEN_LETTER){
@@ -135,6 +141,7 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
 }
 export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId,chooser:PlayerId):string|undefined{
   const options=grayModeOptions(id);
+  if(id==='ccr-blue-038')return state.players[caster].maxManaPool.BLUE>=MAX_MANA_PER_COLOR?'ocean-risk':'ocean-sure';
   const c=state.players[caster], p=state.players[chooser];
   const pTime=state.clock.remainingMs[chooser], cTime=state.clock.remainingMs[caster];
   const actualHeal=(hp:number,max:number,amount:number)=>Math.max(0,Math.min(max-hp,amount));

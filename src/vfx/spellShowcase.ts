@@ -202,6 +202,33 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0,scale:.55,seed:spellSeed(cast.id)});
     return cues;
   }
+  if(card.id==='ccr-blue-135'){
+    const sides=[cast.playerId,otherSide(cast.playerId)];
+    return sides.flatMap((side,i)=>{
+      const at=anchors.board(side)??anchors.hero(side);
+      return at?[{kind:'wave',cardId:card.id,at,width:'width' in at?Number(at.width):250,motif:'water',
+        glow:'#488cc5',accent:'#93e2ee',core:'#eafaff',signature:'surge',impact:'sweep',
+        scale:1.11,delay:i*90,seed:spellSeed(cast.id+side)}]:[];
+    });
+  }
+  if(['ccr-green-081','ccr-green-084','ccr-green-113','ccr-green-114','ccr-green-117','ccr-green-118','ccr-blue-038','ccr-blue-044'].includes(card.id)){
+    const dark=card.id==='ccr-green-117',ocean=card.color==='BLUE';
+    const at=(card.id==='ccr-green-084'||card.id==='ccr-green-113'?anchors.board(otherSide(cast.playerId)):undefined)
+      ??(card.id==='ccr-green-118'?anchors.graveyard?.(cast.playerId):undefined)
+      ??(card.id==='ccr-blue-044'?anchors.deck?.(cast.playerId):undefined)
+      ??anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const main:SpellCue={kind:card.id==='ccr-green-114'?'ritual':'growth',cardId:card.id,at,
+      glow:ocean?'#157ec7':dark?'#a84873':'#4d9c4d',
+      accent:ocean?'#99faff':dark?'#f39f72':'#b2fa7d',core:'#ecffcb',
+      motif:ocean?'water':dark?'shadow':'vine',
+      signature:card.id==='ccr-green-114'||card.id==='ccr-blue-038'?'mana':'bloom',
+      delay:0,scale:1.07,seed:spellSeed(cast.id)};
+    const sprouts:SpellCue[]=batch.filter((e):e is Extract<GameEvent,{type:'STATUS_APPLIED'}>=>e.type==='STATUS_APPLIED'&&e.sourcePlayerId===cast.playerId&&e.status==='spore')
+      .slice(0,6).flatMap((e,i)=>{const target=anchors.target(e.target);return target?[{...main,kind:'ritual',at:target,
+        signature:'bind',delay:110+i*55,scale:.64,seed:spellSeed(e.id)}]:[];});
+    return [main,...sprouts];
+  }
   if(card.id==='ccr-blue-084'){
     const from=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
     const after=batch.slice(Math.max(0,batch.findIndex(e=>e.id===cast.id)+1));

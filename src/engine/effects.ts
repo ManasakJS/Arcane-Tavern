@@ -1,3 +1,4 @@
+import {addInfection,greenGraveCreatures,pickSeabedMill,SPORE_HEART_ID,SPORE_BLOOM_ID,BLOOD_SAPLING_ID} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates } from './batchNineChoices';
 import {greatBladePayment} from './greatBlades';
 import { awardSoulsForCreatureDeaths, soulHarvestThreshold } from './soulHarvest';
@@ -992,7 +993,7 @@ export function applyStatus(
     isMinion = true;
   }
 
-  if (status === 'vulnerable' && !isMinion) return;
+  if ((status === 'vulnerable'||status==='spore') && !isMinion) return;
   if (status === 'burn' && (statuses.burnImmunityOwnerTurns ?? 0) > 0) return;
   if (status === 'poison' && isMinion) {
     if (statuses.poison <= 0) {
@@ -1013,6 +1014,7 @@ export function applyStatus(
   }
 
   switch (status) {
+    case 'spore': statuses.spore=1; break;
     case 'bleeding': {
       const damage = Math.max(1, Math.floor(exactBleeding?.damagePerStack ?? (bleedingSourceDamage ?? 0) / 3));
       if (exactBleeding?.forestReclaim || statuses.bleedingForestReclaim) {
@@ -1881,6 +1883,57 @@ export function resolveEffects(
             dueTurn: draft.turnNumber + effect.turns, ownerOnly: effect.onceOn === 'NEXT_OWNER_TURN',
           }),
         });
+        break;
+      case 'SPORE_CAST': {
+        const creatures=effect.mode==='BLOOM'?[...getBoardMinions(player),...getBoardMinions(enemy)]:getBoardMinions(enemy);
+        for(const m of creatures){
+          const ref={kind:'MINION' as const,instanceId:m.instanceId};
+          const wasMarked=(m.statuses.spore??0)>0;
+          if(!wasMarked){
+            delete m.sporeHeartOwners;delete m.sporeBloomOwners;
+            applyStatus(draft,sourcePlayerId,ref,'spore',1,events);
+          }
+          if(effect.mode==='WITHER')buffCreature(draft,m,effect.enhanced?-4:-2,effect.enhanced?-2:0,true,undefined,events);
+          if(effect.mode==='HEART')m.sporeHeartOwners=[...new Set([...(m.sporeHeartOwners??[]),sourcePlayerId])];
+          if(effect.mode==='BLOOM'){
+            m.sporeBloomOwners=[...new Set([...(m.sporeBloomOwners??[]),sourcePlayerId])];
+            if(effect.enhanced)applyStatus(draft,sourcePlayerId,ref,'bleeding',2,events,undefined,undefined,{damagePerStack:2});
+          }
+        }
+        if(effect.mode==='HEART'&&effect.enhanced){
+          const colors=MANA_COLOR_ORDER.filter(c=>c!=='GREEN');
+          const roll=nextInt(draft.rngState,colors.length);draft.rngState=roll.nextState;
+          gainResource(draft,sourcePlayerId,colors[roll.value],2,cardDef.id,events);
+        }
+        break;
+      }
+      case 'INFECTION_EXILE': {
+        if(greenGraveCreatures(draft,sourcePlayerId).length<8)break;
+        draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
+          outcome:'INFECTION_GRAVE',limit:8,casterMustMaximize:true,casterCardId:cardDef.id};
+        syncActiveClockPlayer(draft);
+        break;
+      }
+      case 'OCEAN_DIVE_CHOICE':
+        offerGrayModeChoice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
+        break;
+      case 'SEABED_MILL': {
+        const picked=pickSeabedMill(draft,player.deck);
+        const ids=new Set(picked.map(c=>c.instanceId));
+        player.deck=player.deck.filter(c=>!ids.has(c.instanceId));
+        for(const card of picked)addCardToGraveyard(draft,sourcePlayerId,card,events,false);
+        break;
+      }
+      case 'RAINSTORM_TICK':
+        for(const m of [...getBoardMinions(player),...getBoardMinions(enemy)]){
+          const ref={kind:'MINION' as const,instanceId:m.instanceId};
+          const removed=m.statuses.burn;
+          if(removed){
+            setBurnStacks(m.statuses,[],m.ownerId);
+            events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId,target:ref,status:'burn',amount:removed,totalStacks:0});
+          }
+          applyStatus(draft,sourcePlayerId,ref,'wet',1,events);
+        }
         break;
       case 'REVERSE_RAIN_TICK': {
         let removed = 0;
@@ -4496,6 +4549,7 @@ export function resolveDeaths(
     draft.recentCreatureDeaths = {turn:draft.turnNumber,cardIds:[...previousDeaths,...deadList.map(({minion})=>minion.cardId)]};
     const deaths = { player: 0, ai: 0 };
     const graveDeaths = { player: 0, ai: 0 };
+    const sporeDeaths:MinionInstance[]=[];
     const priorGraveLengths = {
       player: draft.players.player.graveyard.length,
       ai: draft.players.ai.graveyard.length,
@@ -4562,6 +4616,7 @@ export function resolveDeaths(
           draft.players[opponentId].graveyardFogActive ? opponentId : ownerId,
         );
         graveDeaths[ownerId] += 1;
+        if(minion.statuses.spore>0)sporeDeaths.push(minion);
       }
     }
     const greenDeaths=deadList.filter(({minion})=>(findCardDef(minion.cardId)?.manaCost.colored.GREEN??0)>0).length;
@@ -4584,6 +4639,20 @@ export function resolveDeaths(
       owner.graveyard = awardSoulsForCreatureDeaths(
         owner.graveyard, priorGraveLengths[ownerId], ownerId, graveDeaths[ownerId], threshold,
       );
+    }
+
+    // Only deaths that actually entered a grave grant progress; settle outside the death loop.
+    for(const dead of sporeDeaths){
+      addInfection(draft.players[dead.ownerId].hand,1);
+      for(const side of dead.sporeHeartOwners??[]){
+        gainResource(draft,side,'GREEN',1,SPORE_HEART_ID,events);
+        const rng=nextInt(draft.rngState,100);draft.rngState=rng.nextState;
+        if(rng.value<10){
+          const colors=MANA_COLOR_ORDER.filter(c=>c!=='GREEN');
+          const roll=nextInt(draft.rngState,colors.length);draft.rngState=roll.nextState;
+          gainResource(draft,side,colors[roll.value],1,SPORE_HEART_ID,events);
+        }
+      }
     }
 
     // Reserve the dead creature's own slot before incidental death summons can
@@ -4610,6 +4679,10 @@ export function resolveDeaths(
           if (def?.summonsOnAnyCreatureDeath) resolveEffects(draft,ownerId,def,minion.instanceId,undefined,events,0,
             [{type:'SUMMON_TOKEN',tokenCardId:def.summonsOnAnyCreatureDeath,count:deadList.length}]);
         }
+      }
+      for(const dead of sporeDeaths)for(const side of dead.sporeBloomOwners??[]){
+        resolveEffects(draft,side,getCardDef(SPORE_BLOOM_ID),dead.instanceId,undefined,events,0,
+          [{type:'SUMMON_TOKEN',tokenCardId:BLOOD_SAPLING_ID,count:1}]);
       }
       for (const { ownerId, slotIndex, minion, replacement, attackAtDeath } of deadList) {
         const owner = draft.players[ownerId];

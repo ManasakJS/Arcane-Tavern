@@ -1412,6 +1412,7 @@ export const GameBoard: React.FC = () => {
               />
             ) : <CardView
               cardId={hoveredCard.cardId}
+              infectionProgress={hoveredHandInstance?hoveredHandInstance.infection??0:undefined}
               paintedFrame
               size="lg"
               readOnlyPreview

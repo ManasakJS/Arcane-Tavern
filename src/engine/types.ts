@@ -50,7 +50,8 @@ export type StatusKind =
   | 'sleep'
   | 'vulnerable'
   | 'weakened'
-  | 'bloodMark';
+  | 'bloodMark'
+  | 'spore';
 
 export interface StatusEffects {
   poison: number;
@@ -68,6 +69,7 @@ export interface StatusEffects {
   innateVulnerable?: true;
   weakened: number;
   bloodMark: number;
+  spore: number;
   bleedingDamage?: number[];
   /** Parallel to bleedingDamage; only the forest spell marks its own stacks. */
   bleedingForestReclaim?: boolean[];
@@ -275,6 +277,8 @@ export type CardEffect =
   | { type: 'BUFF_FRIENDLY_BLOCKERS_THIS_TURN'; health: number }
   | { type: 'BUFF_SOURCE'; attack: number; health: number }
   | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS'; repeatOnOwnerTurns?: true; replaceSameCard?: true }
+  | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
+  | { type: 'INFECTION_EXILE' | 'OCEAN_DIVE_CHOICE' | 'SEABED_MILL' | 'RAINSTORM_TICK' }
   | { type: 'REVERSE_RAIN_TICK' }
   | { type: 'ARCANE_ARCHMAGE_TIDE' }
   | { type: 'ARCANE_SPHERE_DAMAGE' }
@@ -645,6 +649,8 @@ export interface CardDefinition {
   soulHarvestThreshold?: number;
   /** Optional substitute for the card effects when cast with Soul Harvest. */
   soulHarvestEffects?: CardEffect[];
+  infectionThreshold?: number;
+  infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
   emberDesperation?:number;
@@ -771,6 +777,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  infection?: number;
   soulHarvestSouls?: number;
   /** Soul Harvest has already used the final life of this physical card. */
   soulHarvestSpent?: true;
@@ -807,7 +814,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'SWAP_TWO_HEALTH';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'SWAP_TWO_HEALTH';
   graveCost?: number;
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
@@ -837,6 +844,8 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  sporeHeartOwners?: PlayerId[];
+  sporeBloomOwners?: PlayerId[];
   guardNextCycleSleep?: true;
   soulHarvestSpent?: true;
   /** An additional slot that this Titan reserves while on the board. */
