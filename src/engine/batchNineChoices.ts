@@ -1,3 +1,4 @@
+import {isUndeadOrDarkness} from './batchNineteen';
 import {boneGrave} from './batchSeventeen';
 import {fifteenGraveCandidates,isFifteenRend} from './batchFifteen';
 import {natureGraveCandidates} from './refreshChoices';
@@ -7,7 +8,7 @@ import { findCardDef } from './cardRegistry';
 import { getBoardMinions } from './positioning';
 import type { CardInstance, GameState, PlayerId } from './types';
 
-export const isBatchNineGrave = (mode: string) => mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE' || mode==='CITADEL_TRIBUTE' || mode==='GOLEM' || mode==='NATURE' || mode==='CORPSE_RECAST' || mode==='BONE_ARMOR' || isFifteenRend(mode);
+export const isBatchNineGrave = (mode: string) => mode === 'CARRION_RAT' || mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE' || mode==='CITADEL_TRIBUTE' || mode==='GOLEM' || mode==='NATURE' || mode==='CORPSE_RECAST' || mode==='BONE_ARMOR' || isFifteenRend(mode);
 export const isBatchNineHand = (mode: string) => mode === 'BURY_SOUL' || mode === 'BLUE_REPRICE';
 export const printedCost = (card: CardInstance) => findCardDef(card.cardId)?.cost ?? 0;
 export function batchNineGraveCards(state: GameState, side: PlayerId, mode: string) {
@@ -19,6 +20,7 @@ export function batchNineGraveCards(state: GameState, side: PlayerId, mode: stri
   return state.players[side].graveyard.filter(c => {
     const def = findCardDef(c.cardId);
     if (!def) return false;
+    if(mode==='CARRION_RAT')return def.type==='CREATURE'&&!isUndeadOrDarkness(def.id);
     if (mode === 'CORPSECRAFT'||mode==='GOLEM') return true;
     return mode === 'BONE_BANK' && def.type === 'CREATURE' && (/โครงกระดูก/.test(def.name) || /\bskeleton\b/i.test(def.nameEn));
   });

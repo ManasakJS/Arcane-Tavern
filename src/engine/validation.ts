@@ -1,3 +1,4 @@
+import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness} from './batchNineteen';
 import {BLOODY_GRIN_ID,CANOPY_ID,canopyEnemies,canopyFieldLimit} from './batchEighteen';
 import {isMonoGreenCreature,FLYING_FISH} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
@@ -547,15 +548,18 @@ export function getBoardSlotPairTargets(state: GameState, pair: BoardSlotPair, r
 export function canCastSoulHarvest(state: GameState, playerId: PlayerId, instanceId: string, slotIndex?: number) {
   const player = state.players[playerId];
   const card = player.graveyard.find(entry => entry.instanceId === instanceId);
-  if (!card || card.soulHarvestSpent || (card.graveyardOriginalOwnerId ?? playerId) !== playerId) return false;
+  if (!card || card.soulHarvestSpent || (card.soulHarvestRecasts??0)>=harvestCastLimit(card.cardId) || (card.graveyardOriginalOwnerId ?? playerId) !== playerId) return false;
   const def = findCardDef(card.cardId);
   if(def?.corpsecraftRecast){
     if(slotIndex!==undefined||!getFreeBoardSlots(player).length||fifteenGraveCandidates(state,playerId,'CORPSE_RECAST',card.instanceId)
       .reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<def.corpsecraftRecast)return false;
     return canPlayCard({...state,players:{...state.players,[playerId]:{...player,hand:[...player.hand,card]}}},playerId,instanceId).valid;
   }
+  if(def?.id===PUPPETEER) return slotIndex===undefined&&state.phase==='PLAYING'&&state.activePlayer===playerId&&
+    !state.pendingBoardKeepChoice&&!state.pendingDrawHandChoice&&!isGrayAfk(state,playerId)&&['MAIN_1','MAIN_2'].includes(state.turnStep)&&
+    getSoulHarvestProgress(card,soulHarvestThreshold(findCardDef))?.ready===true&&player.resources.BLACK>=3&&getFreeBoardSlots(player).length>0;
   if (!def || !getSoulHarvestProgress(card, soulHarvestThreshold(findCardDef))?.ready ||
-      (def.type !== 'CREATURE' && def.type !== 'SORCERY') || def.targetRequirement !== 'NONE' ||
+      (def.type !== 'CREATURE' && def.type !== 'SORCERY' && def.id!==GRAVE_MIASMA) || def.targetRequirement !== 'NONE' ||
       def.manaCost.hasX || def.multiCreatureTargets || def.boardSlotPair) return false;
   if (slotIndex !== undefined &&
       (!Number.isInteger(slotIndex) || def.type !== 'CREATURE' || player.board[slotIndex] !== null)) return false;
@@ -609,6 +613,7 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id===CARRION_RAT&&!batchNineGraveCards(state,playerId,'CARRION_RAT').length)return {valid:false,reason:'No eligible creature in your graveyard',requiresTarget:false};
   if(cardDef.id===BLOODY_GRIN_ID&&player.hero.hp<=6)return {valid:false,reason:'ต้องมี HP มากกว่า 6 เพื่อจ่าย',requiresTarget:false};
   if(cardDef.id===emberId(16)&&player.hero.hp<=4)return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อจ่าย',requiresTarget:false};
 
@@ -826,6 +831,7 @@ export function canPlayCard(
  */
 export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
   const sacrificesNonHydra=ability.effects.some(effect=>effect.type==='HYDRA_QUEEN_SACRIFICE');
+  const boneDigester=ability.effects.some(e=>e.type==='BONE_DIGESTION');
   const tofu=ability.effects.some(e=>e.type==='WHITE_EDEN'&&e.action==='GRANT_HASTE');
   const forge=ability.effects.some(e=>e.type==='RED_EMBER'&&e.action==='SUNFORGE_TAP');
   const police=ability.effects.some(effect=>effect.type==='GRAY_TEMPO'&&effect.action==='GROUND');
@@ -835,6 +841,7 @@ export function getValidAbilityTargets(state:GameState, playerId:PlayerId, abili
       const def=victim&&findCardDef(victim.cardId);
       return !!def&&!hasHydraName(def.name,def.nameEn);
     })())) &&
+    (!boneDigester||target.kind==='MINION'&&!isUndeadOrDarkness(findMinionByInstanceId(state,target.instanceId)?.cardId??''))&&
     (!tofu||target.kind==='MINION'&&findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId??'')?.name.includes('เต้าหู้')===true)&&
     (!forge||target.kind==='MINION'&&(()=>{const m=findMinionByInstanceId(state,target.instanceId);return !!m&&!state.players[playerId].emberForgedIds?.includes(m.instanceId)&&findCardDef(m.cardId)?.colors.includes('RED')===true;})())&&
     (!police||target.kind==='MINION'&&hasKeyword(findMinionByInstanceId(state,target.instanceId)!,'FLYING',state))&&

@@ -380,6 +380,7 @@ export type CardEffect =
   | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
+  | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
   | { type: 'BONE_DIGESTION'; cardId: string }
   | { type: 'MANOR_HOUSEKEEPER' }
   | { type: 'BOTTOM_GENERATED'; cardId: string; count: number }
@@ -802,6 +803,8 @@ export interface CardInstance {
   infection?: number;
   reservedWaterHeal?: number;
   soulHarvestSouls?: number;
+  soulHarvestRecasts?: number;
+  potBuriedWithoutCast?: boolean;
   /** Soul Harvest has already used the final life of this physical card. */
   soulHarvestSpent?: true;
   timeFlower?:{color:ManaColor;amount:number};

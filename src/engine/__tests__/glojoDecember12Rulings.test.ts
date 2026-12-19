@@ -40,20 +40,22 @@ describe('December 12 confirmed rulings',()=>{
    resolveDeaths(result,[],new Set(tokens.map(t=>t!.instanceId)));
    expect(p.hero.maxHp).toBe(43);
  });
- it('Bone Digestion pays purple, rejects enemy and Graveyard Skeleton, then adds printed cost in own grave',()=>{
+ it('Bone Digestion rejects enemy, skeleton and undead construct, then adds printed cost in own grave',()=>{
    const s=play(match(card(38)),3);
    s.players.player.board[3]!.summoningSickness=false;
    placeMinionInSlot(s,'player',getCardDef(card(2)),'skeleton',0);
-   placeMinionInSlot(s,'player',getCardDef(card(43)),'friend',1);
+   placeMinionInSlot(s,'player',getCardDef(card(4)),'friend',1);
    placeMinionInSlot(s,'ai',getCardDef(card(43)),'foe',1);
    expect(getCardDef(card(38)).manaCost).toEqual({colored:{BLACK:4},generic:0});
    expect(()=>activate(s,card(38),'MINION','foe')).toThrow();
    expect(()=>activate(s,card(38),'MINION','skeleton')).toThrow();
+   placeMinionInSlot(s,'player',getCardDef(card(43)),'undead',5);
+   expect(()=>activate(s,card(38),'MINION','undead')).toThrow();
    const out=activate(s,card(38),'MINION','friend');
    expect(out.players.player.board[1]).toBeNull();
    expect(out.players.ai.board[1]?.instanceId).toBe('foe');
    expect(out.players.player.graveyard.filter(c=>c.cardId===card(2)).length-
-     s.players.player.graveyard.filter(c=>c.cardId===card(2)).length).toBe(3);
+     s.players.player.graveyard.filter(c=>c.cardId===card(2)).length).toBe(2);
  });
  it('Harvester remains printed 2/2 on board and earns Soul Harvest only after entering the grave',()=>{
    const s=match();

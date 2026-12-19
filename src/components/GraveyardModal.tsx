@@ -1,3 +1,4 @@
+import {harvestCastLimit} from '@/engine/batchNineteen';
 import { canCastSoulHarvest } from '@/engine/validation';
 import { getSoulHarvestProgress, soulHarvestThreshold } from '@/engine/soulHarvest';
 import { findCardDef } from '@/engine/cardRegistry';
@@ -93,6 +94,7 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
                 {ordered.map((cardInst, idx) => {
                   const progress = playerId === 'player' && (cardInst.graveyardOriginalOwnerId ?? playerId) === playerId
                     ? getSoulHarvestProgress(cardInst, soulHarvestThreshold(findCardDef)) : undefined;
+                  const castsLeft=harvestCastLimit(cardInst.cardId)-(cardInst.soulHarvestRecasts??0);
                   const corpsecraft=playerId==='player'?(findCardDef(cardInst.cardId)?.corpsecraftRecast??0):0;
                   const castable = !!onSoulHarvest && (!!progress?.ready||corpsecraft>0) &&
                     canCastSoulHarvest(gameState,'player',cardInst.instanceId);
@@ -105,6 +107,7 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
                     {(progress||corpsecraft>0) && <>
                       <span aria-live="polite" className="text-xs font-semibold text-purple-100">
                         {progress?`Soul Harvest ${progress.souls}/${progress.required}`:`Corpsecraft (${corpsecraft})`}
+                        {progress && harvestCastLimit(cardInst.cardId)>1 && ` • ${t(`เหลือ ${castsLeft} ครั้ง`,`${castsLeft} casts left`)}`}
                       </span>
                       <button type="button" disabled={!castable}
                         onClick={() => onSoulHarvest?.(cardInst.instanceId)}

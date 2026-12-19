@@ -5,6 +5,7 @@ import {manaCapFor} from './mana';
 import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
+import {CARRION_RAT,GRAVE_SKELETON,PUPPETEER,SPIRIT_POT,harvestCastLimit} from './batchNineteen';
 import {CANOPY_ID,canopyFieldLimit} from './batchEighteen';
 import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
@@ -966,7 +967,8 @@ function handlePlayCard(
       player.hand.splice(handIndex,0,{...playedCard,storedBlueMana:true});
     } else {
       const {storedBlueMana: _stored, ...discarded} = playedCard;
-      addCardToGraveyard(draft, action.playerId, discarded, events, cardDef.collectible);
+      addCardToGraveyard(draft, action.playerId, cardDef.id===SPIRIT_POT && !discarded.soulHarvestRecasts
+        ? {...discarded,potBuriedWithoutCast:false} : discarded, events, cardDef.collectible);
       if(cardDef.id==='dec13-midas-019')destroyMarked=resolvePlayedEffects(playedCard.instanceId);
     }
   }
@@ -1005,11 +1007,23 @@ function handleCastSoulHarvest(
     return {state:draft,events:[]};
   }
   player.graveyard.splice(index, 1);
-  const cleanCard: CardInstance = { instanceId:card.instanceId, cardId:card.cardId, soulHarvestSpent:true,
+  const recasts=(card.soulHarvestRecasts??0)+1;
+  const cleanCard: CardInstance = { instanceId:card.instanceId, cardId:card.cardId,
+    ...(recasts>=harvestCastLimit(card.cardId) ? {soulHarvestSpent:true} : {soulHarvestRecasts:recasts}),
+    ...(card.potBuriedWithoutCast && {potBuriedWithoutCast:true}),
     ...(card.createdToken && {createdToken:true}) };
-  player.hand.push(cleanCard);
   const removed: GameEvent = {id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,
     count:player.graveyard.length,removedCardIds:[card.cardId]};
+  if(def.id===PUPPETEER){
+    const events:GameEvent[]=[removed];
+    spendSupplementalResource(draft,action.playerId,'BLACK',3,events);
+    recordPermanentExile(draft,action.playerId,cleanCard);
+    events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:action.playerId,instanceId:card.instanceId,cardId:card.cardId});
+    resolveEffects(draft,action.playerId,def,card.instanceId,undefined,events,0,
+      [{type:'SUMMON_TOKEN',tokenCardId:GRAVE_SKELETON,count:1}]);
+    return {state:draft,events};
+  }
+  player.hand.push(cleanCard);
   const result = handlePlayCard(draft,{type:'PLAY_CARD',playerId:action.playerId,instanceId:action.instanceId,slotIndex:slot});
   return {state:result.state, events:[removed,...result.events]};
 }
@@ -1725,6 +1739,8 @@ function handleResolveBoardKeepChoice(
         if(!source || !ability?.corpsecraft || !canActivateAbility(draft,action.playerId,'MINION',source.instanceId,ability.id).valid ||
           removed.reduce((n,c)=>n+printedCost(c),0)<ability.corpsecraft)
           throw new Error('Corpsecraft requires a living source, free slot and enough printed mana cost');
+        if(ability.graveResourceCost)spendSupplementalResource(draft,action.playerId,
+          ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
         if(ability.usesPerInstance!==undefined)source.activatedUseCount=(source.activatedUseCount??0)+1;
         events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:'MINION',
           instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});
@@ -1738,6 +1754,9 @@ function handleResolveBoardKeepChoice(
       if(pending.outcome==='CORPSECRAFT'){
         const def=getCardDef(id);
         resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
+      }else if(pending.outcome==='CARRION_RAT'){
+        resolveEffects(draft,action.playerId,getCardDef(CARRION_RAT),pending.sourceInstanceId,undefined,events,0,
+          [{type:'ADD_GENERATED_CARD_TO_GRAVEYARD',cardId:GRAVE_SKELETON,count:3}]);
       }else if(pending.outcome==='GOLEM'){
         resolveEffects(draft,action.playerId,getCardDef(id),pending.sourceInstanceId,undefined,events,0,
           [{type:'SUMMON_TOKEN',tokenCardId:'dec12-black-043',count:1,resolveEntryEffects:true}]);
@@ -2020,7 +2039,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome==='BONE_ARMOR' || isDeckOrder(pending.outcome) || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});

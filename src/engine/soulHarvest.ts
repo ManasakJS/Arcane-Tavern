@@ -1,3 +1,4 @@
+import {potBurialDormant} from './batchNineteen';
 import type { CardDefinition, CardInstance, PlayerId } from './types';
 
 type PrintedThreshold = (cardId: string) => number | undefined;
@@ -7,6 +8,7 @@ export function soulHarvestThreshold(findDefinition: (cardId: string) => CardDef
 }
 
 export function getSoulHarvestProgress(card: CardInstance, threshold: PrintedThreshold) {
+  if(potBurialDormant(card))return undefined;
   const required = threshold(card.cardId);
   if (required === undefined || !Number.isSafeInteger(required) || required < 1) return undefined;
   const souls = Math.min(required, Math.max(0, card.soulHarvestSouls ?? 0));

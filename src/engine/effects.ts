@@ -1,3 +1,4 @@
+import {SPIRIT_POT,isUndeadOrDarkness} from './batchNineteen';
 import {advanceCanopyInfection,ageSeasonalFruit,canopyEnemies,FRUIT_IDS} from './batchEighteen';
 import {floorIndex,resolveSeventeen} from './batchSeventeen';
 import {enterDive,settleDiveOwnersTurn,settleSalvageNow} from './salvage';
@@ -580,6 +581,8 @@ export function addCardToGraveyard(
   graveyard.push({
     instanceId: card.instanceId,
     cardId: card.cardId,
+    ...(card.cardId===SPIRIT_POT && {potBuriedWithoutCast:card.potBuriedWithoutCast??true}),
+    ...(card.soulHarvestRecasts && {soulHarvestRecasts:card.soulHarvestRecasts}),
     ...(graveyardOwnerId !== ownerId && {graveyardOriginalOwnerId:ownerId}),
     ...(card.createdToken && {createdToken:true}),
     ...(card.coloredManaDiscount && {coloredManaDiscount: {...card.coloredManaDiscount}}),
@@ -2929,9 +2932,33 @@ export function resolveEffects(
           [{type:'TAKE_NAMED_CARDS', cardId:pool[roll.value].id, count:1}]);
         break;
       }
+      case 'GRAVE_OFFERING': {
+        const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+        if(found?.ownerId!==sourcePlayerId) break;
+        const budget=findCardDef(found.minion.cardId)?.cost??0;
+        markDestroyedByCard(found.minion.instanceId);
+        const privateCards=player.deck.filter(c=>(findCardDef(c.cardId)?.cost??Infinity)<budget
+          && !findCardDef(c.cardId)?.autoCastOnDraw)
+          .map(c=>({cardId:c.cardId,instanceId:c.instanceId}));
+        if(privateCards.length && !draft.pendingBoardKeepChoice && !draft.pendingDrawHandChoice){
+          draft.pendingBoardKeepChoice={outcome:'GRAVE_OFFERING',playerId:sourcePlayerId,casterId:sourcePlayerId,
+            casterCardId:cardDef.id,sourceInstanceId,limit:1,casterMustMaximize:true,privateCards};
+          syncActiveClockPlayer(draft);
+        }
+        break;
+      }
+      case 'CARRION_RAT': {
+        const victims=player.graveyard.filter(c=>findCardDef(c.cardId)?.type==='CREATURE'&&!isUndeadOrDarkness(c.cardId));
+        if(victims.length && !draft.pendingBoardKeepChoice && !draft.pendingDrawHandChoice){
+          draft.pendingBoardKeepChoice={outcome:'CARRION_RAT',playerId:sourcePlayerId,casterId:sourcePlayerId,
+            casterCardId:cardDef.id,sourceInstanceId,limit:1,casterMustMaximize:true};
+          syncActiveClockPlayer(draft);
+        }
+        break;
+      }
       case 'BONE_DIGESTION': {
         const found = target?.kind === 'MINION' ? findMinionOnBoard(draft, target.instanceId) : undefined;
-        if (!found || found.ownerId !== sourcePlayerId || found.minion.cardId === effect.cardId) break;
+        if (!found || found.ownerId !== sourcePlayerId || isUndeadOrDarkness(found.minion.cardId)) break;
         const count = findCardDef(found.minion.cardId)?.cost ?? 0;
         markDestroyedByCard(found.minion.instanceId);
         resolveEffects(draft, sourcePlayerId, cardDef, sourceInstanceId, undefined, events, 0,

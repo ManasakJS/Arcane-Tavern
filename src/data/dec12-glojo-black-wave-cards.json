@@ -437,16 +437,12 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "ETB: สละ HP ฮีโร่ 2 แล้วเรียกโครงกระดูกสุสาน 2 ตัว • Final Trigger: เรียกโครงกระดูกสุสาน 1 ตัว",
+    "description": "ETB และ Final Trigger: เรียกโครงกระดูกสุสาน 1 ตัว • Corpsecraft (3) + ซากศพ 3: เรียกอีก 1 ตัว (ครั้งเดียว) • Soul Harvest (3) + ซากศพ 3: เรียกโครงกระดูก 1 ตัว แล้วนำใบนี้ออกจากเกม",
     "effects": [
-      {
-        "type": "PAY_HP",
-        "amount": 2
-      },
       {
         "type": "SUMMON_TOKEN",
         "tokenCardId": "dec12-black-002",
-        "count": 2
+        "count": 1
       }
     ],
     "keywords": [
@@ -461,15 +457,40 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "attack": 4,
-    "health": 4,
+    "attack": 3,
+    "health": 3,
     "finalTrigger": [
       {
         "type": "SUMMON_TOKEN",
         "tokenCardId": "dec12-black-002",
         "count": 1
       }
-    ]
+    ],
+    "soulHarvestThreshold": 3,
+    "descriptionEn": "ETB and Final Trigger: Summon 1 Grave Skeleton. Corpsecraft (3) + 3 Corpses: Summon 1; once. Soul Harvest (3) + 3 Corpses: Summon 1, then exile this card.",
+    "activatedAbility": {
+      "id": "necro-corpsecraft",
+      "name": "ชักใยโครงกระดูก",
+      "description": "ชักใยโครงกระดูก",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "BLACK",
+        "amount": 3
+      },
+      "corpsecraft": 3,
+      "usesPerInstance": 1,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec12-black-002",
+          "count": 1
+        }
+      ]
+    }
   },
   {
     "id": "dec12-black-021",
@@ -2355,8 +2376,8 @@
   },
   {
     "id": "dec12-black-038",
-    "name": "ย่อยเพื่อเอากระดูก",
-    "nameEn": "Bone Digestion",
+    "name": "นักย่อยกระดูก",
+    "nameEn": "Bone Digester",
     "cost": 4,
     "manaCost": {
       "colored": {
@@ -2370,7 +2391,7 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "Tap: ทำลายครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่ใช่โครงกระดูกสุสาน แล้วเพิ่มโครงกระดูกสุสานในสุสานฝ่ายเราเท่ากับค่าร่ายพิมพ์ของตัวนั้น",
+    "description": "Tap: ทำลายครีเชอร์ฝ่ายเราที่ไม่ใช่ Undead & Darkness 1 ตัว เพิ่มโครงกระดูกสุสานในสุสานเราเท่าค่าร่ายพิมพ์ของตัวนั้น",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2382,11 +2403,11 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 3,
-    "health": 4,
+    "health": 3,
     "activatedAbility": {
       "id": "bone-digestion",
-      "name": "ย่อยเพื่อเอากระดูก",
-      "description": "ย่อยเพื่อเอากระดูก",
+      "name": "ย่อยกระดูก",
+      "description": "ย่อยกระดูก",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2401,7 +2422,8 @@
         }
       ],
       "excludedTargetCardId": "dec12-black-002"
-    }
+    },
+    "descriptionEn": "Tap: Destroy a friendly non-Undead & Darkness creature. Add that many Grave Skeletons to your graveyard, equal to its printed cost."
   },
   {
     "id": "dec12-black-051",

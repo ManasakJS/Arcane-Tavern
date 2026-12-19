@@ -5,7 +5,7 @@ import {nextInt} from './rng';
 import type {CardInstance, GameState, PlayerId} from './types';
 import {getFreeBoardSlots} from './positioning';
 
-export type RefreshOutcome='DECK_SEVEN'|'DECK_SPLIT'|'SCOUT_MODE'|'SCOUT_RESULT'|'GOLEM'|'NATURE'|'GRAVE_MARK'|'CORPSE_RECAST'|import('./batchFifteen').FifteenRend|'ABYSSAL_STRIKE'|'BONE_ARMOR';
+export type RefreshOutcome='DECK_SEVEN'|'DECK_SPLIT'|'SCOUT_MODE'|'SCOUT_RESULT'|'GOLEM'|'NATURE'|'GRAVE_MARK'|'CORPSE_RECAST'|import('./batchFifteen').FifteenRend|'ABYSSAL_STRIKE'|'BONE_ARMOR'|'GRAVE_OFFERING'|'CARRION_RAT';
 export const scoutModes=['scout-low','scout-high'] as const;
 const natureIds=new Set([
  'zephyr_hawk','stampede_rhino','ccr-green-023','ccr-green-024','ccr-green-099','ccr-green-101','ccr-green-102',
@@ -27,7 +27,7 @@ export function natureGraveCandidates(state:GameState,side:PlayerId) {
       def.rarity!=='LEGENDARY'&&!c.soulHarvestSpent&&canAffordManaCost(midasPlayableMana(p),def.manaCost);
   });
 }
-export const isDeckOrder=(outcome:string)=>outcome==='DECK_SEVEN'||outcome==='DECK_SPLIT';
+export const isDeckOrder=(outcome:string)=>outcome==='DECK_SEVEN'||outcome==='DECK_SPLIT'||outcome==='GRAVE_OFFERING';
 export function deckOrderCards(cards:CardInstance[], outcome:string) {
   return outcome==='DECK_SPLIT'?cards.filter(c=>orderKind(c)!==undefined):cards;
 }

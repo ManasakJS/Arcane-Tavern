@@ -115,7 +115,8 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   if(cardId==='dec13-midas-027')player.resources.YELLOW=12;
   player.graveyard.push(...player.deck.splice(0, 3));
   if (card.soulHarvestThreshold) {
-    player.graveyard.push({...practiceCard(cardId),soulHarvestSouls:card.soulHarvestThreshold});
+    player.graveyard.push({...practiceCard(cardId),soulHarvestSouls:card.soulHarvestThreshold,
+      ...(cardId==='ccr-black-088' && {potBuriedWithoutCast:true})});
   }
   state.players.ai.graveyard.push(...state.players.ai.deck.splice(0, 3));
   if (cardId==='dec13-green-007') player.deck.unshift(practiceCard(cardId),practiceCard(cardId),practiceCard('dec13-green-002'));
@@ -171,7 +172,8 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
       if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }
   }
-  if(cardId==='dec13-ember-022'||cardId==='ccr-yellow-026'){
+  if(cardId==='ccr-black-040')player.graveyard.push(practiceCard('dawn_squire'));
+  if(cardId==='dec13-ember-022'||cardId==='ccr-yellow-026'||cardId==='ccr-black-042'){
     state.turnStep='COMBAT_TRICKS';
     state.combat={attackingPlayer:'player',defendingPlayer:'ai',attackers:[player.board[0]!.instanceId],blockers:{},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
   }
