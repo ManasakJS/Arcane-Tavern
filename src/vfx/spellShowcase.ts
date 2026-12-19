@@ -202,6 +202,22 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0,scale:.55,seed:spellSeed(cast.id)});
     return cues;
   }
+  if(['ccr-blue-033','ccr-blue-034','ccr-blue-059'].includes(card.id)){
+    const at=(cast.target&&anchors.target(cast.target))??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const water=card.id!=='ccr-blue-034',ice=card.id!=='ccr-blue-033';
+    return [...(water?[{motif:'water' as const,glow:'#138fc6',accent:'#80fff2'}]:[]),
+      ...(ice?[{motif:'frost' as const,glow:'#658ae4',accent:'#d0e4ff'}]:[])].map((style,i)=>({
+        kind:'growth',cardId:card.id,at,core:'#f8ffff',signature:'bind',delay:140*i,scale:.98,seed:spellSeed(cast.id+i),...style}));
+  }
+  if(['ccr-blue-047','ccr-blue-058','ccr-green-110','glo-grn-028'].includes(card.id)){
+    const green=card.color==='GREEN',at=green?anchors.board(cast.playerId)??anchors.hero(cast.playerId):anchors.hero(cast.playerId);
+    if(!at)return [];
+    return [{kind:green?'wave':card.id==='ccr-blue-058'?'growth':'ritual',cardId:card.id,at,
+      width:'width' in at?Number(at.width):180,motif:green?'vine':'water',glow:green?'#7f9b39':'#1a9bda',
+      accent:green?'#f89274':'#a3ffec',core:'#f6ffe1',signature:green?'surge':card.id==='ccr-blue-058'?'restore':'countdown',
+      delay:0,scale:1.12,seed:spellSeed(cast.id)}];
+  }
   if(card.id==='ccr-blue-135'){
     const sides=[cast.playerId,otherSide(cast.playerId)];
     return sides.flatMap((side,i)=>{

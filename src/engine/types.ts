@@ -33,6 +33,7 @@ export type FieldBiome =
 export type ManaPool = Record<ManaColor, number>;
 
 export interface ManaCost {
+  maxX?: number;
   colored: Partial<Record<ManaColor, number>>;
   generic: number;
   hasX?: boolean;
@@ -103,6 +104,7 @@ export interface CombatWear {
 }
 
 export type Keyword =
+  | 'PREDATOR'
   | 'HASTE'
   | 'FLYING'
   | 'REACH'
@@ -277,6 +279,8 @@ export type CardEffect =
   | { type: 'BUFF_FRIENDLY_BLOCKERS_THIS_TURN'; health: number }
   | { type: 'BUFF_SOURCE'; attack: number; health: number }
   | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS'; repeatOnOwnerTurns?: true; replaceSameCard?: true }
+  | { type: 'SCHOOL_BLADE'; mode:'WATER'|'ICE'|'DUAL' }
+  | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
   | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
   | { type: 'INFECTION_EXILE' | 'OCEAN_DIVE_CHOICE' | 'SEABED_MILL' | 'RAINSTORM_TICK' }
   | { type: 'REVERSE_RAIN_TICK' }
@@ -650,6 +654,7 @@ export interface CardDefinition {
   /** Optional substitute for the card effects when cast with Soul Harvest. */
   soulHarvestEffects?: CardEffect[];
   infectionThreshold?: number;
+  predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'};
   infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
@@ -778,6 +783,7 @@ export interface DeckPreset {
 
 export interface CardInstance {
   infection?: number;
+  reservedWaterHeal?: number;
   soulHarvestSouls?: number;
   /** Soul Harvest has already used the final life of this physical card. */
   soulHarvestSpent?: true;
@@ -844,6 +850,10 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  schoolBladeWater?: true;
+  schoolBladeIce?: true;
+  predatorUses?: number;
+  predatorFrenzy?: 'READY'|'SPENT';
   sporeHeartOwners?: PlayerId[];
   sporeBloomOwners?: PlayerId[];
   guardNextCycleSleep?: true;
@@ -1055,6 +1065,8 @@ export interface PlayerState {
   evangelineMaidDiscount?: number;
   valerianMaidRetired?: true;
   purpleBloodRain?: { sourceInstanceId: string; damageStartsRemaining: number }[];
+  predatorNaturalTurn?: number;
+  waterRations?: {turns:number;heal:number}[];
   scheduledBlueEffects?: { turns: number; sourceInstanceId: string; cardId: string; effects: CardEffect[]; dueTurn?: number; ownerOnly?: boolean }[];
   pendingCreatureEchoes?: string[];
   allyDeathSummonUsage?: Record<string,{turnNumber:number;count:number}>;

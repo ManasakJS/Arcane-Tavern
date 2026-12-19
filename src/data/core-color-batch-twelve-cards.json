@@ -1,0 +1,331 @@
+[
+  {
+    "id": "ccr-blue-033",
+    "name": "ดาบวารี จากสำนักวารี",
+    "nameEn": "Sword of the Water School",
+    "cost": 2,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SCHOOL_BLADE",
+        "mode": "WATER"
+      }
+    ],
+    "description": "มอบดาบวารี: เมื่อครีเชอร์ฝ่ายเราโจมตีหรือบล็อกและทำดาเมจถึง HP ให้เป้าหมายติด Wet 2 • Combo กับดาบเหมันต์",
+    "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target 2 Wet. Combines with the Ice School sword.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  },
+  {
+    "id": "ccr-blue-034",
+    "name": "ดาบเหมันต์ จากสำนักเหมันต์",
+    "nameEn": "Sword of the Ice School",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SCHOOL_BLADE",
+        "mode": "ICE"
+      }
+    ],
+    "description": "มอบดาบเหมันต์: เมื่อครีเชอร์ฝ่ายเราโจมตีหรือบล็อกและทำดาเมจถึง HP ให้เป้าหมายติด Freeze • Combo กับดาบวารี",
+    "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target Freeze. Combines with the Water School sword.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  },
+  {
+    "id": "ccr-blue-059",
+    "name": "ดาบคู่สองธาตุจากสองสำนัก",
+    "nameEn": "Twin Swords of the Two Schools",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SCHOOL_BLADE",
+        "mode": "DUAL"
+      }
+    ],
+    "description": "มอบดาบคู่: เมื่อครีเชอร์ฝ่ายเราโจมตีหรือบล็อกและทำดาเมจถึง HP ให้เป้าหมายติด Wet 2 และ Freeze 1 เทิร์น",
+    "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target 2 Wet and 1 turn of Freeze.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  },
+  {
+    "id": "ccr-blue-047",
+    "name": "กลั้นน้ำดื่ม",
+    "nameEn": "Water on Reserve",
+    "cost": 0,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0,
+      "hasX": true,
+      "xColor": "BLUE",
+      "minX": 1,
+      "maxX": 20
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WATER_RATION"
+      }
+    ],
+    "description": "จ่ายมานาฟ้า X (สูงสุด 20) รอเทิร์นของเราตาม X หาร 2 ปัดลง แล้วรับน้ำดื่มที่ฮีลได้เท่าจำนวนเทิร์นที่รอ",
+    "descriptionEn": "Pay X Blue mana (max 20). Wait floor(X/2) of your turns, then gain a draught that heals that much.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  },
+  {
+    "id": "ccr-blue-058",
+    "name": "น้ำดื่มที่กลั้นแล้ว",
+    "nameEn": "Saved Water Draught",
+    "cost": 0,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WATER_RATION_DRINK"
+      }
+    ],
+    "description": "ฟื้น HP ฮีโร่เราเท่ากับจำนวนเทิร์นที่รอ สูงสุด 10",
+    "descriptionEn": "Heal your hero for the number of turns waited, up to 10.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  },
+  {
+    "id": "ccr-green-099",
+    "name": "หมียักษ์บ้าคลั่ง",
+    "nameEn": "Frenzied Giant Bear",
+    "cost": 12,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Predator (3): เมื่อทำงาน สุ่มรับ First Strike, Trample, Vigilance หรือ Untiring 1 อย่าง",
+    "descriptionEn": "Predator (3): Gain one random keyword from First Strike, Trample, Vigilance or Untiring.",
+    "keywords": [
+      "PREDATOR"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0,
+    "predator": {
+      "limit": 3,
+      "mode": "BEAR"
+    }
+  },
+  {
+    "id": "ccr-green-101",
+    "name": "หมาป่ายักษ์สีเลือด",
+    "nameEn": "Bloodwood Dire Wolf",
+    "cost": 10,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Predator (2): การ์ดครีเชอร์เผ่าสัตว์บนมือเราได้รับ +1/+1 ถาวร",
+    "descriptionEn": "Predator (2): Each Beast creature card in your hand gets +1/+1 permanently.",
+    "keywords": [
+      "PREDATOR"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 7,
+    "health": 7,
+    "baseArmor": 0,
+    "predator": {
+      "limit": 2,
+      "mode": "WOLF"
+    }
+  },
+  {
+    "id": "ccr-green-102",
+    "name": "ตัวต่อยักษ์หลากสี",
+    "nameEn": "Prismatic Giant Wasp",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Flying • Predator (4): รับเหล็กใน 1 ใบขึ้นมือ",
+    "descriptionEn": "Flying. Predator (4): Add one Stinger to your hand.",
+    "keywords": [
+      "FLYING",
+      "PREDATOR"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 4,
+    "health": 1,
+    "baseArmor": 0,
+    "predator": {
+      "limit": 4,
+      "mode": "WASP"
+    }
+  },
+  {
+    "id": "ccr-green-110",
+    "name": "คลั่งเลือด",
+    "nameEn": "Blood Frenzy",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRANT_PREDATOR"
+      }
+    ],
+    "description": "มอบ Predator (1) ให้ครีเชอร์ฝ่ายเราทุกตัว เมื่อทำงาน ตัวนั้นได้ +2/+2 ถาวร",
+    "descriptionEn": "Give all friendly creatures Predator (1): When it triggers, that creature gains +2/+2 permanently.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    }
+  }
+]

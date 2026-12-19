@@ -6484,43 +6484,36 @@
   {
     "id": "glo-grn-028",
     "name": "ฝูงสัตว์คลั่ง",
-    "nameEn": "ฝูงสัตว์คลั่ง",
-    "cost": 5,
-    "manaCost": {
-      "colored": {
-        "GREEN": 1
-      },
-      "generic": 4
-    },
+    "nameEn": "Stampeding Pack",
+    "cost": 4,
     "color": "GREEN",
     "colors": [
       "GREEN"
     ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
     "rarity": "RARE",
-    "description": "เรียกโทเคนสัตว์ 2/2 จำนวน 3 ตัว แล้วให้ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+0 จนจบเทิร์น",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FORCE_PREDATOR"
+      }
+    ],
+    "description": "ให้ Predator ของครีเชอร์ฝ่ายเราทุกตัวทำงานทันที 1 ครั้ง หากยังมีจำนวนครั้งเหลือ",
+    "descriptionEn": "Trigger each friendly creature’s Predator once, if it has a use remaining.",
+    "keywords": [],
     "collectible": true,
     "art": {
       "theme": "nature",
       "emblem": "nature",
-      "accentColor": "#55b477",
-      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
-    },
-    "type": "SORCERY",
-    "targetRequirement": "NONE",
-    "keywords": [],
-    "effects": [
-      {
-        "type": "SUMMON_TOKEN",
-        "tokenCardId": "glo-tok-grn-beast",
-        "count": 3
-      },
-      {
-        "type": "BUFF_ALL_FRIENDLY",
-        "attack": 1,
-        "health": 0,
-        "temporary": true
-      }
-    ]
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    }
   },
   {
     "id": "glo-grn-029",

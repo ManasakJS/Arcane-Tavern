@@ -728,6 +728,8 @@ export function canPlayCard(
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
+  if(cardDef.manaCost.maxX!==undefined&&chosenX>cardDef.manaCost.maxX)
+    return {valid:false,reason:`Choose an X of at most ${cardDef.manaCost.maxX}`,requiresTarget};
   if (chosenX < minX) {
     return { valid: false, reason: `Choose an X of at least ${minX}`, requiresTarget };
   }

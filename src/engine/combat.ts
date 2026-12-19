@@ -97,6 +97,10 @@ export function applyOnDamageStatuses(
       applyStatus(draft, sourcePlayerId, target, key, amt, events, hpDamageDealt);
     }
   }
+  if(!overflow){
+    if(sourceMinion.schoolBladeWater)applyStatus(draft,sourcePlayerId,target,'wet',2,events);
+    if(sourceMinion.schoolBladeIce)applyStatus(draft,sourcePlayerId,target,'freeze',1,events);
+  }
   if(def)emberBurnExtra(draft,sourcePlayerId,def.id,events,before);
 }
 

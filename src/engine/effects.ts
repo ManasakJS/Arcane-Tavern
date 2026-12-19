@@ -1,3 +1,4 @@
+import {triggerPredators} from './predator';
 import {addInfection,greenGraveCreatures,pickSeabedMill,SPORE_HEART_ID,SPORE_BLOOM_ID,BLOOD_SAPLING_ID} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates } from './batchNineChoices';
 import {greatBladePayment} from './greatBlades';
@@ -903,6 +904,7 @@ export function applyDamage(
     if(found.minion.health>0)found.minion.survivedCombatHpDamage=true;
     if(found.ownerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,found.minion.statuses,res.hpDamage,events);
   }
+  if(res.hpDamage>0)triggerPredators(draft,getOpponentId(found.ownerId),events);
   emberAfterDamage(draft,sourceInstanceId,found.minion,target,res.hpDamage,opts?.combatAttack,events);
   healBloodQueenDamage(draft,sourcePlayerId,found.ownerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
   return res.hpDamage;
@@ -1884,6 +1886,31 @@ export function resolveEffects(
           }),
         });
         break;
+      case 'SCHOOL_BLADE': {
+        const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+        if(found?.ownerId!==sourcePlayerId)break;
+        if(effect.mode!=='ICE')found.minion.schoolBladeWater=true;
+        if(effect.mode!=='WATER')found.minion.schoolBladeIce=true;
+        break;
+      }
+      case 'GRANT_PREDATOR':
+        for(const m of getBoardMinions(player)){
+          if(m.predatorFrenzy)continue;
+          if(!m.keywords.includes('PREDATOR'))m.keywords.push('PREDATOR');
+          m.predatorFrenzy='READY';
+        }
+        break;
+      case 'FORCE_PREDATOR':
+        triggerPredators(draft,sourcePlayerId,events,true);
+        break;
+      case 'WATER_RATION_DRINK':
+        break; // An instance with stored water resolves HEAL_HERO via its effective card definition.
+      case 'WATER_RATION': {
+        const n=Math.floor(Math.min(20,xValue)/2);
+        if(n)(player.waterRations??=[]).push({turns:n,heal:n});
+        else player.hand.push({cardId:'ccr-blue-058',instanceId:allocInstanceId(draft),createdToken:true,reservedWaterHeal:0});
+        break;
+      }
       case 'SPORE_CAST': {
         const creatures=effect.mode==='BLOOM'?[...getBoardMinions(player),...getBoardMinions(enemy)]:getBoardMinions(enemy);
         for(const m of creatures){
@@ -5285,6 +5312,14 @@ export function startTurn(
 
   const updatedPlayer = applyTurnStartManaAndUntap(draft.players[playerId]);
   draft.players[playerId] = updatedPlayer;
+  if(updatedPlayer.waterRations?.length){
+    const pending:NonNullable<PlayerState['waterRations']>=[];
+    for(const ration of updatedPlayer.waterRations){
+      if(ration.turns>1)pending.push({...ration,turns:ration.turns-1});
+      else updatedPlayer.hand.push({cardId:'ccr-blue-058',instanceId:allocInstanceId(draft),createdToken:true,reservedWaterHeal:ration.heal});
+    }
+    updatedPlayer.waterRations=pending;
+  }
   advanceMidasTurn(draft,playerId,events);
   ageEvangelineCosts(updatedPlayer);
 

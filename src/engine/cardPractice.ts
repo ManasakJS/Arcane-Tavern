@@ -44,6 +44,8 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     player.hand.push(practiceCard('dec13-frost-004'));
     player.deck.unshift(practiceCard('dec13-frost-005'),practiceCard('dec13-frost-010'));
   }
+  if(cardId==='ccr-blue-058'){player.hand[0].reservedWaterHeal=7;player.hero.hp=22;}
+  if(cardId==='glo-grn-028'||cardId==='ccr-green-110')player.deck.unshift(practiceCard('ccr-green-099'));
   if(cardId==='ccr-green-118'){
     player.graveyard.push(...Array.from({length:8},()=>practiceCard('ccr-green-023')));
     player.hand.push(practiceCard('ccr-green-081'),practiceCard('ccr-green-084'));

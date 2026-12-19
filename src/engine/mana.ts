@@ -40,7 +40,7 @@ export function withInstanceManaCost(
 }
 export function instanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX'>,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -51,6 +51,11 @@ export function instanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  if(def.id==='ccr-blue-058'&&instance.reservedWaterHeal!==undefined){
+    const amount=instance.reservedWaterHeal;
+    return {...def,effects:amount>0?[{type:'HEAL_HERO',amount}]:[],
+      description:`ฟื้น HP ฮีโร่เรา ${amount} หน่วย`,descriptionEn:`Heal your hero for ${amount} HP.`};
+  }
   if(def.id==='dec13-time-013'&&instance.timeReturnX!==undefined)return {...def,cost:0,manaCost:{colored:{},generic:0},maxManaX:undefined};
   if (state && instance.frostFreeCastTurn === state.turnNumber) return {...def,cost:0,manaCost:{colored:{},generic:0}};
   if (def.id==='dec13-midas-003' && instance.midasGauntletBonus) {
@@ -218,9 +223,10 @@ export function getMaxAffordableX(pool: ManaPool, cost: ManaCost): number {
   }
 
   const maxAfterGeneric = Math.max(0, remainingTotal - Math.max(0, cost.generic));
+  const limit=cost.maxX??Infinity;
   return cost.xColor
-    ? Math.min(maxAfterGeneric, pool[cost.xColor] - (cost.colored[cost.xColor] ?? 0))
-    : maxAfterGeneric;
+    ? Math.min(limit,maxAfterGeneric,pool[cost.xColor] - (cost.colored[cost.xColor] ?? 0))
+    : Math.min(limit,maxAfterGeneric);
 }
 
 export interface AutoTapResult {
