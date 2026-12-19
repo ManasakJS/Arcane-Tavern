@@ -1,3 +1,4 @@
+import {manaCapFor} from './mana';
 import {emberFieldLeaves} from './redEmber';
 import {leaveFrostAcademy} from './frostWave';
 import {recordPermanentExile} from './grayTimeline';
@@ -10,7 +11,7 @@ import { offerGrayModeChoice } from './grayModeChoice';
 import { MANA_COLOR_ORDER } from './mana';
 import { getBoardMinions } from './positioning';
 import {nextInt,shuffleWithRng} from './rng';
-import { MAX_MANA_PER_COLOR, MAX_CREATURE_SLOTS, type CardDefinition, type CardInstance, type GameState, type ManaPool, type MidasCrownGrant, type PlayerState, type PlayerId, type TargetRef } from './types';
+import {  MAX_CREATURE_SLOTS, type CardDefinition, type CardInstance, type GameState, type ManaPool, type MidasCrownGrant, type PlayerState, type PlayerId, type TargetRef } from './types';
 import { getOpponentId } from './validation';
 import type { GameEvent } from './events';
 
@@ -59,7 +60,7 @@ function gainOre(s:GameState,owner:PlayerId) {
 
 function giveMana(s:GameState,owner:PlayerId,amount:number,events:GameEvent[],color= 'YELLOW' as typeof MANA_COLOR_ORDER[number],temporary=false) {
   const p=s.players[owner];
-  const actual=Math.min(amount, MAX_MANA_PER_COLOR-p.manaPool[color]);
+  const actual=Math.min(amount, manaCapFor(p,color)-p.manaPool[color]);
   if(actual<=0)return 0;
   p.manaPool[color]+=actual;
   if(temporary)p.midasTempMana={...p.midasTempMana,[color]:(p.midasTempMana?.[color]??0)+actual};

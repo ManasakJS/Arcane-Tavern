@@ -714,6 +714,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
     materials,
     minion.tapped,
     minion.statuses.freeze,
+    minion.statuses.prisonFreezeThroughTurn,
     minion.statuses.innateFreeze,
     minion.statuses.burn,
     creatureSleepStacks(minion),

@@ -1,3 +1,5 @@
+import {manaCapFor} from './mana';
+import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
 import {addInfection} from './sporeCycle';
@@ -90,7 +92,6 @@ import {
 import {
   MATCH_CLOCK_MS,
   MAX_CREATURE_SLOTS,
-  MAX_MANA_PER_COLOR,
   STARTING_HERO_HP,
   TURN_GUIDELINE_MS,
   type CardInstance,
@@ -453,11 +454,11 @@ function handlePickTurnMana(
   }
 
   player.maxManaPool[action.color] = Math.min(
-    MAX_MANA_PER_COLOR,
+    manaCapFor(player,action.color),
     player.maxManaPool[action.color] + baseGain,
   );
   const unclampedPool=player.manaPool[action.color]+baseGain+fieldBonus;
-  player.manaPool[action.color]=Math.min(MAX_MANA_PER_COLOR,unclampedPool);
+  player.manaPool[action.color]=Math.min(manaCapFor(player,action.color),unclampedPool);
   if(action.color==='GRAY'&&player.grayCoinManaThisTurn){
     const remaining=Math.max(0,player.grayCoinManaThisTurn-(unclampedPool-player.manaPool.GRAY));
     if(remaining)player.grayCoinManaThisTurn=remaining;
@@ -989,6 +990,14 @@ function handleCastSoulHarvest(
   const card = owner.graveyard[index]!;
   const draft = cloneGameState(state);
   const player = draft.players[action.playerId];
+  const def=getCardDef(card.cardId);
+  if(def.corpsecraftRecast){
+    draft.pendingBoardKeepChoice={playerId:action.playerId,casterId:action.playerId,sourceInstanceId:card.instanceId,
+      casterCardId:card.cardId,outcome:'CORPSE_RECAST',limit:fifteenGraveCandidates(draft,action.playerId,'CORPSE_RECAST',card.instanceId).length,
+      graveCost:def.corpsecraftRecast};
+    syncActiveClockPlayer(draft);
+    return {state:draft,events:[]};
+  }
   player.graveyard.splice(index, 1);
   const cleanCard: CardInstance = { instanceId:card.instanceId, cardId:card.cardId, soulHarvestSpent:true,
     ...(card.createdToken && {createdToken:true}) };
@@ -1647,6 +1656,33 @@ function handleResolveBoardKeepChoice(
     syncActiveClockPlayer(draft);
     return {state:draft,events};
   }
+  if(isFifteenRend(pending.outcome)||pending.outcome==='CORPSE_RECAST'){
+    const p=draft.players[action.playerId];
+    const removed=fifteenGraveCandidates(draft,action.playerId,pending.outcome,pending.sourceInstanceId)
+      .filter(c=>choices.includes(c.instanceId));
+    delete draft.pendingBoardKeepChoice;
+    if(removed.length){
+      const recast=pending.outcome==='CORPSE_RECAST';
+      if(recast&&(!canCastSoulHarvest(draft,action.playerId,pending.sourceInstanceId)||
+        removed.reduce((n,c)=>n+printedCost(c),0)<(pending.graveCost??8)))throw new Error('Corpsecraft needs eight printed mana');
+      p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
+      for(const c of removed)recordPermanentExile(draft,action.playerId,c);
+      events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:p.graveyard.length,removedCardIds:removed.map(c=>c.cardId)});
+      if(recast){
+        const i=p.graveyard.findIndex(c=>c.instanceId===pending.sourceInstanceId);
+        const [card]=p.graveyard.splice(i,1);
+        p.hand.push(card!);
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:p.graveyard.length,removedCardIds:[card!.cardId]});
+        const result=handlePlayCard(draft,{type:'PLAY_CARD',playerId:action.playerId,instanceId:card!.instanceId});
+        return {state:result.state,events:[...events,...result.events]};
+      }
+      settleRending(draft,action.playerId,pending.casterCardId!,pending.sourceInstanceId,pending.outcome,removed.length,events);
+      checkHeroDeath(draft,events);
+    }
+    if(draft.phase==='PLAYING'&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,action.playerId,events);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if(isBatchNineGrave(pending.outcome)) {
     const p=draft.players[action.playerId];
     const removed=batchNineGraveCards(draft,action.playerId,pending.outcome).filter(c=>choices.includes(c.instanceId));
@@ -1823,6 +1859,7 @@ function handleResolveBoardKeepChoice(
   if(pending.outcome==='GRAY_MODE_CHOICE'){
     delete draft.pendingBoardKeepChoice;
     applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
+    if(pending.casterCardId==='ccr-blue-138')checkHeroDeath(draft,events);
     if(draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);
     emitClockUpdated(draft,events);
@@ -1953,7 +1990,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = isDeckOrder(pending.outcome) || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = isDeckOrder(pending.outcome) || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});

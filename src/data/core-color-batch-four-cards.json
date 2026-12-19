@@ -319,8 +319,8 @@
         }
       }
     ],
-    "description": "รับมีดน้ำบิน 10 ใบขึ้นมือ แล้วทำความเสียหาย 1 แก่ครีเชอร์ทุกตัวทั้งสองฝ่าย",
-    "descriptionEn": "Add 10 Water Blades to your hand. Then deal 1 damage to every creature on both sides.",
+    "description": "รับมีดน้ำบิน 10 ใบขึ้นมือ ทำความเสียหาย 1 แก่ครีเชอร์ทั้งสองฝั่ง • Combo: เหมันต์ฉีกกระชาก",
+    "descriptionEn": "Add ten Water Blades. Deal 1 damage to all creatures. Combo: Frost Rends.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -364,8 +364,8 @@
         }
       }
     ],
-    "description": "รับมีดน้ำแข็งบิน 5 ใบขึ้นมือ แล้วทำความเสียหาย 1 แก่ครีเชอร์ทุกตัวทั้งสองฝ่าย",
-    "descriptionEn": "Add 5 Flying Frost Knives to your hand. Then deal 1 damage to every creature on both sides.",
+    "description": "รับมีดน้ำแข็งบิน 5 ใบขึ้นมือ ทำความเสียหาย 1 แก่ครีเชอร์ทั้งสองฝั่ง • Combo: วารีฉีกกระชาก",
+    "descriptionEn": "Add five Flying Frost Knives. Deal 1 damage to all creatures. Combo: Water Rends.",
     "keywords": [],
     "collectible": true,
     "art": {

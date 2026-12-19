@@ -196,6 +196,17 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       core:nature?'#f5ffd2':purple?'#ffe5ff':'#fff2ce',delay:0,scale:opponent?.84:1,seed:spellSeed(cast.id)};
     return [cue,{...cue,kind:nature?'growth':'wave',signature:opponent?'bind':'surge',delay:170,scale:.68,seed:spellSeed(cast.id+1)}];
   }
+  if (['ccr-blue-131','ccr-blue-132','ccr-blue-133','ccr-blue-138','ccr-blue-139','ccr-blue-140','ccr-black-083','ccr-black-091','dec11-blue-054'].includes(card.id)){
+    const prison=card.id==='dec11-blue-054',caster=cast.playerId,foe=otherSide(caster);
+    const own=['ccr-blue-131','ccr-blue-138','ccr-black-083','ccr-black-091'].includes(card.id);
+    const shadow=card.color==='BLACK',water=['ccr-blue-131','ccr-blue-132','ccr-blue-138'].includes(card.id);
+    const points=prison?[anchors.slot?.(caster,3)??anchors.board(caster),anchors.slot?.(foe,3)??anchors.board(foe)]:
+      [(cast.target&&anchors.target(cast.target))??(card.id==='ccr-blue-131'?anchors.deck?.(caster):undefined)??anchors.board(own?caster:foe)];
+    return points.flatMap((at,i):SpellCue[]=>at?[{kind:prison?'growth':own?'ritual':'wave',cardId:card.id,at,
+      motif:shadow?'shadow':water?'water':'frost',signature:prison?'ward':own?'invoke':'surge',
+      glow:shadow?'#8b49eb':water?'#27b8f5':'#5368fa',accent:shadow?'#e69bfa':'#9ee9ff',
+      core:shadow?'#f8dfff':'#e5fdff',delay:i*100,scale:prison?1.12:.94,seed:spellSeed(cast.id+':'+i)}]:[]);
+  }
   if (card.id === 'ccr-blue-083') {
     const from = anchors.board(cast.playerId) ?? anchors.hero(cast.playerId);
     const first = batch.findIndex(e => e.id === cast.id);

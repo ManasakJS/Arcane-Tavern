@@ -93,17 +93,18 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
                 {ordered.map((cardInst, idx) => {
                   const progress = playerId === 'player' && (cardInst.graveyardOriginalOwnerId ?? playerId) === playerId
                     ? getSoulHarvestProgress(cardInst, soulHarvestThreshold(findCardDef)) : undefined;
-                  const castable = !!onSoulHarvest && !!progress?.ready &&
+                  const corpsecraft=playerId==='player'?(findCardDef(cardInst.cardId)?.corpsecraftRecast??0):0;
+                  const castable = !!onSoulHarvest && (!!progress?.ready||corpsecraft>0) &&
                     canCastSoulHarvest(gameState,'player',cardInst.instanceId);
                   return (
                   <div key={cardInst.instanceId} className="relative flex flex-col items-center gap-1">
-                    <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold} />
+                    <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold||corpsecraft>0} />
                     <span className="text-[10px] font-bold text-purple-200/80">
                       #{ordered.length - idx}
                     </span>
-                    {progress && <>
+                    {(progress||corpsecraft>0) && <>
                       <span aria-live="polite" className="text-xs font-semibold text-purple-100">
-                        Soul Harvest {progress.souls}/{progress.required}
+                        {progress?`Soul Harvest ${progress.souls}/${progress.required}`:`Corpsecraft (${corpsecraft})`}
                       </span>
                       <button type="button" disabled={!castable}
                         onClick={() => onSoulHarvest?.(cardInst.instanceId)}

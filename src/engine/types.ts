@@ -65,6 +65,7 @@ export interface StatusEffects {
   freeze: number;
   /** Innate ice is separate from temporary Freeze stacks and cannot expire or be cleansed. */
   innateFreeze?: true;
+  prisonFreezeThroughTurn?:number;
   sleep: number;
   vulnerable: number;
   innateVulnerable?: true;
@@ -82,7 +83,7 @@ export interface StatusEffects {
 }
 
 export function isFrozen(statuses: StatusEffects): boolean {
-  return statuses.innateFreeze === true || statuses.freeze > 0;
+  return statuses.innateFreeze === true || statuses.freeze > 0 || statuses.prisonFreezeThroughTurn!==undefined;
 }
 
 export interface BurnStack {
@@ -283,6 +284,8 @@ export type CardEffect =
   | { type: 'YELLOW_REINFORCEMENT'; mode:'WAR'|'FORT' }
   | { type:'REFRESH_CHOICE'; mode: import('./refreshChoices').RefreshOutcome | 'SCOUT_RANDOM' }
   | { type:'MARK_ENEMY_DECK' }
+  | { type:'BLUE_CAP'; amount:number }
+  | { type:'HAUNTED_PASSAGE' }
   | { type: 'YELLOW_CHOICE'; mode:'TRIBUTE'|'RESERVE'|'LOCK' }
   | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
   | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
@@ -343,7 +346,7 @@ export type CardEffect =
   | { type: 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED'; damagePerTapped: number }
   | { type: 'PAY_SCRAP_FOR_ARMOR_AND_SORCERY'; cost: number; armor: number }
   | { type: 'OCTOPUS_GRAPPLE' }
-  | { type: 'LOCK_CENTER_SLOTS'; upcomingTurns: number }
+  | { type: 'LOCK_CENTER_SLOTS'; upcomingTurns: number; freezeOccupants?:true }
   | { type: 'HYDRA_GRAVE_DAMAGE'; mode: 'SPLIT' | 'BOARD' | 'BLEED' }
   | { type: 'BONE_BANK' | 'SWAP_TWO_HEALTH' | 'GUARD_NEXT_SLEEP' }
   | { type: 'BATCH_NINE_HAND'; mode:'BURY_SOUL'|'BLUE_REPRICE' }
@@ -655,6 +658,7 @@ export interface BoardSlotPairRule {
 export interface CardDefinition {
   /** Number of subsequent friendly graveyard deaths required for Soul Harvest. */
   soulHarvestThreshold?: number;
+  corpsecraftRecast?:number;
   /** Optional substitute for the card effects when cast with Soul Harvest. */
   soulHarvestEffects?: CardEffect[];
   infectionThreshold?: number;
@@ -1068,6 +1072,7 @@ export interface PlayerState {
   flaskBlueThisTurn?: number;
   centerLockedThroughTurn?: number;
   slotLockedThroughTurn?: Partial<Record<number,number>>;
+  blueManaCapBonus?:number;
   /** Set only while resolving a Titan's overwritten creature's death. */
   titanReservedSlot?: number;
   evangelineCostTurns?: number[];

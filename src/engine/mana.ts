@@ -326,12 +326,15 @@ export function spendManaAutoTap(
  * - Resets tappedLands, manaPickedThisTurn, and resourceUsesThisTurn
  * - Untaps all creatures & active Field, clears summoning sickness, resets activatedUsedThisTurn
  */
+export function manaCapFor(player:Pick<PlayerState,'blueManaCapBonus'>,color:ManaColor) {
+  return MAX_MANA_PER_COLOR+(color==='BLUE'?(player.blueManaCapBonus??0):0);
+}
 export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
   const refilledPool = createEmptyManaPool();
   const cappedMax = createEmptyManaPool();
 
   for (const color of MANA_COLOR_ORDER) {
-    const val = Math.min(MAX_MANA_PER_COLOR, Math.max(0, player.maxManaPool[color] ?? 0));
+    const val = Math.min(manaCapFor(player,color), Math.max(0, player.maxManaPool[color] ?? 0));
     cappedMax[color] = val;
     refilledPool[color] = val;
   }

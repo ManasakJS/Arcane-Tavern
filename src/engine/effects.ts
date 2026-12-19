@@ -1,3 +1,5 @@
+import {fifteenGraveCandidates,isFifteenRend,hauntedSlots} from './batchFifteen';
+import {manaCapFor} from './mana';
 import {natureGraveCandidates,scoutCards} from './refreshChoices';
 import {CITADEL_SOLDIER,citadelFallen,citadelReserves,citadelSealSlots} from './citadelOrders';
 import {triggerPredators} from './predator';
@@ -64,6 +66,7 @@ import {
 } from './status';
 import {
   BURN_COMBUSTION_BONUS,
+  isFrozen,
   BURN_IMMUNITY_OWNER_TURNS,
   BURN_MAX_TICKS,
   BURN_COMBUSTION_STACKS,
@@ -1602,6 +1605,24 @@ export function resolveEffects(
         }
         break;
       }
+      case 'BLUE_CAP':
+        player.blueManaCapBonus=(player.blueManaCapBonus??0)+effect.amount;
+        emitManaUpdated(draft,sourcePlayerId,events);
+        break;
+      case 'HAUNTED_PASSAGE': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(!m||m.ownerId!==sourcePlayerId)break;
+        const roll=nextInt(draft.rngState,2);draft.rngState=roll.nextState;
+        if(roll.value===0){destroyMarked.add(m.instanceId);break;}
+        const slots=hauntedSlots(player,m.slotIndex);
+        if(!slots.length)break;
+        const next=nextInt(draft.rngState,slots.length);draft.rngState=next.nextState;
+        const from=m.slotIndex,to=slots[next.value]!,swap=player.board[to];
+        player.board[from]=swap??null;player.board[to]=m;
+        if(swap)swap.slotIndex=from;
+        m.slotIndex=to;
+        break;
+      }
       case 'REFRESH_CHOICE': {
         const outcome=effect.mode==='SCOUT_RANDOM'?'SCOUT_RESULT':effect.mode;
         const pending={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
@@ -1616,6 +1637,11 @@ export function resolveEffects(
           pending.privateCards=player.deck.slice(0,outcome==='DECK_SEVEN'?7:4).map(c=>({cardId:c.cardId,instanceId:c.instanceId}));
           if(!pending.privateCards.length)break;
           pending.limit=outcome==='DECK_SEVEN'?3:2;
+        }else if(isFifteenRend(outcome)){
+          const cards=fifteenGraveCandidates(draft,sourcePlayerId,outcome);
+          if(cards.length<(outcome==='REND_TWIN'?14:1))break;
+          pending.limit=outcome==='REND_TWIN'?14:7;
+          if(outcome==='REND_TWIN')pending.casterMustMaximize=true;
         }else if(outcome==='NATURE'){
           pending.eligibleInstanceIds=natureGraveCandidates(draft,sourcePlayerId).map(c=>c.instanceId);
           if(!pending.eligibleInstanceIds.length)break;
@@ -1908,7 +1934,7 @@ export function resolveEffects(
         const color = effect.color;
         const oldMax = player.maxManaPool[color];
         const oldTapped = player.tappedLands[color];
-        const nextMax = Math.max(0, Math.min(MAX_MANA_PER_COLOR, oldMax + effect.amount));
+        const nextMax = Math.max(0, Math.min(manaCapFor(player,color), oldMax + effect.amount));
         if (nextMax < oldMax) {
           const beforeUntapped = Math.max(0,oldMax-oldTapped);
           const nextTapped = Math.min(oldTapped,nextMax);
@@ -2437,7 +2463,13 @@ export function resolveEffects(
 
       case 'LOCK_CENTER_SLOTS': {
         for (const side of [player, enemy]) {
-          side.centerLockedThroughTurn = Math.max(side.centerLockedThroughTurn ?? 0, draft.turnNumber + effect.upcomingTurns);
+          const until=draft.turnNumber+effect.upcomingTurns;
+          side.centerLockedThroughTurn = Math.max(side.centerLockedThroughTurn ?? 0, until);
+          if(effect.freezeOccupants)for(const m of getBoardMinions(side).filter(x=>isCenterSlot(x.slotIndex))){
+            m.statuses.prisonFreezeThroughTurn=Math.max(m.statuses.prisonFreezeThroughTurn??0,until);
+            events.push({id:allocEventId(draft),type:'STATUS_APPLIED',sourcePlayerId,target:{kind:'MINION',instanceId:m.instanceId},
+              status:'freeze',amount:1,totalStacks:Math.max(1,m.statuses.freeze),sourceCardId:cardDef.id,sourceInstanceId});
+          }
         }
         break;
       }
@@ -3707,7 +3739,7 @@ export function resolveEffects(
       case 'GAIN_TEMP_MANA': {
         const primaryColor: ManaColor = player.deckColors[0] ?? player.hero.color;
         player.manaPool[primaryColor] = Math.min(
-          MAX_MANA_PER_COLOR,
+          manaCapFor(player,primaryColor),
           player.manaPool[primaryColor] + effect.amount,
         );
         emitManaUpdated(draft, sourcePlayerId, events);
@@ -3717,11 +3749,11 @@ export function resolveEffects(
       case 'GAIN_MAX_MANA': {
         const primaryColor: ManaColor = player.deckColors[0] ?? player.hero.color;
         player.maxManaPool[primaryColor] = Math.min(
-          MAX_MANA_PER_COLOR,
+          manaCapFor(player,primaryColor),
           player.maxManaPool[primaryColor] + effect.amount,
         );
         player.manaPool[primaryColor] = Math.min(
-          MAX_MANA_PER_COLOR,
+          manaCapFor(player,primaryColor),
           player.manaPool[primaryColor] + effect.amount,
         );
         emitManaUpdated(draft, sourcePlayerId, events);
@@ -4105,7 +4137,7 @@ export function resolveEffects(
             ? (player.deckColors[0] ?? player.hero.color)
             : effect.color;
         if (effect.refreshUntilTurnEnd || effect.temporaryUntilTurnEnd) {
-          const cap = effect.refreshUntilTurnEnd ? player.maxManaPool[targetColor] : MAX_MANA_PER_COLOR;
+          const cap = effect.refreshUntilTurnEnd ? player.maxManaPool[targetColor] : manaCapFor(player,targetColor);
           const gained = Math.max(0, Math.min(effect.amount, cap - player.manaPool[targetColor]));
           if (gained) {
             player.manaPool[targetColor] += gained;
@@ -4117,12 +4149,12 @@ export function resolveEffects(
           break;
         }
         player.manaPool[targetColor] = Math.min(
-          MAX_MANA_PER_COLOR,
+          manaCapFor(player,targetColor),
           player.manaPool[targetColor] + effect.amount,
         );
         if (effect.permanent) {
           player.maxManaPool[targetColor] = Math.min(
-            MAX_MANA_PER_COLOR,
+            manaCapFor(player,targetColor),
             player.maxManaPool[targetColor] + effect.amount,
           );
         }
@@ -4521,11 +4553,11 @@ export function resolveEffects(
               ? (player.deckColors[0] ?? player.hero.color)
               : effect.color;
           player.maxManaPool[targetColor] = Math.min(
-            MAX_MANA_PER_COLOR,
+            manaCapFor(player,targetColor),
             player.maxManaPool[targetColor] + effect.manaAmount,
           );
           player.manaPool[targetColor] = Math.min(
-            MAX_MANA_PER_COLOR,
+            manaCapFor(player,targetColor),
             player.manaPool[targetColor] + effect.manaAmount,
           );
           emitManaUpdated(draft, sourcePlayerId, events);
@@ -5213,7 +5245,7 @@ function nightmareDrawIndex(s:GameState):number {
   const danger=pressure+4>=us.hero.hp+us.hero.armor;
   const life=them.hero.hp+them.hero.armor;
   const pools=us.deckColors.map(color=>({...us.manaPool,
-    [color]:Math.min(MAX_MANA_PER_COLOR,us.manaPool[color]+getTurnManaGain(s.roundNumber))}));
+    [color]:Math.min(manaCapFor(us,color),us.manaPool[color]+getTurnManaGain(s.roundNumber))}));
   let best=0,high=-Infinity;
   for(const [index,instance] of us.deck.entries()){
     const def=findCardDef(instance.cardId);
@@ -5272,6 +5304,13 @@ export function startTurn(
     else delete draft.searingCenterAuras;
   }
   for (const side of Object.values(draft.players)) {
+    for(const m of [...getBoardMinions(side),...side.phasedOut.map(p=>p.minion)]){
+      if(m.statuses.prisonFreezeThroughTurn!==undefined&&m.statuses.prisonFreezeThroughTurn<draft.turnNumber){
+        delete m.statuses.prisonFreezeThroughTurn;
+        if(!isFrozen(m.statuses))events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:playerId,
+          target:{kind:'MINION',instanceId:m.instanceId},status:'freeze',amount:1,totalStacks:0});
+      }
+    }
     if(side.slotLockedThroughTurn){
       const surviving=Object.entries(side.slotLockedThroughTurn).filter(([,through])=>through!==undefined&&through>=draft.turnNumber);
       if(surviving.length)side.slotLockedThroughTurn=Object.fromEntries(surviving);

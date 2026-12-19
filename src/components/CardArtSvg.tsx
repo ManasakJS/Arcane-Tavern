@@ -440,7 +440,7 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
   const src = [fittedSrc, originalSrc].find((candidate) => candidate && !failedSources.has(candidate));
   const [panoramicSrc, setPanoramicSrc] = React.useState<string>();
   const [squareSrc, setSquareSrc] = React.useState<string>();
-  const fullBleed = framed && /^(?:(?:glo-echo-)?dec12-gray-|pve-unit-|ccr-(?:yellow|green|blue|black)-|glo-grn-028$|glo-ctl-yel-(?:03|05|06|11)$|glo-yel-030$|dec12-black-012$|core-refresh-blk-(?:020|077)$|dec13-purple-00[12]$)/.test(cardId ?? '');
+  const fullBleed = framed && /^(?:(?:glo-echo-)?dec12-gray-|pve-unit-|ccr-(?:yellow|green|blue|black)-|glo-grn-028$|glo-ctl-yel-(?:03|05|06|11)$|glo-yel-030$|dec11-blue-054$|dec12-black-012$|core-refresh-blk-(?:020|077)$|dec13-purple-00[12]$)/.test(cardId ?? '');
   if (src) {
     return (
       <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} data-art-fill={fullBleed ? 'cover-full' : framed && squareSrc === src ? 'cover-square' : undefined} style={{ background: art.bgGradient }}>

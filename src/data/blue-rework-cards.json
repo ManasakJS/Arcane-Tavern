@@ -2295,12 +2295,13 @@
     "effects": [
       {
         "type": "LOCK_CENTER_SLOTS",
-        "upcomingTurns": 2
+        "upcomingTurns": 2,
+        "freezeOccupants": true
       }
     ],
     "collectible": true,
-    "description": "ห้ามวางหรือย้ายครีเชอร์เข้าช่อง Center ทั้งสองฝั่งตั้งแต่ตอนนี้จนจบ 2 เทิร์นถัดไป ครีเชอร์ที่อยู่ในช่องนั้นอยู่ต่อได้",
-    "descriptionEn": "Neither player can place or move a creature into their Center slot for the next two turns. Current occupants stay in place.",
+    "description": "ห้ามวางหรือย้ายครีเชอร์เข้าช่อง Center ทั้งสองฝั่งตั้งแต่ตอนนี้จนจบ 2 เทิร์นถัดไป ครีเชอร์ที่อยู่ในช่องติด Freeze ตลอดผล",
+    "descriptionEn": "Neither player can place or move a creature into their Center slot for the next two turns. Current occupants remain frozen for the full duration.",
     "art": {
       "theme": "frost",
       "emblem": "water",

@@ -1,3 +1,4 @@
+import {manaCapFor} from './mana';
 import {findCardDef} from './cardRegistry';
 import {addCardToGraveyard, allocEventId, allocInstanceId, applyDamage, bounceCreature, buffCreature,
   drawCards, emitManaUpdated, exileCreature, moveCreatureToOwnGraveyard, findMinionOnBoard, healTarget, removeCreatureFromCombatTracking, syncActiveClockPlayer, emitClockUpdated} from './effects';
@@ -6,7 +7,7 @@ import {recordPermanentExile} from './grayTimeline';
 import {withInstanceManaCost} from './mana';
 import {getBoardMinions,getEffectiveCreatureStats} from './positioning';
 import {nextInt,shuffleWithRng} from './rng';
-import {MAX_MANA_PER_COLOR,type CardDefinition,type CardInstance,type GameState,type ManaColor,type PlayerId,type TargetRef} from './types';
+import {type CardDefinition,type CardInstance,type GameState,type ManaColor,type PlayerId,type TargetRef} from './types';
 import {getOpponentId} from './validation';
 
 export type EdenAction = 'EDICT'|'DRAW_CHEF'|'GRANT_HASTE'|'COOK_POT'|'COOK_KITCHEN'|'CREATE_COOKWARE'|
@@ -209,7 +210,7 @@ export function resolveEdenEffect(s:GameState,owner:PlayerId,cardDef:CardDefinit
       emitManaUpdated(s,owner,events);return;
     }
     case 'RANDOM_MAX': {
-      const color=random(s,MANA_COLORS.filter(c=>p.maxManaPool[c]<MAX_MANA_PER_COLOR));if(!color)return;
+      const color=random(s,MANA_COLORS.filter(c=>p.maxManaPool[c]<manaCapFor(p,c)));if(!color)return;
       p.maxManaPool[color]++;emitManaUpdated(s,owner,events);return;
     }
     case 'RAQUEL':{

@@ -83,6 +83,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     state.players.player.graveyard=Array.from({length:8},(_,i)=>({cardId:'ccr-green-023',instanceId:'infection-fuel-'+i}));
     state.players.player.hand.push({cardId:'ccr-green-084',instanceId:'infection-audit-target'});
   }
+  if(card.id==='ccr-blue-140')state.players.player.graveyard=Array.from({length:14},(_,i)=>({
+    cardId:i<7?'dec11-blue-046':'dec13-frost-021',instanceId:'rending-knife-'+i}));
   if(card.id==='ccr-blue-084')state.players.player.hand.push(
     {cardId:'dec11-blue-046',instanceId:'rain-water-a'},
     {cardId:'dec11-blue-046',instanceId:'rain-water-b'},

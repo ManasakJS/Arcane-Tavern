@@ -1,8 +1,9 @@
+import {manaCapFor} from './mana';
 import { findCardDef,getCardDef } from './cardRegistry';
 import { allocEventId,allocInstanceId,applyDamage,applyStatus,addCardToGraveyard,drawCards,emitManaUpdated,findMinionOnBoard,resolveDeaths,resolveEffects,spendSupplementalResource,placeMinionInSlot,chooseFreeBoardSlot,setCreatureTapped } from './effects';
 import { getEffectiveCreatureStats,getBoardMinions,getFreeBoardSlots } from './positioning';
 import { nextInt,shuffleWithRng } from './rng';
-import { isFrozen,MAX_MANA_PER_COLOR,type ActivatedAbility,type CardDefinition,type CardEffect,type CardInstance,type FieldInstance,type GameState,type PlayerId,type TargetRef } from './types';
+import { isFrozen,type ActivatedAbility,type CardDefinition,type CardEffect,type CardInstance,type FieldInstance,type GameState,type PlayerId,type TargetRef } from './types';
 import { getOpponentId,getTargetRejectionReason,getValidTargetsForRequirement,hasKeyword } from './validation';
 import { getWhiteZone } from './whiteTime';
 import { recordPermanentExile } from './grayTimeline';
@@ -14,13 +15,15 @@ export const FROST_WATER_KNIFE='dec11-blue-046', FROST_ICE_KNIFE=F(21), FROST_WA
 export const FROST_BLADE_IDS=[FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD] as const;
 const ALL_BLADES=new Set<string>(FROST_BLADE_IDS);
 const COMBOS: readonly [string,string,string][]=[
+  ['ccr-blue-124','ccr-blue-133','ccr-blue-139'],
+  ['ccr-blue-132','ccr-blue-125','ccr-blue-140'],
   ['ccr-blue-033','ccr-blue-034','ccr-blue-059'],
   ['ccr-blue-049','ccr-blue-050','ccr-blue-056'],
   ['ccr-blue-096','ccr-blue-097','ccr-blue-103'],
   [F(4),F(5),F(6)],['dec12-blue-018',F(10),F(11)],['dec12-blue-019',F(18),F(19)],['dec12-blue-023',F(22),F(23)],
 ];
 export const FROST_COMBO_PARTS=new Set(COMBOS.flatMap(([a,b])=>[a,b]));
-export type FrostAction='TRAIN'|'FREE_BLADES'|'STONE_SCHEDULE'|'STONE_START'|'SEARCH_COMBO'|'VOLLEY'|'DUAL_EDGE'|'KNIFE_RAIN_BOTH'|'RAIN'|'AVATARS'|'MASTER_ETB'|'KNIFE'|'SPEED'|'QINGLING'|'ACADEMY';
+export type FrostAction='SECRET_MANUAL'|'TRAIN'|'FREE_BLADES'|'STONE_SCHEDULE'|'STONE_START'|'SEARCH_COMBO'|'VOLLEY'|'DUAL_EDGE'|'KNIFE_RAIN_BOTH'|'RAIN'|'AVATARS'|'MASTER_ETB'|'KNIFE'|'SPEED'|'QINGLING'|'ACADEMY';
 export type FrostMode='FREEZE'|'MIXED'|'MIX_FROZEN'|'WATER_DAMAGE';
 type FrostEffect=Extract<CardEffect,{type:'FROST_WAVE'}>;
 
@@ -63,7 +66,7 @@ export function getFrostAvatarOptions(state:GameState,owner:PlayerId):number[] {
 export function enterFrostAcademy(state:GameState,owner:PlayerId,events:GameEvent[]) {
   const p=state.players[owner];
   if(p.field?.cardId!==FROST_ACADEMY)return;
-  const bonus=Math.min(2,MAX_MANA_PER_COLOR-p.maxManaPool.BLUE);
+  const bonus=Math.min(2,manaCapFor(p,'BLUE')-p.maxManaPool.BLUE);
   p.field.frostMaxManaBonus=bonus;
   p.maxManaPool.BLUE+=bonus;
   // Like most max-mana growth effects, aura increases capacity, not current mana.
@@ -117,6 +120,18 @@ export function resolveFrostEffect(
   };
 
   switch(effect.action) {
+    case 'SECRET_MANUAL': {
+      const actual=drawCards(state,owner,8,events);
+      for(const c of actual){
+        const creature=findCardDef(c.cardId)?.type==='CREATURE';
+        for(let n=0;n<(creature?2:1);n++)p.deck.push({cardId:creature?FROST_WATER_KNIFE:FROST_ICE_KNIFE,instanceId:allocInstanceId(state)});
+      }
+      if(actual.length){
+        const shuffled=shuffleWithRng(p.deck,state.rngState);p.deck=shuffled.items;state.rngState=shuffled.nextState;
+        p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
+      }
+      return;
+    }
     case 'TRAIN': {
       for(const m of getBoardMinions(p)) {
         if(m.tapped||isFrozen(m.statuses)||(m.summoningSickness&&!hasKeyword(m,'HASTE',state))||hasKeyword(m,'UNTAPPABLE',state)||getWhiteZone(state,m,'BOUNDARY'))continue;
@@ -133,7 +148,7 @@ export function resolveFrostEffect(
       }]);return;
     case 'STONE_START': {
       const reward=p.frostStoneReward;
-      const temporary=Math.min(2,MAX_MANA_PER_COLOR-p.manaPool.BLUE);
+      const temporary=Math.min(2,manaCapFor(p,'BLUE')-p.manaPool.BLUE);
       p.frostStoneReward={turn:state.turnNumber,spentBefore:p.blueManaSpent??0,temporary:(reward?.temporary??0)+temporary,rewards:(reward?.rewards??0)+1};
       p.manaPool.BLUE+=temporary;emitManaUpdated(state,owner,events);return;
     }

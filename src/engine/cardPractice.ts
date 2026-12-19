@@ -54,6 +54,11 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   if(cardId==='ccr-blue-044'){
     player.deck.unshift(practiceCard('dec12-black-002'),practiceCard('ccr-yellow-026'),practiceCard('ccr-yellow-028'));
   }
+  if(['ccr-blue-132','ccr-blue-133','ccr-blue-140'].includes(cardId)){
+    const ids=cardId==='ccr-blue-132'?[FROST_WATER_KNIFE]:cardId==='ccr-blue-133'?[FROST_ICE_KNIFE]:[FROST_WATER_KNIFE,FROST_ICE_KNIFE];
+    player.graveyard.push(...ids.flatMap(id=>Array.from({length:7},()=>practiceCard(id))));
+  }
+  if(cardId==='ccr-black-083')player.graveyard.push(practiceCard('ccr-blue-132'),practiceCard('ccr-yellow-037'));
   if(cardId==='ccr-blue-084')player.hand.push(practiceCard(FROST_WATER_KNIFE),practiceCard(FROST_ICE_KNIFE),practiceCard(FROST_WATER_KNIFE),practiceCard('dawn_squire'));
   if(cardId==='ccr-black-021'||cardId==='ccr-black-058') {
     player.graveyard.push(practiceCard('dec12-black-002'),practiceCard('ccr-green-070'),practiceCard('ccr-black-058'),practiceCard('ccr-black-058'));

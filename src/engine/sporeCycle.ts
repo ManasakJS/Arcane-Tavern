@@ -1,7 +1,8 @@
+import {manaCapFor} from './mana';
 import {findCardDef,getCollectibleCards} from './cardRegistry';
 import {allocInstanceId,emitManaUpdated} from './effects';
 import {nextInt,shuffleWithRng} from './rng';
-import {MAX_MANA_PER_COLOR,type CardInstance,type GameState,type PlayerId} from './types';
+import {type CardInstance,type GameState,type PlayerId} from './types';
 import type {GameEvent} from './events';
 
 export const SPORE_HEART_ID='ccr-green-113';
@@ -52,6 +53,6 @@ export function settleOceanDive(state:GameState,side:PlayerId,mode:string,events
     state.players[side].hand.push(...shuffled.items.slice(0,2).map(c=>({instanceId:allocInstanceId(state),cardId:c.id})));
   }
   const p=state.players[side];
-  p.maxManaPool.BLUE=Math.min(MAX_MANA_PER_COLOR,p.maxManaPool.BLUE+1);
+  p.maxManaPool.BLUE=Math.min(manaCapFor(p,'BLUE'),p.maxManaPool.BLUE+1);
   emitManaUpdated(state,side,events);
 }

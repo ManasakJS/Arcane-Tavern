@@ -424,7 +424,7 @@ export const MobileCardSheet: React.FC = () => {
                   {isFrozen(boardMinion.statuses) && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-950 border border-cyan-300/70 text-cyan-100 font-bold">
                       <Snowflake className="w-3.5 h-3.5" />
-                      Freeze {boardMinion.statuses.innateFreeze ? '∞' : boardMinion.statuses.freeze}
+                      {boardMinion.statuses.prisonFreezeThroughTurn!==undefined?t('คุกน้ำแข็ง','Ice Prison'):`Freeze ${boardMinion.statuses.innateFreeze ? '∞' : boardMinion.statuses.freeze}`}
                     </span>
                   )}
                   {creatureSleepStacks(boardMinion) > 0 && (

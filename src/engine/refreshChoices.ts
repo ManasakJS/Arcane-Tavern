@@ -5,7 +5,7 @@ import {nextInt} from './rng';
 import type {CardInstance, GameState, PlayerId} from './types';
 import {getFreeBoardSlots} from './positioning';
 
-export type RefreshOutcome='DECK_SEVEN'|'DECK_SPLIT'|'SCOUT_MODE'|'SCOUT_RESULT'|'GOLEM'|'NATURE'|'GRAVE_MARK';
+export type RefreshOutcome='DECK_SEVEN'|'DECK_SPLIT'|'SCOUT_MODE'|'SCOUT_RESULT'|'GOLEM'|'NATURE'|'GRAVE_MARK'|'CORPSE_RECAST'|import('./batchFifteen').FifteenRend;
 export const scoutModes=['scout-low','scout-high'] as const;
 const natureIds=new Set([
  'zephyr_hawk','stampede_rhino','ccr-green-023','ccr-green-024','ccr-green-099','ccr-green-101','ccr-green-102',

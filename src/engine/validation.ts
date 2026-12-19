@@ -1,3 +1,4 @@
+import {fifteenGraveCandidates} from './batchFifteen';
 import {citadelReserves} from './citadelOrders';
 import {greenGraveCreatures} from './sporeCycle';
 import { chooseFreeBoardSlot } from './effects';
@@ -544,6 +545,11 @@ export function canCastSoulHarvest(state: GameState, playerId: PlayerId, instanc
   const card = player.graveyard.find(entry => entry.instanceId === instanceId);
   if (!card || card.soulHarvestSpent || (card.graveyardOriginalOwnerId ?? playerId) !== playerId) return false;
   const def = findCardDef(card.cardId);
+  if(def?.corpsecraftRecast){
+    if(slotIndex!==undefined||!getFreeBoardSlots(player).length||fifteenGraveCandidates(state,playerId,'CORPSE_RECAST',card.instanceId)
+      .reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<def.corpsecraftRecast)return false;
+    return canPlayCard({...state,players:{...state.players,[playerId]:{...player,hand:[...player.hand,card]}}},playerId,instanceId).valid;
+  }
   if (!def || !getSoulHarvestProgress(card, soulHarvestThreshold(findCardDef))?.ready ||
       (def.type !== 'CREATURE' && def.type !== 'SORCERY') || def.targetRequirement !== 'NONE' ||
       def.manaCost.hasX || def.multiCreatureTargets || def.boardSlotPair) return false;
@@ -688,6 +694,12 @@ export function canPlayCard(
 
   if (cardDef.storeBlueManaOnFirstCast && !isControllerMainStep) {
     return {valid:false,reason:'Water Flask can only be cast during your Main Phase',requiresTarget};
+  }
+  if(cardDef.id==='ccr-black-091'&&!(isControllerMainStep&&state.turnStep==='MAIN_1')){
+    return {valid:false,reason:'ใช้ได้เฉพาะ Main Phase แรก',requiresTarget};
+  }
+  if(cardDef.id==='ccr-blue-140'&&fifteenGraveCandidates(state,playerId,'REND_TWIN').length<14){
+    return {valid:false,reason:'ต้องมีมีดวารีหรือเหมันต์รวม 14 ใบในสุสาน',requiresTarget};
   }
   if (cardDef.castWindow === 'COMBAT_TRICKS' && !isInstantPriorityWindow) {
     return { valid: false, reason: 'Card requires Combat Tricks priority', requiresTarget };

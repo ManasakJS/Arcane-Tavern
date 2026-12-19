@@ -1,3 +1,5 @@
+import {manaCapFor} from './mana';
+import {isFifteenRend} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,citadelSealSlots} from './citadelOrders';
 import {batchNineGraveCards,batchNineHandCards,isBatchNineHand,printedCost} from './batchNineChoices';
@@ -299,7 +301,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
   }
 
   const allCandidates = [...candidateSet].filter(
-    (c) => ai.maxManaPool[c] < MAX_MANA_PER_COLOR,
+    (c) => ai.maxManaPool[c] < manaCapFor(ai,c),
   );
   const candidates =
     allCandidates.length > 0
@@ -321,10 +323,10 @@ function pickTurnManaColor(state: GameState): ManaColor {
 
     const totalGain = gain + fieldBonusFor(color);
     const simPool = cloneManaPool(ai.manaPool);
-    simPool[color] = Math.min(MAX_MANA_PER_COLOR, simPool[color] + totalGain);
+    simPool[color] = Math.min(manaCapFor(ai,color), simPool[color] + totalGain);
 
     const nextPool = cloneManaPool(ai.maxManaPool);
-    nextPool[color] = Math.min(MAX_MANA_PER_COLOR, nextPool[color] + gain);
+    nextPool[color] = Math.min(manaCapFor(ai,color), nextPool[color] + gain);
 
     for (const {def, cost, x} of hand) {
       const wasAffordable = canAffordManaCost(ai.manaPool, cost, x);
@@ -353,7 +355,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
         const futurePool = cloneManaPool(nextPool);
         for (const dc of ai.deckColors) {
           if (dc === color || ai.deckColors.length === 1) {
-            futurePool[dc] = Math.min(MAX_MANA_PER_COLOR, futurePool[dc] + nextRoundGain + fieldBonusFor(dc));
+            futurePool[dc] = Math.min(manaCapFor(ai,dc), futurePool[dc] + nextRoundGain + fieldBonusFor(dc));
             break;
           }
         }
@@ -2748,7 +2750,8 @@ export function computeNextAiAction(
     if(p.outcome==='CITADEL_LOCK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:citadelSealSlots(state,'ai').slice(0,2).map(s=>CITADEL_SLOT_PREFIX+s)};
     if(p.outcome==='CITADEL_TRIBUTE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(b)-printedCost(a)).slice(0,2).map(c=>c.instanceId)};
     if(p.outcome==='INFECTION_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,8).map(c=>c.instanceId)};
-    if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'||p.outcome==='GOLEM'){
+    if(isFifteenRend(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
+    if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'||p.outcome==='GOLEM'||p.outcome==='CORPSE_RECAST'){
       const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));
       const picks:string[]=[];
       let total=0;
