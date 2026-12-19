@@ -1,3 +1,4 @@
+import {LEVIATHAN_ID,leviathanQuota} from './glojoConfirmed';
 import {manaCapFor} from './mana';
 import { findCardDef,getCardDef } from './cardRegistry';
 import { allocEventId,allocInstanceId,applyDamage,applyStatus,addCardToGraveyard,drawCards,emitManaUpdated,findMinionOnBoard,resolveDeaths,resolveEffects,spendSupplementalResource,placeMinionInSlot,chooseFreeBoardSlot,setCreatureTapped } from './effects';
@@ -44,7 +45,11 @@ export function combineFrostHand(state:GameState, owner:PlayerId, discountFor?:s
   }
 }
 
-export function getFrostAbilityCost(ability:ActivatedAbility, source:FieldInstance|{activatedUseCount?:number}) {
+export function getFrostAbilityCost(ability:ActivatedAbility, source:FieldInstance|{activatedUseCount?:number;diveState?:{level:'DEEP'|'ABYSSAL'}}) {
+  if(ability.id===LEVIATHAN_ID+'-tap'){
+    const q=leviathanQuota('diveState'in source?source:undefined);
+    return {colored:{BLUE:q===4?0:q===2?4:8},generic:0};
+  }
   if(ability.id!=='frost-arcane-academy')return undefined;
   return {colored:{BLUE:Math.min(20,2+(source.activatedUseCount??0)*3)},generic:0};
 }

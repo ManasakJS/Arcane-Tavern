@@ -22,6 +22,8 @@ const beasts=new Set([
  'red-rework-fire-hawk','red-rework-blazing-serpent','red-rework-fire-turtle',
 ]);
 
+export const isAnimalCard=(id:string)=>beasts.has(id);
+
 export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent[],forced=false) {
   const side=state.players[owner];
   if(!forced){

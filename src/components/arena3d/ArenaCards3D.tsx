@@ -1198,7 +1198,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
 
   const renderSideCreatures = (side: PlayerId) =>
     gameState.players[side].board.map((minion, idx) => {
-      if (!minion||minion.diveState) return null;
+      if (!minion||minion.diveState&&!(minion.cardId==='ccr-blue-115'&&gameState.turnStep==='DECLARE_BLOCKERS')) return null;
       const isPlayerRow = side === 'player';
       const isTargetable =
         interaction.mode !== 'IDLE' &&

@@ -287,6 +287,7 @@ export type CardEffect =
   | { type:'BLUE_CAP'; amount:number }
   | { type:'HAUNTED_PASSAGE' }
   | { type:'SALVAGE_NOW' | 'SALVAGE_ENTER_DEEP' }
+  | { type:'BATCH_SEVENTEEN';mode:import('./batchSeventeen').SeventeenMode }
   | { type: 'YELLOW_CHOICE'; mode:'TRIBUTE'|'RESERVE'|'LOCK' }
   | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
   | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
@@ -870,6 +871,7 @@ export interface MinionInstance {
   diveFrostShot?:true;
   diveBonusUsed?:true;
   lastDiveChoiceTurn?:number;
+  leviathanDiveUsed?:true;
   schoolBladeWater?: true;
   schoolBladeIce?: true;
   predatorUses?: number;
@@ -1083,6 +1085,7 @@ export interface PlayerState {
   blueManaCapBonus?:number;
   salvageSlots?:number[];
   salvageUsedTurn?:number;
+  scentedHounds?:number;
   /** Set only while resolving a Titan's overwritten creature's death. */
   titanReservedSlot?: number;
   evangelineCostTurns?: number[];
@@ -1213,6 +1216,7 @@ export interface GameState {
   nextInstanceNum: number;
   nextEventNum: number;
   salvageChests?:import('./salvage').SalvageChest[];
+  abyssalStrikes?:Array<{side:PlayerId;source:string}>;
   stats: MatchStats;
   aiDifficulty: AiDifficulty;
   /** PvE-only search budget; never set by standard or online matches. */

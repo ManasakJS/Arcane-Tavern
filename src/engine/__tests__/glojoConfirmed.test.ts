@@ -142,24 +142,24 @@ describe('GLOJO rulings received after the first staging pass',()=>{
  });
 });
 
-it('Leviathan spends eight mana, requires two distinct choices, and can assemble both pairs in a match',()=>{
+it('Leviathan normal call picks one while Abyssal call completes all four',()=>{
   const s=createCardPractice('dec11-blue-038',49)!;
   const p=s.players.player;
   const levi=getCardDef('dec11-blue-038'),def=levi.activatedAbility!;
   const m=placeMinionInSlot(s,'player',levi,'levi',3);
   m.summoningSickness=false;
   p.hand=[];
-  expect(m).toMatchObject({attack:6,health:24,keywords:['REACH']});
+  expect(m).toMatchObject({attack:8,health:12,keywords:['REACH']});
   const action={type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'levi',abilityId:def.id} as const;
-  for(const xValue of [0,1,7,16])expect(()=>dispatchAction(s,{...action,xValue})).toThrow();
-  const first=dispatchAction(s,{...action,xValue:3}).state;
+  for(const xValue of [0,3,7,16])expect(()=>dispatchAction(s,{...action,xValue})).toThrow();
+  const first=dispatchAction(s,{...action,xValue:1}).state;
   expect(first.players.player.manaPool.BLUE).toBe(12);
   expect(first.players.player.board[3]?.tapped).toBe(true);
-  expect(first.players.player.hand.map(c=>c.cardId)).toEqual(LEVIATHAN_PIECES.slice(0,2));
-  const m2=first.players.player.board[3]!;m2.tapped=false;m2.activatedUsedThisTurn=false;first.turnNumber+=2;
-  const second=dispatchAction(first,{...action,xValue:12}).state;
-  expect(second.players.player.manaPool.BLUE).toBe(4);
-  expect(second.players.player.hand.map(c=>c.cardId)).toEqual([LEVIATHAN_COMBO]);
+  expect(first.players.player.hand.map(c=>c.cardId)).toEqual(LEVIATHAN_PIECES.slice(0,1));
+  const m2=first.players.player.board[3]!;m2.tapped=false;m2.activatedUsedThisTurn=false;m2.diveState={level:'ABYSSAL'};first.turnNumber+=2;
+  const second=dispatchAction(first,{...action,xValue:15}).state;
+  expect(second.players.player.manaPool.BLUE).toBe(12);
+  expect(second.players.player.hand.map(c=>c.cardId)).toEqual([LEVIATHAN_COMBO,LEVIATHAN_PIECES[0]]);
 });
 
 it('Leviathan Tail removes only Wet from enemy units and hero, then deals twice the stacks removed',()=>{
@@ -184,6 +184,7 @@ it('freezes the two complementary groups of enemy slots as printed',()=>{
 it('a final pair can collapse the combo without leaving the hand above its size limit',()=>{
  const s=createCardPractice('dec11-blue-038',59)!,p=s.players.player;
  const c=getCardDef('dec11-blue-038'),m=placeMinionInSlot(s,'player',c,'levi',3);m.summoningSickness=false;
+ m.diveState={level:'DEEP'};
  p.hand=[...Array.from({length:7},(_,i)=>({cardId:'squire_token',instanceId:'f'+i})),...LEVIATHAN_PIECES.slice(0,2).map((cardId,i)=>({cardId,instanceId:'p'+i}))];
  const r=dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'levi',abilityId:c.activatedAbility!.id,xValue:12}).state;
  expect(r.players.player.hand).toHaveLength(8);

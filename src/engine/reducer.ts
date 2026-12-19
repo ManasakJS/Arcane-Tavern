@@ -1,3 +1,5 @@
+import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
+import {canUseLeviathanMask} from './glojoConfirmed';
 import {castSalvage,recoverChest,setDive,settleDivePressure} from './salvage';
 import {manaCapFor} from './mana';
 import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
@@ -26,7 +28,7 @@ import {finishGrayAfkOwnerTurn,isGrayAfk} from './grayClockControl';
 import { GRAY_SLOT_PREFIX, grayFreeReturnSlots, offerGrayPhaseSlotChoice, spendGrayCardTime } from './grayCore';
 import { putPhasedCreatureBack } from './effects';
 import {EVANGELINE,EVANGELINE_DAY,syncEvangelineForms} from './purpleEvangeline';
-import {combineLeviathanHand,ERESA_DAY,ERESA_NIGHT,isLeviathanPair,LEVIATHAN_ID,LEVIATHAN_PIECES,syncEresaForms} from './glojoConfirmed';
+import {combineLeviathanHand,ERESA_DAY,ERESA_NIGHT,LEVIATHAN_ID,LEVIATHAN_PIECES,syncEresaForms} from './glojoConfirmed';
 import {setWhiteZone} from './whiteTime';
 import {resolveDarkChainsEndTurn,resolveWhiteEndTurn} from './effects';
 import { getColorDef, getResourceMeta } from '../data/colors';
@@ -154,7 +156,7 @@ function buildInitialDeck(
 
   const shuffled = shuffleWithRng(instances, rngState);
   return {
-    deck: shuffled.items,
+    deck: stableBuryFloor(shuffled.items),
     nextInstanceNum: num,
     nextRngState: shuffled.nextState,
   };
@@ -391,7 +393,7 @@ function handleConfirmMulligan(
   if (replacedCards.length > 0) {
     player.deck.push(...replacedCards);
     const shuffled = shuffleWithRng(player.deck, draft.rngState);
-    player.deck = shuffled.items;
+    player.deck = stableBuryFloor(shuffled.items);
     draft.rngState = shuffled.nextState;
   }
 
@@ -1037,7 +1039,7 @@ function handleActivateAbility(
   const cardDef = getCardDef(source.cardId);
   const ability = cardDef.activatedAbility!;
   if(cardDef.id===EMBER_EMPEROR&&xValue===0)throw new Error('Choose an Imperial Command');
-  if(cardDef.id===LEVIATHAN_ID&&!isLeviathanPair(xValue))throw new Error('Choose exactly two different Leviathan spells');
+  if(cardDef.id===LEVIATHAN_ID&&!canUseLeviathanMask(xValue,action.sourceKind==='MINION'?source as import('./types').MinionInstance:undefined))throw new Error('Choose the correct number of Leviathan spells for your depth');
   if (cardDef.whiteAurelia && xValue<1) throw new Error('Choose at least one crest to swap');
   const paymentOption = ability.paymentOptions?.find(option=>option.mode===action.paymentMode);
   if (ability.paymentOptions && (!paymentOption || action.xValue !== undefined || action.target !== undefined)) {
@@ -1116,6 +1118,7 @@ function handleActivateAbility(
     draftSource.activatedUsedThisTurn = true;
   }
 
+  if(cardDef.id===LEVIATHAN_ID&&draftMinion?.diveState)draftMinion.leviathanDiveUsed=true;
   const effectiveTarget = check.requiresTarget ? action.target : undefined;
 
   events.push({
@@ -1525,6 +1528,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const pending = state.pendingBoardKeepChoice;
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if(pending.outcome==='ABYSSAL_STRIKE')return abyssalStrikeTargets(state,playerId);
   if(pending.outcome==='GRAVE_MARK')return getBoardMinions(state.players[getOpponentId(playerId)]);
   if (pending.outcome === 'SWAP_TWO_HEALTH') return healthSwapCandidates(state);
   if (pending.outcome==='CITADEL_RESERVE')return citadelReserves(state,playerId);
@@ -1654,6 +1658,28 @@ function handleResolveBoardKeepChoice(
       returned.natureFinalLife=true;
       resolveDeaths(draft,events);
       checkHeroDeath(draft,events);
+    }
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='ABYSSAL_STRIKE'){
+    delete draft.pendingBoardKeepChoice;
+    if(choices[0])applyDamage(draft,action.playerId,pending.sourceInstanceId,pending.casterCardId,
+      {kind:'MINION',instanceId:choices[0]},3,events);
+    resolveDeaths(draft,events);
+    checkHeroDeath(draft,events);
+    offerAbyssalStrike(draft);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='BONE_ARMOR'){
+    delete draft.pendingBoardKeepChoice;
+    const p=draft.players[action.playerId],cards=boneGrave(draft,action.playerId).filter(c=>choices.includes(c.instanceId));
+    if(cards.length){
+      p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
+      for(const c of cards)recordPermanentExile(draft,action.playerId,c);
+      events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:p.graveyard.length,removedCardIds:cards.map(c=>c.cardId)});
+      gainArmor(draft,action.playerId,{kind:'HERO',playerId:action.playerId},cards.length,events);
     }
     syncActiveClockPlayer(draft);
     return {state:draft,events};
@@ -1861,7 +1887,7 @@ function handleResolveBoardKeepChoice(
   if(pending.outcome==='GRAY_MODE_CHOICE'){
     delete draft.pendingBoardKeepChoice;
     applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
-    if(pending.casterCardId==='ccr-blue-138')checkHeroDeath(draft,events);
+    if(pending.casterCardId==='ccr-blue-138'||pending.casterCardId==='dec13-frost-020')checkHeroDeath(draft,events);
     if(draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);
     emitClockUpdated(draft,events);
@@ -1992,7 +2018,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = isDeckOrder(pending.outcome) || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = pending.outcome==='BONE_ARMOR' || isDeckOrder(pending.outcome) || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
@@ -2328,6 +2354,10 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     throw new Error('AFK: only ending your turn is allowed');
   }
   const out=dispatchCoreAction(state,action);
+  if(out.state!==state&&out.state.phase==='PLAYING'){
+    if(out.events.some(e=>e.type==='TIME_OF_DAY_CHANGED'&&e.to==='NIGHT'))settleNightHounds(out.state,out.events);
+    offerAbyssalStrike(out.state);
+  }
   if(out.state!==state&&out.state.phase==='PLAYING'&&out.state.players.player.board.concat(out.state.players.ai.board).some(m=>m?.diveState?.target)){
     settleDivePressure(out.state,out.events);checkHeroDeath(out.state,out.events);
   }

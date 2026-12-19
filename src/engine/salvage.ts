@@ -1,3 +1,4 @@
+import {DEEP_HORROR,floorIndex,offerAbyssalStrike} from './batchSeventeen';
 import {findCardDef,getCardDef,getCollectibleCards} from './cardRegistry';
 import {allocEventId,allocInstanceId,addCardToGraveyard,applyDamage,applyStatus,buffCreature,drawCards,findMinionOnBoard,gainResource,resolveDeaths,resolveEffects,setCreatureTapped,spendPlayerMana} from './effects';
 import {MANA_COLOR_ORDER,withInstanceManaCost} from './mana';
@@ -115,6 +116,7 @@ export function enterDive(s:GameState,m:MinionInstance,dive:DiveState,events:Gam
  if(paidTap)setCreatureTapped(s,m.ownerId,m,true,events);
  else if(m.statuses.bleeding>0)consumeBleeding(s,m.ownerId,m,ref(m),events);
  if(getEffectiveCreatureStats(s,m).health<=0){resolveDeaths(s,events);return false;}
+ delete m.leviathanDiveUsed;
  m.diveState=dive;
  m.statuses.sleep=0;
  if(m.cardId===ids.ray)m.diveFrostShot=true;
@@ -124,9 +126,17 @@ export function surfaceDive(s:GameState,m:MinionInstance,events:GameEvent[],forc
  const d=m.diveState;
  if(!d)return;
  delete m.diveState;
+ delete m.leviathanDiveUsed;
  if(forced||d.level==='ABYSSAL'){
   if(!m.tapped){m.tapped=true;events.push({id:allocEventId(s),type:'CREATURE_TAPPED',ownerId:m.ownerId,instanceId:m.instanceId,tapped:true});}
   if(d.level==='ABYSSAL')m.skipUntapOwnerTurns=Math.max(m.skipUntapOwnerTurns??0,1);
+ }
+ const treasure=floorIndex(s,m.ownerId,15);
+ if(treasure>=0)drawCards(s,m.ownerId,1,events,treasure);
+ if(m.cardId===DEEP_HORROR&&d.level==='ABYSSAL'){
+  buffCreature(s,m,0,-3,false,undefined,events);
+  (s.abyssalStrikes??=[]).push({side:m.ownerId,source:m.instanceId});
+  offerAbyssalStrike(s);
  }
  if(m.cardId===ids.eel&&!m.diveBonusUsed&&d.level==='ABYSSAL'){m.diveBonusUsed=true;buffCreature(s,m,2,0,false,undefined,events);}
  if(m.cardId===ids.diver){

@@ -1,3 +1,4 @@
+import {floorIndex,resolveSeventeen} from './batchSeventeen';
 import {enterDive,settleDiveOwnersTurn,settleSalvageNow} from './salvage';
 import {fifteenGraveCandidates,isFifteenRend,hauntedSlots} from './batchFifteen';
 import {manaCapFor} from './mana';
@@ -29,7 +30,7 @@ import {advanceGrayTempo,expireGrayCoins,forfeitSpeedrunners,resolveGrayTempo} f
 import {advanceGrayTrain,getGrayTrainDueTurn,summonGrayTrain} from './grayTrain';
 import {advanceGrayCoreAtStart,offerGrayPhaseSlotChoice,resolveGrayCore,spendGrayCardTime} from './grayCore';
 import {ageEvangelineCosts,resolveEvangelineEffect,syncEvangelineForms,toVampireBase} from './purpleEvangeline';
-import {ERESA_DAY,ERESA_NIGHT,syncEresaForms,isLeviathanPair,LEVIATHAN_PIECES,combineLeviathanHand} from './glojoConfirmed';
+import {ERESA_DAY,ERESA_NIGHT,syncEresaForms,LEVIATHAN_PIECES,combineLeviathanHand} from './glojoConfirmed';
 import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_DOME_CHARGE_CAP, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
 import { findCardDefView, findCardDef, getCardDef, getAllCards, getCollectibleCards } from './cardRegistry';
 import type { GameEvent } from './events';
@@ -199,6 +200,7 @@ export function cloneGameState(state: GameState): GameState {
   return {
     ...state,
     combat: cloneCombatState(state.combat),
+    ...(state.abyssalStrikes&&{abyssalStrikes:state.abyssalStrikes.map(x=>({...x}))}),
     ...(state.salvageChests&&{salvageChests:state.salvageChests.map(c=>({...c,...(c.source&&{source:{...c.source}})}))}),
     ...(state.searingCenterAuras && {searingCenterAuras: state.searingCenterAuras.map(aura => ({
       ...aura, seenInstanceIds: [...aura.seenInstanceIds],
@@ -637,7 +639,8 @@ export function drawCards(
       continue;
     }
 
-    const drawn = fromBottom ? player.deck.pop()! : player.deck.splice(nextIndex, 1)[0]!;
+    const treasure = !fromBottom&&arguments.length===4?floorIndex(draft,playerId,1):-1;
+    const drawn = fromBottom ? player.deck.pop()! : player.deck.splice(treasure>=0?treasure:nextIndex, 1)[0]!;
     nextIndex = 0;
     if(edenBlocksCard(draft,playerId,drawn.cardId)){recordPermanentExile(draft,playerId,drawn);continue;}
     const definition = findCardDef(drawn.cardId);
@@ -865,7 +868,7 @@ export function applyDamage(
   }
 
   const found = findMinionOnBoard(draft, target.instanceId);
-  if(found?.minion.diveState?.level==='ABYSSAL')return 0;
+  if(found?.minion.diveState?.level==='ABYSSAL'&&!opts?.combatAttack)return 0;
   if (!found) {
     return 0;
   }
@@ -1612,6 +1615,12 @@ export function resolveEffects(
         }
         break;
       }
+      case 'BATCH_SEVENTEEN':
+        if(effect.mode==='FISH_ABYSSAL'){
+          const m=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+          if(m)enterDive(draft,m,{level:'ABYSSAL'},events);
+        }else resolveSeventeen(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,effect.mode);
+        break;
       case 'SALVAGE_NOW':
         settleSalvageNow(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
         break;
@@ -2150,7 +2159,7 @@ export function resolveEffects(
         break;
       }
       case 'LEVIATHAN_PICK_PAIR': {
-        if(!isLeviathanPair(xValue))break;
+        if(!Number.isInteger(xValue)||xValue<1||xValue>15)break;
         for(const [i,id] of LEVIATHAN_PIECES.entries()) if(xValue&(1<<i)){
           player.hand.push({instanceId:allocInstanceId(draft),cardId:id});
           player.hand=combineLeviathanHand(player.hand,()=>allocInstanceId(draft));

@@ -1,3 +1,5 @@
+import {canActivateAbility} from '@/engine/validation';
+import {LEVIATHAN_ID} from '@/engine/glojoConfirmed';
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {getCardDef,type GameState,type MinionInstance} from '@/engine';
 import {canSetDive,divingTargets,hasCargoShip,salvageCandidates,type DiveLevel,type SalvageChest} from '@/engine/salvage';
@@ -59,6 +61,7 @@ export function SalvageChestSlot({state,chest,style,className}:{state:GameState;
 export function DiveSlotButton({state,minion}:{state:GameState;minion:MinionInstance}){
  const {locale,t}=useLocale(),run=useGameStore(s=>s.runSalvage),busy=useGameStore(s=>s.isAnimating);
  const [open,setOpen]=useState(false);
+ const activate=useGameStore(s=>s.activateAbility);
  const def=getCardDef(minion.cardId),modes=def.diveOptions??[];
  const send=(level?:DiveLevel,targetInstanceId?:string)=>{
   run({type:'SET_DIVE',playerId:'player',instanceId:minion.instanceId,level,targetInstanceId});setOpen(false);
@@ -72,6 +75,12 @@ export function DiveSlotButton({state,minion}:{state:GameState;minion:MinionInst
     {minion.diveState?t('ขึ้นน้ำ','Surface'):t('ดำดิ่ง','Dive')}
   </button>
   {open&&<DiveDialog title={cardText(locale,def).name} onClose={()=>setOpen(false)}>
+    {minion.diveState&&def.id===LEVIATHAN_ID&&def.activatedAbility&&<button type="button"
+      disabled={busy||!canActivateAbility(state,'player','MINION',minion.instanceId,def.activatedAbility.id).valid}
+      onClick={()=>{activate('MINION',minion.instanceId,def.activatedAbility!.id);setOpen(false);}}
+      className="mb-2 block min-h-11 rounded bg-teal-700 px-3 disabled:opacity-40">
+      {t('เรียกเวทเลวีอาธาน','Call Leviathan spells')}
+    </button>}
     {minion.diveState?<button type="button" disabled={busy||!canSetDive(state,'player',minion)} onClick={()=>send()}
       className="min-h-11 rounded bg-cyan-800 px-3 disabled:opacity-40">{t('ขึ้นจากน้ำ','Surface')}</button>:
      <div className="grid gap-2">{octopus?divingTargets(state,'player').map(m=><button key={m.instanceId} type="button"

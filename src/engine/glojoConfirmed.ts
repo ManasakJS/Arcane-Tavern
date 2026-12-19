@@ -64,3 +64,15 @@ export function pickLeviathanPair(hand:CardInstance[]):number {
   const indexes=[0,1,2,3].sort((a,b)=>Number(held.has(LEVIATHAN_PIECES[a]!))-Number(held.has(LEVIATHAN_PIECES[b]!)));
   return (1<<indexes[0]!)|(1<<indexes[1]!);
 }
+
+export function leviathanQuota(source?: {diveState?:{level:'DEEP'|'ABYSSAL'}}){
+ return source?.diveState?.level==='ABYSSAL'?4:source?.diveState?.level==='DEEP'?2:1;
+}
+export function canUseLeviathanMask(mask:number,source?: {diveState?:{level:'DEEP'|'ABYSSAL'}}){
+ return Number.isInteger(mask)&&mask>0&&mask<=15&&[1,2,4,8].filter(n=>mask&n).length===leviathanQuota(source);
+}
+export function chooseLeviathanMask(hand:CardInstance[],source?:{diveState?:{level:'DEEP'|'ABYSSAL'}}){
+ const held=new Set(hand.map(c=>c.cardId));
+ const indexes=[0,1,2,3].sort((a,b)=>Number(held.has(LEVIATHAN_PIECES[a]!))-Number(held.has(LEVIATHAN_PIECES[b]!)));
+ return indexes.slice(0,leviathanQuota(source)).reduce((mask,i)=>mask|(1<<i),0);
+}

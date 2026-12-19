@@ -22,7 +22,7 @@ import type { BotReplayProfile } from './botReplayProfile';
 import { presetPlayAdjustment, presetSacrificeBonus, presetWetTargetGain } from './botPresetPlans';
 import { grayPlayAdjustment } from './grayBotStrategy';
 import { pickGrayMode } from './grayModeChoice';
-import {pickLeviathanPair} from './glojoConfirmed';
+import {chooseLeviathanMask} from './glojoConfirmed';
 import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates, getHydraGraveChoiceCandidates } from './reducer';
 import { hasHydraName } from './effects';
@@ -2620,7 +2620,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       instanceId: abilityInfo.instanceId,
       abilityId: abilityInfo.ability.id,
       ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
-      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : (abilityInfo.def.whiteAurelia||abilityInfo.def.id===EMBER_EMPEROR) ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
+      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:chooseLeviathanMask(state.players.ai.hand,state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)??undefined)} : (abilityInfo.def.whiteAurelia||abilityInfo.def.id===EMBER_EMPEROR) ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
       ...(best.target ? { target: best.target } : {}),
     };
     if (best.score>=150)return [{action,score:best.score}];
@@ -2751,6 +2751,8 @@ export function computeNextAiAction(
     if(p.outcome==='CITADEL_LOCK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:citadelSealSlots(state,'ai').slice(0,2).map(s=>CITADEL_SLOT_PREFIX+s)};
     if(p.outcome==='CITADEL_TRIBUTE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(b)-printedCost(a)).slice(0,2).map(c=>c.instanceId)};
     if(p.outcome==='INFECTION_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,8).map(c=>c.instanceId)};
+    if(p.outcome==='ABYSSAL_STRIKE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getBoardKeepChoiceCandidates(state,'ai').slice(0,1).map(m=>m.instanceId)};
+    if(p.outcome==='BONE_ARMOR')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,12).map(c=>c.instanceId)};
     if(isFifteenRend(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'||p.outcome==='GOLEM'||p.outcome==='CORPSE_RECAST'){
       const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));

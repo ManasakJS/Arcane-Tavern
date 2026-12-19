@@ -67,6 +67,8 @@ function buildRichAuditState(card: CardDefinition): GameState {
   if (!p.hand.some(c => c.cardId === 'dec13-midas-010')) p.hand.push(addInst('dec13-midas-010', s));
   if (!p.hand.some(c => c.cardId === 'dec11-white-057')) p.hand.push(addInst('dec11-white-057', s));
 
+  if(card.id==='ccr-green-124')placeMinionInSlot(s,'player',getCardDef('glo-grn-007'),'audit-breeding',0);
+
   // Ensure enemy board lead if required
   const minLead = card.minEnemyBoardLead ?? card.multiCreatureTargets?.minEnemyBoardLead ?? 0;
   if (minLead > 0) {
@@ -458,7 +460,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
 
       const paymentMode = ab.paymentOptions?.[0]?.mode;
       let xValue: number | undefined;
-      if (card.id === LEVIATHAN_ID) xValue = 3;
+      if (card.id === LEVIATHAN_ID) xValue = 1;
       else if (card.whiteAurelia) xValue = 1;
       else if (card.id === 'dec13-ember-014') xValue = 1;
       else if (ab.cost.hasX) xValue = Math.max(1, getMinimumX(ab.cost));

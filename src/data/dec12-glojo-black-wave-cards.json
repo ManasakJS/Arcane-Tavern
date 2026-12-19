@@ -1387,10 +1387,10 @@
     "id": "dec12-black-006",
     "name": "เกราะกระดูก",
     "nameEn": "Bone Armor",
-    "cost": 2,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "BLACK": 2
+        "BLACK": 6
       },
       "generic": 0
     },
@@ -1400,11 +1400,11 @@
     ],
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "ฮีโร่เราได้รับเกราะตามจำนวนครีเชอร์ที่มีคำว่า กระดูก ในชื่อที่ตายในเทิร์นนี้",
+    "description": "เลือกนำโครงกระดูกสุสานออกจากสุสานสูงสุด 12 ใบ ฮีโร่ได้เกราะ 1 ต่อใบ",
     "effects": [
       {
-        "type": "ARMOR_PER_NAMED_DEATH",
-        "nameIncludes": "กระดูก"
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BONE_ARMOR"
       }
     ],
     "keywords": [],
@@ -1415,7 +1415,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "descriptionEn": "Exile up to twelve Grave Skeletons from your graveyard. Gain one hero armor per card."
   },
   {
     "id": "dec12-black-009",

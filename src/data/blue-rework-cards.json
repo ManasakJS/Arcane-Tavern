@@ -1576,16 +1576,16 @@
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "Reach • Tap จ่ายมานาฟ้า 8 หน่วย: เลือกสร้างการ์ดเลวีอาธานต่างกัน 2 ใบจาก 4 ใบในมือ",
-    "descriptionEn": "Reach. Tap, pay eight blue mana: choose two different Leviathan spells to create in your hand.",
+    "description": "Reach • Tap: จ่ายฟ้า 8 เลือกเวทเลวีอาธาน 1 แบบ / Deep Dive จ่าย 4 เลือก 2 / Abyssal จ่าย 0 รับทั้ง 4 (ใช้ประโยชน์จากการดำน้ำได้ครั้งเดียวต่อการดำ)",
+    "descriptionEn": "Reach. Tap: Pay 8 Blue to choose one Leviathan spell; Deep Dive pays 4 to choose two; Abyssal pays 0 to gain all four. One discounted activation per dive.",
     "art": {
       "theme": "frost",
       "emblem": "water",
       "accentColor": "#61CFFF",
       "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
     },
-    "attack": 6,
-    "health": 24,
+    "attack": 8,
+    "health": 12,
     "baseArmor": 0,
     "activatedAbility": {
       "id": "dec11-blue-038-tap",
@@ -1604,8 +1604,12 @@
           "type": "LEVIATHAN_PICK_PAIR"
         }
       ],
-      "description": "Reach • Tap จ่ายมานาฟ้า 8 หน่วย: เลือกสร้างการ์ดเลวีอาธานต่างกัน 2 ใบจาก 4 ใบในมือ"
-    }
+      "description": "Reach • Tap: จ่ายฟ้า 8 เลือกเวทเลวีอาธาน 1 แบบ / Deep Dive จ่าย 4 เลือก 2 / Abyssal จ่าย 0 รับทั้ง 4 (ใช้ประโยชน์จากการดำน้ำได้ครั้งเดียวต่อการดำ)"
+    },
+    "diveOptions": [
+      "DEEP",
+      "ABYSSAL"
+    ]
   },
   {
     "id": "dec11-blue-039",

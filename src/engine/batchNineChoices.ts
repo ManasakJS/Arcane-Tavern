@@ -1,3 +1,4 @@
+import {boneGrave} from './batchSeventeen';
 import {fifteenGraveCandidates,isFifteenRend} from './batchFifteen';
 import {natureGraveCandidates} from './refreshChoices';
 import {citadelFallen} from './citadelOrders';
@@ -6,10 +7,11 @@ import { findCardDef } from './cardRegistry';
 import { getBoardMinions } from './positioning';
 import type { CardInstance, GameState, PlayerId } from './types';
 
-export const isBatchNineGrave = (mode: string) => mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE' || mode==='CITADEL_TRIBUTE' || mode==='GOLEM' || mode==='NATURE' || mode==='CORPSE_RECAST' || isFifteenRend(mode);
+export const isBatchNineGrave = (mode: string) => mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE' || mode==='CITADEL_TRIBUTE' || mode==='GOLEM' || mode==='NATURE' || mode==='CORPSE_RECAST' || mode==='BONE_ARMOR' || isFifteenRend(mode);
 export const isBatchNineHand = (mode: string) => mode === 'BURY_SOUL' || mode === 'BLUE_REPRICE';
 export const printedCost = (card: CardInstance) => findCardDef(card.cardId)?.cost ?? 0;
 export function batchNineGraveCards(state: GameState, side: PlayerId, mode: string) {
+  if(mode==='BONE_ARMOR')return boneGrave(state,side);
   if(isFifteenRend(mode)||mode==='CORPSE_RECAST')return fifteenGraveCandidates(state,side,mode,state.pendingBoardKeepChoice?.sourceInstanceId);
   if(mode==='NATURE')return natureGraveCandidates(state,side).filter(c=>(state.pendingBoardKeepChoice?.eligibleInstanceIds??[]).includes(c.instanceId));
   if(mode==='CITADEL_TRIBUTE')return citadelFallen(state,side);

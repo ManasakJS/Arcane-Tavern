@@ -1,3 +1,5 @@
+import {FLYING_FISH} from './batchSeventeen';
+import {surfaceDive} from './salvage';
 import {freezeFromStingray} from './salvage';
 import {emberBurnExtra,emberEndCombat} from './redEmber';
 import {markMidasRaidKill} from './midasRaid';
@@ -439,6 +441,9 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
   }
   if (draft.phase === 'PLAYING') {
     const activePlayer = draft.activePlayer;
+    const blockingFish=new Set(Object.values(draft.combat?.blockers??{}).flat());
+    for(const f of getBoardMinions(draft.players[draft.combat?.defendingPlayer??getOpponentId(activePlayer)]))
+      if(f.cardId===FLYING_FISH&&f.diveState?.level==='ABYSSAL'&&blockingFish.has(f.instanceId))surfaceDive(draft,f,events,true);
     for (const player of Object.values(draft.players)) {
       for (const minion of [...getBoardMinions(player), ...player.phasedOut.map((entry) => entry.minion)]) {
         if (minion.timedArmor?.some(layer => layer.expiresAfterCombat)) {

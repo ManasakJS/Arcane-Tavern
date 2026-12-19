@@ -1,3 +1,5 @@
+import {castMasterKnives} from './batchSeventeen';
+import {FROST_ICE_KNIFE} from './frostWave';
 import {drawCards} from './effects';
 import {settleOceanDive} from './sporeCycle';
 import {resolveMidasGreed, settleMidasCargo} from './midas';
@@ -14,6 +16,10 @@ import {emberQueenPay} from './redEmber';
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'dec13-frost-020':[
+    {id:'frost-master-draw',th:'รับมีดเหมันต์ 2 ใบ',en:'Create two Frost Knives'},
+    {id:'frost-master-cast',th:'ร่ายมีดเหมันต์สูงสุด 2 ใบ',en:'Cast up to two Frost Knives'},
+  ],
   'ccr-blue-138':[
     {id:'college-draw',th:'จั่วการ์ด 1 ใบ',en:'Draw a card'},
     {id:'college-limit',th:'เพิ่มเพดานมานาฟ้า 1',en:'Raise the Blue mana limit by 1'},
@@ -86,6 +92,11 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(id==='dec13-frost-020'){
+    if(mode==='frost-master-draw')for(let i=0;i<2;i++)draft.players[caster].hand.push({cardId:FROST_ICE_KNIFE,instanceId:allocInstanceId(draft)});
+    else castMasterKnives(draft,caster,events);
+    return;
+  }
   if(id==='ccr-blue-138'){
     if(mode==='college-draw')drawCards(draft,caster,1,events);
     else {const p=draft.players[caster];p.blueManaCapBonus=(p.blueManaCapBonus??0)+1;emitManaUpdated(draft,caster,events);}

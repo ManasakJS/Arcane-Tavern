@@ -1,0 +1,272 @@
+[
+  {
+    "id": "ccr-blue-042",
+    "name": "สมบัติก้นมหาสมุทร",
+    "nameEn": "Treasure of the Ocean Floor",
+    "cost": 0,
+    "rarity": "COMMON",
+    "description": "เริ่มอยู่ใต้เด็ค เมื่อจั่ว มีโอกาส 1% ที่จะจั่วใบนี้แทน เมื่อครีเชอร์โผล่จากการดำดิ่งมีโอกาส 15% ได้รับใบนี้จากเด็ค ร่าย: มานาฟ้า +1 เทิร์นนี้",
+    "descriptionEn": "Starts at the bottom. Has a 1% chance to replace a draw and a 15% chance to be found in your deck when your creature surfaces. Gain one temporary Blue mana.",
+    "effects": [
+      {
+        "type": "GAIN_COLOR_MANA",
+        "color": "BLUE",
+        "amount": 1,
+        "temporaryUntilTurnEnd": true
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#74dcf3",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    }
+  },
+  {
+    "id": "ccr-blue-075",
+    "name": "อสูรกายใต้น้ำลึก",
+    "nameEn": "Deepwater Horror",
+    "cost": 8,
+    "rarity": "RARE",
+    "description": "Abyssal: เมื่อโผล่ ลด HP และ Max HP ตัวเอง 3 ถาวร แล้วเลือกทำดาเมจ 3 แก่ครีเชอร์ศัตรูบนผิวน้ำ",
+    "descriptionEn": "Abyssal: When it surfaces, it permanently loses three health and maximum health, then deal three damage to a chosen surfaced enemy.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#74dcf3",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "attack": 3,
+    "health": 9,
+    "diveOptions": [
+      "ABYSSAL"
+    ]
+  },
+  {
+    "id": "ccr-blue-115",
+    "name": "ปลาบินยักษ์ก้นสมุทร",
+    "nameEn": "Giant Abyssal Flying Fish",
+    "cost": 8,
+    "rarity": "EPIC",
+    "description": "ETB: เข้า Abyssal • ขณะอยู่ Abyssal สามารถบล็อก Flying ได้ โผล่ทันทีหลังจบการบล็อก",
+    "descriptionEn": "ETB: Enter Abyssal. It may block Flying attackers while submerged, then surfaces after blocking.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "FISH_ABYSSAL"
+      }
+    ],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#74dcf3",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "attack": 2,
+    "health": 15,
+    "diveOptions": [
+      "ABYSSAL"
+    ]
+  },
+  {
+    "id": "ccr-green-116",
+    "name": "ราชันอสูรคำราม",
+    "nameEn": "Roar of the Beast King",
+    "cost": 10,
+    "rarity": "EPIC",
+    "description": "สุ่มเรียกสัตว์เขียวล้วน Common/Rare/Epic สูงสุด 4 ตัว • Infection (8): สุ่มเฉพาะ Rare/Epic แล้วเพิ่ม +1/+1 ถาวร",
+    "descriptionEn": "Summon up to four random mono-Green Common/Rare/Epic animals. Infection (8): Rare/Epic only and grant each +1/+1 permanently.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BEASTS"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 10
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#70d45e",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "infectionThreshold": 8,
+    "infectionEffects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BEASTS_INFECTED"
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-124",
+    "name": "ฤดูขยายพันธุ์",
+    "nameEn": "Breeding Season",
+    "cost": 8,
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์เขียวล้วนฝ่ายเราที่ไม่ใช่ Legendary สับครีเชอร์เขียวล้วน 3 ใบเข้าเด็ค แรร์เดียวกัน 50% แรร์อื่นอย่างละ 25% • Infection (10): แรร์เดียวกันทั้งหมด",
+    "descriptionEn": "Choose a friendly non-Legendary mono-Green creature. Shuffle three mono-Green creatures into your deck, 50% same rarity, 25% each other rarity. Infection (10): all share its rarity.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BREED"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#70d45e",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true,
+      "requiredManaColor": "GREEN"
+    },
+    "infectionThreshold": 10,
+    "infectionEffects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BREED_INFECTED"
+      }
+    ]
+  },
+  {
+    "id": "ccr-black-039",
+    "name": "เนื้อเน่าล่อหมาล่าเลือด",
+    "nameEn": "Scent for the Gloam Hounds",
+    "cost": 6,
+    "rarity": "COMMON",
+    "description": "เมื่อเข้าสู่กลางคืนครั้งถัดไป เรียกหมาล่าเลือดยามค่ำ 2 ตัว",
+    "descriptionEn": "When night next falls, summon two Gloam Scenthounds.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "SCENT_HOUNDS"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#ad78ee",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    }
+  },
+  {
+    "id": "ccr-black-073",
+    "name": "ระเบิดเลือด",
+    "nameEn": "Crimson Chainburst",
+    "cost": 6,
+    "rarity": "RARE",
+    "description": "สละ HP ฮีโร่ 1 ทำดาเมจ 1 แก่ครีเชอร์อีกฝ่ายทุกตัว ทำซ้ำจนไม่มีเป้าหมายหรือจ่ายแล้วฮีโร่จะตาย",
+    "descriptionEn": "Pay one hero HP to deal one damage to every enemy creature. Repeat until no valid enemy remains or paying would kill your hero.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BLOOD_CHAIN"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#ad78ee",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    }
+  }
+]

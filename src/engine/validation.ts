@@ -1,3 +1,5 @@
+import {isMonoGreenCreature,FLYING_FISH} from './batchSeventeen';
+import {canUseLeviathanMask} from './glojoConfirmed';
 import {fifteenGraveCandidates} from './batchFifteen';
 import {citadelReserves} from './citadelOrders';
 import {greenGraveCreatures} from './sporeCycle';
@@ -15,7 +17,7 @@ import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from
 import {isGrayAfk} from './grayClockControl';
 import {GRAY_TEMPO_POLICE_COST_MS} from './grayTempo';
 import {GRAY_CORE} from './grayCore';
-import {isLeviathanPair,LEVIATHAN_ID} from './glojoConfirmed';
+import {LEVIATHAN_ID} from './glojoConfirmed';
 import { getWhiteZone } from './whiteTime';
 import { isFrozen } from './types';
 import { getResourceMeta } from '../data/colors';
@@ -300,6 +302,7 @@ export function getTargetRejectionReason(
     return 'เป้าหมายไม่อยู่บนผิวน้ำ';
   }
 
+  if(cardDef?.id==='ccr-green-124'&&!isMonoGreenCreature(findCardDef(minion.cardId)))return 'ต้องเลือกครีเชอร์เขียวล้วน';
   if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายศัตรูเท่านั้น';
   }
@@ -885,7 +888,7 @@ export function canActivateAbility(
     return { valid: false, reason: 'Ability source not found on board', requiresTarget: false };
   }
 
-  if(sourceKind==='MINION' && state.players[playerId].board.some(m=>m?.instanceId===instanceId&&m.diveState))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
+  if(minionSource?.diveState&&(minionSource.cardId!==LEVIATHAN_ID||minionSource.diveState.dueAfter!==undefined||minionSource.leviathanDiveUsed))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
   const cardDef = findCardDef(source.cardId);
   const ability = cardDef?.activatedAbility;
   if (!cardDef || !ability || ability.id !== abilityId) {
@@ -990,7 +993,7 @@ export function canActivateAbility(
     };
   }
 
-  if (cardDef.id===LEVIATHAN_ID&&xValue!==0&&!isLeviathanPair(xValue))return {valid:false,reason:'Choose exactly two different spells',requiresTarget};
+  if (cardDef.id===LEVIATHAN_ID&&xValue!==0&&!canUseLeviathanMask(xValue,minionSource))return {valid:false,reason:'Choose exactly two different spells',requiresTarget};
   if (!Number.isInteger(xValue) || xValue < 0 || (cardDef.whiteAurelia && xValue>7)) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
@@ -1284,11 +1287,12 @@ export function canBlockAttacker(
   state?: GameState,
 ): boolean {
   if (state && isGrayAfk(state, blocker.ownerId)) return false;
-  if (blocker.diveState || findCardDef(blocker.cardId)?.cannotBlock ||
+  if ((blocker.diveState && !(blocker.cardId===FLYING_FISH&&blocker.diveState.level==='ABYSSAL'&&hasKeyword(attacker,'FLYING',state))) || findCardDef(blocker.cardId)?.cannotBlock ||
       blocker.tapped || isFrozen(blocker.statuses) ||
       (state !== undefined && (blocker.cannotFightThroughTurn ?? -1) >= state.turnNumber)) {
     return false;
   }
+  if(blocker.cardId===FLYING_FISH&&blocker.diveState?.level==='ABYSSAL')return true;
   if (hasKeyword(attacker, 'FLYING', state)) {
     return hasKeyword(blocker, 'FLYING', state) || hasKeyword(blocker, 'REACH', state);
   }

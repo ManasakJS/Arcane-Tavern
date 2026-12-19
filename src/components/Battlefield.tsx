@@ -517,7 +517,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 
           const chest=gameState.salvageChests?.find(c=>c.ownerId===ownerId&&c.slotIndex===idx);
           if(chest)return <SalvageChestSlot key={idx} state={gameState} chest={chest} style={slotStyle} className={slotPadBase}/>;
-          if(minion?.diveState)return <div key={idx} className={slotPadBase+' relative border border-cyan-500/60 bg-cyan-950/85'} style={slotStyle}
+          if(minion?.diveState&&!(minion.cardId==='ccr-blue-115'&&gameState.turnStep==='DECLARE_BLOCKERS'))return <div key={idx} className={slotPadBase+' relative border border-cyan-500/60 bg-cyan-950/85'} style={slotStyle}
              title={getCardDef(minion.cardId).name} data-testid="submerged-creature">
              <span className="px-0.5 text-center text-[8px] leading-tight font-bold text-cyan-100">{minion.diveState.level==='ABYSSAL'?'Abyssal':'Deep Dive'}</span>
              <DiveSlotButton state={gameState} minion={minion}/>
