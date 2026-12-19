@@ -119,6 +119,11 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     for(const p of Object.values(projected.players)) if(p.whiteZones)
       p.whiteZones=p.whiteZones.map(z=>({...z,caster:flipPlayerId(z.caster)}));
   }
+  if(projected.salvageChests)projected.salvageChests=projected.salvageChests.map(c=>{
+    const mine=c.ownerId===seat;
+    const {source,initial,...publicChest}=c;
+    return {...publicChest,initial,...(mine&&{source}),ownerId:seat==='ai'?flipPlayerId(c.ownerId):c.ownerId};
+  });
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;

@@ -1,3 +1,4 @@
+import {castSalvage,recoverChest,setDive,settleDivePressure} from './salvage';
 import {manaCapFor} from './mana';
 import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
@@ -865,6 +866,7 @@ function handlePlayCard(
 
     if(playedCard.hiddenDeckBloodMarks&&player.board[slotIndex]===minion)
       applyStatus(draft,getOpponentId(action.playerId),{kind:'MINION',instanceId:minion.instanceId},'bloodMark',playedCard.hiddenDeckBloodMarks,events);
+    if(playedCard.diveBonusUsed)minion.diveBonusUsed=true;
     if (playedCard.activatedUseCount !== undefined) minion.activatedUseCount = playedCard.activatedUseCount;
 
     const hasEtbEffects = (cardDef.keywords.includes('ETB') || harvestEffects !== undefined) &&
@@ -2268,6 +2270,16 @@ function dispatchCoreAction(
   }
 
   switch (action.type) {
+    case 'CAST_SALVAGE':
+    case 'RECOVER_SALVAGE':
+    case 'SET_DIVE': {
+      const draft=cloneGameState(state),events:GameEvent[]=[];
+      if(action.type==='CAST_SALVAGE')castSalvage(draft,action.playerId,action.instanceId,action.slot,action.amount,events);
+      else if(action.type==='RECOVER_SALVAGE')recoverChest(draft,action.playerId,action.chestId,action.instanceIds,events);
+      else setDive(draft,action.playerId,action.instanceId,action.level,action.targetInstanceId,events);
+      checkHeroDeath(draft,events);
+      return {state:draft,events};
+    }
     case 'RESOLVE_BOARD_KEEP_CHOICE':
       return handleResolveBoardKeepChoice(state, action);
     case 'RESOLVE_DRAW_HAND_CHOICE':
@@ -2316,6 +2328,9 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     throw new Error('AFK: only ending your turn is allowed');
   }
   const out=dispatchCoreAction(state,action);
+  if(out.state!==state&&out.state.phase==='PLAYING'&&out.state.players.player.board.concat(out.state.players.ai.board).some(m=>m?.diveState?.target)){
+    settleDivePressure(out.state,out.events);checkHeroDeath(out.state,out.events);
+  }
   timeNoteAction(state,out.state,action,out.events);
   if(out.state!==state)checkClockExpiration(out.state,out.events);
   if(out.state!==state)emberDaybreak(out.state,state.timeOfDay,out.events);

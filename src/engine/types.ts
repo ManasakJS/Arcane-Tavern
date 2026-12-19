@@ -286,6 +286,7 @@ export type CardEffect =
   | { type:'MARK_ENEMY_DECK' }
   | { type:'BLUE_CAP'; amount:number }
   | { type:'HAUNTED_PASSAGE' }
+  | { type:'SALVAGE_NOW' | 'SALVAGE_ENTER_DEEP' }
   | { type: 'YELLOW_CHOICE'; mode:'TRIBUTE'|'RESERVE'|'LOCK' }
   | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
   | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
@@ -659,6 +660,8 @@ export interface CardDefinition {
   /** Number of subsequent friendly graveyard deaths required for Soul Harvest. */
   soulHarvestThreshold?: number;
   corpsecraftRecast?:number;
+  salvageSpell?:true;
+  diveOptions?:import('./salvage').DiveLevel[];
   /** Optional substitute for the card effects when cast with Soul Harvest. */
   soulHarvestEffects?: CardEffect[];
   infectionThreshold?: number;
@@ -790,6 +793,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  diveBonusUsed?:true;
   hiddenDeckBloodMarks?: number;
   infection?: number;
   reservedWaterHeal?: number;
@@ -862,6 +866,10 @@ export interface ScheduledDraw {
 export interface MinionInstance {
   graveClaimedBy?: PlayerId;
   natureFinalLife?: true;
+  diveState?:import('./salvage').DiveState;
+  diveFrostShot?:true;
+  diveBonusUsed?:true;
+  lastDiveChoiceTurn?:number;
   schoolBladeWater?: true;
   schoolBladeIce?: true;
   predatorUses?: number;
@@ -1073,6 +1081,8 @@ export interface PlayerState {
   centerLockedThroughTurn?: number;
   slotLockedThroughTurn?: Partial<Record<number,number>>;
   blueManaCapBonus?:number;
+  salvageSlots?:number[];
+  salvageUsedTurn?:number;
   /** Set only while resolving a Titan's overwritten creature's death. */
   titanReservedSlot?: number;
   evangelineCostTurns?: number[];
@@ -1202,6 +1212,7 @@ export interface GameState {
   rngState: number;
   nextInstanceNum: number;
   nextEventNum: number;
+  salvageChests?:import('./salvage').SalvageChest[];
   stats: MatchStats;
   aiDifficulty: AiDifficulty;
   /** PvE-only search budget; never set by standard or online matches. */
@@ -1226,6 +1237,9 @@ export interface MatchConfig {
 }
 
 export type GameAction =
+  | {type:'CAST_SALVAGE';playerId:PlayerId;instanceId:string;slot:number;amount:number}
+  | {type:'RECOVER_SALVAGE';playerId:PlayerId;chestId:string;instanceIds:string[]}
+  | {type:'SET_DIVE';playerId:PlayerId;instanceId:string;level?:import('./salvage').DiveLevel;targetInstanceId?:string}
   | { type: 'CONFIRM_MULLIGAN'; playerId: PlayerId; replaceInstanceIds: string[] }
   | { type: 'PICK_TURN_MANA'; playerId: PlayerId; color: ManaColor }
   | { type: 'CAST_SOUL_HARVEST'; playerId: PlayerId; instanceId: string; slotIndex?: number }

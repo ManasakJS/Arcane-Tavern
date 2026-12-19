@@ -1,3 +1,4 @@
+import {salvageCandidates} from './salvage';
 import {manaCapFor} from './mana';
 import {isFifteenRend} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutModes} from './refreshChoices';
@@ -2872,6 +2873,13 @@ export function computeNextAiAction(
   if (isGrayAfk(state,'ai')) {
     return state.activePlayer === 'ai' && (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2')
       ? {type:'END_TURN',playerId:'ai'} : null;
+  }
+  if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
+    for(const chest of state.salvageChests??[]){
+      const candidates=salvageCandidates(state,'ai',chest);
+      if(candidates.length&&(chest.remaining<=4||candidates.length>=2))
+        return {type:'RECOVER_SALVAGE',playerId:'ai',chestId:chest.id,instanceIds:candidates.map(m=>m.instanceId)};
+    }
   }
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
 

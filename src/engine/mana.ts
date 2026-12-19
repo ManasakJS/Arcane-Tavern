@@ -377,7 +377,7 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
             tempKeywords: [...m.tempKeywords],
             statuses: { ...m.statuses },
             combatWear: m.combatWear ? { ...m.combatWear } : undefined,
-            tapped: (m.skipUntapOwnerTurns ?? 0) > 0,
+            tapped: m.diveState?.dueAfter!==undefined || (m.skipUntapOwnerTurns ?? 0) > 0,
             skipUntapOwnerTurns: m.skipUntapOwnerTurns && m.skipUntapOwnerTurns > 0 ? m.skipUntapOwnerTurns - 1 : undefined,
             summoningSickness: false,
             activatedUsedThisTurn: false,

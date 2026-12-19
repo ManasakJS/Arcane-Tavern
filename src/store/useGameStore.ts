@@ -406,6 +406,7 @@ export interface GameStoreState {
   startMatch: (options?: { instantAnimations?: boolean; seed?: number }) => void;
   confirmMulligan: (replaceInstanceIds: string[]) => void;
   pickTurnMana: (color: ManaColor) => void;
+  runSalvage:(action:Extract<GameAction,{type:'CAST_SALVAGE'|'RECOVER_SALVAGE'|'SET_DIVE'}>)=>void;
   selectHandCard: (instanceId: string, origin?: Point) => void;
   resolveDrawHandChoice: (instanceId: string | string[]) => void;
   resolveBoardKeepChoice: (instanceIds: string[]) => void;
@@ -4588,6 +4589,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
     },
 
+    runSalvage: (action) => {
+      if(get().isAnimating)return;
+      set({castModePicker:null,interaction:{mode:'IDLE'}});
+      executePlayerAction(action);
+    },
     playCard: (instanceId, opts) => {
       const { gameState, isAnimating, pointerPos } = get();
       if (!gameState || !isPlayerPriority(gameState) || isAnimating) {
@@ -4648,10 +4654,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      if (cardDef.cleanseModes && !opts?.castMode) {
+      if ((cardDef.cleanseModes||cardDef.salvageSpell) && !opts?.castMode) {
         set({ hoveredCard: null, inspectedCard: null, interaction: { mode: 'IDLE' },
           castModePicker: { cardId: cardDef.id, instanceId } });
         return;
+      }
+      if (cardDef.salvageSpell) {
+        if(opts?.castMode!=='salvage-now')return;
+        set({castModePicker:null});
       }
       if (cardDef.cleanseModes) {
         if (!cardDef.cleanseModes.some(mode => mode.status === opts?.castMode)) return;
@@ -4840,7 +4850,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
@@ -4906,7 +4916,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
@@ -5071,7 +5081,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (!check.valid) return;
 
         const cardDef = getCardDef(xPicker.cardId);
-        if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(xPicker.instanceId, {
+        if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(xPicker.instanceId, {
           slotIndex: xPicker.slotIndex, xValue: clampedX,
         });
         if (check.requiresTarget) {

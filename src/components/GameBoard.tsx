@@ -1,3 +1,4 @@
+import {FreeCargoReturn} from './SalvageControls';
 import {TimeBellReadout} from './TimeWaveReadouts';
 import {TIME_BANK,TIME_DRAGON} from './grayTimeIds';
 import {TimeCastPicker} from './TimeCastPicker';
@@ -1001,6 +1002,7 @@ export const GameBoard: React.FC = () => {
                   }`
             } ${!is3DHybridActive ? '' : useSideHud ? 'px-2 py-1' : 'max-h-[600px] px-4 py-2'}`}
           >
+            <FreeCargoReturn state={state}/>
             {!is3DHybridActive && (
               <>
                 <div aria-hidden="true" className="tavern-arena-engraving" />

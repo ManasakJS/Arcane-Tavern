@@ -1,3 +1,4 @@
+import {DiveSlotButton,SalvageChestSlot} from './SalvageControls';
 import { isFrozen } from '@/engine/types';
 import arenaDividerUrl from '@/assets/mtga/arena-divider.svg';
 import { useLocale } from '../i18n/Locale';
@@ -514,6 +515,13 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             ? 'phone-board-slot relative w-full aspect-[3/4] min-w-0 rounded-lg flex items-center justify-center transition-all duration-150'
             : 'relative w-[86px] sm:w-[96px] h-[106px] sm:h-[114px] rounded-2xl flex items-center justify-center transition-all duration-150';
 
+          const chest=gameState.salvageChests?.find(c=>c.ownerId===ownerId&&c.slotIndex===idx);
+          if(chest)return <SalvageChestSlot key={idx} state={gameState} chest={chest} style={slotStyle} className={slotPadBase}/>;
+          if(minion?.diveState)return <div key={idx} className={slotPadBase+' relative border border-cyan-500/60 bg-cyan-950/85'} style={slotStyle}
+             title={getCardDef(minion.cardId).name} data-testid="submerged-creature">
+             <span className="px-0.5 text-center text-[8px] leading-tight font-bold text-cyan-100">{minion.diveState.level==='ABYSSAL'?'Abyssal':'Deep Dive'}</span>
+             <DiveSlotButton state={gameState} minion={minion}/>
+          </div>;
           if (minion) {
             const effective = getEffectiveCreatureStats(gameState, minion);
             const cardDef = getCardDef(minion.cardId);
@@ -704,6 +712,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                       }`
                 }
               >
+                {cardDef.diveOptions?.length?<DiveSlotButton state={gameState} minion={minion}/>:null}
                 {isSlotPickable&&<button
                   type="button"
                   aria-label={t(`สลับกับช่อง ${idx+1}`,`Swap with slot ${idx+1}`)}

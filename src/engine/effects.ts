@@ -1,3 +1,4 @@
+import {enterDive,settleDiveOwnersTurn,settleSalvageNow} from './salvage';
 import {fifteenGraveCandidates,isFifteenRend,hauntedSlots} from './batchFifteen';
 import {manaCapFor} from './mana';
 import {natureGraveCandidates,scoutCards} from './refreshChoices';
@@ -108,6 +109,7 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.salvageSlots&&{salvageSlots:[...player.salvageSlots]}),
     ...(player.kingReturns&&{kingReturns:{...player.kingReturns}}),
     ...(player.returningKings&&{returningKings:[...player.returningKings]}),
     ...(player.timeJobs&&{timeJobs:player.timeJobs.map(j=>({...j}))}),
@@ -197,6 +199,7 @@ export function cloneGameState(state: GameState): GameState {
   return {
     ...state,
     combat: cloneCombatState(state.combat),
+    ...(state.salvageChests&&{salvageChests:state.salvageChests.map(c=>({...c,...(c.source&&{source:{...c.source}})}))}),
     ...(state.searingCenterAuras && {searingCenterAuras: state.searingCenterAuras.map(aura => ({
       ...aura, seenInstanceIds: [...aura.seenInstanceIds],
     }))}),
@@ -752,7 +755,7 @@ export function healTarget(
   }
 
   const found = findMinionOnBoard(draft, target.instanceId);
-  if (!found) {
+  if (!found||found.minion.diveState?.level==='ABYSSAL') {
     return;
   }
   const prevention = found.minion.nextHealPrevention;
@@ -862,6 +865,7 @@ export function applyDamage(
   }
 
   const found = findMinionOnBoard(draft, target.instanceId);
+  if(found?.minion.diveState?.level==='ABYSSAL')return 0;
   if (!found) {
     return 0;
   }
@@ -988,6 +992,7 @@ export function applyStatus(
     if (!found) {
       return;
     }
+    if(found.minion.diveState&&(found.minion.diveState.level==='ABYSSAL'||status==='sleep'))return;
     const statusDef=findCardDef(found.minion.cardId);
     if ((status==='burn'&&statusDef?.burnImmune)||(status==='poison'&&statusDef?.poisonImmune))return;
     if (status === 'burn' && found.minion.statuses.innateFreeze) {
@@ -1145,7 +1150,7 @@ export function bounceCreature(
   events: GameEvent[],
 ): void {
   const found = findMinionOnBoard(draft, targetInstanceId);
-  if (!found) {
+  if (!found||found.minion.diveState?.level==='ABYSSAL') {
     return;
   }
 
@@ -1165,6 +1170,7 @@ export function bounceCreature(
     ...(minion.activatedUseCount !== undefined && {activatedUseCount:minion.activatedUseCount}),
     ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),
     ...(minion.fixedManaPip && {fixedManaPip:minion.fixedManaPip}),
+    ...(minion.diveBonusUsed&&{diveBonusUsed:true as const}),
   });
 
   events.push({
@@ -1190,7 +1196,7 @@ export function recordExiledBoardCard(draft:GameState,minion:MinionInstance):voi
 
 export function exileCreature(draft: GameState, instanceId: string, events: GameEvent[]): void {
   const found = findMinionOnBoard(draft, instanceId);
-  if (!found) return;
+  if (!found||found.minion.diveState?.level==='ABYSSAL') return;
   const {ownerId, index, minion} = found;
   draft.players[ownerId].board[index] = null;
   removeCreatureFromCombatTracking(draft, instanceId);
@@ -1218,7 +1224,7 @@ export function phaseCreature(
     sourceSpellId?:string} = {retryIfBoardFull: true},
 ): void {
   const found = findMinionOnBoard(draft, instanceId);
-  if (!found) return;
+  if (!found||found.minion.diveState?.level==='ABYSSAL') return;
   if (found.minion.soulHarvestSpent) {
     exileCreature(draft, found.minion.instanceId, events);
     return;
@@ -1254,6 +1260,7 @@ export function buffCreature(
   grantKeywords: Keyword[] | undefined,
   events: GameEvent[],
 ): void {
+  if(minion.diveState?.level==='ABYSSAL')return;
   if (minion.edenStatsLocked || findCardDef(minion.cardId)?.cannotGainStats) {
     attackDelta = Math.min(0, attackDelta);
     healthDelta = Math.min(0, healthDelta);
@@ -1603,6 +1610,14 @@ export function resolveEffects(
             casterCardId:cardDef.id,outcome:'CITADEL_FORT',limit,eligibleInstanceIds:newcomers.map(c=>c.instanceId)};
           syncActiveClockPlayer(draft);
         }
+        break;
+      }
+      case 'SALVAGE_NOW':
+        settleSalvageNow(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
+        break;
+      case 'SALVAGE_ENTER_DEEP': {
+        const m=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+        if(m)enterDive(draft,m,{level:'DEEP'},events);
         break;
       }
       case 'BLUE_CAP':
@@ -4572,6 +4587,7 @@ export function resolveEffects(
     const before=priorTofuAttack.get(m.instanceId);
     if(before!==undefined&&getEffectiveCreatureStats(draft,m).attack<before)m.edenAttackLoweredFrom??=before;
   }
+  for(const id of destroyMarked)if(findMinionOnBoard(draft,id)?.minion.diveState?.level==='ABYSSAL')destroyMarked.delete(id);
   return destroyMarked;
 }
 
@@ -5429,6 +5445,7 @@ export function startTurn(
   }
   advanceMidasTurn(draft,playerId,events);
   ageEvangelineCosts(updatedPlayer);
+  settleDiveOwnersTurn(draft,playerId,events);
 
   for (const minion of getBoardMinions(updatedPlayer)) {
     if (!minion.tapped && previouslyTappedIds.has(minion.instanceId)) {

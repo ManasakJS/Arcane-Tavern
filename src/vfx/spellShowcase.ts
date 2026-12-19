@@ -207,6 +207,11 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       glow:shadow?'#8b49eb':water?'#27b8f5':'#5368fa',accent:shadow?'#e69bfa':'#9ee9ff',
       core:shadow?'#f8dfff':'#e5fdff',delay:i*100,scale:prison?1.12:.94,seed:spellSeed(cast.id+':'+i)}]:[]);
   }
+  if(card.salvageSpell){
+    const at=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    return at?[{kind:'ritual',cardId:card.id,at,motif:'water',signature:'restore',
+      glow:'#2baed6',accent:'#85f5dc',core:'#f5ffc4',delay:0,scale:.95,seed:spellSeed(cast.id)}]:[];
+  }
   if (card.id === 'ccr-blue-083') {
     const from = anchors.board(cast.playerId) ?? anchors.hero(cast.playerId);
     const first = batch.findIndex(e => e.id === cast.id);

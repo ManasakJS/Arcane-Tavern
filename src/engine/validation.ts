@@ -296,8 +296,8 @@ export function getTargetRejectionReason(
   }
 
   const minion = findMinionByInstanceId(state, target.instanceId);
-  if (!minion) {
-    return 'ไม่พบสิ่งมีชีวิตเป้าหมายบนสนาม';
+  if (!minion||minion.diveState) {
+    return 'เป้าหมายไม่อยู่บนผิวน้ำ';
   }
 
   if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
@@ -352,11 +352,11 @@ export function getValidTargetsForRequirement(
   const opponentId = getOpponentId(sourcePlayerId);
   const enemy = state.players[opponentId];
 
-  const friendlyMinionRefs: TargetRef[] = getBoardMinions(friendly).map((m) => ({
+  const friendlyMinionRefs: TargetRef[] = getBoardMinions(friendly).filter(m=>!m.diveState).map((m) => ({
     kind: 'MINION',
     instanceId: m.instanceId,
   }));
-  const enemyMinionRefs: TargetRef[] = getBoardMinions(enemy).map((m) => ({
+  const enemyMinionRefs: TargetRef[] = getBoardMinions(enemy).filter(m=>!m.diveState).map((m) => ({
     kind: 'MINION',
     instanceId: m.instanceId,
   }));
@@ -885,6 +885,7 @@ export function canActivateAbility(
     return { valid: false, reason: 'Ability source not found on board', requiresTarget: false };
   }
 
+  if(sourceKind==='MINION' && state.players[playerId].board.some(m=>m?.instanceId===instanceId&&m.diveState))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
   const cardDef = findCardDef(source.cardId);
   const ability = cardDef?.activatedAbility;
   if (!cardDef || !ability || ability.id !== abilityId) {
@@ -1240,7 +1241,7 @@ export function canAttackCreature(
   const minion = getBoardMinions(state.players[playerId]).find(
     (m) => m.instanceId === instanceId,
   );
-  if (!minion) {
+  if (!minion||minion.diveState) {
     return { valid: false, reason: 'Creature not found on board' };
   }
   if (getWhiteZone(state,minion,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: โจมตีไม่ได้'};
@@ -1283,7 +1284,7 @@ export function canBlockAttacker(
   state?: GameState,
 ): boolean {
   if (state && isGrayAfk(state, blocker.ownerId)) return false;
-  if (findCardDef(blocker.cardId)?.cannotBlock ||
+  if (blocker.diveState || findCardDef(blocker.cardId)?.cannotBlock ||
       blocker.tapped || isFrozen(blocker.statuses) ||
       (state !== undefined && (blocker.cannotFightThroughTurn ?? -1) >= state.turnNumber)) {
     return false;
