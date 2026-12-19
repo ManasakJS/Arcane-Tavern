@@ -250,8 +250,8 @@
     ],
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 5 หน่วย ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +5/+5 จนจบเทิร์นและตายเมื่อจบเทิร์น ถ้า HP ฮีโร่หลังรับดาเมจไม่เกิน 10 เรียกผู้คลั่งไคล่ความเจ็บปวด 2 ตัว และมอบ +2/+2 ถาวรให้ทั้งคู่",
-    "descriptionEn": "Your hero takes 5 piercing damage. A friendly creature gets +5/+5 until end of turn and dies then. If your hero is at most 10 HP after the damage, summon two Pain Fanatics and give each +2/+2 permanently.",
+    "description": "สละ HP ฮีโร่ฝ่ายเรา 6 หน่วย ให้ครีเชอร์ฝ่ายเรา 1 ตัว +5/+5 จนจบเทิร์น หากหลังจ่าย HP เหลือไม่เกิน 10 ให้บัฟนี้ถาวรแทน",
+    "descriptionEn": "Pay 6 hero HP. Give a friendly creature +5/+5 this turn, or permanently if your hero has 10 HP or less after payment.",
     "keywords": [],
     "targetRequirement": "FRIENDLY_MINION",
     "effects": [

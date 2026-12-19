@@ -5,6 +5,7 @@ import {manaCapFor} from './mana';
 import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
+import {CANOPY_ID,canopyFieldLimit} from './batchEighteen';
 import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
 import { canCastSoulHarvest } from './validation';
@@ -913,6 +914,7 @@ function handlePlayCard(
       cardId: cardDef.id,
       ownerId: action.playerId,
       biome: cardDef.fieldBiome ?? 'STONE',
+      ...(cardDef.id === CANOPY_ID && {canopyInfection:playedCard.infection ?? 0}),
       tapped: false,
       activatedUsedThisTurn: false,
     };
@@ -1101,7 +1103,7 @@ function handleActivateAbility(
   if (draftField && ability.fieldUsesPerTurn!==undefined) {
     const used=(draftPlayer.fieldAbilityUsesThisTurn?.[ability.id]??0)+1;
     draftPlayer.fieldAbilityUsesThisTurn={...draftPlayer.fieldAbilityUsesThisTurn,[ability.id]:used};
-    tapAfterActivation=ability.tapSelf && used>=ability.fieldUsesPerTurn;
+    tapAfterActivation=ability.tapSelf && used>=canopyFieldLimit(draftField,ability.fieldUsesPerTurn);
   }
   if (tapAfterActivation) {
     if (draftMinion) {

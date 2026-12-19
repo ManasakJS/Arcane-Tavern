@@ -3337,17 +3337,9 @@
     ],
     "type": "FIELD",
     "rarity": "EPIC",
-    "keywords": [
-      "ETB"
-    ],
+    "keywords": [],
     "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "GREEN",
-        "amount": 4
-      }
-    ],
+    "effects": [],
     "fieldBiome": "FOREST",
     "activatedAbility": {
       "id": "canopy_thorns",
@@ -3358,21 +3350,19 @@
       },
       "graveResourceCost": {
         "color": "GREEN",
-        "amount": 1
+        "amount": 2
       },
       "tapSelf": true,
       "fieldUsesPerTurn": 2,
-      "targetRequirement": "ENEMY_MINION",
+      "targetRequirement": "NONE",
       "effects": [
         {
-          "type": "APPLY_STATUS",
-          "status": "bleeding",
-          "amount": 1
+          "type": "CANOPY_THORNS"
         }
       ],
-      "description": "จ่ายปุ๋ย 1 มอบเลือดไหล 1 สแต็กแก่ครีเชอร์ศัตรู 1 ตัว ใช้ได้ 2 ครั้งต่อเทิร์น"
+      "description": "จ่ายปุ๋ย 2: สุ่มมอบ Bleeding 1 และมีโอกาส 10% มอบ Spore 1"
     },
-    "description": "ETB: ได้รับปุ๋ย 4 หน่วย • Tap: จ่ายปุ๋ย 1 หน่วย มอบเลือดไหล 1 สแต็กให้ครีเชอร์ศัตรูที่เลือก 1 ตัว ใช้ได้ 2 ครั้งต่อเทิร์น",
+    "description": "Tap: จ่ายปุ๋ย 2 มอบ Bleeding 1 (เสีย 1 HP ต่อสแต็ก) ให้ศัตรูแบบสุ่ม 1 ตัว มีโอกาส 10% มอบ Spore 1 ด้วย ใช้ได้ 2 ครั้งต่อเทิร์น • Infection (15): เพิ่มอีก 1 ครั้งต่อเทิร์นต่อขั้น สะสมบนสนามได้ สูงสุด 2 ขั้น",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3380,7 +3370,8 @@
       "accentColor": "#4ade80",
       "bgGradient": "linear-gradient(135deg, #052e16 0%, #14532d 55%, #22c55e 100%)"
     },
-    "descriptionEn": "ETB: Gain 4 Fertilizer. Tap — Spend 1 Fertilizer: Give one enemy creature 1 Bleeding stack. Twice per turn."
+    "descriptionEn": "Tap — Spend 2 Fertilizer: Give a random enemy creature Bleeding 1 (1 damage per stack), with a 10% chance to also give Spore 1. Twice per turn. Infection (15): +1 use per tier, up to 2 tiers; gains stacks on the field.",
+    "infectionThreshold": 15
   },
   {
     "id": "heartwood_colossus",

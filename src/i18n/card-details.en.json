@@ -1,4 +1,7 @@
 {
+  "ต้องมี HP มากกว่า 6 เพื่อจ่าย": "You need more than 6 HP to pay this cost.",
+  "ไม่มีครีเชอร์ศัตรูบนผิวน้ำ": "No surfaced enemy creatures.",
+  "จ่ายปุ๋ย 2: สุ่มมอบ Bleeding 1 และมีโอกาส 10% มอบ Spore 1": "Spend 2 Fertilizer: Give a random enemy Bleeding 1, with a 10% chance to also give Spore 1.",
   "Aura: การฟื้น HP ของฝ่ายเราแรงขึ้น +1": "Aura: Your healing is increased by 1.",
   "จ่าย 1W และทำให้เหนื่อยล้า: ฟื้น HP ฮีโร่ฝ่ายเรา 1": "Exhaust, 1W: Restore 1 HP to your hero.",
   "กลางวัน: +1 พลังโจมตี": "Day: +1 ATK.",

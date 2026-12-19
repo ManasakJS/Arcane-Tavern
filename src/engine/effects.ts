@@ -1,3 +1,4 @@
+import {advanceCanopyInfection,ageSeasonalFruit,canopyEnemies,FRUIT_IDS} from './batchEighteen';
 import {floorIndex,resolveSeventeen} from './batchSeventeen';
 import {enterDive,settleDiveOwnersTurn,settleSalvageNow} from './salvage';
 import {fifteenGraveCandidates,isFifteenRend,hauntedSlots} from './batchFifteen';
@@ -21,7 +22,7 @@ import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from
 import {advanceGrayDragon,phaseGrayDragonBreath,scheduleGrayDragonClaw} from './grayDragon';
 import {grayDragonEyesBounds} from './grayDragonEyes';
 import {advanceGrayPugs,resolveGreatTimeChaos} from './grayChaos';
-import {EMBER_SUNFORGE,emberAfterDamage,emberBurnExtra,emberDaybreak,emberDeathPulse,emberEndTurn,emberPactPrevents,emberPactPrice,emberStartTurn,resolveEmber} from './redEmber';
+import {EMBER_SUNFORGE,emberAfterDamage,emberBurnExtra,emberDaybreak,emberDeathPulse,emberEndTurn,emberLoseHP,emberPactPrevents,emberPactPrice,emberStartTurn,resolveEmber} from './redEmber';
 import {bankEdenHealing,edenBlocksCard,isTofu,resolveEdenEffect} from './whiteEden';
 import {recordPermanentExile,restoreExileTimeline} from './grayTimeline';
 import {offerGrayModeChoice} from './grayModeChoice';
@@ -656,6 +657,7 @@ export function drawCards(
       events.push({ id:allocEventId(draft), type:'SPELL_CAST', playerId, instanceId:drawn.instanceId, cardId:drawn.cardId });
       resolveEffects(draft,playerId,definition,drawn.instanceId,undefined,events);
       addCardToGraveyard(draft,playerId,drawn,events,false);
+      if (FRUIT_IDS.some(id=>id===drawn.cardId) && player.hero.hp<=0) break;
       i--; // The auto-cast token replaces this draw (all iterations consume a deck card).
       continue;
     }
@@ -1579,18 +1581,11 @@ export function resolveEffects(
           events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:sourcePlayerId,hp:player.hero.hp,maxHp:player.hero.maxHp});
         } else if (effect.action==='BLOODY_GRIN') {
           const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
-          if (found?.ownerId!==sourcePlayerId) break;
-          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,ownHero,5,events,{piercing:true});
-          buffCreature(draft,found.minion,5,5,true,undefined,events);
-          found.minion.purpleGrinDeathTurn=draft.turnNumber;
-          if (player.hero.hp>10) break;
-          const fanatic=getCardDef('dec13-purple-027');
-          for(let i=0;i<2;i++){
-            const slot=chooseFreeBoardSlot(player,undefined);
-            if(slot===undefined)break;
-            const spawned=placeMinionInSlot(draft,sourcePlayerId,fanatic,allocInstanceId(draft),slot,{isToken:true},events);
-            buffCreature(draft,spawned,2,2,false,undefined,events);
-          }
+          if (found?.ownerId!==sourcePlayerId || player.hero.hp<=6) break;
+          emberLoseHP(draft,sourcePlayerId,6,events);
+          const temporary=player.hero.hp>10;
+          buffCreature(draft,found.minion,5,5,temporary,undefined,events);
+          if(temporary) found.minion.purpleGrinBuffTurn=draft.turnNumber;
         }
         break;
       }
@@ -2203,6 +2198,35 @@ export function resolveEffects(
         const m = findMinionOnBoard(draft,target.instanceId)?.minion;
         if (m?.statuses.wet) applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target,1,events);
         else if (m) applyStatus(draft,sourcePlayerId,target,'wet',1,events);
+        break;
+      }
+      case 'SEASONAL_FRUIT': {
+        const target = {kind:'HERO',playerId:sourcePlayerId} as const;
+        if (effect.stage === 2) healTarget(draft,sourcePlayerId,cardDef.id,target,4,events);
+        else if (effect.stage === 3) emberLoseHP(draft,sourcePlayerId,4,events);
+        else {
+          const roll=nextInt(draft.rngState,4);draft.rngState=roll.nextState;
+          const amount=(roll.value%2)+1;
+          if(roll.value<2) healTarget(draft,sourcePlayerId,cardDef.id,target,amount,events);
+          else emberLoseHP(draft,sourcePlayerId,amount,events);
+        }
+        break;
+      }
+      case 'CANOPY_THORNS':
+      case 'THORNSEED_RAIN': {
+        const foes=canopyEnemies(enemy);
+        const pairs=foes.flatMap(m=>foes.filter(n=>n.slotIndex===m.slotIndex+1).map(n=>[m,n]));
+        const pool=effect.type==='THORNSEED_RAIN' && pairs.length ? pairs : foes.map(m=>[m]);
+        if (!pool.length) break;
+        const roll=nextInt(draft.rngState,pool.length);draft.rngState=roll.nextState;
+        for (const m of pool[roll.value]!) {
+          const target={kind:'MINION',instanceId:m.instanceId} as const;
+          applyStatus(draft,sourcePlayerId,target,'bleeding',1,events);
+          if(effect.type==='CANOPY_THORNS'){
+            const spore=nextInt(draft.rngState,100);draft.rngState=spore.nextState;
+            if(spore.value<10 && m.health>0) applyStatus(draft,sourcePlayerId,target,'spore',1,events);
+          }
+        }
         break;
       }
       case 'RANDOM_HEAL_HERO': {
@@ -4791,6 +4815,7 @@ export function resolveDeaths(
     // Only deaths that actually entered a grave grant progress; settle outside the death loop.
     for(const dead of sporeDeaths){
       addInfection(draft.players[dead.ownerId].hand,1);
+      advanceCanopyInfection(draft.players[dead.ownerId]);
       for(const side of dead.sporeHeartOwners??[]){
         gainResource(draft,side,'GREEN',1,SPORE_HEART_ID,events);
         const rng=nextInt(draft.rngState,100);draft.rngState=rng.nextState;
@@ -5029,11 +5054,13 @@ export function cleanupEndOfTurn(
       .map(({minion}) => minion.instanceId));
     // Phase-out protects an absent creature from board effects, not their expiry.
     const expiringPhased = owner.phasedOut.filter(entry => entry.retryIfBoardFull || entry.minion.proudMaidCasts ||
-      entry.minion.expireGrantedHealth || grinPhased.has(entry.minion.instanceId)).map(entry => entry.minion);
+      entry.minion.expireGrantedHealth || grinPhased.has(entry.minion.instanceId) ||
+      (entry.minion.purpleGrinBuffTurn??Infinity)<=draft.turnNumber).map(entry => entry.minion);
     for (const {minion} of owner.phasedOut) {
       if (grinPhased.has(minion.instanceId)) delete minion.purpleGrinDeathTurn;
     }
     for (const minion of [...getBoardMinions(owner), ...expiringPhased]) {
+      if ((minion.purpleGrinBuffTurn??Infinity)<=draft.turnNumber) delete minion.purpleGrinBuffTurn;
       if (
         minion.tempAttackBonus !== 0 ||
         minion.tempHealthBonus !== 0 ||
@@ -5444,6 +5471,7 @@ export function startTurn(
 
   const updatedPlayer = applyTurnStartManaAndUntap(draft.players[playerId]);
   draft.players[playerId] = updatedPlayer;
+  ageSeasonalFruit(updatedPlayer.deck);
   if(updatedPlayer.waterRations?.length){
     const pending:NonNullable<PlayerState['waterRations']>=[];
     for(const ration of updatedPlayer.waterRations){

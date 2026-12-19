@@ -205,10 +205,10 @@
     "id": "dec13-green-006",
     "name": "หมาป่าล่าฝูงกระต่ายป่า",
     "nameEn": "Wolves Hunt the Warren",
-    "cost": 7,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "GREEN": 7
+        "GREEN": 6
       },
       "generic": 0
     },
@@ -216,9 +216,9 @@
     "colors": [
       "GREEN"
     ],
-    "rarity": "EPIC",
-    "description": "สับโทเคนเนื้อสัตว์ป่า 7 ใบเข้าเด็คฝ่ายเรา",
-    "descriptionEn": "Shuffle seven Wild Game Meat tokens into your deck.",
+    "rarity": "RARE",
+    "description": "สับโทเคนเนื้อสัตว์ป่า 5 ใบเข้าเด็คฝ่ายเรา",
+    "descriptionEn": "Shuffle five Wild Game Meat tokens into your deck.",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -233,7 +233,7 @@
       {
         "type": "SHUFFLE_GENERATED_CARDS",
         "cardId": "dec13-green-007",
-        "count": 7
+        "count": 5
       }
     ]
   },

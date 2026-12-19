@@ -1,3 +1,4 @@
+import {BLOODY_GRIN_ID,CANOPY_ID,canopyEnemies,canopyFieldLimit} from './batchEighteen';
 import {isMonoGreenCreature,FLYING_FISH} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
 import {fifteenGraveCandidates} from './batchFifteen';
@@ -608,6 +609,7 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id===BLOODY_GRIN_ID&&player.hero.hp<=6)return {valid:false,reason:'ต้องมี HP มากกว่า 6 เพื่อจ่าย',requiresTarget:false};
   if(cardDef.id===emberId(16)&&player.hero.hp<=4)return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อจ่าย',requiresTarget:false};
 
   if(cardDef.id===timeId(18)&&player.timeTwoCoinTurn===state.turnNumber)return {valid:false,reason:'ใช้เหรียญสองด้านได้เทิร์นละครั้ง',requiresTarget:false};
@@ -942,6 +944,9 @@ export function canActivateAbility(
     };
   }
 
+  if (fieldSource?.cardId===CANOPY_ID && !canopyEnemies(state.players[playerId==='player'?'ai':'player']).length)
+    return {valid:false,reason:'ไม่มีครีเชอร์ศัตรูบนผิวน้ำ',requiresTarget};
+
   if (fieldSource?.ownerTurnAbilityCooldown) {
     return {valid:false,reason:'Field ability is cooling down on its owner’s turns',requiresTarget};
   }
@@ -949,7 +954,7 @@ export function canActivateAbility(
     return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
   }
   if (fieldSource && ability.fieldUsesPerTurn !== undefined &&
-      (player.fieldAbilityUsesThisTurn?.[ability.id] ?? 0) >= ability.fieldUsesPerTurn) {
+      (player.fieldAbilityUsesThisTurn?.[ability.id] ?? 0) >= canopyFieldLimit(fieldSource,ability.fieldUsesPerTurn)) {
     return {valid:false,reason:'ใช้ความสามารถ Field ครบจำนวนครั้งของเทิร์นนี้แล้ว',requiresTarget};
   }
   if (ability.oncePerTurn && source.activatedUsedThisTurn) {

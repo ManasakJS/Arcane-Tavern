@@ -55,19 +55,25 @@ describe('December 12 confirmed rulings',()=>{
    expect(out.players.player.graveyard.filter(c=>c.cardId===card(2)).length-
      s.players.player.graveyard.filter(c=>c.cardId===card(2)).length).toBe(3);
  });
- it('Harvester only gains four self-buffs for friendly qualifying deaths across turns',()=>{
+ it('Harvester remains printed 2/2 on board and earns Soul Harvest only after entering the grave',()=>{
    const s=match();
    const h=placeMinionInSlot(s,'player',getCardDef(card(11)),'h',3);
-   placeMinionInSlot(s,'player',getCardDef('glo-grn-016'),'green',1);
+   placeMinionInSlot(s,'player',getCardDef('glo-grn-016'),'early',1);
+   resolveDeaths(s,[],new Set(['early']));
+   expect(h).toMatchObject({attack:2,maxHealth:2});
+   placeMinionInSlot(s,'player',getCardDef(card(3)),'same-batch',1);
+   resolveDeaths(s,[],new Set(['h','same-batch']));
+   const souls=()=>s.players.player.graveyard.find(c=>c.instanceId==='h')?.soulHarvestSouls??0;
+   expect(souls()).toBe(0);
    placeMinionInSlot(s,'ai',getCardDef(card(3)),'enemy',1);
-   resolveDeaths(s,[],new Set(['green','enemy']));
-   expect(h.attack).toBe(2);
-   for(let i=0;i<5;i++) {
-     s.turnNumber++;
-     placeMinionInSlot(s,'player',getCardDef(card(3)),'black'+i,0);
-     resolveDeaths(s,[],new Set(['black'+i]));
+   resolveDeaths(s,[],new Set(['enemy']));
+   expect(souls()).toBe(0);
+   for(let i=0;i<7;i++){
+     const id='ally'+i;
+     placeMinionInSlot(s,'player',getCardDef('glo-grn-016'),id,1);
+     resolveDeaths(s,[],new Set([id]));
    }
-   expect(h).toMatchObject({attack:6,maxHealth:7});
+   expect(souls()).toBe(6);
  });
  it('Valerian counts matching creatures only in its three own zones, clamps to free, and works from either seat',()=>{
    const s=match(card(86));

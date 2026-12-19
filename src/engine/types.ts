@@ -302,6 +302,8 @@ export type CardEffect =
   | { type: 'COLLAPSE_ENEMY_WET_FREEZE' }
   | { type: 'RANDOM_GRAVE_RESOURCE'; colors: ManaColor[]; amount: number }
   | { type: 'WET_OR_DAMAGE' }
+  | { type: 'THORNSEED_RAIN' | 'CANOPY_THORNS' }
+  | { type: 'SEASONAL_FRUIT'; stage: 1 | 2 | 3 }
   | { type: 'RANDOM_HEAL_HERO'; minimum: number; maximum: number }
   | { type: 'DRAW_ONE_PER_CARD_TYPE'; cardTypes: CardType[] }
   | { type: 'GAIN_X_GRAVE_RESOURCE'; color: ManaColor }
@@ -794,6 +796,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  fruitTurnsInStage?: number;
   diveBonusUsed?:true;
   hiddenDeckBloodMarks?: number;
   infection?: number;
@@ -913,6 +916,7 @@ export interface MinionInstance {
   edenStatsLocked?: true;
   purplePainBuffs?: number;
   purpleGrinDeathTurn?: number;
+  purpleGrinBuffTurn?: number;
   flankVeteranGranted?: true;
   midasRaidKillSource?: string;
   /** Number of this creature owner’s untap steps to skip. */
@@ -984,6 +988,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  canopyInfection?: number;
   harvestGreenDeathRemainder?: number;
   timeBankSeconds?:number;
   edenGardenStoredHealing?: number;

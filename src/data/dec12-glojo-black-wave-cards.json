@@ -2330,7 +2330,7 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "เมื่อครีเชอร์ที่มีค่าร่ายมานาม่วงบนสนามฝ่ายเราตาย การ์ดนี้ได้รับ +1/+1 ถาวร สูงสุด 4 ครั้งต่อตัว",
+    "description": "Soul Harvest (6): จ่ายมานาม่วง 3 เพื่อร่ายจากสุสานและรับ +4/+4 ถาวร",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2342,18 +2342,16 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 2,
-    "health": 3,
-    "creatureDeathReaction": {
-      "trigger": "FRIENDLY_DEATH",
-      "requiredManaColor": "BLACK",
-      "usesPerTurn": 4,
-      "usesPerInstance": 4,
-      "action": {
-        "type": "PERMANENT_SELF_BUFF",
-        "attack": 1,
-        "health": 1
+    "health": 2,
+    "soulHarvestThreshold": 6,
+    "soulHarvestEffects": [
+      {
+        "type": "BUFF_SOURCE",
+        "attack": 4,
+        "health": 4
       }
-    }
+    ],
+    "descriptionEn": "Soul Harvest (6): Pay 3 Purple mana to cast this from your graveyard with +4/+4."
   },
   {
     "id": "dec12-black-038",

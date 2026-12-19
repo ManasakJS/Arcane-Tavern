@@ -178,7 +178,7 @@ describe('Independent zone and buff cases',()=>{
  });
 });
 
-it('Bloodstained Grin checks death once at end of turn; phasing cannot carry its temporary buff or mark',async()=>{
+it('Bloodstained Grin temporary buff ends even if its target phases out',async()=>{
  const {phaseCreature,returnPhasedCreatures}=await import('../effects');
  const {s,m,t}=unit('027');
  const baseAtk=m.attack,baseHp=m.maxHealth;

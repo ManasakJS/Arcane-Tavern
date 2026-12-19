@@ -862,43 +862,35 @@
   {
     "id": "glo-ctl-grn-08",
     "name": "ฝนเมล็ดหนาม",
-    "nameEn": "ฝนเมล็ดหนาม",
-    "cost": 2,
+    "nameEn": "Thornseed Rain",
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "GREEN": 1
-      },
-      "generic": 1
+      "colored": {},
+      "generic": 0
     },
     "color": "GREEN",
     "colors": [
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "ให้เลือดไหล 1 แก่ครีเชอร์ศัตรูสูงสุด 2 ตัวที่อยู่ช่องติดกัน",
-    "collectible": true,
+    "description": "เมื่อจั่ว: ให้ Bleeding 1 แก่ครีเชอร์ศัตรูที่อยู่ติดกันสูงสุด 2 ตัวแบบสุ่ม แล้วจั่วใบถัดไป",
+    "collectible": false,
     "art": {
       "theme": "nature",
-      "emblem": "nature",
-      "accentColor": "#55b477",
-      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
     },
     "type": "SORCERY",
-    "targetRequirement": "ENEMY_MINION",
-    "effects": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "THORNSEED_RAIN"
+      }
+    ],
     "keywords": [],
-    "multiCreatureTargets": {
-      "min": 0,
-      "max": 2,
-      "effects": [
-        {
-          "type": "APPLY_STATUS",
-          "status": "bleeding",
-          "amount": 1
-        }
-      ],
-      "adjacent": true
-    }
+    "descriptionEn": "When drawn: Give Bleeding 1 to up to 2 random adjacent enemy creatures, then draw a replacement.",
+    "autoCastOnDraw": true
   },
   {
     "id": "glo-ctl-grn-09",
