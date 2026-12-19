@@ -65,6 +65,7 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   }
   if(cardId==='ccr-black-074') player.graveyard.push(...Array.from({length:3},()=>practiceCard('dec12-black-002')));
   if(cardId==='ccr-black-086') player.hand.push(practiceCard('core-refresh-blk-077'),practiceCard('dawn_squire'));
+  if(cardId==='ccr-green-149')player.graveyard.push(...Array.from({length:24},()=>practiceCard('ccr-green-023')));
   if(cardId==='ccr-blue-088') player.hand.push(practiceCard('ccr-blue-112'),practiceCard('dawn_squire'));
   if(card.graveyardCardX)player.graveyard.push(...Array.from({length:6},()=>practiceCard(card.graveyardCardX!)));
   if(card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING'))player.hero.hp=15;

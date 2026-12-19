@@ -2739,6 +2739,10 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(p.outcome==='ANIMAL_GRAVE'||p.outcome==='CARRION_RAT')
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
+    if(p.outcome==='GRAVE_OFFERING'||p.outcome==='HEROIC_DISCOUNT')
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
     if(isDeckOrder(p.outcome)){
       const cards=deckOrderCards(p.privateCards??[],p.outcome);
       const chosen=p.outcome==='DECK_SEVEN'?cards.slice(0,3):[cards.find(c=>orderKind(c)==='CREATURE'),cards.find(c=>orderKind(c)==='SPELL')].filter(c=>c!==undefined);

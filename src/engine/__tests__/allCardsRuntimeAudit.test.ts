@@ -438,6 +438,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           ownerId: 'player',
           biome: card.fieldBiome ?? 'STONE',
           tapped: false,
+          ...(card.id==='ccr-yellow-129' && {heroicPoints:8}),
           activatedUsedThisTurn: false,
         };
       } else {

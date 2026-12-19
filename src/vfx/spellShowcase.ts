@@ -182,9 +182,19 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   if(card.id===LEDGER_ID){const cue=planSevenCities(cast,anchors,batch);return cue?[cue]:[];}
   if(card.id===TIME_DUEL_ID){const cue=planTimeDuel(cast,anchors,batch);return cue?[cue]:[];}
   if(card.id===TIME_CHAOS_ID){const cue=planTimeChaos(cast,anchors,batch);return cue?[cue]:[];}
-  if(['ccr-yellow-034','ccr-yellow-037','ccr-yellow-103','ccr-yellow-107','ccr-black-037','ccr-black-043','ccr-black-045','ccr-green-082'].includes(card.id)){
+  if(['ccr-green-149','ccr-green-152','ccr-green-153'].includes(card.id)){
+    const grave=card.id==='ccr-green-149',thorns=card.id==='ccr-green-152';
+    const targetSide=thorns?otherSide(cast.playerId):cast.playerId;
+    const at=(grave?anchors.graveyard?.(cast.playerId):null)??anchors.board(targetSide)??anchors.hero(targetSide);
+    if(!at)return [];
+    return [{kind:grave?'ritual':'wave',cardId:card.id,at,motif:'vine',
+      signature:grave?'invoke':thorns?'bind':'surge',width:'width' in at?Number(at.width):180,
+      glow:thorns?'#a34c31':'#3c9e50',accent:thorns?'#ffab36':'#98ec69',core:'#f7ffd4',
+      delay:0,scale:1.08,seed:spellSeed(cast.id)}];
+  }
+  if(['ccr-yellow-034','ccr-yellow-037','ccr-yellow-103','ccr-yellow-107','ccr-yellow-128','ccr-black-037','ccr-black-043','ccr-black-045','ccr-green-082'].includes(card.id)){
     const enemy=otherSide(cast.playerId),purple=card.color==='BLACK',nature=card.color==='GREEN';
-    const tactical=['ccr-yellow-103','ccr-yellow-107','ccr-black-045'].includes(card.id);
+    const tactical=['ccr-yellow-103','ccr-yellow-107','ccr-yellow-128','ccr-black-045'].includes(card.id);
     const grave=['ccr-black-037','ccr-green-082'].includes(card.id);
     const opponent=['ccr-yellow-034','ccr-black-043','ccr-black-045'].includes(card.id);
     const side=opponent?enemy:cast.playerId;
@@ -239,7 +249,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0,scale:.55,seed:spellSeed(cast.id)});
     return cues;
   }
-  if(['ccr-yellow-104','ccr-yellow-108','ccr-yellow-109','ccr-yellow-110','glo-yel-030','glo-ctl-yel-03','glo-ctl-yel-05','glo-ctl-yel-06','glo-ctl-yel-11'].includes(card.id)){
+  if(['ccr-yellow-126','ccr-yellow-104','ccr-yellow-108','ccr-yellow-109','ccr-yellow-110','glo-yel-030','glo-ctl-yel-03','glo-ctl-yel-05','glo-ctl-yel-06','glo-ctl-yel-11'].includes(card.id)){
     const enemy=card.id==='ccr-yellow-110',tribute=card.id==='ccr-yellow-104';
     const at=(cast.target&&anchors.target(cast.target))??(tribute?anchors.hero(cast.playerId):anchors.board(enemy?otherSide(cast.playerId):cast.playerId))??anchors.hero(cast.playerId);
     if(!at)return [];
@@ -248,7 +258,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       glow:enemy?'#a66b30':'#ecae48',accent:'#ffdd83',core:'#fff4cb',signature:enemy?'bind':(tribute||card.id==='glo-ctl-yel-11')?'ward':'invoke',
       delay:0,scale:1.06,seed:spellSeed(cast.id)};
     const subjects=batch.flatMap(e=>{
-      if(e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId&&['ccr-yellow-108','glo-yel-030'].includes(card.id))
+      if(e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId&&['ccr-yellow-126','ccr-yellow-108','glo-yel-030'].includes(card.id))
         return [{at:anchors.slot?.(e.playerId,e.slotIndex),id:e.id}];
       if(e.type==='MINION_BUFFED'&&e.playerId===cast.playerId&&card.id==='glo-ctl-yel-11'&&e.healthDelta===5)
         return [{at:anchors.target({kind:'MINION',instanceId:e.targetInstanceId}),id:e.id}];

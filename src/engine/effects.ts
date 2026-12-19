@@ -1,3 +1,4 @@
+import {HEROIC_MONUMENT,chooseAnimalGraveCount,isMonoYellow,weightedYellow} from './batchTwenty';
 import {SPIRIT_POT,isUndeadOrDarkness} from './batchNineteen';
 import {advanceCanopyInfection,ageSeasonalFruit,canopyEnemies,FRUIT_IDS} from './batchEighteen';
 import {floorIndex,resolveSeventeen} from './batchSeventeen';
@@ -942,7 +943,9 @@ export function gainArmor(
   }
 
   if (target.kind === 'HERO') {
-    const hero = draft.players[target.playerId].hero;
+    const owner=draft.players[target.playerId];
+    const hero=owner.hero;
+    if(owner.doubleNextHeroArmor){amount*=2;delete owner.doubleNextHeroArmor;}
     hero.armor += amount;
     events.push({
       id: allocEventId(draft),
@@ -4552,6 +4555,40 @@ export function resolveEffects(
       case 'GRAY_TRAIN_SUMMON':
         summonGrayTrain(draft,sourcePlayerId,events);
         break;
+      case 'ROUND_TWENTY': {
+        if(effect.mode==='MOBILIZE'){
+          const pool=getCollectibleCards().filter(c=>c.type==='CREATURE'&&isMonoYellow(c)&&c.rarity!=='LEGENDARY'
+            && !edenBlocksCard(draft,sourcePlayerId,c.id));
+          const byRarity={COMMON:pool.filter(c=>c.rarity==='COMMON'),RARE:pool.filter(c=>c.rarity==='RARE'),EPIC:pool.filter(c=>c.rarity==='EPIC')};
+          let missed=0;
+          for(let n=0;n<7;n++){
+            const slot=chooseFreeBoardSlot(player);
+            if(slot===undefined){missed+=7-n;break;}
+            const grade=nextInt(draft.rngState,100);draft.rngState=grade.nextState;
+            const bucket=byRarity[weightedYellow(grade.value)];
+            if(!bucket.length){missed++;continue;}
+            const roll=nextInt(draft.rngState,bucket.length);draft.rngState=roll.nextState;
+            placeMinionInSlot(draft,sourcePlayerId,bucket[roll.value]!,allocInstanceId(draft),slot,{isToken:true},events);
+          }
+          if(missed)for(const friend of getBoardMinions(player))buffCreature(draft,friend,missed,missed,false,undefined,events);
+        }else if(effect.mode==='DECREE'){
+          drawCards(draft,sourcePlayerId,3,events);
+          player.imperialDiscounts=[4,3,2];
+        }else if(effect.mode==='ANIMAL_GRAVE'){
+          const limit=chooseAnimalGraveCount(greenGraveCreatures(draft,sourcePlayerId).length);
+          if(limit && !draft.pendingBoardKeepChoice&&!draft.pendingDrawHandChoice){
+            draft.pendingBoardKeepChoice={playerId:sourcePlayerId,casterId:sourcePlayerId,sourceInstanceId,
+              casterCardId:cardDef.id,outcome:'ANIMAL_GRAVE',limit};
+            syncActiveClockPlayer(draft);
+          }
+        }else if(effect.mode==='THORN_WRATH'){
+          for(const m of getBoardMinions(enemy))applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:m.instanceId},
+            'bleeding',1,events,undefined,undefined,{damagePerStack:3});
+        }else{
+          for(const m of getBoardMinions(player))buffCreature(draft,m,3,0,true,undefined,events);
+        }
+        break;
+      }
       case 'GRAY_MODE_CHOICE':
         offerGrayModeChoice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
         break;
@@ -4759,6 +4796,7 @@ export function resolveDeaths(
       player.board[slotIndex] = null;
       deaths[ownerId] += 1;
       player.lastCreatureDeathTurn = draft.turnNumber;
+      if(player.field?.cardId===HEROIC_MONUMENT)player.field.heroicPoints=(player.field.heroicPoints??0)+1;
       draft.stats.minionsDestroyed[opponentId] += 1;
       removeCreatureFromCombatTracking(draft, minion.instanceId);
 

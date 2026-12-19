@@ -380,6 +380,7 @@ export type CardEffect =
   | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
+  | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
   | { type: 'BONE_DIGESTION'; cardId: string }
   | { type: 'MANOR_HOUSEKEEPER' }
@@ -797,6 +798,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  monumentYellowDiscount?: number;
   fruitTurnsInStage?: number;
   diveBonusUsed?:true;
   hiddenDeckBloodMarks?: number;
@@ -991,6 +993,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  heroicPoints?: number;
   canopyInfection?: number;
   harvestGreenDeathRemainder?: number;
   timeBankSeconds?:number;
@@ -1038,6 +1041,8 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  imperialDiscounts?: readonly number[];
+  doubleNextHeroArmor?: true;
   kingReturns?:Record<string,number>;
   returningKings?:Array<{instanceId:string;slot:number;souls:number;token?:true}>;
   timeJobs?:import('./grayTimeWave').TimeJob[];

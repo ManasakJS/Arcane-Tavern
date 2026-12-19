@@ -5,6 +5,7 @@ import {manaCapFor} from './mana';
 import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
+import {FOREST_WRATH,WILD_WRATH,monumentDiscountCards} from './batchTwenty';
 import {CARRION_RAT,GRAVE_SKELETON,PUPPETEER,SPIRIT_POT,harvestCastLimit} from './batchNineteen';
 import {CANOPY_ID,canopyFieldLimit} from './batchEighteen';
 import {addInfection} from './sporeCycle';
@@ -829,6 +830,7 @@ function handlePlayCard(
     playedCard.instanceId,
   );
 
+  if(player.imperialDiscounts?.length)player.imperialDiscounts=player.imperialDiscounts.slice(1);
   if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
     spendGrayCardTime(draft,action.playerId,cardDef.selfClockCostMs,events);
   }
@@ -1635,6 +1637,13 @@ function handleResolveBoardKeepChoice(
     syncActiveClockPlayer(draft);
     return {state:draft,events};
   }
+  if(pending.outcome==='HEROIC_DISCOUNT'){
+    const valid=monumentDiscountCards(draft,action.playerId);
+    if(choices.length!==2 || choices.some(id=>!valid.some(c=>c.instanceId===id)))throw new Error('Choose two eligible Yellow cards in hand');
+    for(const c of valid)if(choices.includes(c.instanceId))c.monumentYellowDiscount=2;
+    delete draft.pendingBoardKeepChoice;syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if(isDeckOrder(pending.outcome)){
     const p=draft.players[action.playerId];
     const selected=p.deck.filter(c=>choices.includes(c.instanceId));
@@ -1728,6 +1737,7 @@ function handleResolveBoardKeepChoice(
     return {state:draft,events};
   }
   if(isBatchNineGrave(pending.outcome)) {
+    if(pending.outcome==='ANIMAL_GRAVE' && ![8,16,24].includes(choices.length))throw new Error('Choose exactly 8, 16, or 24 Green creature cards');
     const p=draft.players[action.playerId];
     const removed=batchNineGraveCards(draft,action.playerId,pending.outcome).filter(c=>choices.includes(c.instanceId));
     delete draft.pendingBoardKeepChoice;
@@ -1754,6 +1764,9 @@ function handleResolveBoardKeepChoice(
       if(pending.outcome==='CORPSECRAFT'){
         const def=getCardDef(id);
         resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
+      }else if(pending.outcome==='ANIMAL_GRAVE'){
+        if(removed.length===8||removed.length===24)p.hand.push({cardId:FOREST_WRATH,instanceId:allocInstanceId(draft),createdToken:true});
+        if(removed.length===16||removed.length===24)p.hand.push({cardId:WILD_WRATH,instanceId:allocInstanceId(draft),createdToken:true});
       }else if(pending.outcome==='CARRION_RAT'){
         resolveEffects(draft,action.playerId,getCardDef(CARRION_RAT),pending.sourceInstanceId,undefined,events,0,
           [{type:'ADD_GENERATED_CARD_TO_GRAVEYARD',cardId:GRAVE_SKELETON,count:3}]);
@@ -2039,7 +2052,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});

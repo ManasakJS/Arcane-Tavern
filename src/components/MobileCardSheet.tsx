@@ -312,6 +312,7 @@ export const MobileCardSheet: React.FC = () => {
                   </span>
                 </span>
               )}
+              {boardField?.cardId==='ccr-yellow-129' && <span className="rounded bg-amber-950 px-2 py-0.5 text-xs text-amber-200">{t('แต้มวีรชน','Heroism')} {boardField.heroicPoints??0}</span>}
               {boardField?.cardId==='emerald_canopy_field' && <span className="rounded bg-emerald-950 px-2 py-0.5 text-xs text-lime-200">Infection {boardField.canopyInfection??0}/30</span>}
               {boardField && (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-teal-400/50 text-teal-200">

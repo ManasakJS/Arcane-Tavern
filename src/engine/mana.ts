@@ -36,11 +36,19 @@ export function withInstanceManaCost(
   emberFuel=0,
 ):CardDefinition{
   const price=instanceManaCost(def,instance,state,ownerId);
-  return state&&ownerId&&instance?emberPrice(price,def,state,ownerId,emberFuel):price;
+  if(!state||!ownerId||!instance)return price;
+  const quoted=emberPrice(price,def,state,ownerId,emberFuel);
+  const yellow=quoted.manaCost.colored.YELLOW??0;
+  const personal=Math.min(yellow,Math.max(0,quoted.cost-1),instance.monumentYellowDiscount??0);
+  const discount=personal + Math.min(yellow-personal,state.players[ownerId].imperialDiscounts?.[0]??0);
+  if(!discount)return quoted;
+  const colored={...quoted.manaCost.colored};
+  if(yellow>discount)colored.YELLOW=yellow-discount;else delete colored.YELLOW;
+  return {...quoted,cost:quoted.cost-discount,manaCost:{...quoted.manaCost,colored}};
 }
 export function instanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal'>,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {

@@ -247,6 +247,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
     canActivateAbility(gameState, playerId, 'FIELD', field.instanceId, ability!.id).valid;
 
   const isUsed = field.tapped || field.activatedUsedThisTurn;
+  const heroism=field.cardId==='ccr-yellow-129' ? field.heroicPoints??0 : undefined;
   const timeTax=field.cardId===TIME_BANK?field.timeBankSeconds??0:undefined;
   const gardenCharge=field.cardId===EDEN_GARDEN_ID?field.edenGardenStoredHealing??0:undefined;
   const inspectPayload: FieldInspectInfo = {
@@ -344,6 +345,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
 
             {timeTax!==undefined&&<span className="absolute bottom-0.5 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-0.5 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
+            {heroism!==undefined && <span data-heroism-points={heroism} title={t("แต้มวีรชน", "Heroism points")} className="absolute bottom-0.5 left-0.5 rounded bg-amber-950 px-1 text-[9px] font-bold text-amber-200">{heroism}</span>}
             {isUsed && (
               <span
                 title={field.tapped ? t("แท็ปแล้ว") : t("ใช้สกิลเทิร์นนี้แล้ว")}
@@ -511,6 +513,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
 
             {timeTax!==undefined&&<span className="absolute bottom-4 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-4 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
+            {heroism!==undefined && <span data-heroism-points={heroism} title={t("แต้มวีรชน", "Heroism points")} className="absolute bottom-4 left-0.5 rounded bg-amber-950 px-1 text-[9px] font-bold text-amber-200">{heroism}</span>}
             {/* Tapped / Used-this-turn indicator */}
             {isUsed && (
               <span
