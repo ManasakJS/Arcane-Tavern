@@ -1,0 +1,75 @@
+[
+  {
+    "id": "ccr-green-112",
+    "name": "วานรยักษ์ต่อย",
+    "nameEn": "Giant Ape Blow",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "BATCH_TWENTY_TWO",
+        "mode": "APE_BLOW"
+      }
+    ],
+    "description": "ทิ้งสัตว์ค่าร่ายตั้งแต่ 8 ขึ้นไป 1 ใบจากมือ ทำดาเมจเท่ากับ ATK ของใบนั้นใส่ครีเชอร์ 1 ตัวที่ไม่ใช่ Legendary",
+    "descriptionEn": "Discard an Animal costing 8 or more. Deal its ATK as damage to a non-Legendary creature.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true
+    }
+  },
+  {
+    "id": "ccr-black-084",
+    "name": "เพาะพันธุ์ปลิงแวมไพร์",
+    "nameEn": "Vampire Leech Hatchery",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BATCH_TWENTY_TWO",
+        "mode": "LEECH_BREED"
+      }
+    ],
+    "description": "สับครีเชอร์เผ่าแวมไพร์ 2 ใบจากมือเข้าเด็ค รับปลิงแวมไพร์ 3 ใบขึ้นมือ หรือสละ HP ฮีโร่ 6 เพื่อเรียกปลิง 3 ตัวเท่าที่มีช่องว่างแทน",
+    "descriptionEn": "Shuffle 2 Vampire creatures from your hand into your deck. Add 3 Vampire Leeches to hand, or pay 6 hero HP to summon up to 3 in open slots instead.",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    }
+  }
+]

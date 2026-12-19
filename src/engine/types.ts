@@ -381,6 +381,7 @@ export type CardEffect =
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
+  | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
   | { type: 'BONE_DIGESTION'; cardId: string }
@@ -841,6 +842,7 @@ export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
   pansaMask?: number;
+  apeTargetId?: string;
   casterId: PlayerId;
   playerId: PlayerId;
   sourceInstanceId: string;

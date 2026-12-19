@@ -1,3 +1,4 @@
+import {openBatchTwentyTwoChoice} from './batchTwentyTwo';
 import {advancePansaSeeds,offerPansaPayment,summonPansa} from './pansaGrove';
 import {HEROIC_MONUMENT,chooseAnimalGraveCount,isMonoYellow,weightedYellow} from './batchTwenty';
 import {SPIRIT_POT,isUndeadOrDarkness} from './batchNineteen';
@@ -2372,6 +2373,10 @@ export function resolveEffects(
         break;
       }
 
+      case 'BATCH_TWENTY_TWO': {
+        openBatchTwentyTwoChoice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,target);
+        break;
+      }
       case 'EVANGELINE': {
         resolveEvangelineEffect(draft,sourcePlayerId,effect.action,events);
         break;

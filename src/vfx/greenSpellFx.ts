@@ -15,7 +15,7 @@ type GreenAnchors = Pick<SpellAnchors,'hero'|'board'|'deck'|'draw'|'target'> & {
 };
 
 const kinds: Readonly<Record<string,GreenKind>> = {
-  'ccr-green-148':'stampede','ccr-green-086':'hunt','glo-ctl-grn-08':'web','ccr-green-123':'tiger','ccr-green-126':'meat',
+  'ccr-green-112':'sting','ccr-green-148':'stampede','ccr-green-086':'hunt','glo-ctl-grn-08':'web','ccr-green-123':'tiger','ccr-green-126':'meat',
   'dec13-green-005':'spore','dec13-green-006':'hunt','dec13-green-007':'meat',
   'dec13-green-008':'tiger','dec13-green-009':'stampede',[HYDRA_GOD_SANCTUARY]:'sanctuary',
   'dec13-green-020':'sting','dec13-green-022':'web','glo-ctl-grn-12':'fertilizer',

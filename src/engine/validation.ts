@@ -1,3 +1,4 @@
+import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
 import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
 import {ANIMAL_GRAVE,HEROIC_MONUMENT,allowedMonumentOptions} from './batchTwenty';
 import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness} from './batchNineteen';
@@ -617,6 +618,10 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id===APE_BLOW&&!batchTwentyTwoHand(state,playerId,APE_BLOW).length)
+    return {valid:false,reason:'ต้องมีสัตว์ค่าร่ายตั้งแต่ 8 ขึ้นไปในมือ',requiresTarget:false};
+  if(cardDef.id===LEECH_HATCHERY&&batchTwentyTwoHand(state,playerId,LEECH_HATCHERY).length<2)
+    return {valid:false,reason:'ต้องมีครีเชอร์เผ่าแวมไพร์อย่างน้อย 2 ใบในมือ',requiresTarget:false};
   if(cardDef.id===PANSA_SEED)return {valid:false,reason:'Giant Tree Seed grows in your graveyard',requiresTarget:false};
   if(cardDef.id===PANSA_GROVE&&!canSummonPansa(state,playerId))return {valid:false,reason:'An open slot for Giant Pansa is required',requiresTarget:false};
   if(cardDef.id===ANIMAL_GRAVE&&greenGraveCreatures(state,playerId).length<8)return {valid:false,reason:'At least 8 mono-Green creatures are required in your graveyard',requiresTarget:false};

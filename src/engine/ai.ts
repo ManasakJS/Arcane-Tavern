@@ -1,3 +1,4 @@
+import {isBatchTwentyTwoHand,LEECH_SUMMON} from './batchTwentyTwo';
 import {salvageCandidates} from './salvage';
 import {manaCapFor} from './mana';
 import {isFifteenRend} from './batchFifteen';
@@ -2739,6 +2740,8 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(isBatchTwentyTwoHand(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
+    if(p.outcome==='LEECH_BREED_MODE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[state.players.ai.hero.hp>16&&getFreeBoardSlots(state.players.ai).length>=2?LEECH_SUMMON:p.eligibleInstanceIds![0]!]};
     if(p.outcome==='PANSA_MODE'){
       const ids=p.eligibleInstanceIds??[];
       const chosen=['pansa-resource','pansa-exile'].find(id=>ids.includes(id))??'pansa-stop';

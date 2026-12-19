@@ -93,6 +93,9 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     {cardId:'dec13-frost-021',instanceId:'rain-ice-a'},
   );
   if(card.id==='ccr-black-074') state.players.player.graveyard.push({cardId:'dec12-black-002',instanceId:'fixture-bone'});
+  if(card.id==='ccr-green-112')state.players.player.hand.push({cardId:'dec13-ember-005',instanceId:'ape-animal'});
+  if(card.id==='ccr-black-084')state.players.player.hand.push(
+    {cardId:'vampire_initiate',instanceId:'hatch-v1'},{cardId:'dec12-black-007',instanceId:'hatch-v2'});
   if(card.id==='ccr-black-086') state.players.player.hand.push({cardId:'core-refresh-blk-077',instanceId:'fixture-soul'});
   if(card.id==='ccr-blue-088') state.players.player.hand.push({cardId:'ccr-blue-112',instanceId:'fixture-blue'});
   if(card.id==='ccr-black-041')state.players.player.hand.push({cardId:'dawn_squire',instanceId:'bury-fixture'});
@@ -145,6 +148,14 @@ function play(card: CardDefinition, state: GameState) {
   };
   const begun=dispatchAction(state,action);
   const pending=begun.state.pendingBoardKeepChoice;
+  if(pending?.outcome==='APE_BLOW_HAND'||pending?.outcome==='LEECH_BREED_HAND'){
+    const paid=resolveMandatoryChoiceOnTimeout(begun.state);
+    if(paid.state.pendingBoardKeepChoice?.outcome==='LEECH_BREED_MODE'){
+      const delivered=resolveMandatoryChoiceOnTimeout(paid.state);
+      return {state:delivered.state,events:[...begun.events,...paid.events,...delivered.events]};
+    }
+    return {state:paid.state,events:[...begun.events,...paid.events]};
+  }
   if (pending?.outcome==='HYDRA_GRAVE') {
     const resolved=dispatchAction(begun.state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:(pending.eligibleInstanceIds??[]).slice(0,2)});
     return {state:resolved.state,events:[...begun.events,...resolved.events]};

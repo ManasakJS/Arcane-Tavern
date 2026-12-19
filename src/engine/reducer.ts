@@ -1,3 +1,4 @@
+import {isBatchTwentyTwoHand,resolveBatchTwentyTwoChoice} from './batchTwentyTwo';
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
 import {castSalvage,recoverChest,setDive,settleDivePressure} from './salvage';
@@ -1586,7 +1587,8 @@ export function getHydraGraveChoiceCandidates(state: GameState, playerId: Player
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
   const mode=state.pendingBoardKeepChoice;
   if(mode?.playerId===playerId) {
-    if(mode.outcome==='PANSA_MODE')return [...(mode.eligibleInstanceIds??[])];
+    if(isBatchTwentyTwoHand(mode.outcome))return (mode.privateCards??[]).map(c=>c.instanceId);
+    if(mode.outcome==='LEECH_BREED_MODE'||mode.outcome==='PANSA_MODE')return [...(mode.eligibleInstanceIds??[])];
     if(mode.outcome==='SCOUT_MODE')return [...scoutModes];
     if(mode.outcome==='SCOUT_RESULT')return [];
     if(isDeckOrder(mode.outcome))return deckOrderCards(mode.privateCards??[],mode.outcome).map(c=>c.instanceId);
@@ -1640,6 +1642,12 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(isBatchTwentyTwoHand(pending.outcome)||pending.outcome==='LEECH_BREED_MODE'){
+    resolveBatchTwentyTwoChoice(draft,action.playerId,choices,events);
+    checkHeroDeath(draft,events);
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if(pending.outcome==='PANSA_MODE'||pending.outcome==='PANSA_EXILE'){
     resolvePansaPayment(draft,action.playerId,choices,events);
     syncActiveClockPlayer(draft);

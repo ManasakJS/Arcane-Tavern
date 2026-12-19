@@ -60,6 +60,8 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   }
   if(cardId==='ccr-black-083')player.graveyard.push(practiceCard('ccr-blue-132'),practiceCard('ccr-yellow-037'));
   if(cardId==='ccr-blue-084')player.hand.push(practiceCard(FROST_WATER_KNIFE),practiceCard(FROST_ICE_KNIFE),practiceCard(FROST_WATER_KNIFE),practiceCard('dawn_squire'));
+  if(cardId==='ccr-green-112') player.hand.push(practiceCard('dec13-ember-005'));
+  if(cardId==='ccr-black-084') player.hand.push(practiceCard('vampire_initiate'),practiceCard('dec12-black-007'));
   if(cardId==='ccr-black-021'||cardId==='ccr-black-058') {
     player.graveyard.push(practiceCard('dec12-black-002'),practiceCard('ccr-green-070'),practiceCard('ccr-black-058'),practiceCard('ccr-black-058'));
   }
