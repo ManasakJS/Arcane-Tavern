@@ -182,6 +182,20 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   if(card.id===LEDGER_ID){const cue=planSevenCities(cast,anchors,batch);return cue?[cue]:[];}
   if(card.id===TIME_DUEL_ID){const cue=planTimeDuel(cast,anchors,batch);return cue?[cue]:[];}
   if(card.id===TIME_CHAOS_ID){const cue=planTimeChaos(cast,anchors,batch);return cue?[cue]:[];}
+  if(['ccr-yellow-034','ccr-yellow-037','ccr-yellow-103','ccr-yellow-107','ccr-black-037','ccr-black-043','ccr-black-045','ccr-green-082'].includes(card.id)){
+    const enemy=otherSide(cast.playerId),purple=card.color==='BLACK',nature=card.color==='GREEN';
+    const tactical=['ccr-yellow-103','ccr-yellow-107','ccr-black-045'].includes(card.id);
+    const grave=['ccr-black-037','ccr-green-082'].includes(card.id);
+    const opponent=['ccr-yellow-034','ccr-black-043','ccr-black-045'].includes(card.id);
+    const side=opponent?enemy:cast.playerId;
+    const at=(tactical?anchors.deck?.(side):grave?anchors.graveyard?.(side):undefined)??anchors.board(side)??anchors.hero(side);
+    if(!at)return [];
+    const cue:SpellCue={kind:nature?'growth':card.id==='ccr-black-043'?'wave':'ritual',cardId:card.id,at,
+      signature:nature?'bloom':tactical?'mana':opponent?'bind':'invoke',motif:nature?'vine':purple?'shadow':'steel',
+      glow:nature?'#44b044':purple?'#913def':'#e3a23f',accent:nature?'#a4f75d':purple?'#ee8edd':'#fbd989',
+      core:nature?'#f5ffd2':purple?'#ffe5ff':'#fff2ce',delay:0,scale:opponent?.84:1,seed:spellSeed(cast.id)};
+    return [cue,{...cue,kind:nature?'growth':'wave',signature:opponent?'bind':'surge',delay:170,scale:.68,seed:spellSeed(cast.id+1)}];
+  }
   if (card.id === 'ccr-blue-083') {
     const from = anchors.board(cast.playerId) ?? anchors.hero(cast.playerId);
     const first = batch.findIndex(e => e.id === cast.id);

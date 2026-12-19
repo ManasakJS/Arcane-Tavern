@@ -1,3 +1,4 @@
+import {deckOrderCards,isDeckOrder,orderKind,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,citadelSealSlots} from './citadelOrders';
 import {batchNineGraveCards,batchNineHandCards,isBatchNineHand,printedCost} from './batchNineChoices';
 import {chooseNightmare} from './nightmare';
@@ -2735,15 +2736,24 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(isDeckOrder(p.outcome)){
+      const cards=deckOrderCards(p.privateCards??[],p.outcome);
+      const chosen=p.outcome==='DECK_SEVEN'?cards.slice(0,3):[cards.find(c=>orderKind(c)==='CREATURE'),cards.find(c=>orderKind(c)==='SPELL')].filter(c=>c!==undefined);
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:chosen.map(c=>c.instanceId)};
+    }
+    if(p.outcome==='SCOUT_MODE'||p.outcome==='SCOUT_RESULT')
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:p.outcome==='SCOUT_MODE'?[scoutModes[1]]:[]};
+    if(p.outcome==='NATURE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai','NATURE').slice(0,1).map(c=>c.instanceId)};
+    if(p.outcome==='GRAVE_MARK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>b.attack-a.attack).slice(0,1).map(m=>m.instanceId)};
     if(p.outcome==='CITADEL_LOCK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:citadelSealSlots(state,'ai').slice(0,2).map(s=>CITADEL_SLOT_PREFIX+s)};
     if(p.outcome==='CITADEL_TRIBUTE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(b)-printedCost(a)).slice(0,2).map(c=>c.instanceId)};
     if(p.outcome==='INFECTION_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,8).map(c=>c.instanceId)};
-    if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'){
+    if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'||p.outcome==='GOLEM'){
       const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));
       const picks:string[]=[];
       let total=0;
       for(const c of cards){
-        if(p.outcome==='CORPSECRAFT'&&!printedCost(c))continue;
+        if(p.outcome!=='BONE_BANK'&&!printedCost(c))continue;
         picks.push(c.instanceId);total+=printedCost(c);
         if(p.outcome==='BONE_BANK'?picks.length===3:total>=(p.graveCost??0))break;
       }

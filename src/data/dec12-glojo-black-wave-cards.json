@@ -267,11 +267,9 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 1/1 จำนวน 3 ตัว",
+    "description": "Corpsecraft (3): เรียกโครงกระดูกสุสาน 1 ตัว (ใช้ได้ 2 ครั้งต่อใบ)",
     "effects": [],
-    "keywords": [
-      "FINAL_TRIGGER"
-    ],
+    "keywords": [],
     "targetRequirement": "NONE",
     "collectible": true,
     "art": {
@@ -281,14 +279,28 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 2,
-    "health": 3,
-    "finalTrigger": [
-      {
-        "type": "SUMMON_TOKEN",
-        "tokenCardId": "dec12-black-002",
-        "count": 3
-      }
-    ]
+    "health": 2,
+    "descriptionEn": "Corpsecraft (3): summon one Grave Skeleton. Two uses per copy.",
+    "activatedAbility": {
+      "id": "corpsecraft",
+      "name": "Corpsecraft (3)",
+      "description": "เลือกค่าร่ายรวมอย่างน้อย 3 เพื่อเรียกโครงกระดูกสุสาน 1 ตัว",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": false,
+      "corpsecraft": 3,
+      "usesPerInstance": 2,
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec12-black-002",
+          "count": 1
+        }
+      ]
+    }
   },
   {
     "id": "dec12-black-013",

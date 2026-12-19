@@ -122,6 +122,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;
+    if(pendingBoard.playerId!==seat)delete pendingBoard.privateCards;
     delete pendingBoard.midasPaidCard;
     delete pendingBoard.midasSpentMana;
     delete pendingBoard.midasCrownPaid;
@@ -182,6 +183,9 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     delete player.scheduledGrayManaTurns;
     delete player.scheduledGrayDragonClaws;
     delete player.exiledCards;
+    for(const card of [...player.hand,...player.deck])delete card.hiddenDeckBloodMarks;
+    if(seat==='ai')for(const m of [...player.board,...player.phasedOut.map(entry=>entry.minion)])
+      if(m?.graveClaimedBy)m.graveClaimedBy=flipPlayerId(m.graveClaimedBy);
     for (const card of player.graveyard) {
       const isOwnVisibleGrave = player === projected.players.player;
       if (!isOwnVisibleGrave || (card.graveyardOriginalOwnerId !== undefined && card.graveyardOriginalOwnerId !== seat)) {

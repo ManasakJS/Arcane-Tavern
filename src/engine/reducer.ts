@@ -1,3 +1,4 @@
+import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
 import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
@@ -861,6 +862,8 @@ function handlePlayCard(
       events,
     );
 
+    if(playedCard.hiddenDeckBloodMarks&&player.board[slotIndex]===minion)
+      applyStatus(draft,getOpponentId(action.playerId),{kind:'MINION',instanceId:minion.instanceId},'bloodMark',playedCard.hiddenDeckBloodMarks,events);
     if (playedCard.activatedUseCount !== undefined) minion.activatedUseCount = playedCard.activatedUseCount;
 
     const hasEtbEffects = (cardDef.keywords.includes('ETB') || harvestEffects !== undefined) &&
@@ -1511,6 +1514,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const pending = state.pendingBoardKeepChoice;
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if(pending.outcome==='GRAVE_MARK')return getBoardMinions(state.players[getOpponentId(playerId)]);
   if (pending.outcome === 'SWAP_TWO_HEALTH') return healthSwapCandidates(state);
   if (pending.outcome==='CITADEL_RESERVE')return citadelReserves(state,playerId);
   if (pending.outcome === 'EXCALIBUR_CHOICE') {
@@ -1539,6 +1543,11 @@ export function getHydraGraveChoiceCandidates(state: GameState, playerId: Player
 
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
   const mode=state.pendingBoardKeepChoice;
+  if(mode?.playerId===playerId) {
+    if(mode.outcome==='SCOUT_MODE')return [...scoutModes];
+    if(mode.outcome==='SCOUT_RESULT')return [];
+    if(isDeckOrder(mode.outcome))return deckOrderCards(mode.privateCards??[],mode.outcome).map(c=>c.instanceId);
+  }
   if(mode?.outcome==='CITADEL_LOCK'&&mode.playerId===playerId)return citadelSealSlots(state,playerId).map(s=>CITADEL_SLOT_PREFIX+s);
   if(mode && isBatchNineGrave(mode.outcome) && mode.playerId===playerId)
     return batchNineGraveCards(state,playerId,mode.outcome).map(c=>c.instanceId);
@@ -1588,6 +1597,56 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(pending.outcome==='SCOUT_MODE'||pending.outcome==='SCOUT_RESULT'){
+    delete draft.pendingBoardKeepChoice;
+    if(pending.outcome==='SCOUT_MODE')draft.pendingBoardKeepChoice={...pending,outcome:'SCOUT_RESULT',limit:0,
+      casterMustMaximize:undefined,privateCards:scoutCards(draft,action.playerId,choices[0]===scoutModes[0]?'LOW':'HIGH')};
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(isDeckOrder(pending.outcome)){
+    const p=draft.players[action.playerId];
+    const selected=p.deck.filter(c=>choices.includes(c.instanceId));
+    if(pending.outcome==='DECK_SPLIT'&&new Set(selected.map(orderKind)).size!==selected.length)
+      throw new Error('Choose up to one Creature and one spell');
+    p.deck=p.deck.filter(c=>!choices.includes(c.instanceId));
+    for(const c of selected){
+      if(edenBlocksCard(draft,action.playerId,c.cardId)){recordPermanentExile(draft,action.playerId,c);continue;}
+      p.hand.push(c);
+      events.push({type:'CARD_DRAWN',id:allocEventId(draft),playerId:action.playerId,instanceId:c.instanceId,cardId:c.cardId,handCount:p.hand.length,deckRemaining:p.deck.length});
+    }
+    const shuffled=shuffleWithRng(p.deck,draft.rngState);
+    p.deck=shuffled.items;draft.rngState=shuffled.nextState;
+    p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
+    delete draft.pendingBoardKeepChoice;
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='GRAVE_MARK'){
+    const m=findMinionOnBoard(draft,choices[0]!);
+    if(m)m.minion.graveClaimedBy=action.playerId;
+    delete draft.pendingBoardKeepChoice;
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='NATURE'){
+    const p=draft.players[action.playerId];
+    const c=batchNineGraveCards(draft,action.playerId,'NATURE').find(c=>c.instanceId===choices[0]);
+    delete draft.pendingBoardKeepChoice;
+    const slot=chooseFreeBoardSlot(p);
+    if(c&&slot!==undefined){
+      const def=getCardDef(c.cardId);
+      spendPlayerMana(draft,action.playerId,def.manaCost,0,events);
+      p.graveyard=p.graveyard.filter(card=>card.instanceId!==c.instanceId);
+      events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:p.graveyard.length,removedCardIds:[c.cardId]});
+      const returned=placeMinionInSlot(draft,action.playerId,def,c.instanceId,slot,{isToken:c.createdToken,soulHarvestSpent:true},events);
+      returned.natureFinalLife=true;
+      resolveDeaths(draft,events);
+      checkHeroDeath(draft,events);
+    }
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if(isBatchNineGrave(pending.outcome)) {
     const p=draft.players[action.playerId];
     const removed=batchNineGraveCards(draft,action.playerId,pending.outcome).filter(c=>choices.includes(c.instanceId));
@@ -1604,6 +1663,8 @@ function handleResolveBoardKeepChoice(
         events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:'MINION',
           instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});
       }
+      if(pending.outcome==='GOLEM'&&(removed.reduce((n,c)=>n+printedCost(c),0)<4||chooseFreeBoardSlot(p)===undefined))
+        throw new Error('Choose grave cards totaling four printed mana; an empty slot is required');
       p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
       for(const c of removed)recordPermanentExile(draft,action.playerId,c,pending.outcome!=='CORPSECRAFT');
       events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:p.graveyard.length,
@@ -1611,6 +1672,11 @@ function handleResolveBoardKeepChoice(
       if(pending.outcome==='CORPSECRAFT'){
         const def=getCardDef(id);
         resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
+      }else if(pending.outcome==='GOLEM'){
+        resolveEffects(draft,action.playerId,getCardDef(id),pending.sourceInstanceId,undefined,events,0,
+          [{type:'SUMMON_TOKEN',tokenCardId:'dec12-black-043',count:1,resolveEntryEffects:true}]);
+        resolveDeaths(draft,events);
+        checkHeroDeath(draft,events);
       }else if(pending.outcome==='INFECTION_GRAVE')addInfection(p.hand,8);
       else if(pending.outcome==='CITADEL_TRIBUTE'){
         const armor=removed.reduce((sum,c)=>sum+printedCost(c),0);
@@ -1887,7 +1953,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = isDeckOrder(pending.outcome) || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});

@@ -1,3 +1,4 @@
+import {natureGraveCandidates,scoutCards} from './refreshChoices';
 import {CITADEL_SOLDIER,citadelFallen,citadelReserves,citadelSealSlots} from './citadelOrders';
 import {triggerPredators} from './predator';
 import {addInfection,greenGraveCreatures,pickSeabedMill,SPORE_HEART_ID,SPORE_BLOOM_ID,BLOOD_SAPLING_ID} from './sporeCycle';
@@ -1599,6 +1600,42 @@ export function resolveEffects(
             casterCardId:cardDef.id,outcome:'CITADEL_FORT',limit,eligibleInstanceIds:newcomers.map(c=>c.instanceId)};
           syncActiveClockPlayer(draft);
         }
+        break;
+      }
+      case 'REFRESH_CHOICE': {
+        const outcome=effect.mode==='SCOUT_RANDOM'?'SCOUT_RESULT':effect.mode;
+        const pending={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
+          casterCardId:cardDef.id,outcome,limit:0} as NonNullable<GameState['pendingBoardKeepChoice']>;
+        if(outcome==='SCOUT_RESULT'){
+          pending.privateCards=scoutCards(draft,sourcePlayerId,'RANDOM');
+          if(!pending.privateCards.length)break;
+        }else if(outcome==='SCOUT_MODE'){
+          if(!enemy.hand.length)break;
+          pending.limit=1;pending.casterMustMaximize=true;
+        }else if(outcome==='DECK_SEVEN'||outcome==='DECK_SPLIT'){
+          pending.privateCards=player.deck.slice(0,outcome==='DECK_SEVEN'?7:4).map(c=>({cardId:c.cardId,instanceId:c.instanceId}));
+          if(!pending.privateCards.length)break;
+          pending.limit=outcome==='DECK_SEVEN'?3:2;
+        }else if(outcome==='NATURE'){
+          pending.eligibleInstanceIds=natureGraveCandidates(draft,sourcePlayerId).map(c=>c.instanceId);
+          if(!pending.eligibleInstanceIds.length)break;
+          pending.limit=1;
+        }else if(outcome==='GRAVE_MARK'){
+          if(!getBoardMinions(enemy).length)break;
+          pending.limit=1;pending.casterMustMaximize=true;
+        }else if(outcome==='GOLEM'){
+          if(chooseFreeBoardSlot(player)===undefined||player.graveyard.reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<4)break;
+          pending.limit=player.graveyard.length;pending.graveCost=4;
+        }
+        draft.pendingBoardKeepChoice=pending;
+        syncActiveClockPlayer(draft);
+        break;
+      }
+      case 'MARK_ENEMY_DECK':{
+        const creatures=enemy.deck.filter(c=>findCardDef(c.cardId)?.type==='CREATURE');
+        if(!creatures.length)break;
+        const roll=nextInt(draft.rngState,creatures.length);draft.rngState=roll.nextState;
+        const c=creatures[roll.value]!;c.hiddenDeckBloodMarks=(c.hiddenDeckBloodMarks??0)+2;
         break;
       }
       case 'YELLOW_CHOICE': {
@@ -4666,7 +4703,7 @@ export function resolveDeaths(
           { instanceId: minion.instanceId, cardId: graveCardId, coloredManaDiscount: minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
           events,
           (def.collectible || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
-          draft.players[opponentId].graveyardFogActive ? opponentId : ownerId,
+          minion.graveClaimedBy ?? (draft.players[opponentId].graveyardFogActive ? opponentId : ownerId),
         );
         graveDeaths[ownerId] += 1;
         if(minion.statuses.spore>0)sporeDeaths.push(minion);
@@ -4749,7 +4786,7 @@ export function resolveDeaths(
           placeMinionInSlot(draft,ownerId,token,allocInstanceId(draft),slot,{isToken:true,tokenSource:hook.sourceCardId ? findCardDef(hook.sourceCardId) : undefined},events);
         }
         const def = findCardDef(minion.cardId);
-        if (!suppressFinalTriggers?.has(minion.instanceId) && def && ((def.finalTrigger?.length ?? 0)>0 || minion.grantedFrontDamageFinal)) {
+        if (!minion.natureFinalLife && !suppressFinalTriggers?.has(minion.instanceId) && def && ((def.finalTrigger?.length ?? 0)>0 || minion.grantedFrontDamageFinal)) {
           if (!replacement) events.push({
             id: allocEventId(draft),
             type: 'FINAL_TRIGGER_FIRED',

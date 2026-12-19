@@ -1,0 +1,348 @@
+[
+  {
+    "id": "ccr-yellow-034",
+    "name": "หน่วยลาดตระเวน",
+    "nameEn": "Border Scouts",
+    "cost": 1,
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกแอบดูการ์ดค่าร่ายต่ำสุดหรือสูงสุด 2 ใบบนมือคู่ต่อสู้ ถ้าเสมอให้สุ่ม",
+    "descriptionEn": "Privately inspect the two cheapest or two most expensive enemy hand cards. Break ties randomly.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "SCOUT_MODE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#e5b658,#201521)"
+    }
+  },
+  {
+    "id": "ccr-yellow-037",
+    "name": "เกณฑ์พลสำรอง",
+    "nameEn": "Call Up the Reserves",
+    "cost": 3,
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "สุ่มเพิ่มทหารฝึกหัดหรือพลเดินเท้า 2 ใบขึ้นมือ",
+    "descriptionEn": "Add two random Militia Recruits or Foot Soldiers to your hand.",
+    "effects": [
+      {
+        "type": "RANDOM_GENERATED_CARD",
+        "cardIds": [
+          "glo-yel-001",
+          "glo-yel-002"
+        ]
+      },
+      {
+        "type": "RANDOM_GENERATED_CARD",
+        "cardIds": [
+          "glo-yel-001",
+          "glo-yel-002"
+        ]
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#e5b658,#201521)"
+    }
+  },
+  {
+    "id": "ccr-yellow-058",
+    "name": "ทหารป้อมปราการเฝ้าระวัง",
+    "nameEn": "Citadel Watchman",
+    "cost": 4,
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Wall • สึกหรอ (0/−1) • Tap (เทิร์นละครั้ง): แอบดูการ์ดสุ่ม 1 ใบในมือคู่ต่อสู้",
+    "descriptionEn": "Wall • Wear (0/−1) • Tap (once per turn): privately inspect one random enemy hand card.",
+    "effects": [],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [
+      "WALL"
+    ],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#e5b658,#201521)"
+    },
+    "attack": 2,
+    "health": 4,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "activatedAbility": {
+      "id": "citadel-scout",
+      "name": "Tap: ลาดตระเวน",
+      "description": "แอบดูการ์ดสุ่ม 1 ใบในมือคู่ต่อสู้ เทิร์นละครั้ง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "REFRESH_CHOICE",
+          "mode": "SCOUT_RANDOM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ccr-yellow-103",
+    "name": "แผนยุทธการสำรอง",
+    "nameEn": "Reserve War Plans",
+    "cost": 6,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ดู 7 ใบบนสุดของเด็ค เลือกขึ้นมือสูงสุด 3 ใบ สับที่เหลือกลับเข้าเด็ค",
+    "descriptionEn": "Look at the top seven cards. Take up to three, then shuffle the rest back into your deck.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "DECK_SEVEN"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#e5b658,#201521)"
+    }
+  },
+  {
+    "id": "ccr-yellow-107",
+    "name": "บัญชีรายกองกลาง",
+    "nameEn": "Central Muster Ledger",
+    "cost": 6,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ดู 4 ใบบนสุดของเด็ค เลือกครีเชอร์และเวทอย่างละไม่เกิน 1 ใบขึ้นมือ สับที่เหลือกลับเข้าเด็ค",
+    "descriptionEn": "Look at the top four cards. Take up to one creature and one spell, then shuffle the rest into your deck.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "DECK_SPLIT"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg,#e5b658,#201521)"
+    }
+  },
+  {
+    "id": "ccr-black-037",
+    "name": "นักประดิษฐ์หุ่นเชิดมองหาวัตถุดิบ",
+    "nameEn": "Puppeteer’s Scavenging",
+    "cost": 6,
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกนำการ์ดในสุสานออกจากเกม ค่าร่ายรวมอย่างน้อย 4 เพื่อเรียกโกเล็มเหม็นเน่า 1 ตัว",
+    "descriptionEn": "Exile cards from your graveyard totaling at least 4 printed cost to summon one Putrid Golem.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "GOLEM"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(145deg,#a855f7,#201521)"
+    }
+  },
+  {
+    "id": "ccr-black-043",
+    "name": "คนตายเล็งไว้",
+    "nameEn": "Marked by the Dead",
+    "cost": 4,
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว เมื่อตายลงสุสานเรา แต่ฝ่ายเดิมได้ทรัพยากรตามปกติ • Soul Harvest (6): ร่ายซ้ำ",
+    "descriptionEn": "Mark an enemy creature. Its next graveyard death sends it to your graveyard; its controller still gains normal resources. Soul Harvest (6): Recast.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "GRAVE_MARK"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(145deg,#a855f7,#201521)"
+    },
+    "soulHarvestThreshold": 6
+  },
+  {
+    "id": "ccr-black-045",
+    "name": "ฉีดเลือดแบบสุ่ม",
+    "nameEn": "Blood in the Shuffle",
+    "cost": 2,
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "สุ่มติด Blood Mark 2 ให้ครีเชอร์ 1 ใบในเด็คอีกฝ่าย แสดงเมื่อครีเชอร์ลงสนาม",
+    "descriptionEn": "Apply 2 Blood Mark to one random creature in the opposing deck. Revealed when it enters the board.",
+    "effects": [
+      {
+        "type": "MARK_ENEMY_DECK"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(145deg,#a855f7,#201521)"
+    }
+  },
+  {
+    "id": "ccr-green-082",
+    "name": "วัฏจักรคืนสู่ผืนดิน",
+    "nameEn": "Cycle of the Wild",
+    "cost": 4,
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ Nature ที่ไม่ใช่ Legendary ในสุสานเรา จ่ายค่าร่ายเพื่อเรียกโดยไม่เปิด ETB ครีเชอร์มีชีวิตเดียว: เมื่อตายนำออกจากเกม ไม่ได้ทรัพยากรและไม่เปิด Final Trigger",
+    "descriptionEn": "Pay the printed cost of a non-Legendary Nature creature in your graveyard to summon it without ETB. It has one life: on death exile it without resources or Final Trigger.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "NATURE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#65a74e",
+      "bgGradient": "linear-gradient(145deg,#65a74e,#201521)"
+    }
+  }
+]

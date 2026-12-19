@@ -1,19 +1,21 @@
+import {natureGraveCandidates} from './refreshChoices';
 import {citadelFallen} from './citadelOrders';
 import {greenGraveCreatures} from './sporeCycle';
 import { findCardDef } from './cardRegistry';
 import { getBoardMinions } from './positioning';
 import type { CardInstance, GameState, PlayerId } from './types';
 
-export const isBatchNineGrave = (mode: string) => mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE' || mode==='CITADEL_TRIBUTE';
+export const isBatchNineGrave = (mode: string) => mode === 'CORPSECRAFT' || mode === 'BONE_BANK' || mode === 'INFECTION_GRAVE' || mode==='CITADEL_TRIBUTE' || mode==='GOLEM' || mode==='NATURE';
 export const isBatchNineHand = (mode: string) => mode === 'BURY_SOUL' || mode === 'BLUE_REPRICE';
 export const printedCost = (card: CardInstance) => findCardDef(card.cardId)?.cost ?? 0;
 export function batchNineGraveCards(state: GameState, side: PlayerId, mode: string) {
+  if(mode==='NATURE')return natureGraveCandidates(state,side).filter(c=>(state.pendingBoardKeepChoice?.eligibleInstanceIds??[]).includes(c.instanceId));
   if(mode==='CITADEL_TRIBUTE')return citadelFallen(state,side);
   if(mode==='INFECTION_GRAVE')return greenGraveCreatures(state,side);
   return state.players[side].graveyard.filter(c => {
     const def = findCardDef(c.cardId);
     if (!def) return false;
-    if (mode === 'CORPSECRAFT') return true;
+    if (mode === 'CORPSECRAFT'||mode==='GOLEM') return true;
     return mode === 'BONE_BANK' && def.type === 'CREATURE' && (/โครงกระดูก/.test(def.name) || /\bskeleton\b/i.test(def.nameEn));
   });
 }

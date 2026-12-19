@@ -878,7 +878,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
   const bloodMarks=minion.statuses.bloodMark??0;
   const sleepStacks=Math.max(creatureSleepStacks(minion),card.sleepsDuringDay&&gameState?.timeOfDay==='DAY'?1:0);
   const hasAnyStatus =
-    bloodMarks>0||(minion.statuses.spore??0)>0||minion.schoolBladeWater||minion.schoolBladeIce||
+    bloodMarks>0||minion.graveClaimedBy!==undefined||minion.natureFinalLife||(minion.statuses.spore??0)>0||minion.schoolBladeWater||minion.schoolBladeIce||
     minion.statuses.poison > 0 ||
     minion.statuses.bleeding > 0 ||
     minion.statuses.laceration > 0 ||
@@ -1138,6 +1138,8 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               )}
               {minion.schoolBladeWater&&<span title={t('ดาบวารี: Wet 2 เมื่อทำดาเมจถึง HP ในการต่อสู้','Water School: 2 Wet on combat HP damage')} className="px-1 rounded-full bg-cyan-950 text-cyan-100 border border-cyan-400 text-[8px] font-bold">Wet +2</span>}
               {minion.schoolBladeIce&&<span title={t('ดาบเหมันต์: Freeze เมื่อทำดาเมจถึง HP ในการต่อสู้','Ice School: Freeze on combat HP damage')} className="px-1 rounded-full bg-sky-950 text-sky-100 border border-sky-400 text-[8px] font-bold">Freeze</span>}
+              {minion.graveClaimedBy!==undefined&&<span title={t('เมื่อตายจะลงสุสานอีกฝั่ง','Death sends it to the opposite graveyard')} className="px-1 rounded-full bg-violet-950 border border-violet-400 text-violet-100 text-[8px] font-bold">{t('ตราสุสาน','Grave Mark')}</span>}
+              {minion.natureFinalLife&&<span title={t('นำออกจากเกมเมื่อตาย','Exile on death')} className="px-1 rounded-full bg-emerald-950 border border-lime-500 text-lime-100 text-[8px] font-bold">{t('ชีวิตสุดท้าย','Last Life')}</span>}
               {(minion.statuses.spore??0)>0&&<span title={t('สปอร์','Spore')} className="px-1 rounded-full bg-emerald-950 border border-lime-500 text-lime-100 text-[8px] font-bold">Spore</span>}
               {bloodMarks>0&&<span title={t(`ตราโลหิต ${bloodMarks}`,`Blood Mark: ${bloodMarks}`)}
                  className="px-1 rounded-full bg-fuchsia-950 border border-fuchsia-500 text-fuchsia-200 text-[8px] font-bold">🩸{bloodMarks}</span>}

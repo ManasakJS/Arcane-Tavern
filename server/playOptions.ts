@@ -1,3 +1,4 @@
+import {deckOrderCards,isDeckOrder,scoutModes} from '../src/engine/refreshChoices';
 import {CITADEL_SLOT_PREFIX,citadelSealSlots} from '../src/engine/citadelOrders';
 import {batchNineGraveCards,batchNineHandCards,isBatchNineGrave,isBatchNineHand} from '../src/engine/batchNineChoices';
 import { getResourceMeta } from '../src/data/colors';
@@ -520,7 +521,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   const excalibur = outcome === 'EXCALIBUR_CHOICE';
   const ignissaUpkeep = modeChoice && pending.casterCardId === 'dec13-ember-012';
 
-  const titleTh = outcome==='CITADEL_TRIBUTE'?'เลือกวีรชนจากสุสาน':outcome==='CITADEL_FORT'?'ให้ทหารกองหนุน +1/+1':outcome==='CITADEL_RESERVE'?'เลือกผู้ป้องกันเหนื่อยล้า 2 ตัว':seal?'เลือกช่องว่างฝ่ายตรงข้าม':outcome==='INFECTION_GRAVE'?'เลือกครีเชอร์เขียวล้วน 8 ใบจากสุสาน':outcome==='CORPSECRAFT'?'เลือกการ์ดจ่าย Corpsecraft':outcome==='BONE_BANK'?'ธนาคารกระดูก: เลือก 1–3 ใบ':outcome==='SWAP_TWO_HEALTH'?'เลือกครีเชอร์สองตัวเพื่อสลับ HP':hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
+  const titleTh = isDeckOrder(outcome)?'เลือกจากการ์ดบนสุด':outcome==='SCOUT_MODE'?'เลือกสิ่งที่จะลาดตระเวน':outcome==='SCOUT_RESULT'?'ข้อมูลการลาดตระเวน':outcome==='NATURE'?'เลือกครีเชอร์ Nature':outcome==='GOLEM'?'จ่ายการ์ดเพื่อเรียกโกเล็ม':outcome==='GRAVE_MARK'?'เลือกครีเชอร์ศัตรู':outcome==='CITADEL_TRIBUTE'?'เลือกวีรชนจากสุสาน':outcome==='CITADEL_FORT'?'ให้ทหารกองหนุน +1/+1':outcome==='CITADEL_RESERVE'?'เลือกผู้ป้องกันเหนื่อยล้า 2 ตัว':seal?'เลือกช่องว่างฝ่ายตรงข้าม':outcome==='INFECTION_GRAVE'?'เลือกครีเชอร์เขียวล้วน 8 ใบจากสุสาน':outcome==='CORPSECRAFT'?'เลือกการ์ดจ่าย Corpsecraft':outcome==='BONE_BANK'?'ธนาคารกระดูก: เลือก 1–3 ใบ':outcome==='SWAP_TWO_HEALTH'?'เลือกครีเชอร์สองตัวเพื่อสลับ HP':hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
     : outcome === 'MIDAS_COMMAND' ? 'เลือกครีเชอร์สึกหรอ 0–5 ตัว'
     : excalibur ? 'เลือกผลของ Excalibur'
     : midasPair ? 'เลือกครีเชอร์ฝ่ายเรา 2 ตัว'
@@ -539,7 +540,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'DAMAGE_UNSELECTED' ? 'เลือกครีเชอร์ที่จะกันดาเมจ'
     : 'เลือกครีเชอร์ที่จะเก็บไว้';
 
-  const titleEn = outcome==='CITADEL_TRIBUTE'?'Choose fallen creatures':outcome==='CITADEL_FORT'?'Upgrade new Soldiers':outcome==='CITADEL_RESERVE'?'Choose two tapped defenders':seal?'Choose empty enemy slots':outcome==='INFECTION_GRAVE'?'Choose eight mono-Green creatures from the graveyard':outcome==='CORPSECRAFT'?'Choose Corpsecraft payment':outcome==='BONE_BANK'?'Bank of Bones: choose one to three':outcome==='SWAP_TWO_HEALTH'?'Choose two creatures to swap HP':hydra ? 'Choose Hydra cards from your graveyard'
+  const titleEn = isDeckOrder(outcome)?'Choose from your top cards':outcome==='SCOUT_MODE'?'Choose what to scout':outcome==='SCOUT_RESULT'?'Scout report':outcome==='NATURE'?'Choose a Nature creature':outcome==='GOLEM'?'Choose payment for the Golem':outcome==='GRAVE_MARK'?'Mark an enemy creature':outcome==='CITADEL_TRIBUTE'?'Choose fallen creatures':outcome==='CITADEL_FORT'?'Upgrade new Soldiers':outcome==='CITADEL_RESERVE'?'Choose two tapped defenders':seal?'Choose empty enemy slots':outcome==='INFECTION_GRAVE'?'Choose eight mono-Green creatures from the graveyard':outcome==='CORPSECRAFT'?'Choose Corpsecraft payment':outcome==='BONE_BANK'?'Bank of Bones: choose one to three':outcome==='SWAP_TWO_HEALTH'?'Choose two creatures to swap HP':hydra ? 'Choose Hydra cards from your graveyard'
     : outcome === 'MIDAS_COMMAND' ? 'Choose 0–5 creatures with Wear'
     : excalibur ? 'Choose the effect of Excalibur'
     : midasPair ? 'Choose two friendly creatures'
@@ -601,6 +602,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : 'After both sides choose, all unselected creatures return to their owners’ hands together.';
 
   const modeOptions: ProjectedChoiceModeOption[] = [];
+  if(outcome==='SCOUT_MODE')modeOptions.push({id:scoutModes[0],labelTh:'ค่าร่ายต่ำสุด',labelEn:'Cheapest'},{id:scoutModes[1],labelTh:'ค่าร่ายสูงสุด',labelEn:'Most expensive'});
   if (excalibur) {
     modeOptions.push({
       id: EXCALIBUR_WAVE,
@@ -634,7 +636,9 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   }
 
   const cardCandidates: ProjectedChoiceCardItem[] = [];
-  if (hydra || isBatchNineGrave(outcome)) {
+  if(isDeckOrder(outcome)||outcome==='SCOUT_RESULT'){
+    deckOrderCards(pending.privateCards??[],outcome).forEach((c,index)=>cardCandidates.push({instanceId:c.instanceId,cardId:c.cardId,tag:'#'+(index+1)}));
+  }else if (hydra || isBatchNineGrave(outcome)) {
     const hydraCards = hydra?getHydraGraveChoiceCandidates(projected,'player'):batchNineGraveCards(projected,'player',outcome);
     hydraCards.forEach((c, idx) => {
       cardCandidates.push({

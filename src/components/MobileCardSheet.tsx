@@ -250,7 +250,7 @@ export const MobileCardSheet: React.FC = () => {
       (effective?.armor ||
         boardMinion.statuses.poison > 0 ||
         boardMinion.statuses.bleeding > 0 ||
-        (boardMinion.statuses.bloodMark??0)>0 || (boardMinion.statuses.spore??0)>0 ||
+        boardMinion.graveClaimedBy!==undefined || boardMinion.natureFinalLife || (boardMinion.statuses.bloodMark??0)>0 || (boardMinion.statuses.spore??0)>0 ||
         boardMinion.statuses.laceration > 0 ||
         boardMinion.statuses.burn > 0 ||
         boardMinion.statuses.wet > 0 ||
@@ -395,6 +395,8 @@ export const MobileCardSheet: React.FC = () => {
                       Bleeding {boardMinion.statuses.bleeding}
                     </span>
                   )}
+                  {boardMinion.graveClaimedBy!==undefined&&<span className="rounded bg-violet-950 px-1.5 py-0.5 text-violet-100">{t('ตราสุสาน','Grave Mark')}</span>}
+                  {boardMinion.natureFinalLife&&<span className="rounded bg-emerald-950 px-1.5 py-0.5 text-lime-100">{t('ชีวิตสุดท้าย','Last Life')}</span>}
                   {(boardMinion.statuses.spore??0)>0&&(<span className="rounded bg-emerald-950 px-1.5 py-0.5 text-lime-100">{t('สปอร์','Spore')}</span>)}
                   {(boardMinion.statuses.bloodMark??0)>0&&(
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fuchsia-950 border border-fuchsia-500/70 text-fuchsia-100 font-bold">
