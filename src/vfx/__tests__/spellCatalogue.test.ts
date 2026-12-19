@@ -79,6 +79,11 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     for(const cardId of fuel)for(let i=0;i<6;i++)state.players.player.hand.push({cardId,instanceId:`audit-${cardId}-${i}`});
   }
 
+  if(card.id==='ccr-blue-084')state.players.player.hand.push(
+    {cardId:'dec11-blue-046',instanceId:'rain-water-a'},
+    {cardId:'dec11-blue-046',instanceId:'rain-water-b'},
+    {cardId:'dec13-frost-021',instanceId:'rain-ice-a'},
+  );
   if(card.id==='ccr-black-074') state.players.player.graveyard.push({cardId:'dec12-black-002',instanceId:'fixture-bone'});
   if(card.id==='ccr-black-086') state.players.player.hand.push({cardId:'core-refresh-blk-077',instanceId:'fixture-soul'});
   if(card.id==='ccr-blue-088') state.players.player.hand.push({cardId:'ccr-blue-112',instanceId:'fixture-blue'});
@@ -150,6 +155,7 @@ function anchorsFor(state: GameState, mirrored: boolean): SpellAnchors {
   return {
     hero: side => ({ x: side === 'player' ? 680 : 82, y: side === 'player' ? 510 : 72 }),
     board: side => ({ ...anchor(side, 3), width }),
+    slot: (side,index)=>anchor(side,index),
     flanks: side => [0, 6].map(slot => ({ ...anchor(side, slot), width: 92 })),
     owner: ref => ref.kind === 'HERO' ? ref.playerId : (() => {
       const m = minions.find(m => m.instanceId === ref.instanceId);
@@ -205,7 +211,17 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         expect(cast).toBeDefined();
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
-        let out = planSpellShowcase(card, cast, anchors, ['ccr-yellow-078','ccr-green-085'].includes(card.id) ? events : []);
+        const freshSummon=['ccr-black-036','ccr-black-038','ccr-black-080','ccr-black-081'].includes(card.id);
+        let out = planSpellShowcase(card, cast, anchors, (freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084'].includes(card.id)) ? events : []);
+        if(freshSummon){
+          const placed=events.flatMap(e=>e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId?[e]:[]);
+          expect(out).toHaveLength(1+placed.length);
+          expect(placed.every((e,i)=>out[i+1].at.x===anchors.slot!(e.playerId,e.slotIndex)!.x)).toBe(true);
+        }
+        if(card.id==='ccr-blue-084'){
+          expect(out.filter(e=>e.kind==='bolt')).toHaveLength(3);
+          expect(out.map(e=>e.motif)).toEqual(['water','water','frost']);
+        }
         if(card.id==='ccr-yellow-078') expect(events.some(e=>e.type==='FIELD_UNTAPPED' && e.ownerId===(mirrored?'ai':'player'))).toBe(true);
         if (card.id === GRAY_CLAW_ID) {
           expect(out).toEqual([]);

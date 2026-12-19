@@ -877,6 +877,8 @@ export function canActivateAbility(
       batchNineGraveCards(state,playerId,'CORPSECRAFT').reduce((sum,c)=>sum+printedCost(c),0)<ability.corpsecraft)) {
     return {valid:false,reason:'Corpsecraft ต้องมีช่องว่างและค่าร่ายรวมในสุสานถึงขั้นต่ำ',requiresTarget:false};
   }
+  if(ability.heroHpCost && player.hero.hp<=ability.heroHpCost)
+    return {valid:false,reason:'HP ฮีโร่ไม่พอจ่าย',requiresTarget:false};
   if (ability.onlyAt && state.timeOfDay !== ability.onlyAt) {
     return {valid:false, reason:ability.onlyAt === 'DAY' ? 'ใช้ความสามารถได้เฉพาะกลางวัน' : 'ใช้ความสามารถได้เฉพาะกลางคืน', requiresTarget:false};
   }

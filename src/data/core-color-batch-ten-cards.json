@@ -1,0 +1,398 @@
+[
+  {
+    "id": "ccr-black-018",
+    "name": "โครงกระดูกยักษ์",
+    "nameEn": "Giant Skeleton",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Final Trigger: เพิ่มโครงกระดูกสุสาน 2 ใบลงสุสานเรา",
+    "descriptionEn": "Final Trigger: Add two Graveyard Skeletons to your graveyard.",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec12-black-002",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "ccr-black-036",
+    "name": "ฝังไม่มิด",
+    "nameEn": "Shallow Burial",
+    "cost": 4,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "ccr-black-018",
+        "count": 1
+      }
+    ],
+    "description": "เรียกโครงกระดูกยักษ์ 1 ตัว • Soul Harvest (8): ร่ายซ้ำจากสุสานเพื่อเรียกโครงกระดูกยักษ์ 1 ตัว",
+    "descriptionEn": "Summon one Giant Skeleton. Soul Harvest (8): Recast to summon one Giant Skeleton.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "soulHarvestThreshold": 8
+  },
+  {
+    "id": "ccr-black-038",
+    "name": "ทำตุ๊กตาผีสิง",
+    "nameEn": "Make Haunted Dolls",
+    "cost": 6,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "ccr-black-046",
+        "count": 3
+      }
+    ],
+    "description": "เรียกตุ๊กตาน่าเกลียด 3 ตัว • Soul Harvest (12): เรียกตุ๊กตาผีสิง 3 ตัวแทน",
+    "descriptionEn": "Summon three Ugly Dolls. Soul Harvest (12): Summon three Haunted Dolls instead.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "soulHarvestThreshold": 12,
+    "soulHarvestEffects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "ccr-black-047",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "ccr-black-046",
+    "name": "ตุ๊กตาน่าเกลียด",
+    "nameEn": "Ugly Doll",
+    "cost": 0,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "โทเคนจากทำตุ๊กตาผีสิง",
+    "descriptionEn": "Token created by Make Haunted Dolls.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "attack": 0,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-black-047",
+    "name": "ตุ๊กตาผีสิง",
+    "nameEn": "Haunted Doll",
+    "cost": 0,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "โทเคนจาก Soul Harvest ของทำตุ๊กตาผีสิง",
+    "descriptionEn": "Soul Harvest token from Make Haunted Dolls.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-black-063",
+    "name": "แวมไพร์ขายปลิง",
+    "nameEn": "Vampire Leechmonger",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "กลางวัน: Sleep • กลางคืน: Tap และสละ HP ฮีโร่ 3 เพื่อรับปลิงแวมไพร์ 1 ใบขึ้นมือ",
+    "descriptionEn": "Day: Sleep. Night: Tap and pay 3 hero HP to add one Vampire Leech to hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0,
+    "sleepsDuringDay": true,
+    "activatedAbility": {
+      "id": "leech-market",
+      "name": "ซื้อปลิงด้วยเลือด",
+      "description": "กลางคืนเท่านั้น: Tap และสละ HP ฮีโร่ 3 หน่วยเพื่อรับปลิงแวมไพร์ 1 ใบขึ้นมือ",
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "onlyAt": "NIGHT",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "heroHpCost": 3,
+      "effects": [
+        {
+          "type": "ADD_GENERATED_CARD_TO_HAND",
+          "cardId": "ccr-black-062",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "ccr-black-080",
+    "name": "ใบรับสมัครงานนักทอกระดูก",
+    "nameEn": "Boneweaver Recruitment",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "ccr-black-093",
+        "count": 2
+      }
+    ],
+    "description": "เรียกมือสมัครเล่นทอกระดูก 2 ตัว",
+    "descriptionEn": "Summon two Apprentice Boneweavers.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    }
+  },
+  {
+    "id": "ccr-black-081",
+    "name": "ขบวนแห่ไร้โลง",
+    "nameEn": "Coffinless Procession",
+    "cost": 6,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 6
+      }
+    ],
+    "description": "เรียกโครงกระดูกสุสาน 6 ตัว • Soul Harvest (6): จ่ายมานาม่วง 6 เพื่อเรียกโครงกระดูกยักษ์ 2 ตัวแทน",
+    "descriptionEn": "Summon six Graveyard Skeletons. Soul Harvest (6): Pay 6 purple mana to summon two Giant Skeletons instead.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "soulHarvestThreshold": 6,
+    "soulHarvestEffects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "ccr-black-018",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "ccr-black-093",
+    "name": "มือสมัครเล่นทอกระดูก",
+    "nameEn": "Apprentice Boneweaver",
+    "cost": 2,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 1 ตัว",
+    "descriptionEn": "Final Trigger: Summon one Graveyard Skeleton.",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c38bf4",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "ccr-blue-084",
+    "name": "ฝนคมดาบ",
+    "nameEn": "Blade Rain",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "KNIFE_RAIN_BOTH"
+      }
+    ],
+    "description": "ทิ้งมีดวารีและมีดเหมันต์ทุกใบในมือ: ต่อมีดวารี 1 ใบ สุ่มให้ครีเชอร์บนสนามติด Wet 1; ต่อมีดเหมันต์ 1 ใบ สุ่มให้ติด Freeze (สุ่มได้ทั้งสองฝั่ง)",
+    "descriptionEn": "Discard all Water and Ice Knives in hand. Each Water Knife gives a random creature 1 Wet; each Ice Knife gives a random creature Freeze. Either board may be hit.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  }
+]

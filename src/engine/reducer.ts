@@ -1059,6 +1059,7 @@ function handleActivateAbility(
   } else {
     spendPlayerMana(draft, action.playerId, getFrostAbilityCost(ability,draftSource) || (draft.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveXCost, events);
   }
+  if (ability.heroHpCost) emberLoseHP(draft,action.playerId,ability.heroHpCost,events);
   if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
   if (ability.usesPerInstance !== undefined) draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
   if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,emberAbilityFlame(draft,action.playerId,cardDef.id,ability.graveResourceCost.amount),events);

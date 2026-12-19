@@ -200,6 +200,7 @@ export interface ActivatedAbility {
   name: string;
   cost: ManaCost;
   corpsecraft?: number;
+  heroHpCost?: number;
   graveResourceCost?: {color: ManaColor; amount: number};
   tapSelf?: boolean;
   oncePerTurn?: boolean;

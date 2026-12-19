@@ -202,6 +202,42 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0,scale:.55,seed:spellSeed(cast.id)});
     return cues;
   }
+  if(card.id==='ccr-blue-084'){
+    const from=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    const after=batch.slice(Math.max(0,batch.findIndex(e=>e.id===cast.id)+1));
+    const hits=after.filter(e=>e.type==='STATUS_APPLIED'&&e.sourcePlayerId===cast.playerId&&(e.status==='wet'||e.status==='freeze')).slice(0,8);
+    const cues:SpellCue[]=hits.flatMap((e,i)=>{
+      const at=e.type==='STATUS_APPLIED'&&anchors.target(e.target);
+      if(!at)return [];
+      const wet=e.type==='STATUS_APPLIED'&&e.status==='wet';
+      return [{kind:'bolt',cardId:card.id,at,from:from??undefined,motif:wet?'water':'frost',signature:'impact',
+        glow:wet?'#1fbbce':'#94b4ff',accent:wet?'#8bffeb':'#dae2ff',core:'#edffff',
+        impact:'hit',scale:.91,delay:40+i*104,seed:spellSeed(e.id)}];
+    });
+    return cues.length?cues:from?[{kind:'ritual',cardId:card.id,at:from,motif:'frost',signature:'invoke',
+      glow:'#7bdcff',accent:'#9da6ff',core:'#edf6ff',scale:.85,delay:0,seed:spellSeed(cast.id)}]:[];
+  }
+  if(['ccr-black-036','ccr-black-038','ccr-black-080','ccr-black-081'].includes(card.id)){
+    const castStart=batch.findIndex(e=>e.id===cast.id);
+    const following=batch.slice(castStart+1);
+    const nextCast=following.findIndex(e=>e.type==='SPELL_CAST');
+    const summoned=(nextCast>=0?following.slice(0,nextCast):following).filter((e):e is Extract<GameEvent,{type:'MINION_SUMMONED'}>=>e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId);
+    const at=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const styles=card.id==='ccr-black-038'?['#aa3cad','#ff99ce']:card.id==='ccr-black-080'?['#6867e2','#c2b9ff']:
+      card.id==='ccr-black-081'?['#53499c','#c0a6ff']:['#792cf2','#b596ff'];
+    const base:SpellCue={kind:'ritual',cardId:card.id,at,motif:'shadow',signature:'invoke',glow:styles[0],accent:styles[1],
+      core:'#fff0e2',scale:summoned.length>2?1.15:1.02,delay:0,seed:spellSeed(cast.id)};
+    const slotCues:SpellCue[]=summoned.flatMap((e,i)=>{
+      const where=anchors.slot?.(e.playerId,e.slotIndex);
+      if(!where)return [];
+      const transformed=e.cardId==='ccr-black-047'||e.cardId==='ccr-black-018';
+      return [{...base,kind:transformed?'growth':'ritual',at:where,signature:transformed?'rift':'invoke',
+        glow:transformed?styles[1]:styles[0],accent:transformed?'#ffe6d3':styles[1],
+        scale:transformed?1.01:.71,delay:150+i*(card.id==='ccr-black-081'?80:135),seed:spellSeed(e.id)}];
+    });
+    return [base,...slotCues];
+  }
   if(card.id==='ccr-green-085'){
     const cues=batch.filter(e=>e.type==='STATUS_APPLIED'&&e.status==='bleeding'&&e.sourcePlayerId===cast.playerId)
       .flatMap((e,i)=>{

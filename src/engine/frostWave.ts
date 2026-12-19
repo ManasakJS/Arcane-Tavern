@@ -19,7 +19,7 @@ const COMBOS: readonly [string,string,string][]=[
   [F(4),F(5),F(6)],['dec12-blue-018',F(10),F(11)],['dec12-blue-019',F(18),F(19)],['dec12-blue-023',F(22),F(23)],
 ];
 export const FROST_COMBO_PARTS=new Set(COMBOS.flatMap(([a,b])=>[a,b]));
-export type FrostAction='TRAIN'|'FREE_BLADES'|'STONE_SCHEDULE'|'STONE_START'|'SEARCH_COMBO'|'VOLLEY'|'DUAL_EDGE'|'RAIN'|'AVATARS'|'MASTER_ETB'|'KNIFE'|'SPEED'|'QINGLING'|'ACADEMY';
+export type FrostAction='TRAIN'|'FREE_BLADES'|'STONE_SCHEDULE'|'STONE_START'|'SEARCH_COMBO'|'VOLLEY'|'DUAL_EDGE'|'KNIFE_RAIN_BOTH'|'RAIN'|'AVATARS'|'MASTER_ETB'|'KNIFE'|'SPEED'|'QINGLING'|'ACADEMY';
 export type FrostMode='FREEZE'|'MIXED'|'MIX_FROZEN'|'WATER_DAMAGE';
 type FrostEffect=Extract<CardEffect,{type:'FROST_WAVE'}>;
 
@@ -166,6 +166,24 @@ export function resolveFrostEffect(
     case 'DUAL_EDGE': {
       const m=target?.kind==='MINION'?findMinionOnBoard(state,target.instanceId)?.minion:undefined;
       if(m){m.frostDualEdgeStacks=(m.frostDualEdgeTurn===state.turnNumber?(m.frostDualEdgeStacks??0):0)+1;m.frostDualEdgeTurn=state.turnNumber;}
+      return;
+    }
+    case 'KNIFE_RAIN_BOTH': {
+      const knives=p.hand.filter(c=>c.cardId===FROST_WATER_KNIFE||c.cardId===FROST_ICE_KNIFE);
+      if(!knives.length)return;
+      const ids=new Set(knives.map(c=>c.instanceId));
+      p.hand=p.hand.filter(c=>!ids.has(c.instanceId));
+      const creatures=[...getBoardMinions(p),...getBoardMinions(enemy)]
+        .filter(m=>getEffectiveCreatureStats(state,m).health>0);
+      // Process water then ice, regardless of their positions in the hand.
+      for(const family of [FROST_WATER_KNIFE,FROST_ICE_KNIFE]){
+        for(const knife of knives.filter(c=>c.cardId===family)){
+          addCardToGraveyard(state,owner,knife,events,false);
+          if(!creatures.length)continue;
+          const target={kind:'MINION' as const,instanceId:creatures[roll(creatures.length)]!.instanceId};
+          applyStatus(state,owner,target,family===FROST_WATER_KNIFE?'wet':'freeze',1,events);
+        }
+      }
       return;
     }
     case 'RAIN': {
