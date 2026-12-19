@@ -1,0 +1,225 @@
+[
+  {
+    "id": "ccr-yellow-126",
+    "name": "พระราชโองการระดมพล",
+    "nameEn": "Royal Mobilization",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 12
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "MOBILIZE"
+      }
+    ],
+    "description": "สุ่มเรียกครีเชอร์ค่าร่ายเหลืองล้วน 7 ตัว (Common 70% / Rare 20% / Epic 10%) แต่ละตัวที่ลงไม่ได้ ให้ครีเชอร์ฝ่ายเราทุกตัว +1/+1 ถาวร",
+    "descriptionEn": "Summon 7 random mono-Yellow creatures (70% Common / 20% Rare / 10% Epic). For each one that could not land, give all friendly creatures +1/+1 permanently.",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "shield",
+      "accentColor": "#edba69",
+      "bgGradient": "linear-gradient(135deg,#332718,#96713b)"
+    }
+  },
+  {
+    "id": "ccr-yellow-128",
+    "name": "พระบัญชาแห่งจักรวรรดิ",
+    "nameEn": "Imperial Command",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 12
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "DECREE"
+      }
+    ],
+    "description": "จั่ว 3 ใบ การ์ด 3 ใบถัดไปที่คุณเล่น ลดค่าร่ายมานาเหลือง 4, 3 และ 2 ตามลำดับ",
+    "descriptionEn": "Draw 3 cards. The next 3 cards you play cost 4, 3 and 2 less Yellow mana, in order.",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "shield",
+      "accentColor": "#edba69",
+      "bgGradient": "linear-gradient(135deg,#332718,#96713b)"
+    }
+  },
+  {
+    "id": "ccr-yellow-129",
+    "name": "อนุสาวรีย์วีรชน",
+    "nameEn": "Monument of Heroes",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 12
+      },
+      "generic": 0
+    },
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "FIELD",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อครีเชอร์ฝ่ายเราตาย รับ 1 แต้มวีรชน • Tap (เทิร์นละครั้ง) จ่าย 2/4/6/8 แต้ม เลือกรับเกราะครั้งถัดไปสองเท่า / ลดค่าร่ายการ์ดในมือ / บัฟทั้งสนาม / เกราะและการ์ดสุ่ม",
+    "descriptionEn": "Gain 1 Heroism when a friendly creature dies. Tap once per turn and spend 2/4/6/8 points for double next armor, hand discounts, a board buff, or armor and a random card.",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "shield",
+      "accentColor": "#edba69",
+      "bgGradient": "linear-gradient(135deg,#332718,#96713b)"
+    },
+    "fieldBiome": "CITADEL",
+    "activatedAbility": {
+      "id": "monument-heroism",
+      "name": "สดุดีวีรชน",
+      "description": "เลือกผลตามแต้มวีรชน",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ccr-green-149",
+    "name": "สุสานเหล่าสัตว์",
+    "nameEn": "Barrow of the Beasts",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "ANIMAL_GRAVE"
+      }
+    ],
+    "description": "นำครีเชอร์ค่าร่ายเขียวล้วนจากสุสานเราออกจากเกม 8/16/24 ใบ เพื่อรับความพิโรธแห่งพื้นป่า / ความพิโรธแห่งสัตว์ป่า / ทั้งสองใบ ตามลำดับ",
+    "descriptionEn": "Exile 8/16/24 mono-Green creatures from your graveyard to gain Wrath of the Forest Floor / Wrath of the Wild Beasts / both, respectively.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#91de62",
+      "bgGradient": "linear-gradient(135deg,#10281f,#497c42)"
+    }
+  },
+  {
+    "id": "ccr-green-152",
+    "name": "ความพิโรธแห่งพื้นป่า",
+    "nameEn": "Wrath of the Forest Floor",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "THORN_WRATH"
+      }
+    ],
+    "description": "มอบ Bleeding 1 แก่ครีเชอร์ศัตรูทุกตัว (สแต็กนี้ทำ 3 ดาเมจ)",
+    "descriptionEn": "Give all enemy creatures Bleeding 1. This stack deals 3 damage.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#91de62",
+      "bgGradient": "linear-gradient(135deg,#10281f,#497c42)"
+    }
+  },
+  {
+    "id": "ccr-green-153",
+    "name": "ความพิโรธแห่งสัตว์ป่า",
+    "nameEn": "Wrath of the Wild Beasts",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "BEAST_WRATH"
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเราทุกตัว +3/+0 จนจบเทิร์น",
+    "descriptionEn": "All friendly creatures get +3/+0 this turn.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#91de62",
+      "bgGradient": "linear-gradient(135deg,#10281f,#497c42)"
+    }
+  }
+]

@@ -1,0 +1,354 @@
+[
+  {
+    "id": "ccr-blue-131",
+    "name": "คัมภีร์วิชาลับในตำนานของซิงหลิง",
+    "nameEn": "Xingling’s Legendary Secret Manual",
+    "cost": 12,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "จั่ว 8 ใบ ต่อครีเชอร์ที่จั่ว สับมีดวารี 2 ใบเข้าเด็ค ต่อใบอื่น สับมีดเหมันต์ 1 ใบ",
+    "descriptionEn": "Draw eight. Shuffle two Water Knives per creature drawn and one Frost Knife per other card drawn into your deck.",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "SECRET_MANUAL"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    }
+  },
+  {
+    "id": "ccr-blue-132",
+    "name": "วารีฉีกกระชาก",
+    "nameEn": "Water Rends",
+    "cost": 6,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำมีดวารีในสุสานออกจากเกมสูงสุด 7 ใบ แต่ละใบมอบ Wet 2 ให้ครีเชอร์สุ่มฝ่ายตรงข้าม • Combo: ยกคลื่นสร้างมีดเหมันต์",
+    "descriptionEn": "Exile up to seven Water Knives from your graveyard. Each applies Wet 2 to a random enemy creature. Combo: Tide of Frost Knives.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "REND_WATER"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    }
+  },
+  {
+    "id": "ccr-blue-133",
+    "name": "เหมันต์ฉีกกระชาก",
+    "nameEn": "Frost Rends",
+    "cost": 6,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำมีดเหมันต์ในสุสานออกจากเกมสูงสุด 7 ใบ แต่ละใบมอบ Freeze 1 ให้ครีเชอร์สุ่มฝ่ายตรงข้ามคนละตัว • Combo: ยกคลื่นสร้างมีดวารี",
+    "descriptionEn": "Exile up to seven Frost Knives from your graveyard. Each applies Freeze 1 to a different random enemy creature. Combo: Tide of Water Knives.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "REND_FROST"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    }
+  },
+  {
+    "id": "ccr-blue-138",
+    "name": "โรงเรียนอาร์เคน",
+    "nameEn": "Arcane College",
+    "cost": 5,
+    "rarity": "EPIC",
+    "type": "FIELD",
+    "description": "ETB: เพดาน Max Mana ฟ้า +3 • Tap (จ่ายฟ้า 4): เลือกจั่ว 1 ใบ หรือเพิ่มเพดาน Max Mana ฟ้าอีก 1",
+    "descriptionEn": "ETB: Raise your Blue mana limit by 3. Tap (pay 4 Blue): Draw one card or raise the Blue limit by 1.",
+    "effects": [
+      {
+        "type": "BLUE_CAP",
+        "amount": 3
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "activatedAbility": {
+      "id": "arcane-college",
+      "name": "Tap: วิชาอาร์เคน",
+      "description": "เลือกจั่ว หรือเพิ่มเพดานมานาฟ้า",
+      "cost": {
+        "colored": {
+          "BLUE": 4
+        },
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    },
+    "fieldBiome": "OCEAN"
+  },
+  {
+    "id": "ccr-blue-139",
+    "name": "ยกคลื่นสร้างวารีผสานเหมันต์",
+    "nameEn": "Tide of Water and Frost",
+    "cost": 18,
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "รับมีดวารี 12 และมีดเหมันต์ 6 ใบ จากนั้นร่ายมีดวารีและเหมันต์ทุกใบบนมือใส่เป้าหมายศัตรูสุ่มโดยไม่จ่ายมานา",
+    "descriptionEn": "Add 12 Water Knives and six Frost Knives. Cast both kinds from your hand at random legal enemies for free.",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 12
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 6
+      },
+      {
+        "type": "FROST_WAVE",
+        "action": "RAIN"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 18
+      },
+      "generic": 0
+    },
+    "collectible": false,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    }
+  },
+  {
+    "id": "ccr-blue-140",
+    "name": "ประสานวารีเหมันต์ฉีกกระชาก",
+    "nameEn": "Twin Rending Deluge",
+    "cost": 10,
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "นำมีดวารีหรือเหมันต์ในสุสานออกจากเกมรวม 14 ใบ จากนั้นทำความเสียหาย 3 หน่วยแก่ครีเชอร์สุ่มฝ่ายตรงข้าม 14 ครั้ง",
+    "descriptionEn": "Exile 14 Water and/or Frost Knives from your graveyard. Deal 3 damage to a random enemy creature 14 times.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "REND_TWIN"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "collectible": false,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    }
+  },
+  {
+    "id": "ccr-black-083",
+    "name": "ผลงานของนักประดิษฐ์หุ่นเชิด",
+    "nameEn": "The Puppeteer’s Masterpiece",
+    "cost": 5,
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เรียกโครงกระดูก 8 แขน 1 ตัว • Corpsecraft (8): นำการ์ดจากสุสานออกค่าร่ายรวมอย่างน้อย 8 แล้วจ่ายค่าร่ายเดิมเพื่อร่ายใบนี้ซ้ำ",
+    "descriptionEn": "Summon an Eight-Armed Skeleton. Corpsecraft (8): Exile cards totaling at least 8 printed mana, then pay the normal cost to cast this from your graveyard.",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "ccr-black-092",
+        "count": 1
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#b284fd",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "corpsecraftRecast": 8
+  },
+  {
+    "id": "ccr-black-092",
+    "name": "โครงกระดูก 8 แขน",
+    "nameEn": "Eight-Armed Skeleton",
+    "cost": 0,
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 4 ตัว",
+    "descriptionEn": "Final Trigger: Summon four Grave Skeletons.",
+    "effects": [],
+    "targetRequirement": "NONE",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "collectible": false,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#b284fd",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "attack": 4,
+    "health": 4,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "ccr-black-091",
+    "name": "ทางเดินผีผลัก",
+    "nameEn": "The Haunted Passage",
+    "cost": 2,
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "ใช้ใน Main Phase แรก: เลือกครีเชอร์ฝ่ายเรา โอกาส 50% ตายตามปกติ ถ้าไม่ตาย สุ่มย้ายหรือสลับกับครีเชอร์ข้างเคียงที่ช่องใช้ได้ โดยคงสถานะและ Tap",
+    "descriptionEn": "First Main Phase: choose a friendly creature. 50% chance it dies normally; otherwise move or swap it into a legal neighboring slot without resetting its state.",
+    "effects": [
+      {
+        "type": "HAUNTED_PASSAGE"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#b284fd",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    }
+  }
+]

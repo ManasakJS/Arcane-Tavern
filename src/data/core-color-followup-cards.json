@@ -1,0 +1,146 @@
+[
+  {
+    "id": "ccr-yellow-028",
+    "name": "ยุทโธปกรณ์ ดาบ",
+    "nameEn": "Armament: Sword",
+    "cost": 1,
+    "color": "YELLOW",
+    "type": "INSTANT",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 3,
+        "health": 0
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +3/+0 จนจบเทิร์น",
+    "descriptionEn": "Give a friendly creature +3/+0 until end of turn.",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "iron",
+      "emblem": "sword",
+      "accentColor": "#ebbc78",
+      "bgGradient": "linear-gradient(145deg,#141321,#433225)"
+    }
+  },
+  {
+    "id": "ccr-green-039",
+    "name": "สัญญาณแห่งพงไพร",
+    "nameEn": "Woodland Signal",
+    "cost": 1,
+    "color": "GREEN",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "description": "จั่วการ์ด 1 ใบ",
+    "descriptionEn": "Draw 1 card.",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#82d88e",
+      "bgGradient": "linear-gradient(145deg,#141321,#143f24)"
+    }
+  },
+  {
+    "id": "ccr-blue-025",
+    "name": "กุ้งน้ำแข็ง",
+    "nameEn": "Ice Shrimp",
+    "cost": 5,
+    "color": "BLUE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 2,
+    "health": 9,
+    "baseArmor": 0,
+    "description": "กุ้งน้ำแข็งเปลือกหนาผู้ซ่อนตัวใต้ธารน้ำแข็ง",
+    "descriptionEn": "A thick-shelled shrimp from beneath the glacier.",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#82e7fa",
+      "bgGradient": "linear-gradient(145deg,#141321,#143850)"
+    }
+  },
+  {
+    "id": "ccr-black-031",
+    "name": "เสียเลือดแลกเพื่อมานา",
+    "nameEn": "Life for Mana",
+    "cost": 3,
+    "color": "BLACK",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 8
+      },
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLACK",
+        "amount": 1
+      }
+    ],
+    "description": "ฮีโร่ฝ่ายเราสละ HP 8 หน่วย แล้วเพิ่มมานาสูงสุดสีม่วง 1 หน่วย",
+    "descriptionEn": "Your hero pays 8 HP. Increase maximum Black Mana by 1.",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#ce8bed",
+      "bgGradient": "linear-gradient(145deg,#141321,#3c214b)"
+    }
+  }
+]

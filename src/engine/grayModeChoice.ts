@@ -1,3 +1,12 @@
+import {HEROIC_MONUMENT,MONUMENT_OPTIONS,allowedMonumentOptions,monumentDiscountCards,isMonoYellow,weightedYellow} from './batchTwenty';
+import {nextInt} from './rng';
+import {getCollectibleCards} from './cardRegistry';
+import {getBoardMinions} from './positioning';
+import {gainArmor,buffCreature} from './effects';
+import {castMasterKnives} from './batchSeventeen';
+import {FROST_ICE_KNIFE} from './frostWave';
+import {drawCards} from './effects';
+import {settleOceanDive} from './sporeCycle';
 import {resolveMidasGreed, settleMidasCargo} from './midas';
 import {allocInstanceId,allocEventId,emitClockUpdated,emitManaUpdated,healTarget, syncActiveClockPlayer} from './effects';
 import {spendGrayCardTime} from './grayCore';
@@ -12,6 +21,18 @@ import {emberQueenPay} from './redEmber';
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'dec13-frost-020':[
+    {id:'frost-master-draw',th:'รับมีดเหมันต์ 2 ใบ',en:'Create two Frost Knives'},
+    {id:'frost-master-cast',th:'ร่ายมีดเหมันต์สูงสุด 2 ใบ',en:'Cast up to two Frost Knives'},
+  ],
+  'ccr-blue-138':[
+    {id:'college-draw',th:'จั่วการ์ด 1 ใบ',en:'Draw a card'},
+    {id:'college-limit',th:'เพิ่มเพดานมานาฟ้า 1',en:'Raise the Blue mana limit by 1'},
+  ],
+  'ccr-blue-038':[
+    {id:'ocean-sure',th:'แน่นอน: เพิ่ม Max Mana ฟ้า 1',en:'Guaranteed: gain 1 maximum Blue mana'},
+    {id:'ocean-risk',th:'เสี่ยง 5%: Max Mana ฟ้า 1 และ Common 2 ใบ',en:'5% chance: 1 maximum Blue mana and two Commons'},
+  ],
   'dec13-ember-012':[
     {id:'ember-queen-pay',th:'จ่ายเปลวเพลิง 2 หน่วย',en:'Pay 2 Flame'},
     {id:'ember-queen-burn',th:'ให้ฮีโร่เราติด Burn 1',en:'Give your hero 1 Burn'},
@@ -60,9 +81,9 @@ const modes:Record<string,readonly Option[]>={
     {id:'gray-treaty-enemy-clock',th:'คุณได้เวลาเพิ่ม 5 นาที ผู้ร่ายฟื้น 24 HP',en:'You gain 5 minutes; the caster heals 24 HP'},
   ],
 };
-export function grayModeOptions(id?:string):readonly Option[]{return modes[id??'']??[];}
+export function grayModeOptions(id?:string):readonly Option[]{return id===HEROIC_MONUMENT ? MONUMENT_OPTIONS : modes[id??'']??[];}
 export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,source:string,events:GameEvent[]){
-  const options=grayModeOptions(id);
+  const options=id===HEROIC_MONUMENT?allowedMonumentOptions(draft,caster):grayModeOptions(id);
   if(!options.length || draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) return;
   const other=id===GRAY_TREATY;
   draft.pendingBoardKeepChoice={
@@ -76,6 +97,41 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(id===HEROIC_MONUMENT){
+    const owner=draft.players[caster],field=owner.field;
+    const choice=allowedMonumentOptions(draft,caster).find(o=>o.id===mode);
+    if(!choice||field?.instanceId!==source)throw new Error('Invalid Heroism option');
+    if(!field)throw new Error('Heroic Monument missing');
+    field.heroicPoints=(field.heroicPoints??0)-choice.cost;
+    if(mode==='monument-double') owner.doubleNextHeroArmor=true;
+    else if(mode==='monument-discount'){
+      const privateCards=monumentDiscountCards(draft,caster).map(c=>({instanceId:c.instanceId,cardId:c.cardId}));
+      draft.pendingBoardKeepChoice={playerId:caster,casterId:caster,sourceInstanceId:field.instanceId,
+        casterCardId:id,outcome:'HEROIC_DISCOUNT',limit:2,casterMustMaximize:true,privateCards};
+    }else if(mode==='monument-buff'){
+      for(const m of getBoardMinions(owner))buffCreature(draft,m,2,2,true,undefined,events);
+    }else{
+      gainArmor(draft,caster,{kind:'HERO',playerId:caster},12,events);
+      const rarity=nextInt(draft.rngState,100);draft.rngState=rarity.nextState;
+      const pool=getCollectibleCards().filter(c=>isMonoYellow(c)&&c.rarity===weightedYellow(rarity.value,true));
+      if(pool.length){
+        const roll=nextInt(draft.rngState,pool.length);draft.rngState=roll.nextState;
+        owner.hand.push({instanceId:allocInstanceId(draft),cardId:pool[roll.value]!.id});
+      }
+    }
+    return;
+  }
+  if(id==='dec13-frost-020'){
+    if(mode==='frost-master-draw')for(let i=0;i<2;i++)draft.players[caster].hand.push({cardId:FROST_ICE_KNIFE,instanceId:allocInstanceId(draft)});
+    else castMasterKnives(draft,caster,events);
+    return;
+  }
+  if(id==='ccr-blue-138'){
+    if(mode==='college-draw')drawCards(draft,caster,1,events);
+    else {const p=draft.players[caster];p.blueManaCapBonus=(p.blueManaCapBonus??0)+1;emitManaUpdated(draft,caster,events);}
+    return;
+  }
+  if(id==='ccr-blue-038'){settleOceanDive(draft,caster,mode,events);return;}
   const self=draft.players[caster],opponent=getOpponentId(caster);
   if(id==='dec13-ember-012'){emberQueenPay(draft,caster,mode==='ember-queen-pay',events);return;}
   if(id===EDEN_LETTER){
@@ -134,7 +190,9 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
   emitClockUpdated(draft,events);
 }
 export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId,chooser:PlayerId):string|undefined{
+  if(id===HEROIC_MONUMENT)return allowedMonumentOptions(state,caster).slice(-1)[0]?.id;
   const options=grayModeOptions(id);
+  if(id==='ccr-blue-038')return state.players[caster].maxManaPool.BLUE>=MAX_MANA_PER_COLOR?'ocean-risk':'ocean-sure';
   const c=state.players[caster], p=state.players[chooser];
   const pTime=state.clock.remainingMs[chooser], cTime=state.clock.remainingMs[caster];
   const actualHeal=(hp:number,max:number,amount:number)=>Math.max(0,Math.min(max-hp,amount));

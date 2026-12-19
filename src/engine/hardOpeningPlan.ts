@@ -1,6 +1,7 @@
+import {manaCapFor} from './mana';
 import {getCardDefView,findCardDefView} from './cardRegistry';
 import {canAffordManaCost,cloneManaPool,createEmptyManaPool,getTurnManaGain,MANA_COLOR_ORDER,spendManaAutoTap,withInstanceManaCost} from './mana';
-import {MAX_MANA_PER_COLOR,type ManaColor,type ManaPool,type ManaCost,type GameState,type PlayerId} from './types';
+import {type ManaColor,type ManaPool,type ManaCost,type GameState,type PlayerId} from './types';
 
 interface OpeningCard {id:string;cost:ManaCost;worth:number}
 interface Curve {max:ManaPool;used:number;turns:number;points:number;firstPlays:number}
@@ -57,9 +58,9 @@ function plan(
     const next:Curve[]=[];
     for(const old of beam)for(const color of poolChoices){
       const max=cloneManaPool(old.max);
-      max[color]=Math.min(MAX_MANA_PER_COLOR,max[color]+gain);
+      max[color]=Math.min(manaCapFor(p,color),max[color]+gain);
       const available=cloneManaPool(t===0?p.manaPool:old.max);
-      available[color]=Math.min(MAX_MANA_PER_COLOR,available[color]+gain+bonus(color));
+      available[color]=Math.min(manaCapFor(p,color),available[color]+gain+bonus(color));
       next.push({...old,max});
       for(let i=0;i<cards.length;i++){
         const one=cards[i], mask=1<<i;

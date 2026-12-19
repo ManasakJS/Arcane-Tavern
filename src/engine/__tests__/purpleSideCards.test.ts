@@ -36,13 +36,14 @@ describe('Dec 13 Purple side cards',()=>{
   const r=play(s,25);expect(r.timeOfDay).toBe('NIGHT');
   cleanupEndOfTurn(r,[],'player');expect(r.timeOfDay).toBe('DAY');
  });
- it('grin checks hero after the piercing payment and creates at most two permanent bonuses',()=>{
-  const s=game();s.players.player.hero.hp=15;
-  placeMinionInSlot(s,'player',getCardDef(id(23)),'target',0);
+ it('grin pays six HP and can keep the +5/+5 after cleanup without killing its target',()=>{
+  const s=game();s.players.player.hero.hp=16;
+  const m=placeMinionInSlot(s,'player',getCardDef(id(23)),'target',0);
   const r=play(s,32,{target});
   expect(r.players.player.hero.hp).toBe(10);
-  expect(r.players.player.board.filter(m=>m?.cardId===id(27))).toHaveLength(2);
-  cleanupEndOfTurn(r,[],'player');expect(r.players.player.board[0]).toBeNull();
+  expect(r.players.player.board.filter(Boolean)).toHaveLength(1);
+  cleanupEndOfTurn(r,[],'player');
+  expect(r.players.player.board[0]).toMatchObject({attack:m.attack+5,maxHealth:m.maxHealth+5});
  });
  it('blood seller pays piercing HP and generates an eligible bottle',()=>{
   const s=game();s.players.player.hero.armor=10;

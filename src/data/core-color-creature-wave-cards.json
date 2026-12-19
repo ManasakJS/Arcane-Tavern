@@ -1,0 +1,155 @@
+[
+  {
+    "id": "ccr-yellow-009",
+    "name": "พลทหารแนวหน้า",
+    "nameEn": "Frontline Footsoldier",
+    "cost": 2,
+    "attack": 3,
+    "health": 4,
+    "color": "YELLOW",
+    "keywords": [],
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "description": "สึกหรอ −0/−1",
+    "descriptionEn": "Combat Wear: −0/−1.",
+    "colors": [
+      "YELLOW"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "baseArmor": 0,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "effects": [],
+    "art": {
+      "theme": "gold",
+      "emblem": "sword",
+      "accentColor": "#eab64b",
+      "bgGradient": "linear-gradient(155deg,#101018,#3d2b13)"
+    }
+  },
+  {
+    "id": "ccr-green-023",
+    "name": "แพะภูเขา",
+    "nameEn": "Mountain Goat",
+    "cost": 2,
+    "attack": 1,
+    "health": 3,
+    "color": "GREEN",
+    "keywords": [],
+    "description": "แพะป่าผู้ทรหดแห่งผาสูง",
+    "descriptionEn": "A hardy wild goat of the high cliffs.",
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "baseArmor": 0,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "effects": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#70c85d",
+      "bgGradient": "linear-gradient(155deg,#101018,#163828)"
+    }
+  },
+  {
+    "id": "ccr-blue-024",
+    "name": "ปูกระดองมานา",
+    "nameEn": "Manashell Crab",
+    "cost": 3,
+    "attack": 0,
+    "health": 7,
+    "color": "BLUE",
+    "keywords": [
+      "WALL",
+      "FINAL_TRIGGER"
+    ],
+    "finalTrigger": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 1
+      }
+    ],
+    "description": "Wall • Final Trigger: เพิ่มมานาสูงสุดสีฟ้า 1",
+    "descriptionEn": "Wall • Final Trigger: Gain 1 maximum Blue Mana.",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "baseArmor": 0,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#6ed8ff",
+      "bgGradient": "linear-gradient(155deg,#101018,#103857)"
+    }
+  },
+  {
+    "id": "ccr-black-014",
+    "name": "หมอคลั่งขาดสติ",
+    "nameEn": "Unhinged Physician",
+    "cost": 2,
+    "attack": 3,
+    "health": 3,
+    "color": "BLACK",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 3
+      }
+    ],
+    "description": "ETB: ฮีโร่ฝ่ายเราสละ HP 3 หน่วย",
+    "descriptionEn": "ETB: Your hero pays 3 HP.",
+    "colors": [
+      "BLACK"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "baseArmor": 0,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#bb88ed",
+      "bgGradient": "linear-gradient(155deg,#101018,#351432)"
+    }
+  }
+]

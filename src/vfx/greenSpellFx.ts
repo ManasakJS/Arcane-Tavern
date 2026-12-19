@@ -15,6 +15,7 @@ type GreenAnchors = Pick<SpellAnchors,'hero'|'board'|'deck'|'draw'|'target'> & {
 };
 
 const kinds: Readonly<Record<string,GreenKind>> = {
+  'ccr-green-112':'sting','ccr-green-148':'stampede','ccr-green-086':'hunt','glo-ctl-grn-08':'web','ccr-green-123':'tiger','ccr-green-126':'meat',
   'dec13-green-005':'spore','dec13-green-006':'hunt','dec13-green-007':'meat',
   'dec13-green-008':'tiger','dec13-green-009':'stampede',[HYDRA_GOD_SANCTUARY]:'sanctuary',
   'dec13-green-020':'sting','dec13-green-022':'web','glo-ctl-grn-12':'fertilizer',
@@ -56,6 +57,13 @@ export function planGreenSpell(event:GreenEvent, a:GreenAnchors, batch:readonly 
   let family:SpellCue['kind']='growth', signature:SpellCue['signature']='bloom';
   if(kind==='spore'||kind==='web'||kind==='sting'){
     at=target?.kind==='MINION'?a.target(target):null;
+    if(event.cardId==='glo-ctl-grn-08'){
+      art.marks=resolved.flatMap(e=>{
+        if(e.type!=='STATUS_APPLIED'||e.status!=='bleeding'||e.sourcePlayerId!==event.playerId)return [];
+        const p=a.target(e.target);return p?[{at:p}]:[];
+      });
+      at=art.marks[0]?.at??row??hero;
+    }
     from=hero??row;
     family=kind==='sting'?'bolt':'veil';
     signature=kind==='sting'?'impact':'bind';

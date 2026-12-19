@@ -1,0 +1,407 @@
+[
+  {
+    "id": "ccr-black-021",
+    "name": "สัปเร่อดูแลสุสาน",
+    "nameEn": "Cemetery Caretaker",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Corpsecraft (4): เรียกโครงกระดูกสุสาน 1 ตัว (ครั้งเดียว)",
+    "descriptionEn": "Corpsecraft (4): Summon one Graveyard Skeleton (once).",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#b183f2,#161326)"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "corpsecraft",
+      "name": "Corpsecraft (4)",
+      "description": "เลือกนำการ์ดจากสุสานออกจากเกมเพื่อเรียกโครงกระดูกสุสาน 1 ตัว",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": false,
+      "corpsecraft": 4,
+      "usesPerInstance": 1,
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec12-black-002",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "ccr-black-058",
+    "name": "นักประดิษฐ์หุ่นเชิดโครงกระดูก",
+    "nameEn": "Skeleton Marionettist",
+    "cost": 5,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Corpsecraft (2): เรียกโครงกระดูกสุสาน 1 ตัว (ไม่จำกัดครั้ง)",
+    "descriptionEn": "Corpsecraft (2): Summon one Graveyard Skeleton (unlimited).",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#b183f2,#161326)"
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "corpsecraft",
+      "name": "Corpsecraft (2)",
+      "description": "เลือกนำการ์ดจากสุสานออกจากเกมเพื่อเรียกโครงกระดูกสุสาน 1 ตัว",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": false,
+      "corpsecraft": 2,
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec12-black-002",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "ccr-black-074",
+    "name": "ธนาคารกระดูก",
+    "nameEn": "Bank of Bones",
+    "cost": 2,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BONE_BANK"
+      }
+    ],
+    "description": "นำการ์ดโครงกระดูกในสุสานเรา 1–3 ใบออกจากเกม รับทรัพยากรม่วงใบละ 1 ถ้าครบ 3 ใบ รับเพิ่ม 1",
+    "descriptionEn": "Exile 1–3 Skeleton cards from your graveyard. Gain one Corpse per card and one extra if you chose three.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#b183f2,#161326)"
+    }
+  },
+  {
+    "id": "ccr-black-086",
+    "name": "พิธีฝังเป็น",
+    "nameEn": "Burial Rite",
+    "cost": 4,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BATCH_NINE_HAND",
+        "mode": "BURY_SOUL"
+      }
+    ],
+    "description": "ส่งการ์ด Soul Harvest 1 ใบจากมือลงสุสานเรา แล้วสุ่มย้ายการ์ดจากสุสานคู่ต่อสู้มาสุสานเราสูงสุด 3 ใบ",
+    "descriptionEn": "Bury one Soul Harvest card from hand, then move up to three random cards from the opposing graveyard to yours.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#b183f2,#161326)"
+    }
+  },
+  {
+    "id": "ccr-yellow-055",
+    "name": "พลเป่าแตรศึก",
+    "nameEn": "Battle Trumpeter",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "squire_token",
+        "count": 2
+      }
+    ],
+    "description": "สึกหรอ (0/−1) • ETB: เพิ่มทหารฝึกหัด 2 ใบขึ้นมือ",
+    "descriptionEn": "Wear (0/−1). ETB: Add two Squires to your hand.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "squire",
+      "accentColor": "#ffdf77",
+      "bgGradient": "linear-gradient(145deg,#ffdf77,#161326)"
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    }
+  },
+  {
+    "id": "ccr-yellow-056",
+    "name": "ผู้บัญชาการแนวรับ",
+    "nameEn": "Defensive Commander",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "สึกหรอ (−1/−1) • เมื่อสั่งบล็อก ตัวอื่นที่บล็อกพร้อมมันได้ +0/+1 จนจบเทิร์น",
+    "descriptionEn": "Wear (−1/−1). When it blocks, each other creature declared as a blocker gains +0/+1 this turn.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "gold",
+      "emblem": "squire",
+      "accentColor": "#ffdf77",
+      "bgGradient": "linear-gradient(145deg,#ffdf77,#161326)"
+    },
+    "attack": 3,
+    "health": 7,
+    "baseArmor": 0,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "coBlockHealth": 1
+  },
+  {
+    "id": "ccr-green-070",
+    "name": "สัญชาตญาณเอาชีวิตรอด",
+    "nameEn": "Survival Instinct",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 3
+      },
+      {
+        "type": "GUARD_NEXT_SLEEP"
+      }
+    ],
+    "description": "ให้ครีเชอร์ฝ่ายเรา 1 ตัว +0/+3 จนจบเทิร์น และไม่ติด Sleep จากการเปลี่ยนช่วงเวลาครั้งถัดไป (ไม่ทับซ้อน)",
+    "descriptionEn": "Give a friendly creature +0/+3 this turn. It ignores Sleep from the next day/night transition (does not stack).",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#79d99b",
+      "bgGradient": "linear-gradient(145deg,#79d99b,#161326)"
+    }
+  },
+  {
+    "id": "ccr-green-085",
+    "name": "กรงเล็บจากไฮดร้า",
+    "nameEn": "Claws of the Hydra",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "HYDRA_GRAVE_DAMAGE",
+        "mode": "BLEED"
+      }
+    ],
+    "description": "เลือกนำไฮดร้าจากสุสานเราออกจากเกมสูงสุด 6 ใบ ต่อใบ มอบ Bleeding 1 แก่ครีเชอร์ศัตรูแบบสุ่ม ใช้ค่า ATK ของใบนั้นเป็นดาเมจ",
+    "descriptionEn": "Exile up to six Hydras from your graveyard. Each gives a random enemy creature one Bleeding, with damage equal to that Hydra’s printed ATK.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#79d99b",
+      "bgGradient": "linear-gradient(145deg,#79d99b,#161326)"
+    }
+  },
+  {
+    "id": "ccr-blue-088",
+    "name": "ลูกเล่นพลังอาร์เคน",
+    "nameEn": "Arcane Mana Sleight",
+    "cost": 5,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BATCH_NINE_HAND",
+        "mode": "BLUE_REPRICE"
+      }
+    ],
+    "description": "เลือกการ์ดมานาฟ้าล้วนในมือ 1 ใบ ลดค่าร่ายฟ้า 3 ถาวร แล้วสุ่มเพิ่มค่าร่ายฟ้า 3 ให้การ์ดใบอื่นในมือ",
+    "descriptionEn": "Reduce one chosen mono-blue card’s blue cost by 3 permanently. Then add 3 blue cost to a random other card in hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#80d5ff",
+      "bgGradient": "linear-gradient(145deg,#80d5ff,#161326)"
+    }
+  },
+  {
+    "id": "ccr-blue-112",
+    "name": "ปราชญ์คลื่นอาร์เคน",
+    "nameEn": "Arcane Wave Sage",
+    "cost": 8,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SWAP_TWO_HEALTH"
+      }
+    ],
+    "description": "ETB: เลือกครีเชอร์ 2 ตัวจากฝั่งใดก็ได้ แล้วสลับ HP ปัจจุบันกัน (เลือก Legendary ไม่ได้)",
+    "descriptionEn": "ETB: Choose two non-Legendary creatures from either side and swap their current HP.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#80d5ff",
+      "bgGradient": "linear-gradient(145deg,#80d5ff,#161326)"
+    },
+    "attack": 4,
+    "health": 11,
+    "baseArmor": 0
+  }
+]

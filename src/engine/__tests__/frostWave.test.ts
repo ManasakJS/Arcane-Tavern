@@ -232,7 +232,7 @@ describe('water and frost card mechanics',()=>{
     expect(p.manaPool.BLUE).toBe(4);
     expect(p.frostStoneReward).toBeUndefined();
   });
-  it.each([[10,6,0],[11,6,6],[18,0,14],[19,14,14],[20,8,0]])('row %s adds the exact blade payload to own graveyard', (n,ice,water)=>{
+  it.each([[10,6,0],[11,6,6],[18,0,14],[19,14,14],[20,0,0]])('row %s adds the exact blade payload to own graveyard', (n,ice,water)=>{
     const s=fixture(n);s.players.ai.board.fill(null);s.players.ai.graveyard=[];s.players.player.graveyard=[];execute(n,s);
     expect(s.players.player.graveyard.filter(c=>c.cardId===F)).toHaveLength(ice);
     expect(s.players.player.graveyard.filter(c=>c.cardId===W)).toHaveLength(water);
@@ -306,7 +306,7 @@ describe('water and frost card mechanics',()=>{
     expect(r.state.players.ai.board[0]?.instanceId).toBe(legend.instanceId);
     expect(r.state.players.ai.board[1]).toBeNull();expect(r.state.players.player.board[0]).toBeNull();
   });
-  it('Frostwater Knife Master (dec13-frost-020) triggers ETB through dispatchAction(PLAY_CARD)', () => {
+  it('Frostwater Knife Master (dec13-frost-020) saves its knife effect for the Tap ability', () => {
     const s = fixture(20);
     s.players.player.board.fill(null);
     s.players.ai.board.fill(null);
@@ -321,10 +321,11 @@ describe('water and frost card mechanics',()=>{
     const handId = s.players.player.hand[0].instanceId;
 
     const res = dispatchAction(s, { type: 'PLAY_CARD', playerId: 'player', instanceId: handId, slotIndex: 0 });
-    expect(res.events.some(e => e.type === 'BATTLECRY_TRIGGERED' && e.cardId === id(20))).toBe(true);
-    expect(res.state.players.player.graveyard.filter(c => c.cardId === F)).toHaveLength(8);
-    expect(res.state.players.ai.board[0]?.health).toBe(3);
-    expect(res.state.players.ai.board[0]?.statuses.freeze).toBeGreaterThanOrEqual(1);
-    expect(res.state.players.ai.board[2]).toBeNull();
+    expect(res.events.some(e => e.type === 'BATTLECRY_TRIGGERED' && e.cardId === id(20))).toBe(false);
+    expect(res.state.players.player.graveyard.filter(c => c.cardId === F)).toHaveLength(0);
+    expect(res.state.players.ai.board[0]?.health).toBe(5);
+    expect(res.state.players.ai.board[0]?.statuses.freeze).toBe(0);
+    expect(res.state.players.ai.board[2]?.health).toBe(2);
+    expect(res.state.players.player.board[0]).toMatchObject({attack:8,health:3});
   });
 });

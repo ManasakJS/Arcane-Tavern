@@ -1,3 +1,10 @@
+import {isBatchTwentyTwoHand,LEECH_SUMMON} from './batchTwentyTwo';
+import {salvageCandidates} from './salvage';
+import {manaCapFor} from './mana';
+import {isFifteenRend} from './batchFifteen';
+import {deckOrderCards,isDeckOrder,orderKind,scoutModes} from './refreshChoices';
+import {CITADEL_SLOT_PREFIX,citadelSealSlots} from './citadelOrders';
+import {batchNineGraveCards,batchNineHandCards,isBatchNineHand,printedCost} from './batchNineChoices';
 import {chooseNightmare} from './nightmare';
 import {timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,getEmberSpiritFuel} from './redEmber';
@@ -16,7 +23,7 @@ import type { BotReplayProfile } from './botReplayProfile';
 import { presetPlayAdjustment, presetSacrificeBonus, presetWetTargetGain } from './botPresetPlans';
 import { grayPlayAdjustment } from './grayBotStrategy';
 import { pickGrayMode } from './grayModeChoice';
-import {pickLeviathanPair} from './glojoConfirmed';
+import {chooseLeviathanMask} from './glojoConfirmed';
 import { isFrozen } from './types';
 import { getBoardKeepChoiceCandidates, getHydraGraveChoiceCandidates } from './reducer';
 import { hasHydraName } from './effects';
@@ -296,7 +303,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
   }
 
   const allCandidates = [...candidateSet].filter(
-    (c) => ai.maxManaPool[c] < MAX_MANA_PER_COLOR,
+    (c) => ai.maxManaPool[c] < manaCapFor(ai,c),
   );
   const candidates =
     allCandidates.length > 0
@@ -318,10 +325,10 @@ function pickTurnManaColor(state: GameState): ManaColor {
 
     const totalGain = gain + fieldBonusFor(color);
     const simPool = cloneManaPool(ai.manaPool);
-    simPool[color] = Math.min(MAX_MANA_PER_COLOR, simPool[color] + totalGain);
+    simPool[color] = Math.min(manaCapFor(ai,color), simPool[color] + totalGain);
 
     const nextPool = cloneManaPool(ai.maxManaPool);
-    nextPool[color] = Math.min(MAX_MANA_PER_COLOR, nextPool[color] + gain);
+    nextPool[color] = Math.min(manaCapFor(ai,color), nextPool[color] + gain);
 
     for (const {def, cost, x} of hand) {
       const wasAffordable = canAffordManaCost(ai.manaPool, cost, x);
@@ -350,7 +357,7 @@ function pickTurnManaColor(state: GameState): ManaColor {
         const futurePool = cloneManaPool(nextPool);
         for (const dc of ai.deckColors) {
           if (dc === color || ai.deckColors.length === 1) {
-            futurePool[dc] = Math.min(MAX_MANA_PER_COLOR, futurePool[dc] + nextRoundGain + fieldBonusFor(dc));
+            futurePool[dc] = Math.min(manaCapFor(ai,dc), futurePool[dc] + nextRoundGain + fieldBonusFor(dc));
             break;
           }
         }
@@ -1563,7 +1570,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
   // Preserve tactical priority tiers, but vary the order of spells within a tier.
   const playable = shuffleWithRng(getPlayableCards(state, 'ai'), aiDecisionSeed(state)).items;
   const playableInstants = playable.filter(
-    (c) => c.def.type === 'INSTANT' && !c.def.multiCreatureTargets && !c.def.cleanseModes,
+    (c) => (c.def.type === 'INSTANT' || c.def.alsoCombatTricks) && !c.def.multiCreatureTargets && !c.def.cleanseModes,
   );
 
   // Only spend combat mana on multi-target cards tied to this fight, rather than
@@ -1883,9 +1890,10 @@ function scoreBoardSlotPair(state: GameState, def: CardDefinition) {
     effect.target === 'SELF_HERO' && (!effect.onlyWithEmptyFriendlyBoard || getBoardMinions(state.players.ai).length === 0))
     .reduce((total, effect) => total + (effect.type === 'GAIN_ARMOR' ? effect.amount : 0), 0);
   const bottomMinAttack = def.boardSlotPair.ownerOrdersBelowDeckMinAttack;
-  return getBoardSlotPairOptions('ai', def.boardSlotPair).map((pair) => {
+  return getBoardSlotPairOptions('ai', def.boardSlotPair, state).map((pair) => {
     const targets = new Set(getBoardSlotPairTargets(state, pair, def.boardSlotPair).map((target) => target.instanceId));
     let score = grantArmor;
+    if (def.boardSlotPair?.scope==='TAPPED_FIELD') score+=pair.side==='ai'?6:-6;
     for (const side of ['player', 'ai'] as const) {
       for (const minion of getBoardMinions(state.players[side])) {
         if (!targets.has(minion.instanceId)) continue;
@@ -2160,6 +2168,9 @@ function scoreMainPhaseCard(
         break;
       }
       case 'DRAW_CARDS':
+        if (eff.minMaxMana && ai.maxManaPool[eff.minMaxMana.color] < eff.minMaxMana.amount) break;
+        score += 10;
+        break;
       case 'X_DRAW': {
         score += 10;
         break;
@@ -2610,7 +2621,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       instanceId: abilityInfo.instanceId,
       abilityId: abilityInfo.ability.id,
       ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
-      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:pickLeviathanPair(state.players.ai.hand)} : (abilityInfo.def.whiteAurelia||abilityInfo.def.id===EMBER_EMPEROR) ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
+      ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:chooseLeviathanMask(state.players.ai.hand,state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)??undefined)} : (abilityInfo.def.whiteAurelia||abilityInfo.def.id===EMBER_EMPEROR) ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
       ...(best.target ? { target: best.target } : {}),
     };
     if (best.score>=150)return [{action,score:best.score}];
@@ -2728,13 +2739,60 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    const p=state.pendingBoardKeepChoice;
+    if(isBatchTwentyTwoHand(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
+    if(p.outcome==='LEECH_BREED_MODE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[state.players.ai.hero.hp>16&&getFreeBoardSlots(state.players.ai).length>=2?LEECH_SUMMON:p.eligibleInstanceIds![0]!]};
+    if(p.outcome==='PANSA_MODE'){
+      const ids=p.eligibleInstanceIds??[];
+      const chosen=['pansa-resource','pansa-exile'].find(id=>ids.includes(id))??'pansa-stop';
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[chosen]};
+    }
+    if(p.outcome==='PANSA_EXILE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',
+      instanceIds:state.players.ai.graveyard.slice(0,p.limit).map(c=>c.instanceId)};
+    if(p.outcome==='ANIMAL_GRAVE'||p.outcome==='CARRION_RAT')
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
+    if(p.outcome==='GRAVE_OFFERING'||p.outcome==='HEROIC_DISCOUNT')
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
+    if(isDeckOrder(p.outcome)){
+      const cards=deckOrderCards(p.privateCards??[],p.outcome);
+      const chosen=p.outcome==='DECK_SEVEN'?cards.slice(0,3):[cards.find(c=>orderKind(c)==='CREATURE'),cards.find(c=>orderKind(c)==='SPELL')].filter(c=>c!==undefined);
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:chosen.map(c=>c.instanceId)};
+    }
+    if(p.outcome==='SCOUT_MODE'||p.outcome==='SCOUT_RESULT')
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:p.outcome==='SCOUT_MODE'?[scoutModes[1]]:[]};
+    if(p.outcome==='NATURE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai','NATURE').slice(0,1).map(c=>c.instanceId)};
+    if(p.outcome==='GRAVE_MARK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>b.attack-a.attack).slice(0,1).map(m=>m.instanceId)};
+    if(p.outcome==='CITADEL_LOCK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:citadelSealSlots(state,'ai').slice(0,2).map(s=>CITADEL_SLOT_PREFIX+s)};
+    if(p.outcome==='CITADEL_TRIBUTE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(b)-printedCost(a)).slice(0,2).map(c=>c.instanceId)};
+    if(p.outcome==='INFECTION_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,8).map(c=>c.instanceId)};
+    if(p.outcome==='ABYSSAL_STRIKE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getBoardKeepChoiceCandidates(state,'ai').slice(0,1).map(m=>m.instanceId)};
+    if(p.outcome==='BONE_ARMOR')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,12).map(c=>c.instanceId)};
+    if(isFifteenRend(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
+    if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'||p.outcome==='GOLEM'||p.outcome==='CORPSE_RECAST'){
+      const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));
+      const picks:string[]=[];
+      let total=0;
+      for(const c of cards){
+        if(p.outcome!=='BONE_BANK'&&!printedCost(c))continue;
+        picks.push(c.instanceId);total+=printedCost(c);
+        if(p.outcome==='BONE_BANK'?picks.length===3:total>=(p.graveCost??0))break;
+      }
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:picks};
+    }
+    if(p.outcome==='SWAP_TWO_HEALTH'){
+      const candidates=getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>
+        (a.ownerId==='ai'?a.health:-a.health)-(b.ownerId==='ai'?b.health:-b.health));
+      const ally=candidates.find(m=>m.ownerId==='ai');
+      const foe=candidates.find(m=>m.ownerId==='player');
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(ally&&foe?[ally,foe]:candidates.slice(0,2)).map(m=>m.instanceId)};
+    }
     if (state.pendingBoardKeepChoice.outcome==='HYDRA_GRAVE') {
       const candidates=getHydraGraveChoiceCandidates(state,'ai');
       const enemies=getBoardMinions(state.players.player).map(m=>getEffectiveCreatureStats(state,m));
       const effect=findCardDef(state.pendingBoardKeepChoice.casterCardId??'')?.effects.find(e=>e.type==='HYDRA_GRAVE_DAMAGE');
       const health=enemies.map(m=>Math.max(0,m.health+m.armor));
       const useful=effect?.mode==='BOARD' ? Math.max(0,...health) : health.reduce((sum,h)=>sum+h,0);
-      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:candidates.slice(0,useful).map(c=>c.instanceId)};
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:candidates.slice(0,Math.min(useful,p.limit)).map(c=>c.instanceId)};
     }
     if (state.pendingBoardKeepChoice.outcome==='EXCALIBUR_CHOICE') {
       const value = (m:MinionInstance) => getCreatureValueScore(state,m);
@@ -2806,7 +2864,8 @@ export function computeNextAiAction(
       return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0] ?? '',instanceIds:ids};
     }
     const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
-    const hand = state.players.ai.hand.filter(card => !training || canChooseForgeDrill(card));
+    const hand = isBatchNineHand(state.pendingDrawHandChoice.destination)?batchNineHandCards(state,'ai',state.pendingDrawHandChoice.destination):state.players.ai.hand.filter(card => (!training || canChooseForgeDrill(card)) &&
+      (state.pendingDrawHandChoice?.destination!=='BURY_CREATURE'||findCardDef(card.cardId)?.type==='CREATURE'));
     const availableMana = getTotalAvailableMana(state.players.ai);
     // Discard expensive cards; when training, prefer an affordable Creature that survives the penalty.
     const score = (card: CardInstance) => {
@@ -2830,6 +2889,13 @@ export function computeNextAiAction(
   if (isGrayAfk(state,'ai')) {
     return state.activePlayer === 'ai' && (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2')
       ? {type:'END_TURN',playerId:'ai'} : null;
+  }
+  if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
+    for(const chest of state.salvageChests??[]){
+      const candidates=salvageCandidates(state,'ai',chest);
+      if(candidates.length&&(chest.remaining<=4||candidates.length>=2))
+        return {type:'RECOVER_SALVAGE',playerId:'ai',chestId:chest.id,instanceIds:candidates.map(m=>m.instanceId)};
+    }
   }
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
 

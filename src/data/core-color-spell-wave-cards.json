@@ -1,0 +1,149 @@
+[
+  {
+    "id": "ccr-yellow-029",
+    "name": "ยุทโธปกรณ์ โล่",
+    "nameEn": "Armament: Shield",
+    "color": "YELLOW",
+    "cost": 1,
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 4
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +0/+4 ถาวร",
+    "descriptionEn": "Give a friendly creature +0/+4 permanently.",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e8bd6a",
+      "bgGradient": "linear-gradient(150deg,#101018,#423730)"
+    }
+  },
+  {
+    "id": "ccr-green-030",
+    "name": "พละกำลังแห่งพงไพร",
+    "nameEn": "Woodland Might",
+    "color": "GREEN",
+    "cost": 1,
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 2,
+        "health": 0
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +2/+0 จนจบเทิร์น",
+    "descriptionEn": "Give a friendly creature +2/+0 until end of turn.",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#8ad45e",
+      "bgGradient": "linear-gradient(150deg,#101018,#23482f)"
+    }
+  },
+  {
+    "id": "ccr-blue-043",
+    "name": "ค้นหาของใต้มหาสมุทร",
+    "nameEn": "Search Beneath the Sea",
+    "color": "BLUE",
+    "cost": 4,
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 2,
+        "fromBottom": true
+      }
+    ],
+    "description": "จั่วการ์ดจากก้นเด็ค 2 ใบ",
+    "descriptionEn": "Draw 2 cards from the bottom of your deck.",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#76d5f6",
+      "bgGradient": "linear-gradient(150deg,#101018,#1a3c61)"
+    }
+  },
+  {
+    "id": "ccr-black-029",
+    "name": "เลือดแลกเลือด",
+    "nameEn": "Blood for Blood",
+    "color": "BLACK",
+    "cost": 3,
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 3
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 3
+      }
+    ],
+    "description": "ฮีโร่ฝ่ายเราสละ HP 3 หน่วย แล้วสร้างความเสียหาย 3 แก่ครีเชอร์ฝ่ายตรงข้าม 1 ตัว",
+    "descriptionEn": "Your hero pays 3 HP. Deal 3 damage to an enemy creature.",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#e768a8",
+      "bgGradient": "linear-gradient(150deg,#101018,#4b1734)"
+    }
+  }
+]

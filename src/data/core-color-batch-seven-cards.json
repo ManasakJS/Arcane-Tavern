@@ -1,0 +1,382 @@
+[
+  {
+    "id": "ccr-yellow-057",
+    "name": "นายกองยุทธการ",
+    "nameEn": "Rallying Captain",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "description": "สึกหรอ −1/−1 · ETB: เลือก Untap ครีเชอร์ฝ่ายเราที่ Tap อยู่สูงสุด 2 ตัว",
+    "descriptionEn": "Wear −1/−1. ETB: Untap up to two tapped friendly creatures.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edbd66",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "creatureTargetFilter": {
+      "tapped": true
+    },
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "UNTAP_MINION"
+        }
+      ]
+    },
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-yellow-074",
+    "name": "คำสั่งสวนกลับ",
+    "nameEn": "Counterstroke Order",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "COUNTERSTROKE_BLOCKERS"
+      }
+    ],
+    "description": "Combat Tricks: ตัวบล็อกฝ่ายเราที่ประกาศแล้วทั้งหมดได้ +2/+0 และ First Strike จนจบการต่อสู้นี้",
+    "descriptionEn": "Combat Tricks: Your declared blockers gain +2/+0 and First Strike for this combat.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edbd66",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "ccr-green-074",
+    "name": "ผลผลิตอุดมสมบูรณ์",
+    "nameEn": "Bountiful Harvest",
+    "cost": 5,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "FIELD",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุกครั้งที่ครีเชอร์ที่ใช้มานาเขียวตายครบ 3 ตัวขณะ Field นี้อยู่ รับทรัพยากรเขียว 3 และ Food จากป่า 1 ใบแบบสุ่ม",
+    "descriptionEn": "While this Field is active, for every 3 creatures that cost Green mana that die, gain 3 Green resources and a random wild Food.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    },
+    "fieldBiome": "STONE",
+    "harvestGreenDeaths": true
+  },
+  {
+    "id": "ccr-green-078",
+    "name": "ดมกลิ่นหาร่องรอย",
+    "nameEn": "Follow the Scent",
+    "cost": 4,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCENT_COST_TO_THIRD"
+      }
+    ],
+    "description": "เลือกค่าร่าย 0–12 จากนั้นสุ่มการ์ดในเด็คหนึ่งใบที่ค่าร่ายตรงกัน ย้ายไปเป็นใบที่ 3 จากบนสุด (ถ้าเด็คสั้นกว่านั้น ให้วางล่างสุด)",
+    "descriptionEn": "Choose a cost from 0 to 12. Move a random matching card in your deck to third from the top, or the bottom if the deck is shorter.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    },
+    "boardSlotPair": {
+      "scope": "DECK_COST_LABEL",
+      "effects": []
+    }
+  },
+  {
+    "id": "ccr-blue-035",
+    "name": "น้ำแข็งกัด",
+    "nameEn": "Frostbite",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "TRIGGER_WET_FREEZE_TARGET"
+      }
+    ],
+    "description": "กระตุ้น Wet และ Freeze ที่ติดอยู่บนครีเชอร์เป้าหมาย 1 ตัวทันที",
+    "descriptionEn": "Immediately trigger the existing Wet and Freeze on a target creature.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-040",
+    "name": "ขยายขอบเขตมหาสมุทร",
+    "nameEn": "Expand the Ocean",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 1
+      }
+    ],
+    "description": "เพิ่ม Max Mana ฟ้า 1 หน่วย",
+    "descriptionEn": "Gain 1 maximum Blue mana.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-098",
+    "name": "ตะขอเกี่ยวลงน้ำ",
+    "nameEn": "Undertow Hook",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "armor": 0,
+        "anyEmptySlot": true
+      },
+      {
+        "type": "REDUCE_TARGET_HEALTH",
+        "amount": 2
+      },
+      {
+        "type": "TRIGGER_WET_FREEZE_TARGET",
+        "requireBoth": true
+      }
+    ],
+    "description": "ย้ายครีเชอร์ศัตรูที่ไม่ใช่ Legendary ไปช่องว่างในฝั่งเดิม แล้วมอบ −0/−2 ถาวร ถ้าติดทั้ง Wet และ Freeze ให้กระตุ้นทั้งสองสถานะหลังย้าย",
+    "descriptionEn": "Move a non-Legendary enemy creature to an empty slot on its side and give it −0/−2 permanently. If it has both Wet and Freeze, trigger both after moving.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true
+    }
+  },
+  {
+    "id": "ccr-blue-128",
+    "name": "ขโมยคัมภีร์อาร์เคน",
+    "nameEn": "Steal the Arcane Tome",
+    "cost": 7,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 7
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 4
+      },
+      {
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "ccr-blue-141",
+        "count": 1
+      }
+    ],
+    "description": "เพิ่ม Max Mana ฟ้า 4 หน่วย แล้วสับนักเรียนอาร์เคนเกรด F 1 ใบเข้าเด็คเรา",
+    "descriptionEn": "Gain 4 maximum Blue mana, then shuffle one F-Grade Arcane Student into your deck.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-141",
+    "name": "นักเรียนอาร์เคนเกรด F",
+    "nameEn": "F-Grade Arcane Student",
+    "cost": 0,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อจั่ว: ลด Max Mana ฟ้า 8 หน่วย แล้วลงสนามทันที ถ้าไม่มีช่องว่างให้ส่งลงสุสาน",
+    "descriptionEn": "When drawn, lose 8 maximum Blue mana. Play this immediately, or send it to the graveyard if there is no open slot.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "autoCastOnDraw": true,
+    "attack": 0,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-black-041",
+    "name": "ฝังทั้งเป็น",
+    "nameEn": "Buried Alive",
+    "cost": 4,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BURY_HAND_CREATURE"
+      }
+    ],
+    "description": "เลือกครีเชอร์ในมือเรา 1 ใบส่งลงสุสาน แล้วเพิ่มโครงกระดูกสุสานอีก 3 ใบลงสุสาน",
+    "descriptionEn": "Send a creature card from your hand to the graveyard, then add three Graveyard Skeletons to your graveyard.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    }
+  }
+]

@@ -1,3 +1,4 @@
+import { drawHeroicKnightOath, HEROIC_KNIGHT_DURATION, HEROIC_KNIGHT_ID, knightOathLayout } from '@/vfx/heroicKnightOath';
 import {drawRoyal,type RoyalFx} from './skeletonKingFx';
 import {TIME_DRAGON} from './grayTimeIds';
 import {drawStar,STARS_ID,type Star} from '@/vfx/sevenFallingStars';
@@ -54,7 +55,7 @@ import { ERESA_DAY, ERESA_NIGHT } from '@/engine/glojoConfirmed';
 
 type SummonFx = {
   instanceId: string; side: PlayerId; slot: number; queuedAt: number;
-  summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey; greenScene?:GreenLegendaryClip; frostScene?:FrostLegendaryClip; edenScene?:string;
+  summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey; greenScene?:GreenLegendaryClip; frostScene?:FrostLegendaryClip; edenScene?:string; knightOath?:boolean;
   particles: ReturnType<typeof legendaryParticles>; startedAt?: number; at?: Point;
 };
 
@@ -141,6 +142,7 @@ export function VfxCanvas() {
       if(high&&hand.some(card=>card.cardId===LEDGER_ID))warmSevenCities(true);
       const inspectedId=state.practiceCardId ?? state.inspectedCard?.cardId ?? state.hoveredCard?.cardId;
       if(!inspectedId||!hand.some(card=>card.cardId===inspectedId))return;
+      if(inspectedId===HEROIC_KNIGHT_ID)prepareLegendaryImage(getLegendarySummonArtwork(inspectedId));
       warmLegendaryIntro(inspectedId,high);
       warmGreenSpell(inspectedId,!high);
       warmGreenLegendary(greenLegendaryCardClip(inspectedId),high);
@@ -378,6 +380,7 @@ export function VfxCanvas() {
         const manorScene=event.cardId===EVANGELINE_HUMAN?'eva-summon-day':event.cardId===EVANGELINE_VAMPIRE?'eva-summon-night':event.cardId===ROTTEN_BLOOD_QUEEN?'queen-summon':undefined;
         if(manorScene&&!reduceMotion?.matches)warmPurpleNative(manorScene,narrativeWantsHD());
         summonFx.push({ instanceId: event.instanceId, side: event.playerId,manorScene,greenScene,frostScene,edenScene,
+          knightOath: event.cardId === HEROIC_KNIGHT_ID,
           slot: event.slotIndex ?? event.boardIndex, summon,
           image: reduceMotion?.matches ? undefined : prepareLegendaryImage(summon.url),
           particles: legendaryParticles(event.id), queuedAt: performance.now() });
@@ -514,8 +517,8 @@ export function VfxCanvas() {
           }
           if (!fx.at || fx.startedAt === undefined) continue;
           const age = (nowMs - fx.startedAt) / 1000;
-          const long=fx.manorScene?purpleNativeDuration(fx.manorScene,LEGENDARY_SUMMON_DURATION*1000)/1000:
-            fx.edenScene?Math.max(LEGENDARY_SUMMON_DURATION,edenLegendaryDuration(fx.edenScene,0)/1000):LEGENDARY_SUMMON_DURATION;
+          const long=fx.knightOath?HEROIC_KNIGHT_DURATION:fx.manorScene?purpleNativeDuration(fx.manorScene,LEGENDARY_SUMMON_DURATION*1000)/1000:
+            fx.edenScene?Math.max(LEGENDARY_SUMMON_DURATION,edenLegendaryDuration(fx.edenScene,0)/1000):(fx.summon.duration??LEGENDARY_SUMMON_DURATION);
           if (age >= (reduceMotion?.matches ? .45 : long)) {
             summonFx.splice(i, 1);
             continue;
@@ -527,6 +530,12 @@ export function VfxCanvas() {
             if(drawPurpleNative(ctx,fx.manorScene,age*1000,{x,y},{width:w,height:h},narrativeWantsHD(),Boolean(reduceMotion?.matches)))continue;
           }
           const reduce=Boolean(reduceMotion?.matches);
+          if(fx.knightOath&&!reduce){
+            const compact=compactSpellFx||qualityRef.current==='low';
+            const {x,y,scale}=knightOathLayout(fx.at,viewportW,viewportH,compact);
+            drawHeroicKnightOath(ctx,age,x,y,scale,fx.image,compact);
+            continue;
+          }
           const greenDrawn=Boolean(fx.greenScene&&!reduce&&drawGreenLegendary(ctx,fx.greenScene,age*1000,fx.at,
             viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.92,900),Math.min(viewportH*.76,620)));
           const frostDrawn=Boolean(fx.frostScene&&!reduce&&drawFrostLegendary(ctx,fx.frostScene,age*1000,fx.at,
@@ -534,7 +543,8 @@ export function VfxCanvas() {
           const edenDrawn=Boolean(fx.edenScene&&!reduce&&drawEdenLegendary(ctx,fx.edenScene,age*1000,fx.at,
             viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.95,900),Math.min(viewportH*.77,620)));
           const summonQuality=(fx.greenScene||fx.frostScene||fx.edenScene)&&!narrativeWantsHD()?'low':qualityRef.current;
-          drawLegendarySummon(ctx, fx.summon, fx.image, fx.particles, fx.at, age, viewportW, viewportH,
+          const summonAge=!reduce&&fx.summon.duration?age*LEGENDARY_SUMMON_DURATION/fx.summon.duration:age;
+          drawLegendarySummon(ctx, fx.summon, fx.image, fx.particles, fx.at, summonAge, viewportW, viewportH,
             summonQuality, reduce,greenDrawn||frostDrawn||edenDrawn);
         }
         for (let i = shifts.length - 1; i >= 0; i--) {

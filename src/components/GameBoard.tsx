@@ -1,3 +1,4 @@
+import {FreeCargoReturn} from './SalvageControls';
 import {TimeBellReadout} from './TimeWaveReadouts';
 import {TIME_BANK,TIME_DRAGON} from './grayTimeIds';
 import {TimeCastPicker} from './TimeCastPicker';
@@ -113,6 +114,7 @@ export const GameBoard: React.FC = () => {
   const cancelXPicker = useGameStore((s) => s.cancelXPicker);
   const openGraveyard = useGameStore((s) => s.openGraveyard);
   const closeGraveyard = useGameStore((s) => s.closeGraveyard);
+  const castSoulHarvest = useGameStore((s) => s.castSoulHarvest);
   const sendEmote = useGameStore((s) => s.sendEmote);
   const enterCombat = useGameStore((s) => s.enterCombat);
   const attackWithAll = useGameStore((s) => s.attackWithAll);
@@ -1000,6 +1002,7 @@ export const GameBoard: React.FC = () => {
                   }`
             } ${!is3DHybridActive ? '' : useSideHud ? 'px-2 py-1' : 'max-h-[600px] px-4 py-2'}`}
           >
+            <FreeCargoReturn state={state}/>
             {!is3DHybridActive && (
               <>
                 <div aria-hidden="true" className="tavern-arena-engraving" />
@@ -1411,6 +1414,7 @@ export const GameBoard: React.FC = () => {
               />
             ) : <CardView
               cardId={hoveredCard.cardId}
+              infectionProgress={hoveredHandInstance?hoveredHandInstance.infection??0:undefined}
               paintedFrame
               size="lg"
               readOnlyPreview
@@ -1508,13 +1512,14 @@ export const GameBoard: React.FC = () => {
 
       <GraveyardModal
         playerId={graveyardModalPlayer}
-        gameState={state}
+        gameState={gameState ?? state}
         onClose={closeGraveyard}
+        onSoulHarvest={isAnimating ? undefined : castSoulHarvest}
       />
 
       {gameState?.phase === 'PLAYING' && gameState.pendingBoardKeepChoice &&
         (!isAnimating || displayState?.pendingBoardKeepChoice?.sourceInstanceId === gameState.pendingBoardKeepChoice.sourceInstanceId) && (
-        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}`} state={gameState} />
+        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}:${gameState.pendingBoardKeepChoice.pansaMask??0}`} state={gameState} />
       )}
       {gameState?.phase === 'PLAYING' && gameState.pendingDrawHandChoice &&
         (!isAnimating || displayState?.pendingDrawHandChoice?.sourceInstanceId === gameState.pendingDrawHandChoice.sourceInstanceId) && (

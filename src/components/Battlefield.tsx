@@ -1,3 +1,4 @@
+import {DiveSlotButton,SalvageChestSlot} from './SalvageControls';
 import { isFrozen } from '@/engine/types';
 import arenaDividerUrl from '@/assets/mtga/arena-divider.svg';
 import { useLocale } from '../i18n/Locale';
@@ -455,7 +456,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
           const isFlank = isFlankSlot(idx);
           const isCenter = isCenterSlot(idx);
           const isTitanLocked = board.some(creature => creature?.titanLockedSlot === idx);
-          const isCenterLocked = isTitanLocked || (isCenter && gameState.players[ownerId].centerLockedThroughTurn !== undefined);
+          const isCitadelLocked=gameState.players[ownerId].slotLockedThroughTurn?.[idx]!==undefined;
+          const isCenterLocked = isTitanLocked || isCitadelLocked || (isCenter && gameState.players[ownerId].centerLockedThroughTurn !== undefined);
           const isDragHoveredEmpty =
             !isCenterLocked &&
             isPlayerRow &&
@@ -513,6 +515,13 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
             ? 'phone-board-slot relative w-full aspect-[3/4] min-w-0 rounded-lg flex items-center justify-center transition-all duration-150'
             : 'relative w-[86px] sm:w-[96px] h-[106px] sm:h-[114px] rounded-2xl flex items-center justify-center transition-all duration-150';
 
+          const chest=gameState.salvageChests?.find(c=>c.ownerId===ownerId&&c.slotIndex===idx);
+          if(chest)return <SalvageChestSlot key={idx} state={gameState} chest={chest} style={slotStyle} className={slotPadBase}/>;
+          if(minion?.diveState&&!(minion.cardId==='ccr-blue-115'&&gameState.turnStep==='DECLARE_BLOCKERS'))return <div key={idx} className={slotPadBase+' relative border border-cyan-500/60 bg-cyan-950/85'} style={slotStyle}
+             title={getCardDef(minion.cardId).name} data-testid="submerged-creature">
+             <span className="px-0.5 text-center text-[8px] leading-tight font-bold text-cyan-100">{minion.diveState.level==='ABYSSAL'?'Abyssal':'Deep Dive'}</span>
+             <DiveSlotButton state={gameState} minion={minion}/>
+          </div>;
           if (minion) {
             const effective = getEffectiveCreatureStats(gameState, minion);
             const cardDef = getCardDef(minion.cardId);
@@ -703,6 +712,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                       }`
                 }
               >
+                {cardDef.diveOptions?.length?<DiveSlotButton state={gameState} minion={minion}/>:null}
                 {isSlotPickable&&<button
                   type="button"
                   aria-label={t(`สลับกับช่อง ${idx+1}`,`Swap with slot ${idx+1}`)}
@@ -869,7 +879,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               {/* Subtle Flank / Center Rune Badge */}
               {isCenterLocked ? (
                 <span role="status" className="rounded border border-cyan-300/70 bg-sky-950/90 px-1 text-center text-[9px] font-bold text-cyan-100">
-                  {isTitanLocked ? t('ไททันล็อกช่องนี้', 'TITAN LOCKED') : t('ช่องกลางปิดชั่วคราว', 'CENTER LOCKED')}
+                  {isTitanLocked ? t('ไททันล็อกช่องนี้', 'TITAN LOCKED') : isCitadelLocked?t('ช่องถูกล็อกชั่วคราว','SLOT SEALED'):t('ช่องกลางปิดชั่วคราว', 'CENTER LOCKED')}
                 </span>
               ) : isDragHoveredEmpty ? (
                 <div className="flex flex-col items-center gap-0.5 pointer-events-none text-emerald-200">

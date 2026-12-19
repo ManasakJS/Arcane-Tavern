@@ -36,11 +36,19 @@ export function withInstanceManaCost(
   emberFuel=0,
 ):CardDefinition{
   const price=instanceManaCost(def,instance,state,ownerId);
-  return state&&ownerId&&instance?emberPrice(price,def,state,ownerId,emberFuel):price;
+  if(!state||!ownerId||!instance)return price;
+  const quoted=emberPrice(price,def,state,ownerId,emberFuel);
+  const yellow=quoted.manaCost.colored.YELLOW??0;
+  const personal=Math.min(yellow,Math.max(0,quoted.cost-1),instance.monumentYellowDiscount??0);
+  const discount=personal + Math.min(yellow-personal,state.players[ownerId].imperialDiscounts?.[0]??0);
+  if(!discount)return quoted;
+  const colored={...quoted.manaCost.colored};
+  if(yellow>discount)colored.YELLOW=yellow-discount;else delete colored.YELLOW;
+  return {...quoted,cost:quoted.cost-discount,manaCost:{...quoted.manaCost,colored}};
 }
 export function instanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX'>,
+  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -51,6 +59,11 @@ export function instanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  if(def.id==='ccr-blue-058'&&instance.reservedWaterHeal!==undefined){
+    const amount=instance.reservedWaterHeal;
+    return {...def,effects:amount>0?[{type:'HEAL_HERO',amount}]:[],
+      description:`ฟื้น HP ฮีโร่เรา ${amount} หน่วย`,descriptionEn:`Heal your hero for ${amount} HP.`};
+  }
   if(def.id==='dec13-time-013'&&instance.timeReturnX!==undefined)return {...def,cost:0,manaCost:{colored:{},generic:0},maxManaX:undefined};
   if (state && instance.frostFreeCastTurn === state.turnNumber) return {...def,cost:0,manaCost:{colored:{},generic:0}};
   if (def.id==='dec13-midas-003' && instance.midasGauntletBonus) {
@@ -69,7 +82,12 @@ export function instanceManaCost(
     return {...def,cost,manaCost:{colored:{BLACK:cost},generic:0}};
   }
   const pip=instance.fixedManaPip;
-  if(pip)return {...def,cost:1,manaCost:pip==='GENERIC'?{colored:{},generic:1}:{colored:{[pip]:1},generic:0}};
+  if(pip) {
+    const tax=Math.max(0,-(instance.coloredManaDiscount?.BLACK??0));
+    const colored:Partial<Record<ManaColor,number>>=pip==='GENERIC'?{}:{[pip]:1};
+    if(tax)colored.BLACK=(colored.BLACK??0)+tax;
+    return {...def,cost:1+tax,manaCost:{colored,generic:pip==='GENERIC'?1:0}};
+  }
   const historyDiscount = def.historyBlueDiscount === 'OWN_BLUE_SPENT' && ownerId
     ? state?.players[ownerId].blueManaSpent ?? 0
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
@@ -213,9 +231,10 @@ export function getMaxAffordableX(pool: ManaPool, cost: ManaCost): number {
   }
 
   const maxAfterGeneric = Math.max(0, remainingTotal - Math.max(0, cost.generic));
+  const limit=cost.maxX??Infinity;
   return cost.xColor
-    ? Math.min(maxAfterGeneric, pool[cost.xColor] - (cost.colored[cost.xColor] ?? 0))
-    : maxAfterGeneric;
+    ? Math.min(limit,maxAfterGeneric,pool[cost.xColor] - (cost.colored[cost.xColor] ?? 0))
+    : Math.min(limit,maxAfterGeneric);
 }
 
 export interface AutoTapResult {
@@ -315,12 +334,15 @@ export function spendManaAutoTap(
  * - Resets tappedLands, manaPickedThisTurn, and resourceUsesThisTurn
  * - Untaps all creatures & active Field, clears summoning sickness, resets activatedUsedThisTurn
  */
+export function manaCapFor(player:Pick<PlayerState,'blueManaCapBonus'>,color:ManaColor) {
+  return MAX_MANA_PER_COLOR+(color==='BLUE'?(player.blueManaCapBonus??0):0);
+}
 export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
   const refilledPool = createEmptyManaPool();
   const cappedMax = createEmptyManaPool();
 
   for (const color of MANA_COLOR_ORDER) {
-    const val = Math.min(MAX_MANA_PER_COLOR, Math.max(0, player.maxManaPool[color] ?? 0));
+    const val = Math.min(manaCapFor(player,color), Math.max(0, player.maxManaPool[color] ?? 0));
     cappedMax[color] = val;
     refilledPool[color] = val;
   }
@@ -363,7 +385,7 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
             tempKeywords: [...m.tempKeywords],
             statuses: { ...m.statuses },
             combatWear: m.combatWear ? { ...m.combatWear } : undefined,
-            tapped: (m.skipUntapOwnerTurns ?? 0) > 0,
+            tapped: m.diveState?.dueAfter!==undefined || (m.skipUntapOwnerTurns ?? 0) > 0,
             skipUntapOwnerTurns: m.skipUntapOwnerTurns && m.skipUntapOwnerTurns > 0 ? m.skipUntapOwnerTurns - 1 : undefined,
             summoningSickness: false,
             activatedUsedThisTurn: false,

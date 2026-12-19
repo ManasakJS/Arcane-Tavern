@@ -33,6 +33,8 @@ describe('GLOJO cards are castable in the integrated engine',()=>{
     const s=makeState();
     if (card.graveResourceCost) s.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
     s.players.player.hand=[{instanceId:'card-to-test',cardId:id}];
+    if(card.effects.some(e=>e.type==='MIDAS_REDEPLOY'))
+      placeMinionInSlot(s,'player',getCardDef('dawn_squire'),'second-relocate',4);
     if(card.effects.some(e=>e.type==='HYDRA_GRAVE_DAMAGE'))
       s.players.player.graveyard=[{instanceId:'candidate-hydra',cardId:'dec11-grn-hydra-one-head'}];
     let target:TargetRef|undefined;

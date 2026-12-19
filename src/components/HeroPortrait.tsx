@@ -105,6 +105,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
 
   const hasPoison = hero.statuses.poison > 0;
   const hasBleeding = hero.statuses.bleeding > 0;
+  const bloodMarks=hero.statuses.bloodMark??0;
   const hasLaceration = hero.statuses.laceration > 0;
   const hasBurn = hero.statuses.burn > 0;
   const hasWet = hero.statuses.wet > 0;
@@ -206,7 +207,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           )}
 
           {/* Hero Status Pills */}
-          {(hasPoison || hasBleeding || hasLaceration || hasBurn || hasWet || hasFreeze) && (
+          {(hasPoison || hasBleeding || hasLaceration || hasBurn || hasWet || hasFreeze || bloodMarks>0) && (
             <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">
               {hasPoison && (
                 <span
@@ -226,6 +227,8 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                   {hero.statuses.bleeding}
                 </span>
               )}
+              {bloodMarks>0&&<span title={t(`ตราโลหิต ${bloodMarks}`,`Blood Mark: ${bloodMarks}`)}
+                className="px-1 rounded-full bg-fuchsia-950 border border-fuchsia-400 text-fuchsia-200 text-[9px] font-bold">🩸{bloodMarks}</span>}
               {hasLaceration && (
                 <span
                   title={t(`ฉีกขาด (Laceration) ${hero.statuses.laceration}`, `Laceration: ${hero.statuses.laceration}`)}

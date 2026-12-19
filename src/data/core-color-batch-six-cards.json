@@ -1,0 +1,382 @@
+[
+  {
+    "id": "ccr-yellow-078",
+    "name": "เปิดประตูเมือง",
+    "nameEn": "Open the City Gate",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "UNTAP_CHOSEN_FIELD"
+      }
+    ],
+    "description": "เลือก Field ที่ Tap อยู่ 1 ใบ แล้ว Untap การ์ดใบนั้น",
+    "descriptionEn": "Choose a tapped Field and untap it.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edbd66",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "boardSlotPair": {
+      "scope": "TAPPED_FIELD",
+      "effects": []
+    }
+  },
+  {
+    "id": "ccr-yellow-111",
+    "name": "บัญชีรายชื่อกำลังพล",
+    "nameEn": "Muster Roll",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_MATCHING_DECK",
+        "count": 4,
+        "maxCost": 1,
+        "cardTypes": [
+          "CREATURE"
+        ],
+        "discount": {
+          "color": "YELLOW",
+          "amount": 1
+        }
+      }
+    ],
+    "description": "จั่วครีเชอร์ค่าร่ายต่ำกว่า 2 จากเด็คสูงสุด 4 ใบ แล้วลดค่าร่ายมานาเหลืองของการ์ดที่จั่ว 1 หน่วยถาวร",
+    "descriptionEn": "Draw up to 4 creatures costing less than 2. Each costs 1 less Yellow mana permanently.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edbd66",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    }
+  },
+  {
+    "id": "ccr-green-040",
+    "name": "กลิ่นอายของธรรมชาติ",
+    "nameEn": "Scent of Nature",
+    "cost": 2,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_WILD_FOOD",
+        "count": 2
+      }
+    ],
+    "description": "สุ่มรับ Food จากป่า 2 ใบขึ้นมือ",
+    "descriptionEn": "Add 2 random wild Food cards to your hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-green-147",
+    "name": "ภูเขารวมตัวของเหล่าสัตว์",
+    "nameEn": "Mount of the Wild Gathering",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GREEN_GATHERING"
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 3
+      }
+    ],
+    "description": "สุ่มครีเชอร์ร่ายเขียวล้วนจำนวน 4 ใบต่อระดับ Common, Rare และ Epic สับเข้าเด็ค แล้วจั่ว 3 ใบ",
+    "descriptionEn": "Shuffle 4 random mono-Green creatures of each rarity (Common, Rare and Epic) into your deck, then draw 3.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-blue-041",
+    "name": "กระแสน้ำช่วยลดแรง",
+    "nameEn": "Effortless Current",
+    "cost": 2,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DISCOUNT_RANDOM_HAND_COLOR",
+        "color": "BLUE",
+        "amount": 1,
+        "count": 2
+      }
+    ],
+    "description": "สุ่มลดค่าร่ายมานาฟ้า 1 หน่วยให้การ์ดบนมือที่ยังมีค่าร่ายฟ้าสูงสุด 2 ใบ",
+    "descriptionEn": "Reduce the Blue cost of up to two random cards in hand that still cost Blue mana by 1.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-049",
+    "name": "ตั้งท่าร่ายรำเหมันต์",
+    "nameEn": "Frost Dance Stance",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 1
+      }
+    ],
+    "description": "รับมีดน้ำแข็งบิน 1 ใบขึ้นมือ • Combo: รวมกับตั้งท่าร่ายรำวารีเมื่ออยู่บนมือพร้อมกัน",
+    "descriptionEn": "Add one Flying Frost Knife to your hand. Combo: merges with Water Dance Stance when both are in hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-050",
+    "name": "ตั้งท่าร่ายรำวารี",
+    "nameEn": "Water Dance Stance",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 1
+      }
+    ],
+    "description": "รับมีดน้ำบิน 1 ใบขึ้นมือ • Combo: รวมกับตั้งท่าร่ายรำเหมันต์เมื่ออยู่บนมือพร้อมกัน",
+    "descriptionEn": "Add one Water Blade to your hand. Combo: merges with Frost Dance Stance when both are in hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-056",
+    "name": "ผสานร่ายรำสองสำนัก",
+    "nameEn": "Twin Academy Dance",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 2
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 2
+      }
+    ],
+    "description": "รับมีดน้ำแข็งบิน 2 ใบ และมีดน้ำบิน 2 ใบขึ้นมือ",
+    "descriptionEn": "Add two Flying Frost Knives and two Water Blades to your hand.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-095",
+    "name": "มวลพลังย้อนคืน",
+    "nameEn": "Returning Tide of Blades",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RETURN_NAMED_GRAVE_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 3
+      },
+      {
+        "type": "RETURN_NAMED_GRAVE_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 3
+      }
+    ],
+    "description": "นำมีดน้ำบินและมีดน้ำแข็งบินจากสุสานเรากลับขึ้นมืออย่างละสูงสุด 3 ใบ",
+    "descriptionEn": "Return up to three Water Blades and three Flying Frost Knives from your graveyard to your hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-black-087",
+    "name": "เงินผี",
+    "nameEn": "Coins for the Dead",
+    "cost": 4,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TAX_OWN_GRAVE_CREATURES",
+        "amount": 1
+      }
+    ],
+    "description": "เพิ่มค่าร่ายมานาม่วง 1 ให้ครีเชอร์ทุกใบที่อยู่ในสุสานเราในขณะร่าย",
+    "descriptionEn": "Add 1 Black mana to the casting cost of every creature card currently in your graveyard.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    }
+  }
+]

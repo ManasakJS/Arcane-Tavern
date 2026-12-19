@@ -1,3 +1,6 @@
+import {FLYING_FISH} from './batchSeventeen';
+import {surfaceDive} from './salvage';
+import {freezeFromStingray} from './salvage';
 import {emberBurnExtra,emberEndCombat} from './redEmber';
 import {markMidasRaidKill} from './midasRaid';
 import {midasCombatDamageBonus} from './midasSupport';
@@ -96,6 +99,10 @@ export function applyOnDamageStatuses(
     if (amt && amt > 0) {
       applyStatus(draft, sourcePlayerId, target, key, amt, events, hpDamageDealt);
     }
+  }
+  if(!overflow){
+    if(sourceMinion.schoolBladeWater)applyStatus(draft,sourcePlayerId,target,'wet',2,events);
+    if(sourceMinion.schoolBladeIce)applyStatus(draft,sourcePlayerId,target,'freeze',1,events);
   }
   if(def)emberBurnExtra(draft,sourcePlayerId,def.id,events,before);
 }
@@ -356,11 +363,13 @@ function resolveStrikeStep(
 
     recordHealing(blk,dealt);
     if (dealt > 0) {
+      if(att.health>0)att.survivedCombatHpDamage=true;
       if (hasKeyword(blk, 'DEATHTOUCH', draft)) {
         markMidasRaidKill(draft,defendingPlayer,blk.cardId,att);
         deathtouchMarked.add(att.instanceId);
       }
       applyOnDamageStatuses(draft, defendingPlayer, blk, attTarget, dealt, events);
+      freezeFromStingray(draft,blk,att,dealt,events);
       if (blockerHadLifelink) {
         lifelinkGain[defendingPlayer] +=
           dealt + getNightDrainBonus(draft, defendingPlayer, findCardDef(blk.cardId));
@@ -432,6 +441,9 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
   }
   if (draft.phase === 'PLAYING') {
     const activePlayer = draft.activePlayer;
+    const blockingFish=new Set(Object.values(draft.combat?.blockers??{}).flat());
+    for(const f of getBoardMinions(draft.players[draft.combat?.defendingPlayer??getOpponentId(activePlayer)]))
+      if(f.cardId===FLYING_FISH&&f.diveState?.level==='ABYSSAL'&&blockingFish.has(f.instanceId))surfaceDive(draft,f,events,true);
     for (const player of Object.values(draft.players)) {
       for (const minion of [...getBoardMinions(player), ...player.phasedOut.map((entry) => entry.minion)]) {
         if (minion.timedArmor?.some(layer => layer.expiresAfterCombat)) {
@@ -440,6 +452,11 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
           const remaining = minion.timedArmor.filter(layer => !layer.expiresAfterCombat);
           if (remaining.length) minion.timedArmor = remaining;
           else delete minion.timedArmor;
+        }
+        if (minion.counterstrokeAttack !== undefined) {
+          minion.attack=Math.max(0,minion.attack-minion.counterstrokeAttack);
+          minion.tempAttackBonus-=minion.counterstrokeAttack;
+          delete minion.counterstrokeAttack;
         }
         if (!minion.combatHealthBonus) continue;
         minion.maxHealth = Math.max(1, minion.maxHealth - minion.combatHealthBonus);
@@ -874,6 +891,15 @@ export function handleConfirmBlockers(
   for (const list of Object.values(combat.blockers)) {
     for (const blkId of list) {
       assignedBlockerIds.add(blkId);
+    }
+  }
+  for(const sourceId of assignedBlockerIds){
+    const source=findMinionOnBoard(draft,sourceId)?.minion;
+    const def=source&&findCardDef(source.cardId);
+    if(!def?.coBlockHealth)continue;
+    for(const blockId of assignedBlockerIds){
+      const ally=blockId!==sourceId?findMinionOnBoard(draft,blockId)?.minion:undefined;
+      if(ally)buffCreature(draft,ally,0,def.coBlockHealth,true,undefined,events);
     }
   }
   for (const blkId of assignedBlockerIds) {

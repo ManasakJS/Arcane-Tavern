@@ -1,5 +1,5 @@
 import {FROST_AVATAR_RITUAL,FROST_ICE_KNIFE,getFrostAvatarOptions} from '@/engine/frostWave';
-import { isLeviathanPair,LEVIATHAN_ID,LEVIATHAN_PIECES } from '@/engine/glojoConfirmed';
+import { canUseLeviathanMask,leviathanQuota,LEVIATHAN_ID,LEVIATHAN_PIECES } from '@/engine/glojoConfirmed';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -96,14 +96,16 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   const { locale, t } = useLocale();
   const printed = picker?.mode === 'PLAY_CARD' ? getCardDef(picker.cardId) : undefined;
   const minX = printed?.xMustUseAllOf && picker ? picker.maxX : printed ? getMinimumX(printed.manaCost) : 0;
+  const leviathanSource=picker?.cardId===LEVIATHAN_ID?gameState.players.player.board.find(m=>m?.instanceId===picker.instanceId)??undefined:undefined;
+  const leviathanCount=leviathanQuota(leviathanSource);
   const [xValue, setXValue] = useState<number>(1);
   const [avatarCount,setAvatarCount] = useState(1);
 
   useEffect(() => {
     if (!picker) return;
     setAvatarCount(1);
-    setXValue((getCardDef(picker.cardId).whiteAurelia||picker.cardId===LEVIATHAN_ID)?0:Math.max(minX,picker.maxX>=1?1:0));
-  }, [picker, minX]);
+    setXValue(picker.cardId===LEVIATHAN_ID&&leviathanCount===4?15:(getCardDef(picker.cardId).whiteAurelia||picker.cardId===LEVIATHAN_ID)?0:Math.max(minX,picker.maxX>=1?1:0));
+  }, [picker, minX, leviathanCount]);
 
   useEffect(() => {
     if (!picker) return;
@@ -111,13 +113,13 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       if (e.key === 'Escape') {
         onCancel();
       } else if (e.key === 'Enter' && picker.mode !== 'ABILITY_PAYMENT' && picker.cardId!==FROST_AVATAR_RITUAL) {
-        if(picker.cardId===LEVIATHAN_ID && !isLeviathanPair(xValue))return;
+        if(picker.cardId===LEVIATHAN_ID && !canUseLeviathanMask(xValue,leviathanSource))return;
         if (xValue >= Math.max(minX,getCardDef(picker.cardId).whiteAurelia?1:0) && xValue <= picker.maxX) onConfirm(xValue);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [picker, onCancel, onConfirm, xValue, minX]);
+  }, [picker, onCancel, onConfirm, xValue, minX, leviathanSource]);
 
   const hand = gameState.players.player.hand;
   const cardDef = useMemo(() => {
@@ -206,12 +208,12 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
   if (cardDef.id===LEVIATHAN_ID && picker.mode==='ACTIVATE_ABILITY') {
     return <div role="dialog" aria-modal="true" aria-label={t('เลือกคอมโบเลวีอาธาน','Choose Leviathan spells')} className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4">
       <div className="tavern-dialog w-full max-w-md rounded-2xl p-5 space-y-3">
-        <h2>{t('เลือกการ์ดเลวีอาธาน 2 ใบ','Choose two different Leviathan spells')}</h2>
+        <h2>{t(`เลือกเวทเลวีอาธาน ${leviathanCount} ใบ`,`Choose ${leviathanCount} Leviathan spell(s)`)} · {t('มานาฟ้า','Blue mana')} {leviathanCount===4?0:leviathanCount===2?4:8}</h2>
         {LEVIATHAN_PIECES.map((id,i)=><button key={id} type="button" aria-pressed={Boolean(xValue&(1<<i))}
-         disabled={isLeviathanPair(xValue)&&!(xValue&(1<<i))} onClick={()=>setXValue(xValue^(1<<i))}
+         disabled={leviathanCount===4||canUseLeviathanMask(xValue,leviathanSource)&&!(xValue&(1<<i))} onClick={()=>setXValue(xValue^(1<<i))}
          className="block w-full rounded border p-2 text-left aria-pressed:bg-cyan-900 disabled:opacity-40">{cardText(locale,getCardDef(id)).name}</button>)}
         <button type="button" onClick={onCancel}>{t('ยกเลิก','Cancel')}</button>{' '}
-        <button type="button" disabled={!isLeviathanPair(xValue)} onClick={()=>onConfirm(xValue)} className="rounded bg-cyan-400 px-3 py-2 text-black disabled:opacity-40">{t('ยืนยัน','Confirm')}</button>
+        <button type="button" disabled={!canUseLeviathanMask(xValue,leviathanSource)} onClick={()=>onConfirm(xValue)} className="rounded bg-cyan-400 px-3 py-2 text-black disabled:opacity-40">{t('ยืนยัน','Confirm')}</button>
       </div>
     </div>;
   }

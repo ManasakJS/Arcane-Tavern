@@ -34,6 +34,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   for (const seat of seats) {
     const side = state.players[seat];
     side.hero.hp = card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING')?15:(card.whiteHeroHpBelow!==undefined?card.whiteHeroHpBelow-1:24);
+    if(card.id==='ccr-green-149')side.graveyard=Array.from({length:24},(_,i)=>({instanceId:seat+'-animal-grave-'+i,cardId:'ccr-green-023'}));
+    if(card.id==='ccr-black-040')side.graveyard=[{instanceId:seat+'-rat-meal',cardId:'dawn_squire'}];
     if(card.graveyardCardX)side.graveyard=Array.from({length:6},(_,i)=>({instanceId:seat+'-purple-grave-'+i,cardId:card.graveyardCardX!}));
     side.manaPool = createEmptyManaPool();
     for (const color of Object.keys(side.manaPool) as Array<keyof typeof side.manaPool>) {
@@ -49,7 +51,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
       const hp = slotIndex === 1 ? 4 : 2;
       board[slotIndex] = {
         instanceId: `${seat}-fixture-${slotIndex}`,
-        cardId: card.creatureTargetFilter?.requiredCardId ?? (card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : card.creatureTargetFilter?.requiredNameIncludes==='เต้าหู้' ? 'dec11-white-057' : card.creatureTargetFilter?.requiredNameIncludes==='คฤหาสน์แวมไพร์' ? 'dec12-black-044' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin'),
+        cardId: card.creatureTargetFilter?.requiredCardId ?? (card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : card.id==='ccr-green-124' ? 'glo-grn-007' : card.creatureTargetFilter?.requiredNameIncludes==='เต้าหู้' ? 'dec11-white-057' : card.creatureTargetFilter?.requiredNameIncludes==='คฤหาสน์แวมไพร์' ? 'dec12-black-044' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin'),
         ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
         armor: armored ? 2 : 0, keywords: card.multiCreatureTargets?.coordinatedClash ? ['FLYING'] : ['FLYING','REACH','WALL','HASTE','FIRST_STRIKE','LIFELINK'], tempAttackBonus: 0, tempHealthBonus: 0,
         tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: card.creatureTargetFilter?.minStatusStacks?.status==='wet' ? card.creatureTargetFilter.minStatusStacks.amount : 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
@@ -74,6 +76,29 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if (card.graveResourceCost) state.players.player.resources[card.graveResourceCost.color] = card.graveResourceCost.amount;
   if(card.id==='dec13-frost-016')state.players.player.resources.BLUE=6;
   state.players.player.hand = [{instanceId: 'cast-expansion', cardId: card.id}];
+  if(['ccr-blue-096','ccr-blue-097','ccr-blue-103'].includes(card.id)){
+    const fuel=card.id==='ccr-blue-096'?['dec11-blue-046']:card.id==='ccr-blue-097'?['dec13-frost-021']:['dec11-blue-046','dec13-frost-021'];
+    for(const cardId of fuel)for(let i=0;i<6;i++)state.players.player.hand.push({cardId,instanceId:`audit-${cardId}-${i}`});
+  }
+
+  if(card.id==='ccr-green-118'){
+    state.players.player.graveyard=Array.from({length:8},(_,i)=>({cardId:'ccr-green-023',instanceId:'infection-fuel-'+i}));
+    state.players.player.hand.push({cardId:'ccr-green-084',instanceId:'infection-audit-target'});
+  }
+  if(card.id==='ccr-blue-140')state.players.player.graveyard=Array.from({length:14},(_,i)=>({
+    cardId:i<7?'dec11-blue-046':'dec13-frost-021',instanceId:'rending-knife-'+i}));
+  if(card.id==='ccr-blue-084')state.players.player.hand.push(
+    {cardId:'dec11-blue-046',instanceId:'rain-water-a'},
+    {cardId:'dec11-blue-046',instanceId:'rain-water-b'},
+    {cardId:'dec13-frost-021',instanceId:'rain-ice-a'},
+  );
+  if(card.id==='ccr-black-074') state.players.player.graveyard.push({cardId:'dec12-black-002',instanceId:'fixture-bone'});
+  if(card.id==='ccr-green-112')state.players.player.hand.push({cardId:'dec13-ember-005',instanceId:'ape-animal'});
+  if(card.id==='ccr-black-084')state.players.player.hand.push(
+    {cardId:'vampire_initiate',instanceId:'hatch-v1'},{cardId:'dec12-black-007',instanceId:'hatch-v2'});
+  if(card.id==='ccr-black-086') state.players.player.hand.push({cardId:'core-refresh-blk-077',instanceId:'fixture-soul'});
+  if(card.id==='ccr-blue-088') state.players.player.hand.push({cardId:'ccr-blue-112',instanceId:'fixture-blue'});
+  if(card.id==='ccr-black-041')state.players.player.hand.push({cardId:'dawn_squire',instanceId:'bury-fixture'});
   if(card.id==='dec13-eden-005')state.players.player.hand.push(...Array.from({length:4},(_,i)=>({instanceId:'eden-pot-tofu-'+i,cardId:'dec11-white-057'})));
   if(card.id==='dec13-midas-012')state.players.player.field={
     cardId:'dec13-midas-013',instanceId:'midas-fixture-field',ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false,
@@ -102,6 +127,7 @@ function play(card: CardDefinition, state: GameState) {
   let slotIndex: number | undefined;
   const xValue = card.id==='dec13-time-002'?3:card.id==='dec13-time-010'?5:card.manaCost.hasX || card.maxManaX ? 3 : undefined;
   const timeMode=card.id==='dec13-time-002'?'HEADS':card.id==='dec13-time-012'?'OVER':undefined;
+  if (card.boardSlotPair?.scope==='TAPPED_FIELD') state.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
   const check = canPlayCard(state, 'player', instanceId, xValue);
   if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
   const targets = card.multiCreatureTargets ? getMultiCreatureSelections(state, 'player', instanceId).sort((a,b)=>b.length-a.length)[0] : undefined;
@@ -118,10 +144,18 @@ function play(card: CardDefinition, state: GameState) {
   const action: GameAction = {
     type: 'PLAY_CARD', playerId: 'player', instanceId, slotIndex, target, targets, xValue, timeMode,
     ...(card.cleanseModes?.[0] ? {castMode: card.cleanseModes[0].status} : {}),
-    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair)[0]} : {}),
+    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair, state)[0]} : {}),
   };
   const begun=dispatchAction(state,action);
   const pending=begun.state.pendingBoardKeepChoice;
+  if(pending?.outcome==='APE_BLOW_HAND'||pending?.outcome==='LEECH_BREED_HAND'){
+    const paid=resolveMandatoryChoiceOnTimeout(begun.state);
+    if(paid.state.pendingBoardKeepChoice?.outcome==='LEECH_BREED_MODE'){
+      const delivered=resolveMandatoryChoiceOnTimeout(paid.state);
+      return {state:delivered.state,events:[...begun.events,...paid.events,...delivered.events]};
+    }
+    return {state:paid.state,events:[...begun.events,...paid.events]};
+  }
   if (pending?.outcome==='HYDRA_GRAVE') {
     const resolved=dispatchAction(begun.state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:(pending.eligibleInstanceIds??[]).slice(0,2)});
     return {state:resolved.state,events:[...begun.events,...resolved.events]};
@@ -140,6 +174,7 @@ function anchorsFor(state: GameState, mirrored: boolean): SpellAnchors {
   return {
     hero: side => ({ x: side === 'player' ? 680 : 82, y: side === 'player' ? 510 : 72 }),
     board: side => ({ ...anchor(side, 3), width }),
+    slot: (side,index)=>anchor(side,index),
     flanks: side => [0, 6].map(slot => ({ ...anchor(side, slot), width: 92 })),
     owner: ref => ref.kind === 'HERO' ? ref.playerId : (() => {
       const m = minions.find(m => m.instanceId === ref.instanceId);
@@ -171,7 +206,7 @@ function validateDraw(cues: ReturnType<typeof planSpellShowcase>) {
   expect(drawingCalls).toBeGreaterThan(0);
 }
 
-const reviewed = getAllCards().filter(c => !c.retired && (c.type==='INSTANT' || c.type==='SORCERY'));
+const reviewed = getAllCards().filter(c => !c.retired && !c.graveyardOnly && (c.type==='INSTANT' || c.type==='SORCERY'));
 
 describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s', (_id, card) => {
   it('legally casts and renders from its actual event, for both PvP views and both FX settings', () => {
@@ -195,7 +230,18 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         expect(cast).toBeDefined();
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
-        let out = planSpellShowcase(card, cast, anchors);
+        const freshSummon=['ccr-black-036','ccr-black-038','ccr-black-080','ccr-black-081'].includes(card.id);
+        let out = planSpellShowcase(card, cast, anchors, (freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084'].includes(card.id)) ? events : []);
+        if(freshSummon){
+          const placed=events.flatMap(e=>e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId?[e]:[]);
+          expect(out).toHaveLength(1+placed.length);
+          expect(placed.every((e,i)=>out[i+1].at.x===anchors.slot!(e.playerId,e.slotIndex)!.x)).toBe(true);
+        }
+        if(card.id==='ccr-blue-084'){
+          expect(out.filter(e=>e.kind==='bolt')).toHaveLength(3);
+          expect(out.map(e=>e.motif)).toEqual(['water','water','frost']);
+        }
+        if(card.id==='ccr-yellow-078') expect(events.some(e=>e.type==='FIELD_UNTAPPED' && e.ownerId===(mirrored?'ai':'player'))).toBe(true);
         if (card.id === GRAY_CLAW_ID) {
           expect(out).toEqual([]);
           const advanced = structuredClone(played.state);

@@ -18,10 +18,10 @@ function end(s:GameState,p:PlayerId){
  s.turnStep='MAIN_1';
  return dispatchAction(s,{type:'END_TURN',playerId:p}).state;
 }
-function castField(s:GameState,target:string,p:PlayerId='player'){
+function castField(s:GameState,p:PlayerId='player'){
  const f=s.players[p].field!;
  return dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:p,sourceKind:'FIELD',instanceId:f.instanceId,
-  abilityId:getCardDef(f.cardId).activatedAbility!.id,target:{kind:'MINION',instanceId:target}}).state;
+  abilityId:getCardDef(f.cardId).activatedAbility!.id}).state;
 }
 const unit=()=>getCardDef('glo-grn-006');
 describe('GLOJO final yellow and green rulings',()=>{
@@ -66,30 +66,26 @@ describe('GLOJO final yellow and green rulings',()=>{
   const c=end(b,'ai');
   expect(power(c,'ai',2)).toBe(foe.attack);
  });
- it('Field ETB gives four Fertilizer, Bleeding costs one per valid enemy, and two uses reset on the owner turn',()=>{
+ it('Canopy has no ETB, costs two Fertilizer for a random surfaced foe and resets its use cap',()=>{
   const s=testMatch(canopyField);
-  s.players.player.resources.GREEN=0;
-  const ally=placeMinionInSlot(s,'player',unit(),'ally',1);
+  s.players.player.resources.GREEN=6;
+  placeMinionInSlot(s,'player',unit(),'ally',1);
   placeMinionInSlot(s,'ai',unit(),'foe-a',1);
-  placeMinionInSlot(s,'ai',unit(),'foe-b',2);
+  placeMinionInSlot(s,'ai',unit(),'foe-b',2).diveState={level:'DEEP'};
   const a=play(s);
-  expect(a.players.player.resources.GREEN).toBe(4);
-  expect(a.players.player.hero.maxHp).toBe(s.players.player.hero.maxHp);
-  expect(()=>castField(a,ally.instanceId)).toThrow();
-  const b=castField(a,'foe-a');
-  expect(b.players.player.resources.GREEN).toBe(3);
-  expect(b.players.ai.board[1]!.statuses.bleeding).toBe(1);
-  const c=castField(b,'foe-b');
-  expect(c.players.player.resources.GREEN).toBe(2);
-  expect(c.players.ai.board[2]!.statuses.bleeding).toBe(1);
+  expect(a.players.player.resources.GREEN).toBe(6);
+  const b=castField(a);expect(b.players.player.resources.GREEN).toBe(4);
+  expect(b.players.ai.board[1]!.statuses.bleedingDamage).toEqual([1]);
+  expect(b.players.ai.board[2]!.statuses.bleeding).toBe(0);
+  const c=castField(b);expect(c.players.player.resources.GREEN).toBe(2);
   expect(c.players.ai.hero.statuses.bleeding).toBe(0);
-  expect(()=>castField(c,'foe-b')).toThrow();
+  expect(()=>castField(c)).toThrow();
   const f=c.players.player.field!;
   const mirrored=projectStateForSeat(c,'ai');
   expect(canActivateAbility(mirrored,'ai','FIELD',f.instanceId,getCardDef(f.cardId).activatedAbility!.id).valid).toBe(false);
-  expect(()=>castField(end(c,'player'),'foe-a')).toThrow();
+  expect(()=>castField(end(c,'player'))).toThrow();
   const next=end(end(c,'player'),'ai');
   next.turnStep='MAIN_1';
-  expect(()=>castField(next,'foe-a')).not.toThrow();
+  expect(()=>castField(next)).not.toThrow();
  });
 });

@@ -72,6 +72,8 @@ function rewritePlayerSeatIdentity(playerState: PlayerState, newId: PlayerId): v
     const holders = [playerState.hero, ...playerState.board, ...playerState.phasedOut.map(p => p.minion)];
     for (const m of [...playerState.board, ...playerState.phasedOut.map(p=>p.minion)]) {
       if (m?.darkChainsCasters) m.darkChainsCasters=m.darkChainsCasters.map(flipPlayerId);
+      if (m?.sporeHeartOwners) m.sporeHeartOwners=m.sporeHeartOwners.map(flipPlayerId);
+      if (m?.sporeBloomOwners) m.sporeBloomOwners=m.sporeBloomOwners.map(flipPlayerId);
     }
     for (const holder of holders) if (holder?.statuses.burnStacks) {
       holder.statuses.burnStacks = holder.statuses.burnStacks.map(stack =>
@@ -117,9 +119,15 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     for(const p of Object.values(projected.players)) if(p.whiteZones)
       p.whiteZones=p.whiteZones.map(z=>({...z,caster:flipPlayerId(z.caster)}));
   }
+  if(projected.salvageChests)projected.salvageChests=projected.salvageChests.map(c=>{
+    const mine=c.ownerId===seat;
+    const {source,initial,...publicChest}=c;
+    return {...publicChest,initial,...(mine&&{source}),ownerId:seat==='ai'?flipPlayerId(c.ownerId):c.ownerId};
+  });
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;
+    if(pendingBoard.playerId!==seat)delete pendingBoard.privateCards;
     delete pendingBoard.midasPaidCard;
     delete pendingBoard.midasSpentMana;
     delete pendingBoard.midasCrownPaid;
@@ -180,7 +188,16 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     delete player.scheduledGrayManaTurns;
     delete player.scheduledGrayDragonClaws;
     delete player.exiledCards;
-    for(const card of player.graveyard) delete card.graveyardOriginalOwnerId;
+    for(const card of [...player.hand,...player.deck])delete card.hiddenDeckBloodMarks;
+    if(seat==='ai')for(const m of [...player.board,...player.phasedOut.map(entry=>entry.minion)])
+      if(m?.graveClaimedBy)m.graveClaimedBy=flipPlayerId(m.graveClaimedBy);
+    for (const card of player.graveyard) {
+      const isOwnVisibleGrave = player === projected.players.player;
+      if (!isOwnVisibleGrave || (card.graveyardOriginalOwnerId !== undefined && card.graveyardOriginalOwnerId !== seat)) {
+        delete card.soulHarvestSouls;
+      }
+      delete card.graveyardOriginalOwnerId;
+    }
     for (const entry of player.phasedOut) {
       if (entry.grayTempoSecret) delete entry.grayTempoDueTurn;
     }
@@ -303,6 +320,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         keywords: [...event.keywords],
       };
 
+    case 'FIELD_UNTAPPED': return {...event,ownerId:mapPid(event.ownerId)};
     case 'FIELD_PLAYED':
       return {
         ...event,
@@ -548,7 +566,11 @@ export function remapActionFromClient(action: GameAction, seat: PlayerId): GameA
       if (action.boardSlotPair !== undefined &&
         (!action.boardSlotPair || !['player', 'ai', 'BOTH'].includes(action.boardSlotPair.side) ||
           !Number.isInteger(action.boardSlotPair.startIndex) ||
-          action.boardSlotPair.startIndex < 0 || action.boardSlotPair.startIndex >= MAX_CREATURE_SLOTS)) {
+          action.boardSlotPair.startIndex < 0 ||
+          (action.boardSlotPair.mode !== undefined && action.boardSlotPair.mode !== 'DECK_COST') ||
+          (action.boardSlotPair.mode === 'DECK_COST'
+            ? action.boardSlotPair.startIndex > 12 || action.boardSlotPair.side !== 'player'
+            : action.boardSlotPair.startIndex >= MAX_CREATURE_SLOTS))) {
         throw new Error('Invalid board-slot pair payload');
       }
       // A multi-creature client payload cannot contain hero or private-zone refs.
@@ -565,6 +587,7 @@ export function remapActionFromClient(action: GameAction, seat: PlayerId): GameA
           side: seat === 'ai' && action.boardSlotPair.side !== 'BOTH'
             ? flipPlayerId(action.boardSlotPair.side) : action.boardSlotPair.side,
           startIndex: action.boardSlotPair.startIndex,
+          ...(action.boardSlotPair.mode ? { mode:action.boardSlotPair.mode } : {}),
         } } : {}),
         ...(action.targets !== undefined ? { targets: action.targets.map(({ instanceId }) => ({
           kind: 'MINION' as const, instanceId,

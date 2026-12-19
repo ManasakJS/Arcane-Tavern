@@ -1,3 +1,28 @@
+import coreColorBatchTwentyTwo from '@/data/core-color-batch-twenty-two-cards.json';
+import coreColorBatchTwentyOne from '@/data/core-color-batch-twenty-one-cards.json';
+import coreColorBatchTwenty from '@/data/core-color-batch-twenty-cards.json';
+import coreColorBatchNineteen from '@/data/core-color-batch-nineteen-cards.json';
+import coreColorBatchEighteen from '@/data/core-color-batch-eighteen-cards.json';
+import coreColorBatchSeventeen from '@/data/core-color-batch-seventeen-cards.json';
+import coreColorBatchSixteen from '@/data/core-color-batch-sixteen-cards.json';
+import coreColorBatchFifteen from '@/data/core-color-batch-fifteen-cards.json';
+import coreColorBatchFourteen from '@/data/core-color-batch-fourteen-cards.json';
+import coreColorBatchThirteen from '@/data/core-color-batch-thirteen-cards.json';
+import coreColorBatchTwelve from '@/data/core-color-batch-twelve-cards.json';
+import coreColorBatchEleven from '@/data/core-color-batch-eleven-cards.json';
+import coreColorBatchTenNew from '@/data/core-color-batch-ten-cards.json';
+import coreColorBatchNine from '@/data/core-color-batch-nine-cards.json';
+import coreColorBatchEight from '@/data/core-color-batch-eight-cards.json';
+import coreColorBatchSeven from '@/data/core-color-batch-seven-cards.json';
+import coreColorBatchSix from '@/data/core-color-batch-six-cards.json';
+import coreColorBatchFive from '@/data/core-color-batch-five-cards.json';
+import coreColorBatchFour from '@/data/core-color-batch-four-cards.json';
+import coreColorBatchThree from '@/data/core-color-batch-three-cards.json';
+import coreColorBatchTwo from '@/data/core-color-batch-two-cards.json';
+import coreColorTen from '@/data/core-color-ten-cards.json';
+import coreColorFollowup from '@/data/core-color-followup-cards.json';
+import coreColorSpells from '@/data/core-color-spell-wave-cards.json';
+import soulHarvestCards from '@/data/core-color-soul-harvest-cards.json';
 import timeCards from '@/data/dec13-time-cards.json';
 import emberCards from '@/data/dec13-ember-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
@@ -30,12 +55,12 @@ import {type SpellCue,type SpellAnchors} from '../spellShowcase';
 import {getParticleProfile,particleBeat,particleQuota,newParticleBudget,PARTICLE_HIGH_LIMIT,PARTICLE_COMPACT_LIMIT} from '../spellParticles';
 const anchors:SpellAnchors={hero:s=>({x:s==='player'?120:680,y:s==='player'?390:200}),board:s=>({x:400,y:s==='player'?390:200,width:560}),
  target:()=>({x:615,y:201}),owner:()=> 'ai',flanks:s=>[125,680].map(x=>({x,y:s==='player'?390:200,width:90}))};
-const all=getAllCards().filter(c=>!c.retired&&['INSTANT','SORCERY'].includes(c.type));
+const all=getAllCards().filter(c=>!c.retired&&!c.graveyardOnly&&['INSTANT','SORCERY'].includes(c.type));
 const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef7134',accent:'#ffa863',core:'#ffe8cd',
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
  const removed = [...glojoRetired,...grayRetired,...greenRetired].map(getCardDef).filter(c=>['INSTANT','SORCERY'].includes(c.type)).length;
- expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenWave,...frostWave,...whiteEdenCards,...emberCards,...timeCards].filter(c=>!('retired' in c && c.retired)&&['INSTANT','SORCERY'].includes(c.type)).length);
+ expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenWave,...frostWave,...whiteEdenCards,...emberCards,...timeCards,...soulHarvestCards,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].filter(c=>!('retired' in c && c.retired)&&!('graveyardOnly' in c && c.graveyardOnly)&&['INSTANT','SORCERY'].includes(c.type)).length);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

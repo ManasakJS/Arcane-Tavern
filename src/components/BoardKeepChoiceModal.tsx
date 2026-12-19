@@ -1,3 +1,9 @@
+import {isBatchTwentyTwoHand,leechModeLabels} from '@/engine/batchTwentyTwo';
+import {pansaModeLabels} from '@/engine/pansaGrove';
+import {isFifteenRend} from '@/engine/batchFifteen';
+import {isDeckOrder,orderKind,scoutModes} from '@/engine/refreshChoices';
+import {CITADEL_SLOT_PREFIX,citadelSealSlots} from '@/engine/citadelOrders';
+import {batchNineGraveCards,isBatchNineGrave,printedCost} from '@/engine/batchNineChoices';
 import {getHydraGraveChoiceCandidates} from '../engine/reducer';
 import {EXCALIBUR_WAVE} from '../engine/midasQueen';
 import {MIDAS_REDEPLOY_SLOT,midasRedeployDestinations} from '../engine/midasSupport';
@@ -40,21 +46,38 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const mine = pending.playerId === 'player';
   const {min,max} = getBoardKeepChoiceBounds(state,'player');
   const candidates = mine ? getBoardKeepChoiceCandidates(state,'player') : [];
+  const deckOrder=isDeckOrder(pending.outcome),split=pending.outcome==='DECK_SPLIT';
+  const scoutMode=pending.outcome==='SCOUT_MODE',scoutResult=pending.outcome==='SCOUT_RESULT';
+  const privateCards=mine?pending.privateCards??[]:[];
+  const nature=pending.outcome==='NATURE',golem=pending.outcome==='GOLEM',graveMark=pending.outcome==='GRAVE_MARK';
   const hydra=pending.outcome==='HYDRA_GRAVE';
-  const hydraCards = hydra && mine ? getHydraGraveChoiceCandidates(state,'player') : [];
+  const craft=pending.outcome==='CORPSECRAFT'||golem||pending.outcome==='CORPSE_RECAST';
+  const bank=pending.outcome==='BONE_BANK';
+  const infection=pending.outcome==='INFECTION_GRAVE';
+  const swap=pending.outcome==='SWAP_TWO_HEALTH';
+  const grave=hydra||isBatchNineGrave(pending.outcome);
+  const hydraCards = !mine?[]:hydra?getHydraGraveChoiceCandidates(state,'player'):grave?batchNineGraveCards(state,'player',pending.outcome):[];
+  const total=hydraCards.filter(c=>selected.includes(c.instanceId)).reduce((n,c)=>n+printedCost(c),0);
   const gray=pending.outcome==='GRAY_PHASE_SLOT';
+  const citadelEnemySlots=pending.outcome==='CITADEL_LOCK';
+  const tribute=pending.outcome==='CITADEL_TRIBUTE';
+  const fort=pending.outcome==='CITADEL_FORT';
+  const reserve=pending.outcome==='CITADEL_RESERVE';
   const midasSlot=pending.outcome==='MIDAS_REDEPLOY_SLOT';
   const midasPair=pending.outcome==='MIDAS_REDEPLOY_PAIR';
   const village=pending.outcome==='MIDAS_VILLAGE_EXILE';
-  const slots=pending.outcome==='WHITE_BOUNDARY_SLOT'||gray||midasSlot;
-  const selectable=gray?grayFreeReturnSlots(state,'player'):midasSlot?midasRedeployDestinations(state,'player'):state.players.player.board.map((_,i)=>i);
-  const slotPrefix=gray?GRAY_SLOT_PREFIX:midasSlot?MIDAS_REDEPLOY_SLOT:'white-slot-';
+  const slots=pending.outcome==='WHITE_BOUNDARY_SLOT'||gray||midasSlot||citadelEnemySlots;
+  const slotBoard=state.players[citadelEnemySlots?'ai':'player'].board;
+  const selectable=citadelEnemySlots?citadelSealSlots(state,'player'):gray?grayFreeReturnSlots(state,'player'):midasSlot?midasRedeployDestinations(state,'player'):state.players.player.board.map((_,i)=>i);
+  const slotPrefix=citadelEnemySlots?CITADEL_SLOT_PREFIX:gray?GRAY_SLOT_PREFIX:midasSlot?MIDAS_REDEPLOY_SLOT:'white-slot-';
   const eresa=pending.outcome==='ERESA_HP_BUFF';
-  const modeChoice=pending.outcome==='GRAY_MODE_CHOICE';
+  const hatchMode=pending.outcome==='LEECH_BREED_MODE',handChoice=isBatchTwentyTwoHand(pending.outcome);
+  const pansaMode=pending.outcome==='PANSA_MODE';
+  const modeChoice=pending.outcome==='GRAY_MODE_CHOICE'||pansaMode||hatchMode;
   const excalibur=pending.outcome==='EXCALIBUR_CHOICE';
-  const options=modeChoice?grayModeOptions(pending.casterCardId):[];
+  const options=hatchMode?leechModeLabels():pansaMode?pansaModeLabels(pending.pansaMask??0,pending.eligibleInstanceIds??[]):modeChoice?grayModeOptions(pending.casterCardId).filter(o=>pending.eligibleInstanceIds?.includes(o.id)??true):[];
   const ignissaUpkeep=modeChoice&&pending.casterCardId==='dec13-ember-012';
-  const title = hydra ? t('เลือกการ์ดไฮดร้าในสุสาน','Choose Hydra cards from your graveyard') : pending.outcome==='MIDAS_COMMAND'?t('เลือกครีเชอร์สึกหรอ 0–5 ตัว','Choose 0–5 creatures with Wear'):excalibur?t('เลือกผลของ Excalibur','Choose the effect of Excalibur'):midasPair?t('เลือกครีเชอร์ฝ่ายเรา 2 ตัว','Choose two friendly creatures')
+  const title = hatchMode?t('เลือกวิธีรับปลิงแวมไพร์','Choose how to hatch Vampire Leeches'):handChoice?(pending.outcome==='APE_BLOW_HAND'?t('เลือกสัตว์ค่าร่าย 8 ขึ้นไปจากมือ','Choose an Animal costing 8 or more'):t('เลือกแวมไพร์ในมือ 2 ใบ','Choose 2 Vampires in hand')):pansaMode?t('เรียกพรรษายักษ์เพิ่ม','Summon another Giant Pansa'):pending.outcome==='PANSA_EXILE'?t('เลือกการ์ดจากสุสานเพื่อจ่าย','Choose graveyard cards to pay'):pending.outcome==='ANIMAL_GRAVE'?t('เลือกครีเชอร์เขียวล้วน 8, 16 หรือ 24 ใบ','Choose 8, 16, or 24 mono-Green creatures'):pending.outcome==='HEROIC_DISCOUNT'?t('เลือกการ์ดเหลืองในมือ 2 ใบ','Choose exactly two Yellow cards in hand'):pending.outcome==='GRAVE_OFFERING'?t('เลือกการ์ดค่าร่ายต่ำกว่าจากเด็ค','Choose one cheaper card from your deck'):pending.outcome==='CARRION_RAT'?t('เลือกครีเชอร์ในสุสานที่จะนำออก','Choose a creature to exile from your graveyard'):pending.outcome==='ABYSSAL_STRIKE'?t('เลือกเป้าหมายบนผิวน้ำ','Choose a surfaced enemy'):pending.outcome==='BONE_ARMOR'?t('เลือกโครงกระดูกสุสานสูงสุด 12 ใบ','Choose up to 12 Grave Skeletons'):isFifteenRend(pending.outcome)?t('เลือกมีดจากสุสาน','Choose knives from your graveyard'):deckOrder?t('เลือกการ์ดจากบนสุดของเด็ค','Choose from the top of your deck'):scoutMode?t('เลือกสิ่งที่จะลาดตระเวน','Choose what to scout'):scoutResult?t('ผลการลาดตระเวน','Scout report'):nature?t('เลือกครีเชอร์ Nature ที่จ่ายไหว','Choose an affordable Nature creature'):golem?t('เลือกค่าร่ายรวม 4 เพื่อเรียกโกเล็ม','Choose at least 4 cost to summon Putrid Golem'):graveMark?t('เลือกครีเชอร์ศัตรูที่ต้องการทำเครื่องหมาย','Choose an enemy creature to mark'):tribute?t('เลือกวีรชนจากสุสานได้สูงสุด 2 ใบ','Choose up to two fallen creatures'):fort?t('เลือกทหารกองหนุนที่จะเพิ่มพลัง','Choose reinforcements to upgrade'):reserve?t('เลือกครีเชอร์เหนื่อยล้า 2 ตัวกลับมือ','Return two tapped creatures to hand'):citadelEnemySlots?t('เลือกช่องว่างฝ่ายตรงข้าม','Choose empty enemy slots'):infection?t('เลือกครีเชอร์เขียวล้วนจากสุสาน 8 ใบ','Choose eight mono-Green creatures from the graveyard'):craft?t('เลือกการ์ดจ่าย Corpsecraft','Choose cards for Corpsecraft'):bank?t('ธนาคารกระดูก: เลือก 1–3 ใบ','Bank of Bones: choose one to three'):swap?t('เลือกครีเชอร์สองตัวเพื่อสลับ HP','Choose two creatures to swap HP'):hydra ? t('เลือกการ์ดไฮดร้าในสุสาน','Choose Hydra cards from your graveyard') : pending.outcome==='MIDAS_COMMAND'?t('เลือกครีเชอร์สึกหรอ 0–5 ตัว','Choose 0–5 creatures with Wear'):excalibur?t('เลือกผลของ Excalibur','Choose the effect of Excalibur'):midasPair?t('เลือกครีเชอร์ฝ่ายเรา 2 ตัว','Choose two friendly creatures')
     :midasSlot?t('เลือกช่องว่างที่จะย้ายไป','Choose an empty destination')
     :village?t('เลือกครีเชอร์ค่าร่าย 0 ฝั่งเราสองตัว','Choose two friendly zero-cost creatures')
     :ignissaUpkeep?t('เพลิงนิรันดร์: เลือกค่าเลี้ยงดู','Eternal Flame: choose upkeep')
@@ -72,7 +95,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
       {mine ? title :
         t('รออีกฝ่ายเลือก', 'Waiting for the other side to choose')}
     </h2>
-    <p className="text-sm mt-1 mb-2">{hydra ? t('นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่','Only the chosen cards are exiled. Hero targets are not affected.') : pending.outcome==='MIDAS_COMMAND'?t('เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง','Choose zero for a Letter, or trade chosen creatures for Miners.'):excalibur?t('กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว','Destroy all non-Legendary enemies or choose one enemy Legendary.'):midasPair?t('เลือกตามลำดับที่จะย้าย','Choose in the order they should move.')
+    <p className="text-sm mt-1 mb-2">{hatchMode?t('เรียกลงสนามได้เท่าที่มีช่องว่าง','Summon only as many as there are open slots.'):handChoice?(pending.outcome==='APE_BLOW_HAND'?t('ทิ้งใบที่เลือกและทำดาเมจเท่ากับ ATK','Discard it and deal damage equal to its ATK.'):t('สับทั้ง 2 ใบกลับเข้าเด็ค','Shuffle both cards into your deck.')):pansaMode?t('เลือกจ่ายหรือหยุดได้ หลังจ่ายราคาถัดไปจะเพิ่มเป็นสองเท่า','Pay or stop. The next price doubles after each payment.'):pending.outcome==='ANIMAL_GRAVE'?t('8 ใบรับเวทพื้นป่า • 16 ใบรับเวทสัตว์ป่า • 24 ใบรับทั้งสอง','8 cards: Forest Floor. 16: Wild Beasts. 24: both.'):pending.outcome==='HEROIC_DISCOUNT'?t('ลดค่าร่ายเหลือง 2 ต่อใบ ค่าร่ายรวมต่ำสุด 1','Reduce Yellow mana by 2 per card; minimum total cost 1.'):pending.outcome==='GRAVE_OFFERING'?t('นำใบที่เลือกขึ้นมือ แล้วสับเด็ค','Put the chosen card into your hand, then shuffle.'):pending.outcome==='CARRION_RAT'?t('เพิ่มโครงกระดูกสุสาน 3 ใบ','Add 3 Grave Skeletons to your graveyard.'):pending.outcome==='ABYSSAL_STRIKE'?t('ทำดาเมจ 3 หน่วย','Deal three damage.'):pending.outcome==='BONE_ARMOR'?t('ได้เกราะ 1 ต่อใบที่นำออก','Gain one armor per card exiled.'):isFifteenRend(pending.outcome)?t('มีดที่เลือกจะถูกนำออกจากเกม','Exile the chosen knives.'):deckOrder?(split?t('ครีเชอร์และเวทอย่างละไม่เกิน 1 ใบ','Up to one creature and one spell.'):t('เลือกได้สูงสุด 3 ใบ ที่เหลือสับกลับเข้าเด็ค','Take up to three. Shuffle the rest into your deck.')):scoutMode?t('คู่ต่อสู้จะไม่เห็นผลที่คุณดู','Only you see the report.'):scoutResult?t('ข้อมูลนี้เห็นเฉพาะคุณ','Only you can see these cards.'):nature?t('จ่ายตามค่าร่าย ไม่เปิด ETB และนำออกเมื่อเสียชีวิต','Pay its printed cost. No ETB. Exile on death.'):graveMark?t('เมื่อตายจะลงสุสานเรา แต่ฝ่ายเดิมยังได้ทรัพยากร','It goes to your graveyard when it dies; its controller gains resources normally.'):tribute?t('รับเกราะเท่าค่าร่ายรวมของใบที่เลือก','Gain armor equal to their combined printed cost.'):fort?t(`จ่ายอะไหล่ ${selected.length*2} เพื่อให้ตัวที่เลือก +1/+1 ถาวร`,`Pay ${selected.length*2} Scrap to give selected Soldiers +1/+1 permanently.`):reserve?t('กลับมือ 2 ตัว แล้วเรียกพลโล่หนักแบบ Untap 2 ตัว','Return two creatures, then summon two untapped Heavy Shieldbearers.'):citadelEnemySlots?t('ล็อกจนถึงเริ่มเทิร์นถัดไปของเรา','Lock until your next turn begins.'):infection?t('นำใบที่เลือกออกจากเกม ทุกใบ Infection ในมือได้ +8','Exile the chosen cards. Add 8 Infection to every eligible card in hand.'):craft?t(`ค่าร่ายรวม ${total}/${pending.graveCost} • นำใบที่เลือกออกจากเกม`,`Total cost ${total}/${pending.graveCost} • Exile the chosen cards`):bank?t('เลือกโครงกระดูกในสุสานเรา ครบ 3 ใบรับทรัพยากรม่วง 4','Choose Skeletons from your graveyard. Three grant four Corpses.'):swap?t('เลือกได้ทั้งสองฝั่ง ยกเว้น Legendary','Choose from either side, excluding Legendary creatures.'):hydra ? t('นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่','Only the chosen cards are exiled. Hero targets are not affected.') : pending.outcome==='MIDAS_COMMAND'?t('เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง','Choose zero for a Letter, or trade chosen creatures for Miners.'):excalibur?t('กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว','Destroy all non-Legendary enemies or choose one enemy Legendary.'):midasPair?t('เลือกตามลำดับที่จะย้าย','Choose in the order they should move.')
       :midasSlot?t('ครีเชอร์ตัวที่ '+(pending.midasSecondMove?2:1),'Creature '+(pending.midasSecondMove?2:1))
       :village?t('ครีเชอร์ที่เลือกจะถูกนำออกจากเกม ไม่ลงสุสาน','Exile both creatures without sending them to a graveyard.')
       :ignissaUpkeep?t('จ่าย Flame 2 หรือให้ฮีโร่เราติด Burn 1 สแต็ก','Pay 2 Flame or apply one Burn stack to your hero.')
@@ -90,9 +113,9 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
       : t('เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะกลับมือเจ้าของพร้อมกัน', 'After both sides choose, all unselected creatures return to their owners’ hands together.')}</p>
     <p className="text-xs tabular-nums">{t('เวลาเหลือ','Time remaining')}: {seconds} {t('วินาที','sec')}</p>
     {mine && <>
-      <p className="text-sm mt-2">{min === max
-        ? t(`เลือก ${max} ตัว`, `Choose exactly ${max}`)
-        : hydra ? t(`เลือกได้สูงสุด ${max} ใบ`, `Choose up to ${max} cards`) : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>
+      {!scoutResult&&!scoutMode&&<p className="text-sm mt-2">{min === max
+        ? (grave||deckOrder?t(`เลือก ${max} ใบ`, `Choose exactly ${max} cards`):t(`เลือก ${max} ตัว`, `Choose exactly ${max}`))
+        : grave||deckOrder ? t(`เลือกได้สูงสุด ${max} ใบ`, `Choose up to ${max} cards`) : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>}
       <div className="flex flex-wrap gap-2 justify-center my-3">
         {excalibur && <button type="button" disabled={submitted} aria-pressed={selected[0]===EXCALIBUR_WAVE}
           className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
@@ -100,8 +123,22 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
         {options.map(option=><button type="button" key={option.id} disabled={submitted} aria-pressed={selected[0]===option.id}
           className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
           onClick={()=>setSelected([option.id])}>{t(option.th,option.en)}</button>)}
-        {slots && state.players.player.board.map((m,i)=><button key={i} type="button" disabled={submitted || !selectable.includes(i)} aria-pressed={selected[0]===slotPrefix+i} onClick={()=>setSelected([slotPrefix+i])}
+        {slots && slotBoard.map((m,i)=><button key={i} type="button" disabled={submitted || !selectable.includes(i) || (citadelEnemySlots&&selected.length>=max&&!selected.includes(slotPrefix+i))} aria-pressed={selected.includes(slotPrefix+i)} onClick={()=>setSelected(ids=>!citadelEnemySlots?[slotPrefix+i]:ids.includes(slotPrefix+i)?ids.filter(id=>id!==slotPrefix+i):[...ids,slotPrefix+i])}
           className="rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800">{i+1} · {m?cardText(locale,getCardDef(m.cardId)).name:t('ว่าง','Empty')}</button>)}
+        {scoutMode && scoutModes.map((id,i)=><button key={id} type="button" aria-pressed={selected.includes(id)}
+          className="min-h-11 rounded-lg border border-amber-500 px-3 aria-pressed:bg-amber-800"
+          onClick={()=>setSelected([id])}>{i===0?t('ค่าร่ายต่ำสุด','Cheapest'):t('ค่าร่ายสูงสุด','Most expensive')}</button>)}
+        {(deckOrder||scoutResult||handChoice) && privateCards.map(card=>{
+          const kept=selected.includes(card.instanceId),kind=orderKind(card);
+          const forbidden=split&&(!kind||privateCards.some(other=>selected.includes(other.instanceId)&&orderKind(other)===kind));
+          return scoutResult?<div key={card.instanceId}><CardView card={getCardDef(card.cardId)} size="xs"/></div>:
+            <button key={card.instanceId} type="button" aria-label={cardText(locale,getCardDef(card.cardId)).name}
+              className="rounded-xl ring-amber-400 focus-visible:ring-2 aria-pressed:ring-2 disabled:opacity-45"
+              aria-pressed={kept} disabled={submitted||!kept&&(selected.length>=max||forbidden)}
+              onClick={()=>setSelected(ids=>kept?ids.filter(id=>id!==card.instanceId):[...ids,card.instanceId])}>
+              <CardView card={getCardDef(card.cardId)} size="xs" selected={kept}/>
+            </button>;
+        })}
         {hydraCards.map((card,i) => {
           const def=getCardDef(card.cardId);
           const kept=selected.includes(card.instanceId);
@@ -113,7 +150,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
             <CardView card={def} size="xs" selected={kept}/>
           </button>;
         })}
-        {!hydra && !slots && !modeChoice && candidates.map(minion => {
+        {!grave && !slots && !modeChoice && !scoutMode && !scoutResult && !deckOrder && !handChoice && candidates.map(minion => {
           const def = getCardDef(minion.cardId);
           const stats = getEffectiveCreatureStats(state,minion);
           const kept = selected.includes(minion.instanceId);
@@ -124,14 +161,14 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
             onClick={() => setSelected(current => kept ? current.filter(id => id !== minion.instanceId) : excalibur ? [minion.instanceId] : [...current,minion.instanceId])}>
             <CardView card={def} size="xs" selected={kept} attackOverride={stats.attack}
               healthOverride={stats.health} maxHealthOverride={stats.maxHealth} armorOverride={stats.armor}/>
-            <span className="block pt-1 text-[10px] text-tavern-parchment">{(pending.outcome === 'BOTTOM_ORDER' || midasPair) && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}#{minion.slotIndex+1}</span>
+            <span className="block pt-1 text-[10px] text-tavern-parchment">{(pending.outcome === 'BOTTOM_ORDER' || midasPair) && kept ? `(${selected.indexOf(minion.instanceId)+1}) ` : ''}{swap?(minion.ownerId==='player'?t('ฝ่ายเรา','Ally'):t('ฝ่ายตรงข้าม','Enemy'))+' ':''}#{minion.slotIndex+1}</span>
           </button>;
         })}
       </div>
-      <button type="button" disabled={!ready || submitted || selected.length < min || selected.length > max}
+      <button type="button" disabled={!ready || submitted || (pending.outcome==='ANIMAL_GRAVE' && ![8,16,24].includes(selected.length)) || selected.length < min || selected.length > max || (craft && selected.length>0 && total<(pending.graveCost??0))}
         className="w-full sm:w-auto min-h-11 px-5 rounded-lg bg-amber-300 text-stone-950 font-bold disabled:opacity-45"
         onClick={() => {setSubmitted(true);confirm(selected);}}>
-        {submitted ? t('กำลังยืนยัน…','Confirming…') : t('ยืนยันการเลือก','Confirm choice')}
+        {submitted ? t('กำลังยืนยัน…','Confirming…') : scoutResult?t('ปิด','Close'):craft&&!selected.length?t('ยกเลิก','Cancel'):t('ยืนยันการเลือก','Confirm choice')}
       </button>
     </>}
   </dialog>;

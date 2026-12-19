@@ -1,3 +1,4 @@
+import {advancePansaSeeds} from './pansaGrove';
 import {emberPactPrevents,emberPactPrice} from './redEmber';
 import {bankEdenHealing} from './whiteEden';
 import {nextInt as midasRoll} from './rng';
@@ -66,6 +67,8 @@ export function createEmptyStatuses(): StatusEffects {
     sleep: 0,
     vulnerable: 0,
     weakened: 0,
+    bloodMark: 0,
+    spore: 0,
   };
 }
 
@@ -284,6 +287,7 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
     id: nextEventId(draft), type: 'RESOURCE_GAINED', playerId: source,
     color: 'GREEN', amount: 2, newTotal: player.resources.GREEN, sourceCardId,
   });
+  advancePansaSeeds(draft,source,2,events);
   const field = player.field ? findCardDef(player.field.cardId)?.fieldAura : undefined;
   const amount=whiteRemielMultiplier(draft,source,'HEAL')+(field?.kind==='HEALING_BONUS'?field.amount:0);
   const result = applyHealingWithLaceration(player.hero,heroHealingForTurn(draft,source,amount));
@@ -319,6 +323,28 @@ export function resolveBleedingOnCombatAction(
   consumeBleeding(draft, minion.ownerId, minion, {kind:'MINION',instanceId:minion.instanceId}, events);
 }
 
+/** Run one Wet/Freeze tick without advancing unrelated status clocks. */
+export function resolveWetFreezeTick(draft:GameState,owner:PlayerId,target:DamageableTarget,ref:TargetRef,events:GameEvent[]):void {
+  const s=target.statuses;
+  if (s.freeze > 0) {
+    if (!s.freezeHasTriggered) {
+      s.freezeHasTriggered = true;
+      if (s.wet > 0) {
+        const damage = s.wet * 2;
+        s.wet = 0;
+        s.wetTurns = [];
+        dealStatusDamage(draft, owner, target, ref, 'wet', damage, events);
+      }
+    }
+    s.freeze--;
+    if (s.freeze === 0) s.freezeHasTriggered = false;
+  }
+  if (s.wet > 0) {
+    s.wetTurns = getWetTurns(s).map(turns => turns - 1).filter(turns => turns > 0);
+    s.wet = s.wetTurns.length;
+  }
+}
+
 export function resolveStatusEndOfTurn(draft: GameState, owner: PlayerId, events: GameEvent[]): void {
   const { hero, board, phasedOut } = draft.players[owner];
   const advanceBurnImmunity = (s: StatusEffects) => {
@@ -328,23 +354,7 @@ export function resolveStatusEndOfTurn(draft: GameState, owner: PlayerId, events
   const resolve = (target: DamageableTarget, ref: TargetRef) => {
     const s = target.statuses;
     advanceBurnImmunity(s);
-    if (s.freeze > 0) {
-      if (!s.freezeHasTriggered) {
-        s.freezeHasTriggered = true;
-        if (s.wet > 0) {
-          const damage = s.wet * 2;
-          s.wet = 0;
-          s.wetTurns = [];
-          dealStatusDamage(draft, owner, target, ref, 'wet', damage, events);
-        }
-      }
-      s.freeze--;
-      if (s.freeze === 0) s.freezeHasTriggered = false;
-    }
-    if (s.wet > 0) {
-      s.wetTurns = getWetTurns(s).map(turns => turns - 1).filter(turns => turns > 0);
-      s.wet = s.wetTurns.length;
-    }
+    resolveWetFreezeTick(draft,owner,target,ref,events);
     if (s.vulnerable > 0) s.vulnerable--;
     if (s.weakened > 0) s.weakened--;
   };

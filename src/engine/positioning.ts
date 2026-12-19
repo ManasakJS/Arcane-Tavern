@@ -47,7 +47,7 @@ export function isTitanSlotLocked(player: PlayerState, slotIndex: number): boole
 
 export function isBoardSlotOpen(player: PlayerState, slotIndex: number): boolean {
   return Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < MAX_CREATURE_SLOTS &&
-    player.titanReservedSlot !== slotIndex && !isTitanSlotLocked(player, slotIndex) &&
+    !player.salvageSlots?.includes(slotIndex) && player.titanReservedSlot !== slotIndex && !isTitanSlotLocked(player, slotIndex) && player.slotLockedThroughTurn?.[slotIndex]===undefined &&
     !(isCenterSlot(slotIndex) && player.centerLockedThroughTurn !== undefined);
 }
 
@@ -130,9 +130,10 @@ export function getEffectiveCreatureStats(
   const cardDef = findCardDef(minion.cardId);
 
   let attackBonus = 0;
-  let healthBonus = 0;
+  let healthBonus = -3*getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).length;
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
+  if (minion.counterstrokeAttack !== undefined && state.combat) keywordSet.add('FIRST_STRIKE');
 
   if(minion.cardId==='dec13-time-021'){
     if(isFlankSlot(minion.slotIndex)){keywordSet.add('REACH');keywordSet.add('FLYING');}
@@ -156,7 +157,7 @@ export function getEffectiveCreatureStats(
   }
 
   // 2. Adjacent friendly ADJACENT_AURA rules
-  const adjacent = getAdjacentMinions(owner.board, minion.slotIndex);
+  const adjacent = getAdjacentMinions(owner.board, minion.slotIndex).filter(m=>!m.diveState);
   for (const neighbor of adjacent) {
     const neighborDef = findCardDef(neighbor.cardId);
     const direction = neighbor.slotIndex > minion.slotIndex ? 'left' : 'right';
@@ -182,7 +183,7 @@ export function getEffectiveCreatureStats(
   // Only creatures currently in play grant this aura. Matching uses a
   // stable catalog ID, never the text of a localized display name.
   for (const ally of owner.board) {
-    if (!ally) continue;
+    if (!ally||ally.diveState) continue;
     const definition = findCardDef(ally.cardId);
     const relativeAura = ally.slotIndex === minion.slotIndex ? undefined
       : definition?.directionalFriendlyAura?.[minion.slotIndex < ally.slotIndex ? 'left' : 'right'];

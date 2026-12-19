@@ -1,0 +1,426 @@
+[
+  {
+    "id": "ccr-yellow-027",
+    "name": "ลังปฐมพยาบาล",
+    "nameEn": "First Aid Crate",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      }
+    ],
+    "description": "ฟื้นพลังชีวิตครีเชอร์ฝ่ายเรา 1 ตัว 2 หน่วย แล้วเลือกลบ Poison หรือ Bleeding",
+    "descriptionEn": "Heal a friendly creature for 2, then choose to remove Poison or Bleeding.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "cleanseModes": [
+      {
+        "status": "poison",
+        "amount": "ALL"
+      },
+      {
+        "status": "bleeding",
+        "amount": "ALL"
+      }
+    ]
+  },
+  {
+    "id": "ccr-yellow-059",
+    "name": "หน่วยแพทย์สนาม",
+    "nameEn": "Field Medic Unit",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "ccr-yellow-027",
+        "count": 1
+      }
+    ],
+    "description": "ETB: รับลังปฐมพยาบาล 1 ใบขึ้นมือ • สึกหรอ −0/−1",
+    "descriptionEn": "ETB: Add 1 First Aid Crate to your hand. Combat Wear: −0/−1.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    }
+  },
+  {
+    "id": "ccr-yellow-075",
+    "name": "ระดมยิงสนับสนุน",
+    "nameEn": "Covering Volley",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "AOE_ENEMY_MINIONS",
+        "amount": 1
+      }
+    ],
+    "description": "ทำความเสียหาย 1 แก่ครีเชอร์ฝ่ายตรงข้ามทุกตัว",
+    "descriptionEn": "Deal 1 damage to all enemy creatures.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    }
+  },
+  {
+    "id": "ccr-yellow-076",
+    "name": "สัญญาณถอนกำลัง",
+    "nameEn": "Retreat Signal",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "BOUNCE_MINION"
+      }
+    ],
+    "description": "นำครีเชอร์ฝ่ายเรา 1 ตัวกลับขึ้นมือเจ้าของ",
+    "descriptionEn": "Return one friendly creature to its owner’s hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    }
+  },
+  {
+    "id": "ccr-green-075",
+    "name": "รากแก้วแห่งผืนดิน",
+    "nameEn": "Earthdeep Taproot",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 1
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 1,
+            "temporaryUntilTurnEnd": true
+          }
+        ]
+      }
+    ],
+    "description": "เพิ่มมานาสูงสุดสีเขียว 1 หน่วย เทิร์นหน้าได้รับมานาเขียวชั่วคราว 1 หน่วย",
+    "descriptionEn": "Increase maximum Green Mana by 1. On your next turn, gain 1 temporary Green Mana.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#83cd7a",
+      "bgGradient": "linear-gradient(145deg,#141321,#1c422c)"
+    }
+  },
+  {
+    "id": "ccr-green-079",
+    "name": "น้ำจากพรรษา",
+    "nameEn": "Monsoon Water",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 4,
+        "repeatOnOwnerTurns": true,
+        "effects": [
+          {
+            "type": "HEAL_HERO",
+            "amount": 2
+          }
+        ]
+      }
+    ],
+    "description": "เมื่อเริ่มเทิร์นฝ่ายเรา ฮีโร่ฟื้น HP 2 หน่วย เป็นเวลา 4 เทิร์น",
+    "descriptionEn": "At the start of each of your next 4 turns, heal your hero for 2.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#83cd7a",
+      "bgGradient": "linear-gradient(145deg,#141321,#1c422c)"
+    }
+  },
+  {
+    "id": "ccr-green-080",
+    "name": "ไข่แห่งการฟักตัว",
+    "nameEn": "Nest of Awakening",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-grn-hydra-egg",
+        "count": 3
+      }
+    ],
+    "description": "เรียกไข่ไฮดร้า 0/2 จำนวน 3 ตัวลงสนาม",
+    "descriptionEn": "Summon three 0/2 Hydra Eggs.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#83cd7a",
+      "bgGradient": "linear-gradient(145deg,#141321,#1c422c)"
+    }
+  },
+  {
+    "id": "ccr-blue-083",
+    "name": "ศรน้ำแข็ง",
+    "nameEn": "Ice Arrows",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RANDOM_ENEMY_CREATURE_DAMAGE",
+        "amount": 2,
+        "count": 2,
+        "requiredStatus": "freeze"
+      }
+    ],
+    "description": "สุ่มทำความเสียหาย 2 แก่ครีเชอร์ฝ่ายตรงข้ามที่ติด Freeze สูงสุด 2 ตัว",
+    "descriptionEn": "Deal 2 damage to up to 2 different randomly chosen Frozen enemy creatures.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#73d4ed",
+      "bgGradient": "linear-gradient(145deg,#141321,#284965)"
+    }
+  },
+  {
+    "id": "ccr-blue-113",
+    "name": "เรือบรรทุกสินค้าจากแดนไกล",
+    "nameEn": "Far-Seas Cargo Ship",
+    "cost": 8,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Tap (เทิร์นละครั้ง): สุ่มรับทรัพยากรที่ไม่ใช่สีฟ้า 1 สี จำนวน 3 หน่วย",
+    "descriptionEn": "Tap, once per turn: Gain 3 resources of one randomly chosen non-Blue color.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#73d4ed",
+      "bgGradient": "linear-gradient(145deg,#141321,#284965)"
+    },
+    "attack": 2,
+    "health": 15,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "far-seas-cargo",
+      "name": "ขนถ่ายสินค้า",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "RANDOM_GRAVE_RESOURCE",
+          "colors": [
+            "YELLOW",
+            "WHITE",
+            "BLACK",
+            "RED",
+            "GREEN",
+            "GRAY"
+          ],
+          "amount": 3
+        }
+      ],
+      "description": "รับทรัพยากรสีอื่นแบบสุ่ม 3 หน่วย"
+    }
+  },
+  {
+    "id": "ccr-black-072",
+    "name": "ตัดขาหลอกล่อ",
+    "nameEn": "Fatal Feint",
+    "cost": 4,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 6
+      },
+      {
+        "type": "DESTROY_MINION",
+        "maxCost": 5
+      }
+    ],
+    "description": "ฮีโร่ฝ่ายเราสละ HP 6 หน่วย ทำลายครีเชอร์ที่ค่าร่ายต่ำกว่า 6 จำนวน 1 ตัว",
+    "descriptionEn": "Your hero pays 6 HP. Destroy one creature with printed cost below 6.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#bc8ed9",
+      "bgGradient": "linear-gradient(145deg,#141321,#43264e)"
+    },
+    "creatureTargetFilter": {
+      "maxPrintedCost": 5
+    }
+  }
+]

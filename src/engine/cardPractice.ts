@@ -44,6 +44,40 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     player.hand.push(practiceCard('dec13-frost-004'));
     player.deck.unshift(practiceCard('dec13-frost-005'),practiceCard('dec13-frost-010'));
   }
+  if(cardId==='ccr-yellow-104')player.graveyard.push(practiceCard('glo-yel-007'),practiceCard('glo-yel-010'),practiceCard('ccr-yellow-010'));
+  if(cardId==='ccr-blue-058'){player.hand[0].reservedWaterHeal=7;player.hero.hp=22;}
+  if(cardId==='glo-grn-028'||cardId==='ccr-green-110')player.deck.unshift(practiceCard('ccr-green-099'));
+  if(cardId==='ccr-green-118'){
+    player.graveyard.push(...Array.from({length:8},()=>practiceCard('ccr-green-023')));
+    player.hand.push(practiceCard('ccr-green-081'),practiceCard('ccr-green-084'));
+  }
+  if(cardId==='ccr-blue-044'){
+    player.deck.unshift(practiceCard('dec12-black-002'),practiceCard('ccr-yellow-026'),practiceCard('ccr-yellow-028'));
+  }
+  if(['ccr-blue-132','ccr-blue-133','ccr-blue-140'].includes(cardId)){
+    const ids=cardId==='ccr-blue-132'?[FROST_WATER_KNIFE]:cardId==='ccr-blue-133'?[FROST_ICE_KNIFE]:[FROST_WATER_KNIFE,FROST_ICE_KNIFE];
+    player.graveyard.push(...ids.flatMap(id=>Array.from({length:7},()=>practiceCard(id))));
+  }
+  if(cardId==='ccr-black-083')player.graveyard.push(practiceCard('ccr-blue-132'),practiceCard('ccr-yellow-037'));
+  if(cardId==='ccr-blue-084')player.hand.push(practiceCard(FROST_WATER_KNIFE),practiceCard(FROST_ICE_KNIFE),practiceCard(FROST_WATER_KNIFE),practiceCard('dawn_squire'));
+  if(cardId==='ccr-green-112') player.hand.push(practiceCard('dec13-ember-005'));
+  if(cardId==='ccr-black-084') player.hand.push(practiceCard('vampire_initiate'),practiceCard('dec12-black-007'));
+  if(cardId==='ccr-black-021'||cardId==='ccr-black-058') {
+    player.graveyard.push(practiceCard('dec12-black-002'),practiceCard('ccr-green-070'),practiceCard('ccr-black-058'),practiceCard('ccr-black-058'));
+  }
+  if(cardId==='ccr-black-074') player.graveyard.push(...Array.from({length:3},()=>practiceCard('dec12-black-002')));
+  if(cardId==='ccr-black-086') player.hand.push(practiceCard('core-refresh-blk-077'),practiceCard('dawn_squire'));
+  if(cardId==='ccr-green-103'){
+    player.graveyard.push({...practiceCard(cardId),pansaGrowth:7});
+    player.hand=[practiceCard('emerald_canopy_field'),practiceCard('glo-ctl-grn-12')];
+  }
+  if(cardId==='ccr-green-104')player.graveyard.push(practiceCard(cardId));
+  if(cardId==='ccr-green-148'){
+    player.resources.GREEN=36;
+    player.graveyard.push(...Array.from({length:24},()=>practiceCard('ccr-green-023')));
+  }
+  if(cardId==='ccr-green-149')player.graveyard.push(...Array.from({length:24},()=>practiceCard('ccr-green-023')));
+  if(cardId==='ccr-blue-088') player.hand.push(practiceCard('ccr-blue-112'),practiceCard('dawn_squire'));
   if(card.graveyardCardX)player.graveyard.push(...Array.from({length:6},()=>practiceCard(card.graveyardCardX!)));
   if(card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING'))player.hero.hp=15;
   if(cardId==='dec13-green-007'){
@@ -92,6 +126,10 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
   }
   if(cardId==='dec13-midas-027')player.resources.YELLOW=12;
   player.graveyard.push(...player.deck.splice(0, 3));
+  if (card.soulHarvestThreshold) {
+    player.graveyard.push({...practiceCard(cardId),soulHarvestSouls:card.soulHarvestThreshold,
+      ...(cardId==='ccr-black-088' && {potBuriedWithoutCast:true})});
+  }
   state.players.ai.graveyard.push(...state.players.ai.deck.splice(0, 3));
   if (cardId==='dec13-green-007') player.deck.unshift(practiceCard(cardId),practiceCard(cardId),practiceCard('dec13-green-002'));
   // Both sides have legal creature targets, with the center/front pair still open.
@@ -146,15 +184,85 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
       if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }
   }
-  if(cardId==='dec13-ember-022'){
+  if(cardId==='ccr-black-040')player.graveyard.push(practiceCard('dawn_squire'));
+  if(cardId==='dec13-ember-022'||cardId==='ccr-yellow-026'||cardId==='ccr-black-042'){
     state.turnStep='COMBAT_TRICKS';
     state.combat={attackingPlayer:'player',defendingPlayer:'ai',attackers:[player.board[0]!.instanceId],blockers:{},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+  }
+  if (cardId==='ccr-yellow-106') {
+    const target=state.players.ai.board.find(m=>m!==null);
+    if (target) target.tapped=true;
+  }
+  if (cardId==='ccr-yellow-050') {
+    const target=state.players.ai.board.find(m=>m!==null);
+    if (target) target.keywords.push('FLYING');
+  }
+  if(cardId==='ccr-blue-035'||cardId==='ccr-blue-098'){
+    const target=state.players.ai.board.find(m=>m!==null);
+    if(target){target.health=target.maxHealth=8;target.statuses.wet=2;target.statuses.wetTurns=[2,2];target.statuses.freeze=1;}
+  }
+  if(cardId==='ccr-yellow-074'){
+    const blocker=player.board.find(m=>m!==null)!;
+    const attacker=state.players.ai.board.find(m=>m!==null)!;
+    state.activePlayer='ai';
+    state.turnStep='COMBAT_TRICKS';
+    state.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:[attacker.instanceId],
+      blockers:{[attacker.instanceId]:[blocker.instanceId]},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+  }
+  if(cardId==='ccr-blue-082'||cardId==='ccr-blue-083'){
+    const target=state.players.ai.board.find(m=>m!==null);
+    if(target) target.statuses.freeze=1;
+    if(cardId==='ccr-blue-083'){
+      for(const target of state.players.ai.board.filter(m=>m!==null).slice(0,2)) target.statuses.freeze=1;
+    }
   }
   if (cardId==='dec13-frost-015'||cardId==='dec11-blue-008') {
     const examples=state.players.ai.board.filter(Boolean).slice(0,3);
     for (const creature of examples) if(creature){creature.statuses.wet=2;creature.statuses.wetTurns=[2,2];}
   }
   if(cardId==='dec13-frost-003')for(const m of player.board)if(m){m.tapped=false;m.summoningSickness=false;}
+  if(['ccr-blue-096','ccr-blue-097','ccr-blue-103'].includes(cardId)){
+    if(cardId!=='ccr-blue-097')for(let n=0;n<6;n++)player.hand.push(practiceCard(FROST_WATER_KNIFE));
+    if(cardId!=='ccr-blue-096')for(let n=0;n<6;n++)player.hand.push(practiceCard(FROST_ICE_KNIFE));
+  }
+  if(cardId==='ccr-black-019')state.timeOfDay='NIGHT';
+  if(cardId==='ccr-black-061')player.hero.hp=17;
+  if(cardId==='ccr-yellow-109') for(const m of player.board)if(m)m.tapped=true;
+  if(cardId==='glo-ctl-yel-05'){
+    player.board.fill(null);
+    for(const index of [1,2,6]) placeMinionInSlot(state,'player',getCardDef('ccr-yellow-010'),`c${state.nextInstanceNum++}`,index);
+  }
+  if(cardId==='glo-ctl-yel-11'){
+    const defenders=player.board.filter(m=>m!==null);
+    const attackers=state.players.ai.board.filter(m=>m!==null);
+    state.activePlayer='ai';
+    state.turnStep='COMBAT_TRICKS';
+    state.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:attackers.map(m=>m.instanceId),
+      blockers:Object.fromEntries(attackers.map((m,i)=>[m.instanceId,[defenders[i].instanceId]])),
+      blockedSnapshot:Object.fromEntries(attackers.map(m=>[m.instanceId,true])),priorityPlayer:'player',tricksPassedBy:[]};
+  }
+  if (cardId==='ccr-yellow-057') player.board.filter(m=>m!==null).forEach(m=>{m.tapped=true;});
+  if (cardId==='ccr-black-041') player.hand.push({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`});
+  if (cardId==='ccr-green-078') player.deck.unshift({cardId:'ccr-green-147',instanceId:`c${state.nextInstanceNum++}`});
+  if (cardId==='ccr-blue-141') player.deck.unshift({cardId,instanceId:`c${state.nextInstanceNum++}`});
+  if (cardId==='ccr-yellow-078') player.field={cardId:'dec13-frost-002',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
+  if (cardId==='ccr-yellow-111') player.deck.unshift(...Array.from({length:4},()=>({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`})));
+  if (cardId==='ccr-blue-041') player.hand.push(...['ccr-blue-046','ccr-blue-072'].map(cardId=>({cardId,instanceId:`c${state.nextInstanceNum++}`})));
+  if (cardId==='ccr-blue-095') player.graveyard.push(...['dec11-blue-046','dec13-frost-021'].flatMap(cardId=>Array.from({length:3},()=>({cardId,instanceId:`c${state.nextInstanceNum++}` }))));
+  if (cardId==='ccr-black-087') player.graveyard.push({cardId:'core-refresh-blk-020',instanceId:`c${state.nextInstanceNum++}`});
+  if (cardId==='ccr-yellow-064') player.graveyard.push({cardId,instanceId:`c${state.nextInstanceNum++}`});
+  if (cardId==='ccr-blue-046') player.deck.unshift(...['ccr-blue-019','ccr-blue-024'].map(cardId=>({cardId,instanceId:`c${state.nextInstanceNum++}`})));
+  if (cardId==='ccr-blue-072') player.deck.unshift({cardId:'ccr-blue-045',instanceId:`c${state.nextInstanceNum++}`});
+  if(cardId==='ccr-blue-071')
+    player.deck.unshift({cardId:'dec13-frost-014',instanceId:`c${state.nextInstanceNum++}`});
+  if(cardId==='ccr-green-043')
+    player.graveyard.push({cardId:'ccr-green-039',instanceId:`c${state.nextInstanceNum++}`});
+  if(cardId==='ccr-yellow-102')
+    player.board.filter(m=>m!==null).forEach(m=>{m.health=Math.max(1,m.maxHealth-3);});
+  if(cardId==='ccr-green-038'){
+    player.manaPool.GREEN = Math.max(0,player.maxManaPool.GREEN - 2);
+    player.tappedLands.GREEN = 2;
+  }
   if(cardId==='dec13-frost-016')player.resources.BLUE=Math.max(6,player.resources.BLUE);
   return state;
 }

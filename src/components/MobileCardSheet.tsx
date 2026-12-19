@@ -250,6 +250,7 @@ export const MobileCardSheet: React.FC = () => {
       (effective?.armor ||
         boardMinion.statuses.poison > 0 ||
         boardMinion.statuses.bleeding > 0 ||
+        boardMinion.graveClaimedBy!==undefined || boardMinion.natureFinalLife || (boardMinion.statuses.bloodMark??0)>0 || (boardMinion.statuses.spore??0)>0 ||
         boardMinion.statuses.laceration > 0 ||
         boardMinion.statuses.burn > 0 ||
         boardMinion.statuses.wet > 0 ||
@@ -311,6 +312,8 @@ export const MobileCardSheet: React.FC = () => {
                   </span>
                 </span>
               )}
+              {boardField?.cardId==='ccr-yellow-129' && <span className="rounded bg-amber-950 px-2 py-0.5 text-xs text-amber-200">{t('แต้มวีรชน','Heroism')} {boardField.heroicPoints??0}</span>}
+              {boardField?.cardId==='emerald_canopy_field' && <span className="rounded bg-emerald-950 px-2 py-0.5 text-xs text-lime-200">Infection {boardField.canopyInfection??0}/30</span>}
               {boardField && (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-teal-400/50 text-teal-200">
                   Field ({boardField.biome})
@@ -337,6 +340,7 @@ export const MobileCardSheet: React.FC = () => {
             <div className="phone-card-sheet__image flex-shrink-0 flex justify-center">
               <CardView
                 card={cardDef}
+                infectionProgress={handInstance?handInstance.infection??0:undefined}
                 paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
                 attackOverride={effective?.attack ?? (queenBonus || handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + (handInstance?.handAttackBonus ?? 0) + queenBonus : undefined)}
@@ -393,6 +397,14 @@ export const MobileCardSheet: React.FC = () => {
                       Bleeding {boardMinion.statuses.bleeding}
                     </span>
                   )}
+                  {boardMinion.graveClaimedBy!==undefined&&<span className="rounded bg-violet-950 px-1.5 py-0.5 text-violet-100">{t('ตราสุสาน','Grave Mark')}</span>}
+                  {boardMinion.natureFinalLife&&<span className="rounded bg-emerald-950 px-1.5 py-0.5 text-lime-100">{t('ชีวิตสุดท้าย','Last Life')}</span>}
+                  {(boardMinion.statuses.spore??0)>0&&(<span className="rounded bg-emerald-950 px-1.5 py-0.5 text-lime-100">{t('สปอร์','Spore')}</span>)}
+                  {(boardMinion.statuses.bloodMark??0)>0&&(
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fuchsia-950 border border-fuchsia-500/70 text-fuchsia-100 font-bold">
+                      {t('ตราโลหิต','Blood Mark')} {boardMinion.statuses.bloodMark}
+                    </span>
+                  )}
                   {boardMinion.statuses.laceration > 0 && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-950 border border-orange-400/70 text-orange-200 font-bold">
                       <AlertTriangle className="w-3.5 h-3.5" />
@@ -414,7 +426,7 @@ export const MobileCardSheet: React.FC = () => {
                   {isFrozen(boardMinion.statuses) && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-950 border border-cyan-300/70 text-cyan-100 font-bold">
                       <Snowflake className="w-3.5 h-3.5" />
-                      Freeze {boardMinion.statuses.innateFreeze ? '∞' : boardMinion.statuses.freeze}
+                      {boardMinion.statuses.prisonFreezeThroughTurn!==undefined?t('คุกน้ำแข็ง','Ice Prison'):`Freeze ${boardMinion.statuses.innateFreeze ? '∞' : boardMinion.statuses.freeze}`}
                     </span>
                   )}
                   {creatureSleepStacks(boardMinion) > 0 && (

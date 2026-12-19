@@ -1,0 +1,155 @@
+[
+  {
+    "id": "ccr-black-033",
+    "name": "เครื่องเซ่นไหว้",
+    "nameEn": "Grave Offering",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "GRAVE_OFFERING"
+      }
+    ],
+    "description": "ทำลายครีเชอร์ฝ่ายเรา 1 ตัว เลือกการ์ดที่ค่าร่ายต่ำกว่าครีเชอร์นั้นจากเด็คขึ้นมือ 1 ใบ",
+    "descriptionEn": "Destroy a friendly creature. Choose one lower-cost card from your deck and put it into your hand.",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#ae72f3",
+      "bgGradient": "linear-gradient(135deg,#1c1725,#542873)"
+    }
+  },
+  {
+    "id": "ccr-black-040",
+    "name": "หนูแทะเนื้อ",
+    "nameEn": "Carrion Rat",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "CARRION_RAT"
+      }
+    ],
+    "description": "นำครีเชอร์ที่ไม่ใช่ Undead & Darkness 1 ใบจากสุสานเราออกจากเกม เพิ่มโครงกระดูกสุสาน 3 ใบในสุสาน • Soul Harvest (3): ร่ายซ้ำได้สองครั้ง",
+    "descriptionEn": "Exile a non-Undead & Darkness creature from your graveyard. Add 3 Grave Skeletons to it. Soul Harvest (3): Recast up to twice.",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#ae72f3",
+      "bgGradient": "linear-gradient(135deg,#1c1725,#542873)"
+    },
+    "soulHarvestThreshold": 3
+  },
+  {
+    "id": "ccr-black-042",
+    "name": "ควันพิษจากคนตาย",
+    "nameEn": "Grave Miasma",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "target": "ALL_ENEMY_MINIONS",
+        "duration": "TURN",
+        "amount": 1
+      }
+    ],
+    "description": "Combat Tricks: ครีเชอร์ศัตรูทั้งหมด -1 ATK จนจบเทิร์น • Soul Harvest (4): ร่ายซ้ำให้ -2 ATK แทน",
+    "descriptionEn": "Combat Tricks: All enemy creatures get −1 ATK this turn. Soul Harvest (4): Recast for −2 ATK instead.",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#ae72f3",
+      "bgGradient": "linear-gradient(135deg,#1c1725,#542873)"
+    },
+    "castWindow": "COMBAT_TRICKS",
+    "soulHarvestThreshold": 4,
+    "soulHarvestEffects": [
+      {
+        "type": "REDUCE_ATTACK",
+        "target": "ALL_ENEMY_MINIONS",
+        "duration": "TURN",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "ccr-black-088",
+    "name": "โยนหม้อขังวิญญาณลงหลุม",
+    "nameEn": "Bury the Spirit Vessel",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "core-refresh-blk-020",
+        "count": 4
+      }
+    ],
+    "description": "เพิ่มดวงวิญญาณคลั่งแค้น 4 ใบในสุสานเรา • ถ้าการ์ดนี้ลงสุสานโดยไม่ได้ร่าย จึงได้ Soul Harvest (4): ร่ายซ้ำได้สองครั้ง",
+    "descriptionEn": "Add 4 Wrathbound Souls to your graveyard. If this card was put in the graveyard without casting, it gains Soul Harvest (4): Recast up to twice.",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#ae72f3",
+      "bgGradient": "linear-gradient(135deg,#1c1725,#542873)"
+    },
+    "soulHarvestThreshold": 4
+  }
+]

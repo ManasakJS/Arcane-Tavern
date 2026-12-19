@@ -810,30 +810,36 @@
     "rarity": "EPIC",
     "type": "CREATURE",
     "collectible": true,
-    "keywords": [
-      "ETB"
-    ],
-    "description": "ETB: เพิ่มมีดน้ำแข็งบิน 8 ใบในสุสานฝ่ายเรา แล้วทำดาเมจ 2 และมอบ Freeze 1 ให้ครีเชอร์ศัตรูทุกตัว",
+    "keywords": [],
+    "description": "Tap: เลือกรับมีดเหมันต์ 2 ใบ หรือร่ายมีดเหมันต์บนมือสูงสุด 2 ใบโดยไม่จ่ายมานา",
     "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
-        "cardId": "dec13-frost-021",
-        "count": 8
-      },
-      {
-        "type": "FROST_WAVE",
-        "action": "MASTER_ETB"
-      }
-    ],
+    "effects": [],
     "art": {
       "theme": "frost",
       "emblem": "water",
       "accentColor": "#78dfef",
       "bgGradient": "linear-gradient(140deg,#071628,#163446)"
     },
-    "attack": 6,
-    "health": 10
+    "attack": 8,
+    "health": 3,
+    "descriptionEn": "Tap: Create two Frost Knives or cast up to two Frost Knives from your hand for free.",
+    "activatedAbility": {
+      "id": "frost-master-tap",
+      "name": "Frost Knife Mastery",
+      "description": "รับหรือร่ายมีดเหมันต์",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    }
   },
   {
     "id": "dec13-frost-021",

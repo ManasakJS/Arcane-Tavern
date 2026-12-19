@@ -93,7 +93,7 @@ export type GameEvent =
       id: string;
       type: 'DRAW_HAND_CHOICE_RESOLVED';
       playerId: PlayerId;
-      destination: 'DISCARD' | 'BOTTOM' | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | import('./whiteEden').EdenHandChoice;
+      destination: 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE' | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | import('./whiteEden').EdenHandChoice;
       discardedCount?: number;
     }
   | {
@@ -137,6 +137,7 @@ export type GameEvent =
       keywords: Keyword[];
       isToken: boolean;
     }
+  | { id:string; type:'FIELD_UNTAPPED'; ownerId:PlayerId; instanceId:string; sourceCardId:string }
   | {
       id: string;
       type: 'FIELD_PLAYED';

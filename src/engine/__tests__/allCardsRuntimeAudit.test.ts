@@ -67,6 +67,8 @@ function buildRichAuditState(card: CardDefinition): GameState {
   if (!p.hand.some(c => c.cardId === 'dec13-midas-010')) p.hand.push(addInst('dec13-midas-010', s));
   if (!p.hand.some(c => c.cardId === 'dec11-white-057')) p.hand.push(addInst('dec11-white-057', s));
 
+  if(card.id==='ccr-green-124')placeMinionInSlot(s,'player',getCardDef('glo-grn-007'),'audit-breeding',0);
+
   // Ensure enemy board lead if required
   const minLead = card.minEnemyBoardLead ?? card.multiCreatureTargets?.minEnemyBoardLead ?? 0;
   if (minLead > 0) {
@@ -305,7 +307,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           errors.push(`${c.id} (${c.name}): CREATURE has finalTrigger without FINAL_TRIGGER keyword`);
         }
       } else if (c.type === 'SORCERY' || c.type === 'INSTANT') {
-        if (c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes) {
+        if (!c.graveyardOnly && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes) {
           errors.push(`${c.id} (${c.name}): spell has no effects/multiCreatureTargets/boardSlotPair/cleanseModes`);
         }
       }
@@ -331,8 +333,9 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
     const failures: string[] = [];
 
     for (const card of allCards) {
-      if (TRANSFORM_ONLY_CARDS.has(card.id)) continue;
+      if (card.graveyardOnly || TRANSFORM_ONLY_CARDS.has(card.id)) continue;
       const s = buildRichAuditState(card);
+      if (card.boardSlotPair?.scope==='TAPPED_FIELD') s.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
       const handCard = s.players.player.hand.find(c => c.cardId === card.id)!;
       expect(handCard?.cardId).toBe(card.id);
 
@@ -383,7 +386,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
         ? getMultiCreatureSelections(s, 'player', handCard.instanceId)[0]
         : undefined;
       const boardSlotPair = card.boardSlotPair
-        ? getBoardSlotPairOptions('player', card.boardSlotPair)[0]
+        ? getBoardSlotPairOptions('player', card.boardSlotPair, s)[0]
         : undefined;
 
       try {
@@ -435,6 +438,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           ownerId: 'player',
           biome: card.fieldBiome ?? 'STONE',
           tapped: false,
+          ...(card.id==='ccr-yellow-129' && {heroicPoints:8}),
           activatedUsedThisTurn: false,
         };
       } else {
@@ -457,7 +461,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
 
       const paymentMode = ab.paymentOptions?.[0]?.mode;
       let xValue: number | undefined;
-      if (card.id === LEVIATHAN_ID) xValue = 3;
+      if (card.id === LEVIATHAN_ID) xValue = 1;
       else if (card.whiteAurelia) xValue = 1;
       else if (card.id === 'dec13-ember-014') xValue = 1;
       else if (ab.cost.hasX) xValue = Math.max(1, getMinimumX(ab.cost));

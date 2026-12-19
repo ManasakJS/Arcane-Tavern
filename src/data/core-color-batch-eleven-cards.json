@@ -1,0 +1,421 @@
+[
+  {
+    "id": "ccr-green-081",
+    "name": "แพร่เชื้อขยายพันธุ์",
+    "nameEn": "Spreading Brood",
+    "cost": 4,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 6
+      }
+    ],
+    "description": "เพิ่มไฮดร้าหนึ่งหัว 6 ใบลงสุสานเรา • Infection (6): เรียกไฮดร้า 3/3 เพิ่มอีก 2 ตัว",
+    "descriptionEn": "Add six One-Headed Hydras to your graveyard. Infection (6): Also summon two 3/3 Hydras.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 6,
+    "infectionEffects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 6
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-hydra-3",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-084",
+    "name": "สปอร์อ่อนแรง",
+    "nameEn": "Withering Spores",
+    "cost": 4,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "WITHER"
+      }
+    ],
+    "description": "มอบ Spore ให้ครีเชอร์ศัตรูทุกตัวและ −2/−0 จนจบเทิร์น • Infection (2): ลด −4/−2 แทน",
+    "descriptionEn": "Give all enemy creatures Spore and −2/−0 this turn. Infection (2): Give −4/−2 instead.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 2,
+    "infectionEffects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "WITHER",
+        "enhanced": true
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-113",
+    "name": "หัวใจแห่งป่า",
+    "nameEn": "Heart of the Forest",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "HEART"
+      }
+    ],
+    "description": "มอบ Spore ให้ศัตรูทุกตัว เมื่อแต่ละตัวตายลงสุสาน รับทรัพยากรเขียว 1 และมีโอกาส 10% รับทรัพยากรสีอื่น 1 • Infection (8): สุ่มรับทรัพยากรสีอื่น 2 ทันที",
+    "descriptionEn": "Give all enemy creatures Spore. Each marked creature that dies into a grave gives 1 Fertilizer and a 10% chance of 1 random non-Green resource. Infection (8): Also gain 2 of a random non-Green resource immediately.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 8,
+    "infectionEffects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "HEART",
+        "enhanced": true
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-114",
+    "name": "คริสตัลแห่งป่า",
+    "nameEn": "Forest Crystal",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 3,
+            "temporaryUntilTurnEnd": true
+          }
+        ]
+      }
+    ],
+    "description": "เริ่มเทิร์นถัดไปของเรา รับมานาเขียวชั่วคราว 3 • Infection (8): เพิ่ม Max Mana เขียว 2 ทันทีด้วย",
+    "descriptionEn": "Gain 3 temporary Green mana at the start of your next turn. Infection (8): Also gain 2 maximum Green mana immediately.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 8,
+    "infectionEffects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 3,
+            "temporaryUntilTurnEnd": true
+          }
+        ]
+      },
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-117",
+    "name": "สปอร์ขยายพันธุ์",
+    "nameEn": "Spore Bloom",
+    "cost": 10,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "BLOOM"
+      }
+    ],
+    "description": "มอบ Spore ให้ครีเชอร์ทั้งสนาม เมื่อแต่ละตัวตายลงสุสาน เรียกต้นไม้เลือด 1/2 • Infection (10): มอบ Bleeding ×2 ดาเมจ 2 ต่อสแต็กด้วย",
+    "descriptionEn": "Give all creatures Spore. Summon one 1/2 Blood Sapling whenever a marked creature dies into a grave. Infection (10): Also give each two Bleeding stacks at 2 damage per stack.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 10,
+    "infectionEffects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "BLOOM",
+        "enhanced": true
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-118",
+    "name": "เชื้อโรคจากซากสัตว์",
+    "nameEn": "Carrion Spores",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "INFECTION_EXILE"
+      }
+    ],
+    "description": "นำครีเชอร์มานาเขียวล้วนจากสุสานเราออกจากเกม 8 ใบ ให้การ์ด Infection ทุกใบในมือสะสมเพิ่ม 8",
+    "descriptionEn": "Exile eight mono-Green creatures from your graveyard. Add 8 Infection to each Infection card in your hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    }
+  },
+  {
+    "id": "ccr-green-129",
+    "name": "ต้นไม้เลือด",
+    "nameEn": "Blood Sapling",
+    "cost": 0,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "โทเคนจากสปอร์ขยายพันธุ์",
+    "descriptionEn": "Token from Spore Bloom.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-038",
+    "name": "ดำดิ่งห้วงลึกมหาสมุทร",
+    "nameEn": "Into the Deep",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "OCEAN_DIVE_CHOICE"
+      }
+    ],
+    "description": "เลือก: เพิ่ม Max Mana ฟ้า 1 แน่นอน หรือเสี่ยง 5% เพื่อรับการ์ด Common สุ่ม 2 ใบและเพิ่ม Max Mana ฟ้า 1 (พลาดไม่ได้อะไร)",
+    "descriptionEn": "Choose: Gain 1 maximum Blue mana, or take a 5% chance to gain 1 maximum Blue mana and two random Common cards. Failure grants nothing.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  },
+  {
+    "id": "ccr-blue-044",
+    "name": "กำจัดขยะออกจากทะเล",
+    "nameEn": "Clear the Seabed",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEABED_MILL"
+      }
+    ],
+    "description": "สุ่มส่งการ์ดจากเด็คเราลงสุสานสูงสุด 3 ใบ ค่าร่ายรวมไม่เกิน 2",
+    "descriptionEn": "Randomly mill up to three cards from your deck with a combined printed cost of no more than 2.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  },
+  {
+    "id": "ccr-blue-135",
+    "name": "พายุฝน",
+    "nameEn": "Rainstorm",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RAINSTORM_TICK"
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 6,
+        "effects": [
+          {
+            "type": "RAINSTORM_TICK"
+          }
+        ]
+      }
+    ],
+    "description": "ครีเชอร์ทั้งสนามรับ Wet 1 และล้าง Burn ทันที ทำซ้ำเมื่อเริ่มเทิร์นของทั้งสองฝ่าย ฝ่ายละ 3 เทิร์น",
+    "descriptionEn": "Give every creature 1 Wet and clear Burn now. Repeat on the next three turn starts of each player.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    }
+  }
+]

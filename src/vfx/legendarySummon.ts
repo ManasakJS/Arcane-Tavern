@@ -29,6 +29,7 @@ type TimeAccent = Readonly<{
 // Authored using the existing, locally baked Effekseer atlases. Each Gray
 // Legend uses a different clock/ward profile without adding a plugin runtime.
 const timeAccents: Readonly<Partial<Record<string, TimeAccent>>> = {
+  'dec11-blue-038': {layer:'grain-tide',start:.02,length:1.37,width:4.05,height:1.37,y:.42,rotation:.10,opacity:.89},
   'dec13-green-001': { layer:'named-roots', start:.06, length:1.51, width:3.06, height:1.55, y:.31, rotation:0, opacity:.86 },
   'dec13-green-015': { layer:'grain-thorn', start:.14, length:1.65, width:2.83, height:1.94, y:.55, rotation:.15, opacity:.86 },
   'dec13-green-016': { layer:'shadow', start:.13, length:1.72, width:2.66, height:1.8, y:.51, rotation:-.19, opacity:.83 },
@@ -45,6 +46,7 @@ const baseSummonId = (id: string) => {
   return base === EVANGELINE_HUMAN ? EVANGELINE_VAMPIRE : base;
 };
 const manorStyles: Partial<Record<string, Style>> = {
+  'dec11-blue-038': {key:'BLUE',ink:'#0b817f',light:'#6cf9ea',core:'#fff2bb',sides:4,ripple:12},
   'dec11-white-051': {key:'WHITE',ink:'#967fc0',light:'#ffe1a4',core:'#fff6d9',sides:8,ripple:6},
   'dec13-eden-031': {key:'WHITE',ink:'#48698b',light:'#ffd68d',core:'#fdf6e3',sides:7,ripple:8},
   'dec13-eden-025': {key:'WHITE',ink:'#a93d3b',light:'#fa9776',core:'#fff0c5',sides:8,ripple:7},
@@ -75,9 +77,9 @@ export function getLegendarySummon(cardId: string) {
     def.color === 'MULTI' ? def.colors : [def.color];
   const manorStyle = manorStyles[baseSummonId(cardId)];
   const timeAccent = timeAccents[baseSummonId(cardId)];
-  const greenDissolve=cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
+  const greenDissolve=cardId==='dec11-blue-038'||cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
-  return { url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
+  return { ...baseSummonId(cardId)==='dec11-blue-038'&&{duration:4}, url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
     nativeId, greenDissolve, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;

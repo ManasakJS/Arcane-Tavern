@@ -124,7 +124,12 @@ describe('GLOJO PDF outcomes and deck compatibility', () => {
     placeMinionInSlot(s,'player',getCardDef('glo-grn-005'),'deer',0);
     s.players.player.board[0]!.statuses.wet = 1;
     const before = s.players.player.resources.GREEN;
-    const res = play(s,{target:target('deer'),slotIndex:6});
+    placeMinionInSlot(s,'player',getCardDef('glo-grn-005'),'deer-2',2);
+    const begun=play(s).state;
+    const choose=(state:typeof s,instanceIds:string[])=>dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds});
+    const picked=choose(begun,['deer','deer-2']).state;
+    const moved=choose(picked,['midas-slot-6']).state;
+    const res=choose(moved,['midas-slot-5']);
     expect(res.state.players.player.board[6]).toMatchObject({instanceId:'deer',statuses:{wet:1}});
     expect(res.state.players.player.board[0]).toBeNull();
     expect(res.state.players.player.resources.GREEN).toBe(before);

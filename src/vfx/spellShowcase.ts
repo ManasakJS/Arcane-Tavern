@@ -35,7 +35,7 @@ const palette: Record<ManaColor | 'COLORLESS', Tint> = {
 // Non-impact Legendary rituals still need cast feedback, without faking a hit.
 const additionalLegendaryRituals = new Set(['glo-clr-blk-03','dec12-black-036','dec12-black-034', 'dec11-white-052', 'dec11-blue-019', HYDRA_FEAST_ID, 'ex-neutral-035']);
 const damage = new Set(['DAMAGE', 'DRAIN_TARGET', 'MANA_CONVERSION', 'X_DAMAGE', 'AOE_ENEMY_MINIONS', 'AOE_ALL_ENEMIES', 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED', 'ARCANE_SPHERE_DAMAGE', 'HYDRA_GRAVE_DAMAGE', 'COLLAPSE_ENEMY_WET_FREEZE','BOARD_DAMAGE_HEAL_PER_KILLED']);
-const guard = new Set(['GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
+const guard = new Set(['ARMOR_PER_FULL_HEALTH_ALLY', 'GAIN_ARMOR', 'GAIN_ARMOR_PER_RETURNED', 'ARMOR_HERO_IF_TARGET_KEYWORD',
   'TIMED_CREATURE_ARMOR', 'COMBAT_ARMOR_WITH_ZERO_ATTACK', 'X_GAIN_ARMOR', 'HERO_ARMOR_OR_WALL_HP']);
 const growth = new Set(['BUFF_ALL_FRIENDLY', 'BUFF_MINION', 'COMBAT_HEALTH_BUFF', 'INCREASE_MAX_HP',
   'PHASE_OUT_RETURN', 'SPEND_CLOCK_BUFF', 'TEMP_BUFF_MINION', 'BUFF_CENTER_HP', 'BUFF_WALL_FORMATION']);
@@ -112,6 +112,7 @@ export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
   deck?: (side:PlayerId)=>Point|null;
+  field?: (instanceId:string)=>Point|null;
   draw?: (side:PlayerId, localId?:string)=>Point|null;
   graveyard?: (side: PlayerId) => Point | null;
   codexHand?: () => readonly CodexHandMark[];
@@ -155,7 +156,7 @@ function localKind(effects: CardEffect[], fallback: SpellKind = 'veil'): SpellKi
   return fallback;
 }
 function heroBuff(e: CardEffect) {
-  return e.type === 'INCREASE_MAX_HP' || e.type === 'X_GAIN_ARMOR' ||
+  return e.type === 'ARMOR_PER_FULL_HEALTH_ALLY' || e.type === 'INCREASE_MAX_HP' || e.type === 'X_GAIN_ARMOR' ||
     e.type === 'ARMOR_HERO_IF_TARGET_KEYWORD' ||
     (e.type === 'GAIN_ARMOR' && e.target !== 'TARGET');
 }
@@ -181,6 +182,338 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   if(card.id===LEDGER_ID){const cue=planSevenCities(cast,anchors,batch);return cue?[cue]:[];}
   if(card.id===TIME_DUEL_ID){const cue=planTimeDuel(cast,anchors,batch);return cue?[cue]:[];}
   if(card.id===TIME_CHAOS_ID){const cue=planTimeChaos(cast,anchors,batch);return cue?[cue]:[];}
+  if(['ccr-green-149','ccr-green-152','ccr-green-153'].includes(card.id)){
+    const grave=card.id==='ccr-green-149',thorns=card.id==='ccr-green-152';
+    const targetSide=thorns?otherSide(cast.playerId):cast.playerId;
+    const at=(grave?anchors.graveyard?.(cast.playerId):null)??anchors.board(targetSide)??anchors.hero(targetSide);
+    if(!at)return [];
+    return [{kind:grave?'ritual':'wave',cardId:card.id,at,motif:'vine',
+      signature:grave?'invoke':thorns?'bind':'surge',width:'width' in at?Number(at.width):180,
+      glow:thorns?'#a34c31':'#3c9e50',accent:thorns?'#ffab36':'#98ec69',core:'#f7ffd4',
+      delay:0,scale:1.08,seed:spellSeed(cast.id)}];
+  }
+  if(['ccr-yellow-034','ccr-yellow-037','ccr-yellow-103','ccr-yellow-107','ccr-yellow-128','ccr-black-037','ccr-black-043','ccr-black-045','ccr-green-082'].includes(card.id)){
+    const enemy=otherSide(cast.playerId),purple=card.color==='BLACK',nature=card.color==='GREEN';
+    const tactical=['ccr-yellow-103','ccr-yellow-107','ccr-yellow-128','ccr-black-045'].includes(card.id);
+    const grave=['ccr-black-037','ccr-green-082'].includes(card.id);
+    const opponent=['ccr-yellow-034','ccr-black-043','ccr-black-045'].includes(card.id);
+    const side=opponent?enemy:cast.playerId;
+    const at=(tactical?anchors.deck?.(side):grave?anchors.graveyard?.(side):undefined)??anchors.board(side)??anchors.hero(side);
+    if(!at)return [];
+    const cue:SpellCue={kind:nature?'growth':card.id==='ccr-black-043'?'wave':'ritual',cardId:card.id,at,
+      signature:nature?'bloom':tactical?'mana':opponent?'bind':'invoke',motif:nature?'vine':purple?'shadow':'steel',
+      glow:nature?'#44b044':purple?'#913def':'#e3a23f',accent:nature?'#a4f75d':purple?'#ee8edd':'#fbd989',
+      core:nature?'#f5ffd2':purple?'#ffe5ff':'#fff2ce',delay:0,scale:opponent?.84:1,seed:spellSeed(cast.id)};
+    return [cue,{...cue,kind:nature?'growth':'wave',signature:opponent?'bind':'surge',delay:170,scale:.68,seed:spellSeed(cast.id+1)}];
+  }
+  if (['ccr-blue-131','ccr-blue-132','ccr-blue-133','ccr-blue-138','ccr-blue-139','ccr-blue-140','ccr-black-083','ccr-black-091','dec11-blue-054'].includes(card.id)){
+    const prison=card.id==='dec11-blue-054',caster=cast.playerId,foe=otherSide(caster);
+    const own=['ccr-blue-131','ccr-blue-138','ccr-black-083','ccr-black-091'].includes(card.id);
+    const shadow=card.color==='BLACK',water=['ccr-blue-131','ccr-blue-132','ccr-blue-138'].includes(card.id);
+    const points=prison?[anchors.slot?.(caster,3)??anchors.board(caster),anchors.slot?.(foe,3)??anchors.board(foe)]:
+      [(cast.target&&anchors.target(cast.target))??(card.id==='ccr-blue-131'?anchors.deck?.(caster):undefined)??anchors.board(own?caster:foe)];
+    return points.flatMap((at,i):SpellCue[]=>at?[{kind:prison?'growth':own?'ritual':'wave',cardId:card.id,at,
+      motif:shadow?'shadow':water?'water':'frost',signature:prison?'ward':own?'invoke':'surge',
+      glow:shadow?'#8b49eb':water?'#27b8f5':'#5368fa',accent:shadow?'#e69bfa':'#9ee9ff',
+      core:shadow?'#f8dfff':'#e5fdff',delay:i*100,scale:prison?1.12:.94,seed:spellSeed(cast.id+':'+i)}]:[]);
+  }
+  if(['ccr-black-039','ccr-black-073','dec12-black-006','ccr-green-116','ccr-green-124','ccr-blue-042'].includes(card.id)){
+    const black=card.color==='BLACK',green=card.color==='GREEN',blood=card.id==='ccr-black-073';
+    const at=(cast.target&&anchors.target(cast.target))??anchors.board(blood?otherSide(cast.playerId):cast.playerId)??anchors.hero(cast.playerId);
+    return at?[{kind:blood?'wave':green?'growth':card.id==='dec12-black-006'?'shield':'ritual',cardId:card.id,at,
+      motif:black?'shadow':green?'vine':'water',signature:blood?'surge':green?'bloom':'ward',delay:0,scale:1.06,
+      glow:blood?'#ab1453':black?'#9257d8':green?'#35a257':'#258cce',accent:blood?'#ff7f99':black?'#efabfc':green?'#acf877':'#88ecff',core:'#f7f8ff',seed:spellSeed(cast.id)}]:[];
+  }
+  if(card.salvageSpell){
+    const at=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    return at?[{kind:'ritual',cardId:card.id,at,motif:'water',signature:'restore',
+      glow:'#2baed6',accent:'#85f5dc',core:'#f5ffc4',delay:0,scale:.95,seed:spellSeed(cast.id)}]:[];
+  }
+  if (card.id === 'ccr-blue-083') {
+    const from = anchors.board(cast.playerId) ?? anchors.hero(cast.playerId);
+    const first = batch.findIndex(e => e.id === cast.id);
+    const cues: SpellCue[] = [];
+    if (first >= 0) for (let i = first + 1; i < batch.length && cues.length < 2; i += 1) {
+      const event = batch[i];
+      if (event.type === 'SPELL_CAST' || event.type === 'CARD_PLAYED') break;
+      if (event.type !== 'DAMAGE_DEALT' || event.sourceCardId !== card.id ||
+          event.sourceInstanceId !== cast.instanceId || event.target.kind !== 'MINION') continue;
+      const at = anchors.target(event.target);
+      if (!at) continue;
+      cues.push({kind:'bolt',cardId:card.id,at,from:from??undefined,glow:'#48b8fe',
+        accent:'#a6e6ff',core:'#effdff',motif:'frost',signature:'impact',
+        delay:cues.length*125,scale:.84,seed:spellSeed(event.id),impact:'hit'});
+    }
+    if (!cues.length && from) cues.push({kind:'ritual',cardId:card.id,at:from,
+      glow:'#70bada',accent:'#bde6f7',core:'#effdff',motif:'frost',signature:'bind',
+      delay:0,scale:.55,seed:spellSeed(cast.id)});
+    return cues;
+  }
+  if(['ccr-yellow-126','ccr-yellow-104','ccr-yellow-108','ccr-yellow-109','ccr-yellow-110','glo-yel-030','glo-ctl-yel-03','glo-ctl-yel-05','glo-ctl-yel-06','glo-ctl-yel-11'].includes(card.id)){
+    const enemy=card.id==='ccr-yellow-110',tribute=card.id==='ccr-yellow-104';
+    const at=(cast.target&&anchors.target(cast.target))??(tribute?anchors.hero(cast.playerId):anchors.board(enemy?otherSide(cast.playerId):cast.playerId))??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const style:SpellCue={kind:(enemy||card.id==='glo-ctl-yel-05')?'wave':(tribute||card.id==='glo-ctl-yel-11')?'shield':'ritual',cardId:card.id,at,
+      width:'width' in at?Number(at.width):180,motif:tribute?'light':'steel',
+      glow:enemy?'#a66b30':'#ecae48',accent:'#ffdd83',core:'#fff4cb',signature:enemy?'bind':(tribute||card.id==='glo-ctl-yel-11')?'ward':'invoke',
+      delay:0,scale:1.06,seed:spellSeed(cast.id)};
+    const subjects=batch.flatMap(e=>{
+      if(e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId&&['ccr-yellow-126','ccr-yellow-108','glo-yel-030'].includes(card.id))
+        return [{at:anchors.slot?.(e.playerId,e.slotIndex),id:e.id}];
+      if(e.type==='MINION_BUFFED'&&e.playerId===cast.playerId&&card.id==='glo-ctl-yel-11'&&e.healthDelta===5)
+        return [{at:anchors.target({kind:'MINION',instanceId:e.targetInstanceId}),id:e.id}];
+      return [];
+    }).slice(0,4);
+    return [style,...subjects.flatMap((x,i)=>x.at?[{...style,at:x.at,kind:'shield' as const,signature:'ward' as const,
+      delay:120+i*80,scale:.78,seed:spellSeed(x.id)}]:[])];
+  }
+  if(['ccr-blue-033','ccr-blue-034','ccr-blue-059'].includes(card.id)){
+    const at=(cast.target&&anchors.target(cast.target))??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const water=card.id!=='ccr-blue-034',ice=card.id!=='ccr-blue-033';
+    return [...(water?[{motif:'water' as const,glow:'#138fc6',accent:'#80fff2'}]:[]),
+      ...(ice?[{motif:'frost' as const,glow:'#658ae4',accent:'#d0e4ff'}]:[])].map((style,i)=>({
+        kind:'growth',cardId:card.id,at,core:'#f8ffff',signature:'bind',delay:140*i,scale:.98,seed:spellSeed(cast.id+i),...style}));
+  }
+  if(['ccr-blue-047','ccr-blue-058','ccr-green-110','glo-grn-028'].includes(card.id)){
+    const green=card.color==='GREEN',at=green?anchors.board(cast.playerId)??anchors.hero(cast.playerId):anchors.hero(cast.playerId);
+    if(!at)return [];
+    return [{kind:green?'wave':card.id==='ccr-blue-058'?'growth':'ritual',cardId:card.id,at,
+      width:'width' in at?Number(at.width):180,motif:green?'vine':'water',glow:green?'#7f9b39':'#1a9bda',
+      accent:green?'#f89274':'#a3ffec',core:'#f6ffe1',signature:green?'surge':card.id==='ccr-blue-058'?'restore':'countdown',
+      delay:0,scale:1.12,seed:spellSeed(cast.id)}];
+  }
+  if(card.id==='ccr-blue-135'){
+    const sides=[cast.playerId,otherSide(cast.playerId)];
+    return sides.flatMap((side,i)=>{
+      const at=anchors.board(side)??anchors.hero(side);
+      return at?[{kind:'wave',cardId:card.id,at,width:'width' in at?Number(at.width):250,motif:'water',
+        glow:'#488cc5',accent:'#93e2ee',core:'#eafaff',signature:'surge',impact:'sweep',
+        scale:1.11,delay:i*90,seed:spellSeed(cast.id+side)}]:[];
+    });
+  }
+  if(['ccr-green-081','ccr-green-084','ccr-green-113','ccr-green-114','ccr-green-117','ccr-green-118','ccr-blue-038','ccr-blue-044'].includes(card.id)){
+    const dark=card.id==='ccr-green-117',ocean=card.color==='BLUE';
+    const at=(card.id==='ccr-green-084'||card.id==='ccr-green-113'?anchors.board(otherSide(cast.playerId)):undefined)
+      ??(card.id==='ccr-green-118'?anchors.graveyard?.(cast.playerId):undefined)
+      ??(card.id==='ccr-blue-044'?anchors.deck?.(cast.playerId):undefined)
+      ??anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const main:SpellCue={kind:card.id==='ccr-green-114'?'ritual':'growth',cardId:card.id,at,
+      glow:ocean?'#157ec7':dark?'#a84873':'#4d9c4d',
+      accent:ocean?'#99faff':dark?'#f39f72':'#b2fa7d',core:'#ecffcb',
+      motif:ocean?'water':dark?'shadow':'vine',
+      signature:card.id==='ccr-green-114'||card.id==='ccr-blue-038'?'mana':'bloom',
+      delay:0,scale:1.07,seed:spellSeed(cast.id)};
+    const sprouts:SpellCue[]=batch.filter((e):e is Extract<GameEvent,{type:'STATUS_APPLIED'}>=>e.type==='STATUS_APPLIED'&&e.sourcePlayerId===cast.playerId&&e.status==='spore')
+      .slice(0,6).flatMap((e,i)=>{const target=anchors.target(e.target);return target?[{...main,kind:'ritual',at:target,
+        signature:'bind',delay:110+i*55,scale:.64,seed:spellSeed(e.id)}]:[];});
+    return [main,...sprouts];
+  }
+  if(card.id==='ccr-blue-084'){
+    const from=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    const after=batch.slice(Math.max(0,batch.findIndex(e=>e.id===cast.id)+1));
+    const hits=after.filter(e=>e.type==='STATUS_APPLIED'&&e.sourcePlayerId===cast.playerId&&(e.status==='wet'||e.status==='freeze')).slice(0,8);
+    const cues:SpellCue[]=hits.flatMap((e,i)=>{
+      const at=e.type==='STATUS_APPLIED'&&anchors.target(e.target);
+      if(!at)return [];
+      const wet=e.type==='STATUS_APPLIED'&&e.status==='wet';
+      return [{kind:'bolt',cardId:card.id,at,from:from??undefined,motif:wet?'water':'frost',signature:'impact',
+        glow:wet?'#1fbbce':'#94b4ff',accent:wet?'#8bffeb':'#dae2ff',core:'#edffff',
+        impact:'hit',scale:.91,delay:40+i*104,seed:spellSeed(e.id)}];
+    });
+    return cues.length?cues:from?[{kind:'ritual',cardId:card.id,at:from,motif:'frost',signature:'invoke',
+      glow:'#7bdcff',accent:'#9da6ff',core:'#edf6ff',scale:.85,delay:0,seed:spellSeed(cast.id)}]:[];
+  }
+  if(['ccr-black-036','ccr-black-038','ccr-black-080','ccr-black-081'].includes(card.id)){
+    const castStart=batch.findIndex(e=>e.id===cast.id);
+    const following=batch.slice(castStart+1);
+    const nextCast=following.findIndex(e=>e.type==='SPELL_CAST');
+    const summoned=(nextCast>=0?following.slice(0,nextCast):following).filter((e):e is Extract<GameEvent,{type:'MINION_SUMMONED'}>=>e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId);
+    const at=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const styles=card.id==='ccr-black-038'?['#aa3cad','#ff99ce']:card.id==='ccr-black-080'?['#6867e2','#c2b9ff']:
+      card.id==='ccr-black-081'?['#53499c','#c0a6ff']:['#792cf2','#b596ff'];
+    const base:SpellCue={kind:'ritual',cardId:card.id,at,motif:'shadow',signature:'invoke',glow:styles[0],accent:styles[1],
+      core:'#fff0e2',scale:summoned.length>2?1.15:1.02,delay:0,seed:spellSeed(cast.id)};
+    const slotCues:SpellCue[]=summoned.flatMap((e,i)=>{
+      const where=anchors.slot?.(e.playerId,e.slotIndex);
+      if(!where)return [];
+      const transformed=e.cardId==='ccr-black-047'||e.cardId==='ccr-black-018';
+      return [{...base,kind:transformed?'growth':'ritual',at:where,signature:transformed?'rift':'invoke',
+        glow:transformed?styles[1]:styles[0],accent:transformed?'#ffe6d3':styles[1],
+        scale:transformed?1.01:.71,delay:150+i*(card.id==='ccr-black-081'?80:135),seed:spellSeed(e.id)}];
+    });
+    return [base,...slotCues];
+  }
+  if(card.id==='ccr-green-085'){
+    const cues=batch.filter(e=>e.type==='STATUS_APPLIED'&&e.status==='bleeding'&&e.sourcePlayerId===cast.playerId)
+      .flatMap((e,i)=>{
+        const at=e.type==='STATUS_APPLIED'?anchors.target(e.target):undefined;
+        return at?[{kind:'bolt' as const,cardId:card.id,at,from:anchors.hero(cast.playerId)??undefined,motif:'vine' as const,
+          glow:'#9ee15b',accent:'#f05572',core:'#f8ffca',signature:'impact' as const,impact:'hit' as const,
+          delay:i*120,scale:1.12,seed:spellSeed(e.id)}]:[];
+      });
+    if(cues.length)return cues;
+    const from=anchors.hero(cast.playerId);
+    return from?[{kind:'ritual',cardId:card.id,at:from,glow:'#649954',accent:'#f05572',core:'#f8ffca',
+      motif:'vine',signature:'invoke',delay:0,scale:.7,seed:spellSeed(cast.id)}]:[];
+  }
+  if(['ccr-black-074','ccr-black-084','ccr-black-086','ccr-blue-088','ccr-green-070'].includes(card.id)){
+    const at=(cast.target&&anchors.target(cast.target))??anchors.hero(cast.playerId);
+    if(!at)return [];
+    const spirit=card.color==='BLACK',guarding=card.color==='GREEN';
+    return [{
+      kind:guarding?'shield':'ritual',cardId:card.id,at,
+      glow:guarding?'#6ef1a1':spirit?'#9a5cda':'#4bcfff',
+      accent:guarding?'#d9ff9a':spirit?'#f4a9ef':'#abf9ff',core:'#fff5e3',
+      motif:guarding?'vine':spirit?'shadow':'arcane',
+      signature:guarding?'ward':['ccr-black-084','ccr-black-086'].includes(card.id)?'rift':'mana',
+      delay:0,scale:guarding?.95:1.1,seed:spellSeed(cast.id),
+    }];
+  }
+  if (['ccr-blue-096','ccr-blue-097','ccr-blue-103'].includes(card.id)) {
+    const at=anchors.board(otherSide(cast.playerId)) ?? anchors.hero(cast.playerId);
+    if(!at)return [];
+    const styles = [
+      {motif:'water' as const,glow:'#14a0a8',accent:'#79ffe1',core:'#e1fffc'},
+      {motif:'frost' as const,glow:'#686fe4',accent:'#c5e9ff',core:'#f0f7ff'},
+    ];
+    return (card.id==='ccr-blue-103'?styles:[styles[card.id==='ccr-blue-097'?1:0]]).map((style,i)=>({
+      kind:'wave',cardId:card.id,at,width:'width' in at?Number(at.width):280,
+      signature:'surge',impact:'sweep',delay:i*125,scale:1.18,seed:spellSeed(cast.id+i),...style}));
+  }
+  if(card.id==='ccr-black-034'){
+    const at=anchors.hero(otherSide(cast.playerId));
+    if(at)return [{kind:'growth',cardId:card.id,at,glow:'#a81a62',accent:'#ff75ab',core:'#ffdfed',
+      motif:'shadow',signature:'bind',scale:.84,delay:0,seed:spellSeed(cast.id)}];
+  }
+  if (card.id==='ccr-blue-035'||card.id==='ccr-blue-098') {
+    const at=(cast.target && anchors.target(cast.target)) ?? anchors.board(otherSide(cast.playerId));
+    if(at)return [{kind:'growth',cardId:card.id,at,glow:'#589dc8',accent:'#b4e7ff',core:'#effcff',
+      motif:'frost',signature:'bind',scale:card.id==='ccr-blue-098'?1.04:.74,delay:0,seed:spellSeed(cast.id)}];
+  }
+  if (card.id==='ccr-green-078') {
+    const at=anchors.deck?.(cast.playerId) ?? anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
+    if(at)return [{kind:'ritual',cardId:card.id,at,glow:'#56b36e',accent:'#b3e583',core:'#f4ffdb',
+      motif:'vine',signature:'insight',scale:.85,delay:0,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === 'ccr-yellow-078') {
+    const field=batch.find(e=>e.type==='FIELD_UNTAPPED'&&e.sourceCardId===card.id);
+    const at=field?.type==='FIELD_UNTAPPED' ? anchors.field?.(field.instanceId) ?? anchors.board(field.ownerId) : anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
+    return at?[{kind:field?'shield':'ritual',cardId:card.id,at,glow:'#d69c43',accent:'#ffe2a6',core:'#fff6d3',
+      motif:'steel',signature:'ward',scale:.94,delay:0,seed:spellSeed(cast.id)}]:[];
+  }
+  if (card.id === 'ccr-green-147') {
+    const at=anchors.deck?.(cast.playerId) ?? anchors.board(cast.playerId);
+    if (!at) return [];
+    return ['#4cb874','#91dc53','#e5cc6e'].map((glow,i)=>({kind:'growth',cardId:card.id,at,glow,
+      accent:'#b4f389',core:'#f2ffcd',motif:'vine',signature:'bloom',scale:.95+i*.17,delay:i*82,seed:spellSeed(cast.id+i)}));
+  }
+  if (['ccr-blue-049','ccr-blue-050','ccr-blue-056','ccr-blue-095'].includes(card.id)) {
+    const at=anchors.draw?.(cast.playerId) ?? anchors.hero(cast.playerId);
+    if(!at)return [];
+    const dual=card.id==='ccr-blue-056'||card.id==='ccr-blue-095';
+    const from=card.id==='ccr-blue-095'?anchors.graveyard?.(cast.playerId)??at:at;
+    const styles = [
+      {motif:'frost' as const,glow:'#7887f3',accent:'#c2e1ff',core:'#f1f5ff'},
+      {motif:'water' as const,glow:'#26bbaa',accent:'#7cf1d8',core:'#e9fff9'},
+    ];
+    return (dual?styles:[styles[card.id==='ccr-blue-050'?1:0]]).map((style,i)=>({kind:'ritual',cardId:card.id,at,from,
+      signature:'insight',scale:.79+i*.12,delay:i*145,seed:spellSeed(cast.id+i),...style}));
+  }
+  if (card.id === 'ccr-black-044') {
+    const at=anchors.graveyard?.(cast.playerId) ?? anchors.board(cast.playerId);
+    if (!at) return [];
+    return [{kind:'ritual',cardId:card.id,at,glow:'#8441b4',accent:'#dc8fef',core:'#f9e0ff',
+      motif:'shadow',signature:'rift',delay:0,scale:1,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === 'ccr-blue-046') {
+    const from=anchors.deck?.(cast.playerId) ?? anchors.hero(cast.playerId);
+    if (!from) return [];
+    const start=batch.findIndex(e=>e.id===cast.id);
+    const draws: string[]=[];
+    if (start>=0) for (const e of batch.slice(start+1)) {
+      if (e.type==='CARD_PLAYED'||e.type==='SPELL_CAST') break;
+      if (e.type==='CARD_DRAWN'&&e.playerId===cast.playerId) draws.push(e.instanceId);
+      if (draws.length===2) break;
+    }
+    return (draws.length?draws:[undefined]).map((id,i)=>({kind:'ritual',cardId:card.id,from,
+      at:(id&&anchors.draw?.(cast.playerId,id))||from,glow:'#3abacb',accent:'#8be6ed',core:'#e8ffff',
+      motif:'water',signature:'insight',delay:i*130,scale:.9,seed:spellSeed(cast.id+':'+i)}));
+  }
+  if (card.id === 'ccr-blue-124' || card.id === 'ccr-blue-125') {
+    const frost = card.id === 'ccr-blue-125';
+    const style = frost
+      ? {motif:'frost' as const,glow:'#7197ff',accent:'#bedaff',core:'#f4fbff'}
+      : {motif:'water' as const,glow:'#139eae',accent:'#65e6db',core:'#d8fffa'};
+    const waveCues: SpellCue[] = [];
+    for (const side of [cast.playerId,otherSide(cast.playerId)]) {
+      const at = anchors.board(side);
+      if (at) waveCues.push({kind:'wave',cardId:card.id,at,width:at.width,
+        delay:waveCues.length*115,scale:frost?.97:1.12,signature:'surge',impact:'sweep',
+        seed:spellSeed(cast.id+side),...style});
+    }
+    return waveCues;
+  }
+  if (card.id === 'ccr-green-043') {
+    const at = anchors.deck?.(cast.playerId) ?? anchors.hero(cast.playerId);
+    if (at) return [{kind:'ritual',cardId:card.id,at,glow:'#59c773',accent:'#a9e69a',core:'#efffce',
+      motif:'vine',signature:'insight',delay:0,scale:.9,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === 'ccr-yellow-030' && cast.target) {
+    const at = anchors.target(cast.target);
+    if (!at) return [];
+    return [{kind:'growth',cardId:card.id,at,glow:'#b9804d',accent:'#eac18a',core:'#fff3d5',
+      motif:'steel',signature:'ward',delay:0,scale:.86,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === 'ccr-green-039') {
+    const from = anchors.deck?.(cast.playerId) ?? anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
+    if (!from) return [];
+    const castIndex = batch.findIndex(event => event.id === cast.id);
+    const drawn = castIndex < 0 ? undefined : batch.slice(castIndex + 1).findIndex(event =>
+      event.type === 'CARD_DRAWN' && event.playerId === cast.playerId || event.type === 'SPELL_CAST' || event.type === 'CARD_PLAYED');
+    const event = drawn === undefined || drawn < 0 ? undefined : batch[castIndex + 1 + drawn];
+    const at = (event?.type === 'CARD_DRAWN' ? anchors.draw?.(cast.playerId,event.instanceId) : null) ??
+      anchors.hero(cast.playerId) ?? from;
+    return [{kind:'ritual',cardId:card.id,from,at,glow:'#62cf81',accent:'#afed8e',core:'#edffe3',
+      motif:'vine',signature:'insight',delay:0,scale:.84,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === 'ccr-black-031') {
+    const hero = anchors.hero(cast.playerId);
+    const at = anchors.board(cast.playerId) ?? hero;
+    if (!at) return [];
+    return [{kind:'ritual',cardId:card.id,from:hero??undefined,at,glow:'#973cca',accent:'#e499e8',core:'#f8d8ff',
+      motif:'shadow',signature:'mana',delay:150,scale:1.06,seed:spellSeed(cast.id)}];
+  }
+  if (card.id === 'ccr-blue-043') {
+    const deck = anchors.deck?.(cast.playerId) ?? anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
+    if (!deck) return [];
+    const start = batch.findIndex(e => e.id === cast.id);
+    const received: string[] = [];
+    if (start >= 0) for (let i = start + 1; i < batch.length && received.length < 2; i += 1) {
+      const event = batch[i];
+      if (event.type === 'SPELL_CAST' || event.type === 'CARD_PLAYED') break;
+      if (event.type === 'CARD_DRAWN' && event.playerId === cast.playerId) received.push(event.instanceId);
+    }
+    const at = anchors.draw?.(cast.playerId, received[0]) ?? anchors.hero(cast.playerId) ?? deck;
+    const cues: SpellCue[] = [{kind:'ritual',cardId:card.id,at,from:deck,glow:'#48b4e7',accent:'#7ce4ef',
+      core:'#d5fff9',motif:'water',signature:'insight',delay:0,scale:1.03,seed:spellSeed(cast.id)}];
+    if (received.length === 2) cues.push({...cues[0],at:anchors.draw?.(cast.playerId,received[1])??at,
+      delay:175,scale:.8,seed:spellSeed(cast.id+':second')});
+    return cues;
+  }
+  if (card.id === 'core-refresh-blk-077') {
+    const center = anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
+    const deck = anchors.deck?.(cast.playerId) ?? center;
+    if (!deck) return [];
+    const harvested = batch.some(e => e.type === 'GRAVEYARD_UPDATED' && e.playerId === cast.playerId &&
+      e.removedCardIds?.includes(card.id));
+    const from = harvested ? anchors.graveyard?.(cast.playerId) ?? deck : deck;
+    const at = anchors.draw?.(cast.playerId) ?? center ?? deck;
+    return [{kind:'ritual',cardId:card.id,at,from,glow:'#9168dd',accent:'#c5a5ff',core:'#ecddff',
+      motif:'shadow',signature:'insight',delay:0,scale:1.05,seed:spellSeed(cast.id)}];
+  }
   const grayTime = planGrayTimeSpellCast(cast, anchors);
   if (grayTime) return grayTime;
   if (card.type !== 'INSTANT' && card.type !== 'SORCERY') return [];

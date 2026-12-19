@@ -1,3 +1,4 @@
+import { canCastSoulHarvest } from '@/engine/validation';
 import {nextTimeCastPicker,TIME_DRAGON,type TimeChoice} from '@/components/grayTimeIds';
 import {getEmberSpiritFuel} from '@/engine/redEmber';
 import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
@@ -405,6 +406,7 @@ export interface GameStoreState {
   startMatch: (options?: { instantAnimations?: boolean; seed?: number }) => void;
   confirmMulligan: (replaceInstanceIds: string[]) => void;
   pickTurnMana: (color: ManaColor) => void;
+  runSalvage:(action:Extract<GameAction,{type:'CAST_SALVAGE'|'RECOVER_SALVAGE'|'SET_DIVE'}>)=>void;
   selectHandCard: (instanceId: string, origin?: Point) => void;
   resolveDrawHandChoice: (instanceId: string | string[]) => void;
   resolveBoardKeepChoice: (instanceIds: string[]) => void;
@@ -445,6 +447,7 @@ export interface GameStoreState {
   cancelInteraction: () => void;
   openGraveyard: (playerId: PlayerId) => void;
   closeGraveyard: () => void;
+  castSoulHarvest: (instanceId: string) => void;
   sendEmote: (text: string) => void;
   endTurn: () => void;
   concede: () => void;
@@ -638,6 +641,8 @@ function safeCardName(cardId: string): { name: string; nameEn: string } {
 }
 
 function formatStatusLabel(status: StatusKind, en = false): string {
+  if(status==='spore')return en?'Spore':'สปอร์ (Spore)';
+  if(status==='bloodMark')return en?'Blood Mark':'ตราโลหิต (Blood Mark)';
   if (en) return status[0].toUpperCase() + status.slice(1);
   switch (status) {
     case 'poison':
@@ -1731,6 +1736,11 @@ function applyVisualEventToDisplayState(
       next.lastFieldPlayedBy = event.playerId;
       break;
     }
+    case 'FIELD_UNTAPPED': {
+      const field=next.players[event.ownerId].field;
+      if(field?.instanceId===event.instanceId)field.tapped=false;
+      break;
+    }
     case 'ABILITY_ACTIVATED': {
       const p = next.players[event.playerId];
       const abilityDef = findCardDef(event.cardId)?.activatedAbility;
@@ -2700,6 +2710,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
               target: getTargetCenter,
               slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
+              field: getFieldCenter,
               graveyard: getGraveyardCenter,
               deck:getDeckCenter,
               draw:(side,localId)=>{
@@ -2820,6 +2831,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               instanceId: event.sourceInstanceId,
             });
             const bcElement = resolveCardVfxElement(event.cardId);
+            if (event.cardId === 'ccr-black-014' && sourceCenter) {
+              const hero = getTargetCenter({kind:'HERO',playerId:event.playerId});
+              if (hero) vfxBus.emit({type:'PROJECTILE',from:sourceCenter,to:hero,element:'shadow',durationMs:260});
+            }
+            if (event.cardId === 'core-refresh-blk-020' && sourceCenter) {
+              const grave = getGraveyardCenter(event.playerId);
+              if (grave) vfxBus.emit({type:'PROJECTILE',from:grave,to:sourceCenter,element:'shadow',durationMs:360});
+              vfxBus.emit({type:'BUFF_RING',at:sourceCenter,element:'shadow'});
+            }
             if (event.target) {
               const targetCenter = getTargetCenter(event.target);
               if (sourceCenter && targetCenter) {
@@ -4569,6 +4589,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
     },
 
+    runSalvage: (action) => {
+      if(get().isAnimating)return;
+      set({castModePicker:null,interaction:{mode:'IDLE'}});
+      executePlayerAction(action);
+    },
     playCard: (instanceId, opts) => {
       const { gameState, isAnimating, pointerPos } = get();
       if (!gameState || !isPlayerPriority(gameState) || isAnimating) {
@@ -4629,10 +4654,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      if (cardDef.cleanseModes && !opts?.castMode) {
+      if ((cardDef.cleanseModes||cardDef.salvageSpell) && !opts?.castMode) {
         set({ hoveredCard: null, inspectedCard: null, interaction: { mode: 'IDLE' },
           castModePicker: { cardId: cardDef.id, instanceId } });
         return;
+      }
+      if (cardDef.salvageSpell) {
+        if(opts?.castMode!=='salvage-now')return;
+        set({castModePicker:null});
       }
       if (cardDef.cleanseModes) {
         if (!cardDef.cleanseModes.some(mode => mode.status === opts?.castMode)) return;
@@ -4644,8 +4673,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             hoveredCard: null, inspectedCard: null, interaction: { mode: 'IDLE' },
             multiTargetPicker: { cardId: cardDef.id, instanceId, xValue: opts?.xValue },
           });
-        } else if (getBoardSlotPairOptions('player', cardDef.boardSlotPair).some(
-          (legal) => legal.side === opts.boardSlotPair?.side && legal.startIndex === opts.boardSlotPair.startIndex,
+        } else if (getBoardSlotPairOptions('player', cardDef.boardSlotPair, gameState).some(
+          (legal) => legal.side === opts.boardSlotPair?.side && legal.startIndex === opts.boardSlotPair.startIndex && legal.mode === opts.boardSlotPair.mode,
         )) {
           set({ multiTargetPicker: null });
           executePlayerAction({
@@ -4821,7 +4850,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId);
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
@@ -4887,7 +4916,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
@@ -5052,7 +5081,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (!check.valid) return;
 
         const cardDef = getCardDef(xPicker.cardId);
-        if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.boardSlotPair) return get().playCard(xPicker.instanceId, {
+        if (cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(xPicker.instanceId, {
           slotIndex: xPicker.slotIndex, xValue: clampedX,
         });
         if (check.requiresTarget) {
@@ -5654,6 +5683,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     openGraveyard: (playerId) => {
       set({ graveyardModalPlayer: playerId });
+    },
+
+    castSoulHarvest: (instanceId) => {
+      const { gameState, isAnimating } = get();
+      if (!gameState || isAnimating || !canCastSoulHarvest(gameState, 'player', instanceId)) return;
+      sfx.play('click');
+      executePlayerAction({type:'CAST_SOUL_HARVEST', playerId:'player', instanceId});
+      set({graveyardModalPlayer:null});
     },
 
     closeGraveyard: () => {

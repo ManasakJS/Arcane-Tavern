@@ -1,0 +1,357 @@
+[
+  {
+    "id": "ccr-blue-036",
+    "name": "ซากเรือใต้ทะเลลึก",
+    "nameEn": "Deepwater Wreck",
+    "cost": 4,
+    "rarity": "COMMON",
+    "description": "รับ Common ฟ้าล้วน 1 ใบ หรือ Salvage (3/Center): ผู้ชนะรับทรัพยากรสีอื่นแบบสุ่ม 4 หน่วย",
+    "descriptionEn": "Gain one mono-Blue Common, or Salvage (3/Center): winner gains four resources of one random non-Blue color.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true
+  },
+  {
+    "id": "ccr-blue-085",
+    "name": "กล่องปริศนาใต้ทะเลลึก",
+    "nameEn": "Deep-Sea Mystery Crate",
+    "cost": 4,
+    "rarity": "RARE",
+    "description": "รับทรัพยากรน้ำ 3 หรือ Salvage (6/Center): ผู้ชนะรับทรัพยากรสุ่ม 1 สี 6 หน่วย",
+    "descriptionEn": "Gain three Water Drops, or Salvage (6/Center): winner gains six resources of one random color.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true
+  },
+  {
+    "id": "ccr-blue-089",
+    "name": "ลูกแก้วอาร์เคนถ้ำทะเลลึก",
+    "nameEn": "Arcane Cavern Orb",
+    "cost": 6,
+    "rarity": "RARE",
+    "description": "ต้นเทิร์นถัดไป: รับมานาฟ้า 3 เฉพาะเทิร์นนั้น หรือ Salvage (6/Center): ผู้ชนะรับมานาฟ้า 8 จนจบเทิร์น",
+    "descriptionEn": "At your next turn start gain three temporary Blue mana, or Salvage (6/Center): winner gains eight temporary Blue mana.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true
+  },
+  {
+    "id": "ccr-blue-094",
+    "name": "ขวดปริศนาที่ลอยมากับน้ำ",
+    "nameEn": "Bottle Adrift",
+    "cost": 3,
+    "rarity": "RARE",
+    "description": "จั่ว 1 หรือ Salvage (6/Flank): ผู้ชนะจั่ว 2 และลดค่ากู้หีบอื่นในฝั่งตน 1",
+    "descriptionEn": "Draw one, or Salvage (6/Flank): winner draws two and reduces other chests on their side by one.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true
+  },
+  {
+    "id": "ccr-blue-126",
+    "name": "กล่องสินค้าเรือลอยน้ำ",
+    "nameEn": "Drifting Cargo Crate",
+    "cost": 6,
+    "rarity": "EPIC",
+    "description": "เลือกรับทรัพยากรสุ่ม 3 หน่วย 1 สี / Salvage (5 หรือ 10/Center): 3 หน่วย 2 หรือ 3 สี / คืนกล่องฟรีเมื่อมีเรือบรรทุก รับ 2 ทุกสี",
+    "descriptionEn": "Gain three resources in one random color; Salvage (5 or 10/Center) gives three in two or three colors. Your Cargo Ship offers a free return for two resources of each color.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true
+  },
+  {
+    "id": "ccr-blue-136",
+    "name": "ลายแทงสมบัติใต้มหาสมุทร",
+    "nameEn": "Chart of the Sunken Treasury",
+    "cost": 10,
+    "rarity": "EPIC",
+    "description": "รับ Common ฟ้าล้วน 1 / Salvage (5/Center): Common และ Rare ฟ้าล้วนอย่างละ 1 / Salvage (10): Common, Rare, Epic อย่างละ 2 โอกาส 50% รับดาเมจทะลุเกราะ 6",
+    "descriptionEn": "Gain one mono-Blue Common. Salvage (5/Center): one mono-Blue Common and Rare. Salvage (10): two of each Common, Rare and Epic, with a 50% chance of six piercing damage.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 10
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true
+  },
+  {
+    "id": "ccr-blue-023",
+    "name": "ปลากระเบนผิวน้ำแข็ง",
+    "nameEn": "Ice-Shelf Stingray",
+    "cost": 4,
+    "rarity": "COMMON",
+    "description": "ETB: เข้า Deep Dive • ครีเชอร์ที่รับดาเมจจากการบล็อกครั้งถัดไปติด Freeze 1",
+    "descriptionEn": "ETB: Enter Deep Dive. The next creature damaged by its block receives Freeze 1.",
+    "effects": [
+      {
+        "type": "SALVAGE_ENTER_DEEP"
+      }
+    ],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 3,
+    "health": 5,
+    "diveOptions": [
+      "DEEP"
+    ]
+  },
+  {
+    "id": "ccr-blue-026",
+    "name": "ปลาไหลกัลเปอร์น้ำแข็ง",
+    "nameEn": "Frost Gulper Eel",
+    "cost": 5,
+    "rarity": "COMMON",
+    "description": "Abyssal: เมื่อโผล่ขึ้นมาครั้งแรกได้ +2/+0 ถาวร",
+    "descriptionEn": "Abyssal: The first time it resurfaces, permanently gain +2/+0.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 2,
+    "health": 9,
+    "diveOptions": [
+      "ABYSSAL"
+    ]
+  },
+  {
+    "id": "ccr-blue-074",
+    "name": "ปลาหมึกสุ่มโจมตี",
+    "nameEn": "Lurking Deep Octopus",
+    "cost": 6,
+    "rarity": "RARE",
+    "description": "Deep Dive: ครีเชอร์ศัตรูที่เลือก −0/−3 จนเราโผล่ ถ้าเป้าหมายออกจากสนามให้โผล่ทันที",
+    "descriptionEn": "Deep Dive: give a chosen enemy −0/−3 while submerged. Surface if that creature leaves the board.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 2,
+    "health": 7,
+    "diveOptions": [
+      "DEEP"
+    ]
+  },
+  {
+    "id": "ccr-blue-114",
+    "name": "นักดำน้ำเหล็กหนัก",
+    "nameEn": "Heavy Iron Diver",
+    "cost": 8,
+    "rarity": "EPIC",
+    "description": "Salvage: ลด 4 ทันทีถ้ารอดจากการลงดำน้ำ • โผล่จาก Deep Dive: 10% ได้การ์ด Salvage • โผล่จาก Abyssal: 5% ได้เวท Epic 2 และมีโอกาสตาย 80%",
+    "descriptionEn": "Salvage: reduces by four immediately if it survives entry. Deep Dive surfacing: 10% gain a Salvage card. Abyssal surfacing: 5% gain two Epic spells and 80% risk of death.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 3,
+    "health": 13,
+    "diveOptions": [
+      "DEEP",
+      "ABYSSAL"
+    ]
+  }
+]

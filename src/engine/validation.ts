@@ -1,3 +1,17 @@
+import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
+import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
+import {ANIMAL_GRAVE,HEROIC_MONUMENT,allowedMonumentOptions} from './batchTwenty';
+import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness} from './batchNineteen';
+import {BLOODY_GRIN_ID,CANOPY_ID,canopyEnemies,canopyFieldLimit} from './batchEighteen';
+import {isMonoGreenCreature,FLYING_FISH} from './batchSeventeen';
+import {canUseLeviathanMask} from './glojoConfirmed';
+import {fifteenGraveCandidates} from './batchFifteen';
+import {citadelReserves} from './citadelOrders';
+import {greenGraveCreatures} from './sporeCycle';
+import { chooseFreeBoardSlot } from './effects';
+import { batchNineGraveCards, batchNineHandCards, printedCost } from './batchNineChoices';
+import {greatBladePayment} from './greatBlades';
+import { getSoulHarvestProgress, soulHarvestThreshold } from './soulHarvest';
 import {TIME_DRAGON,timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,emberAbilityFlame,emberId,getEmberSpiritFuel} from './redEmber';
 import {edenHandCandidates,edenId} from './whiteEden';
@@ -8,7 +22,7 @@ import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from
 import {isGrayAfk} from './grayClockControl';
 import {GRAY_TEMPO_POLICE_COST_MS} from './grayTempo';
 import {GRAY_CORE} from './grayCore';
-import {isLeviathanPair,LEVIATHAN_ID} from './glojoConfirmed';
+import {LEVIATHAN_ID} from './glojoConfirmed';
 import { getWhiteZone } from './whiteTime';
 import { isFrozen } from './types';
 import { getResourceMeta } from '../data/colors';
@@ -226,6 +240,7 @@ function checkCreatureTargetFilter(
   if (filter.hasActivatedAbility && !findCardDef(minion.cardId)?.activatedAbility) return 'เป้าหมายต้องมีความสามารถแบบกดใช้';
   if (filter.flank && !isFlankSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่องริม';
   if (filter.center && !isCenterSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่อง Center';
+  if (filter.tappedOrAttacking && !minion.tapped && !(state.turnStep === 'COMBAT_TRICKS' && state.combat?.attackers.includes(minion.instanceId))) return 'เป้าหมายต้องเหนื่อยล้าหรือกำลังโจมตี';
   if (filter.tapped && !minion.tapped) return 'เป้าหมายต้องเหนื่อยล้า';
   if (filter.requiredKeyword && !stats.keywords.includes(filter.requiredKeyword)) {
     return `เป้าหมายต้องมี ${filter.requiredKeyword}`;
@@ -288,10 +303,11 @@ export function getTargetRejectionReason(
   }
 
   const minion = findMinionByInstanceId(state, target.instanceId);
-  if (!minion) {
-    return 'ไม่พบสิ่งมีชีวิตเป้าหมายบนสนาม';
+  if (!minion||minion.diveState) {
+    return 'เป้าหมายไม่อยู่บนผิวน้ำ';
   }
 
+  if(cardDef?.id==='ccr-green-124'&&!isMonoGreenCreature(findCardDef(minion.cardId)))return 'ต้องเลือกครีเชอร์เขียวล้วน';
   if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายศัตรูเท่านั้น';
   }
@@ -344,11 +360,11 @@ export function getValidTargetsForRequirement(
   const opponentId = getOpponentId(sourcePlayerId);
   const enemy = state.players[opponentId];
 
-  const friendlyMinionRefs: TargetRef[] = getBoardMinions(friendly).map((m) => ({
+  const friendlyMinionRefs: TargetRef[] = getBoardMinions(friendly).filter(m=>!m.diveState).map((m) => ({
     kind: 'MINION',
     instanceId: m.instanceId,
   }));
-  const enemyMinionRefs: TargetRef[] = getBoardMinions(enemy).map((m) => ({
+  const enemyMinionRefs: TargetRef[] = getBoardMinions(enemy).filter(m=>!m.diveState).map((m) => ({
     kind: 'MINION',
     instanceId: m.instanceId,
   }));
@@ -454,7 +470,7 @@ export function isValidMultiCreatureSelection(
       (['player', 'ai'] as const).some(side => chosen.filter(minion => minion.ownerId === side).length > rule.maxPerSide!)) return false;
   if (rule.coordinatedClash && (chosen.filter(minion => minion.ownerId !== playerId).length !== 1 ||
       chosen.some(minion => minion.ownerId === playerId && (minion.tapped || minion.summoningSickness
-        || creatureSleepStacks(minion) > 0 || isFrozen(minion.statuses) || hasKeyword(minion,'WALL',state))))) return false;
+        || creatureSleepStacks(minion) > 0 || (state.timeOfDay==='DAY'&&findCardDef(minion.cardId)?.sleepsDuringDay) || isFrozen(minion.statuses) || hasKeyword(minion,'WALL',state))))) return false;
   if (rule.opposingPair &&
       (chosen.length !== 2 || chosen.filter((minion) => minion.ownerId === playerId).length !== 1)) return false;
   if ((rule.adjacent || rule.sameRow) && chosen.some((minion) => minion.ownerId !== chosen[0].ownerId)) return false;
@@ -504,7 +520,10 @@ export function getMultiCreatureSelections(
   return groups;
 }
 
-export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<CardDefinition['boardSlotPair']>): BoardSlotPair[] {
+export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<CardDefinition['boardSlotPair']>, state?: GameState): BoardSlotPair[] {
+  if (rule.scope === 'DECK_COST_LABEL') return Array.from({length:13},(_,startIndex)=>({side:playerId,startIndex,mode:'DECK_COST'}));
+  if (rule.scope === 'TAPPED_FIELD') return ([playerId,getOpponentId(playerId)] as const).flatMap(side =>
+    state?.players[side].field?.tapped ? [{side,startIndex:0}] : []);
   if (rule.scope==='FRIENDLY_SINGLE'||rule.scope==='ANY_SINGLE') {
     const rows=rule.scope==='FRIENDLY_SINGLE'?[playerId]:[playerId,getOpponentId(playerId)];
     return rows.flatMap(side=>Array.from({length:MAX_CREATURE_SLOTS},(_,startIndex)=>({side,startIndex})));
@@ -521,11 +540,37 @@ export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<Ca
 }
 
 export function getBoardSlotPairTargets(state: GameState, pair: BoardSlotPair, rule?: CardDefinition['boardSlotPair']): SelectedCreatureRef[] {
+  if (rule?.scope === 'TAPPED_FIELD' || rule?.scope === 'DECK_COST_LABEL') return [];
   const rows: PlayerId[] = pair.side === 'BOTH' ? ['player', 'ai'] : [pair.side];
   return rows.flatMap((side) =>
     state.players[side].board.slice(pair.startIndex, pair.startIndex + (rule?.scope === 'ENEMY_CENTER_OR_FLANK' || rule?.scope.endsWith('_SINGLE') ? 1 : 2))
       .flatMap((minion) => minion ? [{ kind: 'MINION' as const, instanceId: minion.instanceId }] : []),
   );
+}
+
+export function canCastSoulHarvest(state: GameState, playerId: PlayerId, instanceId: string, slotIndex?: number) {
+  const player = state.players[playerId];
+  const card = player.graveyard.find(entry => entry.instanceId === instanceId);
+  if (!card || card.soulHarvestSpent || (card.soulHarvestRecasts??0)>=harvestCastLimit(card.cardId) || (card.graveyardOriginalOwnerId ?? playerId) !== playerId) return false;
+  const def = findCardDef(card.cardId);
+  if(def?.id===GIANT_PANSA)return canPlayCard({...state,players:{...state.players,[playerId]:
+    {...player,hand:[...player.hand,card]}}},playerId,card.instanceId,undefined,slotIndex).valid;
+  if(def?.corpsecraftRecast){
+    if(slotIndex!==undefined||!getFreeBoardSlots(player).length||fifteenGraveCandidates(state,playerId,'CORPSE_RECAST',card.instanceId)
+      .reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<def.corpsecraftRecast)return false;
+    return canPlayCard({...state,players:{...state.players,[playerId]:{...player,hand:[...player.hand,card]}}},playerId,instanceId).valid;
+  }
+  if(def?.id===PUPPETEER) return slotIndex===undefined&&state.phase==='PLAYING'&&state.activePlayer===playerId&&
+    !state.pendingBoardKeepChoice&&!state.pendingDrawHandChoice&&!isGrayAfk(state,playerId)&&['MAIN_1','MAIN_2'].includes(state.turnStep)&&
+    getSoulHarvestProgress(card,soulHarvestThreshold(findCardDef))?.ready===true&&player.resources.BLACK>=3&&getFreeBoardSlots(player).length>0;
+  if (!def || !getSoulHarvestProgress(card, soulHarvestThreshold(findCardDef))?.ready ||
+      (def.type !== 'CREATURE' && def.type !== 'SORCERY' && def.id!==GRAVE_MIASMA) || def.targetRequirement !== 'NONE' ||
+      def.manaCost.hasX || def.multiCreatureTargets || def.boardSlotPair) return false;
+  if (slotIndex !== undefined &&
+      (!Number.isInteger(slotIndex) || def.type !== 'CREATURE' || player.board[slotIndex] !== null)) return false;
+  return canPlayCard({...state, players:{...state.players, [playerId]:{...player,
+    hand:[...player.hand,{instanceId,cardId:card.cardId,soulHarvestSpent:true}],
+  }}}, playerId, instanceId, undefined, slotIndex).valid;
 }
 
 export function canPlayCard(
@@ -558,8 +603,30 @@ export function canPlayCard(
   if(emberGraveIds!==undefined&&(!Array.isArray(emberGraveIds)||emberGraveIds.length>5||
       new Set(emberGraveIds).size!==emberGraveIds.length||emberGraveIds.some(id=>!fuel.some(c=>c.instanceId===id))))
     return {valid:false,reason:'เลือกครีเชอร์สีแดงในสุสานตนเองสูงสุด 5 ใบ',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='INFECTION_EXILE') &&
+    (greenGraveCreatures(state,playerId).length<8 || !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.infectionThreshold)))
+    return {valid:false,reason:'ต้องมีครีเชอร์เขียวล้วน 8 ใบในสุสาน และการ์ด Infection ในมือ',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='YELLOW_CHOICE'&&e.mode==='RESERVE')&&citadelReserves(state,playerId).length<2)
+    return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเราที่ Tap อย่างน้อย 2 ตัว',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='MIDAS_REDEPLOY') &&
+    (getBoardMinions(player).length<2 || getFreeBoardSlots(player).length<1))
+    return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเรา 2 ตัวและช่องว่างอย่างน้อย 1 ช่อง',requiresTarget:false};
+  const mode=getCardDef(card.cardId).effects.find(e=>e.type==='BATCH_NINE_HAND');
+  if(mode?.type==='BATCH_NINE_HAND' && !batchNineHandCards(state,playerId,mode.mode,instanceId).length)
+    return {valid:false,reason:'ไม่มีการ์ดในมือที่ตรงเงื่อนไข',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='BONE_BANK') && !batchNineGraveCards(state,playerId,'BONE_BANK').length)
+    return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id===APE_BLOW&&!batchTwentyTwoHand(state,playerId,APE_BLOW).length)
+    return {valid:false,reason:'ต้องมีสัตว์ค่าร่ายตั้งแต่ 8 ขึ้นไปในมือ',requiresTarget:false};
+  if(cardDef.id===LEECH_HATCHERY&&batchTwentyTwoHand(state,playerId,LEECH_HATCHERY).length<2)
+    return {valid:false,reason:'ต้องมีครีเชอร์เผ่าแวมไพร์อย่างน้อย 2 ใบในมือ',requiresTarget:false};
+  if(cardDef.id===PANSA_SEED)return {valid:false,reason:'Giant Tree Seed grows in your graveyard',requiresTarget:false};
+  if(cardDef.id===PANSA_GROVE&&!canSummonPansa(state,playerId))return {valid:false,reason:'An open slot for Giant Pansa is required',requiresTarget:false};
+  if(cardDef.id===ANIMAL_GRAVE&&greenGraveCreatures(state,playerId).length<8)return {valid:false,reason:'At least 8 mono-Green creatures are required in your graveyard',requiresTarget:false};
+  if(cardDef.id===CARRION_RAT&&!batchNineGraveCards(state,playerId,'CARRION_RAT').length)return {valid:false,reason:'No eligible creature in your graveyard',requiresTarget:false};
+  if(cardDef.id===BLOODY_GRIN_ID&&player.hero.hp<=6)return {valid:false,reason:'ต้องมี HP มากกว่า 6 เพื่อจ่าย',requiresTarget:false};
   if(cardDef.id===emberId(16)&&player.hero.hp<=4)return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อจ่าย',requiresTarget:false};
 
   if(cardDef.id===timeId(18)&&player.timeTwoCoinTurn===state.turnNumber)return {valid:false,reason:'ใช้เหรียญสองด้านได้เทิร์นละครั้ง',requiresTarget:false};
@@ -580,6 +647,13 @@ export function canPlayCard(
   if(cardDef.id.startsWith('dec12-gray-') && (cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
     return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
 
+  const greatBlade=cardDef.effects.find(e=>e.type==='GREAT_BLADE_FUEL');
+  if (greatBlade && !greatBladePayment(player.hand,greatBlade.mode))
+    return {valid:false,reason:'มีดบนมือไม่ครบตามเงื่อนไข',requiresTarget:false};
+  if (cardDef.effects.some(e=>e.type==='BURY_HAND_CREATURE') && !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.type==='CREATURE'))
+    return {valid:false,reason:'ต้องมีครีเชอร์บนมือเพื่อส่งลงสุสาน',requiresTarget:false};
+  if (cardDef.boardSlotPair?.scope === 'TAPPED_FIELD' && !getBoardSlotPairOptions(playerId,cardDef.boardSlotPair,state).length)
+    return {valid:false,reason:'ไม่มี Field ที่ Tap อยู่',requiresTarget:false};
   if (cardDef.requiresAvailableMana && player.manaPool[cardDef.requiresAvailableMana.color] < cardDef.requiresAvailableMana.amount) {
     return { valid:false, reason:'Not enough available mana', requiresTarget:false };
   }
@@ -629,7 +703,7 @@ export function canPlayCard(
     (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2');
 
   const isInstantPriorityWindow =
-    cardDef.type === 'INSTANT' &&
+    (cardDef.type === 'INSTANT' || cardDef.alsoCombatTricks === true) &&
     state.turnStep === 'COMBAT_TRICKS' &&
     state.combat !== null &&
     state.combat.priorityPlayer === playerId;
@@ -642,6 +716,12 @@ export function canPlayCard(
 
   if (cardDef.storeBlueManaOnFirstCast && !isControllerMainStep) {
     return {valid:false,reason:'Water Flask can only be cast during your Main Phase',requiresTarget};
+  }
+  if(cardDef.id==='ccr-black-091'&&!(isControllerMainStep&&state.turnStep==='MAIN_1')){
+    return {valid:false,reason:'ใช้ได้เฉพาะ Main Phase แรก',requiresTarget};
+  }
+  if(cardDef.id==='ccr-blue-140'&&fifteenGraveCandidates(state,playerId,'REND_TWIN').length<14){
+    return {valid:false,reason:'ต้องมีมีดวารีหรือเหมันต์รวม 14 ใบในสุสาน',requiresTarget};
   }
   if (cardDef.castWindow === 'COMBAT_TRICKS' && !isInstantPriorityWindow) {
     return { valid: false, reason: 'Card requires Combat Tricks priority', requiresTarget };
@@ -688,6 +768,8 @@ export function canPlayCard(
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
+  if(cardDef.manaCost.maxX!==undefined&&chosenX>cardDef.manaCost.maxX)
+    return {valid:false,reason:`Choose an X of at most ${cardDef.manaCost.maxX}`,requiresTarget};
   if (chosenX < minX) {
     return { valid: false, reason: `Choose an X of at least ${minX}`, requiresTarget };
   }
@@ -761,6 +843,7 @@ export function canPlayCard(
  */
 export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
   const sacrificesNonHydra=ability.effects.some(effect=>effect.type==='HYDRA_QUEEN_SACRIFICE');
+  const boneDigester=ability.effects.some(e=>e.type==='BONE_DIGESTION');
   const tofu=ability.effects.some(e=>e.type==='WHITE_EDEN'&&e.action==='GRANT_HASTE');
   const forge=ability.effects.some(e=>e.type==='RED_EMBER'&&e.action==='SUNFORGE_TAP');
   const police=ability.effects.some(effect=>effect.type==='GRAY_TEMPO'&&effect.action==='GROUND');
@@ -770,9 +853,14 @@ export function getValidAbilityTargets(state:GameState, playerId:PlayerId, abili
       const def=victim&&findCardDef(victim.cardId);
       return !!def&&!hasHydraName(def.name,def.nameEn);
     })())) &&
+    (!boneDigester||target.kind==='MINION'&&!isUndeadOrDarkness(findMinionByInstanceId(state,target.instanceId)?.cardId??''))&&
     (!tofu||target.kind==='MINION'&&findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId??'')?.name.includes('เต้าหู้')===true)&&
     (!forge||target.kind==='MINION'&&(()=>{const m=findMinionByInstanceId(state,target.instanceId);return !!m&&!state.players[playerId].emberForgedIds?.includes(m.instanceId)&&findCardDef(m.cardId)?.colors.includes('RED')===true;})())&&
     (!police||target.kind==='MINION'&&hasKeyword(findMinionByInstanceId(state,target.instanceId)!,'FLYING',state))&&
+    (!ability.targetFilter || target.kind === 'MINION' && (() => {
+      const minion=findMinionByInstanceId(state,target.instanceId);
+      return !!minion && checkCreatureTargetFilter(state,minion,ability.targetFilter) === null;
+    })()) &&
     checkDestroyCaps(state,ability.effects,target) === null &&
     (!ability.maxTargetRarity || (target.kind==='MINION' &&
       RARITY_RANK[findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId ?? '')?.rarity ?? 'LEGENDARY']<=RARITY_RANK[ability.maxTargetRarity])) &&
@@ -821,6 +909,7 @@ export function canActivateAbility(
     return { valid: false, reason: 'Ability source not found on board', requiresTarget: false };
   }
 
+  if(minionSource?.diveState&&(minionSource.cardId!==LEVIATHAN_ID||minionSource.diveState.dueAfter!==undefined||minionSource.leviathanDiveUsed))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
   const cardDef = findCardDef(source.cardId);
   const ability = cardDef?.activatedAbility;
   if (!cardDef || !ability || ability.id !== abilityId) {
@@ -833,6 +922,12 @@ export function canActivateAbility(
     if((minionSource?.souls??0)<2)return {valid:false,reason:'ต้องมีอย่างน้อย 2 Soul',requiresTarget:false};
     if(!royalTargets(state,playerId,true).length)return {valid:false,reason:'ต้องมีช่องว่างและครีเชอร์ในสุสานค่าร่ายไม่เกิน 5',requiresTarget:false};
   }
+  if(ability.corpsecraft && (chooseFreeBoardSlot(player)===undefined ||
+      batchNineGraveCards(state,playerId,'CORPSECRAFT').reduce((sum,c)=>sum+printedCost(c),0)<ability.corpsecraft)) {
+    return {valid:false,reason:'Corpsecraft ต้องมีช่องว่างและค่าร่ายรวมในสุสานถึงขั้นต่ำ',requiresTarget:false};
+  }
+  if(ability.heroHpCost && player.hero.hp<=ability.heroHpCost)
+    return {valid:false,reason:'HP ฮีโร่ไม่พอจ่าย',requiresTarget:false};
   if (ability.onlyAt && state.timeOfDay !== ability.onlyAt) {
     return {valid:false, reason:ability.onlyAt === 'DAY' ? 'ใช้ความสามารถได้เฉพาะกลางวัน' : 'ใช้ความสามารถได้เฉพาะกลางคืน', requiresTarget:false};
   }
@@ -868,6 +963,11 @@ export function canActivateAbility(
     };
   }
 
+  if (fieldSource?.cardId===HEROIC_MONUMENT && !allowedMonumentOptions(state,playerId).length)
+    return {valid:false,reason:'No Heroism option is available',requiresTarget};
+  if (fieldSource?.cardId===CANOPY_ID && !canopyEnemies(state.players[playerId==='player'?'ai':'player']).length)
+    return {valid:false,reason:'ไม่มีครีเชอร์ศัตรูบนผิวน้ำ',requiresTarget};
+
   if (fieldSource?.ownerTurnAbilityCooldown) {
     return {valid:false,reason:'Field ability is cooling down on its owner’s turns',requiresTarget};
   }
@@ -875,7 +975,7 @@ export function canActivateAbility(
     return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
   }
   if (fieldSource && ability.fieldUsesPerTurn !== undefined &&
-      (player.fieldAbilityUsesThisTurn?.[ability.id] ?? 0) >= ability.fieldUsesPerTurn) {
+      (player.fieldAbilityUsesThisTurn?.[ability.id] ?? 0) >= canopyFieldLimit(fieldSource,ability.fieldUsesPerTurn)) {
     return {valid:false,reason:'ใช้ความสามารถ Field ครบจำนวนครั้งของเทิร์นนี้แล้ว',requiresTarget};
   }
   if (ability.oncePerTurn && source.activatedUsedThisTurn) {
@@ -919,7 +1019,7 @@ export function canActivateAbility(
     };
   }
 
-  if (cardDef.id===LEVIATHAN_ID&&xValue!==0&&!isLeviathanPair(xValue))return {valid:false,reason:'Choose exactly two different spells',requiresTarget};
+  if (cardDef.id===LEVIATHAN_ID&&xValue!==0&&!canUseLeviathanMask(xValue,minionSource))return {valid:false,reason:'Choose exactly two different spells',requiresTarget};
   if (!Number.isInteger(xValue) || xValue < 0 || (cardDef.whiteAurelia && xValue>7)) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
@@ -1170,7 +1270,7 @@ export function canAttackCreature(
   const minion = getBoardMinions(state.players[playerId]).find(
     (m) => m.instanceId === instanceId,
   );
-  if (!minion) {
+  if (!minion||minion.diveState) {
     return { valid: false, reason: 'Creature not found on board' };
   }
   if (getWhiteZone(state,minion,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: โจมตีไม่ได้'};
@@ -1187,7 +1287,7 @@ export function canAttackCreature(
       reason: 'ยูนิตถูกแช่แข็ง (Freeze) ไม่สามารถโจมตีได้',
     };
   }
-  if (creatureSleepStacks(minion) > 0) {
+  if (creatureSleepStacks(minion) > 0 || state.timeOfDay==='DAY' && findCardDef(minion.cardId)?.sleepsDuringDay) {
     return {
       valid: false,
       reason: 'ยูนิตกำลังหลับ (Sleep) จากการเปลี่ยนกลางวัน/กลางคืน ไม่สามารถโจมตีได้',
@@ -1213,11 +1313,12 @@ export function canBlockAttacker(
   state?: GameState,
 ): boolean {
   if (state && isGrayAfk(state, blocker.ownerId)) return false;
-  if (findCardDef(blocker.cardId)?.cannotBlock ||
+  if ((blocker.diveState && !(blocker.cardId===FLYING_FISH&&blocker.diveState.level==='ABYSSAL'&&hasKeyword(attacker,'FLYING',state))) || findCardDef(blocker.cardId)?.cannotBlock ||
       blocker.tapped || isFrozen(blocker.statuses) ||
       (state !== undefined && (blocker.cannotFightThroughTurn ?? -1) >= state.turnNumber)) {
     return false;
   }
+  if(blocker.cardId===FLYING_FISH&&blocker.diveState?.level==='ABYSSAL')return true;
   if (hasKeyword(attacker, 'FLYING', state)) {
     return hasKeyword(blocker, 'FLYING', state) || hasKeyword(blocker, 'REACH', state);
   }

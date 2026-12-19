@@ -1,0 +1,379 @@
+[
+  {
+    "id": "ccr-yellow-026",
+    "name": "เกราะสนาม ฉับไว",
+    "nameEn": "Field Armor: Quick Guard",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 3
+      }
+    ],
+    "description": "Combat Tricks: ฮีโร่เราได้รับเกราะ 3 หน่วย",
+    "descriptionEn": "Combat Tricks only. Give your hero 3 Armor.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edc36a",
+      "bgGradient": "linear-gradient(145deg,#141321,#453827)"
+    },
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "ccr-yellow-030",
+    "name": "ยุทโธปกรณ์ ธนู",
+    "nameEn": "Armament: Bow",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "WHITE_GRANT_KEYWORD",
+        "keyword": "REACH"
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ Reach ถาวร",
+    "descriptionEn": "Give a friendly creature Reach permanently.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edc36a",
+      "bgGradient": "linear-gradient(145deg,#141321,#453827)"
+    }
+  },
+  {
+    "id": "ccr-yellow-033",
+    "name": "ปักธงแนวหน้า",
+    "nameEn": "Plant the Frontline Banner",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 1,
+        "health": 1
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวได้รับ +1/+1 ถาวร",
+    "descriptionEn": "Give all friendly creatures +1/+1 permanently.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#edc36a",
+      "bgGradient": "linear-gradient(145deg,#141321,#453827)"
+    }
+  },
+  {
+    "id": "ccr-green-024",
+    "name": "กระทิงป่า",
+    "nameEn": "Wild Gaur",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "กระทิงผู้เฝ้าป่าลึก",
+    "descriptionEn": "A gaur that guards the deep forest.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-green-031",
+    "name": "เกราะเปลือกไม้",
+    "nameEn": "Bark Armor",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 2
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +0/+2 จนจบเทิร์น",
+    "descriptionEn": "Give a friendly creature +0/+2 until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-032",
+    "name": "สัญชาตญาณนักล่า",
+    "nameEn": "Predator Instinct",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 1,
+        "health": 1
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ +1/+1 จนจบเทิร์น",
+    "descriptionEn": "Give a friendly creature +1/+1 until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-036",
+    "name": "ผลผลิตจากผืนดิน",
+    "nameEn": "Harvest of the Land",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {
+        "GREEN": 0
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 2
+      }
+    ],
+    "description": "รับทรัพยากรเขียว 2 หน่วย",
+    "descriptionEn": "Gain 2 Fertilizer.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-037",
+    "name": "ผลไม้เวทย์มนต์",
+    "nameEn": "Enchanted Fruit",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 1
+      }
+    ],
+    "description": "เพิ่มมานาสูงสุดสีเขียว 1 หน่วย",
+    "descriptionEn": "Increase maximum Green Mana by 1.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-038",
+    "name": "ผลพลังธรรมชาติ",
+    "nameEn": "Fruit of Natural Power",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {
+        "GREEN": 0
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_COLOR_MANA",
+        "color": "GREEN",
+        "amount": 2,
+        "refreshUntilTurnEnd": true
+      }
+    ],
+    "description": "ฟื้นฟูมานาเขียว 2 หน่วย เฉพาะเทิร์นนี้",
+    "descriptionEn": "Refresh up to 2 Green Mana until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-blue-019",
+    "name": "ชาวประมงตกปลา",
+    "nameEn": "Harbor Fisher",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "จ่ายทรัพยากรน้ำ 2 หน่วยเพื่อจั่ว 1 ใบ ใช้ได้เทิร์นละครั้ง สูงสุด 3 ครั้งต่อตัว",
+    "descriptionEn": "Pay 2 Water Drops: Draw 1 card. Once per turn, up to 3 times per instance.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#79cfef",
+      "bgGradient": "linear-gradient(145deg,#141321,#16425c)"
+    },
+    "attack": 0,
+    "health": 5,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "harbor-fishing",
+      "name": "หย่อนเบ็ด",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "BLUE",
+        "amount": 2
+      },
+      "oncePerTurn": true,
+      "usesPerInstance": 3,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "DRAW_CARDS",
+          "count": 1
+        }
+      ],
+      "description": "จ่ายทรัพยากรน้ำ 2 หน่วย จั่วการ์ด 1 ใบ"
+    }
+  }
+]

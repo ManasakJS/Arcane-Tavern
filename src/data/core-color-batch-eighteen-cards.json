@@ -1,0 +1,170 @@
+[
+  {
+    "id": "ccr-green-086",
+    "name": "ทุ่งดอกไม้หนาม",
+    "nameEn": "Thistledown Meadow",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_CARDS",
+        "cardId": "glo-ctl-grn-08",
+        "count": 4
+      }
+    ],
+    "description": "สับฝนเมล็ดหนาม 4 ใบเข้าเด็ค เมื่อจั่วฝนจะร่ายทันทีแล้วจั่วแทน",
+    "descriptionEn": "Shuffle 4 Thornseed Rain into your deck. When drawn, each casts immediately and draws a replacement.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    }
+  },
+  {
+    "id": "ccr-green-123",
+    "name": "ฤดูกาลผลไม้",
+    "nameEn": "Fruit Season",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_CARDS",
+        "cardId": "ccr-green-125",
+        "count": 6
+      }
+    ],
+    "description": "สับผลไม้ฤดูกาล 6 ใบเข้าเด็ค ผลไม้เปลี่ยนฤดูทุก 2 เทิร์นของคุณที่อยู่ในเด็ค เมื่อจั่วจะร่ายทันทีแล้วจั่วแทน",
+    "descriptionEn": "Shuffle 6 Seasonal Fruit into your deck. Fruit advances a stage every 2 of your turns spent in the deck. When drawn, it casts immediately and draws a replacement.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    }
+  },
+  {
+    "id": "ccr-green-125",
+    "name": "ผลไม้ฤดูกาล · ฤดูที่ 1",
+    "nameEn": "Seasonal Fruit · Stage 1",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "COLORLESS",
+    "colors": [],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEASONAL_FRUIT",
+        "stage": 1
+      }
+    ],
+    "description": "เมื่อจั่ว: สุ่มฟื้น HP ฮีโร่คุณ 1–2 หรือเสีย HP 1–2 แล้วจั่วใบถัดไป",
+    "descriptionEn": "When drawn: Randomly heal your hero for 1–2 or deal it 1–2 damage, then draw a replacement.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    },
+    "autoCastOnDraw": true
+  },
+  {
+    "id": "ccr-green-126",
+    "name": "ผลไม้ฤดูกาล · ฤดูที่ 2",
+    "nameEn": "Seasonal Fruit · Stage 2",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "COLORLESS",
+    "colors": [],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEASONAL_FRUIT",
+        "stage": 2
+      }
+    ],
+    "description": "เมื่อจั่ว: ฟื้น HP ฮีโร่คุณ 4 แล้วจั่วใบถัดไป",
+    "descriptionEn": "When drawn: Heal your hero for 4, then draw a replacement.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    },
+    "autoCastOnDraw": true
+  },
+  {
+    "id": "ccr-green-127",
+    "name": "ผลไม้ฤดูกาล · ฤดูที่ 3",
+    "nameEn": "Seasonal Fruit · Stage 3",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "COLORLESS",
+    "colors": [],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEASONAL_FRUIT",
+        "stage": 3
+      }
+    ],
+    "description": "เมื่อจั่ว: สร้างความเสียหาย 4 แก่ฮีโร่คุณ แล้วจั่วใบถัดไป",
+    "descriptionEn": "When drawn: Deal 4 damage to your hero, then draw a replacement.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    },
+    "autoCastOnDraw": true
+  }
+]

@@ -7,11 +7,11 @@ import { STARTING_HERO_HP, type CardInstance, type GameState, type PlayerId } fr
 /** Record one actual, permanent zone exit. The discount includes all valid
  * cards exiled, but generated/noncollectible and grave-only tokens cannot go
  * into a deck. No transient hand deadlines are allowed to follow a restored card. */
-export function recordPermanentExile(draft:GameState,zoneOwner:PlayerId,card:CardInstance):void {
+export function recordPermanentExile(draft:GameState,zoneOwner:PlayerId,card:CardInstance,recoverable = true):void {
   const def=findCardDef(card.cardId);
   if (!def) return;
   draft.permanentExileCount=(draft.permanentExileCount??0)+1;
-  if (!def.collectible || def.graveyardOnly || def.retired) return;
+  if (!recoverable || card.soulHarvestSpent || !def.collectible || def.graveyardOnly || def.retired) return;
   const owner=draft.players[card.graveyardOriginalOwnerId??zoneOwner];
   (owner.exiledCards??=[]).push({
     instanceId:card.instanceId,cardId:card.cardId,

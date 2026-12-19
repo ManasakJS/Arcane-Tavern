@@ -79,6 +79,10 @@ function mirrorStateForPlayerAi(state: GameState): GameState {
 function unmirrorAction(action: GameAction): GameAction {
   switch (action.type) {
     case 'PICK_TURN_MANA':
+    case 'CAST_SOUL_HARVEST':
+    case 'CAST_SALVAGE':
+    case 'RECOVER_SALVAGE':
+    case 'SET_DIVE':
     case 'RESOLVE_BOARD_KEEP_CHOICE':
     case 'RESOLVE_DRAW_HAND_CHOICE':
       return { ...action, playerId: 'player' };

@@ -33,6 +33,7 @@ export type FieldBiome =
 export type ManaPool = Record<ManaColor, number>;
 
 export interface ManaCost {
+  maxX?: number;
   colored: Partial<Record<ManaColor, number>>;
   generic: number;
   hasX?: boolean;
@@ -49,7 +50,9 @@ export type StatusKind =
   | 'freeze'
   | 'sleep'
   | 'vulnerable'
-  | 'weakened';
+  | 'weakened'
+  | 'bloodMark'
+  | 'spore';
 
 export interface StatusEffects {
   poison: number;
@@ -62,10 +65,13 @@ export interface StatusEffects {
   freeze: number;
   /** Innate ice is separate from temporary Freeze stacks and cannot expire or be cleansed. */
   innateFreeze?: true;
+  prisonFreezeThroughTurn?:number;
   sleep: number;
   vulnerable: number;
   innateVulnerable?: true;
   weakened: number;
+  bloodMark: number;
+  spore: number;
   bleedingDamage?: number[];
   /** Parallel to bleedingDamage; only the forest spell marks its own stacks. */
   bleedingForestReclaim?: boolean[];
@@ -77,7 +83,7 @@ export interface StatusEffects {
 }
 
 export function isFrozen(statuses: StatusEffects): boolean {
-  return statuses.innateFreeze === true || statuses.freeze > 0;
+  return statuses.innateFreeze === true || statuses.freeze > 0 || statuses.prisonFreezeThroughTurn!==undefined;
 }
 
 export interface BurnStack {
@@ -99,6 +105,7 @@ export interface CombatWear {
 }
 
 export type Keyword =
+  | 'PREDATOR'
   | 'HASTE'
   | 'FLYING'
   | 'REACH'
@@ -150,6 +157,7 @@ export interface CreatureTargetFilter {
   noArmor?: true;
   tapped?: true;
   declaredAttacker?: true;
+  tappedOrAttacking?: true;
   declaredBlocker?: true;
   requiredKeyword?: Keyword;
   flank?: true;
@@ -186,6 +194,7 @@ export interface ActivatedAbility {
   onlyAt?: TimeOfDay;
   ownerTurnCooldown?: number;
   excludedTargetCardId?: string;
+  targetFilter?: CreatureTargetFilter;
   maxTargetRarity?: CardRarity;
   paymentOptions?: AbilityPaymentOption[];
   nightCost?: ManaCost;
@@ -195,6 +204,8 @@ export interface ActivatedAbility {
   id: string;
   name: string;
   cost: ManaCost;
+  corpsecraft?: number;
+  heroHpCost?: number;
   graveResourceCost?: {color: ManaColor; amount: number};
   tapSelf?: boolean;
   oncePerTurn?: boolean;
@@ -268,7 +279,19 @@ export type CardEffect =
   | { type: 'REMOVE_ENEMY_KEYWORD_THIS_TURN'; keyword: Keyword }
   | { type: 'BUFF_FRIENDLY_BLOCKERS_THIS_TURN'; health: number }
   | { type: 'BUFF_SOURCE'; attack: number; health: number }
-  | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS' }
+  | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS'; repeatOnOwnerTurns?: true; replaceSameCard?: true }
+  | { type: 'SCHOOL_BLADE'; mode:'WATER'|'ICE'|'DUAL' }
+  | { type: 'YELLOW_REINFORCEMENT'; mode:'WAR'|'FORT' }
+  | { type:'REFRESH_CHOICE'; mode: import('./refreshChoices').RefreshOutcome | 'SCOUT_RANDOM' }
+  | { type:'MARK_ENEMY_DECK' }
+  | { type:'BLUE_CAP'; amount:number }
+  | { type:'HAUNTED_PASSAGE' }
+  | { type:'SALVAGE_NOW' | 'SALVAGE_ENTER_DEEP' }
+  | { type:'BATCH_SEVENTEEN';mode:import('./batchSeventeen').SeventeenMode }
+  | { type: 'YELLOW_CHOICE'; mode:'TRIBUTE'|'RESERVE'|'LOCK' }
+  | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
+  | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
+  | { type: 'INFECTION_EXILE' | 'OCEAN_DIVE_CHOICE' | 'SEABED_MILL' | 'RAINSTORM_TICK' }
   | { type: 'REVERSE_RAIN_TICK' }
   | { type: 'ARCANE_ARCHMAGE_TIDE' }
   | { type: 'ARCANE_SPHERE_DAMAGE' }
@@ -279,6 +302,8 @@ export type CardEffect =
   | { type: 'COLLAPSE_ENEMY_WET_FREEZE' }
   | { type: 'RANDOM_GRAVE_RESOURCE'; colors: ManaColor[]; amount: number }
   | { type: 'WET_OR_DAMAGE' }
+  | { type: 'THORNSEED_RAIN' | 'CANOPY_THORNS' }
+  | { type: 'SEASONAL_FRUIT'; stage: 1 | 2 | 3 }
   | { type: 'RANDOM_HEAL_HERO'; minimum: number; maximum: number }
   | { type: 'DRAW_ONE_PER_CARD_TYPE'; cardTypes: CardType[] }
   | { type: 'GAIN_X_GRAVE_RESOURCE'; color: ManaColor }
@@ -315,6 +340,7 @@ export type CardEffect =
   | { type: 'SERPENT_CONSTRICT'; amount: number }
   | { type: 'BUFF_FRIENDLY_WALL_HP'; amount: number }
   | { type: 'HEAL_ALL_FRIENDLY_CREATURES'; amount: number }
+  | { type: 'ARMOR_PER_FULL_HEALTH_ALLY'; armor: number }
   | { type: 'BUFF_CENTER_HP'; normal: number; center: number }
   | { type: 'HERO_ARMOR_OR_WALL_HP'; amount: number }
   | { type: 'BUFF_WALL_FORMATION'; normal: number; adjacent: number }
@@ -324,11 +350,15 @@ export type CardEffect =
   | { type: 'DESTROY_WALLS_AND_DAMAGE_PER_TAPPED'; damagePerTapped: number }
   | { type: 'PAY_SCRAP_FOR_ARMOR_AND_SORCERY'; cost: number; armor: number }
   | { type: 'OCTOPUS_GRAPPLE' }
-  | { type: 'LOCK_CENTER_SLOTS'; upcomingTurns: number }
-  | { type: 'HYDRA_GRAVE_DAMAGE'; mode: 'SPLIT' | 'BOARD' }
+  | { type: 'LOCK_CENTER_SLOTS'; upcomingTurns: number; freezeOccupants?:true }
+  | { type: 'HYDRA_GRAVE_DAMAGE'; mode: 'SPLIT' | 'BOARD' | 'BLEED' }
+  | { type: 'BONE_BANK' | 'SWAP_TWO_HEALTH' | 'GUARD_NEXT_SLEEP' }
+  | { type: 'BATCH_NINE_HAND'; mode:'BURY_SOUL'|'BLUE_REPRICE' }
   | { type: 'FOREST_RECLAIM_BLEEDING'; count: number; damagePerStack: number }
   | { type: 'TRIGGER_OR_APPLY_BOARD_BLEEDING'; multiplier: number; count: number; damagePerStack: number }
   | { type: 'QUILL_BURST' }
+  | { type: 'RANDOM_COMMON_CREATURES_TO_GRAVE'; min: number; max: number }
+  | { type: 'MARK_END_TURN_DEATH' }
   | { type: 'ADD_GENERATED_CARD_TO_GRAVEYARD'; cardId: string; count: number }
   | { type: 'DAMAGE_OPPOSING_HERO'; amount: number }
   | { type: 'DRAW_HIGHEST_CREATURE_BOTH_SIDES' }
@@ -350,6 +380,10 @@ export type CardEffect =
   | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
+  | { type: 'PANSA_GROVE' }
+  | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
+  | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
+  | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
   | { type: 'BONE_DIGESTION'; cardId: string }
   | { type: 'MANOR_HOUSEKEEPER' }
   | { type: 'BOTTOM_GENERATED'; cardId: string; count: number }
@@ -363,6 +397,22 @@ export type CardEffect =
   | { type: 'SUMMON_WITH_OVERFLOW_ATTACK'; cardId: string; count: number }
   | { type: 'DEBUFF_BLOCKED_ATTACKER'; attack: number }
   | { type: 'RANDOM_BLOOD_VIAL'; maxAmount: number; alwaysSelf?: true }
+  | { type: 'MARK_OPPONENT_HERO'; amount:number }
+  | { type: 'HEAL_COMBAT_SURVIVOR' }
+  | { type: 'GREAT_BLADE_FUEL'; mode:import('./greatBlades').GreatBladeMode }
+  | { type: 'UNTAP_MINION' }
+  | { type: 'COUNTERSTROKE_BLOCKERS' }
+  | { type: 'SCENT_COST_TO_THIRD' }
+  | { type: 'BURY_HAND_CREATURE' }
+  | { type: 'REDUCE_TARGET_HEALTH'; amount:number }
+  | { type: 'TRIGGER_WET_FREEZE_TARGET'; requireBoth?: true }
+  | { type: 'ADD_WILD_FOOD'; count: number }
+  | { type: 'SHUFFLE_GREEN_GATHERING' }
+  | { type: 'DISCOUNT_RANDOM_HAND_COLOR'; color:ManaColor; count:number; amount:number }
+  | { type: 'RETURN_NAMED_GRAVE_TO_HAND'; cardId:string; count:number }
+  | { type: 'TAX_OWN_GRAVE_CREATURES'; amount:number }
+  | { type: 'UNTAP_CHOSEN_FIELD' }
+  | { type: 'SHUFFLE_RANDOM_FOODS'; perGraveCardId: string }
   | { type: 'SHUFFLE_GENERATED_INTO_DECK'; cardId: string; count: number }
   | {
       type: 'REDUCE_ATTACK';
@@ -395,7 +445,8 @@ export type CardEffect =
       includeEnemies?: true;
       expireGrantedHealth?: true;
     }
-  | { type: 'DRAW_CARDS'; count: number; minGraveResource?: { color: ManaColor; amount: number } }
+  | { type: 'DRAW_MATCHING_DECK'; count: number; maxCost: number; cardTypes: CardType[]; color?: ManaColor; random?: true; discount?: {color:ManaColor; amount:number} }
+  | { type: 'DRAW_CARDS'; count: number; fromBottom?: true; minMaxMana?: { color: ManaColor; amount: number }; minGraveResource?: { color: ManaColor; amount: number } }
   | { type: 'DRAW_CARDS_WITH_RED_EXPIRY'; count: number; turns: number }
   | { type: 'DRAW_AND_MARK_BORROWED_EMBER'; count: number }
   | { type: 'TRAIN_MARKED_HAND_CREATURE' }
@@ -404,9 +455,9 @@ export type CardEffect =
   | { type: 'ADD_GENERATED_CARD_TO_HAND'; cardId: string; count?: number }
   | { type: 'COOK_RANDOM_MEAT'; rawCardId: string; excellentCardId: string }
   | { type: 'TRANSFORM_MEAT_IN_HAND'; intoCardId: string }
-  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true; resolveEntryEffects?: true; useSummonedCardWear?: true }
+  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true; resolveEntryEffects?: true; useSummonedCardWear?: true; buffSameCardIfNoSlot?: true; plusPerOwnGraveCopy?: true }
   | { type: 'AOE_ENEMY_MINIONS'; amount: number }
-  | { type: 'RANDOM_ENEMY_CREATURE_DAMAGE'; amount: number; count: number }
+  | { type: 'RANDOM_ENEMY_CREATURE_DAMAGE'; amount: number; count: number; requiredStatus?: StatusKind }
   | {
       type: 'AFFECT_FILTERED_CREATURES';
       scope: 'FRIENDLY' | 'ENEMY' | 'BOTH';
@@ -440,7 +491,7 @@ export type CardEffect =
   | { type: 'APPLY_STATUS'; status: StatusKind; amount: number; onlyAt?: TimeOfDay; survivingTargetOnly?: true; onBlockedAttacker?: true; applyToSource?: true }
   | { type: 'APPLY_STATUS_BY_TARGET_STATE'; ifStatus: StatusKind; present: StatusKind; absent: StatusKind; amount: number }
   | { type: 'REMOVE_CREATURE_STATUS'; status: StatusKind; amount: number | 'ALL'; healIfRemoved?: number; allowHero?: true }
-  | { type: 'GAIN_COLOR_MANA'; color: ManaColor | 'PRIMARY'; amount: number; permanent?: boolean }
+  | { type: 'GAIN_COLOR_MANA'; color: ManaColor | 'PRIMARY'; amount: number; permanent?: boolean; refreshUntilTurnEnd?: true; temporaryUntilTurnEnd?: true }
   | { type: 'X_BUFF_SELF'; attackPerX: number; healthPerX: number; temporary?: boolean }
   | { type: 'X_DAMAGE'; multiplier: number }
   | { type: 'X_GAIN_ARMOR'; multiplier: number }
@@ -551,7 +602,7 @@ export interface CreatureDeathReaction {
 export type SelectedCreatureRef = Extract<TargetRef, { kind: 'MINION' }>;
 export type PerCreatureEffect =
   | Extract<CardEffect, { type: 'DAMAGE' | 'HEAL_TARGET' | 'APPLY_STATUS' |
-        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
+        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'COMBAT_HEALTH_BUFF' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
   | (Extract<CardEffect, { type: 'REDUCE_ATTACK' }> & { target?: never })
   | (Extract<CardEffect, { type: 'GAIN_ARMOR' }> & { target: 'TARGET' });
 
@@ -594,6 +645,8 @@ export interface MultiCreatureTargets {
   opposingPair?: OpposingCreaturePair;
   /** For ordered choices wire targets are [required primary, optional secondary], with no holes. */
   sacrificeFirstForHalfBaseStats?: true;
+  sacrificeAllSelected?: true;
+  adjacentBonusArmor?: number;
   coordinatedClash?: true;
   orderedRoles?: { primary: CreatureSelectionRole; optional: CreatureSelectionRole };
   /** Ordinary card.effects are executed once; only effects here repeat for each chosen creature. */
@@ -602,15 +655,25 @@ export interface MultiCreatureTargets {
   singleEffects?: PerCreatureEffect[];
 }
 
-export type BoardSlotPair = { side: PlayerId | 'BOTH'; startIndex: number };
+export type BoardSlotPair = { side: PlayerId | 'BOTH'; startIndex: number; mode?: 'DECK_COST' };
 
 export interface BoardSlotPairRule {
-  scope: 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK' | 'FRIENDLY_SINGLE' | 'ANY_SINGLE';
+  scope: 'DECK_COST_LABEL' | 'TAPPED_FIELD' | 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK' | 'FRIENDLY_SINGLE' | 'ANY_SINGLE';
   effects: PerCreatureEffect[];
   ownerOrdersBelowDeckMinAttack?: number;
 }
 
 export interface CardDefinition {
+  /** Number of subsequent friendly graveyard deaths required for Soul Harvest. */
+  soulHarvestThreshold?: number;
+  corpsecraftRecast?:number;
+  salvageSpell?:true;
+  diveOptions?:import('./salvage').DiveLevel[];
+  /** Optional substitute for the card effects when cast with Soul Harvest. */
+  soulHarvestEffects?: CardEffect[];
+  infectionThreshold?: number;
+  predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'};
+  infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
   emberDesperation?:number;
@@ -652,6 +715,7 @@ export interface CardDefinition {
   rarity?: CardRarity;
   creatureTargetFilter?: CreatureTargetFilter;
   castWindow?: 'COMBAT_TRICKS';
+  alsoCombatTricks?: true;
   minEnemyAttackers?: number;
   minEnemyBoardLead?: number;
   cleanseModes?: readonly { status: StatusKind; amount: number | 'ALL' }[];
@@ -672,6 +736,12 @@ export interface CardDefinition {
   combatWear?: CombatWear;
   onDamageStatuses?: Partial<Record<StatusKind, number>>;
   positionRule?: PositionRule;
+  grantFlankVeteran?: true;
+  coBlockHealth?: number;
+  sleepsDuringDay?: true;
+  bloodDrainAtNight?: true;
+  endTurnBloodMark?: true;
+  harvestGreenDeaths?: true;
   dayBonus?: DayBonus;
   nightBonus?: NightBonus;
   activatedAbility?: ActivatedAbility;
@@ -730,6 +800,18 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  pansaGrowth?: number;
+  monumentYellowDiscount?: number;
+  fruitTurnsInStage?: number;
+  diveBonusUsed?:true;
+  hiddenDeckBloodMarks?: number;
+  infection?: number;
+  reservedWaterHeal?: number;
+  soulHarvestSouls?: number;
+  soulHarvestRecasts?: number;
+  potBuriedWithoutCast?: boolean;
+  /** Soul Harvest has already used the final life of this physical card. */
+  soulHarvestSpent?: true;
   timeFlower?:{color:ManaColor;amount:number};
   timeReturnX?:number;
   createdToken?:true;
@@ -756,14 +838,18 @@ export interface CardInstance {
   coloredManaDiscount?: Readonly<Partial<Record<ManaColor | 'GENERIC', number>>>;
 }
 
-export type DrawHandDestination = 'DISCARD' | 'BOTTOM';
+export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
+  pansaMask?: number;
+  apeTargetId?: string;
   casterId: PlayerId;
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | import('./refreshChoices').RefreshOutcome;
+  graveCost?: number;
+  privateCards?: CardInstance[];
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
   opponentMustMaximize?: true;
@@ -780,7 +866,7 @@ export interface PendingBoardKeepChoice {
 
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
-  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE' | import('./whiteEden').EdenHandChoice;
+  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE' | 'BURY_SOUL' | 'BLUE_REPRICE' | import('./whiteEden').EdenHandChoice;
   /** Identifies the cast or ending turn, not any private hand cards. */
   sourceInstanceId: string;
 }
@@ -792,6 +878,21 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  graveClaimedBy?: PlayerId;
+  natureFinalLife?: true;
+  diveState?:import('./salvage').DiveState;
+  diveFrostShot?:true;
+  diveBonusUsed?:true;
+  lastDiveChoiceTurn?:number;
+  leviathanDiveUsed?:true;
+  schoolBladeWater?: true;
+  schoolBladeIce?: true;
+  predatorUses?: number;
+  predatorFrenzy?: 'READY'|'SPENT';
+  sporeHeartOwners?: PlayerId[];
+  sporeBloomOwners?: PlayerId[];
+  guardNextCycleSleep?: true;
+  soulHarvestSpent?: true;
   /** An additional slot that this Titan reserves while on the board. */
   titanLockedSlot?: number;
   souls?:number;
@@ -825,6 +926,8 @@ export interface MinionInstance {
   edenStatsLocked?: true;
   purplePainBuffs?: number;
   purpleGrinDeathTurn?: number;
+  purpleGrinBuffTurn?: number;
+  flankVeteranGranted?: true;
   midasRaidKillSource?: string;
   /** Number of this creature owner’s untap steps to skip. */
   skipUntapOwnerTurns?: number;
@@ -851,6 +954,8 @@ export interface MinionInstance {
   armor: number;
   keywords: Keyword[];
   combatHealthBonus?: number;
+  counterstrokeAttack?: number;
+  survivedCombatHpDamage?: true;
   cannotFightThroughTurn?: number;
   weakenedThisTurn?: number;
   heldTime?: {timeOfDay:TimeOfDay; throughTurn:number};
@@ -893,6 +998,9 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  heroicPoints?: number;
+  canopyInfection?: number;
+  harvestGreenDeathRemainder?: number;
   timeBankSeconds?:number;
   edenGardenStoredHealing?: number;
   frostMaxManaBonus?: number;
@@ -938,6 +1046,8 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  imperialDiscounts?: readonly number[];
+  doubleNextHeroArmor?: true;
   kingReturns?:Record<string,number>;
   returningKings?:Array<{instanceId:string;slot:number;souls:number;token?:true}>;
   timeJobs?:import('./grayTimeWave').TimeJob[];
@@ -989,12 +1099,19 @@ export interface PlayerState {
   frostStoneReward?: { turn: number; spentBefore: number; temporary: number; rewards: number };
   flaskBlueThisTurn?: number;
   centerLockedThroughTurn?: number;
+  slotLockedThroughTurn?: Partial<Record<number,number>>;
+  blueManaCapBonus?:number;
+  salvageSlots?:number[];
+  salvageUsedTurn?:number;
+  scentedHounds?:number;
   /** Set only while resolving a Titan's overwritten creature's death. */
   titanReservedSlot?: number;
   evangelineCostTurns?: number[];
   evangelineMaidDiscount?: number;
   valerianMaidRetired?: true;
   purpleBloodRain?: { sourceInstanceId: string; damageStartsRemaining: number }[];
+  predatorNaturalTurn?: number;
+  waterRations?: {turns:number;heal:number}[];
   scheduledBlueEffects?: { turns: number; sourceInstanceId: string; cardId: string; effects: CardEffect[]; dueTurn?: number; ownerOnly?: boolean }[];
   pendingCreatureEchoes?: string[];
   allyDeathSummonUsage?: Record<string,{turnNumber:number;count:number}>;
@@ -1116,6 +1233,8 @@ export interface GameState {
   rngState: number;
   nextInstanceNum: number;
   nextEventNum: number;
+  salvageChests?:import('./salvage').SalvageChest[];
+  abyssalStrikes?:Array<{side:PlayerId;source:string}>;
   stats: MatchStats;
   aiDifficulty: AiDifficulty;
   /** PvE-only search budget; never set by standard or online matches. */
@@ -1140,8 +1259,12 @@ export interface MatchConfig {
 }
 
 export type GameAction =
+  | {type:'CAST_SALVAGE';playerId:PlayerId;instanceId:string;slot:number;amount:number}
+  | {type:'RECOVER_SALVAGE';playerId:PlayerId;chestId:string;instanceIds:string[]}
+  | {type:'SET_DIVE';playerId:PlayerId;instanceId:string;level?:import('./salvage').DiveLevel;targetInstanceId?:string}
   | { type: 'CONFIRM_MULLIGAN'; playerId: PlayerId; replaceInstanceIds: string[] }
   | { type: 'PICK_TURN_MANA'; playerId: PlayerId; color: ManaColor }
+  | { type: 'CAST_SOUL_HARVEST'; playerId: PlayerId; instanceId: string; slotIndex?: number }
   | {
       type: 'PLAY_CARD';
       timeMode?:import('./grayTimeWave').TimeMode;
