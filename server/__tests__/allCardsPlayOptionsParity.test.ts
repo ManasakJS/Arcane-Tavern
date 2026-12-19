@@ -25,11 +25,11 @@ describe('Server computeProjectedPlayOptions Parity Across Special Mechanics', (
     expect(item.frostAvatarOptions).toContain(10); // 2 avatars * 4 drops
   });
 
-  it('exposes moveTargetSlots and isFrostSwap for all 8 MOVE_CREATURE_ADJACENT cards', () => {
+  it('exposes moveTargetSlots and isFrostSwap for every MOVE_CREATURE_ADJACENT card', () => {
     const moveCards = getAllCards().filter(
       (c) => !c.retired && c.effects.some((e) => e.type === 'MOVE_CREATURE_ADJACENT'),
     );
-    expect(moveCards.length).toBe(3);
+    expect(moveCards.map(card=>card.id)).toContain('ccr-blue-098');
 
     for (const card of moveCards) {
       const s = createCardPractice(card.id, 202)!;

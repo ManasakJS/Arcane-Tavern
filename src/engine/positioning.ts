@@ -133,6 +133,7 @@ export function getEffectiveCreatureStats(
   let healthBonus = 0;
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
+  if (minion.counterstrokeAttack !== undefined && state.combat) keywordSet.add('FIRST_STRIKE');
 
   if(minion.cardId==='dec13-time-021'){
     if(isFlankSlot(minion.slotIndex)){keywordSet.add('REACH');keywordSet.add('FLYING');}

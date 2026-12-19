@@ -280,6 +280,7 @@ function BoardSlotPairDialog({ state, picker }: { state: GameState; picker: Pick
   const groups = getBoardSlotPairOptions('player', def.boardSlotPair!, state);
   const specialSlot = def.boardSlotPair?.scope === 'ENEMY_CENTER_OR_FLANK';
   const fieldPick=def.boardSlotPair?.scope === 'TAPPED_FIELD';
+  const costPick=def.boardSlotPair?.scope === 'DECK_COST_LABEL';
   const singleSlot = fieldPick || specialSlot || def.boardSlotPair?.scope.endsWith('_SINGLE');
 
   useEffect(() => {
@@ -294,14 +295,16 @@ function BoardSlotPairDialog({ state, picker }: { state: GameState; picker: Pick
     onCancel={(event) => { event.preventDefault(); cancel(); }}
     className="w-[calc(100%-1rem)] max-w-2xl max-h-[90dvh] overflow-y-auto tavern-dialog tavern-wood-bg rounded-2xl border-2 border-tavern-gold-bright text-tavern-parchment p-4 backdrop:bg-black/75">
     <h2 id="slot-pair-title" className="font-display font-extrabold text-lg text-tavern-gold-bright">
-      {fieldPick ? t('เลือก Field ที่ Tap อยู่','Choose a tapped Field') : singleSlot ? (specialSlot?t('เลือกช่องกลางหรือช่องริม','Choose Center or Flank'):t('เลือกช่อง','Choose a slot')) : t('เลือกช่องติดกัน', 'Choose adjacent slots')}: {cardText(locale, def).name}
+      {costPick ? t('เลือกค่าร่าย','Choose a mana cost') : fieldPick ? t('เลือก Field ที่ Tap อยู่','Choose a tapped Field') : singleSlot ? (specialSlot?t('เลือกช่องกลางหรือช่องริม','Choose Center or Flank'):t('เลือกช่อง','Choose a slot')) : t('เลือกช่องติดกัน', 'Choose adjacent slots')}: {cardText(locale, def).name}
     </h2>
     <p id="slot-pair-copy" className="text-sm mt-1">
-      {fieldPick ? t('เลือก Field ที่ต้องการ Untap หนึ่งใบ','Select one Field to untap.') : singleSlot ? t('เลือกหนึ่งช่อง ช่องว่างก็เลือกได้','Choose one slot. Empty slots are legal.') : t('เลือกคู่ช่องในสนาม ช่องว่างก็เลือกได้', 'Choose a pair of board slots. Empty slots are legal.')}
+      {costPick ? t('เลือกค่าร่าย 0–12 หากพบการ์ดจะย้ายไปตำแหน่งที่สาม','Choose a mana cost from 0 to 12. A match moves to third from the top.') : fieldPick ? t('เลือก Field ที่ต้องการ Untap หนึ่งใบ','Select one Field to untap.') : singleSlot ? t('เลือกหนึ่งช่อง ช่องว่างก็เลือกได้','Choose one slot. Empty slots are legal.') : t('เลือกคู่ช่องในสนาม ช่องว่างก็เลือกได้', 'Choose a pair of board slots. Empty slots are legal.')}
     </p>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 my-3">
+    <div className={costPick?'grid grid-cols-4 sm:grid-cols-5 gap-2 my-3':'grid grid-cols-1 sm:grid-cols-2 gap-2 my-3'}>
       {groups.map((pair) => {
         const active = selected?.side === pair.side && selected.startIndex === pair.startIndex;
+        if(costPick)return <button type="button" key={pair.startIndex} aria-pressed={active} onClick={()=>setSelected(pair)}
+          className="border border-amber-900 rounded py-2 font-bold text-center focus-visible:ring-2 aria-pressed:ring-2 ring-amber-400">{pair.startIndex}</button>;
         const owner = pair.side === 'BOTH'
           ? (pair.startIndex === 0 ? t('ริมซ้ายทั้งสองฝั่ง', 'Both left flanks') : t('ริมขวาทั้งสองฝั่ง', 'Both right flanks'))
           : pair.side === 'player' ? t('ฝ่ายเรา', 'Ally') : t('ฝั่งศัตรู', 'Enemy');

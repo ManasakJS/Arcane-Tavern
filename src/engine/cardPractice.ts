@@ -161,6 +161,18 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     const target=state.players.ai.board.find(m=>m!==null);
     if (target) target.keywords.push('FLYING');
   }
+  if(cardId==='ccr-blue-035'||cardId==='ccr-blue-098'){
+    const target=state.players.ai.board.find(m=>m!==null);
+    if(target){target.health=target.maxHealth=8;target.statuses.wet=2;target.statuses.wetTurns=[2,2];target.statuses.freeze=1;}
+  }
+  if(cardId==='ccr-yellow-074'){
+    const blocker=player.board.find(m=>m!==null)!;
+    const attacker=state.players.ai.board.find(m=>m!==null)!;
+    state.activePlayer='ai';
+    state.turnStep='COMBAT_TRICKS';
+    state.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:[attacker.instanceId],
+      blockers:{[attacker.instanceId]:[blocker.instanceId]},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+  }
   if(cardId==='ccr-blue-082'||cardId==='ccr-blue-083'){
     const target=state.players.ai.board.find(m=>m!==null);
     if(target) target.statuses.freeze=1;
@@ -173,6 +185,10 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     for (const creature of examples) if(creature){creature.statuses.wet=2;creature.statuses.wetTurns=[2,2];}
   }
   if(cardId==='dec13-frost-003')for(const m of player.board)if(m){m.tapped=false;m.summoningSickness=false;}
+  if (cardId==='ccr-yellow-057') player.board.filter(m=>m!==null).forEach(m=>{m.tapped=true;});
+  if (cardId==='ccr-black-041') player.hand.push({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`});
+  if (cardId==='ccr-green-078') player.deck.unshift({cardId:'ccr-green-147',instanceId:`c${state.nextInstanceNum++}`});
+  if (cardId==='ccr-blue-141') player.deck.unshift({cardId,instanceId:`c${state.nextInstanceNum++}`});
   if (cardId==='ccr-yellow-078') player.field={cardId:'dec13-frost-002',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
   if (cardId==='ccr-yellow-111') player.deck.unshift(...Array.from({length:4},()=>({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`})));
   if (cardId==='ccr-blue-041') player.hand.push(...['ccr-blue-046','ccr-blue-072'].map(cardId=>({cardId,instanceId:`c${state.nextInstanceNum++}`})));

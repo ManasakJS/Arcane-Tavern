@@ -507,6 +507,7 @@ export function getMultiCreatureSelections(
 }
 
 export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<CardDefinition['boardSlotPair']>, state?: GameState): BoardSlotPair[] {
+  if (rule.scope === 'DECK_COST_LABEL') return Array.from({length:13},(_,startIndex)=>({side:playerId,startIndex,mode:'DECK_COST'}));
   if (rule.scope === 'TAPPED_FIELD') return ([playerId,getOpponentId(playerId)] as const).flatMap(side =>
     state?.players[side].field?.tapped ? [{side,startIndex:0}] : []);
   if (rule.scope==='FRIENDLY_SINGLE'||rule.scope==='ANY_SINGLE') {
@@ -525,7 +526,7 @@ export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<Ca
 }
 
 export function getBoardSlotPairTargets(state: GameState, pair: BoardSlotPair, rule?: CardDefinition['boardSlotPair']): SelectedCreatureRef[] {
-  if (rule?.scope === 'TAPPED_FIELD') return [];
+  if (rule?.scope === 'TAPPED_FIELD' || rule?.scope === 'DECK_COST_LABEL') return [];
   const rows: PlayerId[] = pair.side === 'BOTH' ? ['player', 'ai'] : [pair.side];
   return rows.flatMap((side) =>
     state.players[side].board.slice(pair.startIndex, pair.startIndex + (rule?.scope === 'ENEMY_CENTER_OR_FLANK' || rule?.scope.endsWith('_SINGLE') ? 1 : 2))
@@ -600,6 +601,8 @@ export function canPlayCard(
   if(cardDef.id.startsWith('dec12-gray-') && (cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
     return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
 
+  if (cardDef.effects.some(e=>e.type==='BURY_HAND_CREATURE') && !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.type==='CREATURE'))
+    return {valid:false,reason:'ต้องมีครีเชอร์บนมือเพื่อส่งลงสุสาน',requiresTarget:false};
   if (cardDef.boardSlotPair?.scope === 'TAPPED_FIELD' && !getBoardSlotPairOptions(playerId,cardDef.boardSlotPair,state).length)
     return {valid:false,reason:'ไม่มี Field ที่ Tap อยู่',requiresTarget:false};
   if (cardDef.requiresAvailableMana && player.manaPool[cardDef.requiresAvailableMana.color] < cardDef.requiresAvailableMana.amount) {

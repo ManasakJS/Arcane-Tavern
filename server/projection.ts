@@ -555,7 +555,11 @@ export function remapActionFromClient(action: GameAction, seat: PlayerId): GameA
       if (action.boardSlotPair !== undefined &&
         (!action.boardSlotPair || !['player', 'ai', 'BOTH'].includes(action.boardSlotPair.side) ||
           !Number.isInteger(action.boardSlotPair.startIndex) ||
-          action.boardSlotPair.startIndex < 0 || action.boardSlotPair.startIndex >= MAX_CREATURE_SLOTS)) {
+          action.boardSlotPair.startIndex < 0 ||
+          (action.boardSlotPair.mode !== undefined && action.boardSlotPair.mode !== 'DECK_COST') ||
+          (action.boardSlotPair.mode === 'DECK_COST'
+            ? action.boardSlotPair.startIndex > 12 || action.boardSlotPair.side !== 'player'
+            : action.boardSlotPair.startIndex >= MAX_CREATURE_SLOTS))) {
         throw new Error('Invalid board-slot pair payload');
       }
       // A multi-creature client payload cannot contain hero or private-zone refs.
@@ -572,6 +576,7 @@ export function remapActionFromClient(action: GameAction, seat: PlayerId): GameA
           side: seat === 'ai' && action.boardSlotPair.side !== 'BOTH'
             ? flipPlayerId(action.boardSlotPair.side) : action.boardSlotPair.side,
           startIndex: action.boardSlotPair.startIndex,
+          ...(action.boardSlotPair.mode ? { mode:action.boardSlotPair.mode } : {}),
         } } : {}),
         ...(action.targets !== undefined ? { targets: action.targets.map(({ instanceId }) => ({
           kind: 'MINION' as const, instanceId,

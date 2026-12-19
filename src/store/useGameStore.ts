@@ -4662,7 +4662,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             multiTargetPicker: { cardId: cardDef.id, instanceId, xValue: opts?.xValue },
           });
         } else if (getBoardSlotPairOptions('player', cardDef.boardSlotPair, gameState).some(
-          (legal) => legal.side === opts.boardSlotPair?.side && legal.startIndex === opts.boardSlotPair.startIndex,
+          (legal) => legal.side === opts.boardSlotPair?.side && legal.startIndex === opts.boardSlotPair.startIndex && legal.mode === opts.boardSlotPair.mode,
         )) {
           set({ multiTargetPicker: null });
           executePlayerAction({

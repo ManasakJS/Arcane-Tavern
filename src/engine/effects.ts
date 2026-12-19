@@ -51,6 +51,7 @@ import {
   createEmptyStatuses,
   consumeArmor,
   resolveStartOfTurnStatuses,
+  resolveWetFreezeTick,
   resolveBleedingOnCombatAction,
   consumeBleeding, awardForestReclaimLethal,
   getBleedingDamage, getWetTurns, getBurnStacks, setBurnStacks, syncValerianSunlightBurn,
@@ -616,6 +617,14 @@ export function drawCards(
     nextIndex = 0;
     if(edenBlocksCard(draft,playerId,drawn.cardId)){recordPermanentExile(draft,playerId,drawn);continue;}
     const definition = findCardDef(drawn.cardId);
+    if (definition?.id==='ccr-blue-141') {
+      resolveEffects(draft,playerId,definition,drawn.instanceId,undefined,events,0,
+        [{type:'MODIFY_COLOR_MAX_MANA',color:'BLUE',amount:-8}]);
+      const slot=chooseFreeBoardSlot(player);
+      if (slot===undefined) addCardToGraveyard(draft,playerId,drawn,events,false);
+      else placeMinionInSlot(draft,playerId,definition,drawn.instanceId,slot,{isToken:true},events);
+      continue;
+    }
     if (definition?.autoCastOnDraw) {
       events.push({ id:allocEventId(draft), type:'SPELL_CAST', playerId, instanceId:drawn.instanceId, cardId:drawn.cardId });
       resolveEffects(draft,playerId,definition,drawn.instanceId,undefined,events);
@@ -2814,6 +2823,50 @@ export function resolveEffects(
           [{type:'TAKE_NAMED_CARDS',cardId:card.cardId,count:1,fromDeck:true}]);
         break;
       }
+      case 'COUNTERSTROKE_BLOCKERS': {
+        if (draft.combat?.defendingPlayer!==sourcePlayerId) break;
+        const ids=new Set(Object.values(draft.combat.blockers).flat());
+        for (const m of getBoardMinions(player)) if(ids.has(m.instanceId)){
+          const old=m.attack;
+          buffCreature(draft,m,2,0,true,undefined,events);
+          m.counterstrokeAttack=(m.counterstrokeAttack??0)+m.attack-old;
+        }
+        break;
+      }
+      case 'UNTAP_MINION': {
+        const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+        if(found?.ownerId===sourcePlayerId&&found.minion.tapped)setCreatureTapped(draft,sourcePlayerId,found.minion,false,events);
+        break;
+      }
+      case 'SCENT_COST_TO_THIRD': {
+        if(selectedSlot===undefined||selectedSlot<0||selectedSlot>12)break;
+        const slots=player.deck.flatMap((card,index)=>findCardDef(card.cardId)?.cost===selectedSlot?[index]:[]);
+        if(!slots.length)break;
+        const picked=nextInt(draft.rngState,slots.length);
+        draft.rngState=picked.nextState;
+        const [card]=player.deck.splice(slots[picked.value],1);
+        player.deck.splice(Math.min(2,player.deck.length),0,card);
+        player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        break;
+      }
+      case 'REDUCE_TARGET_HEALTH': {
+        const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+        if(found)buffCreature(draft,found.minion,0,-effect.amount,false,undefined,events);
+        break;
+      }
+      case 'TRIGGER_WET_FREEZE_TARGET': {
+        const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+        if(!found||!target||(effect.requireBoth&&(!found.minion.statuses.wet||!found.minion.statuses.freeze)))break;
+        resolveWetFreezeTick(draft,found.ownerId,found.minion,target,events);
+        break;
+      }
+      case 'BURY_HAND_CREATURE': {
+        if(player.hand.some(c=>findCardDef(c.cardId)?.type==='CREATURE')){
+          draft.pendingDrawHandChoice={playerId:sourcePlayerId,destination:'BURY_CREATURE',sourceInstanceId};
+          syncActiveClockPlayer(draft);
+        }
+        break;
+      }
       case 'UNTAP_CHOSEN_FIELD': {
         const field=selectedSide && draft.players[selectedSide].field;
         if (field?.tapped && selectedSide) {
@@ -4424,6 +4477,19 @@ export function resolveDeaths(
           draft.players[opponentId].graveyardFogActive ? opponentId : ownerId,
         );
         graveDeaths[ownerId] += 1;
+      }
+    }
+    const greenDeaths=deadList.filter(({minion})=>(findCardDef(minion.cardId)?.manaCost.colored.GREEN??0)>0).length;
+    if(greenDeaths)for(const owner of Object.values(draft.players)){
+      const field=owner.field;
+      const def=field&&findCardDef(field.cardId);
+      if(!field||!def?.harvestGreenDeaths)continue;
+      const total=(field.harvestGreenDeathRemainder??0)+greenDeaths;
+      const triggers=Math.floor(total/3);
+      field.harvestGreenDeathRemainder=total%3;
+      if(triggers){
+        gainResource(draft,owner.id,'GREEN',3*triggers,def.id,events);
+        resolveEffects(draft,owner.id,def,field.instanceId,undefined,events,0,[{type:'ADD_WILD_FOOD',count:triggers}]);
       }
     }
     const threshold = soulHarvestThreshold(findCardDefView);

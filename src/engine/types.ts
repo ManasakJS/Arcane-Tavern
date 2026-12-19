@@ -368,6 +368,12 @@ export type CardEffect =
   | { type: 'SUMMON_WITH_OVERFLOW_ATTACK'; cardId: string; count: number }
   | { type: 'DEBUFF_BLOCKED_ATTACKER'; attack: number }
   | { type: 'RANDOM_BLOOD_VIAL'; maxAmount: number; alwaysSelf?: true }
+  | { type: 'UNTAP_MINION' }
+  | { type: 'COUNTERSTROKE_BLOCKERS' }
+  | { type: 'SCENT_COST_TO_THIRD' }
+  | { type: 'BURY_HAND_CREATURE' }
+  | { type: 'REDUCE_TARGET_HEALTH'; amount:number }
+  | { type: 'TRIGGER_WET_FREEZE_TARGET'; requireBoth?: true }
   | { type: 'ADD_WILD_FOOD'; count: number }
   | { type: 'SHUFFLE_GREEN_GATHERING' }
   | { type: 'DISCOUNT_RANDOM_HAND_COLOR'; color:ManaColor; count:number; amount:number }
@@ -564,7 +570,7 @@ export interface CreatureDeathReaction {
 export type SelectedCreatureRef = Extract<TargetRef, { kind: 'MINION' }>;
 export type PerCreatureEffect =
   | Extract<CardEffect, { type: 'DAMAGE' | 'HEAL_TARGET' | 'APPLY_STATUS' |
-        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
+        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
   | (Extract<CardEffect, { type: 'REDUCE_ATTACK' }> & { target?: never })
   | (Extract<CardEffect, { type: 'GAIN_ARMOR' }> & { target: 'TARGET' });
 
@@ -616,10 +622,10 @@ export interface MultiCreatureTargets {
   singleEffects?: PerCreatureEffect[];
 }
 
-export type BoardSlotPair = { side: PlayerId | 'BOTH'; startIndex: number };
+export type BoardSlotPair = { side: PlayerId | 'BOTH'; startIndex: number; mode?: 'DECK_COST' };
 
 export interface BoardSlotPairRule {
-  scope: 'TAPPED_FIELD' | 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK' | 'FRIENDLY_SINGLE' | 'ANY_SINGLE';
+  scope: 'DECK_COST_LABEL' | 'TAPPED_FIELD' | 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK' | 'FRIENDLY_SINGLE' | 'ANY_SINGLE';
   effects: PerCreatureEffect[];
   ownerOrdersBelowDeckMinAttack?: number;
 }
@@ -692,6 +698,7 @@ export interface CardDefinition {
   onDamageStatuses?: Partial<Record<StatusKind, number>>;
   positionRule?: PositionRule;
   grantFlankVeteran?: true;
+  harvestGreenDeaths?: true;
   dayBonus?: DayBonus;
   nightBonus?: NightBonus;
   activatedAbility?: ActivatedAbility;
@@ -779,7 +786,7 @@ export interface CardInstance {
   coloredManaDiscount?: Readonly<Partial<Record<ManaColor | 'GENERIC', number>>>;
 }
 
-export type DrawHandDestination = 'DISCARD' | 'BOTTOM';
+export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
   casterId: PlayerId;
@@ -876,6 +883,7 @@ export interface MinionInstance {
   armor: number;
   keywords: Keyword[];
   combatHealthBonus?: number;
+  counterstrokeAttack?: number;
   cannotFightThroughTurn?: number;
   weakenedThisTurn?: number;
   heldTime?: {timeOfDay:TimeOfDay; throughTurn:number};
@@ -918,6 +926,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  harvestGreenDeathRemainder?: number;
   timeBankSeconds?:number;
   edenGardenStoredHealing?: number;
   frostMaxManaBonus?: number;

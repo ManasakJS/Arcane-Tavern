@@ -702,6 +702,7 @@ function buildDrawHandChoiceSpec(
   const max = wanted;
 
   const discard = destination === 'DISCARD';
+  const bury = destination === 'BURY_CREATURE';
   const housekeeper = destination === 'HOUSEKEEPER_BOTTOM';
   const train = destination === 'FORGE_DRILL';
 
@@ -712,6 +713,7 @@ function buildDrawHandChoiceSpec(
     : eden === 'EDEN_DOUBLE' ? 'เลือกเมนูเต้าหู้ที่จะทำงานสองครั้ง'
     : eden === 'EDEN_DISCARD' ? 'เลือกการ์ดที่จะทิ้ง'
     : housekeeper ? 'แม่บ้านจัดการ์ดบนเด็ค'
+    : bury ? 'เลือกครีเชอร์ที่จะฝัง'
     : train ? 'เลือกครีเชอร์บนมือเพื่อฝึกศึก'
     : discard ? 'เลือกการ์ดที่จะทิ้ง'
     : 'เลือกการ์ดที่จะวางใต้เด็ค';
@@ -723,6 +725,7 @@ function buildDrawHandChoiceSpec(
     : eden === 'EDEN_DOUBLE' ? 'Choose a tofu dish to double'
     : eden === 'EDEN_DISCARD' ? 'Choose cards to discard'
     : housekeeper ? 'Housekeeper: Arrange the deck'
+    : bury ? 'Choose a creature to bury'
     : train ? 'Choose a Creature in hand to train'
     : discard ? 'Choose a card to discard'
     : 'Choose a card to put on the bottom of your deck';
@@ -732,6 +735,7 @@ function buildDrawHandChoiceSpec(
     : midas ? (castle ? 'เลือกก้อนเล็ก 10% หรือก้อนใหญ่ 50% ต่อใบ' : 'เลือกครีเชอร์ค่าร่ายไม่เกิน 3 ให้ครบสองใบ')
     : bounds ? `เลือก ${bounds.min === bounds.max ? bounds.max : `${bounds.min}–${bounds.max}`} ใบ`
     : housekeeper ? 'เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด'
+    : bury ? 'ส่งครีเชอร์ที่เลือกและโครงกระดูกสุสานอีก 3 ใบลงสุสาน'
     : train ? 'ครีเชอร์ที่เลือกได้ +2 ATK และเสีย 1 HP ตอนลงสนาม ต้องเล่นภายใน 90 วินาทีของเทิร์นคุณ'
     : discard ? 'เลือกการ์ด 1 ใบจากมือทั้งหมด การ์ดสะสมที่ทิ้งจะลงสุสาน'
     : 'เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน';
@@ -741,6 +745,7 @@ function buildDrawHandChoiceSpec(
     : midas ? (castle ? 'Small nuggets add 10%; large ones add 50% each.' : 'Choose two creatures costing 3 or less.')
     : bounds ? `Choose ${bounds.min === bounds.max ? bounds.max : `${bounds.min}–${bounds.max}`} cards`
     : housekeeper ? 'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.'
+    : bury ? 'Send that creature and three Graveyard Skeletons to your graveyard.'
     : train ? 'The chosen Creature enters with +2 ATK and −1 HP. Play it within 90 seconds of your own turns.'
     : discard ? 'Choose a card from your entire hand. A discarded collectible card goes to the graveyard.'
     : 'Choose one card from your entire hand to place at the bottom of your deck.';
@@ -750,7 +755,7 @@ function buildDrawHandChoiceSpec(
     : eden ? edenHandCandidates(projected, 'player', eden)
     : endDiscard ? endTurnDiscardCandidates(projected, 'player')
     : housekeeper ? authPlayer.deck.slice(0, 3)
-    : projected.players.player.hand.filter((card) => !train || canChooseForgeDrill(card));
+    : projected.players.player.hand.filter((card) => (!train || canChooseForgeDrill(card)) && (!bury || findCardDef(card.cardId)?.type==='CREATURE'));
 
   const cardCandidates: ProjectedChoiceCardItem[] = sourceCards.map((entry) => {
     const burnSeconds = getHandBurnSeconds(projected, 'player', entry);

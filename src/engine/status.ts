@@ -319,6 +319,28 @@ export function resolveBleedingOnCombatAction(
   consumeBleeding(draft, minion.ownerId, minion, {kind:'MINION',instanceId:minion.instanceId}, events);
 }
 
+/** Run one Wet/Freeze tick without advancing unrelated status clocks. */
+export function resolveWetFreezeTick(draft:GameState,owner:PlayerId,target:DamageableTarget,ref:TargetRef,events:GameEvent[]):void {
+  const s=target.statuses;
+  if (s.freeze > 0) {
+    if (!s.freezeHasTriggered) {
+      s.freezeHasTriggered = true;
+      if (s.wet > 0) {
+        const damage = s.wet * 2;
+        s.wet = 0;
+        s.wetTurns = [];
+        dealStatusDamage(draft, owner, target, ref, 'wet', damage, events);
+      }
+    }
+    s.freeze--;
+    if (s.freeze === 0) s.freezeHasTriggered = false;
+  }
+  if (s.wet > 0) {
+    s.wetTurns = getWetTurns(s).map(turns => turns - 1).filter(turns => turns > 0);
+    s.wet = s.wetTurns.length;
+  }
+}
+
 export function resolveStatusEndOfTurn(draft: GameState, owner: PlayerId, events: GameEvent[]): void {
   const { hero, board, phasedOut } = draft.players[owner];
   const advanceBurnImmunity = (s: StatusEffects) => {
@@ -328,23 +350,7 @@ export function resolveStatusEndOfTurn(draft: GameState, owner: PlayerId, events
   const resolve = (target: DamageableTarget, ref: TargetRef) => {
     const s = target.statuses;
     advanceBurnImmunity(s);
-    if (s.freeze > 0) {
-      if (!s.freezeHasTriggered) {
-        s.freezeHasTriggered = true;
-        if (s.wet > 0) {
-          const damage = s.wet * 2;
-          s.wet = 0;
-          s.wetTurns = [];
-          dealStatusDamage(draft, owner, target, ref, 'wet', damage, events);
-        }
-      }
-      s.freeze--;
-      if (s.freeze === 0) s.freezeHasTriggered = false;
-    }
-    if (s.wet > 0) {
-      s.wetTurns = getWetTurns(s).map(turns => turns - 1).filter(turns => turns > 0);
-      s.wet = s.wetTurns.length;
-    }
+    resolveWetFreezeTick(draft,owner,target,ref,events);
     if (s.vulnerable > 0) s.vulnerable--;
     if (s.weakened > 0) s.weakened--;
   };

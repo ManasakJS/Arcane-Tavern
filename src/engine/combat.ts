@@ -441,6 +441,11 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
           if (remaining.length) minion.timedArmor = remaining;
           else delete minion.timedArmor;
         }
+        if (minion.counterstrokeAttack !== undefined) {
+          minion.attack=Math.max(0,minion.attack-minion.counterstrokeAttack);
+          minion.tempAttackBonus-=minion.counterstrokeAttack;
+          delete minion.counterstrokeAttack;
+        }
         if (!minion.combatHealthBonus) continue;
         minion.maxHealth = Math.max(1, minion.maxHealth - minion.combatHealthBonus);
         minion.health = Math.min(minion.health, minion.maxHealth);

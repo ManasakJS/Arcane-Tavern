@@ -54,6 +54,7 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
   const wanted = bounds ? bounds.max : dragon ? grayDragonEyesBounds(state.players.player)
     : endDiscard ? endTurnDiscardCount(state, 'player') : midas ? castle ? midasCards.length : Math.min(2,midasCards.length) : 1;
   const discard = pending.destination === 'DISCARD';
+  const bury = pending.destination === 'BURY_CREATURE';
   const housekeeper = pending.destination === 'HOUSEKEEPER_BOTTOM';
   const train = pending.destination === 'FORGE_DRILL';
   const title = owner
@@ -64,6 +65,7 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
     : eden==='EDEN_DOUBLE' ? t('เลือกเมนูเต้าหู้ที่จะทำงานสองครั้ง','Choose a tofu dish to double')
     : eden==='EDEN_DISCARD' ? t('เลือกการ์ดที่จะทิ้ง','Choose cards to discard')
     : housekeeper ? t('แม่บ้านจัดการ์ดบนเด็ค', 'Housekeeper: Arrange the deck')
+    : bury ? t('เลือกครีเชอร์ที่จะฝัง','Choose a creature to bury')
     : train ? t('เลือกครีเชอร์บนมือเพื่อฝึกศึก', 'Choose a Creature in hand to train')
     : discard
       ? t('เลือกการ์ดที่จะทิ้ง', 'Choose a card to discard')
@@ -74,7 +76,7 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
     : eden ? edenHandCandidates(state,'player',eden)
     : endDiscard ? endTurnDiscardCandidates(state,'player')
     : housekeeper ? state.players.player.deck.slice(0,3)
-    : state.players.player.hand.filter(card => !train || canChooseForgeDrill(card));
+    : state.players.player.hand.filter(card => (!train || canChooseForgeDrill(card)) && (!bury || getCardDef(card.cardId).type==='CREATURE'));
   // A timed mark can remove a selected card while the clock continues.
   const eligibleSelected = selected.filter(id => hand.some(card => card.instanceId === id));
   const available = bounds ? eligibleSelected.length>=bounds.min&&eligibleSelected.length<=bounds.max : castle ? eligibleSelected.length >= Math.min(1,wanted) : eligibleSelected.length === wanted;
@@ -87,6 +89,7 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
     : bounds ? t(`เลือก ${bounds.min===bounds.max?bounds.max:`${bounds.min}–${bounds.max}`} ใบ (${eligibleSelected.length}/${wanted})`,`Choose ${bounds.min===bounds.max?bounds.max:`${bounds.min}–${bounds.max}`} (${eligibleSelected.length}/${wanted})`)
     : housekeeper ? t('เลือก 1 ใบวางใต้เด็ค จาก 2 ใบที่เหลือ ใบค่าร่ายต่ำกว่าจะอยู่บนสุด',
       'Choose one card to put on the bottom. The cheaper of the remaining two goes on top.')
+    : bury ? t('ส่งครีเชอร์ที่เลือกและโครงกระดูกสุสานอีก 3 ใบลงสุสาน','Send that creature and three Graveyard Skeletons to your graveyard.')
     : train
       ? t('ครีเชอร์ที่เลือกได้ +2 ATK และเสีย 1 HP ตอนลงสนาม ต้องเล่นภายใน 90 วินาทีของเทิร์นคุณ',
           'The chosen Creature enters with +2 ATK and −1 HP. Play it within 90 seconds of your own turns.')

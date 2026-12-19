@@ -202,6 +202,16 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
       delay:0,scale:.55,seed:spellSeed(cast.id)});
     return cues;
   }
+  if (card.id==='ccr-blue-035'||card.id==='ccr-blue-098') {
+    const at=(cast.target && anchors.target(cast.target)) ?? anchors.board(otherSide(cast.playerId));
+    if(at)return [{kind:'growth',cardId:card.id,at,glow:'#589dc8',accent:'#b4e7ff',core:'#effcff',
+      motif:'frost',signature:'bind',scale:card.id==='ccr-blue-098'?1.04:.74,delay:0,seed:spellSeed(cast.id)}];
+  }
+  if (card.id==='ccr-green-078') {
+    const at=anchors.deck?.(cast.playerId) ?? anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);
+    if(at)return [{kind:'ritual',cardId:card.id,at,glow:'#56b36e',accent:'#b3e583',core:'#f4ffdb',
+      motif:'vine',signature:'insight',scale:.85,delay:0,seed:spellSeed(cast.id)}];
+  }
   if (card.id === 'ccr-yellow-078') {
     const field=batch.find(e=>e.type==='FIELD_UNTAPPED'&&e.sourceCardId===card.id);
     const at=field?.type==='FIELD_UNTAPPED' ? anchors.field?.(field.instanceId) ?? anchors.board(field.ownerId) : anchors.hero(cast.playerId) ?? anchors.board(cast.playerId);

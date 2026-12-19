@@ -535,7 +535,7 @@ function handlePlayCard(
     const pair = action.boardSlotPair;
     if (!pair || action.target !== undefined || action.targets !== undefined || requestedSlot !== undefined ||
         !getBoardSlotPairOptions(action.playerId, cardDef.boardSlotPair, state).some(
-          (legal) => pair.side === legal.side && pair.startIndex === legal.startIndex,
+          (legal) => pair.side === legal.side && pair.startIndex === legal.startIndex && pair.mode === legal.mode,
         )) throw new Error('Choose a legal pair of board slots');
   } else if (action.boardSlotPair !== undefined) {
     throw new Error('Card does not accept a board-slot selection');
@@ -1879,6 +1879,8 @@ function handleResolveDrawHandChoice(
   const events: GameEvent[] = [];
   const player = draft.players[action.playerId];
   const selected = player.hand[selectedIdx];
+  if (pending.destination==='BURY_CREATURE' && findCardDef(selected.cardId)?.type!=='CREATURE')
+    throw new Error('Choose a Creature in your current hand to bury');
   if (pending.destination === 'FORGE_DRILL' && !canChooseForgeDrill(selected)) {
     throw new Error('Choose a Creature in your current hand');
   }
@@ -1893,6 +1895,10 @@ function handleResolveDrawHandChoice(
     // Keep this physical instance (and any global Red deadline) at the very bottom.
     player.deck.push(selected);
     player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+  } else if (pending.destination === 'BURY_CREATURE') {
+    addCardToGraveyard(draft,action.playerId,selected,events,getCardDef(selected.cardId).collectible);
+    for(let i=0;i<3;i++)addCardToGraveyard(draft,action.playerId,
+      {cardId:'dec12-black-002',instanceId:allocInstanceId(draft)},events,false);
   } else if (pending.destination === 'DISCARD') {
     // Normal discard is public; noncollectible cards do not pay resources.
     const def = findCardDef(selected.cardId);
@@ -1944,7 +1950,8 @@ export function resolveDrawHandChoiceOnTimeout(
     return handleResolveDrawHandChoice(state,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:pending.playerId,instanceId:ids[0]??'',instanceIds:ids});
   }
   const fallback = pending.destination==='HOUSEKEEPER_BOTTOM' ? state.players[pending.playerId].deck[2] : state.players[pending.playerId].hand.find(card =>
-    pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card));
+    (pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card)) &&
+    (pending.destination !== 'BURY_CREATURE' || findCardDef(card.cardId)?.type==='CREATURE'));
   if (!fallback) {
     // Defensive recovery for a stale or externally constructed state.
     const recovered = cloneGameState(state);
