@@ -1,3 +1,4 @@
+import {batchNineGraveCards,batchNineHandCards,isBatchNineHand,printedCost} from './batchNineChoices';
 import {chooseNightmare} from './nightmare';
 import {timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,getEmberSpiritFuel} from './redEmber';
@@ -2732,13 +2733,32 @@ export function computeNextAiAction(
 
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    const p=state.pendingBoardKeepChoice;
+    if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'){
+      const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));
+      const picks:string[]=[];
+      let total=0;
+      for(const c of cards){
+        if(p.outcome==='CORPSECRAFT'&&!printedCost(c))continue;
+        picks.push(c.instanceId);total+=printedCost(c);
+        if(p.outcome==='BONE_BANK'?picks.length===3:total>=(p.graveCost??0))break;
+      }
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:picks};
+    }
+    if(p.outcome==='SWAP_TWO_HEALTH'){
+      const candidates=getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>
+        (a.ownerId==='ai'?a.health:-a.health)-(b.ownerId==='ai'?b.health:-b.health));
+      const ally=candidates.find(m=>m.ownerId==='ai');
+      const foe=candidates.find(m=>m.ownerId==='player');
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(ally&&foe?[ally,foe]:candidates.slice(0,2)).map(m=>m.instanceId)};
+    }
     if (state.pendingBoardKeepChoice.outcome==='HYDRA_GRAVE') {
       const candidates=getHydraGraveChoiceCandidates(state,'ai');
       const enemies=getBoardMinions(state.players.player).map(m=>getEffectiveCreatureStats(state,m));
       const effect=findCardDef(state.pendingBoardKeepChoice.casterCardId??'')?.effects.find(e=>e.type==='HYDRA_GRAVE_DAMAGE');
       const health=enemies.map(m=>Math.max(0,m.health+m.armor));
       const useful=effect?.mode==='BOARD' ? Math.max(0,...health) : health.reduce((sum,h)=>sum+h,0);
-      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:candidates.slice(0,useful).map(c=>c.instanceId)};
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:candidates.slice(0,Math.min(useful,p.limit)).map(c=>c.instanceId)};
     }
     if (state.pendingBoardKeepChoice.outcome==='EXCALIBUR_CHOICE') {
       const value = (m:MinionInstance) => getCreatureValueScore(state,m);
@@ -2810,7 +2830,7 @@ export function computeNextAiAction(
       return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0] ?? '',instanceIds:ids};
     }
     const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
-    const hand = state.players.ai.hand.filter(card => (!training || canChooseForgeDrill(card)) &&
+    const hand = isBatchNineHand(state.pendingDrawHandChoice.destination)?batchNineHandCards(state,'ai',state.pendingDrawHandChoice.destination):state.players.ai.hand.filter(card => (!training || canChooseForgeDrill(card)) &&
       (state.pendingDrawHandChoice?.destination!=='BURY_CREATURE'||findCardDef(card.cardId)?.type==='CREATURE'));
     const availableMana = getTotalAvailableMana(state.players.ai);
     // Discard expensive cards; when training, prefer an affordable Creature that survives the penalty.

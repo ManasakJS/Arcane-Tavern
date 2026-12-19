@@ -1,3 +1,5 @@
+import { chooseFreeBoardSlot } from './effects';
+import { batchNineGraveCards, batchNineHandCards, printedCost } from './batchNineChoices';
 import {greatBladePayment} from './greatBlades';
 import { getSoulHarvestProgress, soulHarvestThreshold } from './soulHarvest';
 import {TIME_DRAGON,timeId} from './grayTimeWave';
@@ -580,6 +582,11 @@ export function canPlayCard(
   if(emberGraveIds!==undefined&&(!Array.isArray(emberGraveIds)||emberGraveIds.length>5||
       new Set(emberGraveIds).size!==emberGraveIds.length||emberGraveIds.some(id=>!fuel.some(c=>c.instanceId===id))))
     return {valid:false,reason:'เลือกครีเชอร์สีแดงในสุสานตนเองสูงสุด 5 ใบ',requiresTarget:false};
+  const mode=getCardDef(card.cardId).effects.find(e=>e.type==='BATCH_NINE_HAND');
+  if(mode?.type==='BATCH_NINE_HAND' && !batchNineHandCards(state,playerId,mode.mode,instanceId).length)
+    return {valid:false,reason:'ไม่มีการ์ดในมือที่ตรงเงื่อนไข',requiresTarget:false};
+  if(getCardDef(card.cardId).effects.some(e=>e.type==='BONE_BANK') && !batchNineGraveCards(state,playerId,'BONE_BANK').length)
+    return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
   if(cardDef.id===emberId(16)&&player.hero.hp<=4)return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อจ่าย',requiresTarget:false};
@@ -865,6 +872,10 @@ export function canActivateAbility(
   if(ability.id==='royal-command'){
     if((minionSource?.souls??0)<2)return {valid:false,reason:'ต้องมีอย่างน้อย 2 Soul',requiresTarget:false};
     if(!royalTargets(state,playerId,true).length)return {valid:false,reason:'ต้องมีช่องว่างและครีเชอร์ในสุสานค่าร่ายไม่เกิน 5',requiresTarget:false};
+  }
+  if(ability.corpsecraft && (chooseFreeBoardSlot(player)===undefined ||
+      batchNineGraveCards(state,playerId,'CORPSECRAFT').reduce((sum,c)=>sum+printedCost(c),0)<ability.corpsecraft)) {
+    return {valid:false,reason:'Corpsecraft ต้องมีช่องว่างและค่าร่ายรวมในสุสานถึงขั้นต่ำ',requiresTarget:false};
   }
   if (ability.onlyAt && state.timeOfDay !== ability.onlyAt) {
     return {valid:false, reason:ability.onlyAt === 'DAY' ? 'ใช้ความสามารถได้เฉพาะกลางวัน' : 'ใช้ความสามารถได้เฉพาะกลางคืน', requiresTarget:false};

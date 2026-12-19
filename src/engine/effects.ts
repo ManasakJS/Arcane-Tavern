@@ -1,3 +1,4 @@
+import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates } from './batchNineChoices';
 import {greatBladePayment} from './greatBlades';
 import { awardSoulsForCreatureDeaths, soulHarvestThreshold } from './soulHarvest';
 import {SKELETON_KING_ID,royalTargets} from './skeletonKing';
@@ -243,6 +244,17 @@ export function resolveHydraGraveDamage(
   events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:side,
     count:player.graveyard.length,removedCardIds:exiled.map(card=>card.cardId)});
   const enemy = draft.players[getOpponentId(side)];
+  if(effect.mode==='BLEED'){
+    for(const spent of exiled){
+      const pool=getBoardMinions(enemy).filter(m=>m.health>0);
+      if(!pool.length)break;
+      const roll=nextInt(draft.rngState,pool.length);
+      draft.rngState=roll.nextState;
+      applyStatus(draft,side,{kind:'MINION',instanceId:pool[roll.value].instanceId},'bleeding',1,events,
+        undefined,undefined,{damagePerStack:Math.max(0,findCardDef(spent.cardId)?.attack??0)});
+    }
+    return;
+  }
   const living = () => getBoardMinions(enemy).filter(m=>getEffectiveCreatureStats(draft,m).health>0);
   const hit = (m: MinionInstance, amount: number) =>
     applyDamage(draft,side,sourceInstanceId,def.id,{kind:'MINION',instanceId:m.instanceId},amount,events);
@@ -2287,11 +2299,37 @@ export function resolveEffects(
         break;
       }
 
+      case 'BATCH_NINE_HAND': {
+        if(!batchNineHandCards(draft,sourcePlayerId,effect.mode,sourceInstanceId).length)break;
+        draft.pendingDrawHandChoice={playerId:sourcePlayerId,destination:effect.mode,sourceInstanceId};
+        syncActiveClockPlayer(draft);
+        break;
+      }
+      case 'BONE_BANK': {
+        const cards=batchNineGraveCards(draft,sourcePlayerId,'BONE_BANK');
+        if(!cards.length)break;
+        draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
+          outcome:'BONE_BANK',limit:3,casterCardId:cardDef.id};
+        syncActiveClockPlayer(draft);
+        break;
+      }
+      case 'SWAP_TWO_HEALTH': {
+        if(healthSwapCandidates(draft).length<2)break;
+        draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
+          outcome:'SWAP_TWO_HEALTH',limit:2,casterMustMaximize:true,casterCardId:cardDef.id};
+        syncActiveClockPlayer(draft);
+        break;
+      }
+      case 'GUARD_NEXT_SLEEP': {
+        const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
+        if(found)found.minion.guardNextCycleSleep=true;
+        break;
+      }
       case 'HYDRA_GRAVE_DAMAGE': {
         const eligibleInstanceIds = player.graveyard.filter(card=>hasHydraName(findCardDef(card.cardId))).map(card=>card.instanceId);
         if (!eligibleInstanceIds.length) break;
         draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
-          outcome:'HYDRA_GRAVE',limit:eligibleInstanceIds.length,eligibleInstanceIds,casterCardId:cardDef.id};
+          outcome:'HYDRA_GRAVE',limit:effect.mode==='BLEED'?6:eligibleInstanceIds.length,eligibleInstanceIds,casterCardId:cardDef.id};
         syncActiveClockPlayer(draft);
         break;
       }
@@ -5150,6 +5188,10 @@ export function startTurn(
 
     for (const boardOwner of ['player', 'ai'] as const) {
       for (const minion of getBoardMinions(draft.players[boardOwner])) {
+        if(minion.guardNextCycleSleep) {
+          delete minion.guardNextCycleSleep;
+          continue;
+        }
         if (!isHydraQueenForm(minion.cardId) && !(minion.heldTime && minion.heldTime.throughTurn >= draft.turnNumber) && !hasKeyword(minion, 'UNTIRING', draft)) {
           minion.statuses.sleep = 1;
           events.push({

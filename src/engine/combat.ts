@@ -882,6 +882,15 @@ export function handleConfirmBlockers(
       assignedBlockerIds.add(blkId);
     }
   }
+  for(const sourceId of assignedBlockerIds){
+    const source=findMinionOnBoard(draft,sourceId)?.minion;
+    const def=source&&findCardDef(source.cardId);
+    if(!def?.coBlockHealth)continue;
+    for(const blockId of assignedBlockerIds){
+      const ally=blockId!==sourceId?findMinionOnBoard(draft,blockId)?.minion:undefined;
+      if(ally)buffCreature(draft,ally,0,def.coBlockHealth,true,undefined,events);
+    }
+  }
   for (const blkId of assignedBlockerIds) {
     const found = findMinionOnBoard(draft, blkId);
     if (found) {

@@ -1,3 +1,4 @@
+import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
 import { canCastSoulHarvest } from './validation';
 import {timeAct,timeCastModeOkay,timeId,timeNoteAction,timeTick,timeTurnEnd} from './grayTimeWave';
 import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
@@ -1033,6 +1034,13 @@ function handleActivateAbility(
 
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(ability.corpsecraft) {
+    draft.pendingBoardKeepChoice={casterId:action.playerId,playerId:action.playerId,sourceInstanceId:action.instanceId,
+      casterCardId:cardDef.id,outcome:'CORPSECRAFT',graveCost:ability.corpsecraft,
+      limit:batchNineGraveCards(draft,action.playerId,'CORPSECRAFT').length};
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   const draftPlayer = draft.players[action.playerId];
   const draftMinion =
     action.sourceKind === 'MINION'
@@ -1497,6 +1505,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const pending = state.pendingBoardKeepChoice;
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if (pending.outcome === 'SWAP_TWO_HEALTH') return healthSwapCandidates(state);
   if (pending.outcome === 'EXCALIBUR_CHOICE') {
     return getBoardMinions(state.players[getOpponentId(pending.casterId)])
       .filter(minion => findCardDef(minion.cardId)?.rarity === 'LEGENDARY');
@@ -1522,6 +1531,9 @@ export function getHydraGraveChoiceCandidates(state: GameState, playerId: Player
 }
 
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
+  const mode=state.pendingBoardKeepChoice;
+  if(mode && isBatchNineGrave(mode.outcome) && mode.playerId===playerId)
+    return batchNineGraveCards(state,playerId,mode.outcome).map(c=>c.instanceId);
   if(state.pendingBoardKeepChoice?.outcome==='HYDRA_GRAVE')
     return getHydraGraveChoiceCandidates(state,playerId).map(card=>card.instanceId);
   if (state.pendingBoardKeepChoice?.outcome === 'EXCALIBUR_CHOICE' && state.pendingBoardKeepChoice.playerId === playerId) {
@@ -1547,7 +1559,7 @@ export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
   if (pending?.playerId !== playerId) return {min: 0, max: 0};
   const max = Math.min(pending.limit, getBoardKeepChoiceEligibleIds(state,playerId).length);
   const mustMaximize = playerId === pending.casterId ? pending.casterMustMaximize : pending.opponentMustMaximize;
-  return {min: mustMaximize ? max : 0, max};
+  return {min: mustMaximize ? max : pending.outcome==='BONE_BANK'?Math.min(1,max):0, max};
 }
 
 function handleResolveBoardKeepChoice(
@@ -1568,6 +1580,49 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(isBatchNineGrave(pending.outcome)) {
+    const p=draft.players[action.playerId];
+    const removed=batchNineGraveCards(draft,action.playerId,pending.outcome).filter(c=>choices.includes(c.instanceId));
+    delete draft.pendingBoardKeepChoice;
+    if(removed.length) {
+      const id=pending.casterCardId!;
+      const source=p.board.find(m=>m?.instanceId===pending.sourceInstanceId);
+      if(pending.outcome==='CORPSECRAFT') {
+        const ability=source?findCardDef(source.cardId)?.activatedAbility:undefined;
+        if(!source || !ability?.corpsecraft || !canActivateAbility(draft,action.playerId,'MINION',source.instanceId,ability.id).valid ||
+          removed.reduce((n,c)=>n+printedCost(c),0)<ability.corpsecraft)
+          throw new Error('Corpsecraft requires a living source, free slot and enough printed mana cost');
+        if(ability.usesPerInstance!==undefined)source.activatedUseCount=(source.activatedUseCount??0)+1;
+        events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:'MINION',
+          instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});
+      }
+      p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
+      for(const c of removed)recordPermanentExile(draft,action.playerId,c,pending.outcome!=='CORPSECRAFT');
+      events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,count:p.graveyard.length,
+        removedCardIds:removed.map(c=>c.cardId)});
+      if(pending.outcome==='CORPSECRAFT'){
+        const def=getCardDef(id);
+        resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
+      }else gainResource(draft,action.playerId,'BLACK',removed.length+(removed.length===3?1:0),id,events);
+    }
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
+  if(pending.outcome==='SWAP_TWO_HEALTH'){
+    delete draft.pendingBoardKeepChoice;
+    const [a,b]=choices.map(id=>findMinionOnBoard(draft,id)?.minion);
+    if(a&&b){
+      const delta=b.health-a.health;
+      for(const [m,h] of [[a,delta],[b,-delta]] as const){
+        m.health+=h;
+        m.maxHealth=Math.max(m.health,m.maxHealth+h);
+        events.push({id:allocEventId(draft),type:'MINION_BUFFED',playerId:m.ownerId,targetInstanceId:m.instanceId,
+          attackDelta:0,healthDelta:h,newAttack:m.attack,newHealth:m.health,newMaxHealth:m.maxHealth});
+      }
+    }
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if(pending.outcome==='HYDRA_GRAVE'){
     delete draft.pendingBoardKeepChoice;
     draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
@@ -1788,7 +1843,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE'
+    const ids = pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
@@ -1889,6 +1944,41 @@ function handleResolveDrawHandChoice(
   const events: GameEvent[] = [];
   const player = draft.players[action.playerId];
   const selected = player.hand[selectedIdx];
+  if(isBatchNineHand(pending.destination)){
+    const side=action.playerId;
+    if(!batchNineHandCards(draft,side,pending.destination).some(c=>c.instanceId===selected.instanceId))
+      throw new Error('Choose an eligible card in your own hand');
+    delete draft.pendingDrawHandChoice;
+    if(pending.destination==='BURY_SOUL'){
+      player.hand.splice(selectedIdx,1);
+      addCardToGraveyard(draft,side,selected,events,false);
+      const other=draft.players[getOpponentId(side)];
+      const moved:string[]=[];
+      for(let i=0;i<3&&other.graveyard.length;i++){
+        const roll=nextInt(draft.rngState,other.graveyard.length);
+        draft.rngState=roll.nextState;
+        const c=other.graveyard.splice(roll.value,1)[0]!;
+        moved.push(c.cardId);
+        player.graveyard.push({...c,graveyardOriginalOwnerId:c.graveyardOriginalOwnerId??other.id});
+      }
+      if(moved.length){
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:other.id,count:other.graveyard.length,removedCardIds:moved});
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:side,count:player.graveyard.length,addedCardIds:moved});
+      }
+    }else{
+      const current=Math.max(0,(getCardDef(selected.cardId).manaCost.colored.BLUE??0)-(selected.coloredManaDiscount?.BLUE??0));
+      selected.coloredManaDiscount={...selected.coloredManaDiscount,BLUE:(selected.coloredManaDiscount?.BLUE??0)+Math.min(3,current)};
+      const pool=player.hand.filter(c=>c!==selected);
+      if(pool.length){
+        const roll=nextInt(draft.rngState,pool.length);
+        draft.rngState=roll.nextState;
+        const taxed=pool[roll.value]!;
+        taxed.coloredManaDiscount={...taxed.coloredManaDiscount,BLUE:(taxed.coloredManaDiscount?.BLUE??0)-3};
+      }
+    }
+    syncActiveClockPlayer(draft);
+    return {state:draft,events};
+  }
   if (pending.destination==='BURY_CREATURE' && findCardDef(selected.cardId)?.type!=='CREATURE')
     throw new Error('Choose a Creature in your current hand to bury');
   if (pending.destination === 'FORGE_DRILL' && !canChooseForgeDrill(selected)) {
@@ -1959,7 +2049,7 @@ export function resolveDrawHandChoiceOnTimeout(
     const ids=autoMidasHandChoice(state,pending.playerId);
     return handleResolveDrawHandChoice(state,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:pending.playerId,instanceId:ids[0]??'',instanceIds:ids});
   }
-  const fallback = pending.destination==='HOUSEKEEPER_BOTTOM' ? state.players[pending.playerId].deck[2] : state.players[pending.playerId].hand.find(card =>
+  const fallback = isBatchNineHand(pending.destination)?batchNineHandCards(state,pending.playerId,pending.destination)[0]:pending.destination==='HOUSEKEEPER_BOTTOM' ? state.players[pending.playerId].deck[2] : state.players[pending.playerId].hand.find(card =>
     (pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card)) &&
     (pending.destination !== 'BURY_CREATURE' || findCardDef(card.cardId)?.type==='CREATURE'));
   if (!fallback) {

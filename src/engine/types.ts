@@ -199,6 +199,7 @@ export interface ActivatedAbility {
   id: string;
   name: string;
   cost: ManaCost;
+  corpsecraft?: number;
   graveResourceCost?: {color: ManaColor; amount: number};
   tapSelf?: boolean;
   oncePerTurn?: boolean;
@@ -330,7 +331,9 @@ export type CardEffect =
   | { type: 'PAY_SCRAP_FOR_ARMOR_AND_SORCERY'; cost: number; armor: number }
   | { type: 'OCTOPUS_GRAPPLE' }
   | { type: 'LOCK_CENTER_SLOTS'; upcomingTurns: number }
-  | { type: 'HYDRA_GRAVE_DAMAGE'; mode: 'SPLIT' | 'BOARD' }
+  | { type: 'HYDRA_GRAVE_DAMAGE'; mode: 'SPLIT' | 'BOARD' | 'BLEED' }
+  | { type: 'BONE_BANK' | 'SWAP_TWO_HEALTH' | 'GUARD_NEXT_SLEEP' }
+  | { type: 'BATCH_NINE_HAND'; mode:'BURY_SOUL'|'BLUE_REPRICE' }
   | { type: 'FOREST_RECLAIM_BLEEDING'; count: number; damagePerStack: number }
   | { type: 'TRIGGER_OR_APPLY_BOARD_BLEEDING'; multiplier: number; count: number; damagePerStack: number }
   | { type: 'QUILL_BURST' }
@@ -704,6 +707,7 @@ export interface CardDefinition {
   onDamageStatuses?: Partial<Record<StatusKind, number>>;
   positionRule?: PositionRule;
   grantFlankVeteran?: true;
+  coBlockHealth?: number;
   sleepsDuringDay?: true;
   bloodDrainAtNight?: true;
   endTurnBloodMark?: true;
@@ -802,7 +806,8 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE';
+  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'SWAP_TWO_HEALTH';
+  graveCost?: number;
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
   opponentMustMaximize?: true;
@@ -819,7 +824,7 @@ export interface PendingBoardKeepChoice {
 
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
-  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE' | import('./whiteEden').EdenHandChoice;
+  destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE' | 'BURY_SOUL' | 'BLUE_REPRICE' | import('./whiteEden').EdenHandChoice;
   /** Identifies the cast or ending turn, not any private hand cards. */
   sourceInstanceId: string;
 }
@@ -831,6 +836,7 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  guardNextCycleSleep?: true;
   soulHarvestSpent?: true;
   /** An additional slot that this Titan reserves while on the board. */
   titanLockedSlot?: number;

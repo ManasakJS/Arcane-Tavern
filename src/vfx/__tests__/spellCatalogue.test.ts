@@ -79,6 +79,9 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     for(const cardId of fuel)for(let i=0;i<6;i++)state.players.player.hand.push({cardId,instanceId:`audit-${cardId}-${i}`});
   }
 
+  if(card.id==='ccr-black-074') state.players.player.graveyard.push({cardId:'dec12-black-002',instanceId:'fixture-bone'});
+  if(card.id==='ccr-black-086') state.players.player.hand.push({cardId:'core-refresh-blk-077',instanceId:'fixture-soul'});
+  if(card.id==='ccr-blue-088') state.players.player.hand.push({cardId:'ccr-blue-112',instanceId:'fixture-blue'});
   if(card.id==='ccr-black-041')state.players.player.hand.push({cardId:'dawn_squire',instanceId:'bury-fixture'});
   if(card.id==='dec13-eden-005')state.players.player.hand.push(...Array.from({length:4},(_,i)=>({instanceId:'eden-pot-tofu-'+i,cardId:'dec11-white-057'})));
   if(card.id==='dec13-midas-012')state.players.player.field={
@@ -202,7 +205,7 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         expect(cast).toBeDefined();
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
-        let out = planSpellShowcase(card, cast, anchors, card.id==='ccr-yellow-078' ? events : []);
+        let out = planSpellShowcase(card, cast, anchors, ['ccr-yellow-078','ccr-green-085'].includes(card.id) ? events : []);
         if(card.id==='ccr-yellow-078') expect(events.some(e=>e.type==='FIELD_UNTAPPED' && e.ownerId===(mirrored?'ai':'player'))).toBe(true);
         if (card.id === GRAY_CLAW_ID) {
           expect(out).toEqual([]);

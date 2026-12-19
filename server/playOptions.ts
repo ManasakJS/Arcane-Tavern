@@ -1,3 +1,4 @@
+import {batchNineGraveCards,batchNineHandCards,isBatchNineGrave,isBatchNineHand} from '../src/engine/batchNineChoices';
 import { getResourceMeta } from '../src/data/colors';
 import { findCardDef, getCardDef } from '../src/engine/cardRegistry';
 import { endTurnDiscardCandidates, endTurnDiscardCount, getEndTurnHandLimit } from '../src/engine/endTurnHandLimit';
@@ -517,7 +518,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   const excalibur = outcome === 'EXCALIBUR_CHOICE';
   const ignissaUpkeep = modeChoice && pending.casterCardId === 'dec13-ember-012';
 
-  const titleTh = hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
+  const titleTh = outcome==='CORPSECRAFT'?'เลือกการ์ดจ่าย Corpsecraft':outcome==='BONE_BANK'?'ธนาคารกระดูก: เลือก 1–3 ใบ':outcome==='SWAP_TWO_HEALTH'?'เลือกครีเชอร์สองตัวเพื่อสลับ HP':hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
     : outcome === 'MIDAS_COMMAND' ? 'เลือกครีเชอร์สึกหรอ 0–5 ตัว'
     : excalibur ? 'เลือกผลของ Excalibur'
     : midasPair ? 'เลือกครีเชอร์ฝ่ายเรา 2 ตัว'
@@ -536,7 +537,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'DAMAGE_UNSELECTED' ? 'เลือกครีเชอร์ที่จะกันดาเมจ'
     : 'เลือกครีเชอร์ที่จะเก็บไว้';
 
-  const titleEn = hydra ? 'Choose Hydra cards from your graveyard'
+  const titleEn = outcome==='CORPSECRAFT'?'Choose Corpsecraft payment':outcome==='BONE_BANK'?'Bank of Bones: choose one to three':outcome==='SWAP_TWO_HEALTH'?'Choose two creatures to swap HP':hydra ? 'Choose Hydra cards from your graveyard'
     : outcome === 'MIDAS_COMMAND' ? 'Choose 0–5 creatures with Wear'
     : excalibur ? 'Choose the effect of Excalibur'
     : midasPair ? 'Choose two friendly creatures'
@@ -555,7 +556,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'DAMAGE_UNSELECTED' ? 'Choose a creature to protect'
     : 'Choose creatures to keep';
 
-  const descriptionTh = hydra ? 'นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่'
+  const descriptionTh = outcome==='CORPSECRAFT'?`เลือกค่าร่ายรวมอย่างน้อย ${pending.graveCost} หรือล้างตัวเลือกเพื่อยกเลิก`:outcome==='BONE_BANK'?'เลือกครบ 3 ใบ รับทรัพยากรม่วง 4':outcome==='SWAP_TWO_HEALTH'?'เลือกได้ทั้งสองฝั่ง ยกเว้น Legendary':hydra ? 'นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่'
     : outcome === 'MIDAS_COMMAND' ? 'เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง'
     : excalibur ? 'กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว'
     : midasPair ? 'เลือกตามลำดับที่จะย้าย'
@@ -576,7 +577,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'PHASE' ? 'ครีเชอร์ที่ไม่ได้เลือกจะออกจากสนามชั่วคราว แล้วคืนเมื่อเริ่มเทิร์นถัดไปของเจ้าของ'
     : 'เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะกลับมือเจ้าของพร้อมกัน';
 
-  const descriptionEn = hydra ? 'Only the chosen cards are exiled. Hero targets are not affected.'
+  const descriptionEn = outcome==='CORPSECRAFT'?`Choose a printed cost total of at least ${pending.graveCost}, or leave empty to cancel`:outcome==='BONE_BANK'?'Choose three for four Corpses':outcome==='SWAP_TWO_HEALTH'?'Choose from either side, excluding Legendary':hydra ? 'Only the chosen cards are exiled. Hero targets are not affected.'
     : outcome === 'MIDAS_COMMAND' ? 'Choose zero for a Letter, or trade chosen creatures for Miners.'
     : excalibur ? 'Destroy all non-Legendary enemies or choose one enemy Legendary.'
     : midasPair ? 'Choose in the order they should move.'
@@ -631,8 +632,8 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   }
 
   const cardCandidates: ProjectedChoiceCardItem[] = [];
-  if (hydra) {
-    const hydraCards = getHydraGraveChoiceCandidates(projected, 'player');
+  if (hydra || isBatchNineGrave(outcome)) {
+    const hydraCards = hydra?getHydraGraveChoiceCandidates(projected,'player'):batchNineGraveCards(projected,'player',outcome);
     hydraCards.forEach((c, idx) => {
       cardCandidates.push({
         instanceId: c.instanceId,
@@ -706,7 +707,7 @@ function buildDrawHandChoiceSpec(
   const housekeeper = destination === 'HOUSEKEEPER_BOTTOM';
   const train = destination === 'FORGE_DRILL';
 
-  const titleTh = dragon ? 'ดวงตามังกรเวลา'
+  const titleTh = destination==='BURY_SOUL'?'เลือกการ์ด Soul Harvest ที่จะฝัง':destination==='BLUE_REPRICE'?'เลือกการ์ดฟ้าที่จะลดค่าร่าย':dragon ? 'ดวงตามังกรเวลา'
     : endDiscard ? 'ทิ้งการ์ดก่อนจบเทิร์น'
     : midas ? (castle ? 'เลือกก้อนทอง' : 'เลือกครีเชอร์ที่จะทิ้ง')
     : eden === 'EDEN_POT' ? 'เลือกเต้าหู้ใส่หม้อ'
@@ -718,7 +719,7 @@ function buildDrawHandChoiceSpec(
     : discard ? 'เลือกการ์ดที่จะทิ้ง'
     : 'เลือกการ์ดที่จะวางใต้เด็ค';
 
-  const titleEn = dragon ? 'Eyes of the Time Dragon'
+  const titleEn = destination==='BURY_SOUL'?'Choose a Soul Harvest card to bury':destination==='BLUE_REPRICE'?'Choose a blue card to discount':dragon ? 'Eyes of the Time Dragon'
     : endDiscard ? 'End of turn: discard cards'
     : midas ? (castle ? 'Choose gold nuggets' : 'Choose Creatures to discard')
     : eden === 'EDEN_POT' ? 'Choose tofu for the pot'
@@ -730,7 +731,7 @@ function buildDrawHandChoiceSpec(
     : discard ? 'Choose a card to discard'
     : 'Choose a card to put on the bottom of your deck';
 
-  const descriptionTh = dragon ? `เลือก ${wanted} ใบขึ้นมือ ใบที่เหลือจะอยู่ตามลำดับเดิม`
+  const descriptionTh = destination==='BURY_SOUL'?'ฝังใบที่เลือกและสุ่มย้ายจากสุสานคู่ต่อสู้สูงสุด 3 ใบ':destination==='BLUE_REPRICE'?'ลดค่าร่ายฟ้า 3 และเพิ่มค่าร่ายฟ้า 3 ให้การ์ดสุ่มใบอื่น':dragon ? `เลือก ${wanted} ใบขึ้นมือ ใบที่เหลือจะอยู่ตามลำดับเดิม`
     : endDiscard ? `เลือกทิ้ง ${wanted} ใบ ให้เหลือ ${getEndTurnHandLimit(projected, 'player')} ใบในมือ`
     : midas ? (castle ? 'เลือกก้อนเล็ก 10% หรือก้อนใหญ่ 50% ต่อใบ' : 'เลือกครีเชอร์ค่าร่ายไม่เกิน 3 ให้ครบสองใบ')
     : bounds ? `เลือก ${bounds.min === bounds.max ? bounds.max : `${bounds.min}–${bounds.max}`} ใบ`
@@ -740,7 +741,7 @@ function buildDrawHandChoiceSpec(
     : discard ? 'เลือกการ์ด 1 ใบจากมือทั้งหมด การ์ดสะสมที่ทิ้งจะลงสุสาน'
     : 'เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน';
 
-  const descriptionEn = dragon ? `Choose ${wanted} to keep. The others stay in order.`
+  const descriptionEn = destination==='BURY_SOUL'?'Bury one card and move up to three from the opposing graveyard.':destination==='BLUE_REPRICE'?'Remove 3 blue cost; another random card gains 3 blue cost.':dragon ? `Choose ${wanted} to keep. The others stay in order.`
     : endDiscard ? `Discard ${wanted} cards to keep ${getEndTurnHandLimit(projected, 'player')} in hand.`
     : midas ? (castle ? 'Small nuggets add 10%; large ones add 50% each.' : 'Choose two creatures costing 3 or less.')
     : bounds ? `Choose ${bounds.min === bounds.max ? bounds.max : `${bounds.min}–${bounds.max}`} cards`
@@ -754,6 +755,7 @@ function buildDrawHandChoiceSpec(
     : midas ? midasCards
     : eden ? edenHandCandidates(projected, 'player', eden)
     : endDiscard ? endTurnDiscardCandidates(projected, 'player')
+    : isBatchNineHand(destination)?batchNineHandCards(projected,'player',destination)
     : housekeeper ? authPlayer.deck.slice(0, 3)
     : projected.players.player.hand.filter((card) => (!train || canChooseForgeDrill(card)) && (!bury || findCardDef(card.cardId)?.type==='CREATURE'));
 

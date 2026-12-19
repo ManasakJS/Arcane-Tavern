@@ -44,6 +44,12 @@ export function createCardPractice(cardId: string, seed?: number): GameState | n
     player.hand.push(practiceCard('dec13-frost-004'));
     player.deck.unshift(practiceCard('dec13-frost-005'),practiceCard('dec13-frost-010'));
   }
+  if(cardId==='ccr-black-021'||cardId==='ccr-black-058') {
+    player.graveyard.push(practiceCard('dec12-black-002'),practiceCard('ccr-green-070'),practiceCard('ccr-black-058'),practiceCard('ccr-black-058'));
+  }
+  if(cardId==='ccr-black-074') player.graveyard.push(...Array.from({length:3},()=>practiceCard('dec12-black-002')));
+  if(cardId==='ccr-black-086') player.hand.push(practiceCard('core-refresh-blk-077'),practiceCard('dawn_squire'));
+  if(cardId==='ccr-blue-088') player.hand.push(practiceCard('ccr-blue-112'),practiceCard('dawn_squire'));
   if(card.graveyardCardX)player.graveyard.push(...Array.from({length:6},()=>practiceCard(card.graveyardCardX!)));
   if(card.effects.some(e=>e.type==='PURPLE_SIDE'&&e.action==='RISK_HEALING'))player.hero.hp=15;
   if(cardId==='dec13-green-007'){
