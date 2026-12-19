@@ -1,0 +1,79 @@
+[
+  {
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "soulHarvestThreshold": 2,
+    "id": "core-refresh-blk-020",
+    "name": "ดวงวิญญาณคลั่งแค้น",
+    "nameEn": "Wrathbound Soul",
+    "cost": 3,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0,
+    "effects": [],
+    "soulHarvestEffects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 1
+      }
+    ],
+    "description": "Soul Harvest (2): ร่ายจากสุสาน แล้วเรียกโครงกระดูกสุสาน 1 ตัว",
+    "descriptionEn": "Soul Harvest (2): Recast from your graveyard and summon 1 Graveyard Skeleton.",
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#ad8cf7",
+      "bgGradient": "linear-gradient(160deg,#141b2a,#462d66)"
+    }
+  },
+  {
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "soulHarvestThreshold": 2,
+    "id": "core-refresh-blk-077",
+    "name": "ข้อแลกเปลี่ยนวิญญาณ",
+    "nameEn": "Soul Exchange",
+    "cost": 2,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "description": "จั่วการ์ด 1 ใบ • Soul Harvest (2): ร่ายซ้ำจากสุสาน",
+    "descriptionEn": "Draw 1 card. Soul Harvest (2): Recast from your graveyard.",
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#ad8cf7",
+      "bgGradient": "linear-gradient(160deg,#141b2a,#462d66)"
+    }
+  }
+]

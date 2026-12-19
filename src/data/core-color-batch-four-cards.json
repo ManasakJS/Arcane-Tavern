@@ -1,0 +1,428 @@
+[
+  {
+    "id": "ccr-yellow-035",
+    "name": "เส้นทางลำเลียงทรัพยากร",
+    "nameEn": "Supply Route",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "YELLOW",
+        "amount": 2
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 3,
+        "effects": [
+          {
+            "type": "GAIN_GRAVEYARD_RESOURCE",
+            "color": "YELLOW",
+            "amount": 2
+          }
+        ],
+        "repeatOnOwnerTurns": true
+      }
+    ],
+    "description": "รับทรัพยากรเหลือง 2 ทันที และอีก 2 เมื่อเริ่มแต่ละเทิร์นของเรา 3 เทิร์นถัดไป",
+    "descriptionEn": "Gain 2 Yellow resources now, and 2 at the start of each of your next 3 turns.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    }
+  },
+  {
+    "id": "ccr-yellow-102",
+    "name": "เต็นท์แพทย์สนาม",
+    "nameEn": "Field Hospital",
+    "cost": 8,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "HEAL_ALL_FRIENDLY_CREATURES",
+        "amount": 5
+      },
+      {
+        "type": "ARMOR_PER_FULL_HEALTH_ALLY",
+        "armor": 3
+      }
+    ],
+    "description": "ฟื้นพลังชีวิตครีเชอร์ฝ่ายเราทุกตัว 5 หน่วย จากนั้นฮีโร่เราได้เกราะ 3 ต่อครีเชอร์ฝ่ายเราที่พลังชีวิตเต็ม",
+    "descriptionEn": "Heal all friendly creatures for 5. Then your hero gains 3 Armor per friendly creature at full health.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    }
+  },
+  {
+    "id": "ccr-green-042",
+    "name": "สัญชาตญาณฝูงสัตว์",
+    "nameEn": "Burrow Instinct",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-grn-001",
+        "count": 2
+      }
+    ],
+    "description": "เรียกโทเคนกระต่ายป่า 0/2 จำนวน 2 ตัว",
+    "descriptionEn": "Summon two 0/2 Wild Hare tokens.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-green-043",
+    "name": "วัฏจักรแห่งชีวิต",
+    "nameEn": "Cycle of Life",
+    "cost": 2,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_RANDOM_FOODS",
+        "perGraveCardId": "ccr-green-039"
+      }
+    ],
+    "description": "สับ Food จากป่าแบบสุ่ม 1 ใบเข้าเด็ค เพิ่มอีก 1 ใบต่อสัญญาณแห่งพงไพรในสุสานเรา",
+    "descriptionEn": "Shuffle a random wild Food into your deck, plus one per Forest Signal in your graveyard.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-green-076",
+    "name": "แก่นพลังธรรมชาติ",
+    "nameEn": "Natureheart",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 3,
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 1,
+            "temporaryUntilTurnEnd": true
+          }
+        ],
+        "repeatOnOwnerTurns": true,
+        "replaceSameCard": true
+      }
+    ],
+    "description": "เมื่อเริ่มแต่ละเทิร์นของเรา รับมานาเขียวชั่วคราว 1 หน่วย เป็นเวลา 3 เทิร์นของเรา เอฟเฟกต์นี้ไม่ซ้อนกัน",
+    "descriptionEn": "At the start of each of your next 3 turns, gain 1 temporary Green mana. This effect does not stack.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-blue-071",
+    "name": "ลูกศิษย์สำนักเหมันต์",
+    "nameEn": "Frost Academy Disciple",
+    "cost": 2,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TAKE_NAMED_CARDS",
+        "cardId": "dec13-frost-014",
+        "count": 1,
+        "fromDeck": true
+      }
+    ],
+    "description": "ETB: นำนักระบำมีดเหมันต์ 1 ใบจากเด็คขึ้นมือ",
+    "descriptionEn": "ETB: Take one Frost Knife Dancer from your deck into your hand.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "attack": 1,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-122",
+    "name": "ดาบน้ำแข็ง",
+    "nameEn": "Icebound Blade",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "freeze",
+        "amount": 1
+      },
+      {
+        "type": "BUFF_MINION",
+        "attack": 4,
+        "health": 4
+      }
+    ],
+    "description": "มอบ Freeze 1 และ +4/+4 ถาวรให้ครีเชอร์ฝ่ายเรา 1 ตัว",
+    "descriptionEn": "Give a friendly creature 1 Freeze and +4/+4 permanently.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-124",
+    "name": "ยกคลื่นสร้างมีดวารี",
+    "nameEn": "Tide of Water Knives",
+    "cost": 10,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 10
+      },
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {},
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 1
+        }
+      }
+    ],
+    "description": "รับมีดน้ำบิน 10 ใบขึ้นมือ แล้วทำความเสียหาย 1 แก่ครีเชอร์ทุกตัวทั้งสองฝ่าย",
+    "descriptionEn": "Add 10 Water Blades to your hand. Then deal 1 damage to every creature on both sides.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-125",
+    "name": "ยกคลื่นสร้างมีดเหมันต์",
+    "nameEn": "Tide of Frost Knives",
+    "cost": 10,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 5
+      },
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {},
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 1
+        }
+      }
+    ],
+    "description": "รับมีดน้ำแข็งบิน 5 ใบขึ้นมือ แล้วทำความเสียหาย 1 แก่ครีเชอร์ทุกตัวทั้งสองฝ่าย",
+    "descriptionEn": "Add 5 Flying Frost Knives to your hand. Then deal 1 damage to every creature on both sides.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-black-082",
+    "name": "เทศกาลขุดหลุมคนตาย",
+    "nameEn": "Gravediggers’ Festival",
+    "cost": 4,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 1,
+        "buffSameCardIfNoSlot": true
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 3,
+        "effects": [
+          {
+            "type": "SUMMON_TOKEN",
+            "tokenCardId": "dec12-black-002",
+            "count": 1,
+            "buffSameCardIfNoSlot": true
+          }
+        ],
+        "repeatOnOwnerTurns": true
+      }
+    ],
+    "description": "ทันทีและเมื่อเริ่มแต่ละเทิร์นของเรา 3 เทิร์นถัดไป: เรียกโครงกระดูกสุสาน 1 ตัว ถ้าไม่มีช่องว่าง สุ่มให้โครงกระดูกสุสานฝ่ายเรา 1 ตัว +1/+1",
+    "descriptionEn": "Now and at the start of each of your next 3 turns, summon a Graveyard Skeleton. If no slot is open, give a random friendly Graveyard Skeleton +1/+1.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    }
+  }
+]

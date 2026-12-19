@@ -333,6 +333,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
     for (const card of allCards) {
       if (TRANSFORM_ONLY_CARDS.has(card.id)) continue;
       const s = buildRichAuditState(card);
+      if (card.boardSlotPair?.scope==='TAPPED_FIELD') s.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
       const handCard = s.players.player.hand.find(c => c.cardId === card.id)!;
       expect(handCard?.cardId).toBe(card.id);
 
@@ -383,7 +384,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
         ? getMultiCreatureSelections(s, 'player', handCard.instanceId)[0]
         : undefined;
       const boardSlotPair = card.boardSlotPair
-        ? getBoardSlotPairOptions('player', card.boardSlotPair)[0]
+        ? getBoardSlotPairOptions('player', card.boardSlotPair, s)[0]
         : undefined;
 
       try {

@@ -1,3 +1,13 @@
+import coreColorBatchSix from '../data/core-color-batch-six-cards.json';
+import coreColorBatchFive from '../data/core-color-batch-five-cards.json';
+import coreColorBatchFour from '../data/core-color-batch-four-cards.json';
+import coreColorBatchThree from '../data/core-color-batch-three-cards.json';
+import coreColorBatchTwo from '../data/core-color-batch-two-cards.json';
+import coreColorTen from '../data/core-color-ten-cards.json';
+import coreColorFollowup from '../data/core-color-followup-cards.json';
+import coreColorSpells from '../data/core-color-spell-wave-cards.json';
+import coreColorCreatures from '../data/core-color-creature-wave-cards.json';
+import soulHarvestCards from '../data/core-color-soul-harvest-cards.json';
 import grayTimeWaveCards from "../data/dec13-time-cards.json";
 import redEmberCards from "../data/dec13-ember-cards.json";
 import whiteEdenCards from "../data/dec13-eden-cards.json";
@@ -96,6 +106,8 @@ function deriveManaCost(raw: RawCardDefinition, colors: ManaColor[]): ManaCost {
 }
 
 function cloneEffect(effect: CardEffect): CardEffect {
+  if (effect.type === 'DRAW_MATCHING_DECK') return {...effect,cardTypes:[...effect.cardTypes],...(effect.discount && {discount:{...effect.discount}})};
+  if (effect.type === 'DRAW_CARDS' && effect.minMaxMana) return {...effect,minMaxMana:{...effect.minMaxMana}};
   if (effect.type === 'GAIN_RANDOM_SOURCE_KEYWORD') return {...effect,keywords:[...effect.keywords]};
   if (effect.type === 'SCHEDULE_TURN_EFFECTS') return {...effect,effects:effect.effects.map(cloneEffect)};
   if (effect.type === 'RANDOM_GENERATED_CARD') return {...effect,cardIds:[...effect.cardIds]};
@@ -121,6 +133,7 @@ function cloneEffect(effect: CardEffect): CardEffect {
 function cloneActivatedAbility(ability: ActivatedAbility): ActivatedAbility {
   return {
     ...ability,
+    ...(ability.targetFilter && {targetFilter:{...ability.targetFilter}}),
     ...(ability.paymentOptions && {paymentOptions:ability.paymentOptions.map(option=>({...option,effects:option.effects.map(cloneEffect)}))}),
     ...(ability.nightCost && {nightCost:{...ability.nightCost,colored:{...ability.nightCost.colored}}}),
     ...(ability.graveResourceCost && {graveResourceCost:{...ability.graveResourceCost}}),
@@ -153,6 +166,7 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
     manaCost,
     keywords: [...raw.keywords],
     effects: raw.effects.map(cloneEffect),
+    ...(raw.soulHarvestEffects && {soulHarvestEffects:raw.soulHarvestEffects.map(cloneEffect)}),
     ...(raw.graveResourceCost && { graveResourceCost: { ...raw.graveResourceCost } }),
     ...(raw.cleanseModes && { cleanseModes: raw.cleanseModes.map(mode => ({ ...mode })) }),
     ...(raw.creatureDeathReaction && { creatureDeathReaction: {
@@ -279,7 +293,7 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
 }
 
 const retiredIds = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired]);
-const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft, ...confirmedDraft, ...glojoBlackWave, ...purpleManorWave, ...purplePainWave, ...grayCoreCards, ...grayAdvancedCards, ...grayTrainCards, ...grayTempoCards, ...grayChaosCards, ...grayClockControlCards, ...grayDragonCards, ...grayTimelineCards, ...grayDragonEyesCards, ...grayBrideCards,...midasCards,...midasQueenCards,...midasSupportCards,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
+const allCardsList = [...cardsJson, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft, ...confirmedDraft, ...glojoBlackWave, ...purpleManorWave, ...purplePainWave, ...grayCoreCards, ...grayAdvancedCards, ...grayTrainCards, ...grayTempoCards, ...grayChaosCards, ...grayClockControlCards, ...grayDragonCards, ...grayTimelineCards, ...grayDragonEyesCards, ...grayBrideCards,...midasCards,...midasQueenCards,...midasSupportCards,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
   generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE' && !card.graveyardOnly).map(card => ({

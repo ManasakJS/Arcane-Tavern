@@ -137,6 +137,7 @@ export type GameEvent =
       keywords: Keyword[];
       isToken: boolean;
     }
+  | { id:string; type:'FIELD_UNTAPPED'; ownerId:PlayerId; instanceId:string; sourceCardId:string }
   | {
       id: string;
       type: 'FIELD_PLAYED';

@@ -102,6 +102,7 @@ function play(card: CardDefinition, state: GameState) {
   let slotIndex: number | undefined;
   const xValue = card.id==='dec13-time-002'?3:card.id==='dec13-time-010'?5:card.manaCost.hasX || card.maxManaX ? 3 : undefined;
   const timeMode=card.id==='dec13-time-002'?'HEADS':card.id==='dec13-time-012'?'OVER':undefined;
+  if (card.boardSlotPair?.scope==='TAPPED_FIELD') state.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
   const check = canPlayCard(state, 'player', instanceId, xValue);
   if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
   const targets = card.multiCreatureTargets ? getMultiCreatureSelections(state, 'player', instanceId).sort((a,b)=>b.length-a.length)[0] : undefined;
@@ -118,7 +119,7 @@ function play(card: CardDefinition, state: GameState) {
   const action: GameAction = {
     type: 'PLAY_CARD', playerId: 'player', instanceId, slotIndex, target, targets, xValue, timeMode,
     ...(card.cleanseModes?.[0] ? {castMode: card.cleanseModes[0].status} : {}),
-    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair)[0]} : {}),
+    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair, state)[0]} : {}),
   };
   const begun=dispatchAction(state,action);
   const pending=begun.state.pendingBoardKeepChoice;
@@ -195,7 +196,8 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         expect(cast).toBeDefined();
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
-        let out = planSpellShowcase(card, cast, anchors);
+        let out = planSpellShowcase(card, cast, anchors, card.id==='ccr-yellow-078' ? events : []);
+        if(card.id==='ccr-yellow-078') expect(events.some(e=>e.type==='FIELD_UNTAPPED' && e.ownerId===(mirrored?'ai':'player'))).toBe(true);
         if (card.id === GRAY_CLAW_ID) {
           expect(out).toEqual([]);
           const advanced = structuredClone(played.state);

@@ -194,7 +194,7 @@ export function computeProjectedPlayOptions(
     }
 
     if (def.boardSlotPair) {
-      item.boardSlotPairs = getBoardSlotPairOptions('player', def.boardSlotPair);
+      item.boardSlotPairs = getBoardSlotPairOptions('player', def.boardSlotPair, projected);
     }
 
     if (def.emberOverheat && def.emberOverheat > 0) {

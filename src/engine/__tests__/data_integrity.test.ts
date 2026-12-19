@@ -1,3 +1,13 @@
+import coreColorBatchSix from '@/data/core-color-batch-six-cards.json';
+import coreColorBatchFive from '@/data/core-color-batch-five-cards.json';
+import coreColorBatchFour from '@/data/core-color-batch-four-cards.json';
+import coreColorBatchThree from '@/data/core-color-batch-three-cards.json';
+import coreColorBatchTwo from '@/data/core-color-batch-two-cards.json';
+import coreColorTen from '@/data/core-color-ten-cards.json';
+import coreColorFollowup from '@/data/core-color-followup-cards.json';
+import coreColorSpells from '@/data/core-color-spell-wave-cards.json';
+import coreColorCreatures from '@/data/core-color-creature-wave-cards.json';
+import soulHarvestCards from '@/data/core-color-soul-harvest-cards.json';
 import grayTimeWaveCards from '@/data/dec13-time-cards.json';
 import redEmberCards from '@/data/dec13-ember-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
@@ -335,7 +345,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
     // Assert
     expect(rawCards).toHaveLength(122);
-    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards];
+    const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix];
     const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
@@ -344,7 +354,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(uniqueIds.size).toBe(authored.length);
 
     const nonCollectibleIds = allCards.filter((c) => !c.collectible).map((c) => c.id);
-    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards].filter(card=>!card.collectible).map(card=>card.id)].sort());
+    expect(nonCollectibleIds.sort()).toEqual([...EXPECTED_NON_COLLECTIBLE_IDS,...glojoCards.filter(card=>!card.collectible).map(card=>card.id),...redReworkCards.filter(card=>!card.collectible).map(card=>card.id),...[...blueCards,...whiteCards,...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix].filter(card=>!card.collectible).map(card=>card.id)].sort());
 
     const relics = allCards.filter((c) => (c.type as string) === 'RELIC');
     expect(relics).toHaveLength(0);
@@ -407,10 +417,11 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
       expect(VALID_TARGET_REQS.has(card.targetRequirement)).toBe(true);
       if (card.creatureTargetFilter) {
-        const {maxCurrentHp, minAttack, requiredStatus, minStatusStacks, blockedAttacker, damaged, noArmor, tapped, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, exactPrintedCost, allowHero, requiredManaColor, notLegendary, requiredCardId, requiredNameIncludes, requiredRarity, ...extra} =
+        const {maxCurrentHp, minAttack, requiredStatus, minStatusStacks, blockedAttacker, damaged, noArmor, tapped, tappedOrAttacking, declaredAttacker, declaredBlocker, center, flank, atMostHalfHp, adjacentFriendly, hasActivatedAbility, nonToken, requiredKeyword, requiredAnyStatuses, maxPrintedCost, exactPrintedCost, allowHero, requiredManaColor, notLegendary, requiredCardId, requiredNameIncludes, requiredRarity, ...extra} =
           card.creatureTargetFilter;
         expect(allowHero ? ['ANY','ENEMY','FRIENDLY'] : ['ANY_MINION', 'ENEMY_MINION', 'FRIENDLY_MINION']).toContain(card.targetRequirement);
         if (allowHero !== undefined) expect(allowHero).toBe(true);
+        if (tappedOrAttacking !== undefined) expect(tappedOrAttacking).toBe(true);
         if (requiredManaColor) expect(Object.keys(card.manaCost.colored)).toContain(requiredManaColor);
         if (requiredCardId) expect(uniqueIds.has(requiredCardId)).toBe(true);
         if (requiredNameIncludes) expect(requiredNameIncludes.trim()).not.toBe('');

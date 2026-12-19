@@ -1563,7 +1563,7 @@ function computeCombatTrickAction(state: GameState): GameAction {
   // Preserve tactical priority tiers, but vary the order of spells within a tier.
   const playable = shuffleWithRng(getPlayableCards(state, 'ai'), aiDecisionSeed(state)).items;
   const playableInstants = playable.filter(
-    (c) => c.def.type === 'INSTANT' && !c.def.multiCreatureTargets && !c.def.cleanseModes,
+    (c) => (c.def.type === 'INSTANT' || c.def.alsoCombatTricks) && !c.def.multiCreatureTargets && !c.def.cleanseModes,
   );
 
   // Only spend combat mana on multi-target cards tied to this fight, rather than
@@ -1883,9 +1883,10 @@ function scoreBoardSlotPair(state: GameState, def: CardDefinition) {
     effect.target === 'SELF_HERO' && (!effect.onlyWithEmptyFriendlyBoard || getBoardMinions(state.players.ai).length === 0))
     .reduce((total, effect) => total + (effect.type === 'GAIN_ARMOR' ? effect.amount : 0), 0);
   const bottomMinAttack = def.boardSlotPair.ownerOrdersBelowDeckMinAttack;
-  return getBoardSlotPairOptions('ai', def.boardSlotPair).map((pair) => {
+  return getBoardSlotPairOptions('ai', def.boardSlotPair, state).map((pair) => {
     const targets = new Set(getBoardSlotPairTargets(state, pair, def.boardSlotPair).map((target) => target.instanceId));
     let score = grantArmor;
+    if (def.boardSlotPair?.scope==='TAPPED_FIELD') score+=pair.side==='ai'?6:-6;
     for (const side of ['player', 'ai'] as const) {
       for (const minion of getBoardMinions(state.players[side])) {
         if (!targets.has(minion.instanceId)) continue;
@@ -2160,6 +2161,9 @@ function scoreMainPhaseCard(
         break;
       }
       case 'DRAW_CARDS':
+        if (eff.minMaxMana && ai.maxManaPool[eff.minMaxMana.color] < eff.minMaxMana.amount) break;
+        score += 10;
+        break;
       case 'X_DRAW': {
         score += 10;
         break;

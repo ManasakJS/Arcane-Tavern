@@ -69,7 +69,12 @@ export function instanceManaCost(
     return {...def,cost,manaCost:{colored:{BLACK:cost},generic:0}};
   }
   const pip=instance.fixedManaPip;
-  if(pip)return {...def,cost:1,manaCost:pip==='GENERIC'?{colored:{},generic:1}:{colored:{[pip]:1},generic:0}};
+  if(pip) {
+    const tax=Math.max(0,-(instance.coloredManaDiscount?.BLACK??0));
+    const colored:Partial<Record<ManaColor,number>>=pip==='GENERIC'?{}:{[pip]:1};
+    if(tax)colored.BLACK=(colored.BLACK??0)+tax;
+    return {...def,cost:1+tax,manaCost:{colored,generic:pip==='GENERIC'?1:0}};
+  }
   const historyDiscount = def.historyBlueDiscount === 'OWN_BLUE_SPENT' && ownerId
     ? state?.players[ownerId].blueManaSpent ?? 0
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'

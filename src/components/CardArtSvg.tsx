@@ -440,7 +440,7 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
   const src = [fittedSrc, originalSrc].find((candidate) => candidate && !failedSources.has(candidate));
   const [panoramicSrc, setPanoramicSrc] = React.useState<string>();
   const [squareSrc, setSquareSrc] = React.useState<string>();
-  const fullBleed = framed && /^(?:(?:glo-echo-)?dec12-gray-|pve-unit-|dec13-purple-00[12]$)/.test(cardId ?? '');
+  const fullBleed = framed && /^(?:(?:glo-echo-)?dec12-gray-|pve-unit-|ccr-(?:yellow|green|blue|black)-|core-refresh-blk-(?:020|077)$|dec13-purple-00[12]$)/.test(cardId ?? '');
   if (src) {
     return (
       <div className={`relative overflow-hidden select-none ${framed ? 'framed-illustration' : ''} ${className}`} data-art-fill={fullBleed ? 'cover-full' : framed && squareSrc === src ? 'cover-square' : undefined} style={{ background: art.bgGradient }}>
@@ -458,6 +458,7 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
           src={src}
           alt=""
           className={framed ? "art-foreground" : "block w-full h-full object-cover pointer-events-none"}
+          style={cardId === 'core-refresh-blk-020' ? {objectPosition:'50% 9%'} : undefined}
           loading="lazy"
           decoding="async"
           draggable={false}

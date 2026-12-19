@@ -1,0 +1,393 @@
+[
+  {
+    "id": "ccr-yellow-032",
+    "name": "ยุทธวิธีสะกัดปีก",
+    "nameEn": "Flank Interception",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 2,
+        "health": 2
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเราที่อยู่ช่อง Flank 1 ตัวได้รับ +2/+2 ถาวร",
+    "descriptionEn": "Give one friendly creature in a flank slot +2/+2 permanently.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e6bd72",
+      "bgGradient": "linear-gradient(145deg,#141321,#493827)"
+    },
+    "creatureTargetFilter": {
+      "flank": true
+    }
+  },
+  {
+    "id": "ccr-yellow-045",
+    "name": "พลม้าหอก",
+    "nameEn": "Lance Rider",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "First Strike • สึกหรอ −1/−0",
+    "descriptionEn": "First Strike • Combat Wear: −1/−0.",
+    "keywords": [
+      "FIRST_STRIKE"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e6bd72",
+      "bgGradient": "linear-gradient(145deg,#141321,#493827)"
+    },
+    "attack": 3,
+    "health": 2,
+    "baseArmor": 0,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    }
+  },
+  {
+    "id": "ccr-yellow-046",
+    "name": "ทหารประตูเมือง",
+    "nameEn": "City Gate Guard",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Vigilance • สึกหรอ −1/−0",
+    "descriptionEn": "Vigilance • Combat Wear: −1/−0.",
+    "keywords": [
+      "VIGILANCE"
+    ],
+    "rarity": "RARE",
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e6bd72",
+      "bgGradient": "linear-gradient(145deg,#141321,#493827)"
+    },
+    "attack": 3,
+    "health": 2,
+    "baseArmor": 0,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    }
+  },
+  {
+    "id": "ccr-yellow-077",
+    "name": "ลังทอง",
+    "nameEn": "Crate of Gold",
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "YELLOW",
+        "amount": 1
+      }
+    ],
+    "description": "เพิ่มมานาสูงสุดสีเหลือง 1 หน่วย",
+    "descriptionEn": "Increase maximum Yellow Mana by 1.",
+    "keywords": [],
+    "rarity": "RARE",
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e6bd72",
+      "bgGradient": "linear-gradient(145deg,#141321,#493827)"
+    }
+  },
+  {
+    "id": "ccr-green-033",
+    "name": "ฝูงสัตว์บ้าคลั่ง",
+    "nameEn": "Frenzied Pack",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 1,
+        "health": 0,
+        "temporary": true
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวได้รับ +1/+0 จนจบเทิร์น",
+    "descriptionEn": "Give all friendly creatures +1/+0 until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#81d282",
+      "bgGradient": "linear-gradient(145deg,#141321,#24462c)"
+    }
+  },
+  {
+    "id": "ccr-green-034",
+    "name": "กับดักเถาวัลย์",
+    "nameEn": "Vine Snare",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "DESTROY_MINION",
+        "maxCost": 2
+      }
+    ],
+    "description": "ทำลายครีเชอร์ฝ่ายตรงข้ามที่ค่าร่ายไม่เกิน 2 จำนวน 1 ตัว",
+    "descriptionEn": "Destroy an enemy creature with printed cost 2 or less.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#81d282",
+      "bgGradient": "linear-gradient(145deg,#141321,#24462c)"
+    },
+    "creatureTargetFilter": {
+      "maxPrintedCost": 2
+    }
+  },
+  {
+    "id": "ccr-blue-045",
+    "name": "รอคลื่นใหญ่",
+    "nameEn": "Await the Great Wave",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1,
+        "minMaxMana": {
+          "color": "BLUE",
+          "amount": 15
+        }
+      }
+    ],
+    "description": "จั่วการ์ด 1 ใบ ถ้ามานาสูงสุดสีฟ้าอย่างน้อย 15 หน่วย จั่วเพิ่ม 1 ใบ",
+    "descriptionEn": "Draw 1 card. If you have at least 15 maximum Blue Mana, draw 1 more.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#6fd9fd",
+      "bgGradient": "linear-gradient(145deg,#141321,#174466)"
+    }
+  },
+  {
+    "id": "ccr-blue-082",
+    "name": "สะบัดน้ำแข็งแตก",
+    "nameEn": "Shatter the Ice",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "freeze",
+        "amount": "ALL"
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 4
+      }
+    ],
+    "description": "ลบ Freeze จากครีเชอร์ฝ่ายตรงข้าม 1 ตัว แล้วสร้างความเสียหาย 4 แก่ครีเชอร์นั้น",
+    "descriptionEn": "Remove Freeze from an enemy creature, then deal it 4 damage.",
+    "keywords": [],
+    "rarity": "RARE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#6fd9fd",
+      "bgGradient": "linear-gradient(145deg,#141321,#174466)"
+    },
+    "creatureTargetFilter": {
+      "requiredStatus": "freeze"
+    }
+  },
+  {
+    "id": "ccr-black-030",
+    "name": "สละวิญญาณ",
+    "nameEn": "Soul Offering",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 4
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "BLACK",
+        "amount": 4
+      }
+    ],
+    "description": "ฮีโร่ฝ่ายเราสละ HP 4 หน่วย รับทรัพยากรม่วง 4 หน่วย",
+    "descriptionEn": "Your hero pays 4 HP. Gain 4 Black graveyard resources.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c285e7",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    }
+  },
+  {
+    "id": "ccr-black-035",
+    "name": "โลงศพโครงกระดูก",
+    "nameEn": "Skeleton Coffins",
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 2
+      }
+    ],
+    "description": "เรียกโครงกระดูกสุสาน 2 ตัว • Soul Harvest (8): ร่ายซ้ำจากสุสาน",
+    "descriptionEn": "Summon 2 Graveyard Skeletons. Soul Harvest (8): Recast from your graveyard.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "skull",
+      "accentColor": "#c285e7",
+      "bgGradient": "linear-gradient(145deg,#141321,#46284e)"
+    },
+    "soulHarvestThreshold": 8
+  }
+]

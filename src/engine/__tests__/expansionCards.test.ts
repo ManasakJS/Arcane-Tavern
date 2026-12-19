@@ -1,3 +1,13 @@
+import coreColorBatchSix from '@/data/core-color-batch-six-cards.json';
+import coreColorBatchFive from '@/data/core-color-batch-five-cards.json';
+import coreColorBatchFour from '@/data/core-color-batch-four-cards.json';
+import coreColorBatchThree from '@/data/core-color-batch-three-cards.json';
+import coreColorBatchTwo from '@/data/core-color-batch-two-cards.json';
+import coreColorTen from '@/data/core-color-ten-cards.json';
+import coreColorFollowup from '@/data/core-color-followup-cards.json';
+import coreColorSpells from '@/data/core-color-spell-wave-cards.json';
+import coreColorCreatures from '@/data/core-color-creature-wave-cards.json';
+import soulHarvestCards from '@/data/core-color-soul-harvest-cards.json';
 import grayTimeWaveCards from '@/data/dec13-time-cards.json';
 import redEmberCards from '@/data/dec13-ember-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
@@ -106,6 +116,7 @@ function play(card: CardDefinition, state: GameState) {
     slotIndex = center;
     expect(isCenterSlot(slotIndex)).toBe(true);
   }
+  if (card.boardSlotPair?.scope==='TAPPED_FIELD') state.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
   const check = canPlayCard(state, 'player', instanceId);
   if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
   const targets = card.multiCreatureTargets ? getMultiCreatureSelections(state, 'player', instanceId)[0] : undefined;
@@ -124,7 +135,7 @@ function play(card: CardDefinition, state: GameState) {
   const action: GameAction = {
     type: 'PLAY_CARD', playerId: 'player', instanceId, slotIndex, target, targets,
     ...(card.cleanseModes?.[0] ? {castMode: card.cleanseModes[0].status} : {}),
-    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair)[0]} : {}),
+    ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair, state)[0]} : {}),
   };
   return dispatchAction(state, action);
 }
@@ -132,7 +143,7 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards];
+    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix];
     const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired]);
     expect(getAllCards()).toHaveLength(authored.length);
     expect(cards).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
@@ -140,16 +151,16 @@ describe('Expansion catalog and balance constraints', () => {
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
     expect(getAllDecks()).toHaveLength(rawDecks.length);
     const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
-    for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...frostWaveCards,...grayTimeWaveCards].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]&&!('retired' in c&&c.retired)).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&(glojoBlackRetired.includes(c.id)||grayRetired.includes(c.id))).length));
+    for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...frostWaveCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]&&!('retired' in c&&c.retired)).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&(glojoBlackRetired.includes(c.id)||grayRetired.includes(c.id))).length));
     expect(split('WHITE')).toEqual([20,24,13,6].map((n,i)=>
       n + [...whiteCards,...whiteEdenCards].filter(c=>c.collectible&&c.rarity===rarities[i]).length -
         whiteRetired.filter(id=>getCardDef(id).color==='WHITE'&&getCardDef(id).rarity===rarities[i]).length));
     expect(split('BLUE')).toEqual([20,24,13,6].map((n,i) =>
-      n + [...blueReworkCards, ...iceGiant, ...glojoStaging,...frostWaveCards].filter(c=>c.color==='BLUE' && c.collectible && c.rarity===rarities[i]).length -
+      n + [...blueReworkCards, ...iceGiant, ...glojoStaging,...frostWaveCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix].filter(c=>c.color==='BLUE' && c.collectible && c.rarity===rarities[i]).length -
       blueReworkRetired.filter(id=>getCardDef(id).color==='BLUE' && getCardDef(id).rarity===rarities[i]).length));
     expect(split('RED')).toEqual([15,19,8,4].map((n,i)=>n + [...redReworkCards,...redEmberCards].filter(c=>c.collectible && c.rarity===rarities[i]).length));
-    expect(split('YELLOW')).toEqual([15,19,19,4].map((n,i)=>n+[...midasCards,...midasQueen,...midasSupport].filter(c=>c.color==='YELLOW'&&c.collectible&&c.rarity===rarities[i]).length)); // No Retreat is newly Legendary.
-    expect(split('GREEN')).toEqual([17,32,17,7].map((n,i)=>n+greenDec13Cards.filter(c=>c.collectible&&c.rarity===rarities[i]).length-greenDec13Retired.filter(id=>{const c=getCardDef(id);return c.collectible&&c.color==='GREEN'&&c.rarity===rarities[i]}).length)); // Emerald Canopy Field moves from Rare to Epic.
+    expect(split('YELLOW')).toEqual([15,19,19,4].map((n,i)=>n+[...midasCards,...midasQueen,...midasSupport,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix].filter(c=>c.color==='YELLOW'&&c.collectible&&c.rarity===rarities[i]).length)); // No Retreat is newly Legendary.
+    expect(split('GREEN')).toEqual([17,32,17,7].map((n,i)=>n+[...greenDec13Cards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix].filter(c=>c.color==='GREEN'&&c.collectible&&c.rarity===rarities[i]).length-greenDec13Retired.filter(id=>{const c=getCardDef(id);return c.collectible&&c.color==='GREEN'&&c.rarity===rarities[i]}).length)); // Emerald Canopy Field moves from Rare to Epic.
     expect(split('MULTI')).toEqual([11,14,6,3].map((n,i)=>n - [...blueReworkRetired,...grayRetired,...greenDec13Retired].filter(id=>getCardDef(id).color==='MULTI' && getCardDef(id).rarity===rarities[i]).length));
     expect(split('COLORLESS')).toEqual([13,15,8,4].map((n,i)=>n+[...midasCards,...midasQueen,...midasSupport].filter(c=>c.color==='COLORLESS'&&c.collectible&&c.rarity===rarities[i]).length));
     const fullColorPairs = setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible).map(group));

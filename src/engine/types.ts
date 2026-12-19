@@ -150,6 +150,7 @@ export interface CreatureTargetFilter {
   noArmor?: true;
   tapped?: true;
   declaredAttacker?: true;
+  tappedOrAttacking?: true;
   declaredBlocker?: true;
   requiredKeyword?: Keyword;
   flank?: true;
@@ -186,6 +187,7 @@ export interface ActivatedAbility {
   onlyAt?: TimeOfDay;
   ownerTurnCooldown?: number;
   excludedTargetCardId?: string;
+  targetFilter?: CreatureTargetFilter;
   maxTargetRarity?: CardRarity;
   paymentOptions?: AbilityPaymentOption[];
   nightCost?: ManaCost;
@@ -268,7 +270,7 @@ export type CardEffect =
   | { type: 'REMOVE_ENEMY_KEYWORD_THIS_TURN'; keyword: Keyword }
   | { type: 'BUFF_FRIENDLY_BLOCKERS_THIS_TURN'; health: number }
   | { type: 'BUFF_SOURCE'; attack: number; health: number }
-  | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS' }
+  | { type: 'SCHEDULE_TURN_EFFECTS'; turns: number; effects: CardEffect[]; onceOn?: 'NEXT_OWNER_TURN' | 'AFTER_GLOBAL_TURNS'; repeatOnOwnerTurns?: true; replaceSameCard?: true }
   | { type: 'REVERSE_RAIN_TICK' }
   | { type: 'ARCANE_ARCHMAGE_TIDE' }
   | { type: 'ARCANE_SPHERE_DAMAGE' }
@@ -315,6 +317,7 @@ export type CardEffect =
   | { type: 'SERPENT_CONSTRICT'; amount: number }
   | { type: 'BUFF_FRIENDLY_WALL_HP'; amount: number }
   | { type: 'HEAL_ALL_FRIENDLY_CREATURES'; amount: number }
+  | { type: 'ARMOR_PER_FULL_HEALTH_ALLY'; armor: number }
   | { type: 'BUFF_CENTER_HP'; normal: number; center: number }
   | { type: 'HERO_ARMOR_OR_WALL_HP'; amount: number }
   | { type: 'BUFF_WALL_FORMATION'; normal: number; adjacent: number }
@@ -329,6 +332,8 @@ export type CardEffect =
   | { type: 'FOREST_RECLAIM_BLEEDING'; count: number; damagePerStack: number }
   | { type: 'TRIGGER_OR_APPLY_BOARD_BLEEDING'; multiplier: number; count: number; damagePerStack: number }
   | { type: 'QUILL_BURST' }
+  | { type: 'RANDOM_COMMON_CREATURES_TO_GRAVE'; min: number; max: number }
+  | { type: 'MARK_END_TURN_DEATH' }
   | { type: 'ADD_GENERATED_CARD_TO_GRAVEYARD'; cardId: string; count: number }
   | { type: 'DAMAGE_OPPOSING_HERO'; amount: number }
   | { type: 'DRAW_HIGHEST_CREATURE_BOTH_SIDES' }
@@ -363,6 +368,13 @@ export type CardEffect =
   | { type: 'SUMMON_WITH_OVERFLOW_ATTACK'; cardId: string; count: number }
   | { type: 'DEBUFF_BLOCKED_ATTACKER'; attack: number }
   | { type: 'RANDOM_BLOOD_VIAL'; maxAmount: number; alwaysSelf?: true }
+  | { type: 'ADD_WILD_FOOD'; count: number }
+  | { type: 'SHUFFLE_GREEN_GATHERING' }
+  | { type: 'DISCOUNT_RANDOM_HAND_COLOR'; color:ManaColor; count:number; amount:number }
+  | { type: 'RETURN_NAMED_GRAVE_TO_HAND'; cardId:string; count:number }
+  | { type: 'TAX_OWN_GRAVE_CREATURES'; amount:number }
+  | { type: 'UNTAP_CHOSEN_FIELD' }
+  | { type: 'SHUFFLE_RANDOM_FOODS'; perGraveCardId: string }
   | { type: 'SHUFFLE_GENERATED_INTO_DECK'; cardId: string; count: number }
   | {
       type: 'REDUCE_ATTACK';
@@ -395,7 +407,8 @@ export type CardEffect =
       includeEnemies?: true;
       expireGrantedHealth?: true;
     }
-  | { type: 'DRAW_CARDS'; count: number; minGraveResource?: { color: ManaColor; amount: number } }
+  | { type: 'DRAW_MATCHING_DECK'; count: number; maxCost: number; cardTypes: CardType[]; color?: ManaColor; random?: true; discount?: {color:ManaColor; amount:number} }
+  | { type: 'DRAW_CARDS'; count: number; fromBottom?: true; minMaxMana?: { color: ManaColor; amount: number }; minGraveResource?: { color: ManaColor; amount: number } }
   | { type: 'DRAW_CARDS_WITH_RED_EXPIRY'; count: number; turns: number }
   | { type: 'DRAW_AND_MARK_BORROWED_EMBER'; count: number }
   | { type: 'TRAIN_MARKED_HAND_CREATURE' }
@@ -404,9 +417,9 @@ export type CardEffect =
   | { type: 'ADD_GENERATED_CARD_TO_HAND'; cardId: string; count?: number }
   | { type: 'COOK_RANDOM_MEAT'; rawCardId: string; excellentCardId: string }
   | { type: 'TRANSFORM_MEAT_IN_HAND'; intoCardId: string }
-  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true; resolveEntryEffects?: true; useSummonedCardWear?: true }
+  | { type: 'SUMMON_TOKEN'; tokenCardId: string; count: number; scaleByFriendlyBoard?: true; ifAnyCreatureDiedThisTurn?: true; resolveEntryEffects?: true; useSummonedCardWear?: true; buffSameCardIfNoSlot?: true; plusPerOwnGraveCopy?: true }
   | { type: 'AOE_ENEMY_MINIONS'; amount: number }
-  | { type: 'RANDOM_ENEMY_CREATURE_DAMAGE'; amount: number; count: number }
+  | { type: 'RANDOM_ENEMY_CREATURE_DAMAGE'; amount: number; count: number; requiredStatus?: StatusKind }
   | {
       type: 'AFFECT_FILTERED_CREATURES';
       scope: 'FRIENDLY' | 'ENEMY' | 'BOTH';
@@ -440,7 +453,7 @@ export type CardEffect =
   | { type: 'APPLY_STATUS'; status: StatusKind; amount: number; onlyAt?: TimeOfDay; survivingTargetOnly?: true; onBlockedAttacker?: true; applyToSource?: true }
   | { type: 'APPLY_STATUS_BY_TARGET_STATE'; ifStatus: StatusKind; present: StatusKind; absent: StatusKind; amount: number }
   | { type: 'REMOVE_CREATURE_STATUS'; status: StatusKind; amount: number | 'ALL'; healIfRemoved?: number; allowHero?: true }
-  | { type: 'GAIN_COLOR_MANA'; color: ManaColor | 'PRIMARY'; amount: number; permanent?: boolean }
+  | { type: 'GAIN_COLOR_MANA'; color: ManaColor | 'PRIMARY'; amount: number; permanent?: boolean; refreshUntilTurnEnd?: true; temporaryUntilTurnEnd?: true }
   | { type: 'X_BUFF_SELF'; attackPerX: number; healthPerX: number; temporary?: boolean }
   | { type: 'X_DAMAGE'; multiplier: number }
   | { type: 'X_GAIN_ARMOR'; multiplier: number }
@@ -594,6 +607,7 @@ export interface MultiCreatureTargets {
   opposingPair?: OpposingCreaturePair;
   /** For ordered choices wire targets are [required primary, optional secondary], with no holes. */
   sacrificeFirstForHalfBaseStats?: true;
+  sacrificeAllSelected?: true;
   coordinatedClash?: true;
   orderedRoles?: { primary: CreatureSelectionRole; optional: CreatureSelectionRole };
   /** Ordinary card.effects are executed once; only effects here repeat for each chosen creature. */
@@ -605,12 +619,16 @@ export interface MultiCreatureTargets {
 export type BoardSlotPair = { side: PlayerId | 'BOTH'; startIndex: number };
 
 export interface BoardSlotPairRule {
-  scope: 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK' | 'FRIENDLY_SINGLE' | 'ANY_SINGLE';
+  scope: 'TAPPED_FIELD' | 'EITHER_ROW' | 'ENEMY_ROW' | 'BOTH_OUTSIDE' | 'ENEMY_CENTER_OR_FLANK' | 'FRIENDLY_SINGLE' | 'ANY_SINGLE';
   effects: PerCreatureEffect[];
   ownerOrdersBelowDeckMinAttack?: number;
 }
 
 export interface CardDefinition {
+  /** Number of subsequent friendly graveyard deaths required for Soul Harvest. */
+  soulHarvestThreshold?: number;
+  /** Optional substitute for the card effects when cast with Soul Harvest. */
+  soulHarvestEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
   emberDesperation?:number;
@@ -652,6 +670,7 @@ export interface CardDefinition {
   rarity?: CardRarity;
   creatureTargetFilter?: CreatureTargetFilter;
   castWindow?: 'COMBAT_TRICKS';
+  alsoCombatTricks?: true;
   minEnemyAttackers?: number;
   minEnemyBoardLead?: number;
   cleanseModes?: readonly { status: StatusKind; amount: number | 'ALL' }[];
@@ -672,6 +691,7 @@ export interface CardDefinition {
   combatWear?: CombatWear;
   onDamageStatuses?: Partial<Record<StatusKind, number>>;
   positionRule?: PositionRule;
+  grantFlankVeteran?: true;
   dayBonus?: DayBonus;
   nightBonus?: NightBonus;
   activatedAbility?: ActivatedAbility;
@@ -730,6 +750,9 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  soulHarvestSouls?: number;
+  /** Soul Harvest has already used the final life of this physical card. */
+  soulHarvestSpent?: true;
   timeFlower?:{color:ManaColor;amount:number};
   timeReturnX?:number;
   createdToken?:true;
@@ -792,6 +815,7 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  soulHarvestSpent?: true;
   /** An additional slot that this Titan reserves while on the board. */
   titanLockedSlot?: number;
   souls?:number;
@@ -825,6 +849,7 @@ export interface MinionInstance {
   edenStatsLocked?: true;
   purplePainBuffs?: number;
   purpleGrinDeathTurn?: number;
+  flankVeteranGranted?: true;
   midasRaidKillSource?: string;
   /** Number of this creature owner’s untap steps to skip. */
   skipUntapOwnerTurns?: number;
@@ -1142,6 +1167,7 @@ export interface MatchConfig {
 export type GameAction =
   | { type: 'CONFIRM_MULLIGAN'; playerId: PlayerId; replaceInstanceIds: string[] }
   | { type: 'PICK_TURN_MANA'; playerId: PlayerId; color: ManaColor }
+  | { type: 'CAST_SOUL_HARVEST'; playerId: PlayerId; instanceId: string; slotIndex?: number }
   | {
       type: 'PLAY_CARD';
       timeMode?:import('./grayTimeWave').TimeMode;

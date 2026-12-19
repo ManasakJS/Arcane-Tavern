@@ -1,3 +1,6 @@
+import { canCastSoulHarvest } from '@/engine/validation';
+import { getSoulHarvestProgress, soulHarvestThreshold } from '@/engine/soulHarvest';
+import { findCardDef } from '@/engine/cardRegistry';
 import { useLocale } from '../i18n/Locale';
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,12 +13,14 @@ export interface GraveyardModalProps {
   playerId: PlayerId | null;
   gameState: GameState;
   onClose: () => void;
+  onSoulHarvest?: (instanceId: string) => void;
 }
 
 export const GraveyardModal: React.FC<GraveyardModalProps> = ({
   playerId,
   gameState,
   onClose,
+  onSoulHarvest,
 }) => {
   const { t } = useLocale();
   useEffect(() => {
@@ -85,14 +90,30 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
               <div className="py-16 text-center text-sm text-tavern-parchment/60 italic">{t("ยังไม่มีการ์ดในสุสาน")}</div>
             ) : (
               <div className="flex flex-wrap items-start justify-center gap-4">
-                {ordered.map((cardInst, idx) => (
+                {ordered.map((cardInst, idx) => {
+                  const progress = playerId === 'player' && (cardInst.graveyardOriginalOwnerId ?? playerId) === playerId
+                    ? getSoulHarvestProgress(cardInst, soulHarvestThreshold(findCardDef)) : undefined;
+                  const castable = !!onSoulHarvest && !!progress?.ready &&
+                    canCastSoulHarvest(gameState,'player',cardInst.instanceId);
+                  return (
                   <div key={cardInst.instanceId} className="relative flex flex-col items-center gap-1">
-                    <CardView cardId={cardInst.cardId} size="md" />
+                    <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold} />
                     <span className="text-[10px] font-bold text-purple-200/80">
                       #{ordered.length - idx}
                     </span>
+                    {progress && <>
+                      <span aria-live="polite" className="text-xs font-semibold text-purple-100">
+                        Soul Harvest {progress.souls}/{progress.required}
+                      </span>
+                      <button type="button" disabled={!castable}
+                        onClick={() => onSoulHarvest?.(cardInst.instanceId)}
+                        aria-label={t('ร่าย ' + getCardDef(cardInst.cardId).name + ' จากสุสาน', 'Cast ' + getCardDef(cardInst.cardId).nameEn + ' from graveyard')}
+                        className="min-h-10 rounded-lg border border-purple-300/60 bg-purple-950 px-3 text-xs font-bold text-white hover:bg-purple-800 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                        {t('ร่ายจากสุสาน','Cast from graveyard')}
+                      </button>
+                    </>}
                   </div>
-                ))}
+                );})}
               </div>
             )}
           </div>

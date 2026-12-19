@@ -1,3 +1,4 @@
+import { canCastSoulHarvest } from '@/engine/validation';
 import {nextTimeCastPicker,TIME_DRAGON,type TimeChoice} from '@/components/grayTimeIds';
 import {getEmberSpiritFuel} from '@/engine/redEmber';
 import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
@@ -445,6 +446,7 @@ export interface GameStoreState {
   cancelInteraction: () => void;
   openGraveyard: (playerId: PlayerId) => void;
   closeGraveyard: () => void;
+  castSoulHarvest: (instanceId: string) => void;
   sendEmote: (text: string) => void;
   endTurn: () => void;
   concede: () => void;
@@ -1731,6 +1733,11 @@ function applyVisualEventToDisplayState(
       next.lastFieldPlayedBy = event.playerId;
       break;
     }
+    case 'FIELD_UNTAPPED': {
+      const field=next.players[event.ownerId].field;
+      if(field?.instanceId===event.instanceId)field.tapped=false;
+      break;
+    }
     case 'ABILITY_ACTIVATED': {
       const p = next.players[event.playerId];
       const abilityDef = findCardDef(event.cardId)?.activatedAbility;
@@ -2700,6 +2707,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
               target: getTargetCenter,
               slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
+              field: getFieldCenter,
               graveyard: getGraveyardCenter,
               deck:getDeckCenter,
               draw:(side,localId)=>{
@@ -2820,6 +2828,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               instanceId: event.sourceInstanceId,
             });
             const bcElement = resolveCardVfxElement(event.cardId);
+            if (event.cardId === 'ccr-black-014' && sourceCenter) {
+              const hero = getTargetCenter({kind:'HERO',playerId:event.playerId});
+              if (hero) vfxBus.emit({type:'PROJECTILE',from:sourceCenter,to:hero,element:'shadow',durationMs:260});
+            }
+            if (event.cardId === 'core-refresh-blk-020' && sourceCenter) {
+              const grave = getGraveyardCenter(event.playerId);
+              if (grave) vfxBus.emit({type:'PROJECTILE',from:grave,to:sourceCenter,element:'shadow',durationMs:360});
+              vfxBus.emit({type:'BUFF_RING',at:sourceCenter,element:'shadow'});
+            }
             if (event.target) {
               const targetCenter = getTargetCenter(event.target);
               if (sourceCenter && targetCenter) {
@@ -4644,7 +4661,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             hoveredCard: null, inspectedCard: null, interaction: { mode: 'IDLE' },
             multiTargetPicker: { cardId: cardDef.id, instanceId, xValue: opts?.xValue },
           });
-        } else if (getBoardSlotPairOptions('player', cardDef.boardSlotPair).some(
+        } else if (getBoardSlotPairOptions('player', cardDef.boardSlotPair, gameState).some(
           (legal) => legal.side === opts.boardSlotPair?.side && legal.startIndex === opts.boardSlotPair.startIndex,
         )) {
           set({ multiTargetPicker: null });
@@ -5654,6 +5671,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     openGraveyard: (playerId) => {
       set({ graveyardModalPlayer: playerId });
+    },
+
+    castSoulHarvest: (instanceId) => {
+      const { gameState, isAnimating } = get();
+      if (!gameState || isAnimating || !canCastSoulHarvest(gameState, 'player', instanceId)) return;
+      sfx.play('click');
+      executePlayerAction({type:'CAST_SOUL_HARVEST', playerId:'player', instanceId});
+      set({graveyardModalPlayer:null});
     },
 
     closeGraveyard: () => {

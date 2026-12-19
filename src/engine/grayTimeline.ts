@@ -11,7 +11,7 @@ export function recordPermanentExile(draft:GameState,zoneOwner:PlayerId,card:Car
   const def=findCardDef(card.cardId);
   if (!def) return;
   draft.permanentExileCount=(draft.permanentExileCount??0)+1;
-  if (!def.collectible || def.graveyardOnly || def.retired) return;
+  if (card.soulHarvestSpent || !def.collectible || def.graveyardOnly || def.retired) return;
   const owner=draft.players[card.graveyardOriginalOwnerId??zoneOwner];
   (owner.exiledCards??=[]).push({
     instanceId:card.instanceId,cardId:card.cardId,

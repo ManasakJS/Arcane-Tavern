@@ -129,7 +129,7 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
                 : rule.sacrificeFirstForHalfBaseStats
                 ? t('รับพลัง', 'Recipient')
                 : t('เสริม', 'Secondary')
-              : `#${selectedIndex + 1}`;
+              : rule.sacrificeAllSelected ? t('สังเวย','Sacrifice') : `#${selectedIndex + 1}`;
 
             return (
               <button
@@ -199,6 +199,7 @@ function SelectionDialog({ state, picker }: { state: GameState; picker: Picker }
       <p id="multi-target-copy" className="text-sm mt-1 text-tavern-parchment/85">
         {emperor ? t(`เลือกสังเวยครีเชอร์ฝ่ายเรา ${emperorCount} ตัว • ฮีโร่เสีย ${(2-emperorCount)*4} HP สำหรับจำนวนที่ขาด`,`Sacrifice ${emperorCount} allies • Your hero loses ${(2-emperorCount)*4} HP for the missing creatures`)
           : ritual ? t('เลือกครีเชอร์ฝ่ายเราที่ไม่ใช่โทเคน 1 ตัวเพื่อสังเวย และครีเชอร์ศัตรู 1 ตัวเพื่อรับดาเมจ', 'Choose one non-token ally to sacrifice and one enemy creature to take damage')
+          : rule.sacrificeAllSelected ? t(`เลือกสังเวยครีเชอร์ฝ่ายเรา ${rule.max} ตัว`, `Choose ${rule.max} friendly creatures to sacrifice`)
           : rule.coordinatedClash ? t('เลือกครีเชอร์ฝ่ายเราที่พร้อมสู้ 1–3 ตัว และศัตรู 1 ตัว','Choose 1–3 ready allies and one enemy')
           : rule.sacrificeFirstForHalfBaseStats ? t(
           'เลือกตัวที่จะสังเวยก่อน แล้วเลือกตัวที่จะรับ ATK และ HP',
@@ -276,9 +277,10 @@ function BoardSlotPairDialog({ state, picker }: { state: GameState; picker: Pick
   const [selected, setSelected] = useState<BoardSlotPair>();
   const dialog = useRef<HTMLDialogElement>(null);
   const def = getCardDef(picker.cardId);
-  const groups = getBoardSlotPairOptions('player', def.boardSlotPair!);
+  const groups = getBoardSlotPairOptions('player', def.boardSlotPair!, state);
   const specialSlot = def.boardSlotPair?.scope === 'ENEMY_CENTER_OR_FLANK';
-  const singleSlot = specialSlot || def.boardSlotPair?.scope.endsWith('_SINGLE');
+  const fieldPick=def.boardSlotPair?.scope === 'TAPPED_FIELD';
+  const singleSlot = fieldPick || specialSlot || def.boardSlotPair?.scope.endsWith('_SINGLE');
 
   useEffect(() => {
     const elem = dialog.current;
@@ -292,10 +294,10 @@ function BoardSlotPairDialog({ state, picker }: { state: GameState; picker: Pick
     onCancel={(event) => { event.preventDefault(); cancel(); }}
     className="w-[calc(100%-1rem)] max-w-2xl max-h-[90dvh] overflow-y-auto tavern-dialog tavern-wood-bg rounded-2xl border-2 border-tavern-gold-bright text-tavern-parchment p-4 backdrop:bg-black/75">
     <h2 id="slot-pair-title" className="font-display font-extrabold text-lg text-tavern-gold-bright">
-      {singleSlot ? (specialSlot?t('เลือกช่องกลางหรือช่องริม','Choose Center or Flank'):t('เลือกช่อง','Choose a slot')) : t('เลือกช่องติดกัน', 'Choose adjacent slots')}: {cardText(locale, def).name}
+      {fieldPick ? t('เลือก Field ที่ Tap อยู่','Choose a tapped Field') : singleSlot ? (specialSlot?t('เลือกช่องกลางหรือช่องริม','Choose Center or Flank'):t('เลือกช่อง','Choose a slot')) : t('เลือกช่องติดกัน', 'Choose adjacent slots')}: {cardText(locale, def).name}
     </h2>
     <p id="slot-pair-copy" className="text-sm mt-1">
-      {singleSlot ? t('เลือกหนึ่งช่อง ช่องว่างก็เลือกได้','Choose one slot. Empty slots are legal.') : t('เลือกคู่ช่องในสนาม ช่องว่างก็เลือกได้', 'Choose a pair of board slots. Empty slots are legal.')}
+      {fieldPick ? t('เลือก Field ที่ต้องการ Untap หนึ่งใบ','Select one Field to untap.') : singleSlot ? t('เลือกหนึ่งช่อง ช่องว่างก็เลือกได้','Choose one slot. Empty slots are legal.') : t('เลือกคู่ช่องในสนาม ช่องว่างก็เลือกได้', 'Choose a pair of board slots. Empty slots are legal.')}
     </p>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 my-3">
       {groups.map((pair) => {
@@ -304,11 +306,12 @@ function BoardSlotPairDialog({ state, picker }: { state: GameState; picker: Pick
           ? (pair.startIndex === 0 ? t('ริมซ้ายทั้งสองฝั่ง', 'Both left flanks') : t('ริมขวาทั้งสองฝั่ง', 'Both right flanks'))
           : pair.side === 'player' ? t('ฝ่ายเรา', 'Ally') : t('ฝั่งศัตรู', 'Enemy');
         const rows = pair.side === 'BOTH' ? (['player', 'ai'] as const) : [pair.side];
-        const creatures = rows.map((side) => state.players[side].board.slice(pair.startIndex, pair.startIndex + (singleSlot ? 1 : 2))
+        const field = fieldPick && pair.side!=='BOTH' ? state.players[pair.side].field : undefined;
+        const creatures = field ? cardText(locale,getCardDef(field.cardId)).name : rows.map((side) => state.players[side].board.slice(pair.startIndex, pair.startIndex + (singleSlot ? 1 : 2))
           .map((minion) => minion ? cardText(locale, getCardDef(minion.cardId)).name : t('ว่าง', 'Empty')).join(' / ')).join(' • ');
         return <button type="button" key={`${pair.side}-${pair.startIndex}`} aria-pressed={active}
           onClick={() => setSelected(pair)} className="border border-amber-900 rounded p-2 text-left focus-visible:ring-2 aria-pressed:ring-2 ring-amber-400">
-          <span className="block font-semibold">{owner} · {t('ช่อง', 'Slots')} {pair.startIndex + 1}{!singleSlot && `–${pair.startIndex + 2}`}</span>
+          <span className="block font-semibold">{owner} · {fieldPick ? 'Field' : `${t('ช่อง', 'Slots')} ${pair.startIndex+1}`}{!singleSlot && `–${pair.startIndex + 2}`}</span>
           <span className="block text-xs">{creatures}</span>
         </button>;
       })}

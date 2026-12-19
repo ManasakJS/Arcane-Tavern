@@ -1,3 +1,4 @@
+import { awardSoulsForCreatureDeaths, soulHarvestThreshold } from './soulHarvest';
 import {SKELETON_KING_ID,royalTargets} from './skeletonKing';
 import {TIME_DRAGON,timeAct,timeAfterPug,timeBeforeStart,timeManaSpent,timeTurnStart} from './grayTimeWave';
 import {getAdjacentMoveSlots} from './validation';
@@ -21,7 +22,7 @@ import {advanceGrayCoreAtStart,offerGrayPhaseSlotChoice,resolveGrayCore,spendGra
 import {ageEvangelineCosts,resolveEvangelineEffect,syncEvangelineForms,toVampireBase} from './purpleEvangeline';
 import {ERESA_DAY,ERESA_NIGHT,syncEresaForms,isLeviathanPair,LEVIATHAN_PIECES,combineLeviathanHand} from './glojoConfirmed';
 import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_DOME_CHARGE_CAP, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
-import { findCardDef, getCardDef, getAllCards, getCollectibleCards } from './cardRegistry';
+import { findCardDefView, findCardDef, getCardDef, getAllCards, getCollectibleCards } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
   canAffordManaCost, getMinimumX, getTurnManaGain,
@@ -81,6 +82,8 @@ import {
   type TargetRef,
 } from './types';
 import { getOpponentId, hasKeyword } from './validation';
+
+const WILD_FOOD_IDS = ['glo-pdf-tok-fruit','glo-tok-grn-boar-meat','dec13-green-007','red-rework-raw-meat'] as const;
 
 function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
   return { ...s,
@@ -585,12 +588,13 @@ export function drawCards(
   playerId: PlayerId,
   count: number,
   events: GameEvent[],
-  firstIndex = 0,
+  firstIndex: number | 'BOTTOM' = 0,
 ): CardInstance[] {
   const player = draft.players[playerId];
   const addedToHand: CardInstance[] = [];
 
-  let nextIndex = firstIndex;
+  const fromBottom = firstIndex === 'BOTTOM';
+  let nextIndex = typeof firstIndex === 'number' ? firstIndex : 0;
   for (let i = 0; i < count; i++) {
     if (player.deck.length === 0) {
       player.fatigueCounter += 1;
@@ -608,7 +612,7 @@ export function drawCards(
       continue;
     }
 
-    const drawn = player.deck.splice(nextIndex, 1)[0]!;
+    const drawn = fromBottom ? player.deck.pop()! : player.deck.splice(nextIndex, 1)[0]!;
     nextIndex = 0;
     if(edenBlocksCard(draft,playerId,drawn.cardId)){recordPermanentExile(draft,playerId,drawn);continue;}
     const definition = findCardDef(drawn.cardId);
@@ -1096,6 +1100,10 @@ export function bounceCreature(
     return;
   }
 
+  if (found.minion.soulHarvestSpent) {
+    exileCreature(draft, found.minion.instanceId, events);
+    return;
+  }
   const { ownerId, minion, index } = found;
   const owner = draft.players[ownerId];
   owner.board[index] = null;
@@ -1128,7 +1136,7 @@ export function bounceCreature(
 
 export function recordExiledBoardCard(draft:GameState,minion:MinionInstance):void {
   recordPermanentExile(draft,minion.ownerId,{cardId:boardCardIdInOtherZone(minion.cardId),instanceId:minion.instanceId,
-    coloredManaDiscount:minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount});
+    coloredManaDiscount:minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount,soulHarvestSpent:minion.soulHarvestSpent});
 }
 
 export function exileCreature(draft: GameState, instanceId: string, events: GameEvent[]): void {
@@ -1143,6 +1151,10 @@ export function exileCreature(draft: GameState, instanceId: string, events: Game
 }
 
 export function moveCreatureToOwnGraveyard(draft:GameState,minion:MinionInstance,events:GameEvent[]):void {
+  if (minion.soulHarvestSpent) {
+    exileCreature(draft, minion.instanceId, events);
+    return;
+  }
   const {ownerId,instanceId,cardId,coloredManaDiscount,fixedManaPip,activatedUseCount}=minion;
   draft.players[ownerId].board[minion.slotIndex]=null;
   removeCreatureFromCombatTracking(draft,instanceId);
@@ -1158,6 +1170,10 @@ export function phaseCreature(
 ): void {
   const found = findMinionOnBoard(draft, instanceId);
   if (!found) return;
+  if (found.minion.soulHarvestSpent) {
+    exileCreature(draft, found.minion.instanceId, events);
+    return;
+  }
   const {ownerId, minion, index} = found;
   const owner = draft.players[ownerId];
   owner.board[index] = null;
@@ -1266,6 +1282,14 @@ export function applySearingCenter(draft: GameState, minion: MinionInstance, eve
   }
 }
 
+/** A once-per-stay reward: moving back out of the flank does not remove it. */
+export function grantFirstFlankEntry(draft:GameState,minion:MinionInstance,events:GameEvent[]):void {
+  if (minion.flankVeteranGranted || !isFlankSlot(minion.slotIndex) || !findCardDef(minion.cardId)?.grantFlankVeteran) return;
+  minion.flankVeteranGranted=true;
+  if (!minion.keywords.includes('FIRST_STRIKE')) minion.keywords.push('FIRST_STRIKE');
+  buffCreature(draft,minion,1,0,false,undefined,events);
+}
+
 export function placeMinionInSlot(
   draft: GameState,
   ownerId: PlayerId,
@@ -1282,6 +1306,7 @@ export function placeMinionInSlot(
     tokenSource?: CardDefinition;
     royalRite?:'army'|'command'|'return';
     royalSource?:string;
+    soulHarvestSpent?:true;
     souls?:number;
   },
   events?: GameEvent[],
@@ -1311,6 +1336,7 @@ export function placeMinionInSlot(
   const minion: MinionInstance = {
     instanceId,
     ...(trainDue===undefined?{}:{grayTrainDueTurn:trainDue}),
+    ...(opts?.soulHarvestSpent && {soulHarvestSpent:true}),
     ...(isToken&&{createdToken:true}),
     cardId: cardDef.id,
     ...(opts?.coloredManaDiscount && {coloredManaDiscount: {...opts.coloredManaDiscount}}),
@@ -1335,7 +1361,7 @@ export function placeMinionInSlot(
     ...(wear ? {combatWear:{...wear}} : {}),
   };
 
-  if(edenBlocksCard(draft,ownerId,cardDef.id)) {recordPermanentExile(draft,ownerId,{instanceId,cardId:cardDef.id});return minion;}
+  if(edenBlocksCard(draft,ownerId,cardDef.id)) {recordPermanentExile(draft,ownerId,{instanceId,cardId:cardDef.id,soulHarvestSpent:opts?.soulHarvestSpent});return minion;}
   if(cardDef.id===SKELETON_KING_ID){
     minion.souls=opts?.souls??0;
     minion.royalReturns=player.kingReturns?.[instanceId]??0;
@@ -1369,6 +1395,7 @@ export function placeMinionInSlot(
   }
 
   applySearingCenter(draft, minion, events ?? []);
+  grantFirstFlankEntry(draft,minion,events ?? []);
   return minion;
 }
 
@@ -1806,8 +1833,10 @@ export function resolveEffects(
         break;
       }
       case 'SCHEDULE_TURN_EFFECTS':
+        if (effect.replaceSameCard) player.scheduledBlueEffects = player.scheduledBlueEffects?.filter(entry => entry.cardId !== cardDef.id);
         (player.scheduledBlueEffects ??= []).push({
           turns:effect.turns, cardId:cardDef.id, sourceInstanceId, effects:[...effect.effects],
+          ...(effect.repeatOnOwnerTurns && {ownerOnly:true}),
           ...(effect.onceOn && {
             dueTurn: draft.turnNumber + effect.turns, ownerOnly: effect.onceOn === 'NEXT_OWNER_TURN',
           }),
@@ -2207,6 +2236,12 @@ export function resolveEffects(
         break;
       }
 
+      case 'ARMOR_PER_FULL_HEALTH_ALLY': {
+        const count = getBoardMinions(player).filter(minion => minion.health > 0 && minion.health >= minion.maxHealth).length;
+        gainArmor(draft, sourcePlayerId, {kind:'HERO',playerId:sourcePlayerId}, count * effect.armor, events);
+        break;
+      }
+
       case 'OCTOPUS_GRAPPLE': {
         const source = findMinionOnBoard(draft, sourceInstanceId)?.minion;
         const target = source && getOctopusGrappleTarget(draft, source);
@@ -2270,6 +2305,25 @@ export function resolveEffects(
         break;
       }
 
+      case 'MARK_END_TURN_DEATH': {
+        const found=target?.kind==='MINION' ? findMinionOnBoard(draft,target.instanceId) : undefined;
+        if (found?.ownerId===sourcePlayerId) found.minion.purpleGrinDeathTurn=draft.turnNumber;
+        break;
+      }
+      case 'RANDOM_COMMON_CREATURES_TO_GRAVE': {
+        const candidates=getCollectibleCards().filter(def=>def.type==='CREATURE'&&def.rarity==='COMMON');
+        const number=nextInt(draft.rngState,effect.max-effect.min+1);
+        draft.rngState=number.nextState;
+        const count=Math.min(candidates.length,number.value+effect.min);
+        // Sample distinct definitions; no copied instance ids or grave entry rewards.
+        for (let n=0; n<count; n++) {
+          const pick=nextInt(draft.rngState,candidates.length);
+          draft.rngState=pick.nextState;
+          const [chosen]=candidates.splice(pick.value,1);
+          addCardToGraveyard(draft,sourcePlayerId,{cardId:chosen.id,instanceId:allocInstanceId(draft)},events,false);
+        }
+        break;
+      }
       case 'ADD_GENERATED_CARD_TO_GRAVEYARD': {
         if (!findCardDef(effect.cardId)) break;
         for (let n=0;n<effect.count;n++) {
@@ -2760,6 +2814,86 @@ export function resolveEffects(
           [{type:'TAKE_NAMED_CARDS',cardId:card.cardId,count:1,fromDeck:true}]);
         break;
       }
+      case 'UNTAP_CHOSEN_FIELD': {
+        const field=selectedSide && draft.players[selectedSide].field;
+        if (field?.tapped && selectedSide) {
+          field.tapped=false;
+          events.push({id:allocEventId(draft),type:'FIELD_UNTAPPED',ownerId:selectedSide,instanceId:field.instanceId,sourceCardId:cardDef.id});
+        }
+        break;
+      }
+      case 'ADD_WILD_FOOD': {
+        for (let i=0;i<effect.count;i++) {
+          const roll=nextInt(draft.rngState,WILD_FOOD_IDS.length);
+          draft.rngState=roll.nextState;
+          player.hand.push({cardId:WILD_FOOD_IDS[roll.value],instanceId:allocInstanceId(draft)});
+        }
+        break;
+      }
+      case 'SHUFFLE_GREEN_GATHERING': {
+        const mono=getCollectibleCards().filter(def=>def.type==='CREATURE' && def.color==='GREEN' &&
+          (def.manaCost.colored.GREEN ?? 0)>0 && !def.manaCost.generic && Object.keys(def.manaCost.colored).length===1);
+        for (const rarity of ['COMMON','RARE','EPIC'] as const) {
+          const pool=mono.filter(def=>def.rarity===rarity);
+          const count=Math.min(4,pool.length);
+          for (let n=0;n<count;n++) {
+            const pick=nextInt(draft.rngState,pool.length);
+            draft.rngState=pick.nextState;
+            const [card]=pool.splice(pick.value,1);
+            player.deck.push({cardId:card.id,instanceId:allocInstanceId(draft)});
+          }
+        }
+        const shuffled=shuffleWithRng(player.deck,draft.rngState);
+        draft.rngState=shuffled.nextState; player.deck=shuffled.items;
+        player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        break;
+      }
+      case 'DISCOUNT_RANDOM_HAND_COLOR': {
+        const {color}=effect;
+        const choices=player.hand.filter(card=>{
+          const def=findCardDef(card.cardId);
+          return def && !card.fixedManaPip && (withInstanceManaCost(def,card,draft,sourcePlayerId).manaCost.colored[color]??0)>0;
+        });
+        for (let i=0;i<effect.count&&choices.length;i++){
+          const roll=nextInt(draft.rngState,choices.length);
+          draft.rngState=roll.nextState;
+          const [card]=choices.splice(roll.value,1);
+          card.coloredManaDiscount={...card.coloredManaDiscount,[color]:(card.coloredManaDiscount?.[color]??0)+effect.amount};
+        }
+        break;
+      }
+      case 'RETURN_NAMED_GRAVE_TO_HAND': {
+        const selected=player.graveyard.filter(card=>card.cardId===effect.cardId &&
+          (card.graveyardOriginalOwnerId??sourcePlayerId)===sourcePlayerId).slice(0,effect.count);
+        if (!selected.length) break;
+        const ids=new Set(selected.map(card=>card.instanceId));
+        player.graveyard=player.graveyard.filter(card=>!ids.has(card.instanceId));
+        player.hand.push(...selected);
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,count:player.graveyard.length,removedCardIds:selected.map(card=>card.cardId)});
+        break;
+      }
+      case 'TAX_OWN_GRAVE_CREATURES': {
+        for (const card of player.graveyard) if (findCardDef(card.cardId)?.type==='CREATURE') {
+          // Signed per-instance adjustment follows existing zone transitions and nets against discounts.
+          card.coloredManaDiscount={...card.coloredManaDiscount,BLACK:(card.coloredManaDiscount?.BLACK??0)-effect.amount};
+        }
+        break;
+      }
+      case 'SHUFFLE_RANDOM_FOODS': {
+        const food = WILD_FOOD_IDS;
+        const count = 1 + player.graveyard.filter(card => card.cardId === effect.perGraveCardId).length;
+        for (let i = 0; i < count; i++) {
+          const roll = nextInt(draft.rngState, food.length);
+          draft.rngState = roll.nextState;
+          player.deck.push({cardId:food[roll.value],instanceId:allocInstanceId(draft)});
+        }
+        const shuffled = shuffleWithRng(player.deck,draft.rngState);
+        player.deck = shuffled.items;
+        draft.rngState = shuffled.nextState;
+        player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
+        break;
+      }
+
       case 'SHUFFLE_GENERATED_INTO_DECK': {
         if (!findCardDef(effect.cardId) || effect.count <= 0) break;
         for (let i=0; i<effect.count; i++) player.deck.push({cardId:effect.cardId,instanceId:allocInstanceId(draft)});
@@ -2997,9 +3131,35 @@ export function resolveEffects(
         break;
       }
 
+      case 'DRAW_MATCHING_DECK': {
+        for (let n=0; n<effect.count; n++) {
+          const indices=player.deck.flatMap((card,index)=>{
+            const def=findCardDef(card.cardId);
+            return def && !def.autoCastOnDraw && !edenBlocksCard(draft,sourcePlayerId,card.cardId)
+              && effect.cardTypes.includes(def.type) && def.cost<=effect.maxCost
+              && (!effect.color || (def.manaCost.colored[effect.color] ?? 0)>0) ? [index] : [];
+          });
+          if (!indices.length) break;
+          let pick=0;
+          if (effect.random) {
+            const roll=nextInt(draft.rngState,indices.length);
+            draft.rngState=roll.nextState;
+            pick=roll.value;
+          }
+          const card=player.deck[indices[pick]];
+          if (effect.discount && (withInstanceManaCost(getCardDef(card.cardId),card,draft,sourcePlayerId).manaCost.colored[effect.discount.color]??0)>0) {
+            const {color,amount}=effect.discount;
+            card.coloredManaDiscount={...card.coloredManaDiscount,[color]:(card.coloredManaDiscount?.[color]??0)+amount};
+          }
+          drawCards(draft,sourcePlayerId,1,events,indices[pick]);
+          player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        }
+        break;
+      }
       case 'DRAW_CARDS': {
+        if (effect.minMaxMana && player.maxManaPool[effect.minMaxMana.color] < effect.minMaxMana.amount) break;
         if (effect.minGraveResource && player.resources[effect.minGraveResource.color] < effect.minGraveResource.amount) break;
-        drawCards(draft, sourcePlayerId, effect.count, events);
+        drawCards(draft, sourcePlayerId, effect.count, events, effect.fromBottom ? 'BOTTOM' : 0);
         break;
       }
 
@@ -3141,7 +3301,17 @@ export function resolveEffects(
 
       case 'SUMMON_TOKEN': {
         if (effect.ifAnyCreatureDiedThisTurn && ![player,enemy].some(p=>p.lastCreatureDeathTurn === draft.turnNumber)) break;
-        const count=effect.scaleByFriendlyBoard?Math.min(effect.count,getBoardMinions(player).length):effect.count;
+        const count=effect.scaleByFriendlyBoard?Math.min(effect.count,getBoardMinions(player).length):
+          effect.count+(effect.plusPerOwnGraveCopy ? player.graveyard.filter(c=>c.cardId===cardDef.id).length : 0);
+        if (effect.buffSameCardIfNoSlot && chooseFreeBoardSlot(player) === undefined) {
+          const options = getBoardMinions(player).filter(minion => minion.cardId === effect.tokenCardId && minion.health > 0);
+          if (options.length) {
+            const roll = nextInt(draft.rngState, options.length);
+            draft.rngState = roll.nextState;
+            buffCreature(draft,options[roll.value],1,1,false,undefined,events);
+          }
+          break;
+        }
         const tokenDef = getCardDef(effect.tokenCardId);
         const summoner = findMinionOnBoard(draft, sourceInstanceId);
         let preferredSlot =
@@ -3423,6 +3593,10 @@ export function resolveEffects(
         if (target?.kind !== 'MINION') break;
         const found = findMinionOnBoard(draft, target.instanceId);
         if (!found) break;
+        if (found.minion.soulHarvestSpent) {
+          exileCreature(draft, found.minion.instanceId, events);
+          break;
+        }
         const {ownerId, minion, index} = found;
         const owner = draft.players[ownerId];
         owner.board[index] = null;
@@ -3454,11 +3628,13 @@ export function resolveEffects(
           other.slotIndex=found.index;
           events.push({id:allocEventId(draft),type:'CREATURE_MOVED',ownerId:found.ownerId,instanceId:other.instanceId,cardId:other.cardId,fromSlot:selectedSlot,toSlot:found.index});
           applySearingCenter(draft,other,events);
+          grantFirstFlankEntry(draft,other,events);
         }
         events.push({id: allocEventId(draft), type: 'CREATURE_MOVED', ownerId: found.ownerId,
           instanceId: found.minion.instanceId, cardId: found.minion.cardId,
           fromSlot: found.index, toSlot: selectedSlot});
         applySearingCenter(draft, found.minion, events);
+        grantFirstFlankEntry(draft,found.minion,events);
         gainArmor(draft, sourcePlayerId, target, effect.armor, events);
         break;
       }
@@ -3647,6 +3823,18 @@ export function resolveEffects(
           effect.color === 'PRIMARY'
             ? (player.deckColors[0] ?? player.hero.color)
             : effect.color;
+        if (effect.refreshUntilTurnEnd || effect.temporaryUntilTurnEnd) {
+          const cap = effect.refreshUntilTurnEnd ? player.maxManaPool[targetColor] : MAX_MANA_PER_COLOR;
+          const gained = Math.max(0, Math.min(effect.amount, cap - player.manaPool[targetColor]));
+          if (gained) {
+            player.manaPool[targetColor] += gained;
+            // The existing turn-only color pool is debited as spent, then expires at cleanup.
+            player.edenTemporaryMana = {...player.edenTemporaryMana,
+              [targetColor]:(player.edenTemporaryMana?.[targetColor] ?? 0) + gained};
+          }
+          emitManaUpdated(draft,sourcePlayerId,events);
+          break;
+        }
         player.manaPool[targetColor] = Math.min(
           MAX_MANA_PER_COLOR,
           player.manaPool[targetColor] + effect.amount,
@@ -3680,7 +3868,8 @@ export function resolveEffects(
       }
 
       case 'RANDOM_ENEMY_CREATURE_DAMAGE': {
-        const candidates = getBoardMinions(enemy).filter(minion => getEffectiveCreatureStats(draft, minion).health > 0);
+        const candidates = getBoardMinions(enemy).filter(minion => getEffectiveCreatureStats(draft,minion).health > 0 &&
+          (effect.requiredStatus === undefined || minion.statuses[effect.requiredStatus] > 0));
         for (let i = 0; i < effect.count && candidates.length > 0; i++) {
           const roll = nextInt(draft.rngState, candidates.length);
           draft.rngState = roll.nextState;
@@ -4151,7 +4340,7 @@ export function resolveDeaths(
           (draft.timeOfDay === 'DAY' && findCardDef(minion.cardId)?.diesInDaylight === true)
         ) {
           const suppressFinal = suppressFinalTriggers?.has(minion.instanceId) ?? false;
-          const replacementId = suppressFinal || minion.royalExile ? undefined : findCardDef(minion.cardId)?.deathTransformCardId;
+          const replacementId = suppressFinal || minion.royalExile || minion.soulHarvestSpent ? undefined : findCardDef(minion.cardId)?.deathTransformCardId;
           const replacement = replacementId ? findCardDef(replacementId) : undefined;
           deadList.push({ownerId, slotIndex, minion, attackAtDeath:effective.attack,
             ...(replacement?.type === 'CREATURE' && {replacement}),
@@ -4168,6 +4357,11 @@ export function resolveDeaths(
     const previousDeaths = draft.recentCreatureDeaths?.turn === draft.turnNumber ? draft.recentCreatureDeaths.cardIds : [];
     draft.recentCreatureDeaths = {turn:draft.turnNumber,cardIds:[...previousDeaths,...deadList.map(({minion})=>minion.cardId)]};
     const deaths = { player: 0, ai: 0 };
+    const graveDeaths = { player: 0, ai: 0 };
+    const priorGraveLengths = {
+      player: draft.players.player.graveyard.length,
+      ai: draft.players.ai.graveyard.length,
+    };
 
     for (const { ownerId, slotIndex, minion, replacement } of deadList) {
       const player = draft.players[ownerId];
@@ -4186,7 +4380,7 @@ export function resolveDeaths(
           harvestedBy.push(m.instanceId);
         }
       }
-      const waiting=minion.cardId===SKELETON_KING_ID&&!minion.royalExile&&
+      const waiting=minion.cardId===SKELETON_KING_ID&&!minion.royalExile&&!minion.soulHarvestSpent&&
         !suppressFinalTriggers?.has(minion.instanceId)&&(minion.souls??0)>=3&&
         (player.kingReturns?.[minion.instanceId]??0)<3;
       events.push({
@@ -4210,7 +4404,7 @@ export function resolveDeaths(
         (player.returningKings??=[]).push({instanceId:minion.instanceId,slot:slotIndex,souls:minion.souls!-3,token:minion.createdToken});
         events.push({id:allocEventId(draft),type:'FINAL_TRIGGER_FIRED',playerId:ownerId,
           sourceInstanceId:minion.instanceId,cardId:minion.cardId});
-      }else if(minion.royalExile){
+      }else if(minion.royalExile || minion.soulHarvestSpent){
         recordExiledBoardCard(draft,minion);
         events.push({id:allocEventId(draft),type:'CREATURE_LEFT_BOARD',ownerId,instanceId:minion.instanceId,
           cardId:minion.cardId,destination:'EXILE'});
@@ -4229,7 +4423,16 @@ export function resolveDeaths(
           (def.collectible || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
           draft.players[opponentId].graveyardFogActive ? opponentId : ownerId,
         );
+        graveDeaths[ownerId] += 1;
       }
+    }
+    const threshold = soulHarvestThreshold(findCardDefView);
+    for (const ownerId of ['player', 'ai'] as const) {
+      if (!graveDeaths[ownerId]) continue;
+      const owner = draft.players[ownerId];
+      owner.graveyard = awardSoulsForCreatureDeaths(
+        owner.graveyard, priorGraveLengths[ownerId], ownerId, graveDeaths[ownerId], threshold,
+      );
     }
 
     // Reserve the dead creature's own slot before incidental death summons can
@@ -4522,6 +4725,7 @@ export function putPhasedCreatureBack(
     health: returning.health,
   });
   applySearingCenter(draft, returning, events);
+  grantFirstFlankEntry(draft,returning,events);
 }
 
 /** Process the phasing countdown only at the selected owner-turn boundary. */
@@ -4605,8 +4809,8 @@ function resolveScheduledBlueEffects(draft: GameState, events: GameEvent[], befo
     const due = owner.scheduledBlueEffects?.filter(entry =>
       (!deadlinesOnly || (entry.dueTurn !== undefined && !entry.ownerOnly)) &&
       entry.effects.some(effect => effect.type === 'REVERSE_RAIN_TICK') === beforeStatusExpiry &&
-      (entry.dueTurn === undefined ||
-        (entry.dueTurn <= draft.turnNumber && (!entry.ownerOnly || ownerId === draft.activePlayer)))) ?? [];
+      (!entry.ownerOnly || ownerId === draft.activePlayer) &&
+      (entry.dueTurn === undefined || entry.dueTurn <= draft.turnNumber)) ?? [];
     if (!due.length) continue;
     owner.scheduledBlueEffects = owner.scheduledBlueEffects?.filter(entry => !due.includes(entry)) ?? [];
     for (const entry of due) {

@@ -113,6 +113,7 @@ export const GameBoard: React.FC = () => {
   const cancelXPicker = useGameStore((s) => s.cancelXPicker);
   const openGraveyard = useGameStore((s) => s.openGraveyard);
   const closeGraveyard = useGameStore((s) => s.closeGraveyard);
+  const castSoulHarvest = useGameStore((s) => s.castSoulHarvest);
   const sendEmote = useGameStore((s) => s.sendEmote);
   const enterCombat = useGameStore((s) => s.enterCombat);
   const attackWithAll = useGameStore((s) => s.attackWithAll);
@@ -1508,8 +1509,9 @@ export const GameBoard: React.FC = () => {
 
       <GraveyardModal
         playerId={graveyardModalPlayer}
-        gameState={state}
+        gameState={gameState ?? state}
         onClose={closeGraveyard}
+        onSoulHarvest={isAnimating ? undefined : castSoulHarvest}
       />
 
       {gameState?.phase === 'PLAYING' && gameState.pendingBoardKeepChoice &&

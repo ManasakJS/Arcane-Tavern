@@ -1,3 +1,4 @@
+import { canCastSoulHarvest } from './validation';
 import {timeAct,timeCastModeOkay,timeId,timeNoteAction,timeTick,timeTurnEnd} from './grayTimeWave';
 import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
 import {recordPermanentExile} from './grayTimeline';
@@ -39,6 +40,7 @@ import {
   allocInstanceId,
   applyDamage,
   applySearingCenter,
+  grantFirstFlankEntry,
   applyStatus,
   buffCreature,
   bounceCreature,
@@ -516,7 +518,9 @@ function handlePlayCard(
   if(overheat!==undefined&&typeof overheat!=='boolean'&&overheat!=='FLAME')throw new Error('Invalid Overheat choice');
   if(overheat&&(!overheatCost||(overheat==='FLAME'?caster.resources.RED<overheatCost:caster.hero.hp<=overheatCost)))
     throw new Error(overheat==='FLAME'?'Cannot pay Overheat Flame':'Cannot pay Overheat HP');
-  const cardDef = withInstanceManaCost(baseCardDef, cardInHand, state, action.playerId,action.emberGraveIds?.length??0);
+  const pricedDef = withInstanceManaCost(baseCardDef, cardInHand, state, action.playerId,action.emberGraveIds?.length??0);
+  const harvestEffects = cardInHand.soulHarvestSpent ? baseCardDef.soulHarvestEffects : undefined;
+  const cardDef = harvestEffects ? {...pricedDef, effects:harvestEffects} : pricedDef;
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
   if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
@@ -530,7 +534,7 @@ function handlePlayCard(
   if (cardDef.boardSlotPair) {
     const pair = action.boardSlotPair;
     if (!pair || action.target !== undefined || action.targets !== undefined || requestedSlot !== undefined ||
-        !getBoardSlotPairOptions(action.playerId, cardDef.boardSlotPair).some(
+        !getBoardSlotPairOptions(action.playerId, cardDef.boardSlotPair, state).some(
           (legal) => pair.side === legal.side && pair.startIndex === legal.startIndex,
         )) throw new Error('Choose a legal pair of board slots');
   } else if (action.boardSlotPair !== undefined) {
@@ -737,6 +741,9 @@ function handlePlayCard(
       }
       return destroyed;
     }
+    if (multi?.sacrificeAllSelected && effectiveTargets) {
+      resolveDeaths(draft, events, new Set(effectiveTargets.map(ref=>ref.instanceId)));
+    }
     const eachEffects = cardDef.boardSlotPair?.effects ?? (effectiveTargets?.length === 1 ? multi?.singleEffects ?? multi?.effects : multi?.effects);
     for (const target of eachEffects?.length ? effectiveTargets ?? [] : []) {
       const selectedDeaths = resolveEffects(
@@ -835,13 +842,13 @@ function handlePlayCard(
         : cardDef.id===EVANGELINE && draft.timeOfDay==='DAY' ? getCardDef(EVANGELINE_DAY) : cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip },
+      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip, soulHarvestSpent:playedCard.soulHarvestSpent },
       events,
     );
 
     if (playedCard.activatedUseCount !== undefined) minion.activatedUseCount = playedCard.activatedUseCount;
 
-    const hasEtbEffects = cardDef.keywords.includes('ETB') &&
+    const hasEtbEffects = (cardDef.keywords.includes('ETB') || harvestEffects !== undefined) &&
       (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined);
     const canResolveTargetedEtb =
       cardDef.targetRequirement === 'NONE' ||
@@ -915,7 +922,9 @@ function handlePlayCard(
 
     if(cardDef.id!=='dec13-midas-019')destroyMarked = resolvePlayedEffects(playedCard.instanceId);
 
-    if(cardDef.id==='dec13-midas-024'){
+    if (playedCard.soulHarvestSpent) {
+      recordPermanentExile(draft, action.playerId, playedCard);
+    } else if(cardDef.id==='dec13-midas-024'){
       tradeMidasCard(draft,action.playerId,playedCard);
     }else if((cardDef.id==='dec13-midas-022'||cardDef.id==='dec13-midas-023')&&draft.pendingBoardKeepChoice){
       draft.pendingBoardKeepChoice.midasPaidCard=playedCard;
@@ -947,6 +956,29 @@ function handlePlayCard(
   }
 
   return { state: draft, events };
+}
+
+/** Use the ordinary cast pipeline for timing, costs, and the chosen slot. */
+function handleCastSoulHarvest(
+  state: GameState, action: Extract<GameAction, { type:'CAST_SOUL_HARVEST' }>,
+): {state:GameState; events:GameEvent[]} {
+  const slot = action.slotIndex;
+  if (!canCastSoulHarvest(state, action.playerId, action.instanceId, slot)) {
+    throw new Error('Soul Harvest cannot be cast from this zone, timing, or cost');
+  }
+  const owner = state.players[action.playerId];
+  const index = owner.graveyard.findIndex(card => card.instanceId === action.instanceId);
+  const card = owner.graveyard[index]!;
+  const draft = cloneGameState(state);
+  const player = draft.players[action.playerId];
+  player.graveyard.splice(index, 1);
+  const cleanCard: CardInstance = { instanceId:card.instanceId, cardId:card.cardId, soulHarvestSpent:true,
+    ...(card.createdToken && {createdToken:true}) };
+  player.hand.push(cleanCard);
+  const removed: GameEvent = {id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,
+    count:player.graveyard.length,removedCardIds:[card.cardId]};
+  const result = handlePlayCard(draft,{type:'PLAY_CARD',playerId:action.playerId,instanceId:action.instanceId,slotIndex:slot});
+  return {state:result.state, events:[removed,...result.events]};
 }
 
 function handleActivateAbility(
@@ -1586,6 +1618,7 @@ function handleResolveBoardKeepChoice(
       events.push({id:allocEventId(draft),type:'CREATURE_MOVED',ownerId:owner,instanceId:found.minion.instanceId,
         cardId:found.minion.cardId,fromSlot:found.index,toSlot:slot});
       applySearingCenter(draft,found.minion,events);
+      grantFirstFlankEntry(draft,found.minion,events);
       if (!pending.midasSecondMove) draft.pendingBoardKeepChoice={...pending,midasSecondMove:true};
     }
     draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
@@ -1991,6 +2024,8 @@ function dispatchCoreAction(
       return handlePickTurnMana(state, action);
     case 'PLAY_CARD':
       return handlePlayCard(state, action);
+    case 'CAST_SOUL_HARVEST':
+      return handleCastSoulHarvest(state, action);
     case 'ACTIVATE_ABILITY':
       return handleActivateAbility(state, action);
     case 'USE_GRAVEYARD_RESOURCE':

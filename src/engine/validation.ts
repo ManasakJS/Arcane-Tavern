@@ -1,3 +1,4 @@
+import { getSoulHarvestProgress, soulHarvestThreshold } from './soulHarvest';
 import {TIME_DRAGON,timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,emberAbilityFlame,emberId,getEmberSpiritFuel} from './redEmber';
 import {edenHandCandidates,edenId} from './whiteEden';
@@ -226,6 +227,7 @@ function checkCreatureTargetFilter(
   if (filter.hasActivatedAbility && !findCardDef(minion.cardId)?.activatedAbility) return 'เป้าหมายต้องมีความสามารถแบบกดใช้';
   if (filter.flank && !isFlankSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่องริม';
   if (filter.center && !isCenterSlot(minion.slotIndex)) return 'เป้าหมายต้องอยู่ช่อง Center';
+  if (filter.tappedOrAttacking && !minion.tapped && !(state.turnStep === 'COMBAT_TRICKS' && state.combat?.attackers.includes(minion.instanceId))) return 'เป้าหมายต้องเหนื่อยล้าหรือกำลังโจมตี';
   if (filter.tapped && !minion.tapped) return 'เป้าหมายต้องเหนื่อยล้า';
   if (filter.requiredKeyword && !stats.keywords.includes(filter.requiredKeyword)) {
     return `เป้าหมายต้องมี ${filter.requiredKeyword}`;
@@ -504,7 +506,9 @@ export function getMultiCreatureSelections(
   return groups;
 }
 
-export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<CardDefinition['boardSlotPair']>): BoardSlotPair[] {
+export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<CardDefinition['boardSlotPair']>, state?: GameState): BoardSlotPair[] {
+  if (rule.scope === 'TAPPED_FIELD') return ([playerId,getOpponentId(playerId)] as const).flatMap(side =>
+    state?.players[side].field?.tapped ? [{side,startIndex:0}] : []);
   if (rule.scope==='FRIENDLY_SINGLE'||rule.scope==='ANY_SINGLE') {
     const rows=rule.scope==='FRIENDLY_SINGLE'?[playerId]:[playerId,getOpponentId(playerId)];
     return rows.flatMap(side=>Array.from({length:MAX_CREATURE_SLOTS},(_,startIndex)=>({side,startIndex})));
@@ -521,11 +525,27 @@ export function getBoardSlotPairOptions(playerId: PlayerId, rule: NonNullable<Ca
 }
 
 export function getBoardSlotPairTargets(state: GameState, pair: BoardSlotPair, rule?: CardDefinition['boardSlotPair']): SelectedCreatureRef[] {
+  if (rule?.scope === 'TAPPED_FIELD') return [];
   const rows: PlayerId[] = pair.side === 'BOTH' ? ['player', 'ai'] : [pair.side];
   return rows.flatMap((side) =>
     state.players[side].board.slice(pair.startIndex, pair.startIndex + (rule?.scope === 'ENEMY_CENTER_OR_FLANK' || rule?.scope.endsWith('_SINGLE') ? 1 : 2))
       .flatMap((minion) => minion ? [{ kind: 'MINION' as const, instanceId: minion.instanceId }] : []),
   );
+}
+
+export function canCastSoulHarvest(state: GameState, playerId: PlayerId, instanceId: string, slotIndex?: number) {
+  const player = state.players[playerId];
+  const card = player.graveyard.find(entry => entry.instanceId === instanceId);
+  if (!card || card.soulHarvestSpent || (card.graveyardOriginalOwnerId ?? playerId) !== playerId) return false;
+  const def = findCardDef(card.cardId);
+  if (!def || !getSoulHarvestProgress(card, soulHarvestThreshold(findCardDef))?.ready ||
+      (def.type !== 'CREATURE' && def.type !== 'SORCERY') || def.targetRequirement !== 'NONE' ||
+      def.manaCost.hasX || def.multiCreatureTargets || def.boardSlotPair) return false;
+  if (slotIndex !== undefined &&
+      (!Number.isInteger(slotIndex) || def.type !== 'CREATURE' || player.board[slotIndex] !== null)) return false;
+  return canPlayCard({...state, players:{...state.players, [playerId]:{...player,
+    hand:[...player.hand,{instanceId,cardId:card.cardId,soulHarvestSpent:true}],
+  }}}, playerId, instanceId, undefined, slotIndex).valid;
 }
 
 export function canPlayCard(
@@ -580,6 +600,8 @@ export function canPlayCard(
   if(cardDef.id.startsWith('dec12-gray-') && (cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
     return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
 
+  if (cardDef.boardSlotPair?.scope === 'TAPPED_FIELD' && !getBoardSlotPairOptions(playerId,cardDef.boardSlotPair,state).length)
+    return {valid:false,reason:'ไม่มี Field ที่ Tap อยู่',requiresTarget:false};
   if (cardDef.requiresAvailableMana && player.manaPool[cardDef.requiresAvailableMana.color] < cardDef.requiresAvailableMana.amount) {
     return { valid:false, reason:'Not enough available mana', requiresTarget:false };
   }
@@ -629,7 +651,7 @@ export function canPlayCard(
     (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2');
 
   const isInstantPriorityWindow =
-    cardDef.type === 'INSTANT' &&
+    (cardDef.type === 'INSTANT' || cardDef.alsoCombatTricks === true) &&
     state.turnStep === 'COMBAT_TRICKS' &&
     state.combat !== null &&
     state.combat.priorityPlayer === playerId;
@@ -773,6 +795,10 @@ export function getValidAbilityTargets(state:GameState, playerId:PlayerId, abili
     (!tofu||target.kind==='MINION'&&findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId??'')?.name.includes('เต้าหู้')===true)&&
     (!forge||target.kind==='MINION'&&(()=>{const m=findMinionByInstanceId(state,target.instanceId);return !!m&&!state.players[playerId].emberForgedIds?.includes(m.instanceId)&&findCardDef(m.cardId)?.colors.includes('RED')===true;})())&&
     (!police||target.kind==='MINION'&&hasKeyword(findMinionByInstanceId(state,target.instanceId)!,'FLYING',state))&&
+    (!ability.targetFilter || target.kind === 'MINION' && (() => {
+      const minion=findMinionByInstanceId(state,target.instanceId);
+      return !!minion && checkCreatureTargetFilter(state,minion,ability.targetFilter) === null;
+    })()) &&
     checkDestroyCaps(state,ability.effects,target) === null &&
     (!ability.maxTargetRarity || (target.kind==='MINION' &&
       RARITY_RANK[findCardDef(findMinionByInstanceId(state,target.instanceId)?.cardId ?? '')?.rarity ?? 'LEGENDARY']<=RARITY_RANK[ability.maxTargetRarity])) &&

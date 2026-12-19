@@ -1,0 +1,432 @@
+[
+  {
+    "id": "ccr-yellow-050",
+    "name": "นักธนูป้อมปราการ",
+    "nameEn": "Fortress Archer",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Reach · สึกหรอ −0/−2 · Tap เทิร์นละครั้ง: ทำความเสียหาย 3 แก่ครีเชอร์ศัตรูที่มี Flying 1 ตัว",
+    "descriptionEn": "Reach. Wear −0/−2. Tap once per turn: deal 3 damage to an enemy with Flying.",
+    "keywords": [
+      "REACH"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -2
+    },
+    "activatedAbility": {
+      "id": "fortress-skyshot",
+      "name": "ยิงสกัดเวหา",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "ENEMY_MINION",
+      "targetFilter": {
+        "requiredKeyword": "FLYING"
+      },
+      "effects": [
+        {
+          "type": "DAMAGE",
+          "amount": 3
+        }
+      ],
+      "description": "Tap: ทำความเสียหาย 3 แก่ครีเชอร์ศัตรูที่มี Flying 1 ตัว"
+    },
+    "attack": 4,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-yellow-053",
+    "name": "ทหารม้าทะลวงแนวข้าง",
+    "nameEn": "Flankbreaker Cavalry",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "สึกหรอ −1/−1 · ครั้งแรกที่อยู่ช่อง Flank ได้ First Strike และ +1/+0 ถาวร",
+    "descriptionEn": "Wear −1/−1. The first time this is in a Flank slot, it gains First Strike and +1/+0 permanently.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "grantFlankVeteran": true,
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-yellow-064",
+    "name": "คำสั่งกองหนุน",
+    "nameEn": "Reserve Order",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-yel-soldier",
+        "count": 1,
+        "plusPerOwnGraveCopy": true
+      }
+    ],
+    "description": "เรียกทหาร 2/2 หนึ่งตัว และอีกหนึ่งตัวต่อคำสั่งกองหนุนแต่ละใบในสุสานเรา",
+    "descriptionEn": "Summon a 2/2 Soldier, plus one for each Reserve Order in your graveyard.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    }
+  },
+  {
+    "id": "ccr-yellow-106",
+    "name": "คำพิพากษาแห่งสนามรบ",
+    "nameEn": "Battlefield Verdict",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "DESTROY_MINION",
+        "maxRarity": "EPIC"
+      }
+    ],
+    "description": "ทำลายครีเชอร์ศัตรูที่ไม่ใช่ Legendary และกำลังเหนื่อยล้าหรือโจมตี ร่ายใน Combat Tricks ได้",
+    "descriptionEn": "Destroy a non-Legendary enemy creature that is tapped or attacking. May also be cast during Combat Tricks.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "iron",
+      "emblem": "shield",
+      "accentColor": "#e3b968",
+      "bgGradient": "linear-gradient(145deg,#141321,#513b26)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true,
+      "tappedOrAttacking": true
+    },
+    "alsoCombatTricks": true
+  },
+  {
+    "id": "ccr-blue-046",
+    "name": "สายน้ำนำพา",
+    "nameEn": "Guiding Current",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_MATCHING_DECK",
+        "count": 2,
+        "maxCost": 3,
+        "cardTypes": [
+          "CREATURE"
+        ],
+        "color": "BLUE",
+        "random": true
+      }
+    ],
+    "description": "สุ่มจั่วครีเชอร์ที่ใช้มานาฟ้าและมีค่าร่ายไม่เกิน 3 จากเด็คได้สูงสุด 2 ใบ",
+    "descriptionEn": "Draw up to 2 random creatures from your deck that use Blue mana and cost 3 or less.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    }
+  },
+  {
+    "id": "ccr-blue-072",
+    "name": "ลูกศิษย์อาร์เคน",
+    "nameEn": "Arcane Disciple",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_MATCHING_DECK",
+        "count": 1,
+        "maxCost": 3,
+        "cardTypes": [
+          "INSTANT",
+          "SORCERY"
+        ]
+      }
+    ],
+    "description": "ETB: จั่ว Instant หรือ Sorcery ค่าร่ายไม่เกิน 3 หนึ่งใบจากเด็ค",
+    "descriptionEn": "ETB: Draw an Instant or Sorcery with cost 3 or less from your deck.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-073",
+    "name": "วารีปรับตัว",
+    "nameEn": "Adaptive Waterform",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เทิร์นละครั้ง: จ่ายมานาฟ้า 2 เพื่อสลับ ATK กับ HP ปัจจุบันของตัวนี้",
+    "descriptionEn": "Once per turn: pay 2 Blue mana to swap this creature’s Attack and current HP.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "activatedAbility": {
+      "id": "waterform-swap",
+      "name": "สลับพลังวารี",
+      "cost": {
+        "colored": {
+          "BLUE": 2
+        },
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SWAP_ATK_HP"
+        }
+      ],
+      "description": "จ่ายมานาฟ้า 2: สลับ ATK กับ HP ของตัวนี้"
+    },
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-black-028",
+    "name": "ป้ายหลุมศพของคนตาย",
+    "nameEn": "Gravestone of the Fallen",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 3,
+        "health": 1
+      },
+      {
+        "type": "MARK_END_TURN_DEATH"
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +3/+1 จนจบเทิร์น แล้วตายเมื่อจบเทิร์นนี้",
+    "descriptionEn": "Give a friendly creature +3/+1 this turn. It dies at end of turn.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    }
+  },
+  {
+    "id": "ccr-black-044",
+    "name": "ฝังมั่ว",
+    "nameEn": "Graveyard Mix-Up",
+    "cost": 5,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RANDOM_COMMON_CREATURES_TO_GRAVE",
+        "min": 3,
+        "max": 5
+      }
+    ],
+    "description": "สุ่มสร้างครีเชอร์ Common ที่จัดเด็คได้ 3–5 ใบลงในสุสานเรา",
+    "descriptionEn": "Generate 3–5 random collectible Common creatures in your graveyard.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    }
+  },
+  {
+    "id": "ccr-black-075",
+    "name": "เตาเผาฝังลึก",
+    "nameEn": "Buried Crematory",
+    "cost": 3,
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "description": "สังเวยครีเชอร์ฝ่ายเรา 2 ตัว จากนั้นเพิ่ม Max Mana ม่วง 1 หน่วย",
+    "descriptionEn": "Sacrifice two friendly creatures, then gain 1 maximum Black mana.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "moon",
+      "accentColor": "#b183f2",
+      "bgGradient": "linear-gradient(145deg,#141321,#3a254c)"
+    },
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "sacrificeAllSelected": true,
+      "afterEffects": [
+        {
+          "type": "MODIFY_COLOR_MAX_MANA",
+          "color": "BLACK",
+          "amount": 1
+        }
+      ]
+    }
+  }
+]

@@ -180,7 +180,13 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     delete player.scheduledGrayManaTurns;
     delete player.scheduledGrayDragonClaws;
     delete player.exiledCards;
-    for(const card of player.graveyard) delete card.graveyardOriginalOwnerId;
+    for (const card of player.graveyard) {
+      const isOwnVisibleGrave = player === projected.players.player;
+      if (!isOwnVisibleGrave || (card.graveyardOriginalOwnerId !== undefined && card.graveyardOriginalOwnerId !== seat)) {
+        delete card.soulHarvestSouls;
+      }
+      delete card.graveyardOriginalOwnerId;
+    }
     for (const entry of player.phasedOut) {
       if (entry.grayTempoSecret) delete entry.grayTempoDueTurn;
     }
@@ -303,6 +309,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         keywords: [...event.keywords],
       };
 
+    case 'FIELD_UNTAPPED': return {...event,ownerId:mapPid(event.ownerId)};
     case 'FIELD_PLAYED':
       return {
         ...event,
