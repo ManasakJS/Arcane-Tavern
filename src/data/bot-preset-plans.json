@@ -31,7 +31,7 @@
       "dec11-blue-015",
       "dec11-blue-042"
     ],
-    "roster": "412c50a6"
+    "roster": "e615b757"
   },
   "black_deck": {
     "styles": [
@@ -70,7 +70,7 @@
       "dec13-green-009",
       "ccr-green-123"
     ],
-    "roster": "2eb7edc2"
+    "roster": "59150e1a"
   },
   "gray_deck": {
     "styles": [
@@ -104,12 +104,12 @@
       "guard"
     ],
     "keyCards": [
-      "dec11-blue-010",
       "glo-ctl-yel-05",
       "sanctum_armorer",
-      "ccr-blue-135"
+      "ccr-blue-135",
+      "dec11-blue-011"
     ],
-    "roster": "bb623e4a"
+    "roster": "157be4e9"
   },
   "pair_yellow_black": {
     "styles": [
@@ -169,7 +169,7 @@
       "dec11-blue-015",
       "ccr-blue-098"
     ],
-    "roster": "4d3bbfa1"
+    "roster": "912af9a1"
   },
   "pair_white_black": {
     "styles": [
@@ -179,10 +179,10 @@
     "keyCards": [
       "dec12-black-022",
       "dec11-white-018",
-      "ex-multi-006",
-      "dec12-black-010"
+      "dec12-black-010",
+      "ex-multi-026"
     ],
-    "roster": "a97d124a"
+    "roster": "bde4bc8e"
   },
   "pair_white_red": {
     "styles": [
@@ -230,7 +230,7 @@
       "dec11-blue-014",
       "dec12-black-017"
     ],
-    "roster": "bb701857"
+    "roster": "d2d89a34"
   },
   "pair_blue_red": {
     "styles": [
@@ -242,7 +242,7 @@
       "dec11-blue-053",
       "ex-red-014"
     ],
-    "roster": "594d8bb6"
+    "roster": "d051a2b0"
   },
   "pair_blue_green": {
     "styles": [
@@ -255,7 +255,7 @@
       "glo-clr-grn-02",
       "glo-grn-008"
     ],
-    "roster": "ccfcc621"
+    "roster": "fba2c857"
   },
   "pair_blue_gray": {
     "styles": [
@@ -268,7 +268,7 @@
       "ccr-blue-072",
       "dec11-blue-043"
     ],
-    "roster": "bdfed1d5"
+    "roster": "d8dbcbb5"
   },
   "br_bloodflame": {
     "styles": [
@@ -281,7 +281,7 @@
       "red-rework-flame-wizard",
       "dec12-black-046"
     ],
-    "roster": "48705623"
+    "roster": "710e6f17"
   },
   "pair_black_green": {
     "styles": [
@@ -300,11 +300,11 @@
       "guard"
     ],
     "keyCards": [
-      "ex-multi-013",
       "dec12-gray-008",
-      "temporal_return"
+      "temporal_return",
+      "ex-neutral-018"
     ],
-    "roster": "21e2ae9b"
+    "roster": "4c8170ed"
   },
   "rg_wildfire": {
     "styles": [
@@ -381,7 +381,7 @@
       "ancient_treant_wall",
       "ccr-yellow-075"
     ],
-    "roster": "2e3e0aea"
+    "roster": "e4cf1016"
   },
   "variant_blue_red_air": {
     "styles": [
@@ -391,10 +391,10 @@
     "keyCards": [
       "red-rework-fire-hawk",
       "ex-red-026",
-      "dec11-blue-010",
+      "dec11-blue-027",
       "dec11-blue-043"
     ],
-    "roster": "a0e280fa"
+    "roster": "acb3f45a"
   },
   "variant_white_black_lifedrain": {
     "styles": [
@@ -403,12 +403,12 @@
     ],
     "keyCards": [
       "dec12-black-052",
-      "ex-multi-006",
       "ex-multi-026",
       "dec11-white-007",
-      "dec12-black-007"
+      "dec12-black-017",
+      "dec12-black-056"
     ],
-    "roster": "1cce14c1"
+    "roster": "bbafba7c"
   },
   "variant_blue_codex": {
     "styles": [
@@ -421,7 +421,7 @@
       "dec11-blue-037",
       "dec11-blue-038"
     ],
-    "roster": "5f979369"
+    "roster": "894098e6"
   },
   "variant_blue_rebound": {
     "styles": [
@@ -430,11 +430,11 @@
     ],
     "keyCards": [
       "ccr-blue-071",
-      "dec11-blue-001",
+      "dec11-blue-027",
       "dec11-blue-032",
       "ccr-blue-033"
     ],
-    "roster": "96c22bb0"
+    "roster": "c91e54b8"
   },
   "variant_blue_waterblades": {
     "styles": [
@@ -445,11 +445,11 @@
       "dec11-blue-047",
       "dec11-blue-046",
       "dec11-blue-014",
-      "dec12-blue-022",
       "dec12-blue-023",
-      "dec11-blue-035"
+      "dec11-blue-035",
+      "ccr-blue-084"
     ],
-    "roster": "a7adc74d"
+    "roster": "f9c7bab8"
   },
   "variant_green_hydra": {
     "styles": [
@@ -472,11 +472,11 @@
     ],
     "keyCards": [
       "dec11-grn-king-hedgehog",
-      "glo-pdf-grn-canopy-veil",
       "stampede_rhino",
-      "ccr-green-149"
+      "ccr-green-149",
+      "glo-pdf-grn-thornlash"
     ],
-    "roster": "0b41db2f"
+    "roster": "5ba33e8b"
   },
   "variant_green_venom": {
     "styles": [
@@ -491,7 +491,7 @@
       "dec13-green-005",
       "dec13-green-022"
     ],
-    "roster": "6db9ea0e"
+    "roster": "3833ac4d"
   },
   "variant_red_forgedeath": {
     "styles": [
@@ -545,7 +545,7 @@
       "dec12-black-021",
       "dec12-black-042"
     ],
-    "roster": "ca96a488"
+    "roster": "c650526c"
   },
   "variant_gray_phasing": {
     "styles": [
@@ -571,7 +571,7 @@
       "ccr-blue-073",
       "dec13-frost-014"
     ],
-    "roster": "70f35ab1"
+    "roster": "3fd86c6b"
   },
   "variant_green_white_tall": {
     "styles": [
@@ -606,11 +606,11 @@
     ],
     "keyCards": [
       "dec11-blue-060",
-      "dec11-blue-010",
+      "dec11-blue-011",
       "dec11-blue-043",
       "ex-blue-016"
     ],
-    "roster": "5967520c"
+    "roster": "b10d83a0"
   },
   "variant_white_tofu": {
     "styles": [
@@ -671,7 +671,7 @@
       "dec11-white-028",
       "glo-dr-05"
     ],
-    "roster": "1ae19ea0"
+    "roster": "e13c101d"
   },
   "variant_white_forge_afterlight": {
     "styles": [
@@ -692,13 +692,13 @@
     ],
     "keyCards": [
       "dec12-black-044",
-      "dec12-black-050",
       "dec12-black-051",
       "dec12-black-052",
-      "dec12-black-074",
-      "dec12-black-086"
+      "dec12-black-086",
+      "dec13-purple-030",
+      "dec12-black-072"
     ],
-    "roster": "229e2842"
+    "roster": "c71c95f6"
   },
   "variant_black_ossuary": {
     "styles": [
@@ -713,7 +713,7 @@
       "dec12-black-036",
       "ccr-black-058"
     ],
-    "roster": "6a56f0f2"
+    "roster": "e989474d"
   },
   "variant_black_green_bloodtrail": {
     "styles": [
@@ -722,11 +722,11 @@
     ],
     "keyCards": [
       "glo-grn-002",
-      "dec12-black-045",
+      "dec12-black-080",
       "ccr-green-085",
       "ccr-green-149"
     ],
-    "roster": "54382bb3"
+    "roster": "496107d6"
   },
   "variant_blue_black_frozen_rites": {
     "styles": [
@@ -739,7 +739,7 @@
       "dec11-blue-014",
       "ccr-black-075"
     ],
-    "roster": "12c87a0a"
+    "roster": "480751f8"
   },
   "variant_yellow_black_skeletal_bastion": {
     "styles": [
@@ -753,7 +753,7 @@
       "dec12-black-022",
       "ccr-black-058"
     ],
-    "roster": "2892183b"
+    "roster": "d42978c5"
   },
   "variant_gray_clockbank": {
     "styles": [
@@ -792,7 +792,7 @@
       "dec12-gray-034",
       "ccr-black-075"
     ],
-    "roster": "6eeb8608"
+    "roster": "66748f7e"
   },
   "variant_yellow_muster": {
     "styles": [
@@ -829,13 +829,13 @@
     ],
     "keyCards": [
       "dec13-frost-009",
-      "dec13-frost-004",
-      "dec13-frost-005",
       "dec13-frost-020",
-      "dec13-frost-010",
+      "ccr-blue-124",
+      "ccr-blue-125",
+      "ccr-blue-089",
       "dec13-frost-016"
     ],
-    "roster": "b9714dc9"
+    "roster": "22b446b1"
   },
   "variant_black_pulse": {
     "styles": [
@@ -844,12 +844,12 @@
     ],
     "keyCards": [
       "dec13-purple-023",
-      "dec13-purple-034",
       "dec13-purple-035",
       "dec13-purple-018",
+      "ccr-black-019",
       "dec13-purple-020"
     ],
-    "roster": "bde1af1f"
+    "roster": "ac0a7914"
   },
   "variant_red_ignition": {
     "styles": [
@@ -921,11 +921,11 @@
       "dec13-eden-036",
       "dec11-white-062",
       "dec11-white-063",
-      "ex-multi-006",
+      "ex-multi-026",
       "dec12-black-017",
       "dec12-black-010"
     ],
-    "roster": "95ffa14e"
+    "roster": "339c7926"
   },
   "variant_black_green_wake": {
     "styles": [
@@ -941,7 +941,7 @@
       "dec12-black-066",
       "dec12-black-010"
     ],
-    "roster": "44fa927d"
+    "roster": "6ec40f7f"
   },
   "variant_black_red_brand": {
     "styles": [
@@ -952,11 +952,11 @@
       "red-rework-fire-scorpion",
       "red-rework-flame-wizard",
       "searing_ignition",
-      "ex-black-016",
+      "ex-neutral-024",
       "dec12-black-046",
       "dec12-black-017"
     ],
-    "roster": "52d67786"
+    "roster": "5652bc7f"
   },
   "variant_yellow_red_charge": {
     "styles": [
@@ -980,13 +980,13 @@
     ],
     "keyCards": [
       "dec13-green-003",
-      "dec13-frost-010",
       "dec13-frost-020",
-      "dec11-blue-010",
       "glo-pdf-grn-orangutan",
-      "dec11-blue-043"
+      "dec11-blue-043",
+      "dec12-blue-023",
+      "dec11-blue-011"
     ],
-    "roster": "fddba425"
+    "roster": "4dda3099"
   },
   "variant_white_gray_sky": {
     "styles": [

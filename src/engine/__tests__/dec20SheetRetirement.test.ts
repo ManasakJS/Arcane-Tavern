@@ -5,17 +5,20 @@ import botPlans from '../../data/bot-preset-plans.json';
 import { getAllCards, getAllDecks, getCardDef, getCollectibleCards } from '../cardRegistry';
 import { maxCopiesPerCard } from '../deckRules';
 import { createPveNpcMatch } from '../pveNpcMatches';
+import { createCardPractice } from '../cardPractice';
 import { validateDeckSubmission } from '../../../server/deckValidator';
 
-describe('Dec 20 web retirement', () => {
-  it('keeps old definitions readable but hides all 107 cards from the collection and pack catalogs', () => {
-    expect(new Set(retired).size).toBe(107);
+describe('Dec 20 web sheet retirement', () => {
+  it('keeps old definitions readable but hides all 158 entries from the collection and pack catalogs', () => {
+    expect(new Set(retired).size).toBe(158);
     const collection = new Set(getAllCards().filter(card => !card.retired).map(card => card.id));
     const packs = new Set(getCollectibleCards().map(card => card.id));
+    expect(retired.filter(id => getCardDef(id).collectible)).toHaveLength(145);
     for (const id of retired) {
       expect(getCardDef(id).retired, id).toBe(true);
       expect(collection.has(id), id).toBe(false);
       expect(packs.has(id), id).toBe(false);
+      expect(createCardPractice(id, 41), id).toBeNull();
     }
   });
 

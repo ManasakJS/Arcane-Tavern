@@ -4,8 +4,9 @@ import { getAllDecks, getCardDef } from '../cardRegistry';
 const decks = getAllDecks();
 const combos = {
   variant_blue_codex: ['dec11-blue-016', 'dec11-blue-043', 'dec11-blue-037', 'dec11-blue-038'],
-  variant_blue_rebound: ['ccr-blue-071', 'dec11-blue-001', 'dec11-blue-032'],
-  variant_blue_waterblades: ['dec11-blue-047', 'dec11-blue-046', 'dec11-blue-014', 'dec11-blue-035', 'dec12-blue-022', 'dec12-blue-023'],
+  variant_blue_rebound: ['ccr-blue-071', 'dec11-blue-027', 'dec11-blue-032'],
+  variant_blue_waterblades: ['dec11-blue-047', 'dec11-blue-046', 'dec11-blue-014', 'dec11-blue-035', 'ccr-blue-084', 'dec12-blue-023'],
+  variant_blue_fusion: ['ccr-blue-124', 'ccr-blue-133', 'ccr-blue-125', 'ccr-blue-132'],
   variant_green_hydra: ['dec11-grn-hydra-egg', 'dec11-grn-twinhead-hydra', 'dec13-green-012', 'glo-pdf-grn-hydra-onslaught'],
   variant_green_quills: ['stampede_rhino', 'ccr-green-149', 'dec11-grn-king-hedgehog'],
   variant_green_venom: ['venomfang_stalker', 'dec13-green-004'],
@@ -14,17 +15,17 @@ const combos = {
   variant_white_cleanse: ['dec11-white-019', 'dec11-white-006', 'dec11-white-030'],
   yellow_deck: ['golden_citadel_field', 'dec12-yellow-035'],
   variant_black_pestilence: ['dec12-black-042', 'dec12-black-012', 'dec12-black-024', 'dec12-black-022', 'dec12-black-014', 'dec12-black-021'],
-  variant_black_manor: ['dec12-black-044', 'dec12-black-050', 'dec12-black-051', 'dec12-black-052', 'dec12-black-074', 'dec12-black-086'],
+  variant_black_manor: ['dec12-black-044', 'dec13-purple-030', 'dec12-black-051', 'dec12-black-052', 'dec12-black-072', 'dec12-black-086'],
   variant_black_ossuary: ['dec12-black-002', 'dec12-black-009', 'dec12-black-020', 'ccr-black-058', 'dec12-black-031', 'dec12-black-036'],
-  variant_black_green_bloodtrail: ['glo-grn-002', 'dec12-black-045', 'ccr-green-085', 'ccr-green-149'],
+  variant_black_green_bloodtrail: ['glo-grn-002', 'dec12-black-080', 'ccr-green-085', 'ccr-green-149'],
   variant_blue_black_frozen_rites: ['dec11-blue-014', 'dec11-blue-015', 'ccr-black-075', 'dec12-black-022'],
   variant_yellow_black_skeletal_bastion: ['ex-multi-003', 'glo-yel-003', 'glo-ctl-yel-05', 'ccr-black-058', 'dec12-black-022'],
-  variant_white_black_lifedrain: ['dec12-black-052', 'ex-multi-006', 'ex-multi-026', 'dec11-white-007', 'dec12-black-007'],
+  variant_white_black_lifedrain: ['dec12-black-052', 'dec12-black-017', 'ex-multi-026', 'dec11-white-007', 'dec12-black-056'],
   variant_gray_phasing: ['ex-gray-014', 'dec12-gray-003', 'dec12-gray-008', 'dec12-gray-022', 'ex-gray-027'],
   variant_blue_green_bulwark: ['ancient_treant_wall', 'ccr-blue-073', 'dec11-blue-058'],
   variant_green_white_tall: ['ex-multi-023', 'glo-grn-029', 'stampede_rhino'],
   variant_yellow_white_walls: ['glo-ctl-yel-05', 'ex-white-006', 'dec11-white-039'],
-  variant_blue_gray_snowball: ['dec11-blue-060', 'dec11-blue-010', 'dec11-blue-043'],
+  variant_blue_gray_snowball: ['dec11-blue-060', 'dec11-blue-011', 'dec11-blue-043'],
 } as const;
 
 const counts = (ids: readonly string[]) => ids.reduce<Record<string, number>>((seen, id) => {
