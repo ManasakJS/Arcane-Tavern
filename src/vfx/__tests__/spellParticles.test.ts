@@ -1,3 +1,4 @@
+import sheetDec20Retired from '@/data/dec20-sheet-retired.json';
 import coreColorBatchTwentyTwo from '@/data/core-color-batch-twenty-two-cards.json';
 import coreColorBatchTwentyOne from '@/data/core-color-batch-twenty-one-cards.json';
 import coreColorBatchTwenty from '@/data/core-color-batch-twenty-cards.json';
@@ -59,7 +60,7 @@ const all=getAllCards().filter(c=>!c.retired&&!c.graveyardOnly&&['INSTANT','SORC
 const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef7134',accent:'#ffa863',core:'#ffe8cd',
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
- const removed = [...glojoRetired,...grayRetired,...greenRetired].map(getCardDef).filter(c=>['INSTANT','SORCERY'].includes(c.type)).length;
+ const removed = [...glojoRetired,...grayRetired,...greenRetired,...sheetDec20Retired].map(getCardDef).filter(c=>!c.graveyardOnly&&['INSTANT','SORCERY'].includes(c.type)).length;
  expect(all).toHaveLength(291-removed+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenWave,...frostWave,...whiteEdenCards,...emberCards,...timeCards,...soulHarvestCards,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].filter(c=>!('retired' in c && c.retired)&&!('graveyardOnly' in c && c.graveyardOnly)&&['INSTANT','SORCERY'].includes(c.type)).length);
  const forms=new Set<string>();
  for(const card of all){

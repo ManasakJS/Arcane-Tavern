@@ -3,12 +3,17 @@ import { findCardDef, getAllDecks, getCardDef } from './cardRegistry';
 import { placeMinionInSlot } from './effects';
 import { createMatch } from './reducer';
 import { MANA_COLOR_ORDER } from './mana';
-import type { GameState } from './types';
+import type { CardDefinition, GameState } from './types';
 
 /** Build a disposable local fixture, then use the regular reducer for every play. */
 export function createCardPractice(cardId: string, seed?: number): GameState | null {
   const card = findCardDef(cardId);
-  if (!card || card.retired) return null;
+  return card && !card.retired ? buildCardScenario(card, seed) : null;
+}
+
+/** Seed engine rule scenarios independently of Collection eligibility. */
+export function buildCardScenario(card: CardDefinition, seed?: number): GameState {
+  const cardId = card.id;
   const colors = card.colors.length ? card.colors : ['GRAY'] as const;
   const decks = getAllDecks();
   const home = decks.find(d => d.colors.includes(colors[0])) ?? decks[0];

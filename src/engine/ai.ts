@@ -2354,6 +2354,8 @@ function evaluateGraveyardResourceActions(
   for (const color of MANA_COLOR_ORDER) {
     const check = canUseGraveyardResource(state, 'ai', color);
     if (!check.valid) continue;
+    const legalTargets = check.requiresTarget ? getValidGraveyardResourceTargets(state, 'ai', color) : [];
+    const canTarget = (m: MinionInstance) => isTargetInList(legalTargets, { kind: 'MINION', instanceId: m.instanceId });
 
     switch (color) {
       case 'YELLOW': {
@@ -2365,7 +2367,7 @@ function evaluateGraveyardResourceActions(
           candidates.push({color,score:step==='MAIN_2'?13:7});
           break;
         }
-        const target = selectBestFriendlyBuffTarget(state, aiBoard);
+        const target = selectBestFriendlyBuffTarget(state, aiBoard.filter(canTarget));
         if (target) {
           candidates.push({
             color,
@@ -2377,13 +2379,14 @@ function evaluateGraveyardResourceActions(
       }
       case 'BLUE': {
         if (waterDropAppliesWet(state,'ai')) {
-          const target = enemyBoard.find(m=>m.statuses.wet < 1) ?? enemyBoard[0];
+          const wetTargets = enemyBoard.filter(canTarget);
+          const target = wetTargets.find(m=>m.statuses.wet < 1) ?? wetTargets[0];
           if (target) candidates.push({color,score:9,target:{kind:'MINION',instanceId:target.instanceId}});
           break;
         }
         const damagedOrBest =
-          aiBoard.find((m) => m.health < m.maxHealth) ??
-          selectBestFriendlyBuffTarget(state, aiBoard);
+          aiBoard.find((m) => canTarget(m) && m.health < m.maxHealth) ??
+          selectBestFriendlyBuffTarget(state, aiBoard.filter(canTarget));
         if (damagedOrBest) {
           candidates.push({
             color,
@@ -2396,7 +2399,7 @@ function evaluateGraveyardResourceActions(
       case 'RED': {
         const dmg = 1 + check.bonusAmount;
         const burn = flameAppliesBurn(state, 'ai');
-        const canTargetHero = getValidGraveyardResourceTargets(state, 'ai', color).some(target => target.kind === 'HERO');
+        const canTargetHero = legalTargets.some(target => target.kind === 'HERO');
         const heroLethal = !burn && canTargetHero &&
           getEffectiveDamageDealt(dmg, enemy.hero.armor, enemy.hero.statuses.laceration) >= enemy.hero.hp;
         if (heroLethal) {
@@ -2407,6 +2410,7 @@ function evaluateGraveyardResourceActions(
           });
         } else {
           const killable = !burn && enemyBoard.find((m) => {
+            if (!canTarget(m)) return false;
             const eff = getEffectiveCreatureStats(state, m);
             return getEffectiveDamageDealt(dmg, eff.armor, m.statuses.laceration) >= eff.health;
           });

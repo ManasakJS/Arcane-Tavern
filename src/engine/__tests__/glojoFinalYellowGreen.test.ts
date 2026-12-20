@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { createCardPractice } from '../cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from './legacyCardScenario';
 import { dispatchAction, getCardDef, canActivateAbility, getEffectiveCreatureStats } from '..';
 import { placeMinionInSlot } from '../effects';
 import { projectStateForSeat } from '../../../server/projection';

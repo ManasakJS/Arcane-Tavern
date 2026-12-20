@@ -16,7 +16,7 @@ vi.mock('@/engine/index', async (importOriginal) => {
     ...actual,
     getAllCards: () => [...actual.getAllCards()
       .filter((card) => card.collectible && !card.retired && card.id.startsWith('glo-'))
-      .sort((a, b) => b.description.length - a.description.length).slice(0, 1), actual.getCardDef('squire_token')],
+      .sort((a, b) => b.description.length - a.description.length).slice(0, 1), actual.getCardDef('squire_token'), actual.getCardDef('dec13-midas-052')],
   };
 });
 
@@ -135,6 +135,16 @@ describe('Card Collection', () => {
     await waitFor(() => expect(document.activeElement).toBe(entry));
     fireEvent.click(gallery.getByRole('button', { name: 'Close collection' }));
     await waitFor(() => expect(document.activeElement).toBe(menu));
+  });
+  it('keeps a retired Village out of Collection search and the initial detail screen', () => {
+    localStorage.setItem(localeKey, 'en');
+    const retired = getAllCards().find(card => card.id === 'dec13-midas-052')!;
+    const name = cardText('en', retired).name;
+    render(<LocaleProvider><DeckBuilderModal open mode="collection" initialDetailId={retired.id} onClose={() => {}} /></LocaleProvider>);
+    const collection = within(screen.getByRole('dialog', { name: 'Card Collection' }));
+    fireEvent.change(collection.getByRole('textbox'), { target: { value: name } });
+    expect(collection.queryByRole('button', { name: 'View details for ' + name })).toBeNull();
+    expect(screen.queryByRole('dialog', { name })).toBeNull();
   });
   it('starts a disposable match from the expanded Collection card and repeats the same test', () => {
     localStorage.setItem(localeKey, 'en');

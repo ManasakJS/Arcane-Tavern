@@ -28,6 +28,7 @@ import grayTimeWaveCards from '@/data/dec13-time-cards.json';
 import redEmberCards from '@/data/dec13-ember-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
 import frostWaveCards from '@/data/dec13-frost-cards.json';
+import sheetDec20Retired from '@/data/dec20-sheet-retired.json';
 import greenDec13Retired from '@/data/dec13-green-retired.json';
 import greenDec13Cards from '@/data/dec13-green-cards.json';
 import purplePainWave from '@/data/dec13-purple-pain-cards.json';
@@ -160,13 +161,17 @@ describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
     const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo];
-    const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired]);
+    const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired]);
     expect(getAllCards()).toHaveLength(authored.length);
     expect(cards).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
     expect(getAllDecks()).toHaveLength(rawDecks.length);
-    const split = (color: string) => rarities.map(rarity => cards.filter(c => c.color === color && c.rarity === rarity).length);
+    // The original tier baselines predate this batch; compare them against the
+    // still-readable definitions, then verify the current catalog drops the exact batch.
+    const sheetIds = new Set(sheetDec20Retired);
+    const legacyTierBaseline = [...cards, ...getAllCards().filter(c => c.collectible && sheetIds.has(c.id))];
+    const split = (color: string) => rarities.map(rarity => legacyTierBaseline.filter(c => c.color === color && c.rarity === rarity).length);
     for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...frostWaveCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]&&!('retired' in c&&c.retired)).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&(glojoBlackRetired.includes(c.id)||grayRetired.includes(c.id))).length));
     expect(split('WHITE')).toEqual([20,24,13,6].map((n,i)=>
       n + [...whiteCards,...whiteEdenCards].filter(c=>c.collectible&&c.rarity===rarities[i]).length -
@@ -181,9 +186,9 @@ describe('Expansion catalog and balance constraints', () => {
     expect(split('COLORLESS')).toEqual([13,15,8,4].map((n,i)=>n+[...midasCards,...midasQueen,...midasSupport].filter(c=>c.color==='COLORLESS'&&c.collectible&&c.rarity===rarities[i]).length));
     const fullColorPairs = setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible).map(group));
     expect(fullColorPairs.size).toBe(21);
-    const retainedRetirements = new Set([...blueReworkRetired,...grayRetired]);
+    const retainedRetirements = new Set([...blueReworkRetired,...grayRetired,...sheetDec20Retired]);
     expect(setOf(cards.filter(c => c.color === 'MULTI').map(group)).size).toBe(
-      setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible && !retainedRetirements.has(c.id)).map(group)).size);
+      setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible && !c.retired && !retainedRetirements.has(c.id)).map(group)).size);
     for (const attr of ['name', 'nameEn'] as const) {
       const initial = setOf([...base, ...glojo].map(c => normalized(c[attr])));
       for (const card of expansion) {

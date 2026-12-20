@@ -29,6 +29,7 @@ import redEmberCards from '@/data/dec13-ember-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
 import frostWaveCards from '@/data/dec13-frost-cards.json';
 import greenDec13Retired from '@/data/dec13-green-retired.json';
+import sheetDec20Retired from '@/data/dec20-sheet-retired.json';
 import greenDec13Cards from '@/data/dec13-green-cards.json';
 import purplePainWave from '@/data/dec13-purple-pain-cards.json';
 import purpleManorWave from '@/data/dec13-purple-manor-cards.json';
@@ -364,7 +365,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     // Assert
     expect(rawCards).toHaveLength(122);
     const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo];
-    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired]);
+    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
 
@@ -725,7 +726,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
 
   it.each([
     ['Common', 'glo-yel-001', 4],
-    ['Rare', 'valiant_stance', 3],
+    ['Rare', 'glo-ctl-yel-01', 3],
     ['Epic', 'glo-yel-011', 2],
     ['Legendary', 'dec12-black-033', 1],
   ] as const)('enforces the %s copy cap in client validateCustomDeck', (_rarity, cardId, limit) => {

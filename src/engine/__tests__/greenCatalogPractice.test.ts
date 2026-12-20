@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import cards from '@/data/dec13-green-cards.json';
-import { canPlayCard, dispatchAction, getValidTargetsForCard } from '..';
+import { canPlayCard, dispatchAction, getCardDef, getValidTargetsForCard } from '..';
 import { createCardPractice } from '../cardPractice';
 
 describe('Green catalog starts and plays from the Card Practice entry point',()=>{
-  const playable=cards.filter(c=>c.collectible).map(c=>c.id);
+  const playable=cards.filter(c=>c.collectible && !getCardDef(c.id).retired).map(c=>c.id);
+  const retired=cards.filter(c=>getCardDef(c.id).retired).map(c=>c.id);
+  it.each(retired)('blocks the retired %s in Collection practice', id=>{
+    expect(createCardPractice(id,435)).toBeNull();
+  });
   it.each(playable)('plays %s through its normal reducer action',(id)=>{
     const s=createCardPractice(id,435)!;
     expect(s).toBeTruthy();

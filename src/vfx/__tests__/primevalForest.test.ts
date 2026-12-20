@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dispatchAction, getCardDef, type GameEvent, type TargetRef } from '@/engine';
-import { createCardPractice } from '@/engine/cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from '@/engine/__tests__/legacyCardScenario';
 import { projectEventsForSeat } from '../../../server/projection';
 import { PRIMEVAL_FOREST_ID } from '../primevalForest';
 import { planSpellShowcase } from '../spellShowcase';
