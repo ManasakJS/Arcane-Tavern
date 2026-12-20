@@ -53,11 +53,12 @@ export interface RoomManagerConfig {
   matchRepo?: IMatchRepository;
   authVerifier?: AuthVerifier;
   requireAuthForStats?: boolean;
+  rankedOnly?: boolean;
   seedFn?: () => number;
   midasGoldRollFn?: () => number;
 }
 
-type LobbyEntryMessage = Extract<ClientMessage, {type:'QUEUE_JOIN' | 'ROOM_CREATE' | 'ROOM_JOIN' | 'BOT_MATCH_START' | 'PVE_MATCH_START' | 'CARD_PRACTICE_START' | 'TUTORIAL_START'}>;
+type LobbyEntryMessage = Extract<ClientMessage, {type:'QUEUE_JOIN' | 'ROOM_CREATE' | 'ROOM_JOIN' | 'BOT_MATCH_START' | 'PVE_MATCH_START' | 'CARD_PRACTICE_START' | 'TUTORIAL_START' | 'RECONNECT'}>;
 
 interface ClientSession {
   clientId: string;
@@ -199,6 +200,7 @@ export class RoomManager {
   private readonly matchRepo: IMatchRepository;
   private readonly authVerifier?: AuthVerifier;
   private readonly requireAuthForStats: boolean;
+  private readonly rankedOnly: boolean;
   private readonly seedFn: () => number;
   private readonly midasGoldRollFn?: () => number;
 
@@ -222,7 +224,8 @@ export class RoomManager {
     this.playerRepo = config.playerRepo ?? new InMemoryPlayerRepository();
     this.matchRepo = config.matchRepo ?? new InMemoryMatchRepository();
     this.authVerifier = config.authVerifier;
-    this.requireAuthForStats = config.requireAuthForStats ?? Boolean(config.authVerifier);
+    this.rankedOnly = Boolean(config.rankedOnly);
+    this.requireAuthForStats = this.rankedOnly || (config.requireAuthForStats ?? Boolean(config.authVerifier));
     this.seedFn = config.seedFn ?? (() => randomInt(1, 0x7fffffff));
     this.midasGoldRollFn = config.midasGoldRollFn;
   }
@@ -339,12 +342,25 @@ export class RoomManager {
     }
 
     if (client.authVerificationPending &&
-        (msg.type === 'QUEUE_JOIN' || msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN' || msg.type === 'BOT_MATCH_START' || msg.type === 'PVE_MATCH_START' || msg.type === 'CARD_PRACTICE_START' || msg.type === 'TUTORIAL_START')) {
+        (msg.type === 'QUEUE_JOIN' || msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN' || msg.type === 'BOT_MATCH_START' || msg.type === 'PVE_MATCH_START' || msg.type === 'CARD_PRACTICE_START' || msg.type === 'TUTORIAL_START' || (this.rankedOnly && msg.type === 'RECONNECT'))) {
       // Freeze the verified match seats only after this client's authentication finishes.
       client.pendingLobbyEntry = msg;
       return;
     }
     if (msg.type === 'QUEUE_LEAVE' || msg.type === 'LEAVE_MATCH') delete client.pendingLobbyEntry;
+
+    if (this.rankedOnly && msg.type !== 'PING' && msg.type !== 'HELLO') {
+      if (!client.authenticated) {
+        this.sendError(clientId, 'AUTH_REQUIRED', 'Sign in to play ranked PvP.');
+        return;
+      }
+      if (msg.type === 'BOT_MATCH_START' || msg.type === 'PVE_MATCH_START' ||
+          msg.type === 'CARD_PRACTICE_START' || msg.type === 'TUTORIAL_START' ||
+          msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN') {
+        this.sendError(clientId, 'RANKED_ONLY', 'This server handles ranked matchmaking only.');
+        return;
+      }
+    }
 
     switch (msg.type) {
       case 'PING':
@@ -445,6 +461,7 @@ export class RoomManager {
     client: ClientSession,
     msg: Extract<ClientMessage, { type: 'HELLO' }>,
   ): void {
+    if (this.rankedOnly && (client.authenticated || client.authVerificationPending)) return;
     client.displayName = sanitizeDisplayName(msg.displayName);
     const idToken = typeof msg.idToken === 'string' ? msg.idToken.trim() : '';
     const generation = (client.authGeneration ?? 0) + 1;
@@ -464,7 +481,7 @@ export class RoomManager {
             this.sendError(
               activeClient.clientId,
               'AUTH_INVALID',
-              'Invalid auth token; continuing as guest',
+              this.rankedOnly ? 'Sign in again to play ranked PvP.' : 'Invalid auth token; continuing as guest',
             );
             this.flushPendingLobbyEntry(activeClient);
             return;
@@ -547,6 +564,14 @@ export class RoomManager {
     msg: Extract<ClientMessage, { type: 'QUEUE_JOIN' }>,
   ): void {
     if (!this.ensureAvailableForLobby(client)) return;
+    if (this.rankedOnly && (
+      this.queue.some(p => p.playerId === client.playerId && p.clientId !== client.clientId) ||
+      [...this.matches.values()].some(match => match.state.phase !== 'GAME_OVER' &&
+        Object.values(match.seats).some(seat => seat.playerId === client.playerId))
+    )) {
+      this.sendError(client.clientId, 'ALREADY_IN_MATCH', 'This account is already playing or searching.');
+      return;
+    }
 
     let validatedDeck: ValidatedDeck;
     try {
@@ -755,10 +780,13 @@ export class RoomManager {
       this.detachClientFromFinishedMatch(client);
     }
 
-    this.cancelPendingLobbyEntries(client);
-
     const seat = tokenRef.seat;
     const seatInfo = match.seats[seat];
+    if (this.rankedOnly && (!seatInfo.authenticated || client.playerId !== seatInfo.playerId)) {
+      this.sendError(client.clientId, 'INVALID_SESSION', 'Session expired or not found');
+      return;
+    }
+    this.cancelPendingLobbyEntries(client);
     const opponentSeat: PlayerId = seat === 'player' ? 'ai' : 'player';
     const opponentInfo = match.seats[opponentSeat];
 

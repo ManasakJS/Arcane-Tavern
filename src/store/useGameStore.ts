@@ -86,6 +86,8 @@ import {
   HIDDEN_CARD_ID,
   onlineClient,
   saveSessionToken,
+  rankedPvpEnabled,
+  isRankedServerReady,
   type ConnectionStatus,
   type OnlineDeckSubmission,
   type ServerMessage,
@@ -3500,6 +3502,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   };
 
   let opponentDisconnectTimer: ReturnType<typeof setInterval> | null = null;
+  let rankedQueueAttempt = 0;
   let onlineEventChain: Promise<void> = Promise.resolve();
   let onlineListenersWired = false;
 
@@ -3592,7 +3595,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         stopOpponentDisconnectTimer();
         cancelSession();
         onlineEventChain = Promise.resolve();
-        saveSessionToken(msg.sessionToken);
+        if (import.meta.env.VITE_SPARK !== '1') saveSessionToken(msg.sessionToken);
         const sessionId = activeSessionId;
         const prevMatchId = get().online.matchId;
         const isSameMatchReconnect =
@@ -3833,6 +3836,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               msg.code === 'ROOM_FULL' ||
               msg.code === 'CANNOT_JOIN_OWN_ROOM' ||
               msg.code === 'ALREADY_IN_MATCH' ||
+              msg.code === 'AUTH_REQUIRED' || msg.code === 'AUTH_INVALID' || msg.code === 'RANKED_ONLY' ||
               msg.code === 'INVALID_SESSION' ||
               msg.code === 'MATCH_NOT_FOUND');
           return {
@@ -3958,10 +3962,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     connectOnline: () => {
       wireOnlineListeners();
       const name = get().online.displayName.trim() || 'Guest';
-      onlineClient.connect(name);
+      if (import.meta.env.VITE_SPARK === '1' && get().online.matchmakingStatus === 'IDLE') onlineClient.connect(name, 'peer');
+      else onlineClient.connect(name);
     },
 
     disconnectOnline: () => {
+      ++rankedQueueAttempt;
       stopOpponentDisconnectTimer();
       onlineClient.disconnect();
       set((state) => ({
@@ -3978,6 +3984,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     tryAutoReconnectOnline: () => {
       wireOnlineListeners();
+      if (import.meta.env.VITE_SPARK === '1') return;
       const token = getSavedSessionToken();
       if (!token) return;
       const name =
@@ -3985,14 +3992,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       onlineClient.connect(name);
     },
 
-    joinQuickMatch: () => {
+    joinQuickMatch: async () => {
       wireOnlineListeners();
       const { online, settings, getDeckList } = get();
-      if (online.roomJoinPending) return;
+      if (online.roomJoinPending || online.matchmakingStatus !== 'IDLE') return;
+      const spark = import.meta.env.VITE_SPARK === '1';
+      if (spark && !rankedPvpEnabled) return;
+      const attempt = ++rankedQueueAttempt;
       const displayName = online.displayName.trim() || 'Guest';
-      if (onlineClient.getStatus() === 'DISCONNECTED') {
-        onlineClient.connect(displayName);
-      }
       const deck = buildOnlineDeckSubmission(settings, getDeckList());
       set((state) => ({
         online: {
@@ -4002,6 +4009,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           error: null,
         },
       }));
+      if (spark) {
+        const ready = await isRankedServerReady();
+        if (attempt !== rankedQueueAttempt || get().online.matchmakingStatus !== 'QUEUING') return;
+        if (!ready) {
+          set(state => ({online: {...state.online, matchmakingStatus: 'IDLE', error: 'PvP รับทองยังไม่พร้อม ลองเล่นห้องเพื่อนก่อนได้'}}));;
+          return;
+        }
+        onlineClient.connect(displayName, 'ranked');
+      } else if (onlineClient.getStatus() === 'DISCONNECTED') {
+        onlineClient.connect(displayName);
+      }
       onlineClient.send({
         type: 'QUEUE_JOIN',
         displayName,
@@ -4010,7 +4028,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     leaveQuickMatch: () => {
+      ++rankedQueueAttempt;
       onlineClient.send({ type: 'QUEUE_LEAVE' });
+      if (onlineClient.isRankedConnection()) onlineClient.disconnect();
       set((state) => ({
         online: {
           ...state.online,
@@ -4021,6 +4041,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     createPrivateRoom: () => {
       wireOnlineListeners();
+      if (import.meta.env.VITE_SPARK === '1') onlineClient.connect(get().online.displayName, 'peer');
       const { online, settings, getDeckList } = get();
       if (online.roomJoinPending) return;
       const displayName = online.displayName.trim() || 'Guest';
@@ -4057,6 +4078,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       const { online, settings, getDeckList } = get();
       if (online.matchmakingStatus !== 'IDLE' || online.roomJoinPending) return;
+      if (import.meta.env.VITE_SPARK === '1') onlineClient.connect(online.displayName, 'peer');
       const displayName = online.displayName.trim() || 'Guest';
       if (onlineClient.getStatus() === 'DISCONNECTED') {
         onlineClient.connect(displayName);
@@ -4086,6 +4108,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     leaveOnlineMatch: () => {
+      ++rankedQueueAttempt;
       stopOpponentDisconnectTimer();
       saveSessionToken(null);
       const status = get().online.matchmakingStatus;

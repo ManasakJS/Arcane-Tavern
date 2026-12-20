@@ -14,6 +14,24 @@ export type ConnectionStatus =
   | 'CONNECTED'
   | 'RECONNECTING';
 
+import { rankedPvpEnabled, spark } from './rankedConfig';
+export { rankedPvpEnabled } from './rankedConfig';
+const rankedOrigin = 'https://arcane-tavern-pvp-production.up.railway.app';
+const rankedSocketUrl = 'wss://arcane-tavern-pvp-production.up.railway.app/ws';
+type Transport = 'peer' | 'ranked' | 'standard';
+
+export async function isRankedServerReady(): Promise<boolean> {
+  if (!rankedPvpEnabled) return false;
+  try {
+    const r = await fetch(rankedOrigin + '/api/health', {
+      cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return false;
+    const status = await r.json();
+    return status.authEnabled === true && status.rankedReady === true;
+  } catch { return false; }
+}
+
 export const WS_SESSION_STORAGE_KEY = 'arcane_tavern_ws_session';
 export const WS_DISPLAY_NAME_STORAGE_KEY = 'arcane_tavern_display_name';
 
@@ -109,8 +127,19 @@ export type StatusChangeListener = (status: ConnectionStatus) => void;
 const isLobbyEntry = (msg: ClientMessage) =>
   msg.type === 'QUEUE_JOIN' || msg.type === 'ROOM_CREATE' || msg.type === 'ROOM_JOIN';
 
+// Load the peer host only in the static build. Preserve the existing socket queue while loading.
+function sparkSocket(): WebSocket {
+  const socket = {readyState: 0, close() { Object.assign(socket,{readyState:3}); }} as WebSocket;
+  void import('./sparkPeer').then(({attachPeer}) => {
+    if (socket.readyState === 0) attachPeer(socket);
+  }).catch(() => socket.onclose?.(new CloseEvent('close')));
+  return socket;
+}
+
 export class OnlineClient {
   private ws: WebSocket | null = null;
+  private transport: Transport = spark ? 'peer' : 'standard';
+  private rankedSessionToken: string | null = null;
   private status: ConnectionStatus = 'DISCONNECTED';
   private displayName = getSavedDisplayName() ?? 'Guest';
   private clientId: string | null = null;
@@ -128,13 +157,21 @@ export class OnlineClient {
     this.idTokenProvider = provider;
   }
 
+  isRankedConnection(): boolean { return this.transport === 'ranked'; }
+
+  private authProvider() {
+    return this.transport === 'peer' ? null : this.idTokenProvider;
+  }
+
   async refreshAuthHello(): Promise<void> {
+    if (this.transport !== 'standard') return;
+    const socket = this.ws;
     const openState = getWsOpenReadyState();
     if (!this.ws || this.ws.readyState !== openState) return;
     const idToken = this.idTokenProvider
       ? await this.idTokenProvider().catch(() => null)
       : null;
-    if (this.ws && this.ws.readyState === openState) {
+    if (socket && this.ws === socket && socket.readyState === openState) {
       this.send({
         type: 'HELLO',
         displayName: this.displayName,
@@ -161,7 +198,12 @@ export class OnlineClient {
     saveDisplayName(cleaned);
   }
 
-  connect(displayName?: string): void {
+  connect(displayName?: string, transport: Transport = this.transport): void {
+    if (transport === 'ranked' && !rankedPvpEnabled) return;
+    if (transport !== this.transport) {
+      this.disconnect();
+      this.transport = transport;
+    }
     if (typeof displayName === 'string' && displayName.trim()) {
       this.setDisplayName(displayName);
     }
@@ -188,6 +230,7 @@ export class OnlineClient {
     this.manualDisconnect = true;
     this.reconnectAttempts = 0;
     this.pendingMessages = [];
+    this.rankedSessionToken = null;
     this.waitingForAuthHello = false;
     this.clearTimers();
 
@@ -207,6 +250,8 @@ export class OnlineClient {
 
   send(msg: ClientMessage): boolean {
     const openState = getWsOpenReadyState();
+    if (this.transport === 'peer' && msg.type === 'HELLO') msg = { type: 'HELLO', displayName: msg.displayName };
+    if (msg.type === 'LEAVE_MATCH') this.rankedSessionToken = null;
     if (msg.type === 'QUEUE_LEAVE' || msg.type === 'LEAVE_MATCH') {
       this.pendingMessages = this.pendingMessages.filter(pending=>!isLobbyEntry(pending));
     }
@@ -263,14 +308,15 @@ export class OnlineClient {
 
     let socket: WebSocket;
     try {
-      socket = new WebSocket(resolveWsUrl());
+      socket = this.transport === 'peer' ? sparkSocket() : new WebSocket(this.transport === 'ranked' ? rankedSocketUrl : resolveWsUrl());
     } catch {
       this.scheduleReconnect();
       return;
     }
 
     this.ws = socket;
-    this.waitingForAuthHello = Boolean(this.idTokenProvider);
+    const provider = this.authProvider();
+    this.waitingForAuthHello = Boolean(provider);
 
     socket.onopen = () => {
       if (this.ws !== socket) return;
@@ -281,13 +327,18 @@ export class OnlineClient {
       const finishHandshake = (idToken: string | null) => {
         if (this.ws !== socket) return;
         this.waitingForAuthHello = false;
+        if (this.transport === 'ranked' && !idToken) {
+          this.disconnect();
+          this.handleIncomingMessage({type: 'ERROR', code: 'AUTH_REQUIRED', message: 'กรุณาเข้าสู่ระบบเพื่อเล่น PvP รับทอง'});
+          return;
+        }
         this.send({
           type: 'HELLO',
           displayName: this.displayName,
           ...(idToken ? { idToken } : {}),
         });
 
-        const savedToken = getSavedSessionToken();
+        const savedToken = this.transport === 'ranked' ? this.rankedSessionToken : this.transport === 'standard' ? getSavedSessionToken() : null;
         if (savedToken) {
           this.send({ type: 'RECONNECT', sessionToken: savedToken });
         }
@@ -300,8 +351,8 @@ export class OnlineClient {
         }
       };
 
-      if (this.idTokenProvider) {
-        void this.idTokenProvider()
+      if (provider) {
+        void provider()
           .catch(() => null)
           .then((idToken) => finishHandshake(idToken));
       } else {
@@ -321,6 +372,8 @@ export class OnlineClient {
       if (!parsed || typeof parsed !== 'object' || typeof parsed.type !== 'string') {
         return;
       }
+      if (this.transport === 'ranked' && parsed.type === 'MATCH_START') this.rankedSessionToken = parsed.sessionToken;
+      if (this.transport === 'ranked' && (parsed.type === 'MATCH_CLOSED' || (parsed.type === 'ERROR' && parsed.code === 'INVALID_SESSION'))) this.rankedSessionToken = null;
       this.handleIncomingMessage(parsed);
     };
 

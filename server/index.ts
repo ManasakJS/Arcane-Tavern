@@ -67,6 +67,8 @@ export interface AppServerOptions {
   roomManagerConfig?: RoomManagerConfig;
   deckRepo?: IDeckRepository;
   authVerifier?: AuthVerifier;
+  rankedOnly?: boolean;
+  rankedOrigin?: string;
 }
 
 export interface AppServerHandle {
@@ -375,8 +377,20 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       ? new FirestoreDeckRepository(firebaseRuntime.db)
       : new InMemoryDeckRepository());
 
+  const rankedOnly = options.rankedOnly ?? process.env.ARCANE_RANKED_ONLY === '1';
+  const rankedOrigin = options.rankedOrigin ?? 'https://surasitpinyo.github.io';
+  // Injected repositories are only for isolated tests; do not trust Admin initialization alone.
+  let rankedReady = rankedOnly && Boolean(options.rankedOnly && options.roomManagerConfig?.playerRepo && authVerifier);
+  if (rankedOnly && firebaseRuntime.enabled && firebaseRuntime.verifyRankedStore) {
+    void firebaseRuntime.verifyRankedStore().then(ready => {
+      rankedReady = ready;
+      if (!ready) console.warn('[ranked] Firestore permission verification failed; matchmaking remains disabled');
+    });
+  }
+
   const roomManager = new RoomManager({
     ...options.roomManagerConfig,
+    rankedOnly,
     playerRepo,
     ...(authVerifier ? { authVerifier } : {}),
   });
@@ -389,16 +403,23 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       const pathname = parsedUrl.pathname;
 
       if (pathname === '/api/health' && method === 'GET') {
+        if (rankedOnly && req.headers.origin === rankedOrigin) {
+          res.setHeader('Access-Control-Allow-Origin', rankedOrigin);
+          res.setHeader('Vary', 'Origin');
+        }
         const lobby = roomManager.getLobbyStats();
         sendJson(res, 200, {
           ok: true,
           authEnabled: Boolean(authVerifier),
+          ...(rankedOnly ? { rankedReady } : {}),
           onlineCount: lobby.onlineCount,
           activeMatches: lobby.activeMatches,
           queueCount: lobby.queueCount,
         });
         return;
       }
+
+      if (rankedOnly) { sendJson(res, 404, { error: 'Not found' }); return; }
 
       if (pathname === '/api/auth/client-config' && method === 'GET') {
         const apiKey = (process.env.VITE_FIREBASE_API_KEY || process.env.ARCANE_FIREBASE_API_KEY || '').trim();
@@ -676,6 +697,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
     server,
     path: '/ws',
     maxPayload: MAX_WS_PAYLOAD_BYTES,
+    ...(rankedOnly ? { verifyClient: ({ origin }: { origin: string }) => rankedReady && origin === rankedOrigin } : {}),
   });
 
   wss.on('connection', (ws: HeartbeatWebSocket) => {
