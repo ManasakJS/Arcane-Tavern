@@ -190,7 +190,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     }
   }
   if(cardId==='ccr-black-040')player.graveyard.push(practiceCard('dawn_squire'));
-  if(cardId==='dec13-ember-022'||cardId==='ccr-yellow-026'||cardId==='ccr-black-042'){
+  if(cardId==='dec13-ember-022'||cardId==='ccr-yellow-026'){
     state.turnStep='COMBAT_TRICKS';
     state.combat={attackingPlayer:'player',defendingPlayer:'ai',attackers:[player.board[0]!.instanceId],blockers:{},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
   }

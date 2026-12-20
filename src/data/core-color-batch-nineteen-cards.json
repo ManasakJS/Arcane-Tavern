@@ -95,8 +95,8 @@
         "amount": 1
       }
     ],
-    "description": "Combat Tricks: ครีเชอร์ศัตรูทั้งหมด -1 ATK จนจบเทิร์น • Soul Harvest (4): ร่ายซ้ำให้ -2 ATK แทน",
-    "descriptionEn": "Combat Tricks: All enemy creatures get −1 ATK this turn. Soul Harvest (4): Recast for −2 ATK instead.",
+    "description": "ครีเชอร์ศัตรูทั้งหมด -1 ATK จนจบเทิร์น • Soul Harvest (4): ร่ายซ้ำจากสุสานให้ -2 ATK แทน",
+    "descriptionEn": "All enemy creatures get −1 ATK this turn. Soul Harvest (4): Recast from your graveyard for −2 ATK instead.",
     "collectible": true,
     "art": {
       "theme": "shadow",
@@ -104,7 +104,6 @@
       "accentColor": "#ae72f3",
       "bgGradient": "linear-gradient(135deg,#1c1725,#542873)"
     },
-    "castWindow": "COMBAT_TRICKS",
     "soulHarvestThreshold": 4,
     "soulHarvestEffects": [
       {

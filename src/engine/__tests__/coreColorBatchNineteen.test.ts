@@ -54,29 +54,57 @@ describe('Web batch 19: purple grave rites',()=>{
   expect(owner.exiledCards?.some(c=>c.instanceId==='spell')??false).toBe(false);
   expect(r.permanentExileCount).toBe(4);
  });
- it('Grave Miasma requires actual combat priority including the recast; it does not change printed attack',()=>{
-  const {s,p,play}=setup(GRAVE_MIASMA);
+ it('Grave Miasma can be cast from hand in Main Phase and reduces only enemy attack',()=>{
+  const {s,play}=setup(GRAVE_MIASMA);
   const foe=pet(s,'ai',2);
   pet(s,'player',2);
   s.turnStep='MAIN_1';s.combat=null;
-  expect(canPlayCard(s,'player','spell').valid).toBe(false);
-  const priority=()=>{
-   s.turnStep='COMBAT_TRICKS';s.activePlayer='ai';
-   s.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:[foe.instanceId],blockers:{},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
-  };
-  priority();
+  expect(canPlayCard(s,'player','spell').valid).toBe(true);
   const q=play();
+  expect(q.players.ai.board[2]!.attack).toBe(foe.attack);
   expect(q.players.ai.board[2]!.turnAttackReduction?.amount).toBe(1);
-  p.hand=[];p.graveyard=[{...item(GRAVE_MIASMA,'spell'),soulHarvestSouls:4}];
-  s.combat!.priorityPlayer='ai';
+  expect(q.players.player.board[2]!.turnAttackReduction).toBeUndefined();
+ });
+ it('Grave Miasma recasts once in Main Phase at four souls for two mana and reduces enemy attack by two',()=>{
+  const {s,p}=setup(GRAVE_MIASMA);
+  const foe=pet(s,'ai',2);
+  const otherFoe=pet(s,'ai',4);
+  s.turnStep='MAIN_2';s.combat=null;
+  p.hand=[];addCardToGraveyard(s,'player',item(GRAVE_MIASMA,'spell'),[],false);
+  for(let i=0;i<4;i++){
+   expect(canCastSoulHarvest(s,'player','spell')).toBe(false);
+   pet(s,'player',2,'glo-grn-006','soul-'+i).health=0;
+   resolveDeaths(s,[]);
+  }
+  expect(progress(p.graveyard.find(c=>c.instanceId==='spell')!)?.souls).toBe(4);
+  const mana=p.manaPool.BLACK;
+  p.manaPool.BLACK=1;
   expect(canCastSoulHarvest(s,'player','spell')).toBe(false);
-  priority();
+  p.manaPool.BLACK=mana;
+  expect(canCastSoulHarvest(s,'player','spell')).toBe(true);
   const r=harvest(s);
   const reduced=r.players.ai.board[2]!;
   expect(reduced.attack).toBe(foe.attack);
   expect(reduced.turnAttackReduction?.amount).toBe(2);
+  expect(r.players.ai.board[4]!.turnAttackReduction?.amount).toBe(2);
   expect(getEffectiveCreatureStats(r,reduced).attack).toBe(Math.max(0,foe.attack-2));
-  expect(r.players.player.graveyard.map(c=>c.instanceId)).not.toContain('spell');
+  expect(getEffectiveCreatureStats(r,r.players.ai.board[4]!).attack).toBe(Math.max(0,otherFoe.attack-2));
+  expect(r.players.player.manaPool.BLACK).toBe(mana-2);
+  expect(r.permanentExileCount).toBe((s.permanentExileCount??0)+1);
+  expect(canCastSoulHarvest(r,'player','spell')).toBe(false);
+ });
+ it('Grave Miasma remains a normal Instant in combat and respects priority',()=>{
+  const {s,p,play}=setup(GRAVE_MIASMA);
+  const foe=pet(s,'ai',2);
+  s.turnStep='COMBAT_TRICKS';s.activePlayer='ai';
+  s.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:[foe.instanceId],blockers:{},blockedSnapshot:{},priorityPlayer:'ai',tricksPassedBy:[]};
+  p.graveyard=[{...item(GRAVE_MIASMA,'recast'),soulHarvestSouls:4}];
+  expect(canPlayCard(s,'player','spell').valid).toBe(false);
+  expect(canCastSoulHarvest(s,'player','recast')).toBe(false);
+  s.combat.priorityPlayer='player';
+  expect(canPlayCard(s,'player','spell').valid).toBe(true);
+  expect(canCastSoulHarvest(s,'player','recast')).toBe(true);
+  expect(play().players.ai.board[2]!.turnAttackReduction?.amount).toBe(1);
  });
  it('Spirit Vessel on a normal cast adds souls but does not arm Soul Harvest',()=>{
   const {play}=setup(SPIRIT_POT),q=play(),p=q.players.player;
