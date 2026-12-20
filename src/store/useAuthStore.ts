@@ -104,6 +104,7 @@ export async function selectAccountEnding(uid: string, ending: 'dawn' | 'one-mor
 }
 
 function syncDeckHooksRegistration(): void {
+  if (import.meta.env.VITE_SPARK === '1') return;
   registerGameStoreAuthHooks({
     persistCustomDeck: (deck) => {
       const authState = useAuthStore.getState();
@@ -193,6 +194,11 @@ function syncDeckHooksRegistration(): void {
 }
 
 async function hydrateSignedInUser(user: AuthUserSummary, generation: number): Promise<void> {
+  if (import.meta.env.VITE_SPARK === '1') {
+    onlineClient.setIdTokenProvider(() => getCurrentIdToken());
+    useAuthStore.setState({ status: 'AUTHENTICATED', user, profile: null, syncStatus: 'IDLE', error: null });
+    return;
+  }
   onlineClient.setIdTokenProvider(() => getCurrentIdToken());
 
   const cachedDecks = loadCachedCloudDecks(user.uid);
@@ -290,6 +296,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           void hydrateSignedInUser(user, generation);
         } else {
           onlineClient.setIdTokenProvider(null);
+          if (onlineClient.isRankedConnection()) {
+            const game = useGameStore.getState();
+            if (game.gameMode === 'ONLINE') game.leaveOnlineMatch();
+            game.disconnectOnline();
+          }
           useGameStore.getState().refreshCustomDecks();
           set({
             status: 'GUEST',
@@ -402,7 +413,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   refreshProfile: async () => {
-    if (get().status !== 'AUTHENTICATED') return;
+    if (import.meta.env.VITE_SPARK === '1' || get().status !== 'AUTHENTICATED') return;
     const generation = ++profileRefreshGeneration;
     try {
       const token = await getCurrentIdToken();

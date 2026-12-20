@@ -23,6 +23,7 @@ export type FirebaseAdminRuntime =
       enabled: true;
       db: Firestore;
       authVerifier: AuthVerifier;
+      verifyRankedStore?: () => Promise<boolean>;
     }
   | {
       enabled: false;
@@ -109,15 +110,47 @@ function createAuthVerifier(app: App): AuthVerifier {
   };
 }
 
+// Keep the deployed ranked server health gate read-only and fail closed.
+function rankedStoreVerifier(app: App, db: Firestore): () => Promise<boolean> {
+  return async () => {
+    const project = app.options.projectId;
+    const credential = app.options.credential;
+    if (project !== 'arcane-tavern-playtest' || !credential) return false;
+    const required = ['datastore.databases.get', 'datastore.entities.get', 'datastore.entities.create', 'datastore.entities.update'];
+    try {
+      const { access_token } = await credential.getAccessToken();
+      const response = await fetch(
+        'https://cloudresourcemanager.googleapis.com/v1/projects/' + project + ':testIamPermissions',
+        {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ permissions: required }),
+          signal: AbortSignal.timeout(8000),
+          redirect: 'error',
+        },
+      );
+      if (!response.ok) return false;
+      const grant = await response.json() as { permissions?: string[] };
+      if (!required.every(permission => grant.permissions?.includes(permission))) return false;
+      await db.doc('_arcaneHealth/railway').get();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
+
 export function initFirebaseAdminFromEnv(): FirebaseAdminRuntime {
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
   if (serviceAccountJson) {
     try {
       const app = getOrCreateAppFromServiceAccount(serviceAccountJson);
+      const db = getFirestore(app);
       return {
         enabled: true,
-        db: getFirestore(app),
+        db,
         authVerifier: createAuthVerifier(app),
+        verifyRankedStore: rankedStoreVerifier(app, db),
       };
     } catch {
       console.error('[firebase-admin] Failed to initialize from FIREBASE_SERVICE_ACCOUNT_JSON');

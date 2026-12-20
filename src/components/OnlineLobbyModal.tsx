@@ -23,6 +23,7 @@ import { DECK_SIZE, type DeckPreset } from '@/engine/types';
 import { getAllDecks, getColorDef } from '@/engine/index';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
+import { rankedPvpEnabled, spark } from '@/net/rankedConfig';
 
 export interface OnlineLobbyModalProps {
   open: boolean;
@@ -54,7 +55,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
   const authProfile = useAuthStore((s) => s.profile);
   const setAuthModalOpen = useAuthStore((s) => s.setAuthModalOpen);
 
-  const [activeTab, setActiveTab] = useState<OnlineTab>('QUICK');
+  const [activeTab, setActiveTab] = useState<OnlineTab>(spark && !rankedPvpEnabled ? 'PRIVATE' : 'QUICK');
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -162,6 +163,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
   const handleJoinRoom = (e: React.FormEvent) => {
     e.preventDefault();
     if (!roomCodeInput.trim() || wrongDeckSize || isBusyMatchmaking) return;
+    if (spark && authStatus !== "AUTHENTICATED") { setAuthModalOpen(true); return; }
     joinPrivateRoom(roomCodeInput);
   };
 
@@ -260,10 +262,10 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                     {t('บัญชี:', 'Account:')} {authProfile?.displayName ?? online.displayName}
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/45 text-amber-200 font-bold text-[11px] flex-shrink-0">
+                {!spark && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/45 text-amber-200 font-bold text-[11px] flex-shrink-0">
                   <Crown className="w-3 h-3 text-amber-300" />
                   <span>{authProfile?.mmr ?? 1000} MMR</span>
-                </span>
+                </span>}
               </>
             ) : (
               <>
@@ -368,7 +370,11 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
 
           {wrongDeckSize && <p className="text-xs text-amber-200">{t(`เติมเด็คนี้ให้ครบ ${DECK_SIZE} ใบก่อนเล่น`, `Complete this deck to ${DECK_SIZE} cards before playing.`)}</p>}
 
-        {/* Mode Tabs */}
+        {spark && activeTab === 'PRIVATE' && <div className="rounded-xl border border-amber-400/40 bg-black/50 px-4 py-3 text-sm text-amber-100">
+            <strong>ห้องเพื่อน • PvP</strong> สร้างห้องแล้วส่งรหัสให้เพื่อน เปิดหน้าต่างเกมไว้ตลอดการแข่งขัน
+            <div className="text-xs mt-1">เชื่อมต่อโดยตรงกับเจ้าของห้อง เล่นกับคนที่ไว้ใจได้ • ไม่มีทองหรือคะแนนจัดอันดับ</div>
+          </div>}
+        {(!spark || rankedPvpEnabled) && <>
         <div
           role="tablist"
           aria-label={t("โหมดการจับคู่ออนไลน์")}
@@ -387,7 +393,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
             }`}
           >
             <Swords className="w-4 h-4" />
-            <span>{t("Quick Match (จับคู่อัตโนมัติ)")}</span>
+            <span>{spark ? t("PvP รับทอง", "Ranked PvP") : t("Quick Match (จับคู่อัตโนมัติ)")}</span>
           </button>
 
           <button
@@ -429,15 +435,15 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
               </div>
             ) : (
               <div className="space-y-3 text-center">
-                <p className="text-xs text-tavern-parchment/80 leading-relaxed">{t("ระบบจะจับคู่คุณกับผู้เล่นที่ออนไลน์แบบเรียลไทม์ พร้อมจับเวลาเทิร์นจากเซิร์ฟเวอร์และรองรับการ Reconnect ภายใน 60 วินาที")}</p>
+                <p className="text-xs text-tavern-parchment/80 leading-relaxed">{t("กดค้นหาเพื่อเข้าคิว ระบบจะจับคู่ให้เองโดยไม่ต้องใช้รหัสห้อง", "Join the queue to match automatically. No room code needed.")}</p>
                 <button
                   type="button"
                   disabled={wrongDeckSize || isBusyMatchmaking}
-                  onClick={() => joinQuickMatch()}
+                  onClick={() => spark && authStatus !== 'AUTHENTICATED' ? setAuthModalOpen(true) : void joinQuickMatch()}
                   className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] border-2 border-cyan-200 text-white font-display font-extrabold text-base shadow-[0_10px_28px_rgba(14,165,233,0.4)] flex items-center justify-center gap-2 transition-all"
                 >
                   <Swords className="w-5 h-5" />
-                  <span>{t("ค้นหาคู่ต่อสู้ (Quick Match)")}</span>
+                  <span>{t("ค้นหาคู่ต่อสู้", "Find opponent")}</span>
                 </button>
                 {!isConnected && (
                   <p className="text-[11px] text-amber-200/85">{t("กำลังเตรียมการเชื่อมต่อเซิร์ฟเวอร์ — กดค้นหาเพื่อเข้าคิวทันทีที่เชื่อมต่อสำเร็จ")}</p>
@@ -447,6 +453,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
           </div>
         )}
 
+        </>}
         {/* Tab Body: Private Room */}
         {activeTab === 'PRIVATE' && (
           <div className="rounded-2xl bg-black/35 border border-tavern-gold/35 p-4 sm:p-5 space-y-4">
@@ -461,7 +468,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   <div className="text-[11px] font-semibold text-tavern-parchment/75 uppercase tracking-wider">{t("รหัสห้องส่วนตัว (Room Code)")}</div>
                   <div
                     data-testid="private-room-code"
-                    className="font-display font-black text-3xl sm:text-4xl tracking-[0.25em] text-tavern-gold-bright select-all"
+                    className="font-display font-black text-xl sm:text-3xl tracking-wider text-tavern-gold-bright select-all break-all"
                   >
                     {online.roomCode ?? '......'}
                   </div>
@@ -502,11 +509,11 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   <button
                     type="button"
                     disabled={wrongDeckSize || isBusyMatchmaking}
-                    onClick={() => createPrivateRoom()}
+                    onClick={() => spark && authStatus !== "AUTHENTICATED" ? setAuthModalOpen(true) : createPrivateRoom()}
                     className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 border border-tavern-gold-bright text-tavern-ink font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-all"
                   >
                     <KeyRound className="w-4 h-4" />
-                    <span>{t("สร้างห้องส่วนตัว (6 หลัก)")}</span>
+                    <span>{spark ? t("สร้างห้องส่วนตัว (12 ตัว)", "Create private room (12 characters)") : t("สร้างห้องส่วนตัว (6 หลัก)")}</span>
                   </button>
                 </div>
 
@@ -526,19 +533,19 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                     <input
                       id="join-room-code-input"
                       type="text"
-                      maxLength={6}
+                      maxLength={spark ? 12 : 6}
                       value={roomCodeInput}
                       onChange={(e) =>
                         setRoomCodeInput(
-                          e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6),
+                          e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, spark ? 12 : 6),
                         )
                       }
-                      placeholder={t("เช่น A7K9P2")}
+                      placeholder={spark ? "A7K9P2X4M8TZ" : t("เช่น A7K9P2")}
                       className="flex-1 min-h-[44px] rounded-xl bg-tavern-wood border border-tavern-gold/50 px-3.5 py-2 font-display font-extrabold text-base tracking-[0.22em] uppercase text-center sm:text-left text-tavern-parchment placeholder:tracking-normal placeholder:font-sans placeholder:text-xs placeholder:text-tavern-parchment/45 focus:outline-none focus:ring-2 focus:ring-sky-400"
                     />
                     <button
                       type="submit"
-                      disabled={wrongDeckSize || isBusyMatchmaking || roomCodeInput.trim().length < 6}
+                      disabled={wrongDeckSize || isBusyMatchmaking || roomCodeInput.trim().length < (spark ? 12 : 6)}
                       className="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-45 border border-sky-300 text-sm font-extrabold text-white flex items-center justify-center gap-1.5 transition-colors flex-shrink-0"
                     >
                       <LogIn className="w-4 h-4" />

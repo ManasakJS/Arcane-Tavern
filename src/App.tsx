@@ -6,7 +6,6 @@ import { launchAccountPve, selectAccountEnding, useAuthStore } from '@/store/use
 import { useGameStore } from '@/store/useGameStore';
 import { AuthModal } from './components/AuthModal';
 import { LobbyScreen } from './components/LobbyScreen';
-import { GameBoard } from './components/GameBoard';
 import { GlojoReview } from './glojo/GlojoReview';
 import { TutorialScreen } from './tutorial/TutorialScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
@@ -15,6 +14,7 @@ import { DeckDoorProvider, useDeckDoor } from './components/DeckDoorTransition';
 
 const loadPveCampaign = () => import('./components/PveCampaign');
 const PveCampaign = lazy(loadPveCampaign);
+const GameBoard = lazy(() => import('./components/GameBoard').then(m => ({ default: m.GameBoard })));
 
 const AppContent: React.FC = () => {
   const { start: showDeckDoor } = useDeckDoor();
@@ -36,7 +36,7 @@ const AppContent: React.FC = () => {
   const openPveCampaign = useGameStore((s) => s.openPveCampaign);
   const startPveMatch = useGameStore((s) => s.startPveMatch);
   const returnToLobby = useGameStore((s) => s.returnToLobby);
-  const uid = useAuthStore(s => s.user?.uid);
+  const uid = useAuthStore(s => import.meta.env.VITE_SPARK === '1' ? undefined : s.user?.uid);
   const authStatus = useAuthStore(s => s.status);
   const profileReady = useAuthStore(s => s.profile?.id === s.user?.uid && !!s.profile?.pveProgress);
   const saving = useGameStore(s => s.pveSaving);
@@ -203,7 +203,11 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      {screen === 'LOBBY' ? <LobbyScreen onOpenPve={() => showDeckDoor(openPveCampaign, loadPveCampaign)} onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : <GameBoard />}
+      {screen === 'LOBBY' ? <LobbyScreen onOpenPve={() => showDeckDoor(openPveCampaign, loadPveCampaign)} onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : (
+        <Suspense fallback={<div role="status" className="p-6 text-amber-100">{t('กำลังเปิดสนาม…', 'Loading arena…')}</div>}>
+          <GameBoard />
+        </Suspense>
+      )}
       <HowToPlayModal />
       <AuthModal />
     </>

@@ -46,6 +46,7 @@ import { useDeckDoor } from './DeckDoorTransition';
 import { OnlineLobbyModal } from './OnlineLobbyModal';
 import './LobbyScreen.css';
 import { LobbyIdleScene } from './LobbyIdleScene';
+import { InstallGameButton } from './InstallGameButton';
 
 type LobbyPage = 'home' | 'decks' | 'settings';
 type DeckGroup = 'mono' | 'guild' | 'custom';
@@ -322,8 +323,8 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
           }}>
             <button type="button" aria-current={page === 'home' ? 'page' : undefined} onClick={() => goToPage('home')}><Play aria-hidden="true" />{t("เล่น")}</button>
             <button type="button" aria-current={page === 'decks' ? 'page' : undefined} onClick={() => goToPage('decks')}><Layers aria-hidden="true" />{t("เด็ค")}</button>
-            <button type="button" onClick={()=>authUser&&authProfile?.id===authUser.uid?setShop('buy'):setAuthModalOpen(true)}><Store/>ร้านค้า</button>
-            <button type="button" onClick={()=>authUser&&authProfile?.id===authUser.uid?setShop('open'):setAuthModalOpen(true)}><PackageOpen/>เปิดแพ็ก</button>
+            {import.meta.env.VITE_SPARK !== '1' && <button type="button" onClick={()=>authUser&&authProfile?.id===authUser.uid?setShop('buy'):setAuthModalOpen(true)}><Store/>ร้านค้า</button>}
+            {import.meta.env.VITE_SPARK !== '1' && <button type="button" onClick={()=>authUser&&authProfile?.id===authUser.uid?setShop('open'):setAuthModalOpen(true)}><PackageOpen/>เปิดแพ็ก</button>}
             <button type="button" ref={collectionMenu} aria-haspopup="dialog" onClick={() => { sfx.play('click'); setCollectionOpen(true); }}><BookOpen aria-hidden="true" />{t("คลังการ์ด", "Collection")}</button>
             <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => goToPage('settings')}><Cog aria-hidden="true" />{t("ตั้งค่า")}</button>
             <button type="button" onClick={() => { sfx.play('click'); setHowToPlayOpen(true); }}><BookOpen aria-hidden="true" />{t("วิธีเล่น")}</button>
@@ -358,6 +359,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                     <span className="lobby-title__tcg">TCG</span>
                   </h1>
                   <div className="lobby-play">
+                    <InstallGameButton />
                     <button type="button" aria-label={t("แบทเทิลออนไลน์ (Online PvP)")} className="lobby-play__button lobby-play__button--online" onClick={() => setOnlineLobbyOpen(true)}>
                       <span className="lobby-play__icon"><Swords aria-hidden="true" /></span>
                       <span><strong>{t("แบทเทิลออนไลน์")}</strong><small>{online.connectionStatus === 'CONNECTED' ? t(`${online.onlineCount} คนออนไลน์`, `${online.onlineCount} online`) : t("จับคู่หรือสร้างห้องกับเพื่อน")}</small></span>

@@ -203,18 +203,35 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
     if (!cv || !host || !ctx) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const scenes: Scene[] = [];
-    if (!reduce.matches) { warmIceStorm(); warmAuthoredSpell('meteor-epic'); }
+    if (!reduce.matches && quality === 'high') { warmIceStorm(); warmAuthoredSpell('meteor-epic'); }
     const sprites = new Map<Style, HTMLImageElement>();
-    for (const style of Object.keys(palette) as Style[]) {
+    const loadSprite = (style: Style) => {
+      if (sprites.has(style)) return;
       const image = new Image();
+      image.decoding = 'async';
       image.src = `${import.meta.env.BASE_URL}fx/atmosphere/${style}.webp`;
       sprites.set(style, image);
+    };
+    if (quality === 'high' && !reduce.matches) {
+      for (const style of Object.keys(palette) as Style[]) loadSprite(style);
     }
     let frame: number | undefined;
+    let lastDraw = -Infinity;
+    const stop = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      lastDraw = -Infinity;
+      scenes.length = 0;
+    };
     const clear = () => ctx.clearRect(0, 0, cv.width, cv.height);
     const tick = (now: number) => {
       frame = undefined;
-      if (reduce.matches) { scenes.length = 0; clear(); return; }
+      if (document.hidden || reduce.matches) { stop(); clear(); return; }
+      if (quality === 'low' && now - lastDraw < 32) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      lastDraw = now;
       const root = host.getBoundingClientRect();
       const dpr = quality === 'high' ? Math.min(devicePixelRatio, 1.75) : 1;
       const cw = Math.max(1, Math.round(root.width * dpr));
@@ -262,23 +279,29 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
 
     const unsub = useGameStore.subscribe((next, before) => {
       if (next.gameState?.matchId !== before.gameState?.matchId) {
-        scenes.length = 0;
+        stop();
         clear();
       }
-      if (!next.activeEvent || next.activeEvent === before.activeEvent || reduce.matches) return;
+      if (!next.activeEvent || next.activeEvent === before.activeEvent || document.hidden || reduce.matches) return;
       if ((next.activeEvent.type==='SPELL_CAST'||next.activeEvent.type==='METEOR_IMPACT')&&next.activeEvent.cardId==='meteor_cataclysm') {
         prepareEffekseerLayer('meteor');prepareEffekseerLayer('burst');prepareCataclysmGrains();
         if(quality==='high'){prepareEffekseerLayer('fire');prepareEffekseerLayer('smoke');}
       }
       const cue = atmosphereCue(next.activeEvent);
       if (!cue) return;
+      loadSprite(cue.style);
       if (scenes.length >= 3) scenes.shift();
       scenes.push({ ...cue, started: performance.now() });
       if (frame === undefined) frame = requestAnimationFrame(tick);
     });
+    const onVisibility = () => {
+      if (document.hidden) { stop(); clear(); }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       unsub();
-      if (frame !== undefined) cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', onVisibility);
+      stop();
       clear();
     };
   }, [quality]);

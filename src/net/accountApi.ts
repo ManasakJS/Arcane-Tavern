@@ -37,6 +37,9 @@ export async function authorizedJson<T>(
   token: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (import.meta.env.VITE_SPARK === '1') {
+    throw new AccountApiError(501, 'SPARK_LOCAL', 'Cloud account features are unavailable in this web playtest.');
+  }
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${token}`);
   if (init.body !== undefined && !headers.has('Content-Type')) {
