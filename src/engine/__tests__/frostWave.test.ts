@@ -3,7 +3,7 @@ import {getCardDef} from '../cardRegistry';
 import {applyOnDamageStatuses} from '../combat';
 import {withInstanceManaCost} from '../mana';
 import {applyStatus,placeMinionInSlot,resolveEffects} from '../effects';
-import {createCardPractice} from '../cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from './legacyCardScenario';
 import type {GameEvent} from '../events';
 
 const id=(n:number)=>'dec13-frost-'+String(n).padStart(3,'0');

@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import {createCardPractice} from '../cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from './legacyCardScenario';
 import {canPlayCard,dispatchAction,getAllCards,getCardDef,getValidTargetsForCard,resolveMandatoryChoiceOnTimeout} from '..';
 import {getLegendarySummonArtwork} from '@/vfx/legendarySummon';
 import {midasId} from '../midas';
@@ -8,7 +8,7 @@ import {projectStateForSeat} from '../../../server/projection';
 const revised=['glo-yel-010','glo-ctl-yel-12','glo-pdf-yel-crew','glo-yel-022'];
 const cards=getAllCards().filter(c=>c.id.startsWith('dec13-midas-')||revised.includes(c.id));
 
-describe('Midas wave through Collection card practice',()=>{
+describe('Midas wave through the practice reducer',()=>{
   it.each(cards)('can play $id with its printed phase and legal target',card=>{
     let state=createCardPractice(card.id,331)!;
     expect(state,card.id).toBeTruthy();

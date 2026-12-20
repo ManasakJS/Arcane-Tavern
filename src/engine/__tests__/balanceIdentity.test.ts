@@ -28,7 +28,7 @@ describe('three-color balance pass', () => {
     expect(decks.get('gray_deck')).toContain('hourglass_acolyte');
     expect(decks.get('pair_black_gray')).toContain('temporal_return');
     expect(decks.get('pair_blue_red')).toContain('dec11-blue-015');
-    expect(decks.get('pair_blue_red')?.filter(id => id === 'ex-multi-009')).toHaveLength(2);
+    expect(decks.get('pair_blue_red')?.filter(id => id === 'ex-neutral-010')).toHaveLength(3);
   });
 
   it('keeps Flying and Haste identities while opening opportunities to respond', () => {

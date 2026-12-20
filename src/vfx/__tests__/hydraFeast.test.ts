@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dispatchAction, getCardDef, type GameEvent } from '@/engine';
-import { createCardPractice } from '@/engine/cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from '@/engine/__tests__/legacyCardScenario';
 import { HYDRA_FEAST_ID } from '../hydraFeast';
 import { greenLegendaryDuration } from "../greenLegendaryNative";
 import { planSpellShowcase } from '../spellShowcase';

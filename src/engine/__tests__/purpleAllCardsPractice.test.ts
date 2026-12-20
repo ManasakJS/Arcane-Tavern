@@ -1,6 +1,6 @@
 import {awardForestReclaimLethal} from '../status';
 import {describe,it,expect} from 'vitest';
-import {createCardPractice} from '../cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from './legacyCardScenario';
 import {canActivateAbility,canPlayCard,dispatchAction,getAllCards,getCardDef,getValidTargetsForCard} from '..';
 import {placeMinionInSlot,resolveDeaths} from '../effects';
 import {projectStateForSeat,projectEventsForSeat} from '../../../server/projection';

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {createCardPractice} from '../cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from './legacyCardScenario';
 import {dispatchAction,getCardDef,getCollectibleCards} from '..';
 import {placeMinionInSlot,resolveDeaths} from '../effects';
 import type {GameEvent} from '../events';

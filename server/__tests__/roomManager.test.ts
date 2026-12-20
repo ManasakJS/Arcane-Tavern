@@ -100,7 +100,7 @@ describe('server/deckValidator & server/roomManager', () => {
 
     it.each([
       ['Common', 'glo-yel-001', 4],
-      ['Rare', 'valiant_stance', 3],
+      ['Rare', 'glo-ctl-yel-01', 3],
       ['Epic', 'glo-yel-011', 2],
       ['Legendary', 'dec12-black-033', 1],
     ] as const)('enforces the %s copy cap on PvP deck validation', (_rarity, cardId, limit) => {
