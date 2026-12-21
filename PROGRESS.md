@@ -4,6 +4,13 @@
 
 ---
 
+## Web update (2026-12-21): Ranked ping HUD
+
+- Ranked matches show live WebSocket round-trip time in the top HUD (ms, updated every 5 seconds); no value until a reply, and stale values are cleared. The existing server PING/PONG protocol is unchanged. No indicator in offline or Spark friend-room matches.
+- This is a web-only change. It does not change game balance, Firebase, the server, or Unity.
+
+---
+
 ## 1. Current Snapshot (2026-12-18)
 
 - **Git Merge Sync (`v0.14–v0.16`) & Arena Overhaul Release Prep (`v0.17`):**
