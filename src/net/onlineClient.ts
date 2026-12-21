@@ -36,6 +36,8 @@ export const WS_SESSION_STORAGE_KEY = 'arcane_tavern_ws_session';
 export const WS_DISPLAY_NAME_STORAGE_KEY = 'arcane_tavern_display_name';
 
 const PING_INTERVAL_MS = 20_000;
+const RANKED_PING_INTERVAL_MS = 5_000;
+const RANKED_PING_STALE_MS = 10_000;
 const BASE_RECONNECT_DELAY_MS = 1000;
 const MAX_RECONNECT_DELAY_MS = 16_000;
 const MAX_RECONNECT_ATTEMPTS = 10;
@@ -150,6 +152,9 @@ export class OnlineClient {
   private pendingMessages: ClientMessage[] = [];
   private waitingForAuthHello = false;
   private idTokenProvider: (() => Promise<string | null>) | null = null;
+  private pingSentAt: number | null = null;
+  private pingMs: number | null = null;
+  private readonly pingListeners = new Set<() => void>();
   private readonly messageListeners = new Set<ServerMessageListener>();
   private readonly statusListeners = new Set<StatusChangeListener>();
 
@@ -158,6 +163,24 @@ export class OnlineClient {
   }
 
   isRankedConnection(): boolean { return this.transport === 'ranked'; }
+
+  getPingMs = (): number | null => this.pingMs;
+
+  subscribePing = (listener: () => void): (() => void) => {
+    const first = this.pingListeners.size === 0;
+    this.pingListeners.add(listener);
+    if (first && this.isRankedConnection() && this.status === 'CONNECTED') {
+      this.startPingLoop();
+      this.sendRankedPing();
+    }
+    return () => {
+      this.pingListeners.delete(listener);
+      if (!this.pingListeners.size && this.isRankedConnection() && this.status === 'CONNECTED') {
+        this.setPingMs(null);
+        this.startPingLoop();
+      }
+    };
+  };
 
   private authProvider() {
     return this.transport === 'peer' ? null : this.idTokenProvider;
@@ -386,6 +409,7 @@ export class OnlineClient {
       this.cleanupSocket(socket);
       this.ws = null;
       this.clearPingTimer();
+      this.resetPing();
 
       if (this.manualDisconnect) {
         this.setStatus('DISCONNECTED');
@@ -400,6 +424,13 @@ export class OnlineClient {
     if (msg.type === 'WELCOME') {
       this.clientId = msg.clientId;
     }
+    if (msg.type === 'PONG' && this.pingSentAt !== null) {
+      const elapsed = performance.now() - this.pingSentAt;
+      this.pingSentAt = null;
+      if (this.pingListeners.size) {
+        this.setPingMs(elapsed < RANKED_PING_STALE_MS ? Math.round(elapsed) : null);
+      }
+    }
     for (const listener of this.messageListeners) {
       listener(msg);
     }
@@ -407,9 +438,38 @@ export class OnlineClient {
 
   private startPingLoop(): void {
     this.clearPingTimer();
+    const ranked = this.isRankedConnection();
+    const interval = ranked && this.pingListeners.size ? RANKED_PING_INTERVAL_MS : PING_INTERVAL_MS;
     this.pingTimer = setInterval(() => {
-      this.send({ type: 'PING' });
-    }, PING_INTERVAL_MS);
+      if (ranked) this.sendRankedPing();
+      else this.send({ type: 'PING' });
+    }, interval);
+  }
+
+  private sendRankedPing(): void {
+    if (this.waitingForAuthHello || this.status !== 'CONNECTED') return;
+    const now = performance.now();
+    // PONG has no request ID; never overlap probes on the same socket.
+    if (this.pingSentAt !== null) {
+      if (now - this.pingSentAt >= RANKED_PING_STALE_MS) this.setPingMs(null);
+      return;
+    }
+    this.pingSentAt = now;
+    if (!this.send({ type: 'PING' })) {
+      this.pingSentAt = null;
+      this.setPingMs(null);
+    }
+  }
+
+  private setPingMs(value: number | null): void {
+    if (value === this.pingMs) return;
+    this.pingMs = value;
+    for (const listener of this.pingListeners) listener();
+  }
+
+  private resetPing(): void {
+    this.pingSentAt = null;
+    this.setPingMs(null);
   }
 
   private scheduleReconnect(): void {
@@ -463,6 +523,7 @@ export class OnlineClient {
   private clearTimers(): void {
     this.clearPingTimer();
     this.clearReconnectTimer();
+    this.resetPing();
   }
 
   private setStatus(next: ConnectionStatus): void {

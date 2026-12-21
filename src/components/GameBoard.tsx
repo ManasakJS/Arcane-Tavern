@@ -40,6 +40,8 @@ import {
   hasPlayableInstant,
 } from '@/engine/index';
 import { useGameStore } from '@/store/useGameStore';
+import { onlineClient } from '@/net/onlineClient';
+import { RankedPingBadge } from './RankedPingBadge';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { HeroPortrait } from './HeroPortrait';
 import { ManaTray } from './ManaTray';
@@ -504,6 +506,14 @@ export const GameBoard: React.FC = () => {
       }}
       className="tavern-battle relative isolate h-[100dvh] w-full pt-safe pb-safe px-safe overscroll-none overflow-hidden flex flex-col select-none bg-[#0a090d]"
     >
+      {isOnlineMode && onlineClient.isRankedConnection() && (
+        <div
+          className="pointer-events-none relative z-20 flex h-4 shrink-0 items-center justify-end px-2 text-[10px] font-bold leading-none"
+          title={t('เวลาไปกลับถึงเซิร์ฟเวอร์ Ranked', 'Round-trip latency to the Ranked server')}
+        >
+          <RankedPingBadge />
+        </div>
+      )}
       {gameState?.phase === 'PLAYING' && (
         <div className="pointer-events-none absolute top-[18%] right-2 z-20 flex max-w-[45%] flex-wrap justify-end gap-1.5" aria-live="polite">
           {(['ai', 'player'] as const).flatMap(side =>
