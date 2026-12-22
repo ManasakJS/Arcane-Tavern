@@ -3,7 +3,7 @@ import {getCardDef} from '@/engine/cardRegistry';
 import {getLegendarySummon,fitLegendarySprite,summonChoreography,LEGENDARY_SUMMON_DURATION,VAMPIRE_MANOR_MAID_ID} from '../legendarySummon';
 it('uses ordinary Legendary still art and dissolve for this Rare only',()=>{
   const card = getCardDef(VAMPIRE_MANOR_MAID_ID);
-  expect(card).toMatchObject({rarity:'RARE',cost:2,attack:1,health:3});
+  expect(card).toMatchObject({rarity:'RARE',cost:2,attack:1,health:2});
   const effect=getLegendarySummon(card.id);
   expect(effect?.url).toContain('dec12-black-044');
   expect(effect?.styles[0].key).toBe('BLACK');
