@@ -29,7 +29,8 @@
     "effects": [],
     "attack": 0,
     "health": 2,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-002",
@@ -64,7 +65,8 @@
     },
     "attack": 1,
     "health": 1,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-003",
@@ -99,7 +101,8 @@
     },
     "attack": 2,
     "health": 1,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-004",
@@ -139,7 +142,8 @@
     ],
     "attack": 1,
     "health": 2,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-005",
@@ -179,7 +183,8 @@
     ],
     "attack": 1,
     "health": 2,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-006",
@@ -215,7 +220,8 @@
     "onDamageStatuses": {
       "bleeding": 1
     },
-    "descriptionEn": "Bleeding"
+    "descriptionEn": "Bleeding",
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-016",
@@ -256,7 +262,8 @@
     ],
     "attack": 1,
     "health": 1,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-017",
@@ -302,7 +309,8 @@
     "attack": 1,
     "health": 2,
     "baseArmor": 0,
-    "descriptionEn": "Bleeding. Aura: whenever any creature dies (either side), this gets +1 ATK permanently, up to 3 times in its lifetime."
+    "descriptionEn": "Bleeding. Aura: whenever any creature dies (either side), this gets +1 ATK permanently, up to 3 times in its lifetime.",
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec11-grn-twinhead-hydra",
@@ -421,7 +429,8 @@
     "effects": [],
     "attack": 2,
     "health": 1,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec13-green-024",
@@ -462,7 +471,8 @@
     "dayBonus": {
       "healthBonus": 1,
       "description": "กลางวัน: +0/+1"
-    }
+    },
+    "tribe": "ANIMAL"
   },
   {
     "id": "ccr-green-023",
@@ -495,7 +505,8 @@
       "emblem": "leaf",
       "accentColor": "#70c85d",
       "bgGradient": "linear-gradient(155deg,#101018,#163828)"
-    }
+    },
+    "tribe": "ANIMAL"
   },
   {
     "id": "ccr-green-024",
@@ -528,7 +539,8 @@
     },
     "attack": 3,
     "health": 4,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "nameEn": "Boar Meat",
@@ -1180,7 +1192,8 @@
       "mode": "CROCODILE",
       "limit": 1
     },
-    "descriptionEn": "Bleeding. Predator (1): permanently gain +0/+2."
+    "descriptionEn": "Bleeding. Predator (1): permanently gain +0/+2.",
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-009",
@@ -1220,7 +1233,8 @@
     ],
     "attack": 3,
     "health": 4,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-010",
@@ -1262,7 +1276,8 @@
       "mode": "TIGER",
       "limit": 1
     },
-    "descriptionEn": "Bleeding. Predator (1): permanently gain Trample."
+    "descriptionEn": "Bleeding. Predator (1): permanently gain Trample.",
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-020",
@@ -1301,7 +1316,8 @@
       "mode": "CAVE_BEAR",
       "limit": 3
     },
-    "descriptionEn": "Predator (3): permanently gain +1/+1."
+    "descriptionEn": "Predator (3): permanently gain +1/+1.",
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-021",
@@ -1348,7 +1364,8 @@
       "mode": "VULTURE",
       "limit": 1
     },
-    "descriptionEn": "Predator (1): summon a Vulture. ETB: if any creature died this turn, summon one Vulture."
+    "descriptionEn": "Predator (1): summon a Vulture. ETB: if any creature died this turn, summon one Vulture.",
+    "tribe": "ANIMAL"
   },
   {
     "id": "venomfang_stalker",
@@ -1459,7 +1476,8 @@
       "accentColor": "#22c55e",
       "bgGradient": "linear-gradient(135deg, #052e16 0%, #166534 55%, #22c55e 100%)"
     },
-    "descriptionEn": "Trample • Bleeding."
+    "descriptionEn": "Trample • Bleeding.",
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-pdf-grn-orangutan",
@@ -1507,7 +1525,8 @@
         "cardId": "glo-pdf-tok-fruit",
         "count": 2
       }
-    ]
+    ],
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec11-grn-nestguard-hydra",
@@ -1591,7 +1610,8 @@
     ],
     "attack": 1,
     "health": 3,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec13-green-010",
@@ -1668,7 +1688,8 @@
         "type": "DRAW_CARDS",
         "count": 1
       }
-    ]
+    ],
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-027",
@@ -2495,7 +2516,8 @@
         "color": "GREEN",
         "amount": 8
       }
-    ]
+    ],
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec13-green-014",
@@ -2535,7 +2557,8 @@
     ],
     "attack": 8,
     "health": 8,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec13-green-018",
@@ -2575,7 +2598,8 @@
     "predator": {
       "mode": "SPIDER",
       "limit": 1
-    }
+    },
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec13-green-004",
@@ -2611,7 +2635,8 @@
     "attack": 1,
     "health": 3,
     "baseArmor": 0,
-    "poisonOnFlyingDamage": 1
+    "poisonOnFlyingDamage": 1,
+    "tribe": "ANIMAL"
   },
   {
     "id": "glo-grn-011",
@@ -2653,7 +2678,8 @@
     "attack": 4,
     "health": 4,
     "baseArmor": 0,
-    "descriptionEn": "Trample. While on either flank: Armor Pierce."
+    "descriptionEn": "Trample. While on either flank: Armor Pierce.",
+    "tribe": "ANIMAL"
   },
   {
     "id": "ccr-green-099",
@@ -2692,7 +2718,8 @@
     "predator": {
       "limit": 3,
       "mode": "BEAR"
-    }
+    },
+    "tribe": "ANIMAL"
   },
   {
     "id": "ccr-green-100",
@@ -2771,7 +2798,8 @@
     "predator": {
       "limit": 2,
       "mode": "WOLF"
-    }
+    },
+    "tribe": "ANIMAL"
   },
   {
     "id": "ccr-green-102",
@@ -2811,7 +2839,8 @@
     "predator": {
       "limit": 4,
       "mode": "WASP"
-    }
+    },
+    "tribe": "ANIMAL"
   },
   {
     "id": "ccr-green-103",
@@ -3797,7 +3826,8 @@
         "GREEN": 18
       },
       "generic": 0
-    }
+    },
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec13-green-001",
@@ -3847,7 +3877,8 @@
     ],
     "attack": 10,
     "health": 14,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "tribe": "ANIMAL"
   },
   {
     "id": "dec13-green-015",

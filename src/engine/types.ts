@@ -699,6 +699,7 @@ export interface CardDefinition {
   predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'|'CROCODILE'|'TIGER'|'CAVE_BEAR'|'VULTURE'|'SPIDER'};
   /** Food is a subtype, not a spell timing/type. */
   food?: true;
+  tribe?: 'ANIMAL';
   infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;

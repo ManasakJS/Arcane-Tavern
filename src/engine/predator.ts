@@ -18,11 +18,11 @@ const beasts=new Set([
  'ex-multi-012','ex-multi-022','ex-multi-023','ex-multi-027',
  'glo-grn-001','glo-grn-003','glo-grn-004','glo-grn-005','glo-grn-006','glo-grn-007','glo-grn-008',
  'glo-grn-010','glo-grn-011','glo-grn-015','glo-grn-016','glo-grn-018','glo-grn-019','glo-grn-020',
- 'glo-grn-009','glo-grn-017','glo-grn-021','glo-pdf-grn-orangutan','dec13-green-003','dec13-green-013','dec13-green-014','glo-tok-grn-raven','glo-tok-grn-lion-cub','glo-tok-grn-mouse','glo-grn-tok-rabbit','glo-tok-grn-beast','glo-pdf-red-rat','wolf_pup_token',
+ 'glo-grn-002','glo-grn-009','glo-grn-013','glo-grn-017','glo-grn-021','dec13-green-011','dec11-grn-king-hedgehog','glo-pdf-grn-orangutan','dec13-green-003','dec13-green-013','dec13-green-014','glo-tok-grn-raven','glo-tok-grn-lion-cub','glo-tok-grn-mouse','glo-grn-tok-rabbit','glo-tok-grn-beast','glo-pdf-red-rat','wolf_pup_token',
  'red-rework-fire-hawk','red-rework-blazing-serpent','red-rework-fire-turtle',
 ]);
 
-export const isAnimalCard=(id:string)=>beasts.has(id);
+export const isAnimalCard=(id:string)=>findCardDef(id)?.tribe==='ANIMAL'||beasts.has(id);
 
 export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent[],forced=false) {
   const side=state.players[owner];
@@ -48,7 +48,7 @@ export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent
         }
       }else if(printed.mode==='WOLF'){
         for(const c of side.hand){
-          if(!beasts.has(c.cardId))continue;
+          if(!isAnimalCard(c.cardId))continue;
           c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+1;
         }
       }else if(printed.mode==='CROCODILE'){

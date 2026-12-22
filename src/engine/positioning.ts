@@ -129,7 +129,7 @@ export function getEffectiveCreatureStats(
   const owner = state.players[minion.ownerId];
   const cardDef = findCardDef(minion.cardId);
 
-  let attackBonus = state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
+  let attackBonus = minion.diveState?.level!=='ABYSSAL'&&state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
   let healthBonus = -3*getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).length;
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
