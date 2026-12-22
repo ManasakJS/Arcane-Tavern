@@ -43,7 +43,7 @@ export function EmberChoiceModal({state}:{state:GameState|null}){
       <p className="my-2 text-sm">{t(`HP ${player.hero.hp} • Flame ${player.resources.RED} • เลือกจ่ายแบบเดียวเพื่อเปิด Overheat`,`HP ${player.hero.hp} • Flame ${player.resources.RED} • Choose one payment for Overheat.`)}</p>
       <div className="grid gap-2">
         <button className={choiceClass} disabled={player.hero.hp<=paid} onClick={()=>resolve(true)}>{t(`จ่าย ${paid} HP • เปิด Overheat`,`Pay ${paid} HP • Overheat`)}</button>
-        <button className={choiceClass} disabled={player.resources.RED<paid} onClick={()=>resolve('FLAME')}>{t(`จ่าย ${paid} Flame • เปิด Overheat`,`Pay ${paid} Flame • Overheat`)}</button>
+        <button className={choiceClass} disabled={card.id==='gbr-v2-red-073'||player.resources.RED<paid} onClick={()=>resolve('FLAME')}>{t(`จ่าย ${paid} Flame • เปิด Overheat`,`Pay ${paid} Flame • Overheat`)}</button>
         <button className={choiceClass} onClick={()=>resolve(false)}>{t('ร่ายปกติ ไม่เปิด Overheat','Cast normally without Overheat')}</button>
       </div>
     </>}

@@ -1,4 +1,4 @@
-import {gbrRedEntry,gbrRedExpiry,gbrRedId,isMonoRed,gbrRedCommandLethal} from './redGbr';
+import {gbrRedEntry,gbrRedExpiry,gbrRedId,isMonoRed,gbrRedCommandLethal,gbrRedDiscard,gbrRedCleanEmptyRay} from './redGbr';
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {recordManorBloodLoss} from './manorBloodContract';
@@ -4058,7 +4058,7 @@ export function resolveEffects(
         if (discard.value<80) {
           const cleared=new Set(drawn.map(card=>card.instanceId));
           player.hand=player.hand.filter(card=>!cleared.has(card.instanceId));
-          for (const card of drawn) addCardToGraveyard(draft,sourcePlayerId,card,events,false);
+          for (const card of drawn){addCardToGraveyard(draft,sourcePlayerId,card,events,false);gbrRedDiscard(draft,sourcePlayerId,card,events);}
         }
         break;
       }
@@ -5741,6 +5741,7 @@ export function resolveDeaths(
 
     cascadeDepth += 1;
   }
+  gbrRedCleanEmptyRay(draft);
   for (const owner of Object.values(draft.players)) {
     for (const survivor of getBoardMinions(owner)) delete survivor.midasRaidKillSource;
   }

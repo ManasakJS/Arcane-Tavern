@@ -150,7 +150,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 26:reduceArmor(s,owner,foe(owner),3,e);return;
  case 36:b(hero(owner),3);maxMana(s,owner,1,e);return;
  case 37:if(p.hero.hp>4){emberLoseHP(s,owner,4,e);tempMana(s,owner,1,e);}return;
- case 38:{const drawn=drawCards(s,owner,3,e),chosen=pick(s,drawn);if(chosen){chosen.gbrRedExpiryTurn=s.turnNumber+3;chosen.gbrRedExpiryExile=true;}return;}
+ case 38:{const drawn=drawCards(s,owner,3,e),chosen=pick(s,drawn);if(chosen){chosen.gbrRedExpiryTurn=s.turnNumber+6;chosen.gbrRedExpiryExile=true;}return;}
  case 40:{const drawn=drawCards(s,owner,3,e);if(drawn.length&&!s.pendingBoardKeepChoice&&!s.pendingDrawHandChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_HAND_EXILE',limit:Math.min(2,drawn.length),casterMustMaximize:true,privateCards:drawn.map(x=>({...x}))};syncActiveClockPlayer(s);}return;}
  case 46:if(randomInt(s,100)<60){h(hero(owner),4,true);summon(s,owner,13,1,e);}return;
  case 50:case 51:if(p.hand.length&&!s.pendingDrawHandChoice&&!s.pendingBoardKeepChoice){s.pendingDrawHandChoice={playerId:owner,destination:'DISCARD',sourceInstanceId:source};syncActiveClockPlayer(s);}return;
@@ -194,7 +194,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 119:if(departedSlot!==undefined)for(const m of getAdjacentMinions(p.board,departedSlot))h(r(m),3);return;
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
- case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of both(s))gbrRedSolarBurn(s,m,e);return;
+ case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e);return;
  case 132:{const first=phase==='OWN'?owner:foe(owner);for(const [side,pattern] of [[first,[1,3,6,12,6,3,1]],[foe(first),[12,6,3,1,3,6,12]]] as const)for(let i=0;i<7;i++){const m=s.players[side].board[i];if(m)h(r(m),pattern[i]!);}return;}
  case 133:s.gbrRedSolarWallUntil=s.turnNumber+2;return;
  case 134:offer(s,owner,c.id,source,['gbr-heads','gbr-tails'],e);return;
@@ -308,7 +308,7 @@ export function gbrRedExpiry(s:GameState,active:PlayerId,e:GameEvent[]){
   p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
   for(const k of expired){if(k.gbrRedExpiryExile){recordPermanentExile(s,active,k,false);}else if(k.gbrRedExpiryDamage){addCardToGraveyard(s,active,k,e,!!getCardDef(k.cardId).collectible);hit(s,active,k.instanceId,gbrRedId(110),hero(active),k.gbrRedExpiryDamage,e);}else discard(s,active,[k],e);}
  }
- if(p.gbrRedCommandExpires!==undefined&&--p.gbrRedCommandExpires<=0){discard(s,active,p.hand.filter(k=>k.gbrRedCommandMark),e);for(const k of p.deck)delete k.gbrRedCommandMark;delete p.gbrRedCommandExpires;delete p.gbrRedCommandPlayed;}
+ if(p.gbrRedCommandExpires!==undefined&&--p.gbrRedCommandExpires<=0){discard(s,active,p.hand.filter(k=>k.gbrRedCommandMark),e);const doomed=p.deck.filter(k=>k.gbrRedCommandMark);p.deck=p.deck.filter(k=>!k.gbrRedCommandMark);for(const k of doomed)addCardToGraveyard(s,active,k,e,!!findCardDef(k.cardId)?.collectible);delete p.gbrRedCommandExpires;delete p.gbrRedCommandPlayed;}
 }
 export function gbrRedPlayed(s:GameState,side:PlayerId,c:CardInstance){
  if(!c.gbrRedCommandMark)return;const p=s.players[side];if(p.gbrRedCommandExpires===undefined)return;

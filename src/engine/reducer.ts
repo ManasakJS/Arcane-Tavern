@@ -569,6 +569,7 @@ function handlePlayCard(
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
   }
   if(baseCardDef.id.startsWith('gbr-v2-red-')&&action.castMode==='red-destroy-field'&&!caster.field)throw new Error('Requires friendly Field');
+  if(baseCardDef.id.startsWith('gbr-v2-red-')&&action.castMode==='red-buff'&&action.target?.kind!=='MINION')throw new Error('Buff requires a creature');
   const validTargets = getValidTargetsForRequirement(
     state,
     action.playerId,
@@ -2340,6 +2341,7 @@ function handleResolveDrawHandChoice(
     // Normal discard is public; noncollectible cards do not pay resources.
     const def = findCardDef(selected.cardId);
     if (def) addCardToGraveyard(draft, action.playerId, selected, events, def.collectible);
+    gbrRedDiscard(draft,action.playerId,selected,events);
   }
 
   // The identity of a Green choice is not announced in the event stream.

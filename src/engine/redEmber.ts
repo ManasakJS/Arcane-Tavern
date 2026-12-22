@@ -86,9 +86,9 @@ function takeBurn(s:GameState,source:PlayerId,target:TargetRef,requested:number,
   const p=target.kind==='HERO'?target.playerId:found?.ownerId;
   if(!p)return 0;
   const status=target.kind==='HERO'?s.players[p].hero.statuses:found!.minion.statuses;
-  const stacks=getBurnStacks(status,getOpponentId(p)),count=Math.min(stacks.length,requested);
+  const stacks=getBurnStacks(status,getOpponentId(p)),ordinary=stacks.filter(st=>!st.gbrSolarLock),count=Math.min(ordinary.length,requested);
   if(count>0){
-    setBurnStacks(status,stacks.slice(count),p);
+    let removed=0;setBurnStacks(status,stacks.filter(st=>st.gbrSolarLock||removed++>=count),p);
     events.push({id:allocEventId(s),type:'STATUS_REMOVED',sourcePlayerId:source,target,status:'burn',amount:count,totalStacks:status.burn});
   }
   return count;
