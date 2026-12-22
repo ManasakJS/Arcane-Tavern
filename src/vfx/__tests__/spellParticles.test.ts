@@ -10,7 +10,7 @@ const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef713
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
  // Pinned active spell count verified by the complete catalog/retirement audit.
- expect(all).toHaveLength(528);
+ expect(all).toHaveLength(552);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

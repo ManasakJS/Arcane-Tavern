@@ -891,7 +891,7 @@
         "gbr-v2-red-054"
       ],
       "red-rework-flame-eater": [
-        "gbr-v2-red-022",
+        "gbr-v2-red-016",
         "gbr-v2-red-015"
       ],
       "pyro_archer": [
@@ -900,7 +900,7 @@
       ],
       "ex-red-005": [
         "gbr-v2-red-015",
-        "gbr-v2-red-013"
+        "gbr-v2-red-026"
       ],
       "red-rework-flame-wizard": [
         "gbr-v2-red-014",
@@ -913,7 +913,7 @@
       ],
       "ex-red-023": [
         "gbr-v2-red-020",
-        "gbr-v2-red-013"
+        "gbr-v2-red-026"
       ],
       "dec13-ember-016": [
         "gbr-v2-red-069"
@@ -986,16 +986,16 @@
         "gbr-v2-red-022"
       ],
       "ex-red-005": [
-        "gbr-v2-red-015",
-        "gbr-v2-red-015"
+        "gbr-v2-red-023",
+        "gbr-v2-red-023"
       ],
       "ex-red-014": [
-        "gbr-v2-red-014",
+        "gbr-v2-red-026",
         "gbr-v2-red-052"
       ],
       "red-rework-flame-wizard": [
         "gbr-v2-red-021",
-        "gbr-v2-red-019",
+        "gbr-v2-red-016",
         "gbr-v2-red-014"
       ],
       "red-rework-fire-scorpion": [
@@ -1011,7 +1011,7 @@
         "gbr-v2-red-021"
       ],
       "dec13-ember-002": [
-        "gbr-v2-red-019"
+        "gbr-v2-red-016"
       ],
       "ex-red-029": [
         "gbr-v2-red-052"

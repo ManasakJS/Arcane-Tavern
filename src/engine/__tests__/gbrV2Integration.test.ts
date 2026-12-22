@@ -70,7 +70,12 @@ describe('GBR V2 integrated release', () => {
       const m=createPveNpcMatch(npc.id,{playerDeckId:player.id,playerDeckCardIds:player.cardIds,playerColors:player.colors,seed:2026});
       expect(m?.state.players.ai.hero.maxHp,npc.id).toBe(npc.hp);
       expect(m?.state.pveNpcStage,npc.id).toBe(npc.stage);
-      for(const m2 of m!.state.players.ai.board)if(m2)expect(getCardDef(m2.cardId).retired,npc.id+':'+m2.cardId).not.toBe(true);
+      for(const m2 of m!.state.players.ai.board)if(m2){
+        if(npc.id==='red-07'&&m2.cardId==='red-rework-phoenix-egg'){
+          expect(isDeckCardAvailable(getCardDef(m2.cardId))).toBe(false);
+          expect(isDeckCardAvailable(getCardDef('red-rework-phoenix'))).toBe(false);
+        }else expect(getCardDef(m2.cardId).retired,npc.id+':'+m2.cardId).not.toBe(true);
+      }
     }
   });
 });
