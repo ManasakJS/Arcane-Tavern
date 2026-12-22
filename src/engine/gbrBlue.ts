@@ -27,7 +27,9 @@ export function resolveGbrBlue(s:GameState,side:PlayerId,card:CardDefinition,sou
  }
  if(mode==='FREEZE_FIELD'){
   for(const m of [...getBoardMinions(p),...getBoardMinions(enemy)])if(m.cardId!==GBR_XINGLING&&m.diveState?.level!=='ABYSSAL'){
+    const newlyFrozen=!isFrozen(m.statuses);
     m.statuses.prisonFreezeThroughTurn=Math.max(m.statuses.prisonFreezeThroughTurn??0,s.turnNumber);
+    if(newlyFrozen)s.creatureFreezeApplications=(s.creatureFreezeApplications??0)+1;
     events.push({id:allocEventId(s),type:'STATUS_APPLIED',sourcePlayerId:side,target:ref(m),status:'freeze',amount:1,totalStacks:Math.max(1,m.statuses.freeze),sourceCardId:card.id,sourceInstanceId:source});
    }
   return;

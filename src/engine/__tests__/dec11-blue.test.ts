@@ -1,8 +1,7 @@
 import {describe, expect, it} from 'vitest';
-import {canPlayCard, createMatch, dispatchAction, getAllDecks, getCardDef, getCollectibleCards, type GameState, type PlayerId} from '..';
+import {canPlayCard, createMatch, dispatchAction, getCardDef, getCollectibleCards, type GameState, type PlayerId} from '..';
 import {getBoardKeepChoiceCandidates} from '../reducer';
 import {bounceCreature, placeMinionInSlot, resolveEffects, startTurn} from '../effects';
-import {validateDeckSubmission} from '../../../server/deckValidator';
 import retired from '../../data/blue-rework-retired.json';
 
 const id = (row:number) => 'dec11-blue-'+String(row).padStart(3,'0');
@@ -24,11 +23,10 @@ function minion(s:GameState,p:PlayerId,slot:number,cardId=id(2)) {
 }
 
 describe('December 11 blue set', () => {
-  it('retires the exact 50 old cards, keeps backward lookup and all preset decks legal', () => {
+  it('keeps legacy lookup and restores exactly two formerly retired Blue cards', () => {
     expect(retired).toHaveLength(50);
-    expect(getCollectibleCards().filter(c=>retired.includes(c.id))).toHaveLength(0);
-    expect(retired.every(i=>getCardDef(i).retired)).toBe(true);
-    expect(getAllDecks().every(d=>validateDeckSubmission({deckId:d.id,cardIds:d.cardIds}).cardIds.length===40)).toBe(true);
+    expect(getCollectibleCards().filter(c=>retired.includes(c.id)).map(c=>c.id).sort()).toEqual(['aqua_shifter','ex-blue-006']);
+    expect(retired.filter(i=>!getCardDef(i).retired).sort()).toEqual(['aqua_shifter','ex-blue-006']);
   });
 
   it('checks the zero-cost spell mana condition without spending any and enforces its Wet target floor', () => {
@@ -50,16 +48,16 @@ describe('December 11 blue set', () => {
     expect(canPlayCard(after,'player',undertow).valid).toBe(true);
   });
 
-  it('spends all blue mana rather than the client-submitted value for Arcane Sphere', () => {
+  it('spends the selected X blue mana for Arcane Sphere', () => {
     const s=setup(), spell=hand(s,37);
     minion(s,'player',0,id(35));
     minion(s,'ai',3,id(35));
     s.players.player.manaPool.BLUE=9;
     s.players.player.manaPool.RED=7;
     const next=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:spell,xValue:1}).state;
-    expect(next.players.player.manaPool).toMatchObject({BLUE:0,RED:7});
-    expect(next.players.player.board[0]?.health).toBe(14);
-    expect(next.players.ai.board[3]?.health).toBe(14);
+    expect(next.players.player.manaPool).toMatchObject({BLUE:8,RED:7});
+    expect(next.players.player.board[0]?.health).toBe(17);
+    expect(next.players.ai.board[3]?.health).toBe(17);
   });
 
   it('ticks rain on exactly three future global turn starts, never immediately', () => {

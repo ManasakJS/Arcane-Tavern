@@ -5314,7 +5314,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (ability.cost.hasX) {
-        const maxX = computeMaxXForCost(gameState, 'player', cardDef, ability.cost);
+        const affordableX = computeMaxXForCost(gameState, 'player', cardDef, ability.cost);
+        const maxX = cardDef.id === 'gbr-v2-blue-087' ? Math.min(affordableX, 10 - (gameState.players.player.field?.gbrBlueReserve ?? 0)) : affordableX;
         sfx.play('click');
         set({
           hoveredCard: null,

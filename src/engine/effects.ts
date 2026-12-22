@@ -1708,7 +1708,10 @@ export function placeMinionInSlot(
     minion.souls=opts?.souls??0;
     minion.royalReturns=player.kingReturns?.[instanceId]??0;
   }
-  if(minion.cardId!==GBR_XINGLING&&Object.values(draft.players).some(p=>p.scheduledBlueEffects?.some(x=>x.cardId==='dec11-blue-042'&&x.effects.some(e=>e.type==='GBR_BLUE'&&e.mode==='FREEZE_FIELD'))))minion.statuses.prisonFreezeThroughTurn=draft.turnNumber;
+  if(minion.cardId!==GBR_XINGLING&&Object.values(draft.players).some(p=>p.scheduledBlueEffects?.some(x=>x.cardId==='dec11-blue-042'&&x.effects.some(e=>e.type==='GBR_BLUE'&&e.mode==='FREEZE_FIELD')))){
+    if(!isFrozen(minion.statuses))draft.creatureFreezeApplications=(draft.creatureFreezeApplications??0)+1;
+    minion.statuses.prisonFreezeThroughTurn=draft.turnNumber;
+  }
   if (minion.keywords.includes('TITAN')) minion.titanLockedSlot = chooseTitanLockSlot(player, slotIndex);
   player.board[slotIndex] = minion;
   minion.summoningSickness = cardDef.id==='dec13-ember-007'||!hasKeyword(minion, 'HASTE', draft);
