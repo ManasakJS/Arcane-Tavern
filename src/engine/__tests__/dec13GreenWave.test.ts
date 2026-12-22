@@ -15,7 +15,7 @@ describe('Dec 13 green wave',()=>{
   expect(getCardDef(id(2))).toMatchObject({cost:3,rarity:'COMMON',attack:2,health:1,keywords:['FLYING']});
   expect(getCardDef(id(10))).toMatchObject({keywords:['REACH','VIGILANCE']});
   expect(getCardDef(id(11)).finalTrigger).toEqual([{type:'DRAW_CARDS',count:1}]);
-  expect(getCardDef(id(18))).toMatchObject({cost:6,attack:2,health:8,keywords:['REACH']});
+  expect(getCardDef(id(18))).toMatchObject({cost:6,attack:2,health:8,keywords:['REACH','PREDATOR']});
   expect(getCardDef(id(20))).toMatchObject({type:'SORCERY',targetRequirement:'ANY_MINION',effects:[{type:'DAMAGE',amount:3}]});
   expect(getCardDef(id(24)).nightBonus?.attackBonus).toBe(1);
  });
