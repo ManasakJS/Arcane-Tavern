@@ -93,15 +93,15 @@ describe('Deeper ocean, rare woods and grave rites',()=>{
   expect(r.events.filter(e=>e.type==='SPELL_CAST'&&e.cardId==='dec13-frost-021')).toHaveLength(2);
   expect(r.state.players.player.hand).toHaveLength(1);
  });
- it('Beast Roar filters to animals and Infection excludes Commons and adds permanent stats',()=>{
+ it('Beast Roar filters to animals and Infection includes Commons and adds permanent stats',()=>{
   const {c,cast}=setup('ccr-green-116');c.infection=8;
   const q=cast().state;
   const bodies=q.players.player.board.filter(m=>m!==null);
-  expect(bodies).toHaveLength(4);
+  expect(bodies).toHaveLength(6);
   for(const m of bodies){
    const d=getCardDef(m.cardId);
    expect(isAnimalCard(m.cardId)).toBe(true);
-   expect(['RARE','EPIC']).toContain(d.rarity);
+   expect(['COMMON','EPIC']).toContain(d.rarity);
    expect(m.attack).toBe((d.attack??0)+1);
    expect(m.tempAttackBonus).toBe(0);
   }

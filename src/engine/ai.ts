@@ -2890,7 +2890,7 @@ export function computeNextAiAction(
       return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0] ?? '',instanceIds:ids};
     }
     const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
-    const hand = isBatchNineHand(state.pendingDrawHandChoice.destination)?batchNineHandCards(state,'ai',state.pendingDrawHandChoice.destination):state.players.ai.hand.filter(card => (!training || canChooseForgeDrill(card)) &&
+    const hand = isBatchNineHand(state.pendingDrawHandChoice.destination)?batchNineHandCards(state,'ai',state.pendingDrawHandChoice.destination):state.players.ai.hand.filter(card => (!state.pendingDrawHandChoice?.eligibleInstanceIds||state.pendingDrawHandChoice.eligibleInstanceIds.includes(card.instanceId))&&(!training || canChooseForgeDrill(card)) &&
       (state.pendingDrawHandChoice?.destination!=='BURY_CREATURE'||findCardDef(card.cardId)?.type==='CREATURE'));
     const availableMana = getTotalAvailableMana(state.players.ai);
     // Discard expensive cards; when training, prefer an affordable Creature that survives the penalty.

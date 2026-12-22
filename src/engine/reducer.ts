@@ -20,7 +20,7 @@ import {timeAct,timeCastModeOkay,timeId,timeNoteAction,timeTick,timeTurnEnd} fro
 import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
 import {recordPermanentExile} from './grayTimeline';
 import {combineFrostHand,enterFrostAcademy,leaveFrostAcademy,settleFrostStoneTurn,FROST_QINGLING,FROST_AVATAR_RITUAL,FROST_COMBO_PARTS,getFrostAbilityCost} from './frostWave';
-import { ONE_HEADED_HYDRA, syncHydraQueenForms } from './greenHydraQueen';
+import { ONE_HEADED_HYDRA, syncHydraQueenForms,hasHydraQueenAura,hydraAuraCandidates } from './greenHydraQueen';
 import {edenBlocksCard,edenHandBounds,edenHandCandidates,isEdenHandChoice,settleEdenHandChoice,validEdenHandChoice} from './whiteEden';
 import {MANA_COLOR_ORDER,instanceManaCost} from './mana';
 import {triggerMidasTurnEnd, tradeMidasCard, isMidasHandChoice, validMidasHandChoice, autoMidasHandChoice, settleMidasHandChoice, midasCommandCandidates, resolveMidasCommand, midasPlayableMana, pruneMidasCrown} from './midas';
@@ -631,8 +631,9 @@ function handlePlayCard(
   // Supplemental spell costs do not consume a use of the resource bar action.
   let supplementalPaid = 0;
   if (cardDef.graveResourceCost) {
-    const {color, amount: minimum, spendUpTo} = cardDef.graveResourceCost;
+    const {color, amount: minimum, spendUpTo,spendMultipleOf} = cardDef.graveResourceCost;
     supplementalPaid = Math.min(spendUpTo ?? minimum, player.resources[color]);
+    if(spendMultipleOf)supplementalPaid=Math.floor(supplementalPaid/spendMultipleOf)*spendMultipleOf;
     spendSupplementalResource(draft,action.playerId,color,supplementalPaid,events);
   }
 
@@ -654,6 +655,7 @@ function handlePlayCard(
   const originalHandIds=new Set(player.hand.map(c=>c.instanceId));
   const doubled = playedCard.edenDoubleThroughTurn===draft.turnNumber && cardDef.type!=='CREATURE';
   const primaryEffects = (doubled?[...cardDef.effects,...cardDef.effects]:cardDef.effects).flatMap((effect): CardEffect[] => {
+    if(effect.type==='BUFF_ALL_FRIENDLY_PER_SUPPLEMENTAL_COST'){const bonus=Math.floor(supplementalPaid/effect.units);return bonus?[{type:'BUFF_ALL_FRIENDLY',attack:bonus,health:bonus,temporary:true}]:[];}
     if (effect.type !== 'HEAL_HERO_PER_SUPPLEMENTAL_COST') return [effect];
     const heal = Math.floor(supplementalPaid / effect.units);
     return heal > 0 ? [{type:'HEAL_HERO',amount:heal}] : [];
@@ -1280,10 +1282,11 @@ function handleUseGraveyardResource(
       break;
     }
     case 'GREEN': {
-      if (player.fertilizerUpgradedForMatch) {
+      if (hasHydraQueenAura(draft,action.playerId)) {
         const slot=chooseFreeBoardSlot(player);
         if(slot!==undefined) placeMinionInSlot(draft,action.playerId,getCardDef(ONE_HEADED_HYDRA),
           allocInstanceId(draft),slot,{isToken:true},events);
+        else{const candidates=hydraAuraCandidates(draft,action.playerId);if(candidates.length){const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;buffCreature(draft,candidates[roll.value]!,1,1,false,undefined,events);}}
         break;
       }
       if (effectiveTarget && effectiveTarget.kind === 'MINION') {
@@ -1900,7 +1903,7 @@ function handleResolveBoardKeepChoice(
           [{type:'SUMMON_TOKEN',tokenCardId:'dec12-black-043',count:1,resolveEntryEffects:true}]);
         resolveDeaths(draft,events);
         checkHeroDeath(draft,events);
-      }else if(pending.outcome==='INFECTION_GRAVE')addInfection(p.hand,8);
+      }else if(pending.outcome==='INFECTION_GRAVE'){const candidates=p.hand.filter(c=>findCardDef(c.cardId)?.infectionThreshold);if(candidates.length){const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;addInfection([candidates[roll.value]!],8);}}
       else if(pending.outcome==='CITADEL_TRIBUTE'){
         const armor=removed.reduce((sum,c)=>sum+printedCost(c),0);
         if(armor>0)gainArmor(draft,action.playerId,{kind:'HERO',playerId:action.playerId},armor,events);
@@ -2278,6 +2281,7 @@ function handleResolveDrawHandChoice(
   const events: GameEvent[] = [];
   const player = draft.players[action.playerId];
   const selected = player.hand[selectedIdx];
+  if(pending.eligibleInstanceIds&&!pending.eligibleInstanceIds.includes(selected.instanceId))throw new Error('Choose one of the cards drawn by this spell');
   if(isBatchNineHand(pending.destination)){
     const side=action.playerId;
     if(!batchNineHandCards(draft,side,pending.destination).some(c=>c.instanceId===selected.instanceId))
@@ -2379,6 +2383,7 @@ export function resolveDrawHandChoiceOnTimeout(
     return handleResolveDrawHandChoice(state,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:pending.playerId,instanceId:ids[0]??'',instanceIds:ids});
   }
   const fallback = isBatchNineHand(pending.destination)?batchNineHandCards(state,pending.playerId,pending.destination)[0]:pending.destination==='HOUSEKEEPER_BOTTOM' ? state.players[pending.playerId].deck[2] : state.players[pending.playerId].hand.find(card =>
+    (!pending.eligibleInstanceIds||pending.eligibleInstanceIds.includes(card.instanceId)) &&
     (pending.destination !== 'FORGE_DRILL' || canChooseForgeDrill(card)) &&
     (pending.destination !== 'BURY_CREATURE' || findCardDef(card.cardId)?.type==='CREATURE'));
   if (!fallback) {

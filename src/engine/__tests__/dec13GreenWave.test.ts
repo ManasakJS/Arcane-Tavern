@@ -12,8 +12,8 @@ describe('Dec 13 green wave',()=>{
   expect(getCardDef('glo-grn-013')).toMatchObject({keywords:['HASTE'],attack:5,health:5});
  });
  it('adds the unambiguous creatures and spell with printed stats',()=>{
-  expect(getCardDef(id(2))).toMatchObject({cost:3,rarity:'COMMON',attack:3,health:1,keywords:['FLYING']});
-  expect(getCardDef(id(10))).toMatchObject({keywords:['REACH'],positionRule:{kind:'FLANK',grantKeywords:['VIGILANCE']}});
+  expect(getCardDef(id(2))).toMatchObject({cost:3,rarity:'COMMON',attack:2,health:1,keywords:['FLYING']});
+  expect(getCardDef(id(10))).toMatchObject({keywords:['REACH','VIGILANCE']});
   expect(getCardDef(id(11)).finalTrigger).toEqual([{type:'DRAW_CARDS',count:1}]);
   expect(getCardDef(id(18))).toMatchObject({cost:6,attack:2,health:8,keywords:['REACH']});
   expect(getCardDef(id(20))).toMatchObject({type:'SORCERY',targetRequirement:'ANY_MINION',effects:[{type:'DAMAGE',amount:3}]});
@@ -40,9 +40,9 @@ describe('Dec 13 green wave',()=>{
   const a=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId,slotIndex:2}).state;
   expect(a.players.player.hand.map(c=>c.instanceId)).toEqual(['field']);
   expect(a.players.player.deck.map(c=>c.instanceId)).toEqual(['deck-bee']);
-  expect(a.players.player.board.slice(0,3).map(c=>c?.maxHealth)).toEqual([11,1,18]);
+  expect(a.players.player.board.slice(0,3).map(c=>c?.maxHealth)).toEqual([9,1,16]);
   expect(a.players.ai.board[0]?.maxHealth).toBe(7);
-  expect(a.players.player.maxManaPool.GREEN).toBe(17);
+  expect(a.players.player.maxManaPool.GREEN).toBe(16);
  });
  it('buffs only friendly creature cards already in hand',()=>{
   const s=createCardPractice(id(25),123)!;
@@ -78,7 +78,7 @@ describe('Dec 13 green wave',()=>{
   const p=s.players.player;
   const a=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId}).state;
   const hydras=a.players.player.board.filter(m=>m?.cardId==='dec11-grn-hydra-one-head');
-  expect(hydras).toHaveLength(Math.min(4,p.board.length-2));
+  expect(hydras).toHaveLength(Math.min(3,p.board.length-2));
   expect(getEffectiveCreatureStats(a,hydras[0]!).keywords).toContain('TRAMPLE');
   expect(getEffectiveCreatureStats(a,foe).keywords).not.toContain('TRAMPLE');
  });
@@ -154,7 +154,7 @@ describe('Green Mushroom and Web',()=>{
   expect(out.players.player.board[2]!.statuses.poison).toBe(0);
   expect(out.players.ai.board[1]!.statuses.poison).toBe(0);
  });
- it('grounds a selected enemy creature for this turn and the next, then restores Flying',()=>{
+ it('grounds a selected enemy creature permanently while it remains on board',()=>{
   const s=createCardPractice(id(22),123)!;
   const p=s.players.player;
   s.players.ai.board.fill(null);
@@ -166,6 +166,6 @@ describe('Green Mushroom and Web',()=>{
   expect(getEffectiveCreatureStats(grounded,second).keywords).toContain('FLYING');
   const next={...grounded,turnNumber:grounded.turnNumber+1};
   expect(getEffectiveCreatureStats(next,first).keywords).not.toContain('FLYING');
-  expect(getEffectiveCreatureStats({...next,turnNumber:next.turnNumber+1},first).keywords).toContain('FLYING');
+  expect(getEffectiveCreatureStats({...next,turnNumber:next.turnNumber+1},first).keywords).not.toContain('FLYING');
  });
 });

@@ -80,7 +80,7 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
     : endDiscard ? endTurnDiscardCandidates(state,'player')
     : isBatchNineHand(pending.destination)?batchNineHandCards(state,'player',pending.destination)
     : housekeeper ? state.players.player.deck.slice(0,3)
-    : state.players.player.hand.filter(card => (!train || canChooseForgeDrill(card)) && (!bury || getCardDef(card.cardId).type==='CREATURE'));
+    : state.players.player.hand.filter(card => (!pending.eligibleInstanceIds||pending.eligibleInstanceIds.includes(card.instanceId))&&(!train || canChooseForgeDrill(card)) && (!bury || getCardDef(card.cardId).type==='CREATURE'));
   // A timed mark can remove a selected card while the clock continues.
   const eligibleSelected = selected.filter(id => hand.some(card => card.instanceId === id));
   const available = bounds ? eligibleSelected.length>=bounds.min&&eligibleSelected.length<=bounds.max : castle ? eligibleSelected.length >= Math.min(1,wanted) : eligibleSelected.length === wanted;

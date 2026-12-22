@@ -1,3 +1,5 @@
+import {resolveGreenV2,monoGreenCreaturePool} from './greenV2';
+import {isAnimalCard} from './predator';
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {recordManorBloodLoss} from './manorBloodContract';
@@ -1360,6 +1362,7 @@ export function applyStatus(
         target, fromStatus: 'bleeding', toStatus: 'laceration', stacks: 4, totalStacks: statuses.bleeding, damage,
       });
       const creature = target.kind === 'MINION' ? findMinionOnBoard(draft, target.instanceId)?.minion : undefined;
+      if(creature && draft.players[getOpponentId(creature.ownerId)].hedgehogHavenThroughTurn===draft.turnNumber){const prior=creature.turnAttackReduction?.turnNumber===draft.turnNumber?creature.turnAttackReduction.amount:0;creature.turnAttackReduction={turnNumber:draft.turnNumber,amount:prior+6};}
       const alive = creature && creature.health > 0 && getEffectiveCreatureStats(draft, creature).health > 0;
       applyDamage(draft, sourcePlayerId, undefined, undefined, target, damage, events, {piercing:true});
       if (fromForest && alive && creature && (creature.health <= 0 || getEffectiveCreatureStats(draft, creature).health <= 0)) {
@@ -2702,6 +2705,9 @@ export function resolveEffects(
         if(effect.mode!=='WATER')found.minion.schoolBladeIce=true;
         break;
       }
+      case 'GREEN_V2':
+        resolveGreenV2(draft,sourcePlayerId,cardDef,sourceInstanceId,target,effect,events);
+        break;
       case 'GRANT_PREDATOR':
         for(const m of getBoardMinions(player)){
           if(m.predatorFrenzy)continue;
@@ -2958,11 +2964,12 @@ export function resolveEffects(
         const sacrificedDef=sacrificed&&findCardDef(sacrificed.minion.cardId);
         if (!sacrificed||sacrificed.ownerId!==sourcePlayerId||!sacrificedDef||
           hasHydraName(sacrificedDef)) break;
+        const stats=getEffectiveCreatureStats(draft,sacrificed.minion);
         resolveDeaths(draft,events,new Set([target.instanceId]));
         const landing=chooseFreeBoardSlot(player,sacrificed.index);
         if (landing===undefined) break;
         const guard=getCardDef(HYDRA_ROYAL_GUARD), id=allocInstanceId(draft);
-        placeMinionInSlot(draft,sourcePlayerId,guard,id,landing,{isToken:true},events);
+        placeMinionInSlot(draft,sourcePlayerId,{...guard,attack:Math.max(0,stats.attack),health:Math.max(1,stats.health)},id,landing,{isToken:true},events);
         events.push({id:allocEventId(draft),cardId:guard.id,type:'BATTLECRY_TRIGGERED',sourceInstanceId:id,playerId:sourcePlayerId});
         for(const marked of resolveEffects(draft,sourcePlayerId,guard,id,undefined,events)) destroyMarked.add(marked);
         break;
@@ -3288,14 +3295,8 @@ export function resolveEffects(
         const source = findMinionOnBoard(draft,sourceInstanceId)?.minion;
         if (!source || source.ownerId !== sourcePlayerId) break;
         const quillAttack = getEffectiveCreatureStats(draft,source).attack;
-        const count = isCenterSlot(source.slotIndex) ? 2 : 1;
-        const targets: TargetRef[] = [
-          ...getBoardMinions(enemy).map(minion=>({kind:'MINION' as const,instanceId:minion.instanceId})),
-          {kind:'HERO',playerId:opponentId},
-        ];
-        for (const ref of targets) {
-          applyStatus(draft,sourcePlayerId,ref,'bleeding',count,events,quillAttack);
-        }
+        const targets=getBoardMinions(enemy).filter(m=>isCenterSlot(source.slotIndex)||Math.abs(source.slotIndex-m.slotIndex)<=1);
+        for (const m of targets) applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:m.instanceId},'bleeding',1,events,undefined,undefined,{damagePerStack:quillAttack});
         break;
       }
 
@@ -3612,15 +3613,13 @@ export function resolveEffects(
         break;
       }
       case 'SUMMON_LION_ROSTER': {
-        const pool = ['glo-grn-001','glo-grn-002','glo-grn-016','glo-tok-grn-raven',
-          'glo-tok-grn-lion-cub','glo-tok-grn-beast','glo-tok-grn-mouse','glo-grn-003',
-          'glo-grn-004','glo-grn-017','glo-grn-005','glo-grn-006','dec13-green-024'];
+        const pool=monoGreenCreaturePool().filter(c=>isAnimalCard(c.id)&&(c.rarity==='COMMON'||c.rarity==='EPIC')).map(c=>c.id);
         while (pool.length) {
           const slot=chooseFreeBoardSlot(player);
           if (slot===undefined) break;
           const roll=nextInt(draft.rngState,pool.length);
           draft.rngState=roll.nextState;
-          const [id]=pool.splice(roll.value,1);
+          const id=pool[roll.value]!;
           const tokenDef=getCardDef(id), tokenId=allocInstanceId(draft);
           placeMinionInSlot(draft,sourcePlayerId,tokenDef,tokenId,slot,{isToken:true},events);
           for (const id of resolveEffects(draft,sourcePlayerId,tokenDef,tokenId,undefined,events)) destroyMarked.add(id);
@@ -3935,10 +3934,11 @@ export function resolveEffects(
         break;
       }
       case 'ADD_WILD_FOOD': {
+        const pool=WILD_FOOD_IDS.filter(id=>!findCardDef(id)?.retired);if(!pool.length)break;
         for (let i=0;i<effect.count;i++) {
-          const roll=nextInt(draft.rngState,WILD_FOOD_IDS.length);
+          const roll=nextInt(draft.rngState,pool.length);
           draft.rngState=roll.nextState;
-          player.hand.push({cardId:WILD_FOOD_IDS[roll.value],instanceId:allocInstanceId(draft)});
+          player.hand.push({cardId:pool[roll.value],instanceId:allocInstanceId(draft)});
         }
         break;
       }
@@ -4002,7 +4002,7 @@ export function resolveEffects(
         break;
       }
       case 'SHUFFLE_RANDOM_FOODS': {
-        const food = WILD_FOOD_IDS;
+        const food = WILD_FOOD_IDS.filter(id=>!findCardDef(id)?.retired);if(!food.length)break;
         const count = 1 + player.graveyard.filter(card => card.cardId === effect.perGraveCardId).length;
         for (let i = 0; i < count; i++) {
           const roll = nextInt(draft.rngState, food.length);
@@ -4319,11 +4319,13 @@ export function resolveEffects(
         if (draft.pendingDrawHandChoice) {
           throw new Error('A draw hand choice is already pending');
         }
-        drawCards(draft, sourcePlayerId, effect.count, events);
-        if (draft.phase === 'PLAYING' && player.hand.length > 0) {
+        const drawn=drawCards(draft, sourcePlayerId, effect.count, events);
+        const eligible=drawn.filter(c=>player.hand.some(h=>h.instanceId===c.instanceId)).map(c=>c.instanceId);
+        if (draft.phase === 'PLAYING' && (effect.drawnOnly?eligible.length:player.hand.length) > 0) {
           draft.pendingDrawHandChoice = {
             playerId: sourcePlayerId,
             destination: effect.destination,
+            ...(effect.drawnOnly&&{eligibleInstanceIds:eligible}),
             sourceInstanceId,
           };
           syncActiveClockPlayer(draft);
@@ -4338,7 +4340,7 @@ export function resolveEffects(
           let tied: number[] = [];
           owner.deck.forEach((card,index)=>{
             const def = findCardDef(card.cardId);
-            if (def?.type !== 'CREATURE') return;
+            if (!def) return;
             const cost = withInstanceManaCost(def,card).cost;
             if (cost > highest) { highest = cost; tied = [index]; }
             else if (cost === highest) tied.push(index);
@@ -5441,7 +5443,7 @@ function reactToCreatureDeaths(
       const side = reaction.trigger === 'FRIENDLY_DEATH' ? ownerId : getOpponentId(ownerId);
       if (reaction.trigger === 'ENEMY_COMBAT_DEATH' && !combatDeaths) continue;
       const color = reaction.requiredManaColor;
-      const count = color ? deadList.filter(d => d.ownerId === side &&
+      const count = reaction.trigger==='ANY_DEATH' ? deaths.player+deaths.ai : color ? deadList.filter(d => d.ownerId === side &&
         (findCardDef(d.minion.cardId)?.manaCost.colored[color] ?? 0) > 0).length : deaths[side];
       const used = minion.lastDeathReaction?.turnNumber === draft.turnNumber
         ? minion.lastDeathReaction.count : 0;

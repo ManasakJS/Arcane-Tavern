@@ -25,7 +25,7 @@ import {
 
 export type DamageableTarget =
   | Pick<HeroState, 'hp' | 'armor' | 'statuses'>
-  | Pick<MinionInstance, 'health' | 'armor' | 'statuses' | 'timedArmor' | 'w7PreventDamage' | 'w7LastMomentHeal' | 'w7DamageWard'>;
+  | (Pick<MinionInstance, 'health' | 'armor' | 'statuses' | 'timedArmor' | 'w7PreventDamage' | 'w7LastMomentHeal' | 'w7DamageWard'> & Partial<Pick<MinionInstance,'cardId'|'tapped'>>);
 
 export type HealableTarget =
   | Pick<HeroState, 'hp' | 'maxHp' | 'statuses'>
@@ -133,7 +133,8 @@ export function applyDamageWithArmorAndLaceration(
   }
 
   const lacerationBonus = Math.max(0, target.statuses.laceration);
-  const amplified = (rawAmount + lacerationBonus) *
+  const hedgeMultiplier=!isHeroDamageTarget(target)&&target.cardId==='dec11-grn-king-hedgehog'&&target.tapped?2:1;
+  const amplified = hedgeMultiplier * (rawAmount + lacerationBonus) *
     (!isHeroDamageTarget(target) && (target.statuses.vulnerable > 0 || target.statuses.innateVulnerable) ? 2 : 1);
   let effectiveDamage = Math.min(opts?.cap??Infinity,opts?.halve ? Math.floor(amplified / 2) : amplified);
   // W7 protection is one incoming damage event, not permanent armor.

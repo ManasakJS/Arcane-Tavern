@@ -756,7 +756,7 @@ function buildDrawHandChoiceSpec(
     : bury ? 'ส่งครีเชอร์ที่เลือกและโครงกระดูกสุสานอีก 3 ใบลงสุสาน'
     : train ? 'ครีเชอร์ที่เลือกได้ +2 ATK และเสีย 1 HP ตอนลงสนาม ต้องเล่นภายใน 90 วินาทีของเทิร์นคุณ'
     : discard ? 'เลือกการ์ด 1 ใบจากมือทั้งหมด การ์ดสะสมที่ทิ้งจะลงสุสาน'
-    : 'เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน';
+    : pending.eligibleInstanceIds?'เลือกการ์ดหนึ่งในใบที่จั่วจากเวทนี้ไปวางใต้เด็ค':'เลือกการ์ด 1 ใบจากมือทั้งหมดเพื่อวางใต้เด็ค การ์ดจะไม่เข้าสุสาน';
 
   const descriptionEn = destination==='BURY_SOUL'?'Bury one card and move up to three from the opposing graveyard.':destination==='BLUE_REPRICE'?'Remove 3 blue cost; another random card gains 3 blue cost.':dragon ? `Choose ${wanted} to keep. The others stay in order.`
     : endDiscard ? `Discard ${wanted} cards to keep ${getEndTurnHandLimit(projected, 'player')} in hand.`
@@ -766,7 +766,7 @@ function buildDrawHandChoiceSpec(
     : bury ? 'Send that creature and three Graveyard Skeletons to your graveyard.'
     : train ? 'The chosen Creature enters with +2 ATK and −1 HP. Play it within 90 seconds of your own turns.'
     : discard ? 'Choose a card from your entire hand. A discarded collectible card goes to the graveyard.'
-    : 'Choose one card from your entire hand to place at the bottom of your deck.';
+    : pending.eligibleInstanceIds?'Choose one of the cards drawn by this spell to place under your deck.':'Choose one card from your entire hand to place at the bottom of your deck.';
 
   const sourceCards = dragon ? grayDragonEyeCandidates(authoritativeState, seat)
     : midas ? midasCards
@@ -774,7 +774,7 @@ function buildDrawHandChoiceSpec(
     : endDiscard ? endTurnDiscardCandidates(projected, 'player')
     : isBatchNineHand(destination)?batchNineHandCards(projected,'player',destination)
     : housekeeper ? authPlayer.deck.slice(0, 3)
-    : projected.players.player.hand.filter((card) => (!train || canChooseForgeDrill(card)) && (!bury || findCardDef(card.cardId)?.type==='CREATURE'));
+    : projected.players.player.hand.filter((card) => (!pending.eligibleInstanceIds||pending.eligibleInstanceIds.includes(card.instanceId))&&(!train || canChooseForgeDrill(card)) && (!bury || findCardDef(card.cardId)?.type==='CREATURE'));
 
   const cardCandidates: ProjectedChoiceCardItem[] = sourceCards.map((entry) => {
     const burnSeconds = getHandBurnSeconds(projected, 'player', entry);

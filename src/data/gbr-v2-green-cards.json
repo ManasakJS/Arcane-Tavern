@@ -1,0 +1,4340 @@
+[
+  {
+    "id": "glo-grn-001",
+    "name": "กระต่ายป่า",
+    "nameEn": "Wild Hare",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ไม่มีความสามารถ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "attack": 0,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-002",
+    "name": "เม่น",
+    "nameEn": "Quillback",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Bleeding",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-003",
+    "name": "หมาป่า",
+    "nameEn": "Wild Wolf",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Bleeding",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-004",
+    "name": "หมูป่า",
+    "nameEn": "หมูป่า",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Final Trigger : รับการ์ด เนื้อหมูป่า 1 ใบขึ้นมือ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "glo-tok-grn-boar-meat"
+      }
+    ],
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-005",
+    "name": "กวาง",
+    "nameEn": "กวาง",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ETB: ได้ทรัพยากรเขียว 2 หน่วย",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 2
+      }
+    ],
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-006",
+    "name": "เสือดาว",
+    "nameEn": "Spotted Prowler",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Bleeding",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0,
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "descriptionEn": "Bleeding"
+  },
+  {
+    "id": "glo-grn-016",
+    "name": "หนูป่า",
+    "nameEn": "Field Mouse",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Final Trigger : เรียกโทเคนหนู 1/1 จำนวน 1 ตัวลงสนาม",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-mouse",
+        "count": 1
+      }
+    ],
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-017",
+    "name": "ไฮยีนา",
+    "nameEn": "ไฮยีนา",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Bleeding / Aura : เมื่อมีครีเชอร์ตาย ไม่ว่าฝั่งไหน การ์ดใบนี้ +1/+0 ถาวร (สูงสุด 3 ครั้ง)",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "creatureDeathReaction": {
+      "trigger": "ANY_DEATH",
+      "usesPerTurn": 3,
+      "usesPerInstance": 3,
+      "action": {
+        "type": "PERMANENT_SELF_BUFF",
+        "attack": 1,
+        "health": 0
+      }
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "descriptionEn": "Bleeding. Aura: whenever any creature dies (either side), this gets +1 ATK permanently, up to 3 times in its lifetime."
+  },
+  {
+    "id": "dec11-grn-twinhead-hydra",
+    "name": "ไฮดร้าสองหัว",
+    "nameEn": "Twinhead Hydra",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "description": "Final Trigger: เพิ่มไฮดร้าหนึ่งหัว 1/1 ในสุสาน 2 ตัว",
+    "descriptionEn": "Final Trigger: Add two 1/1 One-Headed Hydras to your graveyard.",
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 2
+      }
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec11-grn-hydra-egg",
+    "name": "ไข่ไฮดร้า",
+    "nameEn": "Hydra Egg",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "description": "Final Trigger: เพิ่มไฮดร้าหนึ่งหัว 1/1 ในสุสาน 1 ตัว",
+    "descriptionEn": "Final Trigger: Add one 1/1 One-Headed Hydra to your graveyard.",
+    "attack": 0,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 1
+      }
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec13-green-002",
+    "name": "ผึ้งน้ำหวาน",
+    "nameEn": "Nectar Bee",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "Fly",
+    "descriptionEn": "Flying",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "FLYING"
+    ],
+    "effects": [],
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-green-024",
+    "name": "เสือดำ",
+    "nameEn": "Black Panther",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "กลางวัน : +0/+1\nกลางคืน: +1/+0",
+    "descriptionEn": "Day: +0/+1. Night: +1/+0.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0,
+    "nightBonus": {
+      "attackBonus": 1,
+      "description": "กลางคืน: +1/+0"
+    },
+    "dayBonus": {
+      "healthBonus": 1,
+      "description": "กลางวัน: +0/+1"
+    }
+  },
+  {
+    "id": "ccr-green-023",
+    "name": "แพะภูเขา",
+    "nameEn": "Mountain Goat",
+    "cost": 2,
+    "attack": 1,
+    "health": 3,
+    "color": "GREEN",
+    "keywords": [],
+    "description": "ไม่มีความสามารถ",
+    "descriptionEn": "A hardy wild goat of the high cliffs.",
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "baseArmor": 0,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "effects": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#70c85d",
+      "bgGradient": "linear-gradient(155deg,#101018,#163828)"
+    }
+  },
+  {
+    "id": "ccr-green-024",
+    "name": "กระทิงป่า",
+    "nameEn": "Wild Gaur",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ไม่มีความสามารถ",
+    "descriptionEn": "A gaur that guards the deep forest.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "nameEn": "Boar Meat",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "ANY_MINION",
+    "description": "ฟื้นฟูพลังชีวิตให้ครีเชอร์ 2 แต้ม",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-boar-meat",
+    "name": "เนื้อหมูป่า",
+    "color": "COLORLESS",
+    "collectible": false,
+    "food": true
+  },
+  {
+    "id": "ccr-green-030",
+    "name": "พละกำลังแห่งพงไพร",
+    "nameEn": "Woodland Might",
+    "color": "GREEN",
+    "cost": 1,
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 2,
+        "health": 0
+      }
+    ],
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +2/+0 จนจบเทิร์นนี้",
+    "descriptionEn": "Give a friendly creature +2/+0 until end of turn.",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#8ad45e",
+      "bgGradient": "linear-gradient(150deg,#101018,#23482f)"
+    }
+  },
+  {
+    "id": "ccr-green-031",
+    "name": "เกราะเปลือกไม้",
+    "nameEn": "Bark Armor",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 2
+      }
+    ],
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +0/+2 จนจบเทิร์นนี้",
+    "descriptionEn": "Give a friendly creature +0/+2 until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-032",
+    "name": "สัญชาตญาณนักล่า",
+    "nameEn": "Predator Instinct",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 1,
+        "health": 1
+      }
+    ],
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +1/+1 จนจบเทิร์น",
+    "descriptionEn": "Give a friendly creature +1/+1 until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-033",
+    "name": "ฝูงสัตว์บ้าคลั่ง",
+    "nameEn": "Frenzied Pack",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 1,
+        "health": 0,
+        "temporary": true
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเราทั้งหมดได้รับ +1/+0 จนจบเทิร์น",
+    "descriptionEn": "Give all friendly creatures +1/+0 until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#81d282",
+      "bgGradient": "linear-gradient(145deg,#141321,#24462c)"
+    }
+  },
+  {
+    "id": "ccr-green-034",
+    "name": "กับดักเถาวัลย์",
+    "nameEn": "Vine Snare",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "DESTROY_MINION",
+        "maxCost": 2
+      }
+    ],
+    "description": "เลือกครีเชอร์ฝ่ายตรงข้าม 1 ตัว ที่มีค่าร่าย ไม่เกิน 2 ทำลายครีเชอร์นั้น",
+    "descriptionEn": "Destroy an enemy creature with printed cost 2 or less.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#81d282",
+      "bgGradient": "linear-gradient(145deg,#141321,#24462c)"
+    },
+    "creatureTargetFilter": {
+      "maxPrintedCost": 2
+    }
+  },
+  {
+    "id": "glo-ctl-grn-03",
+    "name": "เถาหนามริมทาง",
+    "nameEn": "เถาหนามริมทาง",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ให้ Bleeding 1 Stack แก่ครีเชอร์ฝ่ายตรงข้ามทั้งหมด (ความเสียหาย Bleeding จากการ์ดนี้ 1 หน่วย)",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREEN_V2",
+        "mode": "BLEED_ALL"
+      }
+    ],
+    "keywords": [],
+    "descriptionEn": "Apply Bleeding 1 to every enemy creature (1 damage per stack)."
+  },
+  {
+    "id": "ccr-green-036",
+    "name": "ผลผลิตจากผืนดิน",
+    "nameEn": "Harvest of the Land",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 2
+      }
+    ],
+    "description": "รับทรัพยากรเขียว 2 หน่วย",
+    "descriptionEn": "Gain 2 Fertilizer.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-037",
+    "name": "ผลไม้เวทย์มนต์",
+    "nameEn": "Enchanted Fruit",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 1
+      }
+    ],
+    "description": "เพิ่ม Max Green Mana +1",
+    "descriptionEn": "Increase maximum Green Mana by 1.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-038",
+    "name": "ผลพลังธรรมชาติ",
+    "nameEn": "Fruit of Natural Power",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GAIN_COLOR_MANA",
+        "color": "GREEN",
+        "amount": 2,
+        "refreshUntilTurnEnd": true
+      }
+    ],
+    "description": "ฟื้นฟู Green Mana 2 หน่วย (เฉพาะเทิร์นนี้)",
+    "descriptionEn": "Refresh up to 2 Green Mana until end of turn.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#86cf77",
+      "bgGradient": "linear-gradient(145deg,#141321,#2a4b2f)"
+    }
+  },
+  {
+    "id": "ccr-green-039",
+    "name": "สัญญาณแห่งพงไพร",
+    "nameEn": "Woodland Signal",
+    "cost": 1,
+    "color": "GREEN",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "description": "จั่วการ์ด 1 ใบ",
+    "descriptionEn": "Draw 1 card.",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#82d88e",
+      "bgGradient": "linear-gradient(145deg,#141321,#143f24)"
+    }
+  },
+  {
+    "id": "ccr-green-040",
+    "name": "กลิ่นอายของธรรมชาติ",
+    "nameEn": "Scent of Nature",
+    "cost": 2,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_WILD_FOOD",
+        "count": 2
+      }
+    ],
+    "description": "รับการ์ดประเภท Food 2 ใบ",
+    "descriptionEn": "Add 2 random wild Food cards to your hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-green-041",
+    "name": "น้ำค้างแห่งชีวิต",
+    "nameEn": "Dew of Life",
+    "cost": 1,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 3,
+        "effects": [
+          {
+            "type": "HEAL_COMBAT_SURVIVOR"
+          }
+        ]
+      }
+    ],
+    "description": "มีผลนาน 3 เทิร์น สุ่มฟื้นฟูพลังชีวิตให้ครีเชอร์ฝ่ายเราที่ได้รับความเสียหายจากการต่อสู้แล้วไม่ตาย 1 หน่วย",
+    "descriptionEn": "At the start of each of the next 3 turns, heal a random injured friendly creature that survived combat damage for 1.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-green-042",
+    "name": "สัญชาตญาณฝูงสัตว์",
+    "nameEn": "Burrow Instinct",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-grn-001",
+        "count": 2
+      }
+    ],
+    "description": "เรียกโทเคนกระต่าย 0/2 จำนวน 2 ตัวลงสนาม",
+    "descriptionEn": "Summon two 0/2 Wild Hare tokens.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-green-043",
+    "name": "วัฏจักรแห่งชีวิต",
+    "nameEn": "Cycle of Life",
+    "cost": 2,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_RANDOM_FOODS",
+        "perGraveCardId": "ccr-green-039"
+      }
+    ],
+    "description": "สุ่มเพิ่มการ์ประเภท Food ลงไปในเด็ค 1 ใบ ทำซ้ำ 1ครั้ง ต่อการ์ด \"สัญญาณแห่งพงไพร\" อยู่ในสุสาน 1 ใบ",
+    "descriptionEn": "Shuffle a random wild Food into your deck, plus one per Forest Signal in your graveyard.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "dec13-green-005",
+    "name": "เห็ดพิษ",
+    "nameEn": "Poison Mushroom",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "มอบคีย์เวิร์ด Poison ให้ครีเชอร์ฝ่ายเรา 1 ตัว และตัวมันก็ติด Poison ด้วยเช่นกัน",
+    "descriptionEn": "A friendly creature permanently gains Poison and receives 1 Poison stack.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "WHITE_GRANT_KEYWORD",
+        "keyword": "INFLICT_POISON"
+      },
+      {
+        "type": "APPLY_STATUS",
+        "status": "poison",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-grn-04",
+    "name": "เดินผ่านพงหญ้า",
+    "nameEn": "เดินผ่านพงหญ้า",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "สุ่มมอบ Bleeding 1 Stack แก่ครีเชอร์ฝ่ายตรงข้ามที่อยู่ในสถานะ Tap สูงสุด 2 ตัว (ความเสียหาย Bleeding จากการ์ดนี้ 1 หน่วย)",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREEN_V2",
+        "mode": "BLEED_TAPPED"
+      }
+    ],
+    "keywords": [],
+    "descriptionEn": "Apply Bleeding 1 to up to two random tapped enemy creatures (1 damage per stack)."
+  },
+  {
+    "id": "glo-grn-008",
+    "name": "จระเข้",
+    "nameEn": "River Crocodile",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Bleeding / Predator (1 Trigger) : +0/+2",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "PREDATOR"
+    ],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0,
+    "predator": {
+      "mode": "CROCODILE",
+      "limit": 1
+    },
+    "descriptionEn": "Bleeding. Predator (1): permanently gain +0/+2."
+  },
+  {
+    "id": "glo-grn-009",
+    "name": "สิงโต",
+    "nameEn": "Pride Lion",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 5
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ETB: เรียกโทเคนลูกสิงโต 2/2 จำนวน 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-lion-cub",
+        "count": 2
+      }
+    ],
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-010",
+    "name": "เสือโคร่ง",
+    "nameEn": "Tiger of the Thicket",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 5
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Bleeding / Predator (1 Trigger) : รับ Trample ถาวร",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "PREDATOR"
+    ],
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 3,
+    "health": 5,
+    "baseArmor": 0,
+    "predator": {
+      "mode": "TIGER",
+      "limit": 1
+    },
+    "descriptionEn": "Bleeding. Predator (1): permanently gain Trample."
+  },
+  {
+    "id": "glo-grn-020",
+    "name": "หมีถ้ำคลั่ง",
+    "nameEn": "หมีถ้ำคลั่ง",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 5
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Predator (3 Trigger) +1/+1 ถาวร",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "PREDATOR"
+    ],
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "predator": {
+      "mode": "CAVE_BEAR",
+      "limit": 3
+    },
+    "descriptionEn": "Predator (3): permanently gain +1/+1."
+  },
+  {
+    "id": "glo-grn-021",
+    "name": "ฝูงแร้งกินซาก",
+    "nameEn": "ฝูงแร้งกินซาก",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Predator (1 Trigger) : เรียก แร้ง จำนวน 1 ตัว\nETB: หากมีครีเชอร์ที่ตายในเทิร์นนี้ เรียกแร้ง จำนวน 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB",
+      "PREDATOR"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-raven",
+        "count": 1,
+        "ifAnyCreatureDiedThisTurn": true
+      }
+    ],
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "predator": {
+      "mode": "VULTURE",
+      "limit": 1
+    },
+    "descriptionEn": "Predator (1): summon a Vulture. ETB: if any creature died this turn, summon one Vulture."
+  },
+  {
+    "id": "venomfang_stalker",
+    "name": "นักล่าเขี้ยวพิษไพร",
+    "nameEn": "Venomfang Stalker",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "attack": 1,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "onDamageStatuses": {
+      "poison": 1,
+      "bleeding": 1
+    },
+    "description": "Poison / Bleeding",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "viper",
+      "accentColor": "#4ade80",
+      "bgGradient": "linear-gradient(135deg, #0b291e 0%, #15803d 55%, #22c55e 100%)"
+    },
+    "descriptionEn": "Poison and Bleeding: Inflict 1 Poison and 1 Bleeding on damage."
+  },
+  {
+    "id": "ancient_treant_wall",
+    "name": "ปราการพฤกษาโบราณ",
+    "nameEn": "Ancient Treant Wall",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "attack": 2,
+    "health": 6,
+    "baseArmor": 0,
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Wall / Reach",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "sentinel",
+      "accentColor": "#22c55e",
+      "bgGradient": "linear-gradient(135deg, #052e16 0%, #14532d 55%, #16a34a 100%)"
+    },
+    "descriptionEn": "Wall, Reach."
+  },
+  {
+    "id": "stampede_rhino",
+    "name": "แรดศึกทะลวงไพร",
+    "nameEn": "Stampede Rhino",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0,
+    "keywords": [
+      "TRAMPLE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "description": "Trample / Bleeding",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "rhino",
+      "accentColor": "#22c55e",
+      "bgGradient": "linear-gradient(135deg, #052e16 0%, #166534 55%, #22c55e 100%)"
+    },
+    "descriptionEn": "Trample • Bleeding."
+  },
+  {
+    "id": "glo-pdf-grn-orangutan",
+    "name": "อุลา อุตัง",
+    "nameEn": "Ula Utang",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ETB: เพิ่มกล้วย 2 ใบที่มอบ +1/+0 ให้มือคุณ; เสียงสุดท้าย: เพิ่มผลไม้ 2 ใบที่ฟื้นฟูพลังชีวิต 2 หน่วยให้ตัวละคร 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "glo-pdf-tok-banana",
+        "count": 2
+      }
+    ],
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "glo-pdf-tok-fruit",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "dec11-grn-nestguard-hydra",
+    "name": "ไฮดร้าเฝ้ารัง",
+    "nameEn": "Nestguard Hydra",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "TRAMPLE",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "description": "Trample; Final Trigger: เรียกไฮดร้าสองหัว 2/2 ลงสนาม 2 ตัว",
+    "descriptionEn": "Trample • Final Trigger: Summon two 2/2 Twinhead Hydras.",
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-grn-twinhead-hydra",
+        "count": 2
+      }
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec13-green-003",
+    "name": "มดเวทย์มนต์ธรรมชาติ",
+    "nameEn": "Wildwood Mage Ant",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ETB: เพิ่ม Max Green Mana +1",
+    "descriptionEn": "ETB: Gain +1 max green mana.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 1
+      }
+    ],
+    "attack": 1,
+    "health": 3,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-green-010",
+    "name": "ต้นไม้พิทักษ์ตะไคร่",
+    "nameEn": "Mosswarden Tree",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Reach / Vigilance ",
+    "descriptionEn": "Reach, Vigilance.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "REACH",
+      "VIGILANCE"
+    ],
+    "effects": [],
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-green-011",
+    "name": "นากนอนลอยน้ำ",
+    "nameEn": "Floating Naga",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "Final Trigger: จั่วการ์ด 1 ใบ",
+    "descriptionEn": "Final Trigger: Draw a card.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "glo-grn-027",
+    "name": "กินซาก",
+    "nameEn": "กินซาก",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ทำลายครีเชอร์ฝ่ายเรา 1 ตัว ให้อีกตัวได้ ATK และ HP เพิ่มเท่ากับครึ่งหนึ่งของค่าสเตตัสพื้นฐานของตัวที่ถูกทำลาย ปัดลง",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "sacrificeFirstForHalfBaseStats": true,
+      "orderedRoles": {
+        "primary": {
+          "side": "FRIENDLY",
+          "effects": []
+        },
+        "optional": {
+          "side": "FRIENDLY",
+          "effects": []
+        }
+      }
+    }
+  },
+  {
+    "id": "ccr-green-070",
+    "name": "สัญชาตญาณเอาชีวิตรอด",
+    "nameEn": "Survival Instinct",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 3
+      },
+      {
+        "type": "GUARD_NEXT_SLEEP"
+      }
+    ],
+    "description": "เลือกครีเชอร์ ฝ่ายเรา 1 ตัว ได้รับ +0/+3 จนจบเทิร์น และไม่ติดสถานะ Sleep เมื่อเปลี่ยนช่วงเวลา ครั้งถัดไป (เพียง 1 ครั้ง/ความสามารถการ์ดนี้ไม่ทับซ้อนเป้าหมายเดิม)",
+    "descriptionEn": "Give a friendly creature +0/+3 this turn. It ignores Sleep from the next day/night transition (does not stack).",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#79d99b",
+      "bgGradient": "linear-gradient(145deg,#79d99b,#161326)"
+    }
+  },
+  {
+    "id": "glo-grn-028",
+    "name": "ฝูงสัตว์คลั่ง",
+    "nameEn": "Stampeding Pack",
+    "cost": 4,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FORCE_PREDATOR"
+      }
+    ],
+    "description": "ครีเชอร์ฝ่ายเราที่มีคีย์เวิร์ด Predator ทำการ Trigger 1 ครั้ง",
+    "descriptionEn": "Trigger each friendly creature’s Predator once, if it has a use remaining.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    }
+  },
+  {
+    "id": "glo-grn-026",
+    "name": "สัญญาณล่า",
+    "nameEn": "สัญญาณล่า",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์เราได้สูงสุด 3 ตัว ให้โจมตีครีเชอร์ศัตรูเป้าหมายเดียวกัน หากเป้าหมายตาย ตัวที่รอดได้ +1/+1 ถาวร",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "keywords": [],
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 4,
+      "effects": [],
+      "coordinatedClash": true
+    }
+  },
+  {
+    "id": "glo-pdf-grn-hydra-onslaught",
+    "name": "ฝูงไฮดราถล่ม",
+    "nameEn": "Hydra Onslaught",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "นำการ์ดที่มีชื่อไฮดร้าจากสุสานฝ่ายเราออกจากเกม X ใบ; ทำดาเมจใบละ 1 ใส่ครีเชอร์ศัตรูแบบสุ่มทุกตัวบนสนาม (ไม่ทำดาเมจฮีโร่ และเลือกจำนวนที่จะนำออกได้)",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "HYDRA_GRAVE_DAMAGE",
+        "mode": "SPLIT"
+      }
+    ],
+    "descriptionEn": "Exile any number of Hydra cards from your graveyard. Each card exiled deals 1 damage to a random enemy creature. Repeated hits are possible. Never damages heroes."
+  },
+  {
+    "id": "ccr-green-074",
+    "name": "ผลผลิตอุดมสมบูรณ์",
+    "nameEn": "Bountiful Harvest",
+    "cost": 5,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "FIELD",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุกๆ ครั้งที่มีครีเชอร์ค่าร่ายเขียวตายครบ 3 ตัว รับทรัพยากรเขียว 3 หน่วย และรับการ์ด Food แบบสุ่ม 1 ใบ",
+    "descriptionEn": "While this Field is active, for every 3 creatures that cost Green mana that die, gain 3 Green resources and a random wild Food.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    },
+    "fieldBiome": "STONE",
+    "harvestGreenDeaths": true
+  },
+  {
+    "id": "ccr-green-075",
+    "name": "รากแก้วแห่งผืนดิน",
+    "nameEn": "Earthdeep Taproot",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 1
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 1,
+            "temporaryUntilTurnEnd": true
+          }
+        ]
+      }
+    ],
+    "description": "เพิ่ม Max Green Mana +1 และเทิร์นหน้าได้รับ Green Mana 1 หน่วย ชั่วคร่าว (เฉพาะเทิร์นนั้น)",
+    "descriptionEn": "Increase maximum Green Mana by 1. On your next turn, gain 1 temporary Green Mana.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#83cd7a",
+      "bgGradient": "linear-gradient(145deg,#141321,#1c422c)"
+    }
+  },
+  {
+    "id": "ccr-green-076",
+    "name": "แก่นพลังธรรมชาติ",
+    "nameEn": "Natureheart",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 3,
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 1,
+            "temporaryUntilTurnEnd": true
+          }
+        ],
+        "repeatOnOwnerTurns": true,
+        "replaceSameCard": true
+      }
+    ],
+    "description": "เมื่อเริ่มต้นเทิร์นเรา คุณได้รับ Green Mana 1 หน่วย ชั่วคร่าว (มีผลนาน 3 เทิร์น / ความสามารถนี้ไม่สามารถ Stack กันได้พร้อมกัน)",
+    "descriptionEn": "At the start of each of your next 3 turns, gain 1 temporary Green mana. This effect does not stack.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "glo-dr-02",
+    "name": "รอยเท้าในพงไพร",
+    "nameEn": "Tracks in the Undergrowth",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "จั่ว 3 ใบ แล้วเลือกการ์ด 1 จาก 3 ใบที่จั่วได้ มือวางไว้ใต้เด็ค",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_THEN_CHOOSE_HAND_CARD",
+        "count": 3,
+        "destination": "BOTTOM",
+        "drawnOnly": true
+      }
+    ],
+    "descriptionEn": "Draw three cards, then choose one of those drawn cards to put under your deck."
+  },
+  {
+    "id": "ccr-green-078",
+    "name": "ดมกลิ่นหาร่องรอย",
+    "nameEn": "Follow the Scent",
+    "cost": 4,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCENT_COST_TO_THIRD"
+      }
+    ],
+    "description": "ระบุค่าร่ายการ์ด 0-12 หน่วย. เพื่อสุ่มนำการ์ดค่าร่ายนั้น 1 ใบจากเด็คมาวางไว้ตำแหน่งใบที่ 3 นำจากบนสุดของเด็ค",
+    "descriptionEn": "Choose a cost from 0 to 12. Move a random matching card in your deck to third from the top, or the bottom if the deck is shorter.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    },
+    "boardSlotPair": {
+      "scope": "DECK_COST_LABEL",
+      "effects": []
+    }
+  },
+  {
+    "id": "ccr-green-079",
+    "name": "น้ำจากพรรษา",
+    "nameEn": "Monsoon Water",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 4,
+        "repeatOnOwnerTurns": true,
+        "effects": [
+          {
+            "type": "HEAL_HERO",
+            "amount": 2
+          }
+        ]
+      }
+    ],
+    "description": "เมื่อเริ่มเทิร์น ฟื้นฟู HP ฮีโร่ฝ่ายเรา 2 หน่วย มีผลนาน 4 เทิร์น (นับเฉพาะเทิร์นเรา)",
+    "descriptionEn": "At the start of each of your next 4 turns, heal your hero for 2.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#83cd7a",
+      "bgGradient": "linear-gradient(145deg,#141321,#1c422c)"
+    }
+  },
+  {
+    "id": "ccr-green-080",
+    "name": "ไข่แห่งการฟักตัว",
+    "nameEn": "Nest of Awakening",
+    "cost": 3,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-grn-hydra-egg",
+        "count": 3
+      }
+    ],
+    "description": "เรียก ไข่ไฮดรา 0/2 จำนวน 3 ตัวลงสนาม",
+    "descriptionEn": "Summon three 0/2 Hydra Eggs.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#83cd7a",
+      "bgGradient": "linear-gradient(145deg,#141321,#1c422c)"
+    }
+  },
+  {
+    "id": "ccr-green-081",
+    "name": "แพร่เชื้อขยายพันธุ์",
+    "nameEn": "Spreading Brood",
+    "cost": 4,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 6
+      }
+    ],
+    "description": "เพิ่มไฮดร้าหนึ่งหัวในสุสานเรา 6 ตัว\nInfection (6) : เรียกไฮดร้า 3/3 ลงบนสนาม 2 ตัว",
+    "descriptionEn": "Add six One-Headed Hydras to your graveyard. Infection (6): Also summon two 3/3 Hydras.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 6,
+    "infectionEffects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "dec11-grn-hydra-one-head",
+        "count": 6
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-hydra-3",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-082",
+    "name": "วัฏจักรคืนสู่ผืนดิน",
+    "nameEn": "Cycle of the Wild",
+    "cost": 4,
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ เผ่า \"Nature\" ในสุสานเรา 1 ตัว. ทำการจ่ายมานาตามค่าร่ายของมันเพื่อเรียกมันอีกครั้งลงบนสนาม.\nไม่เปิดความสามารถ ETB และหากมันตายหลังจากการเรียกด้วยการ์ดใบนี้ ส่งมันออกจากเกมส์ Final Trigger ไม่ทำงาน และไม่ได้รับทรัพยากร\nและเรียกครีเชอร์ระดับตำนานไม่ได้",
+    "descriptionEn": "Pay the printed cost of a non-Legendary Nature creature in your graveyard to summon it without ETB. It has one life: on death exile it without resources or Final Trigger.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "NATURE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#65a74e",
+      "bgGradient": "linear-gradient(145deg,#65a74e,#201521)"
+    }
+  },
+  {
+    "id": "glo-ctl-grn-09",
+    "name": "กระชากกิ่งไม้",
+    "nameEn": "กระชากกิ่งไม้",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรูหนึ่งตัวที่มี Flying ลบ Flying จนจบเทิร์นถัดไปของเจ้าของ แล้วทำดาเมจ 1 แก่มัน",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "TIMED_KEYWORD",
+        "keyword": "FLYING",
+        "operation": "REMOVE",
+        "duration": "NEXT_OWNER_TURN"
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "creatureTargetFilter": {
+      "requiredKeyword": "FLYING"
+    }
+  },
+  {
+    "id": "ccr-green-084",
+    "name": "สปอร์อ่อนแรง",
+    "nameEn": "Withering Spores",
+    "cost": 4,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "WITHER"
+      }
+    ],
+    "description": "มอบ \"Spore\" ให้ครีเชอร์อีกฝ่ายทุกตัว และ -2/-0 จนจบเทิร์น\nInfection (2) : เปลี่ยนเป็น -4/-2 จนจบเทิร์น",
+    "descriptionEn": "Give all enemy creatures Spore and −2/−0 this turn. Infection (2): Give −4/−2 instead.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 2,
+    "infectionEffects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "WITHER",
+        "enhanced": true
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-085",
+    "name": "กรงเล็บจากไฮดร้า",
+    "nameEn": "Claws of the Hydra",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "HYDRA_GRAVE_DAMAGE",
+        "mode": "BLEED"
+      }
+    ],
+    "description": "นำการ์ด ไฮดร้าจากสุสานออกจากเกม X ตัว. (สูงสุด 6 ตัว) สุ่มมอบสถานะ Bleeding ให้ครีเชอร์ฝ่ายตรงข้ามแบบสุ่ม ตามจำนวน ไฮดร้า ที่เอาออกจากเกมส์ด้วยวิธีนี้\n(ความเสียหาย Bleeding คิดจาก ATK ไฮดร้าที่นำออกจากเกมส์)",
+    "descriptionEn": "Exile up to six Hydras from your graveyard. Each gives a random enemy creature one Bleeding, with damage equal to that Hydra’s printed ATK.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#79d99b",
+      "bgGradient": "linear-gradient(145deg,#79d99b,#161326)"
+    }
+  },
+  {
+    "id": "ccr-green-086",
+    "name": "ทุ่งดอกไม้หนาม",
+    "nameEn": "Thistledown Meadow",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_CARDS",
+        "cardId": "glo-ctl-grn-08",
+        "count": 4
+      }
+    ],
+    "description": "สับการ์ด \"ฝนดอกไม้\" เข้าเด็ค 4 ใบเข้าเด็ค เมื่อจั่วมันได้ทำการร่ายทันที และจั่วการ์ดเพิ่มลำดับถัดไป",
+    "descriptionEn": "Shuffle 4 Thornseed Rain into your deck. When drawn, each casts immediately and draws a replacement.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    }
+  },
+  {
+    "id": "dec13-green-006",
+    "name": "หมาป่าล่าฝูงกระต่ายป่า",
+    "nameEn": "Wolves Hunt the Warren",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "สับการ์ดเนื้อสัตว์ป่าเข้าเด็คคุณ 5 ใบ",
+    "descriptionEn": "Shuffle five Wild Game Meat tokens into your deck.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_CARDS",
+        "cardId": "dec13-green-007",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "id": "glo-ctl-grn-08",
+    "name": "ฝนเมล็ดหนาม",
+    "nameEn": "Thornseed Rain",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "RARE",
+    "description": "ให้ Bleeding 1 แก่ครีเชอร์ศัตรูสูงสุด 2 ตัวที่อยู่ช่องติดกัน",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "THORNSEED_RAIN"
+      }
+    ],
+    "keywords": [],
+    "descriptionEn": "When drawn: Give Bleeding 1 to up to 2 random adjacent enemy creatures, then draw a replacement.",
+    "autoCastOnDraw": true
+  },
+  {
+    "id": "dec13-green-013",
+    "name": "แมมมอธตะไคร่เกาะ",
+    "nameEn": "Mossback Mammoth",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +2/+2 จนจบเทิร์นนี้; Final Trigger: รับปุ๋ย +8",
+    "descriptionEn": "ETB: Friendly creatures get +2/+2 until end of turn. Final Trigger: Gain 8 Fertilizer.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY",
+        "attack": 2,
+        "health": 2,
+        "temporary": true
+      }
+    ],
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "id": "dec13-green-014",
+    "name": "ราชันราชสีห์",
+    "nameEn": "Lion Sovereign",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "Trample / ETB: สุ่มเรียกครีเชอร์สีเขียวล้วน เผ่าสัตว์ แรร์ Common / Epic เท่านั้น จนเต็มสนาม",
+    "descriptionEn": "Trample. ETB: summon random mono-green Common or Epic Animals until the battlefield is full.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "TRAMPLE",
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_LION_ROSTER"
+      }
+    ],
+    "attack": 8,
+    "health": 8,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-green-018",
+    "name": "แมงมุมยักษ์กินนก",
+    "nameEn": "Giant Birdeater Spider",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "Reach / Predator (1 Trigger) : +2/+0",
+    "descriptionEn": "Reach. Predator (1): permanently gain +2/+0.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "REACH",
+      "PREDATOR"
+    ],
+    "effects": [],
+    "attack": 2,
+    "health": 8,
+    "baseArmor": 0,
+    "predator": {
+      "mode": "SPIDER",
+      "limit": 1
+    }
+  },
+  {
+    "id": "dec13-green-004",
+    "name": "ลิงธนูยอดไม้",
+    "nameEn": "Treetop Monkey Archer",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "Reach / เมื่อสร้างความเสียหายให้ Flying ติด Poison +1",
+    "descriptionEn": "Reach • When it damages a creature with Flying, apply 1 Poison to it.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "REACH"
+    ],
+    "effects": [],
+    "attack": 1,
+    "health": 3,
+    "baseArmor": 0,
+    "poisonOnFlyingDamage": 1
+  },
+  {
+    "id": "glo-grn-011",
+    "name": "แรด",
+    "nameEn": "แรด",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "Trample / Flank : Armor Pierce",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "TRAMPLE"
+    ],
+    "effects": [],
+    "positionRule": {
+      "kind": "FLANK",
+      "grantKeywords": [
+        "ARMOR_PIERCE"
+      ],
+      "description": "ได้ Armor Pierce เมื่ออยู่ช่องริมซ้ายหรือขวา"
+    },
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0,
+    "descriptionEn": "Trample. While on either flank: Armor Pierce."
+  },
+  {
+    "id": "ccr-green-099",
+    "name": "หมียักษ์บ้าคลั่ง",
+    "nameEn": "Frenzied Giant Bear",
+    "cost": 12,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Predator (3 Trigger) : สุ่มรับคีย์เวิร์ด 1 อย่างต่อไปนี้ ต่อการ Trigger : First Strike / Trample / Vigilance / Untiring",
+    "descriptionEn": "Predator (3): Gain one random keyword from First Strike, Trample, Vigilance or Untiring.",
+    "keywords": [
+      "PREDATOR"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0,
+    "predator": {
+      "limit": 3,
+      "mode": "BEAR"
+    }
+  },
+  {
+    "id": "ccr-green-100",
+    "name": "เอลฟ์ผู้ปลูกผ่า",
+    "nameEn": "Giantseed Planter",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+        "cardId": "ccr-green-103",
+        "count": 3
+      }
+    ],
+    "description": "ETB : เพิ่มการ์ดเมล็ดต้นไม้ยักษ์ในสุสานเรา 3 ใบ. หลังจากการ์ดเหล่านั้นอยู่ในสุสาน ทุกครั้งที่เราได้รับทรัพยากรเขียว. เมล็ดต้นไม้ยักษ์จะเติบโต\nเมื่อครบ 8 หน่วย สามารถร่ายต้นไม้โบราณจากสุสานเพื่อเรียกลงสนามได้",
+    "descriptionEn": "ETB: Add 3 Giant Tree Seeds to your graveyard.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "attack": 6,
+    "health": 6
+  },
+  {
+    "id": "ccr-green-101",
+    "name": "หมาป่ายักษ์สีเลือด",
+    "nameEn": "Bloodwood Dire Wolf",
+    "cost": 10,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Predator (2 Trigger) : ครีเชอร์บนมือเผ่า 'สัตว์' รับ +1/+1 ถาวร",
+    "descriptionEn": "Predator (2): Each Beast creature card in your hand gets +1/+1 permanently.",
+    "keywords": [
+      "PREDATOR"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 7,
+    "health": 7,
+    "baseArmor": 0,
+    "predator": {
+      "limit": 2,
+      "mode": "WOLF"
+    }
+  },
+  {
+    "id": "ccr-green-102",
+    "name": "ตัวต่อยักษ์หลากสี",
+    "nameEn": "Prismatic Giant Wasp",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Fly / Predator (4 Trigger) : รับการ์ดเหล็กใน 1 ใบขึ้นมือ",
+    "descriptionEn": "Flying. Predator (4): Add one Stinger to your hand.",
+    "keywords": [
+      "FLYING",
+      "PREDATOR"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 4,
+    "health": 1,
+    "baseArmor": 0,
+    "predator": {
+      "limit": 4,
+      "mode": "WASP"
+    }
+  },
+  {
+    "id": "ccr-green-103",
+    "name": "เมล็ดต้นไม้ยักษ์",
+    "nameEn": "Giant Tree Seed",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ขณะที่การ์ดใบนี้อยู่ในสุสานทุกครั้งที่ได้รับทรัพยากรเขียวครบ 8 หน่วย เปลี่ยนการ์ดใบนี้เป็น พรรษายักษ์",
+    "descriptionEn": "Graveyard token. After you gain 8 Fertilizer while it is in your graveyard, it becomes Giant Pansa.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "graveyardOnly": true
+  },
+  {
+    "id": "ccr-green-104",
+    "name": "พรรษายักษ์",
+    "nameEn": "Giant Pansa",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "สามารถร่ายการ์ดนี้จากสุสานเพื่อลงมาบนสนามได้\nWall / Reach ",
+    "descriptionEn": "Wall / Reach • You may pay 12 Green mana to cast this from your graveyard.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "attack": 6,
+    "health": 12
+  },
+  {
+    "id": "dec13-green-020",
+    "name": "เหล็กใน",
+    "nameEn": "Stinger",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "เลือกครีเชอร์ 1 ตัวบนสนาม สร้างความเสียหาย 3 แต้ม",
+    "descriptionEn": "Deal 3 damage to a creature.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-110",
+    "name": "คลั่งเลือด",
+    "nameEn": "Blood Frenzy",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRANT_PREDATOR"
+      }
+    ],
+    "description": "มอบคีย์เวิร์ดความสามารถ \"Predator (1 Trigger) : ที่จะมอบ +2/+2\" ให้ครีเชอร์ฝ่ายเราทุกตัว",
+    "descriptionEn": "Give all friendly creatures Predator (1): When it triggers, that creature gains +2/+2 permanently.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    }
+  },
+  {
+    "id": "glo-ctl-grn-12",
+    "name": "ปุ๋ยจากซากสนาม",
+    "nameEn": "ปุ๋ยจากซากสนาม",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "จ่ายทรัพยากรเขียว สูงสุด 6 หน่วย (อย่างน้อย 3): ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+1 ต่อ 3 หน่วย จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "BUFF_ALL_FRIENDLY_PER_SUPPLEMENTAL_COST",
+        "units": 3
+      }
+    ],
+    "graveResourceCost": {
+      "color": "GREEN",
+      "amount": 3,
+      "spendUpTo": 6,
+      "spendMultipleOf": 3
+    },
+    "descriptionEn": "Spend 3 or 6 green resources (as many full groups of 3 as available). Your creatures get +1/+1 per 3 paid until end of turn."
+  },
+  {
+    "id": "ccr-green-112",
+    "name": "วานรยักษ์ต่อย",
+    "nameEn": "Giant Ape Blow",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "BATCH_TWENTY_TWO",
+        "mode": "APE_BLOW"
+      }
+    ],
+    "description": "เลือกสัตว์ที่มีค่ายร่าย 8 มากกว่าหรือเท่ากับ 1 ตัว ทิ้งลงสุสาน แล้วสร้างความเสียหายตาม ATK ครีเชอร์ที่ทิ้งไป (เลือกเป้าหมายครีเชอร์ระดับตำนานไม่ได้)",
+    "descriptionEn": "Discard an Animal costing 8 or more. Deal its ATK as damage to a non-Legendary creature.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true
+    }
+  },
+  {
+    "id": "ccr-green-113",
+    "name": "หัวใจแห่งป่า",
+    "nameEn": "Heart of the Forest",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "HEART"
+      }
+    ],
+    "description": "มอบ Spore ใส่ครีเชอร์บนสนามอีกฝ่ายทุกตัว. หากครีเชอร์ที่มี Spore ตาย ฝ่ายเราได้รับทรัพยากรเขียวเพิ่ม และมีโอกาส 10% สุ่มรับทรัพยากรสีอื่นเพิ่มด้วย 1 หน่วย\nInfection (8) : รับทรัพยากรสีอื่น 2 หน่วย ทันที",
+    "descriptionEn": "Give all enemy creatures Spore. Each marked creature that dies into a grave gives 1 Fertilizer and a 10% chance of 1 random non-Green resource. Infection (8): Also gain 2 of a random non-Green resource immediately.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 8,
+    "infectionEffects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "HEART",
+        "enhanced": true
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-114",
+    "name": "คริสตัลแห่งป่า",
+    "nameEn": "Forest Crystal",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 3,
+            "temporaryUntilTurnEnd": true
+          }
+        ]
+      }
+    ],
+    "description": "ในเทิร์นถัดไปรับ Mana Green 3 หน่วย จนจบเทิร์น\nInfection (8) : รับ Max Mana Green 2 หน่วย",
+    "descriptionEn": "Gain 3 temporary Green mana at the start of your next turn. Infection (8): Also gain 2 maximum Green mana immediately.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 8,
+    "infectionEffects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "GREEN",
+            "amount": 3,
+            "temporaryUntilTurnEnd": true
+          }
+        ]
+      },
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glo-pdf-grn-clash-titans",
+    "name": "ศึกยักษ์ใหญ่",
+    "nameEn": "Clash of Titans",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ทั้งสองฝั่งจั่วการ์ดค่าร่ายสูงสุดในเด็คตัวเอง 1 ใบ; สุ่มลดค่าร่ายสีหนึ่งของการ์ดใบนั้นลง 2 หน่วย",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_HIGHEST_CREATURE_BOTH_SIDES"
+      }
+    ],
+    "descriptionEn": "Each player draws their highest-cost card, ties random. Randomly select one of its colored pips; permanently discount up to 2."
+  },
+  {
+    "id": "ccr-green-116",
+    "name": "ราชันอสูรคำราม",
+    "nameEn": "Roar of the Beast King",
+    "cost": 10,
+    "rarity": "EPIC",
+    "description": "เรียกครีเชอร์ค่าร่ายสีเขียวล้วนและเผ่า 'สัตว์' แรร์ Common / Rare / Epic แบบสุ่มลงมาบนสนาม 4 ตัว\nInfection (8) : ไม่สุ่ม Common อีกต่อไป และเปลี่ยนเป็น Rare และ Epic แทน และมอบ +1/+1 ให้พวกมันถาวร",
+    "descriptionEn": "Summon up to four random mono-Green Common/Rare/Epic animals. Infection (8): Rare/Epic only and grant each +1/+1 permanently.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BEASTS"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 10
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#70d45e",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "infectionThreshold": 8,
+    "infectionEffects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BEASTS_INFECTED"
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-117",
+    "name": "สปอร์ขยายพันธ์",
+    "nameEn": "Spore Bloom",
+    "cost": 10,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "BLOOM"
+      }
+    ],
+    "description": "มอบ Spore ให้ครีเชอร์ทุกตัว. ทุกครั้งที่ครีเชอร์มี Spore ตายเรียกต้นไม้เลือด 1/2\nInfection (10) : ครีเชอร์ที่ติด Spore ได้รับ Bleeding 2 Stack ด้วย (Bleeding จากความเสียหายของการ์ดนี้คือ 2 หน่วย)",
+    "descriptionEn": "Give all creatures Spore. Summon one 1/2 Blood Sapling whenever a marked creature dies into a grave. Infection (10): Also give each two Bleeding stacks at 2 damage per stack.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "infectionThreshold": 10,
+    "infectionEffects": [
+      {
+        "type": "SPORE_CAST",
+        "mode": "BLOOM",
+        "enhanced": true
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-118",
+    "name": "เชื้อโรคจากซากสัตว์",
+    "nameEn": "Carrion Spores",
+    "cost": 6,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "INFECTION_EXILE"
+      }
+    ],
+    "description": "นำการ์ดครีเชอร์ร่ายสีเขียวล้วน จากสุสานออก 8 ใบ เพื่ออัพเกรดการ์ด Infection บนมือ 8 หน่วย แบบสุ่ม 1 ใบ ทันที",
+    "descriptionEn": "Exile eight mono-Green creatures in your graveyard, add 8 Infection to one random Infection card in your hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    }
+  },
+  {
+    "id": "dec13-green-022",
+    "name": "ใยแมงมุม",
+    "nameEn": "Spider Web",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "ลบ Flying ออกจากครีเชอร์ศัตรู 1 ตัว",
+    "descriptionEn": "Permanently remove Flying from an enemy creature.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GREEN_V2",
+        "mode": "REMOVE_FLYING"
+      }
+    ],
+    "creatureTargetFilter": {
+      "requiredKeyword": "FLYING"
+    }
+  },
+  {
+    "id": "dec13-green-009",
+    "name": "ฝูงสัตว์ถล่ม",
+    "nameEn": "Beast Stampede",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "description": "เรียกครีเชอร์ค่าร่ายเขียวไม่เกิน 8 ระดับ Epic 1 ใบ, Rare 1 ใบ และ Common 1 ใบ แบบสุ่มเข้าสนาม; ความสามารถ ETB ไม่ทำงาน",
+    "descriptionEn": "Create one random green creature costing at most 8 at each rarity, placing Epic, Rare then Common as space allows. No ETBs trigger.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SUMMON_GREEN_STAMPEDE"
+      }
+    ]
+  },
+  {
+    "id": "emerald_canopy_field",
+    "name": "เรือนยอดป่ามรกต",
+    "nameEn": "Emerald Canopy",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 5
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "type": "FIELD",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "fieldBiome": "FOREST",
+    "activatedAbility": {
+      "id": "canopy_thorns",
+      "name": "สะบัดหนามมรกต",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "GREEN",
+        "amount": 2
+      },
+      "tapSelf": true,
+      "fieldUsesPerTurn": 2,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "CANOPY_THORNS"
+        }
+      ],
+      "description": "จ่ายปุ๋ย 2: สุ่มมอบ Bleeding 1 และมีโอกาส 10% มอบ Spore 1"
+    },
+    "description": "Tap ใช้ทรัพยากรเขียว 2 หน่วย : สุ่มมอบ Bleeding ให้ศัตรู 1 ตัว และมีโอกาส 10% ที่มันจะติดสถานะ Spore ร่วมด้วย(ใช้ได้ 2 ครั้งต่อเทิร์น)\nInfection (15) : เพิ่มจำนวนครั้ง +1 ต่อเทิร์น\nความสามารถ Infection ใบนี้สามารถอัพเกรดได้แม้จะอยู่บนสนาม และสามารถอัพเกรดสูงสุดได้ 2 ครั้ง\n(Bleeding จากความเสียหายของการ์ดนี้คือ 1 หน่วย)",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#4ade80",
+      "bgGradient": "linear-gradient(135deg, #052e16 0%, #14532d 55%, #22c55e 100%)"
+    },
+    "descriptionEn": "Tap — Spend 2 Fertilizer: Give a random enemy creature Bleeding 1 (1 damage per stack), with a 10% chance to also give Spore 1. Twice per turn. Infection (15): +1 use per tier, up to 2 tiers; gains stacks on the field.",
+    "infectionThreshold": 15
+  },
+  {
+    "id": "gbr-v2-green-122",
+    "nameEn": "Great Wolf Hunt",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "collectible": true,
+    "cardSet": "STANDARD",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GREEN_V2",
+        "mode": "GREAT_WOLF_HUNT"
+      }
+    ],
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg,#153d29,#1f2220)"
+    },
+    "name": "หมาป่าล่าฝูงใหญ่",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "GREEN": 7
+      },
+      "generic": 0
+    },
+    "description": "สุ่มทำลายครีเชอร์ในเด็คเรา 1 ตัว (ยกเว้นการ์ครีเชอร์ Legendary) สับการ์ดเนื้อสัตว์ป่าเข้าเด็คคุณ 9 ใบ",
+    "descriptionEn": "Send one random non-Legendary creature from your deck to your graveyard. Shuffle nine Wild Game Meat into your deck."
+  },
+  {
+    "id": "ccr-green-123",
+    "name": "ฤดูกาลผลไม้",
+    "nameEn": "Fruit Season",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_CARDS",
+        "cardId": "ccr-green-125",
+        "count": 6
+      }
+    ],
+    "description": "สับการ์ด ผลไม้ฤดูกาล 6 ใบเข้าเด็ค ซึ่งจะเริ่มฤดูกาลที่ 1 จนถึง 3 ซึ่งการ์ดจะเปลี่ยนไปขึ้นอยู่กับระยะเวลาที่อยู่ในเด็คและร่ายทันทีเมื่อจั่วได้",
+    "descriptionEn": "Shuffle 6 Seasonal Fruit into your deck. Fruit advances a stage every 2 of your turns spent in the deck. When drawn, it casts immediately and draws a replacement.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    }
+  },
+  {
+    "id": "ccr-green-124",
+    "name": "ฤดูขยายพันธ์ุ",
+    "nameEn": "Breeding Season",
+    "cost": 8,
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์บนสนามมานาสีเขียวล้วน ฝ่ายเรา 1 ตัว (ยกเว้นระดับ Legendary) สับการ์ดครีเชอร์แรร์แบบสุ่มลงในเด็ค 3 ใบ \nโดยแรร์เดียวกันกับการ์ดที่เราเลือกมีโอกาสปรากฏ 50% และแรร์อื่นๆ จะแบ่งอย่างละ 25%/25%\nInfection (10) : ครีเชอร์ที่สับเข้าไปในเด็ค จะเป็นแรร์เดียวกันกับที่เราเลือก 100%",
+    "descriptionEn": "Choose a friendly non-Legendary mono-Green creature. Shuffle three mono-Green creatures into your deck, 50% same rarity, 25% each other rarity. Infection (10): all share its rarity.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BREED"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "leaf",
+      "accentColor": "#70d45e",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true,
+      "requiredManaColor": "GREEN"
+    },
+    "infectionThreshold": 10,
+    "infectionEffects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "BREED_INFECTED"
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-125",
+    "name": "ฤดูกาลผลไม้  ฤดูกาลที่ 1",
+    "nameEn": "Seasonal Fruit · Stage 1",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEASONAL_FRUIT",
+        "stage": 1
+      }
+    ],
+    "description": "ร่ายทันทีเมื่อจั่วได้ สุ่มสร้างความเสียหายให้ HP ฮีโร่เรา 1-2 หน่วย หรือ สุ่มพื้นฟู HP ให้ฮีโร่เรา 1-2 หน่วย  และทำการจั่วใบถัดไป",
+    "descriptionEn": "When drawn: Randomly heal your hero for 1–2 or deal it 1–2 damage, then draw a replacement.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    },
+    "autoCastOnDraw": true,
+    "food": true
+  },
+  {
+    "id": "ccr-green-126",
+    "name": "ฤดูกาลผลไม้  ฤดูกาลที่ 2",
+    "nameEn": "Seasonal Fruit · Stage 2",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEASONAL_FRUIT",
+        "stage": 2
+      }
+    ],
+    "description": "ร่ายทันทีเมื่อจั่วได้ พื้นฟู HP ให้ฮีโร่เรา 4 หน่วย  และทำการจั่วใบถัดไป",
+    "descriptionEn": "When drawn: Heal your hero for 4, then draw a replacement.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    },
+    "autoCastOnDraw": true,
+    "food": true
+  },
+  {
+    "id": "ccr-green-127",
+    "name": "ฤดูกาลผลไม้  ฤดูกาลที่ 3",
+    "nameEn": "Seasonal Fruit · Stage 3",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEASONAL_FRUIT",
+        "stage": 3
+      }
+    ],
+    "description": "ร่ายทันทีเมื่อจั่วได้ สร้างความเสียหายให้ HP ฮีโร่เรา 4 หน่วยและทำการจั่วใบถัดไป",
+    "descriptionEn": "When drawn: Deal 4 damage to your hero, then draw a replacement.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#81d666",
+      "bgGradient": "linear-gradient(135deg,#112718,#528c36)"
+    },
+    "autoCastOnDraw": true,
+    "food": true
+  },
+  {
+    "id": "dec13-green-007",
+    "name": "เนื้อสัตว์ป่า",
+    "nameEn": "Wild Game Meat",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "COLORLESS",
+    "colors": [],
+    "rarity": "COMMON",
+    "description": "เมื่อจั่วการ์ดนี้ได้ ร่ายอัตโนมัติ; สุ่มฟื้นฟู HP ฮีโร่ 1–2 หน่วย",
+    "descriptionEn": "Token. When drawn: Cast immediately, heal your hero for a random 1–2 and draw a replacement.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "RANDOM_HEAL_HERO",
+        "minimum": 1,
+        "maximum": 2
+      }
+    ],
+    "autoCastOnDraw": true,
+    "food": true
+  },
+  {
+    "id": "ccr-green-129",
+    "name": "ต้นไม้เลือด",
+    "nameEn": "Blood Sapling",
+    "cost": 0,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ไม่มีความสามารถ",
+    "descriptionEn": "Token from Spore Bloom.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#83e091",
+      "bgGradient": "linear-gradient(145deg,#14261a,#365635)"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0
+  },
+  {
+    "id": "glo-grn-014",
+    "name": "ไฮดรา",
+    "nameEn": "Hydra",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Bleeding \nเสียงสุดท้าย: เรียกไฮดรา 6/6 จำนวน 2 ตัว ซึ่งแต่ละตัวมีความสามารถเรียกไฮดร้า 3/3 ที่เรียกไฮดรา 1/1 จำนวน 2 ตัว จำนวน 2 ตัวลงสนาม",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-hydra-6",
+        "count": 2
+      }
+    ],
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0,
+    "descriptionEn": "Bleeding. Final Trigger: summon two 6/6 Hydras. Each summons two 3/3 Hydras on death; each 3/3 summons two 1/1 Hydras on death."
+  },
+  {
+    "id": "dec11-grn-king-hedgehog",
+    "name": "ราชาเม่น",
+    "nameEn": "King Hedgehog",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "keywords": [
+      "TRAMPLE",
+      "REACH"
+    ],
+    "effects": [],
+    "description": "Bleeding / Trample / Reach\nTap: สะบัดขน ให้ศัตรูช่องด้านหน้าการ์ดใบนี้ 3 ตัว ติด Bleeding 1 Stack (หากอยู่ Center เป็น ศัตรูทุกตัว) ความเสียหาย Bleeding จากการสะบัดขนคิดตาม ATK ของการ์ดนี้\nเมื่อการ์ดนี้อยู่ในสถานะ Tap จะโดนความเสียหาย 2 เท่า",
+    "descriptionEn": "Bleeding, Trample, Reach. Tap: apply Bleeding 1 to enemies in the facing slot and its two neighbors (all enemy creatures when centered), each stack damaging equal to current ATK. While tapped, take double damage.",
+    "attack": 1,
+    "health": 8,
+    "baseArmor": 0,
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "activatedAbility": {
+      "id": "quill-burst",
+      "name": "สะบัดขน",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "QUILL_BURST"
+        }
+      ],
+      "description": "Tap: มอบ Bleeding 1 แก่ศัตรูช่องตรงหน้าและช่องข้าง (Center: ศัตรูทุกตัว) ดาเมจเท่ากับ ATK"
+    },
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "GREEN": 18
+      },
+      "generic": 0
+    }
+  },
+  {
+    "id": "dec13-green-001",
+    "name": "เต่ายักษ์สันโลก",
+    "nameEn": "Worldspine Colossus Turtle",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Wall / Reach / ETB: สุ่มจั่วการ์ด Field จากเด็คขึ้นมือ 1 ใบ, เพิ่ม Max Green Mana +1, ครีเชอร์ Wall บนสนามเรา +0/+2 ถาวร",
+    "descriptionEn": "Wall, Reach. ETB: draw a random Field, gain +1 maximum Green mana, and all allied Walls gain +0/+2 permanently.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "WALL",
+      "REACH",
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "DRAW_RANDOM_FIELD"
+      },
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 1
+      },
+      {
+        "type": "BUFF_FRIENDLY_WALL_HP",
+        "amount": 2
+      }
+    ],
+    "attack": 10,
+    "health": 14,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-green-015",
+    "name": "เอลฟ์ร่างจุติราชินีไฮดร้า",
+    "nameEn": "Hydra Queen Incarnate",
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "GREEN": 24
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Tap (เทิร์นละครั้ง) : ทำลายครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่มีชื่อไฮดร้า เพื่อเรียกไฮดร้าองค์รักษ์ 1 ตัว ที่มีพลังโจมตีและพลังชีวิตขณะนั้นของครีเชอร์ที่ถูกทำลาย\nAura : เปลี่ยนความสามารถทรัพยากรเขียว เป็นการเรียก ไฮดร้า ที่มีพลังโจมตี 1/1 ลงสนาม หากสนามเต็ม สุ่มมอบ +1/+1 ให้ครีเชอร์ติดชื่อไฮดร้าแทน \n(ใช้ทรัพยากรเขียว 2 หน่วย และ ใช้ได้ 3 ครั้งต่อเทิร์น) \nกลางคืน: เปลี่ยนร่างเป็นเอลฟ์โดนสิ่งสู่",
+    "descriptionEn": "Tap once per turn: sacrifice an allied non-Hydra to summon a Royal Guard with its current ATK/HP. Aura: green resources cost 2 and summon a One-Headed Hydra (when full, permanently buff a random allied Hydra +1/+1), max three times per turn. At night, transforms.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "attack": 15,
+    "health": 15,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "hydra-queen-royal-guard",
+      "name": "เรียกไฮดร้าองค์รักษ์",
+      "description": "Tap (เทิร์นละครั้ง): ทำลายครีเชอร์ฝ่ายเราไม่มีชื่อไฮดร้า เรียกไฮดร้าองค์รักษ์ด้วย ATK/HP ณ ขณะนั้น",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "FRIENDLY_MINION",
+      "effects": [
+        {
+          "type": "HYDRA_QUEEN_SACRIFICE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-green-016",
+    "name": "เอลฟ์โดนสิ่งสู่",
+    "nameEn": "Possessed Elf",
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "GREEN": 24
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "กลางคืน: หลับตลอดช่วงกลางคืน; กลางวัน: เปลี่ยนร่างเป็นเอลฟ์ร่างจุติราชินีไฮดร้า",
+    "descriptionEn": "Asleep throughout the night. In daylight, returns to Hydra Queen Incarnate.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "attack": 7,
+    "health": 7,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-green-017",
+    "name": "ไฮดร้าองค์รักษ์",
+    "nameEn": "Hydra Royal Guard",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "COMMON",
+    "description": "ETB: รับคีย์เวิร์ดแบบสุ่ม 1 อย่าง Bleeding, Trample, Reach",
+    "descriptionEn": "Token whose ATK/HP copy the sacrificed creature. ETB: randomly gain Bleeding, Trample, or Reach.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GAIN_RANDOM_SOURCE_KEYWORD",
+        "keywords": [
+          "INFLICT_BLEED",
+          "TRAMPLE",
+          "REACH"
+        ]
+      }
+    ],
+    "attack": 0,
+    "health": 1,
+    "baseArmor": 0
+  },
+  {
+    "id": "dec13-green-012",
+    "name": "โบราณสถานเทพไฮดรา",
+    "nameEn": "Sanctuary of the Hydra God",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Aura: มอบ Trample ให้ครีเชอร์ชื่อไฮดร้าบนสนามฝ่ายเราทุกตัว\nETB: เรียกไฮดร้าหนึ่งหัว 1/1 3 ตัว\nTap (เทิร์นละครั้ง) : จ่ายทรัพยากรเขียว 3 เพื่อมอบ +2/+2 ให้ครีเชอร์ 1 ตัว ",
+    "descriptionEn": "Aura: friendly Hydras have Trample. ETB: summon three 1/1 One-Headed Hydras. Tap once per turn and spend 3 green resources: permanently give a friendly creature +2/+2.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "type": "FIELD",
+    "fieldBiome": "FOREST",
+    "targetRequirement": "NONE",
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-grn-hydra-one-head",
+        "count": 3
+      }
+    ],
+    "fieldAura": {
+      "kind": "FRIENDLY_HYDRA_TRAMPLE",
+      "amount": 1,
+      "description": "ไฮดร้าฝ่ายเราได้ Trample"
+    },
+    "activatedAbility": {
+      "id": "hydra-god-eggs",
+      "name": "พรแห่งเทพไฮดร้า",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "GREEN",
+        "amount": 3
+      },
+      "tapSelf": true,
+      "targetRequirement": "FRIENDLY_MINION",
+      "effects": [
+        {
+          "type": "BUFF_MINION",
+          "attack": 2,
+          "health": 2
+        }
+      ],
+      "description": "Tap (เทิร์นละครั้ง): จ่ายปุ๋ย 3 ให้ครีเชอร์ฝ่ายเรา +2/+2 ถาวร",
+      "oncePerTurn": true
+    }
+  },
+  {
+    "id": "ccr-green-147",
+    "name": "ภูเขารวมตัวของเหล่าสัตว์",
+    "nameEn": "Mount of the Wild Gathering",
+    "cost": 8,
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GREEN_GATHERING"
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 3
+      }
+    ],
+    "description": "สับการ์ดครีเชอร์ร่ายมานาเขียวล้วน Epic 4 ใบ / Rare 4 ใบ / Common 4 ใบ ลงในเด็ค\nจั่วการ์ด 3 ใบ",
+    "descriptionEn": "Shuffle 4 random mono-Green creatures of each rarity (Common, Rare and Epic) into your deck, then draw 3.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#73e590",
+      "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
+    }
+  },
+  {
+    "id": "ccr-green-148",
+    "name": "เขตป่าไม้โบราณ",
+    "nameEn": "Sanctuary of the Ancient Grove",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PANSA_GROVE"
+      }
+    ],
+    "description": "เรียก พรรษายักษ์ 1 ตัวลงสนาม\nสามารถใช้ตัวเลือกด้านล่างจ่ายเพิ่มได้. (1 ตัวเลือก 1 ครั้ง) และเมื่อเลือกตัวเลือกใดแล้ว \nตัวเลือกถัดไปจะ x2 เท่า (เลือกสูงสุดได้ 3 ครั้ง)\nจ่ายทรัพยกรเขียว 12 หน่วย : เรียก พรรษายักษ์ 1 อีกตัว\nจ่ายพลังชีวิตฮีโร่เรา 12 หน่วย : เรียก พรรษายักษ์ 1 อีกตัว\nนำการ์ดจากสุสานเราออกจากเกม  12 ใบ : เรียก พรรษายักษ์ 1 อีกตัว",
+    "descriptionEn": "Summon 1 Giant Pansa. You may pay additional Fertilizer, hero HP, or cards exiled from your graveyard once each for one more Pansa per payment. Prices start at 12 and double after each payment.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#7fdf76",
+      "bgGradient": "linear-gradient(135deg,#132b27,#6d964d)"
+    }
+  },
+  {
+    "id": "ccr-green-149",
+    "name": "สุสานเหล่าสัตว์",
+    "nameEn": "Barrow of the Beasts",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "ANIMAL_GRAVE"
+      }
+    ],
+    "description": "นำการ์ดครีเชอร์ที่มีมานาสีเขียวล้วนจากสุสานออกจากเกม 8/16/24 ใบ \n(เลือกรับผลแค่อย่างเดียว)\nเอาออก 8 ใบ : รับการ์ดความพิโรธแห่งพื้นป่า 1 ใบ\nเอาออก 16 ใบ : รับการ์ดความพิโรธแห่งสัตว์ป่า 1 ใบ\nเอาออก 24 ใบ : รับการ์ด \"การ์ดความพิโรธแห่งพื้นป่า\" และ \"การ์ดความพิโรธแห่งสัตว์ป่า\" อย่างละ 1 ใบ",
+    "descriptionEn": "Exile 8/16/24 mono-Green creatures from your graveyard to gain Wrath of the Forest Floor / Wrath of the Wild Beasts / both, respectively.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#91de62",
+      "bgGradient": "linear-gradient(135deg,#10281f,#497c42)"
+    }
+  },
+  {
+    "id": "gbr-v2-green-150",
+    "nameEn": "King Hedgehog’s Haven",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "cardSet": "STANDARD",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GREEN_V2",
+        "mode": "HEDGEHOG_HAVEN"
+      }
+    ],
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg,#153d29,#1f2220)"
+    },
+    "name": "ที่พำนักราชาเม่น",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12
+      },
+      "generic": 0
+    },
+    "description": "ลดค่าร่ายการ์ดนี้ลง 4 เมื่อมีราชาเม่นอยู่บนสนามฝั่งเรา\nย้ายการ์ดราชาเม่นไปอยู่ช่อง Center ไม่เปลี่ยนสถานะ Untap / Tap อยู่ ณ ขณะนั้น และไม่เปิดใช้ ETB หากมีครีเชอร์ถูกย้ายด้วยวิธีนี้ \n(หากอยู่ช่องนั้นอยู่แล้วข้ามขั้นตอนนี้/หากมีครีเชอร์ตัวอื่นอยู่ให้ทำการสลับตำแหน่ง)\nในเทิร์นนี้ ครีเชอร์ฝ่ายตรงข้ามที่มี Bleeding อยู่บนตัว -1/-0 ต่อ 1 Stack Bleeding ที่อยู่บนตัวครีเชอร์มันเอง จนจบเทิร์นนี้\nหากเกิดการ Trigger Laceration ให้ทำการ -6/-0 จนจบเทิร์น",
+    "descriptionEn": "Costs 4 less if you control King Hedgehog. Move it to Center, swapping occupants without re-entering or altering Tap. This turn, enemies get −1 ATK per Bleeding stack; each Laceration trigger grants a further −6 ATK until end of turn."
+  },
+  {
+    "id": "gbr-v2-green-151",
+    "nameEn": "Natural Selection",
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "cardSet": "STANDARD",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GREEN_V2",
+        "mode": "NATURAL_SELECTION"
+      }
+    ],
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg,#153d29,#1f2220)"
+    },
+    "name": "ธรรมชาติคัดสรรค์",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8
+      },
+      "generic": 0
+    },
+    "description": "สุ่มรับครีเชอร์ร่ายเขียวล้วนแบบสุ่ม 10 ใบบนมือ (ไม่ได้รับแรร์ Legendary) โดยแบ่งเป็น Common 70% Rare 20% และ Epic 10%\nInfection (20) : เอาระดับ Common ออกและเหลือเพียงแรร์ Epic 50% และ Rare 50% ",
+    "descriptionEn": "Add ten random mono-Green creatures to hand: 70% Common, 20% Rare, 10% Epic. Infection (20): instead 50% Rare, 50% Epic.",
+    "infectionThreshold": 20,
+    "infectionEffects": [
+      {
+        "type": "GREEN_V2",
+        "mode": "NATURAL_SELECTION",
+        "enhanced": true
+      }
+    ]
+  },
+  {
+    "id": "ccr-green-152",
+    "name": "ความพิโรธแห่งพื้นป่า",
+    "nameEn": "Wrath of the Forest Floor",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "THORN_WRATH"
+      }
+    ],
+    "description": "มอบ Bleeding 1 Stack ให้ครีเชอร์ฝ่ายตรงข้ามทั้งหมด (Bleeding จากความเสียหายของการ์ดนี้คือ 3 หน่วย)",
+    "descriptionEn": "Give all enemy creatures Bleeding 1. This stack deals 3 damage.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#91de62",
+      "bgGradient": "linear-gradient(135deg,#10281f,#497c42)"
+    }
+  },
+  {
+    "id": "ccr-green-153",
+    "name": "ความพิโรธแห่งสัตว์ป่า",
+    "nameEn": "Wrath of the Wild Beasts",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ROUND_TWENTY",
+        "mode": "BEAST_WRATH"
+      }
+    ],
+    "description": "มอบ +3/+0 ให้ครีเชอร์ฝ่ายเราทั้งหมดในเทิร์นนี้",
+    "descriptionEn": "All friendly creatures get +3/+0 this turn.",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "growth",
+      "accentColor": "#91de62",
+      "bgGradient": "linear-gradient(135deg,#10281f,#497c42)"
+    }
+  },
+  {
+    "nameEn": "Hydra 3/3",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "description": "Final Trigger: เรียกไฮดร้า 1/1 จำนวน 2 ตัว",
+    "art": {
+      "theme": "nature",
+      "emblem": "nature",
+      "accentColor": "#55b477",
+      "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
+    },
+    "id": "glo-tok-grn-hydra-3",
+    "name": "ไฮดรา 3/3",
+    "color": "GREEN",
+    "collectible": false,
+    "attack": 3,
+    "health": 3,
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "glo-tok-grn-hydra-1",
+        "count": 2
+      }
+    ],
+    "descriptionEn": "Final Trigger: Summon two 1/1 Hydras."
+  }
+]
