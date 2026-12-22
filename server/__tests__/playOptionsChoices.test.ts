@@ -241,6 +241,8 @@ describe('computeProjectedPlayOptions choice specs', () => {
       { instanceId: 'hk-g2', cardId: 'dec12-black-046' },
     ];
 
+    expect(computeProjectedPlayOptions(state,'player').playableHand.find(item=>item.instanceId==='val-1')?.effectiveCost).toBe(40);
+    state.players.player.manorValerianCostDelta=-14;
     const opts = computeProjectedPlayOptions(state, 'player');
     const valOpt = opts.playableHand.find((item) => item.instanceId === 'val-1');
     expect(valOpt).toBeDefined();
