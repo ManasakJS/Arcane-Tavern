@@ -241,9 +241,12 @@ export function getEffectiveCreatureStats(
     }
   }
 
-  if (minion.cardId==='dec13-purple-018' && owner.hero.hp<15) {
-    keywordSet.add('REACH');
-    keywordSet.add('LIFELINK');
+  if (minion.cardId==='dec13-purple-018') {
+    if(owner.hero.hp<=20)attackBonus+=7;
+    if(owner.hero.hp<=15) {
+      keywordSet.add('REACH');
+      keywordSet.add('LIFELINK');
+    }
   }
 
   if (minion.grantedFrontDamageFinal) keywordSet.add('FINAL_TRIGGER');

@@ -1142,6 +1142,7 @@ function handleActivateAbility(
   if (ability.heroHpCost) emberLoseHP(draft,action.playerId,ability.heroHpCost,events);
   if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
   if (ability.usesPerInstance !== undefined) draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
+  if (cardDef.id==='dec12-black-033')draftPlayer.doomActivations=(draftPlayer.doomActivations??0)+1;
   if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,emberAbilityFlame(draft,action.playerId,cardDef.id,ability.graveResourceCost.amount),events);
 
   // Cooking must resolve its burnt-menu mishap before the chef taps.

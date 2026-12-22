@@ -979,6 +979,9 @@ export function canActivateAbility(
   if (fieldSource?.ownerTurnAbilityCooldown) {
     return {valid:false,reason:'Field ability is cooling down on its owner’s turns',requiresTarget};
   }
+  if (cardDef.id==='dec12-black-033' && (player.doomActivations??0)>=2) {
+    return {valid:false,reason:'DOOM ใช้ครบ 2 ครั้งต่อผู้เล่นในเกมนี้แล้ว',requiresTarget};
+  }
   if (ability.usesPerInstance !== undefined && (source.activatedUseCount ?? 0) >= ability.usesPerInstance) {
     return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
   }

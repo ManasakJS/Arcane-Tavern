@@ -1583,7 +1583,7 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "Tap จ่ายมานาม่วง 8: ทำลายครีเชอร์บนสนามทั้งสองฝั่งที่ค่าร่ายไม่เกิน 8 • ใช้ได้สูงสุด 2 ครั้งต่อเกม",
+    "description": "Tap จ่ายมานาม่วง 10: ทำลายครีเชอร์บนสนามทั้งสองฝั่งที่ค่าร่ายไม่เกิน 10 • ผู้เล่นแต่ละฝ่ายใช้ได้สูงสุด 2 ครั้งต่อเกม",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -1598,10 +1598,10 @@
     "health": 13,
     "activatedAbility": {
       "id": "glojo-black-tap",
-      "name": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 8",
+      "name": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 10",
       "cost": {
         "colored": {
-          "BLACK": 8
+          "BLACK": 10
         },
         "generic": 0
       },
@@ -1611,10 +1611,10 @@
       "effects": [
         {
           "type": "DESTROY_BOARD_BY_COST",
-          "maxCost": 8
+          "maxCost": 10
         }
       ],
-      "description": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 8",
+      "description": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 10",
       "usesPerInstance": 2
     }
   },

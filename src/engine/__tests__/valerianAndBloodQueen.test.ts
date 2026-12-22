@@ -55,25 +55,33 @@ describe('Rotten Blood Queen',()=>{
     expect(withInstanceManaCost(d,card,s,'player').manaCost.colored.BLACK).toBe(9);
     expect(withInstanceManaCost(d,card,s,'ai').manaCost.colored.BLACK).toBe(40);
     const m=placeMinionInSlot(s,'player',d,'queen',0);
-    expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:17,maxHealth:17,keywords:expect.arrayContaining(['REACH','LIFELINK'])});
+    expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:19,maxHealth:19,keywords:expect.arrayContaining(['REACH','LIFELINK'])});
     p.hero.hp=15;
+    expect(getEffectiveCreatureStats(s,m).keywords).toContain('LIFELINK');
+    p.hero.hp=16;
     expect(getEffectiveCreatureStats(s,m).keywords).not.toContain('LIFELINK');
     p.hero.hp=20;
+    expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:19,maxHealth:19});
+    p.hero.hp=21;
+    expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:12,maxHealth:19});
+    p.hero.hp=25;
+    expect(getEffectiveCreatureStats(s,m).maxHealth).toBe(19);
+    p.hero.hp=26;
     expect(getEffectiveCreatureStats(s,m).maxHealth).toBe(12);
     p.hero.hp=3;
     expect(withInstanceManaCost(d,card,s,'player').cost).toBe(0);
   });
-  it('heals half of actual HP damage rounded down, only below 10 and not from another source',()=>{
+  it('heals half of actual HP damage rounded down, at 10 or below and not from another source',()=>{
     const s=game(), p=s.players.player;
-    p.hero.hp=9;
+    p.hero.hp=10;
     placeMinionInSlot(s,'player',getCardDef(queen),'queen',0);
     const target={kind:'HERO',playerId:'ai'} as const;
     const e:Parameters<typeof applyDamage>[6]=[];
     s.players.ai.hero.armor=2;
     expect(applyDamage(s,'player','queen',queen,target,7,e)).toBe(5);
-    expect(p.hero.hp).toBe(11);
+    expect(p.hero.hp).toBe(12);
     applyDamage(s,'player','queen',queen,target,4,e);
-    expect(p.hero.hp).toBe(11);
+    expect(p.hero.hp).toBe(12);
     p.hero.hp=6;
     applyDamage(s,'player','other','dawn_squire',target,4,e);
     expect(p.hero.hp).toBe(6);

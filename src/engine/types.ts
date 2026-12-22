@@ -1107,6 +1107,8 @@ export interface PlayerState {
   edenTofuBanned?: true;
   edenTemporaryMana?: Partial<ManaPool>;
   purplePainHealThroughTurn?: number;
+  /** DOOM activations shared by all instances owned by this player for the match. */
+  doomActivations?: number;
   midasCrownGrants?: readonly MidasCrownGrant[];
   midasLettersAdded?: number;
   midasScrapDiscount?: number;

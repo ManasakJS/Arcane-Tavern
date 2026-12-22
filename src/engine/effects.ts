@@ -1025,7 +1025,7 @@ function healBloodQueenDamage(
   if (sourceCardId!=='dec13-purple-018' || !sourceInstanceId || owner===opposing || damage<2) return;
   const queen=findMinionOnBoard(draft,sourceInstanceId)?.minion;
   const hp=draft.players[owner].hero.hp;
-  if(queen?.cardId===sourceCardId && queen.ownerId===owner && hp>0 && hp<10)
+  if(queen?.cardId===sourceCardId && queen.ownerId===owner && hp>0 && hp<=10)
     healTarget(draft,owner,sourceCardId,{kind:'HERO',playerId:owner},Math.floor(damage/2),events);
 }
 

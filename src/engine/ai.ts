@@ -2028,6 +2028,7 @@ function scoreMainPhaseCard(
       hp += def.lowHpBonus.healthBonus ?? 0;
     }
 
+    if(def.id==='dec13-purple-018'&&ai.hero.hp<=20)atk+=7;
     let score = atk * 2 + hp * 1.6 + def.cost * 1.5 + (def.baseArmor ?? 0) * 0.8;
     if (def.keywords.includes('HASTE') || def.keywords.includes('CHARGE')) score += 4;
     if (def.keywords.includes('ETB')) score += 3;

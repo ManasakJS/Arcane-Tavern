@@ -3,6 +3,7 @@ import { createCardPractice } from '../cardPractice';
 import { dispatchAction } from '../reducer';
 import { getCardDef } from '../cardRegistry';
 import { canActivateAbility } from '../validation';
+import { placeMinionInSlot } from '../effects';
 import type { GameState } from '../types';
 
 const skeleton='dec12-black-002';
@@ -52,4 +53,25 @@ describe('Black V2 existing-card corrections',()=>{
     expect(canActivateAbility(done,'player','MINION',m.instanceId,'corpsecraft').valid).toBe(false);
     expect(done.players.player.board.filter(c=>c?.cardId===skeleton)).toHaveLength(1);
   });
+  it('DOOM costs ten, destroys printed cost <=10, and shares two uses across copies',()=>{
+    const id='dec12-black-033';
+    const {s,p}=setup(id);
+    const d=getCardDef(id);
+    const doom=placeMinionInSlot(s,'player',d,'doom',0);doom.summoningSickness=false;
+    const second=placeMinionInSlot(s,'player',d,'second',1);second.summoningSickness=false;
+    const third=placeMinionInSlot(s,'player',d,'third',2);third.summoningSickness=false;
+    const testCard=(cardId:string,slot:number)=>placeMinionInSlot(s,'ai',getCardDef(cardId),'enemy'+slot,slot);
+    testCard('glo-grn-013',1);
+    testCard('glo-grn-023',2);
+    const activate=(state:GameState,instanceId:string)=>dispatchAction(state,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId,abilityId:'glojo-black-tap'}).state;
+    const a=activate(s,doom.instanceId);
+    expect(a.players.player.manaPool.BLACK).toBe(30);
+    expect(a.players.ai.board[1]).toBeNull();
+    expect(a.players.ai.board[2]?.cardId).toBe('glo-grn-023');
+    const b=activate(a,second.instanceId);
+    expect(b.players.player.manaPool.BLACK).toBe(20);
+    expect(()=>activate(b,third.instanceId)).toThrow();
+    expect(canActivateAbility(b,'player','MINION',third.instanceId,'glojo-black-tap').valid).toBe(false);
+  });
+
 });

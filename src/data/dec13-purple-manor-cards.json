@@ -656,8 +656,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ค่าร่ายมานาม่วงลดลง 1 ต่อ HP ที่ฮีโร่ฝ่ายเราขาดจากค่าสูงสุด (ต่ำสุด 0)\nต่ำกว่า 20 HP: +5/+5\nต่ำกว่า 15 HP: Reach และ Lifelink\nต่ำกว่า 10 HP: เมื่อสร้างดาเมจถึง HP ศัตรู ฮีโร่ฝ่ายเราฟื้น HP ครึ่งหนึ่งของดาเมจ (ปัดลง)",
-    "descriptionEn": "Costs 1 less Purple for each HP your hero is missing (minimum 0).\nBelow 20 HP: +5/+5.\nBelow 15 HP: Reach and Lifelink.\nBelow 10 HP: When this creature damages an enemy’s HP, heal your hero for half the HP damage dealt (rounded down).",
+    "description": "ค่าร่ายมานาม่วงลดลง 1 ต่อ HP ที่ฮีโร่ฝ่ายเราขาดจากค่าสูงสุด (ต่ำสุด 0)\nHP ไม่เกิน 25: +0/+7\nHP ไม่เกิน 20: +7/+0\nHP ไม่เกิน 15: Reach และ Lifelink\nHP ไม่เกิน 10: เมื่อสร้างดาเมจถึง HP ศัตรู ฮีโร่ฝ่ายเราฟื้น HP ครึ่งหนึ่งของดาเมจ (ปัดลง)",
+    "descriptionEn": "Costs 1 less Purple for each HP your hero is missing (minimum 0).\n25 HP or less: +0/+7.\n20 HP or less: +7/+0.\n15 HP or less: Reach and Lifelink.\n10 HP or less: When this creature damages an enemy’s HP, heal your hero for half the HP damage dealt (rounded down).",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
@@ -671,10 +671,10 @@
     "attack": 12,
     "health": 12,
     "lowHpBonus": {
-      "threshold": 19,
-      "attackBonus": 5,
-      "healthBonus": 5,
-      "description": "เมื่อฮีโร่มี HP ต่ำกว่า 20: +5/+5"
+      "threshold": 25,
+      "attackBonus": 0,
+      "healthBonus": 7,
+      "description": "เมื่อฮีโร่มี HP ไม่เกิน 25: +0/+7"
     }
   },
   {
