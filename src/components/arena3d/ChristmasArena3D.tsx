@@ -1,7 +1,15 @@
-import React, { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CHRISTMAS_REAR_CLIFF_Z } from './christmasArenaConfig';
+import {
+  CHRISTMAS_MODEL_ASSETS,
+  CHRISTMAS_MODEL_PLACEMENTS,
+  type ChristmasModelAsset,
+  type ChristmasModelId,
+  type ChristmasModelPlacement,
+} from './christmasModelRegistry';
 import type { ArenaFxQuality } from './FieldBiomeTerrain3D';
 
 export interface ChristmasArena3DProps {
@@ -16,96 +24,25 @@ interface IcebergSpec {
   highFxOnly?: boolean;
 }
 
-interface TreeSpec {
-  pos: [number, number, number];
-  scale: number;
-  rotY: number;
-  highFxOnly?: boolean;
-}
-
-interface GiftSpec {
-  pos: [number, number, number];
-  size: [number, number, number];
-  rotY: number;
-  boxColor: 'red' | 'green' | 'blue';
-  highFxOnly?: boolean;
-}
-
-interface SnowmanSpec {
-  pos: [number, number, number];
-  scale: number;
-  rotY: number;
-}
-
-interface CandyCaneSpec {
-  pos: [number, number, number];
-  rotY: number;
-  tiltZ: number;
-  scale: number;
-  highFxOnly?: boolean;
-}
-
 const ICEBERGS: readonly IcebergSpec[] = [
-  // Far-left & far-right glacial peaks framing the wide panoramic vista without blocking the center
+  // Far-left & far-right sculpted glacial peaks framing the wide panoramic vista
   { pos: [-10.65, -0.45, -4.35], scale: [1.38, 1.65, 1.2], rotY: 0.35 },
   { pos: [-9.55, -0.48, -2.85], scale: [0.92, 1.08, 0.85], rotY: 1.05, highFxOnly: true },
   { pos: [10.75, -0.45, -4.45], scale: [1.42, 1.72, 1.22], rotY: -0.42 },
   { pos: [9.65, -0.48, -2.9], scale: [0.9, 1.05, 0.84], rotY: -1.1, highFxOnly: true },
-  // Cute floating ice floes in the frozen side canals
+  // Floating glacial ice floes in the frozen side canals
   { pos: [-7.7, -0.14, 0.12], scale: [0.62, 0.24, 0.54], rotY: 0.5 },
   { pos: [7.85, -0.14, 0.24], scale: [0.58, 0.22, 0.52], rotY: -0.6 },
 ];
 
-const TREES: readonly TreeSpec[] = [
-  // Upper flanks tucked neatly onto the carved cliff peninsula
-  { pos: [-7.05, -0.16, -2.65], scale: 0.95, rotY: 0.3 },
-  { pos: [-8.15, -0.16, -1.75], scale: 0.82, rotY: 1.4, highFxOnly: true },
-  { pos: [-7.85, -0.16, 2.95], scale: 1.12, rotY: 0.9 },
-  { pos: [7.15, -0.16, -2.75], scale: 0.92, rotY: -0.4 },
-  { pos: [8.25, -0.16, -1.85], scale: 0.8, rotY: -1.3, highFxOnly: true },
-  { pos: [8.05, -0.16, 2.85], scale: 1.1, rotY: -0.8 },
-  { pos: [-9.2, -0.16, 1.85], scale: 0.92, rotY: 2.1, highFxOnly: true },
-  { pos: [9.25, -0.16, 1.95], scale: 0.9, rotY: -2.0, highFxOnly: true },
-];
-
-const SNOWMEN: readonly SnowmanSpec[] = [
-  { pos: [-6.7, -0.16, 2.25], scale: 0.95, rotY: 0.55 },
-  { pos: [6.85, -0.16, -2.55], scale: 0.88, rotY: -0.7 },
-];
-
-const GIFTS: readonly GiftSpec[] = [
-  { pos: [-6.85, -0.02, -2.55], size: [0.34, 0.3, 0.34], rotY: 0.35, boxColor: 'red' },
-  { pos: [-7.25, -0.05, -2.25], size: [0.26, 0.22, 0.26], rotY: -0.45, boxColor: 'green' },
-  { pos: [-7.2, -0.02, 3.45], size: [0.36, 0.3, 0.32], rotY: 0.5, boxColor: 'blue' },
-  { pos: [-7.55, -0.05, 3.65], size: [0.25, 0.24, 0.25], rotY: -0.25, boxColor: 'red', highFxOnly: true },
-  { pos: [7.15, -0.02, 3.35], size: [0.35, 0.28, 0.35], rotY: -0.4, boxColor: 'red' },
-  { pos: [7.55, -0.05, 3.55], size: [0.26, 0.24, 0.26], rotY: 0.3, boxColor: 'green', highFxOnly: true },
-  { pos: [7.15, -0.03, -2.85], size: [0.3, 0.26, 0.3], rotY: 0.65, boxColor: 'blue', highFxOnly: true },
-];
-
-const CANDY_CANES: readonly CandyCaneSpec[] = [
-  { pos: [-6.35, -0.16, 3.45], rotY: 0.4, tiltZ: 0.12, scale: 0.9 },
-  { pos: [6.42, -0.16, 3.35], rotY: -0.5, tiltZ: -0.12, scale: 0.9 },
-  { pos: [-6.45, -0.16, -3.55], rotY: 0.8, tiltZ: 0.1, scale: 0.82, highFxOnly: true },
-  { pos: [6.5, -0.16, -3.55], rotY: -0.8, tiltZ: -0.1, scale: 0.82, highFxOnly: true },
-];
-
-const LANTERNS: readonly [number, number, number][] = [
-  [-6.45, -0.16, -1.95],
-  [6.55, -0.16, 2.05],
-];
-
 const CLIFF_SNOW_MOUNDS: readonly { x: number; sx: number; sy: number; sz: number; zOff: number }[] = [
-  // Angled left peninsula wing
   { x: -8.2, sx: 1.55, sy: 0.24, sz: 0.58, zOff: 1.65 },
   { x: -7.1, sx: 1.65, sy: 0.24, sz: 0.58, zOff: 0.58 },
-  // Center rear cliff ledge behind board
   { x: -5.2, sx: 1.85, sy: 0.2, sz: 0.52, zOff: -0.02 },
   { x: -2.8, sx: 1.9, sy: 0.17, sz: 0.48, zOff: 0.02 },
   { x: -0.4, sx: 1.95, sy: 0.16, sz: 0.46, zOff: -0.02 },
   { x: 2.1, sx: 1.9, sy: 0.17, sz: 0.48, zOff: 0.02 },
   { x: 4.6, sx: 1.85, sy: 0.2, sz: 0.52, zOff: -0.02 },
-  // Angled right peninsula wing
   { x: 7.0, sx: 1.65, sy: 0.24, sz: 0.58, zOff: 0.52 },
   { x: 8.15, sx: 1.55, sy: 0.24, sz: 0.58, zOff: 1.6 },
 ];
@@ -120,6 +57,347 @@ const CLIFF_ICICLES: readonly { x: number; len: number; rad: number }[] = [
   { x: 4.3, len: 0.54, rad: 0.095 },
   { x: 5.7, len: 0.48, rad: 0.09 },
 ];
+
+// Glowing HDR star, lantern core & twinkling fairy-light bulb accents (for Selective Bloom)
+const HDR_GLOW_ORBS: readonly { pos: [number, number, number]; scale: number; color: 'gold' | 'amber' | 'red' | 'cyan' }[] = [
+  // Hero bottom-left tree star + fairy bulbs
+  { pos: [-7.95, 2.38, 2.95], scale: 0.12, color: 'gold' },
+  { pos: [-7.48, 0.92, 3.25], scale: 0.055, color: 'red' },
+  { pos: [-8.38, 0.98, 3.22], scale: 0.055, color: 'gold' },
+  { pos: [-7.88, 1.48, 3.32], scale: 0.055, color: 'cyan' },
+  { pos: [-7.65, 1.56, 2.72], scale: 0.055, color: 'gold' },
+  // Hero bottom-right tree star + fairy bulbs
+  { pos: [8.15, 2.33, 2.85], scale: 0.12, color: 'gold' },
+  { pos: [7.68, 0.92, 3.12], scale: 0.055, color: 'gold' },
+  { pos: [8.58, 0.96, 3.12], scale: 0.055, color: 'red' },
+  { pos: [8.12, 1.46, 3.22], scale: 0.055, color: 'cyan' },
+  { pos: [7.88, 1.54, 2.62], scale: 0.055, color: 'red' },
+  // Hero top-left tree star + fairy bulbs
+  { pos: [-7.05, 2.0, -2.55], scale: 0.1, color: 'gold' },
+  { pos: [-6.68, 0.85, -2.28], scale: 0.05, color: 'red' },
+  { pos: [-7.42, 0.92, -2.28], scale: 0.05, color: 'gold' },
+  { pos: [-7.02, 1.38, -2.22], scale: 0.05, color: 'cyan' },
+  // Hero top-right tree star + fairy bulbs
+  { pos: [7.15, 1.96, -2.65], scale: 0.1, color: 'gold' },
+  { pos: [6.78, 0.85, -2.38], scale: 0.05, color: 'gold' },
+  { pos: [7.52, 0.92, -2.38], scale: 0.05, color: 'red' },
+  { pos: [7.12, 1.36, -2.32], scale: 0.05, color: 'cyan' },
+  // Warm lantern glass cores
+  { pos: [-6.45, 0.24, -1.55], scale: 0.1, color: 'amber' },
+  { pos: [6.5, 0.24, 1.95], scale: 0.1, color: 'amber' },
+];
+
+// Custom GLSL Stylized AAA Glacial Ice Shader (Fresnel rim glow + subsurface cyan + snow-slope cap)
+const GLACIAL_ICE_VERTEX = /* glsl */ `
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const GLACIAL_ICE_FRAGMENT = /* glsl */ `
+  uniform float uDayFactor;
+  uniform float uTime;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  float iceHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = normalize(mix(vec3(-6.0, 10.0, -4.0), vec3(8.5, 12.0, -5.0), uDayFactor));
+
+    float ndl = max(dot(N, L), 0.0);
+    float wrapDiffuse = clamp(dot(N, L) * 0.55 + 0.45, 0.0, 1.0);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+    vec3 H = normalize(L + V);
+    float spec = pow(max(dot(N, H), 0.0), 42.0);
+
+    // Height gradient: deeper glacial teal at base, bright translucent ice toward peaks
+    float hGrad = clamp((vWorldPos.y + 0.4) * 0.45, 0.0, 1.0);
+    vec3 dayDeep = vec3(0.18, 0.56, 0.78);
+    vec3 dayBright = vec3(0.68, 0.92, 1.00);
+    vec3 nightDeep = vec3(0.08, 0.22, 0.46);
+    vec3 nightBright = vec3(0.28, 0.56, 0.84);
+
+    vec3 iceBase = mix(
+      mix(nightDeep, nightBright, hGrad),
+      mix(dayDeep, dayBright, hGrad),
+      uDayFactor
+    );
+
+    // Subsurface turquoise transmission glow & Fresnel icy rim
+    vec3 rimCol = mix(vec3(0.45, 0.84, 1.0), vec3(0.86, 0.98, 1.0), uDayFactor);
+    vec3 col = iceBase * (0.48 + 0.58 * wrapDiffuse) + rimCol * fresnel * mix(0.42, 0.55, uDayFactor);
+    col += vec3(0.95, 0.99, 1.0) * spec * mix(0.35, 0.65, uDayFactor);
+
+    // Subtle snow accumulation on upward-facing facets (snow-slope blending)
+    float snowSlope = smoothstep(0.56, 0.84, N.y) * smoothstep(0.15, 0.75, hGrad);
+    vec3 snowCol = mix(vec3(0.56, 0.72, 0.94), vec3(0.97, 0.99, 1.0), uDayFactor);
+    col = mix(col, snowCol * (0.72 + 0.28 * ndl), snowSlope * 0.78);
+
+    // Gentle crystalline glint
+    float sparkle = step(0.965, iceHash(floor(vWorldPos.xz * 7.5 + vWorldPos.y * 4.0))) *
+      (0.5 + 0.5 * sin(uTime * 3.1 + vWorldPos.x * 5.0));
+    col += vec3(0.85, 0.96, 1.0) * sparkle * 0.35;
+
+    gl_FragColor = vec4(col, 0.96);
+  }
+`;
+
+// Ethereal Aurora Borealis sweeping gently across the center arena surface (flush under cards)
+const AURORA_VEIL_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const AURORA_VEIL_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uDayFactor;
+  varying vec2 vUv;
+
+  float auroraHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float auroraNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = auroraHash(i);
+    float b = auroraHash(i + vec2(1.0, 0.0));
+    float c = auroraHash(i + vec2(0.0, 1.0));
+    float d = auroraHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  void main() {
+    // Soft feathered oval mask so the ribbon never shows hard rectangle edges
+    float edgeX = pow(max(sin(vUv.x * 3.14159265), 0.0), 1.25);
+    float edgeY = pow(max(sin(vUv.y * 3.14159265), 0.0), 1.65);
+
+    // Two slow sinuous aurora ribbons gliding gracefully across the center line
+    float flowX = vUv.x * 3.2 - uTime * 0.16;
+    float waveA = 0.5 + 0.17 * sin(flowX * 2.1 + sin(vUv.x * 4.5 - uTime * 0.11));
+    float waveB = 0.5 + 0.19 * cos(flowX * 1.65 - uTime * 0.09 + 1.4);
+
+    float bandA = exp(-pow((vUv.y - waveA) * 5.6, 2.0));
+    float bandB = exp(-pow((vUv.y - waveB) * 6.4, 2.0));
+
+    // Shimmering vertical curtain filaments drifting slowly along the ribbon
+    float curtain = auroraNoise(vec2(vUv.x * 11.0 - uTime * 0.24, vUv.y * 3.2 + uTime * 0.06));
+    float shimmer = 0.58 + 0.42 * sin(vUv.x * 18.0 - uTime * 0.65 + curtain * 4.0);
+    float intensity = (bandA * 0.78 + bandB * 0.58) * (0.55 + 0.45 * curtain) * shimmer;
+
+    // Emerald-mint -> Glacier cyan -> Ethereal aurora violet
+    vec3 emerald = vec3(0.16, 0.94, 0.68);
+    vec3 cyan = vec3(0.22, 0.84, 1.0);
+    vec3 violet = vec3(0.64, 0.42, 1.0);
+    float hueMix = 0.5 + 0.5 * sin(vUv.x * 3.6 - uTime * 0.18 + vUv.y * 2.0);
+    vec3 col = mix(emerald, cyan, smoothstep(0.15, 0.65, hueMix));
+    col = mix(col, violet, smoothstep(0.55, 0.95, bandB * 0.75 + hueMix * 0.4));
+
+    // Ethereal & gentle in Day, richer magical aurora glow at Night — never blocks card readability
+    float alpha = clamp(intensity * edgeX * edgeY * mix(0.44, 0.24, uDayFactor), 0.0, 0.52);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+// Low-lying drifting winter cliff mist shader
+const CLIFF_MIST_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const CLIFF_MIST_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uDayFactor;
+  varying vec2 vUv;
+
+  float mistHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float mistNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = mistHash(i);
+    float b = mistHash(i + vec2(1.0, 0.0));
+    float c = mistHash(i + vec2(0.0, 1.0));
+    float d = mistHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  void main() {
+    float edgeX = sin(vUv.x * 3.14159265);
+    float edgeY = sin(vUv.y * 3.14159265);
+    float envelope = pow(max(edgeX, 0.0), 1.4) * pow(max(edgeY, 0.0), 1.5);
+
+    float n1 = mistNoise(vec2(vUv.x * 5.5 - uTime * 0.14, vUv.y * 2.8 + uTime * 0.04));
+    float n2 = mistNoise(vec2(vUv.x * 9.5 + uTime * 0.09, vUv.y * 4.5 - uTime * 0.03));
+    float wisp = smoothstep(0.28, 0.85, n1 * 0.65 + n2 * 0.35);
+
+    vec3 mistCol = mix(vec3(0.42, 0.62, 0.90), vec3(0.92, 0.97, 1.0), uDayFactor);
+    float alpha = envelope * wisp * mix(0.24, 0.30, uDayFactor);
+    gl_FragColor = vec4(mistCol, alpha);
+  }
+`;
+
+interface PreparedChristmasModel {
+  scene: THREE.Group;
+  nightGlow: boolean;
+}
+
+interface ClonedChristmasModel {
+  scene: THREE.Group;
+  materials: Array<{
+    material: THREE.MeshStandardMaterial;
+    baseColor: THREE.Color;
+    baseEmissive: THREE.Color;
+    isGlowAccent: boolean;
+  }>;
+  meshes: THREE.Mesh[];
+  dispose: () => void;
+}
+
+const christmasModelCache = new Map<ChristmasModelId, Promise<PreparedChristmasModel | null>>();
+let sharedGltfLoader: GLTFLoader | null = null;
+
+export function disposeChristmasModelCache(): void {
+  christmasModelCache.forEach((promise) => {
+    void promise.then((prepared) => {
+      if (!prepared) return;
+      prepared.scene.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        obj.geometry?.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) m?.dispose();
+      });
+    });
+  });
+  christmasModelCache.clear();
+}
+
+function getGltfLoader(): GLTFLoader {
+  if (!sharedGltfLoader) {
+    sharedGltfLoader = new GLTFLoader();
+  }
+  return sharedGltfLoader;
+}
+
+function loadChristmasModel(asset: ChristmasModelAsset): Promise<PreparedChristmasModel | null> {
+  const existing = christmasModelCache.get(asset.id);
+  if (existing) return existing;
+
+  const promise = new Promise<PreparedChristmasModel | null>((resolve) => {
+    getGltfLoader().load(
+      asset.url,
+      (gltf) => {
+        const root = new THREE.Group();
+        root.add(gltf.scene);
+        root.updateMatrixWorld(true);
+
+        const box = new THREE.Box3().setFromObject(root);
+        if (box.isEmpty()) {
+          resolve(null);
+          return;
+        }
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+
+        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+        const uniformScale = asset.targetSize / maxDim;
+        gltf.scene.scale.multiplyScalar(uniformScale);
+        gltf.scene.position.set(
+          -center.x * uniformScale,
+          -box.min.y * uniformScale,
+          -center.z * uniformScale,
+        );
+
+        const [minR, maxR] = asset.roughnessRange ?? [0.55, 0.85];
+        root.traverse((obj) => {
+          if (!(obj instanceof THREE.Mesh)) return;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const mat of mats) {
+            if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+            mat.roughness = THREE.MathUtils.clamp(
+              Number.isFinite(mat.roughness) ? mat.roughness : 0.72,
+              minR,
+              maxR,
+            );
+            mat.envMapIntensity = 0.85;
+            mat.needsUpdate = true;
+          }
+        });
+
+        resolve({ scene: root, nightGlow: Boolean(asset.nightGlow) });
+      },
+      undefined,
+      () => resolve(null),
+    );
+  });
+
+  christmasModelCache.set(asset.id, promise);
+  return promise;
+}
+
+function cloneChristmasModel(prepared: PreparedChristmasModel): ClonedChristmasModel {
+  const scene = prepared.scene.clone(true);
+  const materials: ClonedChristmasModel['materials'] = [];
+  const meshes: THREE.Mesh[] = [];
+  const clonedMaterialMap = new Map<THREE.Material, THREE.Material>();
+
+  scene.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    meshes.push(obj);
+    const orig = obj.material;
+    const cloneOne = (m: THREE.Material): THREE.Material => {
+      const cached = clonedMaterialMap.get(m);
+      if (cached) return cached;
+      const next = m.clone();
+      clonedMaterialMap.set(m, next);
+      if (next instanceof THREE.MeshStandardMaterial) {
+        // Kenney .glb props share a single textured colormap.png material (color = #ffffff).
+        // Never add solid white emissive across textured meshes; dedicated HDR orbs handle night glow.
+        const isGlowAccent = prepared.nightGlow && !next.map;
+        materials.push({
+          material: next,
+          baseColor: next.color.clone(),
+          baseEmissive: isGlowAccent ? next.color.clone() : next.emissive.clone(),
+          isGlowAccent,
+        });
+      }
+      return next;
+    };
+    obj.material = Array.isArray(orig) ? orig.map(cloneOne) : cloneOne(orig);
+  });
+
+  return {
+    scene,
+    materials,
+    meshes,
+    dispose: () => {
+      clonedMaterialMap.forEach((mat) => mat.dispose());
+      clonedMaterialMap.clear();
+    },
+  };
+}
 
 function createSnowflakeTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -140,6 +418,24 @@ function createSnowflakeTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+function createContactShadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 31);
+  grad.addColorStop(0, 'rgba(18, 36, 68, 0.56)');
+  grad.addColorStop(0.55, 'rgba(24, 48, 86, 0.24)');
+  grad.addColorStop(1, 'rgba(24, 48, 86, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -149,12 +445,15 @@ function prefersReducedMotion(): boolean {
 
 const DAY_SNOW = new THREE.Color('#f4f9ff');
 const NIGHT_SNOW = new THREE.Color('#8ca8d4');
-const DAY_ICE = new THREE.Color('#8cdbf5');
-const NIGHT_ICE = new THREE.Color('#3b6ea6');
-const DAY_ICE_DEEP = new THREE.Color('#4fa8d6');
-const NIGHT_ICE_DEEP = new THREE.Color('#1d4473');
-const DAY_PINE = new THREE.Color('#1e6b43');
-const NIGHT_PINE = new THREE.Color('#103828');
+const DAY_MODEL_TINT = new THREE.Color('#ffffff');
+const NIGHT_MODEL_TINT = new THREE.Color('#9ab6e0');
+const TMP_TINT = new THREE.Color();
+
+interface MountedPropInstance {
+  placement: ChristmasModelPlacement;
+  cloned: ClonedChristmasModel;
+  index: number;
+}
 
 export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
   dayFactorRef,
@@ -164,156 +463,156 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
   const snowCount = reducedMotion || fxQuality === 'low' ? 0 : highFx ? 280 : 120;
 
-  const snowmanRefs = useRef<Array<THREE.Group | null>>([]);
+  const [mountedProps, setMountedProps] = useState<MountedPropInstance[]>([]);
+  const propGroupRefs = useRef<Array<THREE.Group | null>>([]);
   const snowPointsRef = useRef<THREE.Points | null>(null);
+  const leftLanternLightRef = useRef<THREE.PointLight | null>(null);
+  const rightLanternLightRef = useRef<THREE.PointLight | null>(null);
 
-  // Shared geometries & materials — all explicitly disposed on unmount.
-  const resources = useMemo(() => {
-    const geometries = {
-      // Icebergs (flat-shaded faceted low-poly peaks)
-      icePeakMain: new THREE.ConeGeometry(1.0, 2.2, 6),
-      icePeakSide: new THREE.ConeGeometry(0.68, 1.45, 5),
-      iceBase: new THREE.DodecahedronGeometry(0.95, 0),
-      iceCap: new THREE.ConeGeometry(0.48, 0.72, 6),
-      icicle: new THREE.ConeGeometry(1, 1, 5),
-      // Cliff snow mound
-      snowMound: new THREE.SphereGeometry(0.65, 10, 8),
-      // Christmas tree
-      trunk: new THREE.CylinderGeometry(0.11, 0.16, 0.45, 7),
-      pineLow: new THREE.ConeGeometry(0.72, 0.92, 8),
-      pineMid: new THREE.ConeGeometry(0.56, 0.82, 8),
-      pineTop: new THREE.ConeGeometry(0.38, 0.68, 8),
-      snowCapLow: new THREE.ConeGeometry(0.58, 0.34, 8),
-      snowCapMid: new THREE.ConeGeometry(0.43, 0.3, 8),
-      snowCapTop: new THREE.ConeGeometry(0.28, 0.28, 8),
-      star: new THREE.OctahedronGeometry(0.15, 0),
-      ornament: new THREE.SphereGeometry(0.065, 8, 8),
-      // Snowman
-      snowBodyBot: new THREE.SphereGeometry(0.34, 12, 10),
-      snowBodyMid: new THREE.SphereGeometry(0.24, 12, 10),
-      snowHead: new THREE.SphereGeometry(0.17, 12, 10),
-      carrot: new THREE.ConeGeometry(0.036, 0.16, 6),
-      coal: new THREE.SphereGeometry(0.022, 6, 6),
-      scarf: new THREE.TorusGeometry(0.175, 0.042, 6, 12),
-      hatBrim: new THREE.CylinderGeometry(0.17, 0.17, 0.03, 10),
-      hatTop: new THREE.CylinderGeometry(0.11, 0.12, 0.19, 10),
-      // Gifts
-      giftBox: new THREE.BoxGeometry(1, 1, 1),
-      giftRibbonX: new THREE.BoxGeometry(1.04, 1.03, 0.18),
-      giftRibbonZ: new THREE.BoxGeometry(0.18, 1.03, 1.04),
-      giftBow: new THREE.TorusGeometry(0.12, 0.035, 6, 10),
-      // Candy cane
-      caneShaft: new THREE.CylinderGeometry(0.045, 0.045, 0.68, 8),
-      caneHook: new THREE.TorusGeometry(0.12, 0.045, 8, 12, Math.PI),
-      // Lantern
-      lampPost: new THREE.CylinderGeometry(0.045, 0.065, 1.15, 7),
-      lampBase: new THREE.CylinderGeometry(0.14, 0.18, 0.14, 7),
-      lampCap: new THREE.ConeGeometry(0.18, 0.14, 6),
-      lampGlass: new THREE.CylinderGeometry(0.11, 0.09, 0.24, 6),
+  const visiblePlacements = useMemo(
+    () => CHRISTMAS_MODEL_PLACEMENTS.filter((p) => highFx || !p.highFxOnly),
+    [highFx],
+  );
+
+  // Load & mount curated CC0 Kenney Holiday .glb models
+  useEffect(() => {
+    let cancelled = false;
+    const mountedClones: ClonedChristmasModel[] = [];
+    const uniqueIds = Array.from(new Set<ChristmasModelId>(visiblePlacements.map((p) => p.assetId)));
+
+    void Promise.all(
+      uniqueIds.map(async (id) => [id, await loadChristmasModel(CHRISTMAS_MODEL_ASSETS[id])] as const),
+    ).then((entries) => {
+      if (cancelled) return;
+      const byId = new Map(entries);
+      const next: MountedPropInstance[] = [];
+
+      visiblePlacements.forEach((placement, index) => {
+        const prepared = byId.get(placement.assetId);
+        if (!prepared) return;
+        const cloned = cloneChristmasModel(prepared);
+        for (const mesh of cloned.meshes) {
+          mesh.castShadow = highFx;
+          mesh.receiveShadow = true;
+        }
+        mountedClones.push(cloned);
+        next.push({ placement, cloned, index });
+      });
+
+      setMountedProps(next);
+    });
+
+    return () => {
+      cancelled = true;
+      mountedClones.forEach((c) => c.dispose());
+      setMountedProps([]);
     };
+  }, [highFx, visiblePlacements]);
+
+  // Shared procedural geometries, PBR/GLSL shaders & contact shadow resources
+  const resources = useMemo(() => {
+    const contactShadowTex = createContactShadowTexture();
+
+    const geometries = {
+      icePeakMain: new THREE.ConeGeometry(1.0, 2.25, 7),
+      icePeakSide: new THREE.ConeGeometry(0.7, 1.5, 6),
+      iceBase: new THREE.DodecahedronGeometry(0.98, 1),
+      icicle: new THREE.ConeGeometry(1, 1, 5),
+      snowMound: new THREE.SphereGeometry(0.65, 12, 9),
+      contactDisc: new THREE.PlaneGeometry(2, 2),
+      mistPlane: new THREE.PlaneGeometry(18, 3.6),
+      auroraPlane: new THREE.PlaneGeometry(11.2, 4.4),
+      glowOrb: new THREE.OctahedronGeometry(1, 1),
+    };
+
+    const glacialIceMat = new THREE.ShaderMaterial({
+      vertexShader: GLACIAL_ICE_VERTEX,
+      fragmentShader: GLACIAL_ICE_FRAGMENT,
+      transparent: true,
+      uniforms: {
+        uDayFactor: { value: dayFactorRef.current },
+        uTime: { value: 0 },
+      },
+    });
+
+    const cliffMistMat = new THREE.ShaderMaterial({
+      vertexShader: CLIFF_MIST_VERTEX,
+      fragmentShader: CLIFF_MIST_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uDayFactor: { value: dayFactorRef.current },
+        uTime: { value: 0 },
+      },
+    });
+
+    const auroraMat = new THREE.ShaderMaterial({
+      vertexShader: AURORA_VEIL_VERTEX,
+      fragmentShader: AURORA_VEIL_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uDayFactor: { value: dayFactorRef.current },
+        uTime: { value: 0 },
+      },
+    });
 
     const materials = {
       snow: new THREE.MeshStandardMaterial({
         color: DAY_SNOW.clone(),
-        roughness: 0.88,
-        metalness: 0.02,
-        flatShading: true,
-      }),
-      iceLight: new THREE.MeshStandardMaterial({
-        color: DAY_ICE.clone(),
-        roughness: 0.24,
-        metalness: 0.12,
-        flatShading: true,
-        transparent: true,
-        opacity: 0.92,
-      }),
-      iceDeep: new THREE.MeshStandardMaterial({
-        color: DAY_ICE_DEEP.clone(),
-        roughness: 0.3,
-        metalness: 0.16,
+        roughness: 0.86,
+        metalness: 0.04,
+        envMapIntensity: 0.75,
         flatShading: true,
       }),
       icicle: new THREE.MeshStandardMaterial({
-        color: '#b8eeff',
-        roughness: 0.16,
-        metalness: 0.15,
+        color: '#c2f2ff',
+        roughness: 0.14,
+        metalness: 0.18,
+        envMapIntensity: 1.15,
         flatShading: true,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.84,
       }),
-      pine: new THREE.MeshStandardMaterial({
-        color: DAY_PINE.clone(),
-        roughness: 0.82,
-        metalness: 0.02,
-        flatShading: true,
+      contactShadow: new THREE.MeshBasicMaterial({
+        map: contactShadowTex ?? undefined,
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false,
       }),
-      wood: new THREE.MeshStandardMaterial({
-        color: '#5b3922',
-        roughness: 0.9,
-        flatShading: true,
-      }),
-      starGold: new THREE.MeshStandardMaterial({
-        color: '#ffd65c',
-        emissive: new THREE.Color('#ffba2e'),
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
-        metalness: 0.6,
-        flatShading: true,
-      }),
-      bulbRed: new THREE.MeshStandardMaterial({
-        color: '#ff4258',
-        emissive: new THREE.Color('#ff2942'),
-        emissiveIntensity: 0.5,
-        roughness: 0.25,
-      }),
-      bulbGold: new THREE.MeshStandardMaterial({
-        color: '#ffe27a',
-        emissive: new THREE.Color('#ffbf3b'),
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
-      }),
-      bulbCyan: new THREE.MeshStandardMaterial({
-        color: '#6ce8ff',
-        emissive: new THREE.Color('#3ad5ff'),
-        emissiveIntensity: 0.45,
-        roughness: 0.25,
-      }),
-      scarfRed: new THREE.MeshStandardMaterial({
-        color: '#d92638',
-        roughness: 0.72,
-      }),
-      carrotOrange: new THREE.MeshStandardMaterial({
-        color: '#f97316',
-        roughness: 0.65,
-      }),
-      coalDark: new THREE.MeshStandardMaterial({
-        color: '#1e2430',
-        roughness: 0.8,
-      }),
-      giftRed: new THREE.MeshStandardMaterial({ color: '#d62839', roughness: 0.5 }),
-      giftGreen: new THREE.MeshStandardMaterial({ color: '#1b8a5a', roughness: 0.5 }),
-      giftBlue: new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.5 }),
-      ribbonGold: new THREE.MeshStandardMaterial({
-        color: '#facc15',
-        roughness: 0.35,
-        metalness: 0.45,
-      }),
-      candyWhite: new THREE.MeshStandardMaterial({ color: '#fff7f7', roughness: 0.35 }),
-      ironDark: new THREE.MeshStandardMaterial({
-        color: '#2c3545',
-        roughness: 0.45,
-        metalness: 0.65,
-      }),
-      lanternGlow: new THREE.MeshStandardMaterial({
-        color: '#fff1c1',
-        emissive: new THREE.Color('#ffb84d'),
-        emissiveIntensity: 0.75,
+      hdrGold: new THREE.MeshStandardMaterial({
+        color: '#ffe588',
+        emissive: new THREE.Color('#ffbe3b'),
+        emissiveIntensity: 1.4,
         roughness: 0.2,
+        toneMapped: false,
+      }),
+      hdrAmber: new THREE.MeshStandardMaterial({
+        color: '#fff1c2',
+        emissive: new THREE.Color('#ff9f38'),
+        emissiveIntensity: 1.6,
+        roughness: 0.15,
+        toneMapped: false,
+      }),
+      hdrRed: new THREE.MeshStandardMaterial({
+        color: '#ff6b7a',
+        emissive: new THREE.Color('#ff2e4c'),
+        emissiveIntensity: 1.5,
+        roughness: 0.2,
+        toneMapped: false,
+      }),
+      hdrCyan: new THREE.MeshStandardMaterial({
+        color: '#8ff2ff',
+        emissive: new THREE.Color('#32d8ff'),
+        emissiveIntensity: 1.45,
+        roughness: 0.2,
+        toneMapped: false,
       }),
     };
 
-    return { geometries, materials };
-  }, []);
+    return { geometries, materials, glacialIceMat, cliffMistMat, auroraMat, contactShadowTex };
+  }, [dayFactorRef]);
 
   // Falling 3D snow particle system — gentle cozy winter snowfall across vista & arena
   const snowParticles = useMemo(() => {
@@ -347,6 +646,10 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
     return () => {
       Object.values(resources.geometries).forEach((g) => g.dispose());
       Object.values(resources.materials).forEach((m) => m.dispose());
+      resources.glacialIceMat.dispose();
+      resources.cliffMistMat.dispose();
+      resources.auroraMat.dispose();
+      resources.contactShadowTex?.dispose();
     };
   }, [resources]);
 
@@ -365,29 +668,49 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
     const nightWeight = 1 - df;
     const clampedDelta = Math.min(delta, 0.08);
 
-    // Day/Night palette sync for snow, icebergs, pine foliage, and warm festive lights
+    // Sync Day/Night shaders & materials
+    resources.glacialIceMat.uniforms.uDayFactor.value = df;
+    resources.glacialIceMat.uniforms.uTime.value = t;
+    resources.cliffMistMat.uniforms.uDayFactor.value = df;
+    resources.cliffMistMat.uniforms.uTime.value = t;
+    resources.auroraMat.uniforms.uDayFactor.value = df;
+    resources.auroraMat.uniforms.uTime.value = t;
     resources.materials.snow.color.copy(NIGHT_SNOW).lerp(DAY_SNOW, df);
-    resources.materials.iceLight.color.copy(NIGHT_ICE).lerp(DAY_ICE, df);
-    resources.materials.iceDeep.color.copy(NIGHT_ICE_DEEP).lerp(DAY_ICE_DEEP, df);
-    resources.materials.pine.color.copy(NIGHT_PINE).lerp(DAY_PINE, df);
+    resources.materials.contactShadow.opacity = THREE.MathUtils.lerp(0.5, 0.68, df);
 
-    const twinkleA = 0.75 + 0.25 * Math.sin(t * 2.8);
-    const twinkleB = 0.75 + 0.25 * Math.sin(t * 3.3 + 2.1);
-    const twinkleC = 0.75 + 0.25 * Math.sin(t * 2.4 + 4.2);
-    const nightBoost = THREE.MathUtils.lerp(0.38, 1.55, nightWeight);
+    const twinkle = 0.85 + 0.15 * Math.sin(t * 2.6);
+    const twinkleAlt = 0.85 + 0.15 * Math.sin(t * 3.1 + 2.0);
+    resources.materials.hdrGold.emissiveIntensity = THREE.MathUtils.lerp(0.65, 1.9, nightWeight) * twinkle;
+    resources.materials.hdrAmber.emissiveIntensity = THREE.MathUtils.lerp(0.75, 2.2, nightWeight) * twinkle;
+    resources.materials.hdrRed.emissiveIntensity = THREE.MathUtils.lerp(0.55, 1.85, nightWeight) * twinkleAlt;
+    resources.materials.hdrCyan.emissiveIntensity = THREE.MathUtils.lerp(0.55, 1.8, nightWeight) * twinkle;
 
-    resources.materials.starGold.emissiveIntensity = nightBoost * (0.85 + 0.15 * twinkleA);
-    resources.materials.bulbRed.emissiveIntensity = nightBoost * twinkleA;
-    resources.materials.bulbGold.emissiveIntensity = nightBoost * twinkleB;
-    resources.materials.bulbCyan.emissiveIntensity = nightBoost * twinkleC;
-    resources.materials.lanternGlow.emissiveIntensity = THREE.MathUtils.lerp(0.45, 2.1, nightWeight);
+    // Warm golden lantern PointLights intensify at Night
+    const lanternIntensity = THREE.MathUtils.lerp(0.35, 3.6, nightWeight) * (0.94 + 0.06 * Math.sin(t * 4.2));
+    if (leftLanternLightRef.current) leftLanternLightRef.current.intensity = lanternIntensity;
+    if (rightLanternLightRef.current) rightLanternLightRef.current.intensity = lanternIntensity;
 
-    // Cute gentle idle sway for snowmen
-    if (!reducedMotion) {
-      for (let i = 0; i < snowmanRefs.current.length; i += 1) {
-        const group = snowmanRefs.current[i];
-        if (!group) continue;
-        group.rotation.z = Math.sin(t * 1.65 + i * 2.3) * 0.045;
+    // Update mounted CC0 .glb props (Day/Night tint, night emissive glow & subtle breeze sway)
+    TMP_TINT.copy(NIGHT_MODEL_TINT).lerp(DAY_MODEL_TINT, df);
+    for (let i = 0; i < mountedProps.length; i += 1) {
+      const { placement, cloned, index } = mountedProps[i];
+      const group = propGroupRefs.current[i];
+
+      if (group && !reducedMotion && placement.sway) {
+        if (placement.sway === 'tree') {
+          group.rotation.z = placement.rotation[2] + Math.sin(t * 1.15 + index * 1.3) * 0.016;
+        } else if (placement.sway === 'gentle') {
+          group.rotation.z = placement.rotation[2] + Math.sin(t * 1.6 + index * 2.1) * 0.032;
+        }
+      }
+
+      for (let m = 0; m < cloned.materials.length; m += 1) {
+        const entry = cloned.materials[m];
+        entry.material.color.copy(entry.baseColor).multiply(TMP_TINT);
+        if (entry.isGlowAccent) {
+          entry.material.emissive.copy(entry.baseEmissive);
+          entry.material.emissiveIntensity = THREE.MathUtils.lerp(0.08, 1.35, nightWeight) * twinkle;
+        }
       }
     }
 
@@ -417,23 +740,33 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
     () => ICEBERGS.filter((item) => highFx || !item.highFxOnly),
     [highFx],
   );
-  const visibleTrees = useMemo(
-    () => TREES.filter((item) => highFx || !item.highFxOnly),
-    [highFx],
-  );
-  const visibleGifts = useMemo(
-    () => GIFTS.filter((item) => highFx || !item.highFxOnly),
-    [highFx],
-  );
-  const visibleCandyCanes = useMemo(
-    () => CANDY_CANES.filter((item) => highFx || !item.highFxOnly),
-    [highFx],
-  );
 
-  const { geometries: G, materials: M } = resources;
+  const { geometries: G, materials: M, glacialIceMat, cliffMistMat, auroraMat } = resources;
 
   return (
     <group name="christmas-arena-3d">
+      {/* Real Warm Lantern PointLights (Desktop High FX) casting cozy glow on snow at Night */}
+      {highFx && (
+        <>
+          <pointLight
+            ref={leftLanternLightRef}
+            position={[-6.45, 0.65, -1.55]}
+            color="#ffb65c"
+            intensity={0.35}
+            distance={6.2}
+            decay={2}
+          />
+          <pointLight
+            ref={rightLanternLightRef}
+            position={[6.5, 0.65, 1.95]}
+            color="#ffb65c"
+            intensity={0.35}
+            distance={6.2}
+            decay={2}
+          />
+        </>
+      )}
+
       {/* Carved Rear Cliff Snowy Ledge & Dangling Icicles */}
       <group name="christmas-rear-cliff-rim" position={[0, -0.18, CHRISTMAS_REAR_CLIFF_Z]}>
         {CLIFF_SNOW_MOUNDS.map((m, idx) => (
@@ -458,7 +791,49 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
         ))}
       </group>
 
-      {/* Cute Stylized Low-Poly 3D Icebergs (ภูเขาน้ำแข็ง) */}
+      {/* Ethereal Aurora Borealis ribbon gliding gently along the center tabletop (flush beneath cards) */}
+      {!reducedMotion && (
+        <mesh
+          name="christmas-center-aurora"
+          geometry={G.auroraPlane}
+          material={auroraMat}
+          position={[0, 0.008, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          renderOrder={2}
+        />
+      )}
+
+      {/* Low-Lying Drifting Winter Mist along the carved cliff & frozen river */}
+      {!reducedMotion && (
+        <group name="christmas-cliff-mist">
+          <mesh
+            geometry={G.mistPlane}
+            material={cliffMistMat}
+            position={[0, -0.12, CHRISTMAS_REAR_CLIFF_Z - 0.65]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          />
+          {highFx && (
+            <>
+              <mesh
+                geometry={G.mistPlane}
+                material={cliffMistMat}
+                position={[-8.2, -0.08, 0.15]}
+                rotation={[-Math.PI / 2, 0, 0.08]}
+                scale={[0.38, 0.55, 1]}
+              />
+              <mesh
+                geometry={G.mistPlane}
+                material={cliffMistMat}
+                position={[8.2, -0.08, 0.2]}
+                rotation={[-Math.PI / 2, 0, -0.08]}
+                scale={[0.38, 0.55, 1]}
+              />
+            </>
+          )}
+        </group>
+      )}
+
+      {/* Sculpted Stylized-AAA Glacial 3D Icebergs (Custom Fresnel + Snow-Slope Shader) */}
       {visibleIcebergs.map((berg, idx) => (
         <group
           key={`iceberg-${idx}`}
@@ -466,34 +841,24 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
           rotation={[0, berg.rotY, 0]}
           scale={berg.scale}
         >
-          {/* Broad glacial base */}
           <mesh
             geometry={G.iceBase}
-            material={M.iceDeep}
+            material={glacialIceMat}
             position={[0, 0.25, 0]}
             scale={[1.15, 0.55, 1.0]}
             castShadow={highFx}
             receiveShadow
           />
-          {/* Main faceted ice peak */}
           <mesh
             geometry={G.icePeakMain}
-            material={M.iceLight}
+            material={glacialIceMat}
             position={[0, 1.15, 0]}
             castShadow={highFx}
             receiveShadow
           />
-          {/* Snow cap on main peak */}
-          <mesh
-            geometry={G.iceCap}
-            material={M.snow}
-            position={[0, 1.96, 0]}
-            receiveShadow
-          />
-          {/* Secondary companion ice spire */}
           <mesh
             geometry={G.icePeakSide}
-            material={M.iceLight}
+            material={glacialIceMat}
             position={[0.72, 0.72, 0.24]}
             rotation={[0.06, 0.6, -0.08]}
             castShadow={highFx}
@@ -501,7 +866,7 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
           />
           <mesh
             geometry={G.icePeakSide}
-            material={M.iceDeep}
+            material={glacialIceMat}
             position={[-0.65, 0.58, -0.18]}
             rotation={[-0.05, -0.8, 0.1]}
             scale={[0.82, 0.85, 0.82]}
@@ -510,112 +875,53 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
         </group>
       ))}
 
-      {/* Cute Decorated Christmas Pine Trees */}
-      {visibleTrees.map((tree, idx) => (
-        <group
-          key={`xmas-tree-${idx}`}
-          position={tree.pos}
-          rotation={[0, tree.rotY, 0]}
-          scale={tree.scale}
-        >
-          <mesh geometry={G.trunk} material={M.wood} position={[0, 0.22, 0]} castShadow={highFx} />
-          {/* Tier 1 */}
-          <mesh geometry={G.pineLow} material={M.pine} position={[0, 0.78, 0]} castShadow={highFx} receiveShadow />
-          <mesh geometry={G.snowCapLow} material={M.snow} position={[0, 1.09, 0]} receiveShadow />
-          {/* Tier 2 */}
-          <mesh geometry={G.pineMid} material={M.pine} position={[0, 1.28, 0]} castShadow={highFx} receiveShadow />
-          <mesh geometry={G.snowCapMid} material={M.snow} position={[0, 1.56, 0]} receiveShadow />
-          {/* Tier 3 */}
-          <mesh geometry={G.pineTop} material={M.pine} position={[0, 1.72, 0]} castShadow={highFx} receiveShadow />
-          <mesh geometry={G.snowCapTop} material={M.snow} position={[0, 1.94, 0]} receiveShadow />
-          {/* Glowing Golden Star */}
-          <mesh geometry={G.star} material={M.starGold} position={[0, 2.15, 0]} rotation={[0, Math.PI / 4, 0]} />
-          {/* Twinkling Ornaments / Fairy Lights */}
-          <mesh geometry={G.ornament} material={M.bulbRed} position={[0.45, 0.68, 0.25]} />
-          <mesh geometry={G.ornament} material={M.bulbGold} position={[-0.44, 0.72, 0.26]} />
-          <mesh geometry={G.ornament} material={M.bulbCyan} position={[0.04, 0.68, 0.54]} />
-          <mesh geometry={G.ornament} material={M.bulbGold} position={[0.32, 1.18, 0.24]} />
-          <mesh geometry={G.ornament} material={M.bulbRed} position={[-0.31, 1.22, 0.22]} />
-          <mesh geometry={G.ornament} material={M.bulbCyan} position={[0.16, 1.62, 0.18]} />
-        </group>
-      ))}
-
-      {/* Cute Idle-Swaying 3D Snowmen */}
-      {SNOWMEN.map((sm, idx) => (
-        <group
-          key={`snowman-${idx}`}
-          ref={(el) => {
-            snowmanRefs.current[idx] = el;
-          }}
-          position={sm.pos}
-          rotation={[0, sm.rotY, 0]}
-          scale={sm.scale}
-        >
-          <mesh geometry={G.snowBodyBot} material={M.snow} position={[0, 0.3, 0]} castShadow={highFx} receiveShadow />
-          <mesh geometry={G.snowBodyMid} material={M.snow} position={[0, 0.74, 0]} castShadow={highFx} receiveShadow />
-          <mesh geometry={G.snowHead} material={M.snow} position={[0, 1.07, 0]} castShadow={highFx} receiveShadow />
-          {/* Red Scarf */}
-          <mesh geometry={G.scarf} material={M.scarfRed} position={[0, 0.93, 0]} rotation={[Math.PI / 2, 0, 0]} />
-          {/* Carrot Nose & Coal Eyes */}
-          <mesh geometry={G.carrot} material={M.carrotOrange} position={[0, 1.06, 0.2]} rotation={[Math.PI / 2, 0, 0]} />
-          <mesh geometry={G.coal} material={M.coalDark} position={[-0.06, 1.11, 0.145]} />
-          <mesh geometry={G.coal} material={M.coalDark} position={[0.06, 1.11, 0.145]} />
-          <mesh geometry={G.coal} material={M.coalDark} position={[0, 0.78, 0.23]} />
-          <mesh geometry={G.coal} material={M.coalDark} position={[0, 0.67, 0.24]} />
-          {/* Top Hat */}
-          <mesh geometry={G.hatBrim} material={M.coalDark} position={[0, 1.22, 0]} />
-          <mesh geometry={G.hatTop} material={M.coalDark} position={[0, 1.32, 0]} />
-          <mesh geometry={G.scarf} material={M.scarfRed} position={[0, 1.245, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.68, 0.68, 0.65]} />
-        </group>
-      ))}
-
-      {/* Wrapped Gift Boxes */}
-      {visibleGifts.map((gift, idx) => {
-        const boxMat =
-          gift.boxColor === 'red'
-            ? M.giftRed
-            : gift.boxColor === 'green'
-              ? M.giftGreen
-              : M.giftBlue;
-        return (
+      {/* Mounted CC0 Kenney Holiday .glb 3D Props + Contact AO Shadow Discs */}
+      {mountedProps.map(({ placement, cloned }, idx) => (
+        <React.Fragment key={placement.key}>
+          {placement.shadowRadius > 0 && (
+            <mesh
+              geometry={G.contactDisc}
+              material={M.contactShadow}
+              position={[placement.position[0], placement.position[1] + 0.012, placement.position[2]]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              scale={[placement.shadowRadius, placement.shadowRadius, 1]}
+            />
+          )}
           <group
-            key={`gift-${idx}`}
-            position={gift.pos}
-            rotation={[0, gift.rotY, 0]}
-            scale={gift.size}
+            name={`christmas-prop-${placement.key}`}
+            ref={(el) => {
+              propGroupRefs.current[idx] = el;
+            }}
+            position={placement.position}
+            rotation={placement.rotation}
+            scale={placement.scale}
           >
-            <mesh geometry={G.giftBox} material={boxMat} castShadow={highFx} receiveShadow />
-            <mesh geometry={G.giftRibbonX} material={M.ribbonGold} />
-            <mesh geometry={G.giftRibbonZ} material={M.ribbonGold} />
-            <mesh geometry={G.giftBow} material={M.ribbonGold} position={[0, 0.56, 0]} rotation={[0, 0.6, 0]} />
+            <primitive object={cloned.scene} />
           </group>
-        );
-      })}
-
-      {/* Candy Canes */}
-      {visibleCandyCanes.map((cane, idx) => (
-        <group
-          key={`candy-cane-${idx}`}
-          position={cane.pos}
-          rotation={[0, cane.rotY, cane.tiltZ]}
-          scale={cane.scale}
-        >
-          <mesh geometry={G.caneShaft} material={M.candyWhite} position={[0, 0.34, 0]} />
-          <mesh geometry={G.caneHook} material={M.scarfRed} position={[0.12, 0.68, 0]} />
-          <mesh geometry={G.scarf} material={M.scarfRed} position={[0, 0.2, 0]} rotation={[Math.PI / 2, 0.2, 0]} scale={[0.28, 0.28, 0.65]} />
-          <mesh geometry={G.scarf} material={M.scarfRed} position={[0, 0.44, 0]} rotation={[Math.PI / 2, 0.2, 0]} scale={[0.28, 0.28, 0.65]} />
-        </group>
+        </React.Fragment>
       ))}
 
-      {/* Warm Festive Lantern Posts */}
-      {LANTERNS.map((pos, idx) => (
-        <group key={`xmas-lantern-${idx}`} position={pos}>
-          <mesh geometry={G.lampBase} material={M.ironDark} position={[0, 0.07, 0]} />
-          <mesh geometry={G.lampPost} material={M.ironDark} position={[0, 0.64, 0]} castShadow={highFx} />
-          <mesh geometry={G.lampGlass} material={M.lanternGlow} position={[0, 1.3, 0]} />
-          <mesh geometry={G.lampCap} material={M.ironDark} position={[0, 1.47, 0]} />
-        </group>
-      ))}
+      {/* Selective-Bloom HDR Star, Fairy-Light Bulbs & Lantern Core Accents */}
+      {highFx &&
+        HDR_GLOW_ORBS.map((orb, idx) => {
+          const orbMat =
+            orb.color === 'gold'
+              ? M.hdrGold
+              : orb.color === 'amber'
+                ? M.hdrAmber
+                : orb.color === 'red'
+                  ? M.hdrRed
+                  : M.hdrCyan;
+          return (
+            <mesh
+              key={`hdr-orb-${idx}`}
+              geometry={G.glowOrb}
+              material={orbMat}
+              position={orb.pos}
+              scale={orb.scale}
+            />
+          );
+        })}
 
       {/* Gentle 3D Falling Snow */}
       {snowParticles && (

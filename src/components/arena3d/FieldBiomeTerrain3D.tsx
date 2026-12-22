@@ -1208,9 +1208,9 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
                           vec3 snowDustCol = mix(vec3(0.68, 0.82, 0.98), vec3(0.96, 0.99, 1.0), uDayFactor);
                           diffuseColor.rgb = mix(diffuseColor.rgb, snowDustCol, totalSnow);
 
-                          // Crisp frosty light wash from upper-right winter sky
+                          // Subtle frosty winter sky tint (kept soft to prevent upper-right glare)
                           float winterLift = smoothstep(0.6, 5.4, vArenaXZ.x) * smoothstep(2.2, -3.6, vArenaXZ.y);
-                          diffuseColor.rgb += vec3(0.74, 0.90, 1.0) * (winterLift * mix(0.16, 0.14, uDayFactor));
+                          diffuseColor.rgb += vec3(0.74, 0.90, 1.0) * (winterLift * mix(0.08, 0.025, uDayFactor));
                         } else {
                           // Left temple column & gently swaying tree-canopy gobo shadow crossing onto the stone slab
                           float leftSpan = 1.0 - smoothstep(-5.6, -1.75, vArenaXZ.x);

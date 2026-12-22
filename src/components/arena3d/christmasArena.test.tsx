@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { BiomeStage25D } from './BiomeStage25D';
@@ -7,6 +9,10 @@ import {
   CHRISTMAS_REAR_CLIFF_Z,
   isChristmasStarterActive,
 } from './christmasArenaConfig';
+import {
+  CHRISTMAS_MODEL_ASSETS,
+  CHRISTMAS_MODEL_PLACEMENTS,
+} from './christmasModelRegistry';
 import { PAINTERLY_ARENA_URLS } from './painterlyAssets';
 
 describe('Christmas Arena 3D theme & carved vista backdrop', () => {
@@ -45,5 +51,19 @@ describe('Christmas Arena 3D theme & carved vista backdrop', () => {
     rerender(<ArenaCssFallback timeOfDay="NIGHT" playerBiome="STONE" aiBiome="STONE" />);
     const nightImgs = Array.from(container.querySelectorAll('img'));
     expect(nightImgs.some((img) => img.getAttribute('src') === PAINTERLY_ARENA_URLS.christmasVistaNight)).toBe(true);
+  });
+
+  it('verifies every CC0 Christmas GLB placement and colormap texture exist on disk and stay outside the playboard', () => {
+    expect(existsSync(resolve(process.cwd(), 'public/models/christmas/Textures/colormap.png'))).toBe(true);
+    for (const placement of CHRISTMAS_MODEL_PLACEMENTS) {
+      const asset = CHRISTMAS_MODEL_ASSETS[placement.assetId];
+      expect(asset).toBeDefined();
+      const diskPath = resolve(process.cwd(), 'public', asset.url.replace(/^\//, ''));
+      expect(existsSync(diskPath)).toBe(true);
+
+      const [x, , z] = placement.position;
+      const insidePlayboard = Math.abs(x) < 5.95 && z > -4.15 && z < 4.25;
+      expect(insidePlayboard).toBe(false);
+    }
   });
 });

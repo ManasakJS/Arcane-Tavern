@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-22): Pro Stylized-AAA Christmas Arena Overhaul (CC0 .glb Models, Glacial Fresnel Shader, IBL, Cliff Mist & HDR Bloom)
+
+- Downloaded 17 curated CC0 1.0 Universal `.glb` models from **Kenney Holiday Kit** (~671 KB total) into `public/models/christmas/` with license record in [LICENSE.txt](file:///d:/CardGame/Arcane-Tavern/public/models/christmas/LICENSE.txt) and typed asset/placement registry in [christmasModelRegistry.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/christmasModelRegistry.ts#L1-L115) (decorated Christmas trees, snow pines, snowmen, reindeer, sled, nutcracker, 3 gift boxes, candy canes, lanterns, snowy rocks, snow piles).
+- Upgraded [ChristmasArena3D.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/ChristmasArena3D.tsx#L1-L558) with cached/normalized `.glb` mounting + `disposeChristmasModelCache()`, **Custom GLSL Glacial Ice Shader** (Fresnel cyan rim glow, subsurface shading, snow-slope accumulation, crystalline glints) on the sculpted 3D icebergs, **Ground Contact AO shadow discs** under every prop, **low-lying drifting winter cliff mist** (`ShaderMaterial`), real warm lantern `pointLight` pools at night, and HDR glowing star/lantern accents.
+- Installed `@react-three/postprocessing@2` + `postprocessing` and wired PMREM **`<Environment>` + `<Lightformer>`** IBL reflections, alpha-preserving Selective HDR **`<Bloom mipmapBlur>`** (Desktop High FX only, auto-disabled on medium/mobile), and subtle edge vignette in [Arena3DCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx#L280-L335,L545-L555).
+- Expanded [christmasArena.test.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/christmasArena.test.tsx#L1-L65) to verify all 17 `.glb` files exist on disk and every placement stays outside the playboard safe zone; verified `tsc --noEmit` (0 errors) and Vitest (`9/9` passed).
+
+---
+
 ## Web update (2026-12-22): Christmas 3D Arena Theme, Icebergs & Carved Upper Vista Backdrop
 
 - Added seasonal feature flag `CHRISTMAS_ARENA_THEME = true` and rear cliff carve coordinate (`CHRISTMAS_REAR_CLIFF_Z = -4.42`) in [christmasArenaConfig.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/christmasArenaConfig.ts#L1-L19) for easy post-holiday toggle.

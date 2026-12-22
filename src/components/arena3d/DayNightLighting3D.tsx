@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ArenaFxQuality } from './FieldBiomeTerrain3D';
+import { CHRISTMAS_ARENA_THEME } from './christmasArenaConfig';
 
 const GOD_RAY_VERTEX = `
   varying vec2 vUv;
@@ -260,9 +261,10 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
 
     if (mainLightRef.current) {
       mainLightRef.current.color.lerpColors(colors.moonBlended, colors.sunMain, df);
+      const dayStarterIntensity = CHRISTMAS_ARENA_THEME ? 1.92 : 2.65;
       mainLightRef.current.intensity = THREE.MathUtils.lerp(
         starter ? 2.05 : 1.42,
-        starter ? 2.65 : 2.35,
+        starter ? dayStarterIntensity : 2.35,
         df,
       );
       // Subtle sun/moon arc across the sky using cycleProgress
@@ -314,6 +316,10 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
     for (let i = 0; i < godRayMaterials.length; i++) {
       godRayMaterials[i].uniforms.uTime.value = t;
       godRayMaterials[i].uniforms.uDayFactor.value = df;
+      if (starter && CHRISTMAS_ARENA_THEME) {
+        // Keep upper-right corner glare-free on bright snowy Christmas arena
+        godRayMaterials[i].uniforms.uBeamScale.value = THREE.MathUtils.lerp(0.32, 0.22, df);
+      }
     }
 
     if (particleMat) {

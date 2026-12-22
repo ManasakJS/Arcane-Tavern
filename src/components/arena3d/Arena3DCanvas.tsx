@@ -1,6 +1,8 @@
 import { useViewportMode } from '@/hooks/useViewportMode';
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import type { GameState, ManaColor } from '@/engine/types';
 import { MANA_COLOR_ORDER } from '@/engine/mana';
@@ -13,7 +15,7 @@ import { startMobileArenaFrames } from './mobileArenaFrames';
 import { ArenaCards3D } from './ArenaCards3D';
 import { BiomeStage25D } from './BiomeStage25D';
 import { SunlitTempleDiorama3D } from './SunlitTempleDiorama3D';
-import { ChristmasArena3D } from './ChristmasArena3D';
+import { ChristmasArena3D, disposeChristmasModelCache } from './ChristmasArena3D';
 import { CHRISTMAS_ARENA_THEME, isChristmasStarterActive } from './christmasArenaConfig';
 import { disposeArenaModelCache } from './arenaModelLoader';
 import { disposeCardTextureCache } from './cardTextureCache';
@@ -285,10 +287,49 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
       />
       {transparentBackdrop && (
         isChristmasStarterActive(playerBiome, aiBiome, Boolean(fieldShift)) ? (
-          <ChristmasArena3D
-            dayFactorRef={dayFactorRef}
-            fxQuality={fxQuality}
-          />
+          <>
+            {!compactGpu && (
+              <Environment resolution={64} frames={1}>
+                <Lightformer
+                  form="rect"
+                  intensity={timeOfDay === 'DAY' ? 0.85 : 0.65}
+                  color={timeOfDay === 'DAY' ? '#cce8ff' : '#4a7cc9'}
+                  position={[0, 12, -4]}
+                  rotation={[Math.PI / 2, 0, 0]}
+                  scale={[24, 14, 1]}
+                />
+                <Lightformer
+                  form="ring"
+                  intensity={timeOfDay === 'DAY' ? 0.65 : 0.95}
+                  color={timeOfDay === 'DAY' ? '#ffeec4' : '#3ee0a8'}
+                  position={[10, 6, -8]}
+                  scale={8}
+                />
+                <Lightformer
+                  form="rect"
+                  intensity={timeOfDay === 'DAY' ? 0.45 : 1.05}
+                  color="#ffd08a"
+                  position={[-10, 4, 4]}
+                  rotation={[0, Math.PI / 2, 0]}
+                  scale={[10, 6, 1]}
+                />
+              </Environment>
+            )}
+            <ChristmasArena3D
+              dayFactorRef={dayFactorRef}
+              fxQuality={fxQuality}
+            />
+            {fxQuality === 'high' && !compactGpu && (
+              <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
+                <Bloom
+                  mipmapBlur
+                  luminanceThreshold={1.35}
+                  intensity={0.35}
+                  radius={0.55}
+                />
+              </EffectComposer>
+            )}
+          </>
         ) : (
           <SunlitTempleDiorama3D
             dayFactorRef={dayFactorRef}
@@ -412,6 +453,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     if (webglOff) {
       disposeCardTextureCache();
       disposeArenaModelCache();
+      disposeChristmasModelCache();
     }
   }, [webglOff]);
 
@@ -419,6 +461,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     return () => {
       disposeCardTextureCache();
       disposeArenaModelCache();
+      disposeChristmasModelCache();
     };
   }, []);
 
@@ -521,6 +564,17 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             />
           )}
         </Canvas>
+        {/* Subtle cinematic edge vignette on Desktop High FX (preserves WebGL alpha transparency) */}
+        {isStarterBackdropActive && CHRISTMAS_ARENA_THEME && fxQuality === 'high' && !compactGpu && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(ellipse 82% 78% at 50% 52%, transparent 64%, rgba(6, 14, 34, 0.34) 100%)',
+            }}
+          />
+        )}
       </div>
     </Arena3DErrorBoundary>
   );
