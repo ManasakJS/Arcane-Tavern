@@ -167,16 +167,37 @@ describe('additional legible GLOJO rules',()=>{
 });
 
 describe('water knife and sword integration',()=>{
- it('grandmaster applies both damage and four Wet to all enemies; knives are spells, not swords',()=>{
-   const s=match('dec12-blue-016');
+ it('GBR B110 Grandmaster taps to create or cast up to four Water Knives, and has no old ETB effect',()=>{
+   const id='dec12-blue-016', knife='dec11-blue-046', sword='dec12-blue-021';
+   const s=match(id);
    placeMinionInSlot(s,'ai',getCardDef(card(43)),'foe',0);
    placeMinionInSlot(s,'player',getCardDef(card(43)),'friend',1);
-   const p=play(s,3).players;
-   expect(p.ai.board[0]?.health).toBe(getCardDef(card(43)).health!-1);
-   expect(p.ai.board[0]?.statuses.wet).toBe(4);
-   expect(p.player.board[1]?.statuses.wet).toBe(0);
-   expect(p.player.graveyard.filter(c=>c.cardId==='dec11-blue-046')).toHaveLength(8);
-   expect(p.player.graveyard.filter(c=>c.cardId==='dec12-blue-021')).toHaveLength(0);
+   const played=play(s,3);
+   const p=played.players.player;
+   expect(p.board[3]).toMatchObject({attack:4,maxHealth:11});
+   expect(played.players.ai.board[0]?.health).toBe(getCardDef(card(43)).health);
+   expect(played.players.ai.board[0]?.statuses.wet).toBe(0);
+   expect(p.graveyard.filter(c=>c.cardId===knife)).toHaveLength(0);
+   p.board[3]!.summoningSickness=false;
+   p.hand=Array.from({length:5},(_,i)=>({cardId:knife,instanceId:'knife'+i}));
+   p.hand.push({cardId:sword,instanceId:'spare-sword'});
+   const manaBefore=p.manaPool.BLUE;
+   const offered=activate(played,id,'MINION');
+   expect(offered.pendingBoardKeepChoice?.eligibleInstanceIds).toEqual(['water-master-draw','water-master-cast']);
+   const choose=(mode:string)=>dispatchAction(offered,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[mode]}).state;
+   const generated=choose('water-master-draw');
+   expect(generated.players.player.hand.filter(c=>c.cardId===knife)).toHaveLength(9);
+   expect(generated.players.ai.board[0]?.statuses.wet).toBe(0);
+   expect(generated.players.player.board[3]?.tapped).toBe(true);
+   const cast=choose('water-master-cast');
+   expect(cast.players.player.manaPool.BLUE).toBe(manaBefore);
+   expect(cast.players.ai.board[0]?.health).toBe(getCardDef(card(43)).health);
+   expect(cast.players.ai.board[0]?.statuses.wet).toBe(4);
+   expect(cast.players.player.board[1]?.statuses.wet).toBe(0);
+   expect(cast.players.player.hand.map(c=>c.instanceId)).toEqual(['knife4','spare-sword']);
+   expect(cast.players.player.graveyard.filter(c=>c.cardId===knife)).toHaveLength(4);
+   expect(cast.players.player.graveyard.filter(c=>c.cardId===sword)).toHaveLength(0);
+   expect(()=>activate(cast,id,'MINION')).toThrow();
  });
  it('disarm requires and exiles exactly eight swords, not knives; affects enemy creatures only',()=>{
    const s=match('dec12-blue-022');
