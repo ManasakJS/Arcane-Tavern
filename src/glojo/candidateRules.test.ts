@@ -241,7 +241,7 @@ describe('Hydra death chain', () => {
   const hydras = (state: GameState, id: string) =>
     state.players.player.board.filter((unit): unit is MinionInstance => unit?.cardId === id);
 
-  it('the original summons two 6/6s, each 6/6 summons two 3/3s, and each 3/3 still summons one 1/1', () => {
+  it('the original summons two 6/6s, each 6/6 summons two 3/3s, and each 3/3 summons two 1/1s, limited by free slots (GBR G136)', () => {
     const state = makeState();
     const source = placeMinionInSlot(state, 'player', getCardDef(original), 'original-hydra', 3);
     resolveDeaths(state, [], new Set([source.instanceId]));
@@ -254,8 +254,13 @@ describe('Hydra death chain', () => {
     expect(secondSplit).toHaveLength(4);
     expect(secondSplit.map(unit => [unit.attack, unit.health])).toEqual([[3, 3], [3, 3], [3, 3], [3, 3]]);
 
+    expect(getCardDef(three).finalTrigger).toEqual([{type:'SUMMON_TOKEN',tokenCardId:one,count:2}]);
+    const ally=state.players.player.board[2]!;
+    expect(ally.cardId).not.toBe(three);
     resolveDeaths(state, [], new Set(secondSplit.map(unit => unit.instanceId)));
-    expect(hydras(state, one).map(unit => [unit.attack, unit.health])).toEqual([[1, 1], [1, 1], [1, 1], [1, 1]]);
+    expect(hydras(state, one).map(unit => [unit.attack, unit.health])).toEqual(Array.from({length:6},()=>[1,1]));
+    expect(state.players.player.board[2]?.instanceId).toBe(ally.instanceId);
+    expect(state.players.player.board.filter(Boolean)).toHaveLength(7);
   });
 
   it('does not replace allies or spawn off the board if only the dying Hydra slot is free', () => {

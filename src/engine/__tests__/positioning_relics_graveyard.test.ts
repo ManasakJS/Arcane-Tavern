@@ -436,8 +436,9 @@ describe('v3 7-Slot Positioning, 1-Slot Field, Graveyard Resources & Blue X Abil
 
     expect(next.players.player.lastCreatureDeathTurn).toBe(next.turnNumber);
     expect(next.stats.minionsDestroyed.ai).toBe(destroyedBefore + 1);
-    // glo-grn-020 FRIENDLY_DEATH -> +1/+1 permanent
-    expect(next.players.player.board[1]).toMatchObject({ instanceId: 'p_bear', attack: 6, health: 6, maxHealth: 6 });
+    // GBR G53 Cave Bear now uses Predator (enemy HP damage), not friendly deaths.
+    expect(next.players.player.board[1]).toMatchObject({ instanceId: 'p_bear', attack: 5, health: 5, maxHealth: 5 });
+    expect(next.players.player.board[1]!.predatorUses??0).toBe(0);
     // glo-yel-021 FRIENDLY_DEATH -> summons glo-tok-yel-soldier; allyDeathSummons -> summons skeleton_token
     const boardCardIds = getBoardMinions(next.players.player).map((m) => m.cardId);
     expect(boardCardIds).toContain('glo-tok-yel-soldier');
