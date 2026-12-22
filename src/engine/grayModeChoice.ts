@@ -1,4 +1,5 @@
-import {GBR_XINGLING,availableXinglingModes,resolveXingling} from './gbrBlue';
+import {GBR_XINGLING} from './gbrBlueIds';
+import {availableXinglingModes,resolveXingling} from './gbrBlue';
 import {findMinionOnBoard} from './effects';
 import {getGbrRedModeOptions,applyGbrRedModeChoice} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
