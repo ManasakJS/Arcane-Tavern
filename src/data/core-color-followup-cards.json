@@ -114,6 +114,7 @@
     "effects": [
       {
         "type": "PAY_HP",
+        "strictCost": true,
         "amount": 8
       },
       {

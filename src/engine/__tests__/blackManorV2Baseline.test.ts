@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createCardPractice } from '../cardPractice';
 import { dispatchAction } from '../reducer';
 import { getCardDef } from '../cardRegistry';
-import { canActivateAbility } from '../validation';
+import { canActivateAbility, canPlayCard } from '../validation';
 import { placeMinionInSlot } from '../effects';
 import { getEffectiveCreatureStats } from '../positioning';
 import type { GameState } from '../types';
@@ -99,6 +99,34 @@ describe('Black V2 existing-card corrections',()=>{
     expect(q.players.player.board[2]?.health).toBe(10-amount);
     expect(q.players.ai.board[3]?.health).toBe(10-amount);
     expect(q.players.ai.board[0]).toBeNull();
+  });
+
+  it.each([['ccr-black-014',3],['ccr-black-030',4],['ccr-black-031',8],['dec12-black-043',4],['glo-dr-06',2],['dec12-purple-blood-bargain',4],['ccr-black-061',4]] as const)('strict HP sacrifice for %s must leave at least one HP and ignore armor',(id,cost)=>{
+    const {s,p,play}=setup(id);
+    p.hero.armor=20;p.hero.hp=cost;
+    expect(canPlayCard(s,'player','spell').valid).toBe(false);
+    expect(()=>play()).toThrow();
+    p.hero.hp=cost+1;
+    const q=play();
+    expect(q.players.player.hero.hp).toBe(1);
+    expect(q.players.player.hero.armor).toBe(20);
+    expect(q.players.player.hero.statuses.laceration).toBe(p.hero.statuses.laceration);
+  });
+
+  it.each([['ccr-black-029',3],['ccr-black-072',6],['dec12-black-023',3]] as const)('targeted spell %s cannot resolve or destroy without full HP payment',(id,cost)=>{
+    const {s,p}=setup(id);
+    const m=placeMinionInSlot(s,'ai',getCardDef(skeleton),'enemy',0);m.armor=0;
+    p.hero.hp=cost;p.hero.armor=12;
+    const cast=()=>dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'spell',target:{kind:'MINION',instanceId:m.instanceId}}).state;
+    expect(()=>cast()).toThrow();
+    expect(s.players.ai.board[0]?.instanceId).toBe('enemy');
+    p.hero.hp=cost+1;
+    const q=cast();
+    expect(q.players.player.hero.hp).toBe(1);expect(q.players.player.hero.armor).toBe(12);
+    expect(q.players.ai.board[0]).toBeNull();
+  });
+  it('two legacy Black spells use three printed Purple mana after registry normalization',()=>{
+    for(const id of ['murder_blade','glo-dr-06'])expect(getCardDef(id).manaCost).toEqual({colored:{BLACK:3},generic:0});
   });
 
 });

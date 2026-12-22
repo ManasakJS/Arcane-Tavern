@@ -16,12 +16,12 @@
       "BLACK"
     ],
     "rarity": "EPIC",
-    "description": "ฮีโร่ฝ่ายเรารับความเสียหาย 4 หน่วยทะลุเกราะ และครีเชอร์ฝ่ายเราทุกตัวได้รับ +0/+2 ถาวร",
+    "description": "สละ HP ฮีโร่ 4 หน่วย และครีเชอร์ฝ่ายเราทุกตัวได้รับ +0/+2 ถาวร",
     "effects": [
       {
-        "type": "SELF_DAMAGE",
-        "amount": 4,
-        "piercing": true
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 4
       },
       {
         "type": "BUFF_ALL_FRIENDLY",

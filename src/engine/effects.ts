@@ -1746,6 +1746,8 @@ export function resolveEffects(
   if(cardDef.type==='CREATURE'&&edenBlocksCard(draft,sourcePlayerId,cardDef.id))return destroyMarked;
   const priorTofuAttack=new Map(getBoardMinions(player).filter(m=>isTofu(m.cardId)).map(m=>[m.instanceId,getEffectiveCreatureStats(draft,m).attack]));
   const effectsList = effectsOverride ?? cardDef.effects;
+  const strictHpCost=effectsList.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
+  if(strictHpCost>0&&player.hero.hp<=strictHpCost)return destroyMarked;
   const fromEvent = events.length;
   const damageFromThisEffect = (ref: TargetRef) => {
     if (cardDef.type !== 'CREATURE' && whiteRemielMultiplier(draft,sourcePlayerId,'DAMAGE')===1) return undefined;
@@ -2009,7 +2011,7 @@ export function resolveEffects(
           if(!getBoardMinions(enemy).length)break;
           pending.limit=1;pending.casterMustMaximize=true;
         }else if(outcome==='GOLEM'){
-          if(chooseFreeBoardSlot(player)===undefined||player.graveyard.reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<4)break;
+          if(player.hero.hp<=4||chooseFreeBoardSlot(player)===undefined||player.graveyard.reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<4)break;
           pending.limit=player.graveyard.length;pending.graveCost=4;
         }
         draft.pendingBoardKeepChoice=pending;
@@ -4867,6 +4869,11 @@ export function resolveEffects(
 
       case 'PAY_HP':
       case 'SELF_DAMAGE': {
+        if(effect.type==='PAY_HP'&&effect.strictCost) {
+          if(effect.amount>0&&player.hero.hp>effect.amount)emberLoseHP(draft,sourcePlayerId,effect.amount,events);
+          else if(effect.amount>0)return destroyMarked;
+          break;
+        }
         if (effect.amount > 0) {
           applyDamage(
             draft,

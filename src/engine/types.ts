@@ -522,7 +522,7 @@ export type CardEffect =
       maxSacrifice: number;
       damagePerMana: number;
     }
-  | { type: 'PAY_HP'; amount: number }
+  | { type: 'PAY_HP'; amount: number; strictCost?: true }
   | { type: 'SELF_DAMAGE'; amount: number; piercing?: true }
   | { type:'GRAY_MODE_CHOICE' }
   | ({ type:'GRAY_CORE' } & GrayCoreRule)

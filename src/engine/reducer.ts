@@ -1839,7 +1839,7 @@ function handleResolveBoardKeepChoice(
         events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:'MINION',
           instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});
       }
-      if(pending.outcome==='GOLEM'&&(removed.reduce((n,c)=>n+printedCost(c),0)<4||chooseFreeBoardSlot(p)===undefined))
+      if(pending.outcome==='GOLEM'&&(p.hero.hp<=4||removed.reduce((n,c)=>n+printedCost(c),0)<4||chooseFreeBoardSlot(p)===undefined))
         throw new Error('Choose grave cards totaling four printed mana; an empty slot is required');
       p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
       for(const c of removed)recordPermanentExile(draft,action.playerId,c,pending.outcome!=='CORPSECRAFT');

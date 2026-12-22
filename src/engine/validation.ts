@@ -624,6 +624,11 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
+  if(hpCost>0&&player.hero.hp<=hpCost)
+    return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
+  if(cardDef.id==='ccr-black-037'&&player.hero.hp<=4)
+    return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อเรียกโกเล็ม',requiresTarget:false};
   if(cardDef.id===APE_BLOW&&!batchTwentyTwoHand(state,playerId,APE_BLOW).length)
     return {valid:false,reason:'ต้องมีสัตว์ค่าร่ายตั้งแต่ 8 ขึ้นไปในมือ',requiresTarget:false};
   if(cardDef.id===LEECH_HATCHERY&&batchTwentyTwoHand(state,playerId,LEECH_HATCHERY).length<2)

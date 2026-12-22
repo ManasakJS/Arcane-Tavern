@@ -598,16 +598,16 @@
     ],
     "rarity": "EPIC",
     "type": "INSTANT",
-    "description": "ทำลายครีเชอร์ศัตรูระดับ Epic หรือต่ำกว่า 1 ตัว ฮีโร่เรารับความเสียหายทะลุเกราะ 3 หน่วย",
+    "description": "ทำลายครีเชอร์ศัตรูระดับ Epic หรือต่ำกว่า 1 ตัว สละ HP ฮีโร่ 3 หน่วย",
     "effects": [
+      {
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 3
+      },
       {
         "type": "DESTROY_MINION",
         "maxRarity": "EPIC"
-      },
-      {
-        "type": "SELF_DAMAGE",
-        "amount": 3,
-        "piercing": true
       }
     ],
     "keywords": [],
@@ -936,10 +936,10 @@
     "id": "dec12-black-043",
     "name": "โกเล็มเหม็นเน่า",
     "nameEn": "Putrid Golem",
-    "cost": 3,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "BLACK": 3
+        "BLACK": 4
       },
       "generic": 0
     },
@@ -949,12 +949,12 @@
     ],
     "rarity": "COMMON",
     "type": "CREATURE",
-    "description": "Wall • ETB: ฮีโร่เรารับความเสียหายทะลุเกราะ 4 หน่วย",
+    "description": "Wall • ETB: สละ HP ฮีโร่ 4 หน่วย",
     "effects": [
       {
-        "type": "SELF_DAMAGE",
-        "amount": 4,
-        "piercing": true
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 4
       }
     ],
     "keywords": [
@@ -970,7 +970,7 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 4,
-    "health": 7
+    "health": 6
   },
   {
     "id": "dec12-black-044",
