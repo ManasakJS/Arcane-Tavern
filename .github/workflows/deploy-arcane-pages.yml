@@ -44,6 +44,8 @@ jobs:
         run: npx vitest run deckBuilderFilters
       - name: Build web app
         run: npm run build -- --base /Arcane-Tavern/
+      - name: Smoke test compiled browser startup
+        run: node scripts/check-browser-startup.mjs
       - name: Check deployment paths
         run: |
           grep -q '/Arcane-Tavern/assets/' dist/index.html
