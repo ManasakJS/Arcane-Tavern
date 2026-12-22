@@ -397,6 +397,7 @@ export type CardEffect =
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
+  | { type: 'BLACK_MANOR_V2'; mode: 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' }
   | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
@@ -691,6 +692,7 @@ export interface CardDefinition {
   diveOptions?:import('./salvage').DiveLevel[];
   /** Optional substitute for the card effects when cast with Soul Harvest. */
   soulHarvestEffects?: CardEffect[];
+  soulHarvestEffectOnly?: true;
   infectionThreshold?: number;
   predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'};
   infectionEffects?: CardEffect[];
@@ -761,6 +763,7 @@ export interface CardDefinition {
   coBlockHealth?: number;
   sleepsDuringDay?: true;
   bloodDrainAtNight?: true;
+  bloodDrain?: true;
   nightBlackDiscount?: number;
   selfTargetWhenNoFriendly?: true;
   endTurnBloodMark?: true;
@@ -791,6 +794,7 @@ export interface CardDefinition {
   damagedAttackBonus?: number;
   creatureDeathReaction?: CreatureDeathReaction;
   ownerTurnStartEffects?: CardEffect[];
+  ownerTurnEndEffects?: CardEffect[];
   onAttackSummonTokenCardId?: string;
   etbCenterOnly?: true;
   adjacentBlockBuff?: { attack: number; health: number };
@@ -1109,6 +1113,7 @@ export interface PlayerState {
   emberForgedIds?:string[];
   edenTofuBanned?: true;
   edenTemporaryMana?: Partial<ManaPool>;
+  blackManaNextTurn?: number;
   purplePainHealThroughTurn?: number;
   /** DOOM activations shared by all instances owned by this player for the match. */
   doomActivations?: number;

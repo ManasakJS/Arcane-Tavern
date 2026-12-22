@@ -37,7 +37,7 @@ import { putPhasedCreatureBack } from './effects';
 import {EVANGELINE,EVANGELINE_DAY,syncEvangelineForms} from './purpleEvangeline';
 import {combineLeviathanHand,ERESA_DAY,ERESA_NIGHT,LEVIATHAN_ID,LEVIATHAN_PIECES,syncEresaForms} from './glojoConfirmed';
 import {setWhiteZone} from './whiteTime';
-import {resolveDarkChainsEndTurn,resolveWhiteEndTurn} from './effects';
+import {resolveDarkChainsEndTurn,resolveWhiteEndTurn,triggerOwnerTurnEndCreatureEffects} from './effects';
 import { getColorDef, getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef, getDeckPreset } from './cardRegistry';
 import {
@@ -1058,6 +1058,14 @@ function handleCastSoulHarvest(
     ...(card.createdToken && {createdToken:true}) };
   const removed: GameEvent = {id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,
     count:player.graveyard.length,removedCardIds:[card.cardId]};
+  if(def.soulHarvestEffectOnly){
+    const events:GameEvent[]=[removed];
+    recordPermanentExile(draft,action.playerId,cleanCard,false);
+    events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:action.playerId,instanceId:card.instanceId,cardId:card.cardId});
+    const lethal=resolveEffects(draft,action.playerId,def,card.instanceId,undefined,events,0,def.soulHarvestEffects??[]);
+    resolveDeaths(draft,events,lethal);checkHeroDeath(draft,events);
+    return {state:draft,events};
+  }
   if(def.id===PUPPETEER){
     const events:GameEvent[]=[removed];
     spendSupplementalResource(draft,action.playerId,'BLACK',3,events);
@@ -1524,6 +1532,7 @@ function handleEndTurn(
   resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
   tagEndTurnBloodMarks(draft,action.playerId,events);
+  triggerOwnerTurnEndCreatureEffects(draft,action.playerId,events,poisonLethalIds);
   triggerMidasTurnEnd(draft,action.playerId,events);
   settleFrostStoneTurn(draft,action.playerId,events);
   resolveDeaths(draft, events, poisonLethalIds);

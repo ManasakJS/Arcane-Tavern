@@ -357,5 +357,405 @@
     "onDamageStatuses": {
       "bloodMark": 2
     }
+  },
+  {
+    "id": "black-v2-105",
+    "name": "แวมไพร์รีดเลือด",
+    "nameEn": "Vampire Blood Extractor",
+    "cost": 11,
+    "manaCost": {
+      "colored": {
+        "BLACK": 11
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "AOE_ENEMY_MINIONS",
+        "amount": 1
+      }
+    ],
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 6,
+    "health": 6,
+    "bloodDrain": true,
+    "description": "Blood Drain\nETB: สร้างความเสียหาย 1 แก่ครีเชอร์ศัตรูทั้งหมด\nFinal Trigger: มอบ Blood Mark 1 แก่ครีเชอร์ศัตรูทั้งหมด\nกลางคืน: Flying • กลางวัน: รับความเสียหาย 1 เมื่อเริ่มเทิร์นเรา",
+    "descriptionEn": "Blood Drain. ETB: Deal 1 damage to all enemy creatures. Final Trigger: Apply 1 Blood Mark to all enemy creatures. Night: Flying. Day: Takes 1 damage at the start of your turn.",
+    "finalTrigger": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MARK_ENEMIES"
+      }
+    ],
+    "nightBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ],
+      "description": "กลางคืน: Flying"
+    },
+    "ownerTurnStartEffects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "DAY_SELF_DAMAGE"
+      }
+    ]
+  },
+  {
+    "id": "black-v2-106",
+    "name": "แวมไพร์ชำแหละศพ",
+    "nameEn": "Vampire Mortician",
+    "cost": 13,
+    "manaCost": {
+      "colored": {
+        "BLACK": 13
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 7,
+    "health": 7,
+    "bloodDrain": true,
+    "description": "Blood Drain\nกลางคืน Tap: ทำลายครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่ใช่ Legendary แบ่ง HP ปัจจุบันของมันให้แวมไพร์ฝ่ายเราที่ยังอยู่ (ปัดลง ขั้นต่ำ 1) และมอบ +0/+1 ถาวร",
+    "descriptionEn": "Blood Drain. Night Tap: Destroy a friendly non-Legendary creature. Divide its current HP among your surviving vampires, rounded down (minimum 1 each), then give each +0/+1 permanently.",
+    "activatedAbility": {
+      "id": "vampire-feast",
+      "name": "ชำแหละศพ",
+      "description": "กลางคืน: แบ่งพลังชีวิตของครีเชอร์ที่ทำลายให้แวมไพร์",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "FRIENDLY_MINION",
+      "maxTargetRarity": "EPIC",
+      "tapSelf": true,
+      "onlyAt": "NIGHT",
+      "effects": [
+        {
+          "type": "BLACK_MANOR_V2",
+          "mode": "VAMPIRE_FEAST"
+        }
+      ]
+    }
+  },
+  {
+    "id": "black-v2-116",
+    "name": "วิญญาณสีดำ",
+    "nameEn": "Black Soul",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "SOUL_MANA"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "ทำลายครีเชอร์ Epic ฝ่ายเรา 1 ตัว เทิร์นถัดไปได้รับมานาม่วงชั่วคราว 3 (กลางคืนเลือก Rare ได้ด้วย)",
+    "descriptionEn": "Destroy a friendly Epic creature. Gain 3 temporary Purple mana on your next turn. At night, Rare creatures are also eligible."
+  },
+  {
+    "id": "black-v2-122",
+    "name": "ทดลองซอมบี้",
+    "nameEn": "Zombie Experiment",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "ZOMBIE_EXPERIMENT"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "เรียกซอมบี้ 4 ตัวบนสนามศัตรู ตัวที่ลงไม่พอให้ลงสนามเราแทนเท่าที่ว่าง",
+    "descriptionEn": "Summon 4 Zombies onto the enemy board; place overflow on your own board in available slots."
+  },
+  {
+    "id": "black-v2-123",
+    "name": "ร้านค้าสัตว์ของแวมไพร์",
+    "nameEn": "Vampire Pet Shop",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "BLACK": 9
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "VAMPIRE_PETS"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สุ่มเรียกสัตว์แวมไพร์ 4 ตัวจากปลิงแวมไพร์ ค้างคาว หมาล่าเลือด อสูรกายสัตว์เลี้ยง สัตว์ทดลองในท่อ หรือฝูงปลิง",
+    "descriptionEn": "Summon 4 randomly selected vampire pets from Leech, Bat, Scenthound, Pet Horror, Sewer Experiment or Leech Swarm."
+  },
+  {
+    "id": "black-v2-131",
+    "name": "ซอมบี้",
+    "nameEn": "Zombie",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 1,
+    "description": "โทเคน ไม่มีความสามารถ",
+    "descriptionEn": "Token. No abilities."
+  },
+  {
+    "id": "black-v2-132",
+    "name": "สัตว์ทดลองผิดพลาดในท่อระบายน้ำ",
+    "nameEn": "Sewer Experiment",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 3,
+    "description": "เมื่อจบเทิร์นเจ้าของ: สละ HP ฮีโร่ 2 หน่วย (หากจ่ายไม่ได้จะข้าม)",
+    "descriptionEn": "At the end of its owner’s turn, sacrifice 2 hero HP if possible.",
+    "ownerTurnEndEffects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "END_SELF_HP"
+      }
+    ]
+  },
+  {
+    "id": "black-v2-133",
+    "name": "ฝูงปลิงแวมไพร์",
+    "nameEn": "Vampire Leech Swarm",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 3,
+    "health": 3,
+    "description": "Final Trigger: เรียกปลิงสีแดง 3 ตัว",
+    "descriptionEn": "Final Trigger: Summon three Red Leeches.",
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "black-v2-134",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "black-v2-134",
+    "name": "ปลิงสีแดง",
+    "nameEn": "Red Leech",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 1,
+    "health": 1,
+    "description": "โทเคน ไม่มีความสามารถ",
+    "descriptionEn": "Token. No abilities."
+  },
+  {
+    "id": "black-v2-158",
+    "name": "ร่างจำแลงเลือดแวมไพร์",
+    "nameEn": "Vampiric Blood Avatar",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 2,
+    "bloodDrain": true,
+    "description": "Blood Drain\nFinal Trigger: ฟื้น HP ฮีโร่เราเท่ากับ ATK ล่าสุดของการ์ดใบนี้",
+    "descriptionEn": "Blood Drain. Final Trigger: Heal your hero for this creature’s last attack value.",
+    "finalTrigger": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "HEAL_DEPARTED_ATTACK"
+      }
+    ]
   }
 ]

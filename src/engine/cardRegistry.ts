@@ -197,6 +197,7 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
     } }),
     ...(raw.namedFriendlyAura && { namedFriendlyAura: { ...raw.namedFriendlyAura } }),
     ...(raw.ownerTurnStartEffects && { ownerTurnStartEffects: raw.ownerTurnStartEffects.map(cloneEffect) }),
+    ...(raw.ownerTurnEndEffects && { ownerTurnEndEffects: raw.ownerTurnEndEffects.map(cloneEffect) }),
     art: { ...raw.art },
     ...(raw.boardSlotPair ? { boardSlotPair: {
       ...raw.boardSlotPair,

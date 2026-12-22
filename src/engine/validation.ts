@@ -321,6 +321,10 @@ export function getTargetRejectionReason(
   }
 
   if (cardDef) {
+    if(cardDef.id==='black-v2-116') {
+      const rarity=findCardDef(minion.cardId)?.rarity;
+      if(rarity!=='EPIC'&&(state.timeOfDay!=='NIGHT'||rarity!=='RARE'))return 'เลือกครีเชอร์ Epic (กลางคืน Rare ได้ด้วย)';
+    }
     if(cardDef.id===emberId(22)&&minion.emberLastBreath)return 'ใช้การ์ดนี้กับครีเชอร์ตัวนี้แล้วในการต่อสู้ครั้งนี้';
     const filterReason = checkCreatureTargetFilter(state, minion, cardDef.creatureTargetFilter);
     if (filterReason) return filterReason;
@@ -566,6 +570,9 @@ export function canCastSoulHarvest(state: GameState, playerId: PlayerId, instanc
       .reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<def.corpsecraftRecast)return false;
     return canPlayCard({...state,players:{...state.players,[playerId]:{...player,hand:[...player.hand,card]}}},playerId,instanceId).valid;
   }
+  if(def?.soulHarvestEffectOnly) return slotIndex===undefined&&state.phase==='PLAYING'&&state.activePlayer===playerId&&
+    !state.pendingBoardKeepChoice&&!state.pendingDrawHandChoice&&!isGrayAfk(state,playerId)&&['MAIN_1','MAIN_2'].includes(state.turnStep)&&
+    getSoulHarvestProgress(card,soulHarvestThreshold(findCardDef))?.ready===true&&getFreeBoardSlots(player).length>0;
   if(def?.id===PUPPETEER) return slotIndex===undefined&&state.phase==='PLAYING'&&state.activePlayer===playerId&&
     !state.pendingBoardKeepChoice&&!state.pendingDrawHandChoice&&!isGrayAfk(state,playerId)&&['MAIN_1','MAIN_2'].includes(state.turnStep)&&
     getSoulHarvestProgress(card,soulHarvestThreshold(findCardDef))?.ready===true&&player.resources.BLACK>=3&&getFreeBoardSlots(player).length>0;

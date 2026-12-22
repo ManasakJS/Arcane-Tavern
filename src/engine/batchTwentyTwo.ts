@@ -14,7 +14,7 @@ export const LEECH_HAND='leech-in-hand';
 export const LEECH_SUMMON='leech-summon';
 
 const vampireCreatures=new Set([
- 'vampire_initiate','ccr-black-022','ccr-black-063',
+ 'vampire_initiate','ccr-black-022','ccr-black-063','black-v2-105','black-v2-106','black-v2-158',
  'dec12-black-007','dec12-black-044','dec12-black-045','dec12-black-046','dec12-black-047',
  'dec12-black-050','dec12-black-054','dec12-black-056','dec12-black-058','dec12-black-059',
  'dec12-black-060','dec12-black-061','dec12-black-062','dec12-black-063','dec12-black-080',
@@ -22,6 +22,8 @@ const vampireCreatures=new Set([
  'dec13-purple-001','dec13-purple-002','dec13-purple-003','dec13-purple-004','dec13-purple-006',
  'dec13-purple-007','dec13-purple-009','dec13-purple-030','dec13-purple-034','dec13-purple-035','dec13-purple-036',
 ]);
+
+export const isVampireCreature=(id:string)=>vampireCreatures.has(id);
 
 export const isBatchTwentyTwoHand=(outcome:string)=>outcome==='APE_BLOW_HAND'||outcome==='LEECH_BREED_HAND';
 export function batchTwentyTwoHand(state:GameState,side:PlayerId,id:string){

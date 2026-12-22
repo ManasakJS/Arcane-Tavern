@@ -541,10 +541,10 @@
     "id": "dec12-black-022",
     "name": "พิธีกรรมแลกผู้เฝ้า",
     "nameEn": "Rite of the Guardian Exchange",
-    "cost": 4,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "BLACK": 4
+        "BLACK": 6
       },
       "generic": 0
     },
@@ -554,21 +554,11 @@
     ],
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "สังเวยครีเชอร์ฝ่ายเรา 1 ตัว เรียกโครงกระดูกสุสาน 1/1 จำนวน 4 ตัว และจั่ว 1 ใบ",
+    "description": "สังเวยครีเชอร์ฝ่ายเรา 1 ตัว เรียกโครงกระดูกสุสาน 4 ตัว ตัวที่ลงไม่ได้ให้สุ่มมอบ +1/+1 ถาวรแก่ครีเชอร์ฝ่ายเรา 1 ตัวต่อตัว",
     "effects": [
       {
-        "type": "SACRIFICE_FRIENDLY_FOR",
-        "bonusEffects": [
-          {
-            "type": "SUMMON_TOKEN",
-            "tokenCardId": "dec12-black-002",
-            "count": 4
-          },
-          {
-            "type": "DRAW_CARDS",
-            "count": 1
-          }
-        ]
+        "type": "BLACK_MANOR_V2",
+        "mode": "GUARD_RITUAL"
       }
     ],
     "keywords": [],
@@ -637,10 +627,9 @@
     ],
     "rarity": "EPIC",
     "type": "CREATURE",
-    "description": "Lifelink • Final Trigger: เรียกโครงกระดูกสุสาน 1/1 จำนวน 4 ตัว",
+    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 4 ตัว • Soul Harvest (12): เรียกโครงกระดูกสุสาน 4 ตัว แล้วนำใบนี้ออกจากเกม",
     "effects": [],
     "keywords": [
-      "LIFELINK",
       "FINAL_TRIGGER"
     ],
     "targetRequirement": "NONE",
@@ -653,6 +642,15 @@
     },
     "attack": 4,
     "health": 4,
+    "soulHarvestThreshold": 12,
+    "soulHarvestEffectOnly": true,
+    "soulHarvestEffects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 4
+      }
+    ],
     "finalTrigger": [
       {
         "type": "SUMMON_TOKEN",

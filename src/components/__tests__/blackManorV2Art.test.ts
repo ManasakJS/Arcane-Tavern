@@ -1,8 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {getCardIllustrationUrl} from '../cardArtRegistry';
+import {getLegendarySummon,getLegendarySummonArtwork} from '@/vfx/legendarySummon';
 import {getCardDef} from '@/engine/cardRegistry';
 describe('Black V2 new art',()=>{
-  const ids=['black-v2-skeleton-titan',...[32,54,60,102,103,104,107].map(n=>'black-v2-'+String(n).padStart(3,'0'))];
+  const ids=['black-v2-skeleton-titan',...[32,54,60,102,103,104,105,106,107,116,122,123,131,132,133,134,158].map(n=>'black-v2-'+String(n).padStart(3,'0'))];
   it('has a distinct edge-to-edge illustration per definition',()=>{
     const urls=ids.map(id=>{
       expect(getCardDef(id).id).toBe(id);
@@ -12,4 +13,12 @@ describe('Black V2 new art',()=>{
     });
     expect(new Set(urls).size).toBe(ids.length);
   });
+  it('uses independent transparent summon artwork for the Legendary blood avatar',()=>{
+    const id='black-v2-158';
+    expect(getLegendarySummonArtwork(id)).toContain('/legendary-art/');
+    expect(getLegendarySummonArtwork(id)).not.toEqual(getCardIllustrationUrl(id,{fitted:true}));
+    expect(getLegendarySummon(id)?.duration).toBe(4);
+    expect(getLegendarySummon(id)?.greenDissolve).toBe(true);
+  });
+
 });
