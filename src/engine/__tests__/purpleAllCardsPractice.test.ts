@@ -31,9 +31,9 @@ function setup(card:CardDefinition):GameState{
   return state;
 }
 describe('Purple Manor release audit: coverage matrix',()=>{
-  it('audits exactly the 38 new cards/forms and 3 revised cards, with two special entries',()=>{
+  it('audits exactly the 38 new cards/forms and 3 revised cards, with three noncollectible generated/form entries',()=>{
     expect(cards).toHaveLength(41);
-    expect(cards.filter(c=>!c.collectible && !c.retired).map(c=>c.id).sort()).toEqual(['dec13-purple-002','dec13-purple-011']);
+    expect(cards.filter(c=>!c.collectible && !c.retired).map(c=>c.id).sort()).toEqual(['dec13-purple-002','dec13-purple-008','dec13-purple-011']);
   });
   it.each(cards.filter(c=>c.collectible))('$id: validates printed tags and executes the legal card in the practice reducer', card=>{
     const s=setup(card);

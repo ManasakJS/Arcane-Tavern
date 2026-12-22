@@ -9,11 +9,11 @@ import { createCardPractice } from '../cardPractice';
 import { validateDeckSubmission } from '../../../server/deckValidator';
 
 describe('Dec 20 web sheet retirement', () => {
-  it('keeps old definitions readable but hides all 158 entries from the collection and pack catalogs', () => {
-    expect(new Set(retired).size).toBe(158);
+  it('keeps old definitions readable but hides all retained Dec 20 retirement entries from the collection and pack catalogs', () => {
+    expect(new Set(retired).size).toBe(157);
     const collection = new Set(getAllCards().filter(card => !card.retired).map(card => card.id));
     const packs = new Set(getCollectibleCards().map(card => card.id));
-    expect(retired.filter(id => getCardDef(id).collectible)).toHaveLength(145);
+    expect(retired.filter(id => getCardDef(id).collectible)).toHaveLength(144);
     for (const id of retired) {
       expect(getCardDef(id).retired, id).toBe(true);
       expect(collection.has(id), id).toBe(false);
@@ -24,6 +24,7 @@ describe('Dec 20 web sheet retirement', () => {
 
   it('leaves every preset and NPC roster playable without any of the retired cards', () => {
     const blocked = new Set(retired);
+    expect(getCardDef('dec12-black-038').retired).not.toBe(true);
     for (const deck of [...getAllDecks(), ...pve]) {
       expect(deck.cardIds.length, deck.id).toBe(40);
       const counts = new Map<string, number>();
