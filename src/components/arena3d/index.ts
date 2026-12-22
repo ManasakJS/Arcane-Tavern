@@ -41,3 +41,4 @@ export type {
   ArenaDioramaSwayKind,
 } from './arenaDioramaRegistry';
 export { disposeArenaModelCache } from './arenaModelLoader';
+export { CombatEmblem3DOverlay } from './CombatEmblem3DOverlay';

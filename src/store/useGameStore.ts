@@ -2661,18 +2661,44 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'RESOURCE_USED': {
             sfx.play('resource_use');
-            const to = event.target ? getTargetCenter(event.target) : getTargetCenter({ kind: 'HERO', playerId: event.playerId });
+            const heroPos = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
+            const to = event.target ? getTargetCenter(event.target) : heroPos;
             if (to) {
-              const elMap: Record<ManaColor, VfxElement> = {
-                YELLOW: 'gold',
-                WHITE: 'divine',
-                BLUE: 'frost',
-                BLACK: 'shadow',
-                RED: 'fire',
-                GREEN: 'nature',
-                GRAY: 'temporal',
-              };
-              vfxBus.emit({ type: 'BUFF_RING', at: to, element: elMap[event.color] });
+              if (event.removedByOpponent) {
+                vfxBus.emit({ type: 'IMPACT_BURST', at: to, element: 'shadow', intensity: 'light' });
+              } else if (event.color === 'RED') {
+                // Flame resource deals hostile damage / burn — emit fire projectile + impact burst, never BUFF_RING
+                if (heroPos) {
+                  vfxBus.emit({ type: 'PROJECTILE', from: heroPos, to, element: 'fire', durationMs: 240 });
+                }
+                vfxBus.emit({ type: 'IMPACT_BURST', at: to, element: 'fire', intensity: 'medium' });
+              } else if (event.color === 'BLUE') {
+                const oppId: PlayerId = event.playerId === 'player' ? 'ai' : 'player';
+                const boardState = get().displayState ?? get().gameState;
+                const targetMinionId = event.target?.kind === 'MINION' ? event.target.instanceId : null;
+                const isEnemyTarget =
+                  event.target?.kind === 'HERO'
+                    ? event.target.playerId === oppId
+                    : targetMinionId !== null
+                      ? Boolean(boardState?.players[oppId].board.some((m) => m?.instanceId === targetMinionId))
+                      : false;
+                if (isEnemyTarget) {
+                  if (heroPos) {
+                    vfxBus.emit({ type: 'PROJECTILE', from: heroPos, to, element: 'frost', durationMs: 240 });
+                  }
+                  vfxBus.emit({ type: 'IMPACT_BURST', at: to, element: 'frost', intensity: 'light' });
+                } else if (!event.target) {
+                  vfxBus.emit({ type: 'BUFF_RING', at: to, element: 'frost' });
+                }
+                // Friendly minion BLUE buff emits BUFF_RING via BUFF_APPLIED (avoids double ring)
+              } else if (event.color === 'BLACK') {
+                vfxBus.emit({ type: 'REANIMATE_RISE', at: to, element: 'shadow' });
+              } else if (event.color === 'GRAY') {
+                vfxBus.emit({ type: 'BUFF_RING', at: to, element: 'temporal' });
+              } else if (event.color === 'GREEN' && !event.target) {
+                vfxBus.emit({ type: 'BUFF_RING', at: to, element: 'nature' });
+              }
+              // YELLOW (armor), WHITE (heal), and targeted GREEN (buff) emit their dedicated ARMOR_SHIELD / HEAL_MOTES / BUFF_RING events
             }
             break;
           }

@@ -124,6 +124,19 @@ interface AoeWaveFx {
   maxLife: number;
 }
 
+interface RisingSymbolFx {
+  kind: 'chevron' | 'plus';
+  x: number;
+  y: number;
+  vy: number;
+  size: number;
+  color: string;
+  coreColor: string;
+  life: number;
+  maxLife: number;
+  delay: number;
+}
+
 function randRange(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
@@ -217,9 +230,19 @@ export class ParticleEngine {
   private rings: RingFx[] = [];
   private slashes: SlashArcFx[] = [];
   private waves: AoeWaveFx[] = [];
+  private symbols: RisingSymbolFx[] = [];
 
   private ambientCount = 0;
   private ambientSpawnAcc = 0;
+  private hybrid3d = false;
+
+  setHybrid3d(enabled: boolean): void {
+    this.hybrid3d = enabled;
+  }
+
+  isHybrid3d(): boolean {
+    return this.hybrid3d;
+  }
 
   setQuality(q: FxQuality): void {
     this.quality = q;
@@ -271,6 +294,7 @@ export class ParticleEngine {
     this.rings.length = 0;
     this.slashes.length = 0;
     this.waves.length = 0;
+    this.symbols.length = 0;
     this.ambientCount = 0;
     this.timeOfDay = 'DAY';
   }
@@ -283,7 +307,8 @@ export class ParticleEngine {
       this.bolts.length +
       this.rings.length +
       this.slashes.length +
-      this.waves.length
+      this.waves.length +
+      this.symbols.length
     );
   }
 
@@ -701,17 +726,22 @@ export class ParticleEngine {
     const palette = ELEMENT_PALETTES.holy;
     const nature = ELEMENT_PALETTES.nature;
 
-    this.rings.push({
-      x: at.x,
-      y: at.y,
-      startR: 12,
-      endR: 54,
-      lineWidth: 3,
-      color: palette.mid,
-      coreColor: palette.core,
-      life: 0,
-      maxLife: 0.42,
-    });
+    // Unmistakable rising emerald '+' healing crosses over the card
+    const plusOffsets = [-22, 0, 22];
+    for (let i = 0; i < plusOffsets.length; i++) {
+      this.symbols.push({
+        kind: 'plus',
+        x: at.x + plusOffsets[i],
+        y: at.y + 16 - i * 4,
+        vy: -56 - i * 8,
+        size: i === 1 ? 10 : 7.5,
+        color: nature.mid,
+        coreColor: '#f0fff6',
+        life: 0,
+        maxLife: 0.72,
+        delay: i * 0.07,
+      });
+    }
 
     const actual = this.scaleCount(count);
     for (let i = 0; i < actual; i++) {
@@ -745,30 +775,36 @@ export class ParticleEngine {
     const isIron = element === 'iron';
     const isGold = element === 'gold';
 
+    // Unmistakable rising golden '▲' upward chevrons so BUFF never looks like DAMAGE
+    const chevronColor = isIron ? '#93c5fd' : '#ffd84d';
+    const chevronOffsets = [-24, 0, 24];
+    for (let i = 0; i < chevronOffsets.length; i++) {
+      this.symbols.push({
+        kind: 'chevron',
+        x: at.x + chevronOffsets[i],
+        y: at.y + 22 - (i === 1 ? 10 : 0),
+        vy: -68 - (i === 1 ? 14 : 0),
+        size: i === 1 ? 13 : 9.5,
+        color: chevronColor,
+        coreColor: '#fffbe6',
+        life: 0,
+        maxLife: 0.68,
+        delay: i === 1 ? 0 : 0.08,
+      });
+    }
+
+    // Subtle soft aura ring only (distinct from sharp double damage shockwaves)
     this.rings.push({
       x: at.x,
       y: at.y,
-      startR: 10,
-      endR: isGold ? 76 : isIron ? 66 : 62,
-      lineWidth: isIron || isGold ? 4.2 : 3.5,
-      color: isIron ? '#93c5fd' : palette.mid,
-      coreColor: isIron ? '#f0f9ff' : palette.core,
+      startR: 22,
+      endR: isGold ? 64 : 54,
+      lineWidth: 2.2,
+      color: isIron ? '#93c5fd' : '#ffd84d',
+      coreColor: '#fffbe6',
       life: 0,
-      maxLife: isGold ? 0.42 : 0.36,
+      maxLife: 0.44,
     });
-    if (this.quality === 'high') {
-      this.rings.push({
-        x: at.x,
-        y: at.y,
-        startR: 18,
-        endR: isGold ? 96 : isIron ? 82 : 78,
-        lineWidth: isIron || isGold ? 2.6 : 2,
-        color: isIron ? '#cbd5e1' : palette.glow,
-        coreColor: palette.core,
-        life: 0,
-        maxLife: isGold ? 0.52 : 0.46,
-      });
-    }
 
     if (isIron) {
       // Crisp metallic silver-blue shield shards + sparks
@@ -1421,6 +1457,20 @@ export class ParticleEngine {
       }
     }
 
+    // Step rising buff chevrons & heal crosses
+    for (let i = this.symbols.length - 1; i >= 0; i--) {
+      const sym = this.symbols[i];
+      if (sym.delay > 0) {
+        sym.delay -= dt;
+        continue;
+      }
+      sym.life += dt;
+      sym.y += sym.vy * dt;
+      if (sym.life >= sym.maxLife) {
+        this.symbols.splice(i, 1);
+      }
+    }
+
     // Step particles
     const frameDragPow = dt * 60;
     const timeSec = nowMs * 0.001;
@@ -1474,14 +1524,28 @@ export class ParticleEngine {
       drawColorStrike(ctx, { ...strike, ms: strike.elapsed, light: this.compactCombat || this.quality === 'low', art: atlas, clawArt: claws, flameArt, flameRing });
     }
 
-    // AoE wave sweeps
-    for (let i = 0; i < this.waves.length; i++) {
-      this.drawAoeWave(ctx, this.waves[i]);
+    // AoE wave sweeps (soften 2D sweep when 3D ground wave owns depth on High FX)
+    if (this.waves.length > 0) {
+      if (this.hybrid3d) {
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+      }
+      for (let i = 0; i < this.waves.length; i++) {
+        this.drawAoeWave(ctx, this.waves[i]);
+      }
+      if (this.hybrid3d) ctx.restore();
     }
 
-    // Shockwave & buff rings
-    for (let i = 0; i < this.rings.length; i++) {
-      this.drawRing(ctx, this.rings[i]);
+    // Shockwave & buff rings (soften 2D floor ring when 3D shockwave/rune ring is active)
+    if (this.rings.length > 0) {
+      if (this.hybrid3d) {
+        ctx.save();
+        ctx.globalAlpha = 0.48;
+      }
+      for (let i = 0; i < this.rings.length; i++) {
+        this.drawRing(ctx, this.rings[i]);
+      }
+      if (this.hybrid3d) ctx.restore();
     }
 
     // Slash arcs
@@ -1506,6 +1570,69 @@ export class ParticleEngine {
     for (let i = 0; i < this.bolts.length; i++) {
       this.drawLightningBolt(ctx, this.bolts[i]);
     }
+
+    // Rising buff chevrons (▲) & healing crosses (+) — crisp source-over with dark backing for readability
+    if (this.symbols.length > 0) {
+      ctx.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < this.symbols.length; i++) {
+        this.drawRisingSymbol(ctx, this.symbols[i]);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  private drawRisingSymbol(ctx: CanvasRenderingContext2D, sym: RisingSymbolFx): void {
+    if (sym.delay > 0) return;
+    const t = clamp(sym.life / sym.maxLife, 0, 1);
+    const fadeIn = Math.min(1, t * 5);
+    const fadeOut = 1 - Math.pow(t, 1.8);
+    const alpha = fadeIn * fadeOut;
+    if (alpha <= 0.02) return;
+
+    const s = sym.size * (0.85 + 0.25 * Math.sin(t * Math.PI));
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(sym.x, sym.y);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const trace = () => {
+      ctx.beginPath();
+      if (sym.kind === 'chevron') {
+        // Double upward chevron ▲▲
+        ctx.moveTo(-s, s * 0.25);
+        ctx.lineTo(0, -s * 0.65);
+        ctx.lineTo(s, s * 0.25);
+        ctx.moveTo(-s * 0.72, s * 0.85);
+        ctx.lineTo(0, s * 0.12);
+        ctx.lineTo(s * 0.72, s * 0.85);
+      } else {
+        // Crisp healing plus '+'
+        ctx.moveTo(-s * 0.75, 0);
+        ctx.lineTo(s * 0.75, 0);
+        ctx.moveTo(0, -s * 0.75);
+        ctx.lineTo(0, s * 0.75);
+      }
+    };
+
+    // Dark contrast outline so it pops on bright snowy/marble cards
+    trace();
+    ctx.strokeStyle = 'rgba(18, 12, 4, 0.75)';
+    ctx.lineWidth = 5.5;
+    ctx.stroke();
+
+    // Colored aura stroke
+    trace();
+    ctx.strokeStyle = sym.color;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // Hot luminous inner core
+    trace();
+    ctx.strokeStyle = sym.coreColor;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
 
     ctx.restore();
   }
