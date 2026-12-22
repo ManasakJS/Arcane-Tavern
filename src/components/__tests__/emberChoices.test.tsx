@@ -1,7 +1,7 @@
 import {afterEach,expect,it} from 'vitest';
 import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {getCardDef,type GameState} from '@/engine';
-import {createCardPractice} from '@/engine/cardPractice';
+import {buildCardScenario,createCardPractice} from '@/engine/cardPractice';
 import {placeMinionInSlot} from '@/engine/effects';
 import {useGameStore} from '@/store/useGameStore';
 import {EmberChoiceModal} from '../EmberChoiceModal';
@@ -9,7 +9,10 @@ import {EmberCardTags} from '../EmberCardTags';
 const original=useGameStore.getState();
 afterEach(()=>{cleanup();original.returnToLobby();useGameStore.setState(original);});
 function setup(id:string,hp=25){
- const state=createCardPractice(id,77)!; const p=state.players.player;
+ const def=getCardDef(id);
+ const practice=createCardPractice(id,77);
+ if(def.retired)expect(practice).toBeNull(); // Archive fixture only: never re-enable public practice.
+ const state=practice??buildCardScenario(def,77);const p=state.players.player;
  p.hero.hp=hp;p.maxManaPool.RED=p.manaPool.RED=30;
  useGameStore.setState({gameState:state,displayState:state,gameMode:'BOT',screen:'GAME',
   practiceCardId:id,isAnimating:false,emberChoice:null,interaction:{mode:'IDLE'}});
@@ -74,4 +77,13 @@ it('displays new ranked tags without granting unrelated tags',()=>{
  render(<EmberCardTags card={getCardDef('dec13-ember-012')}/>);
  for(const label of ['Desperation 15','Detonate','Molten Armor 2'])expect(screen.getByText(label)).toBeTruthy();
  expect(screen.queryByText('Meltdown')).toBeNull();
+});
+
+it('new R73 Overheat only offers spendable HP, never Flame',()=>{
+ const {state,instanceId,store}=setup('gbr-v2-red-073',25);
+ state.players.player.resources.RED=20;
+ act(()=>store.selectHandCard(instanceId));renderState(state);
+ expect((screen.getByRole('button',{name:'จ่าย 4 Flame • เปิด Overheat'}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'จ่าย 4 HP • เปิด Overheat'}));
+ expect(useGameStore.getState().gameState?.players.player.hero.hp).toBe(21);
 });
