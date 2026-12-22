@@ -1,4 +1,5 @@
 import gbrV2Green from '../data/gbr-v2-green-cards.json';
+import gbrV2Blue from '../data/gbr-v2-blue-cards.json';
 import blackManorV2 from '../data/black-manor-v2-cards.json';
 import w7Campaign from '../data/w7-campaign-cards.json';
 import coreColorBatchTwentyTwo from '../data/core-color-batch-twenty-two-cards.json';
@@ -162,6 +163,9 @@ function cloneActivatedAbility(ability: ActivatedAbility): ActivatedAbility {
       colored: { ...ability.cost.colored },
       generic: ability.cost.generic,
       ...(ability.cost.hasX !== undefined ? { hasX: ability.cost.hasX } : {}),
+      ...(ability.cost.xColor!==undefined&&{xColor:ability.cost.xColor}),
+      ...(ability.cost.minX!==undefined&&{minX:ability.cost.minX}),
+      ...(ability.cost.maxX!==undefined&&{maxX:ability.cost.maxX}),
     },
     effects: ability.effects.map(cloneEffect),
   };
@@ -319,9 +323,11 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
 }
 
 const retiredIds = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired]);
+for (const id of ['ex-blue-006','aqua_shifter']) retiredIds.delete(id);
 const rawCardsList = [...cardsJson,...w7Campaign,...blackManorV2, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft, ...confirmedDraft, ...glojoBlackWave, ...purpleManorWave, ...purplePainWave, ...grayCoreCards, ...grayAdvancedCards, ...grayTrainCards, ...grayTempoCards, ...grayChaosCards, ...grayClockControlCards, ...grayDragonCards, ...grayTimelineCards, ...grayDragonEyesCards, ...grayBrideCards,...midasCards,...midasQueenCards,...midasSupportCards,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight,...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo];
-const greenV2Overrides = new Map(gbrV2Green.map(card => [card.id,card]));
-const allCardsList = [...rawCardsList.map(card => greenV2Overrides.get(card.id) ?? card), ...gbrV2Green.filter(card => !rawCardsList.some(existing=>existing.id===card.id))].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
+const gbrOverrides = [...gbrV2Green, ...gbrV2Blue];
+const gbrOverlayIds = new Set(gbrOverrides.map(card => card.id));
+const allCardsList = [...rawCardsList.filter(card => !gbrOverlayIds.has(card.id)), ...gbrOverrides].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
   generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE' && !card.graveyardOnly).map(card => ({

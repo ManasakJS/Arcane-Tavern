@@ -36,9 +36,9 @@ export function offerAbyssalStrike(s:GameState){
   outcome:'ABYSSAL_STRIKE',limit:1,casterMustMaximize:true};
  syncActiveClockPlayer(s);
 }
-export function castMasterKnives(s:GameState,side:PlayerId,e:GameEvent[]){
+export function castMasterKnives(s:GameState,side:PlayerId,e:GameEvent[],knifeId:string=FROST_ICE_KNIFE,count=2){
  const p=s.players[side];
- for(const c of p.hand.filter(c=>c.cardId===FROST_ICE_KNIFE).slice(0,2)){
+ for(const c of p.hand.filter(c=>c.cardId===knifeId).slice(0,count)){
   const d=getCardDef(c.cardId),targets=getValidTargetsForRequirement(s,side,d.targetRequirement)
    .filter(t=>!getTargetRejectionReason(s,side,d,t)&&(t.kind==='HERO'?t.playerId!==side:findMinionOnBoard(s,t.instanceId)?.ownerId!==side));
   if(!targets.length)break;

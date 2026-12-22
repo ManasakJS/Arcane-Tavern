@@ -1,8 +1,9 @@
 import {findCardDef} from './cardRegistry';
-import {applyDamage,applyStatus,resolveDeaths} from './effects';
+import {applyStatus} from './effects';
 import {FROST_ICE_KNIFE,FROST_WATER_KNIFE} from './frostWave';
 import {getBoardMinions,getEffectiveCreatureStats,isBoardSlotOpen} from './positioning';
 import {nextInt} from './rng';
+import {isFrozen} from './types';
 import type {GameEvent} from './events';
 import type {GameState,PlayerId,PlayerState} from './types';
 export type FifteenRend='REND_WATER'|'REND_FROST'|'REND_TWIN';
@@ -27,7 +28,8 @@ export function settleRending(s:GameState,side:PlayerId,cardId:string,source:str
     const m=targets[roll.value]!;
     const target={kind:'MINION',instanceId:m.instanceId} as const;
     if(mode==='REND_TWIN'){
-      applyDamage(s,side,source,cardId,target,3,events);resolveDeaths(s,events);
+      const choice=nextInt(s.rngState,2);s.rngState=choice.nextState;
+      applyStatus(s,side,target,choice.value===0||isFrozen(m.statuses)?'wet':'freeze',1,events);
     }else{
       if(mode==='REND_FROST')used.add(m.instanceId);
       const last=events.length;

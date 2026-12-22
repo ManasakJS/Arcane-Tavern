@@ -1,3 +1,4 @@
+import {blueReserve, GBR_TOWER} from './gbrBlue';
 import {BLOOD_CONTRACT} from './manorBloodContract';
 import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
 import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
@@ -5,7 +6,7 @@ import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolve
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
 import {castSalvage,recoverChest,setDive,settleDivePressure} from './salvage';
-import {manaCapFor} from './mana';
+import {manaCapFor,canAffordManaCost} from './mana';
 import {fifteenGraveCandidates,isFifteenRend,settleRending} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
@@ -860,6 +861,14 @@ function handlePlayCard(
   draft.stats.cardsPlayed[action.playerId] += 1;
   if(draft.activePlayer===action.playerId)player.timeCasts=(player.timeCasts??0)+1;
 
+  const reserve=blueReserve(draft,action.playerId,cardDef);
+  if(reserve&&player.field){
+    const x=cardDef.maxManaX||cardDef.graveyardCardX||cardDef.id===FROST_AVATAR_RITUAL?0:effectiveXCost;
+    const pool=midasPlayableMana(player,playedCard.instanceId);
+    let taken=0;
+    while(taken<reserve&&!canAffordManaCost({...pool,BLUE:pool.BLUE+taken},cardDef.manaCost,x))taken++;
+    if(taken){player.field.gbrBlueReserve=reserve-taken;player.manaPool.BLUE+=taken;}
+  }
   const manaBeforeMidasCargo = {...player.manaPool};
   const crownsBefore=player.midasCrownGrants??[];
   const manaSpent = spendPlayerMana(
@@ -915,6 +924,7 @@ function handlePlayCard(
       applyStatus(draft,getOpponentId(action.playerId),{kind:'MINION',instanceId:minion.instanceId},'bloodMark',playedCard.hiddenDeckBloodMarks,events);
     if(playedCard.diveBonusUsed)minion.diveBonusUsed=true;
     if (playedCard.activatedUseCount !== undefined) minion.activatedUseCount = playedCard.activatedUseCount;
+    if(playedCard.gbrXinglingMask!==undefined)minion.gbrXinglingMask=playedCard.gbrXinglingMask;
 
     const hasEtbEffects = (cardDef.keywords.includes('ETB') || harvestEffects !== undefined) &&
       (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined || (cardDef.w7OathCast!==undefined&&action.castMode==="w7-oath"));
@@ -1116,6 +1126,7 @@ function handleActivateAbility(
 
   const cardDef = getCardDef(source.cardId);
   const ability = [cardDef.activatedAbility,cardDef.secondaryActivatedAbility].find(a=>a?.id===action.abilityId)!;
+  if(cardDef.id===GBR_TOWER&&xValue<1)throw new Error('Choose at least 1 Blue mana');
   if(cardDef.id==='w7-white-030'&&(!Number.isInteger(xValue)||xValue<1||xValue>3||action.target?.kind!=='MINION'||(findMinionOnBoard(state,action.target.instanceId)?.minion.w7Sin??0)<xValue))throw new Error('Invalid Judgment tier');
   if(cardDef.id===EMBER_EMPEROR&&xValue===0)throw new Error('Choose an Imperial Command');
   if(cardDef.id===LEVIATHAN_ID&&!canUseLeviathanMask(xValue,action.sourceKind==='MINION'?source as import('./types').MinionInstance:undefined))throw new Error('Choose the correct number of Leviathan spells for your depth');
@@ -1150,7 +1161,7 @@ function handleActivateAbility(
     action.sourceKind === 'FIELD' ? draftPlayer.field! : undefined;
   const draftSource = (draftMinion ?? draftField)!;
 
-  const effectiveXCost = getEffectiveXCost(draft, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
+  const effectiveXCost = cardDef.id===GBR_TOWER?xValue:getEffectiveXCost(draft, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
   if (paymentOption?.mode === 'MAX_MANA') {
     resolveEffects(draft,action.playerId,cardDef,draftSource.instanceId,undefined,events,0,
       [{type:'MODIFY_COLOR_MAX_MANA',color:paymentOption.color,amount:-paymentOption.amount}]);
@@ -1190,7 +1201,7 @@ function handleActivateAbility(
       draftField.tapped = true;
     }
   }
-  if (cardDef.id===FROST_QINGLING&&draftMinion) {
+  if ((cardDef.id===FROST_QINGLING||cardDef.id==='aqua_shifter')&&draftMinion) {
     draftMinion.frostAbilityUses=(draftMinion.frostAbilityTurn===draft.turnNumber?(draftMinion.frostAbilityUses??0):0)+1;
     draftMinion.frostAbilityTurn=draft.turnNumber;
   }

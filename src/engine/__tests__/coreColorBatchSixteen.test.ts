@@ -75,7 +75,7 @@ describe('Salvage, Deep Dive and Abyssal',()=>{
   expect(r.state.salvageChests).toHaveLength(0);
   expect(isBoardSlotAvailable(r.state.players.player,3)).toBe(true);
   expect(r.state.players.player.graveyard.filter(c=>c.instanceId===inst.instanceId)).toHaveLength(1);
-  expect(Object.entries(r.state.players.player.resources).some(([c,n])=>c!=='BLUE'&&n===before[c as keyof typeof before]+4)).toBe(true);
+  expect(r.state.players.player.resources.BLUE).toBe(before.BLUE+5);
   expect(r.events.some(e=>e.type==='SPELL_CAST'&&e.cardId===inst.cardId)).toBe(true);
   expect(()=>dispatchRecover(r.state,'player',chest.id,[m.instanceId])).toThrow();
  });
@@ -143,7 +143,7 @@ describe('Salvage, Deep Dive and Abyssal',()=>{
   expect(attempt.salvageChests).toHaveLength(0);
   expect(attempt.players.player.graveyard.some(c=>c.instanceId===inst.instanceId)).toBe(true);
   expect(attempt.players.ai.graveyard.some(c=>c.instanceId===inst.instanceId)).toBe(false);
-  expect(Object.entries(attempt.players.ai.resources).some(([c,n])=>c!=='BLUE'&&n===old[c as keyof typeof old]+4)).toBe(true);
+  expect(attempt.players.ai.resources.BLUE).toBe(old.BLUE+4);
  });
 
 });

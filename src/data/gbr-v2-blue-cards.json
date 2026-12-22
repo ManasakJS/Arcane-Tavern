@@ -1,0 +1,4475 @@
+[
+  {
+    "id": "gbr-v2-blue-017",
+    "nameEn": "Water Buoy Setter",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "cardSet": "STANDARD",
+    "name": "นักวางทุ่นน้ำ",
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 0
+    },
+    "attack": 0,
+    "health": 5,
+    "baseArmor": 0,
+    "description": "กดใช้ความสามารถ (เทิร์นละครั้ง) : จ่ายทรัพยากรน้ำ 2 หน่วย +1/+0 (สูงสุด 3 ครั้ง)",
+    "descriptionEn": "Once per turn: pay 2 Water resources to gain +1/+0 permanently (three uses per creature).",
+    "activatedAbility": {
+      "id": "gbr-blue-buoy",
+      "name": "เพิ่มพลังทุ่นน้ำ",
+      "description": "Once per turn: pay 2 Water resources to gain +1/+0 permanently (three uses per creature).",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "BUFF_SOURCE",
+          "attack": 1,
+          "health": 0
+        }
+      ],
+      "graveResourceCost": {
+        "color": "BLUE",
+        "amount": 2
+      },
+      "usesPerInstance": 3
+    }
+  },
+  {
+    "id": "dec11-blue-032",
+    "name": "จอมเวทย์ธนูน้ำ",
+    "nameEn": "Water Bow Mage",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "description": "Reach",
+    "descriptionEn": "Reach.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 1,
+    "health": 5,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-019",
+    "name": "ชาวประมงตกปลา",
+    "nameEn": "Harbor Fisher",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "กดใช้ความสามารถ (เทิร์นละครั้ง) : จ่ายทรัพยากรน้ำ 2 หน่วยจั่วการ์ด 1 ใบ (สูงสุดใช้ได้ 3 ครั้ง)",
+    "descriptionEn": "Pay 2 Water Drops: Draw 1 card. Once per turn, up to 3 times per instance.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#79cfef",
+      "bgGradient": "linear-gradient(145deg,#141321,#16425c)"
+    },
+    "attack": 0,
+    "health": 5,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "harbor-fishing",
+      "name": "หย่อนเบ็ด",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "BLUE",
+        "amount": 2
+      },
+      "oncePerTurn": true,
+      "usesPerInstance": 3,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "DRAW_CARDS",
+          "count": 1
+        }
+      ],
+      "description": "จ่ายทรัพยากรน้ำ 2 หน่วย จั่วการ์ด 1 ใบ"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "cloud_seer",
+    "name": "ผู้พยากรณ์กระแสน้ำ",
+    "nameEn": "Tide Seer",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "attack": 1,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "description": "ETB : จั่วการ์ด 1 ใบ",
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "book",
+      "accentColor": "#93c5fd",
+      "bgGradient": "linear-gradient(135deg, #172554 0%, #1d4ed8 55%, #60a5fa 100%)"
+    },
+    "descriptionEn": "ETB: Draw a card.",
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-014",
+    "name": "จอมเวทย์วารี",
+    "nameEn": "Water Mage",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "description": "Final Trigger : มอบ Wet+2 ให้ศัตรู 1 ตัวแบบสุ่ม",
+    "descriptionEn": "Final Trigger: give one random enemy 2 Wet.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0,
+    "cardSet": "STANDARD",
+    "finalTrigger": [
+      {
+        "type": "RANDOM_ENEMY_CREATURE_STATUS",
+        "status": "wet",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "dec11-blue-015",
+    "name": "จอมเวทย์เหมันต์",
+    "nameEn": "Snow Mage",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "description": "Final Trigger : มอบ Freeze ให้แบบสุ่มศัตรู 1 ตัวที่ติด Wet อย่างน้อย 2 หน่วย",
+    "descriptionEn": "Final Trigger: Freeze one random enemy with at least 2 Wet.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0,
+    "finalTrigger": [
+      {
+        "type": "GBR_BLUE",
+        "mode": "FREEZE_WET"
+      }
+    ],
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-023",
+    "name": "ปลากระเบนผิวน้ำแข็ง",
+    "nameEn": "Ice-Shelf Stingray",
+    "cost": 4,
+    "rarity": "COMMON",
+    "description": "ETB : ลงมาอยู่ในสถานะ Deep Dive ทันที\n(กดใช้เทิร์นละครั้ง) Deep Dive : เมื่อทำการ Block ครั้งต่อไป ครีเชอร์ที่ได้รับความเสียหายจากการ์ดใบนี้ติด Freeze 1 เทิร์น",
+    "descriptionEn": "ETB: Enter Deep Dive. The next creature damaged by its block receives Freeze 1.",
+    "effects": [
+      {
+        "type": "SALVAGE_ENTER_DEEP"
+      }
+    ],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 3,
+    "health": 5,
+    "diveOptions": [
+      "DEEP"
+    ],
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-024",
+    "name": "ปูกระดองมานา",
+    "nameEn": "Manashell Crab",
+    "cost": 3,
+    "attack": 0,
+    "health": 7,
+    "color": "BLUE",
+    "keywords": [
+      "WALL",
+      "FINAL_TRIGGER"
+    ],
+    "finalTrigger": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 1
+      }
+    ],
+    "description": "Wall / Final Trigger : รับ Max Mana ฟ้า 1 หน่วย",
+    "descriptionEn": "Wall • Final Trigger: Gain 1 maximum Blue Mana.",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "baseArmor": 0,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#6ed8ff",
+      "bgGradient": "linear-gradient(155deg,#101018,#103857)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-025",
+    "name": "กุ้งน้ำแข็ง",
+    "nameEn": "Ice Shrimp",
+    "cost": 5,
+    "color": "BLUE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 2,
+    "health": 9,
+    "baseArmor": 0,
+    "description": "กุ้งน้ำแข็งเปลือกหนาผู้ซ่อนตัวใต้ธารน้ำแข็ง",
+    "descriptionEn": "A thick-shelled shrimp from beneath the glacier.",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#82e7fa",
+      "bgGradient": "linear-gradient(145deg,#141321,#143850)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-026",
+    "name": "ปลาไหลกัลเปอร์น้ำแข็ง",
+    "nameEn": "Frost Gulper Eel",
+    "cost": 5,
+    "rarity": "COMMON",
+    "description": "Abyssal : เมื่อขึ้นมาบนสนามครั้งถัดไป +2/+0 ถาวร (ใช้ได้ครั้งเดียว)",
+    "descriptionEn": "Abyssal: The first time it resurfaces, permanently gain +2/+0.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 2,
+    "health": 9,
+    "diveOptions": [
+      "ABYSSAL"
+    ],
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-033",
+    "name": "ดาบวารี จากสำนักวารี",
+    "nameEn": "Sword of the Water School",
+    "cost": 2,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SCHOOL_BLADE",
+        "mode": "WATER"
+      }
+    ],
+    "description": "มอบความสามารถนี้ให้กับครีเชอร์ 1 ตัวบนสนามฝั่งเรา \nมอบ : \"เมื่อครีเชอร์นี้ สั่งโจมตี/Block และสร้างความเสียหายแก่ HP เป้าหมาย เป้าหมายติด Wet 2 Stack\"\nCombo : รวมการ์ดนี้กับ \"ดาบเหมันต์ จากสำนักเหมัต์\"",
+    "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target 2 Wet. Combines with the Ice School sword.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-034",
+    "name": "ดาบเหมันต์ จากสำนักเหมัต์",
+    "nameEn": "Sword of the Ice School",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SCHOOL_BLADE",
+        "mode": "ICE"
+      }
+    ],
+    "description": "มอบความสามารถนี้ให้กับครีเชอร์ 1 ตัวบนสนามฝั่งเรา \nมอบ : \"เมื่อครีเชอร์นี้ สั่งโจมตี/Block และสร้างความเสียหายแก่ HP เป้าหมาย เป้าหมายติด Freeze\"\nCombo : รวมการ์ดนี้กับ \"ดาบวารี จากสำนักวารี\"",
+    "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target Freeze. Combines with the Water School sword.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-035",
+    "name": "น้ำแข็งกัด",
+    "nameEn": "Frostbite",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "TRIGGER_WET_FREEZE_TARGET"
+      }
+    ],
+    "description": "Trigger กลไก Wet & Freeze บนตัวเป้าหมาย 1 ตัวทันที",
+    "descriptionEn": "Immediately trigger the existing Wet and Freeze on a target creature.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-036",
+    "name": "ซากเรือใต้ทะเลลึก",
+    "nameEn": "Deepwater Wreck",
+    "cost": 4,
+    "rarity": "COMMON",
+    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : จั่วการ์ดล่างเด็ค 1 ใบ\nSalvage (3/Center) : รับทรัพยากรสีฟ้า 4 หน่วย",
+    "descriptionEn": "Choose: draw the bottom card; or Salvage (3/Center), winner gains 4 Water resources.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-016",
+    "name": "คัมภีย์อาร์เคนฝึกหัด",
+    "nameEn": "Apprentice Arcane Codex",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 1
+      }
+    ],
+    "collectible": true,
+    "description": "เพิ่ม Max Mana ฟ้า 1 หน่วย",
+    "descriptionEn": "Increase maximum blue mana by 1.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-038",
+    "name": "ดำดิ่งห้วงลึกมหาสมุทร",
+    "nameEn": "Into the Deep",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "OCEAN_DIVE_CHOICE"
+      }
+    ],
+    "description": "เลือก 1 อย่าง\n1.รับ Max Mana ฟ้า 1 หน่วย\n2.มีโอกาส 5% ที่จะได้รับ การ์ดแรร์ขาว 2 ใบขึ้นมือ พร้อมรับ Max Mana ฟ้า 1 หน่วย มีโอกาส 95% ที่จะไม่ได้รับอะไร",
+    "descriptionEn": "Choose guaranteed +1 Max Blue mana, or 5% chance for two random Rare White cards and +1 Max Blue mana; otherwise nothing.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ex-blue-006",
+    "name": "ขวดจดหมายลอยน้ำ",
+    "nameEn": "Bottlepost Cache",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 1,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "GAIN_COLOR_MANA",
+            "color": "BLUE",
+            "amount": 2,
+            "temporaryUntilTurnEnd": true
+          }
+        ]
+      }
+    ],
+    "collectible": true,
+    "description": "รับ Mana ฟ้า 2 หน่วย เฉพาะเทิร์นถัดไป",
+    "art": {
+      "theme": "arcane",
+      "emblem": "book",
+      "accentColor": "#67e8f9",
+      "bgGradient": "linear-gradient(145deg, #06142c, #114674 60%, #217aa1)"
+    },
+    "descriptionEn": "Gain 2 Blue mana for your next turn only.",
+    "cardSet": "STANDARD",
+    "retired": false
+  },
+  {
+    "id": "ccr-blue-040",
+    "name": "ขยายขอบเขตมหาสมุทร",
+    "nameEn": "Expand the Ocean",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLUE_CAP",
+        "amount": 1
+      }
+    ],
+    "description": "ปลดขีดจำกัด Max Mana สีฟ้า 1 หน่วย",
+    "descriptionEn": "Raise the Blue maximum mana limit by 1.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-041",
+    "name": "กระแสน้ำช่วยลดแรง",
+    "nameEn": "Effortless Current",
+    "cost": 2,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DISCOUNT_RANDOM_HAND_COLOR",
+        "color": "BLUE",
+        "amount": 1,
+        "count": 2
+      }
+    ],
+    "description": "สุ่มการ์ด 2 ใบบนมือ ลดค่าร่ายมานาสีฟ้าลง  1 หน่วย",
+    "descriptionEn": "Reduce the Blue cost of up to two random cards in hand that still cost Blue mana by 1.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-042",
+    "name": "สมบัติก้นมหาสมุทร",
+    "nameEn": "Treasure of the Ocean Floor",
+    "cost": 0,
+    "rarity": "COMMON",
+    "description": "การ์ดใบนี้อยู่ก้นเด็ดเสมอเมื่อเริ่มเกม.\nมีโอกาส 1% ที่จะจั่วมันแทนการจั่วปกติ\nมีโอกาส 15% ที่จะได้รับ หลังจากความสามารถ Deep Dive / Abyssal เมื่อโผล่ขึ้นมาจากสนามหลังจากใช้ความสามารถ \nรับ Mana ฟ้า 1 หน่วย เฉพาะเทิร์นนี้",
+    "descriptionEn": "Starts at the bottom. Has a 1% chance to replace a draw and a 15% chance to be found in your deck when your creature surfaces. Gain one temporary Blue mana.",
+    "effects": [
+      {
+        "type": "GAIN_COLOR_MANA",
+        "color": "BLUE",
+        "amount": 1,
+        "temporaryUntilTurnEnd": true
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#74dcf3",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-043",
+    "name": "ค้นหาของใต้มหาสมุทร",
+    "nameEn": "Search Beneath the Sea",
+    "color": "BLUE",
+    "cost": 4,
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 2,
+        "fromBottom": true
+      }
+    ],
+    "description": "จั่วการ์ดใต้เด็ค 2 ใบ",
+    "descriptionEn": "Draw 2 cards from the bottom of your deck.",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#76d5f6",
+      "bgGradient": "linear-gradient(150deg,#101018,#1a3c61)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-044",
+    "name": "กำจัดขยะออกจากทะเล",
+    "nameEn": "Clear the Seabed",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SEABED_MILL"
+      }
+    ],
+    "description": "สุ่มทำลายการ์ดค่าร่ายสีใดก็ได้รวมกันได้ เท่ากับหรือน้อยกว่า 2 หน่วย 3 ใบจากเด็คลงสุสาน",
+    "descriptionEn": "Randomly mill up to three cards from your deck with a combined printed cost of no more than 2.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-045",
+    "name": "รอคลื่นใหญ่",
+    "nameEn": "Await the Great Wave",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1,
+        "minMaxMana": {
+          "color": "BLUE",
+          "amount": 15
+        }
+      }
+    ],
+    "description": "จั่วการ์ด 1 ใบ หากมี Max Mana สีฟ้า 15 หน่วยขึ้นไป จั่วการ์ด 1 ใบ",
+    "descriptionEn": "Draw 1 card. If you have at least 15 maximum Blue Mana, draw 1 more.",
+    "keywords": [],
+    "rarity": "COMMON",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#6fd9fd",
+      "bgGradient": "linear-gradient(145deg,#141321,#174466)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-046",
+    "name": "สายน้ำนำพา",
+    "nameEn": "Guiding Current",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_MATCHING_DECK",
+        "count": 2,
+        "maxCost": 3,
+        "cardTypes": [
+          "CREATURE"
+        ],
+        "color": "BLUE",
+        "random": true
+      }
+    ],
+    "description": "สุ่มจั่วการ์ดครีเชอร์ค่าร่ายสีฟ้าเท่ากับหรือน้อยกว่า 3 หน่วย 2 ใบขึ้นมือ",
+    "descriptionEn": "Draw up to 2 random creatures from your deck that use Blue mana and cost 3 or less.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-047",
+    "name": "กลั้นน้ำดื่ม",
+    "nameEn": "Water on Reserve",
+    "cost": 0,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0,
+      "hasX": true,
+      "xColor": "BLUE",
+      "minX": 1,
+      "maxX": 20
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WATER_RATION"
+      }
+    ],
+    "description": "จ่ายมานาฟ้า X หน่วย (สูงสุด 20 หน่วย) ทุกๆ 2 หน่วยจะใช้เวลา 1 เทิร์นเพื่อรับการ์ด \"น้ำดื่มที่กลั้นแล้ว\" การ์ดใบนั้นสามารถฟื้นฟูพลังชีวิต โดยคิดครึ่งหนึ่งของค่าใช้จ่ายการ์ดใบนี้ (เศษปัดลง)",
+    "descriptionEn": "Pay X Blue mana (max 20). Wait floor(X/2) of your turns, then gain a draught that heals that much.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec13-frost-016",
+    "name": "ร่างน้ำจำแลง",
+    "nameEn": "Water Avatar Ritual",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0,
+      "hasX": true,
+      "minX": 1
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "เลือกจ่ายมานาฟ้าสูงสุด 4/8/12 หน่วย เพื่อเรียกร่างจำแลง 1/2 หรือ 3 ตัว\nและเลือกจ่ายหยดน้ำแยกอีก 1-6 หน่วย แต่ละร่างมี ATK 4 และ HP เท่ากับหยดน้ำที่จ่าย เมื่อร่างใดตาย คืนมานาฟ้าสูงสุด 4 หน่วยต่อร่าง",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "AVATARS"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-049",
+    "name": "ตั้งท่าร่ายรำเหมันต์",
+    "nameEn": "Frost Dance Stance",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 1
+      }
+    ],
+    "description": "เพิ่มการ์ด มีดเหมันต์ 1 ใบขึ้นมือ\nCombo : รวมการ์ดนี้กับ ตั้งท่าร่ายรำวารี",
+    "descriptionEn": "Add one Flying Frost Knife to your hand. Combo: merges with Water Dance Stance when both are in hand.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-050",
+    "name": "ตั้งท่าร่ายรำวารี",
+    "nameEn": "Water Dance Stance",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 1
+      }
+    ],
+    "description": "เพิ่มการ์ด มีดวารี 1 ใบขึ้นมือ\nCombo : รวมการ์ดนี้กับ ตั้งท่าร่ายรำเหมันต์",
+    "descriptionEn": "Add one Water Blade to your hand. Combo: merges with Frost Dance Stance when both are in hand.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ex-blue-010",
+    "name": "ดึงตะขอ",
+    "nameEn": "Slip the Grapnel",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "targetRequirement": "FRIENDLY_MINION",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "armor": 0,
+        "edgeOnly": true
+      }
+    ],
+    "collectible": true,
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ย้ายมันไปทางซ้ายสุด หรือ ขวาสุด (ลงช่องว่างที่ลงได้/ไม่เปิดใช้ ETB ซ้ำ)",
+    "art": {
+      "theme": "arcane",
+      "emblem": "spark",
+      "accentColor": "#67e8f9",
+      "bgGradient": "linear-gradient(145deg, #10182e, #154165 58%, #2976a4)"
+    },
+    "descriptionEn": "Move a friendly creature to an available leftmost or rightmost slot. No ETB.",
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-066",
+    "name": "ซัดน้ำใส่ละอองเพลิง",
+    "nameEn": "Wash Away Embers",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "targetRequirement": "ANY",
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "burn",
+        "amount": "ALL",
+        "allowHero": true
+      }
+    ],
+    "collectible": true,
+    "description": "ล้างสถานะ Burn ทั้งหมดจากเป้าหมายใดก็ได้ 1 ตัว",
+    "descriptionEn": "Remove all Burn from any one target.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-063",
+    "name": "เล็บน้ำแข็ง",
+    "nameEn": "Ice Talon",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 1,
+        "health": 0
+      }
+    ],
+    "collectible": false,
+    "description": "มอบ +1/+0 ให้ครีเชอร์ที่มี Wet บนตัวถาวร",
+    "descriptionEn": "Target Wet creature gets +1/+0 permanently.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "creatureTargetFilter": {
+      "requiredStatus": "wet"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-046",
+    "name": "มีดวารี",
+    "nameEn": "Water Blade",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "BLUE": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "wet",
+        "amount": 1
+      }
+    ],
+    "collectible": false,
+    "description": "มอบ Wet 1 ใส่เป้าหมาย",
+    "descriptionEn": "Give a target creature 1 Wet.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec13-frost-021",
+    "name": "มีดเหมันต์",
+    "nameEn": "Flying Frost Knife",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "collectible": false,
+    "keywords": [],
+    "description": "มอบ Freeze ใส่เป้าหมาย หาก Freeze อยู่แล้วสร้างความเสียหาย 1 แทน",
+    "targetRequirement": "ANY",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "KNIFE"
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-056",
+    "name": "ผสานร่ายรำสองสำนัก",
+    "nameEn": "Twin Academy Dance",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 2
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 2
+      }
+    ],
+    "description": "เพิ่มการ์ด มีดเหมันต์ 2 ใบขึ้นมือ\nเพิ่มการ์ด มีดวารี 2 ใบขึ้นมือ",
+    "descriptionEn": "Add two Flying Frost Knives and two Water Blades to your hand.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec13-frost-017",
+    "name": "ร่างน้ำจำแลง",
+    "nameEn": "Water Avatar",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "collectible": false,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "description": "Final Trigger : รับ Max Mana ฟ้า คืนตามผลของการ์ดที่เรียกมันมา",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "attack": 4,
+    "health": 1,
+    "finalTrigger": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 4
+      }
+    ],
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-058",
+    "name": "น้ำดื่มที่กลั้นแล้ว",
+    "nameEn": "Saved Water Draught",
+    "cost": 0,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "WATER_RATION_DRINK"
+      }
+    ],
+    "description": "ฟื้นฟู HP ให้ฮีโร่เรา X หน่วย. จำนวน X เท่ากับค่ามานาที่ใช้จ่ายเพื่อรับการ์ดใบนี้ โดยหาร 2 (สูงสุด 10 หน่วย/เศษปัดลง)",
+    "descriptionEn": "Heal your hero for the number of turns waited, up to 10.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-059",
+    "name": "ดาบคู่สองธาตุจากสองสำนัก",
+    "nameEn": "Twin Swords of the Two Schools",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SCHOOL_BLADE",
+        "mode": "DUAL"
+      }
+    ],
+    "description": "มอบความสามารถนี้ให้กับครีเชอร์ 1 ตัวบนสนามฝั่งเรา \nมอบ : \"เมื่อครีเชอร์นี้ สั่งโจมตี/Block และสร้างความเสียหายแก่ HP เป้าหมาย เป้าหมายติด Wet 2 Stack พร้อม Freeze 1 เทิร์น\"",
+    "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target 2 Wet and 1 turn of Freeze.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#86e7fb",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "aqua_shifter",
+    "name": "ผู้แปรสภาพวารี",
+    "nameEn": "Aqua Shifter",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "activatedAbility": {
+      "id": "aqua_swap",
+      "name": "สลับร่างวารี",
+      "description": "Twice per turn: pay 2 Blue mana to swap the attack and health of a friendly creature.",
+      "cost": {
+        "colored": {
+          "BLUE": 2
+        },
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": false,
+      "targetRequirement": "FRIENDLY_MINION",
+      "effects": [
+        {
+          "type": "SWAP_ATK_HP"
+        }
+      ]
+    },
+    "description": "เทิร์นละ 2 ครั้งจ่าย มานาสีฟ้า 2 หน่วย : สลับ ATK/HP ครีเชอร์ฝ่ายเรา 1 ตัว.",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg, #082f49 0%, #0369a1 55%, #22d3ee 100%)"
+    },
+    "cardSet": "STANDARD",
+    "descriptionEn": "Twice per turn: pay 2 Blue mana to swap the attack and health of a friendly creature.",
+    "retired": false
+  },
+  {
+    "id": "dec11-blue-043",
+    "name": "เต่ามานา",
+    "nameEn": "Mana Turtle",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 1
+      }
+    ],
+    "collectible": true,
+    "description": "ETB : รับ Max Mana ฟ้า 1 หน่วย",
+    "descriptionEn": "ETB: +1 maximum Blue mana.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 0,
+    "health": 5,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ex-blue-013",
+    "name": "ช่างเครืองทุ่นลอย",
+    "nameEn": "Buoywright Artificer",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [],
+    "collectible": true,
+    "description": "เทิร์นละ 1 ครั้งจ่าย มานาสีฟ้า 3 หน่วย : จั่วการ์ด 1 ใบ",
+    "art": {
+      "theme": "arcane",
+      "emblem": "spark",
+      "accentColor": "#60a5fa",
+      "bgGradient": "linear-gradient(145deg, #10182e, #154165 58%, #2976a4)"
+    },
+    "attack": 2,
+    "health": 7,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "ex-blue-art",
+      "name": "ค้นหาสัมภาระ",
+      "description": "Once per turn: pay 3 Blue mana to draw a card.",
+      "cost": {
+        "colored": {
+          "BLUE": 3
+        },
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "DRAW_CARDS",
+          "count": 1
+        }
+      ]
+    },
+    "descriptionEn": "Once per turn: pay 3 Blue mana to draw a card.",
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-047",
+    "name": "นักระบำมีดวารี",
+    "nameEn": "Skywater Dancer",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "description": "Tap (เทิร์นละ 1 ครั้ง) : รับการ์ด มีดวารี 3 ใบขึ้นมือ",
+    "descriptionEn": "Tap once per turn: add 3 Water Knives to hand.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 2,
+    "health": 7,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec11-blue-047-tap",
+      "name": "ระบำมีดวารี",
+      "description": "Tap once per turn: add 3 Water Knives to hand.",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "ADD_GENERATED_CARD_TO_HAND",
+          "cardId": "dec11-blue-046",
+          "count": 3
+        }
+      ]
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec13-frost-014",
+    "name": "นักระบำมีดเหมันต์",
+    "nameEn": "Frost Knife Dancer",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "collectible": true,
+    "keywords": [],
+    "description": "Tap (เทิร์นละ 1 ครั้ง) : รับการ์ด มีเหมันต์ 1 ใบขึ้นมือ",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "attack": 4,
+    "health": 3,
+    "activatedAbility": {
+      "id": "frost-dancer-knives",
+      "name": "รับมีดเหมันต์",
+      "description": "Tap once per turn: add 1 Frost Knife to hand.",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "ADD_GENERATED_CARD_TO_HAND",
+          "cardId": "dec13-frost-021",
+          "count": 1
+        }
+      ]
+    },
+    "cardSet": "STANDARD",
+    "baseArmor": 0,
+    "descriptionEn": "Tap once per turn: add 1 Frost Knife to hand."
+  },
+  {
+    "id": "gbr-v2-blue-070",
+    "nameEn": "Water School Apprentice",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TAKE_NAMED_CARDS",
+        "cardId": "dec11-blue-047",
+        "count": 1,
+        "fromDeck": true
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "ลูกศิษย์สำนักวารี",
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "attack": 1,
+    "health": 5,
+    "baseArmor": 0,
+    "description": "ETB : นำการ์ด นักระบำมีดวารี จากเด็คขึ้นมือ",
+    "descriptionEn": "ETB: take the Water Knife Dancer from your deck into hand."
+  },
+  {
+    "id": "ccr-blue-071",
+    "name": "ลูกศิษย์สำนักเหมันต์",
+    "nameEn": "Frost Academy Disciple",
+    "cost": 2,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TAKE_NAMED_CARDS",
+        "cardId": "dec13-frost-014",
+        "count": 1,
+        "fromDeck": true
+      }
+    ],
+    "description": "ETB : นำการ์ด นักระบำมีดเหมันต์ จากเด็คขึ้นมือ",
+    "descriptionEn": "ETB: Take one Frost Knife Dancer from your deck into your hand.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "attack": 1,
+    "health": 5,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-072",
+    "name": "ลูกศิษย์อาร์เคน",
+    "nameEn": "Arcane Disciple",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_MATCHING_DECK",
+        "count": 1,
+        "maxCost": 3,
+        "cardTypes": [
+          "INSTANT",
+          "SORCERY"
+        ]
+      }
+    ],
+    "description": "ETB : จั่วการ์ด Instant หรือ Sorcery ค่าร่าย 3 หรือต่ำกว่า 1 ใบ",
+    "descriptionEn": "ETB: Draw an Instant or Sorcery with cost 3 or less from your deck.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-073",
+    "name": "วารีปรับตัว",
+    "nameEn": "Adaptive Waterform",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เทิร์นละ 1 ครั้ง จ่ายมานาฟ้า 2 หน่วย : สลับ ATK/HP ของครีเชอร์ตัวนี้",
+    "descriptionEn": "Once per turn: pay 2 Blue mana to swap this creature’s Attack and current HP.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "activatedAbility": {
+      "id": "waterform-swap",
+      "name": "สลับพลังวารี",
+      "cost": {
+        "colored": {
+          "BLUE": 2
+        },
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SWAP_ATK_HP"
+        }
+      ],
+      "description": "จ่ายมานาฟ้า 2: สลับ ATK กับ HP ของตัวนี้"
+    },
+    "attack": 2,
+    "health": 5,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-074",
+    "name": "ปลาหมึกสุ่มโจมตี",
+    "nameEn": "Lurking Deep Octopus",
+    "cost": 6,
+    "rarity": "RARE",
+    "description": "Deep Dive : เลือกครีเชอร์ศัตรู 1 ตัว -0/-3 จนกว่าการ์ดนี้จะออกจากสถานะ Deep Dive\nหากครีเชอร์ตัวที่เลือกออกจากสนาม การ์ดนี้โผล่ขึ้นมาอัตโนมัติ",
+    "descriptionEn": "Deep Dive: give a chosen enemy −0/−3 while submerged. Surface if that creature leaves the board.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 2,
+    "health": 7,
+    "diveOptions": [
+      "DEEP"
+    ],
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-075",
+    "name": "อสูรกายใต้น้ำลึก",
+    "nameEn": "Deepwater Horror",
+    "cost": 8,
+    "rarity": "RARE",
+    "description": "Abyssal : เมื่อ ครีเชอร์ ตัวนี้โผล่ขึ้นจากสถานะ Abyssal บังคับให้มันโผล่ขึ้นมา จากนั้นลด -0/-3 ของมันลง และเลือกครีเชอร์อีกฝ่าย 1 ตัวเพื่อสร้างความเสียหาย 3 หน่วย",
+    "descriptionEn": "Abyssal: When it surfaces, it permanently loses three health and maximum health, then deal three damage to a chosen surfaced enemy.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#74dcf3",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "attack": 3,
+    "health": 9,
+    "diveOptions": [
+      "ABYSSAL"
+    ],
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-blue-064",
+    "name": "กรงเล็บน้ำแข็ง",
+    "nameEn": "Ice Claws",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 3,
+        "health": 0
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-063",
+        "count": 2
+      }
+    ],
+    "collectible": true,
+    "description": "มอบ +3/+0 ให้ครีเชอร์ฝ่ายเรา 1 ตัว จนจบเทิร์น และรับการ์ดเล็บน้ำแข็ง 2 ใบขึ้นมือ",
+    "descriptionEn": "Give a friendly creature +3/+0 this turn, and create two Ice Talons in your hand.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-082",
+    "name": "สะบัดน้ำแข็งแตก",
+    "nameEn": "Shatter the Ice",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "freeze",
+        "amount": "ALL"
+      },
+      {
+        "type": "DAMAGE",
+        "amount": 4
+      }
+    ],
+    "description": "ลบสถานะ Freeze จากครีเชอร์อีกฝ่าย 1 ตัว แล้วสร้างความเสียหาย 4 หน่วยให้มัน",
+    "descriptionEn": "Remove Freeze from an enemy creature, then deal it 4 damage.",
+    "keywords": [],
+    "rarity": "RARE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#6fd9fd",
+      "bgGradient": "linear-gradient(145deg,#141321,#174466)"
+    },
+    "creatureTargetFilter": {
+      "requiredStatus": "freeze"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-083",
+    "name": "ศรน้ำแข็ง",
+    "nameEn": "Ice Arrows",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RANDOM_ENEMY_CREATURE_DAMAGE",
+        "amount": 2,
+        "count": 2,
+        "requiredStatus": "freeze"
+      }
+    ],
+    "description": "สุ่มสร้างความเสียหาย 2 หน่วย ให้ครีเชอร์ฝ่ายตรงข้ามที่ติด Freeze 2 ตัว",
+    "descriptionEn": "Deal 2 damage to up to 2 different randomly chosen Frozen enemy creatures.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#73d4ed",
+      "bgGradient": "linear-gradient(145deg,#141321,#284965)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-084",
+    "name": "ฝนคมดาบ",
+    "nameEn": "Blade Rain",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "KNIFE_RAIN_BOTH"
+      }
+    ],
+    "description": "ทิ้งการ์ด มีดวารี ทั้งหมด สร้าง Wet 1 หน่วยต่อ 1 ใบ สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่งแบบสุ่ม\nทิ้งการ์ด มีดเหมันต์ ทั้งหมด สร้าง Freeze 1 หน่วยต่อ 1 ใบ สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่งแบบสุ่ม",
+    "descriptionEn": "Discard all Water and Ice Knives in hand. Each Water Knife gives a random creature 1 Wet; each Ice Knife gives a random creature Freeze. Either board may be hit.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-085",
+    "name": "กล่องปริศนาใต้ทะเลลึก",
+    "nameEn": "Deep-Sea Mystery Crate",
+    "cost": 4,
+    "rarity": "RARE",
+    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : รับทรัพยากรน้ำ 3 หน่วย\nSalvage (6/Center) : ผู้ที่เก็บกู้ได้ รับทรัพยากร 6 หน่วยแบบสุ่ม 1 สี",
+    "descriptionEn": "Gain three Water Drops, or Salvage (6/Center): winner gains six resources of one random color.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-017",
+    "name": "คัมภีย์อาร์เคนระดับต้น",
+    "nameEn": "Journeyman Arcane Codex",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 2
+      }
+    ],
+    "collectible": true,
+    "description": "เพิ่ม Max Mana สีฟ้า 2 หน่วย",
+    "descriptionEn": "Increase maximum blue mana by 2.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "gbr-v2-blue-087",
+    "nameEn": "Arcane Tower",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLUE_CAP",
+        "amount": 1
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "หอคัมภีย์อาร์เคน",
+    "type": "FIELD",
+    "rarity": "RARE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "description": "การ์ดนี้กักเก็บมานาสีฟ้าได้ 10 หน่วย\nETB : ปลดขีดจำกัด Max Mana สีฟ้า 1 หน่วย\nTap : จ่ายมานาสีฟ้า X หน่วย การ์ดนี้กักเก็บมานาสำรองไว้\nเมื่ออยู่ในเทิร์นฝ่ายตรงข้าม สามารถใช้มานาบนตัวการ์ดใบนี้ในการร่ายเวทย์มนต์ Instant ได้",
+    "descriptionEn": "ETB: raise the Blue mana limit by 1. Tap and pay X Blue mana to store up to 10. Spend reserve on Instants during the opponent turn.",
+    "activatedAbility": {
+      "id": "gbr-blue-tower",
+      "name": "กักเก็บมานา",
+      "description": "ETB: raise the Blue mana limit by 1. Tap and pay X Blue mana to store up to 10. Spend reserve on Instants during the opponent turn.",
+      "cost": {
+        "colored": {},
+        "generic": 0,
+        "hasX": true,
+        "xColor": "BLUE",
+        "minX": 1,
+        "maxX": 10
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GBR_BLUE",
+          "mode": "TOWER_STORE"
+        }
+      ]
+    },
+    "fieldBiome": "OCEAN"
+  },
+  {
+    "id": "ccr-blue-088",
+    "name": "ลูกเล่นพลังอาร์เคน",
+    "nameEn": "Arcane Mana Sleight",
+    "cost": 5,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BATCH_NINE_HAND",
+        "mode": "BLUE_REPRICE"
+      }
+    ],
+    "description": "เลือกการ์ดค่าร่ายสีฟ้าล้วน 1 ใบ มันมีค่ารายลดลง 3 หน่วยถาวร\nและ สุ่มการ์ดหนึ่งใบบนมือ เพิ่มค่าร่ายฟ้า 3 หน่วยให้มันแทน",
+    "descriptionEn": "Reduce one chosen mono-blue card’s blue cost by 3 permanently. Then add 3 blue cost to a random other card in hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#80d5ff",
+      "bgGradient": "linear-gradient(145deg,#80d5ff,#161326)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-089",
+    "name": "ลูกแก้วอาร์คเคนถ้ำทะเลลึก",
+    "nameEn": "Arcane Cavern Orb",
+    "cost": 6,
+    "rarity": "RARE",
+    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : เทิร์นถัดไปรับ Mana ฟ้า 3 หน่วย เฉพาะเทิร์นนั้น\nSalvage (6/Center) : ผู้ที่กู้ได้รับ Mana ฟ้า 8 หน่วย ทันทีเฉพาะเทิร์นนี้",
+    "descriptionEn": "At your next turn start gain three temporary Blue mana, or Salvage (6/Center): winner gains eight temporary Blue mana.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-027",
+    "name": "ฝนย้อนกลับ",
+    "nameEn": "Reverse Rain",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "REVERSE_RAIN_TICK"
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 3,
+        "repeatOnOwnerTurns": true,
+        "effects": [
+          {
+            "type": "REVERSE_RAIN_TICK"
+          }
+        ]
+      }
+    ],
+    "collectible": true,
+    "description": "มีผลทันที และนาน 3 เทิร์น \nเมื่อเริ่มเทิร์นฝ่ายเรา Wet บนครีเชอร์บนสนามฝั่งเราทุกตัวลดลง 1 หน่วย\nลดค่าร่ายการ์ดสีฟ้าบนมือลง 1 หน่วย จนจเทิร์น",
+    "descriptionEn": "Immediately and for three of your turns: remove one Wet from each friendly creature and discount Blue cards in hand by 1 for that turn.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "glo-dr-03",
+    "name": "หอจดหมายเหตุใต้คลื่น",
+    "nameEn": "Sunken Archive",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "description": "จั่วการ์ด 3 ใบ แล้วเลือกทิ้ง 1 ใบจากมือ.",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "frost",
+      "accentColor": "#5ecbee",
+      "bgGradient": "linear-gradient(145deg, #5ecbee, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_THEN_CHOOSE_HAND_CARD",
+        "count": 3,
+        "destination": "DISCARD"
+      }
+    ],
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec13-frost-009",
+    "name": "สมดุลแห่งพลัง",
+    "nameEn": "Balance of Power",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "collectible": true,
+    "keywords": [],
+    "description": "นำการ์ดที่มีคีย์เวิร์คComboจากเด็คขึ้นมือสูงสุด 2 ใบ",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "SEARCH_COMBO",
+        "count": 2
+      }
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-052",
+    "name": "หอสมุดใต้ทะเล",
+    "nameEn": "Undersea Library",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_ONE_PER_CARD_TYPE",
+        "cardTypes": [
+          "CREATURE",
+          "INSTANT",
+          "SORCERY"
+        ]
+      }
+    ],
+    "collectible": true,
+    "description": "จั่วการ์ดครีเชอร์ 1 ใบ การ์ดเวทย์ Instant และ Sorcery อย่างละ 1 ใบ",
+    "descriptionEn": "Draw the first creature, Instant and Sorcery found in your deck, one of each.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-094",
+    "name": "ขวดปริศนาที่ลอยมากับน้ำ",
+    "nameEn": "Bottle Adrift",
+    "cost": 3,
+    "rarity": "RARE",
+    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : จั่วการ์ด 1 ใบ\nSalvage (6/Flank) : ผู้ที่เก็บกู้ได้ จั่วการ์ด 2 ใบ และหากมี Salvage อยู่บนช่องอื่นในสนามเรา ลดคอสการเก็บกู้ลง 1 หน่วย",
+    "descriptionEn": "Draw one, or Salvage (6/Flank): winner draws two and reduces other chests on their side by one.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-095",
+    "name": "มวลพลังย้อนคืน",
+    "nameEn": "Returning Tide of Blades",
+    "cost": 3,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RETURN_NAMED_GRAVE_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 3
+      },
+      {
+        "type": "RETURN_NAMED_GRAVE_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 3
+      }
+    ],
+    "description": "นำการ์ด มีดวารี และ มีดเหมันต์ อย่างละ 3 ใบ จากสุสาน กลับขึ้นมือเรา",
+    "descriptionEn": "Return up to three Water Blades and three Flying Frost Knives from your graveyard to your hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-096",
+    "name": "ดาบวารียักษ์",
+    "nameEn": "Great Water Blade",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREAT_BLADE_FUEL",
+        "mode": "WATER"
+      }
+    ],
+    "description": "นำการ์ด มีดวารี บนมือลงสุสาน 6 ใบ สร้าง Wet 2 หน่วยแก่ครีเชอร์บนสนามฝั่งศัตรูทุกตัว\nCombo : รวมการ์ดนี้กับ ดาบเหมันต์ยักษ์",
+    "descriptionEn": "Send 6 Water Blades from your hand to the graveyard. Give all enemy creatures Wet 2. Combo: merges with Great Frost Blade.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-097",
+    "name": "ดาบเหมันต์ยักษ์",
+    "nameEn": "Great Frost Blade",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREAT_BLADE_FUEL",
+        "mode": "FROST"
+      }
+    ],
+    "description": "นำการ์ด มีดเหมันต์ บนมือลงสุสาน 6 ใบ สร้าง Freeze แก่ครีเชอร์บนสนามฝั่งศัตรูทุกตัว\nCombo : รวมการ์ดนี้กับ ดาบวารียักษ์",
+    "descriptionEn": "Send 6 Flying Frost Knives from your hand to the graveyard. Give all enemy creatures Freeze 1. Combo: merges with Great Water Blade.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-098",
+    "name": "ตะข้อเกี่ยวลงน้ำ",
+    "nameEn": "Undertow Hook",
+    "cost": 4,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MOVE_CREATURE_ADJACENT",
+        "armor": 0,
+        "anyEmptySlot": true
+      },
+      {
+        "type": "REDUCE_TARGET_HEALTH",
+        "amount": 2
+      },
+      {
+        "type": "TRIGGER_WET_FREEZE_TARGET",
+        "requireBoth": true
+      }
+    ],
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว (ยกเว้นระดับ Legendary) ย้ายมันไปช่องว่างที่เลือกได้. พร้อม -0/-2 ให้มัน ไม่เปิดใช้งาน ETB\nหากโดน Freeze และ Wet อยู่ ให้กระตุ้นการทำงานของมันด้วยหลังย้ายเสร็จ",
+    "descriptionEn": "Move a non-Legendary enemy creature to an empty slot on its side and give it −0/−2 permanently. If it has both Wet and Freeze, trigger both after moving.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "creatureTargetFilter": {
+      "notLegendary": true
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-011",
+    "name": "เขตกระแสลมหนาว",
+    "nameEn": "Cold Wind Boundary",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLUE": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GBR_BLUE",
+        "mode": "GROUND_ENEMY"
+      }
+    ],
+    "collectible": true,
+    "description": "เอา Flying ออกจากครีเชอร์อีกฝ่ายทุกตัว จนถึงเทิร์นถัดไปของเรา",
+    "descriptionEn": "Remove Flying from all enemy creatures until your next turn begins.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "gbr-v2-blue-100",
+    "nameEn": "Storm of Frost Knives",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [
+      "COMBO"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GBR_BLUE",
+        "mode": "ICE_VOLLEY"
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "พายุคมมีดเหมันต์",
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "description": "สุ่มครีเชอร์ศัตรู 6 ครั้ง : มอบ Freeze ให้มัน หากมันมี Freeze อยู่แล้วให้เปลี่ยนเป็นทำความเสียหาย 1 แทน\nCombo : รวมการ์ดนี้กับ พายุคมมีดวารี",
+    "descriptionEn": "Choose random enemies six times: Freeze, or deal 1 damage if already Frozen. Combo with Storm of Water Knives."
+  },
+  {
+    "id": "gbr-v2-blue-101",
+    "nameEn": "Storm of Water Knives",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [
+      "COMBO"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GBR_BLUE",
+        "mode": "WATER_VOLLEY"
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "พายุคมมีดวารี",
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "description": "สุ่มครีเชอร์ศัตรู 6 ครั้ง : มอบ Wet 1 หน่วย\nCombo : รวมการ์ดนี้กับ พายุคมมีดเหมันต์",
+    "descriptionEn": "Give a random enemy 1 Wet six times. Combo with Storm of Frost Knives."
+  },
+  {
+    "id": "gbr-v2-blue-102",
+    "nameEn": "Frostwater Knife Tempest",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GBR_BLUE",
+        "mode": "MIX_VOLLEY"
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "พายุคมมีดวารีและเหมันต์",
+    "type": "INSTANT",
+    "rarity": "RARE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": false,
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "description": "สุ่มครีเชอร์ศัตรู 12 ครั้ง : สุ่มมอบ Wet 1 หน่วย หรือ Freeze ให้ \nหากสุ่มได้ Freeze และมันมี Freeze อยู่แล้วให้เปลี่ยนเป็นทำความเสียหาย 1 แทน",
+    "descriptionEn": "Choose random enemies 12 times, applying randomly 1 Wet or Freeze; a Freeze roll on an already Frozen target deals 1 damage instead."
+  },
+  {
+    "id": "ccr-blue-103",
+    "name": "ดาบยักษ์วารีและเหมันต์คู่จากฟากฟ้า",
+    "nameEn": "Twin Skyfall Greatblades",
+    "cost": 8,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GREAT_BLADE_FUEL",
+        "mode": "BOTH"
+      }
+    ],
+    "description": "นำการ์ด มีดวารี และ มีดเหมันต์ บนมืออย่างละ 6 ใบ ลงสุสาน\nสร้าง Wet 2 หน่วย แก่ครีเชอร์บนสนามฝั่งศัตรูทุกตัวพร้อม Freeze หากมันโดน Freeze อยู่แล้ว สร้างความเสียหาย 2 แต้มแทน",
+    "descriptionEn": "Send 6 of each blade from your hand to the graveyard. Give all enemy creatures Wet 2 and Freeze 1; already-frozen targets take 2 damage instead of gaining Freeze.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec12-blue-016",
+    "name": "ปรมาจารย์มีดวารี",
+    "nameEn": "Water Knife Grandmaster",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "Tap เลือกใช้ความสามารถ 1 อย่าง\n1.รับการ์ด มีดวารี 4 ใบ\n2.ร่ายการ์ด มีดวารี บนมือสูงสุด 4 ใบ",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
+    },
+    "attack": 4,
+    "health": 11,
+    "cardSet": "STANDARD",
+    "baseArmor": 0,
+    "descriptionEn": "Tap: choose create 4 Water Knives or cast up to 4 from hand without paying mana.",
+    "activatedAbility": {
+      "id": "gbr-blue-water-master",
+      "name": "ปรมาจารย์วารี",
+      "description": "Tap: choose create 4 Water Knives or cast up to 4 from hand without paying mana.",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec13-frost-020",
+    "name": "ปรมาจารย์มีดเหมันต์",
+    "nameEn": "Frostwater Knife Master",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "collectible": true,
+    "keywords": [],
+    "description": "Tap เลือกใช้ความสามารถ 1 อย่าง\n1.รับการ์ด มีดเหมันต์ 2 ใบ\n2.ร่ายการ์ด มีมีดเหมันต์ บนมือสูงสุด 2 ใบ",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "attack": 8,
+    "health": 3,
+    "descriptionEn": "Tap: Create two Frost Knives or cast up to two Frost Knives from your hand for free.",
+    "activatedAbility": {
+      "id": "frost-master-tap",
+      "name": "Frost Knife Mastery",
+      "description": "รับหรือร่ายมีดเหมันต์",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    },
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-112",
+    "name": "ปราชญ์คลื่นอาร์เคน",
+    "nameEn": "Arcane Wave Sage",
+    "cost": 8,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SWAP_TWO_HEALTH"
+      }
+    ],
+    "description": "ETB : เลือกครีเชอร์ 1 ตัวฝั่งใดก็ได้ และเลือกอีก 1 ตัวฝั่งใดก็ได้ นำ HP ครีเชอร์ของทั้งสองสลับกัน\n(ไม่สามารถเลือกครีเชอร์ระดับ Legendary ได้)",
+    "descriptionEn": "ETB: Choose two non-Legendary creatures from either side and swap their current HP.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#80d5ff",
+      "bgGradient": "linear-gradient(145deg,#80d5ff,#161326)"
+    },
+    "attack": 4,
+    "health": 11,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-113",
+    "name": "เรือบรรทุกสินค้าจากแดนไกล",
+    "nameEn": "Far-Seas Cargo Ship",
+    "cost": 8,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Tap (เทิร์นละครั้ง) : รับทรัพยากรสีอื่นแบบสุ่ม 3 หน่วย 1 สี",
+    "descriptionEn": "Tap, once per turn: Gain 3 resources of one randomly chosen non-Blue color.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#73d4ed",
+      "bgGradient": "linear-gradient(145deg,#141321,#284965)"
+    },
+    "attack": 2,
+    "health": 15,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "far-seas-cargo",
+      "name": "ขนถ่ายสินค้า",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "RANDOM_GRAVE_RESOURCE",
+          "colors": [
+            "YELLOW",
+            "WHITE",
+            "BLACK",
+            "RED",
+            "GREEN",
+            "GRAY"
+          ],
+          "amount": 3
+        }
+      ],
+      "description": "รับทรัพยากรสีอื่นแบบสุ่ม 3 หน่วย"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-114",
+    "name": "นักดำน้ำเหล็กหนัก",
+    "nameEn": "Heavy Iron Diver",
+    "cost": 8,
+    "rarity": "EPIC",
+    "description": "เมื่อการ์ดนี้ถูกสั่ง Tap ด้วยคีย์เวิร์ค \"Salvage\" ลดการเก็บกู้ 4 หน่วยทันที\nDeep Dive : เมื่อโผล่ขึ้นมาครั้งถัดไป มีโอกาส 10% ได้รับการ์ดประเภท Salvage สุ่มแรร์ Rare / Common1 ใบ\nAbyssal : เมื่อโผล่ขึ้นมาครั้งถัดไป มีโอกาส 5% ที่ได้รับการ์ดInstant หรือ Sorcery แรร์ Epic 2 ใบ และมีโอกาส 95% ที่จะไม่ได้รับอะไรเลย อีกทั่งมีโอกาส 80% ที่ครีเชอร์นี้จะถูกทำลาย และ อีก 20% จะไม่ถูกทำลาย",
+    "descriptionEn": "Salvage: reduces by four immediately if it survives entry. Deep Dive surfacing: 10% gain a Salvage card. Abyssal surfacing: 5% gain two Epic spells and 80% risk of death.",
+    "effects": [],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "attack": 3,
+    "health": 13,
+    "diveOptions": [
+      "DEEP",
+      "ABYSSAL"
+    ],
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "ccr-blue-115",
+    "name": "ปลาบินยักษ์ก้นสมุทร",
+    "nameEn": "Giant Abyssal Flying Fish",
+    "cost": 8,
+    "rarity": "EPIC",
+    "description": "ETB : ลงมาอยู่ในสภาพ Abyssal\nAbyssal : ในช่วงต่อสู้สามารถสั่ง Block ครีเชอร์ที่มี Flying ได้ หลังจาก Block เสร็จการ์ดนี้โผล่ขึ้นมาบนสนามทันที",
+    "descriptionEn": "ETB: Enter Abyssal. It may block Flying attackers while submerged, then surfaces after blocking.",
+    "effects": [
+      {
+        "type": "BATCH_SEVENTEEN",
+        "mode": "FISH_ABYSSAL"
+      }
+    ],
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#74dcf3",
+      "bgGradient": "linear-gradient(145deg,#102333,#24182e)"
+    },
+    "attack": 2,
+    "health": 15,
+    "diveOptions": [
+      "ABYSSAL"
+    ],
+    "cardSet": "STANDARD",
+    "baseArmor": 0
+  },
+  {
+    "id": "dec11-blue-060",
+    "name": "สโนบอล",
+    "nameEn": "Snowball",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cost": 20,
+    "manaCost": {
+      "colored": {
+        "BLUE": 20
+      },
+      "generic": 0
+    },
+    "attack": 4,
+    "health": 12,
+    "baseArmor": 0,
+    "keywords": [
+      "HASTE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Haste / ค่าร่ายลดลง 1 หน่วย ต่อจำนวนครีเชอร์ฝั่งใดก็ตามที่ได้รับ Freeze (นับซ้ำได้)",
+    "descriptionEn": "Costs 1 less Blue mana for each time a creature on either side was Frozen this match, including repeated applications.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "collectible": true,
+    "historyBlueDiscount": "CREATURE_FREEZE_APPLICATIONS",
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-122",
+    "name": "ดาบน้ำแข็ง",
+    "nameEn": "Icebound Blade",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "freeze",
+        "amount": 1
+      },
+      {
+        "type": "BUFF_MINION",
+        "attack": 4,
+        "health": 4
+      }
+    ],
+    "description": "มอบ Freeze ให้ครีเชอร์ฝ่ายเรา 1 ตัว พร้อมมอบ +4/+4 ให้มันถาวร",
+    "descriptionEn": "Give a friendly creature 1 Freeze and +4/+4 permanently.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-058",
+    "name": "จู่โจมครึ่งมวลร่าง",
+    "nameEn": "Half-Body Assault",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [],
+    "collectible": true,
+    "description": "เลือกครีเชอร์บนสนามฝั่งเรา 1 ตัว นำ HP ครึ่งหนึ่ง (ปัดเศษลง) ของมันสร้างความเสียหายแก่ครีเชอร์ฝ่ายศัตรู 1 ตัว",
+    "descriptionEn": "Choose a friendly creature and an enemy creature. Deal damage to the enemy equal to half the friendly creature’s current HP, rounded down.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "opposingPair": {},
+      "damageEnemyFromHalfFriendlyHp": true
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-124",
+    "name": "ยกคลื่นสร้างมีดวารี",
+    "nameEn": "Tide of Water Knives",
+    "cost": 10,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 10
+      },
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {},
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 1
+        }
+      }
+    ],
+    "description": "เพิ่มการ์ด มีดวารี บนมือ 10 ใบ ครีเชอร์ทุกตัวบนสนามทั้งสองฝั่งได้รับความเสียหาย 1 หน่วย",
+    "descriptionEn": "Add ten Water Blades. Deal 1 damage to all creatures. Combo: Frost Rends.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-125",
+    "name": "ยกคลื่นสร้างมีดเหมันต์",
+    "nameEn": "Tide of Frost Knives",
+    "cost": 10,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 5
+      },
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {},
+        "action": {
+          "kind": "DAMAGE",
+          "amount": 1
+        }
+      }
+    ],
+    "description": "เพิ่มการ์ด มีดเหมันต์ บนมือ 5 ใบ ครีเชอร์ทุกตัวบนสนามทั้งสองฝั่งได้รับความเสียหาย 1 หน่วย",
+    "descriptionEn": "Add five Flying Frost Knives. Deal 1 damage to all creatures. Combo: Water Rends.",
+    "keywords": [
+      "COMBO"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-126",
+    "name": "กล่องสินค้าเรือลอยน้ำ",
+    "nameEn": "Drifting Cargo Crate",
+    "cost": 6,
+    "rarity": "EPIC",
+    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : รับทรัพยากรแบบสุ่ม 3 หน่วย 1 สี\nSalvage (5/Center) : ผู้ที่กู้ได้รับ รับทรัพยากรแบบสุ่ม 3 หน่วย 2 สี\nSalvage (10/Center) : ผู้ที่กู้ได้รับ รับทรัพยากรแบบสุ่ม 3 หน่วย 3 สี\nคืนกล่อง (ใช้ได้ครั้งเดียวต่อเกม) : ตัวเลือกนี้เปิดใช้งานได้เมื่อมี ครีเชอร์ที่ชื่อว่า \"เรือบรรทุกสินค้าจากแดนไกล\" บนสนามฝั่งเรา ค่าร่ายการ์ดนี้เป็น 0 และได้รับทรัพยากรแบบสุ่ม 2 หน่วย ทุกสี",
+    "descriptionEn": "Gain three resources in one random color; Salvage (5 or 10/Center) gives three in two or three colors. Your Cargo Ship offers a free return for two resources of each color.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-018",
+    "name": "คัมภีย์อาร์เคนปรามจารย์",
+    "nameEn": "Grandmaster Arcane Codex",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLUE": 7
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 3
+      }
+    ],
+    "collectible": true,
+    "description": "เพิ่ม Max Mana สีฟ้า 3 หน่วย",
+    "descriptionEn": "Increase maximum blue mana by 3.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-128",
+    "name": "ขโมยคัมภีย์อาร์เคน",
+    "nameEn": "Steal the Arcane Tome",
+    "cost": 7,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 7
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "BLUE",
+        "amount": 4
+      },
+      {
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "ccr-blue-141",
+        "count": 1
+      }
+    ],
+    "description": "เพิ่ม Max Mana สีฟ้า 4 หน่วย. สับการ์ด นักเรียนอาร์เคนเกรด F ลงในเด็ค 1 ใบ",
+    "descriptionEn": "Gain 4 maximum Blue mana, then shuffle one F-Grade Arcane Student into your deck.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "gbr-v2-blue-129",
+    "nameEn": "Water School Knife Manual",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 3
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 4
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "คัมภีย์วิชามีดวารี จากสำนักวารี",
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "description": "จั่วการ์ด 3 ใบ รับมีดวารี 4 ใบขึ้นมือ",
+    "descriptionEn": "Draw 3 cards and add 4 Water Knives to hand."
+  },
+  {
+    "id": "gbr-v2-blue-130",
+    "nameEn": "Frost School Knife Manual",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 3
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 2
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "คัมภีย์วิชามีดเหมันต์ จากสำนักเหมันต์",
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "description": "จั่วการ์ด 3 ใบ รับมีดเหมนัต์ 2 ใบขึ้นมือ",
+    "descriptionEn": "Draw 3 cards and add 2 Frost Knives to hand."
+  },
+  {
+    "id": "ccr-blue-131",
+    "name": "คัมภีย์วิชาลับในตำนานของ ซิงหลิง",
+    "nameEn": "Xingling’s Legendary Secret Manual",
+    "cost": 12,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "จั่วการ์ด 4 ใบ \n- เพิ่มการ์ด มีดวารี 2 ใบ ลงในเด็ค ต่อครีเชอร์ 1 ตัวที่จั่วได้ด้วยวิธีนี้\n- เพิ่มการ์ด มีดเหมันต์ 1 ใบ ลงในเด็ค ต่อการ์ดที่ไม่ใช่ครีเชอร์ 1 ตัวที่จั่วได้ด้วยวิธีนี้",
+    "descriptionEn": "Draw 4. For each creature drawn shuffle 2 Water Knives into your deck; for each other card shuffle 1 Frost Knife.",
+    "effects": [
+      {
+        "type": "FROST_WAVE",
+        "action": "SECRET_MANUAL"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-132",
+    "name": "วารีฉีกกระชาก",
+    "nameEn": "Water Rends",
+    "cost": 6,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำการ์ด มีดวารี จากสุสานออกสูงสุด 7 ใบ. มอบ Wet 2 หน่วย ใส่ครีเชอร์อีกฝ่าย X ครั้ง (จำนวนครั้งตาม การ์ด มีดวารี ที่นำออกด้วยวิธีนี้)\nCombo : รวมการ์ดนี้กับ เหมันต์ฉีกกระชาก",
+    "descriptionEn": "Exile up to seven Water Knives from your graveyard. Each applies Wet 2 to a random enemy creature. Combo: Tide of Frost Knives.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "REND_WATER"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [
+      "COMBO"
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-133",
+    "name": "เหมันต์ฉีกกระชาก",
+    "nameEn": "Frost Rends",
+    "cost": 6,
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "นำการ์ด มีดเหมันต์ จากสุสานออกสูงสุด 7 ใบ. มอบ Freeze ใส่ครีเชอร์อีกฝ่ายไม่ซ้ำกัน X ครั้ง (จำนวนครั้งตาม การ์ด มีดเหมันต์ ที่นำออกด้วยวิธีนี้)\nCombo : รวมการ์ดนี้กับ เหมันต์ฉีกกระชาก",
+    "descriptionEn": "Exile up to seven Frost Knives from your graveyard. Each applies Freeze 1 to a different random enemy creature. Combo: Tide of Water Knives.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "REND_FROST"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [
+      "COMBO"
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-054",
+    "name": "คุกน้ำแข็ง",
+    "nameEn": "Ice Prison",
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "colors": [
+      "BLUE"
+    ],
+    "color": "BLUE",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "LOCK_CENTER_SLOTS",
+        "upcomingTurns": 2,
+        "freezeOccupants": true
+      }
+    ],
+    "collectible": true,
+    "description": "ห้ามวางหรือย้ายครีเชอร์เข้าช่อง Center ทั้งสองฝั่งตั้งแต่ตอนนี้จนจบ 2 เทิร์นถัดไป ครีเชอร์ที่อยู่ช่องนั้นอยู่ต่อได้ในสภาพ ติด Freeze จนกว่าจะหมดผลของการ์ดนี้",
+    "descriptionEn": "Neither player can place or move a creature into their Center slot for the next two turns. Current occupants remain frozen for the full duration.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-135",
+    "name": "พายุฝน",
+    "nameEn": "Rainstorm",
+    "cost": 6,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "RAINSTORM_TICK"
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 6,
+        "effects": [
+          {
+            "type": "RAINSTORM_TICK"
+          }
+        ]
+      }
+    ],
+    "description": "มีผลทันที และ นาน 3 เทิร์นของแต่ละฝั่ง\nครีเชอร์บนสนามทุกตัวทั้งสองฝั่งได้รับ Wet 1 หน่วย เมื่อเริ่มเทิร์นของทั้งสองฝั่ง\nและลบสถานะ Burn ออกจากครีเชอร์ทุกตัวและทุกครั้งเมื่อเริ่มเทิร์นด้วย",
+    "descriptionEn": "Give every creature 1 Wet and clear Burn now. Repeat on the next three turn starts of each player.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "arcane",
+      "emblem": "wave",
+      "accentColor": "#81d9ed",
+      "bgGradient": "linear-gradient(145deg,#102643,#1d5980)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-136",
+    "name": "ลายแทงสมบัติใต้มหาสมุทร",
+    "nameEn": "Chart of the Sunken Treasury",
+    "cost": 10,
+    "rarity": "EPIC",
+    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : รับการ์ด Common มานาฟ้าล้วน 1 ใบ\nSalvage (5/Center) : ผู้ที่กู้ได้รับ รับการ์ด Common / Rare มานาฟ้าล้วนอย่างละ 1 ใบ\nSalvage (10/Center) : ผู้ที่กู้ได้รับ  Common / Rare / Epic มานาฟ้าล้วนอย่างละ 2 ใบ มีโอกาส 50% ที่ฝั่งที่เก็บกู้สำเร็จ จะได้รับความเสียหายทะลุเกราะ 6 หน่วย",
+    "descriptionEn": "Gain one mono-Blue Common. Salvage (5/Center): one mono-Blue Common and Rare. Salvage (10): two of each Common, Rare and Epic, with a 50% chance of six piercing damage.",
+    "effects": [
+      {
+        "type": "SALVAGE_NOW"
+      }
+    ],
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#58d9ec",
+      "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
+    },
+    "salvageSpell": true,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-067",
+    "name": "หน่วยเหมัตย์ไล่ละอองเพลิง",
+    "nameEn": "Winter Fire Brigade",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLUE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-066",
+        "count": 4
+      }
+    ],
+    "collectible": true,
+    "description": "เพิ่มการ์ดซัดน้ำไล่ละอองเพลิง 4 ใบขึ้นมือ",
+    "descriptionEn": "Create four Wash Away Embers in your hand.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-138",
+    "name": "โรงเรียนอาร์เคน",
+    "nameEn": "Arcane College",
+    "cost": 5,
+    "rarity": "EPIC",
+    "type": "FIELD",
+    "description": "ETB : ปลดขีดจำกัด Max Mana สีฟ้า 3 หน่วย\nTap (ใช้มานาฟ้า 4 หน่วย) เลือก 1 อย่าง\n1.จั่วการ์ด 1 ใบ\n2.ปลดขีดจำกัด Max Mana สีฟ้า 1 หน่วย",
+    "descriptionEn": "ETB: Raise your Blue mana limit by 3. Tap (pay 4 Blue): Draw one card or raise the Blue limit by 1.",
+    "effects": [
+      {
+        "type": "BLUE_CAP",
+        "amount": 3
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "activatedAbility": {
+      "id": "arcane-college",
+      "name": "Tap: วิชาอาร์เคน",
+      "description": "เลือกจั่ว หรือเพิ่มเพดานมานาฟ้า",
+      "cost": {
+        "colored": {
+          "BLUE": 4
+        },
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    },
+    "fieldBiome": "OCEAN",
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-139",
+    "name": "ยกคลื่นสร้างวารีผสานเหมันต์",
+    "nameEn": "Tide of Water and Frost",
+    "cost": 18,
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "เพิ่มการ์ด มีดวารี บนมือ 12 ใบ เพิ่มการ์ด มีดเหมันต์ บนมือ 6 ใบ\nหลังจากนั้นร่ายทั้งสองแบบ ที่อยู่บนมือทั้งหมด",
+    "descriptionEn": "Add 12 Water Knives and six Frost Knives. Cast both kinds from your hand at random legal enemies for free.",
+    "effects": [
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec11-blue-046",
+        "count": 12
+      },
+      {
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-frost-021",
+        "count": 6
+      },
+      {
+        "type": "FROST_WAVE",
+        "action": "RAIN"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 18
+      },
+      "generic": 0
+    },
+    "collectible": false,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-140",
+    "name": "ประสานวารีเหมันต์ฉีกกระชาก",
+    "nameEn": "Twin Rending Deluge",
+    "cost": 10,
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "นำการ์ด มีดวารี และ มีดเหมันต์ จากสุสานแบบใดก็ได้ ผลรวม 14 ใบ\nสุ่มสร้างมอบ Wet +1 หรือ Freeze 1 หน่วย หากติด Freeze อยู่แล้วมอบ Wet +1 แทน สุ่มครีเชอร์ฝ่ายตรงข้ามทุกตัว จำนวน 14 ครั้ง",
+    "descriptionEn": "Exile 14 Water or Frost Knives from your graveyard, then 14 times apply random 1 Wet or Freeze to random enemy creatures. A Frozen target receives Wet instead.",
+    "effects": [
+      {
+        "type": "REFRESH_CHOICE",
+        "mode": "REND_TWIN"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {
+        "BLUE": 10
+      },
+      "generic": 0
+    },
+    "collectible": false,
+    "keywords": [],
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#71d9ee",
+      "bgGradient": "linear-gradient(145deg,#142132,#22162e)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "ccr-blue-141",
+    "name": "นักเรียนอาร์เคนเกรด F",
+    "nameEn": "F-Grade Arcane Student",
+    "cost": 0,
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อจั่วได้การ์ดนี้ ทำลาย Max Mana สีฟ้า 8 หน่วย ทันที และลงการ์ดใบนี้บนสนามหากทำได้ / หากทำไม่ได้ให้ทิ้งลงสุสาน",
+    "descriptionEn": "When drawn, lose 8 maximum Blue mana. Play this immediately, or send it to the graveyard if there is no open slot.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#6eddf8",
+      "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
+    },
+    "autoCastOnDraw": true,
+    "attack": 0,
+    "health": 1,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-042",
+    "name": "เมธิดาคลืนหิมะ",
+    "nameEn": "Merida of the Snow Tide",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLUE": 8
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GBR_BLUE",
+        "mode": "FREEZE_FIELD"
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 4,
+        "effects": [
+          {
+            "type": "GBR_BLUE",
+            "mode": "FREEZE_FIELD"
+          }
+        ]
+      }
+    ],
+    "collectible": true,
+    "description": "ETB : มีผลทันทีและนาน 2 เทิร์น ของทั้งสองฝ่าย. ครีเชอร์บนสนามทุกตัวของทั้งสองฝั่ง ติด Freeze จนกว่าความสามารถนี้จะหมดลง",
+    "descriptionEn": "ETB: immediately Freeze all creatures on both boards, and maintain the effect for two turns of each side.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 5,
+    "health": 9,
+    "baseArmor": 0,
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-035",
+    "name": "มหาจอมเวทอาร์เคน",
+    "nameEn": "Grand Arcane Archmage",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "description": "การ์ดใบนี้กักเก็บมานาได้ในตอนกลางคืน (สูงสุด 100 หน่วย)\nใช้ความสามารถไม่ต้อง Tap เทิร์นละครั้ง\nตอนเช้า (จ่ายมานาที่กักเก็บไว้) : รีเฟซมานาสีฟ้า 12 หน่วย เฉพาะเทิร์นนี้เท่านั้น (ใช้ความสามารถไม่ได้หากมีมานาที่กักเก็บไม่เพียงพอ)\nตอนกลางคืน : กักเก็บมานาลงบนการ์ดใบนี้ 18 หน่วย",
+    "descriptionEn": "Once per turn, no Tap: at night store 18 mana (max 100); by day spend 12 stored to refresh up to 12 Blue mana this turn.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 6,
+    "health": 17,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec11-blue-035-tap",
+      "name": "มานาอาร์เคน",
+      "description": "Once per turn, no Tap: at night store 18 mana (max 100); by day spend 12 stored to refresh up to 12 Blue mana this turn.",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "ARCANE_ARCHMAGE_TIDE"
+        }
+      ]
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-038",
+    "name": "เลวีอาธานแห่งท้องทะเล",
+    "nameEn": "Leviathan of the Seas",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "keywords": [
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "collectible": true,
+    "description": "Tap (จ่ายมานาฟ้า 8 หน่วย) : เลือกรับการ์ดเลวีอาธาน 1 ใน 4 แบบ ขึ้นมือ 1 ใบ\n\nDeep Dive : เมื่ออยู่ในสถานะ Deep Dive และทำการ Tap ครั้งต่อไปเพื่อใช้ความสามารถ จะจ่ายมานาฟ้า 4 หน่วยแทน และเลือกรับเพิ่มได้อีก 1 ใบ\nAbyssal : เมื่ออยู่ในสถานะ Abyssal  และทำการ Tap ครั้งถัดไป จะไม่จ่ายมานาฟ้า และเลือกรับการ์ดเลวีอาธาน 4 แบบทันที",
+    "descriptionEn": "Reach. Tap: Pay 8 Blue to choose one Leviathan spell; Deep Dive pays 4 to choose two; Abyssal pays 0 to gain all four. One discounted activation per dive.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "attack": 8,
+    "health": 12,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec11-blue-038-tap",
+      "name": "Call of the Leviathan",
+      "cost": {
+        "colored": {
+          "BLUE": 8
+        },
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "LEVIATHAN_PICK_PAIR"
+        }
+      ],
+      "description": "Reach • Tap: จ่ายฟ้า 8 เลือกเวทเลวีอาธาน 1 แบบ / Deep Dive จ่าย 4 เลือก 2 / Abyssal จ่าย 0 รับทั้ง 4 (ใช้ประโยชน์จากการดำน้ำได้ครั้งเดียวต่อการดำ)"
+    },
+    "diveOptions": [
+      "DEEP",
+      "ABYSSAL"
+    ],
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "gbr-v2-blue-151",
+    "nameEn": "Xingling, Master of Frostwater Swords",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "cardSet": "STANDARD",
+    "name": "ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี",
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "BLUE": 40
+      },
+      "generic": 0
+    },
+    "attack": 12,
+    "health": 24,
+    "baseArmor": 0,
+    "description": "Reach / ไม่รับผลกระทบ Wet และ Freeze\n\nเทิร์นละครั้ง (ไม่ต้อง Tap ) เลือกใช้ความสามารถ 1 อย่าง \nแต่ละความสามารถใช้ได้แค่ครั้งเดียว หลังจากใช้ครบทุกความสามารถ การ์ดนี้ออกจากเกม\n\n1.รับการ์ดประเภท Combo (การ์ดที่รวมแล้ว) แรร์ Epic/ Rare ที่ติดชื่อ \"วารี หรือ เหมันต์\" อยู่ในชื่อแบบไหนก็ได้แรร์ละ 2 ใบขึ้นมือ\n2.เรียกการ์ด ดาบวารีเหมันต์ 10 ใบลงสู่สนาม ใบที่ลงไม่ได้ขึ้นมือแทน\n3. ทิ้งการ์ดทั้งหมดบนมือ รับการ์ด ดาบวารีเหมันต์ 2 ใบ ต่อการ์ด 1 ใบที่ทิ้งลงสุสานด้วยวิธีนี้\n4.รับการ์ด มหาวิบัติพายุดาบเหมันต์วารี",
+    "descriptionEn": "Reach. Immune to Wet and Freeze. Once per turn choose an unused mode: gain two Rare and two Epic qualifying Combo outputs; summon 10 Frostwater Swords (overflow to hand); discard your hand and create two Swords per card discarded; or obtain Cataclysm. After using all four, exile this creature.",
+    "activatedAbility": {
+      "id": "gbr-blue-xingling",
+      "name": "วิชาดาบวารีเหมันต์",
+      "description": "Reach. Immune to Wet and Freeze. Once per turn choose an unused mode: gain two Rare and two Epic qualifying Combo outputs; summon 10 Frostwater Swords (overflow to hand); discard your hand and create two Swords per card discarded; or obtain Cataclysm. After using all four, exile this creature.",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_MODE_CHOICE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec11-blue-065",
+    "name": "ยักษ์ภูเขาน้ำแข็ง",
+    "nameEn": "Giant Ice Mountain",
+    "type": "CREATURE",
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "BLUE": 40
+      },
+      "generic": 0
+    },
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "rarity": "LEGENDARY",
+    "attack": 0,
+    "health": 65,
+    "baseArmor": 0,
+    "keywords": [
+      "WALL",
+      "REACH",
+      "TITAN"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Titan (2) / Wall / Reach",
+    "descriptionEn": "Wall • Reach • Titan: May replace an allied creature, killing it without its Final Trigger. Locks one allied slot from the edge inward while on the field. Can block up to two attackers.",
+    "collectible": true,
+    "art": {
+      "theme": "frost",
+      "emblem": "tempest",
+      "accentColor": "#38bdf8",
+      "bgGradient": "linear-gradient(135deg, #082f49 0%, #0369a1 55%, #22d3ee 100%)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "gbr-v2-blue-153",
+    "nameEn": "Cataclysm of Frostwater Swords",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GBR_BLUE",
+        "mode": "CATACLYSM"
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 6,
+        "effects": [
+          {
+            "type": "GBR_BLUE",
+            "mode": "CATACLYSM"
+          }
+        ]
+      }
+    ],
+    "cardSet": "STANDARD",
+    "name": "มหาวิบัติพายุดาบเหมันต์วารี",
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": false,
+    "cost": 20,
+    "manaCost": {
+      "colored": {
+        "BLUE": 20
+      },
+      "generic": 0
+    },
+    "description": "มีผลทันที และ นาน 3 เทิร์นของแต่ละฝั่ง เมื่อเริ่มแต่ละเทิร์นของแต่ละฝั่ง เกิดความสามารถที่แตกต่างกัน โดยสุ่มเกิดจาก 2 อย่างนี้\n1.สร้าง Wet +2 หน่วย 14 ครั้ง สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่ง และฮีโร่ทั้งสองฝั่ง\n2. สร้าง Freeze +1 เป็นจำนวน 14 ครั้ง สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่ง และฮีโร่ทั้งสองฝั่ง",
+    "descriptionEn": "Immediately and for three turns of each side: on each turn start randomly choose one effect — apply 2 Wet 14 times, or Freeze 14 times. Each target is random among creatures and heroes on both sides."
+  },
+  {
+    "id": "gbr-v2-blue-154",
+    "nameEn": "Frostwater Sword",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [
+      "WALL"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "cardSet": "STANDARD",
+    "name": "ดาบวารีเหมันต์",
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": false,
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLUE": 5
+      },
+      "generic": 0
+    },
+    "attack": 4,
+    "health": 4,
+    "baseArmor": 0,
+    "description": "Wall / เมื่อการ์ดใบนี้สร้างความเสียหายจากการต่อสู้ ถึง HP เป้าหมายติด Wet +4 และ Freeze +1\nหากมี \"ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี\" อยู่บนสนาม เอาคีย์เวิร์ด Wall ออกจากการ์ดใบนี้",
+    "descriptionEn": "Wall. Combat damage that reaches HP gives the target 4 Wet and 1 Freeze. While Xingling is on your board, this loses Wall.",
+    "onDamageStatuses": {
+      "wet": 4,
+      "freeze": 1
+    }
+  },
+  {
+    "id": "dec11-blue-037",
+    "name": "มวลบอลอาร์เคน",
+    "nameEn": "Arcane Sphere",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0,
+      "hasX": true,
+      "xColor": "BLUE",
+      "minX": 1
+    },
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "ARCANE_SPHERE_DAMAGE"
+      }
+    ],
+    "collectible": true,
+    "description": "สร้างความเสียหาย ครึ่งหนึ่งของมานาที่จ่าย (เศษปัดลง) ให้ครีเชอร์ทั้งหมดบนสนามทั้งสองฝ่าย",
+    "descriptionEn": "Deal floor(X/2) damage to all creatures on both sides.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "dec11-blue-019",
+    "name": "มหาคำภียอาร์เคน",
+    "nameEn": "Supreme Arcane Codex",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLUE_CAP",
+        "amount": 10
+      }
+    ],
+    "collectible": true,
+    "description": "ปลดขีดจำกัด Max Mana สีฟ้า 10 หน่วย",
+    "descriptionEn": "Raise the Blue maximum mana limit by 10.",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#61CFFF",
+      "bgGradient": "linear-gradient(140deg, #071E36, #126A8D)"
+    },
+    "cardSet": "STANDARD"
+  },
+  {
+    "id": "gbr-v2-blue-162",
+    "nameEn": "Grand Frostwater Sword School",
+    "art": {
+      "theme": "frost",
+      "emblem": "water",
+      "accentColor": "#78dfef",
+      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "cardSet": "STANDARD",
+    "name": "มหาสำนักวิชาดาบวารีเหมันต์",
+    "type": "FIELD",
+    "rarity": "LEGENDARY",
+    "color": "BLUE",
+    "colors": [
+      "BLUE"
+    ],
+    "collectible": true,
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLUE": 12
+      },
+      "generic": 0
+    },
+    "description": "Aura : เราถือการ์ดบนมือได้สูงสุด 20 ใบ\n\nTap จ่ายมานาฟ้า 2 หน่วย : รับมีดวารี 4 ใบ และ มีดเหมันต์ 2 ใบขึ้นมือ. \n\nทุกครั้งที่ใช้ความสามารถ ค่าร่ายครั้งถัดไป เพิ่ม 3 หน่วย (สูงสุด 30 หน่วย)\nและจำนวนที่รับเพิ่มอย่างละ 1 (สูงสุด มีดวารี 12 และ มีดเหมันต์ 6)",
+    "descriptionEn": "Hand limit 20. Tap: pay 2 Blue mana and gain 4 Water Knives and 2 Frost Knives; each use increases the next cost by 3 (cap 30) and each quantity by 1 (caps 12 and 6).",
+    "activatedAbility": {
+      "id": "gbr-blue-school",
+      "name": "ฝึกวิชาดาบ",
+      "description": "Hand limit 20. Tap: pay 2 Blue mana and gain 4 Water Knives and 2 Frost Knives; each use increases the next cost by 3 (cap 30) and each quantity by 1 (caps 12 and 6).",
+      "cost": {
+        "colored": {
+          "BLUE": 2
+        },
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GBR_BLUE",
+          "mode": "SCHOOL"
+        }
+      ]
+    },
+    "fieldBiome": "OCEAN"
+  }
+]

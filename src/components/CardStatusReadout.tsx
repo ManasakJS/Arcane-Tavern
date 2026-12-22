@@ -48,6 +48,9 @@ export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance):
   if (card.predator) result.push(item('predator', `Predator ${m.predatorUses ?? 0}/${card.predator.limit}`, 'emerald',
     ['จำนวนครั้งที่ใช้งานแล้ว', 'Triggers used']));
   if (m.predatorFrenzy) result.push(item('frenzy', `Frenzy ${m.predatorFrenzy === 'READY' ? 'Ready' : 'Spent'}`, 'emerald'));
+  if(card.id==='dec11-blue-035')result.push(item('arcane-bank',`Mana Bank ${m.gbrBlueBank??0}/100`,'sky'));
+  if(card.id==='gbr-v2-blue-151')result.push(item('xingling-modes',`Modes ${(m.gbrXinglingMask??0).toString(2).replace(/0/g,'').length}/4`,'sky'));
+  if(card.id==='gbr-v2-blue-017')result.push(item('buoy-uses',`Buoy ${m.activatedUseCount??0}/3`,'sky'));
   if (m.diveState) result.push(item('dive', m.diveState.level === 'ABYSSAL' ? 'Abyssal' : 'Deep Dive', 'sky'));
   if (m.soulHarvestSpent && !m.natureFinalLife) result.push(item('soul-harvest-life','Soul Harvest · Last Life','violet'));
   return result;
@@ -99,6 +102,8 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
   if (hand && card.infectionThreshold) result.push(item('infection', `Infection ${hand.infection ?? 0}/${card.infectionThreshold}`, 'emerald'));
   if (hand && card.soulHarvestThreshold && hand.soulHarvestSouls !== undefined) result.push(item('soul-harvest', `Soul Harvest ${hand.soulHarvestSouls}/${card.soulHarvestThreshold}`, 'violet'));
   if (field) {
+    if(field.cardId==='gbr-v2-blue-087')result.push(item('tower-reserve',`Reserve ${field.gbrBlueReserve??0}/10`,'sky'));
+    if(field.cardId==='gbr-v2-blue-162')result.push(item('school-cost',`Mana ${Math.min(30,2+3*(field.activatedUseCount??0))} · Hand 20`,'sky'));
     if (field.cardId==='black-v2-125') result.push(item('necropolis-cost', `Corpses ${blackNecropolisCost(field.activatedUseCount)}`, 'violet', ['ค่าทรัพยากรของการใช้ความสามารถครั้งถัดไป','Next activation resource cost']));
     if (field.tapped) result.push(item('field-tapped','Tapped','slate'));
     if (field.heroicPoints !== undefined) result.push(item('heroic-points', `Heroic Points ${field.heroicPoints}`, 'amber'));

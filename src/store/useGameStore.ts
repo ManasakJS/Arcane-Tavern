@@ -678,7 +678,9 @@ function computeMaxXForCost(
   if (cardDef.id===FROST_AVATAR_RITUAL) return Math.max(0,...getFrostAvatarOptions(state,playerId));
   if (cardDef.graveyardCardX) return player.graveyard.filter(c=>c.cardId===cardDef.graveyardCardX).length;
   if (cardDef.maxManaX) return Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color]);
-  const baseMax = getMaxAffordableX(player.manaPool, cost);
+  const reserve=state.activePlayer!==playerId&&cardDef.type==='INSTANT'&&player.field?.cardId==='gbr-v2-blue-087'?(player.field.gbrBlueReserve??0):0;
+  const baseMax = getMaxAffordableX({...player.manaPool,BLUE:player.manaPool.BLUE+reserve}, cost);
+  if(cardDef.id==='gbr-v2-blue-087')return Math.min(baseMax,10-(player.field?.gbrBlueReserve??0));
   const discount =
     state.timeOfDay === 'NIGHT' ? Math.max(0, cardDef.nightBonus?.xDiscount ?? 0) : 0;
   return baseMax + discount;
@@ -5315,7 +5317,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (ability.cost.hasX) {
-        const maxX = computeMaxXForCost(gameState, 'player', cardDef, ability.cost);
+        const affordableX = computeMaxXForCost(gameState, 'player', cardDef, ability.cost);
+        const maxX = cardDef.id === 'gbr-v2-blue-087' ? Math.min(affordableX, 10 - (gameState.players.player.field?.gbrBlueReserve ?? 0)) : affordableX;
         sfx.play('click');
         set({
           hoveredCard: null,

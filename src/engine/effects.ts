@@ -1,5 +1,6 @@
 import {resolveGreenV2,monoGreenCreaturePool} from './greenV2';
 import {isAnimalCard} from './predator';
+import {resolveGbrBlue, GBR_XINGLING} from './gbrBlue';
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {recordManorBloodLoss} from './manorBloodContract';
@@ -1277,6 +1278,7 @@ export function applyStatus(
     }
     if(found.minion.diveState&&(found.minion.diveState.level==='ABYSSAL'||status==='sleep'))return;
     const statusDef=findCardDef(found.minion.cardId);
+    if(found.minion.cardId===GBR_XINGLING&&(status==='wet'||status==='freeze'))return;
     if ((status==='burn'&&statusDef?.burnImmune)||(status==='poison'&&statusDef?.poisonImmune))return;
     if (status === 'burn' && found.minion.statuses.innateFreeze) {
       // Intercept the attempt before it can register a stack or cause Combustion.
@@ -1452,6 +1454,7 @@ export function bounceCreature(
     cardId: boardCardIdInOtherZone(minion.cardId),
     ...(minion.createdToken && {createdToken:true}),
     ...(minion.activatedUseCount !== undefined && {activatedUseCount:minion.activatedUseCount}),
+    ...(minion.gbrXinglingMask!==undefined&&{gbrXinglingMask:minion.gbrXinglingMask}),
     ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),
     ...(minion.fixedManaPip && {fixedManaPip:minion.fixedManaPip}),
     ...(minion.diveBonusUsed&&{diveBonusUsed:true as const}),
@@ -1707,6 +1710,10 @@ export function placeMinionInSlot(
   if(cardDef.id===SKELETON_KING_ID){
     minion.souls=opts?.souls??0;
     minion.royalReturns=player.kingReturns?.[instanceId]??0;
+  }
+  if(minion.cardId!==GBR_XINGLING&&Object.values(draft.players).some(p=>p.scheduledBlueEffects?.some(x=>x.cardId==='dec11-blue-042'&&x.effects.some(e=>e.type==='GBR_BLUE'&&e.mode==='FREEZE_FIELD')))){
+    if(!isFrozen(minion.statuses))draft.creatureFreezeApplications=(draft.creatureFreezeApplications??0)+1;
+    minion.statuses.prisonFreezeThroughTurn=draft.turnNumber;
   }
   if (minion.keywords.includes('TITAN')) minion.titanLockedSlot = chooseTitanLockSlot(player, slotIndex);
   player.board[slotIndex] = minion;
@@ -2698,6 +2705,8 @@ export function resolveEffects(
           }),
         });
         break;
+      case 'GBR_BLUE':
+        resolveGbrBlue(draft,sourcePlayerId,cardDef,sourceInstanceId,events,effect.mode,xValue);break;
       case 'SCHOOL_BLADE': {
         const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
         if(found?.ownerId!==sourcePlayerId)break;
@@ -2785,29 +2794,23 @@ export function resolveEffects(
             [{type:'REMOVE_CREATURE_STATUS',status:'wet',amount:1}]);
           removed++;
         }
-        if (removed) for (const card of player.hand) {
+        for (const card of player.hand) {
           const def = findCardDef(card.cardId);
           if (def?.color !== 'BLUE') continue;
           const max = def.manaCost.colored.BLUE ?? 0;
-          const next = (card.temporaryBlueManaDiscount ?? 0) + removed;
+          const next = (card.temporaryBlueManaDiscount ?? 0) + 1;
           if (max > 0) card.temporaryBlueManaDiscount = Math.min(max,next);
         }
         break;
       }
       case 'ARCANE_ARCHMAGE_TIDE': {
-        if (draft.timeOfDay === 'NIGHT') {
-          const choices = getBoardMinions(enemy);
-          for (let i=0; i<3 && choices.length; i++) {
-            const {value:index,nextState} = nextInt(draft.rngState,choices.length);
-        draft.rngState = nextState;
-            const [m] = choices.splice(index,1);
-            if (m) applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:m.instanceId},'wet',2,events);
-          }
-        } else {
-          const n = Math.min(6, player.tappedLands.BLUE, Math.max(0,player.maxManaPool.BLUE-player.manaPool.BLUE));
-          player.tappedLands.BLUE -= n;
-          player.manaPool.BLUE += n;
-          emitManaUpdated(draft,sourcePlayerId,events);
+        const source=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+        if(!source)break;
+        if(draft.timeOfDay==='NIGHT')source.gbrBlueBank=Math.min(100,(source.gbrBlueBank??0)+18);
+        else if((source.gbrBlueBank??0)>=12){
+          source.gbrBlueBank=(source.gbrBlueBank??0)-12;
+          const n=Math.min(12, player.tappedLands.BLUE, Math.max(0,player.maxManaPool.BLUE-player.manaPool.BLUE));
+          player.tappedLands.BLUE-=n;player.manaPool.BLUE+=n;emitManaUpdated(draft,sourcePlayerId,events);
         }
         break;
       }
@@ -2848,7 +2851,7 @@ export function resolveEffects(
         break;
       case 'ARCANE_SPHERE_DAMAGE':
         for (const m of [...getBoardMinions(player), ...getBoardMinions(enemy)]) {
-          const damage = Math.min(20,Math.floor(xValue/2));
+          const damage = Math.floor(xValue/2);
           if (damage) applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,{kind:'MINION',instanceId:m.instanceId},damage,events);
         }
         break;
@@ -3225,7 +3228,7 @@ export function resolveEffects(
         for (const side of [player, enemy]) {
           const until=draft.turnNumber+effect.upcomingTurns;
           side.centerLockedThroughTurn = Math.max(side.centerLockedThroughTurn ?? 0, until);
-          if(effect.freezeOccupants)for(const m of getBoardMinions(side).filter(x=>isCenterSlot(x.slotIndex))){
+          if(effect.freezeOccupants)for(const m of getBoardMinions(side).filter(x=>isCenterSlot(x.slotIndex)&&x.cardId!==GBR_XINGLING)){
             m.statuses.prisonFreezeThroughTurn=Math.max(m.statuses.prisonFreezeThroughTurn??0,until);
             events.push({id:allocEventId(draft),type:'STATUS_APPLIED',sourcePlayerId,target:{kind:'MINION',instanceId:m.instanceId},
               status:'freeze',amount:1,totalStacks:Math.max(1,m.statuses.freeze),sourceCardId:cardDef.id,sourceInstanceId});
@@ -4739,7 +4742,8 @@ export function resolveEffects(
       case 'MOVE_CREATURE_ADJACENT': {
         if (target?.kind !== 'MINION' || selectedSlot === undefined) break;
         const found = findMinionOnBoard(draft, target.instanceId);
-        if (!found || (!effect.anyEmptySlot && Math.abs(found.index - selectedSlot) !== 1)) break;
+        if (!found || (!effect.anyEmptySlot && !effect.edgeOnly && Math.abs(found.index - selectedSlot) !== 1)) break;
+        if(effect.edgeOnly&&!getAdjacentMoveSlots(draft,target,cardDef).includes(selectedSlot))break;
         const other=effect.frostSwap?draft.players[found.ownerId].board[selectedSlot]:undefined;
         if(other&&!getAdjacentMoveSlots(draft,target,cardDef).includes(selectedSlot))break;
         if(!other&&!isBoardSlotAvailable(draft.players[found.ownerId],selectedSlot))break;
