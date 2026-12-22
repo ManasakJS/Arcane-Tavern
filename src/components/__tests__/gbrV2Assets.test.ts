@@ -15,6 +15,8 @@ describe('GBR v2 release artwork',()=>{
    expect(getLegendarySummonArtwork(c.id),c.id).toBeTruthy();
    expect(getLegendarySummonArtwork(c.id),c.id).not.toBe(getCardIllustrationUrl(c.id));
    expect(getLegendarySummon(c.id)?.url,c.id).toBeTruthy();
+   expect(getLegendarySummon(c.id)?.duration,c.id).toBe(4);
+   expect(getLegendarySummon(c.id)?.greenDissolve,c.id).toBe(true);
   }
  });
 });
