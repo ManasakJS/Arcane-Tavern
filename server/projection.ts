@@ -137,6 +137,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
 
+  if(seat==='ai'&&projected.w7QueuedChoices)projected.w7QueuedChoices=projected.w7QueuedChoices.map(c=>({...c,playerId:flipPlayerId(c.playerId),casterId:flipPlayerId(c.casterId)}));
   if (seat === 'ai') {
     const seatA = projected.players.player;
     const seatB = projected.players.ai;

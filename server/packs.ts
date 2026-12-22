@@ -6,7 +6,7 @@ import { packKinds, packPrice, refund, emptyInventory, type Order, type Inventor
 import { accountProgress } from './repositories/accountProgress';
 import type { PlayerProfile } from './repositories/types';
 
-const catalog = getCollectibleCards();
+const catalog = getCollectibleCards().filter(card => !card.id.startsWith('w7-white-'));
 export function validOrder(value:unknown):value is Order {
   const o = value as Order;
   return !!o && Object.keys(o).length === 5 && (o.action === 'buy' || o.action === 'open')

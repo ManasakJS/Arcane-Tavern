@@ -21,7 +21,7 @@ import { EMBER_EMPEROR, EMBER_SPIRIT, getEmberSpiritFuel } from '../src/engine/r
 import {
   getBoardKeepChoiceBounds,
   getBoardKeepChoiceCandidates,
-  getHydraGraveChoiceCandidates,
+  getHydraGraveChoiceCandidates,getW7GraveChoiceCandidates,
 } from '../src/engine/reducer';
 import { edenHandBounds, edenHandCandidates, isEdenHandChoice } from '../src/engine/whiteEden';
 import {
@@ -321,7 +321,7 @@ export function computeProjectedPlayOptions(
       });
 
       const anyValid = paymentOptions.some((o) => o.valid);
-      const validTargets = anyValid ? getValidAbilityTargets(projected, 'player', ability) : [];
+      const validTargets = anyValid ? getValidAbilityTargets(projected, 'player', ability, instanceId) : [];
       playableAbilities.push({
         sourceKind,
         instanceId,
@@ -407,7 +407,7 @@ export function computeProjectedPlayOptions(
       undefined,
       paymentModes?.[0],
     );
-    const validTargets = res.valid ? getValidAbilityTargets(projected, 'player', ability) : [];
+    const validTargets = res.valid ? getValidAbilityTargets(projected, 'player', ability, instanceId) : [];
     const abilityItem: ProjectedPlayableAbility = {
       sourceKind,
       instanceId,
@@ -513,6 +513,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   const { min, max } = getBoardKeepChoiceBounds(projected, 'player');
   const outcome = pending.outcome;
   const hydra = outcome === 'HYDRA_GRAVE';
+  const w7Return=outcome==='W7_RETURN',w7Buff=outcome==='W7_BUFF';
   const gray = outcome === 'GRAY_PHASE_SLOT';
   const midasSlot = outcome === 'MIDAS_REDEPLOY_SLOT';
   const midasPair = outcome === 'MIDAS_REDEPLOY_PAIR';
@@ -526,7 +527,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   const excalibur = outcome === 'EXCALIBUR_CHOICE';
   const ignissaUpkeep = modeChoice && pending.casterCardId === 'dec13-ember-012';
 
-  const titleTh = hatchMode?'เลือกวิธีรับปลิงแวมไพร์':handChoice?(outcome==='APE_BLOW_HAND'?'เลือกสัตว์ค่าร่าย 8 ขึ้นไปจากมือ':'เลือกแวมไพร์ในมือ 2 ใบ'):outcome==='ABYSSAL_STRIKE'?'เลือกเป้าหมายบนผิวน้ำ':outcome==='BONE_ARMOR'?'เลือกโครงกระดูกสุสาน':isFifteenRend(outcome)?'เลือกมีดจากสุสาน':outcome==='CORPSE_RECAST'?'จ่าย Corpsecraft เพื่อร่ายซ้ำ':isDeckOrder(outcome)?'เลือกจากการ์ดบนสุด':outcome==='SCOUT_MODE'?'เลือกสิ่งที่จะลาดตระเวน':outcome==='SCOUT_RESULT'?'ข้อมูลการลาดตระเวน':outcome==='NATURE'?'เลือกครีเชอร์ Nature':outcome==='GOLEM'?'จ่ายการ์ดเพื่อเรียกโกเล็ม':outcome==='GRAVE_MARK'?'เลือกครีเชอร์ศัตรู':outcome==='CITADEL_TRIBUTE'?'เลือกวีรชนจากสุสาน':outcome==='CITADEL_FORT'?'ให้ทหารกองหนุน +1/+1':outcome==='CITADEL_RESERVE'?'เลือกผู้ป้องกันเหนื่อยล้า 2 ตัว':seal?'เลือกช่องว่างฝ่ายตรงข้าม':outcome==='INFECTION_GRAVE'?'เลือกครีเชอร์เขียวล้วน 8 ใบจากสุสาน':outcome==='CORPSECRAFT'?'เลือกการ์ดจ่าย Corpsecraft':outcome==='BONE_BANK'?'ธนาคารกระดูก: เลือก 1–3 ใบ':outcome==='SWAP_TWO_HEALTH'?'เลือกครีเชอร์สองตัวเพื่อสลับ HP':hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
+  const titleTh = w7Return?'เลือกครีเชอร์สีขาวจากสุสาน':w7Buff?'เลือกครีเชอร์ที่จะได้รับพร':hatchMode?'เลือกวิธีรับปลิงแวมไพร์':handChoice?(outcome==='APE_BLOW_HAND'?'เลือกสัตว์ค่าร่าย 8 ขึ้นไปจากมือ':'เลือกแวมไพร์ในมือ 2 ใบ'):outcome==='ABYSSAL_STRIKE'?'เลือกเป้าหมายบนผิวน้ำ':outcome==='BONE_ARMOR'?'เลือกโครงกระดูกสุสาน':isFifteenRend(outcome)?'เลือกมีดจากสุสาน':outcome==='CORPSE_RECAST'?'จ่าย Corpsecraft เพื่อร่ายซ้ำ':isDeckOrder(outcome)?'เลือกจากการ์ดบนสุด':outcome==='SCOUT_MODE'?'เลือกสิ่งที่จะลาดตระเวน':outcome==='SCOUT_RESULT'?'ข้อมูลการลาดตระเวน':outcome==='NATURE'?'เลือกครีเชอร์ Nature':outcome==='GOLEM'?'จ่ายการ์ดเพื่อเรียกโกเล็ม':outcome==='GRAVE_MARK'?'เลือกครีเชอร์ศัตรู':outcome==='CITADEL_TRIBUTE'?'เลือกวีรชนจากสุสาน':outcome==='CITADEL_FORT'?'ให้ทหารกองหนุน +1/+1':outcome==='CITADEL_RESERVE'?'เลือกผู้ป้องกันเหนื่อยล้า 2 ตัว':seal?'เลือกช่องว่างฝ่ายตรงข้าม':outcome==='INFECTION_GRAVE'?'เลือกครีเชอร์เขียวล้วน 8 ใบจากสุสาน':outcome==='CORPSECRAFT'?'เลือกการ์ดจ่าย Corpsecraft':outcome==='BONE_BANK'?'ธนาคารกระดูก: เลือก 1–3 ใบ':outcome==='SWAP_TWO_HEALTH'?'เลือกครีเชอร์สองตัวเพื่อสลับ HP':hydra ? 'เลือกการ์ดไฮดร้าในสุสาน'
     : outcome === 'MIDAS_COMMAND' ? 'เลือกครีเชอร์สึกหรอ 0–5 ตัว'
     : excalibur ? 'เลือกผลของ Excalibur'
     : midasPair ? 'เลือกครีเชอร์ฝ่ายเรา 2 ตัว'
@@ -545,7 +546,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'DAMAGE_UNSELECTED' ? 'เลือกครีเชอร์ที่จะกันดาเมจ'
     : 'เลือกครีเชอร์ที่จะเก็บไว้';
 
-  const titleEn = hatchMode?'Choose how to hatch Vampire Leeches':handChoice?(outcome==='APE_BLOW_HAND'?'Choose an Animal costing 8 or more':'Choose 2 Vampires in hand'):outcome==='ABYSSAL_STRIKE'?'Choose a surfaced enemy':outcome==='BONE_ARMOR'?'Choose Grave Skeletons':isFifteenRend(outcome)?'Choose knives from the graveyard':outcome==='CORPSE_RECAST'?'Choose Corpsecraft payment to recast':isDeckOrder(outcome)?'Choose from your top cards':outcome==='SCOUT_MODE'?'Choose what to scout':outcome==='SCOUT_RESULT'?'Scout report':outcome==='NATURE'?'Choose a Nature creature':outcome==='GOLEM'?'Choose payment for the Golem':outcome==='GRAVE_MARK'?'Mark an enemy creature':outcome==='CITADEL_TRIBUTE'?'Choose fallen creatures':outcome==='CITADEL_FORT'?'Upgrade new Soldiers':outcome==='CITADEL_RESERVE'?'Choose two tapped defenders':seal?'Choose empty enemy slots':outcome==='INFECTION_GRAVE'?'Choose eight mono-Green creatures from the graveyard':outcome==='CORPSECRAFT'?'Choose Corpsecraft payment':outcome==='BONE_BANK'?'Bank of Bones: choose one to three':outcome==='SWAP_TWO_HEALTH'?'Choose two creatures to swap HP':hydra ? 'Choose Hydra cards from your graveyard'
+  const titleEn = w7Return?'Choose a White creature from your graveyard':w7Buff?'Choose creatures to bless':hatchMode?'Choose how to hatch Vampire Leeches':handChoice?(outcome==='APE_BLOW_HAND'?'Choose an Animal costing 8 or more':'Choose 2 Vampires in hand'):outcome==='ABYSSAL_STRIKE'?'Choose a surfaced enemy':outcome==='BONE_ARMOR'?'Choose Grave Skeletons':isFifteenRend(outcome)?'Choose knives from the graveyard':outcome==='CORPSE_RECAST'?'Choose Corpsecraft payment to recast':isDeckOrder(outcome)?'Choose from your top cards':outcome==='SCOUT_MODE'?'Choose what to scout':outcome==='SCOUT_RESULT'?'Scout report':outcome==='NATURE'?'Choose a Nature creature':outcome==='GOLEM'?'Choose payment for the Golem':outcome==='GRAVE_MARK'?'Mark an enemy creature':outcome==='CITADEL_TRIBUTE'?'Choose fallen creatures':outcome==='CITADEL_FORT'?'Upgrade new Soldiers':outcome==='CITADEL_RESERVE'?'Choose two tapped defenders':seal?'Choose empty enemy slots':outcome==='INFECTION_GRAVE'?'Choose eight mono-Green creatures from the graveyard':outcome==='CORPSECRAFT'?'Choose Corpsecraft payment':outcome==='BONE_BANK'?'Bank of Bones: choose one to three':outcome==='SWAP_TWO_HEALTH'?'Choose two creatures to swap HP':hydra ? 'Choose Hydra cards from your graveyard'
     : outcome === 'MIDAS_COMMAND' ? 'Choose 0–5 creatures with Wear'
     : excalibur ? 'Choose the effect of Excalibur'
     : midasPair ? 'Choose two friendly creatures'
@@ -564,7 +565,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'DAMAGE_UNSELECTED' ? 'Choose a creature to protect'
     : 'Choose creatures to keep';
 
-  const descriptionTh = hatchMode?'เรียกลงสนามได้เท่าที่มีช่องว่าง':handChoice?(outcome==='APE_BLOW_HAND'?'ทิ้งใบที่เลือกและทำดาเมจเท่ากับ ATK':'สับทั้ง 2 ใบกลับเข้าเด็ค'):isFifteenRend(outcome)?'นำมีดที่เลือกออกจากเกม':outcome==='CORPSE_RECAST'?'สละค่าร่ายรวมอย่างน้อย 8 และจ่ายค่าร่ายปกติ':outcome==='CITADEL_TRIBUTE'?'รับเกราะตามค่าร่ายรวม':outcome==='CITADEL_FORT'?'จ่ายอะไหล่ 2 ต่อตัว':outcome==='CITADEL_RESERVE'?'เรียกพลโล่หนัก 2 ตัวแทน':seal?'ล็อกจนต้นเทิร์นถัดไปของเรา':outcome==='INFECTION_GRAVE'?'นำออกจากเกม เพื่อเพิ่ม Infection 8 ให้ทุกใบในมือ':outcome==='CORPSECRAFT'?`เลือกค่าร่ายรวมอย่างน้อย ${pending.graveCost} หรือล้างตัวเลือกเพื่อยกเลิก`:outcome==='BONE_BANK'?'เลือกครบ 3 ใบ รับทรัพยากรม่วง 4':outcome==='SWAP_TWO_HEALTH'?'เลือกได้ทั้งสองฝั่ง ยกเว้น Legendary':hydra ? 'นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่'
+  const descriptionTh = w7Return?'คืนลงสนาม HP 1 ติด Tap ไม่มี ETB และออกจากเกมเมื่อออกสนาม':w7Buff?'ครีเชอร์ที่เลือก +1/+1 ถาวร':hatchMode?'เรียกลงสนามได้เท่าที่มีช่องว่าง':handChoice?(outcome==='APE_BLOW_HAND'?'ทิ้งใบที่เลือกและทำดาเมจเท่ากับ ATK':'สับทั้ง 2 ใบกลับเข้าเด็ค'):isFifteenRend(outcome)?'นำมีดที่เลือกออกจากเกม':outcome==='CORPSE_RECAST'?'สละค่าร่ายรวมอย่างน้อย 8 และจ่ายค่าร่ายปกติ':outcome==='CITADEL_TRIBUTE'?'รับเกราะตามค่าร่ายรวม':outcome==='CITADEL_FORT'?'จ่ายอะไหล่ 2 ต่อตัว':outcome==='CITADEL_RESERVE'?'เรียกพลโล่หนัก 2 ตัวแทน':seal?'ล็อกจนต้นเทิร์นถัดไปของเรา':outcome==='INFECTION_GRAVE'?'นำออกจากเกม เพื่อเพิ่ม Infection 8 ให้ทุกใบในมือ':outcome==='CORPSECRAFT'?`เลือกค่าร่ายรวมอย่างน้อย ${pending.graveCost} หรือล้างตัวเลือกเพื่อยกเลิก`:outcome==='BONE_BANK'?'เลือกครบ 3 ใบ รับทรัพยากรม่วง 4':outcome==='SWAP_TWO_HEALTH'?'เลือกได้ทั้งสองฝั่ง ยกเว้น Legendary':hydra ? 'นำเฉพาะใบที่เลือกออกจากเกม ไม่ทำดาเมจใส่ฮีโร่'
     : outcome === 'MIDAS_COMMAND' ? 'เลือก 0 ตัวเพื่อรับจดหมาย หรือแลกตัวที่เลือกเป็นนักขุดเหมือง'
     : excalibur ? 'กวาดศัตรูที่ไม่ใช่ Legendary หรือเลือก Legendary ศัตรู 1 ตัว'
     : midasPair ? 'เลือกตามลำดับที่จะย้าย'
@@ -585,7 +586,7 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
     : outcome === 'PHASE' ? 'ครีเชอร์ที่ไม่ได้เลือกจะออกจากสนามชั่วคราว แล้วคืนเมื่อเริ่มเทิร์นถัดไปของเจ้าของ'
     : 'เมื่อทั้งสองฝั่งเลือกแล้ว ครีเชอร์ที่ไม่ได้เลือกจะกลับมือเจ้าของพร้อมกัน';
 
-  const descriptionEn = hatchMode?'Summon only as many as there are open slots.':handChoice?(outcome==='APE_BLOW_HAND'?'Discard it and deal damage equal to its ATK.':'Shuffle both cards into your deck.'):isFifteenRend(outcome)?'Exile the chosen knives':outcome==='CORPSE_RECAST'?'Exile at least eight printed mana and pay the normal spell cost':outcome==='CITADEL_TRIBUTE'?'Gain armor equal to the combined printed cost':outcome==='CITADEL_FORT'?'Spend two Scrap per creature':outcome==='CITADEL_RESERVE'?'Summon two untapped Heavy Shieldbearers':seal?'Lock until your next turn begins':outcome==='INFECTION_GRAVE'?'Exile the chosen cards to add eight Infection to each card in hand with Infection':outcome==='CORPSECRAFT'?`Choose a printed cost total of at least ${pending.graveCost}, or leave empty to cancel`:outcome==='BONE_BANK'?'Choose three for four Corpses':outcome==='SWAP_TWO_HEALTH'?'Choose from either side, excluding Legendary':hydra ? 'Only the chosen cards are exiled. Hero targets are not affected.'
+  const descriptionEn = w7Return?'Return tapped with 1 HP, without ETB; exile upon leaving':w7Buff?'Selected creatures gain permanent +1/+1':hatchMode?'Summon only as many as there are open slots.':handChoice?(outcome==='APE_BLOW_HAND'?'Discard it and deal damage equal to its ATK.':'Shuffle both cards into your deck.'):isFifteenRend(outcome)?'Exile the chosen knives':outcome==='CORPSE_RECAST'?'Exile at least eight printed mana and pay the normal spell cost':outcome==='CITADEL_TRIBUTE'?'Gain armor equal to the combined printed cost':outcome==='CITADEL_FORT'?'Spend two Scrap per creature':outcome==='CITADEL_RESERVE'?'Summon two untapped Heavy Shieldbearers':seal?'Lock until your next turn begins':outcome==='INFECTION_GRAVE'?'Exile the chosen cards to add eight Infection to each card in hand with Infection':outcome==='CORPSECRAFT'?`Choose a printed cost total of at least ${pending.graveCost}, or leave empty to cancel`:outcome==='BONE_BANK'?'Choose three for four Corpses':outcome==='SWAP_TWO_HEALTH'?'Choose from either side, excluding Legendary':hydra ? 'Only the chosen cards are exiled. Hero targets are not affected.'
     : outcome === 'MIDAS_COMMAND' ? 'Choose zero for a Letter, or trade chosen creatures for Miners.'
     : excalibur ? 'Destroy all non-Legendary enemies or choose one enemy Legendary.'
     : midasPair ? 'Choose in the order they should move.'
@@ -643,8 +644,8 @@ function buildBoardKeepChoiceSpec(projected: GameState): ProjectedBoardKeepChoic
   const cardCandidates: ProjectedChoiceCardItem[] = [];
   if(handChoice||isDeckOrder(outcome)||outcome==='SCOUT_RESULT'){
     deckOrderCards(pending.privateCards??[],outcome).forEach((c,index)=>cardCandidates.push({instanceId:c.instanceId,cardId:c.cardId,tag:'#'+(index+1)}));
-  }else if (hydra || isBatchNineGrave(outcome)) {
-    const hydraCards = hydra?getHydraGraveChoiceCandidates(projected,'player'):batchNineGraveCards(projected,'player',outcome);
+  }else if (w7Return || hydra || isBatchNineGrave(outcome)) {
+    const hydraCards = w7Return?getW7GraveChoiceCandidates(projected,'player'):hydra?getHydraGraveChoiceCandidates(projected,'player'):batchNineGraveCards(projected,'player',outcome);
     hydraCards.forEach((c, idx) => {
       cardCandidates.push({
         instanceId: c.instanceId,
