@@ -3,7 +3,7 @@ import {getCardIllustrationUrl} from '../cardArtRegistry';
 import {getLegendarySummon,getLegendarySummonArtwork} from '@/vfx/legendarySummon';
 import {getCardDef} from '@/engine/cardRegistry';
 describe('Black V2 new art',()=>{
-  const ids=['black-v2-skeleton-titan',...[32,54,60,102,103,104,105,106,107,116,122,123,131,132,133,134,158,121,125,129,130,135,151,152,155,156,157,118].map(n=>'black-v2-'+String(n).padStart(3,'0'))];
+  const ids=['black-v2-skeleton-titan',...[32,54,60,102,103,104,105,106,107,116,122,123,131,132,133,134,158,121,125,129,130,135,151,152,155,156,157,118,126,127,128,79].map(n=>'black-v2-'+String(n).padStart(3,'0'))];
   it('has a distinct edge-to-edge illustration per definition',()=>{
     const urls=ids.map(id=>{
       expect(getCardDef(id).id).toBe(id);

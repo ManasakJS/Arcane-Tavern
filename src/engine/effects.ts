@@ -1,6 +1,6 @@
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
-import {openBatchTwentyTwoChoice,isVampireCreature,openBlackV2Choice} from './batchTwentyTwo';
+import {openBatchTwentyTwoChoice,isVampireCreature,openBlackV2Choice,canBlackV2Spirit} from './batchTwentyTwo';
 import {advancePansaSeeds,offerPansaPayment,summonPansa} from './pansaGrove';
 import {HEROIC_MONUMENT,chooseAnimalGraveCount,isMonoYellow,weightedYellow} from './batchTwenty';
 import {SPIRIT_POT,isUndeadOrDarkness,GRAVE_SKELETON} from './batchNineteen';
@@ -579,6 +579,25 @@ function advanceGraveyardFog(draft: GameState): void {
       delete player.graveyardFogWaiting;
     }
   }
+}
+
+/** Applies the public grave ward only to an actual cross-grave transfer. */
+export function transferGraveCards(draft:GameState, from:PlayerId, to:PlayerId, requested:readonly CardInstance[], events:GameEvent[]):number {
+  if(from===to)return 0;
+  const source=draft.players[from],dest=draft.players[to];
+  const wanted=new Set(requested.map(c=>c.instanceId));
+  const moved=source.graveyard.filter(c=>wanted.has(c.instanceId));
+  if(!moved.length)return 0;
+  if(source.blackGraveWard!==undefined){
+    if(moved.length<=source.blackGraveWard)return 0;
+    delete source.blackGraveWard;
+  }
+  source.graveyard=source.graveyard.filter(c=>!wanted.has(c.instanceId));
+  dest.graveyard.push(...moved.map(c=>({...c,graveyardOriginalOwnerId:c.graveyardOriginalOwnerId??from})));
+  const ids=moved.map(c=>c.cardId);
+  events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:from,count:source.graveyard.length,removedCardIds:ids});
+  events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:to,count:dest.graveyard.length,addedCardIds:ids});
+  return moved.length;
 }
 
 export function addCardToGraveyard(
@@ -1789,7 +1808,13 @@ export function resolveEffects(
     switch (effect.type) {
       case 'BLACK_MANOR_V2': {
         const mode=effect.mode;
-        if(mode==='MARK_ENEMIES'){
+        if(mode==='SPIRIT_BLIND'){
+          if(canBlackV2Spirit(draft,sourcePlayerId))draft.pendingBoardKeepChoice={outcome:'SPIRIT_BLIND_ATTACKERS',casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,casterCardId:cardDef.id,limit:2,casterMustMaximize:true};
+        }else if(mode==='GRAVE_DEAL'){
+          offerGrayModeChoice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
+        }else if(mode==='GRAVE_WARD'){
+          player.blackGraveWard=(player.blackGraveWard??0)+100;
+        }else if(mode==='MARK_ENEMIES'){
           for(const m of getBoardMinions(enemy))if(getEffectiveCreatureStats(draft,m).health>0)
             applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:m.instanceId},'bloodMark',1,events);
         }else if(mode==='DAY_SELF_DAMAGE'){
@@ -3330,13 +3355,7 @@ export function resolveEffects(
         const picked = eligible.length > effect.count ? shuffleWithRng(eligible, draft.rngState) : undefined;
         if (picked) draft.rngState = picked.nextState;
         const stolen = (picked?.items ?? eligible).slice(0, effect.count);
-        const instances = new Set(stolen.map(card => card.instanceId));
-        enemy.graveyard = enemy.graveyard.filter(card => !instances.has(card.instanceId));
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:opponentId,
-          count:enemy.graveyard.length,removedCardIds:stolen.map(card=>card.cardId)});
-        player.graveyard.push(...stolen.map(card=>({...card,graveyardOriginalOwnerId:card.graveyardOriginalOwnerId ?? opponentId})));
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
-          count:player.graveyard.length,addedCardIds:stolen.map(card=>card.cardId)});
+        transferGraveCards(draft,opponentId,sourcePlayerId,stolen,events);
         break;
       }
       case 'EXILE_NON_LEGENDARY_BOARD': {

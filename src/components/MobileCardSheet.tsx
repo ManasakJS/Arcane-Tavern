@@ -525,6 +525,9 @@ export const MobileCardSheet: React.FC = () => {
                   </button>
                 )}
 
+                {boardField && cardDef.secondaryActivatedAbility && isPlayerOwner && isHumanPriority && interaction.mode==='IDLE' && canActivateAbility(state,'player','FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility.id).valid && (
+                   <button type="button" className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-violet-950 border border-violet-300 text-violet-50 font-bold" onClick={()=>{closeSheet();activateAbility('FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility!.id);}}>{t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8')}</button>
+                )}
                 {canUseFieldAbility && boardField && abilityDef && (
                   <button
                     type="button"

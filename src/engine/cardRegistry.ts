@@ -273,6 +273,7 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
           },
         }
       : {}),
+    ...(raw.secondaryActivatedAbility ? {secondaryActivatedAbility:cloneActivatedAbility(raw.secondaryActivatedAbility)} : {}),
     ...(raw.activatedAbility
       ? { activatedAbility: cloneActivatedAbility(raw.activatedAbility) }
       : {}),

@@ -1,5 +1,5 @@
 import {findCardDef} from './cardRegistry';
-import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,resolveDeaths,resolveEffects} from './effects';
+import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,resolveDeaths,resolveEffects,transferGraveCards,healTarget,setCreatureTapped} from './effects';
 import {getFreeBoardSlots} from './positioning';
 import {isAnimalCard} from './predator';
 import {emberLoseHP} from './redEmber';
@@ -27,8 +27,28 @@ const vampireCreatures=new Set([
 
 export const isVampireCreature=(id:string)=>vampireCreatures.has(id);
 
-export const isBlackV2PrivateChoice=(outcome:string)=>['CORPSE_DOLL_HAND','VAMPIRE_SEARCH_DECK','SKELETON_SWORD_GRAVE'].includes(outcome);
+export const isBlackV2PrivateChoice=(outcome:string)=>['CORPSE_DOLL_HAND','VAMPIRE_SEARCH_DECK','SKELETON_SWORD_GRAVE','GRAVE_DEAL_ACCEPT','SPIRIT_BLIND_GRAVE'].includes(outcome);
 export const isBatchTwentyTwoHand=(outcome:string)=>outcome==='APE_BLOW_HAND'||outcome==='LEECH_BREED_HAND'||isBlackV2PrivateChoice(outcome);
+const otherSide=(side:PlayerId):PlayerId=>side==='player'?'ai':'player';
+export const blackV2SoulCards=(s:GameState,side:PlayerId)=>s.players[side].graveyard.filter(c=>(findCardDef(c.cardId)?.soulHarvestThreshold??0)>0);
+export const blackV2SpiritAttackers=(s:GameState,side:PlayerId)=>{
+ if(s.turnStep!=='COMBAT_TRICKS'||!s.combat||s.combat.attackingPlayer!==otherSide(side))return [];
+ return s.combat.attackers.flatMap(id=>{const m=findMinionOnBoard(s,id)?.minion;return m&&m.ownerId!==side&&findCardDef(m.cardId)?.rarity!=='LEGENDARY'?[m]:[];});
+};
+export const canBlackV2Spirit=(s:GameState,side:PlayerId)=>blackV2SoulCards(s,side).length>=2&&blackV2SpiritAttackers(s,side).length>=2;
+export const blackV2DealCandidates=(s:GameState,side:PlayerId)=>s.players[otherSide(side)].graveyard.filter(c=>{const d=findCardDef(c.cardId);return d&&d.rarity!=='LEGENDARY';});
+export const canBlackV2Deal=(s:GameState,side:PlayerId)=>s.players[side].hero.hp>8&&!s.players[otherSide(side)].blackGraveWard&&blackV2DealCandidates(s,side).length>=4;
+export function settleBlackV2Deal(s:GameState,side:PlayerId,accept:boolean,source:string,events:GameEvent[]){
+ if(!canBlackV2Deal(s,side))return;
+ const candidates=blackV2DealCandidates(s,side);
+ if(accept){
+   s.pendingBoardKeepChoice={outcome:'GRAVE_DEAL_ACCEPT',casterId:side,playerId:side,casterCardId:'black-v2-126',sourceInstanceId:source,limit:4,casterMustMaximize:true,privateCards:candidates.map(c=>({...c}))};
+ }else{
+   const roll=shuffleWithRng(candidates,s.rngState);s.rngState=roll.nextState;
+   const moved=transferGraveCards(s,otherSide(side),side,roll.items.slice(0,8),events);
+   applyDamage(s,side,source,'black-v2-126',{kind:'HERO',playerId:side},moved,events);
+ }
+}
 export const blackV2DollCandidates=(s:GameState,side:PlayerId)=>s.players[side].hand.filter(c=>findCardDef(c.cardId)?.type==='CREATURE');
 export const blackV2SwordCandidates=(s:GameState,side:PlayerId)=>s.players[side].graveyard.filter(c=>{
  const def=findCardDef(c.cardId);return def?.type==='CREATURE'&&def.name.includes('โครงกระดูก');
@@ -40,6 +60,8 @@ export function blackV2ChoiceDefault(state:GameState):string[]{
  const p=state.pendingBoardKeepChoice;
  if(!p||!isBlackV2PrivateChoice(p.outcome))return [];
  const cards=p.privateCards??[];
+ if(p.outcome==='SPIRIT_BLIND_GRAVE')return cards.slice(0,2).map(c=>c.instanceId);
+ if(p.outcome==='GRAVE_DEAL_ACCEPT')return cards.slice(0,4).map(c=>c.instanceId);
  if(p.outcome==='CORPSE_DOLL_HAND')return cards.slice(0,2).map(c=>c.instanceId);
  if(p.outcome==='SKELETON_SWORD_GRAVE')return cards.slice(0,1).map(c=>c.instanceId);
  const chosen:string[]=[];let budget=8;
@@ -63,10 +85,27 @@ export function openBlackV2Choice(s:GameState,side:PlayerId,source:string,cardId
 }
 function resolveBlackV2PrivateChoice(s:GameState,side:PlayerId,choices:string[],events:GameEvent[]){
  const pending=s.pendingBoardKeepChoice!,p=s.players[side],mode=pending.outcome;
- const pool=mode==='VAMPIRE_SEARCH_DECK'?blackV2VampireCandidates(s,side):mode==='CORPSE_DOLL_HAND'?blackV2DollCandidates(s,side):blackV2SwordCandidates(s,side);
+ const pool=mode==='SPIRIT_BLIND_GRAVE'?blackV2SoulCards(s,side):mode==='GRAVE_DEAL_ACCEPT'?blackV2DealCandidates(s,side):mode==='VAMPIRE_SEARCH_DECK'?blackV2VampireCandidates(s,side):mode==='CORPSE_DOLL_HAND'?blackV2DollCandidates(s,side):blackV2SwordCandidates(s,side);
  const picked=pool.filter(c=>choices.includes(c.instanceId));
  if(picked.length!==choices.length)throw new Error('Invalid Black V2 selection');
- if(mode==='VAMPIRE_SEARCH_DECK'){
+ if(mode==='SPIRIT_BLIND_GRAVE'){
+   const ids=pending.blackV2AttackerIds??[],combat=s.combat;
+   const attackers=blackV2SpiritAttackers(s,side).filter(m=>ids.includes(m.instanceId));
+   if(picked.length!==2||attackers.length!==2||!combat)throw new Error('Invalid Spirit Blind payment or target');
+   p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
+   for(const c of picked)recordPermanentExile(s,side,c,false);
+   events.push({id:allocEventId(s),type:'GRAVEYARD_UPDATED',playerId:side,count:p.graveyard.length,removedCardIds:picked.map(c=>c.cardId)});
+   for(const m of attackers){
+     setCreatureTapped(s,m.ownerId,m,true,events,true);
+     delete combat.blockers[m.instanceId];delete combat.blockedSnapshot[m.instanceId];
+   }
+   combat.attackers=combat.attackers.filter(id=>!ids.includes(id));
+ }else if(mode==='GRAVE_DEAL_ACCEPT'){
+   if(picked.length!==4||!canBlackV2Deal(s,side))throw new Error('Choose four non-Legendary grave cards');
+   if(transferGraveCards(s,otherSide(side),side,picked,events)!==4)throw new Error('Grave transfer failed');
+   emberLoseHP(s,side,8,events);
+   healTarget(s,side,'black-v2-126',{kind:'HERO',playerId:otherSide(side)},8,events);
+ }else if(mode==='VAMPIRE_SEARCH_DECK'){
    if(picked.length>2||picked.reduce((sum,c)=>sum+(findCardDef(c.cardId)?.cost??Infinity),0)>8)throw new Error('Choose at most two Vampires totaling eight printed mana');
    p.deck=p.deck.filter(c=>!choices.includes(c.instanceId));p.hand.push(...picked);
    const sh=shuffleWithRng(p.deck,s.rngState);p.deck=sh.items;s.rngState=sh.nextState;

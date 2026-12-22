@@ -1,4 +1,4 @@
-import {blackV2DollCandidates,blackV2SwordCandidates} from './batchTwentyTwo';
+import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
 import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
 import {ANIMAL_GRAVE,HEROIC_MONUMENT,allowedMonumentOptions} from './batchTwenty';
@@ -635,6 +635,8 @@ export function canPlayCard(
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
     return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
+  if(cardDef.id==='black-v2-128'&&!canBlackV2Spirit(state,playerId))return {valid:false,reason:'ต้องมีผู้โจมตีฝ่ายตรงข้ามและการ์ด Soul Harvest ในสุสานเรา อย่างละ 2',requiresTarget:false};
+  if(cardDef.id==='black-v2-126'&&!canBlackV2Deal(state,playerId))return {valid:false,reason:'ต้องมีการ์ดไม่ใช่ Legendary ในสุสานคู่แข่งอย่างน้อย 4 ใบ, HP มากกว่า 8 และสุสานไม่ติดกำแพง',requiresTarget:false};
   if(cardDef.id==='black-v2-129'&&blackV2DollCandidates(state,playerId).length<2)return {valid:false,reason:'ต้องมีครีเชอร์ในมือ 2 ใบ',requiresTarget:false};
   if(cardDef.id==='black-v2-152'&&!blackV2SwordCandidates(state,playerId).length)return {valid:false,reason:'ต้องมีครีเชอร์โครงกระดูกในสุสาน',requiresTarget:false};
   if(cardDef.id==='black-v2-121'&&player.hero.hp<=2*(MAX_CREATURE_SLOTS-getFreeBoardSlots(player).length))
@@ -942,7 +944,7 @@ export function canActivateAbility(
 
   if(minionSource?.diveState&&(minionSource.cardId!==LEVIATHAN_ID||minionSource.diveState.dueAfter!==undefined||minionSource.leviathanDiveUsed))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
   const cardDef = findCardDef(source.cardId);
-  const ability = cardDef?.activatedAbility;
+  const ability = [cardDef?.activatedAbility,cardDef?.secondaryActivatedAbility].find(a=>a?.id===abilityId);
   if (!cardDef || !ability || ability.id !== abilityId) {
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
@@ -1067,7 +1069,7 @@ export function canActivateAbility(
   if(cardDef.id===emberId(2)&&player.hero.hp<=2)return {valid:false,reason:'ต้องมี HP มากกว่า 2 เพื่อจ่าย',requiresTarget};
   if(cardDef.id===EMBER_EMPEROR&&(minionSource?.enteredBoardAtTurn===state.turnNumber||!Number.isInteger(xValue)||xValue<0||xValue>3||
       (xValue===3&&getFreeBoardSlots(player).length===0)))return {valid:false,reason:'ยังใช้คำบัญชานี้ไม่ได้',requiresTarget};
-  if(cardDef.id==='black-v2-125'&&!getFreeBoardSlots(player).length)return {valid:false,reason:'ต้องมีช่องว่าง',requiresTarget};
+  if(['black-v2-125','black-v2-079'].includes(cardDef.id)&&!getFreeBoardSlots(player).length)return {valid:false,reason:'ต้องมีช่องว่าง',requiresTarget};
   if(cardDef.id==='black-v2-156'&&player.graveyard.filter(c=>{
     const d=findCardDef(c.cardId);return d?.collectible&&!d.retired&&d.rarity!=='LEGENDARY'&&!c.createdToken&&(c.graveyardOriginalOwnerId??playerId)===playerId;
   }).length<2)return {valid:false,reason:'ต้องมีการ์ดในสุสานที่ใช้ได้ 2 ใบ',requiresTarget};

@@ -16,11 +16,13 @@ import {getOpponentId} from './validation';
 
 import {EDEN_LETTER} from './whiteEden';
 
+import {settleBlackV2Deal} from './batchTwentyTwo';
 import {emberQueenPay} from './redEmber';
 
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'black-v2-126':[{id:'grave-deal-accept',th:'ตกลง: ให้เลือก 4 ใบและฟื้น HP 8',en:'Accept: give four cards and heal 8 HP'},{id:'grave-deal-refuse',th:'ปฏิเสธ: สุ่มเสียสูงสุด 8 ใบ อีกฝ่ายรับดาเมจ',en:'Refuse: lose up to eight random cards; caster takes damage'}],
   'dec13-frost-020':[
     {id:'frost-master-draw',th:'รับมีดเหมันต์ 2 ใบ',en:'Create two Frost Knives'},
     {id:'frost-master-cast',th:'ร่ายมีดเหมันต์สูงสุด 2 ใบ',en:'Cast up to two Frost Knives'},
@@ -85,7 +87,7 @@ export function grayModeOptions(id?:string):readonly Option[]{return id===HEROIC
 export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,source:string,events:GameEvent[]){
   const options=id===HEROIC_MONUMENT?allowedMonumentOptions(draft,caster):grayModeOptions(id);
   if(!options.length || draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) return;
-  const other=id===GRAY_TREATY;
+  const other=id===GRAY_TREATY||id==='black-v2-126';
   draft.pendingBoardKeepChoice={
     casterId:caster,playerId:other?getOpponentId(caster):caster,sourceInstanceId:source,casterCardId:id,
     limit:1,outcome:'GRAY_MODE_CHOICE',casterMustMaximize:true,opponentMustMaximize:true,
@@ -97,6 +99,7 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(id==='black-v2-126'){settleBlackV2Deal(draft,caster,mode==='grave-deal-accept',source??'',events);return;}
   if(id===HEROIC_MONUMENT){
     const owner=draft.players[caster],field=owner.field;
     const choice=allowedMonumentOptions(draft,caster).find(o=>o.id===mode);

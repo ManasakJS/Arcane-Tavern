@@ -587,6 +587,11 @@ function getActivatableAbilities(
     instance: MinionInstance | FieldInstance,
   ) => {
     const def = findCardDef(instance.cardId);
+    if(def?.secondaryActivatedAbility){
+      const secondary=def.secondaryActivatedAbility;
+      const check=canActivateAbility(state,playerId,sourceKind,instance.instanceId,secondary.id);
+      if(check.valid)result.push({sourceKind,instanceId:instance.instanceId,def,ability:secondary,requiresTarget:check.requiresTarget,xValue:0});
+    }
     const ability = def?.activatedAbility;
     if (!def || !ability) return;
 

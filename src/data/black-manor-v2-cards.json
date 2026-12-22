@@ -1189,5 +1189,187 @@
     },
     "description": "เลือกครีเชอร์ในสุสานเราที่มีคำว่าโครงกระดูกในชื่ออย่างน้อย 1 ใบ นำออกจากเกม สร้างความเสียหายตามจำนวนใบแก่ครีเชอร์ศัตรู 1 ตัว",
     "descriptionEn": "Exile one or more creature cards with Skeleton in their name from your graveyard. Deal that much damage to a target enemy creature."
+  },
+  {
+    "id": "black-v2-127",
+    "name": "สร้างกำแพงล้อมสุสาน",
+    "nameEn": "Graveyard Enclosure",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "GRAVE_WARD"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "ป้องกันการย้ายการ์ดจากสุสานเราไปสุสานอีกฝ่าย หากจำนวนที่ย้ายเกินเพดาน ผลป้องกันจะถูกทำลายและการย้ายทำงานตามปกติ เพิ่มเพดาน 100 ใบต่อการร่ายหนึ่งครั้ง",
+    "descriptionEn": "Prevent transfers of cards from your graveyard to an opponent’s graveyard. If a transfer exceeds the ward limit, break the ward and allow the transfer. Each cast adds 100 cards to the limit."
+  },
+  {
+    "id": "black-v2-126",
+    "name": "ขอสุสานดีๆ",
+    "nameEn": "A Fair Grave Deal",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "GRAVE_DEAL"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "ให้อีกฝ่ายเลือก: ตกลง ให้เราเลือกการ์ดที่ไม่ใช่ Legendary 4 ใบจากสุสานเขามาสุสานเรา สละ HP 8 และฟื้น HP เขา 8; ปฏิเสธ สุ่มย้ายการ์ดที่ไม่ใช่ Legendary สูงสุด 8 ใบ เรารับความเสียหายตามจำนวนที่ย้าย ต้องมีเป้าอย่างน้อย 4 ใบ, HP >8, และไม่มีกำแพงสุสาน",
+    "descriptionEn": "Opponent chooses: Accept, you select four non-Legendary cards from their graveyard to transfer to yours, pay 8 HP and heal them 8. Refuse, randomly transfer up to eight non-Legendary cards and take damage equal to the number transferred. Requires at least four eligible cards, HP above 8 and no grave ward."
+  },
+  {
+    "id": "black-v2-128",
+    "name": "วิญญาณปิดตา",
+    "nameEn": "Spirit Blind",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "SPIRIT_BLIND"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Combat Tricks: เลือกผู้โจมตีศัตรูที่ไม่ใช่ Legendary 2 ตัวและนำการ์ด Soul Harvest 2 ใบในสุสานเราออกจากเกม ยกเลิกการโจมตีและสั่ง Tap ผู้โจมตีทั้งสอง คืนผู้บล็อกสู่สถานะไม่บล็อก",
+    "descriptionEn": "Combat Tricks: Choose two non-Legendary opposing attackers and exile two Soul Harvest cards from your graveyard. Cancel those attacks and tap the attackers; release assigned blockers.",
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "black-v2-079",
+    "name": "นครสุสาน",
+    "nameEn": "Necropolis",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "RARE",
+    "type": "FIELD",
+    "fieldBiome": "STONE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Tap + จ่ายทรัพยากรม่วง 4: เรียกโครงกระดูกสุสาน 1 ตัว\nCorpsecraft (8): เรียกโครงกระดูกยักษ์ 1 ตัว (ไม่ Tap, ใช้ได้หนึ่งครั้งต่อเทิร์นเราแม้ Field ติด Tap)",
+    "descriptionEn": "Tap, spend 4 Corpses: summon a Graveyard Skeleton. Corpsecraft (8): summon a Giant Skeleton, once per owner turn without tapping, even when this Field is tapped.",
+    "activatedAbility": {
+      "id": "necropolis-small",
+      "name": "เรียกโครงกระดูกสุสาน",
+      "description": "Tap + ทรัพยากรม่วง 4",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "BLACK",
+        "amount": 4
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "dec12-black-002",
+          "count": 1
+        }
+      ]
+    },
+    "secondaryActivatedAbility": {
+      "id": "necropolis-giant",
+      "name": "เรียกโครงกระดูกยักษ์",
+      "description": "Corpsecraft (8) หนึ่งครั้งต่อเทิร์น",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "corpsecraft": 8,
+      "fieldUsesPerTurn": 1,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "ccr-black-018",
+          "count": 1
+        }
+      ]
+    }
   }
 ]

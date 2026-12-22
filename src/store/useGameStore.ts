@@ -5265,8 +5265,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!source) return;
 
       const cardDef = getCardDef(source.cardId);
-      const ability = cardDef.activatedAbility;
-      if (!ability || ability.id !== abilityId) return;
+      const ability = [cardDef.activatedAbility,cardDef.secondaryActivatedAbility].find(a=>a?.id===abilityId);
+      if (!ability) return;
 
       if (cardDef.id==='dec13-ember-014') {
         set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},

@@ -1064,10 +1064,10 @@ export const GameBoard: React.FC = () => {
                         field={state.players.player.field}
                         gameState={state}
                         isHumanPriority={isHumanPriority && !isAnimating}
-                        onActivateField={(field, origin) => {
+                        onActivateField={(field, origin, abilityId) => {
                           const ab = findCardDef(field.cardId)?.activatedAbility;
                           if (ab) {
-                            activateAbility('FIELD', field.instanceId, ab.id, origin);
+                            activateAbility('FIELD', field.instanceId, abilityId??ab.id, origin);
                           }
                         }}
                         onHoverCard={setHoveredCard}
@@ -1154,10 +1154,10 @@ export const GameBoard: React.FC = () => {
                           field={state.players.player.field}
                           gameState={state}
                           isHumanPriority={isHumanPriority && !isAnimating}
-                          onActivateField={(field, origin) => {
+                          onActivateField={(field, origin, abilityId) => {
                             const ab = findCardDef(field.cardId)?.activatedAbility;
                             if (ab) {
-                              activateAbility('FIELD', field.instanceId, ab.id, origin);
+                              activateAbility('FIELD', field.instanceId, abilityId??ab.id, origin);
                             }
                           }}
                           onHoverCard={setHoveredCard}
@@ -1223,10 +1223,10 @@ export const GameBoard: React.FC = () => {
                   field={state.players.player.field}
                   gameState={state}
                   isHumanPriority={isHumanPriority && !isAnimating}
-                  onActivateField={(field, origin) => {
+                  onActivateField={(field, origin, abilityId) => {
                     const ab = findCardDef(field.cardId)?.activatedAbility;
                     if (ab) {
-                      activateAbility('FIELD', field.instanceId, ab.id, origin);
+                      activateAbility('FIELD', field.instanceId, abilityId??ab.id, origin);
                     }
                   }}
                   onHoverCard={setHoveredCard}

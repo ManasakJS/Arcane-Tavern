@@ -397,7 +397,7 @@ export type CardEffect =
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
-  | { type: 'BLACK_MANOR_V2'; mode: 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
+  | { type: 'BLACK_MANOR_V2'; mode: 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
   | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
@@ -771,6 +771,7 @@ export interface CardDefinition {
   dayBonus?: DayBonus;
   nightBonus?: NightBonus;
   activatedAbility?: ActivatedAbility;
+  secondaryActivatedAbility?: ActivatedAbility;
   fieldBiome?: FieldBiome;
   fieldAura?: FieldAura;
   finalTrigger?: CardEffect[];
@@ -871,6 +872,7 @@ export interface PendingBoardKeepChoice {
   pansaMask?: number;
   apeTargetId?: string;
   blackV2TargetId?: string;
+  blackV2AttackerIds?: readonly string[];
   casterId: PlayerId;
   playerId: PlayerId;
   sourceInstanceId: string;
@@ -878,6 +880,7 @@ export interface PendingBoardKeepChoice {
   outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | import('./refreshChoices').RefreshOutcome;
   w7Untap?: true;
   graveCost?: number;
+  corpsecraftAbilityId?: string;
   privateCards?: CardInstance[];
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
@@ -1115,6 +1118,8 @@ export interface PlayerState {
   edenTofuBanned?: true;
   edenTemporaryMana?: Partial<ManaPool>;
   blackManaNextTurn?: number;
+  /** A ward prevents a grave-to-grave transfer unless its size exceeds the limit. */
+  blackGraveWard?: number;
   blackMadnessInfusions?: { sourceId:string; stage:number }[];
   purplePainHealThroughTurn?: number;
   /** DOOM activations shared by all instances owned by this player for the match. */

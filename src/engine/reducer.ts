@@ -1,6 +1,6 @@
 import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
 import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
-import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolveBatchTwentyTwoChoice} from './batchTwentyTwo';
+import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolveBatchTwentyTwoChoice,blackV2SpiritAttackers,blackV2SoulCards} from './batchTwentyTwo';
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
 import {castSalvage,recoverChest,setDive,settleDivePressure} from './salvage';
@@ -87,6 +87,7 @@ import {
   syncActiveClockPlayer,
   triggerEndOfTurnFields,
   tagEndTurnBloodMarks,
+  transferGraveCards,
 } from './effects';
 import type { GameEvent } from './events';
 import { advanceHandBurnClock, applyHandBurnMark, canChooseForgeDrill } from './handBurn';
@@ -1105,7 +1106,7 @@ function handleActivateAbility(
       : player.field!;
 
   const cardDef = getCardDef(source.cardId);
-  const ability = cardDef.activatedAbility!;
+  const ability = [cardDef.activatedAbility,cardDef.secondaryActivatedAbility].find(a=>a?.id===action.abilityId)!;
   if(cardDef.id==='w7-white-030'&&(!Number.isInteger(xValue)||xValue<1||xValue>3||action.target?.kind!=='MINION'||(findMinionOnBoard(state,action.target.instanceId)?.minion.w7Sin??0)<xValue))throw new Error('Invalid Judgment tier');
   if(cardDef.id===EMBER_EMPEROR&&xValue===0)throw new Error('Choose an Imperial Command');
   if(cardDef.id===LEVIATHAN_ID&&!canUseLeviathanMask(xValue,action.sourceKind==='MINION'?source as import('./types').MinionInstance:undefined))throw new Error('Choose the correct number of Leviathan spells for your depth');
@@ -1126,7 +1127,7 @@ function handleActivateAbility(
   const events: GameEvent[] = [];
   if(ability.corpsecraft) {
     draft.pendingBoardKeepChoice={casterId:action.playerId,playerId:action.playerId,sourceInstanceId:action.instanceId,
-      casterCardId:cardDef.id,outcome:'CORPSECRAFT',graveCost:ability.corpsecraft,
+      casterCardId:cardDef.id,outcome:'CORPSECRAFT',graveCost:ability.corpsecraft,corpsecraftAbilityId:ability.id,
       limit:batchNineGraveCards(draft,action.playerId,'CORPSECRAFT').length};
     syncActiveClockPlayer(draft);
     return {state:draft,events};
@@ -1607,6 +1608,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const pending = state.pendingBoardKeepChoice;
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if(pending.outcome==='SPIRIT_BLIND_ATTACKERS')return blackV2SpiritAttackers(state,playerId);
   if(pending.outcome==='ABYSSAL_STRIKE')return abyssalStrikeTargets(state,playerId);
   if(pending.outcome==='GRAVE_MARK')return getBoardMinions(state.players[getOpponentId(playerId)]);
   if (pending.outcome === 'SWAP_TWO_HEALTH') return healthSwapCandidates(state);
@@ -1713,8 +1715,14 @@ function handleResolveBoardKeepChoice(
     syncActiveClockPlayer(draft);emitClockUpdated(draft,events);
     return {state:draft,events};
   }
+  if(pending.outcome==='SPIRIT_BLIND_ATTACKERS'){
+    if(choices.length!==2)throw new Error('Choose two distinct attackers');
+    draft.pendingBoardKeepChoice={...pending,outcome:'SPIRIT_BLIND_GRAVE',blackV2AttackerIds:[...choices],privateCards:blackV2SoulCards(draft,action.playerId).map(c=>({...c}))};
+    syncActiveClockPlayer(draft);return {state:draft,events};
+  }
   if(isBatchTwentyTwoHand(pending.outcome)||pending.outcome==='LEECH_BREED_MODE'){
     resolveBatchTwentyTwoChoice(draft,action.playerId,choices,events);
+    if(pending.outcome==='SPIRIT_BLIND_GRAVE'&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     checkHeroDeath(draft,events);
     syncActiveClockPlayer(draft);
     return {state:draft,events};
@@ -1837,17 +1845,22 @@ function handleResolveBoardKeepChoice(
     delete draft.pendingBoardKeepChoice;
     if(removed.length) {
       const id=pending.casterCardId!;
-      const source=p.board.find(m=>m?.instanceId===pending.sourceInstanceId);
+      const sourceMinion=p.board.find(m=>m?.instanceId===pending.sourceInstanceId);
+      const sourceField=p.field?.instanceId===pending.sourceInstanceId?p.field:undefined;
+      const source=sourceMinion??sourceField;
+      const sourceDef=source?findCardDef(source.cardId):undefined;
+      const craftAbility=[sourceDef?.activatedAbility,sourceDef?.secondaryActivatedAbility].find(a=>a?.id===(pending.corpsecraftAbilityId??sourceDef?.activatedAbility?.id));
       if(pending.outcome==='CORPSECRAFT') {
-        const ability=source?findCardDef(source.cardId)?.activatedAbility:undefined;
-        if(!source || !ability?.corpsecraft || !canActivateAbility(draft,action.playerId,'MINION',source.instanceId,ability.id).valid ||
+        const ability=craftAbility,kind=sourceField?'FIELD':'MINION';
+        if(!source || !ability?.corpsecraft || !canActivateAbility(draft,action.playerId,kind,source.instanceId,ability.id).valid ||
           removed.reduce((n,c)=>n+printedCost(c),0)<ability.corpsecraft)
           throw new Error('Corpsecraft requires a living source, free slot and enough printed mana cost');
         if(ability.graveResourceCost)spendSupplementalResource(draft,action.playerId,
           ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
         if(ability.usesPerInstance!==undefined)source.activatedUseCount=(source.activatedUseCount??0)+1;
         if(ability.oncePerTurn)source.activatedUsedThisTurn=true;
-        events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:'MINION',
+        if(sourceField&&ability.fieldUsesPerTurn!==undefined)p.fieldAbilityUsesThisTurn={...p.fieldAbilityUsesThisTurn,[ability.id]:(p.fieldAbilityUsesThisTurn?.[ability.id]??0)+1};
+        events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:kind,
           instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});
       }
       if(pending.outcome==='GOLEM'&&(p.hero.hp<=4||removed.reduce((n,c)=>n+printedCost(c),0)<4||chooseFreeBoardSlot(p)===undefined))
@@ -1858,7 +1871,7 @@ function handleResolveBoardKeepChoice(
         removedCardIds:removed.map(c=>c.cardId)});
       if(pending.outcome==='CORPSECRAFT'){
         const def=getCardDef(id);
-        resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
+        resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,craftAbility!.effects);
       }else if(pending.outcome==='ANIMAL_GRAVE'){
         if(removed.length===8||removed.length===24)p.hand.push({cardId:FOREST_WRATH,instanceId:allocInstanceId(draft),createdToken:true});
         if(removed.length===16||removed.length===24)p.hand.push({cardId:WILD_WRATH,instanceId:allocInstanceId(draft),createdToken:true});
@@ -2016,7 +2029,7 @@ function handleResolveBoardKeepChoice(
   if(pending.outcome==='GRAY_MODE_CHOICE'){
     delete draft.pendingBoardKeepChoice;
     applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
-    if(pending.casterCardId==='ccr-blue-138'||pending.casterCardId==='dec13-frost-020')checkHeroDeath(draft,events);
+    if(pending.casterCardId==='ccr-blue-138'||pending.casterCardId==='dec13-frost-020'||pending.casterCardId==='black-v2-126')checkHeroDeath(draft,events);
     if(draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);
     emitClockUpdated(draft,events);
@@ -2257,18 +2270,13 @@ function handleResolveDrawHandChoice(
       player.hand.splice(selectedIdx,1);
       addCardToGraveyard(draft,side,selected,events,false);
       const other=draft.players[getOpponentId(side)];
-      const moved:string[]=[];
-      for(let i=0;i<3&&other.graveyard.length;i++){
-        const roll=nextInt(draft.rngState,other.graveyard.length);
+      const pool=[...other.graveyard],picked:CardInstance[]=[];
+      for(let i=0;i<3&&pool.length;i++){
+        const roll=nextInt(draft.rngState,pool.length);
         draft.rngState=roll.nextState;
-        const c=other.graveyard.splice(roll.value,1)[0]!;
-        moved.push(c.cardId);
-        player.graveyard.push({...c,graveyardOriginalOwnerId:c.graveyardOriginalOwnerId??other.id});
+        picked.push(pool.splice(roll.value,1)[0]!);
       }
-      if(moved.length){
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:other.id,count:other.graveyard.length,removedCardIds:moved});
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:side,count:player.graveyard.length,addedCardIds:moved});
-      }
+      transferGraveCards(draft,other.id,side,picked,events);
     }else{
       const current=Math.max(0,(getCardDef(selected.cardId).manaCost.colored.BLUE??0)-(selected.coloredManaDiscount?.BLUE??0));
       selected.coloredManaDiscount={...selected.coloredManaDiscount,BLUE:(selected.coloredManaDiscount?.BLUE??0)+Math.min(3,current)};
