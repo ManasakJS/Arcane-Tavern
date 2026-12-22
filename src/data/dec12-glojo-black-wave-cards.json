@@ -1421,7 +1421,7 @@
     ],
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "เลือกนำโครงกระดูกสุสานออกจากสุสานสูงสุด 12 ใบ ฮีโร่ได้เกราะ 1 ต่อใบ",
+    "description": "เลือกนำโครงกระดูกสุสานออกจากสุสานสูงสุด 6 ใบ ฮีโร่ได้เกราะ 1 ต่อใบ",
     "effects": [
       {
         "type": "BATCH_SEVENTEEN",
@@ -1437,7 +1437,7 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "descriptionEn": "Exile up to twelve Grave Skeletons from your graveyard. Gain one hero armor per card."
+    "descriptionEn": "Exile up to six Grave Skeletons from your graveyard. Gain one hero armor per card."
   },
   {
     "id": "dec12-black-009",

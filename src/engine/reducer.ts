@@ -1834,6 +1834,7 @@ function handleResolveBoardKeepChoice(
         if(ability.graveResourceCost)spendSupplementalResource(draft,action.playerId,
           ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
         if(ability.usesPerInstance!==undefined)source.activatedUseCount=(source.activatedUseCount??0)+1;
+        if(ability.oncePerTurn)source.activatedUsedThisTurn=true;
         events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:'MINION',
           instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});
       }

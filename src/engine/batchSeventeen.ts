@@ -9,6 +9,7 @@ import {getOpponentId,getTargetRejectionReason,getValidTargetsForRequirement} fr
 import type {GameEvent} from './events';
 import type {CardDefinition,CardInstance,CardRarity,GameState,PlayerId,TargetRef} from './types';
 export type SeventeenMode='FISH_ABYSSAL'|'BEASTS'|'BEASTS_INFECTED'|'BREED'|'BREED_INFECTED'|'SCENT_HOUNDS'|'BLOOD_CHAIN'|'BONE_ARMOR';
+export const BONE_ARMOR_LIMIT=6;
 export const TREASURE_FLOOR='ccr-blue-042', DEEP_HORROR='ccr-blue-075', FLYING_FISH='ccr-blue-115', BONE_ARMOR='dec12-black-006';
 const hounds='ex-black-004', skeleton='dec12-black-002';
 const roll=(s:GameState,n:number)=>{const r=nextInt(s.rngState,n);s.rngState=r.nextState;return r.value;};
@@ -72,7 +73,7 @@ export function resolveSeventeen(s:GameState,side:PlayerId,card:CardDefinition,s
  }
  if(mode==='BONE_ARMOR'){
   if(!boneGrave(s,side).length)return;
-  s.pendingBoardKeepChoice={playerId:side,casterId:side,sourceInstanceId:source,casterCardId:card.id,outcome:'BONE_ARMOR',limit:12};
+  s.pendingBoardKeepChoice={playerId:side,casterId:side,sourceInstanceId:source,casterCardId:card.id,outcome:'BONE_ARMOR',limit:BONE_ARMOR_LIMIT};
   syncActiveClockPlayer(s);
   return;
  }

@@ -3602,7 +3602,17 @@ export function resolveEffects(
         break;
       }
       case 'TAX_OWN_GRAVE_CREATURES': {
-        for (const card of player.graveyard) if (findCardDef(card.cardId)?.type==='CREATURE') {
+        let candidates=player.graveyard.filter(card=>findCardDef(card.cardId)?.type==='CREATURE');
+        if(candidates.length>12) {
+          const selected=[] as typeof candidates;
+          for(let i=0;i<12;i++) {
+            const roll=nextInt(draft.rngState,candidates.length);
+            draft.rngState=roll.nextState;
+            selected.push(candidates.splice(roll.value,1)[0]);
+          }
+          candidates=selected;
+        }
+        for (const card of candidates) {
           // Signed per-instance adjustment follows existing zone transitions and nets against discounts.
           card.coloredManaDiscount={...card.coloredManaDiscount,BLACK:(card.coloredManaDiscount?.BLACK??0)-effect.amount};
         }

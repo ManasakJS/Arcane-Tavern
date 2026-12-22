@@ -368,8 +368,8 @@
         "amount": 1
       }
     ],
-    "description": "เพิ่มค่าร่ายมานาม่วง 1 ให้ครีเชอร์ทุกใบที่อยู่ในสุสานเราในขณะร่าย",
-    "descriptionEn": "Add 1 Black mana to the casting cost of every creature card currently in your graveyard.",
+    "description": "สุ่มครีเชอร์ในสุสานเราสูงสุด 12 ใบ เพิ่มค่าร่ายมานาม่วง 1 หน่วยต่อใบ",
+    "descriptionEn": "Add 1 Black mana to the casting cost of up to 12 distinct random creature cards in your graveyard.",
     "keywords": [],
     "collectible": true,
     "art": {
