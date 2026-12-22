@@ -889,8 +889,8 @@
     ],
     "rarity": "COMMON",
     "type": "CREATURE",
-    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 15: ได้รับ +2/+2",
-    "descriptionEn": "While your hero has 15 HP or less, this creature gets +2/+2",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราต่ำกว่า 15: ได้รับ +2/+2",
+    "descriptionEn": "While your hero has less than 15 HP, this creature gets +2/+2",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
@@ -901,14 +901,14 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "attack": 2,
-    "health": 2,
+    "attack": 1,
+    "health": 1,
     "lowHpBonus": {
-      "threshold": 15,
+      "threshold": 14,
       "attackBonus": 2,
       "healthBonus": 2,
       "grantKeywords": [],
-      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 15"
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราต่ำกว่า 15"
     }
   },
   {

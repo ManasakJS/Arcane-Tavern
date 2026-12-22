@@ -1502,10 +1502,10 @@
     "id": "dec12-black-024",
     "name": "ค่าผ่านทางแห่งความมืด",
     "nameEn": "Dark Passage Toll",
-    "cost": 5,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "BLACK": 5
+        "BLACK": 6
       },
       "generic": 0
     },
@@ -1515,13 +1515,14 @@
     ],
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ทั้งสองฝั่ง ฟื้น HP ฮีโร่เราตัวละ 2 ต่อครีเชอร์ที่ตายจากดาเมจนี้ (กลางคืนตัวละ 3)",
+    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ทั้งสองฝั่ง (กลางคืนสร้างความเสียหาย 3 หน่วยแทน)",
     "effects": [
       {
         "type": "BOARD_DAMAGE_HEAL_PER_KILLED",
         "amount": 2,
-        "heal": 2,
-        "nightHeal": 3
+        "heal": 0,
+        "nightHeal": 0,
+        "nightDamage": 3
       }
     ],
     "keywords": [],

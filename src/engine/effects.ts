@@ -3074,17 +3074,18 @@ export function resolveEffects(
         break;
       }
       case 'BOARD_DAMAGE_HEAL_PER_KILLED': {
+        const amount=draft.timeOfDay==='NIGHT'?(effect.nightDamage??effect.amount):effect.amount;
         const victims = [...getBoardMinions(player), ...getBoardMinions(enemy)];
         const killed = new Set<string>();
         for (const minion of victims) {
           const before = getEffectiveCreatureStats(draft,minion).health;
-          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,{kind:'MINION',instanceId:minion.instanceId},effect.amount,events);
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,{kind:'MINION',instanceId:minion.instanceId},amount,events);
           if (before>0 && getEffectiveCreatureStats(draft,minion).health<=0) killed.add(minion.instanceId);
         }
         if (killed.size) {
           resolveDeaths(draft,events,killed);
           const power = draft.timeOfDay==='NIGHT' ? effect.nightHeal : effect.heal;
-          healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},power*killed.size,events);
+          if(power>0)healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},power*killed.size,events);
         }
         break;
       }

@@ -4,6 +4,7 @@ import { dispatchAction } from '../reducer';
 import { getCardDef } from '../cardRegistry';
 import { canActivateAbility } from '../validation';
 import { placeMinionInSlot } from '../effects';
+import { getEffectiveCreatureStats } from '../positioning';
 import type { GameState } from '../types';
 
 const skeleton='dec12-black-002';
@@ -72,6 +73,32 @@ describe('Black V2 existing-card corrections',()=>{
     expect(b.players.player.manaPool.BLACK).toBe(20);
     expect(()=>activate(b,third.instanceId)).toThrow();
     expect(canActivateAbility(b,'player','MINION',third.instanceId,'glojo-black-tap').valid).toBe(false);
+  });
+
+  it('Pain Fanatic has printed 1/1 and activates strictly below 15 HP',()=>{
+    const {s,p}=setup('dec13-purple-027');
+    const card=getCardDef('dec13-purple-027');
+    expect(card).toMatchObject({attack:1,health:1});
+    const m=placeMinionInSlot(s,'player',card,'fanatic',1);
+    p.hero.hp=15;expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:1,maxHealth:1});
+    p.hero.hp=14;expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:3,maxHealth:3});
+  });
+  it('Gloam Scenthound has 3 HP and night +1 ATK; pain gamble costs four',()=>{
+    expect(getCardDef('ex-black-004')).toMatchObject({attack:3,health:3});
+    expect(getCardDef('dec13-purple-031')).toMatchObject({cost:4,manaCost:{colored:{BLACK:4}}});
+  });
+  it.each([['DAY',2],['NIGHT',3]] as const)('Dark Passage Toll deals %s board damage without healing', (time,amount)=>{
+    const {s,p,play}=setup('dec12-black-024');s.timeOfDay=time;p.hero.hp=20;
+    const own=placeMinionInSlot(s,'player',getCardDef('glo-grn-013'),'own',2);
+    const enemy=placeMinionInSlot(s,'ai',getCardDef('glo-grn-013'),'enemy',3);
+    const killed=placeMinionInSlot(s,'ai',getCardDef(skeleton),'dead',0);
+    own.health=own.maxHealth=10;enemy.health=enemy.maxHealth=10;killed.armor=0;
+    const q=play();
+    expect(q.players.player.hero.hp).toBe(20);
+    expect(q.players.player.manaPool.BLACK).toBe(34);
+    expect(q.players.player.board[2]?.health).toBe(10-amount);
+    expect(q.players.ai.board[3]?.health).toBe(10-amount);
+    expect(q.players.ai.board[0]).toBeNull();
   });
 
 });

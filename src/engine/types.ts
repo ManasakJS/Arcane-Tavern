@@ -389,7 +389,7 @@ export type CardEffect =
   | { type: 'FILL_BOARD_FROM_GRAVE_COST'; cardId: string; count: number; attack: number; health: number }
   | { type: 'ARMOR_PER_NAMED_DEATH'; nameIncludes: string }
   | { type: 'NIGHT_SKELETON_WAVE'; cardId: string; count: number }
-  | { type: 'BOARD_DAMAGE_HEAL_PER_KILLED'; amount: number; heal: number; nightHeal: number }
+  | { type: 'BOARD_DAMAGE_HEAL_PER_KILLED'; amount: number; heal: number; nightHeal: number; nightDamage?: number }
   | { type: 'DESTROY_BOARD_BY_COST'; maxCost: number }
   | { type: 'ADD_HAND_CARD_IF_SOURCE'; cardId: string }
   | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
