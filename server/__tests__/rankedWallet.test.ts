@@ -36,7 +36,7 @@ it('reads settled Gold for the authenticated account only, without enabling othe
       expect(response.status).toBe(200);
       expect(response.headers.get('Cache-Control')).toBe('no-store');
       expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin);
-      return (await response.json()).profile;
+      return ((await response.json()) as {profile:unknown}).profile;
     };
     expect(await read('wallet-a')).toMatchObject({id:'wallet-a',pveProgress:{gold:50}});
     const match = {players:['wallet-a','wallet-b'] as [string,string],winner:0 as const,durationMs:129000,earlyExit:false,matchId:'wallet-match',settlementId:'wallet-receipt'};

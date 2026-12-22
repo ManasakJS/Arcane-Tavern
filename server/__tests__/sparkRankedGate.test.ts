@@ -7,7 +7,7 @@ import type { ServerMessage } from '../protocol';
 const deck = { deckId: 'yellow_deck' };
 
 describe('dedicated ranked PvP', () => {
-  it('fails closed on health without Firebase and does not expose account routes', async () => {
+  it('fails closed on health and account data without Firebase', async () => {
     const app = createAppServer({ rankedOnly: true, rankedOrigin: 'https://game.example' });
     try {
       await new Promise<void>(resolve => app.server.listen(0, '127.0.0.1', resolve));
@@ -17,7 +17,7 @@ describe('dedicated ranked PvP', () => {
       const health = await fetch(origin + '/api/health', { headers: { Origin: 'https://game.example' } });
       expect(health.headers.get('Access-Control-Allow-Origin')).toBe('https://game.example');
       expect(await health.json()).toMatchObject({authEnabled: false, rankedReady: false});
-      expect((await fetch(origin + '/api/me')).status).toBe(404);
+      expect((await fetch(origin + '/api/me')).status).toBe(503);
     } finally { await app.close(); }
   });
 
