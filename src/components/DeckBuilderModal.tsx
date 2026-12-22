@@ -19,6 +19,8 @@ import {
 import type {
   CardColor,
   CardDefinition,
+  CardRarity,
+  CardSet,
   CardType,
   DeckPreset,
   ManaColor,
@@ -51,6 +53,8 @@ export interface DeckBuilderModalProps {
 type ColorFilter = 'ALL' | CardColor;
 type TypeFilter = 'ALL' | CardType;
 type CostFilter = 'ALL' | '0' | '1' | '2' | '3' | '4' | '5+';
+type RarityFilter = 'ALL' | CardRarity;
+type SetFilter = 'ALL' | CardSet;
 
 const COLOR_FILTERS: { id: ColorFilter; label: string; dot: string }[] = [
   { id: 'ALL', label: 'ทั้งหมด', dot: 'bg-stone-300' },
@@ -76,6 +80,20 @@ const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
 const COLLECTION_PAGE_SIZE = 48;
 
 const COST_FILTERS: CostFilter[] = ['ALL', '0', '1', '2', '3', '4', '5+'];
+
+const RARITY_FILTERS: { id: RarityFilter; labelTh: string; labelEn: string; activeClass: string }[] = [
+  { id: 'ALL', labelTh: 'ทุกระดับ', labelEn: 'All Rarities', activeClass: 'bg-tavern-gold text-tavern-ink border-tavern-gold-bright' },
+  { id: 'COMMON', labelTh: 'Common', labelEn: 'Common', activeClass: 'bg-stone-300 text-stone-950 border-stone-100' },
+  { id: 'RARE', labelTh: 'Rare', labelEn: 'Rare', activeClass: 'bg-sky-500 text-white border-sky-200' },
+  { id: 'EPIC', labelTh: 'Epic', labelEn: 'Epic', activeClass: 'bg-purple-500 text-white border-purple-200' },
+  { id: 'LEGENDARY', labelTh: 'Legendary', labelEn: 'Legendary', activeClass: 'bg-amber-400 text-amber-950 border-amber-100' },
+];
+
+const SET_FILTERS: { id: SetFilter; labelTh: string; labelEn: string; activeClass: string }[] = [
+  { id: 'ALL', labelTh: 'ทุกชุด', labelEn: 'All Sets', activeClass: 'bg-tavern-gold text-tavern-ink border-tavern-gold-bright' },
+  { id: 'STANDARD', labelTh: 'มาตรฐาน', labelEn: 'Standard', activeClass: 'bg-emerald-500 text-emerald-950 border-emerald-200' },
+  { id: 'CAMPAIGN', labelTh: 'แคมเปญ', labelEn: 'Campaign', activeClass: 'bg-indigo-500 text-white border-indigo-200' },
+];
 
 const PIP_BAR_COLOR: Record<ManaColor, string> = {
   YELLOW: 'bg-yellow-400 text-amber-950 border-yellow-100',
@@ -122,6 +140,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const [colorFilter, setColorFilter] = useState<ColorFilter>('ALL');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [costFilter, setCostFilter] = useState<CostFilter>('ALL');
+  const [rarityFilter, setRarityFilter] = useState<RarityFilter>('ALL');
+  const [setFilter, setSetFilter] = useState<SetFilter>('ALL');
   const [galleryPage, setGalleryPage] = useState(0);
   const searchInput = useRef<HTMLInputElement>(null);
   const galleryScroll = useRef<HTMLDivElement>(null);
@@ -197,6 +217,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
         }
       }
       if (typeFilter !== 'ALL' && card.type !== typeFilter) return false;
+      if (rarityFilter !== 'ALL' && (card.rarity ?? 'COMMON') !== rarityFilter) return false;
+      if (setFilter !== 'ALL' && card.cardSet !== setFilter) return false;
       if (costFilter !== 'ALL') {
         if (costFilter === '5+') {
           if (card.cost < 5) return false;
@@ -210,7 +232,25 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
       }
       return true;
     });
-  }, [galleryCards, colorFilter, typeFilter, costFilter, searchQuery, locale]);
+  }, [galleryCards, colorFilter, typeFilter, rarityFilter, setFilter, costFilter, searchQuery, locale]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    colorFilter !== 'ALL' ||
+    typeFilter !== 'ALL' ||
+    costFilter !== 'ALL' ||
+    rarityFilter !== 'ALL' ||
+    setFilter !== 'ALL';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setColorFilter('ALL');
+    setTypeFilter('ALL');
+    setCostFilter('ALL');
+    setRarityFilter('ALL');
+    setSetFilter('ALL');
+    setGalleryPage(0);
+  };
   const pageCount = Math.max(1, Math.ceil(filteredGallery.length / COLLECTION_PAGE_SIZE));
   const activePage = Math.min(galleryPage, pageCount - 1);
   const visibleGallery = collection
@@ -602,6 +642,65 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                       {cost === 'ALL' ? t("ทั้งหมด") : cost}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Rarity Filter */}
+                <div
+                  role="group"
+                  aria-label={t('กรองระดับการ์ด', 'Filter by rarity')}
+                  className="flex items-center gap-1 flex-wrap"
+                >
+                  {RARITY_FILTERS.map((rf) => (
+                    <button
+                      key={rf.id}
+                      type="button"
+                      aria-pressed={rarityFilter === rf.id}
+                      onClick={() => { setRarityFilter(rf.id); setGalleryPage(0); }}
+                      className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                        rarityFilter === rf.id
+                          ? rf.activeClass
+                          : 'bg-tavern-wood/60 text-tavern-parchment/80 border-tavern-gold/25 hover:border-tavern-gold/60'
+                      }`}
+                    >
+                      {t(rf.labelTh, rf.labelEn)}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Card Set Filter + Reset */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <div
+                    role="group"
+                    aria-label={t('กรองชุดการ์ด', 'Filter by card set')}
+                    className="flex items-center gap-1 flex-wrap"
+                  >
+                    {SET_FILTERS.map((sf) => (
+                      <button
+                        key={sf.id}
+                        type="button"
+                        aria-pressed={setFilter === sf.id}
+                        onClick={() => { setSetFilter(sf.id); setGalleryPage(0); }}
+                        className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                          setFilter === sf.id
+                            ? sf.activeClass
+                            : 'bg-tavern-wood/60 text-tavern-parchment/80 border-tavern-gold/25 hover:border-tavern-gold/60'
+                        }`}
+                      >
+                        {t(sf.labelTh, sf.labelEn)}
+                      </button>
+                    ))}
+                  </div>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="px-2.5 py-1 rounded-lg border border-rose-400/50 bg-rose-950/50 text-[11px] font-bold text-rose-200 hover:bg-rose-900/60 hover:border-rose-300 transition-colors"
+                    >
+                      {t('ล้างตัวกรอง', 'Clear filters')}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

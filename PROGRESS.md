@@ -4,6 +4,18 @@
 
 ---
 
+## Web update (2026-12-22): Collection & Deck Builder Rarity + Card Set (Standard / Campaign) Filters
+
+- Added `CardSet = 'STANDARD' | 'CAMPAIGN'` and optional `cardSet?: CardSet` to `CardDefinition` in [src/engine/types.ts](file:///d:/CardGame/Arcane-Tavern/src/engine/types.ts#L130-L133,L715-L718); cards without `cardSet` remain unassigned (visible only under `All Sets` / `ทุกชุด`) until explicitly tagged, with no deck validation lock yet.
+- Added a 3rd filter row to [src/components/DeckBuilderModal.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/DeckBuilderModal.tsx#L80-L92,L203-L237,L626-L679) shared by both Collection (`คลังการ์ด`) and Deck Builder (`จัดเด็ค`):
+  - **Rarity filter:** `ทุกระดับ` / `Common` / `Rare` / `Epic` / `Legendary` (cards without explicit `rarity` match `Common`, with rarity-colored active pills).
+  - **Card Set filter:** `ทุกชุด` / `มาตรฐาน` / `แคมเปญ` (`All Sets` / `Standard` / `Campaign`).
+  - **Clear filters (`ล้างตัวกรอง`):** appears when any filter or search query is active and resets all filters in one click.
+- Added subtle `Standard` / `Campaign` badge in [src/components/DeckCardDetail.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/DeckCardDetail.tsx#L35-L40,L66-L75) shown only when `card.cardSet` is set.
+- Added 4 unit tests in [src/components/__tests__/deckBuilderFilters.test.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/__tests__/deckBuilderFilters.test.tsx#L1-L143) covering both Collection and Deck Builder modes, unassigned `cardSet`, `undefined` rarity fallback, Thai/EN labels, `Clear filters`, and `DeckCardDetail` badge.
+
+---
+
 ## Web update (2026-12-21): Ranked ping HUD
 
 - Ranked matches show live WebSocket round-trip time in the top HUD (ms, updated every 5 seconds); no value until a reply, and stale values are cleared. The existing server PING/PONG protocol is unchanged. No indicator in offline or Spark friend-room matches.

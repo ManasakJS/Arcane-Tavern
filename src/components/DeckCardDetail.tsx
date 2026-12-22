@@ -32,6 +32,11 @@ export function DeckCardDetail({
     CREATURE: t('ครีเชอร์', 'Creature'), INSTANT: t('เวทฉับพลัน', 'Instant'),
     SORCERY: t('เวทมนตร์', 'Sorcery'), FIELD: t('ฟิลด์', 'Field'), RELIC: t('รีลิก', 'Relic'),
   }[card.type];
+  const cardSetBadge = card.cardSet === 'STANDARD'
+    ? { label: t('มาตรฐาน', 'Standard'), className: 'border-emerald-400/50 bg-emerald-950/70 text-emerald-200' }
+    : card.cardSet === 'CAMPAIGN'
+      ? { label: t('แคมเปญ', 'Campaign'), className: 'border-indigo-400/50 bg-indigo-950/70 text-indigo-200' }
+      : undefined;
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -58,7 +63,14 @@ export function DeckCardDetail({
       <article className="min-w-0">
         <header className="deck-card-detail__header flex min-w-0 items-start justify-between gap-3 border-b border-tavern-gold/30">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-tavern-gold-bright">{type} · {card.rarity ?? 'Common'}</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-xs font-bold text-tavern-gold-bright">{type} · {card.rarity ?? 'Common'}</p>
+              {cardSetBadge && (
+                <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${cardSetBadge.className}`}>
+                  {cardSetBadge.label}
+                </span>
+              )}
+            </div>
             <h2 id="deck-card-detail-title" ref={heading} tabIndex={-1}
               className="break-words font-display text-xl font-extrabold sm:text-2xl">
               {name}

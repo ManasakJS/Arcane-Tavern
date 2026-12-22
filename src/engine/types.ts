@@ -129,6 +129,8 @@ export type Keyword =
 
 export type CardRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 
+export type CardSet = 'STANDARD' | 'CAMPAIGN';
+
 export type TargetRequirement =
   | 'NONE'
   | 'ANY'
@@ -713,6 +715,7 @@ export interface CardDefinition {
   colors: ManaColor[];
   type: CardType;
   rarity?: CardRarity;
+  cardSet?: CardSet;
   creatureTargetFilter?: CreatureTargetFilter;
   castWindow?: 'COMBAT_TRICKS';
   alsoCombatTricks?: true;
