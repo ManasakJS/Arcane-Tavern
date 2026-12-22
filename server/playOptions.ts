@@ -203,9 +203,9 @@ export function computeProjectedPlayOptions(
       item.boardSlotPairs = getBoardSlotPairOptions('player', def.boardSlotPair, projected);
     }
 
-    if (def.emberOverheat && def.emberOverheat > 0) {
+    if (def.emberOverheat && def.emberOverheat > 0 && !card.soulHarvestSpent) {
       const canPayHp = player.hero.hp > def.emberOverheat;
-      const canPayFlame = (player.resources.RED ?? 0) >= def.emberOverheat;
+      const canPayFlame = def.id!=='gbr-v2-red-073' && (player.resources.RED ?? 0) >= def.emberOverheat;
       if (canPayHp || canPayFlame) {
         item.emberOverheatCost = def.emberOverheat;
         item.emberOverheatCanPayHp = canPayHp;

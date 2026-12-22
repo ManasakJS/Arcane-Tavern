@@ -107,6 +107,17 @@ describe('Server computeProjectedPlayOptions Parity Across Special Mechanics', (
     const optsOver = computeProjectedPlayOptions(sOver, 'player');
     expect(optsOver.playableHand[0]?.emberOverheatCost).toBeUndefined();
 
+    const sHpOnly = createCardPractice('gbr-v2-red-073', 508)!;
+    const hpOnlyCost = getCardDef('gbr-v2-red-073').emberOverheat!;
+    sHpOnly.players.player.hero.hp=hpOnlyCost;
+    sHpOnly.players.player.resources.RED=50;
+    expect(computeProjectedPlayOptions(sHpOnly,'player').playableHand[0]?.emberOverheatCost).toBeUndefined();
+    sHpOnly.players.player.hero.hp=hpOnlyCost+1;
+    expect(computeProjectedPlayOptions(sHpOnly,'player').playableHand[0]?.emberOverheatCanPayHp).toBe(true);
+    expect(computeProjectedPlayOptions(sHpOnly,'player').playableHand[0]?.emberOverheatCanPayFlame).toBe(false);
+    sHpOnly.players.player.hand[0]!.soulHarvestSpent=true;
+    expect(computeProjectedPlayOptions(sHpOnly,'player').playableHand[0]?.emberOverheatCost).toBeUndefined();
+
     // Active Yellow creature keeps freeSlots + multiTargetGroups + allowEmpty.
     const sVal = createCardPractice('ccr-yellow-057', 507)!;
     const optsVal = computeProjectedPlayOptions(sVal, 'player');

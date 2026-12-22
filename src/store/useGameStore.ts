@@ -4681,7 +4681,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       if(timeChoice)set({timeCastPicker:null});
 
-      if (cardDef.emberOverheat && opts?.overheat === undefined && (gameState.players.player.hero.hp > cardDef.emberOverheat || gameState.players.player.resources.RED >= cardDef.emberOverheat)) {
+      if (cardDef.emberOverheat && !card.soulHarvestSpent && opts?.overheat === undefined && (gameState.players.player.hero.hp > cardDef.emberOverheat || (cardDef.id!=='gbr-v2-red-073' && gameState.players.player.resources.RED >= cardDef.emberOverheat))) {
         set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},
           emberChoice:{kind:'OVERHEAT',instanceId,cardId:cardDef.id,opts:opts??{}}});
         return;
@@ -4864,7 +4864,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if(choice.kind==='OVERHEAT'&&(typeof value==='boolean'||value==='FLAME')){
         const cost=getCardDef(choice.cardId).emberOverheat??0;
         const player=gameState.players.player;
-        if(value&&(!cost||(value==='FLAME'?player.resources.RED<cost:player.hero.hp<=cost)))return;
+        if(value&&(!cost||player.hand.find(c=>c.instanceId===choice.instanceId)?.soulHarvestSpent||(value==='FLAME'?(choice.cardId==='gbr-v2-red-073'||player.resources.RED<cost):player.hero.hp<=cost)))return;
         set({emberChoice:null});
         get().playCard(choice.instanceId,{...choice.opts,overheat:value});
       }else if(choice.kind==='GRAVE'&&Array.isArray(value)){
