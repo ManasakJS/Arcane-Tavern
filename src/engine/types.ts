@@ -87,6 +87,7 @@ export function isFrozen(statuses: StatusEffects): boolean {
 }
 
 export interface BurnStack {
+  gbrSolarLock?:true; gbrRedCommandBurn?:true;
   sourcePlayerId: PlayerId;
   ticksLeft: number;
   ownElapsedMs: number;
@@ -835,6 +836,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  gbrRedExpiryTurn?:number; gbrRedExpiryDamage?:number; gbrRedCommandMark?:boolean; gbrRedExpiryExile?:boolean;
   pansaGrowth?: number;
   monumentYellowDiscount?: number;
   fruitTurnsInStage?: number;
@@ -877,6 +879,7 @@ export interface CardInstance {
 export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
+  gbrRedTargetId?:string;
   pansaMask?: number;
   apeTargetId?: string;
   blackV2TargetId?: string;
@@ -885,7 +888,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | import('./refreshChoices').RefreshOutcome;
+  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'| import('./refreshChoices').RefreshOutcome;
   w7Untap?: true;
   graveCost?: number;
   corpsecraftAbilityId?: string;
@@ -920,6 +923,7 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  gbrRedThresholdBuff?:boolean; gbrRedPositionBuff?:boolean; gbrRedNoFieldTurns?:number; gbrRedAfterburnDone?:boolean; gbrRedInfernoDone?:boolean;
   w7ChimePermanent3?: boolean;
   w7ChimePermanent7?: boolean;
   w7LastChime3Cycle?: number;
@@ -1063,6 +1067,7 @@ export interface MinionInstance {
 
 export interface FieldInstance {
   gbrBlueReserve?:number;
+  gbrRedPatternTurn?:number; gbrRedPatternMask?:number; gbrRedStoredBurn?:number;
   heroicPoints?: number;
   canopyInfection?: number;
   harvestGreenDeathRemainder?: number;
@@ -1113,6 +1118,7 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  gbrRedFlameUpgrade?:boolean; gbrRedClosingFlames?:number; gbrRedRaySlots?:Record<number,true>; gbrRedMarkedSlots?:number[]; gbrRedMarkedTurns?:number; gbrRedCommandExpires?:number; gbrRedCommandPlayed?:number;
   /** Opt-in public counters for the experimental W7 Campaign set. */
   w7?: import('./w7Mechanics').W7State;
   imperialDiscounts?: readonly number[];
@@ -1294,6 +1300,7 @@ export interface PveObjectiveState {
 }
 
 export interface GameState {
+  gbrRedSolarOwner?:PlayerId; gbrRedSolarWallUntil?:number;
   purpleDarknessRestore?: { timeOfDay: TimeOfDay; atTurn: number };
   /** Only initialized by the local PvE Episode match constructor. */
   pveObjective?: PveObjectiveState;

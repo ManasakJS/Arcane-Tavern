@@ -144,6 +144,11 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
                       {t(`สลายใน ${burnSeconds} วิ (เทิร์นเรา)`, `Expires in ${burnSeconds}s (your turns)`)}
                     </span>
                   )}
+                  {(entry.gbrRedExpiryTurn!==undefined||entry.gbrRedCommandMark) && (
+                    <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1 text-[10px] font-bold text-rose-100">
+                      { entry.gbrRedCommandMark ? t('ถูกเผา • กำหนด '+(state.players.player.gbrRedCommandExpires??0)+' เทิร์น','Marked • '+(state.players.player.gbrRedCommandExpires??0)+' turns') : t('สลายใน '+Math.max(0,Math.ceil((entry.gbrRedExpiryTurn! - state.turnNumber)/2))+' เทิร์นเรา','Expires in '+Math.max(0,Math.ceil((entry.gbrRedExpiryTurn! - state.turnNumber)/2))+' owner turns') }
+                    </span>
+                  )}
                   {burnSeconds === undefined && entry.expiresAtTurn !== undefined && (
                     <span className="absolute top-7 right-1 rounded bg-rose-950/95 border border-rose-400 px-1 text-[10px] text-rose-100">
                       {t(

@@ -1,3 +1,4 @@
+import {gbrRedCombatAllowed} from './redGbr';
 import { gainNaturalW7Faith,declareW7Attack } from './effects';
 import {FLYING_FISH} from './batchSeventeen';
 import {surfaceDive} from './salvage';
@@ -636,6 +637,7 @@ export function handleConfirmAttackers(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
 
+  for(let i=attackerIds.length-1;i>=0;i--){const m=findMinionOnBoard(draft,attackerIds[i]!)?.minion;if(m&&!gbrRedCombatAllowed(draft,m,events))attackerIds.splice(i,1);}
   const foe=draft.players[action.playerId==='player'?'ai':'player'];
   for(const m of getBoardMinions(draft.players[action.playerId]))if(m.cardId==='dec13-ember-005'){
     m.emberWolfAttack=attackerIds.includes(m.instanceId)&&foe.hero.statuses.burn>0;
@@ -879,6 +881,9 @@ export function handleConfirmBlockers(
     combat.blockers = normalized;
   }
 
+  const rejected=new Set<string>(),seenConfirmed=new Set<string>();
+  for(const ids of Object.values(combat.blockers))for(const id of ids)if(!seenConfirmed.has(id)){seenConfirmed.add(id);const m=findMinionOnBoard(draft,id)?.minion;if(m&&!gbrRedCombatAllowed(draft,m,events))rejected.add(id);}
+  for(const [id,ids] of Object.entries(combat.blockers))combat.blockers[id]=ids.filter(i=>!rejected.has(i));
   for (const attId of combat.attackers) {
     const attacker = findMinionOnBoard(draft,attId)?.minion;
     const bonus = attacker ? findCardDef(attacker.cardId)?.attackBuffAgainstTapped : undefined;

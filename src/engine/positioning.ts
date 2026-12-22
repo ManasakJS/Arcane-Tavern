@@ -1,3 +1,4 @@
+import {gbrRedId} from './redGbr';
 import {emberId,emberInferno} from './redEmber';
 import { MIDAS_QUEEN_ID } from './midasQueen';
 import { findCardDefView as findCardDef } from './cardRegistry';
@@ -320,6 +321,7 @@ export function getEffectiveCreatureStats(
   }
   if(cardDef?.colors.includes('RED')&&cardDef.cost>=6&&owner.field?.cardId===emberId(24))attackBonus+=owner.hero.hp<=15?3:2;
   if(minion.cardId===emberId(13)&&owner.hero.hp<=8)attackBonus+=3;
+  if(minion.cardId===gbrRedId(97)){if(isCenterSlot(minion.slotIndex)){keywordSet.add('HASTE');keywordSet.add('ARMOR_PIERCE');}if(isFlankSlot(minion.slotIndex)){keywordSet.add('WALL');keywordSet.add('REACH');}}
   if(minion.cardId===emberId(7)&&emberInferno(state,minion.ownerId))keywordSet.add('HASTE');
   if(state.combat?.attackers.includes(minion.instanceId)){
     if(minion.cardId===emberId(5)&&minion.emberWolfAttack)attackBonus+=2;

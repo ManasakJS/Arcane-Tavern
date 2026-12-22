@@ -1,3 +1,4 @@
+import {isGbrRedHandChoice} from '@/engine/redGbr';
 import {isBatchTwentyTwoHand,leechModeLabels} from '@/engine/batchTwentyTwo';
 import {pansaModeLabels} from '@/engine/pansaGrove';
 import {isFifteenRend} from '@/engine/batchFifteen';
@@ -72,7 +73,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const selectable=citadelEnemySlots?citadelSealSlots(state,'player'):gray?grayFreeReturnSlots(state,'player'):midasSlot?midasRedeployDestinations(state,'player'):state.players.player.board.map((_,i)=>i);
   const slotPrefix=citadelEnemySlots?CITADEL_SLOT_PREFIX:gray?GRAY_SLOT_PREFIX:midasSlot?MIDAS_REDEPLOY_SLOT:'white-slot-';
   const eresa=pending.outcome==='ERESA_HP_BUFF';
-  const hatchMode=pending.outcome==='LEECH_BREED_MODE',handChoice=isBatchTwentyTwoHand(pending.outcome);
+  const hatchMode=pending.outcome==='LEECH_BREED_MODE',handChoice=isBatchTwentyTwoHand(pending.outcome)||isGbrRedHandChoice(pending.outcome);
   const pansaMode=pending.outcome==='PANSA_MODE';
   const modeChoice=pending.outcome==='GRAY_MODE_CHOICE'||pansaMode||hatchMode;
   const excalibur=pending.outcome==='EXCALIBUR_CHOICE';

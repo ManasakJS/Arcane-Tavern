@@ -1,4 +1,5 @@
 import {blueReserve, GBR_TOWER} from './gbrBlue';
+import {gbrRedPlayRequirement,gbrRedId,isMonoRed} from './redGbr';
 import {BLOOD_CONTRACT} from './manorBloodContract';
 import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit,manorChoiceCandidates} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
@@ -623,6 +624,8 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
+  const gbrRequirement=gbrRedPlayRequirement(state,playerId,getCardDef(card.cardId));
+  if(gbrRequirement)return {valid:false,reason:gbrRequirement,requiresTarget:false};
   if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId==='manor-v2-005'|| card.cardId === HYDRA_QUEEN_NIGHT) {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
@@ -973,6 +976,7 @@ export function canActivateAbility(
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
 
+  if(cardDef.id===gbrRedId(136)&&((fieldSource?.gbrRedStoredBurn??0)>7||!getBoardMinions(player).some(m=>m.health>0&&isMonoRed(findCardDef(m.cardId)))))return {valid:false,reason:'Requires capacity for three Burn and a Red creature',requiresTarget:false};
   if((cardDef.id===timeId(5)||cardDef.id===TIME_DRAGON||cardDef.id==='dec12-gray-011')&&state.clock.remainingMs[playerId]<(cardDef.id==='dec12-gray-011'?45000:20000))return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
   if(cardDef.id===TIME_DRAGON&&(minionSource?.timeDragonAwake||minionSource?.timeDragonAttemptTurn===state.turnNumber&&(minionSource.timeDragonAttemptCount??0)>=3))return {valid:false,reason:'มังกรตื่นแล้วหรือพยายามครบ 3 ครั้งในเทิร์นนี้',requiresTarget:false};
   if(ability.id==='royal-command'){
@@ -1208,7 +1212,7 @@ export function canUseGraveyardResource(
   const bloodReplacement=color==='BLACK'&&state.players[playerId].manorBloodContract;
   const effectiveCost = bloodReplacement?2:hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
   const effectiveMaxUses = bloodReplacement?2:color === 'RED'
-    ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
+    ? ((state.players[playerId].flameUpgradedForMatch||state.players[playerId].gbrRedFlameUpgrade) ? 3 : 2)
     : hydraReplacement ? 3 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
   const requiresTarget = Boolean(bloodReplacement)||(!hydraReplacement && meta.targetRequirement !== 'NONE');
   if (isGrayAfk(state, playerId)) {

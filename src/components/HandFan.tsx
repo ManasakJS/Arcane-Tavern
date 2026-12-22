@@ -578,6 +578,11 @@ export const HandFan: React.FC<HandFanProps> = ({
                       {t(`สลายใน ${burnSeconds} วิ`, `Expires in ${burnSeconds}s`)}
                     </span>
                   )}
+                  {(cardInst.gbrRedExpiryTurn!==undefined||cardInst.gbrRedCommandMark) && (
+                    <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1 text-[10px] font-bold text-rose-100">
+                      { cardInst.gbrRedCommandMark ? t('ถูกเผา • กำหนด '+(gameState.players.player.gbrRedCommandExpires??0)+' เทิร์น','Marked • '+(gameState.players.player.gbrRedCommandExpires??0)+' turns') : t('สลายใน '+Math.max(0,Math.ceil((cardInst.gbrRedExpiryTurn! - gameState.turnNumber)/2))+' เทิร์นเรา','Expires in '+Math.max(0,Math.ceil((cardInst.gbrRedExpiryTurn! - gameState.turnNumber)/2))+' owner turns') }
+                    </span>
+                  )}
                   {burnSeconds === undefined && cardInst.expiresAtTurn !== undefined && (
                     <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1.5 py-0.5 text-[10px] font-bold text-rose-100">
                       {t(
