@@ -1307,6 +1307,8 @@ export interface GameState {
   /** Public count; includes all permanent exiles, even after those cards return. */
   permanentExileCount?: number;
   creatureFreezeApplications?: number;
+  /** Continuous Merida field freeze until this global turn ends. */
+  gbrBlueFreezeFieldThroughTurn?:number;
   recentCreatureDeaths?: {turn: number; cardIds: string[]};
   matchId: string;
   phase: GamePhase;

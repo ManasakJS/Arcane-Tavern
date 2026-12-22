@@ -4035,16 +4035,6 @@
       {
         "type": "GBR_BLUE",
         "mode": "FREEZE_FIELD"
-      },
-      {
-        "type": "SCHEDULE_TURN_EFFECTS",
-        "turns": 4,
-        "effects": [
-          {
-            "type": "GBR_BLUE",
-            "mode": "FREEZE_FIELD"
-          }
-        ]
       }
     ],
     "collectible": true,

@@ -1,3 +1,4 @@
+import {applyGbrFreezeField} from './gbrBlue';
 import {DEEP_HORROR,floorIndex,offerAbyssalStrike} from './batchSeventeen';
 import {findCardDef,getCardDef,getRandomCollectibleCards} from './cardRegistry';
 import {allocEventId,allocInstanceId,addCardToGraveyard,applyDamage,applyStatus,buffCreature,drawCards,findMinionOnBoard,gainResource,resolveDeaths,resolveEffects,setCreatureTapped,spendPlayerMana} from './effects';
@@ -131,6 +132,7 @@ export function surfaceDive(s:GameState,m:MinionInstance,events:GameEvent[],forc
  const d=m.diveState;
  if(!d)return;
  delete m.diveState;
+ applyGbrFreezeField(s,m);
  delete m.leviathanDiveUsed;
  if(forced||d.level==='ABYSSAL'){
   if(!m.tapped){m.tapped=true;events.push({id:allocEventId(s),type:'CREATURE_TAPPED',ownerId:m.ownerId,instanceId:m.instanceId,tapped:true});}

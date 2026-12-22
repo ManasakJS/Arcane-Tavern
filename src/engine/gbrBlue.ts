@@ -11,6 +11,14 @@ const roll=(s:GameState,n:number)=>{const r=nextInt(s.rngState,n);s.rngState=r.n
 const ref=(m:MinionInstance):TargetRef=>({kind:'MINION',instanceId:m.instanceId});
 const livingEnemies=(s:GameState,side:PlayerId)=>getBoardMinions(s.players[getOpponentId(side)]).filter(m=>!m.diveState&&getEffectiveCreatureStats(s,m).health>0);
 const grant=(s:GameState,side:PlayerId,id:string,n:number)=>{for(let i=0;i<n;i++)s.players[side].hand.push({cardId:id,instanceId:allocInstanceId(s),...(!getCardDef(id).collectible&&{createdToken:true as const})});};
+export function applyGbrFreezeField(s:GameState,m:MinionInstance,events?:GameEvent[],side?:PlayerId,source?:string){
+ const until=s.gbrBlueFreezeFieldThroughTurn;
+ if(until===undefined||until<s.turnNumber||m.cardId===GBR_XINGLING||m.diveState?.level==='ABYSSAL')return;
+ const newlyFrozen=!isFrozen(m.statuses);
+ m.statuses.prisonFreezeThroughTurn=Math.max(m.statuses.prisonFreezeThroughTurn??0,until);
+ if(newlyFrozen)s.creatureFreezeApplications=(s.creatureFreezeApplications??0)+1;
+ if(events&&side&&source)events.push({id:allocEventId(s),type:'STATUS_APPLIED',sourcePlayerId:side,target:ref(m),status:'freeze',amount:1,totalStacks:Math.max(1,m.statuses.freeze),sourceCardId:'dec11-blue-042',sourceInstanceId:source});
+}
 export function resolveGbrBlue(s:GameState,side:PlayerId,card:CardDefinition,source:string,events:GameEvent[],mode:GbrBlueMode,x:number){
  const p=s.players[side],enemy=s.players[getOpponentId(side)];
  if(mode==='TOWER_STORE'){
@@ -26,12 +34,8 @@ export function resolveGbrBlue(s:GameState,side:PlayerId,card:CardDefinition,sou
   return;
  }
  if(mode==='FREEZE_FIELD'){
-  for(const m of [...getBoardMinions(p),...getBoardMinions(enemy)])if(m.cardId!==GBR_XINGLING&&m.diveState?.level!=='ABYSSAL'){
-    const newlyFrozen=!isFrozen(m.statuses);
-    m.statuses.prisonFreezeThroughTurn=Math.max(m.statuses.prisonFreezeThroughTurn??0,s.turnNumber);
-    if(newlyFrozen)s.creatureFreezeApplications=(s.creatureFreezeApplications??0)+1;
-    events.push({id:allocEventId(s),type:'STATUS_APPLIED',sourcePlayerId:side,target:ref(m),status:'freeze',amount:1,totalStacks:Math.max(1,m.statuses.freeze),sourceCardId:card.id,sourceInstanceId:source});
-   }
+  s.gbrBlueFreezeFieldThroughTurn=Math.max(s.gbrBlueFreezeFieldThroughTurn??0,s.turnNumber+4);
+  for(const m of [...getBoardMinions(p),...getBoardMinions(enemy)])applyGbrFreezeField(s,m,events,side,source);
   return;
  }
  if(mode==='CATACLYSM'){
