@@ -40,7 +40,8 @@ export interface ChristmasModelPlacement {
   highFxOnly?: boolean;
 }
 
-const BASE = '/models/christmas';
+const BASE_URL = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
+const BASE = `${BASE_URL}models/christmas`;
 
 export const CHRISTMAS_MODEL_ASSETS: Readonly<Record<ChristmasModelId, ChristmasModelAsset>> = {
   'tree-decorated-snow': { id: 'tree-decorated-snow', url: `${BASE}/tree-decorated-snow.glb`, targetSize: 2.35, nightGlow: true },

@@ -58,7 +58,8 @@ describe('Christmas Arena 3D theme & carved vista backdrop', () => {
     for (const placement of CHRISTMAS_MODEL_PLACEMENTS) {
       const asset = CHRISTMAS_MODEL_ASSETS[placement.assetId];
       expect(asset).toBeDefined();
-      const diskPath = resolve(process.cwd(), 'public', asset.url.replace(/^\//, ''));
+      const relUrl = asset.url.replace(/^.*?(models\/christmas\/)/, '$1');
+      const diskPath = resolve(process.cwd(), 'public', relUrl);
       expect(existsSync(diskPath)).toBe(true);
 
       const [x, , z] = placement.position;
