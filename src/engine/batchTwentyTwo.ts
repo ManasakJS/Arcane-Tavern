@@ -16,7 +16,7 @@ export const LEECH_HAND='leech-in-hand';
 export const LEECH_SUMMON='leech-summon';
 
 const vampireCreatures=new Set([
- 'vampire_initiate','ccr-black-022','ccr-black-063','black-v2-105','black-v2-106','black-v2-158',
+ 'vampire_initiate','ccr-black-022','ccr-black-063','black-v2-105','black-v2-106','black-v2-158','manor-v2-013','manor-v2-014','manor-v2-060',
  'dec12-black-007','dec12-black-044','dec12-black-045','dec12-black-046','dec12-black-047',
  'dec12-black-050','dec12-black-054','dec12-black-056','dec12-black-058','dec12-black-059',
  'dec12-black-060','dec12-black-061','dec12-black-062','dec12-black-063','dec12-black-080',

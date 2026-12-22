@@ -1,3 +1,4 @@
+import {recordManorBloodLoss} from './manorBloodContract';
 import {HEROIC_MONUMENT,MONUMENT_OPTIONS,allowedMonumentOptions,monumentDiscountCards,isMonoYellow,weightedYellow} from './batchTwenty';
 import {nextInt} from './rng';
 import {getRandomCollectibleCards} from './cardRegistry';
@@ -169,9 +170,9 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
   };
   if(mode==='gray-life'){
     spendGrayCardTime(draft,caster,Math.floor(draft.clock.remainingMs[caster]/2000)*1000,events);
-    self.hero.maxHp=Math.max(40,self.hero.maxHp);self.hero.hp=40;
+    const prior=self.hero.hp;self.hero.maxHp=Math.max(40,self.hero.maxHp);self.hero.hp=40;recordManorBloodLoss(draft,caster,Math.max(0,prior-40),events);
   }else if(mode==='gray-time'){
-    self.hero.hp-=Math.floor(self.hero.hp/2);
+    const loss=Math.floor(self.hero.hp/2);self.hero.hp-=loss;recordManorBloodLoss(draft,caster,loss,events);
     draft.clock.remainingMs[caster]=MATCH_CLOCK_MS;
   }else if(mode==='gray-300'){
     addTime(caster,300_000);

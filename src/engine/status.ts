@@ -1,3 +1,4 @@
+import {recordManorBloodLoss} from './manorBloodContract';
 import {healTarget,gainNaturalW7Faith,redirectW7Damage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
 import {emberPactPrevents,emberPactPrice} from './redEmber';
@@ -275,12 +276,14 @@ function dealStatusDamage(
   const blocked=minion && (preventsWhiteCreatureDamage(draft,minion)||(evangeline&&status==='burn'));
   if(evangeline&&(status==='bleeding'||status==='laceration'||status==='wet'))damage*=2;
   if(!blocked&&minion)damage=redirectW7Damage(draft,minion,source,undefined,undefined,damage,events,status==='bleeding'||status==='laceration');
+  const previousHp=ref.kind==='HERO'?draft.players[owner].hero.hp:0;
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
     halve: minion ? isQueenDamageReduced(minion) : false,
   });
   const prevented=minion&&res.hpDamage>0?emberPactPrevents(draft,minion):0;
   if(prevented&&minion){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=1;}
+  if(ref.kind==='HERO')recordManorBloodLoss(draft,owner,Math.min(Math.max(0,previousHp),res.hpDamage),events);
   if (minion) {
     awakenWhiteDamageCrest(draft,minion,res.hpDamage);
   }
@@ -491,9 +494,11 @@ export function resolveEndOfTurnPoison(
 
   if (player.hero.statuses.poison > 0) {
     const heroPoisonDmg = 1 + poisonAmplify;
+    const previousHp=player.hero.hp;
     const res = applyDamageWithArmorAndLaceration(player.hero, heroPoisonDmg, {
       piercing: true,
     });
+    recordManorBloodLoss(draft,playerId,Math.min(Math.max(0,previousHp),res.hpDamage),events);
     player.hero.statuses.poison = Math.max(0, player.hero.statuses.poison - 1);
     events.push({
       id: nextEventId(draft),

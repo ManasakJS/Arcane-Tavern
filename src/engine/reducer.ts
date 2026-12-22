@@ -1,3 +1,4 @@
+import {BLOOD_CONTRACT} from './manorBloodContract';
 import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
 import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
 import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolveBatchTwentyTwoChoice,blackV2SpiritAttackers,blackV2SoulCards} from './batchTwentyTwo';
@@ -179,13 +180,16 @@ function createInitialPlayerState(
   deck: CardInstance[],
   initialHandSize: number,
 ): PlayerState {
-  const hand = deck.slice(0, initialHandSize);
-  const remainingDeck = deck.slice(initialHandSize);
+  const contract=deck.some(c=>c.cardId===BLOOD_CONTRACT);
+  const drawDeck=deck.filter(c=>c.cardId!==BLOOD_CONTRACT);
+  const hand = drawDeck.slice(0, initialHandSize);
+  const remainingDeck = drawDeck.slice(initialHandSize);
 
   return {
     id,
     hero: {
       playerId: id,
+      ...(contract?{manorBloodContract:true as const}:{}),
       color,
       colors: [...colors],
       hp: STARTING_HERO_HP,
@@ -198,6 +202,7 @@ function createInitialPlayerState(
     tappedLands: createEmptyManaPool(),
     manaPickedThisTurn: false,
     ...(deck.some(card => isW7Card(card.cardId)) ? { w7: createW7State() } : {}),
+    ...(contract?{manorBloodContract:true as const}:{}),
     deck: remainingDeck,
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
@@ -1337,6 +1342,7 @@ function handleUseGraveyardResource(
       break;
     }
     case 'BLACK': {
+      if(player.manorBloodContract){if(effectiveTarget)applyStatus(draft,action.playerId,effectiveTarget,'bloodMark',1,events);break;}
       drawCards(draft, action.playerId, 1, events);
       applyDamage(
         draft,
@@ -1608,6 +1614,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const pending = state.pendingBoardKeepChoice;
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if(pending.outcome==='MANOR_MARK_THREE')return getBoardMinions(state.players[getOpponentId(playerId)]).filter(m=>pending.eligibleInstanceIds?.includes(m.instanceId)&&!m.diveState&&m.health>0);
   if(pending.outcome==='SPIRIT_BLIND_ATTACKERS')return blackV2SpiritAttackers(state,playerId);
   if(pending.outcome==='ABYSSAL_STRIKE')return abyssalStrikeTargets(state,playerId);
   if(pending.outcome==='GRAVE_MARK')return getBoardMinions(state.players[getOpponentId(playerId)]);
@@ -1763,6 +1770,13 @@ function handleResolveBoardKeepChoice(
     delete draft.pendingBoardKeepChoice;
     syncActiveClockPlayer(draft);
     return {state:draft,events};
+  }
+  if(pending.outcome==='MANOR_MARK_THREE'){
+    delete draft.pendingBoardKeepChoice;
+    for(const id of choices)applyStatus(draft,action.playerId,{kind:'MINION',instanceId:id},'bloodMark',1,events);
+    promoteW7Choice(draft);
+    if(!draft.pendingBoardKeepChoice&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
+    syncActiveClockPlayer(draft);return {state:draft,events};
   }
   if(pending.outcome==='GRAVE_MARK'){
     const m=findMinionOnBoard(draft,choices[0]!);

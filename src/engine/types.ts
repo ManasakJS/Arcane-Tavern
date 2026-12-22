@@ -397,7 +397,7 @@ export type CardEffect =
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
-  | { type: 'BLACK_MANOR_V2'; mode: 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
+  | { type: 'BLACK_MANOR_V2'; mode: 'MANOR_BLOODWING' | 'MANOR_TREASURY' | 'MANOR_INTRUDERS' | 'MANOR_MARK_THREE' | 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
   | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
@@ -1078,6 +1078,8 @@ export interface PhasedOutMinion {
 }
 
 export interface HeroState {
+  /** Public starting contract indicator. */
+  manorBloodContract?: true;
   playerId: PlayerId;
   color: ManaColor;
   colors: ManaColor[];
@@ -1120,6 +1122,10 @@ export interface PlayerState {
   blackManaNextTurn?: number;
   /** A ward prevents a grave-to-grave transfer unless its size exceeds the limit. */
   blackGraveWard?: number;
+  manorBloodContract?: true;
+  manorBloodLossTurn?: number;
+  manorBloodLossRemainder?: number;
+  manorBloodGainTriggers?: number;
   blackMadnessInfusions?: { sourceId:string; stage:number }[];
   purplePainHealThroughTurn?: number;
   /** DOOM activations shared by all instances owned by this player for the match. */

@@ -1,3 +1,4 @@
+import {BLOOD_CONTRACT} from './manorBloodContract';
 import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
 import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
@@ -632,6 +633,7 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id===BLOOD_CONTRACT)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
     return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
@@ -1152,7 +1154,7 @@ export function getValidGraveyardResourceTargets(
 ): TargetRef[] {
   if (color==='GREEN' && state.players[playerId].fertilizerUpgradedForMatch) return [];
   const targets = getValidTargetsForRequirement(state, playerId,
-    color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
+    color==='BLACK'&&state.players[playerId].manorBloodContract?'ENEMY':color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
   if (color === 'RED' && (state.players[playerId].flameUpgradedForMatch || !state.players[playerId].flameHeroTargetedThisTurn)) {
     const opponent: TargetRef = { kind: 'HERO', playerId: getOpponentId(playerId) };
     return [opponent, ...targets.filter((target) => target.kind === 'MINION')];
@@ -1176,11 +1178,12 @@ export function canUseGraveyardResource(
   const mods = getResourceUpgradeModifiers(state, playerId, color);
   const wetReplacement = color === 'BLUE' && waterDropAppliesWet(state,playerId);
   const hydraReplacement = color==='GREEN' && !!state.players[playerId].fertilizerUpgradedForMatch;
-  const effectiveCost = hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
-  const effectiveMaxUses = color === 'RED'
+  const bloodReplacement=color==='BLACK'&&state.players[playerId].manorBloodContract;
+  const effectiveCost = bloodReplacement?2:hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
+  const effectiveMaxUses = bloodReplacement?2:color === 'RED'
     ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
     : hydraReplacement ? 4 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
-  const requiresTarget = !hydraReplacement && meta.targetRequirement !== 'NONE';
+  const requiresTarget = Boolean(bloodReplacement)||(!hydraReplacement && meta.targetRequirement !== 'NONE');
   if (isGrayAfk(state, playerId)) {
     return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
   }

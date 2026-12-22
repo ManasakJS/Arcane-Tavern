@@ -2442,6 +2442,10 @@ function evaluateGraveyardResourceActions(
         break;
       }
       case 'BLACK': {
+        if(ai.manorBloodContract){
+          const target=getValidGraveyardResourceTargets(state,'ai','BLACK').find(t=>t.kind==='MINION')??{kind:'HERO' as const,playerId:'player' as const};
+          candidates.push({color,score:12,target});break;
+        }
         // Black HP safety: only pay HP for cards when the hand still needs options.
         if (ai.hero.hp >= 8 && ai.hand.length < END_TURN_HAND_LIMIT - 1 && ai.deck.length > 0) {
           candidates.push({ color, score: ai.hand.length <= 3 ? 13 : 8 });

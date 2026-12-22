@@ -227,6 +227,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                   {hero.statuses.bleeding}
                 </span>
               )}
+              {hero.manorBloodContract&&<span title={t('ตราประจำตรระกลูวาเลเรียนและแหวนแต่งงานของเอวานเจลีน: ใช้ทรัพยากรเลือด','Blood Contract: Valerian Seal and Evangeline’s Wedding Ring')} className="text-[10px] font-bold rounded border border-rose-500 text-rose-200 bg-rose-950/80 px-1">Blood Contract</span>}
               {bloodMarks>0&&<span title={t(`ตราโลหิต ${bloodMarks}`,`Blood Mark: ${bloodMarks}`)}
                 className="px-1 rounded-full bg-fuchsia-950 border border-fuchsia-400 text-fuchsia-200 text-[9px] font-bold">🩸{bloodMarks}</span>}
               {hasLaceration && (

@@ -1371,5 +1371,484 @@
         }
       ]
     }
+  },
+  {
+    "id": "manor-v2-013",
+    "name": "แวมไพร์หนุ่มองค์ลักษณ์ของวาเลเรียนคฤหาสน์แวมไพร์",
+    "nameEn": "Valerian’s Vampire Bodyguard",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MARK_ENEMIES"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Blood Drain\nETB : มอบ Blood Mark 1 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามทั้งหมด",
+    "descriptionEn": "Blood Drain. ETB: Give every opposing creature Blood Mark 1.",
+    "attack": 7,
+    "health": 7,
+    "bloodDrain": true
+  },
+  {
+    "id": "manor-v2-014",
+    "name": "แวมไพร์สาวองค์ลักษณ์ของเอวานเจลีนคฤหาสน์แวมไพร์",
+    "nameEn": "Evangeline’s Vampire Bodyguard",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "BLACK": 9
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "FLYING",
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Blood Drain / Flying\nFinal Trigger : มอบ Blood Mark 1 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามทั้งหมด",
+    "descriptionEn": "Blood Drain, Flying. Final Trigger: Give every opposing creature Blood Mark 1.",
+    "attack": 5,
+    "health": 3,
+    "bloodDrain": true,
+    "finalTrigger": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MARK_ENEMIES"
+      }
+    ]
+  },
+  {
+    "id": "manor-v2-047",
+    "name": "กำจัดผู้บุกรุกคฤหาสน์แวมไพร์",
+    "nameEn": "Expel Manor Intruders",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_INTRUDERS"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "กลางวัน : สร้างความเสียหาย 2 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามทั้งหมด\nกลางคืน : สร้างความเสียหาย 3 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามทั้งหมด",
+    "descriptionEn": "Deal 2 damage to every opposing creature by day, 3 by night."
+  },
+  {
+    "id": "manor-v2-049",
+    "name": "ห้องสมบัติของตรระกลู วาเลเรียน",
+    "nameEn": "Valerian Family Treasury",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "dec12-black-078",
+        "count": 2
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สับ เพิ่มทองคำเลือด เข้าเด็ค 2 ใบ",
+    "descriptionEn": "Shuffle two Blood Gold cards into your deck."
+  },
+  {
+    "id": "manor-v2-051",
+    "name": "โปรยเลือดเพื่อตรวจจับศัตรู",
+    "nameEn": "Blood Scent Surveillance",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 4
+      },
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MARK_ENEMIES"
+      },
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 2,
+        "repeatOnOwnerTurns": true,
+        "effects": [
+          {
+            "type": "BLACK_MANOR_V2",
+            "mode": "MARK_ENEMIES"
+          }
+        ]
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สละ HP 4 หน่วยครั้งเดียว ให้ผลรวม 3 ครั้ง ทันทีและเริ่มสองเทิร์นถัดไปของเรา แต่ละครั้งวาง Blood Mark 1 ให้ครีเชอร์ศัตรูทุกตัวที่อยู่ตอนนั้น ไม่มีเป้าไม่สะสมครั้ง",
+    "descriptionEn": "Pay 4 HP. Give all enemy creatures Blood Mark 1 immediately and at the start of your next two turns."
+  },
+  {
+    "id": "manor-v2-052",
+    "name": "สัญญาจ้างจากคฤหาสน์แวมไพร์",
+    "nameEn": "Manor Employment Contract",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "BLACK": 2
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 2
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "ccr-black-022",
+        "count": 2
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สละ HP ฮีโร่ 2 หน่วย\nเรียก คนรับใช้แวมไพร์ 2 ตัวลงมาบนสนาม",
+    "descriptionEn": "Pay 2 HP to summon two Vampire Servants."
+  },
+  {
+    "id": "manor-v2-053",
+    "name": "สุนัขเฝ้าคฤหาสน์แวมไพร์",
+    "nameEn": "Manor Guard Hounds",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 4
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "manor-v2-061",
+        "count": 2
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สละ HP ฮีโร่ 4 หน่วย\nเรียก สุนัขของพ่อบ้านคนสนิทวาเลเรียน 2 ตัวลงมาบนสนาม",
+    "descriptionEn": "Pay 4 HP to summon two Butler’s Hounds."
+  },
+  {
+    "id": "manor-v2-060",
+    "name": "ลูกสมุนของพ่อบ้านคนสนิทวาเลเรียน",
+    "nameEn": "Valerian Butler’s Henchman",
+    "cost": 0,
+    "manaCost": {
+      "colored": {
+        "BLACK": 0
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_MARK_THREE"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Blood Drain\nETB : มอบ Blood Mark 1 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามสูงสุด 3 ตัว",
+    "descriptionEn": "Blood Drain. ETB: Choose up to three enemy creatures and give each Blood Mark 1.",
+    "attack": 2,
+    "health": 4,
+    "bloodDrain": true
+  },
+  {
+    "id": "manor-v2-061",
+    "name": "สุนัขของพ่อบ้านคนสนิทวาเลเรียน",
+    "nameEn": "Valerian Butler’s Hound",
+    "cost": 0,
+    "manaCost": {
+      "colored": {
+        "BLACK": 0
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "HASTE",
+      "FIRST_STRIKE",
+      "FINAL_TRIGGER"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Haste / First Strike\nFinal Trigger : มอบ Blood Mark 1 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามสูงสุด 3 ตัว",
+    "descriptionEn": "Haste, First Strike. Final Trigger: Choose up to three enemy creatures and give each Blood Mark 1.",
+    "attack": 2,
+    "health": 1,
+    "finalTrigger": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_MARK_THREE"
+      }
+    ]
+  },
+  {
+    "id": "manor-v2-066",
+    "name": "คนทำความสะอาดโลงศพ",
+    "nameEn": "Coffin Custodian",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "WALL"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Wall",
+    "descriptionEn": "Wall",
+    "attack": 1,
+    "health": 4
+  },
+  {
+    "id": "manor-v2-009",
+    "name": "ตราประจำตรระกลูวาเลเรียนและแหวนแต่งงานของเอวานเจลีน",
+    "nameEn": "Valerian Seal and Evangeline’s Wedding Ring",
+    "cost": 41,
+    "manaCost": {
+      "colored": {
+        "BLACK": 41
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สัญญาเริ่มเกม: เปิดเผยและแยกใบนี้ออกจากเด็คก่อนจั่ว แทนทรัพยากรม่วงด้วยเลือด ทุกครั้งที่ HP ฮีโร่ลดลงสะสม 4 หน่วย รับเลือด 2 (สูงสุด 2 ครั้งต่อเทิร์นของทั้งสองฝ่าย) ใช้เลือด 2 มอบ Blood Mark 1 ให้ศัตรู 1 เป้าหมายใน Main Phase ได้ 2 ครั้งต่อเทิร์นเรา",
+    "descriptionEn": "Starting contract: Reveal and remove from starting deck before drawing. Replace Corpses with Blood. Every 4 actual HP lost grants 2 Blood, at most twice per global turn. Spend 2 Blood during your Main Phase to give an enemy Blood Mark 1, twice per owner turn. Cannot cast."
+  },
+  {
+    "id": "manor-v2-030",
+    "name": "เจ้าชาย วาเลเรียน สะบัดปีกเลือดแวมไพร์",
+    "nameEn": "Valerian’s Bloodwing Sweep",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_BLOODWING"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Blood Drain: สร้างความเสียหาย 2 แก่ครีเชอร์ศัตรูทุกตัว ถ้าติด Blood Mark สร้าง 3 แทน เมื่อเสีย HP จริง ใช้ Blood Mark ทั้งหมดของเป้านั้นเพื่อฟื้น HP ฮีโร่เราเท่าจำนวนสแต็ก",
+    "descriptionEn": "Blood Drain: Deal 2 damage to all enemy creatures, or 3 to each marked creature. When actual HP damage occurs, consume that creature’s Blood Marks and heal your hero by the number consumed."
   }
 ]

@@ -1,5 +1,6 @@
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
+import {recordManorBloodLoss} from './manorBloodContract';
 import {openBatchTwentyTwoChoice,isVampireCreature,openBlackV2Choice,canBlackV2Spirit} from './batchTwentyTwo';
 import {advancePansaSeeds,offerPansaPayment,summonPansa} from './pansaGrove';
 import {HEROIC_MONUMENT,chooseAnimalGraveCount,isMonoYellow,weightedYellow} from './batchTwenty';
@@ -559,8 +560,10 @@ export function getGraveResourceAmount(printedCost: number): number {
   return 1 + [8, 12, 16, 20, 24, 30].filter(threshold => printedCost >= threshold).length;
 }
 
-export function gainResource(draft: GameState, playerId: PlayerId, color: ManaColor, amount: number, sourceCardId: string, events: GameEvent[]): void {
-  const resources = draft.players[playerId].resources;
+export function gainResource(draft: GameState, playerId: PlayerId, color: ManaColor, amount: number, sourceCardId: string, events: GameEvent[],explicitBloodConversion=false): void {
+  const owner=draft.players[playerId];
+  if(color==='BLACK'&&owner.manorBloodContract&&!explicitBloodConversion)return;
+  const resources = owner.resources;
   resources[color] = (resources[color] ?? 0) + amount;
   events.push({ id: allocEventId(draft), type: 'RESOURCE_GAINED', playerId, color, amount,
     newTotal: resources[color], sourceCardId });
@@ -652,7 +655,9 @@ export function drawCards(
     if (player.deck.length === 0) {
       player.fatigueCounter += 1;
       const damage = player.fatigueCounter;
+      const previousHp=player.hero.hp;
       player.hero.hp -= damage;
+      recordManorBloodLoss(draft,playerId,Math.min(Math.max(0,previousHp),damage),events);
 
       events.push({
         id: allocEventId(draft),
@@ -697,6 +702,7 @@ export function drawCards(
       handCount: player.hand.length,
       deckRemaining: player.deck.length,
     });
+    if(drawn.cardId==='dec12-black-078')i--;
   }
 
   return addedToHand;
@@ -857,14 +863,14 @@ export function promoteW7Choice(draft:GameState){
  while(draft.w7QueuedChoices?.length){
    const [choice,...rest]=draft.w7QueuedChoices;draft.w7QueuedChoices=rest;
    const ids=choice.outcome==='W7_RETURN'?w7GraveChoices(draft,choice.playerId,choice.graveCost??0).map(c=>c.instanceId):
-     getBoardMinions(draft.players[choice.playerId]).filter(m=>!m.diveState&&m.health>0).map(m=>m.instanceId);
+     getBoardMinions(draft.players[choice.outcome==='MANOR_MARK_THREE'?getOpponentId(choice.playerId):choice.playerId]).filter(m=>!m.diveState&&m.health>0).map(m=>m.instanceId);
    choice.eligibleInstanceIds=choice.eligibleInstanceIds?.filter(id=>ids.includes(id))??[];
    if(!choice.eligibleInstanceIds.length)continue;
    draft.pendingBoardKeepChoice=choice;draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;syncActiveClockPlayer(draft);break;
  }
  if(!draft.w7QueuedChoices?.length)delete draft.w7QueuedChoices;
 }
-function queueW7Choice(draft:GameState,side:PlayerId,sourceCard:string,sourceId:string,ids:string[],limit:number,outcome:'W7_BUFF'|'W7_RETURN',options:{w7Untap?:true;graveCost?:number;casterMustMaximize?:true}={}){
+function queueW7Choice(draft:GameState,side:PlayerId,sourceCard:string,sourceId:string,ids:string[],limit:number,outcome:'W7_BUFF'|'W7_RETURN'|'MANOR_MARK_THREE',options:{w7Untap?:true;graveCost?:number;casterMustMaximize?:true}={}){
  if(!ids.length)return;
  draft.w7QueuedChoices=[...(draft.w7QueuedChoices??[]),{casterId:side,playerId:side,casterCardId:sourceCard,sourceInstanceId:sourceId,eligibleInstanceIds:ids,limit,outcome,...options}];
  promoteW7Choice(draft);
@@ -1089,7 +1095,9 @@ export function applyDamage(
     amount *= whiteRemielMultiplier(draft,sourcePlayerId,'DAMAGE');
   if (target.kind === 'HERO') {
     const hero = draft.players[target.playerId].hero;
+    const hpBefore=hero.hp;
     const res = applyDamageWithArmorAndLaceration(hero, amount, opts);
+    recordManorBloodLoss(draft,target.playerId,Math.min(Math.max(0,hpBefore),res.hpDamage),events);
     if (target.playerId !== sourcePlayerId) {
       draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
     }
@@ -1808,7 +1816,22 @@ export function resolveEffects(
     switch (effect.type) {
       case 'BLACK_MANOR_V2': {
         const mode=effect.mode;
-        if(mode==='SPIRIT_BLIND'){
+        if(mode==='MANOR_BLOODWING'){
+          for(const m of getBoardMinions(enemy)){
+            const ref={kind:'MINION' as const,instanceId:m.instanceId};
+            const damage=applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,ref,(m.statuses.bloodMark??0)>0?3:2,events);
+            consumeBloodMarks(draft,sourcePlayerId,cardDef.id,ref,m.statuses,damage,events);
+          }
+        }else if(mode==='MANOR_TREASURY'){
+          const colors:ManaColor[]=['YELLOW','GREEN','BLUE','RED','BLACK','WHITE','GRAY'];
+          const roll=shuffleWithRng(colors,draft.rngState);draft.rngState=roll.nextState;
+          for(const color of roll.items.slice(0,2))gainResource(draft,sourcePlayerId,color,1,cardDef.id,events,true);
+        }else if(mode==='MANOR_INTRUDERS'){
+          for(const m of getBoardMinions(enemy))applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,{kind:'MINION',instanceId:m.instanceId},draft.timeOfDay==='DAY'?2:3,events);
+        }else if(mode==='MANOR_MARK_THREE'){
+          const ids=getBoardMinions(enemy).filter(m=>!m.diveState&&m.health>0).map(m=>m.instanceId);
+          queueW7Choice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,ids,3,'MANOR_MARK_THREE');
+        }else if(mode==='SPIRIT_BLIND'){
           if(canBlackV2Spirit(draft,sourcePlayerId))draft.pendingBoardKeepChoice={outcome:'SPIRIT_BLIND_ATTACKERS',casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,casterCardId:cardDef.id,limit:2,casterMustMaximize:true};
         }else if(mode==='GRAVE_DEAL'){
           offerGrayModeChoice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
@@ -1938,10 +1961,11 @@ export function resolveEffects(
         }else if(mode==='BLOOD_ARMY'){
           const slots=getFreeBoardSlots(player).slice(0,7);
           if(player.hero.hp<=14||!slots.length)break;
-          emberLoseHP(draft,sourcePlayerId,14,events);
+          emberLoseHP(draft,sourcePlayerId,14,events,false);
           const def=getCardDef('black-v2-158');
           for(const slot of slots)placeMinionInSlot(draft,sourcePlayerId,def,allocInstanceId(draft),slot,{isToken:true,tokenSource:cardDef},events);
           const refund=2*(7-slots.length);
+          recordManorBloodLoss(draft,sourcePlayerId,14-refund,events);
           if(refund){
             player.hero.hp+=refund;
             events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:sourcePlayerId,hp:player.hero.hp,maxHp:player.hero.maxHp});
@@ -2139,7 +2163,9 @@ export function resolveEffects(
           applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target,before<=15?7:5,events);
         } else if (effect.action==='RISK_HEALING') {
           if (player.hero.hp>15) break;
+          const beforeHp=player.hero.hp;
           player.hero.hp=Math.floor(player.hero.hp/2);
+          recordManorBloodLoss(draft,sourcePlayerId,beforeHp-player.hero.hp,events);
           player.purplePainHealThroughTurn=draft.turnNumber;
           events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:sourcePlayerId,hp:player.hero.hp,maxHp:player.hero.maxHp});
         } else if (effect.action==='BLOODY_GRIN') {

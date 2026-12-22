@@ -1184,12 +1184,13 @@
     ],
     "rarity": "COMMON",
     "type": "SORCERY",
-    "description": "เพิ่มมานาม่วงชั่วคราว 1 หน่วยในเทิร์นนี้",
+    "description": "เมื่อจั่วได้ จั่วอีก 1 ใบ หากร่าย เพิ่มมานาม่วงชั่วคราว 1 หน่วยในเทิร์นนี้",
     "effects": [
       {
         "type": "GAIN_COLOR_MANA",
         "color": "BLACK",
-        "amount": 1
+        "amount": 1,
+        "temporaryUntilTurnEnd": true
       }
     ],
     "keywords": [],
@@ -1200,7 +1201,9 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "When drawn, draw one additional card. Cast: Gain one temporary Black mana this turn."
   },
   {
     "id": "dec12-black-080",
@@ -2198,10 +2201,10 @@
     "id": "dec12-black-077",
     "name": "ห้องเก็บสมบัติคฤหาสน์แวมไพร์",
     "nameEn": "Vampire Manor Treasury",
-    "cost": 10,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "BLACK": 10
+        "BLACK": 3
       },
       "generic": 0
     },
@@ -2209,49 +2212,13 @@
     "colors": [
       "BLACK"
     ],
-    "rarity": "EPIC",
+    "rarity": "COMMON",
     "type": "SORCERY",
-    "description": "ได้รับทรัพยากรทั้งเจ็ดสีอย่างละ 2 หน่วย และเพิ่มทองคำเลือดขึ้นมือ 3 ใบ",
+    "description": "สุ่มรับทรัพยากรต่างกัน 2 สี อย่างละ 1 หน่วย หากมีสัญญาเลือด ทรัพยากรม่วงที่สุ่มได้จะเป็นเลือดแทน",
     "effects": [
       {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "YELLOW",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "WHITE",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "BLUE",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "BLACK",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "RED",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "GREEN",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "GRAY",
-        "amount": 2
-      },
-      {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec12-black-078",
-        "count": 3
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_TREASURY"
       }
     ],
     "keywords": [],
@@ -2263,7 +2230,8 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "descriptionEn": "Gain 2 of each of the seven resources and add 3 Blood Gold cards to your hand."
+    "descriptionEn": "Gain one resource of each of two distinct random colors. With Blood Contract, a Black result becomes Blood instead.",
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec12-black-036",

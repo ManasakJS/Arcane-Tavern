@@ -14,13 +14,14 @@ function play(state:ReturnType<typeof game>,cardId:string,extra:object={}) {
   return dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:'play',...extra});
 }
 describe('Purple Manor Dec 13, confirmed mechanics',()=>{
-  it('Treasury costs 10, grants two of every resource and three Blood Gold cards',()=>{
-    const s=game(), before={...s.players.player.resources};
-    const {state}=play(s,'dec12-black-077'), p=state.players.player;
-    expect(getCardDef('dec12-black-077').manaCost.colored.BLACK).toBe(10);
-    expect(p.manaPool.BLACK).toBe(30);
-    for (const color of Object.keys(before) as (keyof typeof before)[]) expect(p.resources[color]-before[color]).toBe(color==='BLACK'?4:2);
-    expect(p.hand.map(x=>x.cardId)).toEqual(Array(3).fill('dec12-black-078'));
+  it('V2 Treasury costs 3 and grants one resource each of two distinct colors',()=>{
+    const s=game();const before={...s.players.player.resources};
+    const {state}=play(s,'dec12-black-077'),p=state.players.player;
+    expect(getCardDef('dec12-black-077').manaCost.colored.BLACK).toBe(3);
+    expect(p.manaPool.BLACK).toBe(37);
+    const changes=Object.entries(p.resources).map(([c,n])=>n-before[c as keyof typeof before]).filter(n=>n>0);
+    // Casting the Black spell grants its normal graveyard resource contribution.
+    expect(changes.reduce((a,b)=>a+b,0)).toBe(3);expect(p.hand).toHaveLength(0);
   });
   it('prohibits Manor Tap in daylight for both sides before payment',()=>{
     const s=game();
@@ -81,7 +82,7 @@ describe('Purple Manor Dec 13, confirmed mechanics',()=>{
     expect(r.state.players.ai.graveyard).toHaveLength(3);
     expect(r.state.players.player.resources.WHITE).toBe(before.WHITE);
   });
-  it.each([[34,30,2],[35,20,4],[36,10,3]])('updates vampire %i at the inclusive HP threshold and grants Flying only at night',(n,threshold,buff)=>{
+  it.each([[34,30,2],[35,14,2],[36,10,3]])('updates vampire %i at the inclusive HP threshold and grants Flying only at night',(n,threshold,buff)=>{
     const s=game(), d=getCardDef(id(n)), p=s.players.player;
     const m=placeMinionInSlot(s,'player',d,'vamp',0);
     p.hero.hp=threshold+1;
