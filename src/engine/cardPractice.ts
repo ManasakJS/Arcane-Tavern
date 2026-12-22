@@ -68,7 +68,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   }
   if(cardId==='ccr-black-083')player.graveyard.push(practiceCard('ccr-blue-132'),practiceCard('ccr-yellow-037'));
   if(cardId==='ccr-blue-084')player.hand.push(practiceCard(FROST_WATER_KNIFE),practiceCard(FROST_ICE_KNIFE),practiceCard(FROST_WATER_KNIFE),practiceCard('dawn_squire'));
-  if(cardId==='ccr-green-112') player.hand.push(practiceCard('gbr-v2-red-019'));
+  if(cardId==='ccr-green-112') player.hand.push(practiceCard('ccr-green-099'));
   if(cardId==='ccr-black-084') player.hand.push(practiceCard('vampire_initiate'),practiceCard('dec12-black-007'));
   if(cardId==='ccr-black-021'||cardId==='ccr-black-058') {
     player.graveyard.push(practiceCard('dec12-black-002'),practiceCard('ccr-green-070'),practiceCard('ccr-black-058'),practiceCard('ccr-black-058'));
@@ -183,8 +183,8 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
         :tofuFixture?getCardDef('dec11-white-057')
         :isSafeLegendary?getCardDef('dec11-grn-king-hedgehog')
         :side==='ai' && (card.id==='dec13-green-022'||card.id==='dec13-green-004') && slot===0 ? getCardDef('dec13-green-002')
-        :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
-      const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary&&!(side==='player'&&slot===0&&cardId.startsWith('dec13-ember-'))});
+        :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):side==='player'&&cardId.startsWith('gbr-v2-red-')?getCardDef('gbr-v2-red-019'):target;
+      const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary&&!(side==='player'&&(cardId.startsWith('gbr-v2-red-')||(slot===0&&cardId.startsWith('dec13-ember-'))))});
       if(cardId.startsWith('dec13-ember-')&&side==='ai'&&slot===0)m.statuses.burn=2;
       if(cardId==='dec13-eden-015'&&tofuFixture)m.edenAttackLoweredFrom=m.attack+2;
       if(card.id==='glo-clr-grn-03'&&slot===0){
