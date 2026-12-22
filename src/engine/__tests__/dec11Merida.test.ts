@@ -24,8 +24,12 @@ describe('Merida of the Snow Tide', () => {
     placeMinionInSlot(state,'player',crab,'ally',2);
     placeMinionInSlot(state,'ai',crab,'flank',0);
     placeMinionInSlot(state,'ai',crab,'center',3);
+    // A fresh cast counts as another Freeze application for Snowball even if a target was already Frozen.
+    state.players.ai.board[3]!.statuses.freeze=1;
+    const freezeBefore=state.creatureFreezeApplications??0;
     const result = dispatchAction(state,play);
     const next=result.state;
+    expect(next.creatureFreezeApplications).toBe(freezeBefore+4);
     expect(next.players.player.manaPool.BLUE).toBe(0);
     expect(next.players.player.board[3]?.cardId).toBe(id);
     const deadline=next.turnNumber+4;

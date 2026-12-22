@@ -16,7 +16,7 @@ export function applyGbrFreezeField(s:GameState,m:MinionInstance,events?:GameEve
  if(until===undefined||until<s.turnNumber||m.cardId===GBR_XINGLING||m.diveState?.level==='ABYSSAL')return;
  const newlyFrozen=!isFrozen(m.statuses);
  m.statuses.prisonFreezeThroughTurn=Math.max(m.statuses.prisonFreezeThroughTurn??0,until);
- if(newlyFrozen)s.creatureFreezeApplications=(s.creatureFreezeApplications??0)+1;
+ if(newlyFrozen||(side&&source))s.creatureFreezeApplications=(s.creatureFreezeApplications??0)+1;
  if(events&&side&&source)events.push({id:allocEventId(s),type:'STATUS_APPLIED',sourcePlayerId:side,target:ref(m),status:'freeze',amount:1,totalStacks:Math.max(1,m.statuses.freeze),sourceCardId:'dec11-blue-042',sourceInstanceId:source});
 }
 export function resolveGbrBlue(s:GameState,side:PlayerId,card:CardDefinition,source:string,events:GameEvent[],mode:GbrBlueMode,x:number){
