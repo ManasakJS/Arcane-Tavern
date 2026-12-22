@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {getAllCards,getCardDef} from '../cardRegistry';
 import {createCardPractice} from '../cardPractice';
 import {dispatchAction} from '../reducer';
+import {computeNextAiAction} from '../ai';
 import {applyDamage,applyStatus,placeMinionInSlot,resolveEffects} from '../effects';
 import {gbrRedId as id,gbrRedStartTurn,gbrRedSync,gbrRedNight} from '../redGbr';
 import type {GameEvent} from '../events';
@@ -31,6 +32,22 @@ describe('GBR v2 red',()=>{
   expect(r.state.players.player.hero.hp).toBe(1);
   expect(r.state.players.player.hero.armor).toBe(7);
   expect(r.state.players.player.resources.RED).toBeGreaterThanOrEqual(10);
+ });
+ it('AI never offers illegal Flame-only alternatives for R73 or Overheat on a Soul Harvest replay',()=>{
+  const s=blank(),p=s.players.ai;
+  s.activePlayer='ai';s.clock.activeClockPlayer='ai';s.turnStep='MAIN_1';
+  p.hand=[{cardId:id(73),instanceId:'ai-payment'}];
+  p.graveyard=Array.from({length:4},(_,i)=>({cardId:id(13),instanceId:'ai-grave-'+i}));
+  p.maxManaPool.RED=p.manaPool.RED=40;p.resources.RED=20;p.hero.hp=35;
+  const a=computeNextAiAction(s,'normal')!;
+  expect(a).toMatchObject({type:'PLAY_CARD',instanceId:'ai-payment',overheat:true});
+  expect(()=>dispatchAction(s,a)).not.toThrow();
+  p.hand=[{cardId:id(71),instanceId:'ai-harvest',soulHarvestSpent:true}];
+  for(let i=0;i<3;i++)board(s,'player',22,i,'ai-target-'+i);
+  const b=computeNextAiAction(s,'normal')!;
+  expect(b).toMatchObject({type:'PLAY_CARD',instanceId:'ai-harvest'});
+  expect(b).not.toHaveProperty('overheat');
+  expect(()=>dispatchAction(s,b)).not.toThrow();
  });
  it('Afterburn triggers once at the next owner turn',()=>{
   const s=blank(),m=board(s,'player',14,3,'afterburn'),e:GameEvent[]=[];
