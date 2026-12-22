@@ -1,4 +1,4 @@
-import {findCardDef,getCardDef} from './cardRegistry';
+import {findCardDef,findCardDefView,getCardDef} from './cardRegistry';
 import {allocEventId,allocInstanceId,buffCreature,chooseFreeBoardSlot,placeMinionInSlot} from './effects';
 import {getBoardMinions,getEffectiveCreatureStats} from './positioning';
 import {nextInt} from './rng';
@@ -22,7 +22,7 @@ const beasts=new Set([
  'red-rework-fire-hawk','red-rework-blazing-serpent','red-rework-fire-turtle',
 ]);
 
-export const isAnimalCard=(id:string)=>findCardDef(id)?.tribe==='ANIMAL'||beasts.has(id);
+export const isAnimalCard=(id:string)=>beasts.has(id)||findCardDefView(id)?.tribe==='ANIMAL';
 
 export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent[],forced=false) {
   const side=state.players[owner];
