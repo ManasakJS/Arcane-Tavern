@@ -1,7 +1,8 @@
+import {blackV2DollCandidates,blackV2SwordCandidates} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
 import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
 import {ANIMAL_GRAVE,HEROIC_MONUMENT,allowedMonumentOptions} from './batchTwenty';
-import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness} from './batchNineteen';
+import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness,blackNecropolisCost} from './batchNineteen';
 import {BLOODY_GRIN_ID,CANOPY_ID,canopyEnemies,canopyFieldLimit} from './batchEighteen';
 import {isMonoGreenCreature,FLYING_FISH} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
@@ -634,6 +635,16 @@ export function canPlayCard(
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
     return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
+  if(cardDef.id==='black-v2-129'&&blackV2DollCandidates(state,playerId).length<2)return {valid:false,reason:'ต้องมีครีเชอร์ในมือ 2 ใบ',requiresTarget:false};
+  if(cardDef.id==='black-v2-152'&&!blackV2SwordCandidates(state,playerId).length)return {valid:false,reason:'ต้องมีครีเชอร์โครงกระดูกในสุสาน',requiresTarget:false};
+  if(cardDef.id==='black-v2-121'&&player.hero.hp<=2*(MAX_CREATURE_SLOTS-getFreeBoardSlots(player).length))
+    return {valid:false,reason:'HP ไม่พอสละสำหรับช่องที่ขาด',requiresTarget:false};
+  if(cardDef.id==='black-v2-155'&&(player.hero.hp<=14||!getFreeBoardSlots(player).length))
+    return {valid:false,reason:'ต้องมี HP มากกว่า 14 และช่องว่าง',requiresTarget:false};
+  if(cardDef.id==='black-v2-157'&&(!getFreeBoardSlots(player).length||!player.graveyard.some(c=>{
+    const def=findCardDef(c.cardId);
+    return def?.type==='CREATURE'&&def.collectible&&!def.retired&&def.rarity!=='LEGENDARY'&&!c.createdToken&&(c.graveyardOriginalOwnerId??playerId)===playerId;
+  })))return {valid:false,reason:'ต้องมีครีเชอร์ที่ชุบได้และช่องว่าง',requiresTarget:false};
   if(cardDef.id==='ccr-black-037'&&player.hero.hp<=4)
     return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อเรียกโกเล็ม',requiresTarget:false};
   if(cardDef.id===APE_BLOW&&!batchTwentyTwoHand(state,playerId,APE_BLOW).length)
@@ -1056,7 +1067,11 @@ export function canActivateAbility(
   if(cardDef.id===emberId(2)&&player.hero.hp<=2)return {valid:false,reason:'ต้องมี HP มากกว่า 2 เพื่อจ่าย',requiresTarget};
   if(cardDef.id===EMBER_EMPEROR&&(minionSource?.enteredBoardAtTurn===state.turnNumber||!Number.isInteger(xValue)||xValue<0||xValue>3||
       (xValue===3&&getFreeBoardSlots(player).length===0)))return {valid:false,reason:'ยังใช้คำบัญชานี้ไม่ได้',requiresTarget};
-  if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < emberAbilityFlame(state,playerId,cardDef.id,ability.graveResourceCost.amount)) {
+  if(cardDef.id==='black-v2-125'&&!getFreeBoardSlots(player).length)return {valid:false,reason:'ต้องมีช่องว่าง',requiresTarget};
+  if(cardDef.id==='black-v2-156'&&player.graveyard.filter(c=>{
+    const d=findCardDef(c.cardId);return d?.collectible&&!d.retired&&d.rarity!=='LEGENDARY'&&!c.createdToken&&(c.graveyardOriginalOwnerId??playerId)===playerId;
+  }).length<2)return {valid:false,reason:'ต้องมีการ์ดในสุสานที่ใช้ได้ 2 ใบ',requiresTarget};
+  if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < (cardDef.id==='black-v2-125'?blackNecropolisCost(source.activatedUseCount):emberAbilityFlame(state,playerId,cardDef.id,ability.graveResourceCost.amount))) {
     return {valid:false, reason:'Not enough graveyard resources', requiresTarget};
   }
   if (ability.effects.some(e=>e.type==='RANDOM_GROUNDED_ENEMY_DAMAGE') &&

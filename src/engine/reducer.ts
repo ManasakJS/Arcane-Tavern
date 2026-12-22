@@ -1,6 +1,6 @@
 import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
 import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
-import {isBatchTwentyTwoHand,resolveBatchTwentyTwoChoice} from './batchTwentyTwo';
+import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolveBatchTwentyTwoChoice} from './batchTwentyTwo';
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
 import {castSalvage,recoverChest,setDive,settleDivePressure} from './salvage';
@@ -10,7 +10,7 @@ import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refr
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
 import {GIANT_PANSA,resolvePansaPayment} from './pansaGrove';
 import {FOREST_WRATH,WILD_WRATH,monumentDiscountCards} from './batchTwenty';
-import {CARRION_RAT,GRAVE_SKELETON,PUPPETEER,SPIRIT_POT,harvestCastLimit} from './batchNineteen';
+import {CARRION_RAT,GRAVE_SKELETON,PUPPETEER,SPIRIT_POT,harvestCastLimit,blackNecropolisCost} from './batchNineteen';
 import {CANOPY_ID,canopyFieldLimit} from './batchEighteen';
 import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
@@ -1151,9 +1151,9 @@ function handleActivateAbility(
   }
   if (ability.heroHpCost) emberLoseHP(draft,action.playerId,ability.heroHpCost,events);
   if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
-  if (ability.usesPerInstance !== undefined) draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
+  if (ability.usesPerInstance !== undefined||cardDef.id==='black-v2-125') draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
   if (cardDef.id==='dec12-black-033')draftPlayer.doomActivations=(draftPlayer.doomActivations??0)+1;
-  if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,emberAbilityFlame(draft,action.playerId,cardDef.id,ability.graveResourceCost.amount),events);
+  if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,cardDef.id==='black-v2-125'?blackNecropolisCost(source.activatedUseCount):emberAbilityFlame(draft,action.playerId,cardDef.id,ability.graveResourceCost.amount),events);
 
   // Cooking must resolve its burnt-menu mishap before the chef taps.
   const cooking = ability.tapSelf && draftMinion && ability.effects[0]?.type === 'COOK_RANDOM_MEAT'
@@ -1678,7 +1678,7 @@ export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
   if (pending?.playerId !== playerId) return {min: 0, max: 0};
   const max = Math.min(pending.limit, getBoardKeepChoiceEligibleIds(state,playerId).length);
   const mustMaximize = playerId === pending.casterId ? pending.casterMustMaximize : pending.opponentMustMaximize;
-  return {min: mustMaximize ? max : pending.outcome==='BONE_BANK'?Math.min(1,max):0, max};
+  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE')?Math.min(1,max):0, max};
 }
 
 function handleResolveBoardKeepChoice(
@@ -2147,7 +2147,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = isBlackV2PrivateChoice(pending.outcome)?blackV2ChoiceDefault(state):pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});

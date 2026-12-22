@@ -757,5 +757,437 @@
         "mode": "HEAL_DEPARTED_ATTACK"
       }
     ]
+  },
+  {
+    "id": "black-v2-121",
+    "name": "คนไข้บ้าคลั่ง",
+    "nameEn": "Mad Patients",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MAD_PATIENTS"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "เรียกคนไข้เสียสติ 7 ตัวเท่าที่มีช่องว่าง สละ HP ฮีโร่ 2 ต่อช่องที่ขาด ต้องเหลืออย่างน้อย 1 HP",
+    "descriptionEn": "Summon up to seven Insane Patients. Sacrifice 2 hero HP for each unfilled slot; must leave at least 1 HP."
+  },
+  {
+    "id": "black-v2-130",
+    "name": "คนไข้เสียสติ",
+    "nameEn": "Insane Patient",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "PATIENT_ROLL"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 3,
+    "description": "ETB: สุ่ม 1 ใน 5 — ตาย / โจมตีศัตรูสุ่ม / โจมตีครีเชอร์ฝ่ายเราสุ่ม / โจมตีคนไข้ข้าง ๆ / สละ HP ฮีโร่ 2 (ข้ามถ้าไม่มีเป้าหรือจ่ายไม่ได้)",
+    "descriptionEn": "ETB: Randomly die, hit a random enemy, random ally, adjacent Patient, or sacrifice 2 hero HP; skip if ineligible."
+  },
+  {
+    "id": "black-v2-151",
+    "name": "ฉีดสารบ้าคลั่ง",
+    "nameEn": "Madness Infusion",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLACK": 12
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MADNESS_INFUSION"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "ทันทีและต้น 2 เทิร์นถัดไป: สละ HP 2/4/6 เพื่อสุ่มมอบ +2/+4/+6 ATK ให้ 1/2/3 ครีเชอร์ต่างกันจนจบเทิร์น ถ้าจ่ายไม่ได้สิ้นสุด",
+    "descriptionEn": "Now and at the next two owner-turn starts, sacrifice 2/4/6 HP to give 1/2/3 different random allies +2/+4/+6 ATK for that turn. Ends if payment is impossible."
+  },
+  {
+    "id": "black-v2-155",
+    "name": "กองทัพแวมไพร์เลือด",
+    "nameEn": "Blood Vampire Army",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "BLACK": 18
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "BLOOD_ARMY"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สละ HP ฮีโร่ 14 เรียกร่างจำแลงเลือดแวมไพร์ 2/2 สูงสุด 7 ตัว คืน HP 2 ต่อช่องที่ขาด ต้องมี HP มากกว่า 14 และช่องว่างอย่างน้อย 1",
+    "descriptionEn": "Sacrifice 14 hero HP to summon up to seven 2/2 Blood Avatars; refund 2 HP per unfilled slot. Requires more than 14 HP and an open slot."
+  },
+  {
+    "id": "black-v2-157",
+    "name": "สัมภเวสีคืนชีพ",
+    "nameEn": "Return of the Restless Dead",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "BLACK": 18
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "RESTLESS_DEAD"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "สุ่มครีเชอร์ไม่ใช่ Legendary หรือ Token ในสุสานเราสูงสุด 7 ใบ ชุบเท่าที่ว่าง ส่วนเกินคงในสุสานและสุ่มมอบ ATK/HP พิมพ์แก่ตัวที่ชุบได้ต่อใบ",
+    "descriptionEn": "Randomly select up to seven non-Legendary, non-token creatures from your graveyard. Return as many as fit; for each overflow card, grant its printed ATK/HP to a random returned creature."
+  },
+  {
+    "id": "black-v2-125",
+    "name": "นครสุสานแห่งโครงกระดูก",
+    "nameEn": "Skeletal Necropolis",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "BLACK": 5
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "FIELD",
+    "fieldBiome": "STONE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "NECROPOLIS_BUFF"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "ETB: โครงกระดูกสุสานทั้งสองฝ่าย +1/+1 ถาวร\nTap: จ่ายทรัพยากรม่วง 2/4/8/10/10... เรียกโครงกระดูกสุสาน 2 ตัว (กลางวัน 1 ตัว)",
+    "descriptionEn": "ETB: All Graveyard Skeletons gain +1/+1 permanently. Tap: Spend 2/4/8/10/10… Corpses to summon two, or one during day.",
+    "activatedAbility": {
+      "id": "necropolis-skeleton",
+      "name": "เรียกโครงกระดูก",
+      "description": "ใช้ทรัพยากรม่วง 2/4/8/10/10...",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "BLACK",
+        "amount": 2
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "effects": [
+        {
+          "type": "BLACK_MANOR_V2",
+          "mode": "NECROPOLIS_CALL"
+        }
+      ]
+    }
+  },
+  {
+    "id": "black-v2-156",
+    "name": "มหานครสุสานแห่งผู้ถูกลืม",
+    "nameEn": "Forgotten Necropolis",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "BLACK": 12
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "LEGENDARY",
+    "type": "FIELD",
+    "fieldBiome": "STONE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "Aura: ทุกครั้งที่ครีเชอร์ฝ่ายเราเข้าสุสานจากสนามจริง โม่ 1 ใบ ถ้าบนสุดเป็น Legendary จั่วแทน\nTap จ่ายทรัพยากรม่วง 8: สุ่มสับการ์ดไม่ใช่ Legendary และ Token จากสุสานเราเข้าเด็ค 2 ใบ",
+    "descriptionEn": "Aura: Whenever your creature truly dies into a graveyard, mill one card; draw instead if it is Legendary. Tap: pay 8 Corpses and shuffle two random non-Legendary non-token grave cards into your deck.",
+    "activatedAbility": {
+      "id": "forgotten-recycle",
+      "name": "นำศพคืนเด็ค",
+      "description": "จ่ายทรัพยากรม่วง 8 สุ่มนำการ์ดคืนเด็ค 2 ใบ",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "graveResourceCost": {
+        "color": "BLACK",
+        "amount": 8
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": true,
+      "effects": [
+        {
+          "type": "BLACK_MANOR_V2",
+          "mode": "FORGOTTEN_RECYCLE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "black-v2-118",
+    "name": "คำสั่งแวมไพร์",
+    "nameEn": "Vampire Command",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "VAMPIRE_SEARCH"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "เลือกการ์ดแวมไพร์จากเด็ค สูงสุด 2 ใบ ค่าร่ายพิมพ์รวมไม่เกิน 8 ขึ้นมือ แล้วสับเด็ค",
+    "descriptionEn": "Search your deck for up to two Vampire cards with combined printed cost at most 8. Put them into your hand and shuffle."
+  },
+  {
+    "id": "black-v2-129",
+    "name": "ตัดแต่งศพเข้าตู้สะสม",
+    "nameEn": "Create a Corpse Doll",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "CORPSE_DOLL"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "ทิ้งครีเชอร์ 2 ใบจากมือ สับตุ๊กตาที่ทำจากศพ 1 ใบเข้าเด็ค สุ่ม ATK และ HP พิมพ์แยกกันจากการ์ดสองใบที่ทิ้ง",
+    "descriptionEn": "Discard 2 creature cards. Shuffle one Corpse Doll into your deck, with printed ATK and HP sampled independently from the discarded creatures."
+  },
+  {
+    "id": "black-v2-135",
+    "name": "ตุ๊กตาที่ทำจากศพ",
+    "nameEn": "Corpse Doll",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 0,
+    "health": 1,
+    "description": "โทเคน X/X ค่าพลังจากครีเชอร์ 2 ใบที่ทิ้งเพื่อสร้างการ์ดนี้",
+    "descriptionEn": "Token X/X. Its stats are fixed from the two creature cards used to create it."
+  },
+  {
+    "id": "black-v2-152",
+    "name": "ดาบโครงกระดูก",
+    "nameEn": "Skeleton Sword",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "BLACK": 18
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "SKELETON_SWORD"
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "description": "เลือกครีเชอร์ในสุสานเราที่มีคำว่าโครงกระดูกในชื่ออย่างน้อย 1 ใบ นำออกจากเกม สร้างความเสียหายตามจำนวนใบแก่ครีเชอร์ศัตรู 1 ตัว",
+    "descriptionEn": "Exile one or more creature cards with Skeleton in their name from your graveyard. Deal that much damage to a target enemy creature."
   }
 ]

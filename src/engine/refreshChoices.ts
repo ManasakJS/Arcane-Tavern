@@ -5,7 +5,7 @@ import {nextInt} from './rng';
 import type {CardInstance, GameState, PlayerId} from './types';
 import {getFreeBoardSlots} from './positioning';
 
-export type RefreshOutcome='DECK_SEVEN'|'DECK_SPLIT'|'SCOUT_MODE'|'SCOUT_RESULT'|'GOLEM'|'NATURE'|'GRAVE_MARK'|'CORPSE_RECAST'|import('./batchFifteen').FifteenRend|'ABYSSAL_STRIKE'|'BONE_ARMOR'|'GRAVE_OFFERING'|'CARRION_RAT'|'HEROIC_DISCOUNT'|'ANIMAL_GRAVE'|'PANSA_MODE'|'PANSA_EXILE'|'APE_BLOW_HAND'|'LEECH_BREED_HAND'|'LEECH_BREED_MODE';
+export type RefreshOutcome='DECK_SEVEN'|'DECK_SPLIT'|'SCOUT_MODE'|'SCOUT_RESULT'|'GOLEM'|'NATURE'|'GRAVE_MARK'|'CORPSE_RECAST'|import('./batchFifteen').FifteenRend|'ABYSSAL_STRIKE'|'BONE_ARMOR'|'GRAVE_OFFERING'|'CARRION_RAT'|'HEROIC_DISCOUNT'|'ANIMAL_GRAVE'|'PANSA_MODE'|'PANSA_EXILE'|'APE_BLOW_HAND'|'LEECH_BREED_HAND'|'LEECH_BREED_MODE'|'CORPSE_DOLL_HAND'|'VAMPIRE_SEARCH_DECK'|'SKELETON_SWORD_GRAVE';
 export const scoutModes=['scout-low','scout-high'] as const;
 const natureIds=new Set([
  'zephyr_hawk','stampede_rhino','ccr-green-023','ccr-green-024','ccr-green-099','ccr-green-101','ccr-green-102',

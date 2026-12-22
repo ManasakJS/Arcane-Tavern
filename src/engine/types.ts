@@ -397,7 +397,7 @@ export type CardEffect =
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
-  | { type: 'BLACK_MANOR_V2'; mode: 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' }
+  | { type: 'BLACK_MANOR_V2'; mode: 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
   | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
@@ -870,6 +870,7 @@ export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 export interface PendingBoardKeepChoice {
   pansaMask?: number;
   apeTargetId?: string;
+  blackV2TargetId?: string;
   casterId: PlayerId;
   playerId: PlayerId;
   sourceInstanceId: string;
@@ -1114,6 +1115,7 @@ export interface PlayerState {
   edenTofuBanned?: true;
   edenTemporaryMana?: Partial<ManaPool>;
   blackManaNextTurn?: number;
+  blackMadnessInfusions?: { sourceId:string; stage:number }[];
   purplePainHealThroughTurn?: number;
   /** DOOM activations shared by all instances owned by this player for the match. */
   doomActivations?: number;

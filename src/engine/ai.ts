@@ -1,4 +1,4 @@
-import {isBatchTwentyTwoHand,LEECH_SUMMON} from './batchTwentyTwo';
+import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,LEECH_SUMMON} from './batchTwentyTwo';
 import {salvageCandidates} from './salvage';
 import {manaCapFor} from './mana';
 import {isFifteenRend} from './batchFifteen';
@@ -2753,6 +2753,7 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(isBlackV2PrivateChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:blackV2ChoiceDefault(state)};
     if(isBatchTwentyTwoHand(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='LEECH_BREED_MODE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[state.players.ai.hero.hp>16&&getFreeBoardSlots(state.players.ai).length>=2?LEECH_SUMMON:p.eligibleInstanceIds![0]!]};
     if(p.outcome==='PANSA_MODE'){
