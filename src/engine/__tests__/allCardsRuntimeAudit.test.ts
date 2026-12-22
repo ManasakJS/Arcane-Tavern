@@ -284,6 +284,10 @@ function buildRichAuditState(card: CardDefinition): GameState {
     }
   }
 
+  if(card.id==='w7-white-037'){
+    p.board[0]=null;placeMinionInSlot(s,'player',getCardDef('w7-white-035'),'audit-chime',0);
+  }
+  if(card.id==='w7-white-030')for(const m of getBoardMinions(ai))m.w7Sin=3;
   return s;
 }
 
@@ -307,7 +311,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           errors.push(`${c.id} (${c.name}): CREATURE has finalTrigger without FINAL_TRIGGER keyword`);
         }
       } else if (c.type === 'SORCERY' || c.type === 'INSTANT') {
-        if (!c.graveyardOnly && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes) {
+        if (!c.graveyardOnly && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes && !c.w7CastModes?.some(m=>m.effects.length>0)) {
           errors.push(`${c.id} (${c.name}): spell has no effects/multiCreatureTargets/boardSlotPair/cleanseModes`);
         }
       }
@@ -359,7 +363,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
       if (card.id === timeId(2)) timeMode = 'HEADS';
       if (card.id === timeId(12)) timeMode = 'UNDER';
 
-      const castMode = card.cleanseModes?.[0]?.status;
+      const castMode = card.w7OathCast?"w7-oath":card.w7CastModes?.[0]?.id??card.cleanseModes?.[0]?.status;
       const slotIndex = card.type === 'CREATURE' ? getFreeBoardSlots(s.players.player)[0] : undefined;
 
       const check = canPlayCard(s, 'player', handCard.instanceId, xValue, slotIndex);
@@ -463,7 +467,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
       let xValue: number | undefined;
       if (card.id === LEVIATHAN_ID) xValue = 1;
       else if (card.whiteAurelia) xValue = 1;
-      else if (card.id === 'dec13-ember-014') xValue = 1;
+      else if (card.id === 'dec13-ember-014'||card.id==='w7-white-030') xValue = 1;
       else if (ab.cost.hasX) xValue = Math.max(1, getMinimumX(ab.cost));
 
       const check = canActivateAbility(s, 'player', sourceKind, sourceId, ab.id, xValue ?? 0, paymentMode);

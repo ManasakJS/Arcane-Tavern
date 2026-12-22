@@ -27,6 +27,9 @@ function fixture(card:CardDefinition) {
   }
   s.timeOfDay=card.effects.some(e=>e.type==='SET_TIME_OF_DAY'&&e.timeOfDay==='NIGHT')?'DAY':
     card.effects.some(e=>e.type==='SET_TIME_OF_DAY'&&e.timeOfDay==='DAY')?'NIGHT':'DAY';
+  if(card.id==='w7-white-037'){
+    p.board[0]=null;placeMinionInSlot(s,'player',getCardDef('w7-white-035'),'audit-chime',0);
+  }
   return s;
 }
 function add(s:GameState,n:number,side:PlayerId,slot:number,instanceId:string) {
@@ -46,8 +49,9 @@ describe('White source and legal-cast audit',()=>{
     expect([c.type,c.attack,c.health]).toEqual(['CREATURE',atk,hp]);
   } else expect(c.type).toBe(row.stats.toUpperCase());
  });
- it('has 80 legal collectible White cards and excludes both generated tokens and 44 retired cards',()=>{
-  expect(playable).toHaveLength(80);
+ it('has 80 legacy and 40 W7 collectible White cards and excludes both generated tokens and 44 retired cards',()=>{
+  expect(playable.filter(c=>!c.id.startsWith("w7-white-"))).toHaveLength(80);
+  expect(playable.filter(c=>c.id.startsWith("w7-white-"))).toHaveLength(40);
   expect(white.filter(c=>!c.collectible).map(c=>c.id)).toEqual([id(9),id(64)]);
   expect(getCollectibleCards().filter(c=>sheet.removals.includes(c.name))).toHaveLength(0);
   const locked=new Set(white.filter(c=>!c.collectible).map(c=>c.id));
