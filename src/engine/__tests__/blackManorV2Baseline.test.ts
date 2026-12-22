@@ -56,7 +56,7 @@ describe('Black V2 existing-card corrections',()=>{
   });
   it('DOOM costs ten, destroys printed cost <=10, and shares two uses across copies',()=>{
     const id='dec12-black-033';
-    const {s,p}=setup(id);
+    const {s}=setup(id);
     const d=getCardDef(id);
     const doom=placeMinionInSlot(s,'player',d,'doom',0);doom.summoningSickness=false;
     const second=placeMinionInSlot(s,'player',d,'second',1);second.summoningSickness=false;
