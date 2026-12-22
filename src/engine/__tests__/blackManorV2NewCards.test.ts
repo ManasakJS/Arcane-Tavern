@@ -32,7 +32,7 @@ describe('Black V2 new cards',()=>{
    expect(q.players.player.hand.map(c=>c.instanceId)).toEqual(['draw1','draw2']);
  });
  it('54 bone weaver creates exactly 2 Skeletons on death',()=>{
-   const {s,p,play}=setup(54);
+   const {p,play}=setup(54);
    const q=play();expect(q.players.player.board[3]).toMatchObject({attack:1,health:2});
    resolveDeaths(q,[],new Set(['cast']));
    expect(q.players.player.board.filter(m=>m?.cardId===sk)).toHaveLength(2);
