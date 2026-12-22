@@ -46,26 +46,23 @@ interface CandyCaneSpec {
 }
 
 const ICEBERGS: readonly IcebergSpec[] = [
-  // Rear-left glacial mountains flanking the carved vista opening
-  { pos: [-8.6, -0.35, -5.55], scale: [1.55, 1.95, 1.35], rotY: 0.35 },
-  { pos: [-6.75, -0.42, -5.35], scale: [1.05, 1.28, 0.95], rotY: 1.1 },
-  // Rear-right glacial mountains flanking the carved vista opening
-  { pos: [8.7, -0.35, -5.65], scale: [1.62, 2.05, 1.4], rotY: -0.42 },
-  { pos: [6.8, -0.42, -5.3], scale: [1.02, 1.22, 0.92], rotY: -1.15 },
-  // Outer mid-flank glacial formations
-  { pos: [-10.15, -0.38, -2.15], scale: [1.28, 1.52, 1.15], rotY: 0.8, highFxOnly: true },
-  { pos: [10.2, -0.38, -2.35], scale: [1.25, 1.48, 1.12], rotY: -0.75, highFxOnly: true },
+  // Far-left & far-right glacial peaks framing the wide panoramic vista without blocking the center
+  { pos: [-10.65, -0.45, -4.35], scale: [1.38, 1.65, 1.2], rotY: 0.35 },
+  { pos: [-9.55, -0.48, -2.85], scale: [0.92, 1.08, 0.85], rotY: 1.05, highFxOnly: true },
+  { pos: [10.75, -0.45, -4.45], scale: [1.42, 1.72, 1.22], rotY: -0.42 },
+  { pos: [9.65, -0.48, -2.9], scale: [0.9, 1.05, 0.84], rotY: -1.1, highFxOnly: true },
   // Cute floating ice floes in the frozen side canals
   { pos: [-7.7, -0.14, 0.12], scale: [0.62, 0.24, 0.54], rotY: 0.5 },
   { pos: [7.85, -0.14, 0.24], scale: [0.58, 0.22, 0.52], rotY: -0.6 },
 ];
 
 const TREES: readonly TreeSpec[] = [
-  { pos: [-7.35, -0.16, -3.15], scale: 1.08, rotY: 0.3 },
-  { pos: [-8.35, -0.16, -2.25], scale: 0.86, rotY: 1.4, highFxOnly: true },
+  // Upper flanks tucked neatly onto the carved cliff peninsula
+  { pos: [-7.05, -0.16, -2.65], scale: 0.95, rotY: 0.3 },
+  { pos: [-8.15, -0.16, -1.75], scale: 0.82, rotY: 1.4, highFxOnly: true },
   { pos: [-7.85, -0.16, 2.95], scale: 1.12, rotY: 0.9 },
-  { pos: [7.55, -0.16, -3.25], scale: 1.05, rotY: -0.4 },
-  { pos: [8.45, -0.16, -2.35], scale: 0.84, rotY: -1.3, highFxOnly: true },
+  { pos: [7.15, -0.16, -2.75], scale: 0.92, rotY: -0.4 },
+  { pos: [8.25, -0.16, -1.85], scale: 0.8, rotY: -1.3, highFxOnly: true },
   { pos: [8.05, -0.16, 2.85], scale: 1.1, rotY: -0.8 },
   { pos: [-9.2, -0.16, 1.85], scale: 0.92, rotY: 2.1, highFxOnly: true },
   { pos: [9.25, -0.16, 1.95], scale: 0.9, rotY: -2.0, highFxOnly: true },
@@ -99,30 +96,29 @@ const LANTERNS: readonly [number, number, number][] = [
 ];
 
 const CLIFF_SNOW_MOUNDS: readonly { x: number; sx: number; sy: number; sz: number; zOff: number }[] = [
-  { x: -9.6, sx: 1.65, sy: 0.28, sz: 0.64, zOff: -0.04 },
-  { x: -7.5, sx: 1.8, sy: 0.28, sz: 0.66, zOff: 0.03 },
-  { x: -5.2, sx: 1.85, sy: 0.22, sz: 0.56, zOff: -0.02 },
-  { x: -2.8, sx: 1.9, sy: 0.19, sz: 0.52, zOff: 0.02 },
-  { x: -0.4, sx: 1.95, sy: 0.18, sz: 0.5, zOff: -0.02 },
-  { x: 2.1, sx: 1.9, sy: 0.19, sz: 0.52, zOff: 0.02 },
-  { x: 4.6, sx: 1.85, sy: 0.22, sz: 0.56, zOff: -0.02 },
-  { x: 7.1, sx: 1.8, sy: 0.28, sz: 0.66, zOff: 0.03 },
-  { x: 9.4, sx: 1.7, sy: 0.28, sz: 0.64, zOff: -0.04 },
+  // Angled left peninsula wing
+  { x: -8.2, sx: 1.55, sy: 0.24, sz: 0.58, zOff: 1.65 },
+  { x: -7.1, sx: 1.65, sy: 0.24, sz: 0.58, zOff: 0.58 },
+  // Center rear cliff ledge behind board
+  { x: -5.2, sx: 1.85, sy: 0.2, sz: 0.52, zOff: -0.02 },
+  { x: -2.8, sx: 1.9, sy: 0.17, sz: 0.48, zOff: 0.02 },
+  { x: -0.4, sx: 1.95, sy: 0.16, sz: 0.46, zOff: -0.02 },
+  { x: 2.1, sx: 1.9, sy: 0.17, sz: 0.48, zOff: 0.02 },
+  { x: 4.6, sx: 1.85, sy: 0.2, sz: 0.52, zOff: -0.02 },
+  // Angled right peninsula wing
+  { x: 7.0, sx: 1.65, sy: 0.24, sz: 0.58, zOff: 0.52 },
+  { x: 8.15, sx: 1.55, sy: 0.24, sz: 0.58, zOff: 1.6 },
 ];
 
 const CLIFF_ICICLES: readonly { x: number; len: number; rad: number }[] = [
-  { x: -8.4, len: 0.62, rad: 0.11 },
-  { x: -6.9, len: 0.48, rad: 0.09 },
-  { x: -5.3, len: 0.56, rad: 0.1 },
-  { x: -3.7, len: 0.44, rad: 0.085 },
-  { x: -2.1, len: 0.52, rad: 0.095 },
-  { x: -0.6, len: 0.42, rad: 0.08 },
-  { x: 1.1, len: 0.54, rad: 0.095 },
-  { x: 2.7, len: 0.46, rad: 0.085 },
-  { x: 4.3, len: 0.58, rad: 0.1 },
-  { x: 5.9, len: 0.49, rad: 0.09 },
-  { x: 7.4, len: 0.6, rad: 0.105 },
-  { x: 8.8, len: 0.5, rad: 0.095 },
+  { x: -5.5, len: 0.52, rad: 0.095 },
+  { x: -3.8, len: 0.44, rad: 0.085 },
+  { x: -2.1, len: 0.5, rad: 0.09 },
+  { x: -0.5, len: 0.42, rad: 0.08 },
+  { x: 1.1, len: 0.52, rad: 0.095 },
+  { x: 2.7, len: 0.45, rad: 0.085 },
+  { x: 4.3, len: 0.54, rad: 0.095 },
+  { x: 5.7, len: 0.48, rad: 0.09 },
 ];
 
 function createSnowflakeTexture(): THREE.CanvasTexture | null {
@@ -166,7 +162,7 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
 }) => {
   const highFx = fxQuality === 'high';
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
-  const snowCount = reducedMotion || fxQuality === 'low' ? 0 : highFx ? 220 : 90;
+  const snowCount = reducedMotion || fxQuality === 'low' ? 0 : highFx ? 280 : 120;
 
   const snowmanRefs = useRef<Array<THREE.Group | null>>([]);
   const snowPointsRef = useRef<THREE.Points | null>(null);
@@ -319,28 +315,28 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
     return { geometries, materials };
   }, []);
 
-  // Falling 3D snow particle system
+  // Falling 3D snow particle system — gentle cozy winter snowfall across vista & arena
   const snowParticles = useMemo(() => {
     if (snowCount === 0) return null;
     const positions = new Float32Array(snowCount * 3);
     const seeds = new Float32Array(snowCount * 3); // [speed, phase, drift]
     for (let i = 0; i < snowCount; i += 1) {
       positions[i * 3] = (Math.random() - 0.5) * 24;
-      positions[i * 3 + 1] = Math.random() * 9.5;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 14 - 0.8;
-      seeds[i * 3] = 0.55 + Math.random() * 0.75;
+      positions[i * 3 + 1] = 0.2 + Math.random() * 10.2;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 14.5 - 1.0;
+      seeds[i * 3] = 0.45 + Math.random() * 0.65;
       seeds[i * 3 + 1] = Math.random() * Math.PI * 2;
-      seeds[i * 3 + 2] = 0.22 + Math.random() * 0.35;
+      seeds[i * 3 + 2] = 0.26 + Math.random() * 0.38;
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const texture = createSnowflakeTexture();
     const material = new THREE.PointsMaterial({
-      size: 0.24,
+      size: 0.36,
       map: texture ?? undefined,
-      color: '#ffffff',
+      color: '#f7fcff',
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.9,
       depthWrite: false,
       blending: THREE.NormalBlending,
     });
@@ -406,14 +402,14 @@ export const ChristmasArena3D: React.FC<ChristmasArena3DProps> = ({
         const phase = seeds[idx + 1];
         const drift = seeds[idx + 2];
         arr[idx + 1] -= speed * clampedDelta;
-        arr[idx] += Math.sin(t * 0.85 + phase) * drift * clampedDelta;
-        if (arr[idx + 1] < -0.3) {
-          arr[idx + 1] = 9.2;
+        arr[idx] += (Math.sin(t * 0.8 + phase) * drift + 0.14) * clampedDelta;
+        if (arr[idx + 1] < -0.25) {
+          arr[idx + 1] = 10.2;
           arr[idx] = ((i * 1.6180339) % 1 - 0.5) * 24;
         }
       }
       attr.needsUpdate = true;
-      snowParticles.material.opacity = THREE.MathUtils.lerp(0.68, 0.86, df);
+      snowParticles.material.opacity = THREE.MathUtils.lerp(0.94, 0.88, df);
     }
   });
 

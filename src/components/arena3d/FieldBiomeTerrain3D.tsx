@@ -336,10 +336,11 @@ const SUNLIT_COURTYARD_FRAGMENT_SHADER = `
       }
     }
 
-    // Carve upper courtyard behind the arena in Christmas theme to open the panoramic vista backdrop
+    // Carve upper courtyard into a wide panoramic cliff peninsula to showcase the Christmas vista
     if (uChristmasTheme > 0.5 && isDiorama > 0.5) {
-      float cliffWave = sin(xz.x * 0.75) * 0.12 + (courtNoise(xz * 1.45) - 0.5) * 0.16;
-      float cliffZ = uRearCliffZ + cliffWave;
+      float flankSweep = smoothstep(6.15, 9.85, abs(xz.x)) * 2.65;
+      float cliffWave = sin(xz.x * 0.75) * 0.10 + (courtNoise(xz * 1.45) - 0.5) * 0.14;
+      float cliffZ = uRearCliffZ + flankSweep + cliffWave;
       float carveMask = smoothstep(cliffZ + 0.16, cliffZ - 0.22, xz.y);
       if (carveMask > 0.99) {
         discard;

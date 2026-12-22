@@ -498,19 +498,19 @@ export const BiomeStage25D: React.FC<BiomeStage25DProps> = ({
                 : 'linear-gradient(180deg, #060f28 0%, #10244e 34%, #18305c 100%)',
             }}
           >
-            {/* Frame the 16:9 panoramic vista inside the carved upper window above the arena */}
-            <div className="absolute top-0 left-0 right-0 h-[34%] sm:h-[36%] overflow-hidden">
+            {/* Focus on the cozy Christmas village, bridge & glacial lake inside the carved upper window */}
+            <div className="absolute top-0 left-0 right-0 h-[42%] sm:h-[46%] overflow-hidden">
               <img
                 data-biome-sky="christmas-night"
                 src={PAINTERLY_ARENA_URLS.christmasVistaNight}
                 alt=""
-                className="absolute inset-0 w-full h-full object-cover object-[50%_56%] pointer-events-none select-none"
+                className="absolute inset-0 w-full h-full object-cover object-[50%_74%] brightness-[1.04] contrast-[1.07] saturate-[1.08] pointer-events-none select-none"
               />
               <img
                 data-biome-sky="christmas-day"
                 src={PAINTERLY_ARENA_URLS.christmasVistaDay}
                 alt=""
-                className={`absolute inset-0 w-full h-full object-cover object-[50%_56%] transition-opacity duration-700 pointer-events-none select-none ${
+                className={`absolute inset-0 w-full h-full object-cover object-[50%_74%] brightness-[1.04] contrast-[1.07] saturate-[1.08] transition-opacity duration-700 pointer-events-none select-none ${
                   isDay ? 'opacity-100' : 'opacity-0'
                 }`}
               />
