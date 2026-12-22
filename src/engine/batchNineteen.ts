@@ -17,7 +17,7 @@ const undeadAndDarkness = new Set([
  'ccr-black-063','ccr-black-092',WRATHBOUND,
  'dec12-black-002','dec12-black-003','dec12-black-007','dec12-black-011','dec12-black-012',
  PUPPETEER,'dec12-black-032','dec12-black-3201','dec12-black-3202','dec12-black-033',
- 'dec12-black-035','dec12-black-038','dec12-black-043','dec12-black-044','dec12-black-045',
+ 'black-v2-skeleton-titan','dec12-black-035','dec12-black-038','dec12-black-043','dec12-black-044','dec12-black-045',
  'dec12-black-046','dec12-black-047','dec12-black-050','dec12-black-053','dec12-black-054',
  'dec12-black-055','dec12-black-056','dec12-black-058','dec12-black-059','dec12-black-060',
  'dec12-black-061','dec12-black-062','dec12-black-063','dec12-black-080','dec12-black-086',

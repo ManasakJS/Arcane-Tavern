@@ -1,0 +1,33 @@
+[
+  {
+    "id": "black-v2-skeleton-titan",
+    "name": "ไททันโครงกระดูก",
+    "nameEn": "Skeleton Titan",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "โทเคน ไม่มีความสามารถ",
+    "descriptionEn": "Token. No abilities.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 2
+  }
+]

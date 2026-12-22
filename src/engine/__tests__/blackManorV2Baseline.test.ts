@@ -174,4 +174,23 @@ describe('Black V2 existing-card corrections',()=>{
     expect(q.players.player.graveyard.some(c=>c.instanceId==='victim')).toBe(true);
   });
 
+  it('Skeleton Queen summons 2/2 Titans into open slots then exiles only real named Skeleton cards for +1/+1 each',()=>{
+    const queen='dec12-black-035',titan='black-v2-skeleton-titan';
+    const {p,play}=setup(queen);
+    const token=getCardDef(titan);
+    expect(token).toMatchObject({cost:0,attack:2,health:2,collectible:false,effects:[],keywords:[]});
+    p.hand.push(entry(skeleton,'hand-skeleton'),entry('ex-black-004','other-hand'));
+    p.deck=[entry('ccr-black-018','deck-skeleton'),entry('ex-black-004','other-deck')];
+    p.graveyard=[entry(skeleton,'grave-skeleton'),entry('ex-black-004','other-grave')];
+    const q=play();
+    expect(q.players.player.board.filter(m=>m?.cardId===titan)).toHaveLength(6);
+    expect(q.players.player.hand.map(c=>c.instanceId)).toContain('other-hand');
+    expect(q.players.player.deck.map(c=>c.instanceId)).toContain('other-deck');
+    expect(q.players.player.graveyard.map(c=>c.instanceId)).toContain('other-grave');
+    const all=[...q.players.player.hand,...q.players.player.deck,...q.players.player.graveyard];
+    expect(all.some(c=>['hand-skeleton','deck-skeleton','grave-skeleton'].includes(c.instanceId))).toBe(false);
+    const total=q.players.player.board.filter(Boolean).reduce((sum,m)=>sum+getEffectiveCreatureStats(q,m!).attack,0);
+    expect(total).toBe(12+6*2+3);
+  });
+
 });

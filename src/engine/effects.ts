@@ -3193,29 +3193,31 @@ export function resolveEffects(
         break;
       }
       case 'SKELETON_QUEEN_CALL': {
-        const skeleton = findCardDef(effect.cardId);
-        if (!skeleton) break;
-        let missed=0, deckChanged=false;
-        const graveRemoved:string[]=[];
-        for (const zone of ['graveyard','deck','hand'] as const) {
-          for (const copy of player[zone].filter(c=>c.cardId===skeleton.id)) {
-            const slot=chooseFreeBoardSlot(player);
-            if (slot===undefined) { missed++;continue; }
-            player[zone]=player[zone].filter(c=>c.instanceId!==copy.instanceId);
-            if (zone==='graveyard') graveRemoved.push(copy.cardId);
-            else deckChanged=true;
-            placeMinionInSlot(draft,sourcePlayerId,skeleton,copy.instanceId,slot,{
-              bonusAttack:copy.handAttackBonus, bonusHealth:copy.handHealthBonus, coloredManaDiscount:copy.coloredManaDiscount,fixedManaPip:copy.fixedManaPip,
-            },events);
-          }
+        const titan=findCardDef(effect.cardId);
+        if(!titan)break;
+        for(let i=0;i<player.board.length;i++){
+          const slot=chooseFreeBoardSlot(player);
+          if(slot===undefined)break;
+          placeMinionInSlot(draft,sourcePlayerId,titan,allocInstanceId(draft),slot,{isToken:true,tokenSource:cardDef},events);
         }
-        if (deckChanged) player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
-        if (graveRemoved.length) events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
+        let total=0,deckChanged=false;
+        const graveRemoved:string[]=[];
+        for(const zone of ['graveyard','deck','hand'] as const){
+          const copies=player[zone].filter(c=>findCardDef(c.cardId)?.name.includes('โครงกระดูก'));
+          const ids=new Set(copies.map(c=>c.instanceId));
+          if(!ids.size)continue;
+          player[zone]=player[zone].filter(c=>!ids.has(c.instanceId));
+          for(const copy of copies)recordPermanentExile(draft,sourcePlayerId,copy);
+          total+=copies.length;
+          if(zone==='graveyard')graveRemoved.push(...copies.map(c=>c.cardId));
+          else deckChanged=true;
+        }
+        if(deckChanged)player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        if(graveRemoved.length)events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
           count:player.graveyard.length,removedCardIds:graveRemoved});
         const targets=getBoardMinions(player);
-        for (let i=0;i<missed && targets.length;i++) {
-          const roll=nextInt(draft.rngState,targets.length);
-          draft.rngState=roll.nextState;
+        for(let i=0;i<total&&targets.length;i++){
+          const roll=nextInt(draft.rngState,targets.length);draft.rngState=roll.nextState;
           buffCreature(draft,targets[roll.value],1,1,false,undefined,events);
         }
         break;
