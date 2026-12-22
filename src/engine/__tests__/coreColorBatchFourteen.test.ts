@@ -51,7 +51,7 @@ describe('Batch fourteen web rules',()=>{
   p.hero.hp=5;
   const out=pick(cast().state,['sample-0']).state;
   expect(out.players.player.hero.hp).toBe(1);
-  expect(out.winner).toBeUndefined();
+  expect(out.winner).toBeNull();
  });
  it('Bone Artificer is a 2/2 with exactly two paid activations and no Final Trigger',()=>{
   const c=getCardDef('dec12-black-012');

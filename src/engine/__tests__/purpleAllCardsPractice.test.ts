@@ -19,7 +19,7 @@ function setup(card:CardDefinition):GameState{
   placeMinionInSlot(state,'ai',getCardDef(prince),'practice-enemy-legend',1);
   own.manaPool.BLACK=40;own.maxManaPool.BLACK=40;
   own.hero.hp=card.id==='dec13-purple-018'?9:card.id==='dec13-purple-031'?15:card.id==='dec13-purple-032'?14:29;
-  if(card.id===wife)state.timeOfDay='NIGHT';
+  if(card.id===wife||card.id==='dec13-purple-035')state.timeOfDay='NIGHT';
   if(card.id!==wife)own.deck.unshift(add(wife,'practice-wife'));
   own.deck.unshift(add(evaMaid,'practice-eva-deck'),add(maid,'practice-maid-deck'));
   own.graveyard.unshift(add(evaMaid,'practice-eva-grave'),add(maid,'practice-maid-grave'));

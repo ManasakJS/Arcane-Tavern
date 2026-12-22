@@ -56,11 +56,12 @@ describe('Purple Manor Dec 13, confirmed mechanics',()=>{
   });
   it('Black Hole exiles both sides without triggering final abilities or affecting Legendary creatures',()=>{
     const s=game();
-    const own=placeMinionInSlot(s,'player',getCardDef(id(30)),'own',0);
+    const own=placeMinionInSlot(s,'player',getCardDef('dec12-black-027'),'own',0);
     placeMinionInSlot(s,'ai',getCardDef(id(27)),'enemy',0);
     placeMinionInSlot(s,'ai',getCardDef('dec12-black-086'),'legend',1);
     s.players.player.hero.hp=30;
-    const {state}=play(s,id(17));
+    const {state,events}=play(s,id(17));
+    expect(events.some(e=>e.type==='FINAL_TRIGGER_FIRED')).toBe(false);
     expect(state.players.player.hero.hp).toBe(30);
     expect(state.players.player.exiledCards?.some(c=>c.instanceId===own.instanceId)).toBe(true);
     expect(state.players.ai.exiledCards?.some(c=>c.instanceId==='enemy')).toBe(true);
