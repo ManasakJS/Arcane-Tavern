@@ -26,6 +26,7 @@ import {
   type ClientPlayerProfile,
 } from '@/net/accountApi';
 import { onlineClient } from '@/net/onlineClient';
+import { rankedPvpEnabled } from '@/net/rankedConfig';
 import {
   loadCachedCloudDecks,
   loadCustomDecks,
@@ -104,7 +105,14 @@ export async function selectAccountEnding(uid: string, ending: 'dawn' | 'one-mor
 }
 
 function syncDeckHooksRegistration(): void {
-  if (import.meta.env.VITE_SPARK === '1') return;
+  if (import.meta.env.VITE_SPARK === '1') {
+    // Keep Spark deck and campaign storage behavior unchanged. Only refresh
+    // the authoritative account after a ranked reward has settled.
+    registerGameStoreAuthHooks(rankedPvpEnabled ? {
+      onOnlineMatchEnded: () => { void useAuthStore.getState().refreshProfile(); },
+    } : null);
+    return;
+  }
   registerGameStoreAuthHooks({
     persistCustomDeck: (deck) => {
       const authState = useAuthStore.getState();
@@ -197,6 +205,7 @@ async function hydrateSignedInUser(user: AuthUserSummary, generation: number): P
   if (import.meta.env.VITE_SPARK === '1') {
     onlineClient.setIdTokenProvider(() => getCurrentIdToken());
     useAuthStore.setState({ status: 'AUTHENTICATED', user, profile: null, syncStatus: 'IDLE', error: null });
+    if (rankedPvpEnabled) await useAuthStore.getState().refreshProfile();
     return;
   }
   onlineClient.setIdTokenProvider(() => getCurrentIdToken());
@@ -413,13 +422,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   refreshProfile: async () => {
-    if (import.meta.env.VITE_SPARK === '1' || get().status !== 'AUTHENTICATED') return;
+    if ((import.meta.env.VITE_SPARK === '1' && !rankedPvpEnabled) || get().status !== 'AUTHENTICATED') return;
+    const uid = get().user?.uid;
+    if (!uid) return;
+    const authGeneration = activeHydrateGeneration;
     const generation = ++profileRefreshGeneration;
     try {
       const token = await getCurrentIdToken();
-      if (!token) return;
+      if (!token || get().user?.uid !== uid || authGeneration !== activeHydrateGeneration) return;
       const profile = await fetchMyProfile(token);
-      if (generation === profileRefreshGeneration && get().status === 'AUTHENTICATED' && get().user?.uid === profile.id) {
+      if (generation === profileRefreshGeneration && authGeneration === activeHydrateGeneration &&
+          get().status === 'AUTHENTICATED' && get().user?.uid === uid && profile.id === uid) {
         set({ profile });
       }
     } catch {

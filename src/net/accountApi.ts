@@ -1,3 +1,4 @@
+import { rankedPvpEnabled, rankedOrigin } from './rankedConfig';
 import type { PveTicket, PveMove } from '@/engine/pveActions';
 import type { PveProgress, PveMatchResult } from '@/engine/pveProgress';
 import type { DeckPreset } from '@/engine/types';
@@ -37,8 +38,13 @@ export async function authorizedJson<T>(
   token: string,
   init: RequestInit = {},
 ): Promise<T> {
+  let url = path;
   if (import.meta.env.VITE_SPARK === '1') {
-    throw new AccountApiError(501, 'SPARK_LOCAL', 'Cloud account features are unavailable in this web playtest.');
+    // Only the account's own profile is exposed by the ranked service.
+    if (!rankedPvpEnabled || path !== '/api/me' || (init.method ?? 'GET') !== 'GET') {
+      throw new AccountApiError(501, 'SPARK_LOCAL', 'Cloud account features are unavailable in this web playtest.');
+    }
+    url = rankedOrigin + path;
   }
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${token}`);
@@ -46,7 +52,7 @@ export async function authorizedJson<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(url, {
     ...init,
     headers,
   });
