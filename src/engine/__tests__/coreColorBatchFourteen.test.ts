@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {createCardPractice} from '../cardPractice';
 import {dispatchAction,getBoardKeepChoiceBounds} from '../reducer';
 import {getCardDef} from '../cardRegistry';
+import {canPlayCard} from '../validation';
 import {placeMinionInSlot,resolveDeaths} from '../effects';
 const pick=(state:ReturnType<typeof setup>['s'],instanceIds:string[])=>dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds});
 const setup=(id:string)=>{
@@ -43,12 +44,14 @@ describe('Batch fourteen web rules',()=>{
   expect(o.graveyard.some(c=>c.instanceId==='sample-2')).toBe(true);
   expect(o.graveyard.some(c=>c.instanceId==='sample-0'||c.instanceId==='sample-1')).toBe(false);
  });
- it('Putrid Golem’s printed piercing ETB can end the match from the choice',()=>{
-  const {p,cast}=setup('ccr-black-037');p.board.fill(null);p.hero.hp=4;
+ it('Putrid Golem’s V2 direct HP cost is never lethal',()=>{
+  const {s,p,card,cast}=setup('ccr-black-037');p.board.fill(null);p.hero.hp=4;
   p.graveyard=instances(['ccr-yellow-110']);
+  expect(canPlayCard(s,'player',card.instanceId).valid).toBe(false);
+  p.hero.hp=5;
   const out=pick(cast().state,['sample-0']).state;
-  expect(out.players.player.hero.hp).toBe(0);
-  expect(out.winner).toBe('AI_WIN');
+  expect(out.players.player.hero.hp).toBe(1);
+  expect(out.winner).toBeNull();
  });
  it('Bone Artificer is a 2/2 with exactly two paid activations and no Final Trigger',()=>{
   const c=getCardDef('dec12-black-012');

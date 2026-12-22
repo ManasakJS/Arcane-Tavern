@@ -1,3 +1,4 @@
+import {prepareManorV2Practice} from '../manorV2Practice';
 import { describe, expect, it } from 'vitest';
 import { getAllCards, getCardDef } from '../cardRegistry';
 import { createCardPractice } from '../cardPractice';
@@ -288,6 +289,7 @@ function buildRichAuditState(card: CardDefinition): GameState {
     p.board[0]=null;placeMinionInSlot(s,'player',getCardDef('w7-white-035'),'audit-chime',0);
   }
   if(card.id==='w7-white-030')for(const m of getBoardMinions(ai))m.w7Sin=3;
+  prepareManorV2Practice(s,card);
   return s;
 }
 
@@ -311,7 +313,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           errors.push(`${c.id} (${c.name}): CREATURE has finalTrigger without FINAL_TRIGGER keyword`);
         }
       } else if (c.type === 'SORCERY' || c.type === 'INSTANT') {
-        if (!c.graveyardOnly && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes && !c.w7CastModes?.some(m=>m.effects.length>0)) {
+        if (!c.graveyardOnly && !c.startOfGameContract && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes && !c.w7CastModes?.some(m=>m.effects.length>0)) {
           errors.push(`${c.id} (${c.name}): spell has no effects/multiCreatureTargets/boardSlotPair/cleanseModes`);
         }
       }
@@ -331,13 +333,13 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
     expect(errors).toEqual([]);
   });
 
-  const TRANSFORM_ONLY_CARDS = new Set(['dec12-purple-eresa-night', 'dec13-purple-002', 'dec13-green-016']);
+  const TRANSFORM_ONLY_CARDS = new Set(['dec12-purple-eresa-night', 'dec13-purple-002','manor-v2-005', 'dec13-green-016']);
 
   it('executes PLAY_CARD via dispatchAction cleanly for every playable non-retired card', () => {
     const failures: string[] = [];
 
     for (const card of allCards) {
-      if (card.graveyardOnly || TRANSFORM_ONLY_CARDS.has(card.id)) continue;
+      if (card.graveyardOnly || card.startOfGameContract || TRANSFORM_ONLY_CARDS.has(card.id)) continue;
       const s = buildRichAuditState(card);
       if (card.boardSlotPair?.scope==='TAPPED_FIELD') s.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
       const handCard = s.players.player.hand.find(c => c.cardId === card.id)!;

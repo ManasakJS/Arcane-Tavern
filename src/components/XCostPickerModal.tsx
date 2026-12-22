@@ -205,6 +205,10 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       </div>
     </div>;
   }
+  if(picker.mode==='PLAY_CARD'&&(cardDef.id==='manor-v2-022'||cardDef.id==='dec12-black-081')){
+    const items=cardDef.id==='manor-v2-022'?[[7,t('รับชุดและดาบ 2 ใบ','Two dress & sword cards')],[8,t('รับชุดเกราะ 2 ใบ','Two Armor cards')],[15,t('รับอย่างละ 1 ใบ','One of each')]]:[[4,t('เนื้อวัวและเป็ด','Beef and duck')],[5,t('เค้กและทาร์ทาร์','Cake and tartare')]];
+    return <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 grid place-items-center p-4"><div className="tavern-dialog w-full max-w-sm rounded-xl p-4 space-y-3"><h2>{t('เลือกเมนูและค่าร่าย','Choose an option and cost')}</h2>{items.map(([n,label])=><button type="button" key={Number(n)} disabled={Number(n)>picker.maxX} onClick={()=>onConfirm(Number(n))} className="block w-full min-h-11 bg-violet-900 rounded disabled:opacity-40">{n} · {label}</button>)}<button type="button" className="min-h-11" onClick={onCancel}>{t('ยกเลิก','Cancel')}</button></div></div>;
+  }
   if(cardDef.id==='w7-white-030'||cardDef.id==='w7-white-032'||(picker.mode==='PLAY_CARD'&&cardDef.effects.some(e=>e.type==='W7_RING'))){
     const judgment=cardDef.id==='w7-white-030';
     const options=judgment?[

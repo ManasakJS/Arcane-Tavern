@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RoomManager } from '../roomManager';
 import { createAppServer } from '../index';
+import { getDeckPreset } from '../../src/engine/cardRegistry';
+import { validateDeckSubmission } from '../deckValidator';
 import type { ServerMessage } from '../protocol';
 
 const deck = { deckId: 'yellow_deck' };
@@ -19,6 +21,26 @@ describe('dedicated ranked PvP', () => {
       expect(await health.json()).toMatchObject({authEnabled: false, rankedReady: false});
       expect((await fetch(origin + '/api/me')).status).toBe(503);
     } finally { await app.close(); }
+  });
+
+  it('permits a Campaign card in a normal valid custom deck but rejects it in Ranked', async () => {
+    const campaignDeck = { deckId: 'campaign-playtest', cardIds: [
+      ...getDeckPreset('yellow_deck').cardIds.slice(1), 'w7-white-001',
+    ] };
+    expect(validateDeckSubmission(campaignDeck).cardIds).toContain('w7-white-001');
+    const manager = new RoomManager({
+      rankedOnly: true,
+      authVerifier: { verifyIdToken: async id => ({uid:id}) },
+    });
+    const messages: ServerMessage[] = [];
+    const id=manager.registerConnection({send: raw=>messages.push(JSON.parse(raw))});
+    try {
+      manager.handleMessage(id,{type:'HELLO',displayName:'Tester',idToken:'campaign-account'});
+      await vi.waitFor(()=>expect(messages.some(m=>m.type==='WELCOME')).toBe(true));
+      manager.handleMessage(id,{type:'QUEUE_JOIN',displayName:'Tester',deck:campaignDeck});
+      await vi.waitFor(()=>expect(messages).toContainEqual(expect.objectContaining({code:'INVALID_DECK',message:expect.stringMatching(/Campaign/)})));
+      expect(messages.some(m=>m.type==='QUEUE_STATUS'&&m.inQueue)).toBe(false);
+    } finally { manager.dispose(); }
   });
 
   it('waits for account verification, keeps paired users distinct and binds reconnect to the same account', async () => {

@@ -197,7 +197,7 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
   };
 
   const slots = MANA_COLOR_ORDER.map((color) => {
-    const meta = getResourceMeta(color);
+    const meta = color==='BLACK'&&player.manorBloodContract?{...getResourceMeta(color),name:'เลือด',nameEn:'Blood',description:'จ่ายเลือด 2 มอบ Blood Mark 1 ให้ศัตรู 1 เป้าหมาย ใช้ได้ 2 ครั้งต่อเทิร์น',accentColor:'#dc2626'}:getResourceMeta(color);
     const count = player.resources[color] ?? 0;
     const usesUsed = player.resourceUsesThisTurn[color] ?? 0;
     const check = canUseGraveyardResource(gameState, 'player', color);

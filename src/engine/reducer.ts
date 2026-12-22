@@ -1,6 +1,7 @@
+import {BLOOD_CONTRACT} from './manorBloodContract';
 import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
 import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
-import {isBatchTwentyTwoHand,resolveBatchTwentyTwoChoice} from './batchTwentyTwo';
+import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolveBatchTwentyTwoChoice,blackV2SpiritAttackers,blackV2SoulCards} from './batchTwentyTwo';
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
 import {castSalvage,recoverChest,setDive,settleDivePressure} from './salvage';
@@ -10,7 +11,7 @@ import {deckOrderCards,isDeckOrder,orderKind,scoutCards,scoutModes} from './refr
 import {CITADEL_SLOT_PREFIX,HEAVY_SHIELD,citadelSealSlots,citadelReserves} from './citadelOrders';
 import {GIANT_PANSA,resolvePansaPayment} from './pansaGrove';
 import {FOREST_WRATH,WILD_WRATH,monumentDiscountCards} from './batchTwenty';
-import {CARRION_RAT,GRAVE_SKELETON,PUPPETEER,SPIRIT_POT,harvestCastLimit} from './batchNineteen';
+import {CARRION_RAT,GRAVE_SKELETON,PUPPETEER,SPIRIT_POT,harvestCastLimit,blackNecropolisCost} from './batchNineteen';
 import {CANOPY_ID,canopyFieldLimit} from './batchEighteen';
 import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
@@ -37,7 +38,7 @@ import { putPhasedCreatureBack } from './effects';
 import {EVANGELINE,EVANGELINE_DAY,syncEvangelineForms} from './purpleEvangeline';
 import {combineLeviathanHand,ERESA_DAY,ERESA_NIGHT,LEVIATHAN_ID,LEVIATHAN_PIECES,syncEresaForms} from './glojoConfirmed';
 import {setWhiteZone} from './whiteTime';
-import {resolveDarkChainsEndTurn,resolveWhiteEndTurn} from './effects';
+import {resolveDarkChainsEndTurn,resolveWhiteEndTurn,triggerOwnerTurnEndCreatureEffects} from './effects';
 import { getColorDef, getResourceMeta } from '../data/colors';
 import { findCardDef, getCardDef, getDeckPreset } from './cardRegistry';
 import {
@@ -87,6 +88,7 @@ import {
   syncActiveClockPlayer,
   triggerEndOfTurnFields,
   tagEndTurnBloodMarks,
+  transferGraveCards,
 } from './effects';
 import type { GameEvent } from './events';
 import { advanceHandBurnClock, applyHandBurnMark, canChooseForgeDrill } from './handBurn';
@@ -114,6 +116,7 @@ import {
   type MatchConfig,
   type PlayerId,
   type PlayerState,
+  type TargetRef,
 } from './types';
 import {
   canActivateAbility,
@@ -177,13 +180,16 @@ function createInitialPlayerState(
   deck: CardInstance[],
   initialHandSize: number,
 ): PlayerState {
-  const hand = deck.slice(0, initialHandSize);
-  const remainingDeck = deck.slice(initialHandSize);
+  const contract=deck.some(c=>c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract);
+  const drawDeck=deck.filter(c=>!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
+  const hand = drawDeck.slice(0, initialHandSize);
+  const remainingDeck = drawDeck.slice(initialHandSize);
 
   return {
     id,
     hero: {
       playerId: id,
+      ...(contract?{manorBloodContract:true as const}:{}),
       color,
       colors: [...colors],
       hp: STARTING_HERO_HP,
@@ -196,6 +202,7 @@ function createInitialPlayerState(
     tappedLands: createEmptyManaPool(),
     manaPickedThisTurn: false,
     ...(deck.some(card => isW7Card(card.cardId)) ? { w7: createW7State() } : {}),
+    ...(contract?{manorBloodContract:true as const}:{}),
     deck: remainingDeck,
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
@@ -554,6 +561,8 @@ function handlePlayCard(
   } else if(cardDef.w7CastModes) {
     if(!w7Mode)throw new Error('Invalid Judgment mode');
     if(w7Mode.minSinBefore>0&&(action.target?.kind!=='MINION'||(findMinionOnBoard(state,action.target.instanceId)?.minion.w7Sin??0)<w7Mode.minSinBefore))throw new Error('Insufficient Sin');
+  } else if (cardDef.salvageSpell) {
+    if(action.castMode!==undefined&&action.castMode!=='salvage-now')throw new Error('Invalid Salvage cast mode');
   } else if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
   }
@@ -631,7 +640,7 @@ function handlePlayCard(
   const effectiveTargets = cardDef.boardSlotPair && action.boardSlotPair
     ? getBoardSlotPairTargets(state, action.boardSlotPair, cardDef.boardSlotPair)
     : cardDef.multiCreatureTargets ? (action.targets??(cardDef.id===EMBER_EMPEROR?[]:undefined))?.map((ref) => ({ ...ref })) : undefined;
-  const effectiveTarget = playCheck.requiresTarget ? action.target : undefined;
+  const effectiveTarget:TargetRef|undefined = playCheck.requiresTarget ? action.target : cardDef.selfTargetWhenNoFriendly&&cardDef.type==='CREATURE'?{kind:'MINION',instanceId:cardInHand.instanceId}:undefined;
   const chosenPair = cardDef.multiCreatureTargets?.opposingPair && effectiveTargets
     ? {
       friendly: effectiveTargets.find((ref) => findMinionOnBoard(draft, ref.instanceId)?.ownerId === action.playerId)!,
@@ -909,6 +918,7 @@ function handlePlayCard(
       (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined || (cardDef.w7OathCast!==undefined&&action.castMode==="w7-oath"));
     const canResolveTargetedEtb =
       cardDef.targetRequirement === 'NONE' ||
+      (cardDef.selfTargetWhenNoFriendly&&effectiveTarget!==undefined) ||
       (playCheck.requiresTarget && (effectiveTarget !== undefined || effectiveTargets !== undefined));
 
     if (!edenBlocksCard(draft,action.playerId,cardDef.id) && hasEtbEffects && canResolveTargetedEtb && (!cardDef.etbCenterOnly || isCenterSlot(slotIndex))) {
@@ -1056,6 +1066,14 @@ function handleCastSoulHarvest(
     ...(card.createdToken && {createdToken:true}) };
   const removed: GameEvent = {id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:action.playerId,
     count:player.graveyard.length,removedCardIds:[card.cardId]};
+  if(def.soulHarvestEffectOnly){
+    const events:GameEvent[]=[removed];
+    recordPermanentExile(draft,action.playerId,cleanCard,false);
+    events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:action.playerId,instanceId:card.instanceId,cardId:card.cardId});
+    const lethal=resolveEffects(draft,action.playerId,def,card.instanceId,undefined,events,0,def.soulHarvestEffects??[]);
+    resolveDeaths(draft,events,lethal);checkHeroDeath(draft,events);
+    return {state:draft,events};
+  }
   if(def.id===PUPPETEER){
     const events:GameEvent[]=[removed];
     spendSupplementalResource(draft,action.playerId,'BLACK',3,events);
@@ -1095,7 +1113,7 @@ function handleActivateAbility(
       : player.field!;
 
   const cardDef = getCardDef(source.cardId);
-  const ability = cardDef.activatedAbility!;
+  const ability = [cardDef.activatedAbility,cardDef.secondaryActivatedAbility].find(a=>a?.id===action.abilityId)!;
   if(cardDef.id==='w7-white-030'&&(!Number.isInteger(xValue)||xValue<1||xValue>3||action.target?.kind!=='MINION'||(findMinionOnBoard(state,action.target.instanceId)?.minion.w7Sin??0)<xValue))throw new Error('Invalid Judgment tier');
   if(cardDef.id===EMBER_EMPEROR&&xValue===0)throw new Error('Choose an Imperial Command');
   if(cardDef.id===LEVIATHAN_ID&&!canUseLeviathanMask(xValue,action.sourceKind==='MINION'?source as import('./types').MinionInstance:undefined))throw new Error('Choose the correct number of Leviathan spells for your depth');
@@ -1116,7 +1134,7 @@ function handleActivateAbility(
   const events: GameEvent[] = [];
   if(ability.corpsecraft) {
     draft.pendingBoardKeepChoice={casterId:action.playerId,playerId:action.playerId,sourceInstanceId:action.instanceId,
-      casterCardId:cardDef.id,outcome:'CORPSECRAFT',graveCost:ability.corpsecraft,
+      casterCardId:cardDef.id,outcome:'CORPSECRAFT',graveCost:ability.corpsecraft,corpsecraftAbilityId:ability.id,
       limit:batchNineGraveCards(draft,action.playerId,'CORPSECRAFT').length};
     syncActiveClockPlayer(draft);
     return {state:draft,events};
@@ -1141,8 +1159,9 @@ function handleActivateAbility(
   }
   if (ability.heroHpCost) emberLoseHP(draft,action.playerId,ability.heroHpCost,events);
   if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
-  if (ability.usesPerInstance !== undefined) draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
-  if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,emberAbilityFlame(draft,action.playerId,cardDef.id,ability.graveResourceCost.amount),events);
+  if (ability.usesPerInstance !== undefined||cardDef.id==='black-v2-125') draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
+  if (cardDef.id==='dec12-black-033')draftPlayer.doomActivations=(draftPlayer.doomActivations??0)+1;
+  if (ability.graveResourceCost) spendSupplementalResource(draft,action.playerId,ability.graveResourceCost.color,cardDef.id==='black-v2-125'?blackNecropolisCost(source.activatedUseCount):emberAbilityFlame(draft,action.playerId,cardDef.id,ability.graveResourceCost.amount),events);
 
   // Cooking must resolve its burnt-menu mishap before the chef taps.
   const cooking = ability.tapSelf && draftMinion && ability.effects[0]?.type === 'COOK_RANDOM_MEAT'
@@ -1325,6 +1344,7 @@ function handleUseGraveyardResource(
       break;
     }
     case 'BLACK': {
+      if(player.manorBloodContract){if(effectiveTarget)applyStatus(draft,action.playerId,effectiveTarget,'bloodMark',1,events);break;}
       drawCards(draft, action.playerId, 1, events);
       applyDamage(
         draft,
@@ -1521,6 +1541,7 @@ function handleEndTurn(
   resolveStatusEndOfTurn(draft, action.playerId, events);
   triggerEndOfTurnFields(draft, action.playerId, events);
   tagEndTurnBloodMarks(draft,action.playerId,events);
+  triggerOwnerTurnEndCreatureEffects(draft,action.playerId,events,poisonLethalIds);
   triggerMidasTurnEnd(draft,action.playerId,events);
   settleFrostStoneTurn(draft,action.playerId,events);
   resolveDeaths(draft, events, poisonLethalIds);
@@ -1595,6 +1616,8 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const pending = state.pendingBoardKeepChoice;
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if(pending.outcome==='MANOR_MARK_THREE')return getBoardMinions(state.players[getOpponentId(playerId)]).filter(m=>pending.eligibleInstanceIds?.includes(m.instanceId)&&!m.diveState&&m.health>0);
+  if(pending.outcome==='SPIRIT_BLIND_ATTACKERS')return blackV2SpiritAttackers(state,playerId);
   if(pending.outcome==='ABYSSAL_STRIKE')return abyssalStrikeTargets(state,playerId);
   if(pending.outcome==='GRAVE_MARK')return getBoardMinions(state.players[getOpponentId(playerId)]);
   if (pending.outcome === 'SWAP_TWO_HEALTH') return healthSwapCandidates(state);
@@ -1666,7 +1689,7 @@ export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
   if (pending?.playerId !== playerId) return {min: 0, max: 0};
   const max = Math.min(pending.limit, getBoardKeepChoiceEligibleIds(state,playerId).length);
   const mustMaximize = playerId === pending.casterId ? pending.casterMustMaximize : pending.opponentMustMaximize;
-  return {min: mustMaximize ? max : pending.outcome==='BONE_BANK'?Math.min(1,max):0, max};
+  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE')?Math.min(1,max):0, max};
 }
 
 function handleResolveBoardKeepChoice(
@@ -1701,8 +1724,14 @@ function handleResolveBoardKeepChoice(
     syncActiveClockPlayer(draft);emitClockUpdated(draft,events);
     return {state:draft,events};
   }
+  if(pending.outcome==='SPIRIT_BLIND_ATTACKERS'){
+    if(choices.length!==2)throw new Error('Choose two distinct attackers');
+    draft.pendingBoardKeepChoice={...pending,outcome:'SPIRIT_BLIND_GRAVE',blackV2AttackerIds:[...choices],privateCards:blackV2SoulCards(draft,action.playerId).map(c=>({...c}))};
+    syncActiveClockPlayer(draft);return {state:draft,events};
+  }
   if(isBatchTwentyTwoHand(pending.outcome)||pending.outcome==='LEECH_BREED_MODE'){
     resolveBatchTwentyTwoChoice(draft,action.playerId,choices,events);
+    if(pending.outcome==='SPIRIT_BLIND_GRAVE'&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     checkHeroDeath(draft,events);
     syncActiveClockPlayer(draft);
     return {state:draft,events};
@@ -1743,6 +1772,13 @@ function handleResolveBoardKeepChoice(
     delete draft.pendingBoardKeepChoice;
     syncActiveClockPlayer(draft);
     return {state:draft,events};
+  }
+  if(pending.outcome==='MANOR_MARK_THREE'){
+    delete draft.pendingBoardKeepChoice;
+    for(const id of choices)applyStatus(draft,action.playerId,{kind:'MINION',instanceId:id},'bloodMark',1,events);
+    promoteW7Choice(draft);
+    if(!draft.pendingBoardKeepChoice&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
+    syncActiveClockPlayer(draft);return {state:draft,events};
   }
   if(pending.outcome==='GRAVE_MARK'){
     const m=findMinionOnBoard(draft,choices[0]!);
@@ -1825,19 +1861,26 @@ function handleResolveBoardKeepChoice(
     delete draft.pendingBoardKeepChoice;
     if(removed.length) {
       const id=pending.casterCardId!;
-      const source=p.board.find(m=>m?.instanceId===pending.sourceInstanceId);
+      const sourceMinion=p.board.find(m=>m?.instanceId===pending.sourceInstanceId);
+      const sourceField=p.field?.instanceId===pending.sourceInstanceId?p.field:undefined;
+      const source=sourceMinion??sourceField;
+      const sourceDef=source?findCardDef(source.cardId):undefined;
+      const craftAbility=[sourceDef?.activatedAbility,sourceDef?.secondaryActivatedAbility].find(a=>a?.id===(pending.corpsecraftAbilityId??sourceDef?.activatedAbility?.id));
       if(pending.outcome==='CORPSECRAFT') {
-        const ability=source?findCardDef(source.cardId)?.activatedAbility:undefined;
-        if(!source || !ability?.corpsecraft || !canActivateAbility(draft,action.playerId,'MINION',source.instanceId,ability.id).valid ||
+        const ability=craftAbility,kind=sourceField?'FIELD':'MINION';
+        if(!source || !ability?.corpsecraft || !canActivateAbility(draft,action.playerId,kind,source.instanceId,ability.id).valid ||
           removed.reduce((n,c)=>n+printedCost(c),0)<ability.corpsecraft)
           throw new Error('Corpsecraft requires a living source, free slot and enough printed mana cost');
         if(ability.graveResourceCost)spendSupplementalResource(draft,action.playerId,
           ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
         if(ability.usesPerInstance!==undefined)source.activatedUseCount=(source.activatedUseCount??0)+1;
-        events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:'MINION',
+        if(ability.oncePerTurn)source.activatedUsedThisTurn=true;
+        if(ability.id==='manor-eva-craft'&&sourceMinion){sourceMinion.manorDayCraftCount=(sourceMinion.manorDayCraftTurn===draft.turnNumber?(sourceMinion.manorDayCraftCount??0):0)+1;sourceMinion.manorDayCraftTurn=draft.turnNumber;}
+        if(sourceField&&ability.fieldUsesPerTurn!==undefined)p.fieldAbilityUsesThisTurn={...p.fieldAbilityUsesThisTurn,[ability.id]:(p.fieldAbilityUsesThisTurn?.[ability.id]??0)+1};
+        events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:kind,
           instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});
       }
-      if(pending.outcome==='GOLEM'&&(removed.reduce((n,c)=>n+printedCost(c),0)<4||chooseFreeBoardSlot(p)===undefined))
+      if(pending.outcome==='GOLEM'&&(p.hero.hp<=4||removed.reduce((n,c)=>n+printedCost(c),0)<4||chooseFreeBoardSlot(p)===undefined))
         throw new Error('Choose grave cards totaling four printed mana; an empty slot is required');
       p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
       for(const c of removed)recordPermanentExile(draft,action.playerId,c,pending.outcome!=='CORPSECRAFT');
@@ -1845,7 +1888,7 @@ function handleResolveBoardKeepChoice(
         removedCardIds:removed.map(c=>c.cardId)});
       if(pending.outcome==='CORPSECRAFT'){
         const def=getCardDef(id);
-        resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,def.activatedAbility!.effects);
+        resolveEffects(draft,action.playerId,def,pending.sourceInstanceId,undefined,events,0,craftAbility!.effects);
       }else if(pending.outcome==='ANIMAL_GRAVE'){
         if(removed.length===8||removed.length===24)p.hand.push({cardId:FOREST_WRATH,instanceId:allocInstanceId(draft),createdToken:true});
         if(removed.length===16||removed.length===24)p.hand.push({cardId:WILD_WRATH,instanceId:allocInstanceId(draft),createdToken:true});
@@ -2003,7 +2046,7 @@ function handleResolveBoardKeepChoice(
   if(pending.outcome==='GRAY_MODE_CHOICE'){
     delete draft.pendingBoardKeepChoice;
     applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
-    if(pending.casterCardId==='ccr-blue-138'||pending.casterCardId==='dec13-frost-020')checkHeroDeath(draft,events);
+    if(pending.casterCardId==='ccr-blue-138'||pending.casterCardId==='dec13-frost-020'||pending.casterCardId==='black-v2-126')checkHeroDeath(draft,events);
     if(draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);
     emitClockUpdated(draft,events);
@@ -2134,7 +2177,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = isBlackV2PrivateChoice(pending.outcome)?blackV2ChoiceDefault(state):pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
@@ -2244,18 +2287,13 @@ function handleResolveDrawHandChoice(
       player.hand.splice(selectedIdx,1);
       addCardToGraveyard(draft,side,selected,events,false);
       const other=draft.players[getOpponentId(side)];
-      const moved:string[]=[];
-      for(let i=0;i<3&&other.graveyard.length;i++){
-        const roll=nextInt(draft.rngState,other.graveyard.length);
+      const pool=[...other.graveyard],picked:CardInstance[]=[];
+      for(let i=0;i<3&&pool.length;i++){
+        const roll=nextInt(draft.rngState,pool.length);
         draft.rngState=roll.nextState;
-        const c=other.graveyard.splice(roll.value,1)[0]!;
-        moved.push(c.cardId);
-        player.graveyard.push({...c,graveyardOriginalOwnerId:c.graveyardOriginalOwnerId??other.id});
+        picked.push(pool.splice(roll.value,1)[0]!);
       }
-      if(moved.length){
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:other.id,count:other.graveyard.length,removedCardIds:moved});
-        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:side,count:player.graveyard.length,addedCardIds:moved});
-      }
+      transferGraveCards(draft,other.id,side,picked,events);
     }else{
       const current=Math.max(0,(getCardDef(selected.cardId).manaCost.colored.BLUE??0)-(selected.coloredManaDiscount?.BLUE??0));
       selected.coloredManaDiscount={...selected.coloredManaDiscount,BLUE:(selected.coloredManaDiscount?.BLUE??0)+Math.min(3,current)};

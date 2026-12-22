@@ -1,3 +1,4 @@
+import blackManorV2 from '../data/black-manor-v2-cards.json';
 import w7Campaign from '../data/w7-campaign-cards.json';
 import coreColorBatchTwentyTwo from '../data/core-color-batch-twenty-two-cards.json';
 import coreColorBatchTwentyOne from '../data/core-color-batch-twenty-one-cards.json';
@@ -30,6 +31,7 @@ import redEmberCards from "../data/dec13-ember-cards.json";
 import whiteEdenCards from "../data/dec13-eden-cards.json";
 import frostWaveCards from "../data/dec13-frost-cards.json";
 import greenDec13Retired from '../data/dec13-green-retired.json';
+import blackManorV2Retired from '../data/black-manor-v2-retired.json';
 import sheetDec20Retired from '../data/dec20-sheet-retired.json';
 import greenDec13Cards from "../data/dec13-green-cards.json";
 import midasCards from '../data/dec13-midas-cards.json';
@@ -196,6 +198,7 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
     } }),
     ...(raw.namedFriendlyAura && { namedFriendlyAura: { ...raw.namedFriendlyAura } }),
     ...(raw.ownerTurnStartEffects && { ownerTurnStartEffects: raw.ownerTurnStartEffects.map(cloneEffect) }),
+    ...(raw.ownerTurnEndEffects && { ownerTurnEndEffects: raw.ownerTurnEndEffects.map(cloneEffect) }),
     art: { ...raw.art },
     ...(raw.boardSlotPair ? { boardSlotPair: {
       ...raw.boardSlotPair,
@@ -271,6 +274,7 @@ function cloneCardDef(raw: RawCardDefinition): CardDefinition {
           },
         }
       : {}),
+    ...(raw.secondaryActivatedAbility ? {secondaryActivatedAbility:cloneActivatedAbility(raw.secondaryActivatedAbility)} : {}),
     ...(raw.activatedAbility
       ? { activatedAbility: cloneActivatedAbility(raw.activatedAbility) }
       : {}),
@@ -313,8 +317,8 @@ function cloneDeckPreset(raw: RawDeckPreset): DeckPreset {
   };
 }
 
-const retiredIds = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired]);
-const allCardsList = [...cardsJson,...w7Campaign, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft, ...confirmedDraft, ...glojoBlackWave, ...purpleManorWave, ...purplePainWave, ...grayCoreCards, ...grayAdvancedCards, ...grayTrainCards, ...grayTempoCards, ...grayChaosCards, ...grayClockControlCards, ...grayDragonCards, ...grayTimelineCards, ...grayDragonEyesCards, ...grayBrideCards,...midasCards,...midasQueenCards,...midasSupportCards,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight,...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
+const retiredIds = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired]);
+const allCardsList = [...cardsJson,...w7Campaign,...blackManorV2, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueReworkCards, ...dec11IceGiant, ...whiteDraft, ...confirmedDraft, ...glojoBlackWave, ...purpleManorWave, ...purplePainWave, ...grayCoreCards, ...grayAdvancedCards, ...grayTrainCards, ...grayTempoCards, ...grayChaosCards, ...grayClockControlCards, ...grayDragonCards, ...grayTimelineCards, ...grayDragonEyesCards, ...grayBrideCards,...midasCards,...midasQueenCards,...midasSupportCards,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight,...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].map(card => cloneCardDef({ ...card, ...(retiredIds.has(card.id) && { retired:true }) } as RawCardDefinition));
 const generatedEchoes: CardDefinition[] = [];
 if (allCardsList.some(card => card.id === 'glo-grn-025')) {
   generatedEchoes.push(...allCardsList.filter(card => card.type === 'CREATURE' && !card.graveyardOnly).map(card => ({
@@ -402,8 +406,13 @@ export function getCollectibleCards(): CardDefinition[] {
   return allCardsList.filter((card) => card.collectible && !card.retired).map(cloneCardDef);
 }
 
+/** Campaign playtest cards remain in the collection and ordinary deck builder. */
+export function isGeneralPoolCard(card: Pick<CardDefinition, 'collectible' | 'retired' | 'cardSet'>): boolean {
+  return card.collectible && !card.retired && card.cardSet !== 'CAMPAIGN';
+}
+
 export function getRandomCollectibleCards(): CardDefinition[] {
-  return allCardsList.filter(card=>card.collectible&&!card.retired&&!card.id.startsWith("w7-white-")).map(cloneCardDef);
+  return allCardsList.filter(isGeneralPoolCard).map(cloneCardDef);
 }
 
 /**

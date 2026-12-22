@@ -386,16 +386,18 @@ export type CardEffect =
   | { type: 'STRIP_BOARD_ARMOR' }
   | { type: 'DENY_ENEMY_DEATH_RESOURCES' }
   | { type: 'FIND_DECK_CARD'; nameIncludes?: string; cardType?: CardType; rarity?: CardRarity; maxCost?: number; chance?: number }
+  | { type: 'SKELETON_ARMY_FROM_GRAVE'; cardId: string; attack: number; health: number }
   | { type: 'FILL_BOARD_FROM_GRAVE_COST'; cardId: string; count: number; attack: number; health: number }
   | { type: 'ARMOR_PER_NAMED_DEATH'; nameIncludes: string }
   | { type: 'NIGHT_SKELETON_WAVE'; cardId: string; count: number }
-  | { type: 'BOARD_DAMAGE_HEAL_PER_KILLED'; amount: number; heal: number; nightHeal: number }
+  | { type: 'BOARD_DAMAGE_HEAL_PER_KILLED'; amount: number; heal: number; nightHeal: number; nightDamage?: number }
   | { type: 'DESTROY_BOARD_BY_COST'; maxCost: number }
   | { type: 'ADD_HAND_CARD_IF_SOURCE'; cardId: string }
   | { type: 'RECYCLE_NAMED_BUFF'; cardId: string; attack: number; health: number }
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
+  | { type: 'BLACK_MANOR_V2'; mode: 'MANOR_PREPARE_ROYALS' | 'MANOR_PRIVATE_DINNER' | 'MANOR_CALL_DECK' | 'MANOR_CLOSE_GATES' | 'MANOR_CHEF_ORDER' | 'MANOR_CHEF_SPECIAL' | 'MANOR_EVA_DISCOUNT_1' | 'MANOR_WEDDING_PHOTO' | 'MANOR_EVEN_REMOVAL' | 'MANOR_GUEST_WAIT' | 'MANOR_NO_GUESTS' | 'MANOR_MAID_FETCH' | 'MANOR_ENTRANCE' | 'MANOR_MAID_PRIDE' | 'MANOR_BUTLER_DECK' | 'MANOR_BUTLER_ATTACK' | 'MANOR_OFFER_VAL' | 'MANOR_OFFER_EVA' | 'MANOR_CLUMSY_HAND' | 'MANOR_HEAD_MAID_MOBILIZE' | 'MANOR_HEAD_MAID_SEARCH' | 'MANOR_EVA_DISCOUNT_2' | 'MANOR_VAL_TAX_2' | 'MANOR_ARMOR_DISCOUNT_2' | 'MANOR_VAL_ARMOR' | 'MANOR_DRESS_BUFF_1' | 'MANOR_DRESS_DISCOUNT_1' | 'MANOR_EVA_DRESS' | 'MANOR_EVA_CLOTHES' | 'MANOR_VAL_DISCOUNT_1' | 'MANOR_VAL_DISCOUNT_2' | 'MANOR_EVA_TAX_1' | 'MANOR_EVA_TAX_2' | 'MANOR_EVEN_REWARD' | 'MANOR_ODD_REWARD' | 'MANOR_BLOODWING' | 'MANOR_TREASURY' | 'MANOR_INTRUDERS' | 'MANOR_MARK_THREE' | 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
   | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
@@ -522,7 +524,7 @@ export type CardEffect =
       maxSacrifice: number;
       damagePerMana: number;
     }
-  | { type: 'PAY_HP'; amount: number }
+  | { type: 'PAY_HP'; amount: number; strictCost?: true }
   | { type: 'SELF_DAMAGE'; amount: number; piercing?: true }
   | { type:'GRAY_MODE_CHOICE' }
   | ({ type:'GRAY_CORE' } & GrayCoreRule)
@@ -690,6 +692,7 @@ export interface CardDefinition {
   diveOptions?:import('./salvage').DiveLevel[];
   /** Optional substitute for the card effects when cast with Soul Harvest. */
   soulHarvestEffects?: CardEffect[];
+  soulHarvestEffectOnly?: true;
   infectionThreshold?: number;
   predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'};
   infectionEffects?: CardEffect[];
@@ -760,11 +763,15 @@ export interface CardDefinition {
   coBlockHealth?: number;
   sleepsDuringDay?: true;
   bloodDrainAtNight?: true;
+  bloodDrain?: true;
+  nightBlackDiscount?: number;
+  selfTargetWhenNoFriendly?: true;
   endTurnBloodMark?: true;
   harvestGreenDeaths?: true;
   dayBonus?: DayBonus;
   nightBonus?: NightBonus;
   activatedAbility?: ActivatedAbility;
+  secondaryActivatedAbility?: ActivatedAbility;
   fieldBiome?: FieldBiome;
   fieldAura?: FieldAura;
   finalTrigger?: CardEffect[];
@@ -788,6 +795,7 @@ export interface CardDefinition {
   damagedAttackBonus?: number;
   creatureDeathReaction?: CreatureDeathReaction;
   ownerTurnStartEffects?: CardEffect[];
+  ownerTurnEndEffects?: CardEffect[];
   onAttackSummonTokenCardId?: string;
   etbCenterOnly?: true;
   adjacentBlockBuff?: { attack: number; health: number };
@@ -799,6 +807,7 @@ export interface CardDefinition {
   directionalFriendlyAura?: { left: { attack: number; health: number }; right: { attack: number; health: number } };
   poisonOnFlyingDamage?: number;
   autoCastOnDraw?: true;
+  startOfGameContract?:true;
   namedFriendlyAura?: ({ cardId: string } | { nameIncludes: string }) & { attack: number; health: number };
   selfClockCostMs?: number;
   graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number};
@@ -863,6 +872,8 @@ export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 export interface PendingBoardKeepChoice {
   pansaMask?: number;
   apeTargetId?: string;
+  blackV2TargetId?: string;
+  blackV2AttackerIds?: readonly string[];
   casterId: PlayerId;
   playerId: PlayerId;
   sourceInstanceId: string;
@@ -870,6 +881,7 @@ export interface PendingBoardKeepChoice {
   outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | import('./refreshChoices').RefreshOutcome;
   w7Untap?: true;
   graveCost?: number;
+  corpsecraftAbilityId?: string;
   privateCards?: CardInstance[];
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
@@ -1027,6 +1039,9 @@ export interface MinionInstance {
   frostDualEdgeTurn?: number;
   frostDualEdgeStacks?: number;
   activatedUseCount?: number;
+  manorGuestWaitUntil?:{owner:PlayerId;afterTurn:number};
+  manorDayCraftTurn?:number;
+  manorDayCraftCount?:number;
   /** Replaced, never mutated, when the creature reacts during a global turn. */
   totalDeathReactions?: number;
   lastDeathReaction?: Readonly<{ turnNumber: number; count: number }>;
@@ -1067,6 +1082,8 @@ export interface PhasedOutMinion {
 }
 
 export interface HeroState {
+  /** Public starting contract indicator. */
+  manorBloodContract?: true;
   playerId: PlayerId;
   color: ManaColor;
   colors: ManaColor[];
@@ -1106,7 +1123,23 @@ export interface PlayerState {
   emberForgedIds?:string[];
   edenTofuBanned?: true;
   edenTemporaryMana?: Partial<ManaPool>;
+  blackManaNextTurn?: number;
+  /** A ward prevents a grave-to-grave transfer unless its size exceeds the limit. */
+  blackGraveWard?: number;
+  manorBloodContract?: true;
+  manorValerianCostDelta?:number;
+  manorEvangelineCostDelta?:number;
+  manorArmorDiscount?:number;
+  manorDressDiscount?:number;
+  manorDressBuff?:number;
+  manorEvangelineStatBonus?:number;
+  manorBloodLossTurn?: number;
+  manorBloodLossRemainder?: number;
+  manorBloodGainTriggers?: number;
+  blackMadnessInfusions?: { sourceId:string; stage:number }[];
   purplePainHealThroughTurn?: number;
+  /** DOOM activations shared by all instances owned by this player for the match. */
+  doomActivations?: number;
   midasCrownGrants?: readonly MidasCrownGrant[];
   midasLettersAdded?: number;
   midasScrapDiscount?: number;

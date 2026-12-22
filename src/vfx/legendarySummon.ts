@@ -78,9 +78,10 @@ export function getLegendarySummon(cardId: string) {
   const manorStyle = manorStyles[baseSummonId(cardId)];
   const timeAccent = timeAccents[baseSummonId(cardId)];
   const w7Legendary=/^w7-white-0(?:10|20|30|40)$/.test(cardId);
-  const greenDissolve=w7Legendary||cardId==='dec11-blue-038'||cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
+  const blackV2Legendary=cardId==='black-v2-158'||cardId==='manor-v2-005';
+  const greenDissolve=w7Legendary||blackV2Legendary||cardId==='dec11-blue-038'||cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
-  return { ...(w7Legendary||baseSummonId(cardId)==='dec11-blue-038')&&{duration:4}, url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
+  return { ...(w7Legendary||blackV2Legendary||baseSummonId(cardId)==='dec11-blue-038')&&{duration:4}, url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
     nativeId, greenDissolve, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;

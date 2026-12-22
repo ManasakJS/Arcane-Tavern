@@ -24,21 +24,21 @@ function activate(s:GameState,id:string,sourceKind:'FIELD'|'MINION',target?:stri
     abilityId:getCardDef(id).activatedAbility!.id,...(target?{target:{kind:'MINION',instanceId:target}}:{})}).state;
 }
 describe('December 12 confirmed rulings',()=>{
- it('Manor costs three piercing HP at night, summons three 2/1s, and gives one seeded matching card',()=>{
+ it('V2 Manor pays four HP and summons two blood servants with a matching even-cost reward',()=>{
    const s=play(match(card(51)));
    s.timeOfDay='NIGHT';
    s.players.player.hero.armor=5;
    const result=activate(s,card(51),'FIELD');
    const p=result.players.player;
-   expect(p.hero).toMatchObject({hp:37,armor:5});
+   expect(p.hero).toMatchObject({hp:36,armor:5});
    const tokens=p.board.filter(Boolean);
-   expect(tokens).toHaveLength(3);
-   for(const t of tokens) expect(t).toMatchObject({cardId:card(53),attack:2,health:1});
+   expect(tokens).toHaveLength(2);
+   for(const t of tokens) expect(t).toMatchObject({cardId:"manor-v2-058",attack:2,health:1});
    expect(p.hand).toHaveLength(1);
    expect(getCardDef(p.hand[0]!.cardId).name).toContain('คฤหาสน์แวมไพร์');
    expect(activate(s,card(51),'FIELD').players.player.hand).toEqual(p.hand);
    resolveDeaths(result,[],new Set(tokens.map(t=>t!.instanceId)));
-   expect(p.hero.maxHp).toBe(43);
+   expect(p.manorEvangelineCostDelta).toBe(4);
  });
  it('Bone Digestion rejects enemy, skeleton and undead construct, then adds printed cost in own grave',()=>{
    const s=play(match(card(38)),3);
@@ -77,7 +77,7 @@ describe('December 12 confirmed rulings',()=>{
    }
    expect(souls()).toBe(6);
  });
- it('Valerian counts matching creatures only in its three own zones, clamps to free, and works from either seat',()=>{
+ it('V2 Valerian uses only explicit royal cost adjustments and works from either seat',()=>{
    const s=match(card(86));
    const {player:p,ai}=s.players;
    const prince=p.hand[0]!;
@@ -86,11 +86,11 @@ describe('December 12 confirmed rulings',()=>{
    p.hand.push({instanceId:'third',cardId:card(44)});
    ai.deck=[{instanceId:'not-own',cardId:card(44)}];
    // Every matching physical copy counts, including the prince itself in hand.
-   expect(withInstanceManaCost(getCardDef(prince.cardId),prince,s,'player').cost).toBe(26);
+   expect(withInstanceManaCost(getCardDef(prince.cardId),prince,s,'player').cost).toBe(40);
    const mirror=projectStateForSeat({...s,players:{player:ai,ai:p}},'ai');
-   expect(withInstanceManaCost(getCardDef(prince.cardId),prince,mirror,'player').cost).toBe(26);
+   expect(withInstanceManaCost(getCardDef(prince.cardId),prince,mirror,'player').cost).toBe(40);
    for(let n=0;n<32;n++)p.deck.push({instanceId:'over'+n,cardId:card(44)});
-   p.manaPool.BLACK=0;
+   p.manorValerianCostDelta=-40;p.manaPool.BLACK=0;s.timeOfDay='NIGHT';
    expect(withInstanceManaCost(getCardDef(prince.cardId),prince,s,'player').cost).toBe(0);
    const out=play(s,3);
    const ref={kind:'MINION',instanceId:prince.instanceId} as const;
@@ -128,7 +128,7 @@ describe('additional legible GLOJO rules',()=>{
    expect(p.ai.board[1]).toBeNull();
    expect(p.player.hero.hp).toBe(22);
  });
- it('Skeleton Queen moves real copies from all three zones, keeping overflow in its original zone',()=>{
+ it('V2 Skeleton Queen summons Titans into available slots and consumes real skeleton copies across zones',()=>{
    const s=match(card(35));
    const p=s.players.player;
    p.deck=[{instanceId:'deck-skeleton',cardId:card(2)}];
@@ -136,11 +136,10 @@ describe('additional legible GLOJO rules',()=>{
    p.hand.push({instanceId:'hand-skeleton',cardId:card(2),handAttackBonus:2});
    for(let i=0;i<4;i++)placeMinionInSlot(s,'player',getCardDef(card(43)),'other'+i,i);
    const out=play(s,4).players.player;
-   expect(out.board.filter(m=>m?.cardId===card(2)).map(m=>m?.instanceId)).toEqual(['grave-skeleton','deck-skeleton']);
+   expect(out.board.filter(m=>m?.cardId==='black-v2-skeleton-titan')).toHaveLength(2);
    expect(out.graveyard).toHaveLength(0);expect(out.deck).toHaveLength(0);
-   expect(out.hand).toEqual([{instanceId:'hand-skeleton',cardId:card(2),handAttackBonus:2}]);
-   // Exactly one permanent +1/+1 across the whole row for the one missed summon.
-   expect(out.board.reduce((a,m)=>a+(m!.attack-m!.baseAttack),0)).toBe(1);
+   expect(out.hand).toHaveLength(0);
+   expect(out.board.reduce((a,m)=>a+(m!.attack-m!.baseAttack),0)).toBe(3);
  });
  it('Dark Chains ticks only at the marked creature owner turn-end; health loss is not damage',()=>{
    const s=match(card(26));
@@ -151,10 +150,10 @@ describe('additional legible GLOJO rules',()=>{
    expect(()=>dispatchAction(s,{...a,target:{kind:'MINION',instanceId:'legendary'}})).toThrow();
    let out=dispatchAction(s,{...a,target:{kind:'MINION',instanceId:m.instanceId}}).state;
    out=dispatchAction(out,{type:'END_TURN',playerId:'player'}).state;
-   expect(out.players.ai.board[0]?.health).toBe(7);
+   expect(out.players.ai.board[0]?.health).toBe(getCardDef(card(43)).health);
    out.turnStep='MAIN_1';
    out=dispatchAction(out,{type:'END_TURN',playerId:'ai'}).state;
-   expect(out.players.ai.board[0]).toMatchObject({health:5,maxHealth:5,armor:8});
+   expect(out.players.ai.board[0]).toMatchObject({health:getCardDef(card(43)).health!-2,maxHealth:getCardDef(card(43)).health!-2,armor:8});
    expect(out.players.player.hero.hp).toBe(22);
  });
  it('Manor storage adds exactly four bottle instances without revealing the draw order',()=>{
@@ -173,7 +172,7 @@ describe('water knife and sword integration',()=>{
    placeMinionInSlot(s,'ai',getCardDef(card(43)),'foe',0);
    placeMinionInSlot(s,'player',getCardDef(card(43)),'friend',1);
    const p=play(s,3).players;
-   expect(p.ai.board[0]?.health).toBe(6);
+   expect(p.ai.board[0]?.health).toBe(getCardDef(card(43)).health!-1);
    expect(p.ai.board[0]?.statuses.wet).toBe(4);
    expect(p.player.board[1]?.statuses.wet).toBe(0);
    expect(p.player.graveyard.filter(c=>c.cardId==='dec11-blue-046')).toHaveLength(8);
@@ -270,15 +269,15 @@ describe('December 12 follow-up',()=>{
   c.players.player.deck=[{instanceId:'no',cardId:card(44)},{instanceId:'the-manor',cardId:card(51)}];
   expect(play(c,1).players.player.hand).toEqual([{instanceId:'the-manor',cardId:card(51)}]);
  });
- it('Proud Maid buffs only allied maids for one turn then applies −6/−6 from normal stats',()=>{
+ it('V2 Proud Maid grants temporary +3/+3 and no old self penalty',()=>{
   const s=match(card(73));
   const own=placeMinionInSlot(s,'player',getCardDef(card(44)),'ours',0,{bonusAttack:8,bonusHealth:8});
   const foe=placeMinionInSlot(s,'ai',getCardDef(card(44)),'theirs',0);
   const out=play(s);
-  expect(out.players.player.board[0]).toMatchObject({attack:own.attack+3,maxHealth:own.maxHealth+3});
+  expect(getEffectiveCreatureStats(out,out.players.player.board[0]!)).toMatchObject({attack:own.attack+3,maxHealth:own.maxHealth+3});
   expect(out.players.ai.board[0]).toMatchObject({attack:foe.attack,maxHealth:foe.maxHealth});
   const next=dispatchAction(out,{type:'END_TURN',playerId:'player'}).state;
-  expect(next.players.player.board[0]).toMatchObject({attack:own.attack-6,maxHealth:own.maxHealth-6,health:own.health-6});
+  expect(next.players.player.board[0]).toMatchObject({attack:own.attack,maxHealth:own.maxHealth,health:own.health});
  });
  it('Water Speed exiles at most eight and increases the next damage only on kills',()=>{
   const s=match('dec12-blue-023');
@@ -292,7 +291,7 @@ describe('December 12 follow-up',()=>{
   expect(state.players.player.graveyard.some(c=>c.instanceId==='knife')).toBe(true);
   expect(state.players.ai.board.filter(Boolean)).toHaveLength(0);
   expect(state.players.ai.hero.hp).toBe(s.players.ai.hero.hp);
-  expect(state.players.player.board[0]!.health).toBe(7);
+  expect(state.players.player.board[0]!.health).toBe(getCardDef(card(43)).health);
   expect(events.filter(e=>e.type==='DAMAGE_DEALT'&&e.sourceCardId==='dec12-blue-023').map(e=>e.type==='DAMAGE_DEALT'&&e.amount)).toEqual([1,2,3,4,5,6,7]);
  });
  it('Water Speed uses a single eight-card limit shared by knives and swords from its own graveyard',()=>{
@@ -331,22 +330,11 @@ describe('December 12 follow-up',()=>{
  });
 });
 
-it('Housekeeper lets only its controller bottom one of the top three and puts the cheaper keeper first',()=>{
+it('V2 Housekeeper death increases the future permanent dress buff without opening a deck choice',()=>{
  const s=match(card(46));
- s.players.player.deck=[
-  {instanceId:'pricey',cardId:card(51)},{instanceId:'middle',cardId:card(44)},
-  {instanceId:'chosen-bottom',cardId:card(53)},{instanceId:'fourth',cardId:card(2)},
- ];
- const out=play(s,0);
- expect(out.pendingDrawHandChoice?.destination).toBe('HOUSEKEEPER_BOTTOM');
- const a={type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',instanceId:'chosen-bottom'} as const;
- expect(()=>dispatchAction(out,{...a,instanceId:'fourth'})).toThrow();
- expect(()=>dispatchAction(out,{...a,playerId:'ai'})).toThrow();
- expect(projectStateForSeat(out,'ai').players.ai.deck.every(c=>c.cardId==='hidden_card')).toBe(true);
- const result=dispatchAction(out,a).state;
- expect(result.players.player.deck.map(c=>c.instanceId)).toEqual(['middle','pricey','fourth','chosen-bottom']);
- expect(result.players.player.hand).toEqual([]);
- expect(result.pendingDrawHandChoice).toBeUndefined();
+ const out=play(s,0);expect(out.pendingDrawHandChoice).toBeUndefined();
+ resolveDeaths(out,[],new Set([out.players.player.board[0]!.instanceId]));
+ expect(out.players.player.manorDressBuff).toBe(1);
 });
 
 it('Lazy Maids count only newly tapped allies and reduce current Manor Legendary copies, not the field',()=>{

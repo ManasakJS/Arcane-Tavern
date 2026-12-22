@@ -12,7 +12,7 @@ import type {GameEvent} from './events';
 export type DiveLevel='DEEP'|'ABYSSAL';
 export interface DiveState {level:DiveLevel; chestId?:string; dueAfter?:number; credit?:number; target?:string}
 export interface SalvageChest {id:string;ownerId:PlayerId;slotIndex:number;remaining:number;initial:number;source?:CardInstance}
-const ids={wreck:'ccr-blue-036',crate:'ccr-blue-085',orb:'ccr-blue-089',bottle:'ccr-blue-094',cargo:'ccr-blue-126',chart:'ccr-blue-136',ray:'ccr-blue-023',eel:'ccr-blue-026',octopus:'ccr-blue-074',diver:'ccr-blue-114',ship:'ccr-blue-113'};
+const ids={manorLake:'manor-v2-031',wreck:'ccr-blue-036',crate:'ccr-blue-085',orb:'ccr-blue-089',bottle:'ccr-blue-094',cargo:'ccr-blue-126',chart:'ccr-blue-136',ray:'ccr-blue-023',eel:'ccr-blue-026',octopus:'ccr-blue-074',diver:'ccr-blue-114',ship:'ccr-blue-113'};
 const other=(side:PlayerId)=>side==='player'?'ai':'player';
 const main=(s:GameState,side:PlayerId)=>s.phase==='PLAYING'&&s.activePlayer===side&&(s.turnStep==='MAIN_1'||s.turnStep==='MAIN_2')&&!s.pendingBoardKeepChoice&&!s.pendingDrawHandChoice;
 const die=(s:GameState,n:number)=>{const r=nextInt(s.rngState,n);s.rngState=r.nextState;return r.value;};
@@ -20,7 +20,7 @@ const ref=(m:MinionInstance)=>({kind:'MINION' as const,instanceId:m.instanceId})
 const canTap=(s:GameState,m:MinionInstance)=>!m.tapped&&!m.diveState&&!isFrozen(m.statuses)&&!m.statuses.sleep&&(!m.summoningSickness||hasKeyword(m,'HASTE',s))&&!hasKeyword(m,'UNTAPPABLE',s)&&getEffectiveCreatureStats(s,m).health>0;
 export function chestOptions(s:GameState,side:PlayerId,id:string){
  const center=id!==ids.bottle;
- const targets=id===ids.wreck?[3]:id===ids.cargo||id===ids.chart?[5,10]:[ids.crate,ids.orb,ids.bottle].includes(id)?[6]:[];
+ const targets=id===ids.wreck?[3]:id===ids.manorLake?[5]:id===ids.cargo||id===ids.chart?[5,10]:[ids.crate,ids.orb,ids.bottle].includes(id)?[6]:[];
  const slots=s.players[side].board.flatMap((_,i)=>(center?isCenterSlot(i):isFlankSlot(i))&&isBoardSlotAvailable(s.players[side],i)?[i]:[]);
  return slots.flatMap(slot=>targets.map(amount=>({amount,slot})));
 }
@@ -57,6 +57,7 @@ function temp(s:GameState,side:PlayerId,id:string,amount:number,events:GameEvent
   [{type:'GAIN_COLOR_MANA',amount,color:'BLUE',temporaryUntilTurnEnd:true}]);
 }
 export function settleSalvageNow(s:GameState,side:PlayerId,id:string,source:string,events:GameEvent[]){
+ if(id===ids.manorLake)resolveEffects(s,side,getCardDef(id),source,undefined,events,0,[{type:'SCHEDULE_TURN_EFFECTS',turns:1,onceOn:'NEXT_OWNER_TURN',effects:[{type:'GAIN_COLOR_MANA',amount:2,color:'BLACK',temporaryUntilTurnEnd:true}]}]);
  if(id===ids.wreck||id===ids.chart)gainCards(s,side,1,c=>monoBlue(c)&&c.rarity==='COMMON');
  if(id===ids.crate)gainResource(s,side,'BLUE',3,id,events);
  if(id===ids.orb)resolveEffects(s,side,getCardDef(id),source,undefined,events,0,[{type:'SCHEDULE_TURN_EFFECTS',turns:1,onceOn:'NEXT_OWNER_TURN',effects:[{type:'GAIN_COLOR_MANA',amount:3,color:'BLUE',temporaryUntilTurnEnd:true}]}]);
@@ -93,6 +94,7 @@ function reduceChest(s:GameState,id:string,side:PlayerId,amount:number,events:Ga
  events.push({id:allocEventId(s),type:'SPELL_CAST',playerId:side,instanceId:source.instanceId,cardId:source.cardId});
  addCardToGraveyard(s,c.ownerId,source,events,true);
  const k=source.cardId;
+ if(k===ids.manorLake)resolveEffects(s,side,getCardDef(k),source.instanceId,undefined,events,0,[{type:'MODIFY_COLOR_MAX_MANA',color:'BLACK',amount:2},{type:'ADD_GENERATED_CARD_TO_HAND',cardId:'manor-v2-068',count:1}]);
  if(k===ids.wreck)randomColor(s,side,1,4,k,events,true);
  if(k===ids.crate)randomColor(s,side,1,6,k,events);
  if(k===ids.orb)temp(s,side,k,8,events);

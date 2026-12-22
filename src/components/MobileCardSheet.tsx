@@ -525,6 +525,9 @@ export const MobileCardSheet: React.FC = () => {
                   </button>
                 )}
 
+                {boardField && cardDef.secondaryActivatedAbility && isPlayerOwner && isHumanPriority && interaction.mode==='IDLE' && canActivateAbility(state,'player','FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility.id).valid && (
+                   <button type="button" className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-violet-950 border border-violet-300 text-violet-50 font-bold" onClick={()=>{closeSheet();activateAbility('FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility!.id);}}>{cardDef.secondaryActivatedAbility.id==='necropolis-giant'?t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8'):t('รับใช้เอวานเจลีน','Serve Evangeline')}</button>
+                )}
                 {canUseFieldAbility && boardField && abilityDef && (
                   <button
                     type="button"
@@ -535,7 +538,7 @@ export const MobileCardSheet: React.FC = () => {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 border border-cyan-100 text-slate-950 font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
                   >
                     <Gem className="w-4 h-4" />
-                    <span>{t("เปิดใช้งาน Field")}</span>
+                    <span>{abilityDef.id==='manor-valerian'?t('รับใช้วาเลเรียน','Serve Valerian'):t("เปิดใช้งาน Field")}</span>
                   </button>
                 )}
 

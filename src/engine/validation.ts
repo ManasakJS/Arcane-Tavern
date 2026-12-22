@@ -1,7 +1,9 @@
+import {BLOOD_CONTRACT} from './manorBloodContract';
+import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit,manorChoiceCandidates} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
 import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
 import {ANIMAL_GRAVE,HEROIC_MONUMENT,allowedMonumentOptions} from './batchTwenty';
-import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness} from './batchNineteen';
+import {CARRION_RAT,GRAVE_MIASMA,PUPPETEER,harvestCastLimit,isUndeadOrDarkness,blackNecropolisCost} from './batchNineteen';
 import {BLOODY_GRIN_ID,CANOPY_ID,canopyEnemies,canopyFieldLimit} from './batchEighteen';
 import {isMonoGreenCreature,FLYING_FISH} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
@@ -307,6 +309,15 @@ export function getTargetRejectionReason(
     return 'เป้าหมายไม่อยู่บนผิวน้ำ';
   }
 
+  if(cardDef?.id==='manor-v2-055'){
+    const combat=state.combat;
+    if(!combat||combat.defendingPlayer!==playerId||!combat.attackers.includes(minion.instanceId))return 'เลือกผู้โจมตีเท่านั้น';
+    const current=getBoardMinions(state.players[combat.attackingPlayer]).filter(m=>combat.attackers.includes(m.instanceId));
+    if(getEffectiveCreatureStats(state,minion).attack!==Math.max(...current.map(m=>getEffectiveCreatureStats(state,m).attack)))return 'เลือกผู้โจมตีที่ ATK สูงสุด';
+  }
+  if(cardDef?.id==='manor-v2-029'){const d=findCardDef(minion.cardId);if(!d||d.cost%2!==0||d.rarity==='LEGENDARY'||(d.rarity==='EPIC'&&!getBoardMinions(state.players[playerId]).some(m=>['dec13-purple-001','dec13-purple-002'].includes(m.cardId))))return 'เลือกศัตรูค่าร่ายเลขคู่ตามระดับแรริตี้';}
+  if(cardDef?.id==='dec12-black-079'&&!['dec12-black-086','manor-v2-005'].includes(minion.cardId))return 'เลือกวาเลเรียนฝ่ายเรา';
+  if(cardDef?.id==='dec13-purple-008'&&!['dec13-purple-001','dec13-purple-002'].includes(minion.cardId))return 'เลือกเอวานเจลีนฝ่ายเรา';
   if(cardDef?.id==='ccr-green-124'&&!isMonoGreenCreature(findCardDef(minion.cardId)))return 'ต้องเลือกครีเชอร์เขียวล้วน';
   if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายศัตรูเท่านั้น';
@@ -321,6 +332,10 @@ export function getTargetRejectionReason(
   }
 
   if (cardDef) {
+    if(cardDef.id==='black-v2-116') {
+      const rarity=findCardDef(minion.cardId)?.rarity;
+      if(rarity!=='EPIC'&&(state.timeOfDay!=='NIGHT'||rarity!=='RARE'))return 'เลือกครีเชอร์ Epic (กลางคืน Rare ได้ด้วย)';
+    }
     if(cardDef.id===emberId(22)&&minion.emberLastBreath)return 'ใช้การ์ดนี้กับครีเชอร์ตัวนี้แล้วในการต่อสู้ครั้งนี้';
     const filterReason = checkCreatureTargetFilter(state, minion, cardDef.creatureTargetFilter);
     if (filterReason) return filterReason;
@@ -566,6 +581,9 @@ export function canCastSoulHarvest(state: GameState, playerId: PlayerId, instanc
       .reduce((n,c)=>n+(findCardDef(c.cardId)?.cost??0),0)<def.corpsecraftRecast)return false;
     return canPlayCard({...state,players:{...state.players,[playerId]:{...player,hand:[...player.hand,card]}}},playerId,instanceId).valid;
   }
+  if(def?.soulHarvestEffectOnly) return slotIndex===undefined&&state.phase==='PLAYING'&&state.activePlayer===playerId&&
+    !state.pendingBoardKeepChoice&&!state.pendingDrawHandChoice&&!isGrayAfk(state,playerId)&&['MAIN_1','MAIN_2'].includes(state.turnStep)&&
+    getSoulHarvestProgress(card,soulHarvestThreshold(findCardDef))?.ready===true&&getFreeBoardSlots(player).length>0;
   if(def?.id===PUPPETEER) return slotIndex===undefined&&state.phase==='PLAYING'&&state.activePlayer===playerId&&
     !state.pendingBoardKeepChoice&&!state.pendingDrawHandChoice&&!isGrayAfk(state,playerId)&&['MAIN_1','MAIN_2'].includes(state.turnStep)&&
     getSoulHarvestProgress(card,soulHarvestThreshold(findCardDef))?.ready===true&&player.resources.BLACK>=3&&getFreeBoardSlots(player).length>0;
@@ -602,7 +620,7 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
-  if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId === HYDRA_QUEEN_NIGHT) {
+  if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId==='manor-v2-005'|| card.cardId === HYDRA_QUEEN_NIGHT) {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
   const fuel=card.cardId===EMBER_SPIRIT?getEmberSpiritFuel(state,playerId):[];
@@ -624,6 +642,31 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id==='manor-v2-055'&&(player.field?.cardId!=='dec12-black-051'||state.turnStep!=='COMBAT_TRICKS'||state.combat?.defendingPlayer!==playerId||state.combat.attackers.length<4))return {valid:false,reason:'ต้องมีคฤหาสน์และผู้โจมตีศัตรูอย่างน้อยสี่ตัว',requiresTarget:true};
+  if(cardDef.id==='manor-v2-032'&&!manorChoiceCandidates(state,playerId,'MANOR_CALL_DECK').length)return {valid:false,reason:'ต้องมีการ์ดคฤหาสน์ในเด็ค',requiresTarget:false};
+  if(cardDef.id==='manor-v2-028'&&!getBoardMinions(player).some(m=>['dec12-black-086','manor-v2-005','dec13-purple-001','dec13-purple-002'].includes(m.cardId)))return {valid:false,reason:'ต้องมีวาเลเรียนหรือเอวานเจลีนบนสนาม',requiresTarget:false};
+  if(cardDef.id==='manor-v2-039'&&player.field?.cardId!=='dec12-black-051')return {valid:false,reason:'ต้องมี Field คฤหาสน์แวมไพร์',requiresTarget:true};
+  if(cardDef.id==='manor-v2-050'&&!getBoardMinions(player).some(m=>m.cardId==='dec12-black-044')&&!player.hand.some(c=>c.cardId==='dec12-black-044'))return {valid:false,reason:'ต้องมีคนรับใช้สาวฝั่งเรา',requiresTarget:false};
+  if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))return {valid:false,reason:'มีแวมไพร์อาวุโสแล้ว',requiresTarget:false};
+  if(cardDef.id==='dec12-black-075'&&!manorChoiceCandidates(state,playerId,'MANOR_CLUMSY_HAND').length)return {valid:false,reason:'ต้องมีครีเชอร์คฤหาสน์แวมไพร์ในมือ',requiresTarget:false};
+  if(cardDef.id===BLOOD_CONTRACT&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
+  const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
+  if(hpCost>0&&player.hero.hp<=hpCost)
+    return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
+  if(cardDef.id==='black-v2-128'&&!canBlackV2Spirit(state,playerId))return {valid:false,reason:'ต้องมีผู้โจมตีฝ่ายตรงข้ามและการ์ด Soul Harvest ในสุสานเรา อย่างละ 2',requiresTarget:false};
+  if(cardDef.id==='black-v2-126'&&!canBlackV2Deal(state,playerId))return {valid:false,reason:'ต้องมีการ์ดไม่ใช่ Legendary ในสุสานคู่แข่งอย่างน้อย 4 ใบ, HP มากกว่า 8 และสุสานไม่ติดกำแพง',requiresTarget:false};
+  if(cardDef.id==='black-v2-129'&&blackV2DollCandidates(state,playerId).length<2)return {valid:false,reason:'ต้องมีครีเชอร์ในมือ 2 ใบ',requiresTarget:false};
+  if(cardDef.id==='black-v2-152'&&!blackV2SwordCandidates(state,playerId).length)return {valid:false,reason:'ต้องมีครีเชอร์โครงกระดูกในสุสาน',requiresTarget:false};
+  if(cardDef.id==='black-v2-121'&&player.hero.hp<=2*(MAX_CREATURE_SLOTS-getFreeBoardSlots(player).length))
+    return {valid:false,reason:'HP ไม่พอสละสำหรับช่องที่ขาด',requiresTarget:false};
+  if(cardDef.id==='black-v2-155'&&(player.hero.hp<=14||!getFreeBoardSlots(player).length))
+    return {valid:false,reason:'ต้องมี HP มากกว่า 14 และช่องว่าง',requiresTarget:false};
+  if(cardDef.id==='black-v2-157'&&(!getFreeBoardSlots(player).length||!player.graveyard.some(c=>{
+    const def=findCardDef(c.cardId);
+    return def?.type==='CREATURE'&&def.collectible&&!def.retired&&def.rarity!=='LEGENDARY'&&!c.createdToken&&(c.graveyardOriginalOwnerId??playerId)===playerId;
+  })))return {valid:false,reason:'ต้องมีครีเชอร์ที่ชุบได้และช่องว่าง',requiresTarget:false};
+  if(cardDef.id==='ccr-black-037'&&player.hero.hp<=4)
+    return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อเรียกโกเล็ม',requiresTarget:false};
   if(cardDef.id===APE_BLOW&&!batchTwentyTwoHand(state,playerId,APE_BLOW).length)
     return {valid:false,reason:'ต้องมีสัตว์ค่าร่ายตั้งแต่ 8 ขึ้นไปในมือ',requiresTarget:false};
   if(cardDef.id===LEECH_HATCHERY&&batchTwentyTwoHand(state,playerId,LEECH_HATCHERY).length<2)
@@ -774,6 +817,7 @@ export function canPlayCard(
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
+  if(cardDef.id==='manor-v2-022'&&![7,8,15].includes(chosenX)||cardDef.id==='dec12-black-081'&&![4,5].includes(chosenX))return {valid:false,reason:'เลือกค่าร่ายตามเมนู',requiresTarget};
   if(cardDef.manaCost.maxX!==undefined&&chosenX>cardDef.manaCost.maxX)
     return {valid:false,reason:`Choose an X of at most ${cardDef.manaCost.maxX}`,requiresTarget};
   if (chosenX < minX) {
@@ -919,7 +963,7 @@ export function canActivateAbility(
 
   if(minionSource?.diveState&&(minionSource.cardId!==LEVIATHAN_ID||minionSource.diveState.dueAfter!==undefined||minionSource.leviathanDiveUsed))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
   const cardDef = findCardDef(source.cardId);
-  const ability = cardDef?.activatedAbility;
+  const ability = [cardDef?.activatedAbility,cardDef?.secondaryActivatedAbility].find(a=>a?.id===abilityId);
   if (!cardDef || !ability || ability.id !== abilityId) {
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
@@ -930,6 +974,8 @@ export function canActivateAbility(
     if((minionSource?.souls??0)<2)return {valid:false,reason:'ต้องมีอย่างน้อย 2 Soul',requiresTarget:false};
     if(!royalTargets(state,playerId,true).length)return {valid:false,reason:'ต้องมีช่องว่างและครีเชอร์ในสุสานค่าร่ายไม่เกิน 5',requiresTarget:false};
   }
+  if(ability.id==='manor-chef-order'&&player.scheduledBlueEffects?.some(e=>e.cardId==='dec12-black-047'&&e.sourceInstanceId===instanceId))return {valid:false,reason:'พ่อครัวกำลังทำอาหาร',requiresTarget:false};
+  if(ability.id==='manor-eva-craft'&&minionSource?.manorDayCraftTurn===state.turnNumber&&(minionSource.manorDayCraftCount??0)>=2)return {valid:false,reason:'Corpsecraft ใช้ครบสองครั้งต่อเทิร์น',requiresTarget:false};
   if(ability.corpsecraft && (chooseFreeBoardSlot(player)===undefined ||
       batchNineGraveCards(state,playerId,'CORPSECRAFT').reduce((sum,c)=>sum+printedCost(c),0)<ability.corpsecraft)) {
     return {valid:false,reason:'Corpsecraft ต้องมีช่องว่างและค่าร่ายรวมในสุสานถึงขั้นต่ำ',requiresTarget:false};
@@ -978,6 +1024,9 @@ export function canActivateAbility(
 
   if (fieldSource?.ownerTurnAbilityCooldown) {
     return {valid:false,reason:'Field ability is cooling down on its owner’s turns',requiresTarget};
+  }
+  if (cardDef.id==='dec12-black-033' && (player.doomActivations??0)>=2) {
+    return {valid:false,reason:'DOOM ใช้ครบ 2 ครั้งต่อผู้เล่นในเกมนี้แล้ว',requiresTarget};
   }
   if (ability.usesPerInstance !== undefined && (source.activatedUseCount ?? 0) >= ability.usesPerInstance) {
     return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
@@ -1041,7 +1090,11 @@ export function canActivateAbility(
   if(cardDef.id===emberId(2)&&player.hero.hp<=2)return {valid:false,reason:'ต้องมี HP มากกว่า 2 เพื่อจ่าย',requiresTarget};
   if(cardDef.id===EMBER_EMPEROR&&(minionSource?.enteredBoardAtTurn===state.turnNumber||!Number.isInteger(xValue)||xValue<0||xValue>3||
       (xValue===3&&getFreeBoardSlots(player).length===0)))return {valid:false,reason:'ยังใช้คำบัญชานี้ไม่ได้',requiresTarget};
-  if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < emberAbilityFlame(state,playerId,cardDef.id,ability.graveResourceCost.amount)) {
+  if(['black-v2-125','black-v2-079'].includes(cardDef.id)&&!getFreeBoardSlots(player).length)return {valid:false,reason:'ต้องมีช่องว่าง',requiresTarget};
+  if(cardDef.id==='black-v2-156'&&player.graveyard.filter(c=>{
+    const d=findCardDef(c.cardId);return d?.collectible&&!d.retired&&d.rarity!=='LEGENDARY'&&!c.createdToken&&(c.graveyardOriginalOwnerId??playerId)===playerId;
+  }).length<2)return {valid:false,reason:'ต้องมีการ์ดในสุสานที่ใช้ได้ 2 ใบ',requiresTarget};
+  if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < (cardDef.id==='black-v2-125'?blackNecropolisCost(source.activatedUseCount):emberAbilityFlame(state,playerId,cardDef.id,ability.graveResourceCost.amount))) {
     return {valid:false, reason:'Not enough graveyard resources', requiresTarget};
   }
   if (ability.effects.some(e=>e.type==='RANDOM_GROUNDED_ENEMY_DAMAGE') &&
@@ -1120,7 +1173,7 @@ export function getValidGraveyardResourceTargets(
 ): TargetRef[] {
   if (color==='GREEN' && state.players[playerId].fertilizerUpgradedForMatch) return [];
   const targets = getValidTargetsForRequirement(state, playerId,
-    color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
+    color==='BLACK'&&state.players[playerId].manorBloodContract?'ENEMY':color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
   if (color === 'RED' && (state.players[playerId].flameUpgradedForMatch || !state.players[playerId].flameHeroTargetedThisTurn)) {
     const opponent: TargetRef = { kind: 'HERO', playerId: getOpponentId(playerId) };
     return [opponent, ...targets.filter((target) => target.kind === 'MINION')];
@@ -1144,11 +1197,12 @@ export function canUseGraveyardResource(
   const mods = getResourceUpgradeModifiers(state, playerId, color);
   const wetReplacement = color === 'BLUE' && waterDropAppliesWet(state,playerId);
   const hydraReplacement = color==='GREEN' && !!state.players[playerId].fertilizerUpgradedForMatch;
-  const effectiveCost = hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
-  const effectiveMaxUses = color === 'RED'
+  const bloodReplacement=color==='BLACK'&&state.players[playerId].manorBloodContract;
+  const effectiveCost = bloodReplacement?2:hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
+  const effectiveMaxUses = bloodReplacement?2:color === 'RED'
     ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
     : hydraReplacement ? 4 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
-  const requiresTarget = !hydraReplacement && meta.targetRequirement !== 'NONE';
+  const requiresTarget = Boolean(bloodReplacement)||(!hydraReplacement && meta.targetRequirement !== 'NONE');
   if (isGrayAfk(state, playerId)) {
     return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
   }

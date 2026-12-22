@@ -1,8 +1,9 @@
+import {recordManorBloodLoss} from './manorBloodContract';
 import {HEROIC_MONUMENT,MONUMENT_OPTIONS,allowedMonumentOptions,monumentDiscountCards,isMonoYellow,weightedYellow} from './batchTwenty';
 import {nextInt} from './rng';
-import {getRandomCollectibleCards} from './cardRegistry';
+import {getRandomCollectibleCards,getCardDef} from './cardRegistry';
 import {getBoardMinions} from './positioning';
-import {gainArmor,buffCreature} from './effects';
+import {gainArmor,buffCreature,resolveEffects} from './effects';
 import {castMasterKnives} from './batchSeventeen';
 import {FROST_ICE_KNIFE} from './frostWave';
 import {drawCards} from './effects';
@@ -16,11 +17,14 @@ import {getOpponentId} from './validation';
 
 import {EDEN_LETTER} from './whiteEden';
 
+import {settleBlackV2Deal} from './batchTwentyTwo';
 import {emberQueenPay} from './redEmber';
 
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  'dec12-black-047':[{id:'manor-chef-soup',th:'ซุปเลือด: รอ 1 เทิร์นเรา',en:'Blood Soup: one owner turn'},{id:'manor-chef-special',th:'สุ่มอาหารพิเศษ: รอ 2 เทิร์นเรา',en:'Random special dish: two owner turns'}],
+  'black-v2-126':[{id:'grave-deal-accept',th:'ตกลง: ให้เลือก 4 ใบและฟื้น HP 8',en:'Accept: give four cards and heal 8 HP'},{id:'grave-deal-refuse',th:'ปฏิเสธ: สุ่มเสียสูงสุด 8 ใบ อีกฝ่ายรับดาเมจ',en:'Refuse: lose up to eight random cards; caster takes damage'}],
   'dec13-frost-020':[
     {id:'frost-master-draw',th:'รับมีดเหมันต์ 2 ใบ',en:'Create two Frost Knives'},
     {id:'frost-master-cast',th:'ร่ายมีดเหมันต์สูงสุด 2 ใบ',en:'Cast up to two Frost Knives'},
@@ -85,7 +89,7 @@ export function grayModeOptions(id?:string):readonly Option[]{return id===HEROIC
 export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,source:string,events:GameEvent[]){
   const options=id===HEROIC_MONUMENT?allowedMonumentOptions(draft,caster):grayModeOptions(id);
   if(!options.length || draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) return;
-  const other=id===GRAY_TREATY;
+  const other=id===GRAY_TREATY||id==='black-v2-126';
   draft.pendingBoardKeepChoice={
     casterId:caster,playerId:other?getOpponentId(caster):caster,sourceInstanceId:source,casterCardId:id,
     limit:1,outcome:'GRAY_MODE_CHOICE',casterMustMaximize:true,opponentMustMaximize:true,
@@ -97,6 +101,11 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(id==='dec12-black-047'){
+    const def=getCardDef(id);
+    resolveEffects(draft,caster,def,source??'',undefined,events,0,[{type:'SCHEDULE_TURN_EFFECTS',turns:mode==='manor-chef-soup'?2:4,onceOn:'NEXT_OWNER_TURN',effects:mode==='manor-chef-soup'?[{type:'ADD_HAND_CARD_IF_SOURCE',cardId:'dec12-black-048'}]:[{type:'BLACK_MANOR_V2',mode:'MANOR_CHEF_SPECIAL'}]}]);return;
+  }
+  if(id==='black-v2-126'){settleBlackV2Deal(draft,caster,mode==='grave-deal-accept',source??'',events);return;}
   if(id===HEROIC_MONUMENT){
     const owner=draft.players[caster],field=owner.field;
     const choice=allowedMonumentOptions(draft,caster).find(o=>o.id===mode);
@@ -166,9 +175,9 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
   };
   if(mode==='gray-life'){
     spendGrayCardTime(draft,caster,Math.floor(draft.clock.remainingMs[caster]/2000)*1000,events);
-    self.hero.maxHp=Math.max(40,self.hero.maxHp);self.hero.hp=40;
+    const prior=self.hero.hp;self.hero.maxHp=Math.max(40,self.hero.maxHp);self.hero.hp=40;recordManorBloodLoss(draft,caster,Math.max(0,prior-40),events);
   }else if(mode==='gray-time'){
-    self.hero.hp-=Math.floor(self.hero.hp/2);
+    const loss=Math.floor(self.hero.hp/2);self.hero.hp-=loss;recordManorBloodLoss(draft,caster,loss,events);
     draft.clock.remainingMs[caster]=MATCH_CLOCK_MS;
   }else if(mode==='gray-300'){
     addTime(caster,300_000);

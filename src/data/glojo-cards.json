@@ -6667,16 +6667,16 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "BLACK": 1
+        "BLACK": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "BLACK",
     "colors": [
       "BLACK"
     ],
     "rarity": "RARE",
-    "description": "จั่ว 3 ใบ แล้วสร้างความเสียหาย 2 หน่วยแก่ฮีโร่ฝ่ายเรา",
+    "description": "สละ HP ฮีโร่ 2 หน่วย จั่วการ์ด 3 ใบ",
     "collectible": true,
     "art": {
       "theme": "shadow",
@@ -6689,12 +6689,13 @@
     "keywords": [],
     "effects": [
       {
-        "type": "DRAW_CARDS",
-        "count": 3
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 2
       },
       {
-        "type": "SELF_DAMAGE",
-        "amount": 2
+        "type": "DRAW_CARDS",
+        "count": 3
       }
     ]
   },

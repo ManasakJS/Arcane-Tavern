@@ -3,7 +3,7 @@ import {canActivateAbility,canPlayCard,createMatch,dispatchAction,getCardDef,get
 import {cleanupEndOfTurn,placeMinionInSlot,startTurn} from '../effects';
 const id=(n:number)=>'dec13-purple-'+String(n).padStart(3,'0');
 function game() {
-  const {state}=createMatch({playerDeckId:'variant_black_manor',aiDeckId:'green_deck',aiDifficulty:'normal',seed:74});
+  const {state}=createMatch({playerDeckId:'black_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:74});
   Object.assign(state,{phase:'PLAYING',activePlayer:'player',turnStep:'MAIN_1'});
   state.players.player.hand=[];
   state.players.player.manaPool.BLACK=40;
@@ -14,28 +14,24 @@ function play(state:ReturnType<typeof game>,cardId:string,extra:object={}) {
   return dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:'play',...extra});
 }
 describe('Purple Manor Dec 13, confirmed mechanics',()=>{
-  it('Treasury costs 10, grants two of every resource and three Blood Gold cards',()=>{
-    const s=game(), before={...s.players.player.resources};
-    const {state}=play(s,'dec12-black-077'), p=state.players.player;
-    expect(getCardDef('dec12-black-077').manaCost.colored.BLACK).toBe(10);
-    expect(p.manaPool.BLACK).toBe(30);
-    for (const color of Object.keys(before) as (keyof typeof before)[]) expect(p.resources[color]-before[color]).toBe(color==='BLACK'?4:2);
-    expect(p.hand.map(x=>x.cardId)).toEqual(Array(3).fill('dec12-black-078'));
+  it('V2 Treasury costs 3 and grants one resource each of two distinct colors',()=>{
+    const s=game();const before={...s.players.player.resources};
+    const {state}=play(s,'dec12-black-077'),p=state.players.player;
+    expect(getCardDef('dec12-black-077').manaCost.colored.BLACK).toBe(3);
+    expect(p.manaPool.BLACK).toBe(37);
+    const changes=Object.entries(p.resources).map(([c,n])=>n-before[c as keyof typeof before]).filter(n=>n>0);
+    // Casting the Black spell grants its normal graveyard resource contribution.
+    expect(changes.reduce((a,b)=>a+b,0)).toBe(3);expect(p.hand).toHaveLength(0);
   });
-  it('prohibits Manor Tap in daylight for both sides before payment',()=>{
-    const s=game();
-    const own=s.players.player;
-    own.field={cardId:'dec12-black-051',instanceId:'f',ownerId:'player',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
-    const action={type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId:'f',abilityId:'vampire-manor'} as const;
-    expect(canActivateAbility(s,'player','FIELD','f','vampire-manor').valid).toBe(false);
-    expect(()=>dispatchAction(s,action)).toThrow();
-    expect(own.hero.hp).toBe(40);expect(own.field.tapped).toBe(false);
-    s.timeOfDay='NIGHT';own.hero.armor=9;
-    const p=dispatchAction(s,action).state.players.player;
-    expect(p.hero).toMatchObject({hp:37,armor:9});
-    expect(p.board.filter(c=>c?.cardId==='dec12-black-053')).toHaveLength(3);
-    expect(p.hand).toHaveLength(1);
-    expect(p.hand[0].cardId).not.toBe('dec12-black-086');
+  it('V2 Manor can activate either mode by day, pays four HP independent of armor, and shares the use limit',()=>{
+    const s=game(),own=s.players.player;own.field={cardId:'dec12-black-051',instanceId:'f',ownerId:'player',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
+    s.timeOfDay='DAY';own.hero.armor=9;
+    const action={type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId:'f',abilityId:'manor-valerian'} as const;
+    expect(canActivateAbility(s,'player','FIELD','f','manor-valerian').valid).toBe(true);
+    const q=dispatchAction(s,action).state,p=q.players.player;
+    expect(p.hero).toMatchObject({hp:36,armor:9});
+    expect(p.board.filter(c=>c?.cardId==='manor-v2-058')).toHaveLength(2);
+    expect(p.hand).toHaveLength(1);expect(canActivateAbility(q,'player','FIELD','f','manor-evangeline').valid).toBe(false);
   });
   it('the new maid raises own hero maximum HP by four on entry',()=>{
     const s=game(), p=play(s,id(3),{slotIndex:0}).state.players.player;
@@ -60,11 +56,12 @@ describe('Purple Manor Dec 13, confirmed mechanics',()=>{
   });
   it('Black Hole exiles both sides without triggering final abilities or affecting Legendary creatures',()=>{
     const s=game();
-    const own=placeMinionInSlot(s,'player',getCardDef(id(30)),'own',0);
+    const own=placeMinionInSlot(s,'player',getCardDef('dec12-black-027'),'own',0);
     placeMinionInSlot(s,'ai',getCardDef(id(27)),'enemy',0);
     placeMinionInSlot(s,'ai',getCardDef('dec12-black-086'),'legend',1);
     s.players.player.hero.hp=30;
-    const {state}=play(s,id(17));
+    const {state,events}=play(s,id(17));
+    expect(events.some(e=>e.type==='FINAL_TRIGGER_FIRED')).toBe(false);
     expect(state.players.player.hero.hp).toBe(30);
     expect(state.players.player.exiledCards?.some(c=>c.instanceId===own.instanceId)).toBe(true);
     expect(state.players.ai.exiledCards?.some(c=>c.instanceId==='enemy')).toBe(true);
@@ -81,7 +78,7 @@ describe('Purple Manor Dec 13, confirmed mechanics',()=>{
     expect(r.state.players.ai.graveyard).toHaveLength(3);
     expect(r.state.players.player.resources.WHITE).toBe(before.WHITE);
   });
-  it.each([[34,30,2],[35,20,4],[36,10,3]])('updates vampire %i at the inclusive HP threshold and grants Flying only at night',(n,threshold,buff)=>{
+  it.each([[34,30,2],[35,14,2],[36,10,3]])('updates vampire %i at the inclusive HP threshold and grants Flying only at night',(n,threshold,buff)=>{
     const s=game(), d=getCardDef(id(n)), p=s.players.player;
     const m=placeMinionInSlot(s,'player',d,'vamp',0);
     p.hero.hp=threshold+1;

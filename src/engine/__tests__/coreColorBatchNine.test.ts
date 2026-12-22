@@ -19,7 +19,7 @@ function setup(key:string){
  return {s,p,e,card,cast};
 }
 describe('Web refresh round nine',()=>{
- it.each([['black-021',1,4],['black-058',2,2]] as const)('validates %s cost, actual exile and use limit',(key,uses,cost)=>{
+ it.each([['black-021',1,4],['black-058',1,4]] as const)('validates %s cost, actual exile and use limit',(key,uses,cost)=>{
   const {p,e,card,cast}=setup(key);
   p.graveyard=[entry('a','ccr-green-070'),entry('z',skeleton),entry('b','ccr-black-058'),entry('c','ccr-black-058')];
   e.graveyard=[entry('foreign','ccr-black-058')];

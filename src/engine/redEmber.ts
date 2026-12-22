@@ -1,3 +1,4 @@
+import {recordManorBloodLoss} from './manorBloodContract';
 import {findCardDef,getCardDef} from './cardRegistry';
 import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,applyStatus,buffCreature,chooseFreeBoardSlot,drawCards,emitManaUpdated,findMinionOnBoard,gainArmor,placeMinionInSlot,resolveDeaths,resolveEffects,spendSupplementalResource} from './effects';
 import type {GameEvent} from './events';
@@ -52,8 +53,9 @@ export function emberFirstCast(s:GameState,owner:PlayerId,base:CardDefinition,go
   p.emberFirstSpellTurn=s.turnNumber;
   if(gotDiscount)emberLoseHP(s,owner,1,events);
 }
-export function emberLoseHP(s:GameState,p:PlayerId,amount:number,events:GameEvent[]):void{
-  const hero=s.players[p].hero;hero.hp-=amount;
+export function emberLoseHP(s:GameState,p:PlayerId,amount:number,events:GameEvent[],trackBlood=true):void{
+  const hero=s.players[p].hero;const hp=hero.hp;hero.hp-=amount;
+  if(trackBlood)recordManorBloodLoss(s,p,Math.min(Math.max(0,hp),amount),events);
   events.push({id:allocEventId(s),type:'HERO_HP_RESET',playerId:p,hp:hero.hp,maxHp:hero.maxHp});
 }
 function flame(s:GameState,p:PlayerId,n:number,sourceCardId:string,events:GameEvent[]){

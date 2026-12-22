@@ -1,12 +1,12 @@
 import {describe,expect,it} from 'vitest';
 import {createMatch,dispatchAction,getCardDef,withInstanceManaCost,canPlayCard} from '..';
-import {applyDamage,applyStatus,placeMinionInSlot,startTurn} from '../effects';
+import {applyDamage,applyStatus,placeMinionInSlot} from '../effects';
 import {syncEvangelineForms} from '../purpleEvangeline';
 import {projectStateForSeat} from '../../../server/projection';
 const i=(n:number)=>'dec13-purple-'+String(n).padStart(3,'0');
 const prince='dec12-black-086',maid='dec12-black-044';
 function game(){
-  const {state:s}=createMatch({playerDeckId:'variant_black_manor',aiDeckId:'green_deck',aiDifficulty:'normal',seed:30});
+  const {state:s}=createMatch({playerDeckId:'black_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:30});
   s.phase='PLAYING';s.activePlayer='player';s.turnStep='MAIN_1';
   s.players.player.manaPool.BLACK=40;s.players.player.hand=[];s.players.player.deck=[];s.players.player.graveyard=[];
   return s;
@@ -18,34 +18,21 @@ function cast(s:ReturnType<typeof game>,n:number,more:object={}){
 }
 const cost=(s:ReturnType<typeof game>,id=i(1))=>withInstanceManaCost(getCardDef(id),{fixedManaPip:undefined},s,'player').cost;
 describe('Evangeline and the Manor',()=>{
-  it('cost counts only our qualifying zones, permits >40, and layers expire individually on our starts',()=>{
-    let s=game();
-    const wife={cardId:i(1),instanceId:'wife'};
-    s.players.player.deck.push(wife);
-    s.players.ai.hand=[{cardId:maid,instanceId:'enemy-maid'}];
-    expect(cost(s)).toBe(30);
-    s=cast(s,13).state;
-    expect(cost(s)).toBe(60);
-    expect(cost(projectStateForSeat(s,'player'))).toBe(60);
-    s.turnNumber++;s.activePlayer='ai';startTurn(s,'ai',[]);
-    expect(cost(s)).toBe(60);
-    s.turnNumber++;s.activePlayer='player';startTurn(s,'player',[]);s.turnStep='MAIN_1';
-    s.players.player.manaPool.BLACK=40;
-    s=cast(s,14).state;
-    expect(s.players.player.evangelineCostTurns).toEqual([9,10]);
-    expect(cost(s)).toBe(120);
-    s.players.player.evangelineCostTurns=[1,2];
-    s.turnNumber++;startTurn(s,'player',[]);
-    expect(cost(s)).toBe(60);
-    s.turnNumber++;startTurn(s,'player',[]);
-    expect(cost(s)).toBe(30);
-  });
-  it('applies uncapped reductions and increases together before clamping the cost',()=>{
-    const s=game();
-    s.players.player.deck=Array.from({length:35},(_,n)=>({cardId:n<4?maid:i(3),instanceId:'support'+n}));
-    expect(cost(s)).toBe(3);
+  it('uses explicit permanent owner-only costs, excluding retired legacy modifiers',()=>{
+    const s=game();s.players.player.deck.push({cardId:maid,instanceId:'maid'});
+    s.players.ai.manorEvangelineCostDelta=-10;
+    expect(cost(s)).toBe(40);
+    s.players.player.manorEvangelineCostDelta=8;
+    expect(cost(s)).toBe(48);
+    expect(cost(projectStateForSeat(s,'player'))).toBe(48);
     s.players.player.evangelineCostTurns=[9,10];
-    expect(cost(s)).toBe(12);
+    expect(cost(s)).toBe(48);
+  });
+  it('clamps explicit cumulative reductions at zero',()=>{
+    const s=game();s.players.player.manorEvangelineCostDelta=-50;
+    expect(cost(s)).toBe(0);
+    s.players.player.manorEvangelineCostDelta=-35;
+    expect(cost(s)).toBe(5);
   });
   it('the other spell effects still run if our Evangeline is absent',()=>{
     const s=game();s.players.player.hand.push({cardId:maid,instanceId:'maid'});
@@ -56,8 +43,8 @@ describe('Evangeline and the Manor',()=>{
   });
   it('head maid performs ETB, using deck first and granting +2 HP only to grave copies',()=>{
     const s=game();
-    s.players.player.deck=[{cardId:i(3),instanceId:'d'}];
-    s.players.player.graveyard=[{cardId:i(3),instanceId:'g',handHealthBonus:1}];
+    s.players.player.deck=[{cardId:'manor-v2-025',instanceId:'d'}];
+    s.players.player.graveyard=[{cardId:'manor-v2-025',instanceId:'g',handHealthBonus:1}];
     const p=cast(s,4,{slotIndex:0}).state.players.player;
     expect(p.hand).toMatchObject([{instanceId:'d'},{instanceId:'g',handHealthBonus:3}]);
     expect(p.hand[0].handHealthBonus).toBeUndefined();
@@ -70,7 +57,7 @@ describe('Evangeline and the Manor',()=>{
     placeMinionInSlot(s,'player',getCardDef(maid),'field-maid',0);
     const next=cast(s,38).state;
     expect(next.players.player.exiledCards?.filter(c=>c.cardId===maid)).toHaveLength(4);
-    expect(cost(next)).toBe(30);expect(cost(next,prince)).toBe(90);
+    expect(cost(next)).toBe(40);expect(cost(next,prince)).toBe(40);
     expect(next.players.player.evangelineCostTurns).toBeUndefined();
   });
   it('same creature changes to day and back, preserving damage and instance and without firing ETB',()=>{

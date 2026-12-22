@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { dispatchAction, getCardDef, type GameEvent, type TargetRef } from '@/engine';
-import { createCardPractice } from '@/engine/cardPractice';
+import { buildLegacyCardScenario as createCardPractice } from '@/engine/__tests__/legacyCardScenario';
 import { projectEventsForSeat } from '../../../server/projection';
 import * as efk from '../effekseerSprites';
 import { SIN_JUDGE_ID,SIN_JUDGE_MS,drawSinJudge } from '../sinJudge';

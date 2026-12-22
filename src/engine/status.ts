@@ -1,3 +1,4 @@
+import {recordManorBloodLoss} from './manorBloodContract';
 import {healTarget,gainNaturalW7Faith,redirectW7Damage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
 import {emberPactPrevents,emberPactPrice} from './redEmber';
@@ -273,14 +274,16 @@ function dealStatusDamage(
     ?draft.players[owner].board.find(m=>m?.instanceId===ref.instanceId) : undefined;
   const evangeline=minion?.cardId==='dec13-purple-001';
   const blocked=minion && (preventsWhiteCreatureDamage(draft,minion)||(evangeline&&status==='burn'));
-  if(evangeline&&(status==='bleeding'||status==='laceration'||status==='wet'))damage*=2;
+
   if(!blocked&&minion)damage=redirectW7Damage(draft,minion,source,undefined,undefined,damage,events,status==='bleeding'||status==='laceration');
+  const previousHp=ref.kind==='HERO'?draft.players[owner].hero.hp:0;
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
     halve: minion ? isQueenDamageReduced(minion) : false,
   });
   const prevented=minion&&res.hpDamage>0?emberPactPrevents(draft,minion):0;
   if(prevented&&minion){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=1;}
+  if(ref.kind==='HERO')recordManorBloodLoss(draft,owner,Math.min(Math.max(0,previousHp),res.hpDamage),events);
   if (minion) {
     awakenWhiteDamageCrest(draft,minion,res.hpDamage);
   }
@@ -491,9 +494,11 @@ export function resolveEndOfTurnPoison(
 
   if (player.hero.statuses.poison > 0) {
     const heroPoisonDmg = 1 + poisonAmplify;
+    const previousHp=player.hero.hp;
     const res = applyDamageWithArmorAndLaceration(player.hero, heroPoisonDmg, {
       piercing: true,
     });
+    recordManorBloodLoss(draft,playerId,Math.min(Math.max(0,previousHp),res.hpDamage),events);
     player.hero.statuses.poison = Math.max(0, player.hero.statuses.poison - 1);
     events.push({
       id: nextEventId(draft),
@@ -531,23 +536,13 @@ export function resolveStartOfTurnStatuses(
 export function syncValerianSunlightBurn(draft:GameState,events?:GameEvent[],one?:MinionInstance):void {
   const candidates=one?[one]:[...draft.players.player.board,...draft.players.ai.board];
   for(const minion of candidates) {
-    if(minion?.cardId!=='dec12-black-086')continue;
+    if(!minion||!['dec12-black-086','manor-v2-005'].includes(minion.cardId))continue;
     const {statuses,ownerId,instanceId}=minion;
     const stacks=getBurnStacks(statuses,other(ownerId));
     const sunCount=stacks.filter(stack=>stack.sunlight).length;
-    const target:TargetRef={kind:'MINION',instanceId};
-    if (draft.timeOfDay==='DAY' && sunCount<3) {
-      const amount=3-sunCount;
-      const added=Array.from({length:amount},():BurnStack=>({
-        sourcePlayerId:ownerId,ticksLeft:BURN_MAX_TICKS,ownElapsedMs:0,opposingElapsedMs:0,permanent:true,sunlight:true,
-      }));
-      setBurnStacks(statuses,[...stacks,...added],ownerId);
-      if(events)events.push({id:nextEventId(draft),type:'STATUS_APPLIED',sourcePlayerId:ownerId,
-        target,status:'burn',amount,totalStacks:statuses.burn});
-    } else if(draft.timeOfDay==='NIGHT' && sunCount>0) {
+    if(sunCount){
       setBurnStacks(statuses,stacks.filter(stack=>!stack.sunlight),ownerId);
-      if(events)events.push({id:nextEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:ownerId,
-        target,status:'burn',amount:sunCount,totalStacks:statuses.burn});
+      if(events)events.push({id:nextEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:ownerId,target:{kind:'MINION',instanceId},status:'burn',amount:sunCount,totalStacks:statuses.burn});
     }
   }
 }

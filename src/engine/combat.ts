@@ -54,6 +54,7 @@ const ON_DAMAGE_STATUS_KEYS: readonly StatusKind[] = [
   'sleep',
   'vulnerable',
   'weakened',
+  'bloodMark',
 ];
 
 function hasAnyFirstStrikeInCombat(state: GameState): boolean {

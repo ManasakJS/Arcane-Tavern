@@ -202,10 +202,10 @@
     "id": "dec13-purple-031",
     "name": "ชื่นชอบความทรมานและความเสี่ยง",
     "nameEn": "Delight in Pain and Risk",
-    "cost": 5,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "BLACK": 5
+        "BLACK": 4
       },
       "generic": 0
     },

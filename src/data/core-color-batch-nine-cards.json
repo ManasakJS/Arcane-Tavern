@@ -71,8 +71,8 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Corpsecraft (2): เรียกโครงกระดูกสุสาน 1 ตัว (ไม่จำกัดครั้ง)",
-    "descriptionEn": "Corpsecraft (2): Summon one Graveyard Skeleton (unlimited).",
+    "description": "Corpsecraft (4): เรียกโครงกระดูกสุสาน 1 ตัว (เทิร์นละ 1 ครั้ง)",
+    "descriptionEn": "Corpsecraft (4): Summon one Graveyard Skeleton (once per turn).",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -86,7 +86,7 @@
     "baseArmor": 0,
     "activatedAbility": {
       "id": "corpsecraft",
-      "name": "Corpsecraft (2)",
+      "name": "Corpsecraft (4)",
       "description": "เลือกนำการ์ดจากสุสานออกจากเกมเพื่อเรียกโครงกระดูกสุสาน 1 ตัว",
       "cost": {
         "colored": {},
@@ -94,7 +94,8 @@
       },
       "targetRequirement": "NONE",
       "tapSelf": false,
-      "corpsecraft": 2,
+      "corpsecraft": 4,
+      "oncePerTurn": true,
       "effects": [
         {
           "type": "SUMMON_TOKEN",

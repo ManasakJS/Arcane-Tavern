@@ -76,10 +76,21 @@ export function instanceManaCost(
     def={...def,description:def.description.replace('5% ที่จะได้รับ',chance+'% ที่จะได้รับ')};
   }
   const own=ownerId && state?.players[ownerId];
-  const evangeline=def.id==='dec13-purple-001';
-  if (own?.valerianMaidRetired && (evangeline || def.id==='dec12-black-086')) {
-    const cost=evangeline?30:90;
-    return {...def,cost,manaCost:{colored:{BLACK:cost},generic:0}};
+  const royal=def.id==='dec13-purple-001'||def.id==='dec12-black-086';
+  if(own&&royal){
+    const delta=def.id==='dec13-purple-001'?own.manorEvangelineCostDelta??0:own.manorValerianCostDelta??0;
+    const cost=Math.max(0,def.cost+delta-(instance.coloredManaDiscount?.BLACK??0));
+    return {...def,cost,manaCost:{colored:cost?{BLACK:cost}:{},generic:0}};
+  }
+  if(own&&(def.id==='dec12-black-079'||def.id==='dec13-purple-008')){
+    const discount=def.id==='dec12-black-079'?own.manorArmorDiscount??0:own.manorDressDiscount??0;
+    const cost=Math.max(0,def.cost-discount-(instance.coloredManaDiscount?.BLACK??0));
+    return {...def,cost,manaCost:{colored:cost?{BLACK:cost}:{},generic:0}};
+  }
+  if(own&&def.id==='manor-v2-015'){
+    const count=own.graveyard.filter(c=>{const d=findCardDef(c.cardId);return d?.type==='CREATURE'&&d.name.includes('คฤหาสน์แวมไพร์');}).length;
+    const cost=Math.max(0,def.cost-count-(instance.coloredManaDiscount?.BLACK??0));
+    return {...def,cost,manaCost:{colored:cost?{BLACK:cost}:{},generic:0}};
   }
   const pip=instance.fixedManaPip;
   if(pip) {
@@ -97,19 +108,14 @@ export function instanceManaCost(
     ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
   const named = def.namedCreatureManaDiscount;
   const zones = own;
+  const nightBlackDiscount = state?.timeOfDay==='NIGHT' ? def.nightBlackDiscount??0 : 0;
   const bloodQueenDiscount = def.id==='dec13-purple-018' && own ? Math.max(0,own.hero.maxHp-own.hero.hp) : 0;
   const namedDiscount = named && zones
     ? [...zones.hand, ...zones.deck, ...zones.graveyard].filter(({cardId}) => {
         const match = findCardDef(cardId);
         return match?.type === 'CREATURE' && match.name.includes(named.nameIncludes);
       }).length : 0;
-  if (evangeline && own) {
-    const maids=[...own.board,...own.hand,...own.deck,...own.graveyard].filter(c=>c?.cardId==='dec12-black-044').length;
-    const base=Math.max(0,(def.manaCost.colored.BLACK??0)+2*maids-namedDiscount-(instance.coloredManaDiscount?.BLACK??0)-(own.evangelineMaidDiscount??0));
-    const cost=Math.min(Number.MAX_SAFE_INTEGER,base*2**Math.min(53,own.evangelineCostTurns?.length??0));
-    return {...def,cost,manaCost:{colored:cost?{BLACK:cost}:{},generic:0}};
-  }
-  if (!evangeline && !instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount) return def;
+  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount && !nightBlackDiscount) return def;
   const colored = { ...def.manaCost.colored };
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
@@ -117,7 +123,7 @@ export function instanceManaCost(
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
       (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
-      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount:0));
+      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount+nightBlackDiscount:0));
     if (discount === 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];

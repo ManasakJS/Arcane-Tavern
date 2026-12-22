@@ -1,4 +1,5 @@
 import type { CardDefinition, CardInstance, CombatWear, FieldInstance, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
+import { blackNecropolisCost } from '@/engine/batchNineteen';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import { isW7Card, W7_FAITH_MAX, W7_RING_CYCLE, type W7State } from '@/engine/w7Mechanics';
 import { useLocale } from '@/i18n/Locale';
@@ -98,6 +99,7 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
   if (hand && card.infectionThreshold) result.push(item('infection', `Infection ${hand.infection ?? 0}/${card.infectionThreshold}`, 'emerald'));
   if (hand && card.soulHarvestThreshold && hand.soulHarvestSouls !== undefined) result.push(item('soul-harvest', `Soul Harvest ${hand.soulHarvestSouls}/${card.soulHarvestThreshold}`, 'violet'));
   if (field) {
+    if (field.cardId==='black-v2-125') result.push(item('necropolis-cost', `Corpses ${blackNecropolisCost(field.activatedUseCount)}`, 'violet', ['ค่าทรัพยากรของการใช้ความสามารถครั้งถัดไป','Next activation resource cost']));
     if (field.tapped) result.push(item('field-tapped','Tapped','slate'));
     if (field.heroicPoints !== undefined) result.push(item('heroic-points', `Heroic Points ${field.heroicPoints}`, 'amber'));
     if (field.canopyInfection !== undefined) result.push(item('canopy-infection', `Infection ${field.canopyInfection}`, 'emerald'));

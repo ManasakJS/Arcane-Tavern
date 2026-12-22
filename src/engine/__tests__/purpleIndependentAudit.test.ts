@@ -6,13 +6,13 @@ import type {CardInstance} from '../types';
 import {syncEvangelineForms} from '../purpleEvangeline';
 
 function unit(n='001') {
- const {state:s}=createMatch({playerDeckId:'variant_black_manor',aiDeckId:'green_deck',aiDifficulty:'normal',seed:27});
+ const {state:s}=createMatch({playerDeckId:'black_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:27});
  Object.assign(s,{phase:'PLAYING',activePlayer:'player',turnStep:'MAIN_1',timeOfDay:n==='001'?'NIGHT':'DAY'});
  const m=placeMinionInSlot(s,'player',getCardDef('dec13-purple-'+n),'eva',0);
  return {s,m,t:{kind:'MINION',instanceId:m.instanceId} as const};
 }
 describe('Independent status audit',()=>{
- it.each([['001',8],['002',4]] as const)('frost %s doubles actual damage only', (n, damage) => {
+ it.each([['001',4],['002',4]] as const)('frost %s applies normal actual damage', (n, damage) => {
   const {s,m,t}=unit(n); const e:Parameters<typeof applyStatus>[5]=[];
   const hp=m.health;
   applyStatus(s,'ai',t,'wet',2,e);
@@ -25,7 +25,7 @@ describe('Independent status audit',()=>{
   resolveStatusEndOfTurn(s,'player',e);
   expect(m.health).toBe(hp-damage);
  });
- it.each([['001',2],['002',1]] as const)('bleeding and laceration %s each trigger the expected damage', (n,k) => {
+ it.each([['001',1],['002',1]] as const)('bleeding and laceration %s each trigger the expected damage', (n,k) => {
   const {s,m,t}=unit(n); const hp=m.health;
   m.statuses.bleeding=2;m.statuses.bleedingDamage=[1,2];
   resolveBleedingOnCombatAction(s,m,[]);
@@ -49,22 +49,22 @@ describe('Independent status audit',()=>{
   expect(resolveEndOfTurnPoison(s,'player',[]).size).toBe(0);
   expect(m.statuses.poison).toBe(1);
  });
- it('temporary Night flips same Evangeline instance and removes only Valerian sunlight; restoration restores both',()=>{
+ it('temporary Night flips both royal forms without changing external Burn',()=>{
   const {s,m}=unit('002');
   const p=placeMinionInSlot(s,'player',getCardDef('dec12-black-086'),'val',1);
   applyStatus(s,'ai',{kind:'MINION',instanceId:p.instanceId},'burn',1,[]);
-  expect(p.statuses.burn).toBe(4);
+  expect(p.statuses.burn).toBe(1);
   const spell=getCardDef('dec13-purple-025');
   resolveEffects(s,'player',spell,'night',undefined,[]);
   expect(m.cardId).toBe('dec13-purple-001');expect(m.health).toBe(20);
   expect(p.statuses.burn).toBe(1);
   cleanupEndOfTurn(s,[],'player');
   expect(m.cardId).toBe('dec13-purple-002');expect(m.health).toBe(10);
-  expect(p.statuses.burn).toBe(4);
+  expect(p.statuses.burn).toBe(1);
  });
 });
 describe('Additional exact card outcomes',()=>{
- it.each([['026',20,2],['027',15,2],['030',15,4]] as const)('%s threshold follows owner HP, regardless of opponent HP',async(n,k,delta)=>{
+ it.each([['026',20,2],['027',14,2],['030',15,4]] as const)('%s threshold follows owner HP, regardless of opponent HP',async(n,k,delta)=>{
   const {getEffectiveCreatureStats}=await import('..');
   const {s,m}=unit(n); const own=s.players.player;
   s.players.ai.hero.hp=1;own.hero.hp=k+1;
@@ -76,20 +76,19 @@ describe('Additional exact card outcomes',()=>{
   expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:m.baseAttack,maxHealth:m.baseHealth});
   if(n==='026')expect(getEffectiveCreatureStats(s,m).keywords).not.toContain('UNTIRING');
  });
- it('wardrobe ETB and meal-service Final Trigger each reduce Evangeline by one',async()=>{
-  const {withInstanceManaCost,dispatchAction}=await import('..');
+ it('wardrobe Final Trigger discounts the dress and meal-service discounts Evangeline',async()=>{
+  const {withInstanceManaCost}=await import('..');
   const {resolveDeaths}=await import('../effects');
   const {s}=unit();
-  const p=s.players.player, wife:CardInstance={cardId:'dec13-purple-001',instanceId:'next-eva'}, ward={cardId:'dec13-purple-006',instanceId:'ward'};
-  p.hand=[wife,ward];p.manaPool.BLACK=40;
+  const wife:CardInstance={cardId:'dec13-purple-001',instanceId:'next-eva'};
   const def=getCardDef(wife.cardId), base=withInstanceManaCost(def,wife,s,'player').cost;
-  const next=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:ward.instanceId,slotIndex:1}).state;
-  expect(next.players.player.evangelineMaidDiscount).toBe(1);
-  expect(withInstanceManaCost(def,wife,next,'player').cost).toBe(base);
-  const meal=placeMinionInSlot(next,'player',getCardDef('dec13-purple-007'),'meal',2);
-  resolveDeaths(next,[],new Set([meal.instanceId]));
-  expect(next.players.player.evangelineMaidDiscount).toBe(2);
-  expect(withInstanceManaCost(def,wife,next,'player').cost).toBe(base-2);
+  const wardrobe=placeMinionInSlot(s,'player',getCardDef('manor-v2-065'),'ward',1);
+  resolveDeaths(s,[],new Set([wardrobe.instanceId]));
+  expect(s.players.player.manorDressDiscount).toBe(1);
+  expect(withInstanceManaCost(def,wife,s,'player').cost).toBe(base);
+  const meal=placeMinionInSlot(s,'player',getCardDef('manor-v2-meal-maid'),'meal',2);
+  resolveDeaths(s,[],new Set([meal.instanceId]));
+  expect(withInstanceManaCost(def,wife,s,'player').cost).toBe(base-1);
  });
  it('risky healing at 1 HP should lose the match and is not a damage payment',async()=>{
   const {dispatchAction}=await import('..');
@@ -139,21 +138,21 @@ describe('Independent zone and buff cases',()=>{
    expect(r.players.ai[zone].some(c=>c.instanceId==='foe'+zone)).toBe(true);
   }
  });
- it('permanent dress buff requires a friendly Manor-named creature',async()=>{
+ it('permanent dress buff requires friendly Evangeline',async()=>{
   const {dispatchAction,getValidTargetsForCard,getEffectiveCreatureStats}=await import('..');
   const {s}=unit();
-  const target={kind:'MINION',instanceId:'ally'} as const;
+  const target={kind:'MINION',instanceId:'eva'} as const;
   play(s,'008',target);
-  const ally=placeMinionInSlot(s,'player',getCardDef(maid),target.instanceId,1);
+  const ally=s.players.player.board[0]!;placeMinionInSlot(s,'player',getCardDef(maid),'other-maid',1);
   placeMinionInSlot(s,'player',getCardDef('dawn_squire'),'wrong-name',2);
   placeMinionInSlot(s,'ai',getCardDef(maid),'enemy-name',0);
   expect(getValidTargetsForCard(s,'player','spell')).toEqual([target]);
   const r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'spell',target}).state;
   cleanupEndOfTurn(r,[],'player');
-  expect(getEffectiveCreatureStats(r,r.players.player.board[1]!)).toMatchObject({
+  expect(getEffectiveCreatureStats(r,r.players.player.board[0]!)).toMatchObject({
    attack:ally.attack+3,maxHealth:ally.maxHealth+3,keywords:expect.arrayContaining(['INFLICT_BLEED'])});
  });
- it('Black Rose Cemetery independently moves the specified IDs and changes only own Evangeline cost',async()=>{
+ it('Black Rose Cemetery independently moves the specified IDs and leaves V2 royal price unaffected',async()=>{
   const {dispatchAction,withInstanceManaCost}=await import('..');
   const {s}=unit();s.players.player.hand=[];const {p}=play(s,'014');
   const wife:CardInstance={cardId:'dec13-purple-001',instanceId:'wife'};
@@ -165,7 +164,7 @@ describe('Independent zone and buff cases',()=>{
   expect(rp.graveyard.some(c=>c.instanceId==='special-maid')).toBe(true);
   expect(rp.resources.BLACK).toBe(graveRes+2);
   expect(rp.evangelineCostTurns).toEqual([10]);expect(r.players.ai.evangelineCostTurns).toBeUndefined();
-  expect(withInstanceManaCost(getCardDef(wife.cardId),wife,r,'player').cost).toBe(60);
+  expect(withInstanceManaCost(getCardDef(wife.cardId),wife,r,'player').cost).toBe(40);
  });
  it('Draw Blood hits only own hero and bypasses armor',async()=>{
   const {dispatchAction}=await import('..');

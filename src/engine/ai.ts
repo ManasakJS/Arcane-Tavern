@@ -1,4 +1,4 @@
-import {isBatchTwentyTwoHand,LEECH_SUMMON} from './batchTwentyTwo';
+import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,LEECH_SUMMON} from './batchTwentyTwo';
 import {salvageCandidates} from './salvage';
 import {manaCapFor} from './mana';
 import {isFifteenRend} from './batchFifteen';
@@ -473,6 +473,7 @@ function chooseOptimalPlayXValue(
   if(def.id===FROST_AVATAR_RITUAL)return Math.max(0,...getFrostAvatarOptions(state,"ai"))||null;
   const maxX = getMaxPayableX(state, 'ai', def, def.manaCost);
   if (!def.manaCost.hasX) return 0;
+  if(def.id==='manor-v2-022'||def.id==='dec12-black-081'){const list=def.id==='manor-v2-022'?[7,8,15]:[4,5];return list.filter(v=>v<=maxX).slice(-1)[0]??null;}
   if (def.graveyardCardX) return maxX>=3 ? maxX - maxX%3 : null;
   if (def.maxManaX) {
     if (!getBoardMinions(state.players.player).length) return null;
@@ -587,6 +588,11 @@ function getActivatableAbilities(
     instance: MinionInstance | FieldInstance,
   ) => {
     const def = findCardDef(instance.cardId);
+    if(def?.secondaryActivatedAbility){
+      const secondary=def.secondaryActivatedAbility;
+      const check=canActivateAbility(state,playerId,sourceKind,instance.instanceId,secondary.id);
+      if(check.valid)result.push({sourceKind,instanceId:instance.instanceId,def,ability:secondary,requiresTarget:check.requiresTarget,xValue:0});
+    }
     const ability = def?.activatedAbility;
     if (!def || !ability) return;
 
@@ -2028,6 +2034,7 @@ function scoreMainPhaseCard(
       hp += def.lowHpBonus.healthBonus ?? 0;
     }
 
+    if(def.id==='dec13-purple-018'&&ai.hero.hp<=20)atk+=7;
     let score = atk * 2 + hp * 1.6 + def.cost * 1.5 + (def.baseArmor ?? 0) * 0.8;
     if (def.keywords.includes('HASTE') || def.keywords.includes('CHARGE')) score += 4;
     if (def.keywords.includes('ETB')) score += 3;
@@ -2436,6 +2443,10 @@ function evaluateGraveyardResourceActions(
         break;
       }
       case 'BLACK': {
+        if(ai.manorBloodContract){
+          const target=getValidGraveyardResourceTargets(state,'ai','BLACK').find(t=>t.kind==='MINION')??{kind:'HERO' as const,playerId:'player' as const};
+          candidates.push({color,score:12,target});break;
+        }
         // Black HP safety: only pay HP for cards when the hand still needs options.
         if (ai.hero.hp >= 8 && ai.hand.length < END_TURN_HAND_LIMIT - 1 && ai.deck.length > 0) {
           candidates.push({ color, score: ai.hand.length <= 3 ? 13 : 8 });
@@ -2752,6 +2763,7 @@ export function computeNextAiAction(
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
+    if(isBlackV2PrivateChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:blackV2ChoiceDefault(state)};
     if(isBatchTwentyTwoHand(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='LEECH_BREED_MODE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[state.players.ai.hero.hp>16&&getFreeBoardSlots(state.players.ai).length>=2?LEECH_SUMMON:p.eligibleInstanceIds![0]!]};
     if(p.outcome==='PANSA_MODE'){
@@ -2780,7 +2792,7 @@ export function computeNextAiAction(
     if(p.outcome==='CITADEL_TRIBUTE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(b)-printedCost(a)).slice(0,2).map(c=>c.instanceId)};
     if(p.outcome==='INFECTION_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,8).map(c=>c.instanceId)};
     if(p.outcome==='ABYSSAL_STRIKE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getBoardKeepChoiceCandidates(state,'ai').slice(0,1).map(m=>m.instanceId)};
-    if(p.outcome==='BONE_ARMOR')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,12).map(c=>c.instanceId)};
+    if(p.outcome==='BONE_ARMOR')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
     if(isFifteenRend(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='CORPSECRAFT'||p.outcome==='BONE_BANK'||p.outcome==='GOLEM'||p.outcome==='CORPSE_RECAST'){
       const cards=batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(a)-printedCost(b));

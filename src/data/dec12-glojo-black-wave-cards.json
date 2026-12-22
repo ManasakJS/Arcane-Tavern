@@ -541,10 +541,10 @@
     "id": "dec12-black-022",
     "name": "พิธีกรรมแลกผู้เฝ้า",
     "nameEn": "Rite of the Guardian Exchange",
-    "cost": 4,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "BLACK": 4
+        "BLACK": 6
       },
       "generic": 0
     },
@@ -554,21 +554,11 @@
     ],
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "สังเวยครีเชอร์ฝ่ายเรา 1 ตัว เรียกโครงกระดูกสุสาน 1/1 จำนวน 4 ตัว และจั่ว 1 ใบ",
+    "description": "สังเวยครีเชอร์ฝ่ายเรา 1 ตัว เรียกโครงกระดูกสุสาน 4 ตัว ตัวที่ลงไม่ได้ให้สุ่มมอบ +1/+1 ถาวรแก่ครีเชอร์ฝ่ายเรา 1 ตัวต่อตัว",
     "effects": [
       {
-        "type": "SACRIFICE_FRIENDLY_FOR",
-        "bonusEffects": [
-          {
-            "type": "SUMMON_TOKEN",
-            "tokenCardId": "dec12-black-002",
-            "count": 4
-          },
-          {
-            "type": "DRAW_CARDS",
-            "count": 1
-          }
-        ]
+        "type": "BLACK_MANOR_V2",
+        "mode": "GUARD_RITUAL"
       }
     ],
     "keywords": [],
@@ -598,16 +588,16 @@
     ],
     "rarity": "EPIC",
     "type": "INSTANT",
-    "description": "ทำลายครีเชอร์ศัตรูระดับ Epic หรือต่ำกว่า 1 ตัว ฮีโร่เรารับความเสียหายทะลุเกราะ 3 หน่วย",
+    "description": "ทำลายครีเชอร์ศัตรูระดับ Epic หรือต่ำกว่า 1 ตัว สละ HP ฮีโร่ 3 หน่วย",
     "effects": [
+      {
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 3
+      },
       {
         "type": "DESTROY_MINION",
         "maxRarity": "EPIC"
-      },
-      {
-        "type": "SELF_DAMAGE",
-        "amount": 3,
-        "piercing": true
       }
     ],
     "keywords": [],
@@ -637,10 +627,9 @@
     ],
     "rarity": "EPIC",
     "type": "CREATURE",
-    "description": "Lifelink • Final Trigger: เรียกโครงกระดูกสุสาน 1/1 จำนวน 4 ตัว",
+    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 4 ตัว • Soul Harvest (12): เรียกโครงกระดูกสุสาน 4 ตัว แล้วนำใบนี้ออกจากเกม",
     "effects": [],
     "keywords": [
-      "LIFELINK",
       "FINAL_TRIGGER"
     ],
     "targetRequirement": "NONE",
@@ -653,6 +642,15 @@
     },
     "attack": 4,
     "health": 4,
+    "soulHarvestThreshold": 12,
+    "soulHarvestEffectOnly": true,
+    "soulHarvestEffects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 4
+      }
+    ],
     "finalTrigger": [
       {
         "type": "SUMMON_TOKEN",
@@ -936,10 +934,10 @@
     "id": "dec12-black-043",
     "name": "โกเล็มเหม็นเน่า",
     "nameEn": "Putrid Golem",
-    "cost": 3,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "BLACK": 3
+        "BLACK": 4
       },
       "generic": 0
     },
@@ -949,12 +947,12 @@
     ],
     "rarity": "COMMON",
     "type": "CREATURE",
-    "description": "Wall • ETB: ฮีโร่เรารับความเสียหายทะลุเกราะ 4 หน่วย",
+    "description": "Wall • ETB: สละ HP ฮีโร่ 4 หน่วย",
     "effects": [
       {
-        "type": "SELF_DAMAGE",
-        "amount": 4,
-        "piercing": true
+        "type": "PAY_HP",
+        "strictCost": true,
+        "amount": 4
       }
     ],
     "keywords": [
@@ -970,7 +968,7 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 4,
-    "health": 7
+    "health": 6
   },
   {
     "id": "dec12-black-044",
@@ -989,20 +987,16 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "ETB: ฮีโร่เรารับความเสียหายทะลุเกราะ 2 หน่วย นำการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบจากเด็คขึ้นมือ",
+    "description": "ETB ลดวาเลเรียน 2 • Final Trigger เพิ่มเอวานเจลีน 2",
     "effects": [
       {
-        "type": "SELF_DAMAGE",
-        "amount": 2,
-        "piercing": true
-      },
-      {
-        "type": "FIND_DECK_CARD",
-        "nameIncludes": "คฤหาสน์แวมไพร์"
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_VAL_DISCOUNT_2"
       }
     ],
     "keywords": [
-      "ETB"
+      "ETB",
+      "FINAL_TRIGGER"
     ],
     "targetRequirement": "NONE",
     "collectible": true,
@@ -1013,7 +1007,15 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 1,
-    "health": 3
+    "health": 2,
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "ETB: reduce Valerian cost by 2. Final Trigger: increase Evangeline cost by 2.",
+    "finalTrigger": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_EVA_TAX_2"
+      }
+    ]
   },
   {
     "id": "dec12-black-048",
@@ -1169,7 +1171,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec12-black-078",
@@ -1186,12 +1189,13 @@
     ],
     "rarity": "COMMON",
     "type": "SORCERY",
-    "description": "เพิ่มมานาม่วงชั่วคราว 1 หน่วยในเทิร์นนี้",
+    "description": "เมื่อจั่วได้ จั่วอีก 1 ใบ หากร่าย เพิ่มมานาม่วงชั่วคราว 1 หน่วยในเทิร์นนี้",
     "effects": [
       {
         "type": "GAIN_COLOR_MANA",
         "color": "BLACK",
-        "amount": 1
+        "amount": 1,
+        "temporaryUntilTurnEnd": true
       }
     ],
     "keywords": [],
@@ -1202,17 +1206,17 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "When drawn, draw one additional card. Cast: Gain one temporary Black mana this turn."
   },
   {
     "id": "dec12-black-080",
     "name": "คนรับแขกคฤหาสน์แวมไพร์",
     "nameEn": "Vampire Manor Host",
-    "cost": 3,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "BLACK": 3
-      },
+      "colored": {},
       "generic": 0
     },
     "color": "BLACK",
@@ -1233,42 +1237,34 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 2,
-    "health": 3
+    "health": 1,
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "No abilities."
   },
   {
     "id": "dec12-black-081",
     "name": "โต๊ะอาหารส่วนตัวในคฤหาสน์แวมไพร์",
     "nameEn": "Private Dinner at the Vampire Manor",
-    "cost": 8,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "BLACK": 8
-      },
-      "generic": 0
+      "colored": {},
+      "generic": 0,
+      "hasX": true,
+      "xColor": "BLACK",
+      "minX": 4,
+      "maxX": 5
     },
     "color": "BLACK",
     "colors": [
       "BLACK"
     ],
-    "rarity": "EPIC",
+    "rarity": "RARE",
     "type": "SORCERY",
-    "description": "เพิ่มการ์ดอาหารทั้งสี่ชนิดขึ้นมืออย่างละ 1 ใบ",
+    "description": "เลือก 1 ตัวเลือก\nจ่ายมานาม่วง 5 : เค้กช็อกโกแลตดาร์กเข้มข้นสอดไส้เชอร์รีดำ / ทาร์ทาร์เนื้อกวาง\nจ่ายมานาม่วง 4 : เนื้อวัวชั้นดีห่อด้วยเห็ดบดและแป้งพัฟอบจนเป็นสีทอง / อกเป็ดย่างหนังกรอบ",
     "effects": [
       {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec12-black-082"
-      },
-      {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec12-black-083"
-      },
-      {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec12-black-084"
-      },
-      {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec12-black-085"
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_PRIVATE_DINNER"
       }
     ],
     "keywords": [],
@@ -1279,7 +1275,9 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "Choose: pay 5 Black for Dark Chocolate Cherry Cake and Venison Tartare; or pay 4 Black for Beef Wellington and Crispy Duck Breast."
   },
   {
     "id": "dec12-black-082",
@@ -1421,7 +1419,7 @@
     ],
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "เลือกนำโครงกระดูกสุสานออกจากสุสานสูงสุด 12 ใบ ฮีโร่ได้เกราะ 1 ต่อใบ",
+    "description": "เลือกนำโครงกระดูกสุสานออกจากสุสานสูงสุด 6 ใบ ฮีโร่ได้เกราะ 1 ต่อใบ",
     "effects": [
       {
         "type": "BATCH_SEVENTEEN",
@@ -1437,7 +1435,7 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "descriptionEn": "Exile up to twelve Grave Skeletons from your graveyard. Gain one hero armor per card."
+    "descriptionEn": "Exile up to six Grave Skeletons from your graveyard. Gain one hero armor per card."
   },
   {
     "id": "dec12-black-009",
@@ -1502,10 +1500,10 @@
     "id": "dec12-black-024",
     "name": "ค่าผ่านทางแห่งความมืด",
     "nameEn": "Dark Passage Toll",
-    "cost": 5,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "BLACK": 5
+        "BLACK": 6
       },
       "generic": 0
     },
@@ -1515,13 +1513,14 @@
     ],
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ทั้งสองฝั่ง ฟื้น HP ฮีโร่เราตัวละ 2 ต่อครีเชอร์ที่ตายจากดาเมจนี้ (กลางคืนตัวละ 3)",
+    "description": "สร้างความเสียหาย 2 หน่วยแก่ครีเชอร์ทั้งสองฝั่ง (กลางคืนสร้างความเสียหาย 3 หน่วยแทน)",
     "effects": [
       {
         "type": "BOARD_DAMAGE_HEAL_PER_KILLED",
         "amount": 2,
-        "heal": 2,
-        "nightHeal": 3
+        "heal": 0,
+        "nightHeal": 0,
+        "nightDamage": 3
       }
     ],
     "keywords": [],
@@ -1583,7 +1582,7 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "Tap จ่ายมานาม่วง 8: ทำลายครีเชอร์บนสนามทั้งสองฝั่งที่ค่าร่ายไม่เกิน 8 • ใช้ได้สูงสุด 2 ครั้งต่อเกม",
+    "description": "Tap จ่ายมานาม่วง 10: ทำลายครีเชอร์บนสนามทั้งสองฝั่งที่ค่าร่ายไม่เกิน 10 • ผู้เล่นแต่ละฝ่ายใช้ได้สูงสุด 2 ครั้งต่อเกม",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -1598,10 +1597,10 @@
     "health": 13,
     "activatedAbility": {
       "id": "glojo-black-tap",
-      "name": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 8",
+      "name": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 10",
       "cost": {
         "colored": {
-          "BLACK": 8
+          "BLACK": 10
         },
         "generic": 0
       },
@@ -1611,10 +1610,10 @@
       "effects": [
         {
           "type": "DESTROY_BOARD_BY_COST",
-          "maxCost": 8
+          "maxCost": 10
         }
       ],
-      "description": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 8",
+      "description": "ทำลายครีเชอร์ค่าร่ายไม่เกิน 10",
       "usesPerInstance": 2
     }
   },
@@ -1622,10 +1621,10 @@
     "id": "dec12-black-047",
     "name": "พ่อครัวคฤหาสน์แวมไพร์",
     "nameEn": "Vampire Manor Chef",
-    "cost": 5,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "BLACK": 5
+        "BLACK": 4
       },
       "generic": 0
     },
@@ -1635,7 +1634,7 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "Tap: รับซุปเลือด 1 ใบตอนเริ่มเทิร์นถัดไปของเรา หากพ่อครัวยังอยู่บนสนาม",
+    "description": "เทิร์นละครั้ง สั่ง Tap แล้วเลือกทำเมนูอาหาร 1 อย่าง ระยะเวลาในการรอ แตกต่างกัน\nอีก 1 เทิร์น (นับเทิร์นเรา) : เมื่อเริ่มเทิร์นรับ ซุปเลือด 1 ใบ\nอีก 2 เทิร์น (นับเทิร์นเรา) : สุ่มรับอาหารต่อไปนี้ เค้กช็อกโกแลตดาร์กเข้มข้นสอดไส้เชอร์รีดำ / ทาร์ทาร์เนื้อกวาง / เนื้อวัวชั้นดีห่อด้วยเห็ดบดและแป้งพัฟอบจนเป็นสีทอง / อกเป็ดย่างหนังกรอบ",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -1649,8 +1648,9 @@
     "attack": 3,
     "health": 4,
     "activatedAbility": {
-      "id": "glojo-black-tap",
-      "name": "ปรุงซุปเลือด",
+      "id": "manor-chef-order",
+      "name": "ปรุงอาหาร",
+      "description": "Tap: เลือกปรุงซุปหรืออาหารพิเศษ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -1660,19 +1660,13 @@
       "targetRequirement": "NONE",
       "effects": [
         {
-          "type": "SCHEDULE_TURN_EFFECTS",
-          "turns": 2,
-          "onceOn": "NEXT_OWNER_TURN",
-          "effects": [
-            {
-              "type": "ADD_HAND_CARD_IF_SOURCE",
-              "cardId": "dec12-black-048"
-            }
-          ]
+          "type": "BLACK_MANOR_V2",
+          "mode": "MANOR_CHEF_ORDER"
         }
-      ],
-      "description": "ปรุงซุปเลือด"
-    }
+      ]
+    },
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "Tap once per turn to choose a menu: soup next own turn or a random special dish in two owner turns. One outstanding order per chef; leaving the battlefield cancels it."
   },
   {
     "id": "dec12-black-054",
@@ -1759,10 +1753,10 @@
     "id": "dec12-black-056",
     "name": "ผู้ดูแลเสื้อผ้าเจ้านายคฤหาสน์แวมไพร์",
     "nameEn": "Vampire Wardrobe Attendant",
-    "cost": 2,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "BLACK": 2
+        "BLACK": 4
       },
       "generic": 0
     },
@@ -1772,18 +1766,17 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "ETB: ครีเชอร์ Legendary ฝ่ายเรา 1 ตัวที่ชื่อมีคำว่า แวมไพร์ ได้รับ +0/+4",
+    "description": "ETB ลดค่าร่ายชุดเกราะประจำคฤหาสน์แวมไพร์ 2",
     "effects": [
       {
-        "type": "BUFF_MINION",
-        "attack": 0,
-        "health": 4
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_ARMOR_DISCOUNT_2"
       }
     ],
     "keywords": [
       "ETB"
     ],
-    "targetRequirement": "FRIENDLY_MINION",
+    "targetRequirement": "NONE",
     "collectible": true,
     "art": {
       "theme": "shadow",
@@ -1793,10 +1786,8 @@
     },
     "attack": 2,
     "health": 3,
-    "creatureTargetFilter": {
-      "requiredNameIncludes": "แวมไพร์",
-      "requiredRarity": "LEGENDARY"
-    }
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "ETB: reduce Manor Armor cost by 2."
   },
   {
     "id": "dec12-black-057",
@@ -2092,10 +2083,10 @@
     "id": "dec12-black-079",
     "name": "ชุดเกราะประจำคฤหาสน์แวมไพร์",
     "nameEn": "Vampire Manor Armor",
-    "cost": 7,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "BLACK": 7
+        "BLACK": 8
       },
       "generic": 0
     },
@@ -2103,28 +2094,26 @@
     "colors": [
       "BLACK"
     ],
-    "rarity": "COMMON",
+    "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวที่ติดชื่อ คฤหาสน์แวมไพร์ ได้รับ +7/+7",
+    "description": "เลือกวาเลเรียนฝ่ายเราได้ทั้งสองร่าง ให้ +7/+7 ถาวร",
     "effects": [
       {
-        "type": "BUFF_MINION",
-        "attack": 7,
-        "health": 7
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_VAL_ARMOR"
       }
     ],
     "keywords": [],
     "targetRequirement": "FRIENDLY_MINION",
-    "collectible": true,
+    "collectible": false,
     "art": {
       "theme": "shadow",
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "creatureTargetFilter": {
-      "requiredNameIncludes": "คฤหาสน์แวมไพร์"
-    }
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "Give your Valerian +7/+7 permanently, either form."
   },
   {
     "id": "dec12-black-071",
@@ -2141,7 +2130,7 @@
     "colors": [
       "BLACK"
     ],
-    "rarity": "RARE",
+    "rarity": "COMMON",
     "type": "SORCERY",
     "description": "นำคนรับใช้สาวคฤหาสน์แวมไพร์ทั้งหมดจากสุสานฝ่ายเรากลับเข้าเด็ค และเพิ่ม +3/+3 ถาวรให้การ์ดเหล่านั้น",
     "effects": [
@@ -2160,12 +2149,49 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec12-black-075",
     "name": "คนรับใช้สาวคฤหาสน์แวมไพร์ซุ่มซ่าม",
     "nameEn": "The Clumsy Vampire Manor Maid",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "BLACK": 4
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์เชอร์ชื่อ \"คฤหาสน์แวมไพร์\" 1 ใบบนมือ สับกลับเข้าเด็ค และจั่วการ์ด 3 ใบ\nหากเลือกครีเชอร์ \"คนรับใช้สาวคฤหาสน์แวมไพร์\" สับกลับเข้าเด็ค จะจั่วการ์ด 4 ใบแทน แต่มีโอกาส 80% ที่จะทิ้งการ์ดที่เพิ่งจั่วทั้งหมดลงสุสาน",
+    "effects": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_CLUMSY_HAND"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "Choose a Vampire Manor creature in hand, shuffle into deck, draw 3. If it was the Manor Maid, draw 4 instead, with an 80% chance to discard every card just drawn."
+  },
+  {
+    "id": "dec12-black-077",
+    "name": "ห้องเก็บสมบัติคฤหาสน์แวมไพร์",
+    "nameEn": "Vampire Manor Treasury",
     "cost": 3,
     "manaCost": {
       "colored": {
@@ -2177,82 +2203,13 @@
     "colors": [
       "BLACK"
     ],
-    "rarity": "EPIC",
+    "rarity": "COMMON",
     "type": "SORCERY",
-    "description": "จั่ว 3 ใบ (มีโอกาส 20% จั่ว 4 ใบแทน) และมีโอกาส 80% ที่จะทิ้งการ์ดที่เพิ่งจั่วทั้งหมดลงสุสาน",
+    "description": "สุ่มรับทรัพยากรต่างกัน 2 สี อย่างละ 1 หน่วย หากมีสัญญาเลือด ทรัพยากรม่วงที่สุ่มได้จะเป็นเลือดแทน",
     "effects": [
       {
-        "type": "CLUMSY_DRAW"
-      }
-    ],
-    "keywords": [],
-    "targetRequirement": "NONE",
-    "collectible": true,
-    "art": {
-      "theme": "shadow",
-      "emblem": "shadow",
-      "accentColor": "#a855f7",
-      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
-  },
-  {
-    "id": "dec12-black-077",
-    "name": "ห้องเก็บสมบัติคฤหาสน์แวมไพร์",
-    "nameEn": "Vampire Manor Treasury",
-    "cost": 10,
-    "manaCost": {
-      "colored": {
-        "BLACK": 10
-      },
-      "generic": 0
-    },
-    "color": "BLACK",
-    "colors": [
-      "BLACK"
-    ],
-    "rarity": "EPIC",
-    "type": "SORCERY",
-    "description": "ได้รับทรัพยากรทั้งเจ็ดสีอย่างละ 2 หน่วย และเพิ่มทองคำเลือดขึ้นมือ 3 ใบ",
-    "effects": [
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "YELLOW",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "WHITE",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "BLUE",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "BLACK",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "RED",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "GREEN",
-        "amount": 2
-      },
-      {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "GRAY",
-        "amount": 2
-      },
-      {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec12-black-078",
-        "count": 3
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_TREASURY"
       }
     ],
     "keywords": [],
@@ -2264,16 +2221,17 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "descriptionEn": "Gain 2 of each of the seven resources and add 3 Blood Gold cards to your hand."
+    "descriptionEn": "Gain one resource of each of two distinct random colors. With Blood Contract, a Black result becomes Blood instead.",
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec12-black-036",
     "name": "กองทัพโครงกระดูก",
     "nameEn": "Skeleton Army",
-    "cost": 10,
+    "cost": 12,
     "manaCost": {
       "colored": {
-        "BLACK": 10
+        "BLACK": 12
       },
       "generic": 0
     },
@@ -2282,15 +2240,14 @@
       "BLACK"
     ],
     "rarity": "LEGENDARY",
-    "type": "INSTANT",
-    "description": "นำการ์ดที่ไม่ใช่โครงกระดูกสุสาน 10 ใบออกจากสุสานเรา เรียกโครงกระดูกสุสานจนเต็มสนามแล้วมอบ +3/+3 ให้โครงกระดูกที่เพิ่งเรียก",
+    "type": "SORCERY",
+    "description": "เรียกโครงกระดูกสุสานจากสุสานเราเท่าที่ช่องว่าง จากนั้นครีเชอร์ฝ่ายเราที่มีคำว่าโครงกระดูกในชื่อได้รับ +4/+4 ถาวร",
     "effects": [
       {
-        "type": "FILL_BOARD_FROM_GRAVE_COST",
+        "type": "SKELETON_ARMY_FROM_GRAVE",
         "cardId": "dec12-black-002",
-        "count": 10,
-        "attack": 3,
-        "health": 3
+        "attack": 4,
+        "health": 4
       }
     ],
     "keywords": [],
@@ -2429,10 +2386,10 @@
     "id": "dec12-black-051",
     "name": "คฤหาสน์แวมไพร์",
     "nameEn": "Vampire Manor",
-    "cost": 8,
+    "cost": 12,
     "manaCost": {
       "colored": {
-        "BLACK": 8
+        "BLACK": 12
       },
       "generic": 0
     },
@@ -2442,8 +2399,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "FIELD",
-    "description": "Tap: ฮีโร่ฝ่ายเรารับดาเมจทะลุเกราะ 3 หน่วย เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 3 ตัว แล้วสุ่มรับการ์ดที่มีชื่อคฤหาสน์แวมไพร์ 1 ใบขึ้นมือ (ยกเว้นวาเลเรียนและคฤหาสน์แวมไพร์)\nกลางวัน: ใช้ความสามารถ Tap ไม่ได้",
-    "descriptionEn": "Tap: Deal 3 piercing damage to your hero. Summon three 2/1 Vampire Blood Servants, then add one random Vampire Manor card to your hand, excluding Valerian and Vampire Manor itself.\nDay: This ability cannot be activated.",
+    "description": "เลือกหนึ่งครั้งต่อเทิร์น: สละ HP 4 เรียกข้ารับใช้เลือดของวาเลเรียน 2 ตัว สุ่มการ์ดชื่อคฤหาสน์แวมไพร์ค่าร่ายเลขคู่ หรือสละ HP 4 เรียกข้ารับใช้ของเอวานเจลีน 2 ตัว สุ่มการ์ดชื่อคฤหาสน์แวมไพร์ค่าร่ายเลขคี่ ไม่รวม 0/X/Token/เกิน 40",
+    "descriptionEn": "Choose once per turn: Pay 4 HP, summon two Valerian Blood Servants and generate one random even-cost Vampire Manor card; or pay 4 HP, summon two Evangeline Blood Servants and generate one random odd-cost Vampire Manor card. Excludes 0, X, tokens and costs over 40.",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2456,37 +2413,53 @@
     },
     "fieldBiome": "STONE",
     "activatedAbility": {
-      "id": "vampire-manor",
-      "name": "เรียกข้ารับใช้และรับการ์ดคฤหาสน์",
-      "description": "เฉพาะกลางคืน: ฮีโร่เรารับดาเมจทะลุเกราะ 3 เรียกข้ารับใช้ 3 ตัวและรับการ์ดคฤหาสน์แบบสุ่ม",
+      "id": "manor-valerian",
+      "name": "รับใช้วาเลเรียน",
+      "description": "สละ HP 4 เรียกข้ารับใช้ 2 ตัว รับการ์ดค่าร่ายเลขคู่",
       "cost": {
         "colored": {},
         "generic": 0
       },
-      "tapSelf": true,
-      "oncePerTurn": true,
+      "heroHpCost": 4,
       "targetRequirement": "NONE",
+      "oncePerTurn": true,
       "effects": [
         {
-          "type": "SELF_DAMAGE",
-          "amount": 3,
-          "piercing": true
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "manor-v2-058",
+          "count": 2,
+          "resolveEntryEffects": true
         },
+        {
+          "type": "BLACK_MANOR_V2",
+          "mode": "MANOR_EVEN_REWARD"
+        }
+      ]
+    },
+    "cardSet": "CAMPAIGN",
+    "secondaryActivatedAbility": {
+      "id": "manor-evangeline",
+      "name": "รับใช้เอวานเจลีน",
+      "description": "สละ HP 4 เรียกข้ารับใช้ 2 ตัว รับการ์ดค่าร่ายเลขคี่",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "heroHpCost": 4,
+      "targetRequirement": "NONE",
+      "oncePerTurn": true,
+      "effects": [
         {
           "type": "SUMMON_TOKEN",
-          "tokenCardId": "dec12-black-053",
-          "count": 3
+          "tokenCardId": "manor-v2-059",
+          "count": 2,
+          "resolveEntryEffects": true
         },
         {
-          "type": "GENERATE_RANDOM_NAMED_CARD",
-          "nameIncludes": "คฤหาสน์แวมไพร์",
-          "excludedCardIds": [
-            "dec12-black-086",
-            "dec12-black-051"
-          ]
+          "type": "BLACK_MANOR_V2",
+          "mode": "MANOR_ODD_REWARD"
         }
-      ],
-      "onlyAt": "NIGHT"
+      ]
     }
   },
   {
@@ -2506,12 +2479,11 @@
     ],
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "เรียกข้ารับใช้เลือดแวมไพร์ 2/1 จำนวน 2 ตัว",
+    "description": "เรียก คนรับแขกคฤหาสน์แวมไพร์ จำนวน 2 ตัว และมอบ +0/+1 สำหรับตัวที่เรียกด้วยวิธีนี้",
     "effects": [
       {
-        "type": "SUMMON_TOKEN",
-        "tokenCardId": "dec12-black-053",
-        "count": 2
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_ENTRANCE"
       }
     ],
     "keywords": [],
@@ -2522,7 +2494,9 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "Summon two Manor Hosts, each summoned with +0/+1."
   },
   {
     "id": "dec12-black-053",
@@ -2565,10 +2539,10 @@
     "id": "dec12-black-086",
     "name": "วาเลเรียน เจ้าชายคฤหาสน์แวมไพร์",
     "nameEn": "Valerian, Prince of Vampire Manor",
-    "cost": 30,
+    "cost": 40,
     "manaCost": {
       "colored": {
-        "BLACK": 30
+        "BLACK": 40
       },
       "generic": 0
     },
@@ -2578,18 +2552,15 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ค่าร่ายมานาม่วงลด 1 จนต่ำสุด 0 ต่อครีเชอร์ที่มีชื่อคฤหาสน์แวมไพร์แต่ละใบในมือ เด็ค และสุสานฝ่ายเรา • Flying / Trample / Haste / First Strike / Lifelink / Healing / Untiring / Bleeding • Healing: ฟื้น HP ตัวเองครึ่งหนึ่งของดาเมจต่อสู้ที่ทำถึง HP (ปัดลง) • เปราะบาง: ครีเชอร์นี้รับดาเมจสองเท่า\nกลางวัน: ติด Burn จากแสงแดด 3 สแต็ก เมื่อเข้ากลางคืนเอา Burn จากแสงแดดออก\nFinal Trigger: นำการ์ดนี้ออกจากเกม",
+    "description": "Flying / Trample / Haste / First Strike / Untiring / Healing / Vulnerable ถาวร • กลางวัน: เปลี่ยนเป็นวาเลเรียนผู้แฝงตัวเป็นพนักงานทั่วไป 10/10 ไม่เปิด ETB",
     "effects": [],
     "keywords": [
       "FLYING",
       "TRAMPLE",
       "HASTE",
       "FIRST_STRIKE",
-      "LIFELINK",
-      "HEALING",
       "UNTIRING",
-      "INFLICT_BLEED",
-      "FINAL_TRIGGER"
+      "HEALING"
     ],
     "targetRequirement": "NONE",
     "collectible": true,
@@ -2602,15 +2573,8 @@
     "attack": 15,
     "health": 15,
     "startsWithInnateVulnerable": true,
-    "namedCreatureManaDiscount": {
-      "nameIncludes": "คฤหาสน์แวมไพร์",
-      "color": "BLACK"
-    },
-    "descriptionEn": "Costs 1 less Purple for each creature with Vampire Manor in its name in your hand, deck, or graveyard (minimum 0). Innately Vulnerable.\nDay: Has 3 sunlight Burn stacks; at night remove only the sunlight Burn.\nFinal Trigger: Exile this card.",
-    "dayBonus": {
-      "description": "กลางวัน: ติด Burn จากแสงแดด 3 สแต็ก"
-    },
-    "finalTriggerExilesSelf": true
+    "descriptionEn": "Flying, Trample, Haste, First Strike, Untiring, Healing. Innate Vulnerable. By day transform into Valerian in Disguise (10/10), without ETB.",
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec12-black-026",
@@ -2698,11 +2662,11 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ETB: เรียกโครงกระดูกสุสานจากสุสาน เด็ค และมือฝ่ายเราตามลำดับเท่าที่ช่องว่างพอ ต่อหนึ่งใบที่ลงไม่ได้ สุ่มให้ครีเชอร์ฝั่งเรา 1 ตัวได้รับ +1/+1 ถาวร",
+    "description": "ETB: เรียกไททันโครงกระดูก 2/2 เต็มช่องว่าง จากนั้นนำทุกการ์ดชื่อมีคำว่าโครงกระดูกในมือ เด็ค และสุสานเราออกจากเกม สุ่มมอบ +1/+1 ถาวรแก่ครีเชอร์ฝ่ายเรา 1 ตัวต่อใบ",
     "effects": [
       {
         "type": "SKELETON_QUEEN_CALL",
-        "cardId": "dec12-black-002"
+        "cardId": "black-v2-skeleton-titan"
       }
     ],
     "keywords": [
@@ -2752,7 +2716,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec12-black-014",
@@ -2980,7 +2945,8 @@
     },
     "creatureTargetFilter": {
       "requiredCardId": "dec12-black-044"
-    }
+    },
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec12-black-068",
@@ -3074,11 +3040,11 @@
     ],
     "rarity": "COMMON",
     "type": "SORCERY",
-    "description": "คนรับใช้สาวคฤหาสน์แวมไพร์บนสนามฝ่ายเราทุกตัวได้รับ +3/+3 จนจบเทิร์น แล้วได้รับ −6/−6 จากค่าพลังปกติ",
+    "description": "คนรับใช้สาวคฤหาสน์แวมไพร์บนสนามฝ่ายเราทุกตัวได้รับ +3/+3 จนจบเทิร์น ครีเชอร์คฤหาสน์แวมไพร์ ตัวอื่นบนสนามฝั่งเรา -1/-1 ถาวร",
     "effects": [
       {
-        "type": "PROUD_MANOR_MAIDS",
-        "cardId": "dec12-black-044"
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_MAID_PRIDE"
       }
     ],
     "keywords": [],
@@ -3089,7 +3055,9 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "Friendly Manor Maids gain +3/+3 this turn; other friendly creatures with Vampire Manor in their name get -1/-1 permanently."
   },
   {
     "id": "dec12-black-074",
@@ -3129,10 +3097,10 @@
     "id": "dec12-black-046",
     "name": "แม่บ้านดูแลคฤหาสน์แวมไพร์",
     "nameEn": "Vampire Manor Housekeeper",
-    "cost": 4,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "BLACK": 4
+        "BLACK": 3
       },
       "generic": 0
     },
@@ -3142,17 +3110,13 @@
     ],
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "ETB: ดูการ์ดบนเด็ค 3 ใบ เลือก 1 ใบไปไว้ใต้เด็ค อีก 2 ใบกลับขึ้นบนเด็ค โดยใบค่าร่ายต่ำกว่าอยู่บนสุด",
-    "effects": [
-      {
-        "type": "MANOR_HOUSEKEEPER"
-      }
-    ],
+    "description": "Final Trigger: เพิ่มผลบัฟของเวทเตรียมชุดและดาบ และเครื่องสำอาง +1/+1 ถาวร",
+    "effects": [],
     "keywords": [
-      "ETB"
+      "FINAL_TRIGGER"
     ],
     "targetRequirement": "NONE",
-    "collectible": true,
+    "collectible": false,
     "art": {
       "theme": "shadow",
       "emblem": "shadow",
@@ -3160,6 +3124,14 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 2,
-    "health": 4
+    "health": 2,
+    "cardSet": "CAMPAIGN",
+    "descriptionEn": "Final Trigger: permanently increase the buff of Prepare Dress, Sword and Makeup by +1/+1.",
+    "finalTrigger": [
+      {
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_DRESS_BUFF_1"
+      }
+    ]
   }
 ]

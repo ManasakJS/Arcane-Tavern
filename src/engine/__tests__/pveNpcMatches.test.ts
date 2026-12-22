@@ -27,7 +27,9 @@ describe('PvE NPC decks and starting HP', () => {
       const { state } = result!;
       expect(state.players.player.hero.hp).toBe(40);
       expect(state.players.ai.hero).toMatchObject({ hp: npc.hp, maxHp: npc.hp });
-      expect(state.players.ai.deck.length + state.players.ai.hand.length).toBe(40);
+      const contract=npc.cardIds.includes('manor-v2-009');
+      expect(Boolean(state.players.ai.manorBloodContract)).toBe(contract);
+      expect(state.players.ai.deck.length + state.players.ai.hand.length).toBe(contract?39:40);
       expect(state.aiDifficulty).toBe(npc.difficulty);
       expect(state.pveNpcStage).toBe(npc.stage);
       expect(computeAiMulligan(state).every(id => state.players.ai.hand.some(c => c.instanceId === id))).toBe(true);

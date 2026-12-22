@@ -1,3 +1,4 @@
+import {prepareManorV2Practice} from './manorV2Practice';
 import {createW7State,isW7Card} from './w7Mechanics';
 import {FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD} from './frostWave';
 import { findCardDef, getAllDecks, getCardDef } from './cardRegistry';
@@ -144,9 +145,12 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if (practiceCopies) {
     const count=practiceCopies.type==='SKELETON_QUEEN_CALL'?4:practiceCopies.count;
     for(let i=0;i<count;i++) {
-      const cardId=practiceCopies.type==='WATER_SWORD_SPEED' && i%2===1 ? practiceCopies.knifeCardId : practiceCopies.cardId;
+      const cardId=practiceCopies.type==='SKELETON_QUEEN_CALL'?'dec12-black-002':practiceCopies.type==='WATER_SWORD_SPEED' && i%2===1 ? practiceCopies.knifeCardId : practiceCopies.cardId;
       player.graveyard.push({instanceId:`c${state.nextInstanceNum++}`,cardId});
     }
+  }
+  if(card.effects.some(e=>e.type==='SKELETON_ARMY_FROM_GRAVE')) {
+    for(let i=0;i<4;i++)player.graveyard.push(practiceCard('dec12-black-002'));
   }
   if (card.effects.some(e => e.type === 'HYDRA_GRAVE_DAMAGE')) {
     player.graveyard = ['dec11-grn-hydra-one-head', 'dec11-grn-hydra-one-head', 'dawn_squire',
@@ -271,5 +275,6 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     player.tappedLands.GREEN = 2;
   }
   if(cardId==='dec13-frost-016')player.resources.BLUE=Math.max(6,player.resources.BLUE);
+  prepareManorV2Practice(state,card);
   return state;
 }

@@ -24,6 +24,14 @@ const minion: MinionInstance = {
 };
 
 describe('shared live card status readout', () => {
+  it('shows escalating Necropolis resource cost without assuming a fixed stack',()=>{
+    const necropolis=getCardDef('black-v2-125');
+    const field={instanceId:'necropolis',cardId:necropolis.id,ownerId:'player' as const,biome:necropolis.fieldBiome!,tapped:false,activatedUsedThisTurn:false,activatedUseCount:2};
+    const view=render(<CardStatusReadout card={necropolis} field={field}/>);
+    expect(screen.getByText('Corpses 8')).toBeTruthy();
+    view.rerender(<CardStatusReadout card={necropolis} field={{...field,activatedUseCount:7}}/>);
+    expect(screen.getByText('Corpses 10')).toBeTruthy();
+  });
   it('shows all real stack counts and a separate bottom panel in the battlefield preview', () => {
     render(<BattlefieldCardPreview card={card} minion={minion} w7={{...createW7State(),faith:6,ring:4}} />);
     const region = within(screen.getByRole('region',{name:'สถานะปัจจุบัน'}));

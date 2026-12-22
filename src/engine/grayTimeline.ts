@@ -1,3 +1,4 @@
+import {recordManorBloodLoss} from './manorBloodContract';
 import { findCardDef } from './cardRegistry';
 import { allocEventId, drawCards } from './effects';
 import type { GameEvent } from './events';
@@ -31,7 +32,8 @@ export function restoreExileTimeline(draft:GameState,events:GameEvent[]):void {
   const returned={player:draft.players.player.exiledCards?.length??0,ai:draft.players.ai.exiledCards?.length??0};
   for(const side of sides){
     const player=draft.players[side];
-    player.hero.hp=STARTING_HERO_HP;
+    const prior=player.hero.hp;player.hero.hp=STARTING_HERO_HP;
+    recordManorBloodLoss(draft,side,Math.max(0,prior-player.hero.hp),events);
     player.hero.maxHp=Math.max(player.hero.maxHp,STARTING_HERO_HP);
     events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:side,
       hp:player.hero.hp,maxHp:player.hero.maxHp});
