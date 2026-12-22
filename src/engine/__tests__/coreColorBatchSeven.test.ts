@@ -73,10 +73,11 @@ describe('Seventh web card batch',()=>{
   expect(q[m.slotIndex]).toMatchObject({health:4,statuses:{wet:0,freeze:0,poison:3}});
   expect(q[b.slotIndex]).toMatchObject({statuses:{wet:2,freeze:1}});
  });
- it('ocean expands only max Blue and tome also seeds one unique F-grade token',()=>{
+ it('GBR B40 raises only the Blue mana cap, while B128 tome gains max mana and seeds F-grade token',()=>{
   const ordinary=prep('blue-040'),tome=prep('blue-128');
   const q=ordinary.cast().state.players.player;
-  expect(q.maxManaPool.BLUE).toBe(ordinary.p.maxManaPool.BLUE+1);
+  expect(q.maxManaPool).toEqual(ordinary.p.maxManaPool);
+  expect(q.blueManaCapBonus).toBe((ordinary.p.blueManaCapBonus??0)+1);
   const n=tome.cast().state.players.player;
   expect(n.maxManaPool.BLUE).toBe(tome.p.maxManaPool.BLUE+4);
   expect(n.deck.filter(c=>c.cardId==='ccr-blue-141')).toHaveLength(1);

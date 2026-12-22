@@ -127,7 +127,7 @@ describe('Arcane web round eleven',()=>{
   out.rngState=seed(true);const result=choose('ocean-risk');
   expect(result.maxManaPool.BLUE).toBe(base+1);
   expect(result.hand).toHaveLength(2);
-  expect(result.hand.every(c=>getCardDef(c.cardId).rarity==='COMMON')).toBe(true);
+  expect(result.hand.every(c=>getCardDef(c.cardId).rarity==='RARE'&&getCardDef(c.cardId).color==='WHITE')).toBe(true);
  });
  it('Seabed mills the maximum legal 3 without exceeding total two, preserving the order of unpicked cards',()=>{
   const {p,cast}=arrangement('blue-044');

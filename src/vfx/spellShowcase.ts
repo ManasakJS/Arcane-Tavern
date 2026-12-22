@@ -665,7 +665,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
     const at = own ?? anchors.hero(cast.playerId);
     if (!at) return [];
     return [{kind:'ritual',cinematic:'arcaneCodex',cardId:card.id,at,width:own?.width,
-      codexTargets:cast.playerId === 'player' ? anchors.codexHand : undefined,
+      codexTargets:cast.playerId === 'player' && !card.effects.some(effect=>effect.type==='BLUE_CAP') ? anchors.codexHand : undefined,
       signature:'insight',motif:'arcane',glow:'#b2eaff',accent:'#b99bfa',core:'#edf5ff',
       delay:0,scale:1,seed:spellSeed(cast.id)}];
   }
