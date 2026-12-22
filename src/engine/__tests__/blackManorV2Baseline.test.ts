@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createCardPractice } from '../cardPractice';
 import { dispatchAction } from '../reducer';
-import { getCardDef } from '../cardRegistry';
+import { getCardDef, getCollectibleCards } from '../cardRegistry';
 import { canActivateAbility, canPlayCard } from '../validation';
-import { placeMinionInSlot } from '../effects';
+import { applyDamage, placeMinionInSlot, resolveDeaths } from '../effects';
 import { getEffectiveCreatureStats } from '../positioning';
 import type { GameState } from '../types';
 
@@ -127,6 +127,51 @@ describe('Black V2 existing-card corrections',()=>{
   });
   it('two legacy Black spells use three printed Purple mana after registry normalization',()=>{
     for(const id of ['murder_blade','glo-dr-06'])expect(getCardDef(id).manaCost).toEqual({colored:{BLACK:3},generic:0});
+  });
+
+  it('Bloodseeking Vampire dies by day and has Flying/Blood Drain only at night, 2/1 base',()=>{
+    const id='dec13-purple-035';
+    const {s,p}=setup(id);s.timeOfDay='DAY';p.hero.hp=14;
+    const card=getCardDef(id);
+    expect(card).toMatchObject({attack:2,health:1});
+    placeMinionInSlot(s,'player',card,'day',1);
+    resolveDeaths(s,[]);
+    expect(p.board[1]).toBeNull();
+    s.timeOfDay='NIGHT';const m=placeMinionInSlot(s,'player',card,'night',1);
+    expect(getEffectiveCreatureStats(s,m)).toMatchObject({attack:4,maxHealth:3,keywords:expect.arrayContaining(['FLYING'])});
+    s.combat={attackingPlayer:'player',defendingPlayer:'ai',attackers:[m.instanceId],blockers:{},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+    s.players.ai.hero.statuses.bloodMark=3;s.players.ai.hero.armor=0;
+    applyDamage(s,'player',m.instanceId,id,{kind:'HERO',playerId:'ai'},1,[],{combatAttack:true});
+    expect(s.players.ai.hero.statuses.bloodMark).toBe(0);expect(p.hero.hp).toBe(17);
+  });
+  it('Skeleton Army pays twelve, moves real Skeletons from grave, and buffs existing Skeletons too',()=>{
+    const id='dec12-black-036';const {s,p,play}=setup(id);
+    expect(getCardDef(id)).toMatchObject({cost:12,type:'SORCERY'});
+    const old=placeMinionInSlot(s,'player',getCardDef(skeleton),'old',0);
+    const other=placeMinionInSlot(s,'player',getCardDef('ex-black-004'),'other',1);
+    p.graveyard=[entry(skeleton,'g1'),entry(skeleton,'g2'),entry('ex-black-004','fuel')];
+    const q=play();
+    expect(q.players.player.manaPool.BLACK).toBe(28);
+    expect(q.players.player.board.filter(m=>m?.cardId===skeleton)).toHaveLength(3);
+    for(const mid of ['old','g1','g2']){
+      const m=q.players.player.board.find(m=>m?.instanceId===mid)!;
+      expect(getEffectiveCreatureStats(q,m)).toMatchObject({attack:5,maxHealth:5});
+    }
+    expect(getEffectiveCreatureStats(q,q.players.player.board[1]!)).toMatchObject({maxHealth:other.maxHealth});
+    expect(q.players.player.graveyard.some(c=>c.instanceId==='fuel')).toBe(true);
+    expect(q.players.player.graveyard.some(c=>c.instanceId==='g1'||c.instanceId==='g2')).toBe(false);
+    expect(old.attack).toBe(1);
+  });
+  it('Bone Digester is collectible again and makes grave copies only after actual friendly death',()=>{
+    const id='dec12-black-038';const {s,p}=setup(id);
+    expect(getCollectibleCards().some(c=>c.id===id)).toBe(true);
+    const maker=placeMinionInSlot(s,'player',getCardDef(id),'maker',0);maker.summoningSickness=false;
+    const victim=placeMinionInSlot(s,'player',getCardDef('glo-grn-013'),'victim',1);
+    p.graveyard=[];
+    const q=dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:maker.instanceId,abilityId:'bone-digestion',target:{kind:'MINION',instanceId:victim.instanceId}}).state;
+    expect(q.players.player.board[1]).toBeNull();
+    expect(q.players.player.graveyard.filter(c=>c.cardId===skeleton)).toHaveLength(10);
+    expect(q.players.player.graveyard.some(c=>c.instanceId==='victim')).toBe(true);
   });
 
 });

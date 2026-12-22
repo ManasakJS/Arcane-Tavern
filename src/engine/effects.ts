@@ -3045,6 +3045,26 @@ export function resolveEffects(
           [{type:'GAIN_ARMOR',target:'SELF_HERO',amount}]);
         break;
       }
+      case 'SKELETON_ARMY_FROM_GRAVE': {
+        const token=findCardDef(effect.cardId);
+        if(!token)break;
+        const removed:string[]=[];
+        for(const copy of player.graveyard.filter(c=>c.cardId===effect.cardId&&(c.graveyardOriginalOwnerId??sourcePlayerId)===sourcePlayerId)) {
+          const slot=chooseFreeBoardSlot(player);
+          if(slot===undefined)break;
+          player.graveyard=player.graveyard.filter(c=>c.instanceId!==copy.instanceId);
+          removed.push(copy.cardId);
+          placeMinionInSlot(draft,sourcePlayerId,token,copy.instanceId,slot,{
+            isToken:copy.createdToken,bonusAttack:copy.handAttackBonus,bonusHealth:copy.handHealthBonus,
+            coloredManaDiscount:copy.coloredManaDiscount,fixedManaPip:copy.fixedManaPip,
+          },events);
+        }
+        if(removed.length)events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
+          count:player.graveyard.length,removedCardIds:removed});
+        for(const m of getBoardMinions(player))if(findCardDef(m.cardId)?.name.includes('โครงกระดูก'))
+          buffCreature(draft,m,effect.attack,effect.health,false,undefined,events);
+        break;
+      }
       case 'FILL_BOARD_FROM_GRAVE_COST': {
         const token = findCardDef(effect.cardId);
         const fuel = player.graveyard.filter(entry=>entry.cardId!==effect.cardId).slice(0,effect.count);
@@ -3304,9 +3324,14 @@ export function resolveEffects(
         const found = target?.kind === 'MINION' ? findMinionOnBoard(draft, target.instanceId) : undefined;
         if (!found || found.ownerId !== sourcePlayerId || isUndeadOrDarkness(found.minion.cardId)) break;
         const count = findCardDef(found.minion.cardId)?.cost ?? 0;
-        markDestroyedByCard(found.minion.instanceId);
-        resolveEffects(draft, sourcePlayerId, cardDef, sourceInstanceId, undefined, events, 0,
-          [{type:'ADD_GENERATED_CARD_TO_GRAVEYARD',cardId:effect.cardId,count}]);
+        const victimId=found.minion.instanceId;
+        const before=events.length;
+        markDestroyedByCard(victimId);
+        resolveDeaths(draft,events,new Set([victimId]));
+        destroyMarked.delete(victimId);
+        if(events.slice(before).some(event=>event.type==='MINION_DIED'&&event.instanceId===victimId))
+          resolveEffects(draft, sourcePlayerId, cardDef, sourceInstanceId, undefined, events, 0,
+            [{type:'ADD_GENERATED_CARD_TO_GRAVEYARD',cardId:effect.cardId,count}]);
         break;
       }
       case 'GRAY_DRAGON_EYES': {

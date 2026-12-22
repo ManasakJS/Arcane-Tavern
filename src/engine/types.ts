@@ -386,6 +386,7 @@ export type CardEffect =
   | { type: 'STRIP_BOARD_ARMOR' }
   | { type: 'DENY_ENEMY_DEATH_RESOURCES' }
   | { type: 'FIND_DECK_CARD'; nameIncludes?: string; cardType?: CardType; rarity?: CardRarity; maxCost?: number; chance?: number }
+  | { type: 'SKELETON_ARMY_FROM_GRAVE'; cardId: string; attack: number; health: number }
   | { type: 'FILL_BOARD_FROM_GRAVE_COST'; cardId: string; count: number; attack: number; health: number }
   | { type: 'ARMOR_PER_NAMED_DEATH'; nameIncludes: string }
   | { type: 'NIGHT_SKELETON_WAVE'; cardId: string; count: number }

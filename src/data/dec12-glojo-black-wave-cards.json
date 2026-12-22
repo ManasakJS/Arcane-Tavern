@@ -2271,10 +2271,10 @@
     "id": "dec12-black-036",
     "name": "กองทัพโครงกระดูก",
     "nameEn": "Skeleton Army",
-    "cost": 10,
+    "cost": 12,
     "manaCost": {
       "colored": {
-        "BLACK": 10
+        "BLACK": 12
       },
       "generic": 0
     },
@@ -2283,15 +2283,14 @@
       "BLACK"
     ],
     "rarity": "LEGENDARY",
-    "type": "INSTANT",
-    "description": "นำการ์ดที่ไม่ใช่โครงกระดูกสุสาน 10 ใบออกจากสุสานเรา เรียกโครงกระดูกสุสานจนเต็มสนามแล้วมอบ +3/+3 ให้โครงกระดูกที่เพิ่งเรียก",
+    "type": "SORCERY",
+    "description": "เรียกโครงกระดูกสุสานจากสุสานเราเท่าที่ช่องว่าง จากนั้นครีเชอร์ฝ่ายเราที่มีคำว่าโครงกระดูกในชื่อได้รับ +4/+4 ถาวร",
     "effects": [
       {
-        "type": "FILL_BOARD_FROM_GRAVE_COST",
+        "type": "SKELETON_ARMY_FROM_GRAVE",
         "cardId": "dec12-black-002",
-        "count": 10,
-        "attack": 3,
-        "health": 3
+        "attack": 4,
+        "health": 4
       }
     ],
     "keywords": [],

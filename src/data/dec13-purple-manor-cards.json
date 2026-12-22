@@ -1055,8 +1055,8 @@
     ],
     "rarity": "COMMON",
     "type": "CREATURE",
-    "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 20: ได้รับ +4/+4\nกลางคืน: Flying",
-    "descriptionEn": "While your hero has 20 HP or less, this creature gets +4/+4\nNight: Flying",
+    "description": "เมื่อ HP ฮีโร่ฝ่ายเราต่ำกว่า 15: ได้รับ +2/+2\nกลางวัน: ทำลายการ์ดนี้\nกลางคืน: Flying / Blood Drain",
+    "descriptionEn": "While your hero has less than 15 HP, this creature gets +2/+2.\nDay: Destroy this creature.\nNight: Flying / Blood Drain.",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
@@ -1068,19 +1068,21 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 2,
-    "health": 2,
+    "health": 1,
     "lowHpBonus": {
-      "threshold": 20,
-      "attackBonus": 4,
-      "healthBonus": 4,
+      "threshold": 14,
+      "attackBonus": 2,
+      "healthBonus": 2,
       "grantKeywords": [],
-      "description": "เมื่อ HP ฮีโร่ฝ่ายเราไม่เกิน 20"
+      "description": "เมื่อ HP ฮีโร่ฝ่ายเราต่ำกว่า 15"
     },
+    "diesInDaylight": true,
+    "bloodDrainAtNight": true,
     "nightBonus": {
       "grantKeywords": [
         "FLYING"
       ],
-      "description": "กลางคืน: Flying"
+      "description": "กลางคืน: Flying / Blood Drain"
     }
   },
   {
