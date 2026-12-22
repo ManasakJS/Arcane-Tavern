@@ -52,7 +52,7 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
       const hp = slotIndex === 1 ? 4 : 2;
       board[slotIndex] = {
         instanceId: `${seat}-fixture-${slotIndex}`,
-        cardId: card.creatureTargetFilter?.requiredCardId ?? (card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : card.id==='ccr-green-124' ? 'glo-grn-007' : card.creatureTargetFilter?.requiredNameIncludes==='เต้าหู้' ? 'dec11-white-057' : card.creatureTargetFilter?.requiredNameIncludes==='คฤหาสน์แวมไพร์' ? 'dec12-black-044' : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin'),
+        cardId: card.creatureTargetFilter?.requiredCardId ?? (card.creatureTargetFilter?.hasActivatedAbility ? activated.id : card.creatureTargetFilter?.exactPrintedCost===2 ? twoCost.id : card.creatureTargetFilter?.requiredManaColor==='WHITE' ? 'dec11-white-002' : card.id==='ccr-green-124' ? 'glo-grn-007' : card.creatureTargetFilter?.requiredNameIncludes==='เต้าหู้' ? 'dec11-white-057' : card.creatureTargetFilter?.requiredNameIncludes==='คฤหาสน์แวมไพร์' ? 'dec12-black-044' : card.id.startsWith('gbr-v2-red-') ? (seat==='player'?'gbr-v2-red-013':'gbr-v2-blue-017') : slotIndex === 1 ? 'glo-gry-005' : 'ember_goblin'),
         ownerId: seat, slotIndex, attack: 6, health: hp, maxHealth: 8, baseAttack: 6, baseHealth: 8,
         armor: armored ? 2 : 0, keywords: card.multiCreatureTargets?.coordinatedClash ? ['FLYING'] : ['FLYING','REACH','WALL','HASTE','FIRST_STRIKE','LIFELINK'], tempAttackBonus: 0, tempHealthBonus: 0,
         tempKeywords: [], statuses: {...createEmptyStatuses(), burn: 1, bleeding: 1, wet: card.creatureTargetFilter?.minStatusStacks?.status==='wet' ? card.creatureTargetFilter.minStatusStacks.amount : 1, freeze: card.multiCreatureTargets?.coordinatedClash ? 0 : 1, poison: 1, sleep: card.multiCreatureTargets?.coordinatedClash ? 0 : 1},
@@ -121,6 +121,15 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if(exile?.type==='EXILE_HASTE_FROM_GRAVEYARD')state.players.player.graveyard=
     Array.from({length:exile.count},(_,i)=>({instanceId:'haste-'+i,cardId:haste.id}));
   if(card.id==='w7-white-037'&&state.players.player.board[0])state.players.player.board[0].cardId='w7-white-033';
+  const redRow=card.id.startsWith('gbr-v2-red-')?Number(card.id.slice(-3)):0;
+  const redPlayer=state.players.player;
+  const redGrave=(cardId:string,count:number)=>Array.from({length:count},(_,i)=>({instanceId:'red-grave-'+i,cardId}));
+  if(redRow===66)redPlayer.hand.push({instanceId:'red-discard-1',cardId:'gbr-v2-red-013'},{instanceId:'red-discard-2',cardId:'gbr-v2-red-015'});
+  if(redRow===73)redPlayer.graveyard=redGrave('gbr-v2-red-013',4);
+  if(redRow===75)redPlayer.graveyard=redGrave('gbr-v2-red-020',4);
+  if(redRow===77)redPlayer.hero.armor=8;
+  if(redRow===111)redPlayer.graveyard=redGrave('gbr-v2-red-051',7);
+  if([104,109,110].includes(redRow))redPlayer.field={cardId:'gbr-v2-red-085',instanceId:'red-fixture-field',ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false};
   prepareManorV2Practice(state,card);
   return state;
 }
