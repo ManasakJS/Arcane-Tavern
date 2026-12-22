@@ -1,3 +1,4 @@
+import {blueReserve, GBR_TOWER} from './gbrBlue';
 import {BLOOD_CONTRACT} from './manorBloodContract';
 import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit,manorChoiceCandidates} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
@@ -201,11 +202,13 @@ export function getAdjacentMoveSlots(state: GameState, target: TargetRef, cardDe
   const from = board.findIndex(minion => minion?.instanceId === target.instanceId);
   if (from < 0) return [];
   const anywhere = cardDef?.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT' && e.anyEmptySlot);
-  const destinations = anywhere ? Array.from({ length: MAX_CREATURE_SLOTS }, (_, i) => i) : [from - 1, from + 1];
+  const edges = cardDef?.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT'&&e.edgeOnly);
+  const destinations = edges ? Array.from({length:MAX_CREATURE_SLOTS},(_,i)=>i) : anywhere ? Array.from({ length: MAX_CREATURE_SLOTS }, (_, i) => i) : [from - 1, from + 1];
   const eligibleForSwap=cardDef?.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT'&&e.frostSwap) &&
     board.filter(c=>c && c.statuses.wet>=2).length>=2;
-  return destinations.filter(i => isBoardSlotAvailable(state.players[owner], i) ||
+  const valid=destinations.filter(i => isBoardSlotAvailable(state.players[owner], i) ||
     (eligibleForSwap && i!==from && isBoardSlotOpen(state.players[owner], i) && (board[i]?.statuses.wet??0)>=2));
+  return edges&&valid.length>1?[valid[0]!,valid[valid.length-1]!]:valid;
 }
 
 function checkCreatureTargetFilter(
@@ -812,7 +815,8 @@ export function canPlayCard(
 
   const minX = getMinimumX(cardDef.manaCost);
   // Omitting X is a UI/priority preflight. A submitted cast must satisfy the printed minimum.
-  const playableMana=midasPlayableMana(player,instanceId);
+  const playableMana={...midasPlayableMana(player,instanceId)};
+  playableMana.BLUE+=blueReserve(state,playerId,cardDef);
   const chosenX = cardDef.xMustUseAllOf ? Math.min(40,playableMana[cardDef.xMustUseAllOf]) : xValue ?? minX;
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
@@ -1028,6 +1032,9 @@ export function canActivateAbility(
   if (cardDef.id==='dec12-black-033' && (player.doomActivations??0)>=2) {
     return {valid:false,reason:'DOOM ใช้ครบ 2 ครั้งต่อผู้เล่นในเกมนี้แล้ว',requiresTarget};
   }
+  if(cardDef.id==='aqua_shifter'&&minionSource?.frostAbilityTurn===state.turnNumber&&(minionSource.frostAbilityUses??0)>=2)return {valid:false,reason:'Used twice this turn',requiresTarget};
+  if(cardDef.id==='dec11-blue-035'&&state.timeOfDay!=='NIGHT'&&(minionSource?.gbrBlueBank??0)<12)return {valid:false,reason:'Requires 12 stored Blue mana',requiresTarget};
+  if(cardDef.id===GBR_TOWER&&(player.manaPool.BLUE<1||(fieldSource?.gbrBlueReserve??0)>=10 || !Number.isInteger(xValue)||xValue<0||xValue>(10-(fieldSource?.gbrBlueReserve??0))))return {valid:false,reason:'Tower reserve is full or X too high',requiresTarget};
   if (ability.usesPerInstance !== undefined && (source.activatedUseCount ?? 0) >= ability.usesPerInstance) {
     return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
   }
@@ -1114,7 +1121,7 @@ export function canActivateAbility(
       (option.mode === 'MAX_MANA' ? player.maxManaPool : midasPlayableMana(player))[option.color] >= option.amount);
     if (!legal) return {valid:false,reason:'Not enough mana for this activation',requiresTarget};
   }
-  const effectiveX = getEffectiveXCost(state, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
+  const effectiveX = cardDef.id===GBR_TOWER?xValue:getEffectiveXCost(state, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
   if (!canAffordManaCost(midasPlayableMana(player), getFrostAbilityCost(ability,source) || (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }

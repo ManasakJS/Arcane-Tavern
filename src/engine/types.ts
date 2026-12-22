@@ -331,6 +331,7 @@ export type CardEffect =
   | { type: 'RANDOM_ENEMY_CHARACTER_DAMAGE'; count: number; amount: number }
   | { type: 'BURN_OWN_GRAVEYARD' }
   | { type: 'SCHEDULE_METEOR'; turns: number; amount: number }
+  | { type: 'GBR_BLUE'; mode: import('./gbrBlue').GbrBlueMode }
   | { type: 'RANDOM_ENEMY_CREATURE_STATUS'; status: StatusKind; amount: number }
   | { type: 'GRANT_FRONT_DAMAGE_FINAL'; amount: number }
   | { type: 'HEAL_HERO'; amount: number }
@@ -497,7 +498,7 @@ export type CardEffect =
   | { type: 'BOUNCE_MINION'; ownerDraws?: number; permanentColoredDiscount?: number }
   | { type: 'PUT_CREATURE_UNDER_DECK' }
   | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
-  | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; anyEmptySlot?: true; frostSwap?: true }
+  | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; edgeOnly?: true; anyEmptySlot?: true; frostSwap?: true }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
   | { type: 'REMOVE_CREATURE_ARMOR'; amount: number }
@@ -852,6 +853,7 @@ export interface CardInstance {
   graveyardOriginalOwnerId?: PlayerId;
   fixedManaPip?: ManaColor | 'GENERIC';
   storedBlueMana?: true;
+  gbrXinglingMask?:number;
   temporaryBlueManaDiscount?: number;
   activatedUseCount?: number;
   instanceId: string;
@@ -1034,6 +1036,8 @@ export interface MinionInstance {
   tapped: boolean;
   summoningSickness: boolean;
   activatedUsedThisTurn: boolean;
+  gbrBlueBank?: number;
+  gbrXinglingMask?: number;
   frostAbilityTurn?: number;
   frostAbilityUses?: number;
   frostDualEdgeTurn?: number;
@@ -1050,6 +1054,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  gbrBlueReserve?:number;
   heroicPoints?: number;
   canopyInfection?: number;
   harvestGreenDeathRemainder?: number;
@@ -1184,6 +1189,7 @@ export interface PlayerState {
   purpleBloodRain?: { sourceInstanceId: string; damageStartsRemaining: number }[];
   predatorNaturalTurn?: number;
   waterRations?: {turns:number;heal:number}[];
+  gbrCargoReturned?:true;
   scheduledBlueEffects?: { turns: number; sourceInstanceId: string; cardId: string; effects: CardEffect[]; dueTurn?: number; ownerOnly?: boolean }[];
   pendingCreatureEchoes?: string[];
   allyDeathSummonUsage?: Record<string,{turnNumber:number;count:number}>;

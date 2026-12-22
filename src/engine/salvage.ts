@@ -25,6 +25,7 @@ export function chestOptions(s:GameState,side:PlayerId,id:string){
  return slots.flatMap(slot=>targets.map(amount=>({amount,slot})));
 }
 export function hasCargoShip(s:GameState,side:PlayerId){
+ if(s.players[side].gbrCargoReturned)return false;
  return getBoardMinions(s.players[side]).some(m=>m.cardId===ids.ship&&!m.diveState&&getEffectiveCreatureStats(s,m).health>0);
 }
 export function salvageCandidates(s:GameState,side:PlayerId,chest:SalvageChest){
@@ -58,7 +59,8 @@ function temp(s:GameState,side:PlayerId,id:string,amount:number,events:GameEvent
 }
 export function settleSalvageNow(s:GameState,side:PlayerId,id:string,source:string,events:GameEvent[]){
  if(id===ids.manorLake)resolveEffects(s,side,getCardDef(id),source,undefined,events,0,[{type:'SCHEDULE_TURN_EFFECTS',turns:1,onceOn:'NEXT_OWNER_TURN',effects:[{type:'GAIN_COLOR_MANA',amount:2,color:'BLACK',temporaryUntilTurnEnd:true}]}]);
- if(id===ids.wreck||id===ids.chart)gainCards(s,side,1,c=>monoBlue(c)&&c.rarity==='COMMON');
+ if(id===ids.wreck)drawCards(s,side,1,events,'BOTTOM');
+ if(id===ids.chart)gainCards(s,side,1,c=>monoBlue(c)&&c.rarity==='COMMON');
  if(id===ids.crate)gainResource(s,side,'BLUE',3,id,events);
  if(id===ids.orb)resolveEffects(s,side,getCardDef(id),source,undefined,events,0,[{type:'SCHEDULE_TURN_EFFECTS',turns:1,onceOn:'NEXT_OWNER_TURN',effects:[{type:'GAIN_COLOR_MANA',amount:3,color:'BLUE',temporaryUntilTurnEnd:true}]}]);
  if(id===ids.bottle)drawCards(s,side,1,events);
@@ -67,13 +69,14 @@ export function settleSalvageNow(s:GameState,side:PlayerId,id:string,source:stri
 export function castSalvage(s:GameState,side:PlayerId,instanceId:string,slot:number,amount:number,events:GameEvent[]){
  const p=s.players[side],card=p.hand.find(c=>c.instanceId===instanceId),def=card&&findCardDef(card.cardId);
  if(!card||!def?.salvageSpell||!main(s,side))throw new Error('Not a Salvage card in your Main Phase');
- const returning=amount===0&&slot===-1&&card.cardId===ids.cargo&&hasCargoShip(s,side);
+ const returning=amount===0&&slot===-1&&card.cardId===ids.cargo&&hasCargoShip(s,side)&&!p.gbrCargoReturned;
  if(!returning&&(!canPlayCard(s,side,instanceId).valid||!chestOptions(s,side,card.cardId).some(c=>c.amount===amount&&c.slot===slot)))throw new Error('Choose an available Salvage slot and mode');
  if(!returning)spendPlayerMana(s,side,withInstanceManaCost(def,card,s,side).manaCost,0,events,instanceId);
  p.hand=p.hand.filter(c=>c.instanceId!==instanceId);
  p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
  s.stats.cardsPlayed[side]+=1;
  if(returning){
+  p.gbrCargoReturned=true;
   events.push({id:allocEventId(s),type:'SPELL_CAST',playerId:side,instanceId,cardId:def.id});
   for(const c of MANA_COLOR_ORDER)gainResource(s,side,c,2,def.id,events);
   addCardToGraveyard(s,side,card,events,def.collectible);
@@ -95,7 +98,7 @@ function reduceChest(s:GameState,id:string,side:PlayerId,amount:number,events:Ga
  addCardToGraveyard(s,c.ownerId,source,events,true);
  const k=source.cardId;
  if(k===ids.manorLake)resolveEffects(s,side,getCardDef(k),source.instanceId,undefined,events,0,[{type:'MODIFY_COLOR_MAX_MANA',color:'BLACK',amount:2},{type:'ADD_GENERATED_CARD_TO_HAND',cardId:'manor-v2-068',count:1}]);
- if(k===ids.wreck)randomColor(s,side,1,4,k,events,true);
+ if(k===ids.wreck)gainResource(s,side,'BLUE',4,k,events);
  if(k===ids.crate)randomColor(s,side,1,6,k,events);
  if(k===ids.orb)temp(s,side,k,8,events);
  if(k===ids.bottle){
@@ -131,7 +134,7 @@ export function surfaceDive(s:GameState,m:MinionInstance,events:GameEvent[],forc
  delete m.leviathanDiveUsed;
  if(forced||d.level==='ABYSSAL'){
   if(!m.tapped){m.tapped=true;events.push({id:allocEventId(s),type:'CREATURE_TAPPED',ownerId:m.ownerId,instanceId:m.instanceId,tapped:true});}
-  if(d.level==='ABYSSAL')m.skipUntapOwnerTurns=Math.max(m.skipUntapOwnerTurns??0,1);
+  if(d.level==='ABYSSAL')m.skipUntapOwnerTurns=Math.max(m.skipUntapOwnerTurns??0,s.activePlayer===m.ownerId?1:2);
  }
  const treasure=floorIndex(s,m.ownerId,15);
  if(treasure>=0)drawCards(s,m.ownerId,1,events,treasure);

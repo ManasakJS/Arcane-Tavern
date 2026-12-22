@@ -252,6 +252,7 @@ export function getEffectiveCreatureStats(
   if (minion.grantedFrontDamageFinal) keywordSet.add('FINAL_TRIGGER');
   if (minion.poisonGrantOwnerTurns) keywordSet.add('INFLICT_POISON');
 
+  if(minion.cardId==='gbr-v2-blue-154'&&owner.board.some(m=>m?.cardId==='gbr-v2-blue-151'&&m.health>0))keywordSet.delete('WALL');
   let removeTimedFlying = false;
   for (const modifier of minion.timedKeywords ?? []) {
     if (modifier.throughTurn < state.turnNumber) continue;

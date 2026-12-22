@@ -1,3 +1,5 @@
+import {GBR_XINGLING,availableXinglingModes,resolveXingling} from './gbrBlue';
+import {findMinionOnBoard} from './effects';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {HEROIC_MONUMENT,MONUMENT_OPTIONS,allowedMonumentOptions,monumentDiscountCards,isMonoYellow,weightedYellow} from './batchTwenty';
 import {nextInt} from './rng';
@@ -25,6 +27,8 @@ export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TRE
 const modes:Record<string,readonly Option[]>={
   'dec12-black-047':[{id:'manor-chef-soup',th:'ซุปเลือด: รอ 1 เทิร์นเรา',en:'Blood Soup: one owner turn'},{id:'manor-chef-special',th:'สุ่มอาหารพิเศษ: รอ 2 เทิร์นเรา',en:'Random special dish: two owner turns'}],
   'black-v2-126':[{id:'grave-deal-accept',th:'ตกลง: ให้เลือก 4 ใบและฟื้น HP 8',en:'Accept: give four cards and heal 8 HP'},{id:'grave-deal-refuse',th:'ปฏิเสธ: สุ่มเสียสูงสุด 8 ใบ อีกฝ่ายรับดาเมจ',en:'Refuse: lose up to eight random cards; caster takes damage'}],
+  'dec12-blue-016':[{id:'water-master-draw',th:'รับมีดวารี 4 ใบ',en:'Create four Water Knives'},{id:'water-master-cast',th:'ร่ายมีดวารีสูงสุด 4 ใบ',en:'Cast up to four Water Knives'}],
+  [GBR_XINGLING]:[{id:'gbr-xingling-combo',th:'รับการ์ด Combo',en:'Receive Combo cards'},{id:'gbr-xingling-summon',th:'เรียกดาบวารีเหมันต์ 10 ใบ',en:'Summon ten swords'},{id:'gbr-xingling-discard',th:'ทิ้งมือ รับดาบสองใบต่อใบ',en:'Discard hand, receive two swords per card'},{id:'gbr-xingling-cataclysm',th:'รับมหาวิบัติพายุดาบ',en:'Receive Cataclysm'}],
   'dec13-frost-020':[
     {id:'frost-master-draw',th:'รับมีดเหมันต์ 2 ใบ',en:'Create two Frost Knives'},
     {id:'frost-master-cast',th:'ร่ายมีดเหมันต์สูงสุด 2 ใบ',en:'Cast up to two Frost Knives'},
@@ -35,7 +39,7 @@ const modes:Record<string,readonly Option[]>={
   ],
   'ccr-blue-038':[
     {id:'ocean-sure',th:'แน่นอน: เพิ่ม Max Mana ฟ้า 1',en:'Guaranteed: gain 1 maximum Blue mana'},
-    {id:'ocean-risk',th:'เสี่ยง 5%: Max Mana ฟ้า 1 และ Common 2 ใบ',en:'5% chance: 1 maximum Blue mana and two Commons'},
+    {id:'ocean-risk',th:'เสี่ยง 5%: Max Mana ฟ้า 1 และ Rare ขาว 2 ใบ',en:'5% chance: 1 maximum Blue mana and two Rare White cards'},
   ],
   'dec13-ember-012':[
     {id:'ember-queen-pay',th:'จ่ายเปลวเพลิง 2 หน่วย',en:'Pay 2 Flame'},
@@ -87,7 +91,7 @@ const modes:Record<string,readonly Option[]>={
 };
 export function grayModeOptions(id?:string):readonly Option[]{return id===HEROIC_MONUMENT ? MONUMENT_OPTIONS : modes[id??'']??[];}
 export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,source:string,events:GameEvent[]){
-  const options=id===HEROIC_MONUMENT?allowedMonumentOptions(draft,caster):grayModeOptions(id);
+  const options=id===HEROIC_MONUMENT?allowedMonumentOptions(draft,caster):id===GBR_XINGLING?availableXinglingModes(findMinionOnBoard(draft,source)?.minion,grayModeOptions(id)):grayModeOptions(id);
   if(!options.length || draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) return;
   const other=id===GRAY_TREATY||id==='black-v2-126';
   draft.pendingBoardKeepChoice={
@@ -128,6 +132,12 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
         owner.hand.push({instanceId:allocInstanceId(draft),cardId:pool[roll.value]!.id});
       }
     }
+    return;
+  }
+  if(id===GBR_XINGLING){resolveXingling(draft,caster,mode,source??'',events);return;}
+  if(id==='dec12-blue-016'){
+    if(mode==='water-master-draw')for(let i=0;i<4;i++)draft.players[caster].hand.push({cardId:'dec11-blue-046',instanceId:allocInstanceId(draft),createdToken:true});
+    else castMasterKnives(draft,caster,events,'dec11-blue-046',4);
     return;
   }
   if(id==='dec13-frost-020'){
@@ -200,7 +210,7 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
 }
 export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId,chooser:PlayerId):string|undefined{
   if(id===HEROIC_MONUMENT)return allowedMonumentOptions(state,caster).slice(-1)[0]?.id;
-  const options=grayModeOptions(id);
+  const options=grayModeOptions(id).filter(o=>id!==GBR_XINGLING||state.pendingBoardKeepChoice?.eligibleInstanceIds?.includes(o.id));
   if(id==='ccr-blue-038')return state.players[caster].maxManaPool.BLUE>=MAX_MANA_PER_COLOR?'ocean-risk':'ocean-sure';
   const c=state.players[caster], p=state.players[chooser];
   const pTime=state.clock.remainingMs[chooser], cTime=state.clock.remainingMs[caster];
