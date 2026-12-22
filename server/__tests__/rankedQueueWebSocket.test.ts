@@ -9,7 +9,7 @@ import decks from '@/data/decks.json';
 it('cancels and re-enters the live WebSocket queue, then pairs two legal current decks without a room code', async () => {
   const origin = 'https://surasitpinyo.github.io';
   const app = createAppServer({
-    rankedOnly: true, rankedOrigin: origin,
+    rankedOnly: true,
     authVerifier: { verifyIdToken: async token => ['test-a', 'test-b'].includes(token) ? { uid: token } : null },
     roomManagerConfig: { playerRepo: new InMemoryPlayerRepository(), seedFn: () => 7 },
   });
@@ -18,8 +18,8 @@ it('cancels and re-enters the live WebSocket queue, then pairs two legal current
     await new Promise<void>(resolve => app.server.listen(0, '127.0.0.1', resolve));
     const address = app.server.address();
     if (!address || typeof address === 'string') throw new Error('No test server port');
-    const connect = async (id: string) => {
-      const socket = new WebSocket('ws://127.0.0.1:' + address.port + '/ws', { origin });
+    const connect = async (id: string, clientOrigin: string) => {
+      const socket = new WebSocket('ws://127.0.0.1:' + address.port + '/ws', { origin: clientOrigin });
       sockets.push(socket);
       const messages: ServerMessage[] = [];
       socket.on('message', raw => { messages.push(JSON.parse(raw.toString()) as ServerMessage); });
@@ -31,7 +31,18 @@ it('cancels and re-enters the live WebSocket queue, then pairs two legal current
       send({ type: 'HELLO', displayName: id, idToken: id });
       return { send, messages };
     };
-    const a = await connect('test-a'), b = await connect('test-b');
+    const newOrigin = 'https://manasakjs.github.io';
+    const health = 'http://127.0.0.1:' + address.port + '/api/health';
+    for (const allowed of [origin, newOrigin]) {
+      expect((await fetch(health, { headers: { Origin: allowed } })).headers.get('Access-Control-Allow-Origin')).toBe(allowed);
+    }
+    expect((await fetch(health, { headers: { Origin: 'https://unrelated.example' } })).headers.get('Access-Control-Allow-Origin')).toBeNull();
+    const denied = new WebSocket('ws://127.0.0.1:' + address.port + '/ws', { origin: 'https://unrelated.example' });
+    await new Promise<void>((resolve, reject) => {
+      denied.once('error', () => resolve());
+      denied.once('open', () => { denied.terminate(); reject(new Error('Unapproved origin admitted')); });
+    });
+    const a = await connect('test-a', origin), b = await connect('test-b', newOrigin);
     const currentCards = decks.find(deck => deck.id === 'black_deck')!.cardIds;
     expect(currentCards).toContain('ccr-black-042');
     const enter = (player: typeof a) => player.send({ type: 'QUEUE_JOIN', displayName: 'Tester', deck: { deckId: "custom-ranked-current", cardIds: currentCards } });
