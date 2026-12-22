@@ -311,6 +311,11 @@ export function getTargetRejectionReason(
   if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายศัตรูเท่านั้น';
   }
+  if(cardDef?.id==='w7-white-037'&&!['w7-white-033','w7-white-035','w7-white-038','w7-white-040'].includes(minion.cardId))return 'Choose a creature with Chime';
+  if(cardDef?.id==='w7-white-029'&&(minion.w7Sin??0)<2)return 'Requires at least two Sin';
+  if ((cardDef?.id==='w7-white-016' ||cardDef?.id==='w7-white-019') && minion.w7Oath) return 'ครีเชอร์กำลังรักษาคำปฏิญาณอยู่';
+  if (cardDef?.id === 'w7-white-001' && state.players[playerId].hero.hp < state.players[playerId].hero.maxHp)
+    return 'ฟื้นฟูฮีโร่ก่อนเมื่อพลังชีวิตยังไม่เต็ม';
   if ((req === 'FRIENDLY_MINION' || req === 'FRIENDLY') && minion.ownerId !== playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายตัวเองเท่านั้น';
   }
@@ -417,7 +422,7 @@ export function getValidTargetsForCard(
     cardDef.targetRequirement,
   );
   return baseTargets.filter(
-    (t) => getTargetRejectionReason(state, playerId, cardDef, t) === null,
+    (t) => (cardDef.id!=="w7-white-037"||(t.kind==="MINION"&&["w7-white-033","w7-white-035","w7-white-038","w7-white-040"].includes(findMinionByInstanceId(state,t.instanceId)?.cardId??""))) && getTargetRejectionReason(state, playerId, cardDef, t) === null && (cardDef.id!=="w7-white-029"||(t.kind==="MINION"&&(findMinionByInstanceId(state,t.instanceId)?.w7Sin??0)>=2)),
   );
 }
 
@@ -451,6 +456,7 @@ export function isValidMultiCreatureSelection(
   if (!rule || !Array.isArray(selection) || selection.length < rule.min ||
       selection.length > Math.min(MAX_CREATURE_SLOTS, rule.max)) return false;
   const legal = getValidTargetsForCard(state, playerId, instanceId);
+  if(handCard.cardId==='w7-white-029'&&(state.players[playerId].w7?.faith??0)<selection.length*2)return false;
   if(handCard.cardId===EMBER_EMPEROR&&selection.length!==Math.min(2,legal.length))return false;
   const distinct = new Set<string>();
   for (const candidate of selection) {
@@ -841,13 +847,15 @@ export function canPlayCard(
 /**
  * Validates whether a creature or Field card on the board can activate its ActivatedAbility.
  */
-export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility):TargetRef[] {
+export function getValidAbilityTargets(state:GameState, playerId:PlayerId, ability:ActivatedAbility, sourceInstanceId?:string):TargetRef[] {
   const sacrificesNonHydra=ability.effects.some(effect=>effect.type==='HYDRA_QUEEN_SACRIFICE');
   const boneDigester=ability.effects.some(e=>e.type==='BONE_DIGESTION');
   const tofu=ability.effects.some(e=>e.type==='WHITE_EDEN'&&e.action==='GRANT_HASTE');
   const forge=ability.effects.some(e=>e.type==='RED_EMBER'&&e.action==='SUNFORGE_TAP');
   const police=ability.effects.some(effect=>effect.type==='GRAY_TEMPO'&&effect.action==='GROUND');
   return getValidTargetsForRequirement(state,playerId,ability.targetRequirement).filter(target =>
+    (ability.id!=='w7-azrael-judgment'||target.kind==='MINION'&&(findMinionByInstanceId(state,target.instanceId)?.w7Sin??0)>0)&&
+    (!ability.excludesSource || target.kind !== 'MINION' || target.instanceId !== sourceInstanceId) &&
     (!sacrificesNonHydra || (target.kind==='MINION' && (() => {
       const victim=findMinionByInstanceId(state,target.instanceId);
       const def=victim&&findCardDef(victim.cardId);
@@ -943,7 +951,7 @@ export function canActivateAbility(
   if (cardDef.id === MIDAS_SUPPORT_IDS.village && midasVillageCandidates(state, playerId).length < 2) {
     return {valid:false,reason:'ต้องมีครีเชอร์ค่าร่าย 0 บนสนามฝ่ายเรา 2 ตัว',requiresTarget:false};
   }
-  const validTargets = getValidAbilityTargets(state,playerId,ability);
+  const validTargets = getValidAbilityTargets(state,playerId,ability,instanceId);
   const requiresTarget = ability.targetRequirement !== 'NONE';
 
   const mask=minionSource?.whiteAureliaMask??0;

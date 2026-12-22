@@ -1,3 +1,4 @@
+import { gainNaturalW7Faith,declareW7Attack } from './effects';
 import {FLYING_FISH} from './batchSeventeen';
 import {surfaceDive} from './salvage';
 import {freezeFromStingray} from './salvage';
@@ -444,6 +445,10 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
     const blockingFish=new Set(Object.values(draft.combat?.blockers??{}).flat());
     for(const f of getBoardMinions(draft.players[draft.combat?.defendingPlayer??getOpponentId(activePlayer)]))
       if(f.cardId===FLYING_FISH&&f.diveState?.level==='ABYSSAL'&&blockingFish.has(f.instanceId))surfaceDive(draft,f,events,true);
+    for (const m of getBoardMinions(draft.players[draft.combat?.defendingPlayer??getOpponentId(activePlayer)])) {
+      if (m.cardId==='w7-white-003' && blockingFish.has(m.instanceId) && m.health>0)
+        healTarget(draft,m.ownerId,m.cardId,{kind:'MINION',instanceId:m.instanceId},1,events);
+    }
     for (const player of Object.values(draft.players)) {
       for (const minion of [...getBoardMinions(player), ...player.phasedOut.map((entry) => entry.minion)]) {
         if (minion.timedArmor?.some(layer => layer.expiresAfterCombat)) {
@@ -463,6 +468,10 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
         minion.health = Math.min(minion.health, minion.maxHealth);
         delete minion.combatHealthBonus;
       }
+    }
+    const defender = draft.players[draft.combat?.defendingPlayer ?? getOpponentId(activePlayer)];
+    if (defender.w7 && defender.board.some(m => m && m.health > 0 && blockingFish.has(m.instanceId))) {
+      gainNaturalW7Faith(draft,defender.id,'BLOCK_SURVIVED',true,events);
     }
     draft.combat = null;
     draft.turnStep = 'MAIN_2';
@@ -630,6 +639,10 @@ export function handleConfirmAttackers(
   for(const m of getBoardMinions(draft.players[action.playerId]))if(m.cardId==='dec13-ember-005'){
     m.emberWolfAttack=attackerIds.includes(m.instanceId)&&foe.hero.statuses.burn>0;
   }
+  const w7Owner = draft.players[action.playerId];
+  if (w7Owner.w7 && attackerIds.length > 0)
+    w7Owner.w7 = { ...w7Owner.w7, attackedTurn: draft.turnNumber };
+  declareW7Attack(draft,action.playerId,attackerIds,events);
   events.push({
     id: allocEventId(draft),
     type: 'ATTACKERS_CONFIRMED',
@@ -905,6 +918,16 @@ export function handleConfirmBlockers(
   for (const blkId of assignedBlockerIds) {
     const found = findMinionOnBoard(draft, blkId);
     if (found) {
+      if(found.minion.cardId==='w7-white-023'&&Object.entries(draft.combat?.blockers??{}).some(([attacker,blockers])=>blockers.includes(blkId)&&(findMinionOnBoard(draft,attacker)?.minion.w7Sin??0)>0)){
+        const before=found.minion.maxHealth;buffCreature(draft,found.minion,0,2,false,undefined,events);
+        found.minion.combatHealthBonus=(found.minion.combatHealthBonus??0)+(found.minion.maxHealth-before);
+      }
+      if (found.minion.cardId === 'w7-white-003'  && (draft.players[defendingPlayer].w7?.faith ?? 0) >= 4) {
+        const priorMax = found.minion.maxHealth;
+        buffCreature(draft,found.minion,0,1,false,undefined,events);
+        const gained = found.minion.maxHealth - priorMax;
+        if (gained) found.minion.combatHealthBonus = (found.minion.combatHealthBonus??0)+gained;
+      }
       for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
         const buff=findCardDef(neighbor.cardId)?.adjacentBlockBuff;
         if (!buff || Math.abs(neighbor.slotIndex-found.minion.slotIndex)!==1) continue;

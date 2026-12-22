@@ -1,4 +1,4 @@
-import {getAllCards,getCardDef,getCollectibleCards} from './cardRegistry';
+import {getAllCards,getCardDef,getRandomCollectibleCards} from './cardRegistry';
 import {addCardToGraveyard,allocEventId,allocInstanceId,buffCreature,chooseFreeBoardSlot,drawCards,emitClockUpdated,emitManaUpdated,exileCreature,findMinionOnBoard,gainResource,phaseCreature,placeMinionInSlot,putPhasedCreatureBack,removeCreatureFromCombatTracking} from './effects';
 import {getEndTurnHandLimit} from './endTurnHandLimit';
 import type {GameEvent} from './events';
@@ -84,7 +84,7 @@ function stableForecast(s:GameState,owner:PlayerId,guess:TimeMode,turns:number){
     s.players[owner].hand.push(fresh(s,chance(s,80)?timeId(3):'dec12-gray-010'));
     return;
   }
-  const collection=getCollectibleCards().filter(c=>c.type==='CREATURE'&&c.colors.includes('GRAY')&&c.rarity!=='LEGENDARY');
+  const collection=getRandomCollectibleCards().filter(c=>c.type==='CREATURE'&&c.colors.includes('GRAY')&&c.rarity!=='LEGENDARY');
   const tiers=(['COMMON','RARE','EPIC'] as const).filter(tier=>collection.some(c=>c.rarity===tier));
   const rarity=sample(s,tiers),d=sample(s,collection.filter(c=>c.rarity===rarity));
   if(d)s.players[owner].hand.push({...fresh(s,d.id),coloredManaDiscount:{GRAY:turns}});
@@ -197,7 +197,7 @@ export function timeTurnStart(s:GameState,side:PlayerId,e:GameEvent[]){
         break;
       }
       case 'PAWN_REWARD':{
-        const pool=getCollectibleCards().filter(c=>c.rarity==='EPIC'&&!c.graveyardOnly);
+        const pool=getRandomCollectibleCards().filter(c=>c.rarity==='EPIC'&&!c.graveyardOnly);
         for(let i=0;i<2;i++){
           const d=sample(s,pool);if(d){
             const coloredManaDiscount:CardInstance['coloredManaDiscount']=Object.fromEntries(d.colors.filter(color=>(d.manaCost.colored[color]??0)>0).map(c=>[c,1+roll(s,5)]));

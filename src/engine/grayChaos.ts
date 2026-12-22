@@ -1,4 +1,4 @@
-import { getCollectibleCards, findCardDef } from './cardRegistry';
+import { getRandomCollectibleCards, findCardDef } from './cardRegistry';
 import {
   allocEventId, allocInstanceId, chooseFreeBoardSlot, exileCreature,
   phaseCreature, putPhasedCreatureBack,
@@ -27,7 +27,7 @@ export function advanceGrayPugs(draft:GameState,ownerId:PlayerId,events:GameEven
   const reward=()=>{
     // This is a separate roll, even when movement succeeds or has no legal slot.
     if (roll(draft)>=(getBoardMinions(player).some(m=>m.cardId==='dec13-time-004')?0.25:0.05)) return;
-    const pool=getCollectibleCards().filter(def=>def.rarity==='EPIC'&&!def.graveyardOnly);
+    const pool=getRandomCollectibleCards().filter(def=>def.rarity==='EPIC'&&!def.graveyardOnly);
     if (!pool.length) return;
     const def=pool[Math.floor(roll(draft)*pool.length)];
     // Nothing was drawn from the deck. Online only the authoritative owner's

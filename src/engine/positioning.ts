@@ -133,6 +133,8 @@ export function getEffectiveCreatureStats(
   let healthBonus = -3*getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).length;
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
+  if (minion.cardId==='w7-white-013' && owner.board.some(m=>m?.w7Oath&&!m.diveState)) healthBonus++;
+  if(minion.w7Oath)healthBonus+=owner.board.filter(m=>m?.cardId==='w7-white-020'&&m.instanceId!==minion.instanceId&&!m.diveState).length;
   if (minion.counterstrokeAttack !== undefined && state.combat) keywordSet.add('FIRST_STRIKE');
 
   if(minion.cardId==='dec13-time-021'){

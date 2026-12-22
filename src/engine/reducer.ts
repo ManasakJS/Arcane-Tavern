@@ -1,3 +1,5 @@
+import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
+import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
 import {isBatchTwentyTwoHand,resolveBatchTwentyTwoChoice} from './batchTwentyTwo';
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
 import {canUseLeviathanMask} from './glojoConfirmed';
@@ -193,6 +195,7 @@ function createInitialPlayerState(
     maxManaPool: createEmptyManaPool(),
     tappedLands: createEmptyManaPool(),
     manaPickedThisTurn: false,
+    ...(deck.some(card => isW7Card(card.cardId)) ? { w7: createW7State() } : {}),
     deck: remainingDeck,
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
@@ -539,7 +542,19 @@ function handlePlayCard(
   const alternateEffects=harvestEffects??infectionEffects;
   const cardDef = alternateEffects ? {...pricedDef, effects:alternateEffects} : pricedDef;
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
-  if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
+  const miracle = action.castMode === 'w7-miracle';
+  const w7Mode=cardDef.w7CastModes?.find(mode=>mode.id===(action.castMode??cardDef.w7CastModes?.[0]?.id));
+  if (cardDef.w7MiracleCost !== undefined) {
+    if (action.castMode !== undefined && action.castMode !== 'w7-basic' && !miracle)
+      throw new Error('Invalid Miracle mode');
+    if (miracle && (!caster.w7 || caster.w7.faith < cardDef.w7MiracleCost))
+      throw new Error('Insufficient Faith');
+  } else if (cardDef.w7OathCast) {
+    if(action.castMode!==undefined&&action.castMode!=='w7-basic'&&action.castMode!=='w7-oath') throw new Error('Invalid Oath choice');
+  } else if(cardDef.w7CastModes) {
+    if(!w7Mode)throw new Error('Invalid Judgment mode');
+    if(w7Mode.minSinBefore>0&&(action.target?.kind!=='MINION'||(findMinionOnBoard(state,action.target.instanceId)?.minion.w7Sin??0)<w7Mode.minSinBefore))throw new Error('Insufficient Sin');
+  } else if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
   }
   const validTargets = getValidTargetsForRequirement(
@@ -559,6 +574,7 @@ function handlePlayCard(
   }
 
   if (cardDef.multiCreatureTargets) {
+    if(cardDef.id==="w7-white-029"&&((caster.w7?.faith??0)<2*(action.targets?.length??0)||(action.targets??[]).some(t=>(findMinionOnBoard(state,t.instanceId)?.minion.w7Sin??0)<2)))throw new Error("Insufficient Sin or Faith");
     if (action.target !== undefined ||
         !isValidMultiCreatureSelection(state, action.playerId, action.instanceId, cardDef.id===EMBER_EMPEROR?action.targets??[]:action.targets)) {
       throw new Error('Invalid creature selection for card "' + cardDef.id + '"');
@@ -574,6 +590,7 @@ function handlePlayCard(
     }
   }
 
+  if(cardDef.id==="w7-white-037"&&(action.target?.kind!=="MINION"||!["w7-white-033","w7-white-035","w7-white-038","w7-white-040"].includes(findMinionOnBoard(state,action.target.instanceId)?.minion.cardId??"")))throw new Error("Choose a creature with Chime");
   const minX = getMinimumX(cardDef.manaCost);
   if (xValue < minX) throw new Error(`Choose an X of at least ${minX}`);
 
@@ -586,9 +603,11 @@ function handlePlayCard(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
   const player = draft.players[action.playerId];
+  if(isW7Card(cardDef.id)&&!player.w7)player.w7=createW7State();
 
   const handIndex = player.hand.findIndex((c) => c.instanceId === action.instanceId);
   const [playedCard] = player.hand.splice(handIndex, 1);
+  if (miracle) { player.w7 = spendW7Faith(player.w7!, cardDef.w7MiracleCost!); triggerW7MiracleSpend(draft,action.playerId,cardDef.w7MiracleCost!,events); }
   if(action.emberGraveIds?.length){
     const fuel=new Set(action.emberGraveIds),burned=player.graveyard.filter(c=>fuel.has(c.instanceId));
     for(const c of burned)recordPermanentExile(draft,action.playerId,c);
@@ -630,7 +649,10 @@ function handlePlayCard(
     const heal = Math.floor(supplementalPaid / effect.units);
     return heal > 0 ? [{type:'HEAL_HERO',amount:heal}] : [];
   });
+  if (miracle) primaryEffects.push(...(cardDef.w7MiracleEffects ?? []));
+  if(w7Mode)primaryEffects.push(...w7Mode.effects);
   const resolvePlayedEffects = (sourceInstanceId: string): Set<string> => {
+
     const timeEffect=cardDef.effects.find(e=>e.type==='GRAY_TIME_WAVE');
     if(timeEffect?.type==='GRAY_TIME_WAVE'){
       timeAct(draft,action.playerId,cardDef,sourceInstanceId,events,timeEffect.action,xValue,action.timeMode,playedCard);
@@ -746,6 +768,12 @@ function handlePlayCard(
       resolveDeaths(draft, events, new Set([tribute.instanceId]));
       const beneficiary = findMinionOnBoard(draft, beneficiaryRef.instanceId)?.minion;
       if (beneficiary) buffCreature(draft, beneficiary, attack, health, false, undefined, events);
+      return destroyed;
+    }
+    if(cardDef.id==='w7-white-017'&&effectiveTargets?.length===2){
+      const [ward,protector]=effectiveTargets;
+      const protectedMinion=findMinionOnBoard(draft,ward.instanceId)?.minion;
+      if(protectedMinion)protectedMinion.w7Burden={protectorId:protector.instanceId,remaining:5};
       return destroyed;
     }
     if (multi?.orderedRoles && effectiveTargets) {
@@ -878,7 +906,7 @@ function handlePlayCard(
     if (playedCard.activatedUseCount !== undefined) minion.activatedUseCount = playedCard.activatedUseCount;
 
     const hasEtbEffects = (cardDef.keywords.includes('ETB') || harvestEffects !== undefined) &&
-      (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined);
+      (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined || (cardDef.w7OathCast!==undefined&&action.castMode==="w7-oath"));
     const canResolveTargetedEtb =
       cardDef.targetRequirement === 'NONE' ||
       (playCheck.requiresTarget && (effectiveTarget !== undefined || effectiveTargets !== undefined));
@@ -893,6 +921,8 @@ function handlePlayCard(
         ...targetEvent,
       });
 
+      if(cardDef.w7OathCast&&action.castMode==='w7-oath'&&player.board[slotIndex]===minion)
+        startW7Oath(draft,minion,cardDef.w7OathCast.kind,cardDef.w7OathCast.reward);
       destroyMarked = resolvePlayedEffects(minion.instanceId);
     }
   } else if (cardDef.type === 'FIELD') {
@@ -1066,6 +1096,7 @@ function handleActivateAbility(
 
   const cardDef = getCardDef(source.cardId);
   const ability = cardDef.activatedAbility!;
+  if(cardDef.id==='w7-white-030'&&(!Number.isInteger(xValue)||xValue<1||xValue>3||action.target?.kind!=='MINION'||(findMinionOnBoard(state,action.target.instanceId)?.minion.w7Sin??0)<xValue))throw new Error('Invalid Judgment tier');
   if(cardDef.id===EMBER_EMPEROR&&xValue===0)throw new Error('Choose an Imperial Command');
   if(cardDef.id===LEVIATHAN_ID&&!canUseLeviathanMask(xValue,action.sourceKind==='MINION'?source as import('./types').MinionInstance:undefined))throw new Error('Choose the correct number of Leviathan spells for your depth');
   if (cardDef.whiteAurelia && xValue<1) throw new Error('Choose at least one crest to swap');
@@ -1073,7 +1104,7 @@ function handleActivateAbility(
   if (ability.paymentOptions && (!paymentOption || action.xValue !== undefined || action.target !== undefined)) {
     throw new Error('Choose exactly one activation payment option');
   }
-  const validTargets = getValidAbilityTargets(state,action.playerId,ability);
+  const validTargets = getValidAbilityTargets(state,action.playerId,ability,action.instanceId);
 
   if (check.requiresTarget) {
     if (!action.target || !isTargetInList(validTargets, action.target)) {
@@ -1395,7 +1426,7 @@ function handleTickClock(
     const settled = resolveMandatoryChoiceCoreOnTimeout(draft);
     draft = settled.state;
     events.push(...settled.events);
-    if (draft.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT') {
+    if (draft.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT'||draft.pendingBoardKeepChoice?.outcome==='W7_BUFF'||draft.pendingBoardKeepChoice?.outcome==='W7_RETURN') {
       draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
       emitClockUpdated(draft,events);
       return {state:draft,events};
@@ -1535,6 +1566,14 @@ export function endTurnOnTimeout(state: GameState, playerId: PlayerId) {
 
 /** Cleanup occurred before an excess-hand choice; resume without running it twice. */
 function finishTurnTransition(draft: GameState, endingPlayer: PlayerId, events: GameEvent[]): void {
+  settleW7Oaths(draft,endingPlayer,events);
+  const player = draft.players[endingPlayer];
+  if (player.w7) gainNaturalW7Faith(draft,endingPlayer,'PEACEFUL_END',player.w7.attackedTurn !== draft.turnNumber,events);
+  for (const seat of Object.values(draft.players)) {
+    for (const minion of [...seat.board, ...seat.phasedOut.map(entry => entry.minion)]) {
+      if (minion) { delete minion.w7PreventDamage; delete minion.w7LastMomentHeal; delete minion.w7DamageWard; delete minion.w7Burden; }
+    }
+  }
   finishMidasRaidTurn(draft,endingPlayer);
   draft.stats.turnsPlayed += 1;
   const nextPlayer = getOpponentId(endingPlayer);
@@ -1577,6 +1616,11 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   return board;
 }
 
+export function getW7GraveChoiceCandidates(state:GameState,playerId:PlayerId) {
+ const p=state.pendingBoardKeepChoice;
+ if(p?.outcome!=='W7_RETURN'||p.playerId!==playerId)return [];
+ return w7GraveChoices(state,playerId,p.graveCost??0).filter(c=>p.eligibleInstanceIds?.includes(c.instanceId));
+}
 export function getHydraGraveChoiceCandidates(state: GameState, playerId: PlayerId) {
   const pending=state.pendingBoardKeepChoice;
   if (pending?.outcome!=='HYDRA_GRAVE'||pending.playerId!==playerId) return [];
@@ -1596,6 +1640,7 @@ function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
   if(mode?.outcome==='CITADEL_LOCK'&&mode.playerId===playerId)return citadelSealSlots(state,playerId).map(s=>CITADEL_SLOT_PREFIX+s);
   if(mode && isBatchNineGrave(mode.outcome) && mode.playerId===playerId)
     return batchNineGraveCards(state,playerId,mode.outcome).map(c=>c.instanceId);
+  if(mode?.outcome==='W7_RETURN'&&mode.playerId===playerId)return getW7GraveChoiceCandidates(state,playerId).map(c=>c.instanceId);
   if(state.pendingBoardKeepChoice?.outcome==='HYDRA_GRAVE')
     return getHydraGraveChoiceCandidates(state,playerId).map(card=>card.instanceId);
   if (state.pendingBoardKeepChoice?.outcome === 'EXCALIBUR_CHOICE' && state.pendingBoardKeepChoice.playerId === playerId) {
@@ -1642,6 +1687,20 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(pending.outcome==='W7_BUFF'||pending.outcome==='W7_RETURN'){
+    delete draft.pendingBoardKeepChoice;
+    if(pending.outcome==='W7_RETURN'){
+      if(choices[0])w7ReturnCreature(draft,action.playerId,choices[0],pending.graveCost??0,events);
+    }else for(const id of choices){
+      const m=findMinionOnBoard(draft,id)?.minion;
+      if(m&&m.ownerId===action.playerId&&!m.diveState&&m.health>0){buffCreature(draft,m,1,1,false,undefined,events);if(pending.w7Untap)setCreatureTapped(draft,action.playerId,m,false,events);}
+    }
+    resolveDeaths(draft,events);checkHeroDeath(draft,events);
+    promoteW7Choice(draft);
+    if(draft.phase==='PLAYING'&&!draft.pendingBoardKeepChoice&&!draft.pendingDrawHandChoice&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
+    syncActiveClockPlayer(draft);emitClockUpdated(draft,events);
+    return {state:draft,events};
+  }
   if(isBatchTwentyTwoHand(pending.outcome)||pending.outcome==='LEECH_BREED_MODE'){
     resolveBatchTwentyTwoChoice(draft,action.playerId,choices,events);
     checkHeroDeath(draft,events);
@@ -2075,7 +2134,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
@@ -2411,6 +2470,8 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     throw new Error('AFK: only ending your turn is allowed');
   }
   const out=dispatchCoreAction(state,action);
+  if(out.state!==state)promoteW7Choice(out.state);
+  if(out.state!==state)for(const seat of Object.values(out.state.players))for(const phased of seat.phasedOut)delete phased.minion.w7Oath;
   if(out.state!==state&&out.state.phase==='PLAYING'){
     if(out.events.some(e=>e.type==='TIME_OF_DAY_CHANGED'&&e.to==='NIGHT'))settleNightHounds(out.state,out.events);
     offerAbyssalStrike(out.state);

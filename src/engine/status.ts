@@ -1,3 +1,4 @@
+import {healTarget,gainNaturalW7Faith,redirectW7Damage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
 import {emberPactPrevents,emberPactPrice} from './redEmber';
 import {bankEdenHealing} from './whiteEden';
@@ -23,7 +24,7 @@ import {
 
 export type DamageableTarget =
   | Pick<HeroState, 'hp' | 'armor' | 'statuses'>
-  | Pick<MinionInstance, 'health' | 'armor' | 'statuses' | 'timedArmor'>;
+  | Pick<MinionInstance, 'health' | 'armor' | 'statuses' | 'timedArmor' | 'w7PreventDamage' | 'w7LastMomentHeal' | 'w7DamageWard'>;
 
 export type HealableTarget =
   | Pick<HeroState, 'hp' | 'maxHp' | 'statuses'>
@@ -37,6 +38,7 @@ export interface DamageResolutionResult {
   hpDamage: number;
   remainingArmor: number;
   remainingHp: number;
+  w7SavedHeal?: number;
 }
 
 export interface HealResolutionResult {
@@ -132,7 +134,16 @@ export function applyDamageWithArmorAndLaceration(
   const lacerationBonus = Math.max(0, target.statuses.laceration);
   const amplified = (rawAmount + lacerationBonus) *
     (!isHeroDamageTarget(target) && (target.statuses.vulnerable > 0 || target.statuses.innateVulnerable) ? 2 : 1);
-  const effectiveDamage = Math.min(opts?.cap??Infinity,opts?.halve ? Math.floor(amplified / 2) : amplified);
+  let effectiveDamage = Math.min(opts?.cap??Infinity,opts?.halve ? Math.floor(amplified / 2) : amplified);
+  // W7 protection is one incoming damage event, not permanent armor.
+  if (!isHeroDamageTarget(target) && target.w7PreventDamage && effectiveDamage > 0) {
+    effectiveDamage = Math.max(0, effectiveDamage - target.w7PreventDamage);
+    delete target.w7PreventDamage;
+  }
+  if(!isHeroDamageTarget(target)&&target.w7DamageWard&&effectiveDamage>0){
+    const absorbed=Math.min(effectiveDamage,target.w7DamageWard);
+    effectiveDamage-=absorbed;target.w7DamageWard-=absorbed;if(target.w7DamageWard<=0)delete target.w7DamageWard;
+  }
   const piercing = Boolean(opts?.piercing);
 
   let armorAbsorbed = 0;
@@ -140,7 +151,7 @@ export function applyDamageWithArmorAndLaceration(
     armorAbsorbed = consumeArmor(target, effectiveDamage);
   }
 
-  const hpDamage = effectiveDamage - armorAbsorbed;
+  let hpDamage = effectiveDamage - armorAbsorbed;
   if (isHeroDamageTarget(target)) {
     target.hp -= hpDamage;
     return {
@@ -154,8 +165,15 @@ export function applyDamageWithArmorAndLaceration(
     };
   }
 
+  let w7SavedHeal:number|undefined;
+  if(target.health>0&&hpDamage>=target.health&&target.w7LastMomentHeal!==undefined){
+    hpDamage=target.health-1;
+    w7SavedHeal=target.w7LastMomentHeal;
+    delete target.w7LastMomentHeal;
+  }
   target.health -= hpDamage;
   return {
+    ...(w7SavedHeal!==undefined&&{w7SavedHeal}),
     rawAmount,
     lacerationBonus,
     effectiveDamage,
@@ -256,6 +274,7 @@ function dealStatusDamage(
   const evangeline=minion?.cardId==='dec13-purple-001';
   const blocked=minion && (preventsWhiteCreatureDamage(draft,minion)||(evangeline&&status==='burn'));
   if(evangeline&&(status==='bleeding'||status==='laceration'||status==='wet'))damage*=2;
+  if(!blocked&&minion)damage=redirectW7Damage(draft,minion,source,undefined,undefined,damage,events,status==='bleeding'||status==='laceration');
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
     halve: minion ? isQueenDamageReduced(minion) : false,
@@ -271,6 +290,7 @@ function dealStatusDamage(
     target: ref, status, amount: res.hpDamage, remainingHp: res.remainingHp,
   });
   if(prevented&&minion)emberPactPrice(draft,minion,events);
+  if(res.w7SavedHeal&&minion)healTarget(draft,owner,'w7-white-007',ref,res.w7SavedHeal,events);
 }
 
 /** Scale actual hero healing, not HP reset or max-HP gain. */
@@ -298,6 +318,7 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
       id: nextEventId(draft), type: 'HEALING_DONE', sourcePlayerId: source, sourceCardId,
       target: {kind:'HERO',playerId:source}, amount:result.healedAmount,newHp:result.newHp,
     });
+    gainNaturalW7Faith(draft,source,'HEAL',true,events);
   }
 }
 

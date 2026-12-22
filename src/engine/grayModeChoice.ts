@@ -1,6 +1,6 @@
 import {HEROIC_MONUMENT,MONUMENT_OPTIONS,allowedMonumentOptions,monumentDiscountCards,isMonoYellow,weightedYellow} from './batchTwenty';
 import {nextInt} from './rng';
-import {getCollectibleCards} from './cardRegistry';
+import {getRandomCollectibleCards} from './cardRegistry';
 import {getBoardMinions} from './positioning';
 import {gainArmor,buffCreature} from './effects';
 import {castMasterKnives} from './batchSeventeen';
@@ -113,7 +113,7 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
     }else{
       gainArmor(draft,caster,{kind:'HERO',playerId:caster},12,events);
       const rarity=nextInt(draft.rngState,100);draft.rngState=rarity.nextState;
-      const pool=getCollectibleCards().filter(c=>isMonoYellow(c)&&c.rarity===weightedYellow(rarity.value,true));
+      const pool=getRandomCollectibleCards().filter(c=>isMonoYellow(c)&&c.rarity===weightedYellow(rarity.value,true));
       if(pool.length){
         const roll=nextInt(draft.rngState,pool.length);draft.rngState=roll.nextState;
         owner.hand.push({instanceId:allocInstanceId(draft),cardId:pool[roll.value]!.id});

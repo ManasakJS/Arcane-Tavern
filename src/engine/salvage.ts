@@ -1,5 +1,5 @@
 import {DEEP_HORROR,floorIndex,offerAbyssalStrike} from './batchSeventeen';
-import {findCardDef,getCardDef,getCollectibleCards} from './cardRegistry';
+import {findCardDef,getCardDef,getRandomCollectibleCards} from './cardRegistry';
 import {allocEventId,allocInstanceId,addCardToGraveyard,applyDamage,applyStatus,buffCreature,drawCards,findMinionOnBoard,gainResource,resolveDeaths,resolveEffects,setCreatureTapped,spendPlayerMana} from './effects';
 import {MANA_COLOR_ORDER,withInstanceManaCost} from './mana';
 import {getBoardMinions,getEffectiveCreatureStats,isBoardSlotAvailable,isCenterSlot,isFlankSlot} from './positioning';
@@ -39,7 +39,7 @@ export function canSetDive(s:GameState,side:PlayerId,m:MinionInstance,level?:Div
  return canTap(s,m)&&Boolean(findCardDef(m.cardId)?.diveOptions?.includes(level))&&(m.cardId!==ids.octopus||divingTargets(s,side).length>0);
 }
 function gainCards(s:GameState,side:PlayerId,count:number,filter:(c:ReturnType<typeof getCardDef>)=>boolean){
- const pool=getCollectibleCards().filter(filter);
+ const pool=getRandomCollectibleCards().filter(filter);
  for(let i=0;i<count&&pool.length;i++){
   const c=pool[die(s,pool.length)]!;
   s.players[side].hand.push({cardId:c.id,instanceId:allocInstanceId(s)});

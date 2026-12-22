@@ -1,4 +1,4 @@
-import {findCardDef,getCardDef,getCollectibleCards} from './cardRegistry';
+import {findCardDef,getCardDef,getRandomCollectibleCards} from './cardRegistry';
 import {allocEventId,allocInstanceId,applyDamage,findMinionOnBoard,placeMinionInSlot,chooseFreeBoardSlot,resolveDeaths,resolveEffects,syncActiveClockPlayer,addCardToGraveyard} from './effects';
 import {FROST_ICE_KNIFE} from './frostWave';
 import {getBoardMinions,getEffectiveCreatureStats} from './positioning';
@@ -76,7 +76,7 @@ export function resolveSeventeen(s:GameState,side:PlayerId,card:CardDefinition,s
   syncActiveClockPlayer(s);
   return;
  }
- const pool=getCollectibleCards().filter(c=>isMonoGreenCreature(c)&&!!c.rarity&&rr.includes(c.rarity));
+ const pool=getRandomCollectibleCards().filter(c=>isMonoGreenCreature(c)&&!!c.rarity&&rr.includes(c.rarity));
  if(mode==='BEASTS'||mode==='BEASTS_INFECTED'){
   const infected=mode==='BEASTS_INFECTED';
   const animals=pool.filter(c=>isAnimalCard(c.id)&&(!infected||c.rarity!=='COMMON'));
