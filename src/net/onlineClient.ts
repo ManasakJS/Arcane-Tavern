@@ -14,9 +14,8 @@ export type ConnectionStatus =
   | 'CONNECTED'
   | 'RECONNECTING';
 
-import { rankedPvpEnabled, spark } from './rankedConfig';
+import { rankedPvpEnabled, rankedOrigin, spark } from './rankedConfig';
 export { rankedPvpEnabled } from './rankedConfig';
-const rankedOrigin = 'https://arcane-tavern-pvp-production.up.railway.app';
 const rankedSocketUrl = 'wss://arcane-tavern-pvp-production.up.railway.app/ws';
 type Transport = 'peer' | 'ranked' | 'standard';
 

@@ -422,7 +422,29 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
-      if (rankedOnly) { sendJson(res, 404, { error: 'Not found' }); return; }
+      // The ranked deployment exposes only the authenticated own-profile read
+      // in addition to health and WebSocket. No deck, campaign, or pack writes.
+      const rankedProfileRead = rankedOnly && pathname === '/api/me' && (method === 'GET' || method === 'OPTIONS');
+      if (rankedProfileRead) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Vary', 'Origin');
+        const origin = req.headers.origin;
+        if (origin && !rankedOrigins.has(origin)) {
+          sendJson(res, 403, { ok: false, error: 'Origin not allowed' });
+          return;
+        }
+        if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+        if (method === 'OPTIONS') {
+          if (!origin) { sendJson(res, 403, { ok: false, error: 'Origin required' }); return; }
+          res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+          res.setHeader('Access-Control-Allow-Headers', 'Authorization');
+          res.writeHead(204);
+          res.end();
+          return;
+        }
+        if (!rankedReady) { sendJson(res, 503, { ok: false, error: 'Ranked account unavailable' }); return; }
+      }
+      if (rankedOnly && !rankedProfileRead) { sendJson(res, 404, { error: 'Not found' }); return; }
 
       if (pathname === '/api/auth/client-config' && method === 'GET') {
         const apiKey = (process.env.VITE_FIREBASE_API_KEY || process.env.ARCANE_FIREBASE_API_KEY || '').trim();
