@@ -70,6 +70,9 @@ export function VfxCanvas() {
   useEffect(() => {
     qualityRef.current = fxQuality;
     engineRef.current?.setQuality(fxQuality);
+    const compact = readViewportMode().isMobile;
+    const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    engineRef.current?.setHybrid3d(fxQuality === 'high' && !compact && !reduced);
     wakeRef.current?.();
   }, [fxQuality]);
 
@@ -97,6 +100,8 @@ export function VfxCanvas() {
     const updateViewport = () => {
       const compact = readViewportMode().isMobile;
       engine.setCompactCombat(compact);
+      const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      engine.setHybrid3d(qualityRef.current === 'high' && !compact && !reduced);
       const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1 : 2);
       viewportW = canvas.clientWidth || window.innerWidth;
       viewportH = canvas.clientHeight || window.innerHeight;
@@ -390,7 +395,8 @@ export function VfxCanvas() {
 
     const unsubscribeGuard = useGameStore.subscribe((next, previous) => {
       if (next.gameState?.matchId !== previous.gameState?.matchId) crests.length = 0;
-      if (document.hidden || next.damagedTargets === previous.damagedTargets) return;
+      // On Desktop High FX, CombatEmblem3DOverlay replaces the old 20px 2D GuardCrestFx with a 3D Aegis Shield
+      if (document.hidden || engine.isHybrid3d() || next.damagedTargets === previous.damagedTargets) return;
       for (const event of next.damagedTargets) {
         if (event.kind !== 'guard' || previous.damagedTargets.some(({ id }) => id === event.id)) continue;
         const at = getGuardAnchor(event.target);

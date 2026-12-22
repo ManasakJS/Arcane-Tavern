@@ -49,7 +49,7 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
-import { Arena3DCanvas, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { Arena3DCanvas, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { sfx } from '@/audio/sfx';
 import { ChessClockBar } from './ChessClockBar';
@@ -1504,6 +1504,7 @@ export const GameBoard: React.FC = () => {
       {/* Overlays & Modals (Upright outside 3D plane) */}
       <CombatLinksOverlay />
       {!pveSettled && <VfxCanvas />}
+      {!pveSettled && <CombatEmblem3DOverlay />}
       <OpponentCardReveal />
       <TargetingArrow dragArrow={dragStatus.spellArrow} />
       <FloatingEffects />

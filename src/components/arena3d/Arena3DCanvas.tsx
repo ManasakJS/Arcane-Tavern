@@ -512,7 +512,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           key="arena-webgl-alpha"
           className="pointer-events-none"
           style={{ background: 'transparent' }}
-          shadows={fxQuality === 'high' && !compactGpu}
+          shadows={fxQuality === 'high' && !compactGpu ? 'percentage' : false}
           dpr={compactGpu ? 0.85 : fxQuality === 'high' ? [1, 2] : [1, 1.25]}
           camera={{ position: [0, 10.5, 9.2], fov: 36, near: 0.5, far: 80 }}
           gl={{
