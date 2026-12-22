@@ -1,0 +1,1681 @@
+[
+  {
+    "id": "w7-white-001",
+    "name": "เด็กถือเทียนแห่งวิหาร",
+    "nameEn": "Candlebearer",
+    "type": "CREATURE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "ETB — ฟื้นฟู HP ฮีโร่เรา 1 หากฮีโร่ HP เต็ม ให้ฟื้นฟูครีเชอร์ฝ่ายเรา 1 ตัวแทนได้",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY",
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 1
+      }
+    ],
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Heal your hero for 1. If your hero is at full HP, you may heal a friendly creature for 1 instead."
+  },
+  {
+    "id": "w7-white-002",
+    "name": "นักบวชผู้เย็บบาดแผล",
+    "nameEn": "Woundstitch Cleric",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "Tap — ฟื้นฟู HP ครีเชอร์ฝ่ายเราตัวอื่น 2 หากเหลือ HP 1 ฟื้นฟู 3 แทน",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "activatedAbility": {
+      "id": "w7-cleric-tap",
+      "name": "เย็บบาดแผล",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "excludesSource": true,
+      "targetRequirement": "FRIENDLY_MINION",
+      "effects": [
+        {
+          "type": "W7_CLERIC_HEAL"
+        }
+      ],
+      "description": "ฟื้นฟู HP ครีเชอร์ตัวอื่น 2 หรือ 3 หากเหลือ HP 1"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "descriptionEn": "Tap: Heal another friendly creature for 2 (3 if it has 1 HP)."
+  },
+  {
+    "id": "w7-white-003",
+    "name": "ผู้พิทักษ์ประตูศักดิ์สิทธิ์",
+    "nameEn": "Sacred Gatekeeper",
+    "type": "CREATURE",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "เมื่อบล็อกและรอดชีวิต ฟื้นฟู HP ตัวเอง 1 หากมี Faith 4 ขึ้นไป ได้รับ +0/+1 ขณะบล็อก",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0,
+    "descriptionEn": "After surviving as a blocker, heal this creature for 1. If you have at least 4 Faith, it gets +0/+1 while blocking."
+  },
+  {
+    "id": "w7-white-004",
+    "name": "คำภาวนากลางสนามรบ",
+    "nameEn": "Battlefield Prayer",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "ฟื้นฟู HP ครีเชอร์ฝ่ายเรา 3\nMiracle (2) — ป้องกันความเสียหายครั้งถัดไป 2 ในเทิร์นนี้",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 3
+      }
+    ],
+    "w7MiracleCost": 2,
+    "w7MiracleEffects": [
+      {
+        "type": "W7_PREVENT_DAMAGE",
+        "amount": 2
+      }
+    ],
+    "descriptionEn": "Heal a friendly creature for 3.\nMiracle (2): Prevent the next 2 damage to it this turn."
+  },
+  {
+    "id": "w7-white-005",
+    "name": "ผู้แบ่งปันพร",
+    "nameEn": "Blessing Weaver",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "description": "เมื่อเราฟื้นฟู HP ครีเชอร์ฝ่ายเรา ฟื้นฟู 1 ให้ครีเชอร์ข้างเคียงที่บาดเจ็บ HP ต่ำสุด ทำงานเทิร์นละครั้ง",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0,
+    "descriptionEn": "Once per turn, when you heal a friendly creature, heal an adjacent wounded creature with the lowest HP for 1."
+  },
+  {
+    "id": "w7-white-006",
+    "name": "น้ำตาแห่งผู้ศรัทธา",
+    "nameEn": "Tears of the Faithful",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "description": "ฟื้นฟู HP ฮีโร่เรา 3 แล้วฟื้นฟูครีเชอร์ฝ่ายเรา 1 ตัวเท่ากับ HP ที่ฮีโร่ฟื้นฟูจริงจากการ์ดนี้\nMiracle (3) — จั่ว 1 ใบ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY",
+    "effects": [
+      {
+        "type": "W7_TEARS"
+      }
+    ],
+    "w7MiracleCost": 3,
+    "w7MiracleEffects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "descriptionEn": "Heal your hero for 3, then heal a friendly creature for the actual HP your hero restored.\nMiracle (3): Draw one card."
+  },
+  {
+    "id": "w7-white-007",
+    "name": "ปาฏิหาริย์วินาทีสุดท้าย",
+    "nameEn": "Last Moment Miracle",
+    "type": "INSTANT",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "description": "ครั้งแรกในเทิร์นนี้ที่ครีเชอร์เป้าหมายจะตายจากความเสียหายปกติ ให้เหลือ HP 1 แทน\nMiracle (3) — หลังรอดชีวิต ฟื้นฟู HP เพิ่ม 3",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "W7_LAST_MOMENT",
+        "heal": 0
+      }
+    ],
+    "w7MiracleCost": 3,
+    "w7MiracleEffects": [
+      {
+        "type": "W7_LAST_MOMENT",
+        "heal": 3
+      }
+    ],
+    "descriptionEn": "The first time target creature would die from ordinary damage this turn, it survives at 1 HP instead.\nMiracle (3): Heal it for 3 after it survives."
+  },
+  {
+    "id": "w7-white-008",
+    "name": "เซราฟผู้รับฟังคำสวด",
+    "nameEn": "Seraph of Prayers",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "description": "Flying\nครั้งแรกในเทิร์นที่เราได้รับ Faith ฟื้นฟู 1 ให้ฝ่ายเราที่เสีย HP มากที่สุด เมื่อจ่าย Faith อย่างน้อย 3 ในครั้งเดียว ได้ +1/+0 จนจบเทิร์น เทิร์นละครั้ง",
+    "keywords": [
+      "FLYING"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 3,
+    "health": 5,
+    "baseArmor": 0,
+    "descriptionEn": "Flying\nThe first time you gain Faith each turn, heal your most wounded friendly character for 1. Once per turn when you spend at least 3 Faith at once, this gets +1/+0 until end of turn."
+  },
+  {
+    "id": "w7-white-009",
+    "name": "แสงแห่งรุ่งอรุณครั้งที่สอง",
+    "nameEn": "Second Dawn",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "description": "ฟื้นฟู HP ครีเชอร์ฝ่ายเราทั้งหมด 3 และล้างสถานะผิดปกติ 1 อย่างต่อตัว\nMiracle (5) — เลือกสูงสุด 2 ตัวที่ฟื้นฟูจริง ได้ +1/+1 ถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "W7_SECOND_DAWN"
+      }
+    ],
+    "w7MiracleCost": 5,
+    "w7MiracleEffects": [
+      {
+        "type": "W7_DAWN_BUFF"
+      }
+    ],
+    "descriptionEn": "Heal all your creatures for 3 and remove one harmful status each.\nMiracle (5): Choose up to two creatures actually healed; they gain permanent +1/+1."
+  },
+  {
+    "id": "w7-white-010",
+    "name": "ออเรเลีย มารดาแห่งปาฏิหาริย์",
+    "nameEn": "Aurelia, Mother of Miracles",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "description": "Flying / Lifelink\nETB — ฟื้นฟู HP ฮีโร่ 4\nMiracle (6) — เรียกครีเชอร์สีขาวจากสุสาน ค่าร่ายไม่เกิน 4 เลือก 1 ตัว ด้วย HP 1 ติด Tap ไม่เกิด ETB และนำออกจากเกมเมื่อออกจากสนาม",
+    "keywords": [
+      "FLYING",
+      "LIFELINK",
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 4
+      }
+    ],
+    "w7MiracleCost": 6,
+    "w7MiracleEffects": [
+      {
+        "type": "W7_RETURN_ONCE",
+        "maxCost": 4
+      }
+    ],
+    "attack": 5,
+    "health": 6,
+    "baseArmor": 0,
+    "descriptionEn": "Flying, Lifelink\nETB: Heal your hero for 4.\nMiracle (6): Choose a White creature costing 4 or less from your graveyard. Return it tapped with 1 HP, without ETB. Exile it when it leaves the battlefield."
+  },
+  {
+    "id": "w7-white-011",
+    "name": "ทหารฝึกหัดผู้สาบานตน",
+    "nameEn": "Sworn Recruit",
+    "type": "CREATURE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "Oath (เลือกได้) — ตัวนี้ไม่โจมตีจนจบเทิร์นถัดไปของเรา\nสำเร็จ: +1/+1 ถาวร\nBroken Oath: ได้รับความเสียหาย 1",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "w7OathCast": {
+      "kind": "SELF_ATTACK",
+      "reward": 11
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "descriptionEn": "Optional Oath: This creature does not attack through the end of your next turn.\nFulfilled: Permanent +1/+1.\nBroken: It takes 1 damage."
+  },
+  {
+    "id": "w7-white-012",
+    "name": "อัศวินแห่งความสงบ",
+    "nameEn": "Knight of Serenity",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "Oath (เลือกได้) — เราไม่ประกาศโจมตี\nสำเร็จ: ได้รับ Faith 2 และฟื้นฟู HP ฮีโร่ 2\nBroken Oath: ตัวนี้ติด Tap",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "w7OathCast": {
+      "kind": "OWNER_ATTACK",
+      "reward": 12
+    },
+    "attack": 2,
+    "health": 2,
+    "baseArmor": 0,
+    "descriptionEn": "Optional Oath: Do not declare attacks through the end of your next turn.\nFulfilled: Gain 2 Faith and heal your hero for 2.\nBroken: Tap this creature."
+  },
+  {
+    "id": "w7-white-013",
+    "name": "ผู้พิทักษ์คำสัตย์",
+    "nameEn": "Guardian of Vows",
+    "type": "CREATURE",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "หากฝ่ายเรามี Oath อย่างน้อย 1 ตัว ได้ +0/+1 ขณะมี Oath\nเมื่อ Oath สำเร็จ ฟื้นฟู HP ตนเอง 2 เทิร์นละครั้ง",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0,
+    "descriptionEn": "While a friendly creature has an Oath, this gets +0/+1. Once per turn when an Oath is fulfilled, heal this creature for 2."
+  },
+  {
+    "id": "w7-white-014",
+    "name": "โล่แห่งคำมั่น",
+    "nameEn": "Shield of Promise",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "description": "ป้องกันความเสียหายสะสม 3 ให้ครีเชอร์ฝ่ายเราในเทิร์นนี้ หากกำลังรักษา Oath ป้องกัน 5 แทน",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "W7_SHIELD_OF_PROMISE"
+      }
+    ],
+    "descriptionEn": "Prevent a total of 3 damage to a friendly creature this turn (5 if it has an Oath)."
+  },
+  {
+    "id": "w7-white-015",
+    "name": "อัศวินดาบในฝัก",
+    "nameEn": "Knight of the Sheathed Blade",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "description": "Oath (เลือกได้) — ตัวนี้ไม่สร้างความเสียหาย\nสำเร็จ: +2/+0 และ First Strike ถาวร\nBroken Oath: เสีย First Strike, -1/-0 จนจบเทิร์นถัดไปของเรา",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "w7OathCast": {
+      "kind": "SELF_DAMAGE",
+      "reward": 15
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0,
+    "descriptionEn": "Optional Oath: This creature deals no damage through the end of your next turn.\nFulfilled: Permanent +2/+0 and First Strike.\nBroken: Lose First Strike and -1 ATK through your next turn."
+  },
+  {
+    "id": "w7-white-016",
+    "name": "พิธีรับคำปฏิญาณ",
+    "nameEn": "Ceremony of Vows",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่มี Oath ให้คำปฏิญาณไม่โจมตี\nสำเร็จ: จั่ว 1 ได้ Faith 1\nBroken Oath: Tap และไม่ Untap ครั้งถัดไป",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "W7_OATH",
+        "reward": 16
+      }
+    ],
+    "descriptionEn": "Choose a friendly creature without an Oath. It vows not to attack through your next turn.\nFulfilled: Draw one and gain 1 Faith.\nBroken: Tap and skip its next untap."
+  },
+  {
+    "id": "w7-white-017",
+    "name": "ยอมรับบาปแทน",
+    "nameEn": "Burden of Another",
+    "type": "INSTANT",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 2 ตัว ย้ายความเสียหายที่ตัวแรกจะได้รับสูงสุด 5 ในเทิร์นนี้ไปยังตัวที่สอง หากตัวที่สองตายจากความเสียหายนี้ รับ Faith 2",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": [],
+      "orderedRoles": {
+        "primary": {
+          "side": "FRIENDLY",
+          "effects": []
+        },
+        "optional": {
+          "side": "FRIENDLY",
+          "effects": []
+        }
+      }
+    },
+    "descriptionEn": "Choose two friendly creatures. Redirect up to 5 damage from the first to the second this turn. Gain 2 Faith if the second dies from this damage."
+  },
+  {
+    "id": "w7-white-018",
+    "name": "ผู้บัญชาการแห่งคำสัตย์",
+    "nameEn": "Commander of the Covenant",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "description": "Vigilance\nครั้งแรกที่ Oath สำเร็จในเทิร์น ให้เลือกครีเชอร์ฝ่ายเราตัวอื่น 1 ตัว +1/+1 ถาวร\nเมื่อฝ่ายเราผิด Oath ตัวนี้ได้รับความเสียหาย 2",
+    "keywords": [
+      "VIGILANCE"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0,
+    "descriptionEn": "Vigilance\nOnce per turn when your Oath is fulfilled, choose another ally to gain permanent +1/+1. When your Oath is broken, this takes 2 damage."
+  },
+  {
+    "id": "w7-white-019",
+    "name": "คำสาบานของกองทัพนิรันดร์",
+    "nameEn": "Oath of the Eternal Legion",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "description": "เลือกครีเชอร์ที่ไม่มี Oath สูงสุด 3 ตัว ให้รักษา Oath ไม่โจมตี\nสำเร็จ: +2/+2 ถาวร\nBroken Oath: รับความเสียหาย 2\nหากสำเร็จครบ 3 ตัว จั่ว 1 ใบ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 3,
+      "effects": [
+        {
+          "type": "W7_OATH",
+          "reward": 19
+        }
+      ]
+    },
+    "descriptionEn": "Choose up to three friendly creatures without an Oath. Each vows not to attack through your next turn. Fulfilled: Permanent +2/+2. Broken: 2 damage. Draw one if all three fulfill."
+  },
+  {
+    "id": "w7-white-020",
+    "name": "วาเลริอุส ราชันผู้ไม่ผิดคำ",
+    "nameEn": "Valerius, the Unbroken King",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "description": "Vigilance\nOath (เลือกได้) — เราไม่ประกาศโจมตี\nสำเร็จ: ครีเชอร์ตัวอื่นทั้งหมด +1/+1 ถาวรและได้รับ Faith 3\nBroken Oath: เสีย Vigilance และรับความเสียหาย 3\nครีเชอร์ตัวอื่นที่รักษา Oath +0/+1",
+    "keywords": [
+      "ETB",
+      "VIGILANCE"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "w7OathCast": {
+      "kind": "OWNER_ATTACK",
+      "reward": 20
+    },
+    "attack": 5,
+    "health": 7,
+    "baseArmor": 0,
+    "descriptionEn": "Vigilance\nOptional Oath: Do not declare attacks through your next turn.\nFulfilled: Other allies gain permanent +1/+1 and you gain 3 Faith. Broken: Lose Vigilance and take 3 damage. Other Oathbound allies get +0/+1."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-021",
+    "name": "ผู้จดบันทึกบาป",
+    "nameEn": "Sin Scribe",
+    "type": "CREATURE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ETB: มอบ Sin 1 ให้ครีเชอร์ศัตรู 1 ตัว",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "W7_SIN",
+        "amount": 1
+      }
+    ],
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Give an enemy creature 1 Sin."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-022",
+    "name": "ผู้เฝ้าห้องสารภาพ",
+    "nameEn": "Watchful Confessor",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ครั้งแรกในแต่ละเทิร์นที่ครีเชอร์ศัตรูสร้างความเสียหายต่อฮีโร่เรา มอบ Sin 1 ให้ตัวนั้น",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "descriptionEn": "The first time an enemy creature deals damage to your hero each turn, give that creature 1 Sin."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-023",
+    "name": "ผู้คุมแห่งสรวงสวรรค์",
+    "nameEn": "Heavenly Jailor",
+    "type": "CREATURE",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ETB: มอบ Sin 1 ให้ศัตรู 1 ตัว\nเมื่อบล็อกครีเชอร์ที่มี Sin ได้ +0/+2 จนจบการต่อสู้",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "W7_SIN",
+        "amount": 1
+      }
+    ],
+    "attack": 2,
+    "health": 3,
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Give an enemy creature 1 Sin. When blocking a creature with Sin, this gets +0/+2 until combat ends."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-024",
+    "name": "ตราแห่งการล่วงละเมิด",
+    "nameEn": "Mark of Transgression",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "มอบ Sin 1 ให้ครีเชอร์ศัตรู และ -2 ATK จนจบเทิร์น หากกำลังโจมตี มอบ Sin เพิ่ม 1",
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "W7_SIN",
+        "amount": 1,
+        "attackingBonus": true
+      },
+      {
+        "type": "REDUCE_ATTACK",
+        "amount": 2,
+        "duration": "TURN"
+      }
+    ],
+    "descriptionEn": "Give an enemy creature 1 Sin and -2 ATK this turn. If it is attacking, give it 1 additional Sin."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-025",
+    "name": "ตุลาการแห่งวิหาร",
+    "nameEn": "Temple Magistrate",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ETB: มอบ Sin 1 ให้ศัตรู 1 ตัว เลือก Judgment 2: Tap และข้ามการ Untap ครั้งถัดไป",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "W7_SIN",
+        "amount": 1
+      }
+    ],
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "w7CastModes": [
+      {
+        "id": "mark",
+        "labelTh": "มอบ Sin 1",
+        "labelEn": "Mark Sin",
+        "effects": [],
+        "minSinBefore": 0
+      },
+      {
+        "id": "judgment",
+        "labelTh": "Judgment 2: Tap และข้าม Untap",
+        "labelEn": "Judgment 2: Tap and skip untap",
+        "effects": [
+          {
+            "type": "W7_JUDGMENT",
+            "outcome": "MAGISTRATE"
+          }
+        ],
+        "minSinBefore": 1
+      }
+    ],
+    "descriptionEn": "ETB: Give an enemy creature 1 Sin. You may use Judgment 2 on it to tap it and skip its next untap."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-026",
+    "name": "สารภาพต่อแสงสว่าง",
+    "nameEn": "Confession Before Light",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "มอบ Sin 2 ให้ศัตรู 1 ตัว เลือกเก็บ Sin และรับ Faith 1 หรือ Judgment 2: จั่ว 1 ฟื้นฟูฮีโร่ 2",
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "W7_SIN",
+        "amount": 2
+      }
+    ],
+    "w7CastModes": [
+      {
+        "id": "mark",
+        "labelTh": "สะสม Sin และรับ Faith 1",
+        "labelEn": "Keep Sin and gain Faith",
+        "effects": [
+          {
+            "type": "W7_JUDGMENT",
+            "outcome": "FAITH"
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "judgment",
+        "labelTh": "Judgment 2: จั่ว 1 และฮีล 2",
+        "labelEn": "Judgment 2: Draw and heal",
+        "effects": [
+          {
+            "type": "W7_JUDGMENT",
+            "outcome": "CONFESSION"
+          }
+        ],
+        "minSinBefore": 0
+      }
+    ],
+    "descriptionEn": "Give an enemy creature 2 Sin. Choose: retain Sin and gain 1 Faith, or Judgment 2 to draw one card and heal your hero for 2."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-027",
+    "name": "คำตัดสินแห่งเมตตา",
+    "nameEn": "Verdict of Mercy",
+    "type": "INSTANT",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เลือกศัตรู 1 ตัว: Judgment 2 สร้างความเสียหาย 5 หรือ ล้าง Sin ทั้งหมด ลด ATK 3 จนจบเทิร์นและฮีลฮีโร่เท่า Sin ที่ลบ",
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [],
+    "w7CastModes": [
+      {
+        "id": "mercy",
+        "labelTh": "เมตตา: ล้าง Sin ลด ATK และฮีล",
+        "labelEn": "Mercy: Clear Sin, weaken, heal",
+        "effects": [
+          {
+            "type": "W7_JUDGMENT",
+            "outcome": "MERCY"
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "judgment",
+        "labelTh": "Judgment 2: ความเสียหาย 5",
+        "labelEn": "Judgment 2: Deal 5 damage",
+        "effects": [
+          {
+            "type": "W7_JUDGMENT",
+            "outcome": "DAMAGE"
+          }
+        ],
+        "minSinBefore": 2
+      }
+    ],
+    "descriptionEn": "Choose an enemy creature. Judgment 2: deal 5 damage. OR clear all Sin from it, give it -3 ATK this turn and heal your hero for the Sin cleared."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-028",
+    "name": "เทวทูตแห่งตาชั่ง",
+    "nameEn": "Angel of the Scales",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "Flying\nครั้งแรกที่ครีเชอร์ศัตรูฆ่าครีเชอร์เราโดยความเสียหายในแต่ละเทิร์น มอบ Sin 2 ให้ผู้ฆ่า\nเมื่อ Judgment สำเร็จ รับ Faith 1 ครั้งแรกต่อเทิร์น",
+    "keywords": [
+      "FLYING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 3,
+    "health": 5,
+    "baseArmor": 0,
+    "descriptionEn": "Flying\nThe first time an enemy creature kills an ally by damage each turn, give the killer 2 Sin. The first time you successfully Judge each turn, gain 1 Faith."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-029",
+    "name": "วันพิพากษา",
+    "nameEn": "Day of Reckoning",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "มอบ Sin 1 ให้ศัตรูทุกตัว เลือกศัตรูที่มี Sin อย่างน้อย 2 ก่อนร่าย สูงสุด 2 ตัว จ่าย Faith 2 ต่อตัว: Judgment 3 นำออกจากเกม",
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "W7_SIN",
+        "amount": 1,
+        "allEnemies": true
+      }
+    ],
+    "multiCreatureTargets": {
+      "min": 0,
+      "max": 2,
+      "effects": [
+        {
+          "type": "W7_JUDGMENT",
+          "outcome": "RECKONING"
+        }
+      ]
+    },
+    "descriptionEn": "Give all enemy creatures 1 Sin. Choose up to two enemies that had at least 2 Sin before cast. Spend 2 Faith each: Judgment 3, exile the chosen creatures."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-030",
+    "name": "อัสราเอล ผู้ตัดสินสุดท้าย",
+    "nameEn": "Azrael, Final Arbiter",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "Flying\nETB: มอบ Sin 1 ให้ศัตรูทุกตัว\nTap ครั้งละ 1 ครั้งต่อเทิร์นเรา: เลือก Judgment 1 ฮีลฮีโร่ 2 / Judgment 2 Tap และจั่ว 1 / Judgment 3 นำออกจากเกม",
+    "keywords": [
+      "FLYING",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "W7_SIN",
+        "amount": 1,
+        "allEnemies": true
+      }
+    ],
+    "attack": 5,
+    "health": 6,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "w7-azrael-judgment",
+      "name": "Judgment",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "ENEMY_MINION",
+      "effects": [
+        {
+          "type": "W7_JUDGMENT",
+          "outcome": "AZRAEL"
+        }
+      ],
+      "description": "เลือก Judgment 1 / 2 / 3"
+    },
+    "descriptionEn": "Flying\nETB: Give all enemies 1 Sin. Tap once on your turn: Judgment 1 heal your hero for 2; Judgment 2 tap and draw one; Judgment 3 exile."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-031",
+    "name": "ผู้ตีระฆังรุ่งอรุณ",
+    "nameEn": "Dawn Bellringer",
+    "type": "CREATURE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ETB: Ring 1",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "W7_RING",
+        "amount": 1
+      }
+    ],
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Ring 1."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-032",
+    "name": "ผู้เฝ้าหอระฆัง",
+    "nameEn": "Belltower Keeper",
+    "type": "CREATURE",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "จ่ายมานาขาว 1 และ Tap: Ring 1",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 1,
+    "health": 3,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "w7-bell-ring",
+      "name": "Ring 1",
+      "cost": {
+        "colored": {
+          "WHITE": 1
+        },
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "W7_RING",
+          "amount": 1
+        }
+      ],
+      "description": "Ring 1"
+    },
+    "descriptionEn": "Pay 1 White mana and Tap: Ring 1."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-033",
+    "name": "อัศวินแห่งเสียงสะท้อน",
+    "nameEn": "Knight of Resonance",
+    "type": "CREATURE",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Chime 3: +1 ATK ถาวร (ครั้งเดียวต่อตัว)\nChime 7: ได้ Vigilance ถาวร (ครั้งเดียวต่อตัว)",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0,
+    "descriptionEn": "Chime 3: Permanent +1 ATK, once per incarnation.\nChime 7: Permanent Vigilance, once per incarnation."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-034",
+    "name": "ระฆังเตือนภัย",
+    "nameEn": "Alarm Bell",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Ring 1 ให้ครีเชอร์เรา +0/+2 จนจบเทิร์น หากข้าม Chime 3 ให้ Untap ตัวนั้น",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "W7_RING",
+        "amount": 1
+      }
+    ],
+    "descriptionEn": "Ring 1. A friendly creature gets +0/+2 this turn. If you cross Chime 3, untap it."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-035",
+    "name": "นักขับร้องแห่งอาสนวิหาร",
+    "nameEn": "Cathedral Cantor",
+    "type": "CREATURE",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ETB: Ring 1\nChime 3: ฮีลฮีโร่ 2\nChime 5: Faith 1\nChime 7: จั่ว 1 ใบ",
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "W7_RING",
+        "amount": 1
+      }
+    ],
+    "attack": 2,
+    "health": 4,
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Ring 1.\nChime 3: Heal your hero for 2. Chime 5: Gain 1 Faith. Chime 7: Draw one."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-036",
+    "name": "บทสวดเจ็ดหอคอย",
+    "nameEn": "Hymn of Seven Towers",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "Ring 2 หากข้าม Chime 3 หรือ 5 ฮีลฮีโร่ 2 ต่อเกณฑ์ หากข้าม Chime 7 จั่ว 1 แทน",
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "W7_RING",
+        "amount": 2
+      }
+    ],
+    "descriptionEn": "Ring 2. Heal your hero for 2 for each threshold 3 or 5 crossed. If you cross 7, draw one instead for that threshold."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-037",
+    "name": "ระฆังสะท้อนเสียง",
+    "nameEn": "Echoing Bell",
+    "type": "INSTANT",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "Ring 1 เลือกครีเชอร์ฝ่ายเราที่มี Chime ทำ Chime 3 ซ้ำ หากตัวนั้นเคยทำ Chime 3 ในรอบระฆังปัจจุบัน",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "W7_RING",
+        "amount": 1
+      }
+    ],
+    "descriptionEn": "Ring 1. Choose an allied creature with Chime. Repeat its Chime 3 if it triggered in your current bell cycle."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-038",
+    "name": "เซราฟแห่งท่วงทำนอง",
+    "nameEn": "Seraph of Harmony",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "Flying\nChime 3: ครีเชอร์ข้างเคียง +0/+2 จนจบเทิร์น\nChime 5: ฮีลครีเชอร์ฝ่ายเราทุกตัว 1\nChime 7: เลือกครีเชอร์ฝ่ายเรา 1 ตัว +1/+1 ถาวร และ Untap",
+    "keywords": [
+      "FLYING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 3,
+    "health": 5,
+    "baseArmor": 0,
+    "descriptionEn": "Flying\nChime 3: Adjacent allies get +0/+2 this turn. Chime 5: Heal all friendly creatures for 1. Chime 7: Choose a friendly creature to gain permanent +1/+1 and untap."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-039",
+    "name": "บทสวดสุดท้าย",
+    "nameEn": "Final Hymn",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "Ring 2 ฟื้นฟูครีเชอร์ฝ่ายเรา 1 ตัวเต็ม HP หากข้าม Chime 7 เลือกคืนครีเชอร์ขาวค่าร่ายไม่เกิน 3 จากสุสานลงช่องว่าง HP 1, Tap, ไม่มี ETB และออกจากเกมเมื่อออกสนาม",
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "W7_RING",
+        "amount": 2
+      }
+    ],
+    "descriptionEn": "Ring 2. Fully heal a friendly creature. If you cross Chime 7, choose a White creature costing 3 or less from your graveyard. Return it tapped at 1 HP, without ETB. Exile when it leaves."
+  },
+  {
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "id": "w7-white-040",
+    "name": "มิคาเอล ผู้ประกาศระฆังที่เจ็ด",
+    "nameEn": "Michael, Herald of the Seventh Bell",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "Flying, Vigilance\nETB: Ring 1\nChime 3: Faith 2\nChime 5: ศัตรูทั้งหมด -1 ATK จนจบเทิร์นถัดไปของฝ่ายนั้น\nChime 7 เลือก Salvation: ฮีลฝ่ายเรา 4 และลบ 1 สถานะ / Revelation: ศัตรูทุกตัว Sin 2 / Ascension: Faith 5 และครีเชอร์ฝ่ายเราตัวอื่น +2/+2 และ Flying จนจบเทิร์น",
+    "keywords": [
+      "FLYING",
+      "VIGILANCE",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "W7_RING",
+        "amount": 1
+      }
+    ],
+    "attack": 5,
+    "health": 6,
+    "baseArmor": 0,
+    "descriptionEn": "Flying, Vigilance\nETB: Ring 1. Chime 3: Gain 2 Faith. Chime 5: All enemies -1 ATK through their next turn. Chime 7: Choose Salvation (heal your side for 4 and cleanse one status each), Revelation (Sin 2 to all enemies), or Ascension (Faith 5; other allies +2/+2 and Flying this turn)."
+  }
+]
