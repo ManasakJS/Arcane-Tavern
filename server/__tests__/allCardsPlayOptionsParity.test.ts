@@ -50,11 +50,11 @@ describe('Server computeProjectedPlayOptions Parity Across Special Mechanics', (
     }
   });
 
-  it('exposes paymentOptions with independent validity for MAX_MANA even at 0 current mana', () => {
+  it('projects free Water/Frost Dancer Tap abilities after GBR rework', () => {
     for (const id of ['dec11-blue-047', 'dec13-frost-014']) {
       const s = createCardPractice(id, 303)!;
       s.players.player.maxManaPool.BLUE = 6;
-      s.players.player.manaPool.BLUE = 0; // Cannot pay CURRENT_MANA (3), CAN pay MAX_MANA (3)
+      s.players.player.manaPool.BLUE = 0; // Dancers now Tap for free.
       const slot = getFreeBoardSlots(s.players.player)[0]!;
       const m = placeMinionInSlot(s, 'player', getCardDef(id), `m_${id}`, slot);
       m.summoningSickness = false;
@@ -63,9 +63,7 @@ describe('Server computeProjectedPlayOptions Parity Across Special Mechanics', (
       const ab = opts.playableAbilities.find((a) => a.instanceId === m.instanceId)!;
       expect(ab, id).toBeDefined();
       expect(ab.valid, id).toBe(true);
-      expect(ab.paymentOptions?.length, id).toBe(2);
-      expect(ab.paymentOptions?.find((p) => p.mode === 'CURRENT_MANA')?.valid, id).toBe(false);
-      expect(ab.paymentOptions?.find((p) => p.mode === 'MAX_MANA')?.valid, id).toBe(true);
+      expect(ab.paymentOptions, id).toBeUndefined();
     }
   });
 
@@ -91,26 +89,26 @@ describe('Server computeProjectedPlayOptions Parity Across Special Mechanics', (
     expect(aurAb.aureliaValidMasks).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('locks minX === maxX for xMustUseAllOf (dec11-blue-037) and handles overheat/fuel/multiTarget parity', () => {
+  it('projects flexible X, unavailable Overheat, and optional multi-target parity', () => {
     const s = createCardPractice('dec11-blue-037', 505)!;
     s.players.player.manaPool.BLUE = 9;
     s.players.player.maxManaPool.BLUE = 9;
 
     const opts1 = computeProjectedPlayOptions(s, 'player');
     const item1 = opts1.playableHand[0]!;
-    expect(item1.xMustUseAll).toBe(true);
-    expect(item1.minX).toBe(9);
+    expect(item1.xMustUseAll).toBeFalsy();
+    expect(item1.minX).toBe(1);
     expect(item1.maxX).toBe(9);
 
     // Overheat omitted when neither HP nor Flame is affordable
-    const sOver = createCardPractice('dec13-ember-015', 506)!;
-    sOver.players.player.hero.hp = 3; // <= overheat 3
-    sOver.players.player.resources.RED = 2; // < overheat 3
+    const sOver = createCardPractice('gbr-v2-red-054', 506)!;
+    sOver.players.player.hero.hp = 8; // <= Overheat 8
+    sOver.players.player.resources.RED = 7; // < Overheat 8
     const optsOver = computeProjectedPlayOptions(sOver, 'player');
     expect(optsOver.playableHand[0]?.emberOverheatCost).toBeUndefined();
 
-    // Multi-target creature (Valakareth) keeps freeSlots + multiTargetGroups + allowEmpty
-    const sVal = createCardPractice('dec13-ember-014', 507)!;
+    // Active Yellow creature keeps freeSlots + multiTargetGroups + allowEmpty.
+    const sVal = createCardPractice('ccr-yellow-057', 507)!;
     const optsVal = computeProjectedPlayOptions(sVal, 'player');
     const valItem = optsVal.playableHand.find((x) => x.instanceId === sVal.players.player.hand[0].instanceId)!;
     expect(valItem.valid).toBe(true);
@@ -118,7 +116,7 @@ describe('Server computeProjectedPlayOptions Parity Across Special Mechanics', (
     expect(valItem.multiTargetAllowEmpty).toBe(true);
     expect(valItem.multiTargetGroups!.length).toBeGreaterThan(0);
 
-    // When player board is empty, Valakareth allows empty selection
+    // When player board is empty, optional selection still allows empty.
     sVal.players.player.board.fill(null);
     const optsValEmpty = computeProjectedPlayOptions(sVal, 'player');
     const valEmptyItem = optsValEmpty.playableHand.find((x) => x.instanceId === sVal.players.player.hand[0].instanceId)!;

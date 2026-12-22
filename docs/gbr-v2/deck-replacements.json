@@ -1,0 +1,2097 @@
+[
+  {
+    "id": "blue_deck",
+    "profile": "existing color role",
+    "slots": 4,
+    "red": false,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ],
+      "dec11-blue-046": [
+        "ccr-blue-050",
+        "ccr-blue-050"
+      ]
+    }
+  },
+  {
+    "id": "red_deck",
+    "profile": "tempo",
+    "slots": 40,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-009": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-04": [
+        "gbr-v2-red-078"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-013"
+      ],
+      "lightning_bolt": [
+        "gbr-v2-red-079"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-051",
+        "gbr-v2-red-018"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-035",
+        "gbr-v2-red-078"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-023",
+        "gbr-v2-red-054"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-052",
+        "gbr-v2-red-051"
+      ],
+      "ex-red-008": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-019"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-011": [
+        "gbr-v2-red-023"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-052",
+        "gbr-v2-red-022"
+      ],
+      "ex-red-015": [
+        "gbr-v2-red-068"
+      ],
+      "magma_berserker": [
+        "gbr-v2-red-051"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-drying-fire-unit": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-019"
+      ],
+      "glo-ctl-red-11": [
+        "gbr-v2-red-034"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-018"
+      ],
+      "red-rework-gravefire-energy": [
+        "gbr-v2-red-013"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-054",
+        "gbr-v2-red-018"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-013"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-023",
+        "gbr-v2-red-019"
+      ],
+      "ex-red-030": [
+        "gbr-v2-red-018"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-013"
+      ]
+    }
+  },
+  {
+    "id": "green_deck",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "pair_yellow_red",
+    "profile": "armor",
+    "slots": 21,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-013",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-001": [
+        "gbr-v2-red-020"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-026"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-013"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-017"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-011": [
+        "gbr-v2-red-053",
+        "gbr-v2-red-050"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-026",
+        "gbr-v2-red-053"
+      ],
+      "magma_berserker": [
+        "gbr-v2-red-050",
+        "gbr-v2-red-026"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-093"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-024"
+      ],
+      "ex-red-030": [
+        "gbr-v2-red-017"
+      ],
+      "red-rework-phoenix": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "pair_white_red",
+    "profile": "tempo",
+    "slots": 16,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015",
+        "gbr-v2-red-013"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-051",
+        "gbr-v2-red-018"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-023",
+        "gbr-v2-red-054"
+      ],
+      "magma_berserker": [
+        "gbr-v2-red-052",
+        "gbr-v2-red-051"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-078",
+        "gbr-v2-red-034"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-054"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-018"
+      ],
+      "ex-red-013": [
+        "gbr-v2-red-022"
+      ],
+      "glo-ctl-red-03": [
+        "gbr-v2-red-035"
+      ]
+    }
+  },
+  {
+    "id": "ub_abyss",
+    "profile": "existing color role",
+    "slots": 5,
+    "red": false,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ],
+      "dec11-blue-046": [
+        "ccr-blue-050",
+        "ccr-blue-050",
+        "ccr-blue-050"
+      ]
+    }
+  },
+  {
+    "id": "pair_blue_red",
+    "profile": "burn",
+    "slots": 23,
+    "red": true,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ],
+      "dec11-blue-046": [
+        "ccr-blue-050"
+      ],
+      "ember_goblin": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-001": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-006": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-10": [
+        "gbr-v2-red-035"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-013"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-014"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-071"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-022"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-011": [
+        "gbr-v2-red-013"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-022"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-069"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-093",
+        "gbr-v2-red-093"
+      ],
+      "ex-red-030": [
+        "gbr-v2-red-020"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "pair_blue_gray",
+    "profile": "existing color role",
+    "slots": 2,
+    "red": false,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ]
+    }
+  },
+  {
+    "id": "br_bloodflame",
+    "profile": "sacrifice",
+    "slots": 22,
+    "red": true,
+    "replacements": {
+      "ex-red-007": [
+        "gbr-v2-red-034"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-035"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-038",
+        "gbr-v2-red-035"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-014"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-013"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-021"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-073"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-081"
+      ],
+      "red-rework-drying-fire-unit": [
+        "gbr-v2-red-038"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-051"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-052"
+      ],
+      "red-rework-muscular-lava-crab": [
+        "gbr-v2-red-019"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-055",
+        "gbr-v2-red-015"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-014"
+      ],
+      "red-rework-mobile-forge": [
+        "gbr-v2-red-051"
+      ]
+    }
+  },
+  {
+    "id": "rg_wildfire",
+    "profile": "tempo",
+    "slots": 22,
+    "red": true,
+    "replacements": {
+      "ex-red-007": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-009": [
+        "gbr-v2-red-035"
+      ],
+      "glo-pdf-red-rat": [
+        "gbr-v2-red-022"
+      ],
+      "lightning_bolt": [
+        "gbr-v2-red-078"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-034"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-019"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-018"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-023"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-051"
+      ],
+      "ex-red-015": [
+        "gbr-v2-red-079"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-078",
+        "gbr-v2-red-035"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-068",
+        "gbr-v2-red-034"
+      ],
+      "red-rework-drying-fire-unit": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-052"
+      ],
+      "ex-red-013": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-025": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-054"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-015"
+      ],
+      "red-rework-searing-center": [
+        "gbr-v2-red-013"
+      ]
+    }
+  },
+  {
+    "id": "pair_red_gray",
+    "profile": "burn",
+    "slots": 18,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-007": [
+        "gbr-v2-red-034"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-022"
+      ],
+      "ex-red-011": [
+        "gbr-v2-red-020"
+      ],
+      "ex-red-018": [
+        "gbr-v2-red-071"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-069",
+        "gbr-v2-red-038"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-067"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-071"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-071"
+      ],
+      "ex-red-023": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-014"
+      ]
+    }
+  },
+  {
+    "id": "gg_primordial",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "variant_red_kiln_siege",
+    "profile": "siege",
+    "slots": 35,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-007": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "glo-pdf-red-rat": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-034"
+      ],
+      "red-rework-charcoal-kiln": [
+        "gbr-v2-red-071",
+        "gbr-v2-red-036"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-035",
+        "gbr-v2-red-071"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-036"
+      ],
+      "glo-ctl-red-06": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-10": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-020"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-071",
+        "gbr-v2-red-036"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-107"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-050"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-050"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-015"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-020"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-106"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-105",
+        "gbr-v2-red-109"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flaming-chef": [
+        "gbr-v2-red-024"
+      ],
+      "red-rework-blazing-serpent": [
+        "gbr-v2-red-124"
+      ],
+      "red-rework-meteor": [
+        "gbr-v2-red-107"
+      ],
+      "meteor_cataclysm": [
+        "gbr-v2-red-106",
+        "gbr-v2-red-034"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "variant_blue_red_air",
+    "profile": "tempo",
+    "slots": 20,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-007": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-04": [
+        "gbr-v2-red-078"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-051"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-018",
+        "gbr-v2-red-013"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-054",
+        "gbr-v2-red-052"
+      ],
+      "magma_berserker": [
+        "gbr-v2-red-051",
+        "gbr-v2-red-052"
+      ],
+      "red-rework-fire-hawk": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-gravefire-energy": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-023"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-018"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-051"
+      ],
+      "red-rework-phoenix": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "variant_blue_waterblades",
+    "profile": "existing color role",
+    "slots": 4,
+    "red": false,
+    "replacements": {
+      "dec11-blue-046": [
+        "ccr-blue-050",
+        "ccr-blue-050",
+        "ccr-blue-050",
+        "ccr-blue-050"
+      ]
+    }
+  },
+  {
+    "id": "variant_green_venom",
+    "profile": "existing color role",
+    "slots": 2,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash",
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "variant_red_forgedeath",
+    "profile": "forge",
+    "slots": 35,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-006": [
+        "gbr-v2-red-085",
+        "gbr-v2-red-118"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-021"
+      ],
+      "ex-red-017": [
+        "gbr-v2-red-038",
+        "gbr-v2-red-034"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-074",
+        "gbr-v2-red-073"
+      ],
+      "glo-ctl-red-01": [
+        "gbr-v2-red-038"
+      ],
+      "glo-ctl-red-06": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-104"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-074",
+        "gbr-v2-red-110"
+      ],
+      "volcanic_burst": [
+        "gbr-v2-red-073"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-020"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-053"
+      ],
+      "ex-red-018": [
+        "gbr-v2-red-038"
+      ],
+      "ex-red-013": [
+        "gbr-v2-red-050"
+      ],
+      "red-rework-fire-hawk": [
+        "gbr-v2-red-021"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-020"
+      ],
+      "red-rework-muscular-lava-crab": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-055",
+        "gbr-v2-red-091"
+      ],
+      "blaze_x_invocation": [
+        "gbr-v2-red-104"
+      ],
+      "ex-red-023": [
+        "gbr-v2-red-053"
+      ],
+      "red-rework-explosive-collar": [
+        "gbr-v2-red-110"
+      ],
+      "dec11-red-burn-for-profit": [
+        "gbr-v2-red-085",
+        "gbr-v2-red-061"
+      ],
+      "red-rework-giant-fire-scorpion": [
+        "gbr-v2-red-091"
+      ],
+      "red-rework-mobile-forge": [
+        "gbr-v2-red-055",
+        "gbr-v2-red-050"
+      ],
+      "red-rework-phoenix": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "variant_white_forge_afterlight",
+    "profile": "forge",
+    "slots": 21,
+    "red": true,
+    "replacements": {
+      "red-rework-mobile-forge": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-021",
+        "gbr-v2-red-019"
+      ],
+      "red-rework-muscular-lava-crab": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-053"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-050",
+        "gbr-v2-red-015",
+        "gbr-v2-red-055"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-050"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-021",
+        "gbr-v2-red-091"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-085",
+        "gbr-v2-red-034"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-038"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-055"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-085"
+      ],
+      "glo-ctl-red-03": [
+        "gbr-v2-red-074"
+      ],
+      "red-rework-giant-fire-scorpion": [
+        "gbr-v2-red-061"
+      ]
+    }
+  },
+  {
+    "id": "variant_blue_black_frozen_rites",
+    "profile": "existing color role",
+    "slots": 2,
+    "red": false,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ]
+    }
+  },
+  {
+    "id": "variant_blue_fusion",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec11-blue-046": [
+        "ccr-blue-050"
+      ]
+    }
+  },
+  {
+    "id": "variant_red_ignition",
+    "profile": "burn",
+    "slots": 40,
+    "red": true,
+    "replacements": {
+      "lightning_bolt": [
+        "gbr-v2-red-034"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-013"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-035",
+        "gbr-v2-red-034"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-020"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-014"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-020",
+        "gbr-v2-red-022"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-093",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-023": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-013"
+      ],
+      "dec13-ember-016": [
+        "gbr-v2-red-069"
+      ],
+      "dec13-ember-021": [
+        "gbr-v2-red-115"
+      ],
+      "dec13-ember-001": [
+        "gbr-v2-red-093",
+        "gbr-v2-red-013",
+        "gbr-v2-red-071"
+      ],
+      "dec13-ember-002": [
+        "gbr-v2-red-067",
+        "gbr-v2-red-069",
+        "gbr-v2-red-038"
+      ],
+      "dec13-ember-015": [
+        "gbr-v2-red-115",
+        "gbr-v2-red-071",
+        "gbr-v2-red-038"
+      ],
+      "dec13-ember-005": [
+        "gbr-v2-red-105"
+      ],
+      "dec13-ember-007": [
+        "gbr-v2-red-035"
+      ],
+      "dec13-ember-009": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-067"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-035"
+      ],
+      "dec13-ember-018": [
+        "gbr-v2-red-071",
+        "gbr-v2-red-069"
+      ],
+      "dec13-ember-012": [
+        "gbr-v2-red-034"
+      ]
+    }
+  },
+  {
+    "id": "variant_yellow_green_canopy",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "variant_black_red_brand",
+    "profile": "sacrifice",
+    "slots": 19,
+    "red": true,
+    "replacements": {
+      "cinder_raider": [
+        "gbr-v2-red-051"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-052"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-021",
+        "gbr-v2-red-019",
+        "gbr-v2-red-014"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-013",
+        "gbr-v2-red-015",
+        "gbr-v2-red-055"
+      ],
+      "ex-red-023": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-051"
+      ],
+      "dec13-ember-001": [
+        "gbr-v2-red-021"
+      ],
+      "dec13-ember-002": [
+        "gbr-v2-red-019"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-052"
+      ]
+    }
+  },
+  {
+    "id": "variant_yellow_red_charge",
+    "profile": "tempo",
+    "slots": 15,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-023",
+        "gbr-v2-red-051"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-018",
+        "gbr-v2-red-013"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-054",
+        "gbr-v2-red-052"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-051"
+      ],
+      "ex-red-013": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-018",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-025": [
+        "gbr-v2-red-078"
+      ],
+      "dec13-ember-005": [
+        "gbr-v2-red-023"
+      ]
+    }
+  },
+  {
+    "id": "variant_blue_green_stings",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "blue-02",
+    "profile": "existing color role",
+    "slots": 4,
+    "red": false,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ],
+      "dec11-blue-046": [
+        "ccr-blue-050",
+        "ccr-blue-050"
+      ]
+    }
+  },
+  {
+    "id": "blue-06",
+    "profile": "tempo",
+    "slots": 21,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-007": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-04": [
+        "gbr-v2-red-078"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-051"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-018",
+        "gbr-v2-red-013"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-054",
+        "gbr-v2-red-052"
+      ],
+      "magma_berserker": [
+        "gbr-v2-red-051",
+        "gbr-v2-red-052"
+      ],
+      "red-rework-fire-hawk": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-gravefire-energy": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-023"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-018"
+      ],
+      "red-rework-lava-eruption": [
+        "gbr-v2-red-068"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-051"
+      ],
+      "red-rework-phoenix": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "blue-09",
+    "profile": "existing color role",
+    "slots": 4,
+    "red": false,
+    "replacements": {
+      "dec11-blue-046": [
+        "ccr-blue-050",
+        "ccr-blue-050",
+        "ccr-blue-050",
+        "gbr-v2-blue-070"
+      ]
+    }
+  },
+  {
+    "id": "blue-10",
+    "profile": "existing color role",
+    "slots": 4,
+    "red": false,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ],
+      "dec11-blue-046": [
+        "ccr-blue-050",
+        "ccr-blue-050"
+      ]
+    }
+  },
+  {
+    "id": "green-02",
+    "profile": "existing color role",
+    "slots": 3,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash",
+        "glo-pdf-grn-thornlash",
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "green-05",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "green-09",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "green-10",
+    "profile": "existing color role",
+    "slots": 1,
+    "red": false,
+    "replacements": {
+      "dec13-green-020": [
+        "glo-pdf-grn-thornlash"
+      ]
+    }
+  },
+  {
+    "id": "red-01",
+    "profile": "burn",
+    "slots": 35,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-007": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "glo-pdf-red-rat": [
+        "gbr-v2-red-014"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-034"
+      ],
+      "red-rework-charcoal-kiln": [
+        "gbr-v2-red-071",
+        "gbr-v2-red-069"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-038",
+        "gbr-v2-red-035"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-067"
+      ],
+      "glo-ctl-red-06": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-10": [
+        "gbr-v2-red-071"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-013",
+        "gbr-v2-red-020"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-115",
+        "gbr-v2-red-069"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-038"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-015"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-015"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-020"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-067"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-071"
+      ],
+      "red-rework-central-fireline": [
+        "gbr-v2-red-115"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flaming-chef": [
+        "gbr-v2-red-093"
+      ],
+      "red-rework-blazing-serpent": [
+        "gbr-v2-red-093"
+      ],
+      "red-rework-meteor": [
+        "gbr-v2-red-105"
+      ],
+      "meteor_cataclysm": [
+        "gbr-v2-red-069",
+        "gbr-v2-red-035"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "red-02",
+    "profile": "sacrifice",
+    "slots": 34,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-006": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "glo-pdf-red-rat": [
+        "gbr-v2-red-014"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-017": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-038",
+        "gbr-v2-red-073"
+      ],
+      "glo-ctl-red-01": [
+        "gbr-v2-red-081"
+      ],
+      "glo-ctl-red-06": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-038"
+      ],
+      "volcanic_burst": [
+        "gbr-v2-red-073"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-021"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-019"
+      ],
+      "ex-red-018": [
+        "gbr-v2-red-051"
+      ],
+      "ex-red-013": [
+        "gbr-v2-red-052"
+      ],
+      "red-rework-fire-hawk": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-019"
+      ],
+      "red-rework-muscular-lava-crab": [
+        "gbr-v2-red-013",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-055"
+      ],
+      "blaze_x_invocation": [
+        "gbr-v2-red-014"
+      ],
+      "ex-red-023": [
+        "gbr-v2-red-051"
+      ],
+      "ex-red-015": [
+        "gbr-v2-red-021"
+      ],
+      "dec11-red-burn-for-profit": [
+        "gbr-v2-red-055",
+        "gbr-v2-red-052"
+      ],
+      "red-rework-blazing-serpent": [
+        "gbr-v2-red-014"
+      ],
+      "red-rework-mobile-forge": [
+        "gbr-v2-red-013",
+        "gbr-v2-red-051"
+      ],
+      "red-rework-phoenix": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "red-03",
+    "profile": "armor",
+    "slots": 19,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-013"
+      ],
+      "glo-ctl-red-03": [
+        "gbr-v2-red-034"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-015"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-026",
+        "gbr-v2-red-053"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-011": [
+        "gbr-v2-red-024"
+      ],
+      "ex-red-018": [
+        "gbr-v2-red-068"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-075",
+        "gbr-v2-red-068"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-077"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-023": [
+        "gbr-v2-red-050"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-017"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-124"
+      ]
+    }
+  },
+  {
+    "id": "red-04",
+    "profile": "burn",
+    "slots": 22,
+    "red": true,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ],
+      "dec11-blue-046": [
+        "ccr-blue-050"
+      ],
+      "ember_goblin": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-001": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-006": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-10": [
+        "gbr-v2-red-035"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-013"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-014"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-071"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-022"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-022"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-069"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-093",
+        "gbr-v2-red-093"
+      ],
+      "ex-red-030": [
+        "gbr-v2-red-020"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-013"
+      ]
+    }
+  },
+  {
+    "id": "red-05",
+    "profile": "forge",
+    "slots": 35,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-015"
+      ],
+      "glo-ctl-red-04": [
+        "gbr-v2-red-085"
+      ],
+      "ex-red-006": [
+        "gbr-v2-red-118"
+      ],
+      "glo-pdf-red-rat": [
+        "gbr-v2-red-021"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-015"
+      ],
+      "volcanic_burst": [
+        "gbr-v2-red-038",
+        "gbr-v2-red-073"
+      ],
+      "ex-red-017": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-074",
+        "gbr-v2-red-073"
+      ],
+      "glo-ctl-red-01": [
+        "gbr-v2-red-038"
+      ],
+      "glo-ctl-red-06": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-104"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-074",
+        "gbr-v2-red-110"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-020"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-053"
+      ],
+      "ex-red-018": [
+        "gbr-v2-red-038"
+      ],
+      "ex-red-013": [
+        "gbr-v2-red-050"
+      ],
+      "red-rework-fire-hawk": [
+        "gbr-v2-red-021"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-020"
+      ],
+      "red-rework-muscular-lava-crab": [
+        "gbr-v2-red-019",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-055",
+        "gbr-v2-red-091"
+      ],
+      "blaze_x_invocation": [
+        "gbr-v2-red-104"
+      ],
+      "ex-red-023": [
+        "gbr-v2-red-053"
+      ],
+      "red-rework-explosive-collar": [
+        "gbr-v2-red-110"
+      ],
+      "dec11-red-burn-for-profit": [
+        "gbr-v2-red-085",
+        "gbr-v2-red-061"
+      ],
+      "red-rework-giant-fire-scorpion": [
+        "gbr-v2-red-091"
+      ],
+      "red-rework-mobile-forge": [
+        "gbr-v2-red-055",
+        "gbr-v2-red-050"
+      ],
+      "red-rework-phoenix": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "red-06",
+    "profile": "siege",
+    "slots": 35,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-007": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "glo-pdf-red-rat": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-009": [
+        "gbr-v2-red-071"
+      ],
+      "red-rework-charcoal-kiln": [
+        "gbr-v2-red-036"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-035",
+        "gbr-v2-red-071"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-036"
+      ],
+      "glo-ctl-red-06": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-10": [
+        "gbr-v2-red-035"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-020"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-071",
+        "gbr-v2-red-036"
+      ],
+      "ex-red-018": [
+        "gbr-v2-red-107"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-050"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-050"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-015"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-020"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-106"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-105",
+        "gbr-v2-red-109"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flaming-chef": [
+        "gbr-v2-red-024"
+      ],
+      "red-rework-blazing-serpent": [
+        "gbr-v2-red-124"
+      ],
+      "red-rework-meteor": [
+        "gbr-v2-red-107"
+      ],
+      "meteor_cataclysm": [
+        "gbr-v2-red-106",
+        "gbr-v2-red-034"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-015"
+      ]
+    }
+  },
+  {
+    "id": "red-07",
+    "profile": "siege",
+    "slots": 38,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-009": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-04": [
+        "gbr-v2-red-035"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-013"
+      ],
+      "lightning_bolt": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-020"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-035",
+        "gbr-v2-red-071"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-022"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-013"
+      ],
+      "ex-red-008": [
+        "gbr-v2-red-036"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-050"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015"
+      ],
+      "ex-red-011": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-020"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-050"
+      ],
+      "ex-red-015": [
+        "gbr-v2-red-071"
+      ],
+      "magma_berserker": [
+        "gbr-v2-red-022"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-drying-fire-unit": [
+        "gbr-v2-red-036",
+        "gbr-v2-red-034"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-024"
+      ],
+      "glo-ctl-red-11": [
+        "gbr-v2-red-071"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-036"
+      ],
+      "red-rework-gravefire-energy": [
+        "gbr-v2-red-107"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-124"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-013"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-106",
+        "gbr-v2-red-105"
+      ],
+      "red-rework-phoenix": [
+        "gbr-v2-red-109"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-107"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-106"
+      ]
+    }
+  },
+  {
+    "id": "red-08",
+    "profile": "forge",
+    "slots": 21,
+    "red": true,
+    "replacements": {
+      "ex-red-007": [
+        "gbr-v2-red-085"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-015"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-034"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-038"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-074"
+      ],
+      "glo-ctl-red-01": [
+        "gbr-v2-red-073"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-021"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-019"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-020"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-038"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-104"
+      ],
+      "red-rework-drying-fire-unit": [
+        "gbr-v2-red-074"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-053",
+        "gbr-v2-red-050"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-015"
+      ],
+      "red-rework-muscular-lava-crab": [
+        "gbr-v2-red-019"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-055",
+        "gbr-v2-red-091"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-085"
+      ],
+      "red-rework-mobile-forge": [
+        "gbr-v2-red-061"
+      ]
+    }
+  },
+  {
+    "id": "red-09",
+    "profile": "burn",
+    "slots": 35,
+    "red": true,
+    "replacements": {
+      "ex-red-001": [
+        "gbr-v2-red-022",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-007": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "glo-pdf-red-goblin": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-camping-flame": [
+        "gbr-v2-red-034"
+      ],
+      "red-rework-charcoal-kiln": [
+        "gbr-v2-red-071",
+        "gbr-v2-red-069"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-038",
+        "gbr-v2-red-035"
+      ],
+      "ex-red-019": [
+        "gbr-v2-red-067"
+      ],
+      "glo-ctl-red-06": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-10": [
+        "gbr-v2-red-071"
+      ],
+      "red-rework-blazing-bird": [
+        "gbr-v2-red-014"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-022"
+      ],
+      "glo-ctl-red-07": [
+        "gbr-v2-red-115",
+        "gbr-v2-red-069"
+      ],
+      "glo-dr-04": [
+        "gbr-v2-red-038"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-022"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-014",
+        "gbr-v2-red-015"
+      ],
+      "red-rework-fire-scorpion": [
+        "gbr-v2-red-015"
+      ],
+      "red-rework-fire-turtle": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-020"
+      ],
+      "ex-red-026": [
+        "gbr-v2-red-067"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-071",
+        "gbr-v2-red-115"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-013"
+      ],
+      "red-rework-flaming-chef": [
+        "gbr-v2-red-093"
+      ],
+      "red-rework-blazing-serpent": [
+        "gbr-v2-red-093"
+      ],
+      "red-rework-meteor": [
+        "gbr-v2-red-105"
+      ],
+      "meteor_cataclysm": [
+        "gbr-v2-red-069",
+        "gbr-v2-red-035"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-014"
+      ]
+    }
+  },
+  {
+    "id": "red-10",
+    "profile": "boss",
+    "slots": 39,
+    "red": true,
+    "replacements": {
+      "ember_goblin": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-013",
+        "gbr-v2-red-022"
+      ],
+      "ex-red-009": [
+        "gbr-v2-red-034"
+      ],
+      "glo-ctl-red-04": [
+        "gbr-v2-red-036"
+      ],
+      "lightning_bolt": [
+        "gbr-v2-red-035"
+      ],
+      "ex-red-004": [
+        "gbr-v2-red-020",
+        "gbr-v2-red-015"
+      ],
+      "searing_ignition": [
+        "gbr-v2-red-034",
+        "gbr-v2-red-035"
+      ],
+      "spark_striker": [
+        "gbr-v2-red-013",
+        "gbr-v2-red-050"
+      ],
+      "cinder_raider": [
+        "gbr-v2-red-024",
+        "gbr-v2-red-022"
+      ],
+      "ex-red-008": [
+        "gbr-v2-red-036"
+      ],
+      "ex-red-016": [
+        "gbr-v2-red-071"
+      ],
+      "red-rework-flame-eater": [
+        "gbr-v2-red-020"
+      ],
+      "ex-red-005": [
+        "gbr-v2-red-015",
+        "gbr-v2-red-015"
+      ],
+      "ex-red-011": [
+        "gbr-v2-red-013"
+      ],
+      "ex-red-014": [
+        "gbr-v2-red-125",
+        "gbr-v2-red-050"
+      ],
+      "ex-red-015": [
+        "gbr-v2-red-038"
+      ],
+      "magma_berserker": [
+        "gbr-v2-red-022"
+      ],
+      "pyro_archer": [
+        "gbr-v2-red-124"
+      ],
+      "red-rework-drying-fire-unit": [
+        "gbr-v2-red-036",
+        "gbr-v2-red-034"
+      ],
+      "red-rework-flame-wizard": [
+        "gbr-v2-red-126"
+      ],
+      "glo-ctl-red-11": [
+        "gbr-v2-red-071"
+      ],
+      "flame_sweep": [
+        "gbr-v2-red-036"
+      ],
+      "red-rework-gravefire-energy": [
+        "gbr-v2-red-105"
+      ],
+      "ex-red-020": [
+        "gbr-v2-red-093",
+        "gbr-v2-red-024"
+      ],
+      "ex-red-022": [
+        "gbr-v2-red-020"
+      ],
+      "red-rework-great-foundry": [
+        "gbr-v2-red-136",
+        "gbr-v2-red-109"
+      ],
+      "ex-red-030": [
+        "gbr-v2-red-013"
+      ],
+      "ex-red-028": [
+        "gbr-v2-red-106"
+      ],
+      "ex-red-029": [
+        "gbr-v2-red-035"
+      ]
+    }
+  },
+  {
+    "id": "gray-05",
+    "profile": "existing color role",
+    "slots": 2,
+    "red": false,
+    "replacements": {
+      "dec11-blue-063": [
+        "dec11-blue-064",
+        "dec11-blue-064"
+      ]
+    }
+  }
+]

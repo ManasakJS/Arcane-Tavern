@@ -50,7 +50,7 @@ describe('GBR Green v2 sheet mechanics',()=>{
       const a=play(s).players.player.hand;
       expect(a).toHaveLength(10);
       expect(a.every(c=>pool.has(c.cardId))).toBe(true);
-      if(enhanced)expect(a.every(c=>['EPIC','RARE'].includes(getCardDef(c.cardId).rarity))).toBe(true);
+      if(enhanced)expect(a.every(c=>['EPIC','RARE'].includes(getCardDef(c.cardId).rarity ?? 'COMMON'))).toBe(true);
     }
   });
   it('discounts Haven, swaps the existing king preserving Tap, and reduces attack per live Bleeding stack',()=>{

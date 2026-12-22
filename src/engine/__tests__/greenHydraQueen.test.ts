@@ -6,7 +6,6 @@ import { cleanupEndOfTurn, placeMinionInSlot, resolveDeaths, startTurn } from '.
 import { creatureSleepStacks, HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD,
   ONE_HEADED_HYDRA, syncHydraQueenForms } from '../greenHydraQueen';
 import type { GameState } from '../types';
-import { projectStateForSeat } from '../../../server/projection';
 import { hydraQueenShifts } from '@/vfx/greenHydraShift';
 
 function setup(night=false){

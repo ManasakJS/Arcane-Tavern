@@ -58,7 +58,7 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
     const counts = new Map<string, number>();
     const derivedColors: ManaColor[] = [];
     const retiredCount = submission.cardIds.filter(id => typeof id === 'string' && (findCardDef(id)?.retired || hiddenLegacyCardIds.has(id))).length;
-    if (retiredCount) throw new Error(`Replace ${retiredCount} retired card slots before playing.`);
+    if (retiredCount) throw new Error(`${retiredCount} card slot${retiredCount === 1 ? " has" : "s have"} been retired. Replace unavailable slots before playing.`);
 
     for (const rawId of submission.cardIds) {
       if (typeof rawId !== 'string' || !rawId.trim()) {
