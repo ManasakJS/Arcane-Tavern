@@ -1,3 +1,4 @@
+import {w7MichaelChoiceNeeded} from "@/engine/w7Mechanics";
 import { canCastSoulHarvest } from '@/engine/validation';
 import {nextTimeCastPicker,TIME_DRAGON,type TimeChoice} from '@/components/grayTimeIds';
 import {getEmberSpiritFuel} from '@/engine/redEmber';
@@ -370,7 +371,7 @@ export interface GameStoreState {
   emberChoice: EmberChoice | null;
   timeCastPicker:{cardId:string;instanceId:string;mode:'COIN'|'WATCHER'|'PLEDGE'|'TRAVEL'}|null;
   cancelTimeCastPicker:()=>void;
-  castModePicker: { cardId: string; instanceId: string } | null;
+  castModePicker: { cardId: string; instanceId: string; slotIndex?:number } | null;
   multiTargetPicker: { cardId: string; instanceId: string; xValue?: number; slotIndex?: number } | null;
   pointerPos: Point;
   hoveredCard: HoveredCardInfo | null;
@@ -4677,6 +4678,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
+      if(w7MichaelChoiceNeeded(gameState,'player',cardDef)&&opts?.xValue===undefined){
+        set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'PLAY_CARD',cardId:cardDef.id,instanceId,maxX:3,slotIndex:opts?.slotIndex,target:opts?.target}});return;
+      }
+      if (cardDef.w7MiracleCost !== undefined && !opts?.castMode &&
+          (gameState.players.player.w7?.faith ?? 0) >= cardDef.w7MiracleCost) {
+        set({ hoveredCard:null, inspectedCard:null, interaction:{mode:'IDLE'},
+          castModePicker:{cardId:cardDef.id,instanceId,slotIndex:opts?.slotIndex} });
+        return;
+      }
+      if (cardDef.w7MiracleCost !== undefined) set({castModePicker:null});
+      if (cardDef.w7OathCast && !opts?.castMode) {
+        set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},castModePicker:{cardId:cardDef.id,instanceId,slotIndex:opts?.slotIndex}});
+        return;
+      }
+      if(cardDef.w7OathCast)set({castModePicker:null});
+
+      if(cardDef.w7CastModes&&!opts?.castMode){set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},castModePicker:{cardId:cardDef.id,instanceId,slotIndex:opts?.slotIndex}});return;}
+      if(cardDef.w7CastModes)set({castModePicker:null});
       if ((cardDef.cleanseModes||cardDef.salvageSpell) && !opts?.castMode) {
         set({ hoveredCard: null, inspectedCard: null, interaction: { mode: 'IDLE' },
           castModePicker: { cardId: cardDef.id, instanceId } });
@@ -4726,7 +4745,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (check.requiresTarget) {
-        const validTargets = getValidTargetsForCard(gameState, 'player', instanceId);
+        const sinNeed=cardDef.w7CastModes?.find(m=>m.id===opts?.castMode)?.minSinBefore??0;
+        const validTargets = getValidTargetsForCard(gameState, 'player', instanceId).filter(t=>!sinNeed||(t.kind==='MINION'&&(findMinionOnAnyBoard(gameState,t.instanceId)?.w7Sin??0)>=sinNeed));
         if (opts?.target && isTargetInList(opts.target, validTargets)) {
           if (cardDef.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT')) {
             const validSlots = getAdjacentMoveSlots(gameState, opts.target, cardDef);
@@ -4793,6 +4813,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         slotIndex: opts?.slotIndex,
         boardIndex: opts?.slotIndex,
         xValue: opts?.xValue,
+        castMode:opts?.castMode,
         overheat:opts?.overheat,emberGraveIds:opts?.emberGraveIds,timeMode:opts?.timeMode,
       });
     },
@@ -5175,7 +5196,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (!ability) return;
 
         if (check.requiresTarget) {
-          const validTargets = getValidAbilityTargets(gameState, 'player', ability);
+          const validTargets = getValidAbilityTargets(gameState, 'player', ability, xPicker.instanceId).filter(t=>cardDef.id!=='w7-white-030'||(t.kind==='MINION'&&(findMinionOnAnyBoard(gameState,t.instanceId)?.w7Sin??0)>=clampedX));
           if (xPicker.target && isTargetInList(xPicker.target, validTargets)) {
             executePlayerAction({
               type: 'ACTIVATE_ABILITY',
@@ -5252,9 +5273,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           emberChoice:{kind:'COMMAND',cardId:cardDef.id,instanceId,abilityId}});
         return;
       }
-      if (cardDef.whiteAurelia || cardDef.id==='dec11-blue-038') {
+      if (cardDef.whiteAurelia || cardDef.id==='dec11-blue-038'||cardDef.id==='w7-white-030'||w7MichaelChoiceNeeded(gameState,'player',cardDef,true)) {
         sfx.play('click');
-        set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ACTIVATE_ABILITY',cardId:cardDef.id,instanceId,sourceKind,abilityId,maxX:cardDef.whiteAurelia?7:15}});
+        set({hoveredCard:null,interaction:{mode:'IDLE'},xPicker:{mode:'ACTIVATE_ABILITY',cardId:cardDef.id,instanceId,sourceKind,abilityId,maxX:cardDef.id==="w7-white-030"||cardDef.id==="w7-white-032"?3:cardDef.whiteAurelia?7:15}});
         return;
       }
       if (ability.paymentOptions) {
@@ -5284,7 +5305,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (check.requiresTarget) {
-        const validTargets = getValidAbilityTargets(gameState, 'player', ability);
+        const validTargets = getValidAbilityTargets(gameState, 'player', ability, instanceId);
         if (validTargets.length > 0) {
           sfx.play('click');
           set({
