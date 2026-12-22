@@ -33,7 +33,7 @@ describe('Manor V2 last card mechanics',()=>{
   bounceCreature(cancel,'chef',[]);expect(cancel.players.player.scheduledBlueEffects?.some(e=>e.cardId==='dec12-black-047')).toBe(false);
  });
  it('sunken heirloom normal route gives two temporary Black next turn, not salvage reward',()=>{
-  const {s,p,play}=f(id(31));p.maxManaPool.BLACK=7;p.manaPool.BLACK=5;
+  const {p,play}=f(id(31));p.maxManaPool.BLACK=7;p.manaPool.BLACK=5;
   const q=play({castMode:'salvage-now'});expect(q.players.player.hand.some(c=>c.cardId===id(68))).toBe(false);
   q.turnNumber++;q.activePlayer='ai';startTurn(q,'ai',[]);
   q.turnNumber++;q.activePlayer='player';startTurn(q,'player',[]);
@@ -51,7 +51,7 @@ describe('Manor V2 last card mechanics',()=>{
   expect(s.salvageChests).toHaveLength(0);expect(enemy.maxManaPool.BLACK).toBe(7);expect(enemy.hand.some(c=>c.cardId===id(68))).toBe(true);expect(p.maxManaPool.BLACK).toBe(8);
  });
  it('call servants picks exactly one real named manor card from deck',()=>{
-  const {s,p,play}=f(id(32));p.deck=[{cardId:'dec12-black-051',instanceId:'manor'},{cardId:'ccr-black-042',instanceId:'no'}];
+  const {p,play}=f(id(32));p.deck=[{cardId:'dec12-black-051',instanceId:'manor'},{cardId:'ccr-black-042',instanceId:'no'}];
   const q=play();expect(q.pendingBoardKeepChoice?.privateCards?.map(c=>c.instanceId)).toEqual(['manor']);
   const r=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['manor']}).state;
   expect(r.players.player.hand.map(c=>c.instanceId)).toEqual(['manor']);
