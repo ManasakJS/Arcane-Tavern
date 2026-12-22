@@ -49,7 +49,7 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
-import { Arena3DCanvas, BiomeBoardToys, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { Arena3DCanvas, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { sfx } from '@/audio/sfx';
 import { ChessClockBar } from './ChessClockBar';
@@ -545,12 +545,6 @@ export const GameBoard: React.FC = () => {
         fxQuality={settings.fxQuality}
         turnsUntilShift={turnsUntilShift}
         cycleProgress={cycleProgress}
-      />
-
-      <BiomeBoardToys
-        playerBiome={fieldScene.player}
-        aiBiome={fieldScene.ai}
-        isFieldShifting={Boolean(fieldShift)}
       />
 
       {/* Top readability scrim — airy sunlit veil on Day STONE, slate gradient on dark/elemental arenas */}

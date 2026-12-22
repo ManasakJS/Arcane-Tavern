@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-22): 3D Arena Combat Strike & Impact VFX Concept (vfxBus Bridge + HDR Bloom)
+
+- Built [ArenaCombatVfx3D.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/ArenaCombatVfx3D.tsx#L1-L458) as a zero-allocation pooled 3D VFX bridge listening to `vfxBus` (`COLOR_STRIKE`, `IMPACT_BURST`, `CLEAR_ALL`) and raycasting screen coordinates directly onto the 3D arena floor (`y = ARENA_SURFACE_Y + 0.02`):
+  - **5 layered 3D effects:** perspective ground shockwave ring (double-ring on heavy damage `>= 6`), fading elemental ground impact decal (`1.55–2.1s`), 3D curved HDR crescent slash arc oriented along attacker→defender, dynamic elemental `pointLight` flash illuminating the snow/stone board, and physics-bouncing 3D HDR `InstancedMesh` sparks across all 7 mana colors + elements.
+- Mounted `<ArenaCombatVfx3D fxQuality={fxQuality} />` inside [Arena3DCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx#L365-L377) (Hybrid alongside existing 2D Canvas VFX; auto-disabled on `low` FX / `prefers-reduced-motion`; 100% `.dispose()` cleanup).
+- Added unit tests in [arenaCombatVfx.test.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/arenaCombatVfx.test.ts#L1-L52); verified `tsc --noEmit` (0 errors) and Vitest (`12/12` passed).
+
+---
+
 ## Web update (2026-12-22): Pro Stylized-AAA Christmas Arena Overhaul (CC0 .glb Models, Glacial Fresnel Shader, IBL, Cliff Mist & HDR Bloom)
 
 - Downloaded 17 curated CC0 1.0 Universal `.glb` models from **Kenney Holiday Kit** (~671 KB total) into `public/models/christmas/` with license record in [LICENSE.txt](file:///d:/CardGame/Arcane-Tavern/public/models/christmas/LICENSE.txt) and typed asset/placement registry in [christmasModelRegistry.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/christmasModelRegistry.ts#L1-L115) (decorated Christmas trees, snow pines, snowmen, reindeer, sled, nutcracker, 3 gift boxes, candy canes, lanterns, snowy rocks, snow piles).

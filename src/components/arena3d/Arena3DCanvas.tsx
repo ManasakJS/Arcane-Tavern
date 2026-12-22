@@ -16,6 +16,7 @@ import { ArenaCards3D } from './ArenaCards3D';
 import { BiomeStage25D } from './BiomeStage25D';
 import { SunlitTempleDiorama3D } from './SunlitTempleDiorama3D';
 import { ChristmasArena3D, disposeChristmasModelCache } from './ChristmasArena3D';
+import { ArenaCombatVfx3D } from './ArenaCombatVfx3D';
 import { CHRISTMAS_ARENA_THEME, isChristmasStarterActive } from './christmasArenaConfig';
 import { disposeArenaModelCache } from './arenaModelLoader';
 import { disposeCardTextureCache } from './cardTextureCache';
@@ -371,6 +372,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
           />
         }
       />
+      <ArenaCombatVfx3D fxQuality={fxQuality} />
     </>
   );
 };
