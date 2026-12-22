@@ -135,9 +135,9 @@ describe('DeckBuilderModal rarity and card set filters', () => {
       const first = render(view());
       fireEvent.change(screen.getByRole('textbox', { name: 'Search cards' }), { target: { value: 'Trial' } });
       for (const name of ['Creature', 'Y', '2', 'Rare', 'Standard']) {
-        fireEvent.click(screen.getByRole('button', { name, exact: true }));
+        fireEvent.click(screen.getByRole('button', { name }));
       }
-      fireEvent.click(screen.getByRole('button', { name: 'Next', exact: true }));
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       expect(screen.getByText('2 / 2')).toBeTruthy();
       const card = screen.getByRole('button', { name: 'View details for Trial 49' });
       const scroll = card.closest<HTMLDivElement>('.tavern-scroll')!;
@@ -151,7 +151,7 @@ describe('DeckBuilderModal rarity and card set filters', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Close card details' }));
       expect((screen.getByRole('textbox', { name: 'Search cards' }) as HTMLInputElement).value).toBe('Trial');
       for (const name of ['Creature', 'Y', '2', 'Rare', 'Standard']) {
-        expect(screen.getByRole('button', { name, exact: true }).getAttribute('aria-pressed')).toBe('true');
+        expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
       }
       expect(screen.getByText('2 / 2')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'View details for Trial 49' }).closest<HTMLDivElement>('.tavern-scroll')!.scrollTop).toBe(160);
