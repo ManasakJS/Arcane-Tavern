@@ -1,3 +1,4 @@
+import { isDeckCardAvailable, isCollectionCardVisible } from '@/engine/deckVisibility';
 import { MAX_COPIES_BY_RARITY, maxCopiesPerCard } from '@/engine/deckRules';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
@@ -140,7 +141,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const galleryCards = useMemo(
     () =>
       getAllCards()
-        .filter((c) => !c.retired && (collection || c.collectible))
+        .filter((c) => collection ? isCollectionCardVisible(c) : isDeckCardAvailable(c))
         .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)),
     [collection],
   );
@@ -285,12 +286,14 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     previousGallery.current = { page: activePage, cards: filteredGallery };
   }, [open, collection, activePage, filteredGallery, practiceView]);
 
-  const { deckEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
+  const { deckEntries, manaCurve, maxBucket, pipCounts, unavailableSlots } = useMemo(() => {
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
     const pips = createEmptyManaPool();
 
+    let unavailableSlots = 0;
     for (const id of draftCardIds) {
       const def = getCardDef(id);
+      if (!isDeckCardAvailable(def)) { unavailableSlots++; continue; }
       buckets[Math.min(7, def.cost)] += 1;
       for (const c of MANA_COLOR_ORDER) {
         pips[c] += def.manaCost.colored[c] ?? 0;
@@ -299,10 +302,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
     const entries = Array.from(cardCounts.entries())
       .map(([id, count]) => ({ card: getCardDef(id), count }))
+      .filter(({ card }) => isDeckCardAvailable(card))
       .sort((a, b) => a.card.cost - b.card.cost || a.card.name.localeCompare(b.card.name));
 
     return {
       deckEntries: entries,
+      unavailableSlots,
       manaCurve: buckets,
       maxBucket: Math.max(1, ...buckets),
       pipCounts: pips,
@@ -964,6 +969,20 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               </div>
             )}
 
+            {unavailableSlots > 0 && (
+              <div className="rounded-xl border border-amber-400/50 bg-amber-950/50 p-3 text-xs text-amber-200">
+                <p>{t(`มีช่องการ์ดที่ไม่สามารถใช้ได้ ${unavailableSlots} ช่อง`, `${unavailableSlots} unavailable card slots`)}</p>
+                <p>{t('นำช่องเหล่านี้ออกจากเด็คร่างแล้วเพิ่มการ์ดใบใหม่ เด็คที่บันทึกไว้จะยังไม่เปลี่ยนจนกว่าจะกดบันทึก', 'Remove these slots from the draft and add replacements. The saved deck will not change until you save.')}</p>
+                <button type="button" className="mt-2 px-3 py-2 rounded border border-amber-300"
+                  onClick={() => {
+                    setDraftCardIds(prev => prev.filter(id => isDeckCardAvailable(getCardDef(id))));
+                    setHoverPreviewCardId(null);
+                    setStatusMessage(null);
+                  }}>
+                  {t('นำช่องที่ใช้ไม่ได้ออกจากเด็คร่าง', 'Remove unavailable slots from draft')}
+                </button>
+              </div>
+            )}
             {/* Deck Card List */}
             <div className="flex-1 min-h-[150px] overflow-y-auto tavern-scroll pr-1 space-y-1">
               {deckEntries.length === 0 ? (

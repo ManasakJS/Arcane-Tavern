@@ -1,3 +1,4 @@
+import { hiddenLegacyCardIds } from '../engine/deckVisibility';
 import { maxCopiesPerCard } from '../engine/deckRules';
 import { findCardDef } from '../engine/cardRegistry';
 import { DECK_SIZE, type CardDefinition, type DeckPreset, type ManaColor } from '../engine/types';
@@ -44,7 +45,7 @@ function sanitizeCardIds(
   for (const id of cardIds) {
     if (typeof id !== 'string') continue;
     const def = lookupCard(id);
-    if (def && def.collectible) {
+    if (def && (def.collectible || def.retired || hiddenLegacyCardIds.has(id))) {
       sanitized.push(id);
     }
   }
@@ -98,6 +99,7 @@ export function validateCustomDeck(
   const counts = new Map<string, number>();
   const reportedOverLimit = new Set<string>();
   const colorSet = new Set<ManaColor>();
+  let unavailableSlots = 0;
 
   if (cardIds.length !== REQUIRED_CUSTOM_DECK_SIZE) {
     errors.push(
@@ -120,10 +122,8 @@ export function validateCustomDeck(
       continue;
     }
 
-    if (def.retired) {
-      errors.push(language === 'en'
-        ? `“${def.nameEn}” was retired. Replace it before playing.`
-        : `การ์ด “${def.name}” ถูกถอดออกแล้ว กรุณาเปลี่ยนเป็นใบอื่นก่อนเล่น`);
+    if (def.retired || hiddenLegacyCardIds.has(def.id)) {
+      unavailableSlots++;
       continue;
     }
     if (!def.collectible) {
@@ -160,6 +160,9 @@ export function validateCustomDeck(
     }
   }
 
+  if (unavailableSlots > 0) errors.unshift(language === 'en'
+    ? `Replace ${unavailableSlots} unavailable card slots before playing.`
+    : `เปลี่ยนการ์ดที่ไม่สามารถใช้ได้ ${unavailableSlots} ช่องก่อนเล่น`);
   const colors = CANONICAL_COLOR_ORDER.filter((c) => colorSet.has(c));
 
   return {

@@ -1,3 +1,4 @@
+import { isDeckCardAvailable } from '@/engine/deckVisibility';
 import {PackShop} from './PackShop';
 import {packRequest} from '../store/useAuthStore';
 import {Store,PackageOpen} from 'lucide-react';
@@ -149,7 +150,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     selectedDeck?.cardIds[0] ?? 'inferno_hellkite',
   );
 
-  const retiredCard = selectedDeck?.cardIds.map(id => getCardDef(id)).find(card => card.retired);
+  const unavailableSlots = selectedDeck?.cardIds.filter(id => !isDeckCardAvailable(getCardDef(id))).length ?? 0;
   const activeGroup = deckGroup ?? (selectedDeck?.isCustom ? 'custom' : selectedDeck?.color === 'MULTI' ? 'guild' : 'mono');
   const groups = [
     { id: 'mono' as const, label: 'สีเดี่ยว', decks: monoDecks },
@@ -160,7 +161,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const visibleDecks = activeGroup === 'guild' && guildColor !== 'ALL'
     ? groupDecks.filter((deck) => deck.colors.includes(guildColor))
     : groupDecks;
-  const activePreviewId = selectedDeck?.cardIds.includes(previewCardId) ? previewCardId : selectedDeck?.cardIds[0];
+  const activePreviewId = selectedDeck?.cardIds.includes(previewCardId) && isDeckCardAvailable(getCardDef(previewCardId)) ? previewCardId : selectedDeck?.cardIds.find(id => isDeckCardAvailable(getCardDef(id)));
   const { cardEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const counts = new Map<string, number>();
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -168,8 +169,9 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
 
     if (selectedDeck) {
       for (const id of selectedDeck.cardIds) {
-        counts.set(id, (counts.get(id) ?? 0) + 1);
         const def = getCardDef(id);
+        if (!isDeckCardAvailable(def)) continue;
+        counts.set(id, (counts.get(id) ?? 0) + 1);
         buckets[Math.min(7, def.cost)] += 1;
         for (const c of MANA_COLOR_ORDER) {
           pips[c] += def.manaCost.colored[c] ?? 0;
@@ -194,14 +196,14 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
 
   const handleSelectDeck = (deck: DeckPreset) => {
     updateSettings({ playerDeckId: deck.id });
-    const legendary = deck.cardIds.find((cid) => getCardDef(cid).rarity === 'LEGENDARY');
-    setPreviewCardId(legendary ?? deck.cardIds[0]);
+    const legendary = deck.cardIds.find((cid) => isDeckCardAvailable(getCardDef(cid)) && getCardDef(cid).rarity === 'LEGENDARY');
+    setPreviewCardId(legendary ?? deck.cardIds.find(id => isDeckCardAvailable(getCardDef(id))) ?? '');
   };
 
   const renderDeckButton = (deck: DeckPreset) => {
     const isSelected = deck.id === selectedDeck?.id;
     const legendaryId = deck.cardIds.find(
-      (cid) => getCardDef(cid).rarity === 'LEGENDARY',
+      (cid) => isDeckCardAvailable(getCardDef(cid)) && getCardDef(cid).rarity === 'LEGENDARY',
     );
     const legendaryCard = legendaryId ? getCardDef(legendaryId) : null;
 
@@ -365,7 +367,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                       <span><strong>{t("แบทเทิลออนไลน์")}</strong><small>{online.connectionStatus === 'CONNECTED' ? t(`${online.onlineCount} คนออนไลน์`, `${online.onlineCount} online`) : t("จับคู่หรือสร้างห้องกับเพื่อน")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
-                    <button type="button" aria-label={t("เล่นกับบอท (Vs AI)")} className="lobby-play__button" disabled={Boolean(retiredCard || (selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE))} onClick={() => startMatch()}>
+                    <button type="button" aria-label={t("เล่นกับบอท (Vs AI)")} className="lobby-play__button" disabled={Boolean(unavailableSlots || (selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE))} onClick={() => startMatch()}>
                       <span className="lobby-play__icon"><Bot aria-hidden="true" /></span>
                       <span><strong>{t("เล่นกับบอท")}</strong><small>{t("ฝึกมือและลองเด็ค")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
@@ -391,8 +393,8 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
 
               <button type="button" className="lobby-active-deck" onClick={() => goToPage('decks')}>
                 {selectedDeckSummary}
-                {retiredCard && <p className="text-xs text-amber-200">
-                  {t(`เปลี่ยน “${retiredCard.name}” ที่ถูกถอดออกก่อนเล่น`, `Replace the retired card “${retiredCard.nameEn}” before playing.`)}
+                {unavailableSlots > 0 && <p className="text-xs text-amber-200">
+                  {t(`เปลี่ยนการ์ดที่ใช้ไม่ได้ ${unavailableSlots} ช่องก่อนเล่น`, `Replace ${unavailableSlots} unavailable card slots before playing.`)}
                 </p>}
                 {selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE && (
                   <p className="text-xs text-amber-200">{t(`เติมเด็คนี้ให้ครบ ${DECK_SIZE} ใบก่อนเล่น`, `Complete this deck to ${DECK_SIZE} cards before playing.`)}</p>
@@ -533,6 +535,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
               {activePreviewId && <CardView cardId={activePreviewId} paintedFrame size={isMobile ? 'md' : 'lg'} />}
             </div>
 
+            {unavailableSlots > 0 && <p className="text-xs text-amber-200">{t(`มีการ์ดที่ใช้ไม่ได้ ${unavailableSlots} ช่อง กรุณาแก้เด็ค`, `${unavailableSlots} unavailable card slots. Edit this deck to replace them.`)}</p>}
             <div className="max-h-[280px] overflow-y-auto tavern-scroll pr-1 space-y-1">
               {cardEntries.map(({ card, count }) => {
                 const isLegendary = card.rarity === 'LEGENDARY';

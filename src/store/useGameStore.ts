@@ -1,3 +1,4 @@
+import { isDeckCardAvailable } from '@/engine/deckVisibility';
 import {w7MichaelChoiceNeeded} from "@/engine/w7Mechanics";
 import { canCastSoulHarvest } from '@/engine/validation';
 import {nextTimeCastPicker,TIME_DRAGON,type TimeChoice} from '@/components/grayTimeIds';
@@ -4447,9 +4448,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       instantAnimationsMode = Boolean(options?.instantAnimations);
 
       const { settings, getDeckList } = get();
-      const decks = getDeckList().filter(deck => deck.cardIds.length === DECK_SIZE);
-      if (decks.some(deck => [settings.playerDeckId, settings.aiDeckId].includes(deck.id) &&
-          deck.cardIds.some(id => getCardDef(id).retired))) return;
+      const allDecks = getDeckList();
+      const canPlayDeck = (deck: DeckPreset) => deck.cardIds.length === DECK_SIZE && deck.cardIds.every(id => isDeckCardAvailable(getCardDef(id)));
+      if (allDecks.some(deck => [settings.playerDeckId, settings.aiDeckId].includes(deck.id) && !canPlayDeck(deck))) return;
+      const decks = allDecks.filter(canPlayDeck);
+      if (!decks.length) return;
       // The pure engine is reproducible for a provided seed; ordinary Bot matches
       // (including rematches) need fresh entropy rather than its deterministic default.
       const matchSeed = options?.seed ?? (
