@@ -1,3 +1,4 @@
+import {gbrRedEntry,gbrRedExpiry,gbrRedId,isMonoRed,gbrRedCommandLethal} from './redGbr';
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {recordManorBloodLoss} from './manorBloodContract';
@@ -118,6 +119,8 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.gbrRedRaySlots&&{gbrRedRaySlots:{...player.gbrRedRaySlots}}),
+    ...(player.gbrRedMarkedSlots&&{gbrRedMarkedSlots:[...player.gbrRedMarkedSlots]}),
     ...(player.blackMadnessInfusions&&{blackMadnessInfusions:player.blackMadnessInfusions.map(x=>({...x}))}),
     ...(player.w7 ? { w7: { ...player.w7, faithTurn: { ...player.w7.faithTurn } } } : {}),
     ...(player.salvageSlots&&{salvageSlots:[...player.salvageSlots]}),
@@ -1145,6 +1148,7 @@ export function applyDamage(
     return 0;
   }
 
+  if(found.minion.cardId===gbrRedId(124)&&sourceCardId&&!opts?.nonCard&&isMonoRed(findCardDef(sourceCardId)))return 0;
   if (preventsWhiteCreatureDamage(draft,found.minion)) return 0;
   if(!opts?.w7Redirected)amount=redirectW7Damage(draft,found.minion,sourcePlayerId,sourceInstanceId,sourceCardId,amount,events,opts?.piercing);
   if (sourceInstanceId && findCardDef(found.minion.cardId)?.midasHalfFlyingDamage) {
@@ -1256,6 +1260,7 @@ export function applyStatus(
   bleedingSourceDamage?: number,
   permanentBurn?: true,
   exactBleeding?: { damagePerStack: number; forestReclaim?: true },
+  gbrRedCommandBurn?:true,
 ): void {
   if (amount <= 0) {
     return;
@@ -1266,6 +1271,8 @@ export function applyStatus(
   let isMinion = false;
 
   if (target.kind === 'HERO') {
+    const redField=draft.players[target.playerId].field;
+    if(status==='burn'&&redField?.cardId===gbrRedId(136)){redField.gbrRedStoredBurn=Math.min(10,(redField.gbrRedStoredBurn??0)+amount);return;}
     statuses = draft.players[target.playerId].hero.statuses;
     targetOwnerId = target.playerId;
   } else {
@@ -1334,6 +1341,7 @@ export function applyStatus(
         ...Array.from({length:amount}, () => ({
           sourcePlayerId, ticksLeft:BURN_MAX_TICKS, ownElapsedMs:0, opposingElapsedMs:0,
           ...(permanentBurn && {permanent:permanentBurn}),
+          ...(gbrRedCommandBurn&&{gbrRedCommandBurn}),
         }))], targetOwnerId);
       break;
     default: statuses[status] = (statuses[status] ?? 0) + amount;
@@ -1369,10 +1377,10 @@ export function applyStatus(
   } else if (status === 'burn' && statuses.burn >= BURN_COMBUSTION_STACKS &&
       (target.kind!=='HERO'||draft.players[targetOwnerId].field?.cardId!==EMBER_SUNFORGE)) {
     const all = getBurnStacks(statuses,getOpponentId(targetOwnerId));
-    const ordinary = all.filter(stack=>!stack.sunlight);
+    const ordinary = all.filter(stack=>!stack.sunlight&&!stack.gbrSolarLock);
     if(ordinary.length<BURN_COMBUSTION_STACKS) return;
     const stacks = ordinary.slice(0,BURN_COMBUSTION_STACKS);
-    const sunlight = all.filter(stack=>stack.sunlight);
+    const sunlight = all.filter(stack=>stack.sunlight||stack.gbrSolarLock);
     const damage = stacks.reduce((sum, s) => sum + s.ticksLeft, BURN_COMBUSTION_BONUS);
     setBurnStacks(statuses,sunlight,targetOwnerId);
     statuses.burnImmunityOwnerTurns = BURN_IMMUNITY_OWNER_TURNS;
@@ -1380,7 +1388,10 @@ export function applyStatus(
       id: allocEventId(draft), type: 'STATUS_EVOLVED', playerId: targetOwnerId,
       target, fromStatus: 'burn', toStatus: 'combustion', stacks: stacks.length, totalStacks: sunlight.length, damage,
     });
+    const commandVictim=target.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+    const wasAlive=commandVictim&&getEffectiveCreatureStats(draft,commandVictim).health>0;
     applyDamage(draft, sourcePlayerId, undefined, undefined, target, damage, events);
+    if(wasAlive&&commandVictim&&stacks.some(k=>k.gbrRedCommandBurn)&&getEffectiveCreatureStats(draft,commandVictim).health<=0)gbrRedCommandLethal(draft,events);
   }
 }
 
@@ -1735,6 +1746,7 @@ export function placeMinionInSlot(
 
   applySearingCenter(draft, minion, events ?? []);
   grantFirstFlankEntry(draft,minion,events ?? []);
+  gbrRedEntry(draft,minion,events ?? []);
   return minion;
 }
 
@@ -2577,7 +2589,7 @@ export function resolveEffects(
       }
       case 'GRAY_TIME_WAVE':timeAct(draft,sourcePlayerId,cardDef,sourceInstanceId,events,effect.action,xValue);break;
       case 'RED_EMBER':
-        resolveEmber(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,effect.action,xValue);
+        resolveEmber(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,effect.action,xValue,selectedSlot);
         break;
       case 'EDEN_COOK_FUEL': {
         if(target?.kind!=='MINION')break;
@@ -4901,7 +4913,7 @@ export function resolveEffects(
         const status = found.minion.statuses;
         const temporaryWeakened=effect.status==='weakened' && found.minion.weakenedThisTurn===draft.turnNumber;
         const raw=effect.status==='burn'
-          ? getBurnStacks(status,getOpponentId(found.ownerId)).filter(stack=>!stack.sunlight).length
+          ? getBurnStacks(status,getOpponentId(found.ownerId)).filter(stack=>!stack.sunlight&&!stack.gbrSolarLock).length
           : status[effect.status];
         // A creature's Poison value is a lethal countdown, not a count of
         // poison stacks. A cleanse must never move the countdown toward zero.
@@ -4918,7 +4930,7 @@ export function resolveEffects(
         if (effect.status === 'wet') status.wetTurns = getWetTurns(status).slice(removed);
         if (effect.status === 'burn') {
           let left=removed;
-          setBurnStacks(status,getBurnStacks(status,getOpponentId(found.ownerId)).filter(stack=>stack.sunlight || left--<=0),found.ownerId);
+          setBurnStacks(status,getBurnStacks(status,getOpponentId(found.ownerId)).filter(stack=>stack.sunlight || stack.gbrSolarLock || left--<=0),found.ownerId);
         } else if (partialPoison) {
           status.poison=removed===total ? 0 : Math.min(3,raw+removed);
         } else {
@@ -5714,7 +5726,7 @@ export function resolveDeaths(
             events,
             0,
             def.finalTrigger ?? [],
-            undefined,
+            slotIndex,
             attackAtDeath,
             minion.whiteDomeCharges,
             undefined,
@@ -6431,6 +6443,7 @@ export function startTurn(
       if(m) healTarget(draft,playerId,z.cardId,{kind:'MINION',instanceId:m.instanceId},3,events);
     }
     resolveRedExpiry(draft, events);
+    gbrRedExpiry(draft,playerId,events);
     const due=owner.returningKings;
     if(due){
       delete owner.returningKings;

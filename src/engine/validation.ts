@@ -1,3 +1,4 @@
+import {gbrRedPlayRequirement} from './redGbr';
 import {BLOOD_CONTRACT} from './manorBloodContract';
 import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit,manorChoiceCandidates} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
@@ -620,6 +621,8 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
+  const gbrRequirement=gbrRedPlayRequirement(state,playerId,getCardDef(card.cardId));
+  if(gbrRequirement)return {valid:false,reason:gbrRequirement,requiresTarget:false};
   if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId==='manor-v2-005'|| card.cardId === HYDRA_QUEEN_NIGHT) {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
@@ -1200,7 +1203,7 @@ export function canUseGraveyardResource(
   const bloodReplacement=color==='BLACK'&&state.players[playerId].manorBloodContract;
   const effectiveCost = bloodReplacement?2:hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
   const effectiveMaxUses = bloodReplacement?2:color === 'RED'
-    ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
+    ? ((state.players[playerId].flameUpgradedForMatch||state.players[playerId].gbrRedFlameUpgrade) ? 3 : 2)
     : hydraReplacement ? 4 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
   const requiresTarget = Boolean(bloodReplacement)||(!hydraReplacement && meta.targetRequirement !== 'NONE');
   if (isGrayAfk(state, playerId)) {

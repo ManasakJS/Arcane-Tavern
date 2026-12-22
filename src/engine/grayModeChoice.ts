@@ -1,3 +1,4 @@
+import {getGbrRedModeOptions,applyGbrRedModeChoice} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {HEROIC_MONUMENT,MONUMENT_OPTIONS,allowedMonumentOptions,monumentDiscountCards,isMonoYellow,weightedYellow} from './batchTwenty';
 import {nextInt} from './rng';
@@ -85,7 +86,7 @@ const modes:Record<string,readonly Option[]>={
     {id:'gray-treaty-enemy-clock',th:'คุณได้เวลาเพิ่ม 5 นาที ผู้ร่ายฟื้น 24 HP',en:'You gain 5 minutes; the caster heals 24 HP'},
   ],
 };
-export function grayModeOptions(id?:string):readonly Option[]{return id===HEROIC_MONUMENT ? MONUMENT_OPTIONS : modes[id??'']??[];}
+export function grayModeOptions(id?:string):readonly Option[]{return id?.startsWith('gbr-v2-red-')?getGbrRedModeOptions(id):id===HEROIC_MONUMENT ? MONUMENT_OPTIONS : modes[id??'']??[];}
 export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,source:string,events:GameEvent[]){
   const options=id===HEROIC_MONUMENT?allowedMonumentOptions(draft,caster):grayModeOptions(id);
   if(!options.length || draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) return;
@@ -101,6 +102,7 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(id.startsWith('gbr-v2-red-')){applyGbrRedModeChoice(draft,caster,id,mode,events,source??'',pending);return;}
   if(id==='dec12-black-047'){
     const def=getCardDef(id);
     resolveEffects(draft,caster,def,source??'',undefined,events,0,[{type:'SCHEDULE_TURN_EFFECTS',turns:mode==='manor-chef-soup'?2:4,onceOn:'NEXT_OWNER_TURN',effects:mode==='manor-chef-soup'?[{type:'ADD_HAND_CARD_IF_SOURCE',cardId:'dec12-black-048'}]:[{type:'BLACK_MANOR_V2',mode:'MANOR_CHEF_SPECIAL'}]}]);return;
@@ -199,6 +201,7 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
   emitClockUpdated(draft,events);
 }
 export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId,chooser:PlayerId):string|undefined{
+  if(id?.startsWith('gbr-v2-red-'))return state.pendingBoardKeepChoice?.eligibleInstanceIds?.[0]??getGbrRedModeOptions(id)[0]?.id;
   if(id===HEROIC_MONUMENT)return allowedMonumentOptions(state,caster).slice(-1)[0]?.id;
   const options=grayModeOptions(id);
   if(id==='ccr-blue-038')return state.players[caster].maxManaPool.BLUE>=MAX_MANA_PER_COLOR?'ocean-risk':'ocean-sure';

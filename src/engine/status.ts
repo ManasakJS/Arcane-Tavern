@@ -1,3 +1,4 @@
+import {gbrRedCommandLethal} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {healTarget,gainNaturalW7Faith,redirectW7Damage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
@@ -567,12 +568,14 @@ export function resolveBurnTick(
         const advance = Math.min(elapsed, ...stacks.map(s => interval - s[clock(s)]));
         elapsed -= advance;
         const due = new Map<PlayerId, number>();
+        const commandDue=new Set<PlayerId>();
         for (const stack of stacks) {
           const key = clock(stack);
           stack[key] += advance;
           if (stack[key] < interval) continue;
           stack[key] -= interval;
           if (!stack.permanent) stack.ticksLeft--;
+          if(stack.gbrRedCommandBurn)commandDue.add(stack.sourcePlayerId);
           due.set(stack.sourcePlayerId, (due.get(stack.sourcePlayerId) ?? 0) + 1);
         }
         stacks = stacks.filter(s => s.ticksLeft > 0);
@@ -580,7 +583,10 @@ export function resolveBurnTick(
           const field = draft.players[source].field;
           const aura = field ? findCardDef(field.cardId)?.fieldAura : undefined;
           const bonus = aura?.kind === 'BURN_AMPLIFY' ? aura.amount : 0;
+          const dying=ref.kind==='MINION'?draft.players[owner].board.find(m=>m?.instanceId===ref.instanceId):undefined;
+          const alive=dying&&dying.health>0;
           dealStatusDamage(draft, owner, target, ref, 'burn', damage + bonus, events, source);
+          if(alive&&dying&&dying.health<=0&&commandDue.has(source))gbrRedCommandLethal(draft,events);
         }
       }
       setBurnStacks(target.statuses, stacks, owner);

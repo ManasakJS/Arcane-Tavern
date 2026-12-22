@@ -1,3 +1,4 @@
+import {resolveGbrRed,isGbrRedAction,type GbrRedAction,gbrRedId,gbrRedOverheat,gbrRedStartTurn,gbrRedAfterDamage,gbrRedNight} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {findCardDef,getCardDef} from './cardRegistry';
 import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,applyStatus,buffCreature,chooseFreeBoardSlot,drawCards,emitManaUpdated,findMinionOnBoard,gainArmor,placeMinionInSlot,resolveDeaths,resolveEffects,spendSupplementalResource} from './effects';
@@ -10,7 +11,7 @@ import {offerGrayModeChoice} from './grayModeChoice';
 import {leaveFrostAcademy} from './frostWave';
 import {getOpponentId} from './validation';
 
-export type EmberAction = 'KNIGHT'|'SALAMANDER'|'FORGE_ENTER'|'FELGRA'|'INQUISITOR'|'SPIRIT'|'QUEEN_ENTER'|'DRAGON_ENTER'|'EMPEROR_ENTER'|'STORM'|'BLOOD'|'RITUAL'|'CATACLYSM'|'METEORS'|'ECLIPSE'|'RUPTURE'|'LAST_BREATH'|'PACT'|'CAPITAL_ENTER'|'SUNFORGE_ENTER'|'HARVEST'|'FORGE_TAP'|'TITAN'|'QUEEN_TAP'|'EMPEROR_ORDER'|'CAPITAL_TAP'|'SUNFORGE_TAP'|'SPIRIT_DEATH'|'EMPEROR_DEATH'|'CAPITAL_DEATH'|'SUNFORGE_DEATH';
+export type EmberAction = 'KNIGHT'|'SALAMANDER'|'FORGE_ENTER'|'FELGRA'|'INQUISITOR'|'SPIRIT'|'QUEEN_ENTER'|'DRAGON_ENTER'|'EMPEROR_ENTER'|'STORM'|'BLOOD'|'RITUAL'|'CATACLYSM'|'METEORS'|'ECLIPSE'|'RUPTURE'|'LAST_BREATH'|'PACT'|'CAPITAL_ENTER'|'SUNFORGE_ENTER'|'HARVEST'|'FORGE_TAP'|'TITAN'|'QUEEN_TAP'|'EMPEROR_ORDER'|'CAPITAL_TAP'|'SUNFORGE_TAP'|'SPIRIT_DEATH'|'EMPEROR_DEATH'|'CAPITAL_DEATH'|'SUNFORGE_DEATH'|GbrRedAction;
 export const emberId=(n:number)=>'dec13-ember-'+String(n).padStart(3,'0');
 export const EMBER_SPIRIT=emberId(11), EMBER_QUEEN=emberId(12), EMBER_EMPEROR=emberId(14), EMBER_SUNFORGE=emberId(25), EMBER_ECLIPSE=emberId(20);
 const red=(cardId:string)=>findCardDef(cardId)?.colors.includes('RED')===true;
@@ -37,6 +38,7 @@ export function emberPrice(def:CardDefinition,base:CardDefinition,s:GameState,ow
   if(base.id===EMBER_SPIRIT)discount+=fuel;
   if(base.id===EMBER_EMPEROR){discount+=Math.min(8,getEmberSpiritFuel(s,owner).length);floor=22;}
   if(base.colors.includes('RED')&&s.activePlayer===owner){
+    if(base.type==='CREATURE'&&p.field?.cardId===gbrRedId(136)&&p.emberFirstCreatureTurn!==s.turnNumber){discount+=4;}
     if(base.type==='CREATURE'&&p.field?.cardId===EMBER_SUNFORGE&&p.emberFirstCreatureTurn!==s.turnNumber){discount+=2;floor=Math.max(3,floor);}
     if((base.type==='INSTANT'||base.type==='SORCERY')&&p.emberFirstSpellTurn!==s.turnNumber&&live(s,owner).some(m=>m.cardId===emberId(6))){discount+=1;floor=Math.max(1,floor);}
   }
@@ -101,7 +103,8 @@ function burn(s:GameState,owner:PlayerId,t:TargetRef,n:number,events:GameEvent[]
 function night(s:GameState,owner:PlayerId,c:CardDefinition,source:string,events:GameEvent[]){
   resolveEffects(s,owner,c,source,undefined,events,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'NIGHT',force:true}]);
 }
-export function emberOverheatEffects(s:GameState,owner:PlayerId,c:CardDefinition,source:string,events:GameEvent[]){
+export function emberOverheatEffects(s:GameState,owner:PlayerId,c:CardDefinition,source:string,events:GameEvent[],target?:TargetRef){
+  gbrRedOverheat(s,owner,c,source,target,events);
   const p=s.players[owner],enemy=getOpponentId(owner);
   if(c.id===emberId(6)){
     const hit=random(s,p.deck.filter(x=>{const d=findCardDef(x.cardId);return d&&red(x.cardId)&&['INSTANT','SORCERY'].includes(d.type);}));
@@ -118,6 +121,7 @@ export function emberFieldLeaves(s:GameState,owner:PlayerId,f:NonNullable<GameSt
   if(def?.finalTrigger?.some(e=>e.type==='RED_EMBER'))resolveEffects(s,owner,def,f.instanceId,undefined,events,0,def.finalTrigger);
 }
 export function emberStartTurn(s:GameState,owner:PlayerId,events:GameEvent[]){
+  gbrRedStartTurn(s,owner,events);
   const p=s.players[owner],opp=getOpponentId(owner);
   for(const m of live(s,owner)){
     if(m.cardId===EMBER_QUEEN){
@@ -147,6 +151,7 @@ export function emberEndTurn(s:GameState,owner:PlayerId|undefined,events:GameEve
   flame(s,owner,2,f.cardId,events);
 }
 export function emberDaybreak(s:GameState,previous:string,events:GameEvent[]){
+  gbrRedNight(s,events);
   if(previous!=='DAY'&&s.timeOfDay==='DAY')for(const p of ['player','ai'] as const){
     for(const m of live(s,p))if(m.cardId===emberId(13)&&m.armor>0){
       const amount=consumeArmor(m,m.armor);
@@ -164,12 +169,13 @@ export function emberDeathPulse(s:GameState,dead:readonly {minion:MinionInstance
   }
 }
 export function emberAfterDamage(s:GameState,sourceId:string|undefined,victim:MinionInstance|undefined,target:TargetRef,dealt:number,combat:boolean|undefined,events:GameEvent[]){
+  gbrRedAfterDamage(s,sourceId,victim,target,dealt,events);
   if(!combat||!sourceId||dealt<=0)return;
   const source=findMinionOnBoard(s,sourceId)?.minion;if(!source)return;
   const eventStart=events.length;
   if(victim){
     const molten=findCardDef(victim.cardId)?.emberMoltenArmor;
-    if(molten&&victim.emberMoltenTurn!==s.turnNumber){victim.emberMoltenTurn=s.turnNumber;burn(s,victim.ownerId,ref(source),molten,events);emberBurnExtra(s,victim.ownerId,victim.cardId,events,eventStart);}
+    if(molten&&victim.cardId!==gbrRedId(124)&&victim.emberMoltenTurn!==s.turnNumber){victim.emberMoltenTurn=s.turnNumber;burn(s,victim.ownerId,ref(source),molten,events);emberBurnExtra(s,victim.ownerId,victim.cardId,events,eventStart);}
     if(source.cardId===emberId(5)&&source.emberWolfTurn!==s.turnNumber&&getEffectiveCreatureStats(s,victim).health<=0){
       source.emberWolfTurn=s.turnNumber;burn(s,source.ownerId,heroes(victim.ownerId),1,events);
     }
@@ -198,7 +204,8 @@ export function emberEndCombat(s:GameState,events:GameEvent[]){
     applyDamage(s,side,m.instanceId,emberId(22),ref(m),5,events,{piercing:true});
   }
 }
-export function resolveEmber(s:GameState,owner:PlayerId,c:CardDefinition,source:string,target:TargetRef|undefined,events:GameEvent[],action:EmberAction,choice=0){
+export function resolveEmber(s:GameState,owner:PlayerId,c:CardDefinition,source:string,target:TargetRef|undefined,events:GameEvent[],action:EmberAction,choice=0,departedSlot?:number){
+  if(isGbrRedAction(action)){resolveGbrRed(s,owner,c,source,target,events,action,departedSlot);return;}
   const p=s.players[owner],opponent=getOpponentId(owner);
   const own=live(s,owner),their=live(s,opponent),self=findMinionOnBoard(s,source)?.minion;
   const selected=target?.kind==='MINION'?findMinionOnBoard(s,target.instanceId)?.minion:undefined;

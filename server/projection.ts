@@ -127,6 +127,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;
+    if(pendingBoard.casterCardId==='gbr-v2-red-134')delete pendingBoard.damage;
     if(pendingBoard.playerId!==seat)delete pendingBoard.privateCards;
     delete pendingBoard.midasPaidCard;
     delete pendingBoard.midasSpentMana;
@@ -151,6 +152,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
       projected.pendingDrawHandChoice.playerId = flipPlayerId(projected.pendingDrawHandChoice.playerId);
     }
 
+    if(projected.gbrRedSolarOwner!==undefined)projected.gbrRedSolarOwner=flipPlayerId(projected.gbrRedSolarOwner);
     projected.activePlayer = flipPlayerId(projected.activePlayer);
     projected.firstPlayer = flipPlayerId(projected.firstPlayer);
     projected.winner = flipWinner(projected.winner);
