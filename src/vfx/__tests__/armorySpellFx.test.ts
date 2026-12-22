@@ -13,7 +13,7 @@ const cast=(id:string,target=true)=>{
 };
 it('maps the current spell catalogue and animates at least one confirmed cue for each item',()=>{
  const ids=new Set(getAllCards().filter(c=>!c.retired&&(c.type==='SORCERY'||c.type==='INSTANT')).map(c=>c.id));
- expect(ARMORY_CARD_IDS).toHaveLength(34); // Post-retirement active Armory cards.
+ expect(ARMORY_CARD_IDS).toHaveLength(32); // Post-GBR active Armory cards.
  expect(new Set(ARMORY_CARD_IDS).size).toBe(ARMORY_CARD_IDS.length);
  expect(Object.keys(paletteStyles)).toHaveLength(9);
  for(const id of ARMORY_CARD_IDS){
