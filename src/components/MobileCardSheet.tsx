@@ -3,10 +3,8 @@ import {TIME_BANK,TIME_DRAGON} from './grayTimeIds';
 import {EdenStatsLock} from './EdenStatsLock';
 import {GardenHealingCharge} from './GardenHealingCharge';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
-import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import { MidasComboTag } from './MidasComboTag';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
-import { isFrozen } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -20,14 +18,7 @@ import {
   Sun,
   Moon,
   Compass,
-  Skull,
-  Droplet,
-  AlertTriangle,
   RotateCw,
-  Flame,
-  Waves,
-  Snowflake,
-  Clock,
 } from '@/components/ArcaneIcons';
 import type { PlayerId, TargetRef } from '@/engine/types';
 import {
@@ -44,6 +35,7 @@ import {
 import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { CardView } from './CardView';
+import { CardStatusReadout } from './CardStatusReadout';
 import { GlassDomeCharge } from './GlassDomeCharge';
 
 function isMinionTargetable(validTargets: TargetRef[], instanceId: string): boolean {
@@ -245,22 +237,6 @@ export const MobileCardSheet: React.FC = () => {
     ? t(`การ์ดของ ${online.opponentName || 'คู่ต่อสู้'}`, `${online.opponentName ? online.opponentName + '’s Card' : 'Opponent’s Card'}`)
     : t("การ์ดของ AI");
 
-  const hasStatuses = Boolean(
-    boardMinion &&
-      (effective?.armor ||
-        boardMinion.statuses.poison > 0 ||
-        boardMinion.statuses.bleeding > 0 ||
-        (boardMinion.w7Sin??0)>0||Boolean(boardMinion.w7Oath)||boardMinion.graveClaimedBy!==undefined || boardMinion.natureFinalLife || (boardMinion.statuses.bloodMark??0)>0 || (boardMinion.statuses.spore??0)>0 ||
-        boardMinion.statuses.laceration > 0 ||
-        boardMinion.statuses.burn > 0 ||
-        boardMinion.statuses.wet > 0 ||
-        isFrozen(boardMinion.statuses) ||
-        creatureSleepStacks(boardMinion) > 0 ||
-        combatWear ||
-        boardMinion.tapped ||
-        boardMinion.summoningSickness),
-  );
-
   const closeSheet = () => setInspectedCard(null);
 
   return (
@@ -348,7 +324,6 @@ export const MobileCardSheet: React.FC = () => {
                 maxHealthOverride={effective?.maxHealth}
                 armorOverride={effective?.armor ?? boardMinion?.armor}
                 effectiveKeywordsOverride={effective?.keywords}
-                statusesOverride={effective?.statuses ?? boardMinion?.statuses}
               />
             </div>
 
@@ -376,82 +351,10 @@ export const MobileCardSheet: React.FC = () => {
                 </p>
               </div>
 
-              {/* Combat & Status Badges */}
-              {hasStatuses && boardMinion && (
-                <div className="rounded-xl bg-black/35 border border-white/10 p-2.5 flex flex-wrap gap-1.5">
-                  {(effective?.armor ?? boardMinion.armor) > 0 && (
-                    <span className="creature-stat-ink creature-stat-ink--armor inline-flex items-center gap-1 px-2 py-0.5 font-bold">
-                      <Shield className="w-3.5 h-3.5" />
-                      Armor {effective?.armor ?? boardMinion.armor}
-                    </span>
-                  )}
-                  {boardMinion.statuses.poison > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-950 border border-emerald-400/70 text-emerald-200 font-bold">
-                      <Skull className="w-3.5 h-3.5" />
-                      Poison {boardMinion.statuses.poison}
-                    </span>
-                  )}
-                  {boardMinion.statuses.bleeding > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-950 border border-rose-400/70 text-rose-200 font-bold">
-                      <Droplet className="w-3.5 h-3.5" />
-                      Bleeding {boardMinion.statuses.bleeding}
-                    </span>
-                  )}
-                  {boardMinion.graveClaimedBy!==undefined&&<span className="rounded bg-violet-950 px-1.5 py-0.5 text-violet-100">{t('ตราสุสาน','Grave Mark')}</span>}
-                  {boardMinion.natureFinalLife&&<span className="rounded bg-emerald-950 px-1.5 py-0.5 text-lime-100">{t('ชีวิตสุดท้าย','Last Life')}</span>}
-                  {(boardMinion.statuses.spore??0)>0&&(<span className="rounded bg-emerald-950 px-1.5 py-0.5 text-lime-100">{t('สปอร์','Spore')}</span>)}
-                  {(boardMinion.w7Sin??0)>0&&<span className="rounded bg-rose-950 px-1.5 py-0.5 text-rose-100">Sin {boardMinion.w7Sin}</span>}
-                  {boardMinion.w7Oath&&<span className="rounded bg-amber-950 px-1.5 py-0.5 text-amber-100">Oath</span>}
-                  {(boardMinion.statuses.bloodMark??0)>0&&(
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-fuchsia-950 border border-fuchsia-500/70 text-fuchsia-100 font-bold">
-                      {t('ตราโลหิต','Blood Mark')} {boardMinion.statuses.bloodMark}
-                    </span>
-                  )}
-                  {boardMinion.statuses.laceration > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-950 border border-orange-400/70 text-orange-200 font-bold">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      Laceration {boardMinion.statuses.laceration}
-                    </span>
-                  )}
-                  {boardMinion.statuses.burn > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-900 border border-amber-300/70 text-amber-100 font-bold">
-                      <Flame className="w-3.5 h-3.5" />
-                      Burn {boardMinion.statuses.burn} ({(boardMinion.statuses.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? boardMinion.statuses.burn * 3)} ticks)
-                    </span>
-                  )}
-                  {boardMinion.statuses.wet > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-950 border border-sky-400/70 text-sky-200 font-bold">
-                      <Waves className="w-3.5 h-3.5" />
-                      Wet {boardMinion.statuses.wet}
-                    </span>
-                  )}
-                  {isFrozen(boardMinion.statuses) && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-950 border border-cyan-300/70 text-cyan-100 font-bold">
-                      <Snowflake className="w-3.5 h-3.5" />
-                      {boardMinion.statuses.prisonFreezeThroughTurn!==undefined?t('คุกน้ำแข็ง','Ice Prison'):`Freeze ${boardMinion.statuses.innateFreeze ? '∞' : boardMinion.statuses.freeze}`}
-                    </span>
-                  )}
-                  {creatureSleepStacks(boardMinion) > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950 border border-indigo-400/70 text-indigo-200 font-bold">
-                      <Clock className="w-3.5 h-3.5" />
-                      Sleep {creatureSleepStacks(boardMinion)}
-                    </span>
-                  )}
-                  {combatWear && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-800 border border-amber-300/60 text-amber-200 font-bold">{t("สึกหรอ", "Combat Wear")} {combatWear.attackDelta}/{combatWear.healthDelta}</span>
-                  )}
-                  {boardMinion.tapped && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-200 font-bold">
-                      <RotateCw className="w-3.5 h-3.5" />{t("เหนื่อยล้า", "Tapped")}</span>
-                  )}
-                  {boardMinion.summoningSickness && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950 border border-indigo-400/60 text-indigo-200 font-bold">
-                      <Moon className="w-3.5 h-3.5" />
-                      Summoning Sickness (Zzz)
-                    </span>
-                  )}
-                </div>
-              )}
+              <CardStatusReadout card={cardDef} minion={boardMinion} hand={handInstance}
+                field={boardField} w7={state.players[ownerId].w7} timeOfDay={state.timeOfDay}
+                statuses={effective?.statuses ?? boardMinion?.statuses} armor={effective?.armor ?? boardMinion?.armor}
+                combatWear={combatWear} />
 
               {/* Field Status */}
               {boardField && (

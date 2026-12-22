@@ -1,5 +1,6 @@
 import {EmberCardTags} from './EmberCardTags';
 import {EdenStatsLock} from './EdenStatsLock';
+import {CompactNewStatusBadges, getNewCreatureStatuses} from './CardStatusReadout';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import {getActiveCombatWear} from '@/engine/midasQueen';
 import { isFrozen } from '@/engine/types';
@@ -645,7 +646,7 @@ export const CardView: React.FC<CardViewProps> = ({
                   Bleed {statusesOverride.bleeding}
                 </span>
               )}
-              {(statusesOverride.spore??0)>0&&<span className="rounded bg-emerald-950 px-1 text-lime-100" title={t('สปอร์','Spore')}>Spore</span>}
+              {(statusesOverride.spore??0)>0&&<span className="rounded bg-emerald-950 px-1 text-lime-100" title={t('สปอร์','Spore')}>Spore {statusesOverride.spore}</span>}
               {(statusesOverride.bloodMark??0)>0&&<span className="rounded bg-fuchsia-950 px-1 text-fuchsia-100" title={t('ตราโลหิต','Blood Mark')}>🩸{statusesOverride.bloodMark}</span>}
               {statusesOverride.laceration > 0 && (
                 <span className="px-1.5 py-0.5 rounded bg-amber-800 text-amber-100 text-[9px] font-bold">
@@ -875,10 +876,10 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       ? Math.max(0, Math.min(100, Math.round((minion.statuses.burnRemainingMs / BURN_DURATION_MS) * 100)))
       : 0;
   const domeCharges = card.whiteGlassDome ? minion.whiteDomeCharges ?? 0 : undefined;
-  const bloodMarks=minion.statuses.bloodMark??0;
+  const hasNewStatuses = getNewCreatureStatuses(card,minion).length > 0;
   const sleepStacks=Math.max(creatureSleepStacks(minion),card.sleepsDuringDay&&gameState?.timeOfDay==='DAY'?1:0);
   const hasAnyStatus =
-    bloodMarks>0||(minion.w7Sin??0)>0||Boolean(minion.w7Oath)||minion.graveClaimedBy!==undefined||minion.natureFinalLife||(minion.statuses.spore??0)>0||minion.schoolBladeWater||minion.schoolBladeIce||
+    hasNewStatuses||minion.graveClaimedBy!==undefined||minion.natureFinalLife||minion.schoolBladeWater||minion.schoolBladeIce||
     minion.statuses.poison > 0 ||
     minion.statuses.bleeding > 0 ||
     minion.statuses.laceration > 0 ||
@@ -1140,11 +1141,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               {minion.schoolBladeIce&&<span title={t('ดาบเหมันต์: Freeze เมื่อทำดาเมจถึง HP ในการต่อสู้','Ice School: Freeze on combat HP damage')} className="px-1 rounded-full bg-sky-950 text-sky-100 border border-sky-400 text-[8px] font-bold">Freeze</span>}
               {minion.graveClaimedBy!==undefined&&<span title={t('เมื่อตายจะลงสุสานอีกฝั่ง','Death sends it to the opposite graveyard')} className="px-1 rounded-full bg-violet-950 border border-violet-400 text-violet-100 text-[8px] font-bold">{t('ตราสุสาน','Grave Mark')}</span>}
               {minion.natureFinalLife&&<span title={t('นำออกจากเกมเมื่อตาย','Exile on death')} className="px-1 rounded-full bg-emerald-950 border border-lime-500 text-lime-100 text-[8px] font-bold">{t('ชีวิตสุดท้าย','Last Life')}</span>}
-              {(minion.statuses.spore??0)>0&&<span title={t('สปอร์','Spore')} className="px-1 rounded-full bg-emerald-950 border border-lime-500 text-lime-100 text-[8px] font-bold">Spore</span>}
-              {(minion.w7Sin??0)>0&&<span title="Sin" className="px-1 rounded-full bg-rose-950 border border-rose-300 text-rose-100 text-[8px] font-bold">Sin {minion.w7Sin}</span>}
-              {minion.w7Oath&&<span title="Oath" className="px-1 rounded-full bg-amber-950 border border-amber-300 text-amber-100 text-[8px] font-bold">Oath</span>}
-              {bloodMarks>0&&<span title={t(`ตราโลหิต ${bloodMarks}`,`Blood Mark: ${bloodMarks}`)}
-                 className="px-1 rounded-full bg-fuchsia-950 border border-fuchsia-500 text-fuchsia-200 text-[8px] font-bold">🩸{bloodMarks}</span>}
+              <CompactNewStatusBadges card={card} minion={minion} />
               {minion.statuses.laceration > 0 && (
                 <span
                   title={t(`Laceration ${minion.statuses.laceration} (ทะลุเกราะต้นเทิร์น)`, `Laceration ${minion.statuses.laceration} (bypasses Armor at turn start)`)}

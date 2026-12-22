@@ -243,6 +243,7 @@ export const GameBoard: React.FC = () => {
         )
       : undefined;
 
+  const hoveredField = hoveredCard?.instanceId ? [state.players.player.field, state.players.ai.field].find(field=>field?.instanceId===hoveredCard.instanceId) ?? undefined : undefined;
   const hoveredPrinted = hoveredStillPresent && hoveredCard ? findCardDef(hoveredCard.cardId) : undefined;
   const hoveredHandInstance = hoveredCard?.instanceId
     ? state.players.player.hand.find(c=>c.instanceId===hoveredCard.instanceId) : undefined;
@@ -1402,6 +1403,11 @@ export const GameBoard: React.FC = () => {
             {hoveredCardDef ? (
               <BattlefieldCardPreview
                 card={hoveredCardDef}
+                minion={hoveredBoardMinion ?? undefined}
+                hand={hoveredHandInstance}
+                field={hoveredField}
+                w7={state.players[hoveredBoardMinion?.ownerId ?? hoveredField?.ownerId ?? 'player'].w7}
+                timeOfDay={state.timeOfDay}
                 combatWear={hoveredBoardMinion ? getActiveCombatWear(state,hoveredBoardMinion) : undefined}
                 whiteDomeCharges={hoveredBoardMinion ? (hoveredBoardMinion.whiteDomeCharges ?? 0) : undefined}
                 edenStatsLocked={hoveredBoardMinion?.edenStatsLocked}
