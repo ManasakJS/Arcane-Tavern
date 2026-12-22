@@ -1,12 +1,12 @@
 import type { CardRarity } from '../src/engine/types';
 import { randomInt } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
-import { getCollectibleCards } from '../src/engine/cardRegistry';
+import { getRandomCollectibleCards } from '../src/engine/cardRegistry';
 import { packKinds, packPrice, refund, emptyInventory, type Order, type Inventory, type PackView } from '../src/engine/packs';
 import { accountProgress } from './repositories/accountProgress';
 import type { PlayerProfile } from './repositories/types';
 
-const catalog = getCollectibleCards().filter(card => !card.id.startsWith('w7-white-'));
+const catalog = getRandomCollectibleCards();
 export function validOrder(value:unknown):value is Order {
   const o = value as Order;
   return !!o && Object.keys(o).length === 5 && (o.action === 'buy' || o.action === 'open')

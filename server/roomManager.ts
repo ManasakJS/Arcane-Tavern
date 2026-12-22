@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { getMidasPvpGold } from './midasPvpGold';
 import { computeAiMulligan, computeNextAiAction } from '../src/engine/ai';
-import { getAllDecks } from '../src/engine/cardRegistry';
+import { getAllDecks, getCardDefView, isGeneralPoolCard } from '../src/engine/cardRegistry';
 import { createCardPractice } from '../src/engine/cardPractice';
 import { createPveNpcMatch, PVE_NPC_MATCHES } from '../src/engine/pveNpcMatches';
 import { createMatch, dispatchAction, endTurnOnTimeout, resolveMandatoryChoiceOnTimeout } from '../src/engine/reducer';
@@ -576,8 +576,8 @@ export class RoomManager {
     let validatedDeck: ValidatedDeck;
     try {
       validatedDeck = validateDeckSubmission(msg.deck);
-      if (this.rankedOnly && validatedDeck.cardIds.some(id => id.startsWith('w7-white-')))
-        throw new Error('Campaign W7 is available in playtest decks, not Ranked yet.');
+      if (this.rankedOnly && validatedDeck.cardIds.some(id => !isGeneralPoolCard(getCardDefView(id))))
+        throw new Error('Campaign cards are available in playtest decks, not Ranked yet.');
     } catch (err) {
       this.sendError(
         client.clientId,

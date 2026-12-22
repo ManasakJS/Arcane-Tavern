@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type {Firestore} from 'firebase-admin/firestore';
 import { settle, trade, validOrder } from '../packs';
 import { packKinds, emptyInventory, type Order, type Pack } from '../../src/engine/packs';
-import { getCardDef, getCollectibleCards } from '../../src/engine/cardRegistry';
+import { getCardDef, getRandomCollectibleCards } from '../../src/engine/cardRegistry';
 import { maxCopiesPerCard } from '../../src/engine/deckRules';
 
 function order(action:Order['action'],kind:Pack='STANDARD',count:1|10=1,version=0):Order {
@@ -25,7 +25,7 @@ it.each(packKinds)('opens only eligible cards and guarantees a rare or higher in
   expect(opened.inventory.packs[kind]).toBe(0);
   const cards=opened.inventory.reveals!.map(d=>getCardDef(d.card));
   expect(cards).toHaveLength(50);
-  expect(cards.every(c=>c.collectible&&!c.retired&&(kind==='STANDARD'||kind===c.color))).toBe(true);
+  expect(cards.every(c=>c.collectible&&!c.retired&&c.cardSet!=='CAMPAIGN'&&(kind==='STANDARD'||kind===c.color))).toBe(true);
   for(let i=4;i<50;i+=5)expect(cards[i].rarity).toBe('RARE');
   for(const [,n] of Object.entries(opened.inventory.cards)) expect(n).toBe(1);
 });
@@ -40,7 +40,7 @@ it('forces a legendary by pack 30 and credits only exhausted tiers',()=>{
   const v=init();
   v.inventory.packs.RED=1;
   v.inventory.pity=29;
-  for(const c of getCollectibleCards().filter(c=>c.color==='RED'))v.inventory.cards[c.id]=maxCopiesPerCard(c.rarity);
+  for(const c of getRandomCollectibleCards().filter(c=>c.color==='RED'))v.inventory.cards[c.id]=maxCopiesPerCard(c.rarity);
   const result=settle(v,order('open','RED'),m=>m-1);
   expect(result.inventory.pity).toBe(0);
   expect(result.gold).toBe(518);
@@ -68,7 +68,7 @@ it('saves stock, gold and cards atomically per uid and recovers the last opening
 it.each([['COMMON',99,2],['RARE',20,4],['EPIC',5,6],['LEGENDARY',0,10]] as const)('collects the last %s once before refunding only that tier',(tier,roll,credit)=>{
   const v=init();
   v.inventory.packs.STANDARD=1;
-  const pool=getCollectibleCards().filter(c=>(c.rarity??'COMMON')===tier);
+  const pool=getRandomCollectibleCards().filter(c=>(c.rarity??'COMMON')===tier);
   const last=pool.pop()!;
   for(const c of pool)v.inventory.cards[c.id]=1;
   let i=0;

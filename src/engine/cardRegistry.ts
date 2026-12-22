@@ -402,8 +402,13 @@ export function getCollectibleCards(): CardDefinition[] {
   return allCardsList.filter((card) => card.collectible && !card.retired).map(cloneCardDef);
 }
 
+/** Campaign playtest cards remain in the collection and ordinary deck builder. */
+export function isGeneralPoolCard(card: Pick<CardDefinition, 'collectible' | 'retired' | 'cardSet'>): boolean {
+  return card.collectible && !card.retired && card.cardSet !== 'CAMPAIGN';
+}
+
 export function getRandomCollectibleCards(): CardDefinition[] {
-  return allCardsList.filter(card=>card.collectible&&!card.retired&&!card.id.startsWith("w7-white-")).map(cloneCardDef);
+  return allCardsList.filter(isGeneralPoolCard).map(cloneCardDef);
 }
 
 /**
