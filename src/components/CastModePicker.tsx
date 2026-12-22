@@ -50,7 +50,7 @@ export function CastModePicker({ state }: { state: GameState | null }) {
         <button type="button" className="min-h-11 rounded bg-slate-800" onClick={cancel}>{t('ยกเลิก','Cancel')}</button>
       </div>:def.salvageSpell&&state?<div className="grid gap-2 mt-3">
         <p className="text-sm">{t('รับผลทันที หรือสร้างหีบที่ทั้งสองฝ่ายแย่งกู้ได้','Take the normal effect now, or place a contested chest.')}</p>
-        <button type="button" onClick={()=>play(picker.instanceId,{castMode:'salvage-now'})} className="min-h-11 rounded bg-amber-300 text-black font-bold">{t('รับทันที','Take now')}</button>
+        <button type="button" onClick={()=>play(picker.instanceId,{castMode:'salvage-now'})} className="min-h-11 rounded bg-amber-300 text-black font-bold">{def.id==='manor-v2-031'?t('สำรองมานา','Reserve mana'):t('รับทันที','Take now')}</button>
         {chestOptions(state,'player',def.id).map(c=><button type="button" key={c.amount+':'+c.slot}
           onClick={()=>salvage({type:'CAST_SALVAGE',playerId:'player',instanceId:picker.instanceId,slot:c.slot,amount:c.amount})}
           className="min-h-11 rounded bg-cyan-800">{t('กู้สมบัติ','Salvage')} {c.amount} · {t('ช่อง','Slot')} {c.slot+1}</button>)}

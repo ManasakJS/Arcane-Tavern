@@ -180,8 +180,8 @@ function createInitialPlayerState(
   deck: CardInstance[],
   initialHandSize: number,
 ): PlayerState {
-  const contract=deck.some(c=>c.cardId===BLOOD_CONTRACT);
-  const drawDeck=deck.filter(c=>c.cardId!==BLOOD_CONTRACT);
+  const contract=deck.some(c=>c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract);
+  const drawDeck=deck.filter(c=>!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
   const hand = drawDeck.slice(0, initialHandSize);
   const remainingDeck = drawDeck.slice(initialHandSize);
 
@@ -561,6 +561,8 @@ function handlePlayCard(
   } else if(cardDef.w7CastModes) {
     if(!w7Mode)throw new Error('Invalid Judgment mode');
     if(w7Mode.minSinBefore>0&&(action.target?.kind!=='MINION'||(findMinionOnBoard(state,action.target.instanceId)?.minion.w7Sin??0)<w7Mode.minSinBefore))throw new Error('Insufficient Sin');
+  } else if (cardDef.salvageSpell) {
+    if(action.castMode!==undefined&&action.castMode!=='salvage-now')throw new Error('Invalid Salvage cast mode');
   } else if (cardDef.cleanseModes ? !cleanseMode : action.castMode !== undefined) {
     throw new Error('Invalid or missing cast mode for card "' + cardDef.id + '"');
   }
@@ -1873,6 +1875,7 @@ function handleResolveBoardKeepChoice(
           ability.graveResourceCost.color,ability.graveResourceCost.amount,events);
         if(ability.usesPerInstance!==undefined)source.activatedUseCount=(source.activatedUseCount??0)+1;
         if(ability.oncePerTurn)source.activatedUsedThisTurn=true;
+        if(ability.id==='manor-eva-craft'&&sourceMinion){sourceMinion.manorDayCraftCount=(sourceMinion.manorDayCraftTurn===draft.turnNumber?(sourceMinion.manorDayCraftCount??0):0)+1;sourceMinion.manorDayCraftTurn=draft.turnNumber;}
         if(sourceField&&ability.fieldUsesPerTurn!==undefined)p.fieldAbilityUsesThisTurn={...p.fieldAbilityUsesThisTurn,[ability.id]:(p.fieldAbilityUsesThisTurn?.[ability.id]??0)+1};
         events.push({id:allocEventId(draft),type:'ABILITY_ACTIVATED',playerId:action.playerId,sourceKind:kind,
           instanceId:source.instanceId,cardId:source.cardId,abilityId:ability.id});

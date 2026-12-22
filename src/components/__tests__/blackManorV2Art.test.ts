@@ -14,9 +14,14 @@ describe('Black V2 new art',()=>{
     expect(new Set(urls).size).toBe(ids.length);
   });
   it('has distinct full-frame art for the finished Manor artwork batch',()=>{
-    const ids=[9,13,14,47,49,52,53,60,61,66].map(n=>'manor-v2-'+String(n).padStart(3,'0'));
+    const ids=[5,9,13,14,30,47,49,51,52,53,58,59,60,61,66].map(n=>'manor-v2-'+String(n).padStart(3,'0'));
     const urls=ids.map(id=>{expect(getCardDef(id).id).toBe(id);const url=getCardIllustrationUrl(id,{fitted:true});expect(url).toContain(id);return url;});
     expect(new Set(urls).size).toBe(ids.length);
+  });
+  it('has independent transparent royal human form summon art',()=>{
+    const id='manor-v2-005';expect(getLegendarySummonArtwork(id)).toContain('/legendary-art/');
+    expect(getLegendarySummonArtwork(id)).not.toEqual(getCardIllustrationUrl(id,{fitted:true}));
+    expect(getLegendarySummon(id)?.duration).toBe(4);expect(getLegendarySummon(id)?.greenDissolve).toBe(true);
   });
   it('uses independent transparent summon artwork for the Legendary blood avatar',()=>{
     const id='black-v2-158';

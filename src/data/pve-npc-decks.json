@@ -303,8 +303,8 @@
       "dec12-black-056",
       "dec12-black-017",
       "glo-dr-06",
-      "dec12-black-021",
-      "dec12-black-021",
+      "manor-v2-011",
+      "black-v2-103",
       "dec12-black-027",
       "dec12-black-027",
       "dec12-black-033",
@@ -497,15 +497,15 @@
       "dec12-black-056",
       "dec12-black-017",
       "glo-dr-06",
-      "dec12-black-021",
-      "dec12-black-021",
+      "manor-v2-011",
+      "black-v2-103",
       "dec12-black-027",
       "dec12-black-027",
       "dec12-black-033",
       "glo-dr-05",
       "ex-multi-026",
       "ex-multi-026",
-      "dec12-black-009",
+      "black-v2-125",
       "radiant_cleric",
       "ex-white-004",
       "ccr-black-018",
@@ -854,7 +854,7 @@
       "grave"
     ],
     "keyCards": [
-      "dec12-black-046",
+      "manor-v2-025",
       "dec12-black-010"
     ],
     "cardIds": [
@@ -888,13 +888,13 @@
       "sanctum_armorer",
       "dec12-black-020",
       "dec12-black-020",
-      "dec12-black-046",
+      "manor-v2-025",
       "ccr-black-088",
       "ccr-black-088",
       "ccr-black-088",
       "glo-ctl-yel-13",
       "dec12-black-033",
-      "dec12-black-032",
+      "dec12-black-035",
       "glo-ctl-yel-12",
       "glo-yel-021",
       "glo-yel-021"
@@ -3040,7 +3040,7 @@
       "red-rework-muscular-lava-crab",
       "red-rework-fire-scorpion",
       "red-rework-flame-wizard",
-      "dec12-black-046"
+      "manor-v2-025"
     ],
     "cardIds": [
       "ccr-black-021",
@@ -3075,13 +3075,13 @@
       "ex-neutral-024",
       "red-rework-fire-scorpion",
       "dec12-black-022",
-      "dec12-black-046",
+      "manor-v2-025",
       "red-rework-muscular-lava-crab",
       "dec12-black-027",
       "ex-red-022",
       "ex-red-022",
       "red-rework-great-foundry",
-      "dec12-black-032",
+      "dec12-black-035",
       "red-rework-mobile-forge"
     ]
   },
@@ -3230,7 +3230,7 @@
       "sacrifice"
     ],
     "keyCards": [
-      "dec12-black-046",
+      "manor-v2-025",
       "dec12-black-010"
     ],
     "cardIds": [
@@ -3263,8 +3263,8 @@
       "glo-dr-06",
       "stone_sentinel",
       "ex-black-004",
-      "dec12-black-046",
-      "dec12-black-046",
+      "manor-v2-025",
+      "manor-v2-025",
       "dec12-black-022",
       "dec12-black-022",
       "ccr-black-088",
@@ -3273,7 +3273,7 @@
       "dec12-black-020",
       "ccr-black-058",
       "dec12-black-020",
-      "dec12-black-032"
+      "dec12-black-035"
     ]
   },
   {
@@ -3296,7 +3296,7 @@
       "dec12-black-051",
       "dec12-black-052",
       "dec12-black-086",
-      "dec13-purple-030",
+      "manor-v2-025",
       "dec12-black-072"
     ],
     "cardIds": [
@@ -3319,11 +3319,11 @@
       "ex-black-004",
       "ex-black-004",
       "glo-dr-06",
-      "dec12-black-046",
-      "dec12-black-046",
-      "dec12-black-046",
-      "dec13-purple-030",
-      "dec13-purple-030",
+      "manor-v2-025",
+      "manor-v2-025",
+      "manor-v2-025",
+      "dec12-black-027",
+      "dec12-black-014",
       "dec12-black-052",
       "dec12-black-052",
       "dec12-black-072",
@@ -3335,10 +3335,10 @@
       "dec12-black-076",
       "ex-neutral-017",
       "dec12-black-020",
-      "dec12-black-079",
+      "manor-v2-022",
       "dec12-black-051",
       "dec12-black-076",
-      "dec12-black-079",
+      "manor-v2-022",
       "dec12-black-086"
     ]
   },
@@ -3359,7 +3359,7 @@
     ],
     "keyCards": [
       "dec12-black-002",
-      "dec12-black-009",
+      "black-v2-125",
       "dec12-black-020",
       "dec12-black-031",
       "dec12-black-036",
@@ -3390,7 +3390,7 @@
       "ccr-black-058",
       "ccr-black-058",
       "murder_blade",
-      "dec12-black-026",
+      "manor-v2-020",
       "dec12-black-022",
       "dec12-black-020",
       "dec12-black-020",
@@ -3398,8 +3398,8 @@
       "ccr-black-058",
       "dec12-black-047",
       "dec12-black-047",
-      "dec12-black-009",
-      "dec12-black-009",
+      "black-v2-125",
+      "black-v2-125",
       "dec12-black-024",
       "ex-neutral-016",
       "ex-neutral-017",
@@ -3428,7 +3428,7 @@
       "dec12-black-024",
       "dec12-black-022",
       "dec12-black-014",
-      "dec12-black-021",
+      "manor-v2-011",
       "dec12-black-042"
     ],
     "cardIds": [
@@ -3451,7 +3451,7 @@
       "dec12-black-008",
       "murder_blade",
       "murder_blade",
-      "dec12-black-009",
+      "black-v2-125",
       "murder_blade",
       "dec12-black-010",
       "dec12-black-010",
@@ -3459,19 +3459,19 @@
       "dec12-black-014",
       "dec12-black-043",
       "ccr-black-014",
-      "dec12-black-046",
-      "dec12-black-046",
+      "manor-v2-025",
+      "manor-v2-025",
       "dec12-black-023",
       "dec12-black-022",
       "dec12-black-023",
-      "dec12-black-021",
-      "dec12-black-021",
+      "manor-v2-011",
+      "black-v2-103",
       "dec12-black-024",
       "dec12-black-024",
       "dec12-black-027",
-      "ex-black-021",
-      "dec12-purple-eresa-day",
-      "dec12-black-030"
+      "manor-v2-011",
+      "dec12-black-031",
+      "black-v2-151"
     ]
   },
   {
@@ -3491,7 +3491,7 @@
     ],
     "keyCards": [
       "dec12-black-002",
-      "dec12-black-009",
+      "black-v2-125",
       "dec12-black-020",
       "dec12-black-031",
       "dec12-black-036",
@@ -3530,8 +3530,8 @@
       "ccr-black-058",
       "dec12-black-047",
       "dec12-black-047",
-      "dec12-black-009",
-      "dec12-black-009",
+      "black-v2-125",
+      "black-v2-125",
       "dec12-black-024",
       "dec12-black-027",
       "dec12-black-027",
@@ -3687,9 +3687,9 @@
       "sacrifice"
     ],
     "keyCards": [
-      "dec12-black-032",
+      "dec12-black-035",
       "dec12-black-002",
-      "dec12-black-009",
+      "black-v2-125",
       "dec12-black-020",
       "dec12-black-031",
       "dec12-black-036",
@@ -3720,7 +3720,7 @@
       "ccr-black-058",
       "ccr-black-058",
       "dec12-black-023",
-      "dec12-black-026",
+      "manor-v2-020",
       "dec12-black-022",
       "dec12-black-020",
       "dec12-black-020",
@@ -3728,10 +3728,10 @@
       "ccr-black-058",
       "dec12-black-047",
       "dec12-black-047",
-      "dec12-black-009",
-      "dec12-black-009",
+      "black-v2-125",
+      "black-v2-125",
       "dec12-black-024",
-      "dec12-black-032",
+      "dec12-black-035",
       "dec12-black-027",
       "dec12-black-031",
       "dec12-black-037",
@@ -3754,8 +3754,8 @@
       "sacrifice"
     ],
     "keyCards": [
-      "dec12-purple-eresa-day",
-      "dec12-black-046",
+      "dec12-black-031",
+      "manor-v2-025",
       "dec12-black-010"
     ],
     "cardIds": [
@@ -3788,8 +3788,8 @@
       "glo-dr-06",
       "dec12-black-010",
       "ex-black-004",
-      "dec12-black-046",
-      "dec12-black-046",
+      "manor-v2-025",
+      "manor-v2-025",
       "dec12-black-022",
       "dec12-black-022",
       "ccr-black-088",
@@ -3797,8 +3797,8 @@
       "ccr-black-058",
       "dec12-black-020",
       "ccr-black-058",
-      "dec12-purple-eresa-day",
-      "dec12-black-032"
+      "dec12-black-031",
+      "dec12-black-035"
     ]
   },
   {
@@ -3821,11 +3821,11 @@
       "dec12-black-044",
       "dec12-black-051",
       "dec12-black-052",
-      "dec13-purple-030",
+      "manor-v2-025",
       "dec12-black-072"
     ],
     "cardIds": [
-      "dec12-black-066",
+      "manor-v2-009",
       "dec12-black-044",
       "dec12-black-044",
       "dec12-black-044",
@@ -3844,11 +3844,11 @@
       "ex-black-004",
       "ex-black-004",
       "ex-neutral-010",
-      "dec12-black-046",
-      "dec12-black-046",
-      "dec12-black-046",
-      "dec13-purple-030",
-      "dec13-purple-030",
+      "manor-v2-025",
+      "manor-v2-025",
+      "manor-v2-025",
+      "dec12-black-027",
+      "dec12-black-014",
       "dec12-black-052",
       "dec12-black-052",
       "dec12-black-072",
@@ -3860,7 +3860,7 @@
       "dec12-black-076",
       "dec12-black-020",
       "dec12-black-020",
-      "dec12-black-079",
+      "manor-v2-022",
       "dec12-black-051",
       "dec12-black-077",
       "dec12-black-081",

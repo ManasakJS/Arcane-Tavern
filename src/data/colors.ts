@@ -237,7 +237,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'สังเวย HP และเผาไหม้ต่อเนื่อง ปิดเกมด้วยระเบิดเพลิง',
     accentColor: '#fb7185',
     frameGradient: 'linear-gradient(135deg, #2e0622 0%, #991b1b 55%, #a855f7 100%)',
-    signatureCardId: 'dec12-black-032',
+    signatureCardId: 'ccr-black-073',
   },
   {
     id: 'rg_wildfire',

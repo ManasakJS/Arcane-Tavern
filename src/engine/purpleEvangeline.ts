@@ -9,17 +9,20 @@ import type {CardInstance,GameState,PlayerId,PlayerState} from './types';
 
 export const EVANGELINE='dec13-purple-001';
 export const EVANGELINE_DAY='dec13-purple-002';
+export const VALERIAN_DAY='manor-v2-005';
 const MAID='dec12-black-044', EVA_MAID='dec13-purple-003', VALERIAN='dec12-black-086';
 export const isEvangeline=(id:string)=>id===EVANGELINE||id===EVANGELINE_DAY;
-export const toVampireBase=(id:string)=>id===EVANGELINE_DAY?EVANGELINE:id;
+export const isValerian=(id:string)=>id===VALERIAN||id===VALERIAN_DAY;
+export const toVampireBase=(id:string)=>id===EVANGELINE_DAY?EVANGELINE:id===VALERIAN_DAY?VALERIAN:id;
 const evaPresent=(p:PlayerState)=>[...p.hand,...p.deck,...p.graveyard,...p.board].some(c=>c&&isEvangeline(c.cardId));
-const hasValerian=(p:PlayerState)=>[...p.hand,...p.deck,...p.graveyard,...p.board].some(c=>c?.cardId===VALERIAN);
+const hasValerian=(p:PlayerState)=>[...p.hand,...p.deck,...p.graveyard,...p.board].some(c=>c&&isValerian(c.cardId));
 
 export function syncEvangelineForms(state:GameState):boolean {
-  const targetId=state.timeOfDay==='DAY'?EVANGELINE_DAY:EVANGELINE;
   let changed=false;
   for(const p of Object.values(state.players)) for(const m of p.board) {
-    if(!m||!isEvangeline(m.cardId)||m.cardId===targetId||getEffectiveCreatureStats(state,m).health<=0)continue;
+    if(!m||(!isEvangeline(m.cardId)&&!isValerian(m.cardId))||getEffectiveCreatureStats(state,m).health<=0)continue;
+    const targetId=isValerian(m.cardId)?(state.timeOfDay==='DAY'?VALERIAN_DAY:VALERIAN):(state.timeOfDay==='DAY'?EVANGELINE_DAY:EVANGELINE);
+    if(m.cardId===targetId)continue;
     const from=findCardDef(m.cardId), to=findCardDef(targetId);
     if(from&&to)changed=changeCreatureForm(m,from,to)||changed;
   }

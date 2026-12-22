@@ -1,5 +1,5 @@
 import {BLOOD_CONTRACT} from './manorBloodContract';
-import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit} from './batchTwentyTwo';
+import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit,manorChoiceCandidates} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
 import {GIANT_PANSA,PANSA_GROVE,PANSA_SEED,canSummonPansa} from './pansaGrove';
 import {ANIMAL_GRAVE,HEROIC_MONUMENT,allowedMonumentOptions} from './batchTwenty';
@@ -309,6 +309,15 @@ export function getTargetRejectionReason(
     return 'เป้าหมายไม่อยู่บนผิวน้ำ';
   }
 
+  if(cardDef?.id==='manor-v2-055'){
+    const combat=state.combat;
+    if(!combat||combat.defendingPlayer!==playerId||!combat.attackers.includes(minion.instanceId))return 'เลือกผู้โจมตีเท่านั้น';
+    const current=getBoardMinions(state.players[combat.attackingPlayer]).filter(m=>combat.attackers.includes(m.instanceId));
+    if(getEffectiveCreatureStats(state,minion).attack!==Math.max(...current.map(m=>getEffectiveCreatureStats(state,m).attack)))return 'เลือกผู้โจมตีที่ ATK สูงสุด';
+  }
+  if(cardDef?.id==='manor-v2-029'){const d=findCardDef(minion.cardId);if(!d||d.cost%2!==0||d.rarity==='LEGENDARY'||(d.rarity==='EPIC'&&!getBoardMinions(state.players[playerId]).some(m=>['dec13-purple-001','dec13-purple-002'].includes(m.cardId))))return 'เลือกศัตรูค่าร่ายเลขคู่ตามระดับแรริตี้';}
+  if(cardDef?.id==='dec12-black-079'&&!['dec12-black-086','manor-v2-005'].includes(minion.cardId))return 'เลือกวาเลเรียนฝ่ายเรา';
+  if(cardDef?.id==='dec13-purple-008'&&!['dec13-purple-001','dec13-purple-002'].includes(minion.cardId))return 'เลือกเอวานเจลีนฝ่ายเรา';
   if(cardDef?.id==='ccr-green-124'&&!isMonoGreenCreature(findCardDef(minion.cardId)))return 'ต้องเลือกครีเชอร์เขียวล้วน';
   if ((req === 'ENEMY' || req === 'ENEMY_MINION') && minion.ownerId === playerId) {
     return 'ต้องเลือกสิ่งมีชีวิตฝ่ายศัตรูเท่านั้น';
@@ -611,7 +620,7 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
-  if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId === HYDRA_QUEEN_NIGHT) {
+  if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId==='manor-v2-005'|| card.cardId === HYDRA_QUEEN_NIGHT) {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
   const fuel=card.cardId===EMBER_SPIRIT?getEmberSpiritFuel(state,playerId):[];
@@ -633,7 +642,14 @@ export function canPlayCard(
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
-  if(cardDef.id===BLOOD_CONTRACT)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
+  if(cardDef.id==='manor-v2-055'&&(player.field?.cardId!=='dec12-black-051'||state.turnStep!=='COMBAT_TRICKS'||state.combat?.defendingPlayer!==playerId||state.combat.attackers.length<4))return {valid:false,reason:'ต้องมีคฤหาสน์และผู้โจมตีศัตรูอย่างน้อยสี่ตัว',requiresTarget:true};
+  if(cardDef.id==='manor-v2-032'&&!manorChoiceCandidates(state,playerId,'MANOR_CALL_DECK').length)return {valid:false,reason:'ต้องมีการ์ดคฤหาสน์ในเด็ค',requiresTarget:false};
+  if(cardDef.id==='manor-v2-028'&&!getBoardMinions(player).some(m=>['dec12-black-086','manor-v2-005','dec13-purple-001','dec13-purple-002'].includes(m.cardId)))return {valid:false,reason:'ต้องมีวาเลเรียนหรือเอวานเจลีนบนสนาม',requiresTarget:false};
+  if(cardDef.id==='manor-v2-039'&&player.field?.cardId!=='dec12-black-051')return {valid:false,reason:'ต้องมี Field คฤหาสน์แวมไพร์',requiresTarget:true};
+  if(cardDef.id==='manor-v2-050'&&!getBoardMinions(player).some(m=>m.cardId==='dec12-black-044')&&!player.hand.some(c=>c.cardId==='dec12-black-044'))return {valid:false,reason:'ต้องมีคนรับใช้สาวฝั่งเรา',requiresTarget:false};
+  if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))return {valid:false,reason:'มีแวมไพร์อาวุโสแล้ว',requiresTarget:false};
+  if(cardDef.id==='dec12-black-075'&&!manorChoiceCandidates(state,playerId,'MANOR_CLUMSY_HAND').length)return {valid:false,reason:'ต้องมีครีเชอร์คฤหาสน์แวมไพร์ในมือ',requiresTarget:false};
+  if(cardDef.id===BLOOD_CONTRACT&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
     return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
@@ -801,6 +817,7 @@ export function canPlayCard(
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
+  if(cardDef.id==='manor-v2-022'&&![7,8,15].includes(chosenX)||cardDef.id==='dec12-black-081'&&![4,5].includes(chosenX))return {valid:false,reason:'เลือกค่าร่ายตามเมนู',requiresTarget};
   if(cardDef.manaCost.maxX!==undefined&&chosenX>cardDef.manaCost.maxX)
     return {valid:false,reason:`Choose an X of at most ${cardDef.manaCost.maxX}`,requiresTarget};
   if (chosenX < minX) {
@@ -957,6 +974,8 @@ export function canActivateAbility(
     if((minionSource?.souls??0)<2)return {valid:false,reason:'ต้องมีอย่างน้อย 2 Soul',requiresTarget:false};
     if(!royalTargets(state,playerId,true).length)return {valid:false,reason:'ต้องมีช่องว่างและครีเชอร์ในสุสานค่าร่ายไม่เกิน 5',requiresTarget:false};
   }
+  if(ability.id==='manor-chef-order'&&player.scheduledBlueEffects?.some(e=>e.cardId==='dec12-black-047'&&e.sourceInstanceId===instanceId))return {valid:false,reason:'พ่อครัวกำลังทำอาหาร',requiresTarget:false};
+  if(ability.id==='manor-eva-craft'&&minionSource?.manorDayCraftTurn===state.turnNumber&&(minionSource.manorDayCraftCount??0)>=2)return {valid:false,reason:'Corpsecraft ใช้ครบสองครั้งต่อเทิร์น',requiresTarget:false};
   if(ability.corpsecraft && (chooseFreeBoardSlot(player)===undefined ||
       batchNineGraveCards(state,playerId,'CORPSECRAFT').reduce((sum,c)=>sum+printedCost(c),0)<ability.corpsecraft)) {
     return {valid:false,reason:'Corpsecraft ต้องมีช่องว่างและค่าร่ายรวมในสุสานถึงขั้นต่ำ',requiresTarget:false};

@@ -1,7 +1,7 @@
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {recordManorBloodLoss} from './manorBloodContract';
-import {openBatchTwentyTwoChoice,isVampireCreature,openBlackV2Choice,canBlackV2Spirit} from './batchTwentyTwo';
+import {openBatchTwentyTwoChoice,isVampireCreature,openBlackV2Choice,canBlackV2Spirit,openManorPrivateChoice} from './batchTwentyTwo';
 import {advancePansaSeeds,offerPansaPayment,summonPansa} from './pansaGrove';
 import {HEROIC_MONUMENT,chooseAnimalGraveCount,isMonoYellow,weightedYellow} from './batchTwenty';
 import {SPIRIT_POT,isUndeadOrDarkness,GRAVE_SKELETON} from './batchNineteen';
@@ -37,10 +37,10 @@ import {isGrayAfk} from './grayClockControl';
 import {advanceGrayTempo,expireGrayCoins,forfeitSpeedrunners,resolveGrayTempo} from './grayTempo';
 import {advanceGrayTrain,getGrayTrainDueTurn,summonGrayTrain} from './grayTrain';
 import {advanceGrayCoreAtStart,offerGrayPhaseSlotChoice,resolveGrayCore,spendGrayCardTime} from './grayCore';
-import {ageEvangelineCosts,resolveEvangelineEffect,syncEvangelineForms,toVampireBase} from './purpleEvangeline';
+import {ageEvangelineCosts,resolveEvangelineEffect,syncEvangelineForms,toVampireBase,isEvangeline,isValerian} from './purpleEvangeline';
 import {ERESA_DAY,ERESA_NIGHT,syncEresaForms,LEVIATHAN_PIECES,combineLeviathanHand} from './glojoConfirmed';
 import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_DOME_CHARGE_CAP, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
-import { findCardDefView, findCardDef, getCardDef, getAllCards, getRandomCollectibleCards } from './cardRegistry';
+import { findCardDefView, findCardDef, getCardDef, getAllCards, getCollectibleCards, getRandomCollectibleCards } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
   canAffordManaCost, getMinimumX, getTurnManaGain,
@@ -496,6 +496,7 @@ export function findMinionOnBoard(
 }
 
 export function removeCreatureFromCombatTracking(draft: GameState, instanceId: string): void {
+  for(const p of Object.values(draft.players))if(p.scheduledBlueEffects)p.scheduledBlueEffects=p.scheduledBlueEffects.filter(e=>!(e.sourceInstanceId===instanceId&&e.cardId==='dec12-black-047'));
   if (!draft.combat) return;
   draft.combat.attackers = draft.combat.attackers.filter((id) => id !== instanceId);
   delete draft.combat.blockers[instanceId];
@@ -1131,6 +1132,7 @@ export function applyDamage(
         buffCreature(draft,doctor,2,2,false,undefined,events);
       }
     }
+    if(res.hpDamage>0&&target.playerId!==sourcePlayerId&&sourceInstanceId&&findMinionOnBoard(draft,sourceInstanceId)?.minion.cardId==='manor-v2-059')applyStatus(draft,sourcePlayerId,target,'bloodMark',1,events);
     if(opts?.combatAttack&&target.playerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,hero.statuses,res.hpDamage,events);
     emberAfterDamage(draft,sourceInstanceId,undefined,target,res.hpDamage,opts?.combatAttack,events);
     healBloodQueenDamage(draft,sourcePlayerId,target.playerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
@@ -1189,6 +1191,7 @@ export function applyDamage(
     if(found.minion.health>0)found.minion.survivedCombatHpDamage=true;
     if(found.ownerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,found.minion.statuses,res.hpDamage,events);
   }
+  if(res.hpDamage>0&&found.ownerId!==sourcePlayerId&&sourceInstanceId&&findMinionOnBoard(draft,sourceInstanceId)?.minion.cardId==='manor-v2-059')applyStatus(draft,sourcePlayerId,target,'bloodMark',1,events);
   if(res.hpDamage>0)triggerPredators(draft,getOpponentId(found.ownerId),events);
   emberAfterDamage(draft,sourceInstanceId,found.minion,target,res.hpDamage,opts?.combatAttack,events);
   healBloodQueenDamage(draft,sourcePlayerId,found.ownerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
@@ -1649,9 +1652,10 @@ export function placeMinionInSlot(
     cardDef = getCardDef(draft.timeOfDay==='NIGHT' ? HYDRA_QUEEN_NIGHT : HYDRA_QUEEN_DAY);
   }
   const player = draft.players[ownerId];
+  if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))throw new Error('Only one Elder Manor Vampire Trainer per side');
   if(isW7Card(cardDef.id)&&!player.w7)player.w7=createW7State();
   const allowedBonus = (value = 0) => cardDef.cannotGainStats ? Math.min(0, value) : value;
-  const blessing = queenCreatureBonus(player, cardDef);
+  const blessing = queenCreatureBonus(player, cardDef)+(isEvangeline(cardDef.id)?player.manorEvangelineStatBonus??0:0);
   const atk = Math.max(0, (cardDef.attack ?? 0) + allowedBonus(opts?.bonusAttack) + blessing);
   const hp = Math.max(1, (cardDef.health ?? 1) + allowedBonus(opts?.bonusHealth) + blessing);
   const dayArmor =
@@ -1816,7 +1820,114 @@ export function resolveEffects(
     switch (effect.type) {
       case 'BLACK_MANOR_V2': {
         const mode=effect.mode;
-        if(mode==='MANOR_BLOODWING'){
+        if(mode==='MANOR_PREPARE_ROYALS'||mode==='MANOR_PRIVATE_DINNER'){
+          const cards=mode==='MANOR_PREPARE_ROYALS'?(xValue===8?['dec12-black-079','dec12-black-079']:xValue===7?['dec13-purple-008','dec13-purple-008']:xValue===15?['dec12-black-079','dec13-purple-008']:[]):(xValue===5?['dec12-black-085','dec12-black-082']:xValue===4?['dec12-black-084','dec12-black-083']:[]);
+          if(mode==='MANOR_PREPARE_ROYALS'){
+            player.deck.push(...cards.map(id=>({cardId:id,instanceId:allocInstanceId(draft),createdToken:true as const})));
+            const sh=shuffleWithRng(player.deck,draft.rngState);player.deck=sh.items;draft.rngState=sh.nextState;player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+          }else for(const id of cards)player.hand.push({cardId:id,instanceId:allocInstanceId(draft),createdToken:true});
+        }else if(mode==='MANOR_CALL_DECK'){
+          openManorPrivateChoice(draft,sourcePlayerId,sourceInstanceId,cardDef.id,mode);
+        }else if(mode==='MANOR_CLOSE_GATES'){
+          const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+          if(m&&draft.combat?.attackers.includes(m.instanceId)&&draft.combat.defendingPlayer===sourcePlayerId){
+            draft.combat.attackers=draft.combat.attackers.filter(id=>id!==m.instanceId);
+            delete draft.combat.blockers[m.instanceId];delete draft.combat.blockedSnapshot[m.instanceId];
+            setCreatureTapped(draft,m.ownerId,m,false,events);
+          }
+        }else if(mode==='MANOR_CHEF_ORDER'){
+          offerGrayModeChoice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
+        }else if(mode==='MANOR_CHEF_SPECIAL'){
+          const chef=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+          if(chef?.cardId==='dec12-black-047'){
+            const dishes=['dec12-black-085','dec12-black-082','dec12-black-084','dec12-black-083'];
+            const roll=nextInt(draft.rngState,dishes.length);draft.rngState=roll.nextState;
+            player.hand.push({cardId:dishes[roll.value]!,instanceId:allocInstanceId(draft),createdToken:true});
+          }
+        }else if(mode==='MANOR_EVA_DISCOUNT_1'){
+          player.manorEvangelineCostDelta=(player.manorEvangelineCostDelta??0)-1;
+        }else if(mode==='MANOR_WEDDING_PHOTO'){
+          const penalty=getBoardMinions(player).some(m=>m.cardId==='dec12-black-044'&&isCenterSlot(m.slotIndex));
+          for(const m of getBoardMinions(player))if(isValerian(m.cardId)||isEvangeline(m.cardId))
+            buffCreature(draft,m,penalty?-2:isValerian(m.cardId)?2:0,penalty?-2:isEvangeline(m.cardId)?2:0,false,undefined,events);
+        }else if(mode==='MANOR_EVEN_REMOVAL'){
+          const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+          const d=m&&findCardDef(m.cardId);
+          if(m&&m.ownerId!==sourcePlayerId&&d&&d.cost%2===0&&d.rarity!=='LEGENDARY'&&(d.rarity!=='EPIC'||getBoardMinions(player).some(c=>isEvangeline(c.cardId))))markDestroyedByCard(m.instanceId);
+        }else if(mode==='MANOR_GUEST_WAIT'){
+          const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+          if(player.field?.cardId==='dec12-black-051'&&m&&m.ownerId!==sourcePlayerId){setCreatureTapped(draft,m.ownerId,m,true,events);if(m.tapped){m.skipUntapOwnerTurns=Math.max(m.skipUntapOwnerTurns??0,1);m.manorGuestWaitUntil={owner:sourcePlayerId,afterTurn:draft.turnNumber};}}
+        }else if(mode==='MANOR_NO_GUESTS'){
+          if(target?.kind==='MINION')applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target,getBoardMinions(player).filter(m=>findCardDef(m.cardId)?.name.includes('คฤหาสน์แวมไพร์')).length,events);
+        }else if(mode==='MANOR_ENTRANCE'){
+          const past=new Set(getBoardMinions(player).map(m=>m.instanceId));
+          resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,[{type:'SUMMON_TOKEN',tokenCardId:'dec12-black-080',count:2}]);
+          for(const m of getBoardMinions(player))if(!past.has(m.instanceId)&&m.cardId==='dec12-black-080')buffCreature(draft,m,0,1,false,undefined,events);
+        }else if(mode==='MANOR_MAID_PRIDE'){
+          for(const m of getBoardMinions(player)){
+            if(m.cardId==='dec12-black-044')buffCreature(draft,m,3,3,true,undefined,events);
+            else if(findCardDef(m.cardId)?.name.includes('คฤหาสน์แวมไพร์'))buffCreature(draft,m,-1,-1,false,undefined,events);
+          }
+        }else if(mode==='MANOR_MAID_FETCH'){
+          const before=player.deck.length;
+          resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,[{type:'RECYCLE_MANOR_MAID',cardId:'dec12-black-044',allowHand:true}]);
+          if(player.deck.length>before){
+            for(let i=0;i<2;i++){const found=player.deck.findIndex(c=>findCardDef(c.cardId)?.name.includes('ขวด'));if(found<0)break;player.hand.push(player.deck.splice(found,1)[0]!);}
+            player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+          }
+        }else if(mode==='MANOR_BUTLER_DECK'||mode==='MANOR_CLUMSY_HAND'||mode==='MANOR_OFFER_VAL'||mode==='MANOR_OFFER_EVA'){
+          openManorPrivateChoice(draft,sourcePlayerId,sourceInstanceId,cardDef.id,mode);
+        }else if(mode==='MANOR_BUTLER_ATTACK'){
+          const buff=getBoardMinions(player).some(m=>m.cardId==='manor-v2-011'&&isCenterSlot(m.slotIndex));
+          const past=new Set(getBoardMinions(player).map(m=>m.instanceId));
+          resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,[{type:'SUMMON_TOKEN',tokenCardId:'manor-v2-060',count:2,resolveEntryEffects:true},{type:'SUMMON_TOKEN',tokenCardId:'manor-v2-061',count:2}]);
+          if(buff)for(const m of getBoardMinions(player))if(!past.has(m.instanceId)&&['manor-v2-060','manor-v2-061'].includes(m.cardId))buffCreature(draft,m,2,2,false,undefined,events);
+        }else if(mode==='MANOR_HEAD_MAID_SEARCH'){
+          const removed:CardInstance[]=[];let pulledDeck=false;
+          for(let i=0;i<2;i++){
+            const j=player.deck.findIndex(c=>c.cardId==='manor-v2-025');
+            if(j>=0){player.hand.push(player.deck.splice(j,1)[0]!);pulledDeck=true;continue;}
+            const g=player.graveyard.findIndex(c=>c.cardId==='manor-v2-025'&&(c.graveyardOriginalOwnerId??sourcePlayerId)===sourcePlayerId);
+            if(g>=0){const c=player.graveyard.splice(g,1)[0]!;removed.push(c);player.hand.push({...c,handHealthBonus:(c.handHealthBonus??0)+2});}
+          }
+          if(pulledDeck){const sh=shuffleWithRng(player.deck,draft.rngState);player.deck=sh.items;draft.rngState=sh.nextState;player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;}
+          if(removed.length)events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,count:player.graveyard.length,removedCardIds:removed.map(c=>c.cardId)});
+        }else if(mode==='MANOR_HEAD_MAID_MOBILIZE'){
+          const support=getBoardMinions(player).some(m=>m.cardId==='dec13-purple-004');
+          resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,[{type:'SUMMON_TOKEN',tokenCardId:'manor-v2-025',count:4,resolveEntryEffects:true},...(support?[{type:'SUMMON_TOKEN' as const,tokenCardId:'manor-v2-014',count:1}]:[])]);
+        }else if(mode==='MANOR_EVA_DISCOUNT_2'){
+          player.manorEvangelineCostDelta=(player.manorEvangelineCostDelta??0)-2;
+        }else if(mode==='MANOR_VAL_TAX_2'){
+          player.manorValerianCostDelta=(player.manorValerianCostDelta??0)+2;
+        }else if(mode==='MANOR_ARMOR_DISCOUNT_2'){
+          player.manorArmorDiscount=(player.manorArmorDiscount??0)+2;
+        }else if(mode==='MANOR_DRESS_DISCOUNT_1'){
+          player.manorDressDiscount=(player.manorDressDiscount??0)+1;
+        }else if(mode==='MANOR_DRESS_BUFF_1'){
+          player.manorDressBuff=(player.manorDressBuff??0)+1;
+        }else if(mode==='MANOR_VAL_ARMOR'||mode==='MANOR_EVA_DRESS'){
+          const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+          if(m?.ownerId===sourcePlayerId&&(mode==='MANOR_VAL_ARMOR'?isValerian(m.cardId):isEvangeline(m.cardId))){
+            const n=mode==='MANOR_VAL_ARMOR'?7:3+(player.manorDressBuff??0);
+            buffCreature(draft,m,n,n,false,undefined,events);
+            if(mode==='MANOR_EVA_DRESS'&&!m.keywords.includes('INFLICT_BLEED'))m.keywords.push('INFLICT_BLEED');
+          }
+        }else if(mode==='MANOR_EVA_CLOTHES'){
+          player.manorEvangelineCostDelta=(player.manorEvangelineCostDelta??0)-5;
+          player.manorEvangelineStatBonus=(player.manorEvangelineStatBonus??0)+3;
+          for(const m of getBoardMinions(player))if(isEvangeline(m.cardId))buffCreature(draft,m,3,3,false,undefined,events);
+        }else if(mode==='MANOR_VAL_DISCOUNT_1'||mode==='MANOR_VAL_DISCOUNT_2'){
+          player.manorValerianCostDelta=(player.manorValerianCostDelta??0)-(mode==='MANOR_VAL_DISCOUNT_1'?1:2);
+        }else if(mode==='MANOR_EVA_TAX_1'||mode==='MANOR_EVA_TAX_2'){
+          player.manorEvangelineCostDelta=(player.manorEvangelineCostDelta??0)+(mode==='MANOR_EVA_TAX_1'?1:2);
+        }else if(mode==='MANOR_EVEN_REWARD'||mode==='MANOR_ODD_REWARD'){
+          const parity=mode==='MANOR_EVEN_REWARD'?0:1;
+          const candidates=getCollectibleCards().filter(c=>c.name.includes('คฤหาสน์แวมไพร์')&&c.cost>0&&c.cost<=40&&!c.manaCost.hasX&&c.cost%2===parity);
+          if(candidates.length){
+            const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;
+            player.hand.push({cardId:candidates[roll.value]!.id,instanceId:allocInstanceId(draft),createdToken:true});
+          }
+        }else if(mode==='MANOR_BLOODWING'){
           for(const m of getBoardMinions(enemy)){
             const ref={kind:'MINION' as const,instanceId:m.instanceId};
             const damage=applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,ref,(m.statuses.bloodMark??0)>0?3:2,events);
@@ -6064,6 +6175,12 @@ export function startTurn(
   playerId: PlayerId,
   events: GameEvent[],
 ): void {
+  for(const side of Object.values(draft.players))for(const m of getBoardMinions(side)){
+    if(m.manorGuestWaitUntil?.owner===playerId&&draft.turnNumber>m.manorGuestWaitUntil.afterTurn){
+      delete m.manorGuestWaitUntil;
+      if((m.skipUntapOwnerTurns??0)===0){delete m.skipUntapOwnerTurns;setCreatureTapped(draft,m.ownerId,m,false,events);}
+    }
+  }
   timeBeforeStart(draft,playerId);
   expireGrayCoins(draft,events);
   for (const owner of Object.values(draft.players)) {

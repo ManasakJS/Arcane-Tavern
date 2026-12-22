@@ -22,7 +22,7 @@ const undeadAndDarkness = new Set([
  'black-v2-skeleton-titan','black-v2-054','black-v2-102','black-v2-105','black-v2-106','black-v2-107','black-v2-130','black-v2-131','black-v2-132','black-v2-133','black-v2-134','black-v2-158','dec12-black-035','dec12-black-038','dec12-black-043','dec12-black-044','dec12-black-045',
  'dec12-black-046','dec12-black-047','dec12-black-050','dec12-black-053','dec12-black-054',
  'dec12-black-055','dec12-black-056','dec12-black-058','dec12-black-059','dec12-black-060',
- 'dec12-black-061','dec12-black-062','dec12-black-063','dec12-black-080','dec12-black-086',
+ 'dec12-black-061','dec12-black-062','dec12-black-063','dec12-black-080','dec12-black-086','manor-v2-005','dec13-purple-002','manor-v2-013','manor-v2-014','manor-v2-060',
  'dec12-purple-eresa-night','dec13-purple-001','dec13-purple-003','dec13-purple-004',
  'dec13-purple-006','dec13-purple-007','dec13-purple-009','dec13-purple-011',
  'dec13-purple-018','dec13-purple-030','dec13-purple-034','dec13-purple-035','dec13-purple-036',

@@ -31,6 +31,7 @@ import blackManorV2 from '@/data/black-manor-v2-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
 import frostWaveCards from '@/data/dec13-frost-cards.json';
 import greenDec13Retired from '@/data/dec13-green-retired.json';
+import blackManorV2Retired from '@/data/black-manor-v2-retired.json';
 import sheetDec20Retired from '@/data/dec20-sheet-retired.json';
 import greenDec13Cards from '@/data/dec13-green-cards.json';
 import purplePainWave from '@/data/dec13-purple-pain-cards.json';
@@ -367,7 +368,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     // Assert
     expect(rawCards).toHaveLength(122);
     const authored = [...rawCards, ...glojoCards, ...expansionCards, ...redReworkCards, ...blueCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...w7Campaign,...blackManorV2,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo];
-    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired]);
+    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired]);
     expect(allCards).toHaveLength(authored.length);
     expect(collectible).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
 
@@ -494,7 +495,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
           card.effects.length > 0 || Boolean(card.w7CastModes?.some(mode=>mode.effects.length>0)) || Boolean(card.multiCreatureTargets || card.boardSlotPair || card.cleanseModes) ||
             Boolean(card.fieldAura) ||
             Boolean(card.activatedAbility) ||
-            Boolean(card.resourceUpgrade) || Boolean(card.harvestGreenDeaths),
+            Boolean(card.resourceUpgrade) || Boolean(card.harvestGreenDeaths) || (card.id==='manor-v2-009'&&card.startOfGameContract===true&&card.cardSet==='CAMPAIGN'),
         ).toBe(true);
       }
 
@@ -586,7 +587,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         'MARK_DARK_CHAINS',
         'W7_TEARS','W7_LAST_MOMENT','W7_PREVENT_DAMAGE','W7_SHIELD_OF_PROMISE','W7_OATH','W7_SIN','W7_JUDGMENT',
       ]);
-      const hasTargetedEffect = card.effects.some(e=>e.type==='BLACK_MANOR_V2'&&['SOUL_MANA','GUARD_RITUAL','SKELETON_SWORD'].includes(e.mode)) || Boolean(card.w7CastModes?.some(m=>m.effects.some(e=>targetedEffectTypes.has(e.type)))) || (['w7-white-034','w7-white-037','w7-white-039'].includes(card.id)&&card.effects.some(e=>e.type==='W7_RING')) || card.effects.some(e=>e.type==='BATCH_TWENTY_TWO'&&e.mode==='APE_BLOW') || card.effects.some(e=>e.type==='RED_EMBER'&&['KNIGHT','SALAMANDER','FORGE_ENTER','INQUISITOR','RUPTURE','LAST_BREATH','PACT'].includes(e.action)) || card.effects.some(e=>e.type==='WHITE_EDEN'&&['RETURN_TOFU','SWAP_TOFU','BURNT_DEBUFF'].includes(e.action)) || card.effects.some(e=>e.type==='FROST_WAVE'&&['DUAL_EDGE','KNIFE'].includes(e.action)) || card.id==='dec13-midas-003' || card.effects.some(e=>e.type==='MIDAS'&&e.action==='HORSE') ||
+      const hasTargetedEffect = card.effects.some(e=>e.type==='BLACK_MANOR_V2'&&['SOUL_MANA','GUARD_RITUAL','SKELETON_SWORD','MANOR_VAL_ARMOR','MANOR_EVA_DRESS','MANOR_EVEN_REMOVAL','MANOR_GUEST_WAIT','MANOR_NO_GUESTS','MANOR_CLOSE_GATES'].includes(e.mode)) || Boolean(card.w7CastModes?.some(m=>m.effects.some(e=>targetedEffectTypes.has(e.type)))) || (['w7-white-034','w7-white-037','w7-white-039'].includes(card.id)&&card.effects.some(e=>e.type==='W7_RING')) || card.effects.some(e=>e.type==='BATCH_TWENTY_TWO'&&e.mode==='APE_BLOW') || card.effects.some(e=>e.type==='RED_EMBER'&&['KNIGHT','SALAMANDER','FORGE_ENTER','INQUISITOR','RUPTURE','LAST_BREATH','PACT'].includes(e.action)) || card.effects.some(e=>e.type==='WHITE_EDEN'&&['RETURN_TOFU','SWAP_TOFU','BURNT_DEBUFF'].includes(e.action)) || card.effects.some(e=>e.type==='FROST_WAVE'&&['DUAL_EDGE','KNIFE'].includes(e.action)) || card.id==='dec13-midas-003' || card.effects.some(e=>e.type==='MIDAS'&&e.action==='HORSE') ||
         card.effects.some(e=>e.type==='RECYCLE_MANOR_MAID' && !e.allowHand) ||
         card.effects.some(e=>e.type==='GRAY_CORE' && ['PHASE','REMOVE_FIRST_STRIKE','EXILE_TARGET','TIMED_HEALTH'].includes(e.action)) ||
         Boolean(card.multiCreatureTargets || card.cleanseModes) || card.effects.some(e=>e.type==='PURPLE_SIDE'&&['FIRE_SKELETONS','PAIN_SPELL','BLOODY_GRIN'].includes(e.action)) || card.effects.some((e) => targetedEffectTypes.has(e.type)) ||

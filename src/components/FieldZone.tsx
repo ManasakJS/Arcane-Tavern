@@ -241,7 +241,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
   const fieldAura = cardDef.fieldAura;
   const secondary=cardDef.secondaryActivatedAbility;
   const canSecondary=Boolean(secondary&&isPlayerSide&&isHumanPriority&&canActivateAbility(gameState,playerId,'FIELD',field.instanceId,secondary.id).valid);
-  const secondaryButton=canSecondary&&secondary?<button type="button" aria-label={t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8')} title={secondary.description} className="absolute bottom-1 right-0 z-30 rounded px-1 bg-violet-900 border border-violet-300 text-violet-50 text-[10px] font-bold" onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();onActivateField?.(field,{x:r.left+r.width/2,y:r.top+r.height/2},secondary.id);}}>CC8</button>:null;
+  const secondaryButton=canSecondary&&secondary?<button type="button" aria-label={secondary.id==='necropolis-giant'?t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8'):t('รับใช้เอวานเจลีน','Serve Evangeline')} title={secondary.description} className="absolute bottom-1 right-0 z-30 rounded px-1 bg-violet-900 border border-violet-300 text-violet-50 text-[10px] font-bold" onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();onActivateField?.(field,{x:r.left+r.width/2,y:r.top+r.height/2},secondary.id);}}>{secondary.id==='necropolis-giant'?'CC8':t('เอวา','Eva')}</button>:null;
 
   const canActivate =
     isPlayerSide &&

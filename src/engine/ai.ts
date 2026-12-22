@@ -473,6 +473,7 @@ function chooseOptimalPlayXValue(
   if(def.id===FROST_AVATAR_RITUAL)return Math.max(0,...getFrostAvatarOptions(state,"ai"))||null;
   const maxX = getMaxPayableX(state, 'ai', def, def.manaCost);
   if (!def.manaCost.hasX) return 0;
+  if(def.id==='manor-v2-022'||def.id==='dec12-black-081'){const list=def.id==='manor-v2-022'?[7,8,15]:[4,5];return list.filter(v=>v<=maxX).slice(-1)[0]??null;}
   if (def.graveyardCardX) return maxX>=3 ? maxX - maxX%3 : null;
   if (def.maxManaX) {
     if (!getBoardMinions(state.players.player).length) return null;

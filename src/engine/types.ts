@@ -397,7 +397,7 @@ export type CardEffect =
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
-  | { type: 'BLACK_MANOR_V2'; mode: 'MANOR_BLOODWING' | 'MANOR_TREASURY' | 'MANOR_INTRUDERS' | 'MANOR_MARK_THREE' | 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
+  | { type: 'BLACK_MANOR_V2'; mode: 'MANOR_PREPARE_ROYALS' | 'MANOR_PRIVATE_DINNER' | 'MANOR_CALL_DECK' | 'MANOR_CLOSE_GATES' | 'MANOR_CHEF_ORDER' | 'MANOR_CHEF_SPECIAL' | 'MANOR_EVA_DISCOUNT_1' | 'MANOR_WEDDING_PHOTO' | 'MANOR_EVEN_REMOVAL' | 'MANOR_GUEST_WAIT' | 'MANOR_NO_GUESTS' | 'MANOR_MAID_FETCH' | 'MANOR_ENTRANCE' | 'MANOR_MAID_PRIDE' | 'MANOR_BUTLER_DECK' | 'MANOR_BUTLER_ATTACK' | 'MANOR_OFFER_VAL' | 'MANOR_OFFER_EVA' | 'MANOR_CLUMSY_HAND' | 'MANOR_HEAD_MAID_MOBILIZE' | 'MANOR_HEAD_MAID_SEARCH' | 'MANOR_EVA_DISCOUNT_2' | 'MANOR_VAL_TAX_2' | 'MANOR_ARMOR_DISCOUNT_2' | 'MANOR_VAL_ARMOR' | 'MANOR_DRESS_BUFF_1' | 'MANOR_DRESS_DISCOUNT_1' | 'MANOR_EVA_DRESS' | 'MANOR_EVA_CLOTHES' | 'MANOR_VAL_DISCOUNT_1' | 'MANOR_VAL_DISCOUNT_2' | 'MANOR_EVA_TAX_1' | 'MANOR_EVA_TAX_2' | 'MANOR_EVEN_REWARD' | 'MANOR_ODD_REWARD' | 'MANOR_BLOODWING' | 'MANOR_TREASURY' | 'MANOR_INTRUDERS' | 'MANOR_MARK_THREE' | 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
   | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
@@ -807,6 +807,7 @@ export interface CardDefinition {
   directionalFriendlyAura?: { left: { attack: number; health: number }; right: { attack: number; health: number } };
   poisonOnFlyingDamage?: number;
   autoCastOnDraw?: true;
+  startOfGameContract?:true;
   namedFriendlyAura?: ({ cardId: string } | { nameIncludes: string }) & { attack: number; health: number };
   selfClockCostMs?: number;
   graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number};
@@ -1038,6 +1039,9 @@ export interface MinionInstance {
   frostDualEdgeTurn?: number;
   frostDualEdgeStacks?: number;
   activatedUseCount?: number;
+  manorGuestWaitUntil?:{owner:PlayerId;afterTurn:number};
+  manorDayCraftTurn?:number;
+  manorDayCraftCount?:number;
   /** Replaced, never mutated, when the creature reacts during a global turn. */
   totalDeathReactions?: number;
   lastDeathReaction?: Readonly<{ turnNumber: number; count: number }>;
@@ -1123,6 +1127,12 @@ export interface PlayerState {
   /** A ward prevents a grave-to-grave transfer unless its size exceeds the limit. */
   blackGraveWard?: number;
   manorBloodContract?: true;
+  manorValerianCostDelta?:number;
+  manorEvangelineCostDelta?:number;
+  manorArmorDiscount?:number;
+  manorDressDiscount?:number;
+  manorDressBuff?:number;
+  manorEvangelineStatBonus?:number;
   manorBloodLossTurn?: number;
   manorBloodLossRemainder?: number;
   manorBloodGainTriggers?: number;

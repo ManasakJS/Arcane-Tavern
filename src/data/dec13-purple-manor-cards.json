@@ -3,10 +3,10 @@
     "id": "dec13-purple-001",
     "name": "เอวานเจลีน ชายาเจ้าชายวาเลเรียน",
     "nameEn": "Evangeline, Consort of Valerian",
-    "cost": 30,
+    "cost": 40,
     "manaCost": {
       "colored": {
-        "BLACK": 30
+        "BLACK": 40
       },
       "generic": 0
     },
@@ -16,12 +16,11 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ลดค่าร่าย 1 ต่อครีเชอร์ชื่อคฤหาสน์แวมไพร์แต่ละใบในมือ เด็ค และสุสานฝ่ายเรา เพิ่ม 2 ต่อคนรับใช้สาวคฤหาสน์แวมไพร์ในสนาม มือ เด็ค และสุสานฝ่ายเรา (เกิน 40 ได้)\nFlying / Armor Pierce / Haste / Lifelink / Healing\nไม่รับผลจาก Burn และ Poison รับดาเมจจาก Wet, Freeze, Bleeding และ Laceration สองเท่า\nกลางวัน: เปลี่ยนเป็นเอวานเจลีนผู้แฝงตัวกับมนุษย์ (10/10) โดยไม่เปิด ETB",
-    "descriptionEn": "Costs 1 less for each Vampire Manor creature in your hand, deck or graveyard, and 2 more for each Vampire Manor Maid in your four zones. Flying / Armor Pierce / Haste / Lifelink / Healing. Immune to Burn and Poison; takes double Wet, Freeze, Bleeding and Laceration damage. Day: Transform into the Human Disguise (10/10) without an ETB.",
+    "description": "Flying / Armor Pierce / Lifelink / Healing • ไม่รับ Burn และ Poison • เทิร์นละครั้ง ไม่ Tap: สละ HP ฮีโร่ 7 มอบ Blood Mark 1 แก่ครีเชอร์และฮีโร่ศัตรูทุกตัว • กลางวัน เปลี่ยนร่างเป็น 10/10 ไม่เปิด ETB",
+    "descriptionEn": "Flying, Armor Pierce, Lifelink, Healing; immune to Burn and Poison. Once per turn without tapping: pay 7 HP to give all enemy creatures and hero Blood Mark 1. Day: transform to Human Disguise (10/10).",
     "keywords": [
       "FLYING",
       "ARMOR_PIERCE",
-      "HASTE",
       "LIFELINK",
       "HEALING"
     ],
@@ -38,19 +37,38 @@
     "health": 20,
     "burnImmune": true,
     "poisonImmune": true,
-    "namedCreatureManaDiscount": {
-      "nameIncludes": "คฤหาสน์แวมไพร์",
-      "color": "BLACK"
+    "cardSet": "CAMPAIGN",
+    "activatedAbility": {
+      "id": "manor-eva-night",
+      "name": "คำสาปโลหิต",
+      "description": "สละ HP 7: Blood Mark 1 ศัตรูทั้งหมด",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "heroHpCost": 7,
+      "targetRequirement": "NONE",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "BLACK_MANOR_V2",
+          "mode": "MARK_ENEMIES"
+        },
+        {
+          "type": "MARK_OPPONENT_HERO",
+          "amount": 1
+        }
+      ]
     }
   },
   {
     "id": "dec13-purple-002",
     "name": "เอวานเจลีนผู้แฝงตัวกับมนุษย์",
     "nameEn": "Evangeline in Human Disguise",
-    "cost": 30,
+    "cost": 40,
     "manaCost": {
       "colored": {
-        "BLACK": 30
+        "BLACK": 40
       },
       "generic": 0
     },
@@ -60,8 +78,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "กลางคืน: กลับเป็นเอวานเจลีน ชายาเจ้าชายวาเลเรียน (20/20) โดยไม่เปิด ETB",
-    "descriptionEn": "Night: Return to Evangeline, Consort of Valerian (20/20), without an ETB.",
+    "description": "Blood Drain • Corpsecraft (18): เรียกแวมไพร์สาวองค์ลักษณ์ของเอวานเจลีน 1 ตัว ไม่ Tap จำกัด 2 ครั้งต่อเทิร์น • กลางคืนกลับร่าง 20/20 โดยไม่เปิด ETB",
+    "descriptionEn": "Blood Drain. Corpsecraft (18): summon Evangeline’s Vampire Bodyguard, no Tap, up to twice per owner turn. At night transform into the 20/20 form without ETB.",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
@@ -73,7 +91,27 @@
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
     "attack": 10,
-    "health": 10
+    "health": 10,
+    "cardSet": "CAMPAIGN",
+    "bloodDrain": true,
+    "activatedAbility": {
+      "id": "manor-eva-craft",
+      "name": "เรียกองค์ลักษณ์",
+      "description": "Corpsecraft 18 ไม่ Tap ใช้ได้ 2 ครั้งต่อเทิร์น",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "corpsecraft": 18,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "manor-v2-014",
+          "count": 1
+        }
+      ]
+    }
   },
   {
     "id": "dec13-purple-003",
@@ -119,10 +157,10 @@
     "id": "dec13-purple-004",
     "name": "หัวหน้าสาวรับใช้ของเอวานเจลีนคฤหาสน์แวมไพร์",
     "nameEn": "Evangeline’s Vampire Manor Head Maid",
-    "cost": 6,
+    "cost": 7,
     "manaCost": {
       "colored": {
-        "BLACK": 6
+        "BLACK": 7
       },
       "generic": 0
     },
@@ -132,16 +170,16 @@
     ],
     "rarity": "EPIC",
     "type": "CREATURE",
-    "description": "ETB: นำสาวรับใช้ของเอวานเจลีนขึ้นมือสูงสุด 2 ใบ เอาจากเด็คก่อน ใบที่นำจากสุสานได้ +0/+2",
-    "descriptionEn": "ETB: Put up to two Evangeline Maids into your hand, from the deck first. Copies retrieved from the graveyard gain +0/+2.",
+    "description": "Blood Drain • ETB นำเมดของเอวานเจลีนคฤหาสน์แวมไพร์ขึ้นมือสูงสุด 2 ใบ จากเด็คก่อน จากสุสานที่นำขึ้นได้รับ +0/+2",
+    "descriptionEn": "Blood Drain. ETB: retrieve up to two Evangeline Manor Maids from deck first, then graveyard. Graveyard copies gain +0/+2.",
     "keywords": [
       "ETB"
     ],
     "targetRequirement": "NONE",
     "effects": [
       {
-        "type": "EVANGELINE",
-        "action": "HEAD_MAID"
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_HEAD_MAID_SEARCH"
       }
     ],
     "collectible": true,
@@ -151,8 +189,10 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "attack": 3,
-    "health": 3
+    "attack": 4,
+    "health": 5,
+    "cardSet": "CAMPAIGN",
+    "bloodDrain": true
   },
   {
     "id": "dec13-purple-005",
@@ -283,29 +323,26 @@
     "colors": [
       "BLACK"
     ],
-    "rarity": "RARE",
+    "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "มอบ +3/+3 และ Bleeding ถาวรให้ครีเชอร์ฝ่ายเรา 1 ตัวที่มีชื่อคฤหาสน์แวมไพร์",
-    "descriptionEn": "Give an allied Vampire Manor creature +3/+3 and Bleeding permanently.",
+    "description": "เลือกเอวานเจลีนฝ่ายเราได้ทั้งสองร่าง ให้ +3/+3 ถาวร และ Bleeding ถาวร",
+    "descriptionEn": "Give your Evangeline, either form, +3/+3 and permanent Bleeding.",
     "keywords": [],
     "targetRequirement": "FRIENDLY_MINION",
     "effects": [
       {
-        "type": "GRANT_PERMANENT_BLEED_BUFF",
-        "attack": 3,
-        "health": 3
+        "type": "BLACK_MANOR_V2",
+        "mode": "MANOR_EVA_DRESS"
       }
     ],
-    "collectible": true,
+    "collectible": false,
     "art": {
       "theme": "shadow",
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "creatureTargetFilter": {
-      "requiredNameIncludes": "คฤหาสน์แวมไพร์"
-    }
+    "cardSet": "CAMPAIGN"
   },
   {
     "id": "dec13-purple-009",
