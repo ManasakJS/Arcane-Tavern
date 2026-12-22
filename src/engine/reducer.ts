@@ -114,6 +114,7 @@ import {
   type MatchConfig,
   type PlayerId,
   type PlayerState,
+  type TargetRef,
 } from './types';
 import {
   canActivateAbility,
@@ -631,7 +632,7 @@ function handlePlayCard(
   const effectiveTargets = cardDef.boardSlotPair && action.boardSlotPair
     ? getBoardSlotPairTargets(state, action.boardSlotPair, cardDef.boardSlotPair)
     : cardDef.multiCreatureTargets ? (action.targets??(cardDef.id===EMBER_EMPEROR?[]:undefined))?.map((ref) => ({ ...ref })) : undefined;
-  const effectiveTarget = playCheck.requiresTarget ? action.target : undefined;
+  const effectiveTarget:TargetRef|undefined = playCheck.requiresTarget ? action.target : cardDef.selfTargetWhenNoFriendly&&cardDef.type==='CREATURE'?{kind:'MINION',instanceId:cardInHand.instanceId}:undefined;
   const chosenPair = cardDef.multiCreatureTargets?.opposingPair && effectiveTargets
     ? {
       friendly: effectiveTargets.find((ref) => findMinionOnBoard(draft, ref.instanceId)?.ownerId === action.playerId)!,
@@ -909,6 +910,7 @@ function handlePlayCard(
       (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined || (cardDef.w7OathCast!==undefined&&action.castMode==="w7-oath"));
     const canResolveTargetedEtb =
       cardDef.targetRequirement === 'NONE' ||
+      (cardDef.selfTargetWhenNoFriendly&&effectiveTarget!==undefined) ||
       (playCheck.requiresTarget && (effectiveTarget !== undefined || effectiveTargets !== undefined));
 
     if (!edenBlocksCard(draft,action.playerId,cardDef.id) && hasEtbEffects && canResolveTargetedEtb && (!cardDef.etbCenterOnly || isCenterSlot(slotIndex))) {

@@ -761,6 +761,8 @@ export interface CardDefinition {
   coBlockHealth?: number;
   sleepsDuringDay?: true;
   bloodDrainAtNight?: true;
+  nightBlackDiscount?: number;
+  selfTargetWhenNoFriendly?: true;
   endTurnBloodMark?: true;
   harvestGreenDeaths?: true;
   dayBonus?: DayBonus;

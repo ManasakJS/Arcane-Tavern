@@ -97,6 +97,7 @@ export function instanceManaCost(
     ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
   const named = def.namedCreatureManaDiscount;
   const zones = own;
+  const nightBlackDiscount = state?.timeOfDay==='NIGHT' ? def.nightBlackDiscount??0 : 0;
   const bloodQueenDiscount = def.id==='dec13-purple-018' && own ? Math.max(0,own.hero.maxHp-own.hero.hp) : 0;
   const namedDiscount = named && zones
     ? [...zones.hand, ...zones.deck, ...zones.graveyard].filter(({cardId}) => {
@@ -109,7 +110,7 @@ export function instanceManaCost(
     const cost=Math.min(Number.MAX_SAFE_INTEGER,base*2**Math.min(53,own.evangelineCostTurns?.length??0));
     return {...def,cost,manaCost:{colored:cost?{BLACK:cost}:{},generic:0}};
   }
-  if (!evangeline && !instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount) return def;
+  if (!evangeline && !instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount && !nightBlackDiscount) return def;
   const colored = { ...def.manaCost.colored };
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
@@ -117,7 +118,7 @@ export function instanceManaCost(
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
       (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
-      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount:0));
+      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount+nightBlackDiscount:0));
     if (discount === 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];

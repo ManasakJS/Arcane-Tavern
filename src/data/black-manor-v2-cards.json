@@ -29,5 +29,333 @@
     },
     "attack": 2,
     "health": 2
+  },
+  {
+    "id": "black-v2-032",
+    "name": "พิธีกรรมสังเวย",
+    "nameEn": "Sacrificial Rite",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "SACRIFICE_FRIENDLY_FOR",
+        "bonusEffects": [
+          {
+            "type": "DRAW_CARDS",
+            "count": 2
+          }
+        ]
+      }
+    ],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "nightBlackDiscount": 1,
+    "description": "ทำลายครีเชอร์ฝ่ายเรา 1 ตัว เพื่อจั่วการ์ด 2 ใบ • กลางคืน: ค่าร่ายลดลง 1",
+    "descriptionEn": "Destroy a friendly creature to draw 2 cards. Night: Costs 1 less Purple mana."
+  },
+  {
+    "id": "black-v2-054",
+    "name": "ผู้ทอกระดูกสุสาน",
+    "nameEn": "Gravebone Weaver",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "BLACK": 3
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 1,
+    "health": 2,
+    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 2 ตัว",
+    "descriptionEn": "Final Trigger: Summon two Graveyard Skeletons.",
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "black-v2-060",
+    "name": "หมอเถื่อนขโมยเลือด",
+    "nameEn": "Blood-Stealing Sawbones",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 8,
+        "strictCost": true
+      },
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 6
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 5,
+    "health": 5,
+    "selfTargetWhenNoFriendly": true,
+    "description": "ETB: สละ HP ฮีโร่ 8 หน่วย เลือกครีเชอร์ฝ่ายเรา 1 ตัว มอบ +0/+6 ถาวร (ถ้าไม่มีตัวอื่นให้มอบกับตัวเอง)",
+    "descriptionEn": "ETB: Sacrifice 8 hero HP; give a friendly creature +0/+6 permanently (this creature if there is no other)."
+  },
+  {
+    "id": "black-v2-102",
+    "name": "ช่างชำนาญการโครงกระดูก",
+    "nameEn": "Master Skeleton Artificer",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "BLACK": 8
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 5,
+    "health": 5,
+    "description": "Final Trigger: เรียกโครงกระดูกสุสาน 2 ตัว • Corpsecraft (12): เรียกโครงกระดูกยักษ์ 1 ตัว (ใช้ได้ 3 ครั้ง)",
+    "descriptionEn": "Final Trigger: Summon two Graveyard Skeletons. Corpsecraft (12): Summon one Giant Skeleton, up to three uses.",
+    "finalTrigger": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-black-002",
+        "count": 2
+      }
+    ],
+    "activatedAbility": {
+      "id": "corpsecraft",
+      "name": "Corpsecraft (12)",
+      "description": "เรียกโครงกระดูกยักษ์ 1 ตัว ใช้ได้สูงสุด 3 ครั้ง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "corpsecraft": 12,
+      "usesPerInstance": 3,
+      "effects": [
+        {
+          "type": "SUMMON_TOKEN",
+          "tokenCardId": "ccr-black-018",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "black-v2-103",
+    "name": "หมอโรคจิต",
+    "nameEn": "Deranged Physician",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "BLACK": 7
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 6,
+        "strictCost": true
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 5,
+    "description": "ETB: สละ HP ฮีโร่ 6 หน่วย • เมื่อ HP ฮีโร่เราต่ำกว่า 15: First Strike และ +7/+4",
+    "descriptionEn": "ETB: Sacrifice 6 hero HP. While your hero has less than 15 HP: First Strike and +7/+4.",
+    "lowHpBonus": {
+      "threshold": 14,
+      "attackBonus": 7,
+      "healthBonus": 4,
+      "grantKeywords": [
+        "FIRST_STRIKE"
+      ],
+      "description": "เมื่อ HP ฮีโร่เราต่ำกว่า 15"
+    }
+  },
+  {
+    "id": "black-v2-104",
+    "name": "นักขายเนื้อศพมนุษย์",
+    "nameEn": "Corpse-Flesh Merchant",
+    "cost": 9,
+    "manaCost": {
+      "colored": {
+        "BLACK": 9
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "PAY_HP",
+        "amount": 8,
+        "strictCost": true
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 4,
+    "health": 5,
+    "description": "ETB: สละ HP ฮีโร่ 8 หน่วย • เมื่อ HP ฮีโร่เราต่ำกว่า 15: Trample และ +5/+4",
+    "descriptionEn": "ETB: Sacrifice 8 hero HP. While your hero has less than 15 HP: Trample and +5/+4.",
+    "lowHpBonus": {
+      "threshold": 14,
+      "attackBonus": 5,
+      "healthBonus": 4,
+      "grantKeywords": [
+        "TRAMPLE"
+      ],
+      "description": "เมื่อ HP ฮีโร่เราต่ำกว่า 15"
+    }
+  },
+  {
+    "id": "black-v2-107",
+    "name": "อสูรกายสัตว์เลี้ยงแวมไพร์",
+    "nameEn": "Vampire’s Pet Horror",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "BLACK": 10
+      },
+      "generic": 0
+    },
+    "color": "BLACK",
+    "colors": [
+      "BLACK"
+    ],
+    "cardSet": "STANDARD",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "targetRequirement": "NONE",
+    "effects": [],
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "shadow",
+      "emblem": "shadow",
+      "accentColor": "#a855f7",
+      "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+    },
+    "attack": 2,
+    "health": 8,
+    "description": "เมื่อสร้างความเสียหายถึง HP ครีเชอร์หรือฮีโร่ฝ่ายตรงข้าม มอบ Blood Mark 2",
+    "descriptionEn": "When dealing HP damage to an enemy creature or hero, apply 2 Blood Marks.",
+    "onDamageStatuses": {
+      "bloodMark": 2
+    }
   }
 ]
