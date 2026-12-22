@@ -32,7 +32,7 @@ describe('Black V2 vampire and token cards',()=>{
    resolveDeaths(q,[],new Set([m.instanceId]));expect(q.players.ai.board[1]?.statuses.bloodMark).toBe(1);expect(q.players.ai.board[2]?.statuses.bloodMark).toBe(1);
  });
  it('105 sunlight damages self once at owner turn start and not at night',()=>{
-   const {s,d,p,play}=setup(105);const q=play();q.timeOfDay='DAY';const m=q.players.player.board[3]!;
+   const {d,p,play}=setup(105);const q=play();q.timeOfDay='DAY';const m=q.players.player.board[3]!;
    m.armor=0;resolveEffects(q,'player',d,m.instanceId,undefined,[],0,d.ownerTurnStartEffects);expect(m.health).toBe(5);
    q.timeOfDay='NIGHT';resolveEffects(q,'player',d,m.instanceId,undefined,[],0,d.ownerTurnStartEffects);expect(m.health).toBe(5);
    expect(p.board[3]).toBeNull();
