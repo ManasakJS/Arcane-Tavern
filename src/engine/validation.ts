@@ -18,7 +18,7 @@ import {TIME_DRAGON,timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,emberAbilityFlame,emberId,getEmberSpiritFuel} from './redEmber';
 import {edenHandCandidates,edenId} from './whiteEden';
 import {FROST_QINGLING,FROST_AVATAR_RITUAL,hasFrostBladeInHand,getFrostAbilityCost,getFrostAvatarOptions} from './frostWave';
-import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName } from './greenHydraQueen';
+import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName,hasHydraQueenAura,hydraAuraCandidates } from './greenHydraQueen';
 import {isMidasRecruit,midasPlayableMana} from './midas';
 import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
 import {isGrayAfk} from './grayClockControl';
@@ -630,6 +630,7 @@ export function canPlayCard(
   if(getCardDef(card.cardId).effects.some(e=>e.type==='INFECTION_EXILE') &&
     (greenGraveCreatures(state,playerId).length<8 || !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.infectionThreshold)))
     return {valid:false,reason:'ต้องมีครีเชอร์เขียวล้วน 8 ใบในสุสาน และการ์ด Infection ในมือ',requiresTarget:false};
+  if(card.cardId==='gbr-v2-green-122'&&!player.deck.some(c=>{const d=findCardDef(c.cardId);return d?.type==='CREATURE'&&d.rarity!=='LEGENDARY';}))return {valid:false,reason:'ต้องมีครีเชอร์ที่ไม่ใช่ Legendary ในเด็ค',requiresTarget:false};
   if(getCardDef(card.cardId).effects.some(e=>e.type==='YELLOW_CHOICE'&&e.mode==='RESERVE')&&citadelReserves(state,playerId).length<2)
     return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเราที่ Tap อย่างน้อย 2 ตัว',requiresTarget:false};
   if(getCardDef(card.cardId).effects.some(e=>e.type==='MIDAS_REDEPLOY') &&
@@ -1171,7 +1172,7 @@ export function getValidGraveyardResourceTargets(
   playerId: PlayerId,
   color: ManaColor,
 ): TargetRef[] {
-  if (color==='GREEN' && state.players[playerId].fertilizerUpgradedForMatch) return [];
+  if (color==='GREEN' && hasHydraQueenAura(state,playerId)) return [];
   const targets = getValidTargetsForRequirement(state, playerId,
     color==='BLACK'&&state.players[playerId].manorBloodContract?'ENEMY':color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
   if (color === 'RED' && (state.players[playerId].flameUpgradedForMatch || !state.players[playerId].flameHeroTargetedThisTurn)) {
@@ -1196,12 +1197,12 @@ export function canUseGraveyardResource(
   const meta = getResourceMeta(color);
   const mods = getResourceUpgradeModifiers(state, playerId, color);
   const wetReplacement = color === 'BLUE' && waterDropAppliesWet(state,playerId);
-  const hydraReplacement = color==='GREEN' && !!state.players[playerId].fertilizerUpgradedForMatch;
+  const hydraReplacement = color==='GREEN' && !!hasHydraQueenAura(state,playerId);
   const bloodReplacement=color==='BLACK'&&state.players[playerId].manorBloodContract;
   const effectiveCost = bloodReplacement?2:hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
   const effectiveMaxUses = bloodReplacement?2:color === 'RED'
     ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
-    : hydraReplacement ? 4 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
+    : hydraReplacement ? 3 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
   const requiresTarget = Boolean(bloodReplacement)||(!hydraReplacement && meta.targetRequirement !== 'NONE');
   if (isGrayAfk(state, playerId)) {
     return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
@@ -1239,7 +1240,7 @@ export function canUseGraveyardResource(
   }
 
   const player = state.players[playerId];
-  if(hydraReplacement && !getFreeBoardSlots(player).length) {
+  if(hydraReplacement && !getFreeBoardSlots(player).length && !hydraAuraCandidates(state,playerId).length) {
     return {valid:false,reason:'No free creature slot',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
   }
   const uses = player.resourceUsesThisTurn[color] ?? 0;

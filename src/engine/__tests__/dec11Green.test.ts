@@ -27,7 +27,7 @@ function put(state: GameState, side: PlayerId, slot: number, cardId = 'iron_gole
 }
 
 describe('December green update', () => {
-  it('locks King Hedgehog’s quills to one third of ATK at application', () => {
+  it('locks King Hedgehog’s quills to full ATK at application', () => {
     const state = setup();
     const hedgehog = put(state,'player',3,'dec11-grn-king-hedgehog');
     hedgehog.attack = 10;
@@ -36,11 +36,11 @@ describe('December green update', () => {
       type:'ACTIVATE_ABILITY', playerId:'player', sourceKind:'MINION', instanceId:hedgehog.instanceId, abilityId:'quill-burst',
     });
     const enemy = applied.players.ai.board[0]!;
-    expect(enemy).toMatchObject({health:24,statuses:{bleeding:2,bleedingDamage:[3,3]}});
-    expect(applied.players.ai.hero.statuses.bleedingDamage).toEqual([3,3]);
+    expect(enemy).toMatchObject({health:24,statuses:{bleeding:1,bleedingDamage:[10]}});
+    expect(applied.players.ai.hero.statuses.bleeding).toBe(0);
     applied.players.player.board[3]!.attack = 21;
     resolveBleedingOnCombatAction(applied,enemy,[]);
-    expect(enemy.health).toBe(18);
+    expect(enemy.health).toBe(14);
   });
 
   it('awards Forest Reclaim only when its bleeding kills an enemy, not when cast', () => {

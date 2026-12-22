@@ -124,6 +124,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     const {source,initial,...publicChest}=c;
     return {...publicChest,initial,...(mine&&{source}),ownerId:seat==='ai'?flipPlayerId(c.ownerId):c.ownerId};
   });
+  if(projected.pendingDrawHandChoice?.playerId!==seat&&projected.pendingDrawHandChoice)delete projected.pendingDrawHandChoice.eligibleInstanceIds;
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;

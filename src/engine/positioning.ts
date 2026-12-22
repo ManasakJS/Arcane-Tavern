@@ -129,7 +129,7 @@ export function getEffectiveCreatureStats(
   const owner = state.players[minion.ownerId];
   const cardDef = findCardDef(minion.cardId);
 
-  let attackBonus = 0;
+  let attackBonus = minion.diveState?.level!=='ABYSSAL'&&state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
   let healthBonus = -3*getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).length;
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
@@ -325,6 +325,7 @@ export function getEffectiveCreatureStats(
     if(minion.emberLastBreath){attackBonus+=minion.emberLastBreathAttack??3;keywordSet.add('TRAMPLE');keywordSet.add('ARMOR_PIERCE');}
   }
   if(minion.cardId===emberId(1)&&minion.armor>0&&Object.values(state.combat?.blockers??{}).some(list=>list.includes(minion.instanceId)))attackBonus+=2;
+  if(minion.greenFlyingRemoved)keywordSet.delete('FLYING');
   const baseWithBonus=minion.attack+attackBonus+(minion.souls??0);
   const effectiveAttack = Math.max(0, (cardDef?.whiteCannotGainAttack?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;

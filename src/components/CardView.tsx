@@ -569,7 +569,7 @@ export const CardView: React.FC<CardViewProps> = ({
               isLarge ? 'text-[9px]' : 'text-[8px]'
             }`}
           >
-            {typeBadge.label}
+            {card.food ? 'FOOD · '+typeBadge.label : typeBadge.label}
           </span>
           {isCreature && displayArmor > 0 && (
             <span

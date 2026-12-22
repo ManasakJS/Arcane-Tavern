@@ -210,8 +210,8 @@ describe('GLOJO green follow-up', () => {
     const a=cast(s);
     expect(getCardDef(id).name).toBe(getCardDef('emerald_canopy_field').name);
     expect(getCardDef(id).type).not.toBe(getCardDef('emerald_canopy_field').type);
-    expect(getEffectiveCreatureStats(a,a.players.ai.board[1]!).attack).toBe(1);
-    expect(getEffectiveCreatureStats(a,a.players.ai.board[2]!).attack).toBe(3);
+    expect(getEffectiveCreatureStats(a,a.players.ai.board[1]!).attack).toBe(0);
+    expect(getEffectiveCreatureStats(a,a.players.ai.board[2]!).attack).toBe(2);
   });
 
   it('gives each enemy creature a one-damage Bleeding stack, without immediate damage or hitting the hero', () => {
@@ -232,7 +232,7 @@ describe('GLOJO confirmed Green cards', () => {
   const put = (s: ReturnType<typeof spell>, owner: 'player'|'ai', id: string, slot=0) =>
     placeMinionInSlot(s,owner,getCardDef('glo-grn-007'),id,slot)!;
 
-  it('spends up to eight fertilizer for one temporary +1/+1 and heals only its hero', () => {
+  it('spends fertilizer in groups of three for +1/+1 with no healing', () => {
     const s=spell('glo-ctl-grn-12');
     s.players.player.resources.GREEN=10;
     s.players.player.hero.hp=20;
@@ -240,15 +240,15 @@ describe('GLOJO confirmed Green cards', () => {
     ally.health-=3; enemy.health-=3;
     const {state:result,events}=play(s);
     // The eight-mana spell also grants the normal +2 when it enters the graveyard.
-    expect(events).toContainEqual(expect.objectContaining({type:'RESOURCE_USED',costPaid:8,remaining:2}));
-    expect(result.players.player.resources.GREEN).toBe(4);
-    expect(result.players.player.board[0]).toMatchObject({tempAttackBonus:1,tempHealthBonus:1,health:ally.health+1});
+    expect(events).toContainEqual(expect.objectContaining({type:'RESOURCE_USED',costPaid:6,remaining:4}));
+    expect(result.players.player.resources.GREEN).toBe(6);
+    expect(result.players.player.board[0]).toMatchObject({tempAttackBonus:2,tempHealthBonus:2,health:ally.health+2});
     expect(result.players.ai.board[0]!.health).toBe(enemy.health);
-    expect(result.players.player.hero.hp).toBe(24);
+    expect(result.players.player.hero.hp).toBe(20);
     s.players.player.resources.GREEN=3;
-    expect(play(s).state.players.player.hero.hp).toBe(21);
-    s.players.player.resources.GREEN=1;
     expect(play(s).state.players.player.hero.hp).toBe(20);
+    s.players.player.resources.GREEN=1;
+    expect(()=>play(s)).toThrow();
     s.players.player.resources.GREEN=0;
     expect(()=>play(s)).toThrow();
   });
@@ -291,7 +291,7 @@ describe('GLOJO confirmed Green cards', () => {
     expect(summon.players.player.manaPool.GREEN).toBe(0);
   });
 
-  it('randomizes highest-cost ties, skips spells and preserves hidden hand metadata in PvP', async () => {
+  it('randomizes highest-cost ties, includes spells and preserves hidden hand metadata in PvP', async () => {
     const {projectStateForSeat}=await import('../../../server/projection');
     const s=spell('glo-pdf-grn-clash-titans');
     s.players.player.deck=[
@@ -304,7 +304,8 @@ describe('GLOJO confirmed Green cards', () => {
       const result=play(s).state;
       const [card]=result.players.player.hand;
       expect(play(s).state).toEqual(result);
-      expect(result.players.ai.deck).toEqual(s.players.ai.deck);
+      expect(result.players.ai.deck).toEqual([]);
+      expect(result.players.ai.hand.some(c=>c.instanceId==='wrong-type'&&c.coloredManaDiscount?.GREEN===2)).toBe(true);
       const opponentView=projectStateForSeat(result,'ai');
       expect(opponentView.players.ai.hand[0]).toMatchObject({cardId:'hidden_card'});
       expect(opponentView.players.ai.hand[0].coloredManaDiscount).toBeUndefined();

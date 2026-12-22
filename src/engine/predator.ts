@@ -1,5 +1,5 @@
-import {findCardDef} from './cardRegistry';
-import {allocEventId,allocInstanceId,buffCreature} from './effects';
+import {findCardDef,findCardDefView,getCardDef} from './cardRegistry';
+import {allocEventId,allocInstanceId,buffCreature,chooseFreeBoardSlot,placeMinionInSlot} from './effects';
 import {getBoardMinions,getEffectiveCreatureStats} from './positioning';
 import {nextInt} from './rng';
 import type {GameEvent} from './events';
@@ -18,18 +18,17 @@ const beasts=new Set([
  'ex-multi-012','ex-multi-022','ex-multi-023','ex-multi-027',
  'glo-grn-001','glo-grn-003','glo-grn-004','glo-grn-005','glo-grn-006','glo-grn-007','glo-grn-008',
  'glo-grn-010','glo-grn-011','glo-grn-015','glo-grn-016','glo-grn-018','glo-grn-019','glo-grn-020',
- 'glo-tok-grn-mouse','glo-grn-tok-rabbit','glo-tok-grn-beast','glo-pdf-red-rat','wolf_pup_token',
+ 'glo-grn-002','glo-grn-009','glo-grn-013','glo-grn-017','glo-grn-021','dec13-green-011','dec11-grn-king-hedgehog','glo-pdf-grn-orangutan','dec13-green-003','dec13-green-013','dec13-green-014','glo-tok-grn-raven','glo-tok-grn-lion-cub','glo-tok-grn-mouse','glo-grn-tok-rabbit','glo-tok-grn-beast','glo-pdf-red-rat','wolf_pup_token',
  'red-rework-fire-hawk','red-rework-blazing-serpent','red-rework-fire-turtle',
 ]);
 
-export const isAnimalCard=(id:string)=>beasts.has(id);
+export const isAnimalCard=(id:string)=>beasts.has(id)||findCardDefView(id)?.tribe==='ANIMAL';
 
 export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent[],forced=false) {
   const side=state.players[owner];
-  if(!forced){
-    if(side.predatorNaturalTurn===state.turnNumber)return;
-    side.predatorNaturalTurn=state.turnNumber;
-  }
+  if(!forced && side.predatorNaturalTurn===state.turnNumber)return;
+  if(!forced && !getBoardMinions(side).some(m=>hasKeyword(m,'PREDATOR',state)&&getEffectiveCreatureStats(state,m).health>0))return;
+  if(!forced)side.predatorNaturalTurn=state.turnNumber;
   for(const m of getBoardMinions(side)){
     if(!hasKeyword(m,'PREDATOR',state)||getEffectiveCreatureStats(state,m).health<=0)continue;
     const printed=findCardDef(m.cardId)?.predator;
@@ -49,9 +48,20 @@ export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent
         }
       }else if(printed.mode==='WOLF'){
         for(const c of side.hand){
-          if(!beasts.has(c.cardId))continue;
+          if(!isAnimalCard(c.cardId))continue;
           c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+1;
         }
+      }else if(printed.mode==='CROCODILE'){
+        buffCreature(state,m,0,2,false,undefined,events);
+      }else if(printed.mode==='TIGER'){
+        if(!m.keywords.includes('TRAMPLE'))m.keywords.push('TRAMPLE');
+      }else if(printed.mode==='CAVE_BEAR'){
+        buffCreature(state,m,1,1,false,undefined,events);
+      }else if(printed.mode==='VULTURE'){
+        const slot=chooseFreeBoardSlot(side);
+        if(slot!==undefined)placeMinionInSlot(state,owner,getCardDef('glo-tok-grn-raven'),allocInstanceId(state),slot,{isToken:true},events);
+      }else if(printed.mode==='SPIDER'){
+        buffCreature(state,m,2,0,false,undefined,events);
       }else if(printed.mode==='WASP'){
         side.hand.push({cardId:'dec13-green-020',instanceId:allocInstanceId(state),createdToken:true});
       }

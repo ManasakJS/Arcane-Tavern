@@ -106,6 +106,7 @@ export function instanceManaCost(
   const exileDiscount = def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0;
   const midasDiscount = def.id==='dec13-midas-001' && state && ownerId
     ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
+  const hedgehogDiscount=own&&def.id==='gbr-v2-green-150'&&own.board.some(m=>m?.cardId==='dec11-grn-king-hedgehog'&&!m.diveState&&m.health>0)?4:0;
   const named = def.namedCreatureManaDiscount;
   const zones = own;
   const nightBlackDiscount = state?.timeOfDay==='NIGHT' ? def.nightBlackDiscount??0 : 0;
@@ -115,7 +116,7 @@ export function instanceManaCost(
         const match = findCardDef(cardId);
         return match?.type === 'CREATURE' && match.name.includes(named.nameIncludes);
       }).length : 0;
-  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount && !nightBlackDiscount) return def;
+  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount && !nightBlackDiscount && !hedgehogDiscount) return def;
   const colored = { ...def.manaCost.colored };
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
@@ -123,7 +124,7 @@ export function instanceManaCost(
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
       (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
-      (color === named?.color ? namedDiscount : 0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount+nightBlackDiscount:0));
+      (color === named?.color ? namedDiscount : 0) + (color==='GREEN'?hedgehogDiscount:0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount+nightBlackDiscount:0));
     if (discount === 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];

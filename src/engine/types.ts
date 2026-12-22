@@ -305,6 +305,8 @@ export type CardEffect =
   | { type:'BATCH_SEVENTEEN';mode:import('./batchSeventeen').SeventeenMode }
   | { type: 'YELLOW_CHOICE'; mode:'TRIBUTE'|'RESERVE'|'LOCK' }
   | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
+  | { type: 'GREEN_V2'; mode:'BLEED_ALL'|'BLEED_TAPPED'|'REMOVE_FLYING'|'GREAT_WOLF_HUNT'|'HEDGEHOG_HAVEN'|'NATURAL_SELECTION'; enhanced?:true }
+  | { type: 'BUFF_ALL_FRIENDLY_PER_SUPPLEMENTAL_COST'; units:number }
   | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
   | { type: 'INFECTION_EXILE' | 'OCEAN_DIVE_CHOICE' | 'SEABED_MILL' | 'RAINSTORM_TICK' }
   | { type: 'REVERSE_RAIN_TICK' }
@@ -467,7 +469,7 @@ export type CardEffect =
   | { type: 'DRAW_CARDS_WITH_RED_EXPIRY'; count: number; turns: number }
   | { type: 'DRAW_AND_MARK_BORROWED_EMBER'; count: number }
   | { type: 'TRAIN_MARKED_HAND_CREATURE' }
-  | { type: 'DRAW_THEN_CHOOSE_HAND_CARD'; count: number; destination: DrawHandDestination }
+  | { type: 'DRAW_THEN_CHOOSE_HAND_CARD'; count: number; destination: DrawHandDestination; drawnOnly?:true }
   | { type: 'SCHEDULE_DRAW_CARDS'; count: number; turns: number }
   | { type: 'ADD_GENERATED_CARD_TO_HAND'; cardId: string; count?: number }
   | { type: 'COOK_RANDOM_MEAT'; rawCardId: string; excellentCardId: string }
@@ -607,7 +609,7 @@ export interface ResourceUpgrade {
 }
 
 export interface CreatureDeathReaction {
-  trigger: 'FRIENDLY_DEATH' | 'ENEMY_COMBAT_DEATH';
+  trigger: 'FRIENDLY_DEATH' | 'ENEMY_COMBAT_DEATH' | 'ANY_DEATH';
   requiredManaColor?: ManaColor;
   usesPerInstance?: number;
   usesPerTurn: number;
@@ -694,7 +696,10 @@ export interface CardDefinition {
   soulHarvestEffects?: CardEffect[];
   soulHarvestEffectOnly?: true;
   infectionThreshold?: number;
-  predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'};
+  predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'|'CROCODILE'|'TIGER'|'CAVE_BEAR'|'VULTURE'|'SPIDER'};
+  /** Food is a subtype, not a spell timing/type. */
+  food?: true;
+  tribe?: 'ANIMAL';
   infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
@@ -810,7 +815,7 @@ export interface CardDefinition {
   startOfGameContract?:true;
   namedFriendlyAura?: ({ cardId: string } | { nameIncludes: string }) & { attack: number; health: number };
   selfClockCostMs?: number;
-  graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number};
+  graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number; spendMultipleOf?: number};
   lowHpBonus?: LowHpBonus;
   resourceUpgrade?: ResourceUpgrade;
 }
@@ -900,6 +905,8 @@ export interface PendingBoardKeepChoice {
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
   destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE' | 'BURY_SOUL' | 'BLUE_REPRICE' | import('./whiteEden').EdenHandChoice;
+  /** Restricted to drawn cards; authoritative, removed for opposing seats. */
+  eligibleInstanceIds?: readonly string[];
   /** Identifies the cast or ending turn, not any private hand cards. */
   sourceInstanceId: string;
 }
@@ -936,6 +943,7 @@ export interface MinionInstance {
   leviathanDiveUsed?:true;
   schoolBladeWater?: true;
   schoolBladeIce?: true;
+  greenFlyingRemoved?: true;
   predatorUses?: number;
   predatorFrenzy?: 'READY'|'SPENT';
   sporeHeartOwners?: PlayerId[];
@@ -1183,6 +1191,7 @@ export interface PlayerState {
   valerianMaidRetired?: true;
   purpleBloodRain?: { sourceInstanceId: string; damageStartsRemaining: number }[];
   predatorNaturalTurn?: number;
+  hedgehogHavenThroughTurn?: number;
   waterRations?: {turns:number;heal:number}[];
   scheduledBlueEffects?: { turns: number; sourceInstanceId: string; cardId: string; effects: CardEffect[]; dueTurn?: number; ownerOnly?: boolean }[];
   pendingCreatureEchoes?: string[];

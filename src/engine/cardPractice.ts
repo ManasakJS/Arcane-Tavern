@@ -275,6 +275,11 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     player.tappedLands.GREEN = 2;
   }
   if(cardId==='dec13-frost-016')player.resources.BLUE=Math.max(6,player.resources.BLUE);
+  if(cardId==='gbr-v2-green-150'){
+    player.board[6]=null;
+    placeMinionInSlot(state,'player',getCardDef('dec11-grn-king-hedgehog'),'gbr-haven-king',6);
+    state.players.ai.board.filter(m=>m!==null).forEach(m=>{m.statuses.bleeding=1;m.statuses.bleedingDamage=[1];});
+  }
   prepareManorV2Practice(state,card);
   return state;
 }
