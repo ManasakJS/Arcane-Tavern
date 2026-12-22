@@ -1,0 +1,61 @@
+name: Arcane Web Pages
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arcane-pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SPARK: "1"
+      VITE_RANKED_PVP: "1"
+      # Public Firebase client config (already shipped in the existing browser build).
+      VITE_FIREBASE_API_KEY: "AIzaSyBi_I11Ys0tSlePQzDlt8DtHIGylO7WsCk"
+      VITE_FIREBASE_APP_ID: "1:447986019796:web:27256f7d3b1993c5017a41"
+      VITE_FIREBASE_AUTH_DOMAIN: "arcane-tavern-playtest.firebaseapp.com"
+      VITE_FIREBASE_DATABASE_URL: "https://arcane-tavern-playtest-default-rtdb.asia-southeast1.firebasedatabase.app"
+      VITE_FIREBASE_MESSAGING_SENDER_ID: "447986019796"
+      VITE_FIREBASE_PROJECT_ID: "arcane-tavern-playtest"
+      VITE_FIREBASE_STORAGE_BUCKET: "arcane-tavern-playtest.firebasestorage.app"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Check card filters
+        run: npx vitest run deckBuilderFilters
+      - name: Build web app
+        run: npm run build -- --base /Arcane-Tavern/
+      - name: Check deployment paths
+        run: |
+          grep -q '/Arcane-Tavern/assets/' dist/index.html
+          test -s dist/manifest.json
+          test -s dist/sw.js
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment

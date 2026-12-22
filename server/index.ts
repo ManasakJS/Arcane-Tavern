@@ -378,7 +378,10 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       : new InMemoryDeckRepository());
 
   const rankedOnly = options.rankedOnly ?? process.env.ARCANE_RANKED_ONLY === '1';
-  const rankedOrigin = options.rankedOrigin ?? 'https://surasitpinyo.github.io';
+  const rankedOrigins = new Set(options.rankedOrigin ? [options.rankedOrigin] : [
+    'https://surasitpinyo.github.io',
+    'https://manasakjs.github.io',
+  ]);
   // Injected repositories are only for isolated tests; do not trust Admin initialization alone.
   let rankedReady = rankedOnly && Boolean(options.rankedOnly && options.roomManagerConfig?.playerRepo && authVerifier);
   if (rankedOnly && firebaseRuntime.enabled && firebaseRuntime.verifyRankedStore) {
@@ -403,8 +406,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       const pathname = parsedUrl.pathname;
 
       if (pathname === '/api/health' && method === 'GET') {
-        if (rankedOnly && req.headers.origin === rankedOrigin) {
-          res.setHeader('Access-Control-Allow-Origin', rankedOrigin);
+        if (rankedOnly && req.headers.origin && rankedOrigins.has(req.headers.origin)) {
+          res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
           res.setHeader('Vary', 'Origin');
         }
         const lobby = roomManager.getLobbyStats();
@@ -697,7 +700,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
     server,
     path: '/ws',
     maxPayload: MAX_WS_PAYLOAD_BYTES,
-    ...(rankedOnly ? { verifyClient: ({ origin }: { origin: string }) => rankedReady && origin === rankedOrigin } : {}),
+    ...(rankedOnly ? { verifyClient: ({ origin }: { origin: string }) => rankedReady && rankedOrigins.has(origin) } : {}),
   });
 
   wss.on('connection', (ws: HeartbeatWebSocket) => {
