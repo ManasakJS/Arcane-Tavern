@@ -1,4 +1,4 @@
-import {gbrRedCommandLethal} from './redGbr';
+import {gbrRedCommandLethal,gbrRedAfterDamage} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {healTarget,gainNaturalW7Faith,redirectW7Damage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
@@ -293,6 +293,7 @@ function dealStatusDamage(
     id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,
     target: ref, status, amount: res.hpDamage, remainingHp: res.remainingHp,
   });
+  if(minion)gbrRedAfterDamage(draft,undefined,minion,ref,res.hpDamage,events);
   if(prevented&&minion)emberPactPrice(draft,minion,events);
   if(res.w7SavedHeal&&minion)healTarget(draft,owner,'w7-white-007',ref,res.w7SavedHeal,events);
 }

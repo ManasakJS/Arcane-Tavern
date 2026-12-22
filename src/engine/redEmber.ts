@@ -48,8 +48,9 @@ export function emberPrice(def:CardDefinition,base:CardDefinition,s:GameState,ow
   return amount?{...def,cost:def.cost-amount,manaCost:{...def.manaCost,colored:{...def.manaCost.colored,RED:(def.manaCost.colored.RED??0)-amount}}}:def;
 }
 export function emberFirstCast(s:GameState,owner:PlayerId,base:CardDefinition,gotDiscount:boolean,events:GameEvent[]){
-  if(s.activePlayer!==owner||!base.colors.includes('RED'))return;
+  if(s.activePlayer!==owner)return;
   const p=s.players[owner];
+  if(!base.colors.includes('RED')){if(base.type==='CREATURE'&&p.field?.cardId===gbrRedId(136))p.emberFirstCreatureTurn=s.turnNumber;return;}
   if(base.type==='CREATURE'){p.emberFirstCreatureTurn=s.turnNumber;return;}
   if(base.type!=='INSTANT'&&base.type!=='SORCERY')return;
   p.emberFirstSpellTurn=s.turnNumber;

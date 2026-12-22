@@ -184,7 +184,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 106:case 107:if(phase==='BASE')after(s,owner,n,source,3,`GBR_${n}_TICK`);else if(n===106)allCreatures(15);else repeatRandom(15,3,true);return;
  case 108:offer(s,owner,c.id,source,Array.from({length:7},(_,i)=>`gbr-turn-${i+1}`),e);return;
  case 109:if(phase==='DESTROY_FIELD'){if(destroyField(s,owner,e))allCreatures(10);}else allCreatures(5);return;
- case 110:if(p.field){for(const k of drawCards(s,owner,6,e)){k.gbrRedExpiryTurn=s.turnNumber+6;k.gbrRedExpiryDamage=3;}}return;
+ case 110:if(p.field||enemy.field){for(const k of drawCards(s,owner,6,e)){k.gbrRedExpiryTurn=s.turnNumber+6;k.gbrRedExpiryDamage=3;}}return;
  case 113:{const chosen=sample(s,seats.flatMap(side=>s.players[side].graveyard.map(k=>({side,k}))),12);for(const side of seats)retireGrave(s,side,chosen.filter(x=>x.side===side).map(x=>x.k),e);return;}
  case 114:for(const side of seats)s.players[side].gbrRedClosingFlames=0;return;
  case 115:for(const m of both(s))if(m.statuses.burn)boost(s,m,-2*m.statuses.burn,0,e,true);return;
@@ -195,7 +195,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
  case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e);return;
- case 132:{const first=phase==='OWN'?owner:foe(owner);for(const [side,pattern] of [[first,[1,3,6,12,6,3,1]],[foe(first),[12,6,3,1,3,6,12]]] as const)for(let i=0;i<7;i++){const m=s.players[side].board[i];if(m)h(r(m),pattern[i]!);}return;}
+ case 132:{const first=phase==='OWN'?owner:foe(owner);for(const [side,pattern,order] of [[first,[1,3,6,12,6,3,1],[3,2,4,1,5,0,6]],[foe(first),[12,6,3,1,3,6,12],[0,6,1,5,2,4,3]]] as const)for(const i of order){const m=s.players[side].board[i];if(m)h(r(m),pattern[i]!);}return;}
  case 133:s.gbrRedSolarWallUntil=s.turnNumber+2;return;
  case 134:offer(s,owner,c.id,source,['gbr-heads','gbr-tails'],e);return;
  case 135:{const k=randomInt(s,6)+1;
@@ -328,7 +328,7 @@ export function gbrRedPlayRequirement(s:GameState,side:PlayerId,card:CardDefinit
   case 75:if(p.graveyard.filter(k=>findCardDef(k.cardId)?.emberMoltenArmor).length<4)return 'Need four Molten Armor cards in graveyard';break;
   case 77:if(p.hero.armor<8)return 'Need eight hero armor';break;
   case 95:if(p.board.some(m=>m?.cardId===card.id))return 'Only one Obsidian Flame Thief per side';break;
-  case 104:case 110:if(!p.field)return 'Requires a friendly Field';break;
+  case 104:case 110:if(!p.field&&!s.players[foe(side)].field)return 'Requires a Field on either side';break;
   case 111:if(p.graveyard.filter(k=>{const d=findCardDef(k.cardId);return d?.type==='CREATURE'&&d.keywords.includes('HASTE');}).length<7)return 'Need seven Haste creatures in graveyard';break;
  }
  return;
