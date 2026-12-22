@@ -13,6 +13,8 @@ import { startMobileArenaFrames } from './mobileArenaFrames';
 import { ArenaCards3D } from './ArenaCards3D';
 import { BiomeStage25D } from './BiomeStage25D';
 import { SunlitTempleDiorama3D } from './SunlitTempleDiorama3D';
+import { ChristmasArena3D } from './ChristmasArena3D';
+import { CHRISTMAS_ARENA_THEME, isChristmasStarterActive } from './christmasArenaConfig';
 import { disposeArenaModelCache } from './arenaModelLoader';
 import { disposeCardTextureCache } from './cardTextureCache';
 import { PAINTERLY_ARENA_URLS } from './painterlyAssets';
@@ -137,10 +139,14 @@ export const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
                linear-gradient(180deg, ${topTint} 0%, #0b1024 50%, ${bottomTint} 100%)`,
       }}
     >
-      {/* Sunlit Ancient Temple 2D painted backdrop in Starter Stone Low-FX / Fallback */}
+      {/* Sunlit Ancient Temple / Christmas Vista 2D painted backdrop in Starter Stone Low-FX / Fallback */}
       {isStarter && (
         <img
-          src={isDay ? PAINTERLY_ARENA_URLS.sunlitTempleBackdropDay : PAINTERLY_ARENA_URLS.sunlitTempleBackdropNight}
+          src={
+            CHRISTMAS_ARENA_THEME
+              ? (isDay ? PAINTERLY_ARENA_URLS.christmasVistaDay : PAINTERLY_ARENA_URLS.christmasVistaNight)
+              : (isDay ? PAINTERLY_ARENA_URLS.sunlitTempleBackdropDay : PAINTERLY_ARENA_URLS.sunlitTempleBackdropNight)
+          }
           alt=""
           className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 pointer-events-none"
         />
@@ -278,13 +284,20 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
         cycleProgress={cycleProgress}
       />
       {transparentBackdrop && (
-        <SunlitTempleDiorama3D
-          dayFactorRef={dayFactorRef}
-          playerBiome={playerBiome}
-          aiBiome={aiBiome}
-          isFieldShifting={Boolean(fieldShift)}
-          fxQuality={fxQuality}
-        />
+        isChristmasStarterActive(playerBiome, aiBiome, Boolean(fieldShift)) ? (
+          <ChristmasArena3D
+            dayFactorRef={dayFactorRef}
+            fxQuality={fxQuality}
+          />
+        ) : (
+          <SunlitTempleDiorama3D
+            dayFactorRef={dayFactorRef}
+            playerBiome={playerBiome}
+            aiBiome={aiBiome}
+            isFieldShifting={Boolean(fieldShift)}
+            fxQuality={fxQuality}
+          />
+        )
       )}
       <ArenaFieldAssembly3D
         shift={fieldShift}

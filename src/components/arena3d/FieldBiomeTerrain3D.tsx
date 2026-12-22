@@ -1,5 +1,6 @@
 import { addFieldFlowShaders, useFieldFlowShader, type FlowUniforms } from './fieldFlowMaterial';
 import { createPainterlyTexture, PAINTERLY_ARENA_URLS } from './painterlyAssets';
+import { CHRISTMAS_ARENA_THEME, CHRISTMAS_REAR_CLIFF_Z } from './christmasArenaConfig';
 import { StarterArenaInlay } from './StarterArenaDetails';
 import type { ManaColor } from '@/engine/types';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -194,6 +195,8 @@ const SUNLIT_COURTYARD_FRAGMENT_SHADER = `
   uniform float uTime;
   uniform float uDayFactor;
   uniform float uOpenSkyAlpha;
+  uniform float uChristmasTheme;
+  uniform float uRearCliffZ;
   varying vec3 vWorldPos;
 
   float courtHash(vec2 p) {
@@ -282,11 +285,23 @@ const SUNLIT_COURTYARD_FRAGMENT_SHADER = `
       float mossDetail = courtNoise(xz * 3.6);
       vec3 dayMoss = mix(vec3(0.28, 0.43, 0.18), vec3(0.48, 0.63, 0.26), mossDetail);
       vec3 nightMoss = mix(vec3(0.07, 0.17, 0.14), vec3(0.13, 0.28, 0.22), mossDetail);
-      stoneCol = mix(stoneCol, mix(nightMoss, dayMoss, uDayFactor), totalMoss * 0.88);
+      vec3 daySnowBank = mix(vec3(0.86, 0.93, 0.99), vec3(0.98, 0.99, 1.0), mossDetail);
+      vec3 nightSnowBank = mix(vec3(0.36, 0.48, 0.68), vec3(0.54, 0.68, 0.88), mossDetail);
+      vec3 bankColor = mix(
+        mix(nightMoss, dayMoss, uDayFactor),
+        mix(nightSnowBank, daySnowBank, uDayFactor),
+        uChristmasTheme
+      );
+      stoneCol = mix(stoneCol, bankColor, totalMoss * 0.88);
 
       // Stylized LoR flowing turquoise/azure water + ripples + sparkles + foam edges
       vec3 deepCol = mix(vec3(0.051, 0.169, 0.322), vec3(0.133, 0.486, 0.616), uDayFactor);
       vec3 shallowCol = mix(vec3(0.122, 0.337, 0.549), vec3(0.286, 0.714, 0.839), uDayFactor);
+      if (uChristmasTheme > 0.5) {
+        // Frozen glacial ice canal in Christmas theme
+        deepCol = mix(vec3(0.14, 0.34, 0.58), vec3(0.42, 0.78, 0.94), uDayFactor);
+        shallowCol = mix(vec3(0.34, 0.56, 0.80), vec3(0.76, 0.94, 1.0), uDayFactor);
+      }
       vec3 riverCol = mix(shallowCol, deepCol, depthFactor);
 
       float rippleA = courtNoise(vec2(xz.x * 1.4 - uTime * 0.65, (xz.y - zRiver) * 3.6 + sin(xz.x * 1.8) * 0.3));
@@ -308,6 +323,33 @@ const SUNLIT_COURTYARD_FRAGMENT_SHADER = `
       riverCol = mix(riverCol, foamCol, bankFoam * (0.55 + 0.45 * foamBreakup) * 0.85);
 
       stoneCol = mix(stoneCol, riverCol, waterMask);
+
+      // Soft snow blanket over outer courtyard stones in Christmas theme
+      if (uChristmasTheme > 0.5) {
+        float snowDrift = courtNoise(xz * 0.75 + vec2(0.8, -0.4));
+        float snowSparkle = smoothstep(0.82, 0.97, courtNoise(xz * 5.8 + vec2(uTime * 0.08, 0.0)));
+        vec3 daySnowCol = mix(vec3(0.85, 0.92, 0.98), vec3(0.97, 0.99, 1.0), snowDrift);
+        vec3 nightSnowCol = mix(vec3(0.28, 0.40, 0.60), vec3(0.48, 0.62, 0.84), snowDrift);
+        vec3 snowCol = mix(nightSnowCol, daySnowCol, uDayFactor) + vec3(0.22, 0.26, 0.32) * snowSparkle * mix(0.45, 0.85, uDayFactor);
+        float snowCoverage = clamp(0.66 + 0.24 * snowDrift, 0.0, 0.92) * (1.0 - waterMask);
+        stoneCol = mix(stoneCol, snowCol, snowCoverage);
+      }
+    }
+
+    // Carve upper courtyard behind the arena in Christmas theme to open the panoramic vista backdrop
+    if (uChristmasTheme > 0.5 && isDiorama > 0.5) {
+      float cliffWave = sin(xz.x * 0.75) * 0.12 + (courtNoise(xz * 1.45) - 0.5) * 0.16;
+      float cliffZ = uRearCliffZ + cliffWave;
+      float carveMask = smoothstep(cliffZ + 0.16, cliffZ - 0.22, xz.y);
+      if (carveMask > 0.99) {
+        discard;
+      }
+      // Frosty snow rim highlight right along the carved edge
+      float rimHighlight = smoothstep(cliffZ + 0.55, cliffZ + 0.06, xz.y) * (1.0 - carveMask);
+      vec3 rimSnow = mix(vec3(0.56, 0.72, 0.94), vec3(0.98, 0.995, 1.0), uDayFactor);
+      stoneCol = mix(stoneCol, rimSnow, rimHighlight * 0.72);
+      gl_FragColor = vec4(stoneCol, 1.0 - carveMask);
+      return;
     }
 
     // Open-air horizon transition: in diorama mode open ONLY upper-right vista & far top horizon so ultrawide lower flanks stay solid
@@ -869,6 +911,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
       uStoneHalfOffset: { value: side === 'top' ? 1.0 : 0.5 },
       uTime: { value: 0 },
       uIsStarter: { value: isStarter ? 1.0 : 0.0 },
+      uChristmasTheme: { value: CHRISTMAS_ARENA_THEME ? 1.0 : 0.0 },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [isStarter, stonePair, side],
@@ -899,6 +942,8 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         uTime: { value: 0 },
         uDayFactor: { value: dayFactorRef.current },
         uOpenSkyAlpha: { value: dioramaSurround ? 0.0 : 1.0 },
+        uChristmasTheme: { value: 0.0 },
+        uRearCliffZ: { value: CHRISTMAS_REAR_CLIFF_Z },
       },
     });
   }, [isStarter, courtyardPair, dayFactorRef, flow, dioramaSurround]);
@@ -1123,7 +1168,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
                 shader.fragmentShader = shader.fragmentShader
                   .replace(
                     '#include <common>',
-                    '#include <common>\nvarying vec2 vArenaXZ;\nuniform sampler2D uNightStoneMap;\nuniform float uDayFactor;\nuniform float uStoneHalfOffset;\nuniform float uTime;\nuniform float uIsStarter;',
+                    '#include <common>\nvarying vec2 vArenaXZ;\nuniform sampler2D uNightStoneMap;\nuniform float uDayFactor;\nuniform float uStoneHalfOffset;\nuniform float uTime;\nuniform float uIsStarter;\nuniform float uChristmasTheme;',
                   )
                   .replace(
                     '#include <map_fragment>',
@@ -1141,22 +1186,48 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
                         diffuseColor *= mix(nightStoneTexel, dayStoneTexel, uDayFactor);
                       }
                       if (uIsStarter > 0.5) {
-                        // Left temple column & gently swaying tree-canopy gobo shadow crossing onto the stone slab
-                        float leftSpan = 1.0 - smoothstep(-5.6, -1.75, vArenaXZ.x);
-                        float diagShadow = smoothstep(-2.4, 3.2, -vArenaXZ.x - vArenaXZ.y * 0.42);
-                        float leafWaveA = sin(vArenaXZ.x * 2.3 + vArenaXZ.y * 1.9 + uTime * 0.85);
-                        float leafWaveB = cos(vArenaXZ.y * 2.7 - vArenaXZ.x * 1.4 - uTime * 0.65);
-                        float dappled = smoothstep(-0.35, 0.72, leafWaveA * 0.55 + leafWaveB * 0.45);
-                        float goboMask = clamp(leftSpan * (0.48 + 0.52 * diagShadow) * (0.45 + 0.55 * dappled), 0.0, 1.0);
-                        vec3 goboTint = mix(vec3(0.70, 0.76, 0.94), vec3(0.76, 0.72, 0.80), uDayFactor);
-                        diffuseColor.rgb *= mix(vec3(1.0), goboTint, goboMask * 0.48);
+                        if (uChristmasTheme > 0.5) {
+                          // Cool winter slate / frosted silver-blue stone tabletop with light snow dusting
+                          float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+                          vec3 coolDayStone = mix(vec3(lum) * vec3(0.84, 0.93, 1.04), diffuseColor.rgb * vec3(0.76, 0.88, 1.02), 0.24);
+                          vec3 coolNightStone = mix(vec3(lum) * vec3(0.58, 0.72, 0.96), diffuseColor.rgb * vec3(0.64, 0.76, 0.98), 0.25);
+                          diffuseColor.rgb = mix(coolNightStone, coolDayStone, uDayFactor);
 
-                        // Dramatic diagonal sunlight (Day) & silvery moonlight (Night) wash from upper-right opening
-                        float sunLift = smoothstep(0.6, 5.4, vArenaXZ.x) * smoothstep(2.2, -3.6, vArenaXZ.y);
-                        vec3 dayShaftTint = vec3(1.0, 0.92, 0.72);
-                        vec3 nightShaftTint = vec3(0.56, 0.74, 1.0);
-                        diffuseColor.rgb += dayShaftTint * (sunLift * 0.22 * uDayFactor);
-                        diffuseColor.rgb += nightShaftTint * (sunLift * 0.24 * (1.0 - uDayFactor));
+                          // Soft procedural snow dusting (heavier around outer edges & corners, light & clean over card slots)
+                          float n1 = sin(vArenaXZ.x * 1.45 + sin(vArenaXZ.y * 1.35)) * 0.5 + 0.5;
+                          float n2 = cos(vArenaXZ.x * 3.1 - vArenaXZ.y * 2.7) * 0.5 + 0.5;
+                          float snowPatch = smoothstep(0.48, 0.88, n1 * 0.65 + n2 * 0.35);
+                          float rimX = smoothstep(3.9, 5.55, abs(vArenaXZ.x));
+                          float rimZ = smoothstep(2.75, 3.92, abs(vArenaXZ.y));
+                          float cornerSnow = smoothstep(4.9, 6.5, length(vArenaXZ));
+                          float edgeSnow = clamp(max(max(rimX * 0.75, rimZ * 0.75), cornerSnow * 0.85), 0.0, 1.0);
+                          float centerClear = smoothstep(1.35, 2.55, length(vArenaXZ));
+                          float totalSnow = clamp((edgeSnow * (0.42 + 0.45 * snowPatch) + snowPatch * 0.18) * centerClear, 0.0, 0.74);
+
+                          vec3 snowDustCol = mix(vec3(0.68, 0.82, 0.98), vec3(0.96, 0.99, 1.0), uDayFactor);
+                          diffuseColor.rgb = mix(diffuseColor.rgb, snowDustCol, totalSnow);
+
+                          // Crisp frosty light wash from upper-right winter sky
+                          float winterLift = smoothstep(0.6, 5.4, vArenaXZ.x) * smoothstep(2.2, -3.6, vArenaXZ.y);
+                          diffuseColor.rgb += vec3(0.74, 0.90, 1.0) * (winterLift * mix(0.16, 0.14, uDayFactor));
+                        } else {
+                          // Left temple column & gently swaying tree-canopy gobo shadow crossing onto the stone slab
+                          float leftSpan = 1.0 - smoothstep(-5.6, -1.75, vArenaXZ.x);
+                          float diagShadow = smoothstep(-2.4, 3.2, -vArenaXZ.x - vArenaXZ.y * 0.42);
+                          float leafWaveA = sin(vArenaXZ.x * 2.3 + vArenaXZ.y * 1.9 + uTime * 0.85);
+                          float leafWaveB = cos(vArenaXZ.y * 2.7 - vArenaXZ.x * 1.4 - uTime * 0.65);
+                          float dappled = smoothstep(-0.35, 0.72, leafWaveA * 0.55 + leafWaveB * 0.45);
+                          float goboMask = clamp(leftSpan * (0.48 + 0.52 * diagShadow) * (0.45 + 0.55 * dappled), 0.0, 1.0);
+                          vec3 goboTint = mix(vec3(0.70, 0.76, 0.94), vec3(0.76, 0.72, 0.80), uDayFactor);
+                          diffuseColor.rgb *= mix(vec3(1.0), goboTint, goboMask * 0.48);
+
+                          // Dramatic diagonal sunlight (Day) & silvery moonlight (Night) wash from upper-right opening
+                          float sunLift = smoothstep(0.6, 5.4, vArenaXZ.x) * smoothstep(2.2, -3.6, vArenaXZ.y);
+                          vec3 dayShaftTint = vec3(1.0, 0.92, 0.72);
+                          vec3 nightShaftTint = vec3(0.56, 0.74, 1.0);
+                          diffuseColor.rgb += dayShaftTint * (sunLift * 0.22 * uDayFactor);
+                          diffuseColor.rgb += nightShaftTint * (sunLift * 0.24 * (1.0 - uDayFactor));
+                        }
                       }
                     #endif`,
                   );
@@ -1164,8 +1235,8 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
               }}
               customProgramCacheKey={() =>
                 flow
-                  ? `arena-flow-stone-${isStarter ? 'temple' : 'std'}`
-                  : `arena-stone-${isStarter ? 'temple' : 'std'}`
+                  ? `arena-flow-stone-${isStarter ? 'temple' : 'std'}${CHRISTMAS_ARENA_THEME ? '-xmas' : ''}`
+                  : `arena-stone-${isStarter ? 'temple' : 'std'}${CHRISTMAS_ARENA_THEME ? '-xmas' : ''}`
               }
             />
           </mesh>
@@ -1306,6 +1377,8 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
         uTime: { value: 0 },
         uDayFactor: { value: dayFactorRef.current },
         uOpenSkyAlpha: { value: 0.0 },
+        uChristmasTheme: { value: CHRISTMAS_ARENA_THEME ? 1.0 : 0.0 },
+        uRearCliffZ: { value: CHRISTMAS_REAR_CLIFF_Z },
       },
     });
   }, [unifiedCourtyardPair, dayFactorRef]);

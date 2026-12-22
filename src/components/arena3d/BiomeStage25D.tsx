@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ArenaBiome, ArenaFxQuality, ArenaTimeOfDay } from './FieldBiomeTerrain3D';
+import { CHRISTMAS_ARENA_THEME } from './christmasArenaConfig';
 import { PAINTERLY_ARENA_URLS } from './painterlyAssets';
 
 export type BiomeToyId = 'banner' | 'wildflowers-left' | 'wildflowers-right' | 'column-right';
@@ -488,26 +489,55 @@ export const BiomeStage25D: React.FC<BiomeStage25DProps> = ({
       className="absolute inset-0 pointer-events-none select-none overflow-hidden"
     >
       {skyOnly ? (
-        <>
+        biome === 'STONE' && CHRISTMAS_ARENA_THEME ? (
           <div
-            data-biome-sky="night"
             className="absolute inset-0"
             style={{
-              background:
-                'radial-gradient(ellipse 85% 65% at 78% 12%, rgba(167, 139, 250, 0.25), transparent 62%), linear-gradient(180deg, #060d26 0%, #101d47 52%, #1d2d63 100%)',
+              background: isDay
+                ? 'linear-gradient(180deg, #6baee8 0%, #b7daf5 32%, #d8ecfa 100%)'
+                : 'linear-gradient(180deg, #060f28 0%, #10244e 34%, #18305c 100%)',
             }}
-          />
-          <div
-            data-biome-sky="day"
-            className={`absolute inset-0 transition-opacity duration-700 ${
-              isDay ? 'opacity-100' : 'opacity-0'
-            }`}
-            style={{
-              background:
-                'radial-gradient(ellipse 85% 65% at 80% 10%, rgba(255, 248, 214, 0.92) 0%, rgba(254, 232, 178, 0.55) 38%, transparent 70%), linear-gradient(180deg, #8ec5f5 0%, #d4eafc 48%, #f2e2c2 100%)',
-            }}
-          />
-        </>
+          >
+            {/* Frame the 16:9 panoramic vista inside the carved upper window above the arena */}
+            <div className="absolute top-0 left-0 right-0 h-[34%] sm:h-[36%] overflow-hidden">
+              <img
+                data-biome-sky="christmas-night"
+                src={PAINTERLY_ARENA_URLS.christmasVistaNight}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover object-[50%_56%] pointer-events-none select-none"
+              />
+              <img
+                data-biome-sky="christmas-day"
+                src={PAINTERLY_ARENA_URLS.christmasVistaDay}
+                alt=""
+                className={`absolute inset-0 w-full h-full object-cover object-[50%_56%] transition-opacity duration-700 pointer-events-none select-none ${
+                  isDay ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div
+              data-biome-sky="night"
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse 85% 65% at 78% 12%, rgba(167, 139, 250, 0.25), transparent 62%), linear-gradient(180deg, #060d26 0%, #101d47 52%, #1d2d63 100%)',
+              }}
+            />
+            <div
+              data-biome-sky="day"
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                isDay ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{
+                background:
+                  'radial-gradient(ellipse 85% 65% at 80% 10%, rgba(255, 248, 214, 0.92) 0%, rgba(254, 232, 178, 0.55) 38%, transparent 70%), linear-gradient(180deg, #8ec5f5 0%, #d4eafc 48%, #f2e2c2 100%)',
+              }}
+            />
+          </>
+        )
       ) : (
         <>
           {/* Plane 1 (Far / Base): Full-bleed temple courtyard painting */}
@@ -580,8 +610,8 @@ export const BiomeStage25D: React.FC<BiomeStage25DProps> = ({
         </>
       )}
 
-      {/* Ambient sky wisps, autonomous butterflies, and interactive toy bursts */}
-      {fxQuality !== 'low' && (
+      {/* Ambient sky wisps, autonomous butterflies, and interactive toy bursts (skip summer butterflies on Christmas vista) */}
+      {fxQuality !== 'low' && !(skyOnly && biome === 'STONE' && CHRISTMAS_ARENA_THEME) && (
         <canvas
           ref={overlayCanvasRef}
           aria-hidden="true"

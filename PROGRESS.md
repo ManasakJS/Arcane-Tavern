@@ -4,6 +4,17 @@
 
 ---
 
+## Web update (2026-12-22): Christmas 3D Arena Theme, Icebergs & Carved Upper Vista Backdrop
+
+- Added seasonal feature flag `CHRISTMAS_ARENA_THEME = true` and rear cliff carve coordinate (`CHRISTMAS_REAR_CLIFF_Z = -4.42`) in [christmasArenaConfig.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/christmasArenaConfig.ts#L1-L19) for easy post-holiday toggle.
+- Generated matching 16:9 high-angle painterly Christmas vista images for Day and Night ([christmas-vista-day.jpg](file:///d:/CardGame/Arcane-Tavern/src/assets/arena-painterly/christmas-vista-day.jpg), [christmas-vista-night.jpg](file:///d:/CardGame/Arcane-Tavern/src/assets/arena-painterly/christmas-vista-night.jpg)) and wired them through [painterlyAssets.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/painterlyAssets.ts#L24-L55), [BiomeStage25D.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/BiomeStage25D.tsx#L490-L530) (`skyOnly` Day/Night crossfade), and [Arena3DCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx#L140-L152,L282-L296) (Low-FX fallback + 3D mount).
+- Carved away the upper courtyard beyond `z < -4.42` in `SUNLIT_COURTYARD_FRAGMENT_SHADER` ([FieldBiomeTerrain3D.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/FieldBiomeTerrain3D.tsx#L191-L348,L1347-L1354)) with an organic snowy rim to reveal the panoramic Christmas vista behind the arena, blanketed the outer courtyard in snow, and froze the side canal into glacier-cyan ice.
+- Built [ChristmasArena3D.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/ChristmasArena3D.tsx#L1-L485) with full `.dispose()` resource cleanup: carved snowy cliff ledge + dangling icicles, stylized low-poly 3D icebergs + floating canal ice floes, snow-dusted Christmas pine trees with twinkling fairy lights & golden stars (brighter at night), idle-swaying snowmen, wrapped gifts, candy canes, warm festive lanterns, and FX-scaled 3D falling snow particles (`220` high / `90` medium / `0` low or reduced-motion).
+- Suppressed summer `StarterArenaBorder` bushes during active Christmas starter theme in [ArenaFoliage3D.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/ArenaFoliage3D.tsx#L13-L30).
+- Added unit tests in [christmasArena.test.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/christmasArena.test.tsx#L1-L45); verified `tsc --noEmit` (0 errors) and Vitest (`8/8` passed).
+
+---
+
 ## Web update (2026-12-22): Collection & Deck Builder Rarity + Card Set (Standard / Campaign) Filters
 
 - Added `CardSet = 'STANDARD' | 'CAMPAIGN'` and optional `cardSet?: CardSet` to `CardDefinition` in [src/engine/types.ts](file:///d:/CardGame/Arcane-Tavern/src/engine/types.ts#L130-L133,L715-L718); cards without `cardSet` remain unassigned (visible only under `All Sets` / `ทุกชุด`) until explicitly tagged, with no deck validation lock yet.

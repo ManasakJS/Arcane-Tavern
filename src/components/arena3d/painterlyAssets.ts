@@ -23,6 +23,8 @@ import templeDistantSpireDayUrl from '../../assets/arena-painterly/temple-distan
 import templeDistantSpireNightUrl from '../../assets/arena-painterly/temple-distant-spire-night.png';
 import sunlitTempleBackdropDayUrl from '../../assets/arena-painterly/sunlit-temple-backdrop-day.jpg';
 import sunlitTempleBackdropNightUrl from '../../assets/arena-painterly/sunlit-temple-backdrop-night.jpg';
+import christmasVistaDayUrl from '../../assets/arena-painterly/christmas-vista-day.jpg';
+import christmasVistaNightUrl from '../../assets/arena-painterly/christmas-vista-night.jpg';
 
 export const PAINTERLY_ARENA_URLS = {
   stoneDay: stoneDayUrl,
@@ -49,6 +51,8 @@ export const PAINTERLY_ARENA_URLS = {
   templeDistantSpireNight: templeDistantSpireNightUrl,
   sunlitTempleBackdropDay: sunlitTempleBackdropDayUrl,
   sunlitTempleBackdropNight: sunlitTempleBackdropNightUrl,
+  christmasVistaDay: christmasVistaDayUrl,
+  christmasVistaNight: christmasVistaNightUrl,
 } as const;
 
 export function createPainterlyTexture(
