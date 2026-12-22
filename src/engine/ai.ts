@@ -1,4 +1,4 @@
-import {isGbrRedHandChoice} from './redGbr';
+import {isGbrRedHandChoice,gbrRedId} from './redGbr';
 import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,LEECH_SUMMON} from './batchTwentyTwo';
 import {salvageCandidates} from './salvage';
 import {manaCapFor} from './mana';
@@ -2599,6 +2599,13 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
             ? getAdjacentMoveSlots(state, target, chosen.def)[0]
             : undefined;
 
+      // GBR mixed modes are not Sin-gated judgments. Never choose an
+      // unavailable Field-destruction payment or buff a hero.
+      const redMode = chosen.def.id===gbrRedId(104) || chosen.def.id===gbrRedId(109)
+        ? (state.players.ai.field ? 'red-destroy-field' : 'red-basic')
+        : chosen.def.id===gbrRedId(27) || chosen.def.id===gbrRedId(62)
+          ? target?.kind==='MINION' && state.players.ai.board.some(m=>m?.instanceId===target.instanceId) ? 'red-buff' : 'red-damage'
+          : undefined;
       const action: GameAction = {
         type: 'PLAY_CARD',
         playerId: 'ai',
@@ -2606,9 +2613,9 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
         ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
         ...(mode ? { castMode: mode.castMode } : {}),
         ...(chosen.def.w7MiracleCost!==undefined&&(state.players.ai.w7?.faith??0)>=chosen.def.w7MiracleCost?{castMode:'w7-miracle'}:{}),
-        ...(chosen.def.w7CastModes&&target?.kind==='MINION'?{castMode:chosen.def.w7CastModes.filter(m=>m.minSinBefore<=(state.players.player.board.find(a=>a?.instanceId===target.instanceId)?.w7Sin??0)).reverse()[0]?.id}:{}),
+        ...(redMode?{castMode:redMode}:chosen.def.w7CastModes&&target?.kind==='MINION'?{castMode:chosen.def.w7CastModes.filter(m=>m.minSinBefore<=(state.players.player.board.find(a=>a?.instanceId===target.instanceId)?.w7Sin??0)).reverse()[0]?.id}:{}),
         ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
-        ...(chosen.def.emberOverheat&&worthwhileOverheat(state,chosen.def)?(state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
+        ...(chosen.def.emberOverheat&&!chosen.instance.soulHarvestSpent&&worthwhileOverheat(state,chosen.def)?(chosen.def.id!==gbrRedId(73)&&state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
         ...(slotIndex !== undefined ? { slotIndex } : {}),
         ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
         ...(chosen.def.id===timeId(2)?{xValue:1,timeMode:'HEADS' as const}:{}),
