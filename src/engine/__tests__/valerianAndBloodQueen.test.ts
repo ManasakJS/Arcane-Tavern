@@ -4,47 +4,44 @@ import {applyDamage,applyStatus,placeMinionInSlot,resolveDeaths,resolveEffects} 
 
 const valerian='dec12-black-086', queen='dec13-purple-018';
 function game() {
-  const {state}=createMatch({playerDeckId:'variant_black_manor',aiDeckId:'green_deck',aiDifficulty:'normal',seed:38});
+  const {state}=createMatch({playerDeckId:'black_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:38});
   Object.assign(state,{phase:'PLAYING',activePlayer:'player',turnStep:'MAIN_1',timeOfDay:'DAY'});
   state.players.player.board.fill(null);
   return state;
 }
 describe('Valerian in the sun',()=>{
-  it('applies three sunlight stacks and preserves externally sourced stacks across a night-to-day cycle',()=>{
+  it('preserves external Burn through royal day/night forms without sunlight stacks',()=>{
     const s=game(); const m=placeMinionInSlot(s,'player',getCardDef(valerian),'prince',0);
-    expect(m.statuses.burn).toBe(3);
+    expect(m.statuses.burn).toBe(0);
     const t={kind:'MINION',instanceId:m.instanceId} as const;
     applyStatus(s,'ai',t,'burn',2,[]);
-    expect(m.statuses.burn).toBe(5);
+    expect(m.statuses.burn).toBe(2);
     const effects=(timeOfDay:'DAY'|'NIGHT')=>resolveEffects(s,'player',getCardDef(valerian),'time',undefined,[],0,[{type:'SET_TIME_OF_DAY',timeOfDay,force:true}]);
     effects('NIGHT');
     expect(m.statuses.burnStacks?.map(stack=>stack.sourcePlayerId)).toEqual(['ai','ai']);
     effects('DAY');effects('DAY');
-    expect(m.statuses.burnStacks?.filter(stack=>stack.sunlight)).toHaveLength(3);
-    expect(m.statuses.burn).toBe(5);
+    expect(m.statuses.burnStacks?.filter(stack=>stack.sunlight)).toHaveLength(0);
+    expect(m.statuses.burn).toBe(2);
     expect(m.statuses.innateVulnerable).toBe(true);
   });
-  it('normal Burn can ignite or be cleansed without consuming the three ongoing sunlight stacks',()=>{
+  it('normal Burn can ignite and be cleansed',()=>{
     const s=game(); const m=placeMinionInSlot(s,'player',getCardDef(valerian),'prince',0);
     const t={kind:'MINION',instanceId:m.instanceId} as const;
     applyStatus(s,'ai',t,'burn',2,[]);
     resolveEffects(s,'player',getCardDef(valerian),'cleanse',t,[],0,[{type:'REMOVE_CREATURE_STATUS',status:'burn',amount:'ALL'}]);
-    expect(m.statuses.burn).toBe(3);
+    expect(m.statuses.burn).toBe(0);
     const ev:Parameters<typeof applyStatus>[5]=[];
     applyStatus(s,'ai',t,'burn',4,ev);
-    expect(m.statuses.burn).toBe(3);
-    expect(ev).toContainEqual(expect.objectContaining({type:'STATUS_EVOLVED',fromStatus:'burn',stacks:4,totalStacks:3}));
+    expect(m.statuses.burn).toBe(0);
+    expect(ev).toContainEqual(expect.objectContaining({type:'STATUS_EVOLVED',fromStatus:'burn',stacks:4,totalStacks:0}));
   });
-  it('ordinary death exiles it, but explicitly suppressing the trigger leaves a grave copy',()=>{
-    for(const suppress of [false,true]) {
+  it('death of the royal form goes to graveyard without the obsolete self-exile trigger',()=>{
       const s=game();const m=placeMinionInSlot(s,'player',getCardDef(valerian),'prince',0);
       const ev:Parameters<typeof resolveDeaths>[1]=[];
-      resolveDeaths(s,ev,new Set([m.instanceId]),'COMBAT',suppress?new Set([m.instanceId]):undefined);
+      resolveDeaths(s,ev,new Set([m.instanceId]),'COMBAT');
       expect(ev.some(x=>x.type==='MINION_DIED')).toBe(true);
-      expect(ev.some(x=>x.type==='FINAL_TRIGGER_FIRED')).toBe(!suppress);
-      expect(s.players.player.graveyard.some(c=>c.instanceId==='prince')).toBe(suppress);
-      expect(s.players.player.exiledCards?.some(c=>c.instanceId==='prince')??false).toBe(!suppress);
-    }
+      expect(s.players.player.graveyard.some(c=>c.instanceId==='prince')).toBe(true);
+      expect(s.players.player.exiledCards?.some(c=>c.instanceId==='prince')??false).toBe(false);
   });
 });
 describe('Rotten Blood Queen',()=>{

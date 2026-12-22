@@ -3,7 +3,7 @@ import {createCardPractice} from '../cardPractice';
 import {getCardDef} from '../cardRegistry';
 import {placeMinionInSlot,startTurn,bounceCreature} from '../effects';
 import {dispatchAction} from '../reducer';
-import {castSalvage,recoverChest,chestOptions} from '../salvage';
+import {castSalvage,recoverChest,chestOptions,settleDiveOwnersTurn} from '../salvage';
 import {canActivateAbility,canPlayCard,getValidTargetsForCard} from '../validation';
 const id=(n:number)=>'manor-v2-'+String(n).padStart(3,'0');
 const f=(cid:string)=>{
@@ -47,7 +47,7 @@ describe('Manor V2 last card mechanics',()=>{
   const enemy=s.players.ai;enemy.maxManaPool.BLACK=5;enemy.hand=[];
   const m=placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'diver',slot);
   s.activePlayer='ai';s.turnStep='MAIN_1';
-  for(let i=0;i<5;i++){s.turnNumber++;m.tapped=false;m.summoningSickness=false;recoverChest(s,'ai',s.salvageChests![0]!.id,[m.instanceId],[]);}
+  for(let i=0;i<5;i++){s.turnNumber+=2;m.tapped=false;m.summoningSickness=false;recoverChest(s,'ai',s.salvageChests![0]!.id,[m.instanceId],[]);s.turnNumber+=2;settleDiveOwnersTurn(s,'ai',[]);}
   expect(s.salvageChests).toHaveLength(0);expect(enemy.maxManaPool.BLACK).toBe(7);expect(enemy.hand.some(c=>c.cardId===id(68))).toBe(true);expect(p.maxManaPool.BLACK).toBe(8);
  });
  it('call servants picks exactly one real named manor card from deck',()=>{

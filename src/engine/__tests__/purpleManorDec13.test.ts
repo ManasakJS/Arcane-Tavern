@@ -3,7 +3,7 @@ import {canActivateAbility,canPlayCard,createMatch,dispatchAction,getCardDef,get
 import {cleanupEndOfTurn,placeMinionInSlot,startTurn} from '../effects';
 const id=(n:number)=>'dec13-purple-'+String(n).padStart(3,'0');
 function game() {
-  const {state}=createMatch({playerDeckId:'variant_black_manor',aiDeckId:'green_deck',aiDifficulty:'normal',seed:74});
+  const {state}=createMatch({playerDeckId:'black_deck',aiDeckId:'green_deck',aiDifficulty:'normal',seed:74});
   Object.assign(state,{phase:'PLAYING',activePlayer:'player',turnStep:'MAIN_1'});
   state.players.player.hand=[];
   state.players.player.manaPool.BLACK=40;
@@ -23,20 +23,15 @@ describe('Purple Manor Dec 13, confirmed mechanics',()=>{
     // Casting the Black spell grants its normal graveyard resource contribution.
     expect(changes.reduce((a,b)=>a+b,0)).toBe(3);expect(p.hand).toHaveLength(0);
   });
-  it('prohibits Manor Tap in daylight for both sides before payment',()=>{
-    const s=game();
-    const own=s.players.player;
-    own.field={cardId:'dec12-black-051',instanceId:'f',ownerId:'player',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
-    const action={type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId:'f',abilityId:'vampire-manor'} as const;
-    expect(canActivateAbility(s,'player','FIELD','f','vampire-manor').valid).toBe(false);
-    expect(()=>dispatchAction(s,action)).toThrow();
-    expect(own.hero.hp).toBe(40);expect(own.field.tapped).toBe(false);
-    s.timeOfDay='NIGHT';own.hero.armor=9;
-    const p=dispatchAction(s,action).state.players.player;
-    expect(p.hero).toMatchObject({hp:37,armor:9});
-    expect(p.board.filter(c=>c?.cardId==='dec12-black-053')).toHaveLength(3);
-    expect(p.hand).toHaveLength(1);
-    expect(p.hand[0].cardId).not.toBe('dec12-black-086');
+  it('V2 Manor can activate either mode by day, pays four HP independent of armor, and shares the use limit',()=>{
+    const s=game(),own=s.players.player;own.field={cardId:'dec12-black-051',instanceId:'f',ownerId:'player',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
+    s.timeOfDay='DAY';own.hero.armor=9;
+    const action={type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId:'f',abilityId:'manor-valerian'} as const;
+    expect(canActivateAbility(s,'player','FIELD','f','manor-valerian').valid).toBe(true);
+    const q=dispatchAction(s,action).state,p=q.players.player;
+    expect(p.hero).toMatchObject({hp:36,armor:9});
+    expect(p.board.filter(c=>c?.cardId==='manor-v2-058')).toHaveLength(2);
+    expect(p.hand).toHaveLength(1);expect(canActivateAbility(q,'player','FIELD','f','manor-evangeline').valid).toBe(false);
   });
   it('the new maid raises own hero maximum HP by four on entry',()=>{
     const s=game(), p=play(s,id(3),{slotIndex:0}).state.players.player;

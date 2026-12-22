@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {createCardPractice} from '../cardPractice';
+import {buildLegacyCardScenario as createCardPractice} from './legacyCardScenario';
 import {dispatchAction,getCardDef,canPlayCard} from '..';
 import {placeMinionInSlot} from '../effects';
 import {combineLeviathanHand,changeCreatureForm,LEVIATHAN_PIECES,LEVIATHAN_COMBO} from '../glojoConfirmed';
@@ -83,7 +83,7 @@ describe('Confirmed GLOJO mechanics',()=>{
   expect(r.state.players.player.hero).toMatchObject({hp:16,armor:9});
   expect(r.state.players.player.board[0]!.maxHealth).toBe(ah+2);
   expect(r.state.players.ai.board[0]!.maxHealth).toBe(eh);
-  expect(r.events).toContainEqual(expect.objectContaining({type:'DAMAGE_DEALT',piercing:true,amount:4,target:{kind:'HERO',playerId:'player'}}));
+  expect(r.events).toContainEqual(expect.objectContaining({type:'HERO_HP_RESET',playerId:'player',hp:16}));
  });
 });
 

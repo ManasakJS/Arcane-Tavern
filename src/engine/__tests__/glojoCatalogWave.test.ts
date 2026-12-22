@@ -11,7 +11,7 @@ function play(row:number) {
 }
 describe('GLOJO new Black catalog',()=>{
  it('charges only Black mana for colored cards, and does not expose generated cards',()=>{
-  expect(getCardDef(id(43)).manaCost).toEqual({colored:{BLACK:3},generic:0});
+  expect(getCardDef(id(43)).manaCost).toEqual({colored:{BLACK:4},generic:0});
   expect(getCollectibleCards().some(c=>c.id===id(65))).toBe(false);
   expect(getCardDef(id(65)).cost).toBe(0);
  });
@@ -171,8 +171,8 @@ describe('GLOJO forms and zone tracking',()=>{
    expect(r.players.player.graveyard.map(x=>x.instanceId)).toContain('chef');
    r.players.player.hand.push(r.players.player.deck.pop()!);
    const p2=dispatchAction(r,{type:'PLAY_CARD',playerId:'player',instanceId:r.players.player.hand[0]!.instanceId,slotIndex:3}).state;
-   expect(p2.players.player.board[3]).toMatchObject({attack:4,health:6,maxHealth:6});
-   expect(getCardDef(id(44))).toMatchObject({attack:1,health:3});
+   expect(p2.players.player.board[3]).toMatchObject({attack:4,health:5,maxHealth:5});
+   expect(getCardDef(id(44))).toMatchObject({attack:1,health:2});
  });
 });
 

@@ -1,3 +1,4 @@
+import {prepareManorV2Practice} from './manorV2Practice';
 import {createW7State,isW7Card} from './w7Mechanics';
 import {FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD} from './frostWave';
 import { findCardDef, getAllDecks, getCardDef } from './cardRegistry';
@@ -274,5 +275,6 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     player.tappedLands.GREEN = 2;
   }
   if(cardId==='dec13-frost-016')player.resources.BLUE=Math.max(6,player.resources.BLUE);
+  prepareManorV2Practice(state,card);
   return state;
 }

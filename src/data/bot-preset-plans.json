@@ -39,10 +39,10 @@
       "sacrifice"
     ],
     "keyCards": [
-      "dec12-black-046",
+      "black-v2-054",
       "dec12-black-010"
     ],
-    "roster": "48860fe0"
+    "roster": "69149f29"
   },
   "red_deck": {
     "styles": [
@@ -117,10 +117,10 @@
       "grave"
     ],
     "keyCards": [
-      "dec12-black-046",
+      "black-v2-054",
       "dec12-black-010"
     ],
-    "roster": "aec54990"
+    "roster": "16be7efd"
   },
   "pair_yellow_red": {
     "styles": [
@@ -182,7 +182,7 @@
       "dec12-black-010",
       "ex-multi-026"
     ],
-    "roster": "bde4bc8e"
+    "roster": "8aa1b99e"
   },
   "pair_white_red": {
     "styles": [
@@ -230,7 +230,7 @@
       "dec11-blue-014",
       "dec12-black-017"
     ],
-    "roster": "d2d89a34"
+    "roster": "e57718dd"
   },
   "pair_blue_red": {
     "styles": [
@@ -279,9 +279,9 @@
       "red-rework-muscular-lava-crab",
       "red-rework-fire-scorpion",
       "red-rework-flame-wizard",
-      "dec12-black-046"
+      "dec12-black-017"
     ],
-    "roster": "710e6f17"
+    "roster": "12b90c8f"
   },
   "pair_black_green": {
     "styles": [
@@ -292,7 +292,7 @@
       "ex-multi-012",
       "dec12-black-010"
     ],
-    "roster": "07e52ed3"
+    "roster": "3f2d27d1"
   },
   "pair_black_gray": {
     "styles": [
@@ -304,7 +304,7 @@
       "temporal_return",
       "ex-neutral-018"
     ],
-    "roster": "4c8170ed"
+    "roster": "c3ebf21a"
   },
   "rg_wildfire": {
     "styles": [
@@ -402,13 +402,13 @@
       "sacrifice"
     ],
     "keyCards": [
-      "dec12-black-052",
+      "ccr-black-018",
       "ex-multi-026",
       "dec11-white-007",
       "dec12-black-017",
-      "dec12-black-056"
+      "dec12-black-038"
     ],
-    "roster": "bbafba7c"
+    "roster": "bcd1756e"
   },
   "variant_blue_codex": {
     "styles": [
@@ -542,10 +542,10 @@
       "dec12-black-024",
       "dec12-black-022",
       "dec12-black-014",
-      "dec12-black-021",
+      "dec13-purple-023",
       "dec12-black-042"
     ],
-    "roster": "c650526c"
+    "roster": "3cb415ab"
   },
   "variant_gray_phasing": {
     "styles": [
@@ -688,17 +688,18 @@
   "variant_black_manor": {
     "styles": [
       "manor",
-      "sacrifice"
+      "sacrifice",
+      "grave"
     ],
     "keyCards": [
-      "dec12-black-044",
       "dec12-black-051",
-      "dec12-black-052",
+      "manor-v2-009",
+      "dec12-black-044",
+      "manor-v2-025",
       "dec12-black-086",
-      "dec13-purple-030",
-      "dec12-black-072"
+      "dec13-purple-001"
     ],
-    "roster": "c71c95f6"
+    "roster": "bc30f52e"
   },
   "variant_black_ossuary": {
     "styles": [
@@ -707,13 +708,13 @@
     ],
     "keyCards": [
       "dec12-black-002",
-      "dec12-black-009",
+      "black-v2-125",
       "dec12-black-020",
       "dec12-black-031",
       "dec12-black-036",
       "ccr-black-058"
     ],
-    "roster": "e989474d"
+    "roster": "601c5a5a"
   },
   "variant_black_green_bloodtrail": {
     "styles": [
@@ -722,11 +723,11 @@
     ],
     "keyCards": [
       "glo-grn-002",
-      "dec12-black-080",
+      "dec12-black-002",
       "ccr-green-085",
       "ccr-green-149"
     ],
-    "roster": "496107d6"
+    "roster": "c5daa04f"
   },
   "variant_blue_black_frozen_rites": {
     "styles": [
@@ -792,7 +793,7 @@
       "dec12-gray-034",
       "ccr-black-075"
     ],
-    "roster": "66748f7e"
+    "roster": "8f4ef226"
   },
   "variant_yellow_muster": {
     "styles": [
@@ -849,7 +850,7 @@
       "ccr-black-019",
       "dec13-purple-020"
     ],
-    "roster": "ac0a7914"
+    "roster": "105e44ac"
   },
   "variant_red_ignition": {
     "styles": [
@@ -925,7 +926,7 @@
       "dec12-black-017",
       "dec12-black-010"
     ],
-    "roster": "339c7926"
+    "roster": "91ea0841"
   },
   "variant_black_green_wake": {
     "styles": [
@@ -938,10 +939,10 @@
       "glo-grn-020",
       "glo-grn-021",
       "glo-grn-016",
-      "dec12-black-066",
+      "ccr-black-045",
       "dec12-black-010"
     ],
-    "roster": "6ec40f7f"
+    "roster": "98a4c13c"
   },
   "variant_black_red_brand": {
     "styles": [
@@ -953,10 +954,10 @@
       "red-rework-flame-wizard",
       "searing_ignition",
       "ex-neutral-024",
-      "dec12-black-046",
+      "dec12-black-012",
       "dec12-black-017"
     ],
-    "roster": "5652bc7f"
+    "roster": "a31fb947"
   },
   "variant_yellow_red_charge": {
     "styles": [

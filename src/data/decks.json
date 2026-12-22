@@ -1759,9 +1759,9 @@
       "WHITE",
       "BLACK"
     ],
-    "description": "ใช้แสงและเวทฮีลประคองฮีโร่ โถงทางเข้าคฤหาสน์เรียกข้ารับใช้เลือดเพิ่ม Max HP เมื่อตาย แล้วใช้เวทดำเปลี่ยนซากเป็นกำลัง",
+    "description": "ประคองฮีโร่ด้วยแสงและการฟื้นฟู ใช้โครงกระดูกป้องกันและสละการ์ดเพื่อสะสมทรัพยากรจากสุสาน",
     "accentColor": "#a497be",
-    "descriptionEn": "Sustain your hero with Light and healing; Manor Entrance raises max HP through Blood Servant deaths, while Black spells convert losses into resources.",
+    "descriptionEn": "Sustain your hero with Light and healing; protect with Skeletons, then use Black sacrifice and graveyard effects for resources.",
     "cardIds": [
       "ex-white-001",
       "ex-white-001",
@@ -1802,7 +1802,7 @@
       "ccr-black-018",
       "dec12-black-043",
       "dec13-purple-025",
-      "ccr-black-088"
+      "ccr-black-018"
     ]
   },
   {
@@ -2953,9 +2953,9 @@
     "colors": [
       "BLACK"
     ],
-    "description": "ให้คนขับรถหาคฤหาสน์ เปิดทางด้วยสาวรับใช้และโถงทางเข้า สะสมครีเชอร์ชื่อคฤหาสน์เพื่อลดค่าร่ายวาเลเรียน แล้วใช้ Lifelink ฟื้น HP ฮีโร่ฝ่ายเรา",
+    "description": "เริ่มด้วยสัญญาเลือด ใช้สาวรับใช้และคฤหาสน์ลดค่าร่ายราชวงศ์ แล้วเรียกวาเลเรียนและเอวานเจลีนที่เปลี่ยนร่างตามกลางวันและกลางคืน",
     "accentColor": "#a855f7",
-    "descriptionEn": "Use the chauffeur to find the Manor, then deploy maids and Blood Servants. Stock Manor creatures to discount Valerian, then heal your hero with his Lifelink.",
+    "descriptionEn": "Start with the Blood Contract. Use maids and Manor abilities to reduce the royal costs, then deploy Valerian and Evangeline and change forms with day and night.",
     "cardIds": [
       "manor-v2-009",
       "dec12-black-086",
@@ -3882,7 +3882,7 @@
     "accentColor": "#75aa66",
     "descriptionEn": "Set up Cave Bear, offer Digger or Mouse, then summon Vultures on the death turn.",
     "cardIds": [
-      "dec13-purple-027",
+      "ccr-black-018",
       "dec13-purple-027",
       "ccr-black-021",
       "ccr-black-021",

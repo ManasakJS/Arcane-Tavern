@@ -664,7 +664,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
       expect(new Set(deck.cardIds).size).toBeGreaterThanOrEqual(20);
 
       const allowedColors = new Set<ManaColor>(deck.colors);
-      expect(deck.cardIds.some((id) => id.startsWith('glo-') || id.startsWith('ex-') || id.startsWith('dec12-gray-')), deck.id).toBe(true);
+      expect(deck.cardIds.some((id) => id.startsWith('glo-') || id.startsWith('ex-') || id.startsWith('dec12-gray-') || id.startsWith('manor-v2-') || id.startsWith('black-v2-')), deck.id).toBe(true);
       for (const color of deck.colors) {
         const copies = deck.cardIds.filter((id) => cardById.get(id)?.color === color).length;
         expect(copies, `${deck.id}: meaningful ${color} presence`).toBeGreaterThanOrEqual(8);

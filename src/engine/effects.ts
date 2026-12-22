@@ -1922,7 +1922,8 @@ export function resolveEffects(
           player.manorEvangelineCostDelta=(player.manorEvangelineCostDelta??0)+(mode==='MANOR_EVA_TAX_1'?1:2);
         }else if(mode==='MANOR_EVEN_REWARD'||mode==='MANOR_ODD_REWARD'){
           const parity=mode==='MANOR_EVEN_REWARD'?0:1;
-          const candidates=getCollectibleCards().filter(c=>c.name.includes('คฤหาสน์แวมไพร์')&&c.cost>0&&c.cost<=40&&!c.manaCost.hasX&&c.cost%2===parity);
+          const hasVal=[...player.hand,...player.deck,...player.graveyard,...getBoardMinions(player)].some(c=>isValerian(c.cardId));
+          const candidates=getCollectibleCards().filter(c=>c.name.includes('คฤหาสน์แวมไพร์')&&c.cost>0&&c.cost<=40&&!c.manaCost.hasX&&c.cost%2===parity&&!(isValerian(c.id)&&hasVal)&&c.id!==player.field?.cardId);
           if(candidates.length){
             const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;
             player.hand.push({cardId:candidates[roll.value]!.id,instanceId:allocInstanceId(draft),createdToken:true});

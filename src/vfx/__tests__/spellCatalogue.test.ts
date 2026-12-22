@@ -1,3 +1,4 @@
+import {prepareManorV2Practice} from '@/engine/manorV2Practice';
 import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
 import { TIME_CHAOS_ID } from '../timeChaos';
 import { TIME_FIELD_ID, planTimeFieldImpact } from '../timeField';
@@ -119,13 +120,15 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   const exile=card.effects.find(e=>e.type==='EXILE_HASTE_FROM_GRAVEYARD');
   if(exile?.type==='EXILE_HASTE_FROM_GRAVEYARD')state.players.player.graveyard=
     Array.from({length:exile.count},(_,i)=>({instanceId:'haste-'+i,cardId:haste.id}));
+  if(card.id==='w7-white-037'&&state.players.player.board[0])state.players.player.board[0].cardId='w7-white-033';
+  prepareManorV2Practice(state,card);
   return state;
 }
 
 function play(card: CardDefinition, state: GameState) {
   const instanceId = state.players.player.hand[0].instanceId;
   let slotIndex: number | undefined;
-  const xValue = card.id==='dec13-time-002'?3:card.id==='dec13-time-010'?5:card.manaCost.hasX || card.maxManaX ? 3 : undefined;
+  const xValue = card.id==='manor-v2-022'?7:card.id==='dec12-black-081'?4:card.id==='dec13-time-002'?3:card.id==='dec13-time-010'?5:card.manaCost.hasX || card.maxManaX ? 3 : undefined;
   const timeMode=card.id==='dec13-time-002'?'HEADS':card.id==='dec13-time-012'?'OVER':undefined;
   if (card.boardSlotPair?.scope==='TAPPED_FIELD') state.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
   const check = canPlayCard(state, 'player', instanceId, xValue);
@@ -206,7 +209,7 @@ function validateDraw(cues: ReturnType<typeof planSpellShowcase>) {
   expect(drawingCalls).toBeGreaterThan(0);
 }
 
-const reviewed = getAllCards().filter(c => !c.retired && !c.graveyardOnly && (c.type==='INSTANT' || c.type==='SORCERY'));
+const reviewed = getAllCards().filter(c => !c.retired && !c.graveyardOnly && !c.startOfGameContract && (c.type==='INSTANT' || c.type==='SORCERY'));
 
 describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s', (_id, card) => {
   it('legally casts and renders from its actual event, for both PvP views and both FX settings', () => {
