@@ -66,7 +66,7 @@ describe('GLOJO new Black catalog',()=>{
 
 describe('GLOJO existing-card corrections',()=>{
  it('specifies the agreed mana and stats and preserves the existing play limits',()=>{
-  expect(getCardDef('dec11-blue-065')).toMatchObject({cost:30,health:60,attack:0,manaCost:{colored:{BLUE:30}}});
+  expect(getCardDef('dec11-blue-065')).toMatchObject({cost:40,health:65,attack:0,manaCost:{colored:{BLUE:40}}});
   expect(getCardDef('dec11-blue-065').cannotGainStats).toBeUndefined();
   expect(getCardDef('dec11-blue-059')).toMatchObject({attack:4,health:12,historyBlueDiscount:'OWN_BLUE_SPENT'});
   expect(getCardDef('dec11-blue-060')).toMatchObject({attack:4,health:12,historyBlueDiscount:'CREATURE_FREEZE_APPLICATIONS'});

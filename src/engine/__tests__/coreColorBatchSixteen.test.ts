@@ -37,11 +37,13 @@ describe('Salvage, Deep Dive and Abyssal',()=>{
   expect(projectEventsForSeat(r.events,'ai',r.state).every(e=>!JSON.stringify(e).includes('ccr-blue-036'))).toBe(true);
   expect(s.salvageChests).toBeUndefined();
  });
- it('normal cast makes no chest and adds only a mono-Blue Common',()=>{
-  const {cast}=setup();const out=cast().state;
+ it('GBR B36 normal cast makes no chest and draws the actual bottom deck card',()=>{
+  const {p,cast}=setup();
+  p.deck=[{cardId:'dawn_squire',instanceId:'top'},{cardId:'dec11-blue-035',instanceId:'bottom'}];
+  const out=cast().state;
   expect(out.salvageChests).toBeUndefined();
-  const drawn=getCardDef(out.players.player.hand[0]!.cardId);
-  expect(drawn).toMatchObject({rarity:'COMMON',colors:['BLUE']});
+  expect(out.players.player.hand).toContainEqual({cardId:'dec11-blue-035',instanceId:'bottom'});
+  expect(out.players.player.deck).toEqual([{cardId:'dawn_squire',instanceId:'top'}]);
  });
  it('only a deliberate tap counts, solo dives score on owner return and enemy front works',()=>{
   const {s,open}=setup();const own=add(s,'player',2),friend=add(s,'player',4),enemy=add(s,'ai',3);
@@ -75,7 +77,7 @@ describe('Salvage, Deep Dive and Abyssal',()=>{
   expect(r.state.salvageChests).toHaveLength(0);
   expect(isBoardSlotAvailable(r.state.players.player,3)).toBe(true);
   expect(r.state.players.player.graveyard.filter(c=>c.instanceId===inst.instanceId)).toHaveLength(1);
-  expect(Object.entries(r.state.players.player.resources).some(([c,n])=>c!=='BLUE'&&n===before[c as keyof typeof before]+4)).toBe(true);
+  expect(r.state.players.player.resources.BLUE).toBe(before.BLUE+5);
   expect(r.events.some(e=>e.type==='SPELL_CAST'&&e.cardId===inst.cardId)).toBe(true);
   expect(()=>dispatchRecover(r.state,'player',chest.id,[m.instanceId])).toThrow();
  });
@@ -143,7 +145,7 @@ describe('Salvage, Deep Dive and Abyssal',()=>{
   expect(attempt.salvageChests).toHaveLength(0);
   expect(attempt.players.player.graveyard.some(c=>c.instanceId===inst.instanceId)).toBe(true);
   expect(attempt.players.ai.graveyard.some(c=>c.instanceId===inst.instanceId)).toBe(false);
-  expect(Object.entries(attempt.players.ai.resources).some(([c,n])=>c!=='BLUE'&&n===old[c as keyof typeof old]+4)).toBe(true);
+  expect(attempt.players.ai.resources.BLUE).toBe(old.BLUE+4);
  });
 
 });

@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {getAllCards,getCardDef} from '../cardRegistry';
-import {createCardPractice} from '../cardPractice';
+import {buildCardScenario,createCardPractice} from '../cardPractice';
 import {dispatchAction} from '../reducer';
 import {applyDamage,applyStatus,cleanupEndOfTurn,phaseCreature,placeMinionInSlot,resolveDeaths,resolveEffects} from '../effects';
 import type {GameEvent} from '../events';
@@ -14,7 +14,8 @@ const id=(n:number)=>'dec13-ember-'+String(n).padStart(3,'0');
 const P='player' as const,Q='ai' as const;
 const gh=(p:typeof P|typeof Q)=>({kind:'HERO',playerId:p} as const);
 const gm=(instanceId:string)=>({kind:'MINION',instanceId} as const);
-const blank=()=>{const s=createCardPractice(id(18),384)!;for(const p of Object.values(s.players)){p.board.fill(null);p.hand=[];p.graveyard=[];p.hero.statuses=createEmptyStatuses();}return s;};
+const archive=(cardId:string,seed:number)=>buildCardScenario(getCardDef(cardId),seed);
+const blank=()=>{const s=archive(id(18),384);for(const p of Object.values(s.players)){p.board.fill(null);p.hand=[];p.graveyard=[];p.hero.statuses=createEmptyStatuses();}return s;};
 const board=(s:ReturnType<typeof blank>,side:typeof P|typeof Q,n:number,slot:number,key:string)=>placeMinionInSlot(s,side,getCardDef(id(n)),key,slot,{isToken:false});
 const run=(s:ReturnType<typeof blank>,n:number,target?:ReturnType<typeof gm>|ReturnType<typeof gh>,stamp='face',events:GameEvent[]=[])=>
  resolveEffects(s,P,getCardDef(id(n)),stamp,target,events);
@@ -24,14 +25,15 @@ const play=(s:ReturnType<typeof blank>,n:number,target?:ReturnType<typeof gm>|Re
  return dispatchAction(s,{type:'PLAY_CARD',playerId:P,instanceId:'cast',target,...(getCardDef(id(n)).type==='CREATURE'?{slotIndex:3}:{})});
 };
 describe('Empire of the Last Ember',()=>{
- it('registers exactly 25 collectible cards with no colored pips other than red',()=>{
+ it('preserves exactly 25 archived collectible definitions without exposing retired practice',()=>{
   const cards=getAllCards().filter(c=>c.id.startsWith('dec13-ember-'));
   expect(cards).toHaveLength(25);
+  expect(cards.every(c=>c.retired&&createCardPractice(c.id,42)===null)).toBe(true);
   expect(cards.filter(c=>c.rarity==='LEGENDARY')).toHaveLength(5);
   expect(cards.every(c=>c.collectible&&c.color==='RED'&&Object.keys(c.manaCost.colored).every(k=>k==='RED')&&c.manaCost.generic===0)).toBe(true);
  });
  it('never treats the Overheat HP payment as armor damage or allows it to kill',()=>{
-  const s=createCardPractice(id(15),42)!;const p=s.players.player;const instanceId=p.hand[0]!.instanceId;
+  const s=archive(id(15),42);const p=s.players.player;const instanceId=p.hand[0]!.instanceId;
   p.hero.hp=3;p.hero.armor=7;
   const action={type:'PLAY_CARD',playerId:P,instanceId,overheat:true} as const;
   expect(()=>dispatchAction(s,action)).toThrow();
@@ -41,7 +43,7 @@ describe('Empire of the Last Ember',()=>{
   expect(r.events.some(e=>e.type==='DAMAGE_DEALT'&&e.target.kind==='HERO')).toBe(false);
  });
  it('pays all Overheat in Flame without spending HP, or rejects it if short',()=>{
-  const s=createCardPractice(id(15),42)!;const p=s.players.player;const instanceId=p.hand[0]!.instanceId;
+  const s=archive(id(15),42);const p=s.players.player;const instanceId=p.hand[0]!.instanceId;
   p.hero.hp=3;p.hero.armor=7;p.resources.RED=2;
   board(s,Q,4,0,'overheat-target');
   const action={type:'PLAY_CARD',playerId:P,instanceId,overheat:'FLAME'} as const;
@@ -167,8 +169,8 @@ describe('Ember triggers, ownership and battle timing',()=>{
   const {state}=play(s,25);expect(state.players.player.hero.hp).toBe(12);
  });
 });
-it.each(getAllCards().filter(c=>c.id.startsWith('dec13-ember-')).map(c=>[c.id,c] as const))('%s casts in the actual reducer only after red cost and target checks',(_,c)=>{
- const s=createCardPractice(c.id,440)!;const p=s.players.player,cast=p.hand[0]!.instanceId;
+it.each(getAllCards().filter(c=>c.id.startsWith('dec13-ember-')).map(c=>[c.id,c] as const))('%s retains historical reducer behavior in explicit archive fixture',(_,c)=>{
+ const s=archive(c.id,440);const p=s.players.player,cast=p.hand[0]!.instanceId;
  const targets=c.multiCreatureTargets?getMultiCreatureSelections(s,P,cast)[0]:undefined;
  const target=!targets&&c.targetRequirement!=='NONE'?getValidTargetsForCard(s,P,cast)[0]:undefined;
  const effective=withInstanceManaCost(c,p.hand[0],s,P).cost;p.manaPool.RED=p.maxManaPool.RED=effective-1;

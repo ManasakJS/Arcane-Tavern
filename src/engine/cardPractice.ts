@@ -68,7 +68,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   }
   if(cardId==='ccr-black-083')player.graveyard.push(practiceCard('ccr-blue-132'),practiceCard('ccr-yellow-037'));
   if(cardId==='ccr-blue-084')player.hand.push(practiceCard(FROST_WATER_KNIFE),practiceCard(FROST_ICE_KNIFE),practiceCard(FROST_WATER_KNIFE),practiceCard('dawn_squire'));
-  if(cardId==='ccr-green-112') player.hand.push(practiceCard('dec13-ember-005'));
+  if(cardId==='ccr-green-112') player.hand.push(practiceCard('ccr-green-099'));
   if(cardId==='ccr-black-084') player.hand.push(practiceCard('vampire_initiate'),practiceCard('dec12-black-007'));
   if(cardId==='ccr-black-021'||cardId==='ccr-black-058') {
     player.graveyard.push(practiceCard('dec12-black-002'),practiceCard('ccr-green-070'),practiceCard('ccr-black-058'),practiceCard('ccr-black-058'));
@@ -183,8 +183,8 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
         :tofuFixture?getCardDef('dec11-white-057')
         :isSafeLegendary?getCardDef('dec11-grn-king-hedgehog')
         :side==='ai' && (card.id==='dec13-green-022'||card.id==='dec13-green-004') && slot===0 ? getCardDef('dec13-green-002')
-        :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):target;
-      const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary&&!(side==='player'&&slot===0&&cardId.startsWith('dec13-ember-'))});
+        :isWhiteTarget?getCardDef('dec11-white-025'):isMaid?getCardDef(maidEffect.cardId):side==='player'&&cardId.startsWith('gbr-v2-red-')?getCardDef('gbr-v2-red-019'):target;
+      const m=placeMinionInSlot(state, side, def, `c${state.nextInstanceNum++}`, slot, {isToken:!isWhiteTarget&&!isMaid&&!isSafeLegendary&&!(side==='player'&&(cardId.startsWith('gbr-v2-red-')||(slot===0&&cardId.startsWith('dec13-ember-'))))});
       if(cardId.startsWith('dec13-ember-')&&side==='ai'&&slot===0)m.statuses.burn=2;
       if(cardId==='dec13-eden-015'&&tofuFixture)m.edenAttackLoweredFrom=m.attack+2;
       if(card.id==='glo-clr-grn-03'&&slot===0){
@@ -275,6 +275,38 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     player.tappedLands.GREEN = 2;
   }
   if(cardId==='dec13-frost-016')player.resources.BLUE=Math.max(6,player.resources.BLUE);
+  if(cardId==='gbr-v2-green-150'){
+    player.board[6]=null;
+    placeMinionInSlot(state,'player',getCardDef('dec11-grn-king-hedgehog'),'gbr-haven-king',6);
+    state.players.ai.board.filter(m=>m!==null).forEach(m=>{m.statuses.bleeding=1;m.statuses.bleedingDamage=[1];});
+  }
+  // GBR v2: seed the precise prerequisite rather than bypassing normal validation.
+  const redRow = cardId.startsWith('gbr-v2-red-') ? Number(cardId.slice(-3)) : 0;
+  const addGrave = (id:string,n:number) => { for(let i=0;i<n;i++) player.graveyard.push(practiceCard(id)); };
+  if(redRow===66) player.hand.push(practiceCard('gbr-v2-red-013'),practiceCard('gbr-v2-red-015'));
+  if(redRow===73) addGrave('gbr-v2-red-013',4);
+  if(redRow===75) addGrave('gbr-v2-red-020',4);
+  if(redRow===77) player.hero.armor=8;
+  if(redRow===111) addGrave('gbr-v2-red-051',7);
+  if([61,104,109,110].includes(redRow)) player.field={
+    cardId:'gbr-v2-red-085',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false,
+  };
+  if([69,93,94,95,105,115,126].includes(redRow))
+    state.players.ai.board.filter(m=>m!==null).forEach(m=>{m.statuses.burn=2;});
+  if([78,79].includes(redRow)){
+    const attacker=player.board[0]!,blocker=state.players.ai.board[0]!;
+    blocker.keywords.push('WALL');
+    state.turnStep='COMBAT_TRICKS';
+    state.combat={attackingPlayer:'player',defendingPlayer:'ai',attackers:[attacker.instanceId],
+      blockers:{[attacker.instanceId]:[blocker.instanceId]},blockedSnapshot:{[attacker.instanceId]:true},priorityPlayer:'player',tricksPassedBy:[]};
+  }
+  if(redRow===80) state.players.ai.board.filter(m=>m!==null).forEach(m=>m.keywords.push('FIRST_STRIKE'));
+  if(['gbr-v2-blue-100','gbr-v2-blue-101'].includes(cardId))
+    player.hand.push(practiceCard(cardId.endsWith('100')?'gbr-v2-blue-101':'gbr-v2-blue-100'));
+  if(['gbr-v2-blue-129','gbr-v2-blue-130'].includes(cardId)) {
+    player.graveyard.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE].flatMap(id=>Array.from({length:5},()=>practiceCard(id))));
+  }
+  if(cardId==='gbr-v2-blue-151') player.resources.BLUE=20;
   prepareManorV2Practice(state,card);
   return state;
 }

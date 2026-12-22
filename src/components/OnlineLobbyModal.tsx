@@ -1,3 +1,4 @@
+import { isDeckCardAvailable } from '@/engine/deckVisibility';
 import { useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +21,7 @@ import {
   Crown,
 } from '@/components/ArcaneIcons';
 import { DECK_SIZE, type DeckPreset } from '@/engine/types';
-import { getAllDecks, getColorDef } from '@/engine/index';
+import { getAllDecks, getColorDef, getCardDef } from '@/engine/index';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
 import { rankedPvpEnabled, spark } from '@/net/rankedConfig';
@@ -82,7 +83,9 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
     [allDecks, settings.playerDeckId],
   );
 
+  const unavailableSlots = selectedDeck?.cardIds.filter(id => !isDeckCardAvailable(getCardDef(id))).length ?? 0;
   const wrongDeckSize = Boolean(selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE);
+  const invalidDeck = wrongDeckSize || unavailableSlots > 0;
 
   // Connect automatically when modal opens
   useEffect(() => {
@@ -162,7 +165,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
 
   const handleJoinRoom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!roomCodeInput.trim() || wrongDeckSize || isBusyMatchmaking) return;
+    if (!roomCodeInput.trim() || invalidDeck || isBusyMatchmaking) return;
     if (spark && authStatus !== "AUTHENTICATED") { setAuthModalOpen(true); return; }
     joinPrivateRoom(roomCodeInput);
   };
@@ -368,6 +371,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
           </div>
         </div>
 
+          {unavailableSlots > 0 && <p className="text-xs text-amber-200">{t(`เปลี่ยนการ์ดที่ใช้ไม่ได้ ${unavailableSlots} ช่องก่อนเล่น`, `Replace ${unavailableSlots} unavailable card slots before playing.`)}</p>}
           {wrongDeckSize && <p className="text-xs text-amber-200">{t(`เติมเด็คนี้ให้ครบ ${DECK_SIZE} ใบก่อนเล่น`, `Complete this deck to ${DECK_SIZE} cards before playing.`)}</p>}
 
         {spark && activeTab === 'PRIVATE' && <div className="rounded-xl border border-amber-400/40 bg-black/50 px-4 py-3 text-sm text-amber-100">
@@ -438,7 +442,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                 <p className="text-xs text-tavern-parchment/80 leading-relaxed">{t("กดค้นหาเพื่อเข้าคิว ระบบจะจับคู่ให้เองโดยไม่ต้องใช้รหัสห้อง", "Join the queue to match automatically. No room code needed.")}</p>
                 <button
                   type="button"
-                  disabled={wrongDeckSize || isBusyMatchmaking}
+                  disabled={invalidDeck || isBusyMatchmaking}
                   onClick={() => spark && authStatus !== 'AUTHENTICATED' ? setAuthModalOpen(true) : void joinQuickMatch()}
                   className="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] border-2 border-cyan-200 text-white font-display font-extrabold text-base shadow-[0_10px_28px_rgba(14,165,233,0.4)] flex items-center justify-center gap-2 transition-all"
                 >
@@ -508,7 +512,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   <div className="text-xs font-bold text-tavern-gold-bright">{t("สร้างห้องเล่นกับเพื่อน")}</div>
                   <button
                     type="button"
-                    disabled={wrongDeckSize || isBusyMatchmaking}
+                    disabled={invalidDeck || isBusyMatchmaking}
                     onClick={() => spark && authStatus !== "AUTHENTICATED" ? setAuthModalOpen(true) : createPrivateRoom()}
                     className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-600 via-tavern-gold to-amber-600 hover:brightness-110 border border-tavern-gold-bright text-tavern-ink font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-all"
                   >
@@ -545,7 +549,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                     />
                     <button
                       type="submit"
-                      disabled={wrongDeckSize || isBusyMatchmaking || roomCodeInput.trim().length < (spark ? 12 : 6)}
+                      disabled={invalidDeck || isBusyMatchmaking || roomCodeInput.trim().length < (spark ? 12 : 6)}
                       className="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-45 border border-sky-300 text-sm font-extrabold text-white flex items-center justify-center gap-1.5 transition-colors flex-shrink-0"
                     >
                       <LogIn className="w-4 h-4" />

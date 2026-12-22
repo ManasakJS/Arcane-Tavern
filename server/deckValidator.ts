@@ -1,3 +1,4 @@
+import { hiddenLegacyCardIds } from '../src/engine/deckVisibility';
 import { maxCopiesPerCard } from '../src/engine/deckRules';
 import { findCardDef, getDeckPreset } from '../src/engine/cardRegistry';
 import { MANA_COLOR_ORDER } from '../src/engine/mana';
@@ -56,6 +57,8 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
 
     const counts = new Map<string, number>();
     const derivedColors: ManaColor[] = [];
+    const retiredCount = submission.cardIds.filter(id => typeof id === 'string' && (findCardDef(id)?.retired || hiddenLegacyCardIds.has(id))).length;
+    if (retiredCount) throw new Error(`${retiredCount} card slot${retiredCount === 1 ? " has" : "s have"} been retired. Replace unavailable slots before playing.`);
 
     for (const rawId of submission.cardIds) {
       if (typeof rawId !== 'string' || !rawId.trim()) {
@@ -65,7 +68,6 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
       if (!cardDef) {
         throw new Error(`Unknown card ID in deck: "${rawId}"`);
       }
-      if (cardDef.retired) throw new Error(`Card "${cardDef.name}" has been retired. Replace it before playing.`);
       if (!cardDef.collectible) {
         throw new Error(`Card "${rawId}" is not collectible and cannot be included in a deck`);
       }
@@ -127,6 +129,8 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
   if (preset.cardIds.length !== DECK_SIZE) {
     throw new Error(`Preset deck "${deckId}" has invalid size ${preset.cardIds.length}`);
   }
+  const unavailable = preset.cardIds.filter(id => { const card = findCardDef(id); return !card || card.retired || !card.collectible; }).length;
+  if (unavailable) throw new Error(`Replace ${unavailable} unavailable card slots before playing.`);
   const presetColors = dedupeColors(preset.colors.filter(isManaColor));
 
   return {

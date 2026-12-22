@@ -264,12 +264,12 @@ describe('water and frost card mechanics',()=>{
     const water=ev.find(e=>e.type==='SPELL_CAST'&&e.cardId===W);
     expect(water).toMatchObject({target:{kind:'MINION',instanceId:'ai3'}});
   });
-  it.each([['CURRENT_MANA',1],['MAX_MANA',2]] as const)('the Dancer payment %s updates its corresponding pool and grants %s knives',(paymentMode,count)=>{
+  it('the Frost Dancer taps free and grants one knife',()=>{
     const s=fixture(14);const m=board(s,'player',0,id(14));m.summoningSickness=false;mana(s,14);
-    const resolved=dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:m.instanceId,abilityId:getCardDef(m.cardId).activatedAbility!.id,paymentMode});
+    const resolved=dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:m.instanceId,abilityId:getCardDef(m.cardId).activatedAbility!.id});
     const p=resolved.state.players.player;
-    expect(p.hand.filter(c=>c.cardId===F)).toHaveLength(count);
-    expect(p.maxManaPool.BLUE).toBe(paymentMode==='MAX_MANA'?11:14);expect(p.manaPool.BLUE).toBe(11);
+    expect(p.hand.filter(c=>c.cardId===F)).toHaveLength(1);
+    expect(p.maxManaPool.BLUE).toBe(14);expect(p.manaPool.BLUE).toBe(14);
     expect(p.board[0]?.tapped).toBe(true);
   });
   it('Wet movement supports empty slots and qualifying swaps, never a dry target',()=>{

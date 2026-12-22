@@ -87,6 +87,7 @@ export function isFrozen(statuses: StatusEffects): boolean {
 }
 
 export interface BurnStack {
+  gbrSolarLock?:true; gbrRedCommandBurn?:true;
   sourcePlayerId: PlayerId;
   ticksLeft: number;
   ownElapsedMs: number;
@@ -305,6 +306,8 @@ export type CardEffect =
   | { type:'BATCH_SEVENTEEN';mode:import('./batchSeventeen').SeventeenMode }
   | { type: 'YELLOW_CHOICE'; mode:'TRIBUTE'|'RESERVE'|'LOCK' }
   | { type: 'WATER_RATION' | 'WATER_RATION_DRINK' | 'GRANT_PREDATOR' | 'FORCE_PREDATOR' }
+  | { type: 'GREEN_V2'; mode:'BLEED_ALL'|'BLEED_TAPPED'|'REMOVE_FLYING'|'GREAT_WOLF_HUNT'|'HEDGEHOG_HAVEN'|'NATURAL_SELECTION'; enhanced?:true }
+  | { type: 'BUFF_ALL_FRIENDLY_PER_SUPPLEMENTAL_COST'; units:number }
   | { type: 'SPORE_CAST'; mode:'WITHER'|'HEART'|'BLOOM'; enhanced?:true }
   | { type: 'INFECTION_EXILE' | 'OCEAN_DIVE_CHOICE' | 'SEABED_MILL' | 'RAINSTORM_TICK' }
   | { type: 'REVERSE_RAIN_TICK' }
@@ -331,6 +334,7 @@ export type CardEffect =
   | { type: 'RANDOM_ENEMY_CHARACTER_DAMAGE'; count: number; amount: number }
   | { type: 'BURN_OWN_GRAVEYARD' }
   | { type: 'SCHEDULE_METEOR'; turns: number; amount: number }
+  | { type: 'GBR_BLUE'; mode: import('./gbrBlue').GbrBlueMode }
   | { type: 'RANDOM_ENEMY_CREATURE_STATUS'; status: StatusKind; amount: number }
   | { type: 'GRANT_FRONT_DAMAGE_FINAL'; amount: number }
   | { type: 'HEAL_HERO'; amount: number }
@@ -467,7 +471,7 @@ export type CardEffect =
   | { type: 'DRAW_CARDS_WITH_RED_EXPIRY'; count: number; turns: number }
   | { type: 'DRAW_AND_MARK_BORROWED_EMBER'; count: number }
   | { type: 'TRAIN_MARKED_HAND_CREATURE' }
-  | { type: 'DRAW_THEN_CHOOSE_HAND_CARD'; count: number; destination: DrawHandDestination }
+  | { type: 'DRAW_THEN_CHOOSE_HAND_CARD'; count: number; destination: DrawHandDestination; drawnOnly?:true }
   | { type: 'SCHEDULE_DRAW_CARDS'; count: number; turns: number }
   | { type: 'ADD_GENERATED_CARD_TO_HAND'; cardId: string; count?: number }
   | { type: 'COOK_RANDOM_MEAT'; rawCardId: string; excellentCardId: string }
@@ -497,7 +501,7 @@ export type CardEffect =
   | { type: 'BOUNCE_MINION'; ownerDraws?: number; permanentColoredDiscount?: number }
   | { type: 'PUT_CREATURE_UNDER_DECK' }
   | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
-  | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; anyEmptySlot?: true; frostSwap?: true }
+  | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; edgeOnly?: true; anyEmptySlot?: true; frostSwap?: true }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
   | { type: 'REMOVE_CREATURE_ARMOR'; amount: number }
@@ -607,7 +611,7 @@ export interface ResourceUpgrade {
 }
 
 export interface CreatureDeathReaction {
-  trigger: 'FRIENDLY_DEATH' | 'ENEMY_COMBAT_DEATH';
+  trigger: 'FRIENDLY_DEATH' | 'ENEMY_COMBAT_DEATH' | 'ANY_DEATH';
   requiredManaColor?: ManaColor;
   usesPerInstance?: number;
   usesPerTurn: number;
@@ -694,7 +698,10 @@ export interface CardDefinition {
   soulHarvestEffects?: CardEffect[];
   soulHarvestEffectOnly?: true;
   infectionThreshold?: number;
-  predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'};
+  predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'|'CROCODILE'|'TIGER'|'CAVE_BEAR'|'VULTURE'|'SPIDER'};
+  /** Food is a subtype, not a spell timing/type. */
+  food?: true;
+  tribe?: 'ANIMAL';
   infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
@@ -810,7 +817,7 @@ export interface CardDefinition {
   startOfGameContract?:true;
   namedFriendlyAura?: ({ cardId: string } | { nameIncludes: string }) & { attack: number; health: number };
   selfClockCostMs?: number;
-  graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number};
+  graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number; spendMultipleOf?: number};
   lowHpBonus?: LowHpBonus;
   resourceUpgrade?: ResourceUpgrade;
 }
@@ -829,6 +836,7 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+  gbrRedExpiryTurn?:number; gbrRedExpiryDamage?:number; gbrRedCommandMark?:boolean; gbrRedExpiryExile?:boolean;
   pansaGrowth?: number;
   monumentYellowDiscount?: number;
   fruitTurnsInStage?: number;
@@ -852,6 +860,7 @@ export interface CardInstance {
   graveyardOriginalOwnerId?: PlayerId;
   fixedManaPip?: ManaColor | 'GENERIC';
   storedBlueMana?: true;
+  gbrXinglingMask?:number;
   temporaryBlueManaDiscount?: number;
   activatedUseCount?: number;
   instanceId: string;
@@ -870,6 +879,7 @@ export interface CardInstance {
 export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
+  gbrRedTargetId?:string;
   pansaMask?: number;
   apeTargetId?: string;
   blackV2TargetId?: string;
@@ -878,7 +888,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | import('./refreshChoices').RefreshOutcome;
+  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'| import('./refreshChoices').RefreshOutcome;
   w7Untap?: true;
   graveCost?: number;
   corpsecraftAbilityId?: string;
@@ -900,6 +910,8 @@ export interface PendingBoardKeepChoice {
 export interface PendingDrawHandChoice {
   playerId: PlayerId;
   destination: DrawHandDestination | 'FORGE_DRILL' | 'HOUSEKEEPER_BOTTOM' | 'GRAY_DRAGON_EYES' | 'END_TURN_DISCARD' | 'MIDAS_APPLICATION' | 'MIDAS_CASTLE' | 'BURY_SOUL' | 'BLUE_REPRICE' | import('./whiteEden').EdenHandChoice;
+  /** Restricted to drawn cards; authoritative, removed for opposing seats. */
+  eligibleInstanceIds?: readonly string[];
   /** Identifies the cast or ending turn, not any private hand cards. */
   sourceInstanceId: string;
 }
@@ -911,6 +923,7 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  gbrRedThresholdBuff?:boolean; gbrRedPositionBuff?:boolean; gbrRedNoFieldTurns?:number; gbrRedAfterburnDone?:boolean; gbrRedInfernoDone?:boolean;
   w7ChimePermanent3?: boolean;
   w7ChimePermanent7?: boolean;
   w7LastChime3Cycle?: number;
@@ -936,6 +949,7 @@ export interface MinionInstance {
   leviathanDiveUsed?:true;
   schoolBladeWater?: true;
   schoolBladeIce?: true;
+  greenFlyingRemoved?: true;
   predatorUses?: number;
   predatorFrenzy?: 'READY'|'SPENT';
   sporeHeartOwners?: PlayerId[];
@@ -1034,6 +1048,8 @@ export interface MinionInstance {
   tapped: boolean;
   summoningSickness: boolean;
   activatedUsedThisTurn: boolean;
+  gbrBlueBank?: number;
+  gbrXinglingMask?: number;
   frostAbilityTurn?: number;
   frostAbilityUses?: number;
   frostDualEdgeTurn?: number;
@@ -1050,6 +1066,8 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  gbrBlueReserve?:number;
+  gbrRedPatternTurn?:number; gbrRedPatternMask?:number; gbrRedStoredBurn?:number;
   heroicPoints?: number;
   canopyInfection?: number;
   harvestGreenDeathRemainder?: number;
@@ -1100,6 +1118,7 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  gbrRedFlameUpgrade?:boolean; gbrRedClosingFlames?:number; gbrRedRaySlots?:Record<number,true>; gbrRedMarkedSlots?:number[]; gbrRedMarkedTurns?:number; gbrRedCommandExpires?:number; gbrRedCommandPlayed?:number;
   /** Opt-in public counters for the experimental W7 Campaign set. */
   w7?: import('./w7Mechanics').W7State;
   imperialDiscounts?: readonly number[];
@@ -1183,7 +1202,9 @@ export interface PlayerState {
   valerianMaidRetired?: true;
   purpleBloodRain?: { sourceInstanceId: string; damageStartsRemaining: number }[];
   predatorNaturalTurn?: number;
+  hedgehogHavenThroughTurn?: number;
   waterRations?: {turns:number;heal:number}[];
+  gbrCargoReturned?:true;
   scheduledBlueEffects?: { turns: number; sourceInstanceId: string; cardId: string; effects: CardEffect[]; dueTurn?: number; ownerOnly?: boolean }[];
   pendingCreatureEchoes?: string[];
   allyDeathSummonUsage?: Record<string,{turnNumber:number;count:number}>;
@@ -1279,12 +1300,15 @@ export interface PveObjectiveState {
 }
 
 export interface GameState {
+  gbrRedSolarOwner?:PlayerId; gbrRedSolarWallUntil?:number;
   purpleDarknessRestore?: { timeOfDay: TimeOfDay; atTurn: number };
   /** Only initialized by the local PvE Episode match constructor. */
   pveObjective?: PveObjectiveState;
   /** Public count; includes all permanent exiles, even after those cards return. */
   permanentExileCount?: number;
   creatureFreezeApplications?: number;
+  /** Continuous Merida field freeze until this global turn ends. */
+  gbrBlueFreezeFieldThroughTurn?:number;
   recentCreatureDeaths?: {turn: number; cardIds: string[]};
   matchId: string;
   phase: GamePhase;

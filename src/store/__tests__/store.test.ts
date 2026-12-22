@@ -70,7 +70,7 @@ function findSeedWithFirstPlayer(target: 'player' | 'ai'): number {
   throw new Error(`No seed found for firstPlayer=${target}`);
 }
 
-function findSeedWithRedEmberAndIgnition(): number {
+function findSeedWithRedFiendAndIncineration(): number {
   for (let seed = 1; seed < 800; seed++) {
     const { state } = createMatch({
       playerDeckId: 'red_deck',
@@ -81,14 +81,14 @@ function findSeedWithRedEmberAndIgnition(): number {
       seed,
     });
     if (state.firstPlayer === 'player') {
-      const hasGoblin = state.players.player.hand.some((c) => c.cardId === 'ember_goblin');
-      const hasIgnition = state.players.player.hand.some((c) => c.cardId === 'searing_ignition');
-      if (hasGoblin && hasIgnition) {
+      const hasFiend = state.players.player.hand.some((c) => c.cardId === 'gbr-v2-red-013');
+      const hasIncineration = state.players.player.hand.some((c) => c.cardId === 'gbr-v2-red-034');
+      if (hasFiend && hasIncineration && state.players.player.hand.some(c=>c.cardId!=='gbr-v2-red-013'&&c.cardId!=='gbr-v2-red-034')) {
         return seed;
       }
     }
   }
-  throw new Error('Could not find deterministic red_deck seed with ember_goblin + searing_ignition');
+  throw new Error('Could not find deterministic red_deck seed with Furnace Fiend + Absolute Incineration');
 }
 
 function installMemoryStorage(prop: 'localStorage' | 'sessionStorage'): void {
@@ -192,8 +192,8 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(expected.filter((deck) => deck.colors?.length === 2 && !deck.id.startsWith('variant_'))).toHaveLength(15);
   });
 
-  it('walks v2 30-HP flow: MANA_PICK -> pickTurnMana -> slot playCard -> combat -> AI turn -> instant -> concede -> rematch -> lobby', () => {
-    const seed = findSeedWithRedEmberAndIgnition();
+  it('walks active GBR Red 40-HP flow: MANA_PICK -> pickTurnMana -> slot playCard -> combat -> AI turn -> instant -> concede -> rematch -> lobby', () => {
+    const seed = findSeedWithRedFiendAndIncineration();
 
     // 1. Lobby -> startMatch
     useGameStore.getState().startMatch({ instantAnimations: true, seed });
@@ -209,7 +209,7 @@ describe('Zustand MTG v2 GameStore Integration', () => {
 
     // 2. confirmMulligan -> Turn 1 starts in MANA_PICK
     const thirdCard = s.gameState!.players.player.hand.find(
-      (c) => c.cardId !== 'ember_goblin' && c.cardId !== 'searing_ignition'
+      (c) => c.cardId !== 'gbr-v2-red-013' && c.cardId !== 'gbr-v2-red-034'
     )!;
     useGameStore.getState().confirmMulligan([thirdCard.instanceId]);
     s = useGameStore.getState();
@@ -224,23 +224,23 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(s.gameState?.players.player.manaPool.RED).toBe(1);
     expect(s.gameState?.players.player.maxManaPool.RED).toBe(1);
 
-    // 4. Play Haste Ember Goblin into slotIndex 0 (Flank!)
-    const goblin = s.gameState!.players.player.hand.find((c) => c.cardId === 'ember_goblin')!;
+    // 4. Play Furnace Fiend into slotIndex 0 (Flank!)
+    const goblin = s.gameState!.players.player.hand.find((c) => c.cardId === 'gbr-v2-red-013')!;
     useGameStore.getState().playCard(goblin.instanceId, { slotIndex: 0 });
     s = useGameStore.getState();
     expect(s.gameState!.players.player.board[0]?.instanceId).toBe(goblin.instanceId);
 
-    // 5. Enter Combat -> toggleAttacker -> confirmAttackers -> MAIN_2
+    // 5. The new 1-mana creature has normal summoning sickness: no attack on entry.
     useGameStore.getState().enterCombat();
     expect(useGameStore.getState().gameState!.turnStep).toBe('DECLARE_ATTACKERS');
 
     useGameStore.getState().toggleAttacker(goblin.instanceId);
-    expect(useGameStore.getState().gameState!.combat?.attackers).toEqual([goblin.instanceId]);
+    expect(useGameStore.getState().gameState!.combat?.attackers).toEqual([]);
 
     useGameStore.getState().confirmAttackers();
     s = useGameStore.getState();
     expect(s.gameState!.turnStep).toBe('MAIN_2');
-    expect(s.gameState!.players.ai.hero.hp).toBeLessThan(STARTING_HERO_HP);
+    expect(s.gameState!.players.ai.hero.hp).toBe(STARTING_HERO_HP);
 
     // 6. End Turn -> AI plays Turn 2 -> returns to Player Turn 3 MANA_PICK -> pickTurnMana('RED')
     useGameStore.getState().endTurn();
@@ -252,9 +252,9 @@ describe('Zustand MTG v2 GameStore Integration', () => {
     expect(s.gameState!.turnStep).toBe('MAIN_1');
     expect(s.gameState!.players.player.maxManaPool.RED).toBe(2);
 
-    // 7. Cast targeted Instant Searing Ignition via selectHandCard + commitTarget
+    // 7. Cast targeted Sorcery Absolute Incineration via selectHandCard + commitTarget
     const hpBeforeSpell = s.gameState!.players.ai.hero.hp;
-    const ignition = s.gameState!.players.player.hand.find((c) => c.cardId === 'searing_ignition')!;
+    const ignition = s.gameState!.players.player.hand.find((c) => c.cardId === 'gbr-v2-red-034')!;
     useGameStore.getState().selectHandCard(ignition.instanceId, { x: 200, y: 500 });
     const cardInt = useGameStore.getState().interaction;
     expect(cardInt.mode).toBe('CARD_TARGET');
@@ -263,10 +263,30 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       useGameStore.getState().commitTarget({ kind: 'HERO', playerId: 'ai' });
     }
     expect(useGameStore.getState().interaction.mode).toBe('IDLE');
-    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(hpBeforeSpell - 1);
+    expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(hpBeforeSpell - 3);
     expect(useGameStore.getState().recapLog).toContainEqual(expect.objectContaining({
-      kind: 'damage', side: 'player', heroSide: 'ai', cardId: 'searing_ignition', amount: 1,
+      kind: 'damage', side: 'player', heroSide: 'ai', cardId: 'gbr-v2-red-034', amount: 3,
     }));
+
+    // The cheapest collectible Red Instant now costs 4; use a legal later-combat
+    // snapshot with a real Red creature, an opposing blocker, and printed mana.
+    const beforeTrick = useGameStore.getState().gameState!;
+    const trick = [...beforeTrick.players.player.hand, ...beforeTrick.players.player.deck].find(c=>c.cardId==='gbr-v2-red-078')!;
+    expect(trick).toBeDefined();
+    const redBoard=makeEmptyBoard(), enemyBoard=makeEmptyBoard();
+    redBoard[0]=makeMinion({instanceId:'gbr-fiend-combat',cardId:'gbr-v2-red-013',ownerId:'player',slotIndex:0,attack:3,health:5,maxHealth:5,tapped:true});
+    enemyBoard[0]=makeMinion({instanceId:'gbr-wall-block',cardId:'gbr-v2-blue-017',ownerId:'ai',slotIndex:0,attack:6,health:5,maxHealth:5});
+    const combatFixture:GameState={...beforeTrick,turnStep:'COMBAT_TRICKS',activePlayer:'player',
+      combat:{attackingPlayer:'player',defendingPlayer:'ai',attackers:['gbr-fiend-combat'],blockers:{'gbr-fiend-combat':['gbr-wall-block']},blockedSnapshot:{'gbr-fiend-combat':true},priorityPlayer:'player',tricksPassedBy:[]},
+      players:{...beforeTrick.players,player:{...beforeTrick.players.player,board:redBoard,
+        hand:[trick],deck:beforeTrick.players.player.deck.filter(c=>c.instanceId!==trick.instanceId),
+        manaPool:{...createEmptyManaPool(),RED:4},maxManaPool:{...createEmptyManaPool(),RED:4}},
+        ai:{...beforeTrick.players.ai,board:enemyBoard,hand:[],manaPool:createEmptyManaPool()}}};
+    useGameStore.setState({gameState:combatFixture,displayState:combatFixture});
+    useGameStore.getState().playCard(trick.instanceId);
+    const afterTrick=useGameStore.getState().gameState!;
+    expect(afterTrick.players.player.manaPool.RED).toBe(0);
+    expect(afterTrick.players.player.graveyard.some(c=>c.instanceId===trick.instanceId)).toBe(true);
 
     // 8. Concede -> Rematch -> Return to Lobby
     useGameStore.getState().concede();

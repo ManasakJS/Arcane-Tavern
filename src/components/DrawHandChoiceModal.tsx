@@ -80,7 +80,7 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
     : endDiscard ? endTurnDiscardCandidates(state,'player')
     : isBatchNineHand(pending.destination)?batchNineHandCards(state,'player',pending.destination)
     : housekeeper ? state.players.player.deck.slice(0,3)
-    : state.players.player.hand.filter(card => (!train || canChooseForgeDrill(card)) && (!bury || getCardDef(card.cardId).type==='CREATURE'));
+    : state.players.player.hand.filter(card => (!pending.eligibleInstanceIds||pending.eligibleInstanceIds.includes(card.instanceId))&&(!train || canChooseForgeDrill(card)) && (!bury || getCardDef(card.cardId).type==='CREATURE'));
   // A timed mark can remove a selected card while the clock continues.
   const eligibleSelected = selected.filter(id => hand.some(card => card.instanceId === id));
   const available = bounds ? eligibleSelected.length>=bounds.min&&eligibleSelected.length<=bounds.max : castle ? eligibleSelected.length >= Math.min(1,wanted) : eligibleSelected.length === wanted;
@@ -142,6 +142,11 @@ export function DrawHandChoiceModal({ state }: { state: GameState }) {
                   {burnSeconds !== undefined && (
                     <span className="absolute top-7 right-1 rounded bg-rose-950/95 border border-rose-400 px-1 text-[10px] text-rose-100">
                       {t(`สลายใน ${burnSeconds} วิ (เทิร์นเรา)`, `Expires in ${burnSeconds}s (your turns)`)}
+                    </span>
+                  )}
+                  {(entry.gbrRedExpiryTurn!==undefined||entry.gbrRedCommandMark) && (
+                    <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1 text-[10px] font-bold text-rose-100">
+                      { entry.gbrRedCommandMark ? t('ถูกเผา • กำหนด '+(state.players.player.gbrRedCommandExpires??0)+' เทิร์น','Marked • '+(state.players.player.gbrRedCommandExpires??0)+' turns') : t('สลายใน '+Math.max(0,Math.ceil((entry.gbrRedExpiryTurn! - state.turnNumber)/2))+' เทิร์นเรา','Expires in '+Math.max(0,Math.ceil((entry.gbrRedExpiryTurn! - state.turnNumber)/2))+' owner turns') }
                     </span>
                   )}
                   {burnSeconds === undefined && entry.expiresAtTurn !== undefined && (

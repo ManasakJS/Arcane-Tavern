@@ -454,6 +454,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
         placed.summoningSickness = false;
         placed.enteredBoardAtTurn = 1;
         placed.souls = 6;
+        if(card.id==='dec11-blue-035') placed.gbrBlueBank=12;
         placed.statuses.sleep = 0;
         placed.statuses.freeze = 0;
         sourceId = placed.instanceId;
@@ -465,6 +466,10 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
         }
       }
 
+      if(card.id==='gbr-v2-red-136') {
+        p.board[0]=null;
+        placeMinionInSlot(s,'player',getCardDef('gbr-v2-red-013'),`audit_solar_target_${s.nextInstanceNum++}`,0);
+      }
       const paymentMode = ab.paymentOptions?.[0]?.mode;
       let xValue: number | undefined;
       if (card.id === LEVIATHAN_ID) xValue = 1;

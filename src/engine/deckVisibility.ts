@@ -1,0 +1,13 @@
+import type { CardDefinition } from './types';
+
+// Existing IDs retained for history or explicitly callable generated effects.
+// They are not visible in either browsable collection or a saved deck's card list.
+export const hiddenLegacyCardIds = new Set([
+  'dec13-green-020', 'dec11-blue-063', 'dec11-blue-046',
+  'ember_spark_token', 'smoldering_spark_token', 'red-rework-phoenix-egg',
+  'red-rework-foundry-spirit',
+]);
+export const isDeckCardAvailable = (card: Pick<CardDefinition, 'id' | 'collectible' | 'retired'>) =>
+  card.collectible && !card.retired && !hiddenLegacyCardIds.has(card.id);
+export const isCollectionCardVisible = (card: Pick<CardDefinition, 'id' | 'retired'>) =>
+  !card.retired && !hiddenLegacyCardIds.has(card.id);

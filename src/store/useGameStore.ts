@@ -1,3 +1,4 @@
+import { isDeckCardAvailable } from '@/engine/deckVisibility';
 import {w7MichaelChoiceNeeded} from "@/engine/w7Mechanics";
 import { canCastSoulHarvest } from '@/engine/validation';
 import {nextTimeCastPicker,TIME_DRAGON,type TimeChoice} from '@/components/grayTimeIds';
@@ -677,7 +678,9 @@ function computeMaxXForCost(
   if (cardDef.id===FROST_AVATAR_RITUAL) return Math.max(0,...getFrostAvatarOptions(state,playerId));
   if (cardDef.graveyardCardX) return player.graveyard.filter(c=>c.cardId===cardDef.graveyardCardX).length;
   if (cardDef.maxManaX) return Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color]);
-  const baseMax = getMaxAffordableX(player.manaPool, cost);
+  const reserve=state.activePlayer!==playerId&&cardDef.type==='INSTANT'&&player.field?.cardId==='gbr-v2-blue-087'?(player.field.gbrBlueReserve??0):0;
+  const baseMax = getMaxAffordableX({...player.manaPool,BLUE:player.manaPool.BLUE+reserve}, cost);
+  if(cardDef.id==='gbr-v2-blue-087')return Math.min(baseMax,10-(player.field?.gbrBlueReserve??0));
   const discount =
     state.timeOfDay === 'NIGHT' ? Math.max(0, cardDef.nightBonus?.xDiscount ?? 0) : 0;
   return baseMax + discount;
@@ -4447,9 +4450,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       instantAnimationsMode = Boolean(options?.instantAnimations);
 
       const { settings, getDeckList } = get();
-      const decks = getDeckList().filter(deck => deck.cardIds.length === DECK_SIZE);
-      if (decks.some(deck => [settings.playerDeckId, settings.aiDeckId].includes(deck.id) &&
-          deck.cardIds.some(id => getCardDef(id).retired))) return;
+      const allDecks = getDeckList();
+      const canPlayDeck = (deck: DeckPreset) => deck.cardIds.length === DECK_SIZE && deck.cardIds.every(id => isDeckCardAvailable(getCardDef(id)));
+      if (allDecks.some(deck => [settings.playerDeckId, settings.aiDeckId].includes(deck.id) && !canPlayDeck(deck))) return;
+      const decks = allDecks.filter(canPlayDeck);
+      if (!decks.length) return;
       // The pure engine is reproducible for a provided seed; ordinary Bot matches
       // (including rematches) need fresh entropy rather than its deterministic default.
       const matchSeed = options?.seed ?? (
@@ -4676,7 +4681,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       if(timeChoice)set({timeCastPicker:null});
 
-      if (cardDef.emberOverheat && opts?.overheat === undefined && (gameState.players.player.hero.hp > cardDef.emberOverheat || gameState.players.player.resources.RED >= cardDef.emberOverheat)) {
+      if (cardDef.emberOverheat && !card.soulHarvestSpent && opts?.overheat === undefined && (gameState.players.player.hero.hp > cardDef.emberOverheat || (cardDef.id!=='gbr-v2-red-073' && gameState.players.player.resources.RED >= cardDef.emberOverheat))) {
         set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},
           emberChoice:{kind:'OVERHEAT',instanceId,cardId:cardDef.id,opts:opts??{}}});
         return;
@@ -4859,7 +4864,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if(choice.kind==='OVERHEAT'&&(typeof value==='boolean'||value==='FLAME')){
         const cost=getCardDef(choice.cardId).emberOverheat??0;
         const player=gameState.players.player;
-        if(value&&(!cost||(value==='FLAME'?player.resources.RED<cost:player.hero.hp<=cost)))return;
+        if(value&&(!cost||player.hand.find(c=>c.instanceId===choice.instanceId)?.soulHarvestSpent||(value==='FLAME'?(choice.cardId==='gbr-v2-red-073'||player.resources.RED<cost):player.hero.hp<=cost)))return;
         set({emberChoice:null});
         get().playCard(choice.instanceId,{...choice.opts,overheat:value});
       }else if(choice.kind==='GRAVE'&&Array.isArray(value)){
@@ -5312,7 +5317,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       if (ability.cost.hasX) {
-        const maxX = computeMaxXForCost(gameState, 'player', cardDef, ability.cost);
+        const affordableX = computeMaxXForCost(gameState, 'player', cardDef, ability.cost);
+        const maxX = cardDef.id === 'gbr-v2-blue-087' ? Math.min(affordableX, 10 - (gameState.players.player.field?.gbrBlueReserve ?? 0)) : affordableX;
         sfx.play('click');
         set({
           hoveredCard: null,

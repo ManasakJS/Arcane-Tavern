@@ -1,3 +1,4 @@
+import {isGbrRedHandChoice,gbrRedId} from './redGbr';
 import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,LEECH_SUMMON} from './batchTwentyTwo';
 import {salvageCandidates} from './salvage';
 import {manaCapFor} from './mana';
@@ -2598,6 +2599,13 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
             ? getAdjacentMoveSlots(state, target, chosen.def)[0]
             : undefined;
 
+      // GBR mixed modes are not Sin-gated judgments. Never choose an
+      // unavailable Field-destruction payment or buff a hero.
+      const redMode = chosen.def.id===gbrRedId(104) || chosen.def.id===gbrRedId(109)
+        ? (state.players.ai.field ? 'red-destroy-field' : 'red-basic')
+        : chosen.def.id===gbrRedId(27) || chosen.def.id===gbrRedId(62)
+          ? target?.kind==='MINION' && state.players.ai.board.some(m=>m?.instanceId===target.instanceId) ? 'red-buff' : 'red-damage'
+          : undefined;
       const action: GameAction = {
         type: 'PLAY_CARD',
         playerId: 'ai',
@@ -2605,9 +2613,9 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
         ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
         ...(mode ? { castMode: mode.castMode } : {}),
         ...(chosen.def.w7MiracleCost!==undefined&&(state.players.ai.w7?.faith??0)>=chosen.def.w7MiracleCost?{castMode:'w7-miracle'}:{}),
-        ...(chosen.def.w7CastModes&&target?.kind==='MINION'?{castMode:chosen.def.w7CastModes.filter(m=>m.minSinBefore<=(state.players.player.board.find(a=>a?.instanceId===target.instanceId)?.w7Sin??0)).reverse()[0]?.id}:{}),
+        ...(redMode?{castMode:redMode}:chosen.def.w7CastModes&&target?.kind==='MINION'?{castMode:chosen.def.w7CastModes.filter(m=>m.minSinBefore<=(state.players.player.board.find(a=>a?.instanceId===target.instanceId)?.w7Sin??0)).reverse()[0]?.id}:{}),
         ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
-        ...(chosen.def.emberOverheat&&worthwhileOverheat(state,chosen.def)?(state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
+        ...(chosen.def.emberOverheat&&!chosen.instance.soulHarvestSpent&&worthwhileOverheat(state,chosen.def)?(chosen.def.id!==gbrRedId(73)&&state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
         ...(slotIndex !== undefined ? { slotIndex } : {}),
         ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
         ...(chosen.def.id===timeId(2)?{xValue:1,timeMode:'HEADS' as const}:{}),
@@ -2764,7 +2772,7 @@ export function computeNextAiAction(
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
     const p=state.pendingBoardKeepChoice;
     if(isBlackV2PrivateChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:blackV2ChoiceDefault(state)};
-    if(isBatchTwentyTwoHand(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
+    if(isBatchTwentyTwoHand(p.outcome)||isGbrRedHandChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='LEECH_BREED_MODE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[state.players.ai.hero.hp>16&&getFreeBoardSlots(state.players.ai).length>=2?LEECH_SUMMON:p.eligibleInstanceIds![0]!]};
     if(p.outcome==='PANSA_MODE'){
       const ids=p.eligibleInstanceIds??[];
@@ -2890,7 +2898,7 @@ export function computeNextAiAction(
       return {type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'ai',instanceId:ids[0] ?? '',instanceIds:ids};
     }
     const training = state.pendingDrawHandChoice.destination === 'FORGE_DRILL';
-    const hand = isBatchNineHand(state.pendingDrawHandChoice.destination)?batchNineHandCards(state,'ai',state.pendingDrawHandChoice.destination):state.players.ai.hand.filter(card => (!training || canChooseForgeDrill(card)) &&
+    const hand = isBatchNineHand(state.pendingDrawHandChoice.destination)?batchNineHandCards(state,'ai',state.pendingDrawHandChoice.destination):state.players.ai.hand.filter(card => (!state.pendingDrawHandChoice?.eligibleInstanceIds||state.pendingDrawHandChoice.eligibleInstanceIds.includes(card.instanceId))&&(!training || canChooseForgeDrill(card)) &&
       (state.pendingDrawHandChoice?.destination!=='BURY_CREATURE'||findCardDef(card.cardId)?.type==='CREATURE'));
     const availableMana = getTotalAvailableMana(state.players.ai);
     // Discard expensive cards; when training, prefer an affordable Creature that survives the penalty.

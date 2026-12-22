@@ -35,20 +35,24 @@ describe('Reverse Rain', () => {
     caster.deck=[{cardId:defender,instanceId:'future-crab'}];
     s=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'rain'}).state;
     const getCost=(instanceId:string)=>withInstanceManaCost(getCardDef(defender),s.players.player.hand.find(c=>c.instanceId===instanceId)).cost;
-    expect(getCost('crab')).toBe(1);
-    expect(s.players.player.board[1]?.statuses.wet).toBe(3);
+    expect(getCost('crab')).toBe(0);
+    expect(s.players.player.board[1]?.statuses.wet).toBe(2);
     for(let i=0;i<3;i++) {
       s.turnNumber++;
-      startTurn(s,i%2?'player':'ai',[]);
-      expect(s.players.player.board[1]?.statuses.wet).toBe(2-i);
+      s.activePlayer='ai';startTurn(s,'ai',[]);
+      expect(s.players.player.scheduledBlueEffects?.[0]?.turns).toBe(3-i);
+      s.turnNumber++;
+      s.activePlayer='player';startTurn(s,'player',[]);
+      expect(s.players.player.board[1]?.statuses.wet).toBe(Math.max(0,1-i));
       expect(getCost('crab')).toBe(0);
       expect(s.players.player.hand.find(c=>c.instanceId==='multicolor')?.temporaryBlueManaDiscount).toBeUndefined();
-      expect(s.players.ai.board[1]?.statuses.wet).toBe(3);
-      if(i===1) expect(getCost('future-crab')).toBe(1); // drawn after this tick
-      if(i===2) expect(getCost('future-crab')).toBe(0);
+      if(i===0) expect(getCost('future-crab')).toBe(1); // drawn after this tick
+      else expect(getCost('future-crab')).toBe(0);
     }
     s.turnNumber++;
-    startTurn(s,'player',[]);
+    s.activePlayer='ai';startTurn(s,'ai',[]);
+    s.turnNumber++;
+    s.activePlayer='player';startTurn(s,'player',[]);
     expect(getCost('crab')).toBe(1);
     expect(getCost('future-crab')).toBe(1);
     expect(s.players.player.scheduledBlueEffects).toHaveLength(0);
@@ -56,25 +60,20 @@ describe('Reverse Rain', () => {
 });
 
 describe('Skywater Dancer', () => {
-  it('charges precisely the selected pool and cannot trigger both branches', () => {
+  it('taps without a mana payment and grants three Water Knives only once', () => {
     const s=setup(); readyDancer(s);
-    expect(()=>dispatchAction(s,act)).toThrow('exactly one');
-    const current=dispatchAction(s,{...act,paymentMode:'CURRENT_MANA'}).state;
-    expect(current.players.player.manaPool.BLUE).toBe(3);
+    const current=dispatchAction(s,act).state;
+    expect(current.players.player.manaPool.BLUE).toBe(6);
     expect(current.players.player.maxManaPool.BLUE).toBe(8);
-    expect(current.players.player.hand.map(c=>c.cardId)).toEqual(Array(2).fill('dec11-blue-046'));
-    expect(()=>dispatchAction(current,{...act,paymentMode:'MAX_MANA'})).toThrow();
-    const max=dispatchAction(s,{...act,paymentMode:'MAX_MANA'}).state;
-    expect(max.players.player.maxManaPool.BLUE).toBe(5);
-    expect(max.players.player.manaPool.BLUE).toBe(3);
-    expect(max.players.player.hand.map(c=>c.cardId)).toEqual(Array(6).fill('dec11-blue-046'));
+    expect(current.players.player.hand.map(c=>c.cardId)).toEqual(Array(3).fill('dec11-blue-046'));
+    expect(()=>dispatchAction(current,act)).toThrow();
+    expect(()=>dispatchAction(s,{...act,paymentMode:'MAX_MANA'})).toThrow('Invalid activation payment option');
   });
-  it('allows the alternate mode only when its own cost is available, with seat mirroring', () => {
+  it('works with no current mana; seat mirroring remains valid', () => {
     const s=setup(); readyDancer(s);
     s.players.player.manaPool.BLUE=0;
     expect(canActivateAbility(s,'player','MINION','dancer',act.abilityId).valid).toBe(true);
-    expect(()=>dispatchAction(s,{...act,paymentMode:'CURRENT_MANA'})).toThrow('Not enough mana');
-    expect(dispatchAction(s,{...act,paymentMode:'MAX_MANA'}).state.players.player.maxManaPool.BLUE).toBe(5);
-    expect(remapActionFromClient({...act,paymentMode:'MAX_MANA'},'ai')).toMatchObject({playerId:'ai',paymentMode:'MAX_MANA'});
+    expect(dispatchAction(s,act).state.players.player.maxManaPool.BLUE).toBe(8);
+    expect(remapActionFromClient(act,'ai')).toMatchObject({playerId:'ai'});
   });
 });

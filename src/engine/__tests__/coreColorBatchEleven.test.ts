@@ -95,17 +95,25 @@ describe('Arcane web round eleven',()=>{
   expect(getCardDef('ccr-green-129')).toMatchObject({attack:1,health:2,collectible:false});
   expect(getCollectibleCards().some(c=>c.id==='ccr-green-129')).toBe(false);
  });
- it('Carrion chooses eight exact mono-green creature instances and caps every eligible hand card',()=>{
+ it('Carrion exiles eight exact mono-green creatures and increases one random Infection card by eight, capped',()=>{
   const {s,p,instance,cast}=arrangement('green-118');
   p.graveyard=[...Array.from({length:8},(_,i)=>entry('edible-'+i,'ccr-green-023')),entry('wrong','dawn_squire')];
   const out=cast(),choose=(ids:string[])=>dispatchAction(out,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:ids}).state;
   const selected=p.graveyard.slice(0,8).map(c=>c.instanceId);
   expect(()=>choose([...selected.slice(0,7),'wrong'])).toThrow();
   expect(()=>choose(selected.slice(0,7))).toThrow();
-  const after=choose(selected).players.player;
-  expect(after.graveyard.filter(c=>c.instanceId.startsWith('edible'))).toHaveLength(0);
-  expect(after.hand.find(c=>c.cardId==='ccr-green-081')?.infection).toBe(6);
-  expect(after.hand.find(c=>c.cardId==='ccr-green-084')?.infection).toBe(2);
+  const candidates=out.players.player.hand.filter(c=>getCardDef(c.cardId).infectionThreshold);
+  expect(candidates.map(c=>c.cardId)).toEqual(['ccr-green-081','ccr-green-084']);
+  for(let i=0;i<candidates.length;i++){
+   out.rngState=Array.from({length:100},(_,n)=>n*1234567+1).find(n=>nextInt(n,candidates.length).value===i)!;
+   const after=choose(selected).players.player;
+   expect(after.graveyard.filter(c=>c.instanceId.startsWith('edible'))).toHaveLength(0);
+   expect(after.graveyard.some(c=>c.instanceId==='wrong')).toBe(true);
+   for(let j=0;j<candidates.length;j++){
+    const candidate=candidates[j]!;
+    expect(after.hand.find(c=>c.instanceId===candidate.instanceId)?.infection??0).toBe(j===i?Math.min(8,getCardDef(candidate.cardId).infectionThreshold!):0);
+   }
+  }
   p.graveyard.splice(0,1);
   expect(canPlayCard(s,'player',instance.instanceId).valid).toBe(false);
  });
@@ -119,7 +127,7 @@ describe('Arcane web round eleven',()=>{
   out.rngState=seed(true);const result=choose('ocean-risk');
   expect(result.maxManaPool.BLUE).toBe(base+1);
   expect(result.hand).toHaveLength(2);
-  expect(result.hand.every(c=>getCardDef(c.cardId).rarity==='COMMON')).toBe(true);
+  expect(result.hand.every(c=>getCardDef(c.cardId).rarity==='RARE'&&getCardDef(c.cardId).color==='WHITE')).toBe(true);
  });
  it('Seabed mills the maximum legal 3 without exceeding total two, preserving the order of unpicked cards',()=>{
   const {p,cast}=arrangement('blue-044');

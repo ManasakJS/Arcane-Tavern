@@ -50,20 +50,27 @@ describe('Green cast anchors and bespoke material profiles',()=>{
     const {events}=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0].instanceId});
     const field=events.find(e=>e.type==='FIELD_PLAYED')!;
     const arrived=events.filter((e):e is Extract<GameEvent,{type:'MINION_SUMMONED'}>=>e.type==='MINION_SUMMONED'&&e.playerId==='player'&&e.cardId==='dec11-grn-hydra-one-head');
-    expect(arrived).toHaveLength(4);
+    expect(arrived).toHaveLength(3);
     const [cue]=planGreenSpell(field,positions,events)!;
     expect(cue.at).toEqual(positions.field());
     expect(cue.green?.marks.map(m=>m.at)).toEqual(arrived.map(e=>slot('player',e.slotIndex)));
   });
-  it('does not fabricate fertilizer healing when the hero is full',()=>{
+  it('illustrates only actual G111 +1/+1 or +2/+2 buffs, never hero healing',()=>{
     const id='glo-ctl-grn-12', s=createCardPractice(id,73)!;
     s.players.player.hero.hp=s.players.player.hero.maxHp;
     const play=()=>dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0].instanceId});
-    const a=play();
-    expect(planGreenSpell(findCast(a.events),positions,a.events)?.[0].green?.healed).toBeUndefined();
-    s.players.player.hero.hp-=7;
-    const b=play(),cue=planGreenSpell(findCast(b.events),positions,b.events)?.[0];
-    expect(cue).toMatchObject({from:positions.hero('player'),green:{kind:'fertilizer',healed:true}});
+    for(const resources of [3,6]){
+      s.players.player.resources.GREEN=resources;
+      const a=play();
+      const buffs=a.events.filter(e=>e.type==='MINION_BUFFED'&&e.playerId==='player');
+      expect(buffs.length).toBeGreaterThan(0);
+      expect(buffs.every(e=>e.type==='MINION_BUFFED'&&e.attackDelta===resources/3&&e.healthDelta===resources/3)).toBe(true);
+      const cue=planGreenSpell(findCast(a.events),positions,a.events)?.[0];
+      expect(cue?.green?.marks).toHaveLength(buffs.length);
+      expect(cue?.green?.healed).toBeUndefined();
+      expect(a.state.players.player.hero.hp).toBe(s.players.player.hero.hp);
+      s.players.player.hero.hp-=7;
+    }
   });
   it.each(['005','006','007','008','009','020','022','012'])('draws finite coordinates for %s at every quality tier',n=>{
     const id='dec13-green-'+n;

@@ -168,7 +168,7 @@ export function planResolvedSpellImpact(
   event: Extract<GameEvent, { type: 'DAMAGE_DEALT' }>,
   at: Point,
 ): SpellCue | undefined {
-  if (event.sourceCardId !== ASHES_AFTER_BATTLEFIELD || event.target.kind !== 'MINION' || event.amount <= 0) return;
+  if (![ASHES_AFTER_BATTLEFIELD,'gbr-v2-red-103','gbr-v2-red-106','gbr-v2-red-107','gbr-v2-red-108','gbr-v2-red-132'].includes(event.sourceCardId??'') || event.target.kind !== 'MINION' || event.amount <= 0) return;
   return {
     kind: 'wave', motif: 'fire', cardId: event.sourceCardId, at, width: 72, scale: .84,
     delay: 0, impact: 'sweep', signature: 'surge',
@@ -177,7 +177,53 @@ export function planResolvedSpellImpact(
   };
 }
 
+/** GBR casts are shown by their actual resolution events; delayed/choice spells
+ * show a ritual first and don't pretend to hit an unselected creature. */
+function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[]):SpellCue[]|undefined {
+  if(!card.id.startsWith('gbr-v2-') || (card.type!=='SORCERY'&&card.type!=='INSTANT'))return;
+  const red=card.color==='RED',blue=card.color==='BLUE',row=Number(card.id.slice(-3));
+  const own=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
+  const foe=anchors.board(otherSide(cast.playerId))??anchors.hero(otherSide(cast.playerId));
+  if(!own&&!foe)return [];
+  const motif:Motif=red?'fire':blue?([100,130,153].includes(row)?'frost':'water'):'vine';
+  const tint=palette[red?'RED':blue?'BLUE':'GREEN'];
+  const colors={glow:tint.glow,accent:red?'#ffb442':blue?'#a4dfff':'#d2f978',core:tint.core};
+  const cue=(kind:SpellKind,at:Point,signature:SpellSignature,delay=0,extra:Partial<SpellCue>={}):SpellCue=>({
+    kind,at,cardId:card.id,motif,...colors,signature,delay,scale:card.rarity==='LEGENDARY'?1.22:1.0,seed:spellSeed(cast.id+delay),...extra,
+  });
+  if(red&&row===130&&(cast.target||cast.targets?.length===1)){
+    const ref=cast.target??cast.targets![0],at=anchors.target(ref);
+    if(at)return [cue('bolt',at,'impact',0,{from:{x:at.x+127,y:at.y-267},cinematic:'legendaryMeteor',impact:'hit'})];
+  }
+  if(red&&[131,133].includes(row))return [own,foe].flatMap((at,i)=>at?[cue(row===133?'shield':'wave',at,row===133?'ward':'bind',i*95,{width:'width' in at?Number(at.width):220})]:[]);
+  if(red&&[103,106,107,108].includes(row))return own?[cue('ritual',own,'countdown',0,{motif:'fire',width:180})]:[];
+  if(red&&[82,83,84,134,135].includes(row))return own?[cue('ritual',own,'invoke',0,{motif:row<100?'steel':'fire',width:152})]:[];
+  const events:GameEvent[]=[];const start=batch.findIndex(e=>e.id===cast.id);
+  for(let i=start+1;start>=0&&i<batch.length;i++){
+    const e=batch[i];if(e.type==='SPELL_CAST'||e.type==='CARD_PLAYED')break;
+    if((e.type==='DAMAGE_DEALT'&&e.sourcePlayerId===cast.playerId&&e.sourceCardId===card.id&&(e.amount>0||e.armorAbsorbed))||
+      (e.type==='STATUS_APPLIED'&&e.sourcePlayerId===cast.playerId&&(!e.sourceCardId||e.sourceCardId===card.id)))events.push(e);
+  }
+  const result:SpellCue[]=[];const seen=new Set<string>();
+  for(const event of events){
+    if(event.type!=='DAMAGE_DEALT'&&event.type!=='STATUS_APPLIED')continue;
+    const at=anchors.target(event.target);if(!at)continue;
+    // One impact per distinct target and event style; keep crowded 14-slot boards bounded.
+    const key=at.x+':'+at.y+':'+event.type+':'+(event.type==='STATUS_APPLIED'?event.status:'hit');
+    if(seen.has(key)||result.length>=16)continue;seen.add(key);
+    const delay=Math.min(420,result.length*38);
+    result.push(event.type==='DAMAGE_DEALT'
+      ?cue('bolt',at,'impact',delay,{from:own??undefined,impact:'hit'})
+      :cue('veil',at,'bind',delay,{motif:event.status==='freeze'?'frost':event.status==='wet'?'water':event.status==='burn'?'fire':motif}));
+  }
+  if(result.length)return result;
+  const selected=(cast.targets??(cast.target?[cast.target]:[])).map(t=>anchors.target(t)).filter((p):p is Point=>Boolean(p));
+  if(selected.length)return selected.slice(0,7).map((at,i)=>cue('veil',at,'invoke',i*35));
+  return [cue(row===151&&!blue?'growth':'ritual',own??foe!,row===151&&!blue?'bloom':'invoke',0,{width:140})];
+}
+
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[] = []): SpellCue[] {
+  const gbr=gbrSpellShowcase(card,cast,anchors,batch);if(gbr!==undefined)return gbr;
   if (card.id === ASHES_AFTER_BATTLEFIELD || card.id === TIME_FIELD_ID || card.id === COSMIC_RESET_ID) return [];
   if(card.id===LEDGER_ID){const cue=planSevenCities(cast,anchors,batch);return cue?[cue]:[];}
   if(card.id===TIME_DUEL_ID){const cue=planTimeDuel(cast,anchors,batch);return cue?[cue]:[];}
@@ -619,7 +665,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
     const at = own ?? anchors.hero(cast.playerId);
     if (!at) return [];
     return [{kind:'ritual',cinematic:'arcaneCodex',cardId:card.id,at,width:own?.width,
-      codexTargets:cast.playerId === 'player' ? anchors.codexHand : undefined,
+      codexTargets:cast.playerId === 'player' && !card.effects.some(effect=>effect.type==='BLUE_CAP') ? anchors.codexHand : undefined,
       signature:'insight',motif:'arcane',glow:'#b2eaff',accent:'#b99bfa',core:'#edf5ff',
       delay:0,scale:1,seed:spellSeed(cast.id)}];
   }

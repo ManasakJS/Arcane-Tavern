@@ -81,7 +81,7 @@ export function planGreenSpell(event:GreenEvent, a:GreenAnchors, batch:readonly 
   }else if(kind==='fertilizer'){
     at=row??hero;family='wave';signature='bloom';
     art.marks=resolved.flatMap(e=>{
-      if(e.type!=='MINION_BUFFED'||e.playerId!==event.playerId||e.attackDelta!==1||e.healthDelta!==1)return [];
+      if(e.type!=='MINION_BUFFED'||e.playerId!==event.playerId||e.attackDelta!==e.healthDelta||![1,2].includes(e.attackDelta))return [];
       const p=a.target({kind:'MINION',instanceId:e.targetInstanceId});return p?[{at:p}]:[];
     });
     if(hero&&resolved.some(e=>e.type==='HEALING_DONE'&&e.sourcePlayerId===event.playerId&&
@@ -91,7 +91,7 @@ export function planGreenSpell(event:GreenEvent, a:GreenAnchors, batch:readonly 
   }else{
     at=(kind==='sanctuary'&&a.field?.(event.instanceId))||row||hero;
     family='ritual';signature='invoke';
-    const expected=kind==='sanctuary'?4:3;
+    const expected=3;
     const arrivals=resolved.filter((e):e is Extract<GameEvent,{type:'MINION_SUMMONED'}>=>e.type==='MINION_SUMMONED'&&e.playerId===event.playerId&&e.isToken&&
       (kind!=='sanctuary'||e.cardId==='dec11-grn-hydra-one-head')).slice(0,expected);
     art.marks=arrivals.flatMap((e,i)=>{

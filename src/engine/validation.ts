@@ -1,3 +1,5 @@
+import {blueReserve, GBR_TOWER} from './gbrBlue';
+import {gbrRedPlayRequirement,gbrRedId,isMonoRed} from './redGbr';
 import {BLOOD_CONTRACT} from './manorBloodContract';
 import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit,manorChoiceCandidates} from './batchTwentyTwo';
 import {APE_BLOW,LEECH_HATCHERY,batchTwentyTwoHand} from './batchTwentyTwo';
@@ -18,7 +20,7 @@ import {TIME_DRAGON,timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,emberAbilityFlame,emberId,getEmberSpiritFuel} from './redEmber';
 import {edenHandCandidates,edenId} from './whiteEden';
 import {FROST_QINGLING,FROST_AVATAR_RITUAL,hasFrostBladeInHand,getFrostAbilityCost,getFrostAvatarOptions} from './frostWave';
-import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName } from './greenHydraQueen';
+import { HYDRA_QUEEN_NIGHT, creatureSleepStacks, hasHydraName,hasHydraQueenAura,hydraAuraCandidates } from './greenHydraQueen';
 import {isMidasRecruit,midasPlayableMana} from './midas';
 import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
 import {isGrayAfk} from './grayClockControl';
@@ -201,11 +203,13 @@ export function getAdjacentMoveSlots(state: GameState, target: TargetRef, cardDe
   const from = board.findIndex(minion => minion?.instanceId === target.instanceId);
   if (from < 0) return [];
   const anywhere = cardDef?.effects.some(e => e.type === 'MOVE_CREATURE_ADJACENT' && e.anyEmptySlot);
-  const destinations = anywhere ? Array.from({ length: MAX_CREATURE_SLOTS }, (_, i) => i) : [from - 1, from + 1];
+  const edges = cardDef?.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT'&&e.edgeOnly);
+  const destinations = edges ? Array.from({length:MAX_CREATURE_SLOTS},(_,i)=>i) : anywhere ? Array.from({ length: MAX_CREATURE_SLOTS }, (_, i) => i) : [from - 1, from + 1];
   const eligibleForSwap=cardDef?.effects.some(e=>e.type==='MOVE_CREATURE_ADJACENT'&&e.frostSwap) &&
     board.filter(c=>c && c.statuses.wet>=2).length>=2;
-  return destinations.filter(i => isBoardSlotAvailable(state.players[owner], i) ||
+  const valid=destinations.filter(i => isBoardSlotAvailable(state.players[owner], i) ||
     (eligibleForSwap && i!==from && isBoardSlotOpen(state.players[owner], i) && (board[i]?.statuses.wet??0)>=2));
+  return edges&&valid.length>1?[valid[0]!,valid[valid.length-1]!]:valid;
 }
 
 function checkCreatureTargetFilter(
@@ -620,6 +624,8 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
+  const gbrRequirement=gbrRedPlayRequirement(state,playerId,getCardDef(card.cardId));
+  if(gbrRequirement)return {valid:false,reason:gbrRequirement,requiresTarget:false};
   if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId==='manor-v2-005'|| card.cardId === HYDRA_QUEEN_NIGHT) {
     return {valid:false,reason:'การ์ดต้นแบบยังไม่เปิดให้ร่าย',requiresTarget:false};
   }
@@ -630,6 +636,7 @@ export function canPlayCard(
   if(getCardDef(card.cardId).effects.some(e=>e.type==='INFECTION_EXILE') &&
     (greenGraveCreatures(state,playerId).length<8 || !player.hand.some(c=>c.instanceId!==instanceId&&findCardDef(c.cardId)?.infectionThreshold)))
     return {valid:false,reason:'ต้องมีครีเชอร์เขียวล้วน 8 ใบในสุสาน และการ์ด Infection ในมือ',requiresTarget:false};
+  if(card.cardId==='gbr-v2-green-122'&&!player.deck.some(c=>{const d=findCardDef(c.cardId);return d?.type==='CREATURE'&&d.rarity!=='LEGENDARY';}))return {valid:false,reason:'ต้องมีครีเชอร์ที่ไม่ใช่ Legendary ในเด็ค',requiresTarget:false};
   if(getCardDef(card.cardId).effects.some(e=>e.type==='YELLOW_CHOICE'&&e.mode==='RESERVE')&&citadelReserves(state,playerId).length<2)
     return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเราที่ Tap อย่างน้อย 2 ตัว',requiresTarget:false};
   if(getCardDef(card.cardId).effects.some(e=>e.type==='MIDAS_REDEPLOY') &&
@@ -812,7 +819,8 @@ export function canPlayCard(
 
   const minX = getMinimumX(cardDef.manaCost);
   // Omitting X is a UI/priority preflight. A submitted cast must satisfy the printed minimum.
-  const playableMana=midasPlayableMana(player,instanceId);
+  const playableMana={...midasPlayableMana(player,instanceId)};
+  playableMana.BLUE+=blueReserve(state,playerId,cardDef);
   const chosenX = cardDef.xMustUseAllOf ? Math.min(40,playableMana[cardDef.xMustUseAllOf]) : xValue ?? minX;
   if (!Number.isInteger(chosenX) || chosenX < 0) {
     return { valid: false, reason: 'Invalid X value', requiresTarget };
@@ -968,6 +976,7 @@ export function canActivateAbility(
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
 
+  if(cardDef.id===gbrRedId(136)&&((fieldSource?.gbrRedStoredBurn??0)>7||!getBoardMinions(player).some(m=>m.health>0&&isMonoRed(findCardDef(m.cardId)))))return {valid:false,reason:'Requires capacity for three Burn and a Red creature',requiresTarget:false};
   if((cardDef.id===timeId(5)||cardDef.id===TIME_DRAGON||cardDef.id==='dec12-gray-011')&&state.clock.remainingMs[playerId]<(cardDef.id==='dec12-gray-011'?45000:20000))return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
   if(cardDef.id===TIME_DRAGON&&(minionSource?.timeDragonAwake||minionSource?.timeDragonAttemptTurn===state.turnNumber&&(minionSource.timeDragonAttemptCount??0)>=3))return {valid:false,reason:'มังกรตื่นแล้วหรือพยายามครบ 3 ครั้งในเทิร์นนี้',requiresTarget:false};
   if(ability.id==='royal-command'){
@@ -1028,6 +1037,9 @@ export function canActivateAbility(
   if (cardDef.id==='dec12-black-033' && (player.doomActivations??0)>=2) {
     return {valid:false,reason:'DOOM ใช้ครบ 2 ครั้งต่อผู้เล่นในเกมนี้แล้ว',requiresTarget};
   }
+  if(cardDef.id==='aqua_shifter'&&minionSource?.frostAbilityTurn===state.turnNumber&&(minionSource.frostAbilityUses??0)>=2)return {valid:false,reason:'Used twice this turn',requiresTarget};
+  if(cardDef.id==='dec11-blue-035'&&state.timeOfDay!=='NIGHT'&&(minionSource?.gbrBlueBank??0)<12)return {valid:false,reason:'Requires 12 stored Blue mana',requiresTarget};
+  if(cardDef.id===GBR_TOWER&&(player.manaPool.BLUE<1||(fieldSource?.gbrBlueReserve??0)>=10 || !Number.isInteger(xValue)||xValue<0||xValue>(10-(fieldSource?.gbrBlueReserve??0))))return {valid:false,reason:'Tower reserve is full or X too high',requiresTarget};
   if (ability.usesPerInstance !== undefined && (source.activatedUseCount ?? 0) >= ability.usesPerInstance) {
     return { valid:false, reason:'Ability has reached its per-card limit', requiresTarget };
   }
@@ -1114,7 +1126,7 @@ export function canActivateAbility(
       (option.mode === 'MAX_MANA' ? player.maxManaPool : midasPlayableMana(player))[option.color] >= option.amount);
     if (!legal) return {valid:false,reason:'Not enough mana for this activation',requiresTarget};
   }
-  const effectiveX = getEffectiveXCost(state, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
+  const effectiveX = cardDef.id===GBR_TOWER?xValue:getEffectiveXCost(state, cardDef, cardDef.id===LEVIATHAN_ID?0:xValue);
   if (!canAffordManaCost(midasPlayableMana(player), getFrostAbilityCost(ability,source) || (state.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveX)) {
     return { valid: false, reason: 'Not enough mana', requiresTarget };
   }
@@ -1171,7 +1183,7 @@ export function getValidGraveyardResourceTargets(
   playerId: PlayerId,
   color: ManaColor,
 ): TargetRef[] {
-  if (color==='GREEN' && state.players[playerId].fertilizerUpgradedForMatch) return [];
+  if (color==='GREEN' && hasHydraQueenAura(state,playerId)) return [];
   const targets = getValidTargetsForRequirement(state, playerId,
     color==='BLACK'&&state.players[playerId].manorBloodContract?'ENEMY':color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
   if (color === 'RED' && (state.players[playerId].flameUpgradedForMatch || !state.players[playerId].flameHeroTargetedThisTurn)) {
@@ -1196,12 +1208,12 @@ export function canUseGraveyardResource(
   const meta = getResourceMeta(color);
   const mods = getResourceUpgradeModifiers(state, playerId, color);
   const wetReplacement = color === 'BLUE' && waterDropAppliesWet(state,playerId);
-  const hydraReplacement = color==='GREEN' && !!state.players[playerId].fertilizerUpgradedForMatch;
+  const hydraReplacement = color==='GREEN' && !!hasHydraQueenAura(state,playerId);
   const bloodReplacement=color==='BLACK'&&state.players[playerId].manorBloodContract;
   const effectiveCost = bloodReplacement?2:hydraReplacement ? 2 : wetReplacement ? 1 : Math.max(1, meta.cost - mods.costDiscount);
   const effectiveMaxUses = bloodReplacement?2:color === 'RED'
-    ? (state.players[playerId].flameUpgradedForMatch ? 3 : 2)
-    : hydraReplacement ? 4 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
+    ? ((state.players[playerId].flameUpgradedForMatch||state.players[playerId].gbrRedFlameUpgrade) ? 3 : 2)
+    : hydraReplacement ? 3 : wetReplacement ? 2 : meta.maxUsesPerTurn + mods.maxUsesBonus;
   const requiresTarget = Boolean(bloodReplacement)||(!hydraReplacement && meta.targetRequirement !== 'NONE');
   if (isGrayAfk(state, playerId)) {
     return {valid:false,reason:'AFK: only ending your turn is allowed',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
@@ -1239,7 +1251,7 @@ export function canUseGraveyardResource(
   }
 
   const player = state.players[playerId];
-  if(hydraReplacement && !getFreeBoardSlots(player).length) {
+  if(hydraReplacement && !getFreeBoardSlots(player).length && !hydraAuraCandidates(state,playerId).length) {
     return {valid:false,reason:'No free creature slot',requiresTarget,effectiveCost,effectiveMaxUses,bonusAmount:0};
   }
   const uses = player.resourceUsesThisTurn[color] ?? 0;

@@ -126,7 +126,7 @@ it('uses a Final trigger to feed Cave Bear and follows up with Vultures',()=>{
   const next=computeNextAiAction(after)!;
   expect(next.type).toBe('PLAY_CARD');
   if(next.type==='PLAY_CARD')expect(after.players.ai.hand.find(c=>c.instanceId===next.instanceId)?.cardId).toBe('glo-grn-021');
-  expect(dispatchAction(after,next).state.players.ai.board.filter(m=>m?.cardId==='glo-tok-grn-raven')).toHaveLength(2);
+  expect(dispatchAction(after,next).state.players.ai.board.filter(m=>m?.cardId==='glo-tok-grn-raven')).toHaveLength(1);
 });
 
 it('prioritizes an unblocked flyer for clock investment',()=>{

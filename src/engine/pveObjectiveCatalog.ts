@@ -92,6 +92,7 @@ const byChapter: Record<string,readonly PveObjectiveSpec[]> = {
     survive('ประคองฮีโร่ผ่านการเผาต่อเนื่อง',5),
     defeat('หยุดเตาสะสมทรัพยากร','furnace',5),
     survive('เอาตัวรอดจากอุกกาบาต',5,'อุกกาบาตจะตกในเทิร์นที่ 4 ทำความเสียหาย 10 แก่ครีเชอร์ทั้งสองฝั่ง',4),
+    // The retired Phoenix pair remains an internal stage-only dependency, never deckable.
     {...survive('รับมือไข่และการคืนชีพของฟีนิกซ์',6,'ไข่ฟีนิกซ์อยู่บนสนามตั้งแต่ต้น เมื่อแตกจะกลายเป็นฟีนิกซ์'),startsWithEnemy:'red-rework-phoenix-egg'},
     escort('รักษาเอกสารผ่านเด็คไฟเร่งคอมโบ','ledger',6),
     duel('รับมือ Flame ที่แปะ Burn','บอสย่อยเน้นผล Burn'),

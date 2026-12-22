@@ -1,3 +1,4 @@
+import {gbrRedCommandLethal,gbrRedAfterDamage} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {healTarget,gainNaturalW7Faith,redirectW7Damage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
@@ -25,7 +26,7 @@ import {
 
 export type DamageableTarget =
   | Pick<HeroState, 'hp' | 'armor' | 'statuses'>
-  | Pick<MinionInstance, 'health' | 'armor' | 'statuses' | 'timedArmor' | 'w7PreventDamage' | 'w7LastMomentHeal' | 'w7DamageWard'>;
+  | (Pick<MinionInstance, 'health' | 'armor' | 'statuses' | 'timedArmor' | 'w7PreventDamage' | 'w7LastMomentHeal' | 'w7DamageWard'> & Partial<Pick<MinionInstance,'cardId'|'tapped'>>);
 
 export type HealableTarget =
   | Pick<HeroState, 'hp' | 'maxHp' | 'statuses'>
@@ -133,7 +134,8 @@ export function applyDamageWithArmorAndLaceration(
   }
 
   const lacerationBonus = Math.max(0, target.statuses.laceration);
-  const amplified = (rawAmount + lacerationBonus) *
+  const hedgeMultiplier=!isHeroDamageTarget(target)&&target.cardId==='dec11-grn-king-hedgehog'&&target.tapped?2:1;
+  const amplified = hedgeMultiplier * (rawAmount + lacerationBonus) *
     (!isHeroDamageTarget(target) && (target.statuses.vulnerable > 0 || target.statuses.innateVulnerable) ? 2 : 1);
   let effectiveDamage = Math.min(opts?.cap??Infinity,opts?.halve ? Math.floor(amplified / 2) : amplified);
   // W7 protection is one incoming damage event, not permanent armor.
@@ -292,6 +294,7 @@ function dealStatusDamage(
     id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,
     target: ref, status, amount: res.hpDamage, remainingHp: res.remainingHp,
   });
+  if(minion)gbrRedAfterDamage(draft,undefined,minion,ref,res.hpDamage,events);
   if(prevented&&minion)emberPactPrice(draft,minion,events);
   if(res.w7SavedHeal&&minion)healTarget(draft,owner,'w7-white-007',ref,res.w7SavedHeal,events);
 }
@@ -567,12 +570,14 @@ export function resolveBurnTick(
         const advance = Math.min(elapsed, ...stacks.map(s => interval - s[clock(s)]));
         elapsed -= advance;
         const due = new Map<PlayerId, number>();
+        const commandDue=new Set<PlayerId>();
         for (const stack of stacks) {
           const key = clock(stack);
           stack[key] += advance;
           if (stack[key] < interval) continue;
           stack[key] -= interval;
           if (!stack.permanent) stack.ticksLeft--;
+          if(stack.gbrRedCommandBurn)commandDue.add(stack.sourcePlayerId);
           due.set(stack.sourcePlayerId, (due.get(stack.sourcePlayerId) ?? 0) + 1);
         }
         stacks = stacks.filter(s => s.ticksLeft > 0);
@@ -580,7 +585,10 @@ export function resolveBurnTick(
           const field = draft.players[source].field;
           const aura = field ? findCardDef(field.cardId)?.fieldAura : undefined;
           const bonus = aura?.kind === 'BURN_AMPLIFY' ? aura.amount : 0;
+          const dying=ref.kind==='MINION'?draft.players[owner].board.find(m=>m?.instanceId===ref.instanceId):undefined;
+          const alive=dying&&dying.health>0;
           dealStatusDamage(draft, owner, target, ref, 'burn', damage + bonus, events, source);
+          if(alive&&dying&&dying.health<=0&&commandDue.has(source))gbrRedCommandLethal(draft,events);
         }
       }
       setBurnStacks(target.statuses, stacks, owner);

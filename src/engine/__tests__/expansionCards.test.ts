@@ -1,3 +1,7 @@
+import gbrV2Green from '@/data/gbr-v2-green-cards.json';
+import gbrV2Blue from '@/data/gbr-v2-blue-cards.json';
+import gbrV2Red from '@/data/gbr-v2-red-cards.json';
+import gbrV2Retired from '@/data/gbr-v2-retired.json';
 import coreColorBatchTwentyTwo from '@/data/core-color-batch-twenty-two-cards.json';
 import coreColorBatchTwentyOne from '@/data/core-color-batch-twenty-one-cards.json';
 import coreColorBatchTwenty from '@/data/core-color-batch-twenty-cards.json';
@@ -163,30 +167,33 @@ function play(card: CardDefinition, state: GameState) {
 describe('Expansion catalog and balance constraints', () => {
   it('preserves the base catalog and every preset and matches the requested tiers', () => {
     const cards = getCollectibleCards();
-    const authored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...w7Campaign,...blackManorV2,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo];
-    const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired]);
+    const legacyAuthored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...w7Campaign,...blackManorV2,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo];
+    const overrides = [...gbrV2Green,...gbrV2Blue,...gbrV2Red];
+    expect(legacyAuthored).toHaveLength(1420);
+    expect(overrides).toHaveLength(320); // 319 sheet rows and the dependent Hydra token.
+    expect(new Set(overrides.map(c=>c.id)).size).toBe(overrides.length);
+    const authored = [...new Map([...legacyAuthored,...overrides].map(c=>[c.id,c])).values()];
+    expect(authored).toHaveLength(1536); // 204 replacements and 116 genuinely new definitions.
+    const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired]);
+    // Explicitly reinstated Blue cards remain active despite older historical retirement lists.
+    retired.delete('ex-blue-006');retired.delete('aqua_shifter');
+    expect(retired.size).toBe(468);
     expect(getAllCards()).toHaveLength(authored.length);
-    expect(cards).toHaveLength(authored.filter(c => c.collectible && !('retired' in c && c.retired) && !retired.has(c.id)).length);
+    const expectedActive=authored.filter(c=>c.collectible&&!('retired' in c&&c.retired)&&!retired.has(c.id));
+    expect(expectedActive).toHaveLength(885);
+    expect(cards.map(c=>c.id).sort()).toEqual(expectedActive.map(c=>c.id).sort());
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
     expect(getAllDecks()).toHaveLength(rawDecks.length);
-    // The original tier baselines predate this batch; compare them against the
-    // still-readable definitions, then verify the current catalog drops the exact batch.
-    const sheetIds = new Set([...sheetDec20Retired,...blackManorV2Retired]);
-    const legacyTierBaseline = [...cards, ...getAllCards().filter(c => c.collectible && sheetIds.has(c.id) && !glojoBlackRetired.includes(c.id) && !grayRetired.includes(c.id) && !greenDec13Retired.includes(c.id) && !whiteRetired.includes(c.id) && !blueReworkRetired.includes(c.id))];
-    const split = (color: string) => rarities.map(rarity => legacyTierBaseline.filter(c => c.color === color && c.rarity === rarity).length);
-    for (const color of ['BLACK','GRAY']) expect(split(color)).toEqual([20,24,13,6].map((n,i)=>n+[...blackManorV2,...glojoStaging,...glojoBlackWave,...purpleManorWave,...purplePainWave,...grayCore,...grayAdvanced,...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...frostWaveCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].filter(c=>c.color===color&&c.collectible&&c.rarity===rarities[i]&&!('retired' in c&&c.retired)).length-authored.filter(c=>c.color===color&&c.rarity===rarities[i]&&c.collectible&&(glojoBlackRetired.includes(c.id)||grayRetired.includes(c.id))).length));
-    expect(split('WHITE')).toEqual([20,24,13,6].map((n,i)=>
-      n + [...whiteCards,...whiteEdenCards,...w7Campaign].filter(c=>c.collectible&&c.rarity===rarities[i]).length -
-        whiteRetired.filter(id=>getCardDef(id).color==='WHITE'&&getCardDef(id).rarity===rarities[i]).length));
-    expect(split('BLUE')).toEqual([20,24,13,6].map((n,i) =>
-      n + [...blueReworkCards, ...iceGiant, ...glojoStaging,...frostWaveCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].filter(c=>c.color==='BLUE' && c.collectible && c.rarity===rarities[i]).length -
-      blueReworkRetired.filter(id=>getCardDef(id).color==='BLUE' && getCardDef(id).rarity===rarities[i]).length));
-    expect(split('RED')).toEqual([15,19,8,4].map((n,i)=>n + [...redReworkCards,...redEmberCards].filter(c=>c.collectible && c.rarity===rarities[i]).length));
-    expect(split('YELLOW')).toEqual([15,19,19,4].map((n,i)=>n+[...midasCards,...midasQueen,...midasSupport,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].filter(c=>c.color==='YELLOW'&&c.collectible&&c.rarity===rarities[i]).length)); // No Retreat is newly Legendary.
-    expect(split('GREEN')).toEqual([17,31,17,7].map((n,i)=>n+[...greenDec13Cards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo].filter(c=>c.color==='GREEN'&&c.collectible&&c.rarity===rarities[i]).length-greenDec13Retired.filter(id=>{const c=getCardDef(id);return c.collectible&&c.color==='GREEN'&&c.rarity===rarities[i]}).length)); // Emerald Canopy Field moves from Rare to Epic.
-    expect(split('MULTI')).toEqual([11,14,6,3].map((n,i)=>n - [...blueReworkRetired,...grayRetired,...greenDec13Retired].filter(id=>getCardDef(id).color==='MULTI' && getCardDef(id).rarity===rarities[i]).length));
-    expect(split('COLORLESS')).toEqual([13,15,8,4].map((n,i)=>n+[...midasCards,...midasQueen,...midasSupport].filter(c=>c.color==='COLORLESS'&&c.collectible&&c.rarity===rarities[i]).length));
+    // Exact GBR v2 active catalog, independently reconciled from the authored
+    // overlays and all retirement lists. Keep a tier regression for every color.
+    const split=(color:string)=>rarities.map(rarity=>cards.filter(c=>c.color===color&&c.rarity===rarity).length);
+    const activeTiers={
+      BLACK:[48,51,38,15], GRAY:[28,31,20,11], WHITE:[53,52,31,14],
+      BLUE:[30,33,27,9], RED:[30,32,24,10], YELLOW:[38,43,35,13],
+      GREEN:[33,36,30,10], MULTI:[8,9,2,0], COLORLESS:[14,15,8,4],
+    };
+    for(const [color,expected] of Object.entries(activeTiers))expect(split(color),color).toEqual(expected);
     const fullColorPairs = setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible).map(group));
     expect(fullColorPairs.size).toBe(21);
     const retainedRetirements = new Set([...blueReworkRetired,...grayRetired,...sheetDec20Retired,...blackManorV2Retired]);

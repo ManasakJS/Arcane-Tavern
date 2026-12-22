@@ -21,6 +21,7 @@ const COMBOS: readonly [string,string,string][]=[
   ['ccr-blue-033','ccr-blue-034','ccr-blue-059'],
   ['ccr-blue-049','ccr-blue-050','ccr-blue-056'],
   ['ccr-blue-096','ccr-blue-097','ccr-blue-103'],
+  ['gbr-v2-blue-100','gbr-v2-blue-101','gbr-v2-blue-102'],
   [F(4),F(5),F(6)],['dec12-blue-018',F(10),F(11)],['dec12-blue-019',F(18),F(19)],['dec12-blue-023',F(22),F(23)],
 ];
 export const FROST_COMBO_PARTS=new Set(COMBOS.flatMap(([a,b])=>[a,b]));
@@ -50,6 +51,7 @@ export function getFrostAbilityCost(ability:ActivatedAbility, source:FieldInstan
     const q=leviathanQuota('diveState'in source?source:undefined);
     return {colored:{BLUE:q===4?0:q===2?4:8},generic:0};
   }
+  if(ability.id==='gbr-blue-school')return {colored:{BLUE:Math.min(30,2+(source.activatedUseCount??0)*3)},generic:0};
   if(ability.id!=='frost-arcane-academy')return undefined;
   return {colored:{BLUE:Math.min(20,2+(source.activatedUseCount??0)*3)},generic:0};
 }
@@ -126,7 +128,7 @@ export function resolveFrostEffect(
 
   switch(effect.action) {
     case 'SECRET_MANUAL': {
-      const actual=drawCards(state,owner,8,events);
+      const actual=drawCards(state,owner,card.id==='ccr-blue-131'?4:8,events);
       for(const c of actual){
         const creature=findCardDef(c.cardId)?.type==='CREATURE';
         for(let n=0;n<(creature?2:1);n++)p.deck.push({cardId:creature?FROST_WATER_KNIFE:FROST_ICE_KNIFE,instanceId:allocInstanceId(state)});

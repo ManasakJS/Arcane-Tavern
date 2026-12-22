@@ -1,7 +1,7 @@
 import {findCardDef} from './cardRegistry';
 import {changeCreatureForm} from './glojoConfirmed';
 import {getEffectiveCreatureStats} from './positioning';
-import type {GameState, MinionInstance} from './types';
+import type {GameState, MinionInstance, PlayerId} from './types';
 export const HYDRA_QUEEN_DAY='dec13-green-015', HYDRA_QUEEN_NIGHT='dec13-green-016';
 export const HYDRA_ROYAL_GUARD='dec13-green-017', ONE_HEADED_HYDRA='dec11-grn-hydra-one-head';
 export const isHydraQueenForm=(id:string)=>id===HYDRA_QUEEN_DAY||id===HYDRA_QUEEN_NIGHT;
@@ -18,3 +18,7 @@ export function syncHydraQueenForms(state:GameState):boolean {
   }
   return changed;
 }
+
+/** Resource upgrade is a live aura of the day form, not a permanent match flag. */
+export const hasHydraQueenAura=(state:GameState,side:PlayerId)=>state.players[side].board.some(m=>m?.cardId===HYDRA_QUEEN_DAY&&!m.diveState&&getEffectiveCreatureStats(state,m).health>0);
+export const hydraAuraCandidates=(state:GameState,side:PlayerId)=>state.players[side].board.filter((m):m is MinionInstance=>{if(!m||m.diveState||getEffectiveCreatureStats(state,m).health<=0)return false;const d=findCardDef(m.cardId);return !!d&&hasHydraName(d.name,d.nameEn);});

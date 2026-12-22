@@ -48,7 +48,7 @@ export function settleOceanDive(state:GameState,side:PlayerId,mode:string,events
   if(mode==='ocean-risk'){
     const chance=nextInt(state.rngState,100);state.rngState=chance.nextState;
     if(chance.value>=5)return;
-    const cards=getRandomCollectibleCards().filter(c=>c.rarity==='COMMON'&&!c.retired);
+    const cards=getRandomCollectibleCards().filter(c=>c.rarity==='RARE'&&c.color==='WHITE'&&!c.retired);
     const shuffled=shuffleWithRng(cards,state.rngState);state.rngState=shuffled.nextState;
     state.players[side].hand.push(...shuffled.items.slice(0,2).map(c=>({instanceId:allocInstanceId(state),cardId:c.id})));
   }

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getAllCards } from '@/engine';
+import { getAllCards, getAllDecks, getCardDef } from '@/engine';
 import { maxCopiesPerCard } from '@/engine/deckRules';
 import expansionCards from '@/data/expansion-cards.json';
 import { getCardIllustrationUrl } from '../cardArtRegistry';
@@ -16,7 +16,7 @@ vi.mock('@/engine/index', async (importOriginal) => {
     ...actual,
     getAllCards: () => [...actual.getAllCards()
       .filter((card) => card.collectible && !card.retired && card.id.startsWith('glo-'))
-      .sort((a, b) => b.description.length - a.description.length).slice(0, 1), actual.getCardDef('squire_token'), actual.getCardDef('dec13-midas-052')],
+      .sort((a, b) => b.description.length - a.description.length).slice(0, 1), actual.getCardDef('squire_token'), actual.getCardDef('dec13-midas-052'), actual.getCardDef('dec11-blue-046')],
   };
 });
 
@@ -146,6 +146,33 @@ describe('Card Collection', () => {
     expect(collection.queryByRole('button', { name: 'View details for ' + name })).toBeNull();
     expect(screen.queryByRole('dialog', { name })).toBeNull();
   });
+  it('hides retired and old generated-only cards without silently deleting old deck slots', () => {
+    localStorage.setItem(localeKey, 'en');
+    const previous = useGameStore.getState().customDecks;
+    const retired = getCardDef('dec13-midas-052');
+    const oldGenerated = getCardDef('dec11-blue-046');
+    const oldDeck = { ...getAllDecks()[0], id: 'old-retired-test', name: 'Old deck', nameEn: 'Old deck', isCustom: true,
+      cardIds: [...getAllDecks()[0].cardIds.slice(0, 38), retired.id, oldGenerated.id] };
+    act(() => useGameStore.setState({ customDecks: [oldDeck] }));
+    try {
+      const collection = render(<LocaleProvider><DeckBuilderModal open mode="collection" onClose={() => {}} /></LocaleProvider>);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search cards' }), { target: { value: cardText('en', oldGenerated).name } });
+      expect(screen.queryByRole('button', { name: 'View details for ' + cardText('en', oldGenerated).name })).toBeNull();
+      collection.unmount();
+      render(<LocaleProvider><DeckBuilderModal open mode="deck" onClose={() => {}} /></LocaleProvider>);
+      fireEvent.change(document.getElementById('load-template-select')!, { target: { value: oldDeck.id } });
+      expect(screen.queryByRole('button', { name: 'View details for ' + cardText('en', retired).name + ' in deck' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'View details for ' + cardText('en', oldGenerated).name + ' in deck' })).toBeNull();
+      expect(screen.getByText('2 unavailable card slots')).toBeTruthy();
+      const replace = screen.getByRole('button', { name: 'Remove unavailable slots from draft' });
+      fireEvent.click(replace);
+      expect(screen.queryByText('2 unavailable card slots')).toBeNull();
+      expect(useGameStore.getState().customDecks[0].cardIds).toEqual(oldDeck.cardIds);
+    } finally {
+      act(() => useGameStore.setState({ customDecks: previous }));
+    }
+  });
+
   it('starts a disposable match from the expanded Collection card and repeats the same test', () => {
     localStorage.setItem(localeKey, 'en');
     const saved = useGameStore.getState();

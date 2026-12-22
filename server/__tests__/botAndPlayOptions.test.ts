@@ -311,17 +311,19 @@ describe('server bot match & projected play options', () => {
     expect(pveStart!.state.pveObjective?.status).toBe('ACTIVE');
     rm.handleMessage(cid, { type: 'LEAVE_MATCH' });
 
-    // 2. Card Practice Start (dec13-ember-015)
+    // 2. Retired card rejection and live Card Practice Start.
+    rm.handleMessage(cid, {type:'CARD_PRACTICE_START',displayName:'UnityWaveC',cardId:'dec13-ember-015'});
+    expect(sock.lastOfType('ERROR')?.code).toBe('INVALID_CARD');
     rm.handleMessage(cid, {
       type: 'CARD_PRACTICE_START',
       displayName: 'UnityWaveC',
-      cardId: 'dec13-ember-015',
+      cardId: 'gbr-v2-red-071',
     });
     const pracStart = sock.lastOfType('MATCH_START');
     expect(pracStart).toBeDefined();
     expect(pracStart!.state.phase).toBe('PLAYING');
     expect(pracStart!.state.turnStep).toBe('MAIN_1');
-    expect(pracStart!.state.players.player.hand.some((c) => c.cardId === 'dec13-ember-015')).toBe(true);
+    expect(pracStart!.state.players.player.hand.some((c) => c.cardId === 'gbr-v2-red-071')).toBe(true);
     expect(pracStart!.state.players.player.manaPool.RED).toBeGreaterThanOrEqual(20);
     rm.handleMessage(cid, { type: 'LEAVE_MATCH' });
 

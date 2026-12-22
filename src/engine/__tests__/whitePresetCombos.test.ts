@@ -30,7 +30,7 @@ describe('White preset identity', () => {
       variant_white_tofu: ['dec11-white-056','dec11-white-057','dec11-white-060'],
       variant_white_glass_dome: ['dec11-white-044','dec11-white-010'],
       wu_aegis: ['dec11-blue-035','dec11-blue-042'],
-      variant_white_forge_afterlight: ['red-rework-mobile-forge','dec11-white-055','dec11-white-062','dec11-white-063'],
+      variant_white_forge_afterlight: ['gbr-v2-red-085','dec11-white-055','dec11-white-062','dec11-white-063'],
     };
     for (const [id, cards] of Object.entries(combos)) {
       expect(WHITE.find(deck => deck.id === id)?.cardIds, id).toEqual(expect.arrayContaining(cards));

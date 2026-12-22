@@ -1,3 +1,4 @@
+import {gbrRedId} from './redGbr';
 import {emberId,emberInferno} from './redEmber';
 import { MIDAS_QUEEN_ID } from './midasQueen';
 import { findCardDefView as findCardDef } from './cardRegistry';
@@ -129,7 +130,7 @@ export function getEffectiveCreatureStats(
   const owner = state.players[minion.ownerId];
   const cardDef = findCardDef(minion.cardId);
 
-  let attackBonus = 0;
+  let attackBonus = minion.diveState?.level!=='ABYSSAL'&&state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
   let healthBonus = -3*getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).length;
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
@@ -252,6 +253,7 @@ export function getEffectiveCreatureStats(
   if (minion.grantedFrontDamageFinal) keywordSet.add('FINAL_TRIGGER');
   if (minion.poisonGrantOwnerTurns) keywordSet.add('INFLICT_POISON');
 
+  if(minion.cardId==='gbr-v2-blue-154'&&owner.board.some(m=>m?.cardId==='gbr-v2-blue-151'&&m.health>0))keywordSet.delete('WALL');
   let removeTimedFlying = false;
   for (const modifier of minion.timedKeywords ?? []) {
     if (modifier.throughTurn < state.turnNumber) continue;
@@ -319,12 +321,14 @@ export function getEffectiveCreatureStats(
   }
   if(cardDef?.colors.includes('RED')&&cardDef.cost>=6&&owner.field?.cardId===emberId(24))attackBonus+=owner.hero.hp<=15?3:2;
   if(minion.cardId===emberId(13)&&owner.hero.hp<=8)attackBonus+=3;
+  if(minion.cardId===gbrRedId(97)){if(isCenterSlot(minion.slotIndex)){keywordSet.add('HASTE');keywordSet.add('ARMOR_PIERCE');}if(isFlankSlot(minion.slotIndex)){keywordSet.add('WALL');keywordSet.add('REACH');}}
   if(minion.cardId===emberId(7)&&emberInferno(state,minion.ownerId))keywordSet.add('HASTE');
   if(state.combat?.attackers.includes(minion.instanceId)){
     if(minion.cardId===emberId(5)&&minion.emberWolfAttack)attackBonus+=2;
     if(minion.emberLastBreath){attackBonus+=minion.emberLastBreathAttack??3;keywordSet.add('TRAMPLE');keywordSet.add('ARMOR_PIERCE');}
   }
   if(minion.cardId===emberId(1)&&minion.armor>0&&Object.values(state.combat?.blockers??{}).some(list=>list.includes(minion.instanceId)))attackBonus+=2;
+  if(minion.greenFlyingRemoved)keywordSet.delete('FLYING');
   const baseWithBonus=minion.attack+attackBonus+(minion.souls??0);
   const effectiveAttack = Math.max(0, (cardDef?.whiteCannotGainAttack?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;

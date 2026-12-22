@@ -26,6 +26,15 @@ jobs:
       VITE_FIREBASE_STORAGE_BUCKET: "arcane-tavern-playtest.firebasestorage.app"
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The web build does not require the large Unity client or launcher.
+          sparse-checkout: |
+            .github
+            src
+            public
+            scripts
+            server
+            docs
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

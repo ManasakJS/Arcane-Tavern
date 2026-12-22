@@ -8,7 +8,7 @@ const ID='dec11-blue-065';
 function ready(){
   const {state}=createMatch({playerDeckId:'blue_deck',aiDeckId:'red_deck',aiDifficulty:'normal',seed:23});
   state.phase='PLAYING';state.activePlayer='player';state.turnStep='MAIN_1';
-  state.players.player.manaPool.BLUE=30;
+  state.players.player.manaPool.BLUE=40;
   state.players.player.hand=[{instanceId:'titan',cardId:ID}];
   return state;
 }
@@ -16,8 +16,10 @@ function summon(s:ReturnType<typeof ready>,slotIndex=3){
   return dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'titan',slotIndex});
 }
 describe('Titan',()=>{
-  it('keeps Reach and Wall, has the Titan tag and stays 0/60 for 30 Blue',()=>{
-    expect(getCardDef(ID)).toMatchObject({attack:0,health:60,cost:30,manaCost:{colored:{BLUE:30}},keywords:['WALL','REACH','TITAN']});
+  it('keeps Reach and Wall, has the Titan tag and matches GBR B152 0/65 for 40 Blue',()=>{
+    expect(getCardDef(ID)).toMatchObject({attack:0,health:65,cost:40,manaCost:{colored:{BLUE:40}},keywords:['WALL','REACH','TITAN']});
+    const underfunded=ready();underfunded.players.player.manaPool.BLUE=39;
+    expect(()=>summon(underfunded)).toThrow();
   });
   it('replaces an allied creature on a full board, with exactly one death and no Final Trigger',()=>{
     const s=ready();
@@ -83,7 +85,7 @@ describe('Titan blocking',()=>{
     expect(()=>confirm({attack0:['titan'],attack1:['titan'],attack2:['titan']})).toThrow('two distinct attackers');
     expect(()=>confirm({attack0:['titan','titan']})).toThrow('two distinct attackers');
     const out=confirm({attack0:['titan'],attack1:['titan']});
-    expect(out.state.players.player.board[3]?.health).toBe(54);
+    expect(out.state.players.player.board[3]?.health).toBe(59);
     expect(out.state.players.player.hero.hp).toBe(hp-3);
   });
 });
