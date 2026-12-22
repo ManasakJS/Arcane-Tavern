@@ -155,6 +155,13 @@
 }
 .arcane-card-effect-note p + p { margin-top: 6px; }
 .arcane-card-effect-note strong { color: #f5cb82; }
+.arcane-card-effect-note .card-status-readout { margin-top: 8px; }
+/* Keep extra live badges below the card, within the hover inspector. */
+.arcane-card-hover-preview:has(.card-status-readout) .arcane-card-hover-preview__face {
+  height: min(292px, 48vw, 40dvh);
+  width: min(204px, 33vw, 28dvh);
+}
+.arcane-card-effect-note .card-status-readout h4 { margin-top: 0; }
 @media (max-height: 480px) {
   .arcane-card-hover-preview[data-card-hover-preview="battlefield"],
   .arcane-card-hover-preview[data-card-hover-preview="hand"] { gap: 6px; }
