@@ -35,7 +35,20 @@ export function CastModePicker({ state }: { state: GameState | null }) {
       <h2 id="cast-mode-title" className="font-display font-extrabold text-lg text-tavern-gold-bright">
         {cardText(locale, def).name}
       </h2>
-      {def.salvageSpell&&state?<div className="grid gap-2 mt-3">
+      {def.w7MiracleCost !== undefined && state ? <div className="grid gap-2 mt-3">
+        <p className="text-sm">{t('เลือกใช้ศรัทธาเพื่อเปิดปาฏิหาริย์','Spend Faith to activate a Miracle.')} · Faith {state.players.player.w7?.faith ?? 0}</p>
+        <button type="button" className="min-h-11 rounded bg-slate-800" onClick={() => play(picker.instanceId,{castMode:'w7-basic',slotIndex:picker.slotIndex})}>{t('ร่ายตามปกติ','Normal cast')}</button>
+        <button type="button" className="min-h-11 rounded bg-amber-300 text-black font-bold disabled:opacity-50" disabled={(state.players.player.w7?.faith ?? 0)<def.w7MiracleCost} onClick={() => play(picker.instanceId,{castMode:'w7-miracle',slotIndex:picker.slotIndex})}>Miracle {def.w7MiracleCost}</button>
+        <button type="button" onClick={cancel} className="min-h-11 rounded bg-slate-800">{t('ยกเลิก','Cancel')}</button>
+      </div>:def.w7OathCast?<div className="grid gap-2 mt-3">
+        <p className="text-sm">{t('ให้คำปฏิญาณตามเงื่อนไขการ์ด หรือร่ายตามปกติ','Take the printed Oath, or play normally.')}</p>
+        <button type="button" className="min-h-11 rounded bg-amber-300 text-black font-bold" onClick={()=>play(picker.instanceId,{castMode:'w7-oath',slotIndex:picker.slotIndex})}>{t('ให้คำปฏิญาณ','Take Oath')}</button>
+        <button type="button" className="min-h-11 rounded bg-slate-800" onClick={()=>play(picker.instanceId,{castMode:'w7-basic',slotIndex:picker.slotIndex})}>{t('ร่ายปกติ','Normal cast')}</button>
+        <button type="button" className="min-h-11 rounded bg-slate-800" onClick={cancel}>{t('ยกเลิก','Cancel')}</button>
+      </div>:def.w7CastModes?<div className="grid gap-2 mt-3">
+        {def.w7CastModes.map(mode=><button key={mode.id} type="button" disabled={mode.minSinBefore>0&&!state?.players.ai.board.some(m=>m&&!m.diveState&&(m.w7Sin??0)>=mode.minSinBefore)} className="min-h-11 rounded bg-amber-300 text-black font-bold disabled:opacity-40" onClick={()=>play(picker.instanceId,{castMode:mode.id,slotIndex:picker.slotIndex})}>{t(mode.labelTh,mode.labelEn)}</button>)}
+        <button type="button" className="min-h-11 rounded bg-slate-800" onClick={cancel}>{t('ยกเลิก','Cancel')}</button>
+      </div>:def.salvageSpell&&state?<div className="grid gap-2 mt-3">
         <p className="text-sm">{t('รับผลทันที หรือสร้างหีบที่ทั้งสองฝ่ายแย่งกู้ได้','Take the normal effect now, or place a contested chest.')}</p>
         <button type="button" onClick={()=>play(picker.instanceId,{castMode:'salvage-now'})} className="min-h-11 rounded bg-amber-300 text-black font-bold">{t('รับทันที','Take now')}</button>
         {chestOptions(state,'player',def.id).map(c=><button type="button" key={c.amount+':'+c.slot}

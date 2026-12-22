@@ -610,6 +610,7 @@ export const GameBoard: React.FC = () => {
                 <span className="shrink-0 tabular-nums">{state.pveObjective.progress}/{state.pveObjective.goal}</span>
               </div>
             )}
+            {(['player','ai'] as const).map(side=>{const w7=state.players[side].w7;return w7?<div key={side} role="status" aria-label={side==='player'?'Faith and Ring':'Opponent Faith and Ring'} className="rounded-lg bg-slate-950/95 border border-amber-400/70 px-2 py-0.5 text-[11px] font-bold text-amber-100"><span>{side==='ai'?'⚔ ':''}Faith {w7.faith}/10</span><span className="ml-2 text-sky-200">Ring {w7.ring}/7</span></div>:null;})}
             {/* Day / Night Sun/Moon Badge */}
             <div
               title={
