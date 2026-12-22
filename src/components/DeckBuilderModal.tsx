@@ -1,7 +1,7 @@
 import { MAX_COPIES_BY_RARITY, maxCopiesPerCard } from '@/engine/deckRules';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Search,
@@ -55,6 +55,21 @@ type TypeFilter = 'ALL' | CardType;
 type CostFilter = 'ALL' | '0' | '1' | '2' | '3' | '4' | '5+';
 type RarityFilter = 'ALL' | CardRarity;
 type SetFilter = 'ALL' | CardSet;
+
+// The lobby unmounts while practicing a card. Only restore the view when
+// the lobby returns with the same practice card, not on a normal new visit.
+type CollectionPracticeView = {
+  cardId: string;
+  searchQuery: string;
+  colorFilter: ColorFilter;
+  typeFilter: TypeFilter;
+  costFilter: CostFilter;
+  rarityFilter: RarityFilter;
+  setFilter: SetFilter;
+  page: number;
+  scrollTop: number;
+};
+let lastPracticeView: CollectionPracticeView | undefined;
 
 const COLOR_FILTERS: { id: ColorFilter; label: string; dot: string }[] = [
   { id: 'ALL', label: 'ทั้งหมด', dot: 'bg-stone-300' },
@@ -136,13 +151,17 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     presetDecks[0] ? `${presetDecks[0].name} (Custom)` : 'เด็คผสมพลังใหม่',
   );
   const [draftCardIds, setDraftCardIds] = useState(() => [...(presetDecks[0]?.cardIds ?? [])]);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [colorFilter, setColorFilter] = useState<ColorFilter>('ALL');
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
-  const [costFilter, setCostFilter] = useState<CostFilter>('ALL');
-  const [rarityFilter, setRarityFilter] = useState<RarityFilter>('ALL');
-  const [setFilter, setSetFilter] = useState<SetFilter>('ALL');
-  const [galleryPage, setGalleryPage] = useState(0);
+  const [practiceView] = useState(() =>
+    collection && initialDetailId && lastPracticeView?.cardId === initialDetailId
+      ? lastPracticeView : undefined,
+  );
+  const [searchQuery, setSearchQuery] = useState(practiceView?.searchQuery ?? '');
+  const [colorFilter, setColorFilter] = useState<ColorFilter>(practiceView?.colorFilter ?? 'ALL');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>(practiceView?.typeFilter ?? 'ALL');
+  const [costFilter, setCostFilter] = useState<CostFilter>(practiceView?.costFilter ?? 'ALL');
+  const [rarityFilter, setRarityFilter] = useState<RarityFilter>(practiceView?.rarityFilter ?? 'ALL');
+  const [setFilter, setSetFilter] = useState<SetFilter>(practiceView?.setFilter ?? 'ALL');
+  const [galleryPage, setGalleryPage] = useState(practiceView?.page ?? 0);
   const searchInput = useRef<HTMLInputElement>(null);
   const galleryScroll = useRef<HTMLDivElement>(null);
   const modalRoot = useRef<HTMLDivElement>(null);
@@ -157,7 +176,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     const trigger = detailTrigger.current;
     setDetailCard(null);
     // Focus after the modal is removed; the browser enforces top-layer focus while open.
-    requestAnimationFrame(() => (trigger ?? searchInput.current)?.focus());
+    requestAnimationFrame(() => (trigger ?? searchInput.current)?.focus({ preventScroll: collection }));
   };
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [deckCodeOpen, setDeckCodeOpen] = useState(false);
@@ -182,7 +201,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
       setDeckCodeError(null);
       setManualCopy(false);
     }
-    if (open && collection) searchInput.current?.focus();
+    if (open && collection && !initialDetailId) searchInput.current?.focus();
   }, [open, collection]);
 
   useEffect(() => {
@@ -256,9 +275,15 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   const visibleGallery = collection
     ? filteredGallery.slice(activePage * COLLECTION_PAGE_SIZE, (activePage + 1) * COLLECTION_PAGE_SIZE)
     : filteredGallery;
-  useEffect(() => {
-    if (collection && galleryScroll.current) galleryScroll.current.scrollTop = 0;
-  }, [collection, activePage, filteredGallery]);
+  const previousGallery = useRef<{ page: number; cards: CardDefinition[] }>();
+  useLayoutEffect(() => {
+    if (!open || !collection || !galleryScroll.current) return;
+    const previous = previousGallery.current;
+    // Avoid resetting the restored scroll on StrictMode's repeated mount effect.
+    if (previous?.page === activePage && previous.cards === filteredGallery) return;
+    galleryScroll.current.scrollTop = previous ? 0 : (practiceView?.scrollTop ?? 0);
+    previousGallery.current = { page: activePage, cards: filteredGallery };
+  }, [open, collection, activePage, filteredGallery, practiceView]);
 
   const { deckEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -1055,7 +1080,14 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
       </div>
       {detailCard && (
         <DeckCardDetail card={detailCard} onClose={closeCardDetail}
-          onPractice={collection && practiceAvailable ? () => startCardPractice(detailCard.id) : undefined}
+          onPractice={collection && practiceAvailable ? () => {
+            lastPracticeView = {
+              cardId: detailCard.id, searchQuery, colorFilter, typeFilter, costFilter,
+              rarityFilter, setFilter, page: activePage,
+              scrollTop: galleryScroll.current?.scrollTop ?? 0,
+            };
+            startCardPractice(detailCard.id);
+          } : undefined}
           deckAction={collection ? undefined : {
           onAdd: () => addCard(detailCard),
           copies: cardCounts.get(detailCard.id) ?? 0,

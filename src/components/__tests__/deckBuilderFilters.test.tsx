@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CardDefinition } from '@/engine/types';
 import { LocaleProvider, localeKey } from '@/i18n/Locale';
 import { DeckBuilderModal } from '../DeckBuilderModal';
 import { DeckCardDetail } from '../DeckCardDetail';
+import { useGameStore } from '@/store/useGameStore';
 
 function makeCard(overrides: Partial<CardDefinition> & { id: string; name: string; nameEn: string }): CardDefinition {
   return {
@@ -32,15 +33,21 @@ const TEST_CARDS: CardDefinition[] = [
   makeCard({ id: 'test-legendary-standard', name: 'ราชันย์ตำนาน', nameEn: 'Legendary King', rarity: 'LEGENDARY', cardSet: 'STANDARD' }),
 ];
 
+let galleryForTest = TEST_CARDS;
+
 vi.mock('@/engine/index', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/engine/index')>();
   return {
     ...actual,
-    getAllCards: () => TEST_CARDS,
+    getAllCards: () => galleryForTest,
   };
 });
 
-afterEach(() => localStorage.removeItem(localeKey));
+afterEach(() => {
+  localStorage.removeItem(localeKey);
+  galleryForTest = TEST_CARDS;
+  vi.restoreAllMocks();
+});
 
 describe('DeckBuilderModal rarity and card set filters', () => {
   it.each(['collection', 'deck'] as const)(
@@ -104,6 +111,61 @@ describe('DeckBuilderModal rarity and card set filters', () => {
       expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
     },
   );
+
+  it('restores every filter, search, page and scroll after card practice remounts the collection', () => {
+    localStorage.setItem(localeKey, 'en');
+    galleryForTest = [
+      ...TEST_CARDS,
+      ...Array.from({ length: 52 }, (_, i) => makeCard({
+        id: `practice-${i}`,
+        name: `Trial ${String(i).padStart(2, '0')}`,
+        nameEn: `Trial ${String(i).padStart(2, '0')}`,
+        rarity: 'RARE', cardSet: 'STANDARD',
+      })),
+    ];
+    const original = useGameStore.getState().startCardPractice;
+    const startPractice = vi.fn();
+    act(() => useGameStore.setState({ startCardPractice: startPractice }));
+    const view = (initialDetailId?: string) => (
+      <LocaleProvider>
+        <DeckBuilderModal open mode="collection" initialDetailId={initialDetailId} onClose={() => {}} />
+      </LocaleProvider>
+    );
+    try {
+      const first = render(view());
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search cards' }), { target: { value: 'Trial' } });
+      for (const name of ['Creature', 'Y', '2', 'Rare', 'Standard']) {
+        fireEvent.click(screen.getByRole('button', { name, exact: true }));
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Next', exact: true }));
+      expect(screen.getByText('2 / 2')).toBeTruthy();
+      const card = screen.getByRole('button', { name: 'View details for Trial 49' });
+      const scroll = card.closest<HTMLDivElement>('.tavern-scroll')!;
+      scroll.scrollTop = 160;
+      fireEvent.click(card);
+      fireEvent.click(screen.getByRole('button', { name: 'Try card' }));
+      expect(startPractice).toHaveBeenCalledWith('practice-49');
+      first.unmount();
+
+      const returned = render(view('practice-49'));
+      fireEvent.click(screen.getByRole('button', { name: 'Close card details' }));
+      expect((screen.getByRole('textbox', { name: 'Search cards' }) as HTMLInputElement).value).toBe('Trial');
+      for (const name of ['Creature', 'Y', '2', 'Rare', 'Standard']) {
+        expect(screen.getByRole('button', { name, exact: true }).getAttribute('aria-pressed')).toBe('true');
+      }
+      expect(screen.getByText('2 / 2')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'View details for Trial 49' }).closest<HTMLDivElement>('.tavern-scroll')!.scrollTop).toBe(160);
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+      expect(screen.getByText('1 / 2')).toBeTruthy();
+      returned.unmount();
+
+      render(view());
+      expect((screen.getByRole('textbox', { name: 'Search cards' }) as HTMLInputElement).value).toBe('');
+      expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+    } finally {
+      act(() => useGameStore.setState({ startCardPractice: original }));
+    }
+  });
 
   it('shows Thai labels for set filter and clear button in default Thai locale', () => {
     localStorage.setItem(localeKey, 'th');
