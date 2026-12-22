@@ -1,0 +1,139 @@
+import type { CardDefinition, CardInstance, CombatWear, FieldInstance, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
+import { creatureSleepStacks } from '@/engine/greenHydraQueen';
+import { isW7Card, W7_FAITH_MAX, W7_RING_CYCLE, type W7State } from '@/engine/w7Mechanics';
+import { useLocale } from '@/i18n/Locale';
+
+type Tone = 'rose' | 'amber' | 'sky' | 'emerald' | 'violet' | 'slate';
+type StatusItem = { id: string; label: string; tone: Tone; help?: [string, string] };
+type CardStatusProps = {
+  card: CardDefinition; minion?: MinionInstance; hand?: CardInstance; field?: FieldInstance;
+  statuses?: StatusEffects; armor?: number; combatWear?: CombatWear;
+  w7?: W7State; timeOfDay?: TimeOfDay;
+};
+
+const palettes: Record<Tone, string> = {
+  rose: 'bg-rose-950/95 border-rose-400/75 text-rose-100',
+  amber: 'bg-amber-950/95 border-amber-400/75 text-amber-100',
+  sky: 'bg-sky-950/95 border-sky-400/75 text-sky-100',
+  emerald: 'bg-emerald-950/95 border-lime-500/75 text-lime-100',
+  violet: 'bg-violet-950/95 border-violet-400/75 text-violet-100',
+  slate: 'bg-slate-950/95 border-slate-400/75 text-slate-100',
+};
+
+const item = (id: string, label: string, tone: Tone, help?: [string, string]): StatusItem =>
+  ({ id, label, tone, help });
+
+/** New, per-creature counters; never use player-level Faith/Ring as creature stacks. */
+export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance): StatusItem[] {
+  const result: StatusItem[] = [];
+  if ((m.w7Sin ?? 0) > 0) result.push(item('sin', `Sin ${m.w7Sin}/3`, 'rose'));
+  if (m.w7Oath) {
+    const oath = m.w7Oath;
+    const condition = {
+      SELF_ATTACK: ['ครีเชอร์นี้ไม่โจมตี', 'This creature does not attack'],
+      OWNER_ATTACK: ['ฝ่ายเราไม่ประกาศโจมตี', 'Owner declares no attackers'],
+      SELF_DAMAGE: ['ครีเชอร์นี้ไม่รับความเสียหาย', 'This creature takes no damage'],
+    }[oath.kind];
+    result.push(item('oath', 'Oath', 'amber', [
+      `${condition[0]} · จบเทิร์น #${oath.dueTurn}`, `${condition[1]} · due end of turn #${oath.dueTurn}`,
+    ]));
+  }
+  if ((m.w7DamageWard ?? 0) > 0) result.push(item('damage-ward', `Damage Ward ${m.w7DamageWard}`, 'amber'));
+  if ((m.w7PreventDamage ?? 0) > 0) result.push(item('prevention', `Prevention ${m.w7PreventDamage}`, 'amber'));
+  if ((m.w7Burden?.remaining ?? 0) > 0) result.push(item('burden', `Burden ${m.w7Burden!.remaining}`, 'amber'));
+  if ((m.w7LastMomentHeal ?? 0) > 0) result.push(item('last-moment', `Last Moment ${m.w7LastMomentHeal}`, 'amber'));
+  if ((m.statuses.bloodMark ?? 0) > 0) result.push(item('blood-mark', `Blood Mark ${m.statuses.bloodMark}`, 'rose'));
+  if ((m.statuses.spore ?? 0) > 0) result.push(item('spore', `Spore ${m.statuses.spore}`, 'emerald'));
+  if (card.predator) result.push(item('predator', `Predator ${m.predatorUses ?? 0}/${card.predator.limit}`, 'emerald',
+    ['จำนวนครั้งที่ใช้งานแล้ว', 'Triggers used']));
+  if (m.predatorFrenzy) result.push(item('frenzy', `Frenzy ${m.predatorFrenzy === 'READY' ? 'Ready' : 'Spent'}`, 'emerald'));
+  if (m.diveState) result.push(item('dive', m.diveState.level === 'ABYSSAL' ? 'Abyssal' : 'Deep Dive', 'sky'));
+  if (m.soulHarvestSpent && !m.natureFinalLife) result.push(item('soul-harvest-life','Soul Harvest · Last Life','violet'));
+  return result;
+}
+
+export function getCardStatusItems({card, minion: m, hand, field, statuses, armor, combatWear, w7, timeOfDay}: CardStatusProps): StatusItem[] {
+  const result: StatusItem[] = [];
+  if (m) result.push(...getNewCreatureStatuses(card, m));
+  const s = statuses ?? m?.statuses;
+  if (s) {
+    if (s.poison > 0) result.push(item('poison', `Poison ${s.poison}T`, 'emerald'));
+    if (s.bleeding > 0) result.push(item('bleeding', `Bleeding ${s.bleeding}`, 'rose'));
+    if (s.laceration > 0) result.push(item('laceration', `Laceration ${s.laceration}`, 'rose'));
+    if (s.burn > 0) result.push(item('burn', `Burn ${s.burn}`, 'amber', [
+      `เหลือ ${s.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? s.burn * 3} ครั้ง`,
+      `${s.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? s.burn * 3} ticks left`,
+    ]));
+    if ((s.burnImmunityOwnerTurns ?? 0) > 0) result.push(item('burn-immunity', `Burn Immunity ${s.burnImmunityOwnerTurns}T`, 'amber'));
+    if (s.wet > 0) result.push(item('wet', `Wet ${s.wet}`, 'sky'));
+    if (s.innateFreeze || s.freeze > 0) result.push(item('freeze', `Freeze ${s.innateFreeze ? '∞' : s.freeze}`, 'sky'));
+    if (s.prisonFreezeThroughTurn !== undefined) result.push(item('ice-prison', 'Ice Prison', 'sky'));
+    const sleep = m ? Math.max(creatureSleepStacks(m), s.sleep, card.sleepsDuringDay && timeOfDay === 'DAY' ? 1 : 0) : s.sleep;
+    if (sleep > 0) result.push(item('sleep', `Sleep ${sleep}`, 'violet'));
+    if (s.vulnerable > 0 || s.innateVulnerable) result.push(item('vulnerable', `Vulnerable ${s.innateVulnerable ? '∞' : s.vulnerable}`, 'rose'));
+    if (s.weakened > 0) result.push(item('weakened', `Weakened ${s.weakened}`, 'violet'));
+    if (!m && (s.bloodMark ?? 0) > 0) result.push(item('blood-mark', `Blood Mark ${s.bloodMark}`, 'rose'));
+    if (!m && (s.spore ?? 0) > 0) result.push(item('spore', `Spore ${s.spore}`, 'emerald'));
+  }
+  if ((armor ?? m?.armor ?? 0) > 0) result.push(item('armor', `Armor ${armor ?? m?.armor}`, 'sky'));
+  if (m) {
+    if (m.tapped) result.push(item('tapped','Tapped','slate'));
+    if (m.summoningSickness) result.push(item('summoning-sickness','Summoning Sickness','violet'));
+    if ((m.skipUntapOwnerTurns ?? 0) > 0) result.push(item('skip-untap', `Skip Untap ${m.skipUntapOwnerTurns}T`, 'violet'));
+    if (m.graveClaimedBy !== undefined) result.push(item('grave-mark','Grave Mark','violet'));
+    if (m.natureFinalLife) result.push(item('last-life','Last Life','emerald'));
+    if (m.schoolBladeWater) result.push(item('water-school','Water School · Wet +2','sky'));
+    if (m.schoolBladeIce) result.push(item('ice-school','Ice School · Freeze','sky'));
+    if (m.edenStatsLocked) result.push(item('stats-lock','Stats Locked','amber'));
+    if (m.whiteDomeCharges !== undefined) result.push(item('dome', `Glass Dome ${m.whiteDomeCharges}`, 'sky'));
+    if (m.souls !== undefined) result.push(item('souls', `Souls ${m.souls}/6 · Revivals ${m.royalReturns ?? 0}/3`,'violet'));
+    if (m.w7ChimePermanent3) result.push(item('chime3','Chime 3 · Permanent','amber'));
+    if (m.w7ChimePermanent7) result.push(item('chime7','Chime 7 · Permanent','amber'));
+    if (m.tempAttackBonus || m.tempHealthBonus) {
+      const signed=(n:number)=>n>=0?`+${n}`:`${n}`;
+      result.push(item('temp-buff',`Temporary ATK ${signed(m.tempAttackBonus ?? 0)} / HP ${signed(m.tempHealthBonus ?? 0)}`,'emerald'));
+    }
+  }
+  if (combatWear && (combatWear.attackDelta || combatWear.healthDelta)) result.push(item('wear', `Combat Wear ${combatWear.attackDelta}/${combatWear.healthDelta}`, 'amber'));
+  if (hand && card.infectionThreshold) result.push(item('infection', `Infection ${hand.infection ?? 0}/${card.infectionThreshold}`, 'emerald'));
+  if (hand && card.soulHarvestThreshold && hand.soulHarvestSouls !== undefined) result.push(item('soul-harvest', `Soul Harvest ${hand.soulHarvestSouls}/${card.soulHarvestThreshold}`, 'violet'));
+  if (field) {
+    if (field.tapped) result.push(item('field-tapped','Tapped','slate'));
+    if (field.heroicPoints !== undefined) result.push(item('heroic-points', `Heroic Points ${field.heroicPoints}`, 'amber'));
+    if (field.canopyInfection !== undefined) result.push(item('canopy-infection', `Infection ${field.canopyInfection}`, 'emerald'));
+  }
+  if (w7 && isW7Card(card.id)) {
+    result.push(item('faith', `Faith ${w7.faith}/${W7_FAITH_MAX}`, 'amber', ['แต้มของผู้เล่น', 'Player counter']));
+    result.push(item('ring', `Ring ${w7.ring}/${W7_RING_CYCLE}`, 'sky', ['แต้มของผู้เล่น', 'Player counter']));
+  }
+  return result;
+}
+
+export function CompactNewStatusBadges({card, minion}: {card: CardDefinition; minion: MinionInstance}) {
+  const {t} = useLocale();
+  return <>{getNewCreatureStatuses(card, minion).map(status=>(
+    <span key={status.id} data-card-status={status.id} title={status.help ? t(...status.help) : status.label}
+      className={`px-1 py-0 rounded-full border text-[9px] font-bold shadow whitespace-nowrap ${palettes[status.tone]}`}>
+      {status.label}
+    </span>
+  ))}</>;
+}
+
+export function CardStatusReadout(props: CardStatusProps) {
+  const {t} = useLocale();
+  const items = getCardStatusItems(props);
+  if (!items.length && !props.minion && !props.field) return null;
+  return (
+    <section className="card-status-readout rounded-lg bg-black/30 border border-amber-500/25 p-2" aria-label={t('สถานะปัจจุบัน','Current statuses')}>
+      <h4 className="text-[11px] font-bold text-amber-200 mb-1.5">{t('สถานะปัจจุบัน','Current statuses')}</h4>
+      {items.length ? <div className="flex flex-wrap gap-1" role="list">
+        {items.map(status=><span key={status.id} role="listitem" data-card-status={status.id}
+          className={`rounded-md px-1.5 py-0.5 border font-semibold text-[11px] leading-tight ${palettes[status.tone]}`}
+          title={status.help ? t(...status.help) : status.label}>
+          {status.label}
+          {status.help && (status.id === 'oath' || status.id === 'burn') && <small className="block text-[10px] opacity-90">{t(...status.help)}</small>}
+        </span>)}
+      </div> : <span className="text-[11px] text-slate-300">{t('ไม่มีสถานะ','No active statuses')}</span>}
+    </section>
+  );
+}

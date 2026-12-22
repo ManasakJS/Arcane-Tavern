@@ -1,5 +1,7 @@
 import {TimeDragonWakeReadout,TimeTravelerReadout,TimeFlowerResult,TimeTaxReadout} from './TimeWaveReadouts';
-import type {CardInstance,MinionInstance} from '@/engine/types';
+import type {CardInstance,MinionInstance,FieldInstance,TimeOfDay} from '@/engine/types';
+import type {W7State} from '@/engine/w7Mechanics';
+import {CardStatusReadout} from './CardStatusReadout';
 import {EdenStatsLock} from './EdenStatsLock';
 import {GardenHealingCharge} from './GardenHealingCharge';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
@@ -11,15 +13,15 @@ import { GlassDomeCharge } from './GlassDomeCharge';
 
 type Props = Pick<ComponentProps<typeof CardView>,
   'attackOverride' | 'healthOverride' | 'maxHealthOverride' | 'armorOverride' |
-  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number; edenGardenCharges?: number; edenStatsLocked?: boolean; timeTaxSeconds?:number; timeFlowerCard?:CardInstance; timeReturnAmount?:number;timeDragon?:MinionInstance };
+  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number; edenGardenCharges?: number; edenStatsLocked?: boolean; timeTaxSeconds?:number; timeFlowerCard?:CardInstance; timeReturnAmount?:number;timeDragon?:MinionInstance; minion?:MinionInstance; hand?:CardInstance; field?:FieldInstance; w7?:W7State; timeOfDay?:TimeOfDay };
 
-export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, edenGardenCharges, edenStatsLocked, timeTaxSeconds,timeFlowerCard,timeReturnAmount,timeDragon,...stats }: Props) {
+export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, edenGardenCharges, edenStatsLocked, timeTaxSeconds,timeFlowerCard,timeReturnAmount,timeDragon,minion,hand,field,w7,timeOfDay,...stats }: Props) {
   const { locale, t } = useLocale();
   const { description } = cardText(locale, card);
   return (
     <>
       <CardView card={card} size="lg" paintedFrame readOnlyPreview
-        className="arcane-card-hover-preview__face" {...stats} />
+        className="arcane-card-hover-preview__face" {...stats} statusesOverride={undefined} />
       <section className="arcane-card-effect-note" aria-label={t('เอฟเฟกต์การ์ด', 'Card effects')}>
         <h3>{t('เอฟเฟกต์การ์ด', 'Card effects')}</h3>
         {card.id===EDEN_GARDEN_ID && edenGardenCharges!==undefined && <GardenHealingCharge charges={edenGardenCharges}/>}
@@ -41,6 +43,7 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ede
         {card.fieldAura && (
           <p><strong>{t('ออร่าสนาม', 'Field aura')}: </strong>{t(card.fieldAura.description)}</p>
         )}
+        <CardStatusReadout card={card} minion={minion} hand={hand} field={field} w7={w7} timeOfDay={timeOfDay} statuses={stats.statusesOverride} armor={stats.armorOverride} combatWear={combatWear} />
       </section>
     </>
   );
