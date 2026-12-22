@@ -250,6 +250,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
     canActivateAbility(gameState, playerId, 'FIELD', field.instanceId, ability!.id).valid;
 
   const isUsed = field.tapped || field.activatedUsedThisTurn;
+  const solarBurn=field.cardId==='gbr-v2-red-136'?field.gbrRedStoredBurn??0:undefined;
   const heroism=field.cardId==='ccr-yellow-129' ? field.heroicPoints??0 : undefined;
   const timeTax=field.cardId===TIME_BANK?field.timeBankSeconds??0:undefined;
   const gardenCharge=field.cardId===EDEN_GARDEN_ID?field.edenGardenStoredHealing??0:undefined;
@@ -349,6 +350,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
 
             {timeTax!==undefined&&<span className="absolute bottom-0.5 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-0.5 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
+            {solarBurn!==undefined && <span data-solar-burn={solarBurn} title={t("Burn ที่เก็บไว้","Stored Burn")} className="absolute bottom-0.5 left-0.5 rounded bg-red-950 px-1 text-[9px] font-bold text-orange-100">Burn {solarBurn}/10</span>}
             {heroism!==undefined && <span data-heroism-points={heroism} title={t("แต้มวีรชน", "Heroism points")} className="absolute bottom-0.5 left-0.5 rounded bg-amber-950 px-1 text-[9px] font-bold text-amber-200">{heroism}</span>}
             {isUsed && (
               <span
@@ -518,6 +520,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
 
             {timeTax!==undefined&&<span className="absolute bottom-4 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-4 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
+            {solarBurn!==undefined && <span data-solar-burn={solarBurn} title={t("Burn ที่เก็บไว้","Stored Burn")} className="absolute bottom-4 left-0.5 rounded bg-red-950 px-1 text-[9px] font-bold text-orange-100">Burn {solarBurn}/10</span>}
             {heroism!==undefined && <span data-heroism-points={heroism} title={t("แต้มวีรชน", "Heroism points")} className="absolute bottom-4 left-0.5 rounded bg-amber-950 px-1 text-[9px] font-bold text-amber-200">{heroism}</span>}
             {/* Tapped / Used-this-turn indicator */}
             {isUsed && (

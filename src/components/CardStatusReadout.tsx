@@ -49,6 +49,12 @@ export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance):
     ['จำนวนครั้งที่ใช้งานแล้ว', 'Triggers used']));
   if (m.predatorFrenzy) result.push(item('frenzy', `Frenzy ${m.predatorFrenzy === 'READY' ? 'Ready' : 'Spent'}`, 'emerald'));
   if (m.diveState) result.push(item('dive', m.diveState.level === 'ABYSSAL' ? 'Abyssal' : 'Deep Dive', 'sky'));
+  if(card.id.startsWith('gbr-v2-red-')){
+    if(['014','055','058','093','094','126'].includes(card.id.slice(-3)))result.push(item('red-afterburn',m.gbrRedAfterburnDone?'Afterburn · Spent':'Afterburn · Ready','amber'));
+    if(['094','126'].includes(card.id.slice(-3)))result.push(item('red-inferno',m.gbrRedInfernoDone?'Inferno · Triggered':'Inferno · Ready','amber'));
+  }
+  const lockedBurn=m.statuses.burnStacks?.filter(k=>k.gbrSolarLock).length??0;
+  if(lockedBurn)result.push(item('solar-burn',`Solar Burn ${lockedBurn}`,'amber',['ลบล้างไม่ได้จนถึงกลางคืน','Cannot be removed until night']));
   if (m.soulHarvestSpent && !m.natureFinalLife) result.push(item('soul-harvest-life','Soul Harvest · Last Life','violet'));
   return result;
 }
@@ -98,7 +104,10 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
   if (combatWear && (combatWear.attackDelta || combatWear.healthDelta)) result.push(item('wear', `Combat Wear ${combatWear.attackDelta}/${combatWear.healthDelta}`, 'amber'));
   if (hand && card.infectionThreshold) result.push(item('infection', `Infection ${hand.infection ?? 0}/${card.infectionThreshold}`, 'emerald'));
   if (hand && card.soulHarvestThreshold && hand.soulHarvestSouls !== undefined) result.push(item('soul-harvest', `Soul Harvest ${hand.soulHarvestSouls}/${card.soulHarvestThreshold}`, 'violet'));
+  if(hand?.gbrRedCommandMark)result.push(item('red-command-mark','Marked for burning','rose'));
+  if(hand?.gbrRedExpiryTurn!==undefined)result.push(item('red-expiry',`Expiry turn #${hand.gbrRedExpiryTurn}`,'rose'));
   if (field) {
+    if(field.cardId==='gbr-v2-red-136')result.push(item('solar-stored-burn',`Stored Burn ${field.gbrRedStoredBurn??0}/10`,'amber'));
     if (field.cardId==='black-v2-125') result.push(item('necropolis-cost', `Corpses ${blackNecropolisCost(field.activatedUseCount)}`, 'violet', ['ค่าทรัพยากรของการใช้ความสามารถครั้งถัดไป','Next activation resource cost']));
     if (field.tapped) result.push(item('field-tapped','Tapped','slate'));
     if (field.heroicPoints !== undefined) result.push(item('heroic-points', `Heroic Points ${field.heroicPoints}`, 'amber'));
