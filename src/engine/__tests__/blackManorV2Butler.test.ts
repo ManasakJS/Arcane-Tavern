@@ -31,6 +31,17 @@ describe('Manor V2 butler and offers',()=>{
   expect(canPlayCard(s,'player','second').valid).toBe(false);
   expect(()=>placeMinionInSlot(s,'player',d,'direct',1)).toThrow();
  });
+ it('restless dead treats a selected duplicate unique trainer as overflow without aborting the spell',()=>{
+  const s=f(),p=s.players.player,d=getCardDef('manor-v2-015');
+  placeMinionInSlot(s,'player',d,'existing',0);
+  p.graveyard=[{cardId:d.id,instanceId:'duplicate'},{cardId:'ccr-black-018',instanceId:'skeleton'}];
+  resolveEffects(s,'player',getCardDef('black-v2-157'),'resurrect',undefined,[]);
+  expect(p.board.filter(m=>m?.cardId===d.id)).toHaveLength(1);
+  expect(p.graveyard.some(c=>c.instanceId==='duplicate')).toBe(true);
+  const restored=p.board.find(m=>m?.instanceId==='skeleton')!;
+  expect(restored.attack).toBe(getCardDef(restored.cardId).attack!+12);
+  expect(restored.maxHealth).toBe(getCardDef(restored.cardId).health!+12);
+ });
  it('butler in center buffs only four new henchmen/hounds',()=>{
   const s=f(),p=s.players.player;
   placeMinionInSlot(s,'player',getCardDef('manor-v2-011'),'butler',3);placeMinionInSlot(s,'player',getCardDef('dec12-black-002'),'unrelated',0);

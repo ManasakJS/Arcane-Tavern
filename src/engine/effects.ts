@@ -2094,7 +2094,7 @@ export function resolveEffects(
           const restored:MinionInstance[]=[],removed:string[]=[],overflow:typeof candidates=[];
           for(const c of selected){
             const slot=chooseFreeBoardSlot(player);
-            if(slot===undefined){overflow.push(c);continue;}
+            if(slot===undefined||(c.cardId==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===c.cardId))){overflow.push(c);continue;}
             const d=getCardDef(c.cardId);
             player.graveyard=player.graveyard.filter(card=>card.instanceId!==c.instanceId);
             removed.push(c.cardId);
