@@ -1,3 +1,4 @@
+import {createW7State,isW7Card} from './w7Mechanics';
 import {FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD} from './frostWave';
 import { findCardDef, getAllDecks, getCardDef } from './cardRegistry';
 import { placeMinionInSlot } from './effects';
@@ -28,6 +29,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   state.clock.activeClockPlayer = 'player';
   state.timeOfDay = card.onlyPlayableAt ?? card.activatedAbility?.onlyAt ?? state.timeOfDay;
   const player = state.players.player;
+  if (isW7Card(cardId)) player.w7 = {...createW7State(),faith:6};
   if(card.id==='dec12-gray-033'){
     player.hero.hp=14;state.players.ai.hero.hp=27;state.permanentExileCount=4;
     for(const side of ['player','ai'] as const)state.players[side].exiledCards=['dawn_squire','glo-grn-016'].map(cardId=>({cardId,instanceId:`c${state.nextInstanceNum++}`}));

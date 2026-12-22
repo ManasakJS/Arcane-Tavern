@@ -193,6 +193,7 @@ export interface AbilityPaymentOption {
   effects: CardEffect[];
 }
 export interface ActivatedAbility {
+  excludesSource?: true;
   onlyAt?: TimeOfDay;
   ownerTurnCooldown?: number;
   excludedTargetCardId?: string;
@@ -235,6 +236,18 @@ export interface FieldAura {
 }
 
 export type CardEffect =
+  | { type: 'W7_CLERIC_HEAL' }
+  | { type: 'W7_PREVENT_DAMAGE'; amount: number }
+  | {type:'W7_TEARS'}
+  | {type:'W7_LAST_MOMENT'; heal:number}
+  | {type:'W7_SECOND_DAWN'}
+  | {type:'W7_DAWN_BUFF'}
+  | {type:'W7_RETURN_ONCE'; maxCost:number}
+  | {type:'W7_OATH'; reward:16|19}
+  | {type:'W7_SHIELD_OF_PROMISE'}
+  | {type:'W7_RING';amount:number}
+  | {type:'W7_SIN';amount:number;allEnemies?:boolean;attackingBonus?:boolean}
+  | {type:'W7_JUDGMENT';outcome:'MAGISTRATE'|'FAITH'|'CONFESSION'|'MERCY'|'DAMAGE'|'RECKONING'|'AZRAEL'}
   | { type:'ROYAL_RAISE'; command:boolean }
   | { type: "FROST_WAVE"; action: import("./frostWave").FrostAction; mode?: import("./frostWave").FrostMode; count?: number; repeat?: boolean; damage?: number; wet?: number; discount?: boolean }
   | { type: 'PURPLE_SIDE'; action: 'FIRE_SKELETONS' | 'DARKNESS' | 'PAIN_SPELL' | 'RISK_HEALING' | 'BLOODY_GRIN' }
@@ -604,7 +617,7 @@ export interface CreatureDeathReaction {
 export type SelectedCreatureRef = Extract<TargetRef, { kind: 'MINION' }>;
 export type PerCreatureEffect =
   | Extract<CardEffect, { type: 'DAMAGE' | 'HEAL_TARGET' | 'APPLY_STATUS' |
-        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'COMBAT_HEALTH_BUFF' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' }>
+        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'COMBAT_HEALTH_BUFF' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' | 'W7_OATH' | 'W7_JUDGMENT' }>
   | (Extract<CardEffect, { type: 'REDUCE_ATTACK' }> & { target?: never })
   | (Extract<CardEffect, { type: 'GAIN_ARMOR' }> & { target: 'TARGET' });
 
@@ -666,6 +679,10 @@ export interface BoardSlotPairRule {
 }
 
 export interface CardDefinition {
+  w7OathCast?: {kind:import('./w7Mechanics').W7OathKind;reward:11|12|15|20};
+  w7CastModes?: {id:string;labelTh:string;labelEn:string;effects:CardEffect[];minSinBefore:number}[];
+  w7MiracleCost?: number;
+  w7MiracleEffects?: CardEffect[];
   /** Number of subsequent friendly graveyard deaths required for Soul Harvest. */
   soulHarvestThreshold?: number;
   corpsecraftRecast?:number;
@@ -850,7 +867,8 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | import('./refreshChoices').RefreshOutcome;
+  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | import('./refreshChoices').RefreshOutcome;
+  w7Untap?: true;
   graveCost?: number;
   privateCards?: CardInstance[];
   midasMoveIds?: [string, string];
@@ -881,6 +899,22 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  w7ChimePermanent3?: boolean;
+  w7ChimePermanent7?: boolean;
+  w7LastChime3Cycle?: number;
+  w7Sin?: number;
+  w7ConfessorTurn?: number;
+  w7AngelDeathTurn?: number;
+  w7AngelJudgmentTurn?: number;
+  w7Oath?: import('./w7Mechanics').W7Oath;
+  w7DamageWard?: number;
+  w7Burden?: {protectorId:string;remaining:number};
+  w7OathReactionTurn?: number;
+  w7PreventDamage?: number;
+  w7LastMomentHeal?: number;
+  w7BlessingTurn?: number;
+  w7SeraphFaithTurn?: number;
+  w7SeraphSpendTurn?: number;
   graveClaimedBy?: PlayerId;
   natureFinalLife?: true;
   diveState?:import('./salvage').DiveState;
@@ -1049,6 +1083,8 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  /** Opt-in public counters for the experimental W7 Campaign set. */
+  w7?: import('./w7Mechanics').W7State;
   imperialDiscounts?: readonly number[];
   doubleNextHeroArmor?: true;
   kingReturns?:Record<string,number>;
@@ -1244,6 +1280,7 @@ export interface GameState {
   pveNpcStage?: number;
   pendingDrawHandChoice?: PendingDrawHandChoice;
   pendingBoardKeepChoice?: PendingBoardKeepChoice;
+  w7QueuedChoices?: PendingBoardKeepChoice[];
   whiteCovenants?: ReadonlyArray<{caster:PlayerId; cardId:string; throughTurn:number}>;
   searingCenterAuras?: {sourcePlayerId: PlayerId; throughTurn: number; seenInstanceIds: string[]}[];
 }

@@ -205,6 +205,25 @@ export const XCostPickerModal: React.FC<XCostPickerModalProps> = ({
       </div>
     </div>;
   }
+  if(cardDef.id==='w7-white-030'||cardDef.id==='w7-white-032'||(picker.mode==='PLAY_CARD'&&cardDef.effects.some(e=>e.type==='W7_RING'))){
+    const judgment=cardDef.id==='w7-white-030';
+    const options=judgment?[
+      [t('Judgment 1 · ฮีลฮีโร่ 2','Judgment 1 · Heal hero 2'),1],
+      [t('Judgment 2 · Tap และจั่ว 1','Judgment 2 · Tap and draw 1'),2],
+      [t('Judgment 3 · นำออกจากเกม','Judgment 3 · Exile'),3],
+    ]:[
+      [t('Salvation · ฮีล 4 และลบสถานะ','Salvation · Heal 4 and cleanse'),1],
+      [t('Revelation · ศัตรูทุกตัว Sin 2','Revelation · Mark all enemies with Sin 2'),2],
+      [t('Ascension · Faith 5 และบัฟฝ่ายเรา','Ascension · Faith 5 and team buff'),3],
+    ];
+    return <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 grid place-items-center p-4">
+      <div className="tavern-dialog w-full max-w-sm rounded-xl p-4 space-y-3">
+        <h2>{judgment?'Judgment':'Chime 7'}</h2>
+        {options.map(([label,value])=><button key={Number(value)} type="button" disabled={judgment&&!gameState.players.ai.board.some(m=>m&&!m.diveState&&(m.w7Sin??0)>=Number(value))} onClick={()=>onConfirm(Number(value))} className="w-full min-h-11 bg-amber-300 rounded text-black font-bold disabled:opacity-40">{label}</button>)}
+        <button type="button" onClick={onCancel}>{t('ยกเลิก','Cancel')}</button>
+      </div>
+    </div>;
+  }
   if (cardDef.id===LEVIATHAN_ID && picker.mode==='ACTIVATE_ABILITY') {
     return <div role="dialog" aria-modal="true" aria-label={t('เลือกคอมโบเลวีอาธาน','Choose Leviathan spells')} className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4">
       <div className="tavern-dialog w-full max-w-md rounded-2xl p-5 space-y-3">

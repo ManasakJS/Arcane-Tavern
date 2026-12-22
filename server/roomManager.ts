@@ -576,6 +576,8 @@ export class RoomManager {
     let validatedDeck: ValidatedDeck;
     try {
       validatedDeck = validateDeckSubmission(msg.deck);
+      if (this.rankedOnly && validatedDeck.cardIds.some(id => id.startsWith('w7-white-')))
+        throw new Error('Campaign W7 is available in playtest decks, not Ranked yet.');
     } catch (err) {
       this.sendError(
         client.clientId,

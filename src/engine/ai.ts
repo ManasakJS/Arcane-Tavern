@@ -25,7 +25,7 @@ import { grayPlayAdjustment } from './grayBotStrategy';
 import { pickGrayMode } from './grayModeChoice';
 import {chooseLeviathanMask} from './glojoConfirmed';
 import { isFrozen } from './types';
-import { getBoardKeepChoiceCandidates, getHydraGraveChoiceCandidates } from './reducer';
+import { getBoardKeepChoiceCandidates, getHydraGraveChoiceCandidates,getW7GraveChoiceCandidates } from './reducer';
 import { hasHydraName } from './effects';
 import { findCardDefView as findCardDef, getCardDefView as getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
@@ -2244,7 +2244,12 @@ function scoreActivatableAbility(
   const enemy = state.players.player;
   const aiBoard = getBoardMinions(ai);
   const enemyBoard = getBoardMinions(enemy);
-  const validTargets = getValidAbilityTargets(state, 'ai', info.ability);
+  const validTargets = getValidAbilityTargets(state, 'ai', info.ability, info.instanceId);
+  if(info.def.id==='w7-white-030'){
+    const targets=enemyBoard.filter(m=>validTargets.some(t=>t.kind==='MINION'&&t.instanceId===m.instanceId)).sort((a,b)=>(b.w7Sin??0)-(a.w7Sin??0)||b.attack+b.health-a.attack-a.health);
+    const m=targets[0];return m?{score:7+(m.w7Sin??0)*3,target:{kind:'MINION',instanceId:m.instanceId}}:{score:-30};
+  }
+  if(info.def.id==='w7-white-032')return {score:(ai.w7?.ringUsed??0)<3?8:-30};
 
   if (
     step === 'MAIN_1' &&
@@ -2588,6 +2593,8 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
         instanceId: chosen.instance.instanceId,
         ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
         ...(mode ? { castMode: mode.castMode } : {}),
+        ...(chosen.def.w7MiracleCost!==undefined&&(state.players.ai.w7?.faith??0)>=chosen.def.w7MiracleCost?{castMode:'w7-miracle'}:{}),
+        ...(chosen.def.w7CastModes&&target?.kind==='MINION'?{castMode:chosen.def.w7CastModes.filter(m=>m.minSinBefore<=(state.players.player.board.find(a=>a?.instanceId===target.instanceId)?.w7Sin??0)).reverse()[0]?.id}:{}),
         ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
         ...(chosen.def.emberOverheat&&worthwhileOverheat(state,chosen.def)?(state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
         ...(slotIndex !== undefined ? { slotIndex } : {}),
@@ -2627,6 +2634,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
       ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:chooseLeviathanMask(state.players.ai.hand,state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)??undefined)} : (abilityInfo.def.whiteAurelia||abilityInfo.def.id===EMBER_EMPEROR) ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
       ...(best.target ? { target: best.target } : {}),
+      ...(abilityInfo.def.id==='w7-white-030'&&best.target?.kind==='MINION'?{xValue:state.players.player.board.find(m=>m?.instanceId===(best.target as {instanceId:string}).instanceId)?.w7Sin??1}:{}),
     };
     if (best.score>=150)return [{action,score:best.score}];
     lines.push({action,score:best.score});
@@ -2765,6 +2773,8 @@ export function computeNextAiAction(
     if(p.outcome==='SCOUT_MODE'||p.outcome==='SCOUT_RESULT')
       return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:p.outcome==='SCOUT_MODE'?[scoutModes[1]]:[]};
     if(p.outcome==='NATURE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai','NATURE').slice(0,1).map(c=>c.instanceId)};
+    if(p.outcome==='W7_RETURN')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getW7GraveChoiceCandidates(state,'ai').sort((a,b)=>getCardDef(b.cardId).cost-getCardDef(a.cardId).cost).slice(0,1).map(c=>c.instanceId)};
+    if(p.outcome==='W7_BUFF')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>Number(b.tapped)-Number(a.tapped)||b.attack+b.health-a.attack-a.health).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='GRAVE_MARK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:getBoardKeepChoiceCandidates(state,'ai').sort((a,b)=>b.attack-a.attack).slice(0,1).map(m=>m.instanceId)};
     if(p.outcome==='CITADEL_LOCK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:citadelSealSlots(state,'ai').slice(0,2).map(s=>CITADEL_SLOT_PREFIX+s)};
     if(p.outcome==='CITADEL_TRIBUTE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:batchNineGraveCards(state,'ai',p.outcome).sort((a,b)=>printedCost(b)-printedCost(a)).slice(0,2).map(c=>c.instanceId)};

@@ -1,3 +1,5 @@
+import {getAdjacentMinions} from './positioning';
+import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {openBatchTwentyTwoChoice} from './batchTwentyTwo';
 import {advancePansaSeeds,offerPansaPayment,summonPansa} from './pansaGrove';
 import {HEROIC_MONUMENT,chooseAnimalGraveCount,isMonoYellow,weightedYellow} from './batchTwenty';
@@ -37,7 +39,7 @@ import {advanceGrayCoreAtStart,offerGrayPhaseSlotChoice,resolveGrayCore,spendGra
 import {ageEvangelineCosts,resolveEvangelineEffect,syncEvangelineForms,toVampireBase} from './purpleEvangeline';
 import {ERESA_DAY,ERESA_NIGHT,syncEresaForms,LEVIATHAN_PIECES,combineLeviathanHand} from './glojoConfirmed';
 import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, setWhiteZone, storeWhiteHealing, WHITE_DOME_CHARGE_CAP, WHITE_STATUS_CLEANSE, whiteRemielMultiplier } from './whiteTime';
-import { findCardDefView, findCardDef, getCardDef, getAllCards, getCollectibleCards } from './cardRegistry';
+import { findCardDefView, findCardDef, getCardDef, getAllCards, getRandomCollectibleCards } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
   canAffordManaCost, getMinimumX, getTurnManaGain,
@@ -115,6 +117,7 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.w7 ? { w7: { ...player.w7, faithTurn: { ...player.w7.faithTurn } } } : {}),
     ...(player.salvageSlots&&{salvageSlots:[...player.salvageSlots]}),
     ...(player.kingReturns&&{kingReturns:{...player.kingReturns}}),
     ...(player.returningKings&&{returningKings:[...player.returningKings]}),
@@ -147,6 +150,8 @@ function clonePlayerState(player: PlayerState): PlayerState {
       ...p,
       minion: {
         ...p.minion,
+        ...(p.minion.w7Oath&&{w7Oath:{...p.minion.w7Oath}}),
+        ...(p.minion.w7Burden&&{w7Burden:{...p.minion.w7Burden}}),
         keywords: [...p.minion.keywords],
         tempKeywords: [...p.minion.tempKeywords],
         statuses: cloneStatuses(p.minion.statuses),
@@ -164,6 +169,8 @@ function clonePlayerState(player: PlayerState): PlayerState {
       m
         ? {
             ...m,
+            ...(m.w7Oath&&{w7Oath:{...m.w7Oath}}),
+            ...(m.w7Burden&&{w7Burden:{...m.w7Burden}}),
             keywords: [...m.keywords],
             tempKeywords: [...m.tempKeywords],
             statuses: cloneStatuses(m.statuses),
@@ -210,6 +217,7 @@ export function cloneGameState(state: GameState): GameState {
     ...(state.searingCenterAuras && {searingCenterAuras: state.searingCenterAuras.map(aura => ({
       ...aura, seenInstanceIds: [...aura.seenInstanceIds],
     }))}),
+    ...(state.w7QueuedChoices&&{w7QueuedChoices:state.w7QueuedChoices.map(c=>({...c,eligibleInstanceIds:[...(c.eligibleInstanceIds??[])]}))}),
     ...(state.pendingBoardKeepChoice ? { pendingBoardKeepChoice: {
       ...state.pendingBoardKeepChoice,
       ...(state.pendingBoardKeepChoice.midasMoveIds ? {midasMoveIds: [...state.pendingBoardKeepChoice.midasMoveIds] as [string,string]} : {}),
@@ -715,6 +723,218 @@ function resolveScheduledDraws(draft: GameState, events: GameEvent[]): void {
  * Heals a Hero (strictly capped at maxHp) or Creature (strictly capped at maxHealth),
  * factoring in Laceration healing reduction and friendly HEALING_BONUS Field auras.
  */
+/** Public resource hooks only run for W7 decks; each Seraph triggers once in a global turn. */
+export function gainNaturalW7Faith(draft:GameState, ownerId:PlayerId, condition:import('./w7Mechanics').FaithSource, eligible:boolean, events:GameEvent[]) {
+  const p=draft.players[ownerId];
+  if (!p.w7) return;
+  const before=p.w7.faith;
+  p.w7=awardNaturalFaith(p.w7,condition,draft.turnNumber,eligible);
+  if(p.w7.faith>before) triggerW7Seraph(draft,ownerId,events);
+}
+export function triggerW7Seraph(draft:GameState,ownerId:PlayerId,events:GameEvent[]) {
+  const player=draft.players[ownerId];
+  for(const seraph of getBoardMinions(player)) {
+    if(seraph.cardId !== 'w7-white-008'||seraph.w7SeraphFaithTurn===draft.turnNumber||seraph.diveState) continue;
+    // Deterministic fallback while the optional trigger choice UI is being built.
+    const choices = getBoardMinions(player).filter(m=>!m.diveState&&m.health>0&&m.health<m.maxHealth)
+      .map(m=>({target:{kind:'MINION',instanceId:m.instanceId} as TargetRef,missing:m.maxHealth-m.health}));
+    if(player.hero.hp>0&&player.hero.hp<player.hero.maxHp)
+      choices.unshift({target:{kind:'HERO',playerId:ownerId},missing:player.hero.maxHp-player.hero.hp});
+    const best=choices.sort((a,b)=>b.missing-a.missing)[0];
+    if(!best)continue;
+    seraph.w7SeraphFaithTurn=draft.turnNumber;
+    healTarget(draft,ownerId,seraph.cardId,best.target,1,events);
+  }
+}
+export function grantW7Faith(draft:GameState,side:PlayerId,amount:number,events:GameEvent[]) {
+  const p=draft.players[side];
+  if(!p.w7)return;
+  const prev=p.w7.faith;
+  p.w7=addW7Faith(p.w7,amount);
+  if(p.w7.faith>prev)triggerW7Seraph(draft,side,events);
+}
+export function startW7Oath(draft:GameState,m:MinionInstance,kind:W7OathKind,reward:W7Oath['reward'],groupId?:string) {
+  if(m.w7Oath || m.diveState)return false;
+  m.w7Oath={kind,reward,dueTurn:draft.turnNumber+(draft.activePlayer===m.ownerId?2:1),...(groupId&&{groupId})};
+  return true;
+}
+function markW7Sin(m:MinionInstance,amount:number){
+  if(!m.diveState&&m.health>0)m.w7Sin=addW7Sin(m.w7Sin??0,amount);
+}
+function spendW7Sin(draft:GameState,side:PlayerId,m:MinionInstance,amount:number,events:GameEvent[]):boolean {
+ if(!amount||m.diveState||(m.w7Sin??0)<amount)return false;
+ m.w7Sin=judgmentW7(m.w7Sin??0,amount);
+ for(const a of getBoardMinions(draft.players[side]))if(a.cardId==="w7-white-028"&&!a.diveState&&a.health>0&&a.w7AngelJudgmentTurn!==draft.turnNumber){a.w7AngelJudgmentTurn=draft.turnNumber;grantW7Faith(draft,side,1,events);}
+ return true;
+}
+const W7_CHIME_IDS=new Set(['w7-white-033','w7-white-035','w7-white-038','w7-white-040']);
+function executeW7Chime(draft:GameState,m:MinionInstance,chime:3|5|7,cycle:number,events:GameEvent[],michaelChoice=1){
+ const side=m.ownerId,player=draft.players[side],hero:TargetRef={kind:'HERO',playerId:side};
+ if(m.diveState||m.health<=0||!W7_CHIME_IDS.has(m.cardId))return;
+ if(chime===3)m.w7LastChime3Cycle=cycle;
+ const allies=getBoardMinions(player).filter(a=>!a.diveState&&a.health>0);
+ if(m.cardId==='w7-white-033'){
+   if(chime===3&&!m.w7ChimePermanent3){m.w7ChimePermanent3=true;buffCreature(draft,m,1,0,false,undefined,events);}
+   if(chime===7&&!m.w7ChimePermanent7){m.w7ChimePermanent7=true;if(!m.keywords.includes('VIGILANCE'))m.keywords.push('VIGILANCE');}
+ }else if(m.cardId==='w7-white-035'){
+   if(chime===3)healTarget(draft,side,m.cardId,hero,2,events);
+   else if(chime===5)grantW7Faith(draft,side,1,events);
+   else drawCards(draft,side,1,events);
+ }else if(m.cardId==='w7-white-038'){
+   if(chime===3)for(const a of allies.filter(a=>Math.abs(a.slotIndex-m.slotIndex)===1))buffCreature(draft,a,0,2,true,undefined,events);
+   else if(chime===5)for(const a of allies)healTarget(draft,side,m.cardId,{kind:'MINION',instanceId:a.instanceId},1,events);
+   else if(chime===7){
+     queueW7Choice(draft,side,m.cardId,m.instanceId,allies.map(a=>a.instanceId),1,'W7_BUFF',{w7Untap:true,casterMustMaximize:true});
+   }
+ }else if(m.cardId==='w7-white-040'){
+   if(chime===3)grantW7Faith(draft,side,2,events);
+   else if(chime===5)resolveEffects(draft,side,getCardDef(m.cardId),m.instanceId,undefined,events,0,[{type:'REDUCE_ATTACK',amount:1,duration:'NEXT_OWNER_TURN',target:'ALL_ENEMY_MINIONS'}]);
+   else if(michaelChoice===2){for(const foe of getBoardMinions(draft.players[getOpponentId(side)]))markW7Sin(foe,2);}
+   else if(michaelChoice===3){grantW7Faith(draft,side,5,events);for(const ally of allies)if(ally.instanceId!==m.instanceId)buffCreature(draft,ally,2,2,true,['FLYING'],events);}
+   else {
+     healTarget(draft,side,m.cardId,hero,4,events);
+     const order:StatusKind[]=['poison','bleeding','laceration','burn','freeze','sleep','wet','vulnerable','weakened','bloodMark','spore'];
+     const heroStatus=order.find(k=>player.hero.statuses[k]>0);
+     if(heroStatus)resolveEffects(draft,side,getCardDef(m.cardId),m.instanceId,hero,events,0,[{type:'REMOVE_CREATURE_STATUS',status:heroStatus,amount:'ALL',allowHero:true}]);
+     for(const a of allies){
+       const ref:TargetRef={kind:'MINION',instanceId:a.instanceId};
+       healTarget(draft,side,m.cardId,ref,4,events);
+       const kind=order.find(k=>a.statuses[k]>0);
+       if(kind)resolveEffects(draft,side,getCardDef(m.cardId),m.instanceId,ref,events,0,[{type:'REMOVE_CREATURE_STATUS',status:kind,amount:'ALL'}]);
+     }
+   }
+ }
+}
+export function applyW7Ring(draft:GameState,side:PlayerId,amount:number,events:GameEvent[],michaelChoice=1){
+ const p=draft.players[side];
+ if(!p.w7)return [];
+ const window=draft.activePlayer===side?draft.turnNumber:Math.max(0,draft.turnNumber-1);
+ const result=ringW7(p.w7,amount,window);
+ p.w7=result.state;
+ for(const c of result.chimes)for(const m of getBoardMinions(p))executeW7Chime(draft,m,c.threshold,c.cycle,events,michaelChoice);
+ return result.chimes;
+}
+/** Choices are authoritative and queued so simultaneous Chimes/Oaths cannot overwrite one another. */
+export function w7GraveChoices(draft:GameState,side:PlayerId,maxCost:number){
+ const p=draft.players[side];
+ if(chooseFreeBoardSlot(p)===undefined)return [];
+ return p.graveyard.filter(c=>{const d=findCardDef(c.cardId);
+   return !c.soulHarvestSpent&&!c.createdToken&&d?.collectible&&!d.retired&&d.type==='CREATURE'&&d.colors.length===1&&d.colors[0]==='WHITE'&&d.cost<=maxCost;
+ });
+}
+export function w7ReturnCreature(draft:GameState,side:PlayerId,instanceId:string,maxCost:number,events:GameEvent[]){
+ const p=draft.players[side],c=w7GraveChoices(draft,side,maxCost).find(c=>c.instanceId===instanceId),slot=chooseFreeBoardSlot(p);
+ if(!c||slot===undefined)return;
+ p.graveyard=p.graveyard.filter(g=>g.instanceId!==instanceId);
+ events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:side,count:p.graveyard.length,removedCardIds:[c.cardId]});
+ const m=placeMinionInSlot(draft,side,getCardDef(c.cardId),instanceId,slot,{soulHarvestSpent:true},events);m.health=1;
+ const summoned=events.find(e=>e.type==='MINION_SUMMONED'&&e.instanceId===instanceId);
+ if(summoned?.type==='MINION_SUMMONED')summoned.health=1;
+ setCreatureTapped(draft,side,m,true,events);
+}
+export function promoteW7Choice(draft:GameState){
+ if(draft.phase!=='PLAYING'||draft.pendingBoardKeepChoice||draft.pendingDrawHandChoice)return;
+ while(draft.w7QueuedChoices?.length){
+   const [choice,...rest]=draft.w7QueuedChoices;draft.w7QueuedChoices=rest;
+   const ids=choice.outcome==='W7_RETURN'?w7GraveChoices(draft,choice.playerId,choice.graveCost??0).map(c=>c.instanceId):
+     getBoardMinions(draft.players[choice.playerId]).filter(m=>!m.diveState&&m.health>0).map(m=>m.instanceId);
+   choice.eligibleInstanceIds=choice.eligibleInstanceIds?.filter(id=>ids.includes(id))??[];
+   if(!choice.eligibleInstanceIds.length)continue;
+   draft.pendingBoardKeepChoice=choice;draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;syncActiveClockPlayer(draft);break;
+ }
+ if(!draft.w7QueuedChoices?.length)delete draft.w7QueuedChoices;
+}
+function queueW7Choice(draft:GameState,side:PlayerId,sourceCard:string,sourceId:string,ids:string[],limit:number,outcome:'W7_BUFF'|'W7_RETURN',options:{w7Untap?:true;graveCost?:number;casterMustMaximize?:true}={}){
+ if(!ids.length)return;
+ draft.w7QueuedChoices=[...(draft.w7QueuedChoices??[]),{casterId:side,playerId:side,casterCardId:sourceCard,sourceInstanceId:sourceId,eligibleInstanceIds:ids,limit,outcome,...options}];
+ promoteW7Choice(draft);
+}
+function w7OathReaction(draft:GameState,side:PlayerId,success:boolean,events:GameEvent[]) {
+  for(const m of getBoardMinions(draft.players[side])){
+    if(m.diveState)continue;
+    if(success&&m.cardId==='w7-white-013'&&m.w7OathReactionTurn!==draft.turnNumber){
+      m.w7OathReactionTurn=draft.turnNumber; healTarget(draft,side,m.cardId,{kind:'MINION',instanceId:m.instanceId},2,events);
+    }
+    if(m.cardId==='w7-white-018'){
+      if(success&&m.w7OathReactionTurn!==draft.turnNumber){
+        m.w7OathReactionTurn=draft.turnNumber;
+        const allies=getBoardMinions(draft.players[side]).filter(a=>a.instanceId!==m.instanceId&&!a.diveState&&a.health>0);
+        queueW7Choice(draft,side,m.cardId,m.instanceId,allies.map(a=>a.instanceId),1,'W7_BUFF',{casterMustMaximize:true});
+      }else if(!success)applyDamage(draft,side,m.instanceId,m.cardId,{kind:'MINION',instanceId:m.instanceId},2,events,{nonCard:true,w7Redirected:true});
+    }
+  }
+}
+export function breakW7Oath(draft:GameState,m:MinionInstance,events:GameEvent[]) {
+  const oath=m.w7Oath;if(!oath)return;
+  delete m.w7Oath;
+  const p=draft.players[m.ownerId];if(p.w7)p.w7=loseW7Faith(p.w7);
+  if(oath.reward===11||oath.reward===19||oath.reward===20){
+    if(oath.reward===20)m.keywords=m.keywords.filter(k=>k!=='VIGILANCE');
+    applyDamage(draft,m.ownerId,undefined,'w7-oath',{kind:'MINION',instanceId:m.instanceId},oath.reward===11?1:oath.reward===19?2:3,events,{nonCard:true,w7Redirected:true});
+  }else if(oath.reward===12||oath.reward===16){
+    setCreatureTapped(draft,m.ownerId,m,true,events);
+    if(oath.reward===16)m.skipUntapOwnerTurns=Math.max(m.skipUntapOwnerTurns??0,1);
+  }else if(oath.reward===15){
+    m.keywords=m.keywords.filter(k=>k!=='FIRST_STRIKE');
+    m.tempKeywords=m.tempKeywords.filter(k=>k!=='FIRST_STRIKE');
+    m.timedAttackReductions=[...(m.timedAttackReductions??[]),{amount:1,throughTurn:draft.turnNumber+(draft.activePlayer===m.ownerId?2:1)}];
+  }
+  w7OathReaction(draft,m.ownerId,false,events);
+}
+export function declareW7Attack(draft:GameState,side:PlayerId,attackers:string[],events:GameEvent[]) {
+  if(!attackers.length)return;
+  for(const m of getBoardMinions(draft.players[side]))
+    if(m.w7Oath?.kind==='OWNER_ATTACK'||(m.w7Oath?.kind==='SELF_ATTACK'&&attackers.includes(m.instanceId)))breakW7Oath(draft,m,events);
+}
+function noteW7CreatureDamage(draft:GameState,id:string|undefined,amount:number,events:GameEvent[]) {
+  if(!id||amount<=0)return;
+  const m=findMinionOnBoard(draft,id)?.minion;
+  if(m?.w7Oath?.kind==='SELF_DAMAGE')breakW7Oath(draft,m,events);
+}
+export function settleW7Oaths(draft:GameState,side:PlayerId,events:GameEvent[]) {
+  const p=draft.players[side],completedGroups=new Map<string,number>();
+  // Phasing removes an oath without reward, like leaving the battlefield.
+  for(const phased of p.phasedOut)delete phased.minion.w7Oath;
+  for(const m of getBoardMinions(p)){
+    const o=m.w7Oath;if(!o||o.dueTurn>draft.turnNumber)continue;
+    delete m.w7Oath;if(m.health<=0||m.diveState)continue;
+    if(o.reward===11)buffCreature(draft,m,1,1,false,undefined,events);
+    else if(o.reward===12){grantW7Faith(draft,side,2,events);healTarget(draft,side,m.cardId,{kind:'HERO',playerId:side},2,events);}
+    else if(o.reward===15){buffCreature(draft,m,2,0,false,undefined,events);if(!m.keywords.includes('FIRST_STRIKE'))m.keywords.push('FIRST_STRIKE');}
+    else if(o.reward===16){drawCards(draft,side,1,events);grantW7Faith(draft,side,1,events);}
+    else if(o.reward===19){buffCreature(draft,m,2,2,false,undefined,events);if(o.groupId)completedGroups.set(o.groupId,(completedGroups.get(o.groupId)??0)+1);}
+    else if(o.reward===20){for(const ally of getBoardMinions(p))if(ally.instanceId!==m.instanceId)buffCreature(draft,ally,1,1,false,undefined,events);grantW7Faith(draft,side,3,events);}
+    w7OathReaction(draft,side,true,events);
+  }
+  for(const count of completedGroups.values())if(count===3)drawCards(draft,side,1,events);
+}
+export function redirectW7Damage(draft:GameState,m:MinionInstance,source:PlayerId,sourceId:string|undefined,sourceCard:string|undefined,amount:number,events:GameEvent[],piercing=false):number {
+  const ward=m.w7Burden;if(!ward||amount<=0)return amount;
+  const protector=findMinionOnBoard(draft,ward.protectorId)?.minion;
+  if(!protector||protector.ownerId!==m.ownerId||protector.health<=0){delete m.w7Burden;return amount;}
+  const redirected=Math.min(amount,ward.remaining);
+  ward.remaining-=redirected;if(ward.remaining<=0)delete m.w7Burden;
+  applyDamage(draft,source,sourceId,sourceCard,{kind:'MINION',instanceId:protector.instanceId},redirected,events,{piercing,nonCard:true,w7Redirected:true});
+  if(getEffectiveCreatureStats(draft,protector).health<=0)grantW7Faith(draft,m.ownerId,2,events);
+  return amount-redirected;
+}
+export function triggerW7MiracleSpend(draft:GameState,side:PlayerId,amount:number,events:GameEvent[]) {
+  if(amount<3)return;
+  for(const seraph of getBoardMinions(draft.players[side]))
+    if(seraph.cardId==='w7-white-008'&&seraph.w7SeraphSpendTurn!==draft.turnNumber&&!seraph.diveState) {
+      seraph.w7SeraphSpendTurn=draft.turnNumber;buffCreature(draft,seraph,1,0,true,undefined,events);
+    }
+}
+function triggerW7Blessing(draft:GameState,side:PlayerId,healed:MinionInstance,events:GameEvent[]) {
+  for(const weaver of getBoardMinions(draft.players[side])) {
+    if(weaver.cardId!=='w7-white-005'||weaver.w7BlessingTurn===draft.turnNumber||weaver.diveState)continue;
+    const adjacent=getAdjacentMinions(draft.players[side].board,healed.slotIndex)
+      .filter(m=>!m.diveState&&m.health>0&&m.health<m.maxHealth).sort((a,b)=>a.health-b.health||a.slotIndex-b.slotIndex)[0];
+    if(!adjacent)continue;
+    weaver.w7BlessingTurn=draft.turnNumber;
+    healTarget(draft,side,weaver.cardId,{kind:'MINION',instanceId:adjacent.instanceId},1,events);
+  }
+}
 export function healTarget(
   draft: GameState,
   sourcePlayerId: PlayerId,
@@ -752,6 +972,7 @@ export function healTarget(
         amount: res.healedAmount,
         newHp: res.newHp,
       });
+      if(target.playerId===sourcePlayerId)gainNaturalW7Faith(draft,sourcePlayerId,'HEAL',true,events);
     }
     return;
   }
@@ -778,6 +999,10 @@ export function healTarget(
       amount: res.healedAmount,
       newHp: res.newHp,
     });
+    if(found.minion.ownerId===sourcePlayerId){
+      gainNaturalW7Faith(draft,sourcePlayerId,'HEAL',true,events);
+      triggerW7Blessing(draft,sourcePlayerId,found.minion,events);
+    }
   }
 }
 
@@ -824,7 +1049,7 @@ export function applyDamage(
   target: TargetRef,
   amount: number,
   events: GameEvent[],
-  opts?: { piercing?: boolean; nonCard?: boolean; combatAttack?: boolean; cap?:number },
+  opts?: { piercing?: boolean; nonCard?: boolean; combatAttack?: boolean; cap?:number; w7Redirected?:boolean },
 ): number {
   if (amount <= 0) {
     return 0;
@@ -851,6 +1076,14 @@ export function applyDamage(
       piercing: opts?.piercing || undefined,
       remainingHp: res.remainingHp,
     });
+    if(target.playerId!==sourcePlayerId&&res.hpDamage+res.armorAbsorbed>0&&sourceInstanceId){
+      const source=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+      if(source?.ownerId===sourcePlayerId)for(const c of getBoardMinions(draft.players[target.playerId]))
+        if(c.cardId==='w7-white-022'&&!c.diveState&&c.health>0&&c.w7ConfessorTurn!==draft.turnNumber){
+          c.w7ConfessorTurn=draft.turnNumber;markW7Sin(source,1);
+        }
+    }
+    noteW7CreatureDamage(draft,sourceInstanceId,res.hpDamage+res.armorAbsorbed,events);
     if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
     if (target.playerId === sourcePlayerId && sourceCardId && findCardDef(sourceCardId) &&
         !opts?.nonCard && !opts?.combatAttack && res.hpDamage > 0) {
@@ -873,6 +1106,7 @@ export function applyDamage(
   }
 
   if (preventsWhiteCreatureDamage(draft,found.minion)) return 0;
+  if(!opts?.w7Redirected)amount=redirectW7Damage(draft,found.minion,sourcePlayerId,sourceInstanceId,sourceCardId,amount,events,opts?.piercing);
   if (sourceInstanceId && findCardDef(found.minion.cardId)?.midasHalfFlyingDamage) {
     const source = findMinionOnBoard(draft,sourceInstanceId)?.minion;
     if (source && hasKeyword(source,'FLYING',draft)) amount = Math.floor(amount / 2);
@@ -904,12 +1138,14 @@ export function applyDamage(
     remainingHp: res.remainingHp,
   });
   if(prevented)emberPactPrice(draft,found.minion,events);
+  if(res.w7SavedHeal)healTarget(draft,found.ownerId,'w7-white-007',target,res.w7SavedHeal,events);
   if (res.hpDamage > 0 && found.minion.statuses.innateFreeze && sourceCardId) {
     const cost = findCardDef(sourceCardId)?.manaCost;
     if ((cost?.colored.RED ?? 0) > 0 || (cost?.hasX && cost.xColor === 'RED')) {
       thawInnateFreeze(draft, sourcePlayerId, found.minion, events);
     }
   }
+  noteW7CreatureDamage(draft,sourceInstanceId,res.hpDamage+res.armorAbsorbed,events);
   if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
   if(opts?.combatAttack&&res.hpDamage>0){
     if(found.minion.health>0)found.minion.survivedCombatHpDamage=true;
@@ -1375,6 +1611,7 @@ export function placeMinionInSlot(
     cardDef = getCardDef(draft.timeOfDay==='NIGHT' ? HYDRA_QUEEN_NIGHT : HYDRA_QUEEN_DAY);
   }
   const player = draft.players[ownerId];
+  if(isW7Card(cardDef.id)&&!player.w7)player.w7=createW7State();
   const allowedBonus = (value = 0) => cardDef.cannotGainStats ? Math.min(0, value) : value;
   const blessing = queenCreatureBonus(player, cardDef);
   const atk = Math.max(0, (cardDef.attack ?? 0) + allowedBonus(opts?.bonusAttack) + blessing);
@@ -1522,6 +1759,110 @@ export function resolveEffects(
 
   for (const effect of effectsList) {
     switch (effect.type) {
+      case 'W7_RING': {
+        const beforeCycle=player.w7?.ringCycle;
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        const chimes=applyW7Ring(draft,sourcePlayerId,effect.amount,events,xValue||1);
+        const thresholds=chimes.map(c=>c.threshold);
+        if(cardDef.id==='w7-white-034'&&m?.ownerId===sourcePlayerId){
+          buffCreature(draft,m,0,2,true,undefined,events);
+          if(thresholds.includes(3))setCreatureTapped(draft,sourcePlayerId,m,false,events);
+        }else if(cardDef.id==='w7-white-036'){
+          for(const threshold of thresholds)if(threshold===7)drawCards(draft,sourcePlayerId,1,events);
+          else healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},2,events);
+        }else if(cardDef.id==='w7-white-037'&&m?.ownerId===sourcePlayerId&&beforeCycle!==undefined&&player.w7?.ringCycle===beforeCycle&&m.w7LastChime3Cycle===beforeCycle){
+          executeW7Chime(draft,m,3,beforeCycle,events);
+        }else if(cardDef.id==='w7-white-039'){
+          if(m?.ownerId===sourcePlayerId)healTarget(draft,sourcePlayerId,cardDef.id,target!,Math.max(0,m.maxHealth-m.health),events);
+          if(thresholds.includes(7))resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,undefined,events,0,[{type:'W7_RETURN_ONCE',maxCost:3}]);
+        }
+        break;
+      }
+      case 'W7_SIN': {
+        const targets=effect.allEnemies?getBoardMinions(enemy):target?.kind==='MINION'?[findMinionOnBoard(draft,target.instanceId)?.minion]:[];
+        for(const m of targets)if(m?.ownerId===opponentId)markW7Sin(m,effect.amount+(effect.attackingBonus&&draft.combat?.attackers.includes(m.instanceId)?1:0));
+        break;
+      }
+      case 'W7_JUDGMENT': {
+        if(effect.outcome==='FAITH'){grantW7Faith(draft,sourcePlayerId,1,events);break;}
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(!m||m.ownerId!==opponentId||m.diveState)break;
+        const hero:TargetRef={kind:'HERO',playerId:sourcePlayerId};
+        if(effect.outcome==='MERCY'){
+          const sins=m.w7Sin??0; m.w7Sin=0;
+          resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,0,[{type:'REDUCE_ATTACK',amount:3,duration:'TURN'}]);
+          if(sins)healTarget(draft,sourcePlayerId,cardDef.id,hero,sins,events);break;
+        }
+        const amount=effect.outcome==='RECKONING'?3:effect.outcome==='AZRAEL'?xValue:2;
+        if(effect.outcome==='RECKONING'){
+          if(!player.w7||player.w7.faith<2||(m.w7Sin??0)<3)break;
+          player.w7=spendW7Faith(player.w7,2);
+        }
+        if(!spendW7Sin(draft,sourcePlayerId,m,amount,events))break;
+        if(effect.outcome==='MAGISTRATE'){setCreatureTapped(draft,sourcePlayerId,m,true,events);m.skipUntapOwnerTurns=Math.max(m.skipUntapOwnerTurns??0,1);}
+        else if(effect.outcome==='CONFESSION'){drawCards(draft,sourcePlayerId,1,events);healTarget(draft,sourcePlayerId,cardDef.id,hero,2,events);}
+        else if(effect.outcome==='DAMAGE')applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target!,5,events);
+        else if(effect.outcome==='RECKONING'||(effect.outcome==='AZRAEL'&&amount===3))exileCreature(draft,m.instanceId,events);
+        else if(effect.outcome==='AZRAEL'&&amount===2){setCreatureTapped(draft,sourcePlayerId,m,true,events);drawCards(draft,sourcePlayerId,1,events);}
+        else if(effect.outcome==='AZRAEL'&&amount===1)healTarget(draft,sourcePlayerId,cardDef.id,hero,2,events);
+        break;
+      }
+      case 'W7_OATH': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(m?.ownerId===sourcePlayerId)startW7Oath(draft,m,'SELF_ATTACK',effect.reward,effect.reward===19?sourceInstanceId:undefined);
+        break;
+      }
+      case 'W7_SHIELD_OF_PROMISE': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(m?.ownerId===sourcePlayerId)m.w7DamageWard=(m.w7DamageWard??0)+(m.w7Oath?5:3);
+        break;
+      }
+      case 'W7_CLERIC_HEAL': {
+        const recipient = target?.kind === 'MINION' ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
+        if (recipient && recipient.ownerId===sourcePlayerId && recipient.instanceId!==sourceInstanceId)
+          healTarget(draft,sourcePlayerId,cardDef.id,target!,getEffectiveCreatureStats(draft,recipient).health===1 ? 3 : 2,events);
+        break;
+      }
+      case 'W7_TEARS': {
+        const before=events.length;
+        healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},3,events);
+        const healed=events.slice(before).reduce((total,e)=>total+(e.type==='HEALING_DONE'&&e.sourceCardId===cardDef.id&&e.target.kind==='HERO'&&e.target.playerId===sourcePlayerId?e.amount:0),0);
+        if(healed&&target?.kind==='MINION') healTarget(draft,sourcePlayerId,cardDef.id,target,healed,events);
+        break;
+      }
+      case 'W7_LAST_MOMENT': {
+        const recipient=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(recipient?.ownerId===sourcePlayerId)recipient.w7LastMomentHeal=effect.heal;
+        break;
+      }
+      case 'W7_SECOND_DAWN': {
+        const order:StatusKind[]=['poison','bleeding','laceration','burn','freeze','sleep','wet','vulnerable','weakened','bloodMark','spore'];
+        for(const m of getBoardMinions(player)){
+          if(m.diveState)continue;
+          const ref:TargetRef={kind:'MINION',instanceId:m.instanceId};
+          healTarget(draft,sourcePlayerId,cardDef.id,ref,3,events);
+          const kind=order.find(k=>m.statuses[k]>0);
+          if(kind) resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,ref,events,0,[{type:'REMOVE_CREATURE_STATUS',status:kind,amount:'ALL'}]);
+        }
+        break;
+      }
+      case 'W7_DAWN_BUFF': {
+        const healed = new Set(events.slice(fromEvent).flatMap(e=>e.type==='HEALING_DONE'&&e.sourceCardId===cardDef.id&&e.target.kind==='MINION'&&e.amount>0?[e.target.instanceId]:[]));
+        const eligible=getBoardMinions(player).filter(m=>healed.has(m.instanceId)&&!m.diveState&&m.health>0);
+        queueW7Choice(draft,sourcePlayerId,cardDef.id,sourceInstanceId??cardDef.id,eligible.map(m=>m.instanceId),2,'W7_BUFF');
+        break;
+      }
+      case 'W7_RETURN_ONCE': {
+        const eligible=w7GraveChoices(draft,sourcePlayerId,effect.maxCost);
+        queueW7Choice(draft,sourcePlayerId,cardDef.id,sourceInstanceId??cardDef.id,eligible.map(c=>c.instanceId),1,'W7_RETURN',{graveCost:effect.maxCost});
+        break;
+      }
+      case 'W7_PREVENT_DAMAGE': {
+        const recipient = target?.kind === 'MINION' ? findMinionOnBoard(draft,target.instanceId)?.minion : undefined;
+        if (recipient?.ownerId===sourcePlayerId) recipient.w7PreventDamage=(recipient.w7PreventDamage??0)+effect.amount;
+        break;
+      }
+
       case 'ROYAL_RAISE': {
         const king=player.board.find(m=>m?.instanceId===sourceInstanceId);
         if(!king||king.cardId!==SKELETON_KING_ID)break;
@@ -2603,7 +2944,7 @@ export function resolveEffects(
         break;
       }
       case 'RANDOM_COMMON_CREATURES_TO_GRAVE': {
-        const candidates=getCollectibleCards().filter(def=>def.type==='CREATURE'&&def.rarity==='COMMON');
+        const candidates=getRandomCollectibleCards().filter(def=>def.type==='CREATURE'&&def.rarity==='COMMON');
         const number=nextInt(draft.rngState,effect.max-effect.min+1);
         draft.rngState=number.nextState;
         const count=Math.min(candidates.length,number.value+effect.min);
@@ -2879,7 +3220,7 @@ export function resolveEffects(
         break;
       }
       case 'SUMMON_GREEN_STAMPEDE': {
-        const creatures = getCollectibleCards().filter(c=>c.type==='CREATURE' &&
+        const creatures = getRandomCollectibleCards().filter(c=>c.type==='CREATURE' &&
           c.color==='GREEN' && c.colors.length===1 && c.manaCost.colored.GREEN !== undefined && c.cost<=8);
         for (const rarity of ['EPIC','RARE','COMMON'] as const) {
           const slot = chooseFreeBoardSlot(player);
@@ -2923,7 +3264,7 @@ export function resolveEffects(
         break;
       }
       case 'GENERATE_RANDOM_NAMED_CARD': {
-        const pool = getCollectibleCards().filter(c =>
+        const pool = getRandomCollectibleCards().filter(c =>
           !effect.excludedCardIds?.includes(c.id) && c.name.includes(effect.nameIncludes));
         if (!pool.length) break;
         const roll = nextInt(draft.rngState, pool.length);
@@ -3219,7 +3560,7 @@ export function resolveEffects(
         break;
       }
       case 'SHUFFLE_GREEN_GATHERING': {
-        const mono=getCollectibleCards().filter(def=>def.type==='CREATURE' && def.color==='GREEN' &&
+        const mono=getRandomCollectibleCards().filter(def=>def.type==='CREATURE' && def.color==='GREEN' &&
           (def.manaCost.colored.GREEN ?? 0)>0 && !def.manaCost.generic && Object.keys(def.manaCost.colored).length===1);
         for (const rarity of ['COMMON','RARE','EPIC'] as const) {
           const pool=mono.filter(def=>def.rarity===rarity);
@@ -4553,7 +4894,7 @@ export function resolveEffects(
         break;
       case 'ROUND_TWENTY': {
         if(effect.mode==='MOBILIZE'){
-          const pool=getCollectibleCards().filter(c=>c.type==='CREATURE'&&isMonoYellow(c)&&c.rarity!=='LEGENDARY'
+          const pool=getRandomCollectibleCards().filter(c=>c.type==='CREATURE'&&isMonoYellow(c)&&c.rarity!=='LEGENDARY'
             && !edenBlocksCard(draft,sourcePlayerId,c.id));
           const byRarity={COMMON:pool.filter(c=>c.rarity==='COMMON'),RARE:pool.filter(c=>c.rarity==='RARE'),EPIC:pool.filter(c=>c.rarity==='EPIC')};
           let missed=0;
@@ -4775,6 +5116,17 @@ export function resolveDeaths(
       break;
     }
 
+    for(const dead of deadList){
+      if(pendingMarked.has(dead.minion.instanceId))continue;
+      const cause=events.slice().reverse().find(e=>e.type==='DAMAGE_DEALT'&&e.target.kind==='MINION'&&e.target.instanceId===dead.minion.instanceId&&e.amount>0&&e.remainingHp<=0);
+      if(cause?.type!=='DAMAGE_DEALT'||cause.sourcePlayerId===dead.ownerId||!cause.sourceInstanceId)continue;
+      const killer=findMinionOnBoard(draft,cause.sourceInstanceId)?.minion;
+      if(!killer||killer.ownerId!==cause.sourcePlayerId)continue;
+      for(const angel of getBoardMinions(draft.players[dead.ownerId]))
+        if(angel.cardId==='w7-white-028'&&angel.health>0&&!angel.diveState&&!deadList.some(d=>d.minion===angel)&&angel.w7AngelDeathTurn!==draft.turnNumber){
+          angel.w7AngelDeathTurn=draft.turnNumber;markW7Sin(killer,2);
+        }
+    }
     pendingMarked.clear();
     const previousDeaths = draft.recentCreatureDeaths?.turn === draft.turnNumber ? draft.recentCreatureDeaths.cardIds : [];
     draft.recentCreatureDeaths = {turn:draft.turnNumber,cardIds:[...previousDeaths,...deadList.map(({minion})=>minion.cardId)]};

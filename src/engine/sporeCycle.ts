@@ -1,5 +1,5 @@
 import {manaCapFor} from './mana';
-import {findCardDef,getCollectibleCards} from './cardRegistry';
+import {findCardDef,getRandomCollectibleCards} from './cardRegistry';
 import {allocInstanceId,emitManaUpdated} from './effects';
 import {nextInt,shuffleWithRng} from './rng';
 import {type CardInstance,type GameState,type PlayerId} from './types';
@@ -48,7 +48,7 @@ export function settleOceanDive(state:GameState,side:PlayerId,mode:string,events
   if(mode==='ocean-risk'){
     const chance=nextInt(state.rngState,100);state.rngState=chance.nextState;
     if(chance.value>=5)return;
-    const cards=getCollectibleCards().filter(c=>c.rarity==='COMMON'&&!c.retired);
+    const cards=getRandomCollectibleCards().filter(c=>c.rarity==='COMMON'&&!c.retired);
     const shuffled=shuffleWithRng(cards,state.rngState);state.rngState=shuffled.nextState;
     state.players[side].hand.push(...shuffled.items.slice(0,2).map(c=>({instanceId:allocInstanceId(state),cardId:c.id})));
   }

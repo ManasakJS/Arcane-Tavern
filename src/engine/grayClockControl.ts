@@ -1,4 +1,4 @@
-import { getCollectibleCards } from './cardRegistry';
+import { getRandomCollectibleCards } from './cardRegistry';
 import { allocInstanceId } from './effects';
 import { nextInt } from './rng';
 import { type GameState, type PlayerId } from './types';
@@ -17,7 +17,7 @@ export function finishGrayAfkOwnerTurn(draft: GameState, owner: PlayerId): void 
   }
 
   delete player.grayAfkOwnerTurnsRemaining;
-  const creatures = getCollectibleCards().filter(card => card.type === 'CREATURE' && !card.graveyardOnly);
+  const creatures = getRandomCollectibleCards().filter(card => card.type === 'CREATURE' && !card.graveyardOnly);
   for (const rarity of ['EPIC', 'RARE'] as const) {
     const pool = creatures.filter(card => card.rarity === rarity);
     if (!pool.length) continue;
