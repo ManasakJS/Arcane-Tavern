@@ -120,6 +120,7 @@ import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/a
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
+import {INFERNAL_PILLARS_ID,INFERNAL_PILLAR_RISE_MS,planInfernalPillar} from '@/vfx/infernalPillars';
 import {SOLAR_WALL_ID,SOLAR_WALL_MS,SOLAR_WALL_REDUCED_MS,planSolarWallPenalty} from '@/vfx/solarWall';
 import { FATE_SUN_ID,FATE_SUN_MS,FATE_SUN_REDUCED_MS,FATE_SUN_LAND_MS,planFateSun,fateFaceLabel,fateGuessResults } from '@/vfx/fateOfSun';
 import { SUN_DICE_ID, SUN_DICE_MS, SUN_DICE_REDUCED_MS, SUN_DICE_LAND_MS, planSunDiceRoll, sunDiceOutcome } from '@/vfx/sunDice';
@@ -791,6 +792,7 @@ function getLogPreviewCardId(event: GameEvent, before: GameState | null, after: 
     findMinionOnAnyBoard(after, instanceId)?.cardId;
   let id: string | undefined;
   switch (event.type) {
+    case 'INFERNAL_PILLAR_ERUPTED':
     case 'FATE_SUN_RESOLVED':
     case 'SUN_DICE_ROLLED':
     case 'CARD_PLAYED':
@@ -2112,6 +2114,9 @@ import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'INFERNAL_PILLAR_ERUPTED':
+      if(typeof document==='undefined'||document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return 0;
+      return INFERNAL_PILLAR_RISE_MS;
     case 'FATE_SUN_RESOLVED':
       if(typeof document==='undefined'||document.hidden)return 0;
       return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?FATE_SUN_REDUCED_MS:FATE_SUN_MS;
@@ -2466,6 +2471,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     let visualState = get().displayState ?? beforeState;
     let starIndex=0;
+    const pillarSources=new Set(events.flatMap(e=>e.type==='INFERNAL_PILLAR_ERUPTED'?[e.instanceId]:[]));
     const fieldPhases=events.filter(isTimeFieldPhase);
     const ledgerArmor = new Map<string, boolean>();
     for (const cast of events) if (cast.type==='SPELL_CAST' && cast.cardId===LEDGER_ID) {
@@ -2896,6 +2902,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
           }
+          case 'INFERNAL_PILLAR_ERUPTED': {
+            const cue=planInfernalPillar(event,{
+              slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.80,720)}:null;},
+            });
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            // Existing DAMAGE_DEALT events own real damage numbers and hit effects.
+            // Empty slots have a pillar but no fake damage popup.
+            if(!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&[0,7].includes(event.index)){
+              sfx.play('block');vfxClock.addBoardTrauma(.18);
+            }
+            break;
+          }
           case 'FATE_SUN_RESOLVED': {
             const own=getBoardSideCenter(event.playerId),opponent=getBoardSideCenter(event.playerId==='player'?'ai':'player');
             const a=getSlotCenter(event.playerId,0,'CREATURE'),b=getSlotCenter(event.playerId,6,'CREATURE');
@@ -2927,7 +2946,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
-            if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID||(event.cardId===INFERNAL_PILLARS_ID&&pillarSources.has(event.instanceId))){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
 
             if(event.cardId===COSMIC_RESET_ID)break;
             if(event.cardId===STARS_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
@@ -3210,7 +3229,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 ? 'heavy' : event.amount >= 3 && !reducedMotion ? 'medium' : 'light';
             if (dmgAt) {
               vfxBus.emit({ type: 'IMPACT_BURST', at: dmgAt, element: dmgElement, intensity });
-              const resolvedImpact = planResolvedSpellImpact(event, dmgAt);
+              const resolvedImpact = event.sourceCardId===INFERNAL_PILLARS_ID&&event.sourceInstanceId&&pillarSources.has(event.sourceInstanceId)?undefined:planResolvedSpellImpact(event, dmgAt);
               if (resolvedImpact) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [resolvedImpact] });
             }
             if (event.target.kind === 'MINION') {

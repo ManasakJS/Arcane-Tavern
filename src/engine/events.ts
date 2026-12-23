@@ -204,6 +204,7 @@ export type GameEvent =
       maxHp: number;
       clockMs: number;
     }
+  | { id: string; type: 'INFERNAL_PILLAR_ERUPTED'; playerId: PlayerId; ownerId: PlayerId; cardId: string; instanceId: string; slotIndex: number; index:number; power:number }
   | { id: string; type: 'SUN_DICE_ROLLED'; playerId: PlayerId; cardId: string; instanceId: string; face: 1|2|3|4|5|6 }
   | { id: string; type: 'FATE_SUN_RESOLVED'; playerId: PlayerId; cardId: string; instanceId: string; result: 'heads'|'tails'; guesses: Record<PlayerId,'heads'|'tails'> }
   | { id: string; type: 'EXILE_TIMELINE_RESTORED'; returned: Record<PlayerId,number> }
