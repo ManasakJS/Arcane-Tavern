@@ -120,6 +120,9 @@ import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/a
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
+import {SOLAR_WALL_ID,SOLAR_WALL_MS,SOLAR_WALL_REDUCED_MS,planSolarWallPenalty} from '@/vfx/solarWall';
+import { FATE_SUN_ID,FATE_SUN_MS,FATE_SUN_REDUCED_MS,FATE_SUN_LAND_MS,planFateSun,fateFaceLabel,fateGuessResults } from '@/vfx/fateOfSun';
+import { SUN_DICE_ID, SUN_DICE_MS, SUN_DICE_REDUCED_MS, SUN_DICE_LAND_MS, planSunDiceRoll, sunDiceOutcome } from '@/vfx/sunDice';
 import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
 import { PURPLE_BLACK_HOLE_EXILE_VISUAL_MS } from '@/vfx/purpleBlackHole';
 import { PURPLE_BLACK_HOLE } from '@/vfx/purpleManorCinematics';
@@ -788,6 +791,8 @@ function getLogPreviewCardId(event: GameEvent, before: GameState | null, after: 
     findMinionOnAnyBoard(after, instanceId)?.cardId;
   let id: string | undefined;
   switch (event.type) {
+    case 'FATE_SUN_RESOLVED':
+    case 'SUN_DICE_ROLLED':
     case 'CARD_PLAYED':
     case 'FIELD_PLAYED':
     case 'ABILITY_ACTIVATED':
@@ -890,6 +895,21 @@ function buildLogLanguage(
   for (const event of events) {
     const entryCount = entries.length;
     switch (event.type) {
+      case 'FATE_SUN_RESOLVED': {
+        const guesses=fateGuessResults(event).map(g=>{
+          const who=actorLabel(g.side,isOnline,en),target=actorLabel(g.target,isOnline,en);
+          return en?`${who}: ${fateFaceLabel(g.guess,true)} (${g.correct?'correct':'wrong'}), 9 damage to ${target}'s creatures`
+            :`${who}ทาย${fateFaceLabel(g.guess)} (${g.correct?'ถูก':'ผิด'}) ทำ 9 ดาเมจแก่ครีเชอร์ฝั่ง${target}`;
+        }).join(' • ');
+        entries.push({id:`log_${event.id}`,turn:currentTurn,playerId:event.playerId,kind:'system',
+          text:(en?`Fate of the Sun: ${fateFaceLabel(event.result,true)} — `:`โชคชะตาของดวงตะวันออก${fateFaceLabel(event.result)} — `)+guesses});
+        break;
+      }
+      case 'SUN_DICE_ROLLED':
+        entries.push({id:`log_${event.id}`,turn:currentTurn,playerId:event.playerId,kind:'system',
+          text:en?`Sun Dice rolled ${event.face} — ${sunDiceOutcome(event.face,true)}`:`ลูกเต๋าดวงอาทิตย์ออก ${event.face} — ${sunDiceOutcome(event.face)}`});
+        break;
+
       case 'GAME_STARTED': {
         const pColors = (event.playerColors.length > 0 ? event.playerColors : [event.playerColor])
           .map((c) => (en ? getColorDef(c).nameEn : getColorDef(c).name))
@@ -1372,6 +1392,11 @@ function buildLogLanguage(
       case 'MINION_BUFFED': {
         const minionName = findMinionName(afterState, event.targetInstanceId, en);
         const tempNote = event.temporary ? (en ? " (until end of turn)" : ' (จบเทิร์น)') : '';
+        if(event.solarWall){
+          entries.push({id:`log_${event.id}`,turn:currentTurn,playerId:event.playerId,kind:'system',
+            text:en?`Solar Wall: ${minionName} ${event.attackDelta}/${event.healthDelta}${event.solarWall.canceled?' · canceled and untapped':''}`:`กำแพงแสงดวงตะวัน: ${minionName} ${event.attackDelta}/${event.healthDelta}${event.solarWall.canceled?' · ยกเลิกและ Untap':''}`});
+          break;
+        }
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
@@ -2087,6 +2112,13 @@ import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'FATE_SUN_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?FATE_SUN_REDUCED_MS:FATE_SUN_MS;
+    case 'SUN_DICE_ROLLED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?SUN_DICE_REDUCED_MS:SUN_DICE_MS;
+
     case 'COMBAT_STRIKE':
       return 210;
     case 'ATTACK_DECLARED':
@@ -2130,6 +2162,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SCHEDULED_SPELL_IMPACT':
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
+      if(event.cardId===SOLAR_WALL_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?SOLAR_WALL_REDUCED_MS:SOLAR_WALL_MS;}
       if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         if(event.cardId===PURPLE_BLACK_HOLE) return PURPLE_BLACK_HOLE_EXILE_VISUAL_MS;
         if(event.cardId===ARCANE_SPHERE_ID) return ARCANE_SPHERE_IMPACT_MS;
@@ -2863,8 +2896,39 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
           }
+          case 'FATE_SUN_RESOLVED': {
+            const own=getBoardSideCenter(event.playerId),opponent=getBoardSideCenter(event.playerId==='player'?'ai':'player');
+            const a=getSlotCenter(event.playerId,0,'CREATURE'),b=getSlotCenter(event.playerId,6,'CREATURE');
+            const width=a&&b&&Math.abs(a.x-b.x)>24?Math.abs(a.x-b.x)*7/6:Math.min(window.innerWidth*.86,820);
+            const center={x:window.innerWidth/2,y:window.innerHeight/2};
+            vfxBus.emit({type:'SPELL_SHOWCASE',cues:[planFateSun(event,own??center,opponent??center,width)]});
+            if(typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+              sfx.play('tap');
+              scheduleTimeout(()=>sfx.play('tap'),470,sessionId);
+              scheduleTimeout(()=>sfx.play('tap'),820,sessionId);
+              scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.28);},FATE_SUN_LAND_MS,sessionId);
+            }
+            break;
+          }
+          case 'SUN_DICE_ROLLED': {
+            const own=getBoardSideCenter(event.playerId);
+            const opponent=getBoardSideCenter(event.playerId==='player'?'ai':'player');
+            const a=getSlotCenter(event.playerId,0,'CREATURE'),b=getSlotCenter(event.playerId,6,'CREATURE');
+            const width=a&&b&&Math.abs(a.x-b.x)>24?Math.abs(a.x-b.x)*7/6:Math.min(window.innerWidth*.86,820);
+            const center={x:window.innerWidth/2,y:window.innerHeight/2};
+            const cue=planSunDiceRoll(event,own??center,opponent??center,width);
+            vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            if(typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+              sfx.play('tap');
+              for(const delay of [320,660,990])scheduleTimeout(()=>sfx.play('tap'),delay,sessionId);
+              scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.24);},SUN_DICE_LAND_MS,sessionId);
+            }
+            break;
+          }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
+            if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+
             if(event.cardId===COSMIC_RESET_ID)break;
             if(event.cardId===STARS_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===TIME_FIELD_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
@@ -3344,13 +3408,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'MINION_BUFFED': {
-            sfx.play('buff');
+            sfx.play(event.solarWall?'block':'buff');
             const targetId = event.targetInstanceId;
             const buffAt = getTargetCenter({ kind: 'MINION', instanceId: targetId });
             const buffAmount = Math.max(0, event.attackDelta ?? 0) + Math.max(0, event.healthDelta ?? 0);
-            if (buffAt) {
+            if (buffAt&&event.solarWall) {
+              const own=getSlotCenter('player',3,'CREATURE')??getBoardSideCenter('player'),foe=getSlotCenter('ai',3,'CREATURE')??getBoardSideCenter('ai');
+              const center=own&&foe?{x:buffAt.x,y:(own.y+foe.y)/2}:undefined;
+              vfxBus.emit({type:'SPELL_SHOWCASE',cues:[planSolarWallPenalty(buffAt,{attackDelta:event.attackDelta,healthDelta:event.healthDelta,canceled:event.solarWall.canceled},center)]});
+            } else if (buffAt) {
               vfxBus.emit({ type: 'BUFF_RING', at: buffAt, element: 'gold', amount: buffAmount });
             }
+            // The wall is a debuff, not the ordinary green buff flash.
+            if(event.solarWall)break;
             const buffSeq = (buffedMinionSeq.get(targetId) ?? 0) + 1;
             buffedMinionSeq.set(targetId, buffSeq);
             set((state) => ({

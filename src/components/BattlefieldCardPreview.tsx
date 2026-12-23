@@ -1,5 +1,5 @@
 import {TimeDragonWakeReadout,TimeTravelerReadout,TimeFlowerResult,TimeTaxReadout} from './TimeWaveReadouts';
-import type {CardInstance,MinionInstance,FieldInstance,TimeOfDay} from '@/engine/types';
+import type {CardInstance,MinionInstance,FieldInstance,TimeOfDay,GameState} from '@/engine/types';
 import type {W7State} from '@/engine/w7Mechanics';
 import {CardStatusReadout} from './CardStatusReadout';
 import {EdenStatsLock} from './EdenStatsLock';
@@ -13,9 +13,9 @@ import { GlassDomeCharge } from './GlassDomeCharge';
 
 type Props = Pick<ComponentProps<typeof CardView>,
   'attackOverride' | 'healthOverride' | 'maxHealthOverride' | 'armorOverride' |
-  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number; edenGardenCharges?: number; edenStatsLocked?: boolean; timeTaxSeconds?:number; timeFlowerCard?:CardInstance; timeReturnAmount?:number;timeDragon?:MinionInstance; minion?:MinionInstance; hand?:CardInstance; field?:FieldInstance; w7?:W7State; timeOfDay?:TimeOfDay };
+  'effectiveKeywordsOverride' | 'statusesOverride'> & { card: CardDefinition; combatWear?: CombatWear; whiteDomeCharges?: number; edenGardenCharges?: number; edenStatsLocked?: boolean; timeTaxSeconds?:number; timeFlowerCard?:CardInstance; timeReturnAmount?:number;timeDragon?:MinionInstance; minion?:MinionInstance; hand?:CardInstance; field?:FieldInstance; w7?:W7State; timeOfDay?:TimeOfDay; gameState?:GameState };
 
-export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, edenGardenCharges, edenStatsLocked, timeTaxSeconds,timeFlowerCard,timeReturnAmount,timeDragon,minion,hand,field,w7,timeOfDay,...stats }: Props) {
+export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, edenGardenCharges, edenStatsLocked, timeTaxSeconds,timeFlowerCard,timeReturnAmount,timeDragon,minion,hand,field,w7,timeOfDay,gameState,...stats }: Props) {
   const { locale, t } = useLocale();
   const { description } = cardText(locale, card);
   return (
@@ -43,7 +43,7 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ede
         {card.fieldAura && (
           <p><strong>{t('ออร่าสนาม', 'Field aura')}: </strong>{t(card.fieldAura.description)}</p>
         )}
-        <CardStatusReadout card={card} minion={minion} hand={hand} field={field} w7={w7} timeOfDay={timeOfDay} statuses={stats.statusesOverride} armor={stats.armorOverride} combatWear={combatWear} />
+        <CardStatusReadout card={card} minion={minion} hand={hand} field={field} w7={w7} timeOfDay={timeOfDay} gameState={gameState} statuses={stats.statusesOverride} armor={stats.armorOverride} combatWear={combatWear} />
       </section>
     </>
   );

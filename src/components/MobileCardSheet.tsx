@@ -358,7 +358,7 @@ export const MobileCardSheet: React.FC = () => {
               </div>
 
               <CardStatusReadout card={cardDef} minion={boardMinion} hand={handInstance}
-                field={boardField} w7={state.players[ownerId].w7} timeOfDay={state.timeOfDay}
+                field={boardField} gameState={state} w7={state.players[ownerId].w7} timeOfDay={state.timeOfDay}
                 statuses={effective?.statuses ?? boardMinion?.statuses} armor={effective?.armor ?? boardMinion?.armor}
                 combatWear={combatWear} />
 

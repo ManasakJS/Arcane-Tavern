@@ -88,3 +88,60 @@ describe('shared live card status readout', () => {
     expect(screen.queryByText('Poison 2T')).toBeNull();
   });
 });
+
+describe('Listener of Cathedral Prayers Virtue selection',()=>{
+  const listener=getCardDef('core-white-v2-116');
+  it.each([
+    ['white-virtue-heal','Virtue ① · 0/12 HP','ฟื้น HP ฮีโร่คู่แข่งจริง'],
+    ['white-virtue-draw','Virtue ② · 2T','งดจั่วเพิ่ม'],
+    ['white-virtue-damage','Virtue ③ · 2T','ไม่ทำความเสียหายถึง HP ฮีโร่คู่แข่ง'],
+  ] as const)('shows the chosen condition %s on both board and inspector',async (choice,label,detail)=>{
+    const {resolveEffects}=await import('@/engine/effects');
+    const {dispatchAction}=await import('@/engine/reducer');
+    const {createCardPractice}=await import('@/engine/cardPractice');
+    let state=createCardPractice(listener.id,17)!;
+    state.players.player.board.fill(null);
+    const creature=placeMinionInSlot(state,'player',listener,'virtue-listener',0);
+    resolveEffects(state,'player',listener,creature.instanceId,undefined,[]);
+    state=dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[choice]}).state;
+    const live=state.players.player.board[0]!;
+    render(<><BoardMinionToken minion={live} isPlayerMinion isAttackable={false} isTargetable={false}
+      isAttacking={false} isTakingDamage={false} isBuffed={false} floatingIndicators={[]} gameState={state}
+      render3DOverlay onClick={()=>{}}/><BattlefieldCardPreview card={listener} minion={live} gameState={state}/></>);
+    expect(screen.getAllByText(label)).toHaveLength(2);
+    expect(within(screen.getByRole('region',{name:'สถานะปัจจุบัน'})).getByText(detail,{exact:false})).toBeTruthy();
+  });
+  it('updates healing progress on mobile, isolates copies, and preserves the choice for the other PvP seat',async ()=>{
+    const {resolveEffects,healTarget}=await import('@/engine/effects');
+    const {dispatchAction}=await import('@/engine/reducer');
+    const {createCardPractice}=await import('@/engine/cardPractice');
+    const {projectStateForSeat}=await import('../../../server/projection');
+    let state=createCardPractice(listener.id,17)!;
+    state.players.player.board.fill(null);
+    const creature=placeMinionInSlot(state,'player',listener,'virtue-listener',0);
+    placeMinionInSlot(state,'player',listener,'other-listener',1);
+    resolveEffects(state,'player',listener,creature.instanceId,undefined,[]);
+    state=dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:['white-virtue-heal']}).state;
+    state.players.ai.hero.hp=10;
+    healTarget(state,'player',undefined,{kind:'HERO',playerId:'ai'},4,[]);
+    const projected=projectStateForSeat(state,'ai');
+    const previous=useGameStore.getState();
+    useGameStore.setState({gameState:projected,displayState:projected,inspectedCard:{source:'BOARD',ownerId:'ai',cardId:listener.id,instanceId:'virtue-listener'}});
+    const view=render(<MobileCardSheet/>);
+    try {
+      expect(screen.getByText('Virtue ① · 4/12 HP')).toBeTruthy();
+      expect(screen.getByText(/เหลือ 3 เทิร์นของคู่แข่ง/)).toBeTruthy();
+    } finally {view.unmount();useGameStore.setState(previous);}
+    const other=state.players.player.board[1]!;
+    const live=state.players.player.board[0]!;
+    const readout=render(<CardStatusReadout card={listener} minion={other} gameState={state}/>);
+    expect(screen.queryByText(/Virtue ①/)).toBeNull();
+    readout.rerender(<CardStatusReadout card={listener} minion={live} gameState={state}/>);
+    expect(screen.getByText('Virtue ① · 4/12 HP')).toBeTruthy();
+    healTarget(state,'player',undefined,{kind:'HERO',playerId:'ai'},8,[]);
+    readout.rerender(<CardStatusReadout card={listener} minion={state.players.player.board[0]!} gameState={state}/>);
+    expect(screen.queryByText(/Virtue ①/)).toBeNull();
+    expect(state.players.player.board[0]!.keywords).toContain('VIGILANCE');
+  });
+
+});

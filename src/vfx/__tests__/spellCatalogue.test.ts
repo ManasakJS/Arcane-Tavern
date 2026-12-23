@@ -1,4 +1,6 @@
+import { FATE_SUN_ID } from '../fateOfSun';
 import {prepareManorV2Practice} from '@/engine/manorV2Practice';
+import { SUN_DICE_ID } from '../sunDice';
 import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
 import { TIME_CHAOS_ID } from '../timeChaos';
 import { TIME_FIELD_ID, planTimeFieldImpact } from '../timeField';
@@ -277,6 +279,23 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
           const event=batch.find(e=>e.type==='COSMIC_CLOCK_RESET_RESOLVED');
           const cue=event&&planCosmicReset(event,{...anchors,clock:()=>null});
           out=cue?[cue]:[];
+        }
+        if(card.id===FATE_SUN_ID){
+          expect(out).toEqual([]);
+          const first=resolveMandatoryChoiceOnTimeout(played.state);
+          expect(first.events.some(e=>e.type==='FATE_SUN_RESOLVED'||e.type==='DAMAGE_DEALT')).toBe(false);
+          const second=resolveMandatoryChoiceOnTimeout(first.state);
+          const resolved=mirrored?projectEventsForSeat(second.events,'ai'):second.events;
+          const marker=resolved.find(e=>e.type==='FATE_SUN_RESOLVED');
+          if(marker?.type!=='FATE_SUN_RESOLVED')throw Error('Missing actual coin result');
+          out=planSpellShowcase(card,cast,anchors,resolved);
+          expect(out[0]?.fateCoin).toEqual({result:marker.result,guesses:marker.guesses});
+        }
+        if(card.id===SUN_DICE_ID){
+          const roll=events.find(e=>e.type==='SUN_DICE_ROLLED');
+          if(roll?.type!=='SUN_DICE_ROLLED')throw Error('Missing actual dice roll');
+          out=planSpellShowcase(card,cast,anchors,events);
+          expect(out[0]?.sunDiceFace).toBe(roll.face);
         }
         if(card.id===TIME_CHAOS_ID) {
           out=planSpellShowcase(card,cast,anchors,events);

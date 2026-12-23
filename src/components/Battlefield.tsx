@@ -1,3 +1,5 @@
+import './solar-wall-field.css';
+import {solarWallActive} from '@/vfx/solarWall';
 import {DiveSlotButton,SalvageChestSlot} from './SalvageControls';
 import { isFrozen } from '@/engine/types';
 import arenaDividerUrl from '@/assets/mtga/arena-divider.svg';
@@ -32,8 +34,16 @@ import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { BoardMinionToken } from './CardView';
 import { CardArtSvg } from './CardArtSvg';
+import solarWallSeal from '@/vfx/solar-wall-seal.webp';
 import { PlacementLanding } from './PlacementLanding';
 import type { ArenaProjectedAnchors, ScreenRect } from './arena3d';
+
+function SolarWallPresence({style}:{style:React.CSSProperties}){
+  return <div aria-hidden="true" data-solar-wall-present className="solar-wall-presence" style={style}>
+    <div className="solar-wall-runes">{Array.from({length:9},(_,i)=><span key={i}/>)}</div>
+    <img className="solar-wall-core" src={solarWallSeal} alt="" draggable={false}/>
+  </div>;
+}
 
 interface BattlefieldProps {
   gameState: GameState;
@@ -914,6 +924,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 
     return (
       <div className="pointer-events-none absolute inset-0 z-10">
+        {solarWallActive(gameState)&&<SolarWallPresence style={{left:boardRect.cx,top:dividerY,width:Math.min(aiRowRect.width,playerRowRect.width)*.96,zIndex:1}}/>}
         {/* AoE Shockwave & Atmosphere inside 3D Board Bounds */}
         <div
           style={{
@@ -1040,6 +1051,7 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
 
       {/* Keep the engraved divider and targeting hint out of the slot hit areas. */}
       <div className="relative flex items-center justify-center my-0.5 min-h-px">
+        {solarWallActive(gameState)&&<SolarWallPresence style={{left:'50%',top:'50%',width:'100%',zIndex:1}}/>}
         <img
           data-arena-divider="flat"
           aria-hidden="true"
