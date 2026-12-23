@@ -54,6 +54,7 @@ import {
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
+import {HELL_SUN_ID,warmHellSun} from '@/vfx/hellSun';
 import {INFERNAL_PILLARS_ID,warmInfernalPillar} from '@/vfx/infernalPillars';
 import {SOLAR_WALL_ID,warmSolarWall} from '@/vfx/solarWall';
 import {FATE_SUN_ID,warmFateCoinArt} from '@/vfx/fateOfSun';
@@ -165,6 +166,7 @@ export function VfxCanvas() {
       if(!document.hidden&&hand?.some(card=>card.cardId===FATE_SUN_ID))warmFateCoinArt();
       if(!document.hidden&&hand?.some(card=>card.cardId===SOLAR_WALL_ID))warmSolarWall();
       if(!document.hidden&&hand?.some(card=>card.cardId===INFERNAL_PILLARS_ID))warmInfernalPillar();
+      if(!document.hidden&&hand?.some(card=>card.cardId===HELL_SUN_ID))warmHellSun();
       if (document.hidden || reduceMotion?.matches || !hand) return;
       const high=narrativeWantsHD();
       if(high&&hand.some(card=>card.cardId===LEDGER_ID))warmSevenCities(true);
@@ -198,6 +200,7 @@ export function VfxCanvas() {
         if(cues.some(cue=>cue.cinematic==='fateSun'))warmFateCoinArt();
         if(cues.some(cue=>cue.cinematic==='solarWall'))warmSolarWall();
         if(cues.some(cue=>cue.cinematic==='infernalPillar'))warmInfernalPillar();
+        if(cues.some(cue=>cue.cinematic==='hellSun'))warmHellSun();
         const now = performance.now();
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
@@ -210,7 +213,7 @@ export function VfxCanvas() {
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
-            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar')continue;
+            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun')continue;
             if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
             if (cue.cinematic === 'cosmicReset') { warmCosmicReset(narrativeWantsHD()); continue; }
@@ -513,7 +516,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           const rawLifetime = spellMotionLifetime(fx.cue, reduce);
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' ? Math.min(1600, rawLifetime) : rawLifetime;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':
