@@ -13,10 +13,11 @@ describe('campaign eligibility', () => {
     const newId = { ...campaign, id: 'manor-v2-example' };
     expect(registry.isGeneralPoolCard(newId)).toBe(false);
   });
-  it('keeps W7 in the playable collection but outside the general pool', () => {
+  it('excludes retired W7 from the playable collection and keeps other campaigns outside the general pool', () => {
     const collection = registry.getCollectibleCards();
     const w7 = collection.filter(card => card.id.startsWith('w7-white-'));
-    expect(w7).toHaveLength(40);
+    expect(w7).toHaveLength(0);
+    expect(collection.some(card=>card.id==='manor-v2-013')).toBe(true);
     expect(registry.getRandomCollectibleCards().some(card => card.cardSet === 'CAMPAIGN')).toBe(false);
   });
 });

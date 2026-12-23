@@ -49,9 +49,9 @@ describe('White source and legal-cast audit',()=>{
     expect([c.type,c.attack,c.health]).toEqual(['CREATURE',atk,hp]);
   } else expect(c.type).toBe(row.stats.toUpperCase());
  });
- it('has 80 legacy and 40 W7 collectible White cards and excludes both generated tokens and 44 retired cards',()=>{
+ it('has 80 active legacy White cards, excluding all retired W7 and generated tokens',()=>{
   expect(playable.filter(c=>!c.id.startsWith("w7-white-"))).toHaveLength(80);
-  expect(playable.filter(c=>c.id.startsWith("w7-white-"))).toHaveLength(40);
+  expect(playable.filter(c=>c.id.startsWith("w7-white-"))).toHaveLength(0);
   expect(white.filter(c=>!c.collectible).map(c=>c.id)).toEqual([id(9),id(64)]);
   expect(getCollectibleCards().filter(c=>sheet.removals.includes(c.name))).toHaveLength(0);
   const locked=new Set(white.filter(c=>!c.collectible).map(c=>c.id));

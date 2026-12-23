@@ -31,6 +31,7 @@ import soulHarvestCards from '@/data/core-color-soul-harvest-cards.json';
 import grayTimeWaveCards from '@/data/dec13-time-cards.json';
 import redEmberCards from '@/data/dec13-ember-cards.json';
 import w7Campaign from '@/data/w7-campaign-cards.json';
+import w7CampaignRetired from '@/data/w7-campaign-retired.json';
 import blackManorV2 from '@/data/black-manor-v2-cards.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
 import frostWaveCards from '@/data/dec13-frost-cards.json';
@@ -378,13 +379,13 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(new Set(overrides.map(c=>c.id)).size).toBe(overrides.length);
     const authored = [...new Map([...legacyAuthored,...overrides].map(c=>[c.id,c])).values()];
     expect(authored).toHaveLength(1536); // 204 replacements and 116 genuinely new definitions.
-    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired]);
+    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired,...w7CampaignRetired]);
     // Explicitly reinstated Blue cards remain active despite older historical retirement lists.
     retired.delete('ex-blue-006');retired.delete('aqua_shifter');
-    expect(retired.size).toBe(468);
+    expect(retired.size).toBe(508);
     expect(allCards).toHaveLength(authored.length);
     const expectedActive=authored.filter(c=>c.collectible && !('retired' in c && c.retired) && !retired.has(c.id));
-    expect(expectedActive).toHaveLength(885);
+    expect(expectedActive).toHaveLength(845);
     expect(collectible.map(c=>c.id).sort()).toEqual(expectedActive.map(c=>c.id).sort());
     expect(allCards.filter(c=>c.retired).map(c=>c.id).sort()).toEqual(authored.filter(c=>('retired' in c&&c.retired)||retired.has(c.id)).map(c=>c.id).sort());
 
