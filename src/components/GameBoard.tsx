@@ -49,6 +49,7 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
+import {hellSunActive} from '@/vfx/hellSun';
 import { Arena3DCanvas, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { VfxControlsPopover } from './VfxControlsPopover';
@@ -911,7 +912,7 @@ export const GameBoard: React.FC = () => {
               <Layers className="w-3.5 h-3.5" />
               <span>{state.players.ai.graveyard.length}</span>
             </button>
-            <SunMoonDial docked timeOfDay={state.timeOfDay} turnsUntilShift={turnsUntilShift} cycleProgress={cycleProgress} />
+            <SunMoonDial docked timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)} turnsUntilShift={turnsUntilShift} cycleProgress={cycleProgress} />
           </div>
         </div>
       )}
@@ -1060,7 +1061,7 @@ export const GameBoard: React.FC = () => {
                     </div>
                     <div className="phone-compact-dial"><SunMoonDial
                       docked
-                      timeOfDay={state.timeOfDay}
+                      timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)}
                       turnsUntilShift={turnsUntilShift}
                       cycleProgress={cycleProgress}
                     /></div>
@@ -1267,7 +1268,7 @@ export const GameBoard: React.FC = () => {
               {!isMobilePortrait && (
                 <SunMoonDial
                   anchored
-                  timeOfDay={state.timeOfDay}
+                  timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)}
                   turnsUntilShift={turnsUntilShift}
                   cycleProgress={cycleProgress}
                   style={{
@@ -1286,7 +1287,7 @@ export const GameBoard: React.FC = () => {
         {/* Floating SunMoonDial in 2D Fallback Mode (Desktop) */}
         {!is3DHybridActive && !useSideHud && !isMobilePortrait && (
           <SunMoonDial
-            timeOfDay={state.timeOfDay}
+            timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)}
             turnsUntilShift={turnsUntilShift}
             cycleProgress={cycleProgress}
           />
