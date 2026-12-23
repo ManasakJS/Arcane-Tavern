@@ -443,6 +443,23 @@ export class ParticleEngine {
         }
         break;
       }
+      case 'DELUGE_WET': {
+        if (!this.hybrid3d) {
+          // 2D fallback on Low FX / mobile: sweeping aqua deluge wave
+          this.spawnAoeWave(
+            { x: this.viewportW * 0.15, y: this.viewportH * (cmd.side === 'player' ? 0.65 : 0.35) },
+            cmd.side === 'BOTH' ? 'ALL_ENEMIES' : cmd.side,
+            'frost',
+            false,
+          );
+        } else if (vfxClock.canEmitFlash()) {
+          this.flashAlpha = 0.12;
+          this.flashColor = '#22d3ee';
+          this.flashLife = 0;
+          this.flashMaxLife = 0.44;
+        }
+        break;
+      }
       case 'REANIMATE_RISE':
         this.spawnReanimateRise(cmd.at, cmd.element ?? 'shadow');
         break;

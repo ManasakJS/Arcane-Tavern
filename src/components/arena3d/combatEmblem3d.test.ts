@@ -81,10 +81,11 @@ describe('3D AAA Combat Emblem Factory & Overlay', () => {
     expect(shouldSpawnCombatEmblem({ type: 'HEAL_MOTES', at: pt, amount: 3 }, 'balanced')).toBe(true);
     expect(shouldSpawnCombatEmblem({ type: 'ARMOR_SHIELD', at: pt, amount: 2 }, 'balanced')).toBe(false);
     expect(shouldSpawnCombatEmblem({ type: 'ARMOR_SHIELD', at: pt, amount: 3 }, 'balanced')).toBe(true);
-    // Single-target freeze is owned by the dedicated 4-Stage FreezeVfx3D + CardFrostShell3D pipeline
+    // Single-target freeze and wet are owned by dedicated 4-Stage FreezeVfx3D & WetVfx3D pipelines
     expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'freeze' }, 'balanced')).toBe(false);
     expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'freeze' }, 'cinematic')).toBe(false);
     expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'wet' }, 'balanced')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'wet' }, 'cinematic')).toBe(false);
     expect(shouldSpawnCombatEmblem({ type: 'REANIMATE_RISE', at: pt }, 'balanced')).toBe(true);
     expect(shouldSpawnCombatEmblem({ type: 'COLOR_STRIKE', color: 'RED', from: pt, to: pt, damage: 4 }, 'balanced')).toBe(false);
     expect(shouldSpawnCombatEmblem({ type: 'COLOR_STRIKE', color: 'RED', from: pt, to: pt, damage: 5 }, 'balanced')).toBe(true);
@@ -93,8 +94,8 @@ describe('3D AAA Combat Emblem Factory & Overlay', () => {
     expect(shouldSpawnCombatEmblem({ type: 'REANIMATE_RISE', at: pt }, 'minimal')).toBe(false);
     expect(shouldSpawnCombatEmblem({ type: 'COLOR_STRIKE', color: 'RED', from: pt, to: pt, damage: 8 }, 'minimal')).toBe(false);
 
-    // Cinematic shows non-freeze status and support emblems
+    // Cinematic shows non-freeze/non-wet status and support emblems
     expect(shouldSpawnCombatEmblem({ type: 'BUFF_RING', at: pt, amount: 1 }, 'cinematic')).toBe(true);
-    expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'wet' }, 'cinematic')).toBe(true);
+    expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'burn' }, 'cinematic')).toBe(true);
   });
 });

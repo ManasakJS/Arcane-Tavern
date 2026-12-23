@@ -46,6 +46,7 @@ import {
   RARITY_TRIM_PALETTES,
 } from './cardTextureCache';
 import { CardFrostShell3D } from './FreezeVfx3D';
+import { CardWetShell3D } from './WetVfx3D';
 
 export interface ArenaCards3DProps {
   gameState: GameState;
@@ -870,6 +871,10 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
         <CardFrostShell3D
           instanceId={minion.instanceId}
           frozen={isFrozen(minion.statuses)}
+        />
+        <CardWetShell3D
+          instanceId={minion.instanceId}
+          wet={minion.statuses.wet > 0}
         />
         {auraState && (
           <mesh

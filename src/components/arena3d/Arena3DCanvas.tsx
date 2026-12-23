@@ -18,6 +18,7 @@ import { SunlitTempleDiorama3D } from './SunlitTempleDiorama3D';
 import { ChristmasArena3D, disposeChristmasModelCache } from './ChristmasArena3D';
 import { ArenaCombatVfx3D } from './ArenaCombatVfx3D';
 import { FreezeVfx3D } from './FreezeVfx3D';
+import { WetVfx3D } from './WetVfx3D';
 import { CHRISTMAS_ARENA_THEME, isChristmasStarterActive } from './christmasArenaConfig';
 import { disposeArenaModelCache } from './arenaModelLoader';
 import { disposeCardTextureCache } from './cardTextureCache';
@@ -567,6 +568,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             />
           )}
           <FreezeVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
+          <WetVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
         </Canvas>
         {/* Subtle cinematic edge vignette on Desktop High FX (preserves WebGL alpha transparency) */}
         {isStarterBackdropActive && CHRISTMAS_ARENA_THEME && fxQuality === 'high' && !compactGpu && (

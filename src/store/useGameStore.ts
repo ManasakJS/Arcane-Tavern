@@ -2441,6 +2441,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         events[events.findIndex(e=>e.id===mark.id)+1]?.id===armor[1].id));
     }
 
+    // Polished 4-stage 3D status pipelines (currently 'freeze' & 'wet') own their own launch/impact visuals —
+    // suppress overlapping legacy PROJECTILE (and BLUE resource IMPACT_BURST) targeting the same unit in this batch.
+    const POLISHED_STATUS_VFX = new Set<StatusKind>(['freeze', 'wet']);
+    const targetKeyOf = (ref: TargetRef): string =>
+      ref.kind === 'HERO' ? `HERO:${ref.playerId}` : `MINION:${ref.instanceId}`;
+    const polishedStatusTargetKeys = new Set<string>();
+    for (const ev of events) {
+      if (ev.type === 'STATUS_APPLIED' && POLISHED_STATUS_VFX.has(ev.status)) {
+        polishedStatusTargetKeys.add(targetKeyOf(ev.target));
+      }
+    }
+
     // Detect AoE Freeze (>= 3 minions frozen in one action) -> upgrade to unified 4-Stage Full-Board Blizzard Freeze!
     const batchFreezeEvents = events.filter(
       (e): e is Extract<GameEvent, { type: 'STATUS_APPLIED' }> =>
@@ -2465,6 +2477,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
       }
       blizzardSide = hitsAi && hitsPlayer ? 'BOTH' : hitsPlayer ? 'player' : 'ai';
+    }
+
+    // Detect AoE Wet (>= 3 minions soaked in one action) -> upgrade to unified 4-Stage Full-Board Wet Deluge!
+    const batchWetEvents = events.filter(
+      (e): e is Extract<GameEvent, { type: 'STATUS_APPLIED' }> =>
+        e.type === 'STATUS_APPLIED' && e.status === 'wet' && e.target.kind === 'MINION',
+    );
+    const batchWetEventIds = new Set<string>();
+    const batchWetTargetIds: string[] = [];
+    let delugeSide: PlayerId | 'BOTH' = 'ai';
+    let delugeEmitted = false;
+    if (batchWetEvents.length >= 3) {
+      let hitsAi = false;
+      let hitsPlayer = false;
+      for (const we of batchWetEvents) {
+        batchWetEventIds.add(we.id);
+        if (we.target.kind === 'MINION') {
+          batchWetTargetIds.push(we.target.instanceId);
+          const m =
+            findMinionOnAnyBoard(beforeState, we.target.instanceId) ??
+            findMinionOnAnyBoard(finalState, we.target.instanceId);
+          if (m?.ownerId === 'ai') hitsAi = true;
+          else if (m?.ownerId === 'player') hitsPlayer = true;
+        }
+      }
+      delugeSide = hitsAi && hitsPlayer ? 'BOTH' : hitsPlayer ? 'player' : 'ai';
     }
 
     try {
@@ -2711,7 +2749,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 : (getTargetCenter({ kind: 'MINION', instanceId: event.instanceId }) ??
                   getBoardSideCenter(event.playerId));
             const to = event.target ? getTargetCenter(event.target) : null;
-            if (from && to) {
+            const skipLegacyProj = Boolean(event.target && polishedStatusTargetKeys.has(targetKeyOf(event.target)));
+            if (from && to && !skipLegacyProj) {
               vfxBus.emit({
                 type: 'PROJECTILE',
                 from,
@@ -2719,7 +2758,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 element: abElement,
                 durationMs: 190,
               });
-            } else if (from) {
+            } else if (from && !skipLegacyProj) {
               vfxBus.emit({ type: 'BUFF_RING', at: from, element: abElement });
             }
             break;
@@ -2775,10 +2814,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                       ? Boolean(boardState?.players[oppId].board.some((m) => m?.instanceId === targetMinionId))
                       : false;
                 if (isEnemyTarget) {
-                  if (heroPos) {
-                    vfxBus.emit({ type: 'PROJECTILE', from: heroPos, to, element: 'frost', durationMs: 240 });
+                  const hasPolishedStatus = Boolean(
+                    event.target && polishedStatusTargetKeys.has(targetKeyOf(event.target)),
+                  );
+                  if (!hasPolishedStatus) {
+                    if (heroPos) {
+                      vfxBus.emit({ type: 'PROJECTILE', from: heroPos, to, element: 'frost', durationMs: 240 });
+                    }
+                    vfxBus.emit({ type: 'IMPACT_BURST', at: to, element: 'frost', intensity: 'light' });
                   }
-                  vfxBus.emit({ type: 'IMPACT_BURST', at: to, element: 'frost', intensity: 'light' });
                 } else if (!event.target) {
                   vfxBus.emit({ type: 'BUFF_RING', at: to, element: 'frost' });
                 }
@@ -2889,7 +2933,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                       at: targetCenter,
                       element: spellElement,
                     });
-                  } else {
+                  } else if (!polishedStatusTargetKeys.has(targetKeyOf(target))) {
                     vfxBus.emit({
                       type: 'PROJECTILE',
                       from: casterCenter,
@@ -2987,7 +3031,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               if (sourceCenter && targetCenter) {
                 if (event.cardId === 'war_hornblower') {
                   vfxBus.emit({ type: 'BUFF_RING', at: targetCenter, element: 'gold' });
-                } else {
+                } else if (!polishedStatusTargetKeys.has(targetKeyOf(event.target))) {
                   vfxBus.emit({
                     type: 'PROJECTILE',
                     from: sourceCenter,
@@ -3190,6 +3234,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   targetIds: batchFreezeTargetIds,
                 });
                 vfxClock.addBoardTrauma(0.28);
+              }
+              break;
+            }
+            if (event.status === 'wet' && batchWetEventIds.has(event.id)) {
+              if (!delugeEmitted) {
+                delugeEmitted = true;
+                sfx.play('freeze');
+                vfxBus.emit({
+                  type: 'DELUGE_WET',
+                  side: delugeSide,
+                  targetIds: batchWetTargetIds,
+                });
+                vfxClock.addBoardTrauma(0.26);
               }
               break;
             }

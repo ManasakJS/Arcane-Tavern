@@ -222,7 +222,8 @@ interface DevCombatVfxHarness {
       | 'BUFF_RING'
       | 'ARMOR_SHIELD'
       | 'STATUS_PROC'
-      | 'BLIZZARD_FREEZE',
+      | 'BLIZZARD_FREEZE'
+      | 'DELUGE_WET',
     opts?: {
       element?: VfxElement;
       color?: CardColor;
@@ -1172,10 +1173,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           spawnAura(cmd.at, 'shield', resolveStrikePaletteFromElement('frost'));
           break;
         case 'STATUS_PROC':
-          // Single-target freeze is now owned by the dedicated 4-Stage FreezeVfx3D + CardFrostShell3D pipeline
-          if (cmd.status === 'wet') {
-            spawnAura(cmd.at, 'water_ripple', resolveStrikePaletteFromElement('frost'));
-          }
+          // Single-target freeze and wet are owned by dedicated 4-Stage FreezeVfx3D & WetVfx3D pipelines
           break;
         case 'CLEAR_ALL':
           clearAll();
@@ -1250,6 +1248,12 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         case 'BLIZZARD_FREEZE':
           vfxBus.emit({
             type: 'BLIZZARD_FREEZE',
+            side: opts.side === 'player' ? 'player' : opts.side === 'BOTH' ? 'BOTH' : 'ai',
+          });
+          break;
+        case 'DELUGE_WET':
+          vfxBus.emit({
+            type: 'DELUGE_WET',
             side: opts.side === 'player' ? 'player' : opts.side === 'BOTH' ? 'BOTH' : 'ai',
           });
           break;
